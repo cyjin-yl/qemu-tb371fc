@@ -369,6 +369,11 @@ def gpu_fabric_gate_status_without_modeled_rate(r):
         r.expect_hz(name, 0)
 
 
+def external_parent_gate_contracts(r):
+    absent_external_parent_is_not_success(r)
+    gpu_fabric_gate_status_without_modeled_rate(r)
+
+
 def sleep_parent_and_integer_divider(r):
     r.write(0x64008, (5 << 8) | 1)
     r.write(0x64004, ROOT | BUSY)
@@ -516,8 +521,7 @@ TESTS = [cold_defaults, invalid_pll_does_not_lock, pll_vote_lock_and_stop,
          independent_pll_vote_bits,
          rcg_exact_fraction_and_shadow, invalid_rcg_keeps_previous_active_config,
          invalid_fraction_does_not_ack, stopped_parent_keeps_requested_branch_off, shared_votes_and_remote_voter,
-         hwcg_consumer_request, absent_external_parent_is_not_success,
-         gpu_fabric_gate_status_without_modeled_rate,
+         hwcg_consumer_request, external_parent_gate_contracts,
          sleep_parent_and_integer_divider, reset_lines_and_shared_cbcr_bits,
          software_power_transition, reset_cancels_pending_transitions,
          unsupported_registers_are_diagnosed]
