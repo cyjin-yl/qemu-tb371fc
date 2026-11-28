@@ -88,7 +88,8 @@ reset measurements:
 | CLAIMSET/CLAIMCLR | Four implementation-selected tags. SET reads 0xf and writes W1S. CLR reads current tags and writes W1C. Reset is zero. |
 | ITCTRL, 0xf00 | RAZ/WI; integration is not implemented. |
 | PIDR/CIDR | AMBA identity selected to match original DT part/designer/revision bytes; class-9 component, one 4-KiB aperture. |
-| DEVID/DEVTYPE | Explicitly unsupported; no unverified port count, implementation capability, or device classification is returned. |
+| DEVTYPE, 0xfcc | Zero: miscellaneous / other undefined. This is the management-only model classification, not a physical TPDA register capture. |
+| DEVID and other unimplemented management words | Read zero; writes are ignored. No port-count or component-specific capability is inferred. |
 | TPDA component-specific registers | No aggregation/configuration/flush implementation or writable shadow storage. Unsupported accesses are diagnosed. |
 
 Authentication is a fixed constant. There is no guest register, QOM property,
@@ -98,8 +99,11 @@ a different migration profile from being accepted.
 The software lock ignores writes to recognized control registers, including
 claims and the vendor's known component-control offsets; LAR remains usable.
 Once unlocked, writes to unsupported component registers fail explicitly.
-Read-only identification/authentication/status cannot become writable shadow
-state. Unknown holes fail independently of authentication. Accesses must be
+Read-only identification/authentication/status writes are ignored; none become
+writable shadow state. Reads of the write-only LAR return zero. Unimplemented
+management words in 0xf00..0xfff are RAZ/WI, as required by IHI 0029D B2.2 and
+B2.5. Unknown component-specific offsets below 0xf00 still fail independently
+of authentication. Accesses must be
 aligned 32-bit APB transactions; malformed accesses inside the aperture cannot
 be split into state-changing narrow writes.
 
@@ -107,24 +111,49 @@ There is no trace source, aggregation datapath, ATB output, port enable/routing
 operation, flush-completion engine, DMA, interrupt generation, or integration
 datapath. Those limitations are not presented as successful operations.
 
+## Mainline AMBA enumeration correction
+
+A Linux 6.12.114 R7 diagnostic on the board model reached
+`amba_read_periphid+0x27c` and faulted at TPDA offset `0xfcc`.
+The [primary AMBA bus implementation](https://github.com/gregkh/linux/blob/v6.12.114/drivers/amba/bus.c)
+reads both DEVARCH and DEVTYPE whenever CIDR identifies a class-9 component,
+even while registering a driver for an unrelated AMBA device.
+
+Returning a bus error for this management read was inconsistent with the
+advertised class. IHI 0029D B2.2/B2.5 defines reserved management access behavior;
+table B2-8 permits type zero for miscellaneous/undefined functionality.
+This correction uses that classification and completes the management
+RAZ/WI rules. It adds no enable switch, trace capability, port count or
+physical identity claim. AUTHSTATUS remains 0x88; the vendor authentication
+predicate still rejects the device before trace configuration. Component
+controls below 0xf00 and malformed APB transactions remain unsupported.
+
+The fixed migration profile changes from 0x54504401 to 0x54504402, so a
+checkpoint with the former access semantics cannot be silently accepted.
+The existing nine test scenarios cover the updated rules; historical test
+receipts retain their original meaning.
+
 ## Validation
 
 tb371fc/tests/test_coresight_tpda.py uses the existing process-owning QMP/QTest
 transport and real AddressSpace MMIO entry points. It requires nine scenarios:
 
-1. Five original-DT AMBA identities and actual flat memory-map apertures.
+1. Five original-DT AMBA identities and actual flat memory-map apertures,
+   including Linux's DEVARCH/DEVTYPE read sequence and all 64 aligned management
+   words per instance. Read completion is checked as well as returned values.
 2. Reset locks, four-bit claim masks, and fixed 0x88 authentication.
 3. The exact vendor authentication predicate driven by a real AUTHSTATUS read
    from each instance, without issuing component-configuration writes.
-4. Independent claim set/clear state and absent integration.
+4. Independent claim set/clear state and absent integration, plus ignored writes
+   to read-only and unimplemented management words without state mutation.
 5. Software-lock protection, including a rejected wide LAR write that must not
    partially unlock the component.
-6. Forty-six strict-access rejection cases plus a real 64-bit write crossing
+6. Thirty-two strict-access rejection cases plus a real 64-bit write crossing
    the last APB word. QEMU's MMIO translation preserves the full access width
    across the aperture edge; the model rejects all eight bytes without a
    partial write. Two separate reads immediately outside that bank prove the
    actual unassigned AddressSpace paths on both sides.
-   Together with the locked wide-access case, 48 rejected accesses are required;
+   Together with the locked wide-access case, 34 rejected accesses are required;
    no mutable TPDA state or component identity may change.
 7. System reset of all five instances.
 8. Ordinary migration of five distinct claim/lock combinations followed by

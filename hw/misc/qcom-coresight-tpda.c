@@ -8,8 +8,9 @@
  * silicon reset value.
  *
  * No trace aggregation, port programming, packet production, flush engine or
- * integration datapath is implemented. Unsupported registers fail explicitly;
- * disabled authentication is not used to block the implemented register bank.
+ * integration datapath is implemented. Unsupported component controls fail;
+ * absent management words use architectural RAZ/WI. Disabled authentication
+ * is not used to block the implemented register bank.
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
@@ -19,7 +20,7 @@
 #include "qemu/log.h"
 #include "qemu/module.h"
 
-#define TPDA_PROFILE 0x54504401U
+#define TPDA_PROFILE 0x54504402U
 #define TPDA_UNLOCK  0xc5acce55U
 #define TPDA_AUTH_DISABLED 0x88U
 
@@ -58,22 +59,9 @@ static MemTxResult tpda_reject(hwaddr offset, unsigned size, bool write)
  */
 static bool tpda_register(hwaddr offset)
 {
-    if (offset <= 0x098 && !(offset & 3)) {
-        return true; /* CR, 32 port controls, FPID/frequency/sync/flush. */
-    }
-    switch (offset) {
-    case 0xefc: /* Vendor SPARE control. */
-    case TPDA_ITCTRL:
-    case TPDA_CLAIMSET: case TPDA_CLAIMCLR:
-    case TPDA_LAR: case TPDA_LSR: case TPDA_AUTH: case TPDA_DEVARCH:
-    case TPDA_DEVID: case TPDA_DEVTYPE:
-    case 0xfd0: case 0xfd4: case 0xfd8: case 0xfdc:
-    case 0xfe0: case 0xfe4: case 0xfe8: case 0xfec:
-    case 0xff0: case 0xff4: case 0xff8: case 0xffc:
-        return true;
-    default:
-        return false;
-    }
+    return !(offset & 3) &&
+           (offset <= 0x098 || offset == 0xefc ||
+            (offset >= TPDA_ITCTRL && offset <= 0xffc));
 }
 
 static MemTxResult tpda_read(void *opaque, hwaddr offset, uint64_t *value,
@@ -102,6 +90,9 @@ static MemTxResult tpda_read(void *opaque, hwaddr offset, uint64_t *value,
     case TPDA_DEVARCH:
         /* Integration is absent; no component architecture is advertised. */
         break;
+    case TPDA_DEVTYPE:
+        /* Model classification: miscellaneous/undefined, not a silicon ID. */
+        break;
     case 0xfd0:
         *value = 4; /* Arm JEP106 continuation, one 4-KiB aperture. */
         break;
@@ -129,7 +120,10 @@ static MemTxResult tpda_read(void *opaque, hwaddr offset, uint64_t *value,
         *value = 0xb1;
         break;
     default:
-        /* LAR is write-only; no speculative DEVID/DEVTYPE or datapath. */
+        if (offset >= TPDA_ITCTRL) {
+            /* IHI 0029D B2.2/B2.5: reserved/absent words and WO reads are RAZ. */
+            break;
+        }
         return tpda_reject(offset, size, false);
     }
     return MEMTX_OK;
@@ -161,6 +155,10 @@ static MemTxResult tpda_write(void *opaque, hwaddr offset, uint64_t value,
         s->claim &= ~(data & 0xf);
         break;
     default:
+        if (offset >= TPDA_ITCTRL) {
+            /* Unimplemented management words and RO writes have no effect. */
+            break;
+        }
         return tpda_reject(offset, size, true);
     }
     return MEMTX_OK;
