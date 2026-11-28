@@ -33,6 +33,8 @@
 #define RCG_ROOT_EN       BIT(1)
 #define RCG_ROOT_OFF      BIT(31)
 #define CBCR_OFF          BIT(31)
+#define GPU_MEMNOC_GFX_CBCR 0x7100c
+#define GPU_SNOC_DVM_GFX_CBCR 0x71018
 #define GDSC_COLLAPSE     BIT(0)
 #define GDSC_HW_CONTROL   BIT(1)
 #define GDSC_ON           BIT(31)
@@ -243,6 +245,25 @@ static uint64_t gcc_rate(QcomSm8250GccState *s, int id,
     }
 }
 
+/*
+ * These two Kona branches have no CCF parent/rate dependency. Their driver
+ * polls the gate status independently of its (unavailable) numeric rate.
+ * With no modeled fabric source, assume the digital gate can open. This
+ * does not create a Clock frequency or model fabric activity/bandwidth.
+ * A connected source still supplies the ordinary running/stopped status.
+ */
+static bool gcc_branch_off(QcomSm8250GccState *s, unsigned id,
+                           const bool *demand)
+{
+    const GccClockDesc *d = &gcc_clocks[id];
+
+    if ((d->reg == GPU_MEMNOC_GFX_CBCR || d->reg == GPU_SNOC_DVM_GFX_CBCR) &&
+        !clock_has_source(s->external[d->external])) {
+        return !gcc_branch_requested(s, id);
+    }
+    return !gcc_rate(s, id, demand, 0);
+}
+
 static bool gcc_pll_wanted(QcomSm8250GccState *s, unsigned id)
 {
     const GccClockDesc *d = &gcc_clocks[id];
@@ -443,7 +464,7 @@ static MemTxResult gcc_read(void *opaque, hwaddr address, uint64_t *value,
                 }
             }
         } else if (d->kind == GCC_BRANCH && address == d->reg) {
-            if (!gcc_rate(s, i, demand, 0)) {
+            if (gcc_branch_off(s, i, demand)) {
                 result |= CBCR_OFF;
             }
         }

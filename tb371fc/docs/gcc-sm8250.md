@@ -295,6 +295,45 @@ External input 79 remains unknown, so enable or retention requests cannot
 create a frequency. GCC clock geometry and v3 migration remain unchanged;
 the VIDEO gate requires actual retention transfer and strict negative cases.
 
+## GPU fabric gates without a modeled frequency
+
+The pinned [Kona GCC declarations](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gcc-kona.c)
+describe these two branches with bit 0 enable, `clk_branch2_ops`, and no
+`parent_names`, `num_parents` or sibling-rate aggregation:
+
+| Branch | GCC offset | Vendor halt check |
+| --- | ---: | --- |
+| `gcc_gpu_memnoc_gfx_clk` | `0x7100c` | `BRANCH_VOTED` |
+| `gcc_gpu_snoc_dvm_gfx_clk` | `0x71018` | `BRANCH_HALT` |
+
+The matching [branch driver](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/clk-branch.c)
+allows preparation without a CCF parent when rate aggregation is disabled.
+Enabling sets the request bit and polls CBCR halt status; it does not require
+a nonzero numeric rate. An absent software rate description therefore does
+not establish that the physical branch is permanently halted.
+
+For these two offsets only, an unconnected model input now leaves numeric
+frequency unavailable while `CLK_OFF` follows the existing local/remote
+gate requests. Their input and output Clock periods remain zero; no XO,
+GPLL0, fabricated Hz or new Clock provider is supplied. Disabling the last
+request halts the gate. Reset clears local enable programming; external
+remote-vote inputs retain the existing provider-owned reset behavior. A remote
+vote can therefore keep the gate open until its provider withdraws it. If a
+model explicitly connects a source to either input, its rate continues to
+determine the gate's running/stopped status.
+
+This is a limited digital abstraction: when no source is modeled, it assumes
+the underlying fabric can complete these two gate handshakes. It does not
+model fabric startup, traffic, bandwidth, voltage, physical clock edges or
+elapsed silicon time. A successful gate readback is not evidence that the
+NoC or GPU works. Other external branches and the GPUCC AHB gate retain their
+previous behavior.
+
+The existing GCC QTest suite checks both gates independently through local
+enable/disable, remote vote and reset, while requiring zero numeric output.
+Its existing absent UFS symbol-parent and stopped UART PLL cases still require
+`CLK_OFF`; the exception is not a fallback for every missing clock parent.
+
 ## Actual tablet observations and frequency assumptions
 
 The [new device inventory](../evidence/expansion-20261123/android-device-inventory.json)
@@ -319,7 +358,8 @@ The machine exposes a configurable `bootstrap-fabric-hz` value, currently
 **100 MHz**, solely to supply wrapper 2's M/S AHB parent inputs for the direct
 Linux entry configuration. That number is a declared bootstrap assumption; it
 was not measured on the tablet. Other unknown external branch parents remain
-unconnected and their branches remain stopped even if software sets enable.
+unconnected. Apart from the two GPU fabric gate-status cases above, their
+branches remain stopped even if software sets enable.
 
 ## Digital state transitions
 
@@ -363,7 +403,8 @@ resulting frequency, but does not emit individual clock edges or simulate the
 duty-cycle waveform. DFS is explicitly disabled; an attempt to enable DFS is
 rejected and logged.
 
-A branch is active only when requested and when its parent produces a clock.
+For branches with modeled rate dependencies, a branch is active only when
+requested and when its parent produces a clock.
 HLOS bits remain independent when multiple branches share a vote register.
 `remote-vote[N]` inputs allow another model to hold a documented PLL/branch
 request after the HLOS vote is cleared. For branches with HWCG enabled,
@@ -373,9 +414,9 @@ remote processors are not silently treated as permanent voters.
 
 Parent relationships absent from the Linux descriptor are exposed as explicit
 `<clock-name>_parent` Clock inputs. This includes fabric and PHY/symbol clocks.
-The model does not guess that all such clocks share one oscillator. A branch
-request with a missing external parent leaves CLK_OFF asserted and outputs
-zero Hz.
+The model does not guess that all such clocks share one oscillator. Except for the two GPU fabric gate-status cases above, a branch
+request with a missing external parent leaves CLK_OFF asserted. All missing
+external sources continue to supply zero numeric output.
 
 ### Reset and power
 
