@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /* Generated register facts from Linux v6.12.114 gcc-sm8250.c.
  * Source copyright (c) 2018-2020, The Linux Foundation. All rights reserved.
- * CPUSS, USB muxes, AHB retention and UFS PHY retain-FF use pinned Kona facts.
+ * CPUSS, USB muxes, AHB retention and GDSCR retain-FF use pinned Kona facts.
  * Regenerate with tb371fc/scripts/generate_gcc_sm8250.py; see manifest.
  */
 static const GccClockDesc gcc_clocks[GCC_CLOCKS] = {
@@ -1135,7 +1135,7 @@ static const GccRegisterDesc gcc_registers[] = {
     { 0x0f07c, 0x00000001, 0xf0000000 },
     { 0x0f080, 0x00000001, 0xf0000000 },
     { 0x10000, 0x00000001, 0x00000000 },
-    { 0x10004, 0x00fff007, 0x80000000 },
+    { 0x10004, 0x00fff807, 0x80000000 },
     { 0x10010, 0x00000001, 0xf0000000 },
     { 0x10018, 0x00000001, 0xf0000000 },
     { 0x1001c, 0x00000001, 0xf0000000 },
@@ -1407,7 +1407,7 @@ static const GccRegisterDesc gcc_registers[] = {
     { 0x66014, 0x000000ff, 0x00000000 },
     { 0x6a000, 0x00000001, 0x00000000 },
     { 0x6b000, 0x00000001, 0x00000000 },
-    { 0x6b004, 0x00fff007, 0x80000000 },
+    { 0x6b004, 0x00fff807, 0x80000000 },
     { 0x6b010, 0x00000000, 0xf0000000 },
     { 0x6b014, 0x00000002, 0xf0000000 },
     { 0x6b01c, 0x00000000, 0xf0000000 },

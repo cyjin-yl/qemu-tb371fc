@@ -23,6 +23,7 @@
 #include <libfdt.h>
 #include "qapi/error.h"
 #include "qapi/visitor.h"
+#include "migration/vmstate.h"
 #include "qemu/error-report.h"
 #include "qemu/log.h"
 #include "qemu/module.h"
@@ -60,6 +61,7 @@
 #include "hw/misc/qcom-dcc.h"
 #include "hw/misc/arm-coresight-tmc.h"
 #include "hw/misc/arm-coresight-replicator.h"
+#include "hw/misc/arm-coresight-funnel.h"
 #include "hw/misc/arm-coresight-stm.h"
 #include "hw/misc/arm-coresight-etm.h"
 #include "hw/misc/qcom-coresight-tpda.h"
@@ -218,6 +220,9 @@ struct TB371FCMachineState {
     bool rpmh_boot_configured;
     bool sde_rsc_init_reference;
     MemoryRegion qtest_dma_alias;
+    MemoryRegion qtest_gpu_dma_alias[2];
+    bool gpu_smmuv500_reference;
+    uint32_t gpu_smmuv500_profile;
     MemoryRegion qtest_tbu_dma_alias[QCOM_SM8250_TBU_COUNT];
     bool enable_ufs;
     bool counter_exact;
@@ -1735,6 +1740,7 @@ static void tb371fc_create_smmuv500(TB371FCMachineState *s)
                      "exclusive: both own the APPS TCU/TBU MMIO windows");
         exit(EXIT_FAILURE);
     }
+    qdev_prop_set_bit(dev, "gpu-topology", false);
     object_property_add_child(OBJECT(s), "apps-smmu-v500", OBJECT(dev));
     object_property_set_link(OBJECT(dev), "smmu", OBJECT(s->apps_smmu),
                              &error_fatal);
@@ -1747,6 +1753,52 @@ static void tb371fc_create_smmuv500(TB371FCMachineState *s)
         /* A real external IOMMU cache client, absent from normal TCG. */
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1,
                        QCOM_SMMUV500_QTEST_CACHE_BASE);
+    }
+}
+
+/* Keep a configuration identity even when the optional GPU device is absent. */
+static const VMStateDescription vmstate_tb371fc_gpu_smmuv500_config = {
+    .name = "tb371fc-gpu-smmuv500-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(gpu_smmuv500_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static void tb371fc_create_gpu_smmuv500(TB371FCMachineState *s)
+{
+    DeviceState *dev;
+
+    s->gpu_smmuv500_profile = s->gpu_smmuv500_reference;
+    vmstate_register(NULL, 0, &vmstate_tb371fc_gpu_smmuv500_config, s);
+    if (!s->gpu_smmuv500_reference) {
+        return;
+    }
+    dev = qdev_new(TYPE_QCOM_SMMUV500);
+    object_property_add_child(OBJECT(s), "gpu-smmu-v500", OBJECT(dev));
+    qdev_prop_set_bit(dev, "gpu-topology", true);
+    qdev_prop_set_bit(dev, "enabled-reference", true);
+    qdev_prop_set_uint32(dev, "reference-hw-version", 0x02000000);
+    object_property_set_link(OBJECT(dev), "smmu", OBJECT(s->kgsl_smmu),
+                             &error_fatal);
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, QCOM_SMMUV500_GPU_TCU_BASE);
+    if (qtest_enabled()) {
+        unsigned i;
+
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1,
+                       QCOM_SMMUV500_GPU_QTEST_CACHE_BASE);
+        for (i = 0; i < 2; i++) {
+            g_autofree char *name = g_strdup_printf("qtest-gpu-tbu%u-dma", i);
+
+            memory_region_init_alias(&s->qtest_gpu_dma_alias[i], OBJECT(s),
+                name, arm_smmuv2_get_dma_mr(s->kgsl_smmu, 0x42 + i * 0x400),
+                0, 16 * MiB);
+            memory_region_add_subregion(get_system_memory(),
+                0x55000000 + i * 0x01000000, &s->qtest_gpu_dma_alias[i]);
+        }
     }
 }
 
@@ -1767,6 +1819,7 @@ static void tb371fc_create_smmus(TB371FCMachineState *s)
                                      &s->qtest_dma_alias);
     }
     tb371fc_create_smmuv500(s);
+    tb371fc_create_gpu_smmuv500(s);
 }
 
 static void tb371fc_create_tbu(TB371FCMachineState *s)
@@ -1901,6 +1954,32 @@ static void tb371fc_create_coresight_stm(TB371FCMachineState *s)
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, 0x06002000);
     sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, 0x16280000);
+}
+
+static void tb371fc_create_coresight_funnels(TB371FCMachineState *s)
+{
+    static const hwaddr base[] = {
+        0x06005000, 0x06041000, 0x06042000, 0x06045000,
+        0x06832000, 0x06846000, 0x06902000, 0x06983000,
+        0x069c2000, 0x06ac2000, 0x06b04000, 0x06c0b000,
+        0x06c2d000, 0x06c39000, 0x06c44000, 0x06e04000,
+        0x06e12000, 0x06e22000, 0x07800000, 0x07810000,
+    };
+    unsigned i;
+
+    /*
+     * Original full-DT resources: one 4-KiB funnel-base each, no duplicate
+     * funnel aliases. The fixed eight-input CSTF configuration is an Arm
+     * reference, not measured SM8250 geometry; no ATB datapath is connected.
+     */
+    for (i = 0; i < ARRAY_SIZE(base); i++) {
+        DeviceState *dev = qdev_new(TYPE_ARM_CORESIGHT_FUNNEL);
+        g_autofree char *name = g_strdup_printf("funnel%u", i);
+
+        object_property_add_child(OBJECT(s), name, OBJECT(dev));
+        sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, base[i]);
+    }
 }
 
 static void tb371fc_create_coresight_replicators(TB371FCMachineState *s)
@@ -2355,6 +2434,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_boot_resources(s);
     tb371fc_create_coresight_tmc(s);
     tb371fc_create_coresight_replicators(s);
+    tb371fc_create_coresight_funnels(s);
     tb371fc_create_coresight_stm(s);
     tb371fc_create_coresight_tpdas(s);
     tb371fc_create_coresight_tpdms(s);
@@ -2934,6 +3014,23 @@ static void tb371fc_set_sde_rsc_init_reference(Object *obj, bool value,
     s->sde_rsc_init_reference = value;
 }
 
+static bool tb371fc_get_gpu_smmuv500_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->gpu_smmuv500_reference;
+}
+
+static void tb371fc_set_gpu_smmuv500_reference(Object *obj, bool value,
+                                               Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "gpu-smmuv500-reference is fixed after creation");
+        return;
+    }
+    s->gpu_smmuv500_reference = value;
+}
+
 static void tb371fc_instance_init(Object *obj)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
@@ -2951,6 +3048,7 @@ static void tb371fc_instance_init(Object *obj)
     s->tbu_profile = g_strdup("off");
     s->rpmh_boot_configured = true;
     s->sde_rsc_init_reference = false;
+    s->gpu_smmuv500_reference = false;
     s->counter_exact = true;
     s->hyp_timer_ppi = TB371FC_PPI_HYP_TIMER;
     s->stm_legacy_devarch_reference = false;
@@ -3068,6 +3166,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         "off (default), explicit reference command-db, or file");
     object_class_property_add_str(oc, "rpmh-cmd-db",
         tb371fc_get_rpmh_cmd_db, tb371fc_set_rpmh_cmd_db);
+    object_class_property_add_bool(oc, "gpu-smmuv500-reference",
+        tb371fc_get_gpu_smmuv500_reference, tb371fc_set_gpu_smmuv500_reference);
+    object_class_property_set_description(oc, "gpu-smmuv500-reference",
+        "Opt-in KGSL TCU and two-TBU digital reference, with independent "
+        "HALT/ECATS and real SMMUv2 walks; no physical GPU execution");
     object_class_property_add_bool(oc, "sde-rsc-init-reference",
         tb371fc_get_sde_rsc_init_reference, tb371fc_set_sde_rsc_init_reference);
     object_class_property_set_description(oc, "sde-rsc-init-reference",

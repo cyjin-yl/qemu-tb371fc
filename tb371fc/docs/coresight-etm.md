@@ -52,10 +52,15 @@ available but prevents new trace, including event packets.
 
 ## Driver and validation boundary
 
-The actual Linux 6.12.114 etm4x driver reads identification and configuration
-before registering a source and does not reject AUTHSTATUS early. It can
-therefore enumerate this restricted interface. Enumeration or a successful
-configuration sequence is not evidence that tracing is authorized or functional.
+The saved R7 bring-up kernel configuration for this change has
+`# CONFIG_CORESIGHT_SOURCE_ETM4X is not set`. Its native run exercises generic
+AMBA identity enumeration, not the etm4x driver's probe or enable path.
+
+Separately, the Linux 6.12.114 etm4x source reads identification and
+configuration before registering a source and does not reject AUTHSTATUS
+early. The register test covers that interface; it does not establish that
+R7 executed this driver. Enumeration or configuration is not evidence that
+tracing is authorized or functional.
 
 `test_coresight_etm.py` uses the existing QTest/QMP transport to exercise all
 eight instances, locks, masks, power status, reserved words, the driver's
