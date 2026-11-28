@@ -45,12 +45,6 @@ jobs:
           python3 tb371fc/tests/test_assemble_lun.py
           python3 tb371fc/tests/test_extend_ufs_virtual_supplies.py
           python3 tb371fc/tests/test_boot_ufs_migration_wait.py
-      - name: Check actual FDT producer padding and PSCI topology preservation
-        run: |
-          set -euo pipefail
-          python3 -O tb371fc/tests/test_boot_fdt_handoff.py \
-            --out "$RUNNER_TEMP/tb371fc-results/boot-fdt-handoff" \
-            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/boot-fdt-handoff.log"
       - name: Build the dedicated machine and C QTests
         run: |
           set -euo pipefail
@@ -65,6 +59,13 @@ jobs:
           sha256sum "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             > "$RUNNER_TEMP/tb371fc-results/qemu.sha256"
           git rev-parse HEAD > "$RUNNER_TEMP/tb371fc-results/source-commit.txt"
+      - name: Check FDT padding, PSCI topology and supplied memory metadata
+        run: |
+          set -euo pipefail
+          python3 -O tb371fc/tests/test_boot_fdt_handoff.py \
+            --out "$RUNNER_TEMP/tb371fc-results/boot-fdt-handoff" \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/boot-fdt-handoff.log"
       - name: Check CoreSight TMC probe, ETF RAM, lock, flush and checkpoints
         run: |
           set -euo pipefail

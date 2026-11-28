@@ -3,8 +3,9 @@
 
 The temporary include contains unmodified function definitions from QEMU.
 Only the surrounding object/CPU plumbing is stubbed by the C harness. This
-checks the producer on older system libfdt without requiring a guest, kernel,
-or private board input. It is not a Linux boot or native-hardware result.
+checks the producer on older system libfdt without private board input.
+With --qemu, synthetic images also exercise the actual paused DT handoff.
+It is not a Linux boot or native-hardware result.
 """
 
 import argparse
@@ -12,6 +13,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 
@@ -36,10 +38,93 @@ def extract(source, name):
     return matches[0] + "\n"
 
 
+def live_memory_cases(qemu, out):
+    """Exercise the real loader with public metadata; no guest instructions."""
+    live = out / "live"
+    live.mkdir()
+    kernel = live / "Image"
+    header = bytearray(64)
+    struct.pack_into("<QQ", header, 8, 0x80000, 0x100000)
+    header[56:60] = b"ARM\x64"
+    kernel.write_bytes(header)
+    initrd = live / "initrd"
+    initrd.write_bytes(b"public handoff fixture\n")
+    results = {}
+    for label, node, ddr in (("stock-name", "memory", 8),
+                             ("unit-name", "memory@80000000", 5),
+                             ("generated", "memory", 8)):
+        dts, dtb = live / f"{label}.dts", live / f"{label}.dtb"
+        dts.write_text(f'''/dts-v1/;
+/ {{
+    #address-cells = <2>;
+    #size-cells = <2>;
+    {node} {{
+        device_type = "memory";
+        reg = <0 0x80000000 0 0x100000>;
+        ddr_device_type = <{ddr}>;
+        phandle = <0x321>;
+        vendor,opaque = [00 01 ff 80 00 42];
+        metadata {{ vendor,marker = "keep-child"; }};
+    }};
+    consumer {{ memory = <0x321>; }};
+}};
+''')
+        command = ["dtc", "-q", "-I", "dts", "-O", "dtb",
+                   "-o", str(dtb), str(dts)]
+        result = subprocess.run(command, capture_output=True, text=True,
+                                timeout=30, check=False)
+        if result.returncode:
+            raise RuntimeError(f"fixture dtc failed: {result.stderr.strip()}")
+        command = [sys.executable,
+                   str(ROOT / "tb371fc/scripts/validate_boot_layout.py"),
+                   "--qemu", str(qemu), "--kernel", str(kernel),
+                   "--initrd", str(initrd), "--reference-dtb", str(dtb),
+                   "--work-dir", str(live / label)]
+        if label != "generated":
+            command += ["--dtb", str(dtb)]
+        result = subprocess.run(command, capture_output=True, text=True,
+                                timeout=45, check=False)
+        (live / f"{label}.stdout").write_text(result.stdout)
+        (live / f"{label}.stderr").write_text(result.stderr)
+        details = json.loads((live / label / "result.json").read_text())
+        results[label] = {"all_passed": details["all_passed"],
+                          "checks": len(details["checks"])}
+        if result.returncode or not details["all_passed"]:
+            failed = [c["name"] for c in details["checks"] if not c["passed"]]
+            raise RuntimeError(f"paused {label} handoff failed: "
+                               f"{details.get('error') or failed}")
+    # No metadata is silently discarded when multiple nodes cannot be merged.
+    duplicate = live / "multiple.dts"
+    duplicate.write_text((live / "stock-name.dts").read_text().replace(
+        '    consumer {', '    memory@c0000000 { device_type = "memory"; };\n'
+        '    consumer {'))
+    dtb = live / "multiple.dtb"
+    result = subprocess.run(["dtc", "-q", "-I", "dts", "-O", "dtb",
+                             "-o", str(dtb), str(duplicate)],
+                            capture_output=True, text=True, timeout=30,
+                            check=False)
+    if result.returncode:
+        raise RuntimeError(f"multiple-node dtc failed: {result.stderr.strip()}")
+    result = subprocess.run([str(qemu), "-M", "tb371fc", "-m", "8G", "-smp", "8",
+                             "-accel", "tcg", "-S", "-display", "none",
+                             "-serial", "none", "-monitor", "none",
+                             "-kernel", str(kernel), "-dtb", str(dtb)],
+                            capture_output=True, text=True, timeout=15,
+                            check=False)
+    (live / "multiple.stderr").write_text(result.stderr)
+    if (result.returncode == 0 or
+            "multiple memory nodes are unsupported" not in result.stderr):
+        raise RuntimeError("ambiguous memory-node metadata was not rejected")
+    results["multiple-nodes-rejected"] = True
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--cc", default="cc")
+    parser.add_argument("--qemu", type=Path,
+                        help="Also verify paused memory-resident DT handoff")
     parser.add_argument("--libfdt-include", type=Path)
     parser.add_argument("--libfdt-library", type=Path)
     args = parser.parse_args()
@@ -52,6 +137,7 @@ def main():
             "include/hw/arm/boot.h", "hw/arm/lenovo-tb371fc.c",
             "target/arm/kvm-consts.h", "tb371fc/tests/boot_fdt_handoff_test.c",
             "tb371fc/tests/test_boot_fdt_handoff.py",
+            "tb371fc/scripts/validate_boot_layout.py",
         ]
         raw = {name: (ROOT / name).read_bytes() for name in files}
         receipt["source_sha256"] = {
@@ -107,7 +193,13 @@ def main():
         fixture = json.loads(result.stdout)
         if fixture.get("status") != "passed" or fixture.get("cases") != 17:
             raise ValueError(f"incomplete fixture result: {fixture}")
-        receipt.update(status="passed", fixture=fixture)
+        receipt["fixture"] = fixture
+        if args.qemu:
+            qemu = args.qemu.resolve()
+            receipt["scope"] = "host_producer_fixture_and_paused_handoff"
+            receipt["qemu_sha256"] = hashlib.sha256(qemu.read_bytes()).hexdigest()
+            receipt["live_memory"] = live_memory_cases(qemu, out)
+        receipt["status"] = "passed"
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
         receipt["error"] = str(exc)
     (out / "result.json").write_text(json.dumps(receipt, indent=2) + "\n")

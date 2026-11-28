@@ -208,10 +208,20 @@ memory segments and a no-map reservation preserve this exclusion. It does
 not assert missing physical DRAM and does not implement the firmware that
 owns all native reserved regions.
 
-The ARM loader normally rewrites memory nodes. A board fixup reapplies the
-correct segments and avoids duplicate memory nodes. The corrected runtime
-layout, including the earlier failed duplicate-node case, has a separate
-[receipt](../evidence/boot-layout-20261123/runtime-layout-frozen4.json).
+The board supplies the ARM loader's memory update so a supplied DT keeps its
+original memory node path, phandle, vendor properties (including
+`ddr_device_type`) and children. Only its `reg` is replaced with the configured
+RAM segments; missing memory nodes are created as `/memory@80000000`.
+Multiple memory nodes are rejected because their metadata cannot be silently
+merged into one board map. Multiple banks belong in one node's `reg`.
+
+The earlier layout
+[receipt](../evidence/boot-layout-20261123/runtime-layout-frozen4.json) checked
+RAM placement and duplicate-node removal, not preservation of supplied memory
+metadata. The existing `test_boot_fdt_handoff.py --qemu ...` regression now
+loads public DT fixtures into paused QEMU and reads back the memory-resident
+DTB. It checks both node names, distinct DDR values, opaque properties,
+phandles, children and the same physical RAM layout without running a guest.
 
 For RAM of at least 1 GiB, automatic raw Image allocation starts at
 `0xa0000000`. The usual `0x80000` text offset therefore places text at

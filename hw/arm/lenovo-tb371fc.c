@@ -326,11 +326,11 @@ static const MemoryRegionOps tb371fc_ice_ops = {
 };
 
 /*
- * arm_load_dtb() normally replaces memory nodes with one contiguous bank.
- * Reapply the observed exclusion after that step, so the final guest DT and
- * -machine dumpdtb output agree. Smaller explicitly requested RAM sizes are
- * clipped to the same physical aperture and reserve only the intersecting
- * part of the captured hole. Backing memory remains physically contiguous.
+ * Describe the observed RAM aperture without replacing a supplied memory
+ * node: stock drivers also consume its name, phandle and vendor properties.
+ * Smaller explicitly requested RAM sizes are clipped to the same aperture
+ * and reserve only the intersecting part of the captured firmware hole.
+ * Backing memory remains physically contiguous.
  */
 static void tb371fc_fixup_memory(const struct arm_boot_info *info, void *fdt)
 {
@@ -339,7 +339,7 @@ static void tb371fc_fixup_memory(const struct arm_boot_info *info, void *fdt)
     uint64_t low_size = MIN(end, TB371FC_RAM_HOLE_BASE) - TB371FC_RAM_BASE;
     const char *hole = "/reserved-memory/firmware-hole@bbb00000";
     int node;
-    g_autoptr(GPtrArray) other_memory = g_ptr_array_new_with_free_func(g_free);
+    g_autofree char *memory = NULL;
 
     if (qemu_fdt_getprop_cell(fdt, "/", "#address-cells", NULL,
                               &error_fatal) != 2 ||
@@ -349,30 +349,39 @@ static void tb371fc_fixup_memory(const struct arm_boot_info *info, void *fdt)
         exit(1);
     }
 
-    /* boot.c synthesizes a bank at loader_start; retain one physical map. */
+    /*
+     * One node can describe all RAM banks. Keep its original path and every
+     * property except reg; copying selected properties to a new node would
+     * still break consumers looking up /memory or an existing phandle.
+     */
     fdt_for_each_subnode(node, fdt, 0) {
         int length;
         const char *type = fdt_getprop(fdt, node, "device_type", &length);
         const char *name = fdt_get_name(fdt, node, NULL);
 
-        if (type && length == sizeof("memory") &&
-            !memcmp(type, "memory", sizeof("memory")) &&
-            strcmp(name, TB371FC_MEMORY_NODE + 1)) {
-            g_ptr_array_add(other_memory, g_strdup_printf("/%s", name));
+        if (!strcmp(name, "memory") || g_str_has_prefix(name, "memory@") ||
+            (type && length == sizeof("memory") &&
+             !memcmp(type, "memory", sizeof("memory")))) {
+            if (memory) {
+                error_report("tb371fc: multiple memory nodes are unsupported; "
+                             "describe RAM banks in one node");
+                exit(1);
+            }
+            memory = g_strdup_printf("/%s", name);
         }
     }
-    for (unsigned i = 0; i < other_memory->len; i++) {
-        qemu_fdt_nop_node(fdt, g_ptr_array_index(other_memory, i));
+    if (!memory) {
+        memory = g_strdup(TB371FC_MEMORY_NODE);
+        qemu_fdt_add_path(fdt, memory);
     }
-    qemu_fdt_add_path(fdt, TB371FC_MEMORY_NODE);
-    qemu_fdt_setprop_string(fdt, TB371FC_MEMORY_NODE, "device_type", "memory");
+    qemu_fdt_setprop_string(fdt, memory, "device_type", "memory");
     if (end > TB371FC_RAM_HOLE_END) {
-        qemu_fdt_setprop_sized_cells(fdt, TB371FC_MEMORY_NODE, "reg",
+        qemu_fdt_setprop_sized_cells(fdt, memory, "reg",
                                      2, TB371FC_RAM_BASE, 2, low_size,
                                      2, TB371FC_RAM_HOLE_END,
                                      2, end - TB371FC_RAM_HOLE_END);
     } else {
-        qemu_fdt_setprop_sized_cells(fdt, TB371FC_MEMORY_NODE, "reg",
+        qemu_fdt_setprop_sized_cells(fdt, memory, "reg",
                                      2, TB371FC_RAM_BASE, 2, low_size);
     }
 
@@ -2424,7 +2433,7 @@ static void tb371fc_init(MachineState *ms)
     s->bootinfo.psci_conduit = QEMU_PSCI_CONDUIT_SMC;
     s->bootinfo.preserve_psci_node = true;
     s->bootinfo.get_dtb = tb371fc_get_dtb;
-    s->bootinfo.modify_dtb = tb371fc_fixup_memory;
+    s->bootinfo.modify_dtb_memory = tb371fc_fixup_memory;
     tb371fc_create_fdt(s);
     arm_load_kernel(s->cpu[0], ms, &s->bootinfo);
 }
