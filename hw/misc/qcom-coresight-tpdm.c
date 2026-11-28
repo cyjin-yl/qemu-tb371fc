@@ -20,7 +20,7 @@
 #include "qemu/log.h"
 #include "qemu/module.h"
 
-#define TPDM_PROFILE 0x54504d01U
+#define TPDM_PROFILE 0x54504d02U
 #define TPDM_UNLOCK  0xc5acce55U
 #define TPDM_AUTH_DISABLED 0x88U
 
@@ -39,6 +39,7 @@
 #define TPDM_AUTH     0xfb8
 #define TPDM_DEVARCH  0xfbc
 #define TPDM_DEVID    0xfc8
+#define TPDM_DEVTYPE  0xfcc
 
 struct QcomCoresightTPDMState {
     SysBusDevice parent_obj;
@@ -60,19 +61,11 @@ static MemTxResult tpdm_reject(hwaddr offset, unsigned size, bool write)
 
 static bool tpdm_management_register(hwaddr offset)
 {
-    switch (offset) {
-    case TPDM_ITCTRL:
-    case TPDM_CLAIMSET: case TPDM_CLAIMCLR:
-    case TPDM_LAR: case TPDM_LSR: case TPDM_AUTH: case TPDM_DEVARCH:
-    case TPDM_DEVID:
-    case 0xfd0: case 0xfd4: case 0xfd8: case 0xfdc:
-    case 0xfe0: case 0xfe4: case 0xfe8: case 0xfec:
-    case 0xff0: case 0xff4: case 0xff8: case 0xffc:
-        return true;
-    default:
-        /* Absent dataset/control registers fail even while software-locked. */
-        return false;
-    }
+    /*
+     * IHI 0029D B2.2/B2.5: reserved and unimplemented Class 9 management
+     * words are RAZ/WI. Dataset/control registers below this page stay absent.
+     */
+    return offset >= TPDM_ITCTRL && offset <= 0xffc && !(offset & 3);
 }
 
 static MemTxResult tpdm_read(void *opaque, hwaddr offset, uint64_t *value,
@@ -102,6 +95,7 @@ static MemTxResult tpdm_read(void *opaque, hwaddr offset, uint64_t *value,
         break;
     case TPDM_ITCTRL:
     case TPDM_DEVARCH:
+    case TPDM_DEVTYPE: /* Model classification: miscellaneous, undefined. */
         /* Integration is absent; no component architecture is advertised. */
         break;
     case 0xfd0:
@@ -131,7 +125,8 @@ static MemTxResult tpdm_read(void *opaque, hwaddr offset, uint64_t *value,
         *value = 0xb1;
         break;
     default:
-        return tpdm_reject(offset, size, false); /* LAR is write-only. */
+        /* Unimplemented management words and reads of the WO LAR are RAZ. */
+        break;
     }
     return MEMTX_OK;
 }
@@ -162,7 +157,8 @@ static MemTxResult tpdm_write(void *opaque, hwaddr offset, uint64_t value,
         s->claim &= ~(data & 0xf);
         break;
     default:
-        return tpdm_reject(offset, size, true);
+        /* Reserved management words and RO writes are WI, without shadows. */
+        break;
     }
     return MEMTX_OK;
 }

@@ -17,7 +17,7 @@ SWAO = 0x06b06000
 BASES = (QDSS, SWAO)
 IDFILTER0, IDFILTER1 = 0, 4
 CLAIMSET, CLAIMCLR, LAR, LSR = 0xfa0, 0xfa4, 0xfb0, 0xfb4
-AUTH, DEVID, DEVTYPE = 0xfb8, 0xfc8, 0xfcc
+AUTH, DEVARCH, DEVID, DEVTYPE = 0xfb8, 0xfbc, 0xfc8, 0xfcc
 ITCTRL = 0xf00
 UNLOCK = 0xc5acce55
 CLAIM_MASK = 0xf
@@ -153,6 +153,12 @@ def main():
         source = ReplicatorRig(args, out / 'source')
         try:
             r, w = source.read_rep, source.write_rep
+            management_log = source.stderr()
+            expected_management = {
+                CLAIMSET: 0xf, LSR: 3, DEVID: 2, DEVTYPE: 0x22,
+                0xfd0: 4, 0xfe0: 0x09, 0xfe4: 0xb9, 0xfe8: 0x1b,
+                0xff0: 0x0d, 0xff4: 0x90, 0xff8: 0x05, 0xffc: 0xb1,
+            }
             for base in BASES:
                 pid = sum(r(0xfe0 + 4 * i, base=base) << (8 * i)
                           for i in range(4))
@@ -161,10 +167,17 @@ def main():
                 assert pid == 0x1bb909 and cid == 0xb105900d
                 assert pid & 0xfffff == 0xbb909  # DT override / AMBA match mask.
                 assert r(0xfd0, base=base) == 4
+                # AMBA Class 9 discovery reads both, in this order.
+                assert r(DEVARCH, base=base) == 0
                 assert r(DEVTYPE, base=base) == 0x22
                 assert r(DEVID, base=base) == 2 and r(AUTH, base=base) == 0
                 assert r(ITCTRL, base=base) == 0
+                for offset in range(0xf00, 0x1000, 4):
+                    assert r(offset, base=base) == expected_management.get(offset, 0)
+            assert source.stderr() == management_log
             check(REQUIRED[0], addresses=[hex(x) for x in BASES],
+                  management_words_per_instance=64, management_read_errors=False,
+                  devarch=0,
                   dt_periphid=hex(0xbb909), reference_periphid=hex(0x1bb909),
                   native_fault_address=hex(QDSS + LAR))
             assert source.state() == [[0, 0, 0, 3], [0, 0, 0, 3]]
@@ -217,10 +230,21 @@ def main():
                 source.disable_port(base, 1)
                 assert [r(x, base=base) for x in (0, 4, CLAIMCLR, LSR)] == [255, 255, 0, 3]
             check(REQUIRED[5])
+            management_log = source.stderr()
             for base in BASES:
                 source.unlock(base)
                 w(ITCTRL, 0, base=base)
                 assert r(ITCTRL, base=base) == 0
+                saved_management = [r(offset, base=base)
+                                    for offset in range(0xf00, 0x1000, 4)]
+                for offset in range(0xf00, 0x1000, 4):
+                    if offset not in (ITCTRL, CLAIMSET, CLAIMCLR, LAR):
+                        for value in (0, 0xffffffff):
+                            w(offset, value, base=base)
+                assert [r(offset, base=base)
+                        for offset in range(0xf00, 0x1000, 4)] == saved_management
+            assert source.state() == [[255, 255, 0, 1], [255, 255, 0, 1]]
+            assert source.stderr() == management_log
             before = source.state()
             for base in BASES:
                 for offset, write, width in (
@@ -228,16 +252,17 @@ def main():
                         (IDFILTER0, True, 'q'), (IDFILTER0 + 1, True, 'l'),
                         (LAR, True, 'q'), (LAR + 1, True, 'l'),
                         (LSR, False, 'b'), (LSR, False, 'w'), (LSR, False, 'q'),
-                        (LSR + 1, False, 'l'), (LAR, False, 'l'),
+                        (LSR + 1, False, 'l'),
                         (0x008, False, 'l'), (0x008, True, 'l'),
-                        (0xef8, True, 'l'), (0xf00, True, 'l'),
-                        (DEVTYPE, True, 'l'), (DEVID, True, 'l'),
-                        (AUTH, True, 'l'), (0xfe0, True, 'l')):
+                        (0xef8, True, 'l'), (ITCTRL, True, 'l')):
                     report['access_rejections'].append(
                         reject(source, base, offset, write=write, width=width,
                                value=1 if offset == ITCTRL else 0x12345678))
             assert source.state() == before
-            check(REQUIRED[6], rejected_accesses=len(report['access_rejections']))
+            check(REQUIRED[6], rejected_accesses=len(report['access_rejections']),
+                  management_ro_and_reserved_writes_ignored=True,
+                  nonzero_integration_write_still_rejected=True,
+                  management_write_errors=False)
             w(IDFILTER0, 0x17)
             w(CLAIMSET, 9)
             w(IDFILTER1, 0xe3, base=SWAO)

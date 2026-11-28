@@ -62,12 +62,25 @@ therefore fails its real authentication check. This is a supported disabled
 component, not a successful ETR trace session. Its AXI memory interfaces and
 BAM window remain unimplemented, and no r0p1 reserved NOSCAT bit is repurposed.
 
-Only explicitly implemented aligned 32-bit registers are decoded. Wrong-size,
-misaligned, reserved-hole and unsupported operations return a bus error, with a
-diagnostic. Read-only identification does not become writable shadow storage.
+The virtual management window at `0xf00..0xffc` accepts aligned 32-bit
+accesses. It adopts
+[CoreSight IHI0029D B2.2/B2.5](https://documentation-service.arm.com/static/63a039b41d698c4dc521ca6f):
+unimplemented/reserved management words and LAR reads return zero; management
+RO writes are ignored. DEVARCH is zero, with its architecture-present bit clear.
+Existing PID/CID, DEVID, DEVTYPE, authentication, claims and lock semantics
+take precedence.
+
+This is a virtual Class 9 management compatibility choice. DDI0461B section
+3.1 does not promise that old physical components return zero for every
+reserved address. Its functional-register reference remains unchanged:
+ETF ITCTRL still controls direct RAM access, and unsupported ETR ITCTRL writes
+still fail. Low-address functional holes, unsupported operations, wrong widths
+and misalignment remain bus errors. No identity shadow storage is introduced.
 The migration stream preserves configuration identity, actual ETF RAM, both
 partial memory-beat lanes, lock, claims and pending flush timer; invalid state
-combinations are rejected on load.
+combinations are rejected on load. The equality-checked profile is now
+`0x544d4302`, so the previous `0x544d4301` management contract cannot be
+silently restored into this one.
 
 ## Verification
 
@@ -79,6 +92,10 @@ capture modes, timed flush/stop/rearm, reset cancellation, disabled ETR/no DMA,
 and two ordinary process checkpoints. One checkpoint preserves two independent
 partially consumed memory beats; the other preserves a locked, pending flush.
 QTest clocks are aligned before loading the unmodified absolute timer deadline.
+The identity check reads all 64 management words on each instance and checks
+that no bus-error diagnostic was emitted. Unlocked RO/reserved writes must
+preserve all management values, including a nonzero ETF ITCTRL; ETR ITCTRL
+and unsupported low controls remain explicit negative cases.
 
 Every test process is created by the fixture, quit via QMP, actually waited and
 reaped, and its output channels are drained. Forced cleanup fails acceptance.

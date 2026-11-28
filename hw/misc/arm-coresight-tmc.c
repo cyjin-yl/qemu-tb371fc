@@ -24,7 +24,7 @@
 #define TMC_RAM_BYTES 4096
 #define TMC_RAM_WORDS (TMC_RAM_BYTES / 4)
 #define TMC_RAM_MASK (TMC_RAM_BYTES - 1)
-#define TMC_PROFILE 0x544d4301U
+#define TMC_PROFILE 0x544d4302U
 #define TMC_UNLOCK 0xc5acce55U
 #define TMC_FLUSH_NS 1000
 
@@ -114,19 +114,25 @@ static void tmc_flush_complete(void *opaque)
     }
 }
 
-/* Only the implemented 4 KiB APB bank is decoded; holes are not zero stubs. */
+/*
+ * The virtual Class 9 management page follows IHI 0029D B2.2/B2.5.
+ * This does not relax the component-specific controls below 0xf00.
+ */
+static bool tmc_management_register(hwaddr offset)
+{
+    return offset >= TMC_ITCTRL && offset <= 0xffc && !(offset & 3);
+}
+
 static bool tmc_register(hwaddr offset)
 {
+    if (tmc_management_register(offset)) {
+        return true;
+    }
     switch (offset) {
     case TMC_RSZ: case TMC_STS: case TMC_RRD: case TMC_RRP: case TMC_RWP:
     case TMC_TRG: case TMC_CTL: case TMC_RWD: case TMC_MODE:
     case TMC_LBUFLEVEL: case TMC_CBUFLEVEL: case TMC_BUFWM:
-    case TMC_FFSR: case TMC_FFCR: case TMC_PSCR: case TMC_ITCTRL:
-    case TMC_CLAIMSET: case TMC_CLAIMCLR: case TMC_LAR: case TMC_LSR:
-    case TMC_AUTH: case TMC_DEVID: case TMC_DEVTYPE:
-    case 0xfd0: case 0xfd4: case 0xfd8: case 0xfdc:
-    case 0xfe0: case 0xfe4: case 0xfe8: case 0xfec:
-    case 0xff0: case 0xff4: case 0xff8: case 0xffc:
+    case TMC_FFSR: case TMC_FFCR: case TMC_PSCR:
         return true;
     default:
         return false;
@@ -211,8 +217,12 @@ static MemTxResult tmc_read(void *opaque, hwaddr offset, uint64_t *value,
     case 0xff4: *value = 0x90; break;
     case 0xff8: *value = 0x05; break;
     case 0xffc: *value = 0xb1; break;
-    default: /* RWD and LAR are write-only. */
-        return tmc_reject(offset, size, false);
+    default:
+        if (tmc_management_register(offset)) {
+            /* WO LAR and unimplemented management words, including DEVARCH. */
+            break;
+        }
+        return tmc_reject(offset, size, false); /* RWD stays write-only. */
     }
     return MEMTX_OK;
 }
@@ -342,7 +352,11 @@ static MemTxResult tmc_write(void *opaque, hwaddr offset, uint64_t value,
         default: g_assert_not_reached();
         }
         break;
-    default: /* Read-only registers never become writable shadow storage. */
+    default:
+        if (tmc_management_register(offset)) {
+            /* RO and unimplemented management writes do not create state. */
+            break;
+        }
         return tmc_reject(offset, size, true);
     }
     return MEMTX_OK;
