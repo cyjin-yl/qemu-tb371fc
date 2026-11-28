@@ -859,6 +859,11 @@ def migration_checks(args, out, report):
         # state, not a claim that cache data remains valid or coherent.
         steady.write(0x21000+30*8, 0)
         assert steady.slice(30, "active") and not steady.slice(30, "recipe-valid")
+        # Required nonzero globals were written at activation. Clearing one
+        # later preserves active control state and its programming history.
+        steady.write(PCB, 0)
+        assert steady.reg(PCB) == 0 and steady.reg(PCB, "written")
+        assert all(steady.slice(sid, "active") for sid in INIT_SIDS)
         steady.set_clock(100_000)
         steady_path = out/"llcc-steady.migration"
         saved_steady = save_source(steady, steady_path, 0x4c4c4301)
@@ -877,7 +882,8 @@ def migration_checks(args, out, report):
         complete(target, 1, False)
         completed("migration_steady_control_state", steady_path, steady, target, first,
                   active_bad_config_preserved=True, post_restore_cancel_and_new_deactivation=True,
-                  unwritten_zero_globals_preserved=True)
+                  unwritten_zero_globals_preserved=True,
+                  nonzero_required_history_preserved_after_clear=True)
         target.close()
 
         armed = new("migration-armed-source")
@@ -983,7 +989,7 @@ def migration_checks(args, out, report):
              f"{BASE:x} != {BASE ^ 4:x}"),
             ("captured_attr", act_path, saved_act, 463+4*SIDS.index(12), 4, 0x0fff0000, 1,
              TYPE+": invalid migrated capture"),
-            ("written", steady_path, saved_steady, 360+REGISTERS.index(COMMON), 1, 0, 1,
+            ("written", steady_path, saved_steady, 360+REGISTERS.index(PCB), 1, 1, 1,
              TYPE+": invalid migrated written"),
             ("pending_deadline", deact_path, saved_deact, 655+8*SIDS.index(30), 8, 401_000, 1 << 63,
              TYPE+": invalid migrated transition"),

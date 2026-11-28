@@ -438,13 +438,20 @@ static int llcc_post_load(void *opaque, int version_id)
             return llcc_bad_state("disabled state");
         }
         /*
-         * Activation requires both attributes to have been programmed.
-         * Zero global fields may still have their unwritten reset state.
-         * The register checks above reject nonzero values without writes.
+         * Activation writes both attributes and each global field whose
+         * required recipe value is nonzero. That history remains necessary
+         * if the guest later clears a global while the slice stays active.
+         * Fields required to be zero may retain their unwritten reset state.
          */
         if (s->active[i] &&
             (!s->written[llcc_attr_register(i, 0)] ||
-             !s->written[llcc_attr_register(i, 1)])) {
+             !s->written[llcc_attr_register(i, 1)] ||
+             (llcc_slices[i].write_scid &&
+              !s->written[llcc_register(LLCC_WRSC)]) ||
+             (llcc_slices[i].dis_cap &&
+              !s->written[llcc_register(LLCC_CAD)]) ||
+             (llcc_slices[i].retain &&
+              !s->written[llcc_register(LLCC_PCB)]))) {
             return llcc_bad_state("written");
         }
         if (phase == LLCC_IDLE) {
