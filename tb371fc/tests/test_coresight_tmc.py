@@ -19,7 +19,7 @@ RSZ, STS, RRD, RRP, RWP, TRG, CTL, RWD, MODE = (
     0x004, 0x00c, 0x010, 0x014, 0x018, 0x01c, 0x020, 0x024, 0x028)
 FFSR, FFCR, ITCTRL = 0x300, 0x304, 0xf00
 CLAIMSET, CLAIMCLR, LAR, LSR = 0xfa0, 0xfa4, 0xfb0, 0xfb4
-AUTH, DEVID, DEVTYPE = 0xfb8, 0xfc8, 0xfcc
+AUTH, DEVARCH, DEVID, DEVTYPE = 0xfb8, 0xfbc, 0xfc8, 0xfcc
 FLUSH, STOP = 1 << 6, 1 << 12
 REQUIRED = [
     'original-dt-amba-component-identification',
@@ -111,6 +111,19 @@ def reject(rig, offset, *, write=False, width='l', base=ETF):
     return dict(base=hex(base), offset=hex(offset), write=write, width=width)
 
 
+def management_writes(rig, base):
+    r, w = rig.read_tmc, rig.write_tmc
+    log = rig.stderr()
+    before = [r(offset, base=base) for offset in range(0xf00, 0x1000, 4)]
+    for offset in range(0xf00, 0x1000, 4):
+        if offset not in (ITCTRL, CLAIMSET, CLAIMCLR, LAR):
+            for value in (0, 0xffffffff):
+                w(offset, value, base=base)
+    assert [r(offset, base=base)
+            for offset in range(0xf00, 0x1000, 4)] == before
+    assert rig.stderr() == log
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--qemu', required=True)
@@ -138,6 +151,7 @@ def main():
         source = TmcRig(args, out / 'source')
         try:
             r, w = source.read_tmc, source.write_tmc
+            management_log = source.stderr()
             for base, devtype in ((ETF, 0x32), (ETR, 0x21)):
                 pid = sum(r(0xfe0 + 4 * i, base=base) << (8 * i)
                           for i in range(4))
@@ -145,9 +159,21 @@ def main():
                           for i in range(4))
                 assert pid == 0xbb961 and cid == 0xb105900d
                 assert r(0xfd0, base=base) == 4
+                # Follow the AMBA Class 9 DEVARCH/DEVTYPE discovery order.
+                assert r(DEVARCH, base=base) == 0
                 assert r(DEVTYPE, base=base) == devtype
+                expected_management = {
+                    CLAIMSET: 0xf, LSR: 3, AUTH: 0 if base == ETF else 0x22,
+                    DEVID: 0x380 if base == ETF else 0x1240, DEVTYPE: devtype,
+                    0xfd0: 4, 0xfe0: 0x61, 0xfe4: 0xb9, 0xfe8: 0x0b,
+                    0xff0: 0x0d, 0xff4: 0x90, 0xff8: 0x05, 0xffc: 0xb1,
+                }
+                for offset in range(0xf00, 0x1000, 4):
+                    assert r(offset, base=base) == expected_management.get(offset, 0)
+            assert source.stderr() == management_log
             check(REQUIRED[0], etf_address=hex(ETF), etr_address=hex(ETR),
-                  periphid=hex(0xbb961))
+                  periphid=hex(0xbb961), management_words_per_instance=64,
+                  management_read_errors=False, devarch=0)
             assert (r(DEVID) >> 6) & 3 == 2
             assert (r(DEVID) >> 8) & 7 == 3  # 64-bit memory, 32-bit ATB.
             assert r(RSZ) * 4 == 4096 and r(AUTH) == 0
@@ -246,18 +272,23 @@ def main():
             assert r(CTL) == 0
             check(REQUIRED[5])
             before = (r(RWP), r(RRP), r(CLAIMCLR), r(CTL), r(ITCTRL))
+            # ETF ITCTRL is implemented and currently one; it must survive.
+            management_writes(source, ETF)
+            assert (r(RWP), r(RRP), r(CLAIMCLR), r(CTL), r(ITCTRL)) == before
             for offset, write, width in (
                     (DEVID, False, 'b'), (DEVID, False, 'w'),
                     (DEVID, False, 'q'), (DEVID + 1, False, 'l'),
                     (0x008, False, 'l'), (0x100, True, 'l'),
                     (RWD, True, 'b'), (RWD, True, 'w'), (RWD, True, 'q'),
-                    (RWD + 1, True, 'l'), (DEVID, True, 'l'),
+                    (RWD + 1, True, 'l'),
                     (RSZ, True, 'l'), (STS, True, 'l'),
                     (FFCR, True, 'l')):  # includes unsupported DrainBuffer.
                 report['access_rejections'].append(
                     reject(source, offset, write=write, width=width))
             assert (r(RWP), r(RRP), r(CLAIMCLR), r(CTL), r(ITCTRL)) == before
-            check(REQUIRED[6], rejected_accesses=len(report['access_rejections']))
+            check(REQUIRED[6], rejected_accesses=len(report['access_rejections']),
+                  management_ro_and_reserved_writes_ignored=True,
+                  etf_integration_state_preserved=True)
             source.monitor('cont')
             w(ITCTRL, 0)
             for mode in (0, 1, 2):
@@ -332,17 +363,20 @@ def main():
             canary = bytes(range(64))
             source.write_ram(0x80001000, canary)
             source.unlock(ETR)
+            management_writes(source, ETR)
             source.write_tmc(CTL, 1, base=ETR)
             assert source.read_tmc(CTL, base=ETR) == 0
             assert source.read_tmc(STS, base=ETR) == 0xc
             assert source.read_tmc(RRD, base=ETR) == 0xffffffff
-            for reg in (RWD, 0x110, 0x118):
+            for reg in (RWD, 0x110, 0x118, ITCTRL):
                 report['access_rejections'].append(
                     reject(source, reg, write=True, base=ETR))
             source.step(10000)
             assert source.read_ram(0x80001000, 64) == canary
             assert source.read_tmc(AUTH, base=ETR) == 0x22
-            check(REQUIRED[12], system_ram_canary_unchanged=True)
+            check(REQUIRED[12], system_ram_canary_unchanged=True,
+                  etr_integration_write_still_rejected=True,
+                  management_ro_and_reserved_writes_ignored=True)
             # Save independent read and write lane positions within 64-bit beats.
             w(ITCTRL, 1)
             w(RWP, 0x20)

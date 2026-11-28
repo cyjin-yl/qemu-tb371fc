@@ -16,7 +16,7 @@
 #include "qemu/log.h"
 #include "qemu/module.h"
 
-#define REPLICATOR_PROFILE 0x52504c01U
+#define REPLICATOR_PROFILE 0x52504c02U
 #define REPLICATOR_UNLOCK  0xc5acce55U
 
 #define REPLICATOR_IDFILTER0 0x000
@@ -49,22 +49,14 @@ static MemTxResult replicator_reject(hwaddr offset, unsigned size, bool write)
     return MEMTX_ACCESS_ERROR;
 }
 
-/* Strict control bank; integration datapath registers and reserved holes are absent. */
 static bool replicator_register(hwaddr offset)
 {
-    switch (offset) {
-    case REPLICATOR_IDFILTER0: case REPLICATOR_IDFILTER1:
-    case REPLICATOR_ITCTRL:
-    case REPLICATOR_CLAIMSET: case REPLICATOR_CLAIMCLR:
-    case REPLICATOR_LAR: case REPLICATOR_LSR:
-    case REPLICATOR_AUTH: case REPLICATOR_DEVID: case REPLICATOR_DEVTYPE:
-    case 0xfd0: case 0xfd4: case 0xfd8: case 0xfdc:
-    case 0xfe0: case 0xfe4: case 0xfe8: case 0xfec:
-    case 0xff0: case 0xff4: case 0xff8: case 0xffc:
-        return true;
-    default:
-        return false;
-    }
+    /*
+     * IHI 0029D B2.2/B2.5 management compatibility; the integration datapath
+     * and other component-specific holes below 0xf00 remain absent.
+     */
+    return offset == REPLICATOR_IDFILTER0 || offset == REPLICATOR_IDFILTER1 ||
+           (offset >= REPLICATOR_ITCTRL && offset <= 0xffc && !(offset & 3));
 }
 
 static MemTxResult replicator_read(void *opaque, hwaddr offset, uint64_t *value,
@@ -96,8 +88,9 @@ static MemTxResult replicator_read(void *opaque, hwaddr offset, uint64_t *value,
     case 0xff4: *value = 0x90; break;
     case 0xff8: *value = 0x05; break;
     case 0xffc: *value = 0xb1; break;
-    default: /* LAR is write-only. */
-        return replicator_reject(offset, size, false);
+    default:
+        /* WO LAR and unimplemented management words, including DEVARCH. */
+        break;
     }
     return MEMTX_OK;
 }
@@ -134,8 +127,8 @@ static MemTxResult replicator_write(void *opaque, hwaddr offset, uint64_t value,
         s->claim &= ~(data & 0xf);
         break;
     default:
-        /* Identification/status is never writable shadow storage. */
-        return replicator_reject(offset, size, true);
+        /* RO and unimplemented management writes do not create state. */
+        break;
     }
     return MEMTX_OK;
 }

@@ -113,32 +113,42 @@ modify the guest's secure-monitor call or its result.
 
 ## Implemented register contract
 
-The allowlist contains **20 aligned register offsets**. Control accesses must
-be exactly 32 bits and aligned. Narrow, wide and unaligned transactions are
-rejected before state changes. The device callback receives the original
-transaction width rather than silently splitting a wide write.
+The Class 9 management window contains **64 aligned words**, from
+`0xf00` through `0xffc`. Accesses must be exactly 32 bits and aligned.
+Narrow, wide and unaligned transactions are rejected before state changes.
+The device callback receives the original transaction width rather than
+silently splitting a wide write.
+
+The management access contract follows IHI0029D B2.2/B2.5: absent or reserved
+management words read zero and ignore writes, including reads of WO registers
+and writes to RO registers. Existing implemented behavior takes precedence.
+This also supports the
+[Linux 6.12.114 AMBA discovery sequence](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/amba/bus.c),
+which reads DEVARCH followed by DEVTYPE after recognizing the Class 9 CID.
 
 | Offset | Read behavior | Unlocked write behavior |
 |---|---|---|
 | `0xf00` ITCTRL | Zero | Ignored; integration is absent |
 | `0xfa0` CLAIMSET | `0xf`, the four implemented claim bits | OR low four bits |
 | `0xfa4` CLAIMCLR | Current claim bits | Clear written low four bits |
-| `0xfb0` LAR | Unsupported | `0xc5acce55` unlocks; any other 32-bit key locks |
-| `0xfb4` LSR | `3` when locked, `1` when unlocked | Rejected |
-| `0xfb8` AUTHSTATUS | Fixed `0x88` | Rejected |
-| `0xfbc` DEVARCH | Zero; architecture-present clear | Rejected |
-| `0xfc8` DEVID | Fixed `0x15000000` | Rejected |
-| `0xfd0` PIDR4 | `4` | Rejected |
-| `0xfd4, 0xfd8, 0xfdc` PIDR5–7 | Zero | Rejected |
-| `0xfe0` PIDR0 | Zero, no dataset presence bits | Rejected |
-| `0xfe4` PIDR1 | `0xb9` | Rejected |
-| `0xfe8` PIDR2 | `0x0b`, selected revision zero | Rejected |
-| `0xfec` PIDR3 | Zero | Rejected |
-| `0xff0, 0xff4, 0xff8, 0xffc` CIDR0–3 | `0x0d, 0x90, 0x05, 0xb1` | Rejected |
+| `0xfb0` LAR | Zero | `0xc5acce55` unlocks; any other 32-bit key locks |
+| `0xfb4` LSR | `3` when locked, `1` when unlocked | Ignored |
+| `0xfb8` AUTHSTATUS | Fixed `0x88` | Ignored |
+| `0xfbc` DEVARCH | Zero; architecture-present clear | Ignored |
+| `0xfc8` DEVID | Fixed `0x15000000` | Ignored |
+| `0xfcc` DEVTYPE | Zero; miscellaneous/undefined model classification | Ignored |
+| Other unimplemented management words | Zero | Ignored |
+| `0xfd0` PIDR4 | `4` | Ignored |
+| `0xfd4, 0xfd8, 0xfdc` PIDR5–7 | Zero | Ignored |
+| `0xfe0` PIDR0 | Zero, no dataset presence bits | Ignored |
+| `0xfe4` PIDR1 | `0xb9` | Ignored |
+| `0xfe8` PIDR2 | `0x0b`, selected revision zero | Ignored |
+| `0xfec` PIDR3 | Zero | Ignored |
+| `0xff0, 0xff4, 0xff8, 0xffc` CIDR0–3 | `0x0d, 0x90, 0x05, 0xb1` | Ignored |
 
-The software lock ignores writes to implemented management registers other
-than LAR. Absent collection and control registers are outside this allowlist
-and reject accesses even while locked. This distinction is tested.
+The software lock ignores management writes other than LAR. Absent
+collection and control registers below `0xf00` reject accesses even while
+locked. This distinction is tested.
 
 DEVID has the vendor enum value `NO=2` in TC trigger bits 28:27, BC trigger
 bits 26:25 and BC ganging bits 24:23. Its BC and TC counter-number encodings
@@ -154,22 +164,27 @@ debug classes are not implemented here. It does not cause this vendor probe
 to return an error and is not a claim about the tablet's authentication pins.
 There is no property or migration field that can enable collection.
 
-DEVTYPE `0xfcc`, unspecified management holes, all dataset registers,
-clock control `0x220` and integration datapath control `0xef0` fail with
-`MEMTX_ACCESS_ERROR` and a specific guest-error diagnostic. No whole-page
-RAZ/WI bank supplies fabricated successful collection or configuration.
+All dataset registers, clock control `0x220` and integration datapath control
+`0xef0` still fail with `MEMTX_ACCESS_ERROR` and a specific guest-error
+diagnostic. Management compatibility does not supply collection capabilities,
+a trace source, or writable identity shadows.
 
 ## Reset and migration
 
 Each instance resets to claim zero and locked. Profile identity
-`0x54504d01` is compared during ordinary migration; only claims and the
+`0x54504d02` is compared during ordinary migration; only claims and the
 software-lock state are restored. The post-load check rejects claims outside
 the four implemented bits. Fixed capability and authentication values are
-constants, not writable or migrated state.
+constants, not writable or migrated state. The profile change rejects mixing
+the previous `0x54504d01` access contract with this one; same-profile
+migration retains the existing field layout and validation.
 
 The dedicated test uses real QTest/AddressSpace accesses, verifies all 28
 memory-map ranges and both unassigned neighbors of the final bank, and
-contains ten named checks with 56 rejected transactions. It includes a
+contains ten named checks with 42 rejected transactions. The fourteen formerly
+rejected management accesses are now covered by positive checks of all 64
+management words on all 28 instances, and by unlocked RO/reserved writes with
+unchanged readback and no error diagnostics. It includes a
 64-bit access wholly within the final ID words, plus an independent
 cross-aperture request whose actual dispatch behavior must match its
 recorded diagnostic. A different observed dispatch must fail the test.
@@ -200,6 +215,7 @@ native008 artifact is already consumed and is not replayed.
   varying peripheral-ID low bits and dataset-presence semantics, not a source
   for copying the newer designer identity into the older device.
 - [Arm CoreSight Architecture Specification, IHI0029D](https://documentation-service.arm.com/static/63a039b41d698c4dc521ca6f),
-  sections B2.5.5 and B2.5.9–B2.5.11: authentication, claim tags and software
+  sections B2.2/B2.5: management access compatibility; B2.5.5 and
+  B2.5.9–B2.5.11: authentication, claim tags and software
   locking. The chosen four claim bits and fixed authentication inputs are
   model configuration choices.

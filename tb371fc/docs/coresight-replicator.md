@@ -72,13 +72,25 @@ the claim. An external owner is not silently cleared.
 No integration test datapath is implemented. As permitted by the register
 description for such implementations, ITCTRL reads zero and accepts zero.
 When unlocked, nonzero ITCTRL requests are explicitly rejected. The unsupported
-EF8/EFC integration registers always produce an access error. Only the documented control subset and identity
-registers are mapped. Wrong-size, misaligned, reserved-hole, write-only-read
-and unlocked read-only-write transactions produce an access error and diagnostic,
-without turning those addresses into mutable shadow registers.
+EF8/EFC integration registers always produce an access error.
+
+For aligned 32-bit management accesses at `0xf00..0xffc`, the virtual model
+adopts [CoreSight IHI0029D B2.2/B2.5](https://documentation-service.arm.com/static/63a039b41d698c4dc521ca6f):
+unimplemented/reserved management words and LAR reads return zero; management
+RO writes are ignored. DEVARCH returns zero. The existing identities, claims
+and software lock remain authoritative, without writable shadow registers.
+ITCTRL retains its separate zero-write/nonzero-rejection contract above.
+
+This management compatibility choice is not a measurement or a guarantee
+about all reserved addresses in the older DDI0480A component. Its section 3.1
+allows unpredictable reserved-address behavior. Low-address functional holes,
+unsupported integration operations, wrong widths and misalignment still
+produce an access error and diagnostic.
 
 Ordinary migration preserves the profile identity, both filter words, claim
-tags and software lock for each instance. Invalid filter or claim widths are
+tags and software lock for each instance. The equality-checked profile changes
+from `0x52504c01` to `0x52504c02` to reject mixing the old and new management
+contracts. Invalid filter or claim widths are
 rejected when loading. There is no pending trace transfer, timer, IRQ or DMA
 state to manufacture or discard.
 
@@ -91,6 +103,11 @@ two-port claim lifetime, access rejection without state mutation, two-device
 system reset, and an ordinary process checkpoint with matched source and
 destination continuation. Its final scenario verifies every child was
 actually quit, waited, reaped and drained. Forced cleanup fails acceptance.
+Both instances must return all 64 management words without access errors,
+including the AMBA DEVARCH/DEVTYPE discovery pair. Unlocked RO/reserved
+writes must leave the complete management readback, both filters, claims and
+lock unchanged. The 28 remaining rejected transactions preserve width,
+alignment, low-hole and nonzero-ITCTRL boundaries.
 
 The test records and rechecks binary and test-source hashes. It never changes
 QOM state, guest inputs or migration payloads. Raw checkpoint streams are

@@ -30,7 +30,7 @@ UNLOCK = 0xc5acce55
 AUTH_DISABLED = 0x88
 DEVID_VALUE = 0x15000000
 UNSUPPORTED = (0x000, 0x220, 0x280, 0x3c8, 0x500, 0x58c, 0x700,
-               0x780, 0xa00, 0xa74, 0xc7c, 0xef0, DEVTYPE)
+               0x780, 0xa00, 0xa74, 0xc7c, 0xef0)
 REQUIRED = [
     'twenty-eight-original-dt-management-apertures-and-separate-amba-overrides',
     'reset-lock-claim-mask-and-fixed-zero-dataset-profile',
@@ -187,6 +187,12 @@ def main():
         try:
             r, w = source.read_tpdm, source.write_tpdm
             apertures = verify_apertures(source, out)
+            management_log = source.stderr()
+            expected_management = {
+                CLAIMSET: 0xf, LSR: 3, AUTH: AUTH_DISABLED, DEVID: DEVID_VALUE,
+                0xfd0: 4, 0xfe4: 0xb9, 0xfe8: 0x0b,
+                0xff0: 0x0d, 0xff4: 0x90, 0xff8: 0x05, 0xffc: 0xb1,
+            }
             for i, base in enumerate(BASES):
                 pid = sum(r(0xfe0 + 4 * j, base=base) << (8 * j)
                           for j in range(4))
@@ -198,9 +204,16 @@ def main():
                 assert r(0xfd0, base=base) == 4
                 for offset in (0xfd4, 0xfd8, 0xfdc, 0xfec):
                     assert r(offset, base=base) == 0
-                assert r(DEVARCH, base=base) == 0
+                # AMBA discovery reads DEVARCH then DEVTYPE after Class 9 CID.
+                assert r(DEVARCH, base=base) == r(DEVTYPE, base=base) == 0
                 assert r(AUTH, base=base) == AUTH_DISABLED
+                for offset in range(0xf00, 0x1000, 4):
+                    assert r(offset, base=base) == expected_management.get(offset, 0)
+            # QTest can return zero on a bus error: zero alone is not success.
+            assert source.stderr() == management_log
             check(REQUIRED[0], addresses=[hex(x) for x in BASES],
+                  management_words_per_instance=64, management_read_errors=False,
+                  devarch=0, devtype=0, devtype_is_model_classification=True,
                   instance_names=list(NAMES), periphid=hex(0xbb900),
                   original_dt_match_overrides=[hex(x) for x in DT_MATCH_IDS],
                   original_dt_disabled=[hex(x) for x in DT_DISABLED_BASES],
@@ -243,8 +256,23 @@ def main():
                 for value in (0, 1, 0xffffffff):
                     w(ITCTRL, value, base=base)
                     assert r(ITCTRL, base=base) == 0
-            assert source.state() == [[x, 1, 0, DEVID_VALUE] for x in claims]
-            check(REQUIRED[4], claims=claims, integration_control_raz_wi=True)
+            before = source.state()
+            assert before == [[x, 1, 0, DEVID_VALUE] for x in claims]
+            management_log = source.stderr()
+            for base in BASES:
+                saved_management = [r(offset, base=base)
+                                    for offset in range(0xf00, 0x1000, 4)]
+                for offset in range(0xf00, 0x1000, 4):
+                    if offset not in (CLAIMSET, CLAIMCLR, LAR):
+                        for value in (0, 0xffffffff):
+                            w(offset, value, base=base)
+                assert [r(offset, base=base)
+                        for offset in range(0xf00, 0x1000, 4)] == saved_management
+            assert source.state() == before
+            assert source.stderr() == management_log
+            check(REQUIRED[4], claims=claims, integration_control_raz_wi=True,
+                  management_ro_and_reserved_writes_ignored=True,
+                  management_write_errors=False)
 
             for base in BASES:
                 source.lock(base)
@@ -274,14 +302,11 @@ def main():
                 cases.extend([(offset, False, 'l'), (offset, True, 'l')])
             for offset in UNSUPPORTED:
                 cases.extend([(offset, False, 'l'), (offset, True, 'l')])
-            for offset in (AUTH, DEVARCH, DEVID, LSR, 0xfe0, 0xfe8, 0xffc):
-                cases.append((offset, True, 'l'))
-            cases.append((LAR, False, 'l'))
-            for offset in (0x900, 0xf04, 0xfc0):
+            for offset in (0x900,):
                 cases.extend([(offset, False, 'l'), (offset, True, 'l')])
             # This 8-byte transaction stays wholly inside the APB aperture.
             cases.extend([(0xff8, False, 'q'), (0xff8, True, 'q')])
-            assert len(cases) == 52
+            assert len(cases) == 38
             for offset, write, width in cases:
                 report['access_rejections'].append(
                     reject(source, BASES[0], offset, write=write, width=width))
@@ -294,9 +319,9 @@ def main():
             boundary['dispatch_size'] = 8
             boundary['adjacent_region_dispatched'] = False
             report['access_rejections'].append(boundary)
-            assert len(report['access_rejections']) == 56
-            check(REQUIRED[6], strict_rejected_accesses=52,
-                  total_rejected_accesses=56, aperture_crossing=boundary,
+            assert len(report['access_rejections']) == 42
+            check(REQUIRED[6], strict_rejected_accesses=38,
+                  total_rejected_accesses=42, aperture_crossing=boundary,
                   collection_configuration_implemented=False)
 
             source.monitor('system_reset')
