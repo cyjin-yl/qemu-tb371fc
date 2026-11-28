@@ -59,6 +59,134 @@ class AssemblyTests(unittest.TestCase):
         change(value)
         path.write_text(json.dumps(value))
 
+
+    def epoch_captures(self):
+        prefix = self.make_capture("before-reboot", 0, 8192)
+        self.source.rename(self.root / "original-source.raw")
+        self.source.write_bytes(self.original)
+        self.source.chmod(0o444)
+        suffix = self.make_capture("after-reboot", 8192, len(self.original) - 8192, "live-mutable")
+        evidence = self.root / "operator-comparison.json"
+        evidence.write_text('{"scope":"synthetic identity fixture"}\n')
+        binding = self.root / "source-binding.json"
+        value = {
+            "schema": assembler.BINDING_SCHEMA,
+            "captures": [
+                {"manifest_sha256": capture.sha(path.read_bytes()),
+                 "source": json.loads(path.read_bytes())["plan"]["source"], "epoch": epoch}
+                for path, epoch in ((prefix, "before"), (suffix, "after"))],
+            "evidence": [{"path": str(evidence), "sha256": capture.sha(evidence.read_bytes())}],
+        }
+        binding.write_text(json.dumps(value))
+        return [prefix, suffix], binding, evidence
+
+    def test_epoch_binding_cli_preserves_identities_and_qualification(self):
+        manifests, binding, evidence = self.epoch_captures()
+        originals = {p: p.read_bytes() for p in [*manifests, binding, evidence]}
+        with self.assertRaisesRegex(ValueError, "identity/geometry"):
+            self.assemble(manifests)
+        command = [sys.executable, str(SCRIPTS / "assemble_lun.py"),
+                   "--source", str(self.source), "--source-bytes", str(len(self.original)),
+                   "--source-binding", str(binding), "--out", str(self.out)]
+        for manifest in manifests:
+            command.extend(["--manifest", str(manifest)])
+        subprocess.run(command, check=True, capture_output=True, text=True)
+        result = json.loads(self.out.with_name(self.out.name + ".manifest.json").read_bytes())
+        self.assertEqual(self.out.read_bytes(), self.original)
+        self.assertNotIn("inode", result["source"])
+        self.assertNotIn("stat_device", result["source"])
+        self.assertEqual(result["source_identity_scope"], "operator-bound-capture-epochs")
+        for original, recorded in zip(manifests, result["source_manifests"]):
+            self.assertEqual(recorded["source"], json.loads(original.read_bytes())["plan"]["source"])
+        self.assertEqual([m["source_epoch"] for m in result["source_manifests"]], ["before", "after"])
+        self.assertEqual(result["source_binding"]["sha256"], capture.sha(binding.read_bytes()))
+        self.assertEqual(result["source_binding"]["declaration"], json.loads(binding.read_bytes()))
+        for flag in ("snapshot_consistent", "source_immutable_claim_verified", "pristine_factory",
+                     "pristine_factory_images", "restore_tested", "android_boot_tested"):
+            self.assertIs(result[flag], False)
+        self.assertEqual([r["label"] for r in result["live_mutable_ranges"]], ["after-reboot"])
+        for path, raw in originals.items():
+            self.assertEqual(path.read_bytes(), raw)
+
+    def test_binding_rejects_unknown_identity_manifest_set_and_evidence_hash(self):
+        manifests, binding, evidence = self.epoch_captures()
+        original = binding.read_text()
+        cases = {
+            "unknown-manifest": lambda v: v["captures"][0].update(manifest_sha256="1" * 64),
+            "unknown-identity": lambda v: v["captures"][0]["source"].update(inode=123456789),
+            "bool-not-integer": lambda v: v["captures"][0]["source"].update(inode=True),
+            "missing-manifest": lambda v: v["captures"].pop(),
+            "extra-manifest": lambda v: v["captures"].append(
+                {**v["captures"][0], "manifest_sha256": "2" * 64}),
+            "duplicate-manifest": lambda v: v["captures"].append(dict(v["captures"][0])),
+            "mixed-epoch": lambda v: v["captures"][1].update(epoch="before"),
+            "wrong-evidence-hash": lambda v: v["evidence"][0].update(sha256="0" * 64),
+            "missing-evidence": lambda v: v.update(evidence=[]),
+        }
+        for label, change in cases.items():
+            with self.subTest(label=label):
+                value = json.loads(original)
+                change(value)
+                binding.write_text(json.dumps(value))
+                with self.assertRaises(ValueError):
+                    self.assemble(manifests, source_binding=binding)
+                self.assert_no_success()
+                self.assertFalse(self.out.with_name(self.out.name + ".partial").exists())
+
+    def test_binding_cannot_authorize_non_ephemeral_identity_changes(self):
+        manifests, binding, evidence = self.epoch_captures()
+        suffix = manifests[1]
+        paths = (suffix, suffix.parent / "plan.json")
+        original = {p: p.read_bytes() for p in (*paths, binding)}
+        for key, changed in (("rdev", 2048), ("kind", "block-device"),
+                             ("path", str(self.root / "other-device")),
+                             ("bytes", len(self.original) + 4096),
+                             ("logical_block_size", 512), ("slot", "unexpected")):
+            with self.subTest(key=key):
+                for path in paths:
+                    value = json.loads(original[path])
+                    (value["plan"] if "plan" in value else value)["source"][key] = changed
+                    path.write_text(json.dumps(value))
+                value = json.loads(original[binding])
+                value["captures"][1].update(
+                    source=json.loads(suffix.read_bytes())["plan"]["source"],
+                    manifest_sha256=capture.sha(suffix.read_bytes()))
+                binding.write_text(json.dumps(value))
+                with self.assertRaises(ValueError):
+                    self.assemble(manifests, source_binding=binding)
+                self.assert_no_success()
+
+    def test_binding_and_evidence_must_remain_unchanged_during_copy(self):
+        manifests, binding, evidence = self.epoch_captures()
+        for target in (binding, evidence):
+            with self.subTest(target=target.name):
+                original = target.read_bytes()
+                self.out = self.root / (target.stem + "-changed.raw")
+                def mutate(event):
+                    if event["chunk"] == event["chunks"]:
+                        target.write_bytes(original + b"\n")
+                with self.assertRaisesRegex(ValueError, "input changed"):
+                    self.assemble(manifests, source_binding=binding, progress=mutate)
+                self.assert_no_success()
+                target.write_bytes(original)
+
+    def test_binding_keeps_coverage_and_chunk_hash_checks(self):
+        manifests, binding, evidence = self.epoch_captures()
+        declaration = json.loads(binding.read_bytes())
+        declaration["captures"].pop()
+        binding.write_text(json.dumps(declaration))
+        with self.assertRaisesRegex(ValueError, "incomplete LUN coverage"):
+            self.assemble(manifests[:1], source_binding=binding)
+        declaration["captures"].append({
+            "manifest_sha256": capture.sha(manifests[1].read_bytes()),
+            "source": json.loads(manifests[1].read_bytes())["plan"]["source"], "epoch": "after"})
+        binding.write_text(json.dumps(declaration))
+        chunk = manifests[1].parent / "chunk-000000/data.gz"
+        chunk.write_bytes(chunk.read_bytes()[:-4])
+        with self.assertRaises((ValueError, OSError, EOFError)):
+            self.assemble(manifests, source_binding=binding)
+        self.assert_no_success()
+
     def test_three_captures_full_raw_readback_provenance_and_no_input_writes(self):
         manifests = self.three_parts()
         originals = {path: (path.read_bytes(), path.stat().st_mtime_ns, path.stat().st_mode)

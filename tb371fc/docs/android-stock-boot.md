@@ -102,6 +102,34 @@ and receipt, and do not treat the raw filename alone as completion. The result
 retains `snapshot_consistent=false` and `pristine_factory=false`, including for
 live-mutable metadata/userdata ranges.
 
+### Explicit source binding across capture epochs
+
+The default assembler requires the complete recorded source identity to match.
+A reboot can replace a device node's inode without changing the physical LUN.
+After independently comparing device and LUN evidence, the operator may pass
+`--source-binding /private/source-binding.json` to associate exact captures.
+This does not make captures taken at different times an atomic snapshot.
+
+The binding uses schema `tb371fc-source-identity-binding-v1`. Its `captures`
+array must list every supplied manifest exactly once, with `manifest_sha256`
+(the manifest file's SHA-256), `source` (the complete original `plan.source`
+object), and an `epoch` label. Captures in one epoch must have the same identity.
+Across epochs, only `inode` and `stat_device` may differ; path, rdev, capacity,
+block size, kind and all other recorded fields must still match.
+
+Its nonempty `evidence` array contains objects with an absolute local `path`
+and that file's `sha256`. These can bind private device identity and GPT
+comparison reports without putting their contents in git. Evidence files must
+be regular, nonempty, at most 16 MiB, and unchanged through assembly. Hash checks
+bind the supplied evidence; the assembler does not interpret it or independently
+establish physical device/LUN equivalence.
+
+The output preserves each manifest's complete original source identity and
+epoch, the binding declaration and its file hash. Its top-level `source`
+contains only the shared identity fields. Snapshot, immutable-source, factory,
+restore and Android-boot qualifications remain false. All existing coverage,
+chunk-hash, raw-readback and exclusive-publication checks still apply.
+
 ## Prepare private inputs
 
 There is no `--lun` option in `android_boot_inputs.py`. Pass one storage JSON
