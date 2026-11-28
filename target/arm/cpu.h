@@ -1031,6 +1031,9 @@ struct ArchCPU {
      */
     uint32_t psci_conduit;
 
+    /* Static TB371FC TCG policy; no independent CPU QOM toggle. */
+    bool tb371fc_psci_cpuidle_reference;
+
     /* For v8M, initial value of the Secure VTOR */
     uint32_t init_svtor;
     /* For v8M, initial value of the Non-secure VTOR */

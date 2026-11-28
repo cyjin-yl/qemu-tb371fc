@@ -159,14 +159,37 @@ void arm_handle_psci_call(ARMCPU *cpu)
     case QEMU_PSCI_0_2_FN_CPU_OFF:
         goto cpu_off;
     case QEMU_PSCI_0_1_FN_CPU_SUSPEND:
+        if (cpu->tb371fc_psci_cpuidle_reference) {
+            /* This fixed profile exposes the PSCI 0.2+ extended ABI only. */
+            ret = QEMU_PSCI_RET_NOT_SUPPORTED;
+            break;
+        }
+        /* fallthrough */
     case QEMU_PSCI_0_2_FN_CPU_SUSPEND:
     case QEMU_PSCI_0_2_FN64_CPU_SUSPEND:
-        /* Affinity levels are not supported in QEMU */
-        if (param[1] & 0xfffe0000) {
+        if (cpu->tb371fc_psci_cpuidle_reference) {
+            /* power_state is uint32 in both SMC32 and SMC64. */
+            uint32_t state = param[1];
+
+            /*
+             * Exact states from the R7 SM8250 DT. This is a reference policy,
+             * not a decoder for arbitrary Qualcomm firmware state IDs.
+             * Checking the whole value also rejects reserved bits and type.
+             */
+            if (state != 0x40000004 && state != 0x4100c244) {
+                ret = QEMU_PSCI_RET_INVALID_PARAMS;
+                break;
+            }
+        } else if (param[1] & 0xfffe0000) {
+            /* The default policy still rejects nonzero affinity levels. */
             ret = QEMU_PSCI_RET_INVALID_PARAMS;
             break;
         }
-        /* Powerdown is not supported, we always go into WFI */
+        /*
+         * DEN0022D.b 5.4.5/5.4.6 permits platform-coordinated requests to
+         * be downgraded to standby. No core/cluster context is lost here:
+         * resume follows the call after a wakeup, not entry_point_address.
+         */
         if (is_a64(env)) {
             env->xregs[0] = 0;
         } else {
@@ -174,8 +197,38 @@ void arm_handle_psci_call(ARMCPU *cpu)
         }
         helper_wfi(env, 4);
         break;
+    case QEMU_PSCI_1_0_FN_SET_SUSPEND_MODE:
+        if (!cpu->tb371fc_psci_cpuidle_reference) {
+            ret = QEMU_PSCI_RET_NOT_SUPPORTED;
+        } else {
+            uint32_t mode = param[1];
+
+            /* PC is already active; OS-initiated coordination is absent. */
+            ret = mode == 0 ? QEMU_PSCI_RET_SUCCESS :
+                  mode == 1 ? QEMU_PSCI_RET_NOT_SUPPORTED :
+                              QEMU_PSCI_RET_INVALID_PARAMS;
+        }
+        break;
     case QEMU_PSCI_1_0_FN_PSCI_FEATURES:
-        switch (param[1]) {
+        switch (cpu->tb371fc_psci_cpuidle_reference ?
+                (uint32_t)param[1] : param[1]) {
+        case QEMU_PSCI_0_2_FN_CPU_SUSPEND:
+        case QEMU_PSCI_0_2_FN64_CPU_SUSPEND:
+            if (!(param[1] & QEMU_PSCI_0_2_64BIT) || is_a64(env)) {
+                /* Bit 1: extended StateID. Bit 0 stays clear: no OSI. */
+                ret = cpu->tb371fc_psci_cpuidle_reference ? 2 : 0;
+            } else {
+                ret = QEMU_PSCI_RET_NOT_SUPPORTED;
+            }
+            break;
+        case QEMU_PSCI_0_1_FN_CPU_SUSPEND:
+            ret = cpu->tb371fc_psci_cpuidle_reference ?
+                  QEMU_PSCI_RET_NOT_SUPPORTED : 0;
+            break;
+        case QEMU_PSCI_1_0_FN_SET_SUSPEND_MODE:
+            ret = cpu->tb371fc_psci_cpuidle_reference ?
+                  0 : QEMU_PSCI_RET_NOT_SUPPORTED;
+            break;
         case QEMU_PSCI_0_2_FN_PSCI_VERSION:
         case QEMU_PSCI_0_2_FN_MIGRATE_INFO_TYPE:
         case QEMU_PSCI_0_2_FN_AFFINITY_INFO:
@@ -187,9 +240,6 @@ void arm_handle_psci_call(ARMCPU *cpu)
         case QEMU_PSCI_0_2_FN64_CPU_ON:
         case QEMU_PSCI_0_1_FN_CPU_OFF:
         case QEMU_PSCI_0_2_FN_CPU_OFF:
-        case QEMU_PSCI_0_1_FN_CPU_SUSPEND:
-        case QEMU_PSCI_0_2_FN_CPU_SUSPEND:
-        case QEMU_PSCI_0_2_FN64_CPU_SUSPEND:
         case QEMU_PSCI_1_0_FN_PSCI_FEATURES:
             if (!(param[1] & QEMU_PSCI_0_2_64BIT) || is_a64(env)) {
                 ret = 0;

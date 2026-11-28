@@ -67,6 +67,13 @@ jobs:
             --out "$RUNNER_TEMP/tb371fc-results/boot-fdt-handoff" \
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/boot-fdt-handoff.log"
+      - name: Check opt-in PSCI idle negotiation, real wakeup and checkpoints
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_psci_cpuidle.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/psci-cpuidle" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/psci-cpuidle.log"
       - name: Check CoreSight TMC probe, ETF RAM, lock, flush and checkpoints
         run: |
           set -euo pipefail
@@ -206,6 +213,7 @@ jobs:
           if-no-files-found: warn
           path: |
             ${{ runner.temp }}/tb371fc-results/
+            !${{ runner.temp }}/tb371fc-results/psci-cpuidle/streams/*.mig
             !${{ runner.temp }}/tb371fc-results/coresight-tmc/streams/*.mig
             !${{ runner.temp }}/tb371fc-results/coresight-replicator/streams/*.mig
             !${{ runner.temp }}/tb371fc-results/coresight-funnel/streams/*.mig
