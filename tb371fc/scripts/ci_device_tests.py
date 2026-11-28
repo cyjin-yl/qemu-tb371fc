@@ -901,14 +901,6 @@ def plan(args, runtime):
                          "binary_unchanged": True},
                expected_lengths={"migrations": 2, "rejected_migrations": 2,
                                  "corrupted_stream_rejections": 2})
-        device("gpu-smmuv500-reference", "test_gpu_smmuv500.py",
-               output="--out", result="file", count=13,
-               expected={"schema": "tb371fc-gpu-smmuv500-v1",
-                         "expected_checks": 13,
-                         "guest_cpu_executed": False,
-                         "native_kernel_probe_observed": False,
-                         "android_boot_passed": False,
-                         "binary_unchanged": True})
         device("tsens24xx-reference", "test_tsens24xx.py",
                output="--out", result="file", count=34,
                expected={"expected_checks": 34,

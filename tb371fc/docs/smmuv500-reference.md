@@ -266,7 +266,7 @@ invalidation, independent APPS arbitration and blocking, reset, and sparse
 debug holes. Five migration checks exercise pending HALTs, a captured
 second-TBU ECATS request, both profile mismatch directions, and a modified
 inactive TBU slot in an actual migration stream. The existing component CI
-runner invokes this test after the APPS suite.
+workflow invokes this test after its component suites.
 
 Run it with a binary built from this change:
 
