@@ -34,7 +34,8 @@ the development container:
 ```sh
 python3 tb371fc/scripts/generate_gcc_sm8250.py /work/clean-linux/source/linux-6.12.114 \
   --vendor-gcc /work/source-evidence/gcc-kona.c \
-  --vendor-branch /work/source-evidence/clk-branch.c
+  --vendor-branch /work/source-evidence/clk-branch.c \
+  --vendor-gdsc /work/source-evidence/gdsc-regulator.c
 ```
 
 The GPL-2.0-only license and upstream table attribution are retained because the
@@ -124,7 +125,7 @@ python3 tb371fc/tests/test_gcc_cpuss.py \
   --qemu /work/build/qemu-system-aarch64 --out /work/new-gcc-cpuss
 ```
 
-The generation gate retrieves only the four pinned public source files,
+The generation gate retrieves only the five pinned public source files,
 checks their hashes, invokes the generator, and requires byte-identical C
 descriptors and JSON manifest. It retains all inputs, outputs and hashes.
 
@@ -432,6 +433,53 @@ remote power voters and power-dependent analog behavior are not implemented.
 Peripheral power behavior exists only where the machine connects and the
 receiving device consumes the output; an exposed GDSC status alone does not
 establish that an entire peripheral or NoC is modeled.
+
+## GDSCR retain-FF request fields
+
+The fixed [Kona regulator driver](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gdsc-regulator.c)
+defines GDSCR bit 11 as `RETAIN_FF_ENABLE_MASK` and selects it with
+`qcom,retain-regs`. Its enable sequence clears software collapse, polls
+`PWR_ON`, then writes the retain request using its earlier local register
+value. A cold enable can therefore write `0x800`, without the read-only
+`PWR_ON` bit. Disable sets collapse by read/modify/write and preserves the
+retain request.
+
+The generator binds that definition to these three existing words and
+validates their names, binding indices, offsets and upstream power-state
+declarations against the pinned input files:
+
+| Domain | GCC offset | Board PA | Existing power GPIO |
+| --- | --- | --- | ---: |
+| UFS PHY, already supported | `0x77004` | `0x00177004` | 4 |
+| USB secondary | `0x10004` | `0x00110004` | 6 |
+| PCIe0 | `0x6b004` | `0x0016b004` | 0 |
+
+USB secondary and PCIe0 gain only bit 11: their writable mask becomes
+`0x00fff807`, with status mask `0x80000000` unchanged. Their existing
+`PWRSTS_RET_ON` source metadata does not add a new emulated power state.
+The other eight GDSCs still reject bit 11. Register count, GPIO and Clock
+geometry, and the generic GCC power transition implementation are unchanged.
+
+This is stored digital request state. Setting it while collapsed leaves power
+off; normal enable/disable still needs XO and the existing virtual deadline.
+Autonomous hardware control and unknown bits remain rejected. No retained
+peripheral payload, USB link, PCIe link, physical power or electrical retention
+behavior is established.
+
+The existing 19-group GCC suite exercises each of the three domains through
+the enable/poll/retain sequence, delayed disable/re-enable, explicit clearing,
+power GPIO observations, sibling isolation, reset, mixed unknown-bit writes
+and adjacent holes. Its existing 5-group process migration suite transfers
+all three nonzero retain requests with pending power deadlines, then checks
+restoration and continued switching. The generation gate still verifies two
+byte-exact generated outputs from the same five pinned sources.
+
+The register array already carries these bits in GCC VMState v3, so this
+increment adds no serialized fields or version change. An older receiving
+binary that lacks either new mask bit will reject a nonzero retain request
+in that word; equal layout does not establish unrestricted compatibility
+between historical binaries. These component checks do not establish an
+original-kernel or Android boot result.
 
 ## Cold state and firmware handoff are separate configurations
 
