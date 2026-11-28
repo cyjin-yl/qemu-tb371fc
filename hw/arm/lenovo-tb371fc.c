@@ -222,6 +222,8 @@ struct TB371FCMachineState {
     MemoryRegion qtest_dma_alias;
     MemoryRegion qtest_gpu_dma_alias[2];
     bool gpu_smmuv500_reference;
+    bool psci_cpuidle_reference;
+    uint32_t psci_cpuidle_profile;
     uint32_t gpu_smmuv500_profile;
     MemoryRegion qtest_tbu_dma_alias[QCOM_SM8250_TBU_COUNT];
     bool enable_ufs;
@@ -932,15 +934,29 @@ static void tb371fc_create_dsu_pmu(TB371FCMachineState *s)
     sysbus_realize_and_unref(SYS_BUS_DEVICE(s->dsu_pmu), &error_fatal);
 }
 
+/* The PSCI policy is fixed for the whole machine, including the off profile. */
+static const VMStateDescription vmstate_tb371fc_psci_cpuidle_config = {
+    .name = "tb371fc-psci-cpuidle-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(psci_cpuidle_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static void tb371fc_create_cpus(TB371FCMachineState *s, MemoryRegion *sysmem)
 {
     const CPUArchIdList *cpus = tb371fc_possible_cpu_arch_ids(MACHINE(s));
 
+    s->psci_cpuidle_profile = s->psci_cpuidle_reference;
+    vmstate_register(NULL, 0, &vmstate_tb371fc_psci_cpuidle_config, s);
     for (unsigned int i = 0; i < TB371FC_CPUS; i++) {
         g_autofree char *name = g_strdup_printf("cpu%u", i);
         Object *obj = object_new(cpus->cpus[i].type);
 
         s->cpu[i] = ARM_CPU(obj);
+        s->cpu[i]->tb371fc_psci_cpuidle_reference = s->psci_cpuidle_reference;
         CPU(obj)->cpu_index = i;
         object_property_add_child(OBJECT(s), name, obj);
         object_property_set_int(obj, "mp-affinity", cpus->cpus[i].arch_id,
@@ -3031,6 +3047,23 @@ static void tb371fc_set_gpu_smmuv500_reference(Object *obj, bool value,
     s->gpu_smmuv500_reference = value;
 }
 
+static bool tb371fc_get_psci_cpuidle_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->psci_cpuidle_reference;
+}
+
+static void tb371fc_set_psci_cpuidle_reference(Object *obj, bool value,
+                                               Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "psci-cpuidle-reference is fixed after creation");
+        return;
+    }
+    s->psci_cpuidle_reference = value;
+}
+
 static void tb371fc_instance_init(Object *obj)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
@@ -3049,6 +3082,7 @@ static void tb371fc_instance_init(Object *obj)
     s->rpmh_boot_configured = true;
     s->sde_rsc_init_reference = false;
     s->gpu_smmuv500_reference = false;
+    s->psci_cpuidle_reference = false;
     s->counter_exact = true;
     s->hyp_timer_ppi = TB371FC_PPI_HYP_TIMER;
     s->stm_legacy_devarch_reference = false;
@@ -3093,6 +3127,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     mc->possible_cpu_arch_ids = tb371fc_possible_cpu_arch_ids;
     mc->cpu_index_to_instance_props = tb371fc_cpu_index_to_props;
 
+    object_class_property_add_bool(oc, "psci-cpuidle-reference",
+        tb371fc_get_psci_cpuidle_reference, tb371fc_set_psci_cpuidle_reference);
+    object_class_property_set_description(oc, "psci-cpuidle-reference",
+        "Extended R7 PSCI states with platform-coordinated standby downgrade; "
+        "off by default, no context loss or physical power management");
     object_class_property_add_str(oc, "aop-profile",
         tb371fc_get_aop_profile, tb371fc_set_aop_profile);
     object_class_property_set_description(oc, "aop-profile",
