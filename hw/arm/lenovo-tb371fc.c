@@ -63,6 +63,7 @@
 #include "hw/misc/arm-coresight-replicator.h"
 #include "hw/misc/arm-coresight-funnel.h"
 #include "hw/misc/arm-coresight-stm.h"
+#include "hw/misc/arm-coresight-etm.h"
 #include "hw/misc/qcom-coresight-tpda.h"
 #include "hw/misc/qcom-coresight-tpdm.h"
 #include "hw/misc/qcom-ipcc.h"
@@ -1859,6 +1860,35 @@ static void tb371fc_create_tbu(TB371FCMachineState *s)
 
 
 
+static void tb371fc_create_coresight_etms(TB371FCMachineState *s)
+{
+    unsigned i;
+
+    /*
+     * Eight original-DT apertures, each associated with the corresponding
+     * realized CPU. The virtual ETMv4.2 profile is not the DT's cached AMBA
+     * match ID and does not claim measured hardware trace capabilities.
+     */
+    for (i = 0; i < TB371FC_CPUS; i++) {
+        ARMCPU *cpu = s->cpu[i];
+        DeviceState *dev = qdev_new(TYPE_ARM_CORESIGHT_ETM);
+        g_autofree char *name = g_strdup_printf("etm%u", i);
+        uint64_t mpidr = cpu->mp_affinity;
+
+        /* Match target/arm/helper.c:mpidr_read_val(), including M and U. */
+        if (arm_feature(&cpu->env, ARM_FEATURE_V7MP)) {
+            mpidr |= 1U << 31;
+            if (cpu->mp_is_up) {
+                mpidr |= 1U << 30;
+            }
+        }
+        object_property_add_child(OBJECT(s), name, OBJECT(dev));
+        qdev_prop_set_uint64(dev, "mpidr", mpidr);
+        sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, 0x07040000 + i * 0x100000);
+    }
+}
+
 static void tb371fc_create_coresight_tpdms(TB371FCMachineState *s)
 {
     static const hwaddr base[] = {
@@ -2408,6 +2438,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_coresight_stm(s);
     tb371fc_create_coresight_tpdas(s);
     tb371fc_create_coresight_tpdms(s);
+    tb371fc_create_coresight_etms(s);
     tb371fc_create_smmus(s);
     tb371fc_create_tbu(s);
     if (s->enable_ufs) {
