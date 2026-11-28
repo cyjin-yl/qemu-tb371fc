@@ -276,5 +276,62 @@ python3 tb371fc/tests/test_gpu_smmuv500.py \
   --out /work/a-new-gpu-smmuv500-run
 ```
 
-These are test definitions, not a claim that the native GPU driver or Android
-has booted. Executed results are recorded separately.
+### Executed local integration verification
+
+The independently linked executable has SHA256
+`18733bdb2a5b15cb1e0a2add5159b4b346809105619f731fecb1688666d064ab`.
+All **13 GPU checks**, **26 APPS checks** (the existing 24 ordinary cases plus
+default-profile and sparse-map compatibility), and **32 LLCC checks** passed.
+The GPU results include both real pending-state migration round trips,
+enabled/disabled rejection in both directions, and rejection of a modified
+inactive TBU slot. All test QEMU processes had exited before native handoff.
+
+The [build receipt](../evidence/gpu-smmuv500-20261129/build-result.json)
+identifies the compiled sources and objects. The local candidate combines the
+GPU change and latest LLCC migration fix with shared inputs from source
+`33a0ed896a68ecfab2797154a9f559f2d5c2ab5e`, which also includes the TPDA
+change. All 535 explicit link inputs retained their identity, size and
+timestamps throughout the independent link. This integration executable is
+distinct from the executable built by CI from the exact GPU PR tree.
+
+Retained results: [GPU](../evidence/gpu-smmuv500-20261129/gpu-result.json),
+[APPS](../evidence/gpu-smmuv500-20261129/apps-result.json),
+[LLCC](../evidence/gpu-smmuv500-20261129/llcc-result.json), and the
+[combined component verdict](../evidence/gpu-smmuv500-20261129/validation-result.json).
+These component results do not establish native GPU execution or an Android
+boot.
+
+### Bounded original-kernel observation
+
+A subsequent original-kernel run combined GPU SMMUv500, the LLCC and TPDA
+changes, and the 127-record conditional AOP command-db. It ran for
+**121.251 host seconds**, then shut down normally through QMP with exit code
+0 at the requested time bound. The four original core input digests
+(kernel, initrd, DTB, boot arguments) and QEMU hash remained unchanged.
+No LUN was attached, and the observer did not write guest memory.
+
+The last retained printk snapshot spans **100.252–106.928 guest seconds**.
+It contains repeated USBSSPHY, DWC3, PMIC PD and NPU-SMEM probe messages.
+The observer recorded no kernel failure. The captured exception trace had
+no EL0/SVC evidence, and the outcome remains
+`no-android-userspace-evidence`; Android boot is not established.
+
+At the last register snapshot, six cores were in `cpu_do_idle+0x8`, CPU2
+was in `arch_counter_get_cntpct+0x24`, and CPU6 was in
+`arm_smmu_tlb_inv_context_s1+0xe8`. Task structures and stacks were not
+captured, so these samples do not identify a task blocking kernel init.
+
+The earlier 2.44-second TCU-abort endpoint was not the endpoint of this
+combined run. Its first retained printk begins at 7.418 guest seconds,
+after early records had rolled out; it therefore does not provide direct
+evidence of the complete GPU probe. Several components and the command-db
+input changed together, so the result establishes no single-component
+causality. The [sanitized receipt](../evidence/gpu-smmuv500-20261129/native-combined-summary.json)
+retains hashes, counts and observations without publishing the private DT,
+boot arguments, or raw logs.
+
+The delivered DT resolves the SS PHY `extcon=<0x665>` reference at
+`ssphy@88e8000` to PD PHY@1700. This reference is present. Repeated USB
+probe deferrals and SID2/peripheral 0x17 IRQ translation returning -19
+remain observations for subsequent diagnosis; they do not establish a
+unique root cause.

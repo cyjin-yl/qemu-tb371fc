@@ -263,7 +263,7 @@ def migration_checks(args, out, checks):
             rejected = new(name, enabled=enabled, incoming=True)
             expected_failures.add(rejected)
             failure = expect_rejection(rejected, path,
-                                       (CONFIG_SECTION, "gpu_smmuv500_profile"))
+                                       (CONFIG_SECTION, f"{int(enabled)} != {int(not enabled)}"))
             passed(name, **failure, disabled_sections=off_sections)
 
         data = bytearray(halt_file.read_bytes())

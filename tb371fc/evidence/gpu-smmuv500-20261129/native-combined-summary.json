@@ -1,0 +1,86 @@
+{
+  "schema": "tb371fc-gpu-combined-native-sanitized-v1",
+  "source_result_sha256": "5a46a1765e77918621ea6a0020eeeed44442d878115b4f678bcca536c93fa24d",
+  "started_utc": "2026-11-28T20:43:58.957247+00:00",
+  "manifest_sha256": "1a4e7fbdb34062ee815a445a065d6b7b3edffb1ea7a9e9ae38d5b9737fa2680f",
+  "qemu_sha256": "18733bdb2a5b15cb1e0a2add5159b4b346809105619f731fecb1688666d064ab",
+  "qemu_unchanged": true,
+  "runner_sha256": "68aaafbc81ffefba4dcd17890f752e7debffc2cb9cbaa69e09e1c3533e209f45",
+  "printk_symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+  "executed": true,
+  "scope": "Original Android direct-kernel boot; OEM PBL/XBL/ABL chain is not executed",
+  "components_combined": [
+    "GPU SMMUv500",
+    "LLCC",
+    "TPDA",
+    "conditional AOP command-db"
+  ],
+  "rpmh_command_db_sha256": "636e1a3fb11c28cec128241f128aabf196bb78c6de60f1ad18501e1ad7da180a",
+  "rpmh_command_db_records": 127,
+  "single_component_causality_established": false,
+  "elapsed_seconds": 121.251,
+  "stop_reason": "time-bound",
+  "qemu_returncode": 0,
+  "qmp_shutdown_normal": true,
+  "core_input_digests_unchanged": {
+    "kernel": true,
+    "initrd": true,
+    "dtb": true,
+    "bootargs": true
+  },
+  "all_core_inputs_preserved": true,
+  "base_files_opened_read_only": true,
+  "lun_count": 0,
+  "printk_snapshot_count": 8,
+  "observer_guest_memory_writes": false,
+  "first_kernel_failure": null,
+  "kernel_failure_count": 0,
+  "android_userspace_observed": false,
+  "android_boot_completed_observed": false,
+  "stock_android_boot_passed": false,
+  "outcome": "no-android-userspace-evidence",
+  "native_kernel_probe_observed": false,
+  "first_retained_printk_guest_seconds": 7.418,
+  "last_printk_guest_seconds_range": [
+    100.252,
+    106.928
+  ],
+  "repeated_probe_families": [
+    "USBSSPHY",
+    "DWC3",
+    "PMIC PD",
+    "NPU-SMEM"
+  ],
+  "exception_trace_el0_or_svc_evidence_found": false,
+  "last_register_snapshot": {
+    "index": 7,
+    "six_cores": {
+      "pc_symbol": "cpu_do_idle+0x8",
+      "lr_symbol": "arch_cpu_idle+0xe8"
+    },
+    "cpu2": {
+      "pc_symbol": "arch_counter_get_cntpct+0x24",
+      "lr_symbol": "sched_clock+0x34"
+    },
+    "cpu6": {
+      "pc_symbol": "arm_smmu_tlb_inv_context_s1+0xe8"
+    },
+    "task_struct_or_stack_inspected": false,
+    "kernel_init_blocker_established": false
+  },
+  "interpretation": "The retained log reaches 106.928 guest seconds; the observer ended at its time bound. Early printk had rolled out, so this does not directly establish the complete GPU probe. No Android userspace evidence was observed.",
+  "private_payloads_published": false,
+  "next_dependency_observation": {
+    "direct_dt_evidence": {
+      "ssphy_node": "ssphy@88e8000",
+      "extcon_phandle": "0x665",
+      "resolved_provider": "PD PHY@1700"
+    },
+    "independent_pmic_irq_gap": {
+      "sid": 2,
+      "peripheral": "0x17",
+      "translation_error": -19
+    },
+    "unique_root_cause_established": false
+  }
+}
