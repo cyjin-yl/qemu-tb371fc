@@ -7,8 +7,13 @@
 #define TYPE_QCOM_SMMUV500 "qcom-smmuv500"
 OBJECT_DECLARE_SIMPLE_TYPE(QcomSmmuv500State, QCOM_SMMUV500)
 
-/* Original TB371FC apps-SMMU DT geometry; not the architectural aperture. */
+/* Original TB371FC DT geometry; separate from architectural apertures. */
 #define QCOM_SMMUV500_TCU_BASE UINT64_C(0x15182000)
+#define QCOM_SMMUV500_KGSL_TCU_BASE UINT64_C(0x03dc2000)
 #define QCOM_SMMUV500_QTEST_CACHE_BASE UINT64_C(0x51000000)
+#define QCOM_SMMUV500_KGSL_QTEST_CACHE_BASE UINT64_C(0x52000000)
+
+/* Select the board's fixed two-TBU KGSL geometry before device realization. */
+void qcom_smmuv500_set_kgsl_layout(DeviceState *dev);
 
 #endif

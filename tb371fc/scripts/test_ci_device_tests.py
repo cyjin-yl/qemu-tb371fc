@@ -14,6 +14,32 @@ import unittest
 import ci_device_tests as ci
 
 
+# These are test-only plan projections, not rewritten receipts. The historical
+# fingerprints below bind the APPS-only contract retained through source
+# 4ee5b682910ee731effcdc70b22ec8ba8434782d. The declared KGSL geometry revision
+# is checked exactly before projecting only its five changed fields back to
+# that source contract. Every other field and every historical hash is retained.
+SMMUV500_OLD_GEOMETRY = {
+    "tcu_count": 1, "tbu_count": 10, "register_count": 71,
+    "sparse_window_count": 71, "mapped_bytes": 484,
+}
+SMMUV500_CURRENT_GEOMETRY = {
+    "tcu_count": 2, "tbu_count": 12, "register_count": 86,
+    "sparse_window_count": 86, "mapped_bytes": 584,
+}
+
+
+def historical_plan_fields(case):
+    fields = vars(case)
+    if case.name == "smmuv500-reference":
+        current = {key: case.expected_values[key] for key in SMMUV500_CURRENT_GEOMETRY}
+        if current != SMMUV500_CURRENT_GEOMETRY:
+            raise AssertionError(("unexpected SMMUv500 geometry contract", current))
+        fields = copy.deepcopy(fields)
+        fields["expected_values"].update(SMMUV500_OLD_GEOMETRY)
+    return fields
+
+
 class VerdictTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp(prefix="tbci-unit-", dir="/tmp"))
@@ -179,6 +205,9 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(len(cases), len(plan))
         self.assertEqual(cases["tbu-reference-ecats"].expected_count, 17)
         self.assertEqual(cases["smmuv500-reference"].expected_count, 36)
+        self.assertEqual({key: cases["smmuv500-reference"].expected_values[key]
+                          for key in SMMUV500_CURRENT_GEOMETRY},
+                         SMMUV500_CURRENT_GEOMETRY)
         self.assertIn("gpu-cx-gdsc", cases)
         self.assertIn("gpu-gx-gdsc", cases)
         self.assertNotIn("gpu-gdsc", cases)
@@ -641,7 +670,7 @@ class PlanTests(unittest.TestCase):
                 if isinstance(value, dict):
                     return {key: normalize(item) for key, item in value.items()}
                 return value
-            retained.append(normalize(vars(case)))
+            retained.append(normalize(historical_plan_fields(case)))
         self.assertEqual(len(retained), 98)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True,
                                                 separators=(",", ":")).encode()).hexdigest()
@@ -762,7 +791,7 @@ class PlanTests(unittest.TestCase):
                 if isinstance(value, dict):
                     return {key: normalize(item) for key, item in value.items()}
                 return value
-            retained.append(normalize(vars(case)))
+            retained.append(normalize(historical_plan_fields(case)))
         self.assertEqual(len(retained), 100)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True,
                                                 separators=(",", ":")).encode()).hexdigest()
@@ -893,7 +922,7 @@ class PlanTests(unittest.TestCase):
                 if isinstance(value, dict):
                     return {key: normalize(item) for key, item in value.items()}
                 return value
-            retained.append(normalize(vars(prior_case)))
+            retained.append(normalize(historical_plan_fields(prior_case)))
         self.assertEqual(len(retained), 102)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True,
                                                 separators=(",", ":")).encode()).hexdigest()
@@ -1073,7 +1102,7 @@ class GeniContractTests(unittest.TestCase):
             if isinstance(value, dict):
                 return {key: normalize(item) for key, item in value.items()}
             return value
-        retained = [normalize(vars(case)) for case in cases if case.name not in additions]
+        retained = [normalize(historical_plan_fields(case)) for case in cases if case.name not in additions]
         self.assertEqual(len(retained), 104)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         self.assertEqual(fingerprint, "2420779f94ded1adff2751ae2424764557a421b25f10784db9c69df4a4e5286a")
@@ -1114,7 +1143,7 @@ class QceContractTests(unittest.TestCase):
             if isinstance(value, dict):
                 return {key: normalize(item) for key, item in value.items()}
             return value
-        retained = [normalize(vars(case)) for case in self.plan if case.name not in additions]
+        retained = [normalize(historical_plan_fields(case)) for case in self.plan if case.name not in additions]
         self.assertEqual(len(retained), 107)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         self.assertEqual(fingerprint, "53489eaf9a4141bc48c69b910ac86fae384065c637829c2ce7f990da0b5365f8")
@@ -1222,7 +1251,7 @@ class SpmiDebugFuseContractTests(unittest.TestCase):
             if isinstance(value, list):return [normalize(x) for x in value]
             if isinstance(value, dict):return {k:normalize(v) for k,v in value.items()}
             return value
-        normalized = [normalize(vars(case)) for case in self.plan]
+        normalized = [normalize(historical_plan_fields(case)) for case in self.plan]
         fingerprint = lambda rows: hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
         self.assertEqual(fingerprint(normalized[:110]), '28eac5e25ea2c4720b47628c30d8b3b08407c96f476f75dc60f175912326b5a6')
         self.assertEqual(fingerprint(normalized[:111]), '3bb17209275609d01562d59528c01b1000b011e84a7377f5114d408b5e22ddee')
@@ -1358,7 +1387,7 @@ class GeniI2cContractTests(unittest.TestCase):
             if isinstance(value, dict):
                 return {k: normalize(v) for k, v in value.items()}
             return value
-        prefix = [normalize(vars(case)) for case in self.plan[:111]]
+        prefix = [normalize(historical_plan_fields(case)) for case in self.plan[:111]]
         fingerprint = hashlib.sha256(json.dumps(prefix, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         self.assertEqual(fingerprint, "3bb17209275609d01562d59528c01b1000b011e84a7377f5114d408b5e22ddee")
         for suite, count in (("components", 111), ("linux", 5)):
@@ -1538,7 +1567,7 @@ class NpuGdscPendingContractTests(unittest.TestCase):
             if isinstance(value, dict):
                 return {k: normalize(v) for k, v in value.items()}
             return value
-        prefix = [normalize(vars(case)) for case in self.plan[:112]]
+        prefix = [normalize(historical_plan_fields(case)) for case in self.plan[:112]]
         fingerprint = hashlib.sha256(json.dumps(prefix, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         self.assertEqual(fingerprint, "23920b243e9ca1830658dd5800125136795cd7e0aa3b598f1046895d81c3dfd5")
         for suite, count in (("components", 111), ("linux", 5)):

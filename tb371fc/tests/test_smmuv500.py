@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Actual apps SMMUv500 reference transactions with the existing S1 walker.
+"""Actual APPS/KGSL SMMUv500 transactions with their existing S1 walkers.
 
 Sources: OnePlusOSS/android_kernel_oneplus_sm8250 at
 94304e12a3509eac7b3716bf574ce0b1fcaacbae, drivers/iommu/arm-smmu.c, and the
@@ -32,11 +32,17 @@ TCU = 0x15182000
 VERSION = TCU + 0x18
 TBUS = tuple(0x15185000 + index * 0x4000 for index in range(10))
 SEMAPHORES = tuple(TCU + 0x200 + index * 8 for index in range(10))
+GPU_PATH = "/machine/kgsl-smmu-v500"
+GPU_CORE = 0x03da0000
 GPU_TCU = 0x03dc2000
 GPU_TBUS = (0x03dc5000, 0x03dc9000)
+GPU_SEMAPHORES = (0x03dc2200, 0x03dc2208)
+GPU_CACHED_DMA = 0x52000000
 DMA = 0x50000000
 TABLE = 0x82000000
 PA = 0x81000000
+GPU_TABLE = TABLE + 0x40000
+GPU_PA = PA + 0x10000
 IOVA = 0x1000
 RAM_WITNESS = 0x80010000
 CTRL, SCTRL = 0x200436, 0x1067
@@ -57,8 +63,9 @@ DTB_SHA256 = "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207"
 DT_EVIDENCE_BLOB = "8306d244d2f785ce0efb8c2071b8badc77b252e7"
 
 
-def cb(index):
-    return APPS + 0x80000 + index * 0x1000
+def cb(index, smmu=APPS):
+    assert smmu in (APPS, GPU_CORE)
+    return smmu + (0x80000 if smmu == APPS else 0x8000) + index * 0x1000
 
 
 def sid(index, low=0x42):
@@ -183,25 +190,26 @@ class V500Rig(Rig):
                 stream.close()
 
 
-def configure_s1(rig, index=0, *, leaf=PTE_RW, output=None, low_sid=0x42):
+def configure_s1(rig, index=0, *, leaf=PTE_RW, output=None, low_sid=0x42,
+                 smmu=APPS, table_base=None):
     """Build real three-level RAM tables; do not supply an expected PAR."""
-    base = table(index)
+    base = table(index) if table_base is None else table_base
     output = pa(index) if output is None else output
     rig.write(base, (base + 0x1000) | 3, "q")
     rig.write(base + 0x1000, (base + 0x2000) | 3, "q")
     rig.write(base + 0x2008, output | leaf, "q")
     # CBAR.S1_TRANS_S2_BYPASS and CBA2R.VA64, matching the existing
     # architectural acceptance fixture rather than a vendor success hook.
-    rig.write(APPS + 0x1000 + index * 4, 1 << 16)
-    rig.write(APPS + 0x1800 + index * 4, 1)
-    rig.write(cb(index) + 0x10, 5 | (7 << 15))
-    rig.write(cb(index) + 0x30, 25 | (1 << 23))
-    rig.write(cb(index) + 0x20, base | (0x42 << 48), "q")
-    rig.write(cb(index) + 0x38, 0xff)
-    rig.write(cb(index), SCTRL)
-    rig.write(APPS + 0x800 + index * 4, 0x80000000 | sid(index, low_sid))
-    rig.write(APPS + 0xc00 + index * 4, index)
-    rig.write(APPS, CTRL)
+    rig.write(smmu + 0x1000 + index * 4, 1 << 16)
+    rig.write(smmu + 0x1800 + index * 4, 1)
+    rig.write(cb(index, smmu) + 0x10, 5 | (7 << 15))
+    rig.write(cb(index, smmu) + 0x30, 25 | (1 << 23))
+    rig.write(cb(index, smmu) + 0x20, base | (0x42 << 48), "q")
+    rig.write(cb(index, smmu) + 0x38, 0xff)
+    rig.write(cb(index, smmu), SCTRL)
+    rig.write(smmu + 0x800 + index * 4, 0x80000000 | sid(index, low_sid))
+    rig.write(smmu + 0xc00 + index * 4, index)
+    rig.write(smmu, CTRL)
 
 
 def clear_faults(rig, index=0):
@@ -235,6 +243,13 @@ def snapshot(rig):
             "dma_blocked_mask": rig.get("dma-blocked-mask"),
             "tbus": [{field: rig.tget(index, field) for field in STATE_FIELDS}
                      for index in range(10)]}
+
+
+def kgsl_snapshot(rig):
+    return {"owner": rig.get("ecats-owner", GPU_PATH),
+            "dma_blocked_mask": rig.get("dma-blocked-mask", GPU_PATH),
+            "tbus": [{field: rig.get(f"tbu{index}-{field}", GPU_PATH)
+                      for field in STATE_FIELDS} for index in range(2)]}
 
 
 def halt_tbu(rig, index=0, *, wait=True, low_sid=0x42):
@@ -936,15 +951,16 @@ ORDINARY_TESTS = (
 )
 
 
-def defined_windows():
-    result = [(VERSION, 4, "version", 0)]
-    for index in range(10):
-        result.append((SEMAPHORES[index], 4, "semaphore", index))
+def defined_windows(tcu=TCU, tbus=TBUS):
+    result = [(tcu + 0x18, 4, "version", 0)]
+    for index, base in enumerate(tbus):
+        result.append((tcu + 0x200 + index * 8, 4, "semaphore", index))
         for offset, size, kind in ((0, 8, "halt-sid"), (8, 8, "va"),
                                    (0x18, 8, "trigger"), (0x20, 4, "status"),
                                    (0x28, 8, "par"), (0x30, 8, "axuser")):
-            result.append((TBUS[index] + offset, size, kind, index))
-    assert len(result) == 71 and sum(item[1] for item in result) == 484
+            result.append((base + offset, size, kind, index))
+    assert len(result) == 1 + 7 * len(tbus)
+    assert sum(item[1] for item in result) == 4 + 48 * len(tbus)
     return result
 
 
@@ -954,10 +970,15 @@ def default_profile_rejects_vendor_state_without_breaking_architectural_dma(args
         assert rig.get("enabled-reference") is False
         assert rig.get("reference-hw-version") == 0
         assert rig.get("tcu-base") == TCU and rig.get("tbu-count") == 10
+        assert rig.get("tcu-base", GPU_PATH) == GPU_TCU
+        assert rig.get("tbu-count", GPU_PATH) == 2
+        assert rig.get("enabled-reference", GPU_PATH) is False
+        assert rig.get("reference-hw-version", GPU_PATH) == 0
         configure_s1(rig)
         rig.write(PA, 0x19283746)
         assert rig.read(DMA + IOVA) == 0x19283746
-        for address, size, kind, index in defined_windows():
+        for address, size, kind, index in (defined_windows() +
+                                           defined_windows(GPU_TCU, GPU_TBUS)):
             old_log = rig.log_path.read_text(errors="replace")
             width = "q" if size == 8 else "l"
             rig.write(address, 0xffffffff, width)
@@ -968,14 +989,15 @@ def default_profile_rejects_vendor_state_without_breaking_architectural_dma(args
                 f"{TYPE}: read {kind} tbu {index} +0x0 size {size}: unknown profile"
             ], (address, fresh)
             assert not core_diagnostics(fresh), fresh
-        for name in ("ecats-owner", "dma-blocked-mask") + tuple(
-                f"tbu{index}-{field}" for index in range(10) for field in STATE_FIELDS):
-            try:
-                rig.get(name)
-            except AssertionError as error:
-                assert TYPE + ": unknown profile" in str(error), str(error)
-            else:
-                raise AssertionError((name, "unknown runtime state was exposed"))
+        for path, count in ((PATH, 10), (GPU_PATH, 2)):
+            for name in ("ecats-owner", "dma-blocked-mask") + tuple(
+                    f"tbu{index}-{field}" for index in range(count) for field in STATE_FIELDS):
+                try:
+                    rig.get(name, path)
+                except AssertionError as error:
+                    assert TYPE + ": unknown profile" in str(error), str(error)
+                else:
+                    raise AssertionError((path, name, "unknown runtime state was exposed"))
         rig.step(10000)
         rig.write(DMA + IOVA, 0xabcdef01)
         assert rig.read(PA) == 0xabcdef01
@@ -1030,16 +1052,66 @@ def normal_paused_tcg_has_no_external_cache_fixture_or_dma_test_alias(args, out)
         old_log = rig.log_path.read_text(errors="replace")
         rig.read(CACHED_DMA + IOVA)
         rig.read(DMA + IOVA)
+        rig.read(GPU_CACHED_DMA + IOVA)
         fresh = rig.log_path.read_text(errors="replace")[len(old_log):]
         assert core_diagnostics(fresh) == [
             ("read", CACHED_DMA + IOVA, 4, "(null)", "rejected"),
-            ("read", DMA + IOVA, 4, "(null)", "rejected")], fresh
+            ("read", DMA + IOVA, 4, "(null)", "rejected"),
+            ("read", GPU_CACHED_DMA + IOVA, 4, "(null)", "rejected")], fresh
         assert rig.monitor("query-status")["running"] is False
     finally:
         rig.close()
 
 
-def exact_sparse_windows_preserve_kgsl_testbus_capture_and_reserved_holes(args, out):
+def kgsl_walk_and_halt_use_the_separate_architectural_core(rig):
+    assert rig.get("smmu") == "/machine/apps-smmu"
+    assert rig.get("smmu", GPU_PATH) == "/machine/kgsl-smmu"
+    assert rig.read(GPU_TCU + 0x18) == REFERENCE_VERSION
+    configure_s1(rig)
+    configure_s1(rig, smmu=GPU_CORE, table_base=GPU_TABLE, output=GPU_PA)
+    rig.write(PA, 0x11223344)
+    rig.write(GPU_PA, 0xaabbccdd)
+    # The same SID and IOVA select distinct, real page tables in the two cores.
+    assert rig.read(CACHED_DMA + IOVA) == 0x11223344
+    assert rig.read(GPU_CACHED_DMA + IOVA) == 0xaabbccdd
+    apps_before = snapshot(rig)
+    assert rig.read(GPU_SEMAPHORES[0]) == 1
+    assert rig.read(GPU_SEMAPHORES[1]) == 0
+    assert rig.get("ecats-owner", GPU_PATH) == 0
+    rig.write(GPU_TBUS[0], HALT | 0x42, "q")
+    assert rig.get("dma-blocked-mask", GPU_PATH) == 1
+    assert rig.get("qtest-cache-valid", GPU_PATH) is False
+    rig.write(GPU_CACHED_DMA + IOVA, 0xbad)
+    assert rig.read(GPU_PA) == 0xaabbccdd
+    assert rig.read(CACHED_DMA + IOVA) == 0x11223344
+    rig.step(DELAY_NS - 1)
+    assert rig.get("tbu0-halted", GPU_PATH) is False
+    rig.step(1)
+    assert rig.get("tbu0-halted", GPU_PATH) is True
+    rig.write(GPU_TBUS[0] + 8, IOVA + 7, "q")
+    rig.write(GPU_TBUS[0] + 0x30, AXUSER, "q")
+    rig.write(GPU_TBUS[0] + 0x18, READ_TRIGGER, "q")
+    rig.step(DELAY_NS - 1)
+    assert rig.get("tbu0-ecats-pending", GPU_PATH) is True
+    assert rig.get("tbu0-par", GPU_PATH) == 1
+    rig.step(1)
+    assert rig.get("tbu0-par", GPU_PATH) == (GPU_PA + 7) << 12
+    assert snapshot(rig) == apps_before
+    rig.write(GPU_TBUS[1], HALT | 0x42, "q")
+    rig.step(DELAY_NS)
+    assert rig.get("tbu1-halted", GPU_PATH) is True
+    assert rig.get("dma-blocked-mask", GPU_PATH) == 3
+    rig.write(GPU_TBUS[0] + 0x18, 0, "q")
+    rig.write(GPU_SEMAPHORES[0], 0)
+    rig.write(GPU_TBUS[0], 0, "q")
+    assert rig.get("dma-blocked-mask", GPU_PATH) == 2
+    assert rig.read(GPU_CACHED_DMA + IOVA) == 0xaabbccdd
+    rig.write(GPU_TBUS[1], 0, "q")
+    assert rig.get("dma-blocked-mask", GPU_PATH) == 0
+    assert snapshot(rig) == apps_before
+
+
+def exact_sparse_windows_keep_apps_and_kgsl_state_independent(args, out):
     rig = V500Rig(args, out / "sparse-layout")
     try:
         mtree = rig.monitor("human-monitor-command", {"command-line": "info mtree -f"})
@@ -1054,28 +1126,35 @@ def exact_sparse_windows_preserve_kgsl_testbus_capture_and_reserved_holes(args, 
                 first, last, name = match.groups()
                 found.add((int(first, 16), int(last, 16), name))
         expected = {(address, address + size - 1, TYPE + "-" + kind)
-                    for address, size, kind, _ in defined_windows()}
+                    for address, size, kind, _ in (defined_windows() +
+                                                    defined_windows(GPU_TCU, GPU_TBUS))}
         assert found == expected, (found ^ expected, mtree)
         for index in range(10):
             assert rig.tget(index, "base") == TBUS[index]
             assert rig.tget(index, "status-address") == SEMAPHORES[index]
             assert rig.tget(index, "sid-start") == index * 0x400
         assert rig.get("tcu-base") == TCU
+        assert rig.get("tcu-base", GPU_PATH) == GPU_TCU
+        assert rig.get("tbu-count", GPU_PATH) == 2
+        for index, base in enumerate(GPU_TBUS):
+            assert rig.get(f"tbu{index}-base", GPU_PATH) == base
+            assert rig.get(f"tbu{index}-status-address", GPU_PATH) == GPU_SEMAPHORES[index]
+            assert rig.get(f"tbu{index}-sid-start", GPU_PATH) == index * 0x400
+        names = {item["name"] for item in rig.monitor("qom-list", {"path": GPU_PATH})}
+        assert not any(name.startswith("tbu2-") for name in names)
         halt_tbu(rig, 3)
         acquire(rig, 3)
         rig.twrite(3, 8, 0x123456789, "q")
         before = snapshot(rig)
-        holes = {TCU + offset for offset in (0, 4, 8, 12, 16, 20, 28)}
-        holes.update(address + 4 for address in SEMAPHORES)
-        for base in TBUS:
+        holes = {tcu + offset for tcu in (TCU, GPU_TCU)
+                 for offset in (0, 4, 8, 12, 16, 20, 28)}
+        holes.update(address + 4 for address in SEMAPHORES + GPU_SEMAPHORES)
+        for base in TBUS + GPU_TBUS:
             holes.update(base + off for off in
                          (0x10, 0x14, 0x24, 0x38, 0x3c, 0x40, 0x80, 0x100, 0xffc))
         holes.add(TBUS[-1] + 0x4000)
-        # KGSL has its own DT resources. This apps-only companion must not
-        # synthesize them or connect them to the apps translation pipeline.
-        holes.update((GPU_TCU + 0x18, GPU_TCU + 0x200, GPU_TCU + 0x208))
-        holes.update(base + off for base in GPU_TBUS
-                     for off in (0, 8, 0x18, 0x20, 0x28, 0x30))
+        # KGSL has exactly two TBUs; APPS's remaining eight must not leak here.
+        holes.add(GPU_TBUS[-1] + 0x4000)
         assert all(not (first <= address <= last)
                    for address in holes for first, last, _ in expected)
         for address in sorted(holes):
@@ -1091,7 +1170,8 @@ def exact_sparse_windows_preserve_kgsl_testbus_capture_and_reserved_holes(args, 
         (rig.directory / "expected-layout.json").write_text(json.dumps({
             "windows": sorted(expected), "holes_tested": sorted(holes),
             "dtb_sha256": DTB_SHA256, "dt_evidence_blob": DT_EVIDENCE_BLOB,
-            "kgsl_vendor_extension_implemented": False}, indent=2) + "\n")
+            "kgsl_vendor_extension_implemented": True}, indent=2) + "\n")
+        kgsl_walk_and_halt_use_the_separate_architectural_core(rig)
     finally:
         rig.close()
 
@@ -1100,11 +1180,13 @@ TBU_STATE = struct.Struct(">QQQQQ???qqQI?")
 EXPECTED_CHECKS = 36
 
 
-def packed_device_state(before, reference=True):
+def packed_device_state(before, reference=True, *, tcu=TCU, count=10):
     assert TBU_STATE.size == 72
     data = struct.pack(">IIQIi", int(reference),
-                       REFERENCE_VERSION if reference else 0, TCU, 10, before["owner"])
-    for item in before["tbus"]:
+                       REFERENCE_VERSION if reference else 0, tcu, count, before["owner"])
+    assert len(before["tbus"]) == count
+    states = before["tbus"] + cold_internal_migration_state()["tbus"][:10 - count]
+    for item in states:
         data += TBU_STATE.pack(
             item["halt-sid"], item["va"], item["trigger"], item["axuser"], item["par"],
             item["halt-pending"], item["halted"], item["ecats-pending"],
@@ -1152,29 +1234,36 @@ def actual_architectural_sections(data):
     return results
 
 
-def actual_section(snapshot_path, before, reference=True):
+def actual_section(snapshot_path, before, reference=True, kgsl_before=None):
     data = snapshot_path.read_bytes()
     name = TYPE.encode("ascii")
-    needle = bytes([len(name)]) + name + struct.pack(">II", 0, 1)
-    expected = packed_device_state(before, reference)
-    candidates = []
-    start = 0
-    while True:
-        index = data.find(needle, start)
-        if index < 0:
-            break
-        header = index - 5
-        payload = index + len(needle)
-        if (header >= 8 and data[header] in (1, 4) and
-                data[payload:payload + len(expected)] == expected):
-            candidates.append((header, payload))
-        start = index + 1
-    assert len(candidates) == 1, candidates
-    header, payload = candidates[0]
-    return {"section_header_offset": header, "payload_offset": payload,
-            "section_version": 1, "instance_id": 0, "payload_bytes": 744,
-            "tbu_payload_bytes": 72, "tbu_count": 10,
-            "all_serialized_fields_match_source_qom": reference,
+
+    def section(instance, state, tcu, count):
+        needle = bytes([len(name)]) + name + struct.pack(">II", instance, 1)
+        expected = packed_device_state(state, reference, tcu=tcu, count=count)
+        candidates = []
+        start = 0
+        while True:
+            index = data.find(needle, start)
+            if index < 0:
+                break
+            header = index - 5
+            payload = index + len(needle)
+            if (header >= 8 and data[header] in (1, 4) and
+                    data[payload:payload + len(expected)] == expected):
+                candidates.append((header, payload))
+            start = index + 1
+        assert len(candidates) == 1, (instance, candidates)
+        header, payload = candidates[0]
+        return {"section_header_offset": header, "payload_offset": payload,
+                "section_version": 1, "instance_id": instance, "payload_bytes": 744,
+                "tbu_payload_bytes": 72, "tbu_count": count,
+                "all_serialized_fields_match_source_qom": reference}
+
+    apps = section(0, before, TCU, 10)
+    kgsl = section(1, kgsl_before, GPU_TCU, 2)
+    kgsl["inactive_tbu_slots_are_reset"] = True
+    return {**apps, "kgsl_section": kgsl, "kgsl_source_state": kgsl_before,
             "architectural_smmuv2_sections": actual_architectural_sections(data)}
 
 
@@ -1189,7 +1278,12 @@ def take_snapshot(source, path, witness, before=None):
     assert sent["status"] == "completed"
     assert source.monitor("query-status")["status"] == "postmigrate"
     assert path.stat().st_size > 0
-    section = actual_section(path, before, source.reference)
+    if source.reference:
+        kgsl_before = kgsl_snapshot(source)
+    else:
+        kgsl_before = cold_internal_migration_state()
+        kgsl_before["tbus"] = kgsl_before["tbus"][:2]
+    section = actual_section(path, before, source.reference, kgsl_before)
     return before, sent, section
 
 
@@ -1202,9 +1296,13 @@ def prime_different_destination_cache(target):
     assert target.read(CACHED_DMA + IOVA) == 0xdeadbeef
     assert target.get("qtest-cache-hits") > hits
     assert target.get("qtest-cache-valid") is True
+    configure_s1(target, smmu=GPU_CORE, table_base=GPU_TABLE, output=GPU_PA + 0x1000)
+    target.write(GPU_PA + 0x1000, 0xf00d1234)
+    assert target.read(GPU_CACHED_DMA + IOVA) == 0xf00d1234
+    assert target.get("qtest-cache-valid", GPU_PATH) is True
 
 
-def restore_snapshot(target, path, source_clock, before, witness):
+def restore_snapshot(target, path, source_clock, before, witness, kgsl_before):
     target.set_clock(source_clock)
     target.monitor("migrate-incoming", file_channels(path))
     got = wait_migration(target)
@@ -1213,7 +1311,9 @@ def restore_snapshot(target, path, source_clock, before, witness):
     # No companion MMIO, cont or timer advance before all restored state,
     # the live DMA blocker and the real external cache are observed.
     assert snapshot(target) == before
+    assert kgsl_snapshot(target) == kgsl_before
     assert target.get("qtest-cache-valid") is False
+    assert target.get("qtest-cache-valid", GPU_PATH) is False
     assert target.read(RAM_WITNESS) == witness
     return got
 
@@ -1292,6 +1392,9 @@ def migration_checks(args, out, report):
 
     try:
         source = new("migration-ten-halts-source")
+        for base in GPU_TBUS:
+            source.write(base, HALT | 0x42, "q")
+        assert source.read(GPU_SEMAPHORES[1]) == 1
         for index in range(10):
             configure_s1(source, index)
             source.write(pa(index), 0x71000000 + index)
@@ -1308,7 +1411,8 @@ def migration_checks(args, out, report):
         before, sent, section = take_snapshot(source, halt_path, 0x56353031)
         target = new("migration-ten-halts-target", incoming=True)
         prime_different_destination_cache(target)
-        got = restore_snapshot(target, halt_path, source.last_clock, before, 0x56353031)
+        got = restore_snapshot(target, halt_path, source.last_clock, before, 0x56353031,
+                               section["kgsl_source_state"])
         # Both the ordinary and genuinely cached aliases must honor the
         # already-published incoming gate before companion MMIO.
         target.write(DMA + IOVA, 0xbad)
@@ -1323,12 +1427,22 @@ def migration_checks(args, out, report):
         target.monitor("cont")
         for index in range(10):
             target.step(49 if index == 0 else 99)
+            if index == 0:
+                assert target.get("tbu0-halt-pending", GPU_PATH) is True
+                assert target.get("tbu1-halt-pending", GPU_PATH) is True
             assert target.tget(index, "halt-pending") is True
             assert target.tget(index, "halted") is False
             target.step(1)
+            if index == 0:
+                assert target.get("tbu0-halted", GPU_PATH) is True
+                assert target.get("tbu1-halted", GPU_PATH) is True
             for number in range(10):
                 assert target.tget(number, "halted") is (number <= index)
                 assert target.tget(number, "halt-pending") is (number > index)
+        assert target.get("tbu0-halted", GPU_PATH) is True
+        assert target.get("tbu1-halted", GPU_PATH) is True
+        assert target.get("dma-blocked-mask", GPU_PATH) == 3
+        assert target.get("ecats-owner", GPU_PATH) == 1
         # Only now, after every preserved timer boundary, touch companion
         # registers. A read could not have restored a missing timer.
         acquire(target, 9)
@@ -1345,7 +1459,16 @@ def migration_checks(args, out, report):
         source2.write(PA, 0x72000000)
         source2.write(pa(7), 0x72000007)
         source2.write(PA + 0x1000, 0x1234abcd)
+        configure_s1(source2, smmu=GPU_CORE, table_base=GPU_TABLE, output=GPU_PA)
+        source2.write(GPU_PA, 0x73000000)
+        assert source2.read(GPU_CACHED_DMA + IOVA) == 0x73000000
+        source2.write(GPU_TBUS[0], HALT | 0x42, "q")
         halt_tbu(source2, 7)
+        assert source2.get("tbu0-halted", GPU_PATH) is True
+        assert source2.read(GPU_SEMAPHORES[0]) == 1
+        source2.write(GPU_TBUS[0] + 8, IOVA + 7, "q")
+        source2.write(GPU_TBUS[0] + 0x30, AXUSER, "q")
+        source2.write(GPU_TBUS[0] + 0x18, READ_TRIGGER, "q")
         acquire(source2, 7)
         request(source2, 7, va=IOVA + 5, wait=False)
         source2.step(400)
@@ -1359,18 +1482,25 @@ def migration_checks(args, out, report):
         target2 = new("migration-ecats-target", incoming=True)
         prime_different_destination_cache(target2)
         configure_s1(target2, 7, output=PA + 0x1000)
-        got2 = restore_snapshot(target2, ecats_path, source2.last_clock, before2, 0x56353032)
+        got2 = restore_snapshot(target2, ecats_path, source2.last_clock, before2, 0x56353032,
+                                section2["kgsl_source_state"])
         completed("v1_captured_ecats_owner_shadow_context_and_ram_roundtrip",
                   ecats_path, sent2, got2, section2, source2.last_clock)
         check("v1_owner_captured_request_staging_and_pending_halt_restore_before_companion_mmio")
 
         target2.monitor("cont")
         target2.step(599)
+        assert target2.get("tbu0-ecats-pending", GPU_PATH) is True
+        assert target2.get("tbu0-par", GPU_PATH) == 1
         assert target2.tget(7, "ecats-pending") is True
         assert target2.tget(7, "par") == 1
         target2.step(1)
         assert target2.tget(7, "ecats-pending") is False
         assert target2.tget(7, "par") == (pa(7) + 5) << 12
+        assert target2.get("tbu0-ecats-pending", GPU_PATH) is False
+        assert target2.get("tbu0-par", GPU_PATH) == (GPU_PA + 7) << 12
+        assert target2.get("tbu0-captured-sid", GPU_PATH) == 0x42
+        assert target2.get("ecats-owner", GPU_PATH) == 0
         assert target2.tget(7, "captured-sid") == sid(7)
         assert target2.tget(7, "captured-va") == IOVA + 5
         assert target2.tget(7, "va") == 0x9000
@@ -1389,6 +1519,7 @@ def migration_checks(args, out, report):
         request(target2, 7, write=True)
         assert target2.tget(7, "par") == 1
         assert fsr(target2, 7) == 8
+        assert target2.read(cb(0, GPU_CORE) + 0x58) & FSR_MASK == 0
         assert target2.read(APPS + 0x1400 + 7 * 4) == sid(7)
         target2.wire(9, True)
         clear_faults(target2, 7)
@@ -1469,19 +1600,19 @@ def main():
         "expected_rejected_migrations": 2, "rejected_migrations": [],
         "expected_corrupted_stream_rejections": 2, "corrupted_stream_rejections": [],
         "vmstate_version": 1, "architectural_smmuv2_vmstate_version": 3,
-        "tcu_count": 1, "tbu_count": 10, "register_count": 71,
-        "sparse_window_count": 71, "mapped_bytes": 484,
-        "register_slots_32_bit": 21, "register_slots_64_bit": 50,
+        "tcu_count": 2, "tbu_count": 12, "register_count": 86,
+        "sparse_window_count": 86, "mapped_bytes": 584,
+        "register_slots_32_bit": 26, "register_slots_64_bit": 60,
         "reference_hw_version": REFERENCE_VERSION, "reference_delay_ns": DELAY_NS,
         "reference_hw_version_is_measured": False,
         "reference_profile_is_default": False,
         "hardware_stall_queue_implemented": False,
-        "kgsl_vendor_extension_implemented": False,
+        "kgsl_vendor_extension_implemented": True,
         "qtest_cache_fixture_used": True,
         "qemu_sha256": initial_hash, "script_sha256": digest(__file__),
         "guest_cpu_executed": False, "native_kernel_probe_observed": False,
         "android_boot_passed": False,
-        "scope": "Actual compiled apps companion QTest/QMP transactions, shared "
+        "scope": "Actual APPS and KGSL companion QTest/QMP transactions, separate "
                  "SMMUv2 stream matching and S1 walking, real IOMMU notifier "
                  "cache revocation, and real state/RAM migration",
         "source_commit": SOURCE_COMMIT,
@@ -1507,7 +1638,7 @@ def main():
                 default_profile_rejects_vendor_state_without_breaking_architectural_dma,
                 an_explicit_supported_non_v1_identity_is_required_at_realization,
                 normal_paused_tcg_has_no_external_cache_fixture_or_dma_test_alias,
-                exact_sparse_windows_preserve_kgsl_testbus_capture_and_reserved_holes):
+                exact_sparse_windows_keep_apps_and_kgsl_state_independent):
             current = test.__name__
             test(args, out)
             report["checks"].append({"name": current, "passed": True})
@@ -1522,6 +1653,9 @@ def main():
             all(item["source_status"] == item["target_status"] == "completed"
                 and item["payload_bytes"] == 744 and item["tbu_count"] == 10
                 and item["all_serialized_fields_match_source_qom"] is True
+                and item["kgsl_section"]["tbu_count"] == 2
+                and item["kgsl_section"]["all_serialized_fields_match_source_qom"] is True
+                and item["kgsl_section"]["inactive_tbu_slots_are_reset"] is True
                 and item["target_companion_mmio_before_first_observation"] is False
                 and item["target_external_cache_was_primed"] is True
                 and item["target_external_cache_invalid_before_first_observation"] is True

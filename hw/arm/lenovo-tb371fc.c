@@ -1747,6 +1747,18 @@ static void tb371fc_create_smmuv500(TB371FCMachineState *s)
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1,
                        QCOM_SMMUV500_QTEST_CACHE_BASE);
     }
+
+    dev = qdev_new(TYPE_QCOM_SMMUV500);
+    qcom_smmuv500_set_kgsl_layout(dev);
+    object_property_add_child(OBJECT(s), "kgsl-smmu-v500", OBJECT(dev));
+    object_property_set_link(OBJECT(dev), "smmu", OBJECT(s->kgsl_smmu),
+                             &error_fatal);
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, QCOM_SMMUV500_KGSL_TCU_BASE);
+    if (qtest_enabled()) {
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1,
+                       QCOM_SMMUV500_KGSL_QTEST_CACHE_BASE);
+    }
 }
 
 static void tb371fc_create_smmus(TB371FCMachineState *s)

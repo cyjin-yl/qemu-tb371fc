@@ -1,9 +1,10 @@
 /*
- * Qualcomm apps SMMUv500 TCU/TBU digital reference companion.
+ * Qualcomm SMMUv500 TCU/TBU digital reference companion.
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
  * Pinned OnePlus arm-smmu.c and original TB371FC DT establish the register
- * protocol and ten TBU ranges. The explicit version and 1 us delays are
+ * protocol, ten APPS TBU ranges and two KGSL TBU ranges. The version and
+ * 1 us delays are
  * reference assumptions, not measured silicon identity or timing.
  * Translation and faults use the linked architectural SMMUv2 core.
  * See tb371fc/docs/smmuv500-reference.md.
@@ -26,7 +27,7 @@
 #include "qemu/units.h"
 #include "system/qtest.h"
 
-#define TBU_COUNT 10
+#define TBU_COUNT 10 /* Fixed migration capacity; active geometry is num_tbus. */
 #define TBU_SIDS 0x400
 #define CONTAINER_SIZE 0x28000
 #define CACHE_SIZE (16 * MiB)
@@ -38,7 +39,6 @@
 #define AXUSER_MASK (UINT64_C(0xff) << 36)
 #define TRIGGER_MASK UINT64_C(0x1ff)
 #define PAR_MASK UINT64_C(0x0000fffffffff001)
-#define ALL_TBUS ((1U << TBU_COUNT) - 1)
 
 enum WindowKind {
     W_VERSION, W_SEMAPHORE, W_HALT_SID, W_VA, W_TRIGGER, W_STATUS,
@@ -119,7 +119,7 @@ static uint32_t requested_mask(QcomSmmuv500State *s)
     uint32_t mask = 0;
     unsigned i;
 
-    for (i = 0; i < TBU_COUNT; i++) {
+    for (i = 0; i < s->num_tbus; i++) {
         if (s->tbu[i].halt_sid & HALT_REQ) {
             mask |= 1U << i;
         }
@@ -132,7 +132,7 @@ static bool smmuv500_stream_blocked(void *opaque, uint16_t sid)
     QcomSmmuv500State *s = opaque;
     unsigned tbu = sid / TBU_SIDS;
 
-    return tbu < TBU_COUNT &&
+    return tbu < s->num_tbus &&
            (qatomic_read(&s->dma_blocked_mask) & (1U << tbu));
 }
 
@@ -155,7 +155,7 @@ static void smmuv500_schedule(QcomSmmuv500State *s)
     if (!s->ready || !s->enabled_reference) {
         return;
     }
-    for (i = 0; i < TBU_COUNT; i++) {
+    for (i = 0; i < s->num_tbus; i++) {
         Smmuv500Tbu *t = &s->tbu[i];
 
         if (t->halt_pending) {
@@ -179,7 +179,7 @@ static void smmuv500_timer(void *opaque)
     if (!s->ready || !s->enabled_reference) {
         return;
     }
-    for (i = 0; i < TBU_COUNT; i++) {
+    for (i = 0; i < s->num_tbus; i++) {
         Smmuv500Tbu *t = &s->tbu[i];
 
         if (t->halt_pending && now >= t->halt_deadline_ns) {
@@ -555,7 +555,8 @@ static int smmuv500_pre_load(void *opaque)
 
     s->ready = false;
     timer_del(s->timer);
-    qatomic_set(&s->dma_blocked_mask, s->enabled_reference ? ALL_TBUS : 0);
+    qatomic_set(&s->dma_blocked_mask,
+                s->enabled_reference ? (1U << s->num_tbus) - 1 : 0);
     return 0;
 }
 
@@ -569,7 +570,7 @@ static bool valid_tbu_state(QcomSmmuv500State *s, unsigned i)
         (t->axuser & ~AXUSER_MASK) || (t->par & ~PAR_MASK) ||
         ((t->par & 1) && t->par != 1) ||
         (t->captured_va & ~VA_MASK) ||
-        t->captured_sid >= TBU_COUNT * TBU_SIDS) {
+        t->captured_sid >= s->num_tbus * TBU_SIDS) {
         return false;
     }
     if ((t->halt_pending && t->halted) ||
@@ -597,7 +598,7 @@ static bool valid_tbu_state(QcomSmmuv500State *s, unsigned i)
         (s->ecats_owner != (int32_t)i || !t->halted || !(t->trigger & 1))) {
         return false;
     }
-    if (!s->enabled_reference &&
+    if ((!s->enabled_reference || i >= s->num_tbus) &&
         (t->halt_sid || t->va || t->trigger || t->axuser ||
          t->par != 1 || t->halt_pending || t->halted || t->ecats_pending ||
          t->captured_va || t->captured_sid || t->captured_write)) {
@@ -611,7 +612,7 @@ static int smmuv500_post_load(void *opaque, int version)
     QcomSmmuv500State *s = opaque;
     unsigned i;
 
-    if (s->ecats_owner < -1 || s->ecats_owner >= TBU_COUNT ||
+    if (s->ecats_owner < -1 || s->ecats_owner >= (int32_t)s->num_tbus ||
         (!s->enabled_reference && s->ecats_owner != -1)) {
         error_report(TYPE_QCOM_SMMUV500 ": invalid migrated ECATS owner");
         return -EINVAL;
@@ -865,6 +866,8 @@ static void smmuv500_unrealize(DeviceState *dev)
 static void smmuv500_realize(DeviceState *dev, Error **errp)
 {
     QcomSmmuv500State *s = QCOM_SMMUV500(dev);
+    Object *obj = OBJECT(dev);
+    unsigned i, j;
 
     if ((s->enabled_reference &&
          s->reference_hw_version != REFERENCE_VERSION) ||
@@ -885,6 +888,29 @@ static void smmuv500_realize(DeviceState *dev, Error **errp)
         return;
     }
     s->attached = true;
+    init_window(s, &s->version_window, 0, W_VERSION, 0x18, 4);
+    for (i = 0; i < s->num_tbus; i++) {
+        hwaddr base = tbu_offset(i);
+
+        init_window(s, &s->windows[i][W_SEMAPHORE - 1], i, W_SEMAPHORE,
+                    0x200 + i * 8, 4);
+        init_window(s, &s->windows[i][W_HALT_SID - 1], i, W_HALT_SID,
+                    base + 0x00, 8);
+        init_window(s, &s->windows[i][W_VA - 1], i, W_VA, base + 0x08, 8);
+        init_window(s, &s->windows[i][W_TRIGGER - 1], i, W_TRIGGER,
+                    base + 0x18, 8);
+        init_window(s, &s->windows[i][W_STATUS - 1], i, W_STATUS,
+                    base + 0x20, 4);
+        init_window(s, &s->windows[i][W_PAR - 1], i, W_PAR, base + 0x28, 8);
+        init_window(s, &s->windows[i][W_AXUSER - 1], i, W_AXUSER,
+                    base + 0x30, 8);
+        for (j = 0; j < ARRAY_SIZE(tbu_observations); j++) {
+            const ObservationInfo *o = &tbu_observations[j];
+            g_autofree char *name = g_strdup_printf("tbu%u-%s", i, o->name);
+
+            add_observation(obj, name, o->type, o->field, i);
+        }
+    }
     if (qtest_enabled()) {
         s->cache_iommu = arm_smmuv2_get_dma_mr(s->smmu, 0x42);
         iommu_notifier_init(&s->cache_notifier, smmuv500_cache_unmap,
@@ -906,7 +932,7 @@ static void smmuv500_realize(DeviceState *dev, Error **errp)
 static void smmuv500_init(Object *obj)
 {
     QcomSmmuv500State *s = QCOM_SMMUV500(obj);
-    unsigned i, j;
+    unsigned i;
 
     s->tcu_base = QCOM_SMMUV500_TCU_BASE;
     s->num_tbus = TBU_COUNT;
@@ -915,29 +941,8 @@ static void smmuv500_init(Object *obj)
     memory_region_init(&s->container, obj, TYPE_QCOM_SMMUV500 "-sparse",
                        CONTAINER_SIZE);
     sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->container);
-    init_window(s, &s->version_window, 0, W_VERSION, 0x18, 4);
     for (i = 0; i < TBU_COUNT; i++) {
-        hwaddr base = tbu_offset(i);
-
         s->tbu[i].par = 1;
-        init_window(s, &s->windows[i][W_SEMAPHORE - 1], i, W_SEMAPHORE,
-                    0x200 + i * 8, 4);
-        init_window(s, &s->windows[i][W_HALT_SID - 1], i, W_HALT_SID,
-                    base + 0x00, 8);
-        init_window(s, &s->windows[i][W_VA - 1], i, W_VA, base + 0x08, 8);
-        init_window(s, &s->windows[i][W_TRIGGER - 1], i, W_TRIGGER,
-                    base + 0x18, 8);
-        init_window(s, &s->windows[i][W_STATUS - 1], i, W_STATUS,
-                    base + 0x20, 4);
-        init_window(s, &s->windows[i][W_PAR - 1], i, W_PAR, base + 0x28, 8);
-        init_window(s, &s->windows[i][W_AXUSER - 1], i, W_AXUSER,
-                    base + 0x30, 8);
-        for (j = 0; j < ARRAY_SIZE(tbu_observations); j++) {
-            const ObservationInfo *o = &tbu_observations[j];
-            g_autofree char *name = g_strdup_printf("tbu%u-%s", i, o->name);
-
-            add_observation(obj, name, o->type, o->field, i);
-        }
     }
     add_observation(obj, "tcu-base", "uint64", OBS_TCU_BASE, 0);
     add_observation(obj, "tbu-count", "uint32", OBS_TBU_COUNT, 0);
@@ -949,6 +954,17 @@ static void smmuv500_init(Object *obj)
         add_observation(obj, "qtest-cache-fills", "uint64", OBS_CACHE_FILLS, 0);
         add_observation(obj, "qtest-cache-unmaps", "uint64", OBS_CACHE_UNMAPS, 0);
     }
+}
+
+void qcom_smmuv500_set_kgsl_layout(DeviceState *dev)
+{
+    QcomSmmuv500State *s = QCOM_SMMUV500(dev);
+
+    /* Board-owned geometry from the supplied TB371FC DT, before realize. */
+    g_assert(!dev->realized);
+    s->tcu_base = QCOM_SMMUV500_KGSL_TCU_BASE;
+    s->num_tbus = 2;
+    memory_region_set_size(&s->container, 0x8000);
 }
 
 static void smmuv500_finalize(Object *obj)
@@ -972,7 +988,7 @@ static void smmuv500_class_init(ObjectClass *klass, const void *data)
     DeviceClass *dc = DEVICE_CLASS(klass);
     ResettableClass *rc = RESETTABLE_CLASS(klass);
 
-    dc->desc = "Qualcomm apps SMMUv500 finite reference companion";
+    dc->desc = "Qualcomm SMMUv500 finite reference companion";
     dc->realize = smmuv500_realize;
     dc->unrealize = smmuv500_unrealize;
     dc->vmsd = &vmstate_smmuv500;

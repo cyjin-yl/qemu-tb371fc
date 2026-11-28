@@ -1,8 +1,8 @@
-# TB371FC apps SMMUv500 reference companion
+# TB371FC APPS and KGSL SMMUv500 reference companions
 
 `qcom-smmuv500` adds the bounded Qualcomm TCU/TBU interface for the
-original DT's apps SMMU. It is a companion to the existing functional
-`arm-smmuv2` stage-1 model, not a second page-table walker. The
+original DT's APPS and KGSL SMMUs. Each companion connects to its own existing
+functional `arm-smmuv2` stage-1 core and reuses that core's page-table walker. The
 architectural aperture, context banks, faults, IRQs, ATS operations and
 VMState version 3 remain owned by that core. The current core adds an explicit
 granule profile while the board still defaults to 4 KiB. The frozen 3ef98 and
@@ -24,15 +24,24 @@ supporting headers and upstream distinctions. The
 preserves raw cells from DTB SHA256
 `5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207`.
 
-The research includes both apps and KGSL SMMUs, twelve TBUs in total.
-This implementation covers only **apps TCU plus its ten TBUs**. Existing
-KGSL architectural state remains unchanged; its vendor TCU/TBU resources
-are not mapped here. Its unresolved GCC parent-clock warning is not fixed
-by enabling this companion. The four MNOC TBU GDSC control words are already owned by the existing
-GCC model (power domains 7–10); their native provider and consumer
-readiness require separate run evidence. The PCIe TBU CBCR is also
+The implementation now covers both DT geometries: **APPS TCU with ten TBUs**
+and **KGSL TCU with two TBUs**. The original-kernel native013 diagnostic,
+after the two GCC fabric gate corrections, reached KGSL architectural
+identification and then faulted at physical `0x03dc2018` in
+`qsmmuv500_arch_init+0x88`. Its supplied and delivered original DT contains
+the KGSL `tcu-base` resource `<0x03dc2000 0x20>` and the two TBU resources
+shown below. The pinned driver reads TCU +0x18 for both SMMUs. The missing
+board companion mapping caused that fault; the driver and DT do not establish
+a measured TCU version.
+
+Each companion owns a separate ECATS owner, halt state, timer and SMMUv2
+link. No KGSL operation is forwarded into the APPS translation pipeline.
+The existing global reference options select the same explicitly synthetic
+protocol for both instances. The four MNOC TBU GDSC control words are already
+owned by the existing GCC model (power domains 7–10); their native provider
+and consumer readiness require separate run evidence. The PCIe TBU CBCR is also
 modeled, while its external parent remains unknown and unconnected.
-The apps companion does not add power-state coupling to those dependencies.
+The companions do not add power-state coupling to those dependencies.
 The [complete GDSC DT and ownership review](../evidence/wholeboard-20261123-a47/smmuv500-tbu-gdsc-review.json)
 records this distinction.
 
@@ -82,8 +91,21 @@ regions and do not become RAM.
 | 8 | mnoc_sf_0 | 151a5000 | 15182240 | 2000–23ff |
 | 9 | mnoc_sf_1 | 151a9000 | 15182248 | 2400–27ff |
 
-Addresses and SIDs in this table are hexadecimal. VERSION is a 32-bit
-read-only word at TCU +0x18. Only the low 32-bit semaphore word is mapped;
+The KGSL architectural aperture is `0x03da0000 + 0x10000`.
+Its independent companion is `/machine/kgsl-smmu-v500`, with a sparse
+container at `0x03dc2000 + 0x8000`:
+
+| TBU index | Original DT name | Debug base | Semaphore address | Complete SID range |
+| --- | --- | --- | --- | --- |
+| 0 | gfx_0 | 03dc5000 | 03dc2200 | 0000–03ff |
+| 1 | gfx_1 | 03dc9000 | 03dc2208 | 0400–07ff |
+
+The two instances have disjoint registers and separate architectural cores,
+even where their numeric SIDs overlap. The APPS-only remaining eight TBU
+windows and observation properties are absent from KGSL.
+
+Addresses and SIDs in these tables are hexadecimal. VERSION is a 32-bit
+read-only word at each TCU +0x18. Only the low 32-bit semaphore word is mapped;
 the upper four bytes of each DT status resource remain a hole.
 
 | TBU word | Offset | Access | Supported state |
@@ -95,7 +117,8 @@ the upper four bytes of each DT status resource remain a hole.
 | PAR | 28 | 32/64-bit R/O | fault bit 0, complete byte PA in bits [47:12] |
 | AXUSER | 30 | 32/64-bit R/W | CDMID bits [43:36] |
 
-This gives 71 individual register windows and 484 mapped bytes. Register
+APPS has 71 register windows and 484 mapped bytes; KGSL has 15 windows and
+100 mapped bytes. The board total is 86 windows and 584 mapped bytes. Register
 names are prefixed `qcom-smmuv500-` and use version, semaphore,
 halt-sid, va, trigger, status, par and axuser. Paired registers support
 aligned low/high 32-bit accesses as well as aligned 64-bit accesses.
@@ -119,7 +142,7 @@ immediately permits new translations. The emulated DMA API is synchronous:
 blocked accesses return access errors and are not queued for later replay.
 This is a reference limitation, not a model of the physical stall queue.
 
-ECATS has one owner across all ten TBUs. Reading a free semaphore
+Each TCU has one ECATS owner across its own TBUs (ten for APPS, two for KGSL). Reading a free semaphore
 acquires it and returns 1. While owned, reads at every semaphore,
 including the owner's, return 0. Only an owner write of zero with no
 pending ECATS operation releases it. Nonowner, nonzero and pending
@@ -171,8 +194,11 @@ or bootloader context is silently programmed.
 
 VMState `qcom-smmuv500` is version 1/minimum 1. Before runtime data it
 checks immutable profile, reference version, physical TCU base and TBU
-count. One parent section contains owner and all ten TBU states, avoiding
-cross-section arbitration dependencies. Pre-load stops the timer and
+count. Each parent section contains its owner and a fixed capacity of ten
+TBU state slots. APPS uses all ten; KGSL uses two and requires the eight
+inactive slots to retain canonical reset state. Runtime masks, deadlines
+and SID checks use the active count. APPS and KGSL remain distinct instances
+with geometry equality checks, avoiding cross-section arbitration dependencies. Pre-load stops the timer and
 temporarily blocks reference DMA. Post-load validates masks, reachable
 trigger/capture relationships, ownership and pending deadlines; it then
 restores the blocker, sends real UNMAP notifications and rearms the
@@ -182,16 +208,17 @@ the restored state effective.
 
 Same-binary migrations require matching reference assumptions and core
 geometry. Both profile mismatch directions reject. Historical binaries
-without the companion are outside this compatibility claim. QTest's
+without both companions are outside this compatibility claim. QTest's
 virtual time origin is not migrated; tests must align the target clock
 before restoring absolute pending deadlines.
 
 ## QTest cache witness and limits of native progress
 
 Normal TCG has no cache-fixture window or properties. Under qtest only,
-`0x51000000 + 16 MiB` is a RAM-target DMA cache client for SID 0x42.
-It calls the real IOMMU translator on a miss and deliberately reuses the
-cached entry on a hit. Its actual UNMAP callback invalidates that entry.
+`0x51000000 + 16 MiB` and `0x52000000 + 16 MiB` are independent RAM-target
+DMA cache clients for SID 0x42 in APPS and KGSL respectively.
+Each calls its core's real IOMMU translator on a miss and deliberately
+reuses the cached entry on a hit. Its actual UNMAP callback invalidates that entry.
 Read-only `qtest-cache-valid`, `qtest-cache-hits`,
 `qtest-cache-fills` and `qtest-cache-unmaps` distinguish a real
 cached access from an uncached repeated read. These diagnostic counters
@@ -210,6 +237,22 @@ GPU execution remain outside this companion. Existing architectural
 stage-1 restrictions continue to fail through the original walker.
 Acceptance must distinguish compiled-device QTests and real migrations
 from observed original-kernel behavior; neither proves Android boot.
+
+## Current geometry regression scope
+
+The existing 36-scenario suite retains the APPS walk, fault, permission,
+timer and migration negatives. Its sparse-layout scenario also checks both
+DT resource maps, separate ownership and halt ranges, and the same SID/IOVA
+translated through different real APPS and KGSL page tables. Both actual
+migration sections are decoded against the corresponding source state,
+including the unused KGSL slots. The two successful roundtrips exercise
+pending KGSL halt and ECATS operations alongside the APPS operations.
+
+The current contract reports two TCUs, twelve active TBUs, 86 sparse windows
+and 584 mapped bytes. Earlier reports below describe the source and binary
+they actually tested; their APPS-only geometry and hashes are unchanged.
+Compiled-model regression success is separate from a later original-kernel
+run and does not establish physical DMA, silicon identity or Android boot.
 
 ## Actual 3ef98 validation
 
