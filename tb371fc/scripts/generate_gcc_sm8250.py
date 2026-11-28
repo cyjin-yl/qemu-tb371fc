@@ -348,6 +348,14 @@ def main():
     ufs_phy = next(d for d in gdscs if d['name'] == 'ufs_phy_gdsc')
     if (ufs_phy['id'], ufs_phy['reg'], ufs_phy['retention']) != (4, 0x77004, False):
         raise ValueError('unexpected UFS PHY GDSC register or power states')
+    retain_ff_extra = []
+    for name, expected_id, expected_reg in (
+            ('pcie_0_gdsc', 0, 0x6b004), ('usb30_sec_gdsc', 6, 0x10004)):
+        domain = next(d for d in gdscs if d['name'] == name)
+        if (domain['id'], domain['reg'], domain['retention']) != (
+                expected_id, expected_reg, True):
+            raise ValueError('unexpected USB/PCIe GDSC register or power states')
+        retain_ff_extra.append(domain)
     # Known addresses and write/RO masks: no catch-all MMIO backing store.
     regs = {}
     def add(reg, rw=0, ro=0):
@@ -385,9 +393,10 @@ def main():
     add(video_facts[0], retention_mask)
     for d in resets: add(d['reg'], d['mask'])
     for d in gdscs: add(d['reg'], 0xfff007, 0x80000000)
-    # Only this observed UFS PHY control word gains the vendor request bit.
-    # PWRSTS_OFF_ON and the existing digital power transitions are unchanged.
-    add(ufs_phy['reg'], 1 << retain_ff_bit)
+    # Restrict the vendor request to the three explicitly bound control words.
+    # Power-state declarations and the existing digital transitions are unchanged.
+    for domain in [ufs_phy] + retain_ff_extra:
+        add(domain['reg'], 1 << retain_ff_bit)
     add(0x4d110, 3); add(0x71028, 3)
     for reg, (rw, ro) in regs.items():
         if rw & ro: raise ValueError('overlapping rw/ro bits at ' + hex(reg))
@@ -463,14 +472,29 @@ def main():
                                             register_owner=dict(path='drivers/clk/qcom/gcc-sm8250.c',
                                                                 sha256=hashes['drivers/clk/qcom/gcc-sm8250.c'],
                                                                 line=ufs_phy['line']),
-                                            scope='UFS PHY digital retain request only; no retained payload or new power state. Existing XO and virtual transition conditions still apply.')],
+                                            scope='UFS PHY digital retain request only; no retained payload or new power state. Existing XO and virtual transition conditions still apply.')] +
+                    [dict(name='oneplus-kona-' + d['name'].replace('_gdsc', '').replace('_', '-') + '-retain-ff',
+                          revision=VENDOR_REVISION,
+                          path=VENDOR_GDSC_PATH, url=VENDOR_GDSC_URL,
+                          sha256=VENDOR_GDSC_SHA256,
+                          power_domain_ids=[d['id']],
+                          register_offset=d['reg'],
+                          write_mask=1 << retain_ff_bit,
+                          field_bits=dict(retain_ff=retain_ff_bit),
+                          macro_line=retain_ff_line,
+                          dt_property='qcom,retain-regs',
+                          register_owner=dict(path='drivers/clk/qcom/gcc-sm8250.c',
+                                              sha256=hashes['drivers/clk/qcom/gcc-sm8250.c'],
+                                              line=d['line']),
+                          scope='USB/PCIe digital retain request only; no retained payload or new power state. Existing XO and virtual transition conditions still apply.')
+                     for d in retain_ff_extra],
                     clocks=clocks, resets=resets, power_domains=gdscs,
                     registers=[dict(offset=reg, write_mask=rw, status_mask=ro) for reg, (rw, ro) in sorted(regs.items())])
     (args.output_root / 'tb371fc/docs/gcc-sm8250-registers.json').write_text(json.dumps(manifest, indent=2) + '\n')
     out = ['/* SPDX-License-Identifier: GPL-2.0-only */',
            '/* Generated register facts from Linux v6.12.114 gcc-sm8250.c.',
            ' * Source copyright (c) 2018-2020, The Linux Foundation. All rights reserved.',
-           ' * CPUSS, USB muxes, AHB retention and UFS PHY retain-FF use pinned Kona facts.',
+           ' * CPUSS, USB muxes, AHB retention and GDSCR retain-FF use pinned Kona facts.',
            ' * Regenerate with tb371fc/scripts/generate_gcc_sm8250.py; see manifest.',
            ' */', 'static const GccClockDesc gcc_clocks[GCC_CLOCKS] = {']
     for d in clocks:
