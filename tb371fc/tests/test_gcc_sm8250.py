@@ -333,6 +333,42 @@ def absent_external_parent_is_not_success(r):
     r.expect_hz(name, 0)
 
 
+def gpu_fabric_gate_status_without_modeled_rate(r):
+    clocks = ((37, 0x7100c, 'gcc_gpu_memnoc_gfx_clk'),
+              (38, 0x71018, 'gcc_gpu_snoc_dvm_gfx_clk'))
+    for number, offset, name in clocks:
+        other = clocks[1 if number == 37 else 0][1]
+        r.expect_hz(name + '_parent', 0)
+        r.expect_hz(name, 0)
+        assert r.read(offset) == OFF
+        r.write(offset, 1)
+        assert r.read(offset) == 1
+        assert r.read(other) == OFF
+        r.expect_hz(name, 0)
+        r.write(offset, 0)
+        assert r.read(offset) == OFF
+
+        # The existing remote vote affects gate state, not numeric rate.
+        r.gpio('remote-vote', number, True)
+        assert r.read(offset) == 0
+        r.write(offset, 1)
+        assert r.read(offset) == 1
+        r.write(offset, 0)
+        assert r.read(offset) == 0
+        r.expect_hz(name, 0)
+        r.gpio('remote-vote', number, False)
+        assert r.read(offset) == OFF
+
+        # A cold reset clears both retained requests.
+        r.write(offset, 1)
+        r.gpio('remote-vote', number, True)
+        r.reset()
+        assert r.read(offset) == OFF
+        assert r.read(other) == OFF
+        r.expect_hz(name + '_parent', 0)
+        r.expect_hz(name, 0)
+
+
 def sleep_parent_and_integer_divider(r):
     r.write(0x64008, (5 << 8) | 1)
     r.write(0x64004, ROOT | BUSY)
@@ -481,6 +517,7 @@ TESTS = [cold_defaults, invalid_pll_does_not_lock, pll_vote_lock_and_stop,
          rcg_exact_fraction_and_shadow, invalid_rcg_keeps_previous_active_config,
          invalid_fraction_does_not_ack, stopped_parent_keeps_requested_branch_off, shared_votes_and_remote_voter,
          hwcg_consumer_request, absent_external_parent_is_not_success,
+         gpu_fabric_gate_status_without_modeled_rate,
          sleep_parent_and_integer_divider, reset_lines_and_shared_cbcr_bits,
          software_power_transition, reset_cancels_pending_transitions,
          unsupported_registers_are_diagnosed]
