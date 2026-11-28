@@ -1,0 +1,55 @@
+{
+  "shared_source_commit": "33a0ed896a68ecfab2797154a9f559f2d5c2ab5e",
+  "shared_source_tree": "cbe4b2f83e969a80fe1ea231474be8181930396a",
+  "source_overrides": {
+    "hw/arm/qcom-smmuv500.c": "b4e4ec278e01b33333574283744836b14b93aa9605ecebf3d9a64ded793c7799",
+    "hw/arm/lenovo-tb371fc.c": "a8fba5c5c60ac3df7c943228b42dbafefa08ecc53e521f11fb265764fbea52cd",
+    "hw/misc/qcom-sm8250-llcc.c": "0b37c10753e9e63d7955526c46b3062d2128137a51db7c9c31175481f7fd9072"
+  },
+  "override_base_commit": "300500c8917478f2a1def3e61f81bc8e47ed52d3",
+  "linked_gpu_commit": "0c7c74c190989b3fd67e05d730657c5c748624e0",
+  "input_count": 535,
+  "input_manifest_sha256": "d1b3e01d7ffe291d10de170d478b2fcf359eb9f9b2921691e1873f53f711565c",
+  "linker": "GNU ld (GNU Binutils for Debian) 2.44",
+  "explicit_object_sha256": {
+    "/work/qemu-docbulk-gpu-0a68/objects/hw_arm_qcom-smmuv500.c.o": "c34e198c605bd60c187568519289aac77f2528019e78b519b78d24ec9b5968cd",
+    "/work/qemu-docbulk-gpu-0a68/objects-v5/hw_arm_lenovo-tb371fc.c.o": "ccb425bb356a7d84b24ed5ada7f7b280cf66c51758a8f2a2e0367909bd8f9656",
+    "/work/qemu-docbulk-gpu-0a68/objects-v5/hw_misc_qcom-sm8250-llcc.c.o": "dc9205d4d3b3f0344669b609224512b539180ca75d6aa2ce8b3afbf96b232308",
+    "/work/qemu-ufs-scope-cf8052/build/libsystem.a.p/hw_misc_qcom-coresight-tpda.c.o": "39358265c40c52e68556f83291788f874370aaef6fafd14056f0fefce9565524"
+  },
+  "returncode": 0,
+  "seconds": 63.804,
+  "changed_inputs": [],
+  "shared_source_unchanged": true,
+  "qemu_sha256": "18733bdb2a5b15cb1e0a2add5159b4b346809105619f731fecb1688666d064ab",
+  "passed": true,
+  "scope": "Local integration candidate: GPU change plus latest LLCC fix; shared inputs include TPDA change.",
+  "public_gpu_tree": "a24872834fcb99156daf255b1f8209638a59fb2e",
+  "llcc_local_commit": "300500c8917478f2a1def3e61f81bc8e47ed52d3",
+  "tpda_in_shared_source": true,
+  "baseline_board_model_and_header_match_gpu_parent": true,
+  "compile_results": [
+    {
+      "source": "hw/arm/qcom-smmuv500.c",
+      "returncode": 0,
+      "reused_previous_success": true,
+      "object": "/work/qemu-docbulk-gpu-0a68/objects/hw_arm_qcom-smmuv500.c.o",
+      "object_sha256": "c34e198c605bd60c187568519289aac77f2528019e78b519b78d24ec9b5968cd",
+      "header_sha256": "a8df879f4abe461713c38b0f789102a36370f6ce3dd84028282a635a8b494791"
+    },
+    {
+      "source": "hw/arm/lenovo-tb371fc.c",
+      "returncode": 0,
+      "seconds": 185.661,
+      "object_sha256": "ccb425bb356a7d84b24ed5ada7f7b280cf66c51758a8f2a2e0367909bd8f9656"
+    },
+    {
+      "source": "hw/misc/qcom-sm8250-llcc.c",
+      "returncode": 0,
+      "seconds": 123.406,
+      "object_sha256": "dc9205d4d3b3f0344669b609224512b539180ca75d6aa2ce8b3afbf96b232308"
+    }
+  ],
+  "all_71_component_checks_passed": true,
+  "original_binary_rewritten_by_this_task": false
+}

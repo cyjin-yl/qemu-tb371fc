@@ -138,6 +138,10 @@ jobs:
             --build-dir "$RUNNER_TEMP/qemu-build" --suite components \
             --out "$RUNNER_TEMP/tb371fc-results/components" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/components.log"
+          python3 tb371fc/tests/test_gpu_smmuv500.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/gpu-smmuv500" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/gpu-smmuv500.log"
       - name: Build the pinned unpatched Linux input
         run: |
           set -euo pipefail
