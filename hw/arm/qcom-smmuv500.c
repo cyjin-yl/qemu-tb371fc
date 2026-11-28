@@ -1,5 +1,5 @@
 /*
- * Qualcomm apps SMMUv500 TCU/TBU digital reference companion.
+ * Qualcomm APPS/KGSL SMMUv500 TCU/TBU digital reference companion.
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
  * Pinned OnePlus arm-smmu.c and original TB371FC DT establish the register
@@ -38,7 +38,6 @@
 #define AXUSER_MASK (UINT64_C(0xff) << 36)
 #define TRIGGER_MASK UINT64_C(0x1ff)
 #define PAR_MASK UINT64_C(0x0000fffffffff001)
-#define ALL_TBUS ((1U << TBU_COUNT) - 1)
 
 enum WindowKind {
     W_VERSION, W_SEMAPHORE, W_HALT_SID, W_VA, W_TRIGGER, W_STATUS,
@@ -79,6 +78,7 @@ struct QcomSmmuv500State {
     bool ready;
     bool attached;
     bool enabled_reference;
+    bool gpu_topology;
     uint32_t reference_profile;
     uint32_t reference_hw_version;
     uint64_t tcu_base;
@@ -119,7 +119,7 @@ static uint32_t requested_mask(QcomSmmuv500State *s)
     uint32_t mask = 0;
     unsigned i;
 
-    for (i = 0; i < TBU_COUNT; i++) {
+    for (i = 0; i < s->num_tbus; i++) {
         if (s->tbu[i].halt_sid & HALT_REQ) {
             mask |= 1U << i;
         }
@@ -132,7 +132,7 @@ static bool smmuv500_stream_blocked(void *opaque, uint16_t sid)
     QcomSmmuv500State *s = opaque;
     unsigned tbu = sid / TBU_SIDS;
 
-    return tbu < TBU_COUNT &&
+    return tbu < s->num_tbus &&
            (qatomic_read(&s->dma_blocked_mask) & (1U << tbu));
 }
 
@@ -155,7 +155,7 @@ static void smmuv500_schedule(QcomSmmuv500State *s)
     if (!s->ready || !s->enabled_reference) {
         return;
     }
-    for (i = 0; i < TBU_COUNT; i++) {
+    for (i = 0; i < s->num_tbus; i++) {
         Smmuv500Tbu *t = &s->tbu[i];
 
         if (t->halt_pending) {
@@ -179,7 +179,7 @@ static void smmuv500_timer(void *opaque)
     if (!s->ready || !s->enabled_reference) {
         return;
     }
-    for (i = 0; i < TBU_COUNT; i++) {
+    for (i = 0; i < s->num_tbus; i++) {
         Smmuv500Tbu *t = &s->tbu[i];
 
         if (t->halt_pending && now >= t->halt_deadline_ns) {
@@ -555,7 +555,7 @@ static int smmuv500_pre_load(void *opaque)
 
     s->ready = false;
     timer_del(s->timer);
-    qatomic_set(&s->dma_blocked_mask, s->enabled_reference ? ALL_TBUS : 0);
+    qatomic_set(&s->dma_blocked_mask, s->enabled_reference ? (1U << s->num_tbus) - 1 : 0);
     return 0;
 }
 
@@ -569,7 +569,7 @@ static bool valid_tbu_state(QcomSmmuv500State *s, unsigned i)
         (t->axuser & ~AXUSER_MASK) || (t->par & ~PAR_MASK) ||
         ((t->par & 1) && t->par != 1) ||
         (t->captured_va & ~VA_MASK) ||
-        t->captured_sid >= TBU_COUNT * TBU_SIDS) {
+        t->captured_sid >= s->num_tbus * TBU_SIDS) {
         return false;
     }
     if ((t->halt_pending && t->halted) ||
@@ -597,7 +597,7 @@ static bool valid_tbu_state(QcomSmmuv500State *s, unsigned i)
         (s->ecats_owner != (int32_t)i || !t->halted || !(t->trigger & 1))) {
         return false;
     }
-    if (!s->enabled_reference &&
+    if ((!s->enabled_reference || i >= s->num_tbus) &&
         (t->halt_sid || t->va || t->trigger || t->axuser ||
          t->par != 1 || t->halt_pending || t->halted || t->ecats_pending ||
          t->captured_va || t->captured_sid || t->captured_write)) {
@@ -611,7 +611,7 @@ static int smmuv500_post_load(void *opaque, int version)
     QcomSmmuv500State *s = opaque;
     unsigned i;
 
-    if (s->ecats_owner < -1 || s->ecats_owner >= TBU_COUNT ||
+    if (s->ecats_owner < -1 || s->ecats_owner >= (int32_t)s->num_tbus ||
         (!s->enabled_reference && s->ecats_owner != -1)) {
         error_report(TYPE_QCOM_SMMUV500 ": invalid migrated ECATS owner");
         return -EINVAL;
@@ -697,6 +697,11 @@ static void smmuv500_get(Object *obj, Visitor *v, const char *name,
     int32_t i32 = 0;
     bool boolean = false;
 
+    if (field >= OBS_BASE && field <= OBS_CAPTURED_WRITE &&
+        i >= s->num_tbus) {
+        error_setg(errp, TYPE_QCOM_SMMUV500 ": TBU %u is absent", i);
+        return;
+    }
     if (!s->enabled_reference &&
         (field == OBS_OWNER || field == OBS_BLOCKED ||
          (field >= OBS_HALT_SID && field <= OBS_CAPTURED_WRITE))) {
@@ -879,6 +884,19 @@ static void smmuv500_realize(DeviceState *dev, Error **errp)
                    ": a realized architectural SMMUv2 core is required");
         return;
     }
+    if (s->gpu_topology) {
+        unsigned i, j;
+
+        s->tcu_base = QCOM_SMMUV500_GPU_TCU_BASE;
+        s->num_tbus = 2;
+        /* No APPS-only TBU windows are owned by the KGSL instance. */
+        for (i = s->num_tbus; i < TBU_COUNT; i++) {
+            for (j = 0; j < W_COUNT - 1; j++) {
+                memory_region_set_enabled(&s->windows[i][j].mr, false);
+            }
+        }
+        memory_region_set_size(&s->container, 0x8000);
+    }
     s->reference_profile = s->enabled_reference ? 1 : 0;
     if (!arm_smmuv2_set_stream_blocker(s->smmu, smmuv500_stream_blocked,
                                       s, errp)) {
@@ -916,7 +934,7 @@ static void smmuv500_init(Object *obj)
                        CONTAINER_SIZE);
     sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->container);
     init_window(s, &s->version_window, 0, W_VERSION, 0x18, 4);
-    for (i = 0; i < TBU_COUNT; i++) {
+    for (i = 0; i < s->num_tbus; i++) {
         hwaddr base = tbu_offset(i);
 
         s->tbu[i].par = 1;
@@ -959,6 +977,7 @@ static void smmuv500_finalize(Object *obj)
 }
 
 static const Property smmuv500_properties[] = {
+    DEFINE_PROP_BOOL("gpu-topology", QcomSmmuv500State, gpu_topology, false),
     DEFINE_PROP_BOOL("enabled-reference", QcomSmmuv500State,
                      enabled_reference, false),
     DEFINE_PROP_UINT32("reference-hw-version", QcomSmmuv500State,

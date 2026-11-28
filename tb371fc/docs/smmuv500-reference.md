@@ -228,3 +228,53 @@ mask-1 profile. The new granule gate and the unchanged 36-check companion
 semantics require a fresh combined CI result; previous core-v2 receipts are
 not relabeled as core-v3 execution evidence. This does not add native DMA,
 optional-granule native capability or full-board migration claims.
+
+## KGSL companion
+
+The optional machine property `gpu-smmuv500-reference=on` instantiates an
+independent companion for the existing KGSL architectural SMMUv2 core.
+It reuses the documented vendor protocol and original DT geometry from
+[smmuv500-source-contract.md](smmuv500-source-contract.md): TCU
+0x03dc2000, gfx_0/gfx_1 TBUs 0x03dc5000/0x03dc9000, semaphore words
+0x03dc2200/0x03dc2208, and SID intervals [0,0x400), [0x400,0x800).
+
+This includes the version read, independent ECATS arbitration, finite HALT
+and translation completion, ordinary DMA blocking, real SMMUv2 page walks
+and faults, reset and serializable pending state. It uses the same explicit
+0x02000000 reference revision and 1 us virtual delay as APPS; these are
+reference choices, not measured silicon properties. The two instances do
+not share a lock, stream blocker, cache or address space.
+
+The KGSL mapping contains only its two sparse TBU windows. Testbus,
+capturebus, further TBUs, GPU command execution and physical clock/power
+behavior remain unsupported. The reference property defaults off. APPS is
+explicitly fixed to the ten-TBU topology even if a global device property
+requests the GPU topology.
+
+The APPS companion retains its existing instance and 744-byte migration
+payload. The enabled GPU companion uses a separate instance with its own
+geometry and state. Its eight inactive serialized TBU slots must remain
+cold, including PAR=1 and zero pending deadlines. A small machine VMState
+configuration section is registered for both GPU settings; its equality
+check rejects migrations between enabled and disabled GPU profiles in both
+directions.
+
+`tb371fc/tests/test_gpu_smmuv500.py` uses the existing QTest transport and
+SMMUv2 fixture. Its eight transaction checks cover both GPU stream intervals,
+the highest second-TBU SID, RAM-backed translation, fault IRQs, cache
+invalidation, independent APPS arbitration and blocking, reset, and sparse
+debug holes. Five migration checks exercise pending HALTs, a captured
+second-TBU ECATS request, both profile mismatch directions, and a modified
+inactive TBU slot in an actual migration stream. The existing component CI
+runner invokes this test after the APPS suite.
+
+Run it with a binary built from this change:
+
+```sh
+python3 tb371fc/tests/test_gpu_smmuv500.py \
+  --qemu /absolute/path/qemu-system-aarch64 \
+  --out /work/a-new-gpu-smmuv500-run
+```
+
+These are test definitions, not a claim that the native GPU driver or Android
+has booted. Executed results are recorded separately.
