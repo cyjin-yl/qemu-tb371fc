@@ -213,7 +213,10 @@ static bool qcom_ufs_phy_can_start(QcomSm8250UfsState *s)
         !(s->phy_regs[PHY_START / 4] & 1)) {
         return false;
     }
-    /* Require the real driver's complete base programming sequence. */
+    /*
+     * Require coverage of the driver's base-table addresses. Calibration
+     * parameter values and table-write ordering are not validated here.
+     */
     for (i = 0; i < ARRAY_SIZE(qcom_ufs_phy_registers); i++) {
         const QcomUfsPhyRegister *r = &qcom_ufs_phy_registers[i];
         if (r->required && !s->phy_written[r->offset / 4]) {

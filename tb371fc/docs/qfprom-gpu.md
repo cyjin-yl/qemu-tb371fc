@@ -56,8 +56,9 @@ kernel source:
 * [Adreno cell reads and power-bin selection](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/98719830b0de5584f5588bbe9f4c8304d97a64c6/drivers/gpu/msm/adreno.c)
 * [LM data passed to GMU HFI](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/98719830b0de5584f5588bbe9f4c8304d97a64c6/drivers/gpu/msm/kgsl_hfi.c)
 
-The retained physical-device metadata confirms that KGSL and QFPROM bound
-drivers, but does not contain either raw fuse value. The actual DT has
+The physical-device metadata retained before 29 November confirms that KGSL
+and QFPROM bound drivers, but contains neither raw fuse value. The later
+named-cell observation below adds measured data with an explicit unknown mask. The actual DT has
 power-level entries for decoded bins 0, 1, 2, 3 and 4. Those alternatives do
 not identify the physical device's bin. The slope is configuration/calibration
 data, not a ready flag or a completion acknowledgment.
@@ -105,8 +106,8 @@ configuration; no calibrated LM/GMU behavior is implemented or validated.
 
 This policy supports bounded kernel diagnosis through the nvmem read path.
 It cannot substantiate GPU functionality, calibrated power/thermal behavior,
-physical equivalence or successful Android boot. Hardware-derived use requires
-a separately identified read-only capture of all five bytes. The model accepts
+physical equivalence or successful Android boot. A completely captured physical identity requires
+a separately identified read-only capture of all five raw bytes. The model accepts
 explicit identities so such a capture can replace the virtual fixture without
 silently modifying original kernel/DT inputs. The policy does not enable the
 device by default or authorize reuse of a prior native artifact.
@@ -131,3 +132,43 @@ provide the evidence. Owned children must actually exit and be reaped; forced
 cleanup fails acceptance. The public workflow retains the result and logs.
 Consult the exact commit's CI result for execution status; this documentation
 does not itself claim that a test or a subsequent original-image boot passed.
+
+## Physical named-cell observation, 29 November 2026
+
+A new read-only observation on a physical TB371FC running the stock
+4.19.157-perf+ kernel is recorded in
+[qfprom-gpu-physical-observation-20261129.json](qfprom-gpu-physical-observation-20261129.json).
+The original named sysfs files were read through the existing authorized root
+session, copied as binary data over USB ADB, and checked against source SHA256.
+The newly captured full DT has the same SHA256 as the original input above.
+
+| Observed interface | Bytes returned | Meaning |
+|---|---|---|
+| `qfprom0/gpu_speed_bin` | `02` | Already extracted by nvmem using `bits=<5 3>`; decoded bin 2 |
+| `qfprom0/gpu_lm_efuse` | `9f 94 7f 20` | Four complete raw bytes; little-endian word `0x207f949f` |
+| `/memory/ddr_device_type` | `00 00 00 08` | Big-endian DT value 8; preserve the supplied `/memory` path |
+
+The speed cell establishes raw bits 7:5 as `010`, or masked value
+`0x40/0xe0`. It does **not** establish the low five bits of the original raw
+byte. Passing `0x02` to `qfprom-gpu-speed-bin-byte` would cause the guest to
+extract bin 0, which disagrees with this observation. Re-encoding as `0x40`
+preserves the measured bin but still chooses synthetic zeros for the unknown
+low bits. The JSON records both the measured mask and that limitation.
+
+A diagnostic can explicitly select:
+
+```text
+qfprom-gpu-enabled=on,qfprom-gpu-speed-bin-byte=0x40,qfprom-gpu-isense-slope-word=0x207f949f
+```
+
+This is a measured-cell configuration with partially synthetic reserved bits,
+not a complete raw-fuse capture. It leaves the historical
+`virtual-gpu-bin2-uncalibrated-v1` policy unchanged so past runs retain their
+actual identity. That older policy's decoded bin is now corroborated by this
+device, but its zero slope remains an unmeasured virtual value. Exposing the
+measured slope still does not implement or validate GMU calibration, power,
+thermal control, rendering, or hardware equivalence.
+
+A paused QTest readback on the main-equivalent PR61 binary returned
+`40 9f 94 7f 20`; its speed field decodes to 2. No guest CPU was started.
+This checks configuration and byte ordering, not GPU operation.

@@ -532,54 +532,58 @@ int arm_load_dtb(hwaddr addr, const struct arm_boot_info *binfo,
         goto fail;
     }
 
-    /* nop all root nodes matching /memory or /memory@unit-address */
-    node_path = qemu_fdt_node_unit_path(fdt, "memory", &err);
-    if (err) {
-        error_report_err(err);
-        goto fail;
-    }
-    while (node_path[n]) {
-        if (g_str_has_prefix(node_path[n], "/memory")) {
-            qemu_fdt_nop_node(fdt, node_path[n]);
+    if (binfo->modify_dtb_memory) {
+        binfo->modify_dtb_memory(binfo, fdt);
+    } else {
+        /* nop all root nodes matching /memory or /memory@unit-address */
+        node_path = qemu_fdt_node_unit_path(fdt, "memory", &err);
+        if (err) {
+            error_report_err(err);
+            goto fail;
         }
-        n++;
-    }
-    g_strfreev(node_path);
-
-    /*
-     * We drop all the memory nodes which correspond to empty NUMA nodes
-     * from the device tree, because the Linux NUMA binding document
-     * states they should not be generated. Linux will get the NUMA node
-     * IDs of the empty NUMA nodes from the distance map if they are needed.
-     * This means QEMU users may be obliged to provide command lines which
-     * configure distance maps when the empty NUMA node IDs are needed and
-     * Linux's default distance map isn't sufficient.
-     */
-    if (ms->numa_state != NULL && ms->numa_state->num_nodes > 0) {
-        mem_base = binfo->loader_start;
-        for (i = 0; i < ms->numa_state->num_nodes; i++) {
-            mem_len = ms->numa_state->nodes[i].node_mem;
-            if (!mem_len) {
-                continue;
+        while (node_path[n]) {
+            if (g_str_has_prefix(node_path[n], "/memory")) {
+                qemu_fdt_nop_node(fdt, node_path[n]);
             }
+            n++;
+        }
+        g_strfreev(node_path);
 
-            rc = fdt_add_memory_node(fdt, acells, mem_base,
-                                     scells, mem_len, i);
+        /*
+         * We drop all the memory nodes which correspond to empty NUMA nodes
+         * from the device tree, because the Linux NUMA binding document
+         * states they should not be generated. Linux will get the NUMA node
+         * IDs of the empty NUMA nodes from the distance map if they are needed.
+         * This means QEMU users may be obliged to provide command lines which
+         * configure distance maps when the empty NUMA node IDs are needed and
+         * Linux's default distance map isn't sufficient.
+         */
+        if (ms->numa_state != NULL && ms->numa_state->num_nodes > 0) {
+            mem_base = binfo->loader_start;
+            for (i = 0; i < ms->numa_state->num_nodes; i++) {
+                mem_len = ms->numa_state->nodes[i].node_mem;
+                if (!mem_len) {
+                    continue;
+                }
+
+                rc = fdt_add_memory_node(fdt, acells, mem_base,
+                                         scells, mem_len, i);
+                if (rc < 0) {
+                    fprintf(stderr, "couldn't add /memory@%"PRIx64" node\n",
+                            mem_base);
+                    goto fail;
+                }
+
+                mem_base += mem_len;
+            }
+        } else {
+            rc = fdt_add_memory_node(fdt, acells, binfo->loader_start,
+                                     scells, binfo->ram_size, -1);
             if (rc < 0) {
                 fprintf(stderr, "couldn't add /memory@%"PRIx64" node\n",
-                        mem_base);
+                        binfo->loader_start);
                 goto fail;
             }
-
-            mem_base += mem_len;
-        }
-    } else {
-        rc = fdt_add_memory_node(fdt, acells, binfo->loader_start,
-                                 scells, binfo->ram_size, -1);
-        if (rc < 0) {
-            fprintf(stderr, "couldn't add /memory@%"PRIx64" node\n",
-                    binfo->loader_start);
-            goto fail;
         }
     }
 

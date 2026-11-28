@@ -6,6 +6,12 @@ The separate CPU job builds the `a77-test` configuration, which adds the
 generic loader needed by its isolated `-M none` instruction probes.
 Neither job depends on a production tablet Image or AOP firmware.
 
+The `live-machine-profile` case compares paused QEMU's DT/QOM configuration
+with a previously captured device profile. Its 20 required checks include
+machine state and version reporting; they are not 20 physical-device tests.
+That case is one entry in the component suite. Neither these checks nor the
+aggregate CI case count is a percentage of real hardware behavior covered.
+
 The workflow is an executable acceptance plan. Its presence does not mean a
 particular commit has passed. Each run publishes the actual per-gate verdict,
 command, stdout, stderr, input hashes and relevant fixture files. A missing

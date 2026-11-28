@@ -62,12 +62,16 @@ def main():
     p.add_argument("--kernel", required=True, type=Path)
     p.add_argument("--initrd", required=True, type=Path)
     p.add_argument("--reference-dtb", required=True, type=Path)
+    p.add_argument("--dtb", type=Path,
+                   help="Supply this DTB to QEMU and check memory metadata")
     p.add_argument("--work-dir", required=True, type=Path)
     p.add_argument("--loader-base", type=lambda x:int(x,0), default=0xa0000000)
     p.add_argument("--timeout", type=float, default=15)
     a = p.parse_args()
     for key in ("qemu", "kernel", "initrd", "reference_dtb", "work_dir"):
         setattr(a, key, getattr(a, key).resolve())
+    if a.dtb:
+        a.dtb = a.dtb.resolve()
     a.work_dir.mkdir(parents=True, exist_ok=True)
     result_path = a.work_dir / "result.json"
     assert not result_path.exists(), "Preserve existing evidence; choose a fresh work directory"
@@ -76,6 +80,8 @@ def main():
                "-accel", "tcg", "-S", "-display", "none", "-serial", "null",
                "-monitor", "none", "-qmp", f"unix:{socket},server=on,wait=off",
                "-kernel", str(a.kernel), "-initrd", str(a.initrd)]
+    if a.dtb:
+        command += ["-dtb", str(a.dtb)]
     result = {"schema_version": 1, "kind": "tb371fc-runtime-boot-layout",
               "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
               "command": command, "checks": [], "all_passed": False,
@@ -83,6 +89,8 @@ def main():
               "sha256": {"qemu": sha(a.qemu), "kernel": sha(a.kernel),
                          "initrd": sha(a.initrd), "private_reference_dtb": sha(a.reference_dtb),
                          "validator": sha(Path(__file__))}}
+    if a.dtb:
+        result["sha256"]["supplied_dtb"] = sha(a.dtb)
     qmp = None
     process = None
     def check(name, passed, observed):
@@ -112,6 +120,30 @@ def main():
                                     "filename": str(guestdt)})
             raw = guestdt.read_bytes()
             guestnodes, guestres = reservations(raw)
+            if a.dtb:
+                supplied = parse_dtb(a.dtb.read_bytes())
+                memory_nodes = [
+                    name for name, props in supplied.items()
+                    if name.count("/") == 1 and
+                    (name == "/memory" or name.startswith("/memory@") or
+                     props.get("device_type") == b"memory\x00")
+                ]
+                changed = []
+                for memory_node in memory_nodes:
+                    for name, props in supplied.items():
+                        if (name != memory_node and
+                                not name.startswith(memory_node + "/")):
+                            continue
+                        if name not in guestnodes:
+                            changed.append({"node": name, "missing": True})
+                            continue
+                        for prop, value in props.items():
+                            if name == memory_node and prop == "reg":
+                                continue
+                            if guestnodes[name].get(prop) != value:
+                                changed.append({"node": name, "property": prop})
+                check("supplied-memory-metadata-preserved", not changed,
+                      {"memory_nodes": memory_nodes, "changed": changed})
             _, liveres = reservations(a.reference_dtb.read_bytes())
             result["sha256"]["memory_resident_dtb"] = sha(guestdt)
             head = a.kernel.read_bytes()[:64]
