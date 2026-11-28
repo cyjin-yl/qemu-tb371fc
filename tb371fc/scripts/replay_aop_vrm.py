@@ -232,7 +232,59 @@ def replay(firmware, rows, disable_smpf2):
                 events=events, entries=entries)
 
 
-def clock_partial(static_db, output, rows):
+def stable_vrm_rows(variants):
+    """Keep complete VRM records unchanged by both documented input variants.
+
+    Repeated parent registrations are coalesced only when the public command-db
+    fields agree. A resource absent or changed in either variant is excluded.
+    This intersection does not remove the shared normal-enumeration assumptions.
+    """
+    require(len(variants) == 2 and
+            {v['disable_smpf2'] for v in variants} == {False, True},
+            'Expected the ordinary and smpf2-disabled replay variants')
+    maps = []
+    order = []
+    for variant in variants:
+        entries = {}
+        for entry in variant['entries']:
+            name = entry['name']
+            require(isinstance(name, str) and 1 <= len(name) <= 8 and
+                    name.isascii() and '\0' not in name,
+                    'Invalid replay resource name')
+            priority = entry['priority']
+            address = entry['address']
+            require(isinstance(priority, list) and len(priority) == 2 and
+                    all(type(p) is int and 0 <= p <= 0xffffffff for p in priority),
+                    f'Invalid priorities for {name}')
+            require(type(address) is int and address >> 16 == 4 and
+                    address & 0xff == 0,
+                    f'Invalid VRM resource address for {name}')
+            auxiliary = bytes.fromhex(entry['aux_hex'])
+            require(len(auxiliary) <= 0xffff, f'Auxiliary data too long for {name}')
+            row = dict(name=name, priority=priority[:], address=address,
+                       aux_hex=auxiliary.hex())
+            require(name not in entries or entries[name] == row,
+                    f'Conflicting replay duplicate for {name}')
+            entries[name] = row
+            if name not in order:
+                order.append(name)
+        maps.append(entries)
+    stable, excluded = [], []
+    for name in order:
+        candidates = [entries.get(name) for entries in maps]
+        if candidates[0] is not None and candidates[0] == candidates[1]:
+            stable.append(candidates[0])
+        else:
+            excluded.append(dict(
+                name=name,
+                reason='absent-in-variant' if None in candidates else 'changed-in-variant',
+                variants=[dict(disable_smpf2=variant['disable_smpf2'], record=record)
+                          for variant, record in zip(variants, candidates)]))
+    return stable, excluded
+
+
+def vrm_partial(static_db, output, rows, scope):
+
     image = bytearray(static_db.read_bytes())
     require(hashlib.sha256(image).hexdigest() == STATIC_DB_SHA,
             'Static partial input differs from the separately validated 69-entry file')
@@ -264,9 +316,14 @@ def clock_partial(static_db, output, rows):
                      aux - 144, len(rows), 0x100, 0, 0, 0)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(image)
-    return dict(sha256=hashlib.sha256(image).hexdigest(), records=75,
+    return dict(sha256=hashlib.sha256(image).hexdigest(), records=count + len(rows),
                 bytes=len(image), complete=False, live_ram_dump=False,
-                scope='69 static ARC/BCM/MOL records plus five clock names and vrm.xob alias')
+                scope=scope)
+
+
+def clock_partial(static_db, output, rows):
+    return vrm_partial(static_db, output, rows,
+                       '69 static ARC/BCM/MOL records plus five clock names and vrm.xob alias')
 
 
 def main():
@@ -276,12 +333,19 @@ def main():
     parser.add_argument('--assume-normal-enumeration', action='store_true', required=True)
     parser.add_argument('--static-db', type=Path)
     parser.add_argument('--private-clock-output', type=Path)
+    parser.add_argument('--private-stable-vrm-output', type=Path,
+                        help='Append only VRM records identical in both replay variants')
     args = parser.parse_args()
-    require(bool(args.static_db) == bool(args.private_clock_output),
-            'Both --static-db and --private-clock-output are required together')
+    require(bool(args.static_db) ==
+            bool(args.private_clock_output or args.private_stable_vrm_output),
+            '--static-db requires at least one private output, and vice versa')
+    if args.private_clock_output and args.private_stable_vrm_output:
+        require(args.private_clock_output.resolve() != args.private_stable_vrm_output.resolve(),
+                'Clock and stable VRM outputs must have different paths')
     firmware = Firmware(args.firmware)
     rows = firmware.targets()
     variants = [replay(firmware, rows, value) for value in (False, True)]
+    stable, excluded = stable_vrm_rows(variants)
     clocks = []
     for name in CLOCK_NAMES:
         values = [next(x for x in variant['entries'] if x['name'] == name)
@@ -312,16 +376,23 @@ def main():
         property_dispatch_file_offset=0x178f4,
         target_count_file_offsets={'smps': 0x19c70, 'ldo': 0x19c58, 'bob': 0x19c88},
         target_rows=[row for row in rows if row['enabled'] or row['parent_count'] or row['parent_flags']],
-        variants=variants, clocks_equal_in_both_variants=clocks)
-    if args.static_db:
+        variants=variants, clocks_equal_in_both_variants=clocks,
+        stable_vrm_resources=stable, excluded_variant_vrm_resources=excluded)
+    if args.private_clock_output:
         report['private_clock_partial'] = clock_partial(
             args.static_db, args.private_clock_output, clocks)
+    if args.private_stable_vrm_output:
+        report['private_stable_vrm_partial'] = vrm_partial(
+            args.static_db, args.private_stable_vrm_output, stable,
+            '69 static ARC/BCM/MOL records plus VRM records identical in both replay variants')
     report['analysis_script_sha256'] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     args.receipt.parent.mkdir(parents=True, exist_ok=True)
     args.receipt.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(dict(success=True, variant_records=[v['emitted_records'] for v in variants],
-                          stable_clock_names=len(clocks), complete=False,
-                          clock_partial=report.get('private_clock_partial'))))
+                          stable_clock_names=len(clocks), stable_vrm_names=len(stable),
+                          excluded_variant_names=[row['name'] for row in excluded], complete=False,
+                          clock_partial=report.get('private_clock_partial'),
+                          stable_vrm_partial=report.get('private_stable_vrm_partial'))))
 
 
 if __name__ == '__main__':
