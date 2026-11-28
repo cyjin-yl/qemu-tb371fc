@@ -81,6 +81,13 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/coresight-replicator" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/coresight-replicator.log"
+      - name: Check CoreSight funnel control, claim, enumeration and checkpoints
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_coresight_funnel.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/coresight-funnel" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/coresight-funnel.log"
       - name: Check CoreSight STM probe, disabled authentication and checkpoints
         run: |
           set -euo pipefail
@@ -190,6 +197,7 @@ jobs:
             ${{ runner.temp }}/tb371fc-results/
             !${{ runner.temp }}/tb371fc-results/coresight-tmc/streams/*.mig
             !${{ runner.temp }}/tb371fc-results/coresight-replicator/streams/*.mig
+            !${{ runner.temp }}/tb371fc-results/coresight-funnel/streams/*.mig
             !${{ runner.temp }}/tb371fc-results/coresight-stm/streams/*.mig
             !${{ runner.temp }}/tb371fc-results/stm-legacy-devarch/streams/*.mig
             !${{ runner.temp }}/tb371fc-results/coresight-tpda/streams/*.mig

@@ -60,6 +60,7 @@
 #include "hw/misc/qcom-dcc.h"
 #include "hw/misc/arm-coresight-tmc.h"
 #include "hw/misc/arm-coresight-replicator.h"
+#include "hw/misc/arm-coresight-funnel.h"
 #include "hw/misc/arm-coresight-stm.h"
 #include "hw/misc/qcom-coresight-tpda.h"
 #include "hw/misc/qcom-coresight-tpdm.h"
@@ -1873,6 +1874,32 @@ static void tb371fc_create_coresight_stm(TB371FCMachineState *s)
     sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, 0x16280000);
 }
 
+static void tb371fc_create_coresight_funnels(TB371FCMachineState *s)
+{
+    static const hwaddr base[] = {
+        0x06005000, 0x06041000, 0x06042000, 0x06045000,
+        0x06832000, 0x06846000, 0x06902000, 0x06983000,
+        0x069c2000, 0x06ac2000, 0x06b04000, 0x06c0b000,
+        0x06c2d000, 0x06c39000, 0x06c44000, 0x06e04000,
+        0x06e12000, 0x06e22000, 0x07800000, 0x07810000,
+    };
+    unsigned i;
+
+    /*
+     * Original full-DT resources: one 4-KiB funnel-base each, no duplicate
+     * funnel aliases. The fixed eight-input CSTF configuration is an Arm
+     * reference, not measured SM8250 geometry; no ATB datapath is connected.
+     */
+    for (i = 0; i < ARRAY_SIZE(base); i++) {
+        DeviceState *dev = qdev_new(TYPE_ARM_CORESIGHT_FUNNEL);
+        g_autofree char *name = g_strdup_printf("funnel%u", i);
+
+        object_property_add_child(OBJECT(s), name, OBJECT(dev));
+        sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, base[i]);
+    }
+}
+
 static void tb371fc_create_coresight_replicators(TB371FCMachineState *s)
 {
     static const struct {
@@ -2325,6 +2352,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_boot_resources(s);
     tb371fc_create_coresight_tmc(s);
     tb371fc_create_coresight_replicators(s);
+    tb371fc_create_coresight_funnels(s);
     tb371fc_create_coresight_stm(s);
     tb371fc_create_coresight_tpdas(s);
     tb371fc_create_coresight_tpdms(s);
