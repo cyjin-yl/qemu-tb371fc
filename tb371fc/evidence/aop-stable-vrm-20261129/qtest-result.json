@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "suite": "AOP conditional stable VRM actual QTest",
+  "qemu": "/work/qemu-ufs-scope-cf8052/build/qemu-system-aarch64",
+  "qemu_sha256": "e5e2177da13dbc214481f92eece1d387b57805e0fdcc37ea653cb582bb3dc64f",
+  "machine": "tb371fc,rpmh-profile=file,rpmh-boot-configured=off,ufs-enabled=off,rpmh-cmd-db=/work/aop-stable-vrm-0a68/stable-vrm.bin",
+  "firmware_sha256": "3dbb0746d21100d124d76ee19b096d122d58c4aa534dec5828005835535b6671",
+  "command_db_sha256": "636e1a3fb11c28cec128241f128aabf196bb78c6de60f1ad18501e1ad7da180a",
+  "live_command_db_captured": false,
+  "reconstructed_table_complete": false,
+  "native_enumeration_proven": false,
+  "linux_driver_probe_tested": false,
+  "expected_checks": 8,
+  "checks": [
+    {
+      "check": "exact_127_record_database_and_exclusions",
+      "status": "pass"
+    },
+    {
+      "check": "all_48_modeled_stable_resources_bind",
+      "status": "pass"
+    },
+    {
+      "check": "all_43_regulators_voltage_mode_enable_disable",
+      "status": "pass",
+      "regulators": [
+        "smpa4",
+        "smpa5",
+        "smpa6",
+        "smpc6",
+        "smpc8",
+        "bobc1",
+        "smpf1",
+        "smpa3",
+        "ldoa2",
+        "ldoa3",
+        "ldoa4",
+        "ldoa5",
+        "ldoa6",
+        "ldoa7",
+        "ldoa9",
+        "ldoa10",
+        "ldoa11",
+        "ldoa12",
+        "ldoa13",
+        "ldoa14",
+        "ldoa15",
+        "ldoa16",
+        "ldoa17",
+        "ldoa18",
+        "smpc1",
+        "smpc3",
+        "smpc4",
+        "smpc7",
+        "ldoc1",
+        "ldoc2",
+        "ldoc3",
+        "ldoc4",
+        "ldoc5",
+        "ldoc6",
+        "ldoc7",
+        "ldoc8",
+        "ldoc9",
+        "ldoc10",
+        "ldoc11",
+        "ldof2",
+        "ldof5",
+        "ldof6",
+        "ldof7"
+      ]
+    },
+    {
+      "check": "five_previously_absent_boot_supplies",
+      "status": "pass"
+    },
+    {
+      "check": "derived_regulator_votes_aggregate_across_drvs",
+      "status": "pass"
+    },
+    {
+      "check": "invalid_voltage_enable_mode_and_field_rejected",
+      "status": "pass"
+    },
+    {
+      "check": "synthetic_and_variant_dependent_addresses_have_no_fallback",
+      "status": "pass"
+    },
+    {
+      "check": "unimplemented_stable_names_remain_unacknowledged",
+      "status": "pass"
+    }
+  ],
+  "success": true
+}

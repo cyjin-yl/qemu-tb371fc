@@ -1,0 +1,35 @@
+{
+  "firmware_sha256": "3dbb0746d21100d124d76ee19b096d122d58c4aa534dec5828005835535b6671",
+  "variant_records": [
+    70,
+    69
+  ],
+  "stable_vrm_names": 58,
+  "excluded_variant_names": [
+    "smpf2",
+    "ldof1",
+    "ldof3"
+  ],
+  "clock_output": {
+    "sha256": "a971809c06fa1a3ff44c9d28463bc6ff53203d9375ffd0f76dc73d4c8a3ea6f9",
+    "records": 75,
+    "bytes": 131072,
+    "complete": false,
+    "live_ram_dump": false,
+    "scope": "69 static ARC/BCM/MOL records plus five clock names and vrm.xob alias"
+  },
+  "stable_vrm_output": {
+    "sha256": "636e1a3fb11c28cec128241f128aabf196bb78c6de60f1ad18501e1ad7da180a",
+    "records": 127,
+    "bytes": 131072,
+    "complete": false,
+    "live_ram_dump": false,
+    "scope": "69 static ARC/BCM/MOL records plus VRM records identical in both replay variants"
+  },
+  "assumptions": [
+    "Normal PMIC enumeration branch; target PMIC indexes 0,2,3,5 are visited",
+    "Discovered peripheral counts include every enabled or parent-containing static target entry",
+    "Only the identified smpf2 platform mutation is varied; other runtime filtering is unmeasured"
+  ],
+  "analysis_script_sha256": "6baab1c7c98589f931178dfced90fc0f63b7b403f5a849c1bffae0580f0c4a15"
+}
