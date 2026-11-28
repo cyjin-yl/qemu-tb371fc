@@ -269,7 +269,7 @@ def plan(args, runtime):
                                  'actual_stream_files': 30,
                                  'process_cleanup': 58})
         device("gcc-registers", "test_gcc_sm8250.py",
-               output="--work-dir", verdict="success", count=19)
+               output="--work-dir", verdict="success", count=20)
         device("gcc-migration", "test_gcc_sm8250.py", "--migration-only",
                output="--work-dir", verdict="success", count=5)
         device("gcc-cpuss-branch", "test_gcc_cpuss.py",
