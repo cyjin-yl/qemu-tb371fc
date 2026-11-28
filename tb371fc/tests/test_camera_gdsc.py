@@ -2,10 +2,11 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Compiled camera GDSC transactions and real file migrations.
 
-The six words and DT flags come from the fixed TB371FC DT; the digital
-reference is explicitly enabled. No camera instructions, physical rails,
+The six control words and DT flags come from the fixed TB371FC DT;
+Linux also polls six CFG_GDSCR words at control + 4. The digital reference
+is explicitly enabled. No camera instructions, physical rails,
 retention effect, clock carrier, analog timing or Android boot is inferred.
-The existing GPU GX/CX acceptance scripts remain byte-for-byte unchanged.
+The GPU GX/CX test identities are pinned to this shared GDSC contract.
 """
 import argparse
 import copy
@@ -34,8 +35,8 @@ TYPE, DEVICE = "qcom-camera-gdsc", "/machine/camera-gdsc"
 RPMH, RPMH_BASE = "/machine/rpmh", 0x18200000
 GCC, GCC_PATH, RAM = 0x100000, "/machine/gcc", 0x80010000
 CAMERA_AHB = GCC + 0xb008
-COLLAPSE, HW_MODE, RETAIN, WAIT, POWER = 1, 2, 1 << 11, 15 << 12, 1 << 31
-WRITE_MASK, IDENTITY = 0xf803, 0x43474431
+COLLAPSE, HW_MODE, RETAIN, WAIT, POWER = 1, 2, 1 << 11, 0xfff << 12, 1 << 31
+WRITE_MASK, IDENTITY = 0xfff803, 0x43474431
 VMSTATE_BYTES, EXPECTED_CHECKS = 194, 29
 GCC_VMSTATE_BYTES = 645271
 GCC_RETENTION_MASK = 0x6001
@@ -59,8 +60,8 @@ DEFAULT_MACHINE = (
     "rpmh-profile=off,rpmh-boot-configured=off"
 )
 OLD_GPU_BLOBS = {
-    "test_gpu_gx_gdsc.py": "af4919deb5a99654bef146a017bbeccbdf05cd1c",
-    "test_gpu_cx_gdsc.py": "25c517cb652c6f02e744776b128881639fa99e7f",
+    "test_gpu_gx_gdsc.py": "14a7c7a448a22f87fa1a5e9fe4b294fcfb614a69",
+    "test_gpu_cx_gdsc.py": "c23f6ebf4f40529f468cd7f3aeeaec8b10c80b82",
 }
 DT_SHA256 = "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207"
 DRIVER_SHA256 = "41acd7aa326c656db5b9dbe57c5fe05f1783abf8a299aaf9f8d4c58b9ecea3d2"
@@ -90,7 +91,7 @@ def oracle_snapshot(controls, parent_known=False, parent_on=False,
     result = {
         "enabled-reference": bool(reference),
         "globals": dict(zip(GLOBAL_FIELDS, (
-            int(bool(reference)), IDENTITY, 6, 4, 24, 3, 1, WRITE_MASK, POWER,
+            int(bool(reference)), IDENTITY, 6, 4, 48, 3, 1, WRITE_MASK, POWER,
         ))),
         "parent-known": bool(parent_known), "parent-on": bool(parent_on),
         "domains": [],
@@ -204,9 +205,9 @@ class CameraRig(DisplayRig):
         if fields and fields[0] in ("readb", "readw", "readl", "readq",
                                    "writeb", "writew", "writel", "writeq"):
             address = int(fields[1], 0)
-            if any(base <= address < base + 4 for base in ADDRESSES):
+            if any(base <= address < base + 8 for base in ADDRESSES):
                 self.camera_mmio_operations += 1
-            if (any(base <= address < base + 4 for base in ADDRESSES) or
+            if (any(base <= address < base + 8 for base in ADDRESSES) or
                     GCC <= address < GCC + 0x1f0000 or
                     RPMH_BASE <= address < RPMH_BASE + 0x30000):
                 self.device_mmio_operations += 1
@@ -293,6 +294,9 @@ class CameraRig(DisplayRig):
     def write_domain(self, domain, value):
         self.raw_write(ADDRESSES[domain], value)
 
+    def read_config(self, domain):
+        return self.raw_read(ADDRESSES[domain] + 4)
+
     def read_absolute(self, address, width="l"):
         return int(self.command(f"read{width} {address:#x}")[0], 0)
 
@@ -325,10 +329,10 @@ class CameraRig(DisplayRig):
         self.write_domain(domain, value)
         assert self.diagnostic_count(line) == before + 1, line
 
-    def reject_read(self, domain, reason):
-        line = diagnostic(domain, reason, write=False)
+    def reject_read(self, domain, reason, offset=0):
+        line = diagnostic(domain, reason, write=False, offset=offset)
         before = self.diagnostic_count(line)
-        self.read_domain(domain)
+        self.raw_read(ADDRESSES[domain] + offset)
         assert self.diagnostic_count(line) == before + 1, line
 
     def close(self):
@@ -367,10 +371,14 @@ def assert_feedback_reads(rig, expected):
     for i, domain in enumerate(expected["domains"]):
         if not expected["enabled-reference"]:
             rig.reject_read(i, "reference-disabled")
+            rig.reject_read(i, "reference-disabled", offset=4)
         elif domain["state-known"]:
             assert rig.read_domain(i) == domain["control"] | (POWER if domain["powered"] else 0)
+            completion = 0x10000 if domain["powered"] else 0x8000
+            assert rig.read_config(i) == completion
         else:
             rig.reject_read(i, "power-feedback-unknown")
+            rig.reject_read(i, "power-feedback-unknown", offset=4)
 
 
 def cold_reference_six_words_and_exact_identity(r):
@@ -378,14 +386,15 @@ def cold_reference_six_words_and_exact_identity(r):
     assert_snapshot(r, expected)
     assert r.pure_snapshot() == expected
     assert [r.read_domain(i) for i in range(6)] == [1] * 6
-    assert len(set(ADDRESSES)) == 6 and sum(4 for _ in ADDRESSES) == 24
+    assert [r.read_config(i) for i in range(6)] == [0x8000] * 6
+    assert len(set(ADDRESSES)) == 6 and sum(8 for _ in ADDRESSES) == 48
     tree = r.monitor("human-monitor-command", {"command-line": "info mtree -f"})
     (r.directory / "mtree.txt").write_text(tree)
     pattern = (r"([0-9a-fA-F]+)-([0-9a-fA-F]+) .*: (" +
                "|".join(re.escape(name) for name in REGION_NAMES) + r")(?:\s|$)")
     found = {(int(first, 16), int(last, 16), name)
              for first, last, name in re.findall(pattern, tree)}
-    assert found == {(address, address + 3, name)
+    assert found == {(address, address + 7, name)
                      for address, name in zip(ADDRESSES, REGION_NAMES)}, (found, tree)
     assert r.last_clock == 0  # The reference has no sequencer delay.
     write_json(r.directory / "cold-qom.json", expected)
@@ -407,6 +416,15 @@ def literal_vendor_probe_rmw_does_not_enable_collapsed_domain(r):
         # Probe removes the bus vote for collapsed/unpowered state (874-881).
         assert not (after & POWER) or after & COLLAPSE
     assert_snapshot(r, before)
+    # Linux gdsc_init configures all three waits without changing collapse.
+    for i in range(6):
+        value = (r.read_domain(i) & ~0x00fff006) | 0x00282000
+        assert value == RETAIN | 0x00282001
+        r.write_domain(i, value)
+        controls[i] = value
+        assert r.read_domain(i) == value
+        assert r.read_config(i) == 0x8000
+    assert_snapshot(r, oracle_snapshot(controls, True, True))
 
 
 def literal_vendor_enable_disable_preserve_retention_requests(r):
@@ -419,6 +437,7 @@ def literal_vendor_enable_disable_preserve_retention_requests(r):
         r.write_domain(i, value)  # Source enable 291-293.
         r.step(1000)  # Source software wait, not a modeled camera deadline.
         assert r.read_domain(i) == value | POWER
+        assert r.read_config(i) == 0x10000
         value |= RETAIN  # Source retain-FF request after successful polling.
         r.write_domain(i, value)
         assert r.read_domain(i) == value | POWER
@@ -427,6 +446,7 @@ def literal_vendor_enable_disable_preserve_retention_requests(r):
         r.step(1000)
         controls[i] |= RETAIN
         assert r.read_domain(i) == controls[i]
+        assert r.read_config(i) == 0x8000
     assert_snapshot(r, oracle_snapshot(controls, True, True))
 
 
@@ -475,7 +495,7 @@ def undeclared_hw_modes_and_reserved_bits_are_atomic(r):
         r.reject_write(i, controls[i] | HW_MODE, "hw-mode-not-in-reference")
         assert r.controls() == controls
     for i in range(6):
-        for forbidden in (4, 1 << 10, 1 << 16, 1 << 30):
+        for forbidden in (4, 1 << 10, 1 << 24, 1 << 30):
             r.reject_write(i, controls[i] | forbidden, "unsupported-bits")
             assert r.controls() == controls
     assert_snapshot(r, baseline)
@@ -504,6 +524,15 @@ def distinct_domains_and_hardware_inputs_are_isolated(r):
 
 
 def power_status_is_derived_and_read_only_in_rmw(r):
+    before = r.pure_snapshot()
+    for i, base in enumerate(ADDRESSES):
+        for value in (0, 0x10000, 0xffffffff):
+            line = diagnostic(i, "read-only-config-status",
+                              offset=4, value=value)
+            count = r.diagnostic_count(line)
+            r.raw_write(base + 4, value)
+            assert r.diagnostic_count(line) == count + 1
+            assert r.pure_snapshot() == before
     for parent_on in (False, True):
         r.parent(True, parent_on)
         for collapse in (0, COLLAPSE):
@@ -545,6 +574,7 @@ def unknown_feedback_is_an_error_without_register_mutation(r):
     for _ in range(3):
         for i in range(6):
             r.reject_read(i, "power-feedback-unknown")
+            r.reject_read(i, "power-feedback-unknown", offset=4)
         assert_snapshot(r, baseline)
     r.step(1_000_000)
     assert_snapshot(r, baseline)
@@ -577,23 +607,21 @@ def narrow_unaligned_and_wide_bus_transactions_are_exact(r):
                     r.write_absolute(base + displacement, 0x03020100)
                 chunks = ((1, 1), (2, 2), (4, 1)) if displacement == 1 else ((2, 2), (4, 2))
                 expected = [
-                    (operation, base + local, size, "(null)", "rejected")
-                    if local == 4 else
                     (operation, local, size, REGION_NAMES[i], "invalid size (min:4 max:4)")
                     for local, size in chunks
                 ]
                 actual = core_diagnostics(r.log_path.read_text(errors="replace"))[len(previous):]
                 assert actual == expected, (i, operation, displacement, actual, expected)
         assert_snapshot(r, baseline)
-    # The QTest bus request spans two devices. Its valid low 32-bit write
-    # commits; failure at the adjacent hole cannot roll that write back.
+    # The QTest bus splits at the 32-bit register boundary. The low control
+    # write commits; the read-only CFG word rejects its high half.
     for i, base in enumerate(ADDRESSES):
         value = COLLAPSE | ((15 - i) << 12)
-        previous = core_diagnostics(r.log_path.read_text(errors="replace"))
+        line = diagnostic(i, "read-only-config-status",
+                          offset=4, value=0x5a5a5a5a)
+        count = r.diagnostic_count(line)
         r.write_absolute(base, (0x5a5a5a5a << 32) | value, "q")
-        assert core_diagnostics(r.log_path.read_text(errors="replace"))[len(previous):] == [
-            ("write", base + 4, 4, "(null)", "rejected")
-        ]
+        assert r.diagnostic_count(line) == count + 1
         controls[i] = value
         assert r.controls() == controls
         assert r.read_domain(i) == value
@@ -605,7 +633,8 @@ def camera_holes_and_unrelated_gdsc_addresses_stay_unmapped(r):
     # reference is independently disabled in this camera-only fixture.
     camcc_owned = {0x0000, 0x7000, 0x7014, 0x8000, 0x8014, 0x9000,
                    0x9014, 0xa000, 0xa014, 0xb000, 0xb014, 0xc154}
-    holes = sorted({x + displacement for x in ADDRESSES for displacement in (-4, 4, 0x10)}
+    holes = sorted({x + displacement for x in ADDRESSES
+                    for displacement in (-4, 8, 0x10)}
                    | {0x0ad00000, 0x0ad0fffc, 0x09981008, 0x0998100c,
                       0x0abf0bfc, 0x0abf0c9c, 0x0abf0d1c, 0x0abf0d9c,
                       0x0af02ffc, 0x0af03004})
@@ -838,7 +867,12 @@ def default_profile_and_legacy_gpu_globals_keep_camera_unknown(args, out):
             assert_snapshot(r, expected)
             for i in range(6):
                 r.reject_read(i, "reference-disabled")
+                r.reject_read(i, "reference-disabled", offset=4)
                 r.reject_write(i, 0, "reference-disabled")
+                line = diagnostic(i, "reference-disabled", offset=4)
+                count = r.diagnostic_count(line)
+                r.raw_write(ADDRESSES[i] + 4, 0)
+                assert r.diagnostic_count(line) == count + 1
             r.parent(True, True)
             for i in range(6):
                 r.hardware(i, True, True)
@@ -899,10 +933,10 @@ def paused_normal_tcg_observes_runtime_without_guest_execution(args, out):
         r.close()
 
 
-STATE_CONTROLS = [0x1003, 0x2802, 0x3800, 0x4001, 0x5800, 0x6801]
+STATE_CONTROLS = [0x281003, 0x282802, 0x283800, 0x284001, 0x285800, 0x286801]
 STATE_HW_KNOWN = [True, False, True, False, True, False]
 STATE_HW_REQUESTS = [True, True, False, True, True, False]
-PENDING_CONTROLS = [0x7003, 0x8802, 0x9800, 0xa001, 0xb800, 0xc000]
+PENDING_CONTROLS = [0x287003, 0x288802, 0x289800, 0x28a001, 0x28b800, 0x28c000]
 PENDING_HW_KNOWN = [False, True, True, False, True, False]
 PENDING_HW_REQUESTS = [True, False, False, True, True, False]
 
@@ -1466,8 +1500,8 @@ def main():
         "expected_corrupted_stream_rejections": 2,
         "expected_unmodified_streams": 3, "expected_stream_files": 5,
         "vmstate_version": 1, "vmstate_payload_bytes": VMSTATE_BYTES,
-        "domain_count": 6, "register_count": 6, "sparse_window_count": 6,
-        "mapped_bytes": 24, "gpio_output_count": 12, "parent_resource_index": 3,
+        "domain_count": 6, "register_count": 12, "sparse_window_count": 6,
+        "mapped_bytes": 48, "gpio_output_count": 12, "parent_resource_index": 3,
         "reference_identity": IDENTITY, "hardware_mode_domain_mask": 3,
         "modeled_timer_count": 0, "modeled_clock_count": 0,
         "gcc_vmstate_version": 3, "gcc_camera_ahb_clock_id": 10,

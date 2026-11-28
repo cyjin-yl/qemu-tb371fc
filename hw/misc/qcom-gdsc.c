@@ -20,14 +20,20 @@
 #define GDSCR_COLLAPSE       BIT(0)
 #define GDSCR_HW_CONTROL     BIT(1)
 #define GDSCR_RETAIN_FF      BIT(11)
+/* Wait fields are latched requests, not a measured transition delay. */
 #define GDSCR_CLK_DIS_WAIT   (0xfU << 12)
+#define GDSCR_EN_FEW_WAIT    (0xfU << 16)
+#define GDSCR_EN_REST_WAIT   (0xfU << 20)
 #define GDSCR_POWER_ON       BIT(31)
 #define GDSCR_WRITE_MASK     (GDSCR_COLLAPSE | GDSCR_HW_CONTROL | \
-                              GDSCR_RETAIN_FF | GDSCR_CLK_DIS_WAIT)
+                             GDSCR_RETAIN_FF | GDSCR_CLK_DIS_WAIT | \
+                             GDSCR_EN_FEW_WAIT | GDSCR_EN_REST_WAIT)
 #define DOMAIN_CLAMP_IO      BIT(0)
 #define DOMAIN_RESET         BIT(4)
 #define DOMAIN_WRITE_MASK    (DOMAIN_CLAMP_IO | DOMAIN_RESET)
 #define SW_RESET_ASSERT     BIT(0)
+#define CFG_POWER_UP_COMPLETE   BIT(16)
+#define CFG_POWER_DOWN_COMPLETE BIT(15)
 
 typedef struct QcomGdscWindow {
     QcomGdscState *owner;
@@ -154,7 +160,8 @@ static MemTxResult gdsc_read(void *opaque, hwaddr addr, uint64_t *value,
         return gdsc_bad_access(window, addr, size, false, 0);
     }
     if ((window->index == QCOM_GDSC_CONTROL ||
-         window->index == QCOM_GDSC_HW_STATUS) && !gdsc_power_known(s)) {
+         window->index == QCOM_GDSC_HW_STATUS ||
+         window->index == QCOM_GDSC_CONFIG_STATUS) && !gdsc_power_known(s)) {
         qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_GDSC
                       ": unknown parent availability; refusing power feedback\n");
         return MEMTX_ERROR;
@@ -165,6 +172,10 @@ static MemTxResult gdsc_read(void *opaque, hwaddr addr, uint64_t *value,
         break;
     case QCOM_GDSC_HW_STATUS:
         *value = power;
+        break;
+    case QCOM_GDSC_CONFIG_STATUS:
+        *value = gdsc_powered(s) ? CFG_POWER_UP_COMPLETE :
+                                  CFG_POWER_DOWN_COMPLETE;
         break;
     case QCOM_GDSC_DOMAIN_CONTROL:
         *value = s->domain_control;
@@ -353,7 +364,7 @@ static void gdsc_init(Object *obj)
 {
     QcomGdscState *s = QCOM_GDSC(obj);
     static const char *names[QCOM_GDSC_NUM_REGIONS] = {
-        "control", "hw-status", "domain-control", "sw-reset",
+        "control", "hw-status", "domain-control", "sw-reset", "config-status",
     };
     unsigned i;
 
