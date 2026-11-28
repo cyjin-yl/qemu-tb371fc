@@ -252,6 +252,8 @@ def main():
     a.out.mkdir(parents=True,exist_ok=False)
     result={"schema_version":1,"started_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "scope":"Actual QTest GCC/UFS/PHY, UIC, DMA and SCSI behavior; not Android or full hardware equivalence",
+        "physical_device_executed":False,
+        "phy_calibration_validated":False,"phy_table_write_order_validated":False,
         "qemu_sha256":sha(a.qemu),"test_sha256":sha(__file__),"checks":[],"passed":False}
     rig=None
     start=time.monotonic()

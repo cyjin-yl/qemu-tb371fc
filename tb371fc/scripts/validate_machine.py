@@ -346,6 +346,8 @@ def compare(profile: dict, observed: dict, runtime: dict) -> dict:
     required_checks = [item for item in checks if item['required']]
     return {
         'schema_version': 1, 'gate': 'implemented-platform-configuration',
+        'title': 'Paused QEMU DT/QOM configuration checks',
+        'physical_device_executed': False,
         'passed': all(item['passed'] for item in required_checks),
         'complete_emulation': False, 'hardware_equivalent': False,
         'checks': checks, 'deviations': [item for item in checks if not item['required'] and not item['passed']],
