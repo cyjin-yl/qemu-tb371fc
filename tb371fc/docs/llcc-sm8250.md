@@ -128,12 +128,30 @@ polling budget**. The reference uses a finite **1000 ns virtual-time policy**;
 that delay is not a measured silicon latency. Polling reads do not advance
 time or complete a transaction by themselves.
 
-Activation requires explicit programming credit for both per-slice attributes
-and all three global configuration words, matching this slice's source recipe.
-A command captures its attributes and slice-specific global flags. A matching
-trigger-clear edge starts the deadline; missing edges, invalid recipes or
-changed pending configuration cannot manufacture completion. Deactivation is
-available even when the activation recipe is not valid.
+Activation requires explicit programming of both per-slice attributes and
+the current slice-specific global bits to match the source recipe. The global
+masks have defined zero reset values: a redundant zero write is not a
+prerequisite. A command captures its attributes and slice-specific global
+flags. A matching trigger-clear edge starts the deadline; missing edges,
+invalid recipes or changed pending configuration cannot manufacture
+completion. Deactivation is available even when the activation recipe is
+not valid.
+
+This distinction is required by the
+[Linux 6.12.114 driver](https://github.com/gregkh/linux/blob/v6.12.114/drivers/soc/qcom/llcc-qcom.c):
+`_qcom_llcc_cfg_program()` uses `regmap_update_bits()` for the global masks,
+which can omit a write when the requested bits already equal the reset state.
+The model formerly required explicit write history even for those unchanged
+zero fields. Mainline initialization consequently timed out although its
+attribute and flag state matched the reference recipe.
+
+The existing QTest suite now follows the mainline SM8250 table order and
+read/modify/write behavior. With unchanged `HW_INFO=0`, mainline skips WRSC,
+and slices 1, 13 and 31 can complete their ordinary initialization transitions.
+This does not supply a measured revision or claim every mainline slice works:
+GPU SID 12 still requires WRSC bit 12 and cannot activate while that bit is
+zero. Tests retain that negative, missing attributes, wrong per-slice flags,
+trigger and timing checks, plus migration with unwritten zero globals.
 
 Pending transactions retain the previous stable active/inactive state. A
 configuration change cancels an in-flight transition while retaining the

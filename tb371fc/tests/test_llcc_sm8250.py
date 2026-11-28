@@ -365,28 +365,55 @@ def deactivation_preserves_active_until_deadline(r):
     state(r, sid)
 
 
-def explicit_zero_write_credit_is_required(r):
-    sid = 6
-    configure_slice(r, sid, omit=(CAD,))
-    assert r.reg(CAD) == 0 and not r.reg(CAD, "written")
-    assert not r.slice(sid, "recipe-valid")
-    request(r, sid)
+def mainline_rmw_preserves_valid_zero_global_state(r):
+    # Linux v6.12.114 sm8250_data and _qcom_llcc_cfg_program: attributes
+    # are written, global masks use regmap_update_bits(). The unknown
+    # HW_INFO=0 skips WRSC. A zero-to-zero RMW emits no write transaction.
+    mainline_sids = (1, 2, 6, 10, 11, 12, 13, 15, 16, 17, 22, 23, 24, 28, 30, 31)
+    assert r.read(HW_INFO) == 0
+    activated = []
+    for sid in mainline_sids:
+        _, a0, a1, _, dca, rp, activate = BY_SID[sid]
+        r.write(0x21004+8*sid, a1)
+        r.write(0x21000+8*sid, a0)
+        for offset, bit_value in ((CAD, dca), (PCB, rp)):
+            previous = r.read(offset)
+            updated = (previous & ~(1 << sid)) | (bit_value << sid)
+            if updated != previous:
+                r.write(offset, updated)
+        assert r.slice(sid, "recipe-valid") is (sid != 12)
+        if activate:
+            complete(r, sid)
+            activated.append(sid)
+    assert activated == list(INIT_SIDS)
+    assert r.reg(CAD) == r.reg(WRSC) == 0
+    assert not r.reg(CAD, "written") and not r.reg(WRSC, "written")
+    assert r.reg(PCB) == FINAL_FLAGS[PCB]
+    # The source's GPU slice requires WRSC=1. Unknown revision does not
+    # grant that bit, so this remains an unsupported activation.
+    request(r, 12)
     r.step(10_000)
-    state(r, sid)
-    r.write(CAD, 0)
-    assert r.slice(sid, "recipe-valid")
-    complete(r, sid)
-    return {"zero_is_data_not_programming_credit": True}
-
+    state(r, 12)
+    assert not r.slice(12, "recipe-valid")
+    return {"mainline_init_sids": activated, "unchanged_zero_writes_omitted": True,
+            "hardware_revision_still_unknown": True,
+            "gpu_slice_without_required_wrsc_rejected": True}
 
 def incomplete_or_wrong_slice_recipe_cannot_activate(r):
     sid = 16
-    for omit in (0x21000+sid*8, 0x21004+sid*8, WRSC, PCB):
+    for omit in (0x21000+sid*8, 0x21004+sid*8, PCB):
         r.monitor("system_reset")
         configure_slice(r, sid, omit=(omit,))
         request(r, sid)
         r.step(10_000)
         state(r, sid)
+    # A missing nonzero global requirement still prevents activation.
+    r.monitor("system_reset")
+    configure_slice(r, 12, omit=(WRSC,))
+    assert not r.reg(WRSC, "written")
+    request(r, 12)
+    r.step(10_000)
+    state(r, 12)
     configure_slice(r, sid)
     for offset, bad in ((0x21000+sid*8, 0x0ffe0000),
                         (0x21004+sid*8, 0x30010018),
@@ -626,7 +653,7 @@ ORDINARY = (
     all_sixteen_slices_activate_and_deactivate,
     trigger_high_is_armed_until_matching_falling_edge,
     deactivation_preserves_active_until_deadline,
-    explicit_zero_write_credit_is_required,
+    mainline_rmw_preserves_valid_zero_global_state,
     incomplete_or_wrong_slice_recipe_cannot_activate,
     related_configuration_change_cancels_armed_and_pending,
     unrelated_slice_and_other_global_bits_preserve_transaction,
@@ -826,7 +853,7 @@ def migration_checks(args, out, report):
 
     try:
         steady = new("migration-steady-source")
-        program_source_table(steady)
+        mainline_rmw_preserves_valid_zero_global_state(steady)
         complete(steady, 30)
         # Preserve live but subsequently invalid configuration as a control
         # state, not a claim that cache data remains valid or coherent.
@@ -849,7 +876,8 @@ def migration_checks(args, out, report):
         state(target, 1, active=True)
         complete(target, 1, False)
         completed("migration_steady_control_state", steady_path, steady, target, first,
-                  active_bad_config_preserved=True, post_restore_cancel_and_new_deactivation=True)
+                  active_bad_config_preserved=True, post_restore_cancel_and_new_deactivation=True,
+                  unwritten_zero_globals_preserved=True)
         target.close()
 
         armed = new("migration-armed-source")
