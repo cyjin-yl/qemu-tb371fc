@@ -11,7 +11,8 @@ OBJECT_DECLARE_SIMPLE_TYPE(QcomSmmuv500State, QCOM_SMMUV500)
 #define QCOM_SMMUV500_TCU_BASE UINT64_C(0x15182000)
 #define QCOM_SMMUV500_KGSL_TCU_BASE UINT64_C(0x03dc2000)
 #define QCOM_SMMUV500_QTEST_CACHE_BASE UINT64_C(0x51000000)
-#define QCOM_SMMUV500_KGSL_QTEST_CACHE_BASE UINT64_C(0x52000000)
+/* 0x52000000 and 0x53000000 belong to the legacy TBU DMA witnesses. */
+#define QCOM_SMMUV500_KGSL_QTEST_CACHE_BASE UINT64_C(0x54000000)
 
 /* Select the board's fixed two-TBU KGSL geometry before device realization. */
 void qcom_smmuv500_set_kgsl_layout(DeviceState *dev);

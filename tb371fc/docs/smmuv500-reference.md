@@ -215,7 +215,7 @@ before restoring absolute pending deadlines.
 ## QTest cache witness and limits of native progress
 
 Normal TCG has no cache-fixture window or properties. Under qtest only,
-`0x51000000 + 16 MiB` and `0x52000000 + 16 MiB` are independent RAM-target
+`0x51000000 + 16 MiB` and `0x54000000 + 16 MiB` are independent RAM-target
 DMA cache clients for SID 0x42 in APPS and KGSL respectively.
 Each calls its core's real IOMMU translator on a miss and deliberately
 reuses the cached entry on a hit. Its actual UNMAP callback invalidates that entry.
