@@ -316,7 +316,9 @@ For these two offsets only, an unconnected model input now leaves numeric
 frequency unavailable while `CLK_OFF` follows the existing local/remote
 gate requests. Their input and output Clock periods remain zero; no XO,
 GPLL0, fabricated Hz or new Clock provider is supplied. Disabling the last
-request halts the gate, and a cold reset clears both request sources. If a
+request halts the gate. Reset clears local enable programming; external
+remote-vote inputs retain the existing provider-owned reset behavior. A remote
+vote can therefore keep the gate open until its provider withdraws it. If a
 model explicitly connects a source to either input, its rate continues to
 determine the gate's running/stopped status.
 

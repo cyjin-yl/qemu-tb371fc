@@ -359,14 +359,19 @@ def gpu_fabric_gate_status_without_modeled_rate(r):
         r.gpio('remote-vote', number, False)
         assert r.read(offset) == OFF
 
-        # A cold reset clears both retained requests.
+        # Reset clears local programming; the remote provider still votes.
         r.write(offset, 1)
         r.gpio('remote-vote', number, True)
         r.reset()
-        assert r.read(offset) == OFF
+        assert r.read(offset) == 0
         assert r.read(other) == OFF
         r.expect_hz(name + '_parent', 0)
         r.expect_hz(name, 0)
+        r.gpio('remote-vote', number, False)
+        assert r.read(offset) == OFF
+        r.write(offset, 1)
+        r.reset()
+        assert r.read(offset) == OFF
 
 
 def external_parent_gate_contracts(r):
