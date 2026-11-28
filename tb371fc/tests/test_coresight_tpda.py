@@ -22,7 +22,7 @@ ITCTRL = 0xf00
 UNLOCK = 0xc5acce55
 AUTH_DISABLED = 0x88
 UNSUPPORTED = (0x000, 0x004, 0x080, 0x084, 0x088, 0x08c,
-               0x090, 0x094, 0x098, 0xefc, DEVID, DEVTYPE)
+               0x090, 0x094, 0x098, 0xefc)
 REQUIRED = [
     'five-original-dt-amba-identities-and-management-apertures',
     'reset-lock-claim-mask-and-fixed-noninvasive-authentication',
@@ -178,10 +178,21 @@ def main():
                 assert r(0xfd0, base=base) == 4
                 for offset in (0xfd4, 0xfd8, 0xfdc, 0xfec):
                     assert r(offset, base=base) == 0
+                prior = source.stderr()
                 assert r(DEVARCH, base=base) == 0
+                assert r(DEVTYPE, base=base) == 0
+                assert source.stderr() == prior, 'AMBA identity reads must complete'
+                expected = {CLAIMSET: 0xf, LSR: 3, AUTH: AUTH_DISABLED,
+                            0xfd0: 4, 0xfe0: 0x69, 0xfe4: 0xb9, 0xfe8: 0x0b,
+                            0xff0: 0x0d, 0xff4: 0x90, 0xff8: 0x05, 0xffc: 0xb1}
+                for offset in range(0xf00, 0x1000, 4):
+                    assert r(offset, base=base) == expected.get(offset, 0)
+                assert source.stderr() == prior, 'Class-9 management reads must complete'
             check(REQUIRED[0], addresses=[hex(x) for x in BASES],
                   instance_names=list(NAMES), periphid=hex(0xbb969),
                   vendor_match_id=hex(0x3b969), vendor_match_mask=hex(0x3ffff),
+                  devtype=0, devtype_is_physical_observation=False,
+                  aligned_management_words_per_instance=64,
                   native_fault_address=hex(0x06b08000 + AUTH), apertures=apertures)
             reset = [[0, 3, AUTH_DISABLED, 0] for _ in BASES]
             assert source.state() == reset
@@ -211,8 +222,21 @@ def main():
                     assert r(ITCTRL, base=base) == 0
             assert source.state() == [[i + 1, 1, AUTH_DISABLED, 0]
                                       for i in range(len(BASES))]
+            management_before = [[r(offset, base=base)
+                                  for offset in range(0xf00, 0x1000, 4)]
+                                 for base in BASES]
+            prior = source.stderr()
+            for base in BASES:
+                for offset in range(0xf00, 0x1000, 4):
+                    if offset not in (ITCTRL, CLAIMSET, CLAIMCLR, LAR):
+                        w(offset, 0xffffffff, base=base)
+            assert [[r(offset, base=base)
+                     for offset in range(0xf00, 0x1000, 4)]
+                    for base in BASES] == management_before
+            assert source.stderr() == prior
             check(REQUIRED[3], claims=[1, 2, 3, 4, 5],
-                  integration_control_raz_wi=True)
+                  integration_control_raz_wi=True,
+                  readonly_and_unimplemented_management_writes_ignored=True)
 
             for base in BASES:
                 source.lock(base)
@@ -237,12 +261,9 @@ def main():
                 cases.extend([(offset, False, 'l'), (offset, True, 'l')])
             for offset in UNSUPPORTED:
                 cases.extend([(offset, False, 'l'), (offset, True, 'l')])
-            for offset in (AUTH, DEVARCH, LSR, 0xfe0, 0xffc):
-                cases.append((offset, True, 'l'))
-            cases.append((LAR, False, 'l'))
-            for offset in (0x09c, 0xf04, 0xfc0):
+            for offset in (0x09c,):
                 cases.extend([(offset, False, 'l'), (offset, True, 'l')])
-            assert len(cases) == 46
+            assert len(cases) == 32
             for offset, write, width in cases:
                 report['access_rejections'].append(
                     reject(source, BASES[0], offset, write=write, width=width))
@@ -259,9 +280,9 @@ def main():
             boundary['dispatch_size'] = 8
             boundary['adjacent_region_dispatched'] = False
             report['access_rejections'].append(boundary)
-            assert len(report['access_rejections']) == 48
-            check(REQUIRED[5], strict_rejected_accesses=46,
-                  total_rejected_accesses=48, aperture_crossing=boundary,
+            assert len(report['access_rejections']) == 34
+            check(REQUIRED[5], strict_rejected_accesses=32,
+                  total_rejected_accesses=34, aperture_crossing=boundary,
                   datapath_configuration_implemented=False, flush_completion_claimed=False)
 
             source.monitor('system_reset')
