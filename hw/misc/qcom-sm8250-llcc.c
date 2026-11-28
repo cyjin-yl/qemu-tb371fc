@@ -437,13 +437,14 @@ static int llcc_post_load(void *opaque, int version_id)
         if (!s->enabled_reference && (s->active[i] || phase)) {
             return llcc_bad_state("disabled state");
         }
-        /* A successful activation always leaves these programming credits. */
+        /*
+         * Activation requires both attributes to have been programmed.
+         * Zero global fields may still have their unwritten reset state.
+         * The register checks above reject nonzero values without writes.
+         */
         if (s->active[i] &&
             (!s->written[llcc_attr_register(i, 0)] ||
-             !s->written[llcc_attr_register(i, 1)] ||
-             !s->written[llcc_register(LLCC_WRSC)] ||
-             !s->written[llcc_register(LLCC_CAD)] ||
-             !s->written[llcc_register(LLCC_PCB)])) {
+             !s->written[llcc_attr_register(i, 1)])) {
             return llcc_bad_state("written");
         }
         if (phase == LLCC_IDLE) {
