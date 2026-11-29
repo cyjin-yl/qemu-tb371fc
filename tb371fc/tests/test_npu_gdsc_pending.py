@@ -95,8 +95,8 @@ def case_ordinary(name, r):
         r.intercept()
         assert accepted_read(r, cold) == 1
         r.parent(False, True)
-        r.write(0x5800)
-        want = expected(pending=False, control=0x5800, parent_on=True)
+        r.write(0x285800)
+        want = expected(pending=False, control=0x285800, parent_on=True)
         rejected = reject(r, want, 'power-feedback-unknown')
         return {'profile': 1, 'unknown_read_rejection': rejected, 'line': r.line(False)}
     if name in ('default-disabled', 'disabled-pending'):
@@ -135,17 +135,19 @@ def case_ordinary(name, r):
     if name == 'pending-poll-rmw':
         r.parent(False, True)
         r.hardware(True, True)
-        r.write(0x5801)
-        collapsed = expected(control=0x5801, parent_on=True, hw_known=True, hw_request=True)
+        r.write(0x285801)
+        collapsed = expected(control=0x285801, parent_on=True,
+                             hw_known=True, hw_request=True)
         initial = accepted_read(r, collapsed)
         r.write(initial & ~1)
-        want = expected(control=0x5800, parent_on=True, hw_known=True, hw_request=True)
+        want = expected(control=0x285800, parent_on=True,
+                        hw_known=True, hw_request=True)
         start = len(r.stderr())
         rows = []
         previous_clock = None
         for index in range(100):
             word = r.read()
-            assert word == 0x5800 and not word & POWER
+            assert word == 0x285800 and not word & POWER
             state = snapshot(r, want)
             assert state['domain0.state-known'] is False and state['domain0.powered'] is False
             clock = int(r.qt('clock_step 1000')[0], 0)
@@ -167,7 +169,7 @@ def case_ordinary(name, r):
         zero_line = r.line(False)
         assert TYPE + ': rejected ' not in r.stderr()[start:]
         assert core_diagnostics(r.stderr()[start:]) == []
-        return {'polls': rows, 'rmw_before': initial, 'rmw_after': 0x5800,
+        return {'polls': rows, 'rmw_before': initial, 'rmw_after': 0x285800,
                 'status_carry_write': POWER | 0x7800, 'final': final,
                 'final_line': final_line, 'zero_state': zero,
                 'zero_read': zero_read, 'zero_line': zero_line, 'poll_limit': 100,
@@ -190,8 +192,9 @@ def case_ordinary(name, r):
                                     (True, False, False), (False, False, False),
                                     (False, True, True)):
             r.parent(known, on)
-            r.write(0x4800 | int(collapse))
-            want = expected(control=0x4800 | int(collapse), parent_known=known, parent_on=on)
+            r.write(0x284800 | int(collapse))
+            want = expected(control=0x284800 | int(collapse),
+                            parent_known=known, parent_on=on)
             rows.append({'inputs': [known, on, collapse], 'state': want,
                          'read': accepted_read(r, want),
                          'line': r.line(want['domain0.state-known'])})
@@ -199,10 +202,10 @@ def case_ordinary(name, r):
     if name == 'pending-reset':
         r.parent(True, True)
         r.hardware(True, True)
-        r.write(0x5800)
-        before = expected(control=0x5800, parent_known=True, parent_on=True,
+        r.write(0x285800)
+        before = expected(control=0x285800, parent_known=True, parent_on=True,
                           hw_known=True, hw_request=True)
-        assert accepted_read(r, before) == POWER | 0x5800
+        assert accepted_read(r, before) == POWER | 0x285800
         r.line(True)
         r.write_ram(RAM, WITNESS)
         r.monitor('system_reset')
@@ -219,11 +222,13 @@ def case_ordinary(name, r):
                 'provider_inputs_preserved': True}
     assert name == 'pending-strict-access'
     r.parent(False, True)
-    r.write(0x5800)
-    want = expected(control=0x5800, parent_on=True)
-    writes = [reject(r, want, 'unsupported-bits', write=True, value=0x5800 | (1 << bit))
-              for bit in (2, 3, 10, 16, 30)]
-    writes.append(reject(r, want, 'hw-mode-not-in-reference', write=True, value=0x5802))
+    r.write(0x285800)
+    want = expected(control=0x285800, parent_on=True)
+    writes = [reject(r, want, 'unsupported-bits', write=True,
+                     value=0x285800 | (1 << bit))
+              for bit in (2, 3, 10, 24, 30)]
+    writes.append(reject(r, want, 'hw-mode-not-in-reference',
+                         write=True, value=0x285802))
     core = []
     invalid = 'invalid size (min:4 max:4)'
     requests = []
@@ -387,7 +392,7 @@ def run(args, out, report):
 
     originals = {}
     for kind in ('unknown', 'known'):
-        state = expected(control=0x5800 if kind == 'unknown' else 0x4800,
+        state = expected(control=0x285800 if kind == 'unknown' else 0x284800,
                          parent_known=kind == 'known', parent_on=True,
                          hw_known=kind == 'known', hw_request=kind == 'unknown')
         path = out / f'pending-{kind}.bin'
@@ -451,7 +456,8 @@ def run(args, out, report):
     for name, offset, width, old, mask, diagnostic in (
         ('corrupt-profile', 0, 4, 2, 1, '2 != 3'),
         ('corrupt-domain-base', 42, 8, ADDRESS, 4, f'{ADDRESS:x} != {ADDRESS ^ 4:x}'),
-        ('corrupt-hw-mode', 58, 4, 0x4800, 2, TYPE + ': invalid migrated npu domain 0')):
+        ('corrupt-hw-mode', 58, 4, 0x284800, 2,
+         TYPE + ': invalid migrated npu domain 0')):
         absolute = known['section']['payload_offset'] + offset
         assert int.from_bytes(original[absolute:absolute + width], 'big') == old
         changed = bytearray(original)

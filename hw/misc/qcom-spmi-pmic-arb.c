@@ -24,6 +24,8 @@
 #define ARB_EES                8
 #define ARB_OBSERVERS           (ARB_APIDS * ARB_EES)
 #define ARB_VERSION            0x50000000u
+/* Static identity-map revision 1; old partial identities cannot migrate. */
+#define ARB_REFERENCE_PROFILE  0x50010000u
 #define ARB_MAP_BASE           0x900
 #define ARB_OWNER_BASE         0x700
 #define ARB_RW_STRIDE          0x10000
@@ -84,20 +86,23 @@ typedef struct SpmiReferenceEntry {
     uint8_t owner;
     uint8_t subtype;
     bool irq_owner;
+    uint8_t revision[3]; /* REV2, minor, major; explicit reference values. */
 } SpmiReferenceEntry;
 
 /*
  * Primary identity PPIDs follow captured DT SID names and Linux subtype
  * definitions. APID numbering and all owners are reference assumptions.
+ * SID0 retains firmware-derived 3.0; other revisions use synthetic 1.0.
+ * REV2 is synthetic zero for all four. None is a native register capture.
  * SID15 peripherals are synthetic and absent unless test-peripheral=on.
  */
 static const SpmiReferenceEntry spmi_reference[] = {
-    { 0x001, 0, 0x1e, false }, /* PM8150 */
-    { 0x201, 0, 0x20, false }, /* PM8150B */
-    { 0x401, 0, 0x1f, false }, /* PM8150L */
-    { 0xa01, 0, 0x24, false }, /* PM8009 */
-    { 0xffe, 0, 0, true },    /* Synthetic IRQ peripheral, EE0 */
-    { 0xffd, 1, 0, true },    /* Synthetic IRQ peripheral, EE1 */
+    { 0x001, 0, 0x1e, false, { 0, 0, 3 } }, /* PM8150 */
+    { 0x201, 0, 0x20, false, { 0, 0, 1 } }, /* PM8150B */
+    { 0x401, 0, 0x1f, false, { 0, 0, 1 } }, /* PM8150L */
+    { 0xa01, 0, 0x24, false, { 0, 0, 1 } }, /* PM8009 */
+    { 0xffe, 0, 0, true, { 0 } }, /* Synthetic IRQ peripheral, EE0 */
+    { 0xffd, 1, 0, true, { 0 } }, /* Synthetic IRQ peripheral, EE1 */
 };
 
 struct QcomSpmiPmicArbState {
@@ -206,11 +211,10 @@ static bool spmi_read_byte(QcomSpmiPmicArbState *s, unsigned apid,
             *value = 0x51; /* PMIC type, from the primary Linux driver. */
         } else if (offset == 5) {
             *value = entry->subtype;
-        } else if (apid == 0 && (offset == 2 || offset == 3)) {
-            /* Firmware PM8150 revision 3.0; not a register capture. */
-            *value = offset == 2 ? 0 : 3;
+        } else if (offset >= 1 && offset <= 3) {
+            *value = entry->revision[offset - 1];
         } else {
-            return false; /* REV1/REV2/fab and other revisions unmeasured. */
+            return false; /* REV1, fabrication IDs and other bytes unknown. */
         }
         return true;
     }
@@ -702,7 +706,7 @@ static void spmi_realize(DeviceState *dev, Error **errp)
                     " transaction-delay-ns 1..1000000000");
         return;
     }
-    s->profile_key = 0x50000000u | s->execution_environment |
+    s->profile_key = ARB_REFERENCE_PROFILE | s->execution_environment |
                      ((uint32_t)s->test_peripheral << 8);
     if (s->test_peripheral) {
         qdev_init_gpio_in_named(dev, spmi_test_input, "test-irq",
