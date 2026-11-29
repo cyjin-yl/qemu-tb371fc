@@ -3283,6 +3283,7 @@ static void tb371fc_create_firmware_framebuffer(TB371FCMachineState *s)
 #ifdef CONFIG_PIXMAN
     DeviceState *dev = qdev_new(TYPE_TB371FC_FIRMWARE_FB);
 
+    dev->id = g_strdup("firmware-framebuffer");
     object_property_add_child(OBJECT(s), "firmware-framebuffer-display",
                               OBJECT(dev));
     object_property_set_link(OBJECT(dev), "ram", OBJECT(MACHINE(s)->ram),
