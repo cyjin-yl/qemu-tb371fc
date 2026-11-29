@@ -624,9 +624,18 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word)
                 if (sat) {
                     z = fminf(1, fmaxf(0, z));
                 }
-                status = float_result(z, dst_half, &result);
+                /*
+                 * Cat2 conversion follows arithmetic at source precision.
+                 * In particular half -> full must round the FP16 operation
+                 * before widening, as required by Mesa ir3_cf.c and
+                 * ir3_output_conv_{src,dst}_type().
+                 */
+                status = float_result(z, half || dst_half, &result);
                 if (status != ADRENO_IR3_RUNNING) {
                     return status;
+                }
+                if (half && !dst_half && !float_widen(result, true, &result)) {
+                    return ADRENO_IR3_NUMERIC_RANGE;
                 }
             } else if (sat) {
                 return ADRENO_IR3_UNSUPPORTED;
@@ -654,8 +663,10 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word)
             case 31: result = a ^ b; break;
             case 48: result = (uint64_t)(a & 0xffffff) * (b & 0xffffff); break;
             case 49:
-                result = signed_value(a, half ? 16 : 24) *
-                         signed_value(b, half ? 16 : 24);
+                /* Half operands are zero-extended into the 24-bit inputs.
+                 * Both MUL24 variants produce a 32-bit product, even when
+                 * the sources are half. See ir3_cf.c's MUL24 exception. */
+                result = signed_value(a, 24) * signed_value(b, 24);
                 break;
             case 50: result = (uint64_t)a * b; break;
             case 51:
@@ -691,19 +702,25 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word)
             default: return ADRENO_IR3_UNSUPPORTED;
             }
             if (sat) {
-                unsigned out_bits = dst_half ? 16 : 32;
                 if (op == 17 || op == 19) {
-                    int64_t low = -(INT64_C(1) << (out_bits - 1));
-                    int64_t high = (INT64_C(1) << (out_bits - 1)) - 1;
+                    int64_t low = -(INT64_C(1) << (bits - 1));
+                    int64_t high = (INT64_C(1) << (bits - 1)) - 1;
                     result = signed_result < low ? low :
                              signed_result > high ? high : signed_result;
                 } else {
-                    uint64_t high = (UINT64_C(1) << out_bits) - 1;
+                    uint64_t high = (UINT64_C(1) << bits) - 1;
                     result = unsigned_result > high ? high : unsigned_result;
                 }
-            } else if (half && !dst_half &&
-                       (op == 17 || op == 19 || op == 23 || op == 25 || op == 26)) {
-                result = signed_value(result, 16);
+            }
+            if (half && !dst_half) {
+                /* Saturation precedes conversion too. All ordinary half
+                 * results are 16-bit; only MUL24 keeps its full product.
+                 * ASHR.B zero-extends the 16-bit bit pattern, unlike ADD.S. */
+                if (op == 17 || op == 19 || op == 23 || op == 25 || op == 26) {
+                    result = signed_value(result, 16);
+                } else if (op != 48 && op != 49) {
+                    result &= UINT16_MAX;
+                }
             }
             result &= width_mask(dst_half);
         }

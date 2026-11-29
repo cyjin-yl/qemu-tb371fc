@@ -529,6 +529,22 @@ static bool triangle(RasterRun *run, const Vertex v[3])
         run->r->triangles_completed++;
         return true;
     }
+    bool inclusive[3];
+    for (unsigned i = 0; i < 3; i++) {
+        const Vertex *a = &v[i], *b = &v[(i + 1) % 3];
+        if (area < 0) {
+            const Vertex *swap = a;
+            a = b;
+            b = swap;
+        }
+        /* Physical A650 single-sample coverage, lower-left window origin:
+         * after CCW normalization, downward and rightward horizontal edges
+         * own a sample exactly on the edge. The reverse edge excludes it.
+         * This also makes winding reversal preserve coverage and gives
+         * adjacent triangles exactly one owner for each shared-edge sample.
+         * See fixtures/adreno-a650-physical-edges.json for captured masks. */
+        inclusive[i] = b->y < a->y || (b->y == a->y && b->x > a->x);
+    }
     int32_t xmin = v[0].x, xmax = xmin, ymin = v[0].y, ymax = ymin;
     for (unsigned i = 1; i < 3; i++) {
         if (v[i].x < xmin) { xmin = v[i].x; }
@@ -550,21 +566,18 @@ static bool triangle(RasterRun *run, const Vertex v[3])
                 return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
             }
             run->r->samples_tested++;
-            bool outside = false, on_edge = false;
+            bool outside = false;
             for (unsigned i = 0; i < 3; i++) {
                 /* Khronos single-sample rule: center of each integer pixel. */
                 int64_t e = edge(&v[i], &v[(i + 1) % 3], (int64_t)x * 256 + 128,
                                  (int64_t)y * 256 + 128);
-                outside |= area > 0 ? e < 0 : e > 0;
-                on_edge |= !e;
+                if (area < 0) {
+                    e = -e;
+                }
+                outside |= e < 0 || (e == 0 && !inclusive[i]);
             }
             if (outside) {
                 continue;
-            }
-            if (on_edge) {
-                run->r->fault_x = x;
-                run->r->fault_y = y;
-                return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
             }
             if (!fragment(run, x, y)) {
                 return false;

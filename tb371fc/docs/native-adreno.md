@@ -1,5 +1,10 @@
 # Native A650 execution
 
+For the latest measured geometry comparisons, IR3/SQE corrections, GPU RSC
+service and original GMU startup boundary, see
+[native A650 physical alignment](gpu-physical-alignment.md). The earlier
+binary checkpoints below retain their historical validation scope.
+
 This implementation executes guest A650 SQE/AFUC and IR3 instructions. GPU
 memory transactions use the board's SMMUv2 translation and permissions. It
 does not substitute virtio-gpu, VirGL, a software Android graphics HAL, or
@@ -155,8 +160,10 @@ padding, write-only targets, denied/unmapped input, and retention of a real
 partial color write before a fault. The initial subset is single-instance,
 automatic-index triangle lists, float4 vertices, one POSITION output, no
 varyings, and linear single-sample RGBA8. Textures, UBWC, MSAA, depth, blending,
-clipping/perspective division, on-edge ownership and ambiguous rounding ties
-remain explicit unsupported cases.
+clipping/perspective division and ambiguous rounding ties remain explicit
+unsupported cases. Edge ownership now follows measured A650 single-sample
+coverage, including clockwise/counterclockwise and shared-edge cases; see
+[the physical comparison](adreno-physical-review.md).
 
 The integrated authored-AFUC test also passes on this binary. A program
 assembled and disassembled with upstream Mesa uses ordinary native register

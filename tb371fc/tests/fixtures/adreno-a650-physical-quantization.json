@@ -1,0 +1,310 @@
+{
+  "schema": "adreno-a650-physical-quantization-cases-v1",
+  "viewport": {
+    "width": 8,
+    "height": 8,
+    "origin": "lower-left",
+    "format": "RGBA8_UNORM",
+    "initial_byte": 165
+  },
+  "qemu_fixture": "adreno-a650-triangle.json",
+  "qemu_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+  "input_construction": "base rational values rounded to float32 exactly once; adjacent cases use the base binary32 uint32 representation +/-1 before decoding; JSON values round-trip to these same binary32 bits.",
+  "base_expressions": [
+    "0.3",
+    "0.7",
+    "2.5 / 255",
+    "254.5 / 255"
+  ],
+  "cases": [
+    {
+      "id": "quant_base",
+      "description": "Four RGBA quantization probes with exactly recorded f32 inputs",
+      "vertices": [
+        [
+          -0.5,
+          -0.5,
+          0.0,
+          1.0
+        ],
+        [
+          0.5,
+          -0.5,
+          0.0,
+          1.0
+        ],
+        [
+          -0.5,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        0.30000001192092896,
+        0.699999988079071,
+        0.009803921915590763,
+        0.998039186000824
+      ],
+      "color_f32_u32_hex": [
+        "0x3e99999a",
+        "0x3f333333",
+        "0x3c20a0a1",
+        "0x3f7f7f7f"
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000000bf000000bf000000000000803f0000003f000000bf000000000000803f000000bf00000000000000000000803f",
+          "initial_sha256": "653747a6b7fea1ee746db33f8bcd0fa0dfe86fc2d40078bf95b71569679e9b9e"
+        },
+        "palette": {
+          "initial_hex": "9a99993e3333333fa1a0203c7f7f7f3f",
+          "initial_sha256": "5ba51b5c76742034f8d39d7c94706d2a82897e8fd4a68e2b04e9baed0a27a206"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db303ff4db303ff4db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "560c12e5d5a07bf7294138d7127c35b9b56b9c478ca402031ed916d3bbd8483d",
+        "changed_pixels": [
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              77,
+              179,
+              3,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              77,
+              179,
+              3,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 2,
+            "rgba": [
+              77,
+              179,
+              3,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              77,
+              179,
+              3,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/quant_base/result.json"
+      }
+    },
+    {
+      "id": "quant_prev_ulp",
+      "description": "Four RGBA quantization probes with exactly recorded f32 inputs",
+      "vertices": [
+        [
+          -0.5,
+          -0.5,
+          0.0,
+          1.0
+        ],
+        [
+          0.5,
+          -0.5,
+          0.0,
+          1.0
+        ],
+        [
+          -0.5,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        0.29999998211860657,
+        0.6999999284744263,
+        0.009803920984268188,
+        0.9980391263961792
+      ],
+      "color_f32_u32_hex": [
+        "0x3e999999",
+        "0x3f333332",
+        "0x3c20a0a0",
+        "0x3f7f7f7e"
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000000bf000000bf000000000000803f0000003f000000bf000000000000803f000000bf00000000000000000000803f",
+          "initial_sha256": "653747a6b7fea1ee746db33f8bcd0fa0dfe86fc2d40078bf95b71569679e9b9e"
+        },
+        "palette": {
+          "initial_hex": "9999993e3233333fa0a0203c7e7f7f3f",
+          "initial_sha256": "3d4f11610879e13dc21c2e478f8805cf2f59b2ace5b208faad73dd7d83fe39a3"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db203fe4db203fe4db203fea5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db203fea5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "fce8cc339b1a7cd6fd5244dc2c47247520b9e897686e0af9d6d4ec7f72d7c9a2",
+        "changed_pixels": [
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              77,
+              178,
+              3,
+              254
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              77,
+              178,
+              3,
+              254
+            ]
+          },
+          {
+            "x": 4,
+            "y": 2,
+            "rgba": [
+              77,
+              178,
+              3,
+              254
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              77,
+              178,
+              3,
+              254
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/quant_prev_ulp/result.json"
+      }
+    },
+    {
+      "id": "quant_next_ulp",
+      "description": "Four RGBA quantization probes with exactly recorded f32 inputs",
+      "vertices": [
+        [
+          -0.5,
+          -0.5,
+          0.0,
+          1.0
+        ],
+        [
+          0.5,
+          -0.5,
+          0.0,
+          1.0
+        ],
+        [
+          -0.5,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        0.30000004172325134,
+        0.7000000476837158,
+        0.009803922846913338,
+        0.9980392456054688
+      ],
+      "color_f32_u32_hex": [
+        "0x3e99999b",
+        "0x3f333334",
+        "0x3c20a0a2",
+        "0x3f7f7f80"
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000000bf000000bf000000000000803f0000003f000000bf000000000000803f000000bf00000000000000000000803f",
+          "initial_sha256": "653747a6b7fea1ee746db33f8bcd0fa0dfe86fc2d40078bf95b71569679e9b9e"
+        },
+        "palette": {
+          "initial_hex": "9b99993e3433333fa2a0203c807f7f3f",
+          "initial_sha256": "0566f351cd58d06b1ec1b7a61a35752eef12409441ed1c20562b2fd83bd90003"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db303ff4db303ff4db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "560c12e5d5a07bf7294138d7127c35b9b56b9c478ca402031ed916d3bbd8483d",
+        "changed_pixels": [
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              77,
+              179,
+              3,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              77,
+              179,
+              3,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 2,
+            "rgba": [
+              77,
+              179,
+              3,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              77,
+              179,
+              3,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/quant_next_ulp/result.json"
+      }
+    }
+  ],
+  "capture_inputs_sha256": "d1c9e1be243eb968ce8dec77ef2840c884ebcb5d4d49524e12f6ad6cba7c3de4"
+}

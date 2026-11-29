@@ -66,8 +66,9 @@ bool adreno_raster_register_known(uint32_t reg);
  * single sample, no textures/depth/stencil/blend/UBWC. Clip-space W must be 1,
  * all vertices inside the clip volume, and viewport coordinates on the exact
  * 1/256 grid advertised by the A6xx Mesa implementation.
- * Samples exactly on triangle edges and UNORM rounding ties stop explicitly:
- * no A650 edge ownership or subpixel/rounding behavior is fabricated.
+ * Samples exactly on edges use the ownership rule checked against physical
+ * A650 captures in the stated single-sample subset. Ambiguous UNORM rounding
+ * ties still stop explicitly; a general hardware rounding rule is unproven.
  * Prior real DMA effects remain visible after any fault; COMPLETE requires
  * every invoked native shader to reach END and every color write to succeed.
  */

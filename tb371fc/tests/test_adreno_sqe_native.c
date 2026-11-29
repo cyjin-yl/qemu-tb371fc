@@ -12,9 +12,9 @@
 
 typedef struct Fixture {
     uint32_t code[16384], regs[0x1000], queue[64], output[16];
-    unsigned code_words, queue_len, queue_pos, writes;
-    uint64_t output_base;
-    bool deny_write, deny_instruction;
+    unsigned code_words, queue_len, queue_pos, writes, reads;
+    uint64_t output_base, deny_read_address;
+    bool deny_write, deny_instruction, deny_read;
 } Fixture;
 
 static int read_memory(void *opaque, uint64_t address, uint32_t *value)
@@ -26,6 +26,10 @@ static int read_memory(void *opaque, uint64_t address, uint32_t *value)
     }
     if (address >= f->output_base &&
         address < f->output_base + sizeof(f->output)) {
+        if (f->deny_read || address == f->deny_read_address) {
+            return -1;
+        }
+        f->reads++;
         *value = f->output[(address - f->output_base) / 4];
         return 0;
     }
@@ -345,7 +349,7 @@ static void check_draw_state_ram(const uint32_t *fw)
         assert(qcom_adreno_sqe_gpr(s, 6) == (n == 2 ? 3u : 0u));
         assert(qcom_adreno_sqe_gpr(s, 7) == (n == 2 ? 3u : 0u));
     }
-    /* State RAM is implemented, not the undocumented queue/dispatch engine. */
+    /* Group scheduling is separate from explicitly selected SDS DMA fetches. */
     f.code[0] = 0xb8020048;
     qcom_adreno_sqe_start(s, 0x1000);
     check_result(s, QCOM_ADRENO_SQE_FAULT);
@@ -354,6 +358,216 @@ static void check_draw_state_ram(const uint32_t *fw)
     qcom_adreno_sqe_free(s);
     puts("captured CP_SET_DRAW_STATE: native banked RAM, 64-bit bases and partial input passed");
 }
+
+/* Native instructions, not direct writes into interpreter private state. */
+static void set_control(Fixture *f, unsigned reg, uint32_t value)
+{
+    unsigned at = f->code_words;
+    f->code[at++] = 0x8a020000u | (value >> 16); /* mov $02, hi << 16 */
+    f->code[at++] = 0x30420000u | (value & 0xffff); /* or $02, $02, lo */
+    f->code[at++] = 0xa8020000u | reg; /* cwrite $02, @reg */
+    f->code_words = at;
+}
+
+static void check_draw_state_queue(void)
+{
+    Fixture f = {0};
+    f.output_base = UINT64_C(0x1fffffffc);
+    f.output[0] = 0xdecafbad;
+    f.output[1] = 0x650c0ffe;
+    f.output[2] = 0xa650a650;
+    set_control(&f, 0x041, 3);
+    set_control(&f, 0x042, 0xfffffffc);
+    set_control(&f, 0x043, 1);
+    set_control(&f, 0x044, 2);
+    set_control(&f, 0x041, 31);
+    set_control(&f, 0x042, 4);
+    set_control(&f, 0x043, 2);
+    set_control(&f, 0x044, 1);
+    set_control(&f, 0x041, 3);
+    set_control(&f, 0x054, 3);
+    f.code[f.code_words++] = 0x981f1806; /* mov $03, $data */
+    f.code[f.code_words++] = 0xb8060042; /* cread $06, @SDS_BASE */
+    f.code[f.code_words++] = 0xb8070043;
+    set_control(&f, 0x041, 31);
+    f.code[f.code_words++] = 0x981f2006; /* mov $04, $data */
+    f.code[f.code_words++] = 0xb8080044; /* cread $08, @SDS_DWORDS */
+    set_control(&f, 0x041, 3);
+    f.code[f.code_words++] = 0x981f2806; /* mov $05, $data */
+    f.code[f.code_words++] = 0xb8090042;
+    f.code[f.code_words++] = 0xb80a0043;
+    f.code[f.code_words++] = 0xb80b0044;
+    set_control(&f, 0x054, 0);
+    f.code[f.code_words++] = 0xd8000000;
+    f.code[f.code_words++] = 0x981f0806;
+
+    QcomAdrenoSqe *s = qcom_adreno_sqe_new(&ops, &f);
+    qcom_adreno_sqe_start(s, 0x1000);
+    check_result(s, QCOM_ADRENO_SQE_WAIT_INPUT);
+    assert(qcom_adreno_sqe_gpr(s, 3) == f.output[0]);
+    assert(qcom_adreno_sqe_gpr(s, 4) == f.output[2]);
+    assert(qcom_adreno_sqe_gpr(s, 5) == f.output[1]);
+    assert(qcom_adreno_sqe_gpr(s, 6) == 0);
+    assert(qcom_adreno_sqe_gpr(s, 7) == 2);
+    assert(qcom_adreno_sqe_gpr(s, 8) == 0);
+    assert(qcom_adreno_sqe_gpr(s, 9) == 4);
+    assert(qcom_adreno_sqe_gpr(s, 10) == 2);
+    assert(qcom_adreno_sqe_gpr(s, 11) == 0);
+    assert(f.writes == 0 && f.queue_pos == 0);
+    /* A denied SDS read must not retire a word or advance its saved cursor. */
+    f.deny_read = true;
+    qcom_adreno_sqe_start(s, 0x1000);
+    check_result(s, QCOM_ADRENO_SQE_FAULT);
+    assert(strstr(qcom_adreno_sqe_fault(s), "DMA read fault at 0x1fffffffc"));
+    assert(qcom_adreno_sqe_control(s, 0x042) == 0xfffffffc);
+    assert(qcom_adreno_sqe_control(s, 0x043) == 1);
+    assert(qcom_adreno_sqe_control(s, 0x044) == 2);
+    assert(qcom_adreno_sqe_gpr(s, 3) == 0 && f.queue_pos == 0);
+    /* Empty SDS must not read the RB or the adjacent group's words. */
+    memset(&f, 0, sizeof(f));
+    set_control(&f, 0x054, 3);
+    f.code[f.code_words++] = 0x981f1806;
+    f.queue[0] = 0x12345678;
+    f.queue_len = 1;
+    qcom_adreno_sqe_start(s, 0x1000);
+    check_result(s, QCOM_ADRENO_SQE_FAULT);
+    assert(strstr(qcom_adreno_sqe_fault(s), "underflow at level 3"));
+    assert(f.queue_pos == 0 && qcom_adreno_sqe_gpr(s, 3) == 0);
+    memset(&f, 0, sizeof(f));
+    set_control(&f, 0x054, 4);
+    qcom_adreno_sqe_start(s, 0x1000);
+    check_result(s, QCOM_ADRENO_SQE_FAULT);
+    assert(strstr(qcom_adreno_sqe_fault(s), "invalid indirect-buffer level 4"));
+    assert(qcom_adreno_sqe_control(s, 0x054) == 0);
+    qcom_adreno_sqe_free(s);
+    puts("native SDS queue: group cursors, 64-bit carry, DMA denial and underflow passed");
+}
+
+static uint32_t read_data(unsigned reg, bool peek)
+{
+    return 0x981f0006u | reg << 11 | (peek ? 0x100 : 0);
+}
+
+static void check_input_fifo_ownership(void)
+{
+    Fixture f = {0};
+    f.output_base = UINT64_C(0x100010000);
+    for (unsigned n = 0; n < 5; n++) {
+        f.output[n] = 0xa6500000u | n;
+    }
+    f.queue[0] = 0x12345678;
+    f.queue_len = 1;
+    set_control(&f, 0x041, 3);
+    set_control(&f, 0x042, 0x10000);
+    set_control(&f, 0x043, 1);
+    set_control(&f, 0x044, 2);
+    set_control(&f, 0x041, 31);
+    set_control(&f, 0x042, 0x10008);
+    set_control(&f, 0x043, 1);
+    set_control(&f, 0x044, 1);
+    set_control(&f, 0x010, 0x1000c);
+    set_control(&f, 0x011, 1);
+    set_control(&f, 0x012, 1);
+    set_control(&f, 0x014, 0x10010);
+    set_control(&f, 0x015, 1);
+    set_control(&f, 0x016, 1);
+    f.code[f.code_words++] = read_data(3, true); /* Peek RB. */
+    set_control(&f, 0x041, 3);
+    set_control(&f, 0x054, 3);
+    f.code[f.code_words++] = read_data(4, true); /* Peek SDS group 3. */
+    set_control(&f, 0x041, 31);
+    f.code[f.code_words++] = read_data(5, false);
+    set_control(&f, 0x054, 1);
+    f.code[f.code_words++] = read_data(6, true); /* Peek IB1. */
+    set_control(&f, 0x054, 2);
+    f.code[f.code_words++] = read_data(7, false);
+    set_control(&f, 0x054, 1);
+    f.code[f.code_words++] = read_data(8, false);
+    set_control(&f, 0x054, 3);
+    set_control(&f, 0x041, 3);
+    f.code[f.code_words++] = read_data(9, false);
+    f.code[f.code_words++] = read_data(10, false);
+    set_control(&f, 0x054, 0);
+    f.code[f.code_words++] = read_data(11, false);
+    f.code[f.code_words++] = 0xd8000000;
+    f.code[f.code_words++] = 0x981f0806;
+    QcomAdrenoSqe *s = qcom_adreno_sqe_new(&ops, &f);
+    qcom_adreno_sqe_start(s, 0x1000);
+    check_result(s, QCOM_ADRENO_SQE_WAIT_INPUT);
+    const uint32_t expected[] = {
+        0x12345678, 0xa6500000, 0xa6500002, 0xa6500003, 0xa6500004,
+        0xa6500003, 0xa6500000, 0xa6500001, 0x12345678,
+    };
+    for (unsigned n = 0; n < sizeof(expected) / sizeof(expected[0]); n++) {
+        assert(qcom_adreno_sqe_gpr(s, 3 + n) == expected[n]);
+    }
+    assert(f.queue_pos == 1 && f.reads == 5);
+    qcom_adreno_sqe_free(s);
+    puts("peeked RB/IB/SDS words retain their source across level/group switches");
+}
+
+static void check_sds_waitin_and_partial_fault(void)
+{
+    Fixture f = {0};
+    f.output_base = UINT64_C(0x100010000);
+    f.output[0] = packet7(0x7f, 1);
+    f.output[1] = 0x650c0ffe;
+    set_control(&f, 0x060, 0x7f);
+    set_control(&f, 0x061, 0x100);
+    set_control(&f, 0x060, 0x0a); /* IN_IB_END */
+    set_control(&f, 0x061, 0x110);
+    set_control(&f, 0x042, 0x10000);
+    set_control(&f, 0x043, 1);
+    set_control(&f, 0x044, 2);
+    set_control(&f, 0x054, 3);
+    f.code[f.code_words++] = 0xd8000000;
+    f.code[f.code_words++] = 0x981f0806;
+    f.code[0x100] = read_data(3, false);
+    f.code[0x101] = 0xd8000000;
+    f.code[0x102] = 0x981f0806;
+    f.code[0x110] = 0x88020000;
+    f.code[0x111] = 0xa8020054; /* Return to RB after actual SDS exhaustion. */
+    f.code[0x112] = 0xd8000000;
+    f.code[0x113] = 0x981f0806;
+    f.code_words = 0x114;
+    QcomAdrenoSqe *s = qcom_adreno_sqe_new(&ops, &f);
+    qcom_adreno_sqe_start(s, 0x1000);
+    check_result(s, QCOM_ADRENO_SQE_WAIT_INPUT);
+    assert(qcom_adreno_sqe_gpr(s, 3) == f.output[1]);
+    assert(f.reads == 2 && qcom_adreno_sqe_control(s, 0x044) == 0);
+    assert(qcom_adreno_sqe_control(s, 0x054) == 0);
+
+    memset(&f, 0, sizeof(f));
+    f.output_base = UINT64_C(0x100010000);
+    f.deny_read_address = f.output_base + 4;
+    f.output[0] = (7u << 20) | 1;
+    set_control(&f, 0x042, 0x10000);
+    set_control(&f, 0x043, 1);
+    set_control(&f, 0x044, 3);
+    set_control(&f, 0x054, 3);
+    f.code[f.code_words++] = 0xa81f204a; /* (sds2)cwrite $data, SET_HDR */
+    qcom_adreno_sqe_start(s, 0x1000);
+    check_result(s, QCOM_ADRENO_SQE_FAULT);
+    assert(strstr(qcom_adreno_sqe_fault(s), "DMA read fault at 0x100010004"));
+    assert(f.reads == 1 && qcom_adreno_sqe_control(s, 0x042) == 0x10004);
+    assert(qcom_adreno_sqe_control(s, 0x044) == 2);
+    assert(qcom_adreno_sqe_control(s, 0x04a) == 0);
+    assert(qcom_adreno_sqe_control(s, 0x049) == 0);
+
+    memset(&f, 0, sizeof(f));
+    set_control(&f, 0x042, 0xfffffffc);
+    set_control(&f, 0x043, 0xffffffff);
+    set_control(&f, 0x044, 2);
+    set_control(&f, 0x054, 3);
+    f.code[f.code_words++] = read_data(3, false);
+    qcom_adreno_sqe_start(s, 0x1000);
+    check_result(s, QCOM_ADRENO_SQE_FAULT);
+    assert(strstr(qcom_adreno_sqe_fault(s), "address overflow at level 3"));
+    assert(f.reads == 0 && qcom_adreno_sqe_control(s, 0x044) == 2);
+    qcom_adreno_sqe_free(s);
+    puts("SDS WAITIN, successful prefetch prefix, and address-wrap rejection passed");
+}
+
 
 int main(int argc, char **argv)
 {
@@ -376,6 +590,9 @@ int main(int argc, char **argv)
     check_type4_and_bad_packet(fw);
     check_native_control_and_protection();
     check_draw_state_ram(fw);
+    check_draw_state_queue();
+    check_input_fifo_ownership();
+    check_sds_waitin_and_partial_fault();
     puts("PASS: native SQE instruction tests; secure boot and rendering NOT complete");
     return 0;
 }

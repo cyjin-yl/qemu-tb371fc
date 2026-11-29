@@ -52,17 +52,31 @@ typedef struct DrawStateGroup {
     uint32_t base[2], header, sds_base[2], sds_size;
 } DrawStateGroup;
 
+typedef struct InputFifo {
+    uint32_t words[8];
+    unsigned count;
+} InputFifo;
+
 struct QcomAdrenoSqe {
     QcomAdrenoSqeOps ops;
     void *opaque;
     uint64_t base, steps;
     uint32_t pc, word, gpr[32], control[4096], sqe[16], pipe[256];
-    uint32_t packet[128], carry, branch, fifo[8];
+    uint32_t packet[128], carry, branch;
     DrawStateGroup draw_state[32];
-    unsigned fifo_count, data_address;
+    /* RB, IB1, IB2 and one selected SDS stream per draw-state group. */
+    InputFifo input[35];
+    unsigned data_address;
     bool branch_pending, waitin, halted, faulted;
     char fault[192];
 };
+
+static InputFifo *input_fifo(QcomAdrenoSqe *s)
+{
+    unsigned level = s->control[C_IB_LEVEL];
+    unsigned index = level == 3 ? 3 + s->control[C_DS_SELECT] : level;
+    return &s->input[index];
+}
 
 static void fault(QcomAdrenoSqe *s, const char *fmt, ...)
     __attribute__((format(printf, 2, 3)));
@@ -188,8 +202,9 @@ static bool draw_state_register(unsigned reg)
 }
 
 /* The header/base RAM and the saved execution cursor are banked by group.
- * Queueing groups, dirty/load-immediate flags and draw execution are separate
- * hardware functions. They remain faults until their actual effects exist. */
+ * Firmware selects a group and sets IB_LEVEL=3 to read its SDS queue.
+ * Scheduling groups and dirty/load-immediate flags are separate hardware
+ * functions. They remain faults until their actual effects exist. */
 static void draw_state_select(QcomAdrenoSqe *s, unsigned group)
 {
     DrawStateGroup *ds = &s->draw_state[group];
@@ -334,8 +349,8 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
             return;
         }
         s->control[counter]++;
-    } else if (reg == C_IB_LEVEL && value > 2) {
-        fault(s, "draw-state/invalid indirect-buffer level %u", value);
+    } else if (reg == C_IB_LEVEL && value > 3) {
+        fault(s, "invalid indirect-buffer level %u", value);
         return;
     }
     s->control[reg] = value;
@@ -345,24 +360,39 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
  * word is returned when the ring is empty. An IB DMA fault remains a fault. */
 static bool prepare_fifo(QcomAdrenoSqe *s, unsigned words)
 {
-    while (s->fifo_count < words && !s->faulted) {
+    InputFifo *fifo = input_fifo(s);
+    while (fifo->count < words && !s->faulted) {
         unsigned level = s->control[C_IB_LEVEL];
         uint32_t value = 0;
         int ready;
         if (level) {
-            unsigned base_reg = level == 1 ? C_IB1_BASE : C_IB2_BASE;
-            unsigned size_reg = level == 1 ? C_IB1_SIZE : C_IB2_SIZE;
+            unsigned base_reg = level == 1 ? C_IB1_BASE :
+                                level == 2 ? C_IB2_BASE : C_SDS_BASE;
+            unsigned size_reg = level == 1 ? C_IB1_SIZE :
+                                level == 2 ? C_IB2_SIZE : C_SDS_SIZE;
             uint64_t address = pair(s->control, base_reg);
-            if (level > 2 || !s->control[size_reg]) {
+            if (level > 3 || !s->control[size_reg]) {
                 fault(s, "indirect-buffer underflow at level %u", level);
+                break;
+            }
+            if (address > UINT64_MAX - 4) {
+                fault(s, "indirect-buffer address overflow at level %u", level);
                 break;
             }
             value = mem_read(s, address);
             if (s->faulted) {
                 break;
             }
-            set_pair(s->control, base_reg, address + 4);
-            s->control[size_reg]--;
+            if (level == 3) {
+                /* Keep the banked cursor coherent when firmware switches
+                 * groups. DRAW_STATE_BASE/HDR retain the original range. */
+                draw_state_write(s, C_SDS_BASE, address + 4);
+                draw_state_write(s, C_SDS_BASE + 1, (address + 4) >> 32);
+                draw_state_write(s, C_SDS_SIZE, s->control[C_SDS_SIZE] - 1);
+            } else {
+                set_pair(s->control, base_reg, address + 4);
+                s->control[size_reg]--;
+            }
         } else {
             ready = s->ops.fifo_read32 ?
                 s->ops.fifo_read32(s->opaque, false, &value) : -1;
@@ -375,13 +405,14 @@ static bool prepare_fifo(QcomAdrenoSqe *s, unsigned words)
             }
             s->control[C_RB_RPTR]++;
         }
-        s->fifo[s->fifo_count++] = value;
+        fifo->words[fifo->count++] = value;
     }
     return !s->faulted;
 }
 
 static uint32_t gpr_read(QcomAdrenoSqe *s, unsigned reg, bool peek)
 {
+    InputFifo *fifo;
     uint32_t value;
     uint64_t address;
     if (s->faulted || !reg) {
@@ -408,13 +439,15 @@ static uint32_t gpr_read(QcomAdrenoSqe *s, unsigned reg, bool peek)
         }
         return value;
     case G_DATA:
-        if (!s->fifo_count) {
+        fifo = input_fifo(s);
+        if (!fifo->count) {
             fault(s, "internal input preflight error");
             return 0;
         }
-        value = s->fifo[0];
+        value = fifo->words[0];
         if (!peek) {
-            memmove(s->fifo, s->fifo + 1, --s->fifo_count * sizeof(uint32_t));
+            memmove(fifo->words, fifo->words + 1,
+                    --fifo->count * sizeof(uint32_t));
             if (s->gpr[G_REM]) {
                 s->gpr[G_REM]--;
             }
@@ -813,9 +846,10 @@ QcomAdrenoSqeResult qcom_adreno_sqe_run(QcomAdrenoSqe *s, uint32_t budget)
         Instruction i;
         bool branch_pending, waitin;
         uint32_t branch;
-        if (s->waitin && !s->fifo_count && s->control[C_IB_LEVEL]) {
-            unsigned size_reg = s->control[C_IB_LEVEL] == 1 ?
-                                C_IB1_SIZE : C_IB2_SIZE;
+        if (s->waitin && !input_fifo(s)->count && s->control[C_IB_LEVEL]) {
+            unsigned level = s->control[C_IB_LEVEL];
+            unsigned size_reg = level == 1 ? C_IB1_SIZE :
+                                level == 2 ? C_IB2_SIZE : C_SDS_SIZE;
             if (!s->control[size_reg]) {
                 if (!s->packet[0x0a] || s->gpr[G_REM]) {
                     fault(s, "indirect buffer ended in an incomplete packet");

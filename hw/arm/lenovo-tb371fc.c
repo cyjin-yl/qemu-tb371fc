@@ -1161,6 +1161,12 @@ static void tb371fc_create_rpmh(TB371FCMachineState *s)
     sysbus_mmio_map(SYS_BUS_DEVICE(dev), RPMH_DISPLAY_MMIO, 0x0af20000);
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), RPMH_DISPLAY_DRV,
                        qdev_get_gpio_in(s->gic, 129));
+    /*
+     * GMU's local/GPU RSCC apertures alias this same physical TCS window.
+     * Completion remains available in GPU TCS status/IRQ registers. The
+     * internal CM3 IRQ route is not guessed from the APPS GIC routing.
+     */
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), RPMH_GPU_MMIO, 0x03de0000);
     clock_set_source(s->xo, qdev_get_clock_out(dev, "bi_tcxo"));
 }
 

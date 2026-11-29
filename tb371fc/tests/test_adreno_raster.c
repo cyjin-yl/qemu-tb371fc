@@ -27,7 +27,7 @@ typedef struct Region {
 typedef struct Fixture {
     uint32_t reg[0xbc00];
     bool present[0xbc00];
-    uint8_t vs[128], fs[128], vertices[48], palette[16], colors[512];
+    uint8_t vs[128], fs[128], vertices[96], palette[16], colors[512];
     Region region[5];
     unsigned fetches, vertex_reads, palette_reads, writes;
 } Fixture;
@@ -321,9 +321,9 @@ static void strict_geometry_and_limits(void)
 
     f = fixture();
     u32(f->vertices + 36, f32(.5f)); /* Diagonal passes through sample centers. */
-    draw(f, ADRENO_RASTER_UNSUPPORTED_GEOMETRY, &r);
-    CHECK(!r.triangles_completed); /* Any earlier real pixels remain counted. */
-    CHECK(r.color_bytes_written == r.fragments_completed * 4);
+    draw(f, ADRENO_RASTER_COMPLETE, &r);
+    CHECK(r.triangles_completed == 1 && r.fragments_completed == 6);
+    CHECK(r.color_bytes_written == 24);
     free(f);
 
     f = fixture();
@@ -347,12 +347,100 @@ static void strict_geometry_and_limits(void)
     passed++;
 }
 
+static uint64_t check_coverage(Fixture *f, uint64_t expected, const uint8_t color[4])
+{
+    uint64_t actual = 0;
+    for (unsigned y = 0; y < 8; y++) {
+        for (unsigned x = 0; x < 16; x++) {
+            const uint8_t *p = f->colors + y * 64 + x * 4;
+            if (x < 8 && ((expected >> (y * 8 + x)) & 1)) {
+                CHECK(!memcmp(p, color, 4));
+                actual |= UINT64_C(1) << (y * 8 + x);
+            } else {
+                CHECK(!memcmp(p, "\xa5\xa5\xa5\xa5", 4));
+            }
+        }
+    }
+    return actual;
+}
+
+static void window_triangle(uint8_t *out, const float xy[6], bool reverse)
+{
+    for (unsigned i = 0; i < 3; i++) {
+        unsigned at = reverse && i ? 3 - i : i;
+        u32(out + i * 16, f32((xy[at * 2] - 4) / 4));
+        u32(out + i * 16 + 4, f32((xy[at * 2 + 1] - 4) / 4));
+        u32(out + i * 16 + 8, 0);
+        u32(out + i * 16 + 12, f32(1));
+    }
+}
+
+static unsigned count_bits(uint64_t mask)
+{
+    unsigned count = 0;
+    for (; mask; mask >>= 1) { count += mask & 1; }
+    return count;
+}
+
+static void physical_boundary_coverage(void)
+{
+    /* Captured Adreno 650 glReadPixels masks, not a second edge-rule model.
+     * See fixtures/adreno-a650-physical-edges.json and physical-cases.json.
+     * Adjacent rows form pairs sharing descending/ascending/horizontal/
+     * vertical edges through pixel centers. Each winding was also captured. */
+    static const struct { float xy[6]; uint64_t mask; } captures[] = {
+        { { .5f,.5f, 6.5f,.5f, .5f,6.5f }, UINT64_C(0x0103070f1f3f) },
+        { { 6.5f,.5f, 6.5f,6.5f, .5f,6.5f }, UINT64_C(0x3e3c38302000) },
+        { { .5f,.5f, 6.5f,.5f, 6.5f,6.5f }, UINT64_C(0x2030383c3e3f) },
+        { { .5f,.5f, 6.5f,6.5f, .5f,6.5f }, UINT64_C(0x1f0f07030100) },
+        { { .5f,.5f, 6.5f,3.5f, .5f,3.5f }, UINT64_C(0x0f0300) },
+        { { .5f,3.5f, 6.5f,3.5f, 6.5f,6.5f }, UINT64_C(0x303c3f000000) },
+        { { .5f,.5f, 3.5f,.5f, 3.5f,6.5f }, UINT64_C(0x0404060607) },
+        { { 3.5f,.5f, 6.5f,6.5f, 3.5f,6.5f }, UINT64_C(0x381818080800) },
+        { { 0,0, 8,0, 0,8 }, UINT64_C(0x0103070f1f3f7f) },
+        { { .75f,1.25f, 6.75f,2.75f, 2.25f,7.25f }, UINT64_C(0x040c1c3e3e0200) },
+    };
+    const uint8_t orange[] = { 255, 64, 0, 255 };
+    for (unsigned n = 0; n < sizeof(captures) / sizeof(captures[0]); n++) {
+        for (unsigned reverse = 0; reverse < 2; reverse++) {
+            Fixture *f = fixture();
+            AdrenoRasterResult r;
+            window_triangle(f->vertices, captures[n].xy, reverse);
+            draw(f, ADRENO_RASTER_COMPLETE, &r);
+            CHECK(check_coverage(f, captures[n].mask, orange) == captures[n].mask);
+            CHECK(r.fragments_completed == count_bits(captures[n].mask));
+            CHECK(f->writes == r.fragments_completed);
+            free(f);
+        }
+    }
+    for (unsigned pair = 0; pair < 4; pair++) {
+        for (unsigned order = 0; order < 2; order++) {
+            Fixture *f = fixture();
+            AdrenoRasterResult r;
+            unsigned first = pair * 2 + order, second = pair * 2 + (1 - order);
+            f->reg[0x9e0d] = 6;
+            f->reg[0xa012] = sizeof(f->vertices);
+            window_triangle(f->vertices, captures[first].xy, order);
+            window_triangle(f->vertices + 48, captures[second].xy, !order);
+            CHECK(!(captures[first].mask & captures[second].mask));
+            uint64_t mask = captures[first].mask | captures[second].mask;
+            draw(f, ADRENO_RASTER_COMPLETE, &r);
+            CHECK(check_coverage(f, mask, orange) == mask);
+            CHECK(r.triangles_completed == 2 && r.fragments_completed == count_bits(mask));
+            CHECK(f->writes == r.fragments_completed); /* No shared-edge overdraw. */
+            free(f);
+        }
+    }
+    passed++;
+}
+
 int main(void)
 {
     native_pixels_and_program_changes();
     real_dma_failures();
     unsupported_pipeline_and_shader();
     strict_geometry_and_limits();
+    physical_boundary_coverage();
     printf("A650 native raster: %u groups passed; guest float4 vertices, VS/FS IR3, "
            "actual RGBA8 DMA pixels and partial faults; bounded subset, no display claim\n", passed);
     return 0;
