@@ -3071,7 +3071,7 @@ static void tb371fc_create_firmware_framebuffer(TB371FCMachineState *s)
     if (!s->firmware_framebuffer) {
         return;
     }
-#ifdef CONFIG_TB371FC_FIRMWARE_FB
+#ifdef CONFIG_PIXMAN
     DeviceState *dev = qdev_new(TYPE_TB371FC_FIRMWARE_FB);
 
     object_property_add_child(OBJECT(s), "firmware-framebuffer-display",
