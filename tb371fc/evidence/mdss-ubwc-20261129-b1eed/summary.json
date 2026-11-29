@@ -1,0 +1,314 @@
+{
+  "baseline_receipt": {
+    "bytes": 73345,
+    "path": "baseline-display002/result.json",
+    "sha256": "4de5533d62599afa1273702632eb42e5a9635011f583c9958687c76beb560798"
+  },
+  "binary_identity_from_original_receipt": {
+    "bytes": 67190912,
+    "sha256": "8f6a4cde346e9c58a4ce329ee0bd412c048c0877d03fd2f31d6e27c32cc3f384"
+  },
+  "component_scope": {
+    "complete_suite_groups": 92,
+    "groups": {
+      "aop-image": 13,
+      "aop-old": 30,
+      "display-provider-regression": 10,
+      "mdss-ubwc": 12,
+      "pmic": 11,
+      "spmi-old": 26
+    },
+    "provider_cleanup": "original harness SIGTERM and owned wait/reap; not QMP quit",
+    "provider_full_suite_or_migrations_claimed": false,
+    "provider_ordinary_subset_cases": 10,
+    "recorded_passing_groups": 102
+  },
+  "kind": "derived-summary",
+  "master": {
+    "controller_cleanups": [
+      {
+        "cleanup": {
+          "adopted_reaped": [],
+          "controller_reaped": true,
+          "discarded_output_bytes": 0,
+          "errors": [],
+          "fallback_used": false,
+          "grace_seconds": 180,
+          "passed": true,
+          "remaining_children": [],
+          "signals": [],
+          "wait_calls": [
+            {
+              "exit_code": 0,
+              "pid": 313732
+            }
+          ]
+        },
+        "name": "pmic-aop-native",
+        "returncode": 0,
+        "step_passed": true
+      },
+      {
+        "cleanup": {
+          "adopted_reaped": [],
+          "controller_reaped": true,
+          "discarded_output_bytes": 0,
+          "errors": [],
+          "fallback_used": false,
+          "grace_seconds": 180,
+          "passed": true,
+          "remaining_children": [],
+          "signals": [],
+          "wait_calls": [
+            {
+              "exit_code": 1,
+              "pid": 313842
+            }
+          ]
+        },
+        "name": "mdss-native",
+        "returncode": 1,
+        "step_passed": false
+      }
+    ],
+    "receipt": {
+      "bytes": 5181,
+      "path": "controllers/native001-result.json",
+      "sha256": "e8660c61eeaa12bc052774d6b728b2c58a71daf2883ea4ac2a2b581f4acbe152"
+    },
+    "status": "completed_with_runtime_failures",
+    "whole_boot_acceptance_claimed": false
+  },
+  "mdss_native": {
+    "direct_qom_snapshot": {
+      "child-level-bits": 0,
+      "configuration-matches-sm8250": false,
+      "configuration-words": 3,
+      "enabled-profile": 1,
+      "enabled-reference": true,
+      "input.core.period": 223696213333,
+      "input.iface.period": 223696213333,
+      "irq-level": false,
+      "irq-mask": 4145,
+      "mapped-bytes": 16,
+      "physical-base": 182452224,
+      "power-known": false,
+      "power-on": false,
+      "reference-identity": 1297433137,
+      "reg.144": 0,
+      "reg.150": 0,
+      "reg.154": 0,
+      "register-accessible": false
+    },
+    "first_write_observation": {
+      "early_supplier_complete_guest_seconds": 9.169292,
+      "external_abort_guest_seconds": 10.993382,
+      "offset": "0x144",
+      "passed_first_configuration_write": false,
+      "physical_address": "0x0ae00144",
+      "reference": "native/mdss/mmio.log and native/mdss/serial.log",
+      "rejection": "power-unknown",
+      "size": 4,
+      "value": "0x103e"
+    },
+    "input_identities_from_original_receipt": {
+      "config": {
+        "bytes": 223490,
+        "sha256": "cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f"
+      },
+      "dtb": {
+        "bytes": 126965,
+        "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+      },
+      "initrd": {
+        "bytes": 32434857,
+        "sha256": "ddca5ac944634cebbdfb26e740893d8c6f52b5b2f332e5dd935b2f5576067ab5"
+      },
+      "kernel": {
+        "bytes": 41103368,
+        "sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965"
+      },
+      "qemu": {
+        "bytes": 67190912,
+        "sha256": "8f6a4cde346e9c58a4ce329ee0bd412c048c0877d03fd2f31d6e27c32cc3f384"
+      },
+      "rootfs": {
+        "bytes": 4294967296,
+        "sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21"
+      }
+    },
+    "receipt": {
+      "bytes": 79532,
+      "path": "native/mdss/result.json",
+      "sha256": "1eb3912c10341110c9ba059624e4056e849b7baf69c46681c6f54ae20157bc79"
+    },
+    "recorded": {
+      "boot_acceptance_passed": false,
+      "cleanup": {
+        "child_reaped": true,
+        "errors": [],
+        "kill_sent": false,
+        "qemu_returncode": 0,
+        "quit_requested": true,
+        "terminate_sent": false
+      },
+      "comparison": {
+        "added_global_options": [
+          "qcom-sm8250-mdss-ubwc.enabled-reference=on"
+        ],
+        "baseline": "runtime84-display002",
+        "changed_inputs": [
+          "qemu"
+        ],
+        "command_delta_verified": true,
+        "physical_idle_acceptance": false,
+        "purpose": "observe actual MDSS configuration writes and the next driver boundary after early supplier loading",
+        "same_bootargs": true,
+        "same_machine_options": true,
+        "same_other_five_input_bytes": true
+      },
+      "diagnostic_observation_completed": false,
+      "finished_utc": "2026-11-29T08:08:28.082719+00:00",
+      "guest_panic_observed": true,
+      "observation_limits": {
+        "per_log_bytes": 33554432,
+        "wall_seconds": 240
+      },
+      "observation_stop_reason": "guest-panic",
+      "runtime_inputs_unchanged": true,
+      "started_utc": "2026-11-29T08:07:48.444267+00:00"
+    },
+    "source_constrained_inference": {
+      "direct_qom_observation": false,
+      "inferred_fields": {
+        "HW_CONTROL": 1,
+        "hw_request_known": false,
+        "parent_known": true,
+        "parent_on": true
+      },
+      "physical_request_producer_established": false,
+      "scope": "fixed compiled source and recorded ordinary reference-profile boot; no incoming migration",
+      "source_constraints": [
+        "reference profile generates a fixed internal command DB containing MMCX",
+        "board seeds GDSC parent-known from presence; normal reset preserves it",
+        "GDSC enabled and parent-known reduce state_known to !parent_on || request_known",
+        "request_known is !HW_CONTROL || hw_request_known",
+        "board has no MDSS hardware-request-known or hardware-request producer"
+      ],
+      "source_files": [
+        "hw/misc/qcom-mdss-gdsc.c",
+        "hw/misc/qcom-sm8250-rpmh.c",
+        "hw/arm/lenovo-tb371fc.c"
+      ],
+      "unknown_or_off_gate_relaxed": false
+    }
+  },
+  "native_export_index_identity": {
+    "bytes": 9942,
+    "sha256": "4c3e827ef5af9e74643235e38db712e0ea668e50a966ce227d903839e5426a26"
+  },
+  "pmic_aop_native": {
+    "direct_qom_snapshot": {
+      "/machine/aop-peer": {
+        "accepted-messages": 71,
+        "adsp-load-state": false,
+        "cdsp-load-state": false,
+        "image-accepted-messages": 6,
+        "image-load-state-reference": true,
+        "last-error": "none",
+        "notification-pending": false,
+        "notifications": 74,
+        "rejected-requests": 0,
+        "slpi-load-state": false,
+        "state": "connected",
+        "work-pending": false
+      },
+      "/machine/spmi": {
+        "io-reference": true
+      }
+    },
+    "input_identities_from_original_receipt": {
+      "config": {
+        "bytes": 223490,
+        "sha256": "cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f"
+      },
+      "dtb": {
+        "bytes": 126965,
+        "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+      },
+      "initrd": {
+        "bytes": 32536094,
+        "sha256": "897222f21a9d513631d0ef7348ad4b4a16f91d932daf3c7de9418e5df6a333d9"
+      },
+      "kernel": {
+        "bytes": 41103368,
+        "sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965"
+      },
+      "qemu": {
+        "bytes": 67190912,
+        "sha256": "8f6a4cde346e9c58a4ce329ee0bd412c048c0877d03fd2f31d6e27c32cc3f384"
+      },
+      "rootfs": {
+        "bytes": 4294967296,
+        "sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21"
+      }
+    },
+    "receipt": {
+      "bytes": 101431,
+      "path": "native/pmic-aop/result.json",
+      "sha256": "1b3d9c650be21f34efdcdb8115377a0c38e6870e10d07384d59acb778357b342"
+    },
+    "recorded": {
+      "boot_acceptance_passed": false,
+      "cleanup": {
+        "child_reaped": true,
+        "errors": [],
+        "kill_sent": false,
+        "qemu_returncode": 0,
+        "quit_requested": true,
+        "terminate_sent": false
+      },
+      "comparison": {
+        "added_global_options": [
+          "qcom-spmi-pmic-arb.io-reference=on",
+          "qcom-aop-qmp-reference.image-load-state-reference=on"
+        ],
+        "baseline": "r7-gpu-cx-parent-01",
+        "changed_inputs": [
+          "qemu"
+        ],
+        "command_delta_verified": true,
+        "physical_idle_acceptance": false,
+        "purpose": "observe actual PMIC driver probes and whether remoteproc advances past its AOP load-state request",
+        "same_bootargs": true,
+        "same_machine_options": true,
+        "same_other_five_input_bytes": true
+      },
+      "diagnostic_observation_completed": true,
+      "finished_utc": "2026-11-29T08:07:45.260685+00:00",
+      "guest_panic_observed": false,
+      "observation_limits": {
+        "per_log_bytes": 33554432,
+        "wall_seconds": 360
+      },
+      "runtime_inputs_unchanged": true,
+      "started_utc": "2026-11-29T08:01:19.435184+00:00"
+    },
+    "remaining_observed_limits": [
+      "ADC invalid data persists; all three thermal zones later disable",
+      "SLPI, CDSP and ADSP firmware initialization fails with -5; DSP execution is not established"
+    ]
+  },
+  "qualification_boundaries": {
+    "display_scanout_observed": false,
+    "dpu_revision_access_established": false,
+    "earlier_80_module_acceptance_inherited": false,
+    "later_main_integration_qualified": false,
+    "native_kernel_module_profile": 84,
+    "physical_hardware_tested": false,
+    "public_ci_binary_claimed": false
+  },
+  "schema": "tb371fc-mdss-native-evidence-summary-v1",
+  "source_commit": "3d0d50201f2e84f3e94c0badeec2afa0d1cd3bb9",
+  "source_tree": "34b20a263098adc183259de0ff734b749b793d02"
+}

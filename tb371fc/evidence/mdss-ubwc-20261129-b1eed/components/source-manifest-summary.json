@@ -1,0 +1,140 @@
+{
+  "build_receipt": "attempt001/result.json",
+  "builder_checks": {
+    "complete_manifest_blob_check_after_tests": true,
+    "complete_manifest_blob_check_before_build": true,
+    "every_copied_blob_matched_git_blob_sha1": true,
+    "evidence_basis": "controller001.py check_tree() calls and completed attempt001/result.json",
+    "source_blobs_unchanged": true
+  },
+  "complete_manifest_included": false,
+  "controller": "controller001.py",
+  "export_checks": {
+    "manifest_counts_verified": true,
+    "manifest_original_bytes_and_sha256_verified": true,
+    "raw_export_files_sha256_and_fstat_verified_before_and_after_copy": 12,
+    "source_file_blob_check_repeated_during_export": false
+  },
+  "git_tree_metadata_verified": true,
+  "kind": "derived-summary",
+  "manifest": {
+    "bytes": 2348934,
+    "entries": 14744,
+    "fstat": {
+      "st_ctime_ns": 1795938208430062094,
+      "st_dev": 53,
+      "st_ino": 4515973,
+      "st_mtime_ns": 1795938208430062094,
+      "st_size": 2348934
+    },
+    "gitlink_entries": [
+      {
+        "mode": "160000",
+        "oid": "90c488d5f4a407342247b9ea869df1c2d9c8e266",
+        "path": "roms/QemuMacDrivers",
+        "type": "commit"
+      },
+      {
+        "mode": "160000",
+        "oid": "47457c9078a217150aa1634f2657e6804fbde467",
+        "path": "roms/SLOF",
+        "type": "commit"
+      },
+      {
+        "mode": "160000",
+        "oid": "4dfdca63a93497203f197ec98ba20e2327e4afe4",
+        "path": "roms/edk2",
+        "type": "commit"
+      },
+      {
+        "mode": "160000",
+        "oid": "4bd064de239dab2426b31c9789a1f4d78087dc63",
+        "path": "roms/ipxe",
+        "type": "commit"
+      },
+      {
+        "mode": "160000",
+        "oid": "e5ac46dd24e6216c36aa80462af25457e7029440",
+        "path": "roms/openbios",
+        "type": "commit"
+      },
+      {
+        "mode": "160000",
+        "oid": "74434f255873d74e56cc50aa762d1caf24c099f8",
+        "path": "roms/opensbi",
+        "type": "commit"
+      },
+      {
+        "mode": "160000",
+        "oid": "8ca302e86d685fa05b16e2b208888243da319941",
+        "path": "roms/qboot",
+        "type": "commit"
+      },
+      {
+        "mode": "160000",
+        "oid": "99d9b4dcf27d7fbcbadab71bdc88ef6531baf6bf",
+        "path": "roms/qemu-palcode",
+        "type": "commit"
+      },
+      {
+        "mode": "160000",
+        "oid": "b52ca86e094d19b58e2304417787e96b940e39c6",
+        "path": "roms/seabios",
+        "type": "commit"
+      },
+      {
+        "mode": "160000",
+        "oid": "6d6a72c218f6bf6b0e0b6a8bd26c5c67ba3ad2e0",
+        "path": "roms/seabios-hppa",
+        "type": "commit"
+      },
+      {
+        "mode": "160000",
+        "oid": "785a5e3070a86e18521e62fe202b87209de30fa2",
+        "path": "roms/skiboot",
+        "type": "commit"
+      },
+      {
+        "mode": "160000",
+        "oid": "840658b093976390e9537724f802281c9c8439f5",
+        "path": "roms/u-boot",
+        "type": "commit"
+      },
+      {
+        "mode": "160000",
+        "oid": "1e5f4a1607cc6713d27ffe48dd9de84e69cfc1c2",
+        "path": "roms/u-boot-sam460ex",
+        "type": "commit"
+      },
+      {
+        "mode": "160000",
+        "oid": "1c8e9510b22c5b0fd7d7753f08042a4bcbd2939d",
+        "path": "roms/vbootrom",
+        "type": "commit"
+      },
+      {
+        "mode": "160000",
+        "oid": "5176e136ab11e275eb9f57c3d5c80e77af6507cb",
+        "path": "tests/lcitool/libvirt-ci",
+        "type": "commit"
+      }
+    ],
+    "mode_counts": {
+      "100644": 13955,
+      "100755": 760,
+      "120000": 14,
+      "160000": 15
+    },
+    "sha256": "3107e7e1969d22591c3430b3913e78293eaacc0c305cc6164828a80087ee98af",
+    "source_path": "/work/qemu-mdss-b1eed-01/source-manifest.json",
+    "type_counts": {
+      "blob": 14729,
+      "commit": 15
+    }
+  },
+  "manifest_omission_reason": "The recorded immutable Git tree already identifies all blob paths, modes and object IDs.",
+  "schema": "tb371fc-source-manifest-summary-v1",
+  "source_blob_count": 14729,
+  "source_commit": "3d0d50201f2e84f3e94c0badeec2afa0d1cd3bb9",
+  "source_tree": "34b20a263098adc183259de0ff734b749b793d02"
+}

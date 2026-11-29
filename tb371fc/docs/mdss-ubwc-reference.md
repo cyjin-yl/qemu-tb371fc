@@ -118,17 +118,61 @@ ready/completion boolean cannot override those checks.
 against `0x103e`, `2`, `1`; it is not hardware or display readiness. Other QOM
 observations are pure and cannot repair a pending transaction.
 
-## Verification and next boundary
+## Executed verification and the observed power boundary
 
-`tb371fc/tests/test_mdss_ubwc.py` exercises the compiled device using normal
-DISPCC RCG/branch writes, GDSC input fixtures without a connected RPMh parent,
-literal Linux configuration, strict rejection/no mutation, IRQ routing,
-retention, reset and three unmodified-stream migrations. It checks the first
-restored state before target device MMIO, continuation, and normal QMP quit,
-EOF and actual owned-child reaping. This is a device test, not a Linux boot.
+The fresh build of commit `3d0d50201f2e84f3e94c0badeec2afa0d1cd3bb9`
+(tree `34b20a263098adc183259de0ff734b749b793d02`) passed 102 recorded groups:
+92 groups from five complete component suites, including all 12 MDSS UBWC
+groups, and 10 selected ordinary GDSC/DISPCC/DSI/DP cases. The
+[complete evidence dossier](../evidence/mdss-ubwc-20261129-b1eed/README.md)
+contains the exact build, component reports, two native observations and their
+controllers. The 10 provider cases retain their original SIGTERM plus owned
+wait/reap cleanup; they are not a complete provider or migration-suite rerun.
 
-The next independent source access in DPU initialization reads the revision
-at `0x0ae01000`. That DPU resource remains unmapped, as do DSI controller and
-VBIF functionality. This change must not be described as completing MDSS,
-graphics or GUI migration. An actual new diagnostic run is required to
-establish what progresses beyond the original UBWC write.
+`tb371fc/tests/test_mdss_ubwc.py` exercised normal DISPCC RCG/branch writes,
+explicit GDSC input fixtures, literal Linux configuration, rejection without
+mutation (including wide transactions), IRQ routing, retention, reset and three
+unmodified-stream migrations. These are device-level results. Their positive
+GDSC fixtures do not create a hardware-request producer in a native guest.
+
+The separate PMIC/AOP native diagnostic completed its scoped 360-second
+observation with the original 84-module initramfs and MDSS UBWC disabled. Its
+whole-boot flag remains false. Digital driver probes progressed, but invalid
+ADC temperature data and the later disabling of thermal zones remain visible;
+all three DSPs still fail firmware initialization with `-5`.
+
+The actual MDSS diagnostic used the same 84-module kernel/media chain, its
+005 early-supplier initramfs and the explicit UBWC option. PMIC I/O and AOP
+image-load-state options were off. The loader completed at guest time
+`9.169292` with kmod exit zero and SELinux Enforcing. At `10.993382`, the guest
+panicked on the first `0x103e` write to `0x0ae00144`. The original MMIO log
+reports `reason=power-unknown`; the stopped QOM snapshot records both iface and
+core periods as `223696213333`, power unknown/off and all three configuration
+latches still zero. The run stopped on this panic before its 240-second upper
+limit. It did not pass the first UBWC write or reach DPU initialization.
+
+The fixed Linux GDSC driver successfully enables software power, then selects
+`HW_CONTROL` because the SM8250 MDSS descriptor declares `HW_CTRL`. In the
+current digital GDSC model that mode requires an external known hardware
+request. The board has no producer for MDSS `hw-request-known`/`hw-request`.
+For the recorded reference RPMh recipe, the built-in command DB supplies MMCX
+and seeds parent-known true; normal reset preserves that knowledge. Combining
+this source constraint with the observed unknown state implies parent-on true,
+HW_CONTROL set and hardware-request-known false. **Those individual GDSC fields
+were not directly sampled in this run; this is source-constrained inference.**
+The missing hardware-request producer remains an implementation boundary. No
+fixed power-on value or relaxed unknown/off check was used.
+
+Both native runs rehashed all six inputs and recorded them unchanged. Each
+QEMU exited zero after normal QMP quit and was reaped without TERM/KILL;
+the outer controller reaped both runner children without fallback. The MDSS
+step still returned 1, and the original master status remains
+`completed_with_runtime_failures`. Earlier 80-module native-console acceptance
+and the failed pre-model display002 comparator remain separate qualifications.
+
+DPU initialization has an independent revision read at `0x0ae01000`, and the
+DPU/DSI-controller/VBIF windows remain unimplemented. That source access is not
+the observed next stop in this run: execution still fails at the MDSS power
+gate. A justified hardware-request producer is needed before any claim of
+progress beyond this write. Display scanout, graphics/GUI migration and
+physical hardware remain unqualified.
