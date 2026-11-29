@@ -1100,6 +1100,7 @@ void gicv3_cpuif_update(GICv3CPUState *cs)
     qemu_set_irq(cs->parent_fiq, fiqlevel);
     qemu_set_irq(cs->parent_irq, irqlevel);
     qemu_set_irq(cs->parent_nmi, nmilevel);
+    gicv3_update_wake_request(cs);
 }
 
 static uint64_t icc_pmr_read(CPUARMState *env, const ARMCPRegInfo *ri)

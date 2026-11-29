@@ -507,11 +507,17 @@ static void geni_i2c_vm_change(void *opaque, bool running, RunState state)
     geni_i2c_update_irq(s);
 }
 
+static uint32_t geni_i2c_profile_identity(const QcomGeniI2CState *s)
+{
+    return s->enabled ? QCOM_GENI_I2C_PROFILE_ID :
+                        QCOM_GENI_I2C_LEGACY_PROFILE_ID;
+}
+
 static QcomGeniI2CProfile geni_i2c_expected_profile(QcomGeniI2CState *s)
 {
     QcomGeniI2CProfile p = {
         .enabled = s->enabled,
-        .identity = QCOM_GENI_I2C_PROFILE_ID,
+        .identity = geni_i2c_profile_identity(s),
         .instance = s->instance_id,
         .base = s->instance->base,
         .size = QCOM_GENI_I2C_WINDOW_BYTES,
@@ -689,7 +695,7 @@ static void geni_i2c_get_uint(Object *obj, Visitor *v, const char *name,
     uint64_t value;
 
     switch ((uintptr_t)opaque) {
-    case GET_IDENTITY: value = QCOM_GENI_I2C_PROFILE_ID; break;
+    case GET_IDENTITY: value = geni_i2c_profile_identity(s); break;
     case GET_INSTANCE: value = s->instance_id; break;
     case GET_BASE: value = instance ? instance->base : 0; break;
     case GET_SIZE: value = QCOM_GENI_I2C_WINDOW_BYTES; break;
@@ -735,7 +741,7 @@ static char *geni_i2c_profile_name(Object *obj, Error **errp)
 {
     QcomGeniI2CState *s = QCOM_SM8250_GENI_I2C(obj);
 
-    return g_strdup(s->enabled ? "empty-bus-v1" : "disabled");
+    return g_strdup(s->enabled ? "empty-bus-v2" : "disabled");
 }
 
 static char *geni_i2c_registers_hex(Object *obj, Error **errp)
@@ -821,7 +827,7 @@ static void geni_i2c_realize(DeviceState *dev, Error **errp)
     s->instance = qcom_geni_i2c_instance_by_id(s->instance_id);
     if (!s->instance) {
         error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
-                   ": instance-id must name an original-DT enabled instance");
+                   ": instance-id must name a declared reference instance");
         return;
     }
     if (!clock_has_source(s->se_clk) || !clock_has_source(s->m_ahb) ||

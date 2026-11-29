@@ -156,6 +156,15 @@ static bool arm_cpu_has_work(CPUState *cs)
     }
 
     /*
+     * A board power-controller request wakes retained-context standby even
+     * with the GIC CPU interface disabled. It does not inject an exception.
+     */
+    if (cpu->tb371fc_psci_cpuidle_reference &&
+        qatomic_read(&cpu->tb371fc_psci_wake_request)) {
+        return true;
+    }
+
+    /*
      * A wake-up event should only wake us if we are halted on a WFE
      */
     if (cpu->env.halt_reason == HALT_WFE && cpu->env.event_register) {
@@ -861,6 +870,16 @@ static void arm_cpu_set_irq(void *opaque, int irq, int level)
     }
 }
 
+static void arm_cpu_set_psci_wake_request(void *opaque, int n, int level)
+{
+    ARMCPU *cpu = opaque;
+
+    qatomic_set(&cpu->tb371fc_psci_wake_request, !!level);
+    if (level && cpu->tb371fc_psci_cpuidle_reference) {
+        qemu_cpu_kick(CPU(cpu));
+    }
+}
+
 static bool arm_cpu_internal_is_big_endian(CPUState *cs)
 {
     ARMCPU *cpu = ARM_CPU(cs);
@@ -1267,6 +1286,8 @@ static void arm_cpu_initfn(Object *obj)
         qdev_init_gpio_in(DEVICE(cpu), arm_cpu_set_irq, 6);
     }
 
+    qdev_init_gpio_in_named(DEVICE(cpu), arm_cpu_set_psci_wake_request,
+                           "psci-wake-request", 1);
     qdev_init_gpio_out(DEVICE(cpu), cpu->gt_timer_outputs,
                        ARRAY_SIZE(cpu->gt_timer_outputs));
 

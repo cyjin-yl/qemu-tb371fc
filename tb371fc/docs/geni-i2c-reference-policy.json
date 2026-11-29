@@ -417,6 +417,55 @@
       },
       "spi": 587,
       "wrapper": 2
+    },
+    {
+      "base": 10027008,
+      "bytes": 16384,
+      "clocks": [
+        {
+          "cbcr_offset": "0x174cc",
+          "clock_name": "gcc_qupv3_wrap0_s4_clk",
+          "qemu_table_index": 95,
+          "role": "se-clk",
+          "vendor_id": 96,
+          "vote_mask": "0x4000",
+          "vote_offset": "0x52008"
+        },
+        {
+          "cbcr_offset": "0x17004",
+          "clock_name": "gcc_qupv3_wrap_0_m_ahb_clk",
+          "qemu_table_index": 131,
+          "role": "m-ahb",
+          "vendor_id": 132,
+          "vote_mask": "0x40",
+          "vote_offset": "0x52008"
+        },
+        {
+          "cbcr_offset": "0x17008",
+          "clock_name": "gcc_qupv3_wrap_0_s_ahb_clk",
+          "qemu_table_index": 132,
+          "role": "s-ahb",
+          "vendor_id": 133,
+          "vote_mask": "0x80",
+          "vote_offset": "0x52008"
+        }
+      ],
+      "instance": 4,
+      "irq_flags": 4,
+      "native_node_path": "/soc@0/geniqup@9c0000/i2c@990000",
+      "native_node_status": "okay",
+      "original_children_emulated": false,
+      "original_node_has_resets_property": false,
+      "original_node_path": "/soc/i2c@990000",
+      "original_node_status": "disabled",
+      "qom_path": "/machine/geni-i2c-se4",
+      "shared_reset_from_public_gcc": {
+        "index": 24,
+        "mask": 1,
+        "offset": "0x17000"
+      },
+      "spi": 605,
+      "wrapper": 0
     }
   ],
   "machine_property": "geni-i2c-enabled",
@@ -437,12 +486,12 @@
     "gsi_implemented": false,
     "hw_param0": 537919488,
     "hw_param1": 537919488,
-    "identity": 1195979313,
-    "identity_ascii": "GI21",
+    "identity": 1195979314,
+    "identity_ascii": "GI22",
     "ios_idle_choice": 3,
     "main_config_revision": 0,
     "main_fw_revision": 768,
-    "name": "empty-bus-v1",
+    "name": "empty-bus-v2",
     "physical_state_captured": false,
     "secondary_config_revision": 0,
     "secondary_fw_revision": 768
@@ -717,5 +766,41 @@
   },
   "schema": "tb371fc-geni-i2c-reference-policy-v1",
   "source_interface_matches_finite_original_functions": true,
-  "strict_mmio": "Only aligned 4-byte delivered transactions at the explicit whitelist; no RAM for holes."
+  "strict_mmio": "Only aligned 4-byte delivered transactions at the explicit whitelist; no RAM for holes.",
+  "topology_revision": {
+    "disabled_instance_count": 9,
+    "disabled_instance_order": [
+      1,
+      3,
+      5,
+      9,
+      11,
+      13,
+      15,
+      16,
+      19
+    ],
+    "disabled_profile_identity": 1195979313,
+    "enabled_instance_count": 10,
+    "enabled_instance_order": [
+      1,
+      3,
+      5,
+      9,
+      11,
+      13,
+      15,
+      16,
+      19,
+      4
+    ],
+    "gcc_reference_path": "drivers/clk/qcom/gcc-kona.c",
+    "gcc_reference_revision": "94304e12a3509eac7b3716bf574ce0b1fcaacbae",
+    "gcc_reference_sha256": "ed208678508c983d0989f1f135fac898c5a9a91c14af1fa42cd7ea2f24cd14cd",
+    "migration": "Enabled GI22 rejects the previous nine-instance GI21 stream through the existing profile guard; disabled GI21 retains the original nine sections and ordering.",
+    "native_dtb_sha256": "af80b06f38b73ea42cb669a2897721ba7ecc5a99a8aa3d6d9c1e9ba132597730",
+    "physical_bus_or_slave_presence_claimed": false,
+    "selection": "Native R7 enables stock-declared SE4; wrapper identity follows the WRAP0 clock bindings, not physical-address ordering.",
+    "stock_dtb_sha256": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207"
+  }
 }

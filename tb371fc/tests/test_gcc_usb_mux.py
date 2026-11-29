@@ -4,7 +4,7 @@
 
 Fixture frequencies exist only under QTest. No USB controller, PHY training,
 guest CPU instructions or physical clock frequencies are attested here.
-The v2 negative test relabels an actual v3 GCC snapshot header; it does not
+The v3 negative test relabels an actual v4 GCC snapshot header; it does not
 execute an older QEMU binary.
 """
 import argparse
@@ -329,7 +329,7 @@ def migration_checks(args, out, report):
         assert source.monitor("query-status")["running"] is False
         before = {hex(offset): source.read(offset)
                   for offset in (*MUXES, *BRANCHES)}
-        snapshot = out / "gcc-mux-v3.migration"
+        snapshot = out / "gcc-mux-v4.migration"
         source.monitor("migrate", file_channels(snapshot))
         source_state = wait_migration(source)
         assert source.monitor("query-status")["status"] == "postmigrate"
@@ -351,11 +351,11 @@ def migration_checks(args, out, report):
             target.expect_hz(name, hz)
         rates(target, 125_000_000, 62_500_000)
         report["migrations"].append({
-            "name": "v3_mux_input_and_vote_roundtrip",
+            "name": "v4_mux_input_and_vote_roundtrip",
             "source_status": source_state["status"],
             "target_status": target_state["status"],
             "passed": True, "source": source_state, "destination": target_state})
-        check("v3_restore_preserves_muxes_inputs_remote_vote_and_ram")
+        check("v4_restore_preserves_muxes_inputs_remote_vote_and_ram")
 
         target.monitor("cont")
         source_hz(target, 0, 100_000_000)
@@ -370,14 +370,14 @@ def migration_checks(args, out, report):
         rates(target, 0, 0)
         target.gpio("remote-vote", IDS[1], True)
         rates(target, 0, 250_000_000)
-        check("v3_destination_propagates_new_sources_and_independent_requests")
+        check("v4_destination_propagates_new_sources_and_independent_requests")
 
-        legacy = out / "gcc-mux-advertised-v2.migration"
-        version_change = relabel_gcc_version(snapshot, legacy, advertised_version=2)
-        assert version_change["source_version"] == VMSTATE_VERSION == 3
-        assert version_change["advertised_version"] == 2
+        legacy = out / "gcc-mux-advertised-v3.migration"
+        version_change = relabel_gcc_version(snapshot, legacy, advertised_version=3)
+        assert version_change["source_version"] == VMSTATE_VERSION == 4
+        assert version_change["advertised_version"] == 3
         report["legacy_version_fixture"] = version_change
-        rejected = new_rig("migration-v2-rejected", incoming=True)
+        rejected = new_rig("migration-v3-rejected", incoming=True)
         assert rejected.process.poll() is None
         command_error = None
         try:
@@ -386,15 +386,15 @@ def migration_checks(args, out, report):
             command_error = str(error)
         returncode = rejected.process.wait(timeout=20)
         stderr = rejected.log_path.read_text(errors="replace")
-        needle = ("qcom-sm8250-gcc: incoming version_id 2 is too old "
-                  "for local minimum version_id 3")
+        needle = ("qcom-sm8250-gcc: incoming version_id 3 is too old "
+                  f"for local minimum version_id {VMSTATE_VERSION}")
         assert returncode != 0 and needle in stderr, (returncode, stderr)
         report["rejected_migrations"].append({
-            "name": "advertised_v2_rejected_before_field_decode",
+            "name": "advertised_v3_rejected_before_field_decode",
             "passed": True, "destination_exit": returncode,
             "command_error": command_error, "error": needle,
-            "original_v2_binary_executed": False})
-        check("v2_header_is_rejected_before_new_clock_state_is_decoded")
+            "original_v3_binary_executed": False})
+        check("v3_header_is_rejected_before_old_console_topology_is_loaded")
     finally:
         for rig in reversed(rigs):
             rig.close()
@@ -415,7 +415,7 @@ def main():
               "expected_checks": EXPECTED_CHECKS, "checks": [],
               "migrations": [], "rejected_migrations": [],
               "qemu_sha256": initial_hash, "script_sha256": sha(__file__),
-              "vmstate_version": 3, "external_parent_inputs": 83,
+              "vmstate_version": VMSTATE_VERSION, "external_parent_inputs": 83,
               "expected_completed_migrations": 1,
               "expected_rejected_migrations": 1,
               "guest_cpu_executed": False, "usb_phy_emulated": False,
@@ -424,7 +424,7 @@ def main():
                        "fixture Hz are explicit QTest inputs, not physical measurements"}
     started = time.monotonic()
     try:
-        assert VMSTATE_VERSION == 3
+        assert VMSTATE_VERSION == 4
         for test in ORDINARY_TESTS:
             rig = None
             try:
