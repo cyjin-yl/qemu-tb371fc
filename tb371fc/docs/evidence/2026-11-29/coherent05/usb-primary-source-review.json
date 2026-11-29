@@ -1,0 +1,90 @@
+{
+  "schema": "tb371fc-usb-primary-tuning-independent-review-v1",
+  "owner": "/root/xnu_chain",
+  "created": 1795928667.576319,
+  "passed": true,
+  "blocking_findings": [],
+  "runtime_qualification": false,
+  "patch_sha256": "9596d0713075239d5204738078b071e5fbed7ae805f8c10578a4fd3313d59201",
+  "before_commit": "f928836f154320caa71650e9bf0eed6fb279cb28",
+  "files": [
+    {
+      "path": "hw/usb/qcom-sm8250-usb.c",
+      "before": "dded8a36b412d52814090d1a9612ee52d6ccbd4ae204ceea388bea94aca2d784",
+      "after": "aa2e9031719e821fc77a9d423875c3bc040f80e2fefcd054991010b64370ce66"
+    },
+    {
+      "path": "tb371fc/tests/test_usb_reference.py",
+      "before": "66a08f5effc6977ec1a9441b2d4627d1caa5b274d20b9048440b632ca9e26741",
+      "after": "331aea39248fdd175e05dac5cdd9a330decc3e1cae5a71835b86a501dc48bb1b"
+    },
+    {
+      "path": "tb371fc/docs/usb-production-tuning.md",
+      "before": "414c446f20763a2f498c937959e81b05ee435f6ff8df91a4afd4212bd471e0aa",
+      "after": "1eeade3eeda64ea62c2ba57ca77b3588d2c8b43e86f343feb4db8b1b92d4f625"
+    }
+  ],
+  "header": {
+    "host_path": "/tank/shared/projects/qemu-tb371fc/.git/pcie-1248/vendor/include/dt-bindings/phy/qcom,kona-qmp-usb3.h",
+    "sha256": "e5728312490a0800ddcd1ecc8e31eb563d3a406cacbad3be014c25b6569292cc",
+    "six_offsets_and_exact_suffixes_independently_read": true
+  },
+  "function": {
+    "path": "/work/qemu-usb-npu-integration-1248/full07/vendor/msm_ssphy_qmp_init.bin",
+    "bytes": 1544,
+    "sha256": "f875429e937e7ff10bed4421792470bf94bd46eb00eb78cabf8283af4048076c",
+    "disassembly_sha256": "475249caafb091e3d7aa8aad5f4195a60d3ab4aaa4d46e51e00d8f0d95142c6e",
+    "six_mov_and_store_chains_independently_read": true,
+    "and_instruction_bindings": [
+      {
+        "offset": "0x1214",
+        "and_va": "0xffffff8008a1620c",
+        "instruction": "0x12001508"
+      },
+      {
+        "offset": "0x1614",
+        "and_va": "0xffffff8008a16228",
+        "instruction": "0x12001529"
+      },
+      {
+        "offset": "0x1308",
+        "and_va": "0xffffff8008a16264",
+        "instruction": "0x12001508"
+      },
+      {
+        "offset": "0x1708",
+        "and_va": "0xffffff8008a16280",
+        "instruction": "0x12001529"
+      },
+      {
+        "offset": "0x120c",
+        "and_va": "0xffffff8008a162bc",
+        "instruction": "0x12001508"
+      },
+      {
+        "offset": "0x160c",
+        "and_va": "0xffffff8008a162d8",
+        "instruction": "0x12001529"
+      }
+    ],
+    "reported_first_fault_offset": 1184,
+    "fault_word": "0xb9400104",
+    "reported_first_fault_address": 4872
+  },
+  "model_findings": [
+    "Only six primary TX words are included; original three UNI TX words remain unchanged.",
+    "Both MMIO writes and incoming migrated state reject bits above bit5 before mutating state or redriving outputs.",
+    "Fixed PLL recipe hash and readiness rules remain unchanged; optional TX tuning addresses do not overlap the recipe.",
+    "State layout, VMState field declarations/version lines and all preceding state/reset/clock implementation bytes are unchanged.",
+    "Existing six-bit states retain their wire representation; previously accepted high bits at four primary words now reject as documented."
+  ],
+  "normal_test_findings": [
+    "One ordinary functional case is added, covering all six distinct values, invalid high bits, adjacent unsupported words, clock loss and reset.",
+    "The existing normal migration round trip gains six write/readback pairs.",
+    "No new malformed stream fixture is introduced or executed by this review."
+  ],
+  "wire_declarations_unchanged": true,
+  "active_source_modified": false,
+  "guest_started": false,
+  "migration_executed": false
+}
