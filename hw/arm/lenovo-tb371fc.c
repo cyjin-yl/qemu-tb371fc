@@ -111,10 +111,12 @@
 #include "system/device_tree.h"
 #include "system/qtest.h"
 #include "system/system.h"
+#include "system/reset.h"
 #include "system/tcg.h"
 #include "target/arm/cpu.h"
 #include "target/arm/gtimer.h"
 #include "tb371fc-dsu-pmu.h"
+#include "tb371fc-secure-boot.h"
 #include "hw/misc/qcom-sm8250-prng.h"
 
 #define TYPE_TB371FC_MACHINE MACHINE_TYPE_NAME("tb371fc")
@@ -280,6 +282,7 @@ struct TB371FCMachineState {
     MemoryRegion qup_version;
     MemoryRegion qup_i2c_version;
     MemoryRegion ufs_ice_probe;
+    TB371FCSecureBoot secure;
     struct arm_boot_info bootinfo;
     int fdt_size;
 };
@@ -881,13 +884,17 @@ static void tb371fc_create_fdt(TB371FCMachineState *s)
         qemu_fdt_setprop_string(fdt, path, "compatible",
                                 s->cpu[i]->dtb_compatible);
         qemu_fdt_setprop_u64(fdt, path, "reg", i << 8);
-        qemu_fdt_setprop_string(fdt, path, "enable-method", "psci");
+        if (!s->secure.enabled) {
+            qemu_fdt_setprop_string(fdt, path, "enable-method", "psci");
+        }
     }
 
-    /* arm_load_kernel() also updates this with the actual PSCI version. */
-    qemu_fdt_add_subnode(fdt, "/psci");
-    qemu_fdt_setprop_string(fdt, "/psci", "compatible", "arm,psci-1.0");
-    qemu_fdt_setprop_string(fdt, "/psci", "method", "smc");
+    /* Native EL3 firmware owns any PSCI service; do not advertise one. */
+    if (!s->secure.enabled) {
+        qemu_fdt_add_subnode(fdt, "/psci");
+        qemu_fdt_setprop_string(fdt, "/psci", "compatible", "arm,psci-1.0");
+        qemu_fdt_setprop_string(fdt, "/psci", "method", "smc");
+    }
 
     xo_clock = tb371fc_add_fixed_clock(fdt, "/gcc-bi-tcxo",
                                      TB371FC_GCC_XO_HZ);
@@ -1084,13 +1091,19 @@ static void tb371fc_create_cpus(TB371FCMachineState *s, MemoryRegion *sysmem)
         if (i >= 4) {
             object_property_set_int(obj, "revidr", 3, &error_abort);
         }
-        object_property_set_bool(obj, "has_el3", false, &error_abort);
+        object_property_set_bool(obj, "has_el3", s->secure.enabled,
+                                 &error_abort);
         object_property_set_bool(obj, "has_el2", true, &error_abort);
         object_property_set_bool(obj, "start-powered-off", i != 0,
                                  &error_abort);
-        object_property_set_int(obj, "psci-conduit", QEMU_PSCI_CONDUIT_SMC,
-                                &error_abort);
+        object_property_set_int(obj, "psci-conduit", s->secure.enabled ?
+                                QEMU_PSCI_CONDUIT_DISABLED :
+                                QEMU_PSCI_CONDUIT_SMC, &error_abort);
         object_property_set_link(obj, "memory", OBJECT(sysmem), &error_abort);
+        if (s->secure.enabled) {
+            object_property_set_link(obj, "secure-memory",
+                                     OBJECT(&s->secure.memory), &error_abort);
+        }
         qdev_realize(DEVICE(obj), NULL, &error_fatal);
         tb371fc_dsu_pmu_attach_cpu(s->dsu_pmu, s->cpu[i]);
         object_unref(obj);
@@ -1116,7 +1129,7 @@ static void tb371fc_create_gic(TB371FCMachineState *s)
     qdev_prop_set_uint32(s->gic, "revision", 3);
     qdev_prop_set_uint32(s->gic, "num-cpu", TB371FC_CPUS);
     qdev_prop_set_uint32(s->gic, "num-irq", TB371FC_NUM_SPI + 32);
-    qdev_prop_set_bit(s->gic, "has-security-extensions", false);
+    qdev_prop_set_bit(s->gic, "has-security-extensions", s->secure.enabled);
     qdev_prop_set_bit(s->gic, "has-lpi", false);
     qlist_append_int(redists, TB371FC_CPUS);
     qdev_prop_set_array(s->gic, "redist-region-count", redists);
@@ -2596,6 +2609,9 @@ static bool tb371fc_smccc_call(Object *obj, uint64_t args[8], bool aarch64)
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
     SmcccProviderClass *klass;
 
+    if (s->secure.enabled) {
+        return false;
+    }
     if (s->eud) {
         klass = SMCCC_PROVIDER_GET_CLASS(s->eud);
         if (klass->call && klass->call(OBJECT(s->eud), args, aarch64)) {
@@ -2613,7 +2629,8 @@ static bool tb371fc_smccc_call(Object *obj, uint64_t args[8], bool aarch64)
 
 static void tb371fc_connect_smccc(TB371FCMachineState *s)
 {
-    if (!s->eud && !(s->ufs && s->ufs_crypto_reference)) {
+    if (s->secure.enabled ||
+        (!s->eud && !(s->ufs && s->ufs_crypto_reference))) {
         return;
     }
     for (unsigned i = 0; i < TB371FC_CPUS; i++) {
@@ -3133,6 +3150,19 @@ static void tb371fc_create_sdcc2(TB371FCMachineState *s)
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(s->gic, 222));
 }
 
+static void tb371fc_secure_reset(void *opaque)
+{
+    TB371FCMachineState *s = opaque;
+
+    for (unsigned i = 0; i < TB371FC_CPUS; i++) {
+        cpu_reset(CPU(s->cpu[i]));
+    }
+    /* Architectural reset selects EL3. Only CPU0 starts powered on. */
+    s->cpu[0]->env.xregs[0] = s->secure.x0;
+    s->cpu[0]->env.xregs[1] = s->secure.x1;
+    cpu_set_pc(CPU(s->cpu[0]), s->secure.entry);
+}
+
 static void tb371fc_init(MachineState *ms)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(ms);
@@ -3158,7 +3188,7 @@ static void tb371fc_init(MachineState *ms)
         error_report("tb371fc RAM must be between 128 MiB and 8 GiB");
         exit(1);
     }
-    if (ms->firmware) {
+    if (ms->firmware && !s->secure.enabled) {
         error_report("tb371fc does not emulate PBL/XBL/ABL firmware boot; "
                      "use -kernel with a Linux Image or ELF payload");
         exit(1);
@@ -3178,6 +3208,14 @@ static void tb371fc_init(MachineState *ms)
     if (s->usb_reference && strcmp(s->spmi_profile, "reference")) {
         error_report("usb-reference requires spmi-profile=reference");
         exit(1);
+    }
+    if (s->secure.enabled && s->psci_cpuidle_reference) {
+        error_report("secure-el3 excludes the QEMU PSCI cpuidle reference");
+        exit(1);
+    }
+    if (!tb371fc_secure_prepare(&s->secure, OBJECT(s), sysmem, ms,
+                                &error_fatal)) {
+        return;
     }
     memory_region_add_subregion(sysmem, TB371FC_RAM_BASE, ms->ram);
     tb371fc_create_dsu_pmu(s);
@@ -3307,6 +3345,16 @@ static void tb371fc_init(MachineState *ms)
     sysbus_mmio_map(uart, 1, qcom_geni_hs_wrapper_version_address());
     sysbus_connect_irq(uart, 0, qdev_get_gpio_in(s->gic, 607));
     tb371fc_realize_geni_i2c(s);
+
+    if (s->secure.enabled) {
+        if (!tb371fc_secure_load(&s->secure, OBJECT(s), sysmem, ms->firmware,
+                                 &error_fatal)) {
+            return;
+        }
+        tb371fc_create_fdt(s);
+        qemu_register_reset(tb371fc_secure_reset, s);
+        return;
+    }
 
     s->bootinfo.ram_size = ms->ram_size;
     s->bootinfo.board_id = -1;
@@ -4084,6 +4132,94 @@ static void tb371fc_set_aoss_stats_reference(Object *obj, bool value,
     s->aoss_stats_reference = value;
 }
 
+static bool tb371fc_get_secure_el3(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->secure.enabled;
+}
+
+static void tb371fc_set_secure_el3(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "secure-el3 is fixed after creation");
+        return;
+    }
+    s->secure.enabled = value;
+}
+
+static char *tb371fc_get_secure_regions(Object *obj, Error **errp)
+{
+    return g_strdup(TB371FC_MACHINE(obj)->secure.regions ?: "");
+}
+
+static void tb371fc_set_secure_regions(Object *obj, const char *value,
+                                      Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "secure-ram-regions is fixed after creation");
+        return;
+    }
+    g_free(s->secure.regions);
+    s->secure.regions = g_strdup(value);
+}
+
+static char *tb371fc_get_secure_sha256(Object *obj, Error **errp)
+{
+    return g_strdup(TB371FC_MACHINE(obj)->secure.sha256 ?: "");
+}
+
+static void tb371fc_set_secure_sha256(Object *obj, const char *value,
+                                      Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "secure-firmware-sha256 is fixed after creation");
+        return;
+    }
+    g_free(s->secure.sha256);
+    s->secure.sha256 = g_strdup(value);
+}
+
+static char *tb371fc_get_secure_x0(Object *obj, Error **errp)
+{
+    return g_strdup(TB371FC_MACHINE(obj)->secure.reset_x0 ?: "");
+}
+
+static void tb371fc_set_secure_x0(Object *obj, const char *value,
+                                      Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "secure-reset-x0 is fixed after creation");
+        return;
+    }
+    g_free(s->secure.reset_x0);
+    s->secure.reset_x0 = g_strdup(value);
+}
+
+static char *tb371fc_get_secure_x1(Object *obj, Error **errp)
+{
+    return g_strdup(TB371FC_MACHINE(obj)->secure.reset_x1 ?: "");
+}
+
+static void tb371fc_set_secure_x1(Object *obj, const char *value,
+                                      Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "secure-reset-x1 is fixed after creation");
+        return;
+    }
+    g_free(s->secure.reset_x1);
+    s->secure.reset_x1 = g_strdup(value);
+}
+
 static void tb371fc_instance_init(Object *obj)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
@@ -4136,6 +4272,7 @@ static void tb371fc_instance_finalize(Object *obj)
     g_free(s->smem_profile);
     g_free(s->aop_profile);
     g_free(s->tbu_profile);
+    tb371fc_secure_finalize(&s->secure);
 }
 
 static void tb371fc_class_init(ObjectClass *oc, const void *data)
@@ -4159,6 +4296,23 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     mc->no_parallel = true;
     mc->possible_cpu_arch_ids = tb371fc_possible_cpu_arch_ids;
     mc->cpu_index_to_instance_props = tb371fc_cpu_index_to_props;
+
+    object_class_property_add_bool(oc, "secure-el3",
+        tb371fc_get_secure_el3, tb371fc_set_secure_el3);
+    object_class_property_set_description(oc, "secure-el3",
+        "Explicit EL3 firmware bring-up; native SMC routing, no QEMU PSCI "
+        "or SCM provider; requires pinned -bios ELF and explicit RAM/x0/x1");
+    object_class_property_add_str(oc, "secure-ram-regions",
+        tb371fc_get_secure_regions, tb371fc_set_secure_regions);
+    object_class_property_add_str(oc, "secure-firmware-sha256",
+        tb371fc_get_secure_sha256, tb371fc_set_secure_sha256);
+    object_class_property_add_str(oc, "secure-reset-x0",
+        tb371fc_get_secure_x0, tb371fc_set_secure_x0);
+    object_class_property_add_str(oc, "secure-reset-x1",
+        tb371fc_get_secure_x1, tb371fc_set_secure_x1);
+    object_class_property_set_description(oc, "secure-ram-regions",
+        "Colon-separated BASE/SIZE secure-only RAM extents; explicit diagnostic "
+        "map, page aligned, at most 16 regions / 64 MiB below 4 GiB");
 
     object_class_property_add_bool(oc, "aoss-stats-reference",
         tb371fc_get_aoss_stats_reference, tb371fc_set_aoss_stats_reference);
