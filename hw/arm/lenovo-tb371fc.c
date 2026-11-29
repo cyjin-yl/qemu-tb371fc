@@ -3076,7 +3076,8 @@ static void tb371fc_create_firmware_framebuffer(TB371FCMachineState *s)
 
     object_property_add_child(OBJECT(s), "firmware-framebuffer-display",
                               OBJECT(dev));
-    qdev_prop_set_link(dev, "ram", OBJECT(MACHINE(s)->ram));
+    object_property_set_link(OBJECT(dev), "ram", OBJECT(MACHINE(s)->ram),
+                             &error_fatal);
     qdev_prop_set_uint64(dev, "ram-base", TB371FC_RAM_BASE);
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
 #else
