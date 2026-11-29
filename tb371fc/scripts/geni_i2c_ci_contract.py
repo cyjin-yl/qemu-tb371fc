@@ -588,7 +588,7 @@ def judge_geni_i2c_details(case, data):
     reset = by_name['shared-wrapper-reset']['details']
     same([x['wrapper'] for x in reset['resets']], [0, 1, 2], 'all wrapper resets')
     for row, members, legacy in zip(reset['resets'], ([1, 3, 5], [9, 11, 13], [15, 16, 19]),
-                                    ('/machine/uart-hs', None, '/machine/uart')):
+                                    ('/machine/uart-hs', '/machine/uart', None)):
         same(row['members'], members, 'reset membership');same(row['preserved_legacy_destination'], legacy, 'old reset destination')
         world(row['before'], True);world(row['held'], True);world(row['released'], True)
         for number in {x[0] for x in INSTANCES} - set(members):

@@ -583,7 +583,7 @@ def case_ahb_gating(r):
 def case_shared_reset(r):
     init = init_all(r)
     set_vote(r, 0x52008, 1 << 16, True)  # existing HS SE clock
-    set_vote(r, 0x52010, 1 << 8, True)   # existing console UART SE clock
+    set_vote(r, 0x52008, 1 << 26, True)  # existing console UART SE clock
     legacy_cold = legacy_world(r)
     r.intercept(1)
     rows = []
@@ -611,7 +611,7 @@ def case_shared_reset(r):
             assert not any(register_values(s).values()) and s['tx-fifo-hex'] == '0' * 128
         if wrapper == 0:
             r.check_irq(False)
-        selected = '/machine/uart-hs' if wrapper == 0 else '/machine/uart' if wrapper == 2 else None
+        selected = '/machine/uart-hs' if wrapper == 0 else '/machine/uart' if wrapper == 1 else None
         for path in old_before:
             if path != selected:
                 assert old_held[path] == old_before[path]
