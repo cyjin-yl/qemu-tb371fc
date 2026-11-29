@@ -119,8 +119,11 @@ typedef struct UfsLu {
     UfsScsiOp scsi_op;
 } UfsLu;
 
+typedef struct UfsRpmbDevice UfsRpmbDevice;
+
 typedef struct UfsParams {
     char *serial;
+    char *rpmb_file; /* Explicit independent media; NULL preserves legacy UFS. */
     uint8_t nutrs; /* Number of UTP Transfer Request Slots */
     uint8_t nutmrs; /* Number of UTP Task Management Request Slots */
     bool mcq; /* Multiple Command Queue support */
@@ -216,6 +219,7 @@ typedef struct UfsHc {
     UfsLu dev_wlu;
     UfsLu boot_wlu;
     UfsLu rpmb_wlu;
+    UfsRpmbDevice *rpmb; /* Persistent secrets are never serialized. */
     DeviceDescriptor device_desc;
     GeometryDescriptor geometry_desc;
     Attributes attributes;
