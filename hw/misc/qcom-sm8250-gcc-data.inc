@@ -1006,6 +1006,90 @@ static const GccClockDesc gcc_clocks[GCC_CLOCKS] = {
         0, 0, 0x0, 0x0,
         { -1, -127, -127, -127, -127, -127, -127, -127 }, 82 },
 };
+/* No CCF parent declared by the pinned Kona driver. */
+static const bool gcc_parentless[GCC_CLOCKS] = {
+    [4] = true, /* gcc_aggre_noc_pcie_tbu_clk; Kona line 1567 */
+    [9] = true, /* gcc_boot_rom_ahb_clk; Kona line 1696 */
+    [10] = true, /* gcc_camera_ahb_clk; Kona line 1711 */
+    [11] = true, /* gcc_camera_hf_axi_clk; Kona line 1727 */
+    [12] = true, /* gcc_camera_sf_axi_clk; Kona line 1740 */
+    [13] = true, /* gcc_camera_xo_clk; Kona line 1753 */
+    [19] = true, /* gcc_cpuss_dvm_bus_clk; Kona line 1821 */
+    [20] = true, /* gcc_cpuss_rbcpr_clk; Kona line 1835 */
+    [21] = true, /* gcc_ddrss_gpu_axi_clk; Kona line 1848 */
+    [22] = true, /* gcc_ddrss_pcie_sf_tbu_clk; Kona line 1861 */
+    [23] = true, /* gcc_disp_ahb_clk; Kona line 1874 */
+    [24] = true, /* gcc_disp_hf_axi_clk; Kona line 1890 */
+    [25] = true, /* gcc_disp_sf_axi_clk; Kona line 1903 */
+    [26] = true, /* gcc_disp_xo_clk; Kona line 1916 */
+    [33] = true, /* gcc_gpu_cfg_ahb_clk; Kona line 1984 */
+    [36] = true, /* gcc_gpu_iref_en; Kona line 2034 */
+    [37] = true, /* gcc_gpu_memnoc_gfx_clk; Kona line 2047 */
+    [38] = true, /* gcc_gpu_snoc_dvm_gfx_clk; Kona line 2060 */
+    [39] = true, /* gcc_npu_axi_clk; Kona line 2073 */
+    [40] = true, /* gcc_npu_bwmon_axi_clk; Kona line 2086 */
+    [41] = true, /* gcc_npu_bwmon_cfg_ahb_clk; Kona line 2099 */
+    [42] = true, /* gcc_npu_cfg_ahb_clk; Kona line 2112 */
+    [43] = true, /* gcc_npu_dma_clk; Kona line 2128 */
+    [51] = true, /* gcc_pcie_0_cfg_ahb_clk; Kona line 2247 */
+    [52] = true, /* gcc_pcie_0_mstr_axi_clk; Kona line 2262 */
+    [53] = true, /* gcc_pcie_0_pipe_clk; Kona line 2275 */
+    [54] = true, /* gcc_pcie_0_slv_axi_clk; Kona line 2288 */
+    [55] = true, /* gcc_pcie_0_slv_q2a_axi_clk; Kona line 2303 */
+    [58] = true, /* gcc_pcie_1_cfg_ahb_clk; Kona line 2334 */
+    [59] = true, /* gcc_pcie_1_mstr_axi_clk; Kona line 2349 */
+    [60] = true, /* gcc_pcie_1_pipe_clk; Kona line 2362 */
+    [61] = true, /* gcc_pcie_1_slv_axi_clk; Kona line 2375 */
+    [62] = true, /* gcc_pcie_1_slv_q2a_axi_clk; Kona line 2390 */
+    [65] = true, /* gcc_pcie_2_cfg_ahb_clk; Kona line 2421 */
+    [66] = true, /* gcc_pcie_2_mstr_axi_clk; Kona line 2436 */
+    [67] = true, /* gcc_pcie_2_pipe_clk; Kona line 2449 */
+    [68] = true, /* gcc_pcie_2_slv_axi_clk; Kona line 2462 */
+    [69] = true, /* gcc_pcie_2_slv_q2a_axi_clk; Kona line 2477 */
+    [70] = true, /* gcc_pcie_mdm_clkref_en; Kona line 2490 */
+    [73] = true, /* gcc_pcie_wifi_clkref_en; Kona line 2521 */
+    [74] = true, /* gcc_pcie_wigig_clkref_en; Kona line 2534 */
+    [77] = true, /* gcc_pdm_ahb_clk; Kona line 2565 */
+    [78] = true, /* gcc_pdm_xo4_clk; Kona line 2580 */
+    [79] = true, /* gcc_prng_ahb_clk; Kona line 2593 */
+    [80] = true, /* gcc_qmip_camera_nrt_ahb_clk; Kona line 2606 */
+    [81] = true, /* gcc_qmip_camera_rt_ahb_clk; Kona line 2621 */
+    [82] = true, /* gcc_qmip_disp_ahb_clk; Kona line 2636 */
+    [83] = true, /* gcc_qmip_video_cvp_ahb_clk; Kona line 2651 */
+    [84] = true, /* gcc_qmip_video_vcodec_ahb_clk; Kona line 2666 */
+    [85] = true, /* gcc_qupv3_wrap0_core_2x_clk; Kona line 2681 */
+    [86] = true, /* gcc_qupv3_wrap0_core_clk; Kona line 2694 */
+    [103] = true, /* gcc_qupv3_wrap1_core_2x_clk; Kona line 2851 */
+    [104] = true, /* gcc_qupv3_wrap1_core_clk; Kona line 2864 */
+    [117] = true, /* gcc_qupv3_wrap2_core_2x_clk; Kona line 2985 */
+    [118] = true, /* gcc_qupv3_wrap2_core_clk; Kona line 2998 */
+    [131] = true, /* gcc_qupv3_wrap_0_m_ahb_clk; Kona line 3119 */
+    [132] = true, /* gcc_qupv3_wrap_0_s_ahb_clk; Kona line 3132 */
+    [133] = true, /* gcc_qupv3_wrap_1_m_ahb_clk; Kona line 3147 */
+    [134] = true, /* gcc_qupv3_wrap_1_s_ahb_clk; Kona line 3160 */
+    [135] = true, /* gcc_qupv3_wrap_2_m_ahb_clk; Kona line 3175 */
+    [136] = true, /* gcc_qupv3_wrap_2_s_ahb_clk; Kona line 3188 */
+    [137] = true, /* gcc_sdcc2_ahb_clk; Kona line 3203 */
+    [140] = true, /* gcc_sdcc4_ahb_clk; Kona line 3234 */
+    [144] = true, /* gcc_tsif_ahb_clk; Kona line 3283 */
+    [145] = true, /* gcc_tsif_inactivity_timers_clk; Kona line 3296 */
+    [148] = true, /* gcc_ufs_1x_clkref_en; Kona line 3327 */
+    [149] = true, /* gcc_ufs_card_ahb_clk; Kona line 3340 */
+    [156] = true, /* gcc_ufs_card_rx_symbol_0_clk; Kona line 3475 */
+    [157] = true, /* gcc_ufs_card_rx_symbol_1_clk; Kona line 3488 */
+    [158] = true, /* gcc_ufs_card_tx_symbol_0_clk; Kona line 3501 */
+    [161] = true, /* gcc_ufs_phy_ahb_clk; Kona line 3554 */
+    [168] = true, /* gcc_ufs_phy_rx_symbol_0_clk; Kona line 3689 */
+    [169] = true, /* gcc_ufs_phy_rx_symbol_1_clk; Kona line 3702 */
+    [170] = true, /* gcc_ufs_phy_tx_symbol_0_clk; Kona line 3715 */
+    [178] = true, /* gcc_usb30_prim_sleep_clk; Kona line 3804 */
+    [184] = true, /* gcc_usb30_sec_sleep_clk; Kona line 3853 */
+    [190] = true, /* gcc_usb3_sec_clkref_en; Kona line 3920 */
+    [196] = true, /* gcc_video_ahb_clk; Kona line 3987 */
+    [197] = true, /* gcc_video_axi0_clk; Kona line 4003 */
+    [198] = true, /* gcc_video_axi1_clk; Kona line 4016 */
+    [199] = true, /* gcc_video_xo_clk; Kona line 4029 */
+};
 static const GccResetDesc gcc_resets[GCC_RESETS] = {
     [0] = { 0x71000, 0x1 }, /* GCC_GPU_BCR */
     [1] = { 0xb000, 0x1 }, /* GCC_MMSS_BCR */
@@ -1114,7 +1198,7 @@ static const GccRegisterDesc gcc_registers[] = {
     { 0x0b040, 0x00000001, 0xf0000000 },
     { 0x0b044, 0x00000001, 0xf0000000 },
     { 0x0f000, 0x00000001, 0x00000000 },
-    { 0x0f004, 0x00fff007, 0x80000000 },
+    { 0x0f004, 0x00fff807, 0x80000000 },
     { 0x0f010, 0x00000001, 0xf0000000 },
     { 0x0f018, 0x00000001, 0xf0000000 },
     { 0x0f01c, 0x00000001, 0xf0000000 },

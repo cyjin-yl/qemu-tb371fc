@@ -88,6 +88,7 @@
 #include "hw/misc/qcom-npu-gdsc.h"
 #include "hw/misc/qcom-video-gdsc.h"
 #include "hw/misc/qcom-spmi-pmic-arb.h"
+#include "hw/usb/qcom-sm8250-usb.h"
 #include "hw/misc/qcom-sm8250-spmi-debug-fuse.h"
 #include "hw/misc/qcom-sm8250-qfprom-gpu.h"
 #include "hw/gpio/qcom-tb371fc-tlmm.h"
@@ -200,6 +201,9 @@ struct TB371FCMachineState {
     bool geni_i2c_enabled;
     QcomSm8250GccState gcc;
     DeviceState *ufs;
+    DeviceState *usb[2];
+    bool usb_reference;
+    uint32_t usb_profile;
     DeviceState *dsi_pll;
     DeviceState *dp_pll;
     DeviceState *llcc;
@@ -1717,6 +1721,9 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
                             TYPE_QCOM_SM8250_GCC);
     gcc = DEVICE(&s->gcc);
     qdev_prop_set_bit(gcc, "boot-configured", s->gcc_boot_configured);
+    if (s->usb_reference) {
+        qdev_prop_set_bit(gcc, "parentless-gate-reference", true);
+    }
     qdev_connect_clock_in(gcc, "xo", s->xo);
     qdev_connect_clock_in(gcc, "sleep", s->sleep);
     qdev_connect_clock_in(gcc, "gcc_qupv3_wrap_1_m_ahb_clk_parent",
@@ -1748,6 +1755,13 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
     if (s->prng_virtual) {
         /* Explicit virtual carrier; the silicon parent/rate is not known. */
         qdev_connect_clock_in(gcc, "gcc_prng_ahb_clk_parent", s->fabric);
+    }
+    if (s->usb_reference) {
+        qdev_connect_clock_in(gcc, "gcc_usb3_prim_phy_pipe_clk_parent",
+                               qdev_get_clock_out(s->usb[0], "pipe"));
+        qdev_connect_clock_in(gcc, "gcc_usb3_sec_phy_pipe_clk_parent",
+                               qdev_get_clock_out(s->usb[1], "pipe"));
+        qdev_connect_clock_in(gcc, "gcc_usb3_sec_clkref_en_parent", s->xo);
     }
     sysbus_realize(SYS_BUS_DEVICE(gcc), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(gcc), 0, TB371FC_GCC_BASE);
@@ -2325,6 +2339,7 @@ static void tb371fc_create_spmi(TB371FCMachineState *s)
     dev = qdev_new(TYPE_QCOM_SPMI_PMIC_ARB);
     object_property_add_child(OBJECT(s), "spmi", OBJECT(dev));
     qdev_prop_set_bit(dev, "reference-map", true);
+    qdev_prop_set_bit(dev, "usb-reference", s->usb_reference);
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
     for (unsigned i = 0; i < ARRAY_SIZE(bases); i++) {
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), i, bases[i]);
@@ -2461,6 +2476,112 @@ static void tb371fc_realize_ufs(TB371FCMachineState *s)
                        qdev_get_gpio_in(s->gic, TB371FC_UFS_SPI));
 }
 
+static const VMStateDescription vmstate_tb371fc_usb_config = {
+    .name = "tb371fc/usb-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(usb_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static void tb371fc_prepare_usb(TB371FCMachineState *s)
+{
+    s->usb_profile = s->usb_reference;
+    vmstate_register(NULL, 0, &vmstate_tb371fc_usb_config, s);
+    if (!s->usb_reference) {
+        return;
+    }
+    for (unsigned i = 0; i < 2; i++) {
+        g_autofree char *name = g_strdup_printf("usb%u", i);
+        s->usb[i] = qdev_new(TYPE_QCOM_SM8250_USB);
+        object_property_add_child(OBJECT(s), name, OBJECT(s->usb[i]));
+        qdev_prop_set_uint32(s->usb[i], "instance", i);
+    }
+}
+
+static void tb371fc_realize_usb(TB371FCMachineState *s)
+{
+    static const uint64_t core_base[] = { 0x0a600000, 0x0a800000 };
+    static const uint64_t hs_base[] = { 0x088e3000, 0x088e4000 };
+    static const uint64_t ss_base[] = { 0x088e8000, 0x088eb000 };
+    static const unsigned core_spi[] = { 133, 138 };
+    static const unsigned power_spi[] = { 130, 135 };
+    static const unsigned pdc_ss[] = { 17, 16 };
+    static const unsigned pdc_dp[] = { 14, 12 };
+    static const unsigned pdc_dm[] = { 15, 13 };
+    static const unsigned reset_ss[] = { 38, 39 };
+    static const unsigned reset_com[] = { 36, 41 };
+    static const char *master[] = {
+        "gcc_usb30_prim_master_clk", "gcc_usb30_sec_master_clk",
+    };
+    static const char *aux[] = {
+        "gcc_usb3_prim_phy_aux_clk", "gcc_usb3_sec_phy_aux_clk",
+    };
+    static const unsigned requests[] = {
+        7, 8, 14, 15, 173, 175, 178, 179, 181, 184,
+        185, 187, 188, 190, 191, 193, 194,
+    };
+    DeviceState *gcc = DEVICE(&s->gcc);
+
+    if (!s->usb_reference) {
+        return;
+    }
+    for (unsigned i = 0; i < 2; i++) {
+        DeviceState *usb = s->usb[i];
+        object_property_set_link(OBJECT(usb), "dma-memory",
+            OBJECT(arm_smmuv2_get_dma_mr(s->apps_smmu, i ? 0x20 : 0)),
+            &error_fatal);
+        /* The wrapper and secondary PHY share this gated XO reference. */
+        qdev_connect_clock_in(usb, "ref-clk",
+            qdev_get_clock_out(gcc, "gcc_usb3_sec_clkref_en"));
+        qdev_connect_clock_in(usb, "core-clk", qdev_get_clock_out(gcc, master[i]));
+        qdev_connect_clock_in(usb, "aux-clk", qdev_get_clock_out(gcc, aux[i]));
+        qdev_connect_gpio_out_named(gcc, "power", 5 + i,
+            qdev_get_gpio_in_named(usb, "power", 0));
+        qdev_connect_gpio_out_named(gcc, "reset", 34 + i,
+            qdev_get_gpio_in_named(usb, "reset", 0));
+        qdev_connect_gpio_out_named(gcc, "reset", 27 + i,
+            qdev_get_gpio_in_named(usb, "reset", 1));
+        qdev_connect_gpio_out_named(gcc, "reset", reset_ss[i],
+            qdev_get_gpio_in_named(usb, "reset", 2));
+        qdev_connect_gpio_out_named(gcc, "reset", reset_com[i],
+            qdev_get_gpio_in_named(usb, "reset", 3));
+        sysbus_realize_and_unref(SYS_BUS_DEVICE(usb), &error_fatal);
+        sysbus_mmio_map(SYS_BUS_DEVICE(usb), QCOM_USB_CORE, core_base[i]);
+        sysbus_mmio_map(SYS_BUS_DEVICE(usb), QCOM_USB_HS_PHY, hs_base[i]);
+        sysbus_mmio_map(SYS_BUS_DEVICE(usb), QCOM_USB_SS_PHY, ss_base[i]);
+        if (!i) {
+            /* This USB profile supplies only the explicit absent-EUD view. */
+            sysbus_mmio_map(SYS_BUS_DEVICE(usb), QCOM_USB_EUD,
+                            0x088e2000);
+        }
+        sysbus_connect_irq(SYS_BUS_DEVICE(usb), 0,
+                            qdev_get_gpio_in(s->gic, core_spi[i]));
+        sysbus_connect_irq(SYS_BUS_DEVICE(usb), 1,
+                            qdev_get_gpio_in(s->gic, power_spi[i]));
+        sysbus_connect_irq(SYS_BUS_DEVICE(usb), 2,
+                            qdev_get_gpio_in_named(s->pdc, "irq-in", pdc_ss[i]));
+        sysbus_connect_irq(SYS_BUS_DEVICE(usb), 3,
+                            qdev_get_gpio_in_named(s->pdc, "irq-in", pdc_dp[i]));
+        sysbus_connect_irq(SYS_BUS_DEVICE(usb), 4,
+                            qdev_get_gpio_in_named(s->pdc, "irq-in", pdc_dm[i]));
+    }
+    for (unsigned i = 0; i < ARRAY_SIZE(requests); i++) {
+        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", requests[i]), 1);
+    }
+    /* Primary Type-C port: external pin state comes from the same PMIC
+     * endpoint used by the guest's SMB5 and PD drivers. No DT rewriting.
+     */
+    Object *spmi = object_resolve_path_component(OBJECT(s), "spmi");
+    DeviceState *pmic = DEVICE(object_resolve_path_component(spmi, "usb"));
+    for (unsigned i = 0; i < 2; i++) {
+        qdev_connect_gpio_out_named(pmic, "usb-state", i,
+            qdev_get_gpio_in_named(s->usb[0], "pins", i));
+    }
+}
+
 static void tb371fc_init(MachineState *ms)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(ms);
@@ -2491,6 +2612,10 @@ static void tb371fc_init(MachineState *ms)
         exit(1);
     }
 
+    if (s->usb_reference && strcmp(s->spmi_profile, "reference")) {
+        error_report("usb-reference requires spmi-profile=reference");
+        exit(EXIT_FAILURE);
+    }
     memory_region_add_subregion(sysmem, TB371FC_RAM_BASE, ms->ram);
     tb371fc_create_dsu_pmu(s);
     tb371fc_create_cpus(s, sysmem);
@@ -2516,6 +2641,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_coresight_etms(s);
     tb371fc_create_smmus(s);
     tb371fc_create_tbu(s);
+    tb371fc_prepare_usb(s);
     if (s->enable_ufs) {
         s->ufs = qdev_new(TYPE_QCOM_SM8250_UFS);
         object_property_add_child(OBJECT(s), "ufs", OBJECT(s->ufs));
@@ -2550,6 +2676,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_connect_display_pll_power(s, mdss);
     tb371fc_create_dispcc(s);
     tb371fc_create_llcc(s);
+    tb371fc_realize_usb(s);
     if (s->ufs) {
         tb371fc_realize_ufs(s);
         /* Native pinctrl states: output-low asserts the dedicated pad. */
@@ -3114,6 +3241,21 @@ static void tb371fc_set_gpu_smmuv500_reference(Object *obj, bool value,
     s->gpu_smmuv500_reference = value;
 }
 
+static bool tb371fc_get_usb_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->usb_reference;
+}
+
+static void tb371fc_set_usb_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+    if (s->xo) {
+        error_setg(errp, "usb-reference is fixed after machine creation");
+        return;
+    }
+    s->usb_reference = value;
+}
+
 static bool tb371fc_get_psci_cpuidle_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->psci_cpuidle_reference;
@@ -3272,6 +3414,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         "off (default), explicit reference command-db, or file");
     object_class_property_add_str(oc, "rpmh-cmd-db",
         tb371fc_get_rpmh_cmd_db, tb371fc_set_rpmh_cmd_db);
+    object_class_property_add_bool(oc, "usb-reference",
+        tb371fc_get_usb_reference, tb371fc_set_usb_reference);
+    object_class_property_set_description(oc, "usb-reference",
+        "Opt-in PMIC RTC/ADC/SMB5/PD and both USB digital controllers/PHYs; "
+        "requires spmi-profile=reference; no analog samples or external peer");
     object_class_property_add_bool(oc, "gpu-smmuv500-reference",
         tb371fc_get_gpu_smmuv500_reference, tb371fc_set_gpu_smmuv500_reference);
     object_class_property_set_description(oc, "gpu-smmuv500-reference",

@@ -592,3 +592,24 @@ clock/reset suite passed 6/6 and its paused-clock migration passed 4/4. The UART
 correction concerns its idle FIFO watermark; no GCC register semantics were
 changed for that fix. See the [component receipts](../evidence/expansion-20261123/revalidation-4/summary.json).
 The earlier receipts retain their original binary hashes and scope.
+
+## USB reference parentless gates
+
+The optional parentless-gate-reference device property reuses PR76 full12's
+source-derived category: 81 modeled Kona branch declarations have no CCF
+parent, including primary/secondary USB sleep clocks. The board enables it
+only with usb-reference=on. A requested gate in this category may report
+open when no external provider is connected, while its numeric rate remains
+unknown/zero. A connected stopped source and named PHY inputs stay closed.
+Default behavior of all other gates is preserved.
+
+The property is serialized in an optional, checked GCC subsection. Main
+version 4 and the corrected WRAP1 console wiring remain mandatory. Different
+on/off profiles reject migration. Reentrant clock changes are settled through
+the existing rate/update logic without recursive propagation; a finite retry
+continues at a later virtual tick if needed.
+
+Primary USB GDSCR at GCC+0xf004 additionally accepts the source-defined
+RETAIN_FF bit11, matching PR81. This extends the prior three-word retention
+allowlist to four; status bits, reserved bits, transition prerequisites and
+the unknown-rate boundary remain unchanged.
