@@ -29,7 +29,11 @@
     "geni.json": {
       "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/geni/result.json",
       "bytes": 15291586,
-      "sha256": "23071f0b1ca3c3408a420713964d16996e637221e4b3eca7c88f2a7f9c457239"
+      "sha256": "23071f0b1ca3c3408a420713964d16996e637221e4b3eca7c88f2a7f9c457239",
+      "stored_as": "geni.json.gz",
+      "compression": "gzip; mtime=0; decompresses byte-for-byte to the original receipt",
+      "stored_sha256": "3db6573d3270e1432bec654412eda4b40fc7ed00245619ece9969f5b935128fe",
+      "stored_bytes": 317132
     },
     "spss.json": {
       "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/spss/result.json",
