@@ -131,3 +131,35 @@ MM8013 on/off configuration. Migration during an active or STOP_STRETCH-held
 transaction returns `EBUSY`; it does not silently drop or replay a half
 transaction. Reset/abort clears FIFO and transaction state; the peripheral's
 committed values reset only on its device reset.
+
+## Original-kernel qualification
+
+The compiled candidate passes all 46 USB checks, all 11 original GENI/native
+SE4 regression groups, and the three independent MM8013 FIFO fixtures
+(default absent, reference protocol boundaries, and idle migration restore).
+Busy and bus-held migration are rejected; the three owned MM8013 QEMU
+processes quit and are reaped normally. The detailed summaries are in
+[`qualified.json`](evidence/2026-11-29/mm8013-reference/qualified.json).
+
+The unchanged original kernel, DT, ramdisk, bootargs and six backing LUNs
+were then used once with fresh QCOW2 overlays (`stock03`). The actual vendor
+driver prints:
+
+```text
+[7.674727] mm8013_probe start!
+[7.686619] mm8013_checkdevice, count=2, ret=0x101
+[7.686680] mm8013_probe success!
+```
+
+The old battery-client use-after-free is not observed. A different worker
+reports UFS HIBERN8-exit failure with HCE/HCS zero at 7.486295 seconds, then
+faults while dumping an unsupported PHY word. These are asynchronous paths:
+the MM8013 probe still completes after that first workqueue Oops. The runner
+requests QMP quit on Oops and QEMU exits 0; no kernel panic is observed.
+Primary USB pre-emphasis access and Android first-stage userspace are not
+established by this run. The UFS runtime-restoration fault remains a separate
+follow-up. Original LUNs remain read-only backing files; the candidate and
+sealed input identities are unchanged.
+
+See [`original-stock03.json`](evidence/2026-11-29/mm8013-reference/original-stock03.json)
+for the exact evidence hashes and observations.

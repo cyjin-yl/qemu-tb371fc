@@ -1,0 +1,62 @@
+{
+  "schema": "tb371fc-mm8013-original-probe-v1",
+  "run": "stock03",
+  "binary_sha256": "1cc2fe653ae14535b75465b5de5e933fb43d8ee016216422043da89ccde6e79f",
+  "printk_sha256": "ac3d6430c2f11ff5c556f766e80bfb7f1112831126a5955dfef8157a9b3d40e0",
+  "qemu_log_sha256": "0bee2d50a831d8b6f20ff65e884cf98e1aeea305a681d39d7c3a454f5bae9c05",
+  "native_result_sha256": "5cd88521f72c8d927ebc748af819f81211afb2df84cf1d2cc743539789500918",
+  "runner_result_sha256": "2e7ed652ce5c5b3874fb44d2d8fbf955b964068fac75c7e6b216b4f88e9f9e28",
+  "mm8013_probe_passed": true,
+  "reference_id": "0x0101",
+  "selected_printk": [
+    {
+      "line": 960,
+      "text": "[    6.754356] msm_ssphy_qmp_init:(mode: 0): tx_drv_lvl:00000000 tx_pre_emph:00000000 tx_emp_post1_lvl:00000000"
+    },
+    {
+      "line": 1257,
+      "text": "[    7.486295] ufshcd-qcom 1d84000.ufshc: Controller not ready to accept UIC commands"
+    },
+    {
+      "line": 1489,
+      "text": "[    7.520122] pc : hex_dump_to_buffer+0x1cc/0x3c0"
+    },
+    {
+      "line": 1508,
+      "text": "[    7.521364]  hex_dump_to_buffer+0x1cc/0x3c0"
+    },
+    {
+      "line": 1545,
+      "text": "[    7.674727] mm8013_probe start!"
+    },
+    {
+      "line": 1546,
+      "text": "[    7.686619] mm8013_checkdevice, count=2, ret=0x101"
+    },
+    {
+      "line": 1547,
+      "text": "[    7.686680] mm8013_probe success!"
+    }
+  ],
+  "secondary_usb_progress_observed": true,
+  "primary_usb_preemph_guest_access_observed": false,
+  "first_remaining_failure": {
+    "workqueue": "ufs_clk_gating_0",
+    "function": "ufshcd_ungate_work",
+    "uic_command": "HIBERN8_EXIT 0x18",
+    "reported_error": -5,
+    "state": "HCE/HCS/IS/IE were zero in the host dump",
+    "diagnostic_abort": "hex_dump_to_buffer+0x1cc reading PHY base 0x01d87000",
+    "root_cause_resolved": false
+  },
+  "kernel_panic_observed": false,
+  "stop_reason": "runner requests QMP quit on observed workqueue Oops",
+  "qemu_returncode": 0,
+  "runner_returncode": 2,
+  "peak_sampled_memcg_bytes": 1929015296,
+  "resource_interrupted": false,
+  "binary_unchanged": true,
+  "stock_android_boot_passed": false,
+  "base_files_opened_read_only": true,
+  "sealed_file_identities_unchanged": true
+}
