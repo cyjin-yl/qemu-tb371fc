@@ -186,6 +186,13 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/aop-load-state" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/aop-load-state.log"
+      - name: Check opt-in PMIC digital GPIO, PON debounce, thermal IRQ and migration
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_pm8150_io.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/pm8150-io" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/pm8150-io.log"
       - name: Build the pinned unpatched Linux input
         run: |
           set -euo pipefail
