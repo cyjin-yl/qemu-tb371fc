@@ -1,0 +1,180 @@
+{
+  "base_main": "ceea05c4806fe2df34fdbbf89a0201894dd3903b",
+  "source_snapshot": "b2705408fdd5c67753b098fcbb1201a681d504b8",
+  "feature_origins": {
+    "absent_spss": "000f08edbc0d2e9283ec985001650382f50ece2d",
+    "spcom": "22973a96e67b944b4dd622ec5eb610df86f0c28d",
+    "glink": "b2705408fdd5c67753b098fcbb1201a681d504b8"
+  },
+  "method": "Exact files from the full19 snapshot plus manually isolated SPSS board/build/workflow wiring; no full19 merge.",
+  "source_files": [
+    {
+      "path": "hw/misc/qcom-sm8250-spss-utils.c",
+      "source_sha256": "799d7aa841766881a3216abfc68c7724b8d212baedd6f499209dfa5527ee9fc6",
+      "ported_sha256": "799d7aa841766881a3216abfc68c7724b8d212baedd6f499209dfa5527ee9fc6",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "include/hw/misc/qcom-sm8250-spss-utils.h",
+      "source_sha256": "19d7340432e5c24a67e3ca98dfd0df908c7b4297d9600b85fa5afaec62c1c1fc",
+      "ported_sha256": "19d7340432e5c24a67e3ca98dfd0df908c7b4297d9600b85fa5afaec62c1c1fc",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "hw/misc/qcom-sm8250-spss-irq-mask.c",
+      "source_sha256": "b3f21e2c25cc5c7f58be41e74114ef966724bd6befb019bfb51f12e49d44d4bd",
+      "ported_sha256": "b3f21e2c25cc5c7f58be41e74114ef966724bd6befb019bfb51f12e49d44d4bd",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "include/hw/misc/qcom-sm8250-spss-irq-mask.h",
+      "source_sha256": "3ce24a98458b7aa34c3e87e88da7974a8b34b2b08a91149f2035cedf12e12938",
+      "ported_sha256": "3ce24a98458b7aa34c3e87e88da7974a8b34b2b08a91149f2035cedf12e12938",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/tests/test_spss_utils_reference.py",
+      "source_sha256": "eb80a3b7e79c0d97d2a1d93cfe2113e2bae2c84ef9ed91051b6ac30826b8679b",
+      "ported_sha256": "eb80a3b7e79c0d97d2a1d93cfe2113e2bae2c84ef9ed91051b6ac30826b8679b",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/tests/test_spcom_mailbox.py",
+      "source_sha256": "4bdc384a09a8fa660201d406c8ad64767d5ab503baeba1be2c198bb8c568cd16",
+      "ported_sha256": "4bdc384a09a8fa660201d406c8ad64767d5ab503baeba1be2c198bb8c568cd16",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/tests/test_spss_glink.py",
+      "source_sha256": "873f381d395db29bd595d9a3d55df36ac5355d0e16535fec2bf6b74971b76cfb",
+      "ported_sha256": "9414dcbf1b2b083019d52c8f899f979e78fb2d89c0496437d36f3c344d1691e9",
+      "exact_source_bytes": false,
+      "mode": "100644",
+      "change": "Remove one trailing blank line at EOF; AST identical to source"
+    },
+    {
+      "path": "tb371fc/docs/spss-utils-reference.json",
+      "source_sha256": "825caf36b2c8fad55b6268858a35c8a703112f4f6ba9f93fdfd4d4fd8a6e6617",
+      "ported_sha256": "825caf36b2c8fad55b6268858a35c8a703112f4f6ba9f93fdfd4d4fd8a6e6617",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/docs/spss-utils-reference.md",
+      "source_sha256": "e1a7e2e5be72cb3975579913e8b41298eb6b435df31985043f810a8a1e83d63d",
+      "ported_sha256": "e4ec3718cd718fc3127eeda47eb084677330d5302b2f838a038705349f0381fd",
+      "exact_source_bytes": false,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/docs/spcom-mailbox-registers.json",
+      "source_sha256": "45dd7fd2705cee1fdd70cfc218efcab4557967ef13993d9f9a1c26e26a7c2fe8",
+      "ported_sha256": "45dd7fd2705cee1fdd70cfc218efcab4557967ef13993d9f9a1c26e26a7c2fe8",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/docs/spcom-mailbox.md",
+      "source_sha256": "b1d7b48efbe85acdfce9aae848cbc775710b5ecb399020046d1ba17ac3cd15c2",
+      "ported_sha256": "f8673d5a6c936968066261c3b82f9cd1f3424a19f23d3b41c009a6bdc28e24ba",
+      "exact_source_bytes": false,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/docs/spss-glink-registers.json",
+      "source_sha256": "93d25a182390402a7eee30f4045afad3ecbc33f65c30e87570de2b1beec34c5d",
+      "ported_sha256": "93d25a182390402a7eee30f4045afad3ecbc33f65c30e87570de2b1beec34c5d",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/docs/spss-glink-reference.md",
+      "source_sha256": "8c10e0db02c65277f40df93cb96512e7107a90bef0272422301c1b12b17e3c9e",
+      "ported_sha256": "c3c6249fc5856cbff688ba2b6fa891f28b7adce333658f7b3a0bfe9ac88db885",
+      "exact_source_bytes": false,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/docs/spss-irq-mask-sm8250.md",
+      "source_sha256": "9251e74ed7b8c85356fedaf612dc41054f99df0640a1ccdcce76d680a21fb3f2",
+      "ported_sha256": "9251e74ed7b8c85356fedaf612dc41054f99df0640a1ccdcce76d680a21fb3f2",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/tests/spcom-mailbox/contract.json",
+      "source_sha256": "6623e2948f158af8fa69fa89e32eb8d3ac1ac26c6fa4a5700c9a190629dc3e89",
+      "ported_sha256": "6623e2948f158af8fa69fa89e32eb8d3ac1ac26c6fa4a5700c9a190629dc3e89",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/tests/spcom-mailbox/link.ld",
+      "source_sha256": "2e2a2f09a6fbebafa588d878abcfe4c653c6bde93e34025203fd09a43aaa2ccf",
+      "ported_sha256": "2e2a2f09a6fbebafa588d878abcfe4c653c6bde93e34025203fd09a43aaa2ccf",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/tests/spcom-mailbox/probe.c",
+      "source_sha256": "a86827d9264f5691375d75e5c965c2be09ffb55ebd2bb3bcdb425b73e746e2ae",
+      "ported_sha256": "a86827d9264f5691375d75e5c965c2be09ffb55ebd2bb3bcdb425b73e746e2ae",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/tests/spcom-mailbox/start.S",
+      "source_sha256": "c990e196bc2980de296c830997a86716cc4d64dd561f5e9445fafa731b1f798a",
+      "ported_sha256": "c990e196bc2980de296c830997a86716cc4d64dd561f5e9445fafa731b1f798a",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/tests/spss-glink/contract.json",
+      "source_sha256": "4165102416584625f202123e7cde88fc1449e3d2775cb8a8974bee1a7e7f2132",
+      "ported_sha256": "4165102416584625f202123e7cde88fc1449e3d2775cb8a8974bee1a7e7f2132",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/tests/spss-glink/link.ld",
+      "source_sha256": "fac6fcfc21debc8cde22438cfff2ccc1d58cc5b898b1aec6376ba8544e6d82bd",
+      "ported_sha256": "fac6fcfc21debc8cde22438cfff2ccc1d58cc5b898b1aec6376ba8544e6d82bd",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/tests/spss-glink/probe.c",
+      "source_sha256": "3a9a99bcd6a81c343da6ec820744d53c202dd407a84cb83e079e54dd95b7e8ea",
+      "ported_sha256": "3a9a99bcd6a81c343da6ec820744d53c202dd407a84cb83e079e54dd95b7e8ea",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    },
+    {
+      "path": "tb371fc/tests/spss-glink/start.S",
+      "source_sha256": "c990e196bc2980de296c830997a86716cc4d64dd561f5e9445fafa731b1f798a",
+      "ported_sha256": "c990e196bc2980de296c830997a86716cc4d64dd561f5e9445fafa731b1f798a",
+      "exact_source_bytes": true,
+      "mode": "100644"
+    }
+  ],
+  "validation": {
+    "kind": "static_only",
+    "byte_identical_files": 18,
+    "historical_docs_relinked": 3,
+    "python_syntax": "passed",
+    "json_contracts": "passed",
+    "existing_transport_identical_to_full19": true,
+    "board_changed_lines": "SPSS only",
+    "local_qemu_build_executed": false,
+    "local_qemu_runtime_executed": false,
+    "fixture_eof_whitespace_fixes": 1,
+    "glink_fixture_ast_identical_to_full19": true
+  }
+}

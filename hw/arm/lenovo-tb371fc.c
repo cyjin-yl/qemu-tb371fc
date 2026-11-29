@@ -75,6 +75,7 @@
 #include "hw/misc/qcom-ipcc.h"
 #include "hw/misc/qcom-qsee-irq.h"
 #include "hw/misc/qcom-sm8250-spss-irq-mask.h"
+#include "hw/misc/qcom-sm8250-spss-utils.h"
 #include "hw/misc/qcom-sm8250-rpm-stats-offset.h"
 #include "hw/misc/qcom-sm8250-ddr-stats-offset.h"
 #include "hw/misc/qcom-sm8250-qce-bam.h"
@@ -254,6 +255,10 @@ struct TB371FCMachineState {
     MemoryRegion qtest_tbu_dma_alias[QCOM_SM8250_TBU_COUNT];
     bool pcie_empty_reference;
     DeviceState *pcie[2];
+    bool spss_absent_reference;
+    uint32_t spss_profile;
+    bool spcom_reference;
+    bool spss_glink_reference;
     bool pcie_reference;
     DeviceState *pcie0;
     uint32_t pcie_profile;
@@ -2393,10 +2398,33 @@ static void tb371fc_create_boot_resources(TB371FCMachineState *s)
                            qdev_get_gpio_in(s->gic, 348 + i));
     }
 
-    /* Actual SPSS mask word only; no status, IRQ, PAS or secure-firmware peer. */
+    /*
+     * The default profile retains only the original write-control word.
+     * SPCOM explicitly adds guest-driven mailbox latches, never an SPU peer.
+     */
     object_property_add_child(OBJECT(s), "spss-irq-mask", OBJECT(spss_mask));
+    if (s->spcom_reference) {
+        qdev_prop_set_bit(spss_mask, "enabled-reference", true);
+        qdev_prop_set_bit(spss_mask, "mailbox-reference", true);
+    }
+    qdev_prop_set_bit(spss_mask, "glink-reference", s->spss_glink_reference);
     sysbus_realize_and_unref(SYS_BUS_DEVICE(spss_mask), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(spss_mask), 0, 0x01881028);
+    if (s->spcom_reference) {
+        for (unsigned i = 1; i < QCOM_SPSS_RMB_WORDS; i++) {
+            sysbus_mmio_map(SYS_BUS_DEVICE(spss_mask), i,
+                           qcom_sm8250_spss_rmb_base(i));
+        }
+        sysbus_connect_irq(SYS_BUS_DEVICE(spss_mask), 0,
+                           qdev_get_gpio_in(s->gic, 352));
+    }
+    if (s->spss_glink_reference) {
+        for (unsigned i = 0; i < QCOM_SPSS_GLINK_REGISTERS; i++) {
+            sysbus_mmio_map(SYS_BUS_DEVICE(spss_mask),
+                           qcom_sm8250_spss_glink_region(spss_mask, i),
+                           qcom_sm8250_spss_glink_base(i));
+        }
+    }
 
     /* Exact reference offset word; no statistics payload or other AOP words. */
     object_property_add_child(OBJECT(s), "rpm-stats-offset",
@@ -2919,6 +2947,38 @@ static void tb371fc_realize_ufs(TB371FCMachineState *s)
 }
 
 
+static const VMStateDescription vmstate_tb371fc_spss_config = {
+    .name = "tb371fc/spss-emulation-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(spss_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static void tb371fc_create_spss_utils(TB371FCMachineState *s)
+{
+    DeviceState *dev;
+    static const uint64_t bases[QCOM_SPSS_UTILS_REGISTERS] = {
+        QCOM_SPSS_UTILS_MODE_BASE, QCOM_SPSS_UTILS_IAR_ENABLE_BASE,
+        QCOM_SPSS_UTILS_IAR_STATE_BASE, QCOM_SPSS_UTILS_EMULATION_BASE,
+    };
+
+    s->spss_profile = s->spss_absent_reference;
+    vmstate_register(NULL, 0, &vmstate_tb371fc_spss_config, s);
+    if (!s->spss_absent_reference) {
+        return;
+    }
+    dev = qdev_new(TYPE_QCOM_SM8250_SPSS_UTILS);
+    object_property_add_child(OBJECT(s), "spss-utils", OBJECT(dev));
+    qdev_prop_set_bit(dev, "enabled-reference", true);
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    for (unsigned i = 0; i < ARRAY_SIZE(bases); i++) {
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), i, bases[i]);
+    }
+}
+
 static const VMStateDescription vmstate_tb371fc_usb_config = {
     .name = "tb371fc/usb-reference-config",
     .version_id = 1,
@@ -3136,6 +3196,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_tsens(s);
     tb371fc_create_watchdog(s);
     tb371fc_create_boot_resources(s);
+    tb371fc_create_spss_utils(s);
     tb371fc_create_coresight_tmc(s);
     tb371fc_create_coresight_replicators(s);
     tb371fc_create_coresight_funnels(s);
@@ -3935,6 +3996,61 @@ static void tb371fc_set_psci_cpuidle_reference(Object *obj, bool value,
     s->psci_cpuidle_reference = value;
 }
 
+static char *tb371fc_get_spss_emulation_reference(Object *obj, Error **errp)
+{
+    return g_strdup(TB371FC_MACHINE(obj)->spss_absent_reference ?
+                     "absent" : "off");
+}
+
+static void tb371fc_set_spss_emulation_reference(Object *obj, const char *value,
+                                                Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "spss-emulation-reference is fixed after creation");
+        return;
+    }
+    if (strcmp(value, "off") && strcmp(value, "absent")) {
+        error_setg(errp, "spss-emulation-reference must be off or absent");
+        return;
+    }
+    s->spss_absent_reference = !strcmp(value, "absent");
+}
+
+static bool tb371fc_get_spcom_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->spcom_reference;
+}
+
+static void tb371fc_set_spcom_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "spcom-reference is fixed after creation");
+        return;
+    }
+    s->spcom_reference = value;
+}
+
+static bool tb371fc_get_spss_glink_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->spss_glink_reference;
+}
+
+static void tb371fc_set_spss_glink_reference(Object *obj, bool value,
+                                           Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "spss-glink-reference is fixed after creation");
+        return;
+    }
+    s->spss_glink_reference = value;
+}
+
 static bool tb371fc_get_eud_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->eud_reference;
@@ -3998,6 +4114,9 @@ static void tb371fc_instance_init(Object *obj)
     s->prng_virtual = false;
     s->gcc_boot_configured = true;
     s->ufs_qref_handoff = false;
+    s->spss_absent_reference = false;
+    s->spcom_reference = false;
+    s->spss_glink_reference = false;
     s->pcie_reference = false;
     s->sdcc2_reference = false;
     s->pcie_empty_reference = false;
@@ -4094,6 +4213,22 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         tb371fc_get_sdcc2_reference, tb371fc_set_sdcc2_reference);
     object_class_property_set_description(oc, "sdcc2-reference",
         "Opt-in source-bound SDCC2 host controller with no attached card");
+    object_class_property_add_str(oc, "spss-emulation-reference",
+        tb371fc_get_spss_emulation_reference,
+        tb371fc_set_spss_emulation_reference);
+    object_class_property_set_description(oc, "spss-emulation-reference",
+        "off (default) or explicit absent-SPU reference; four read-only "
+        "source-bound words, no physical fuse identity or secure processor");
+    object_class_property_add_bool(oc, "spcom-reference",
+        tb371fc_get_spcom_reference, tb371fc_set_spcom_reference);
+    object_class_property_set_description(oc, "spcom-reference",
+        "Opt-in source-bound SPSS RMB mailbox latches; guest SET-driven IRQ, "
+        "no secure firmware or remote RPMSG peer");
+    object_class_property_add_bool(oc, "spss-glink-reference",
+        tb371fc_get_spss_glink_reference, tb371fc_set_spss_glink_reference);
+    object_class_property_set_description(oc, "spss-glink-reference",
+        "Opt-in source-bound SPSS GLINK descriptor/doorbell stores; "
+        "guest-owned shared RAM, no remote peer or inbound notification");
     object_class_property_add_bool(oc, "pcie-reference",
         tb371fc_get_pcie_reference, tb371fc_set_pcie_reference);
     object_class_property_set_description(oc, "pcie-reference",

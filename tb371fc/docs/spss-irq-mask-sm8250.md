@@ -206,3 +206,14 @@ checks, with mocked transport explicitly distinguished from an online CI
 fetch. These checks execute Python source processing only. Compiled device
 tests, migration execution and a new original-kernel frontier must be assessed
 from the subsequent exact-source, exact-binary CI/native receipts.
+
+
+## Optional SPCOM mailbox extension
+
+The default one-word contract and main 25-byte VMState above are unchanged.
+The separate `spcom-reference=on` machine option adds the fixed Lenovo RMB
+status, software SET/CLEAR, SSR and error words using the same mask owner.
+Only actual guest SET writes can generate its latch-derived IRQ; no secure
+firmware, PAS or remote RPMSG peer is created. See
+[the complete nine-word contract](spcom-mailbox.md) for reference inputs,
+source pins and the opt-in migration subsection.
