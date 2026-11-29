@@ -1,0 +1,84 @@
+{
+  "schema": "tb371fc-spss-utils-reference-source-v1",
+  "repository": "tem423/android_kernel_lenovo_tb371fc",
+  "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+  "source_files": [
+    {
+      "path": "drivers/soc/qcom/spss_utils.c",
+      "git_blob": "e3ab1c4b28e53ab7090b831167802f82ef0a9a64",
+      "functions": [
+        "spss_parse_dt",
+        "spss_probe",
+        "test_fuse_state_show",
+        "spss_debug_reg_show"
+      ]
+    },
+    {
+      "path": "arch/arm64/boot/dts/vendor/qcom/kona.dtsi",
+      "git_blob": "938d949ede903fc0bed8e1560d0c5c46c9145f97",
+      "node": "qcom,spss_utils"
+    },
+    {
+      "path": "drivers/soc/qcom/subsystem_restart.c",
+      "git_blob": "2479632e103b4077dc2d88b42cdcfb293461838a",
+      "functions": [
+        "subsystem_set_fwname"
+      ]
+    },
+    {
+      "path": "drivers/soc/qcom/subsys-pil-tz.c",
+      "git_blob": "68ea839c635556f75665f9613c63a498d824bf22",
+      "functions": [
+        "subsys_powerup",
+        "mask_scsr_irqs"
+      ]
+    }
+  ],
+  "profile": "spss-emulation-reference=absent",
+  "default": "off",
+  "words": [
+    {
+      "address": "0x00780234",
+      "bytes": 4,
+      "value": "0x00000000",
+      "meaning": "synthetic mode reference; fuse1 bit27 and fuse2 bit26 share address"
+    },
+    {
+      "address": "0x007801e8",
+      "bytes": 4,
+      "value": "0x00000000",
+      "meaning": "synthetic IAR-enabled reference, bit10"
+    },
+    {
+      "address": "0x00780218",
+      "bytes": 4,
+      "value": "0x00000000",
+      "meaning": "synthetic IAR-state reference, bits1..3"
+    },
+    {
+      "address": "0x01fc8004",
+      "bytes": 4,
+      "value": "0x00000001",
+      "meaning": "explicit emulation with no SPU, bits0..1 nonzero and bit2 clear"
+    }
+  ],
+  "physical_fuse_capture": false,
+  "firmware_executed": false,
+  "pas_success_synthesized": false,
+  "original_image_crosscheck": {
+    "kind": "read-only disassembly; no guest execution",
+    "spss_probe": "0xffffff800867c060",
+    "fault_offset": "0x1a0",
+    "fault_instruction": "ldr w9, [x22]",
+    "tcsr_read_offset": "0x25c",
+    "no_spu_firmware_type": 122,
+    "no_spu_firmware_literal": "nospss"
+  },
+  "limitations": [
+    "No debug-register implementation",
+    "No SPU/PAS/CMAC/READY implementation",
+    "No physical OEM or IAR state claim",
+    "QTest fixture does not execute vendor driver",
+    "Public firmware labels spss1d/t/p differ from delivered spss2d/t/p; nospss override is common"
+  ]
+}

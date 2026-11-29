@@ -1,0 +1,159 @@
+{
+  "schema": "tb371fc-spcom-mailbox-consumer-contract-v1",
+  "source_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+  "sources": [
+    {
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/soc/qcom/spcom.c",
+      "blob": "c15239bb9ac08edf02dabd5c78500f7cff180cde",
+      "lines": [
+        [
+          620,
+          649
+        ],
+        [
+          2155,
+          2213
+        ]
+      ],
+      "meaning": "PBL-error read; software SET of INIT/PBL done bits only when error is zero; independent SOC2SP SSR control"
+    },
+    {
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona.dtsi",
+      "blob": "938d949ede903fc0bed8e1560d0c5c46c9145f97",
+      "lines": [
+        [
+          3378,
+          3392
+        ],
+        [
+          3893,
+          3925
+        ]
+      ],
+      "meaning": "Exact addresses, notification bits24/25, SSRbit0, SPI index352 with rising-edge flag1"
+    },
+    {
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/soc/qcom/subsys-pil-tz.c",
+      "blob": "68ea839c635556f75665f9613c63a498d824bf22",
+      "lines": [
+        [
+          957,
+          1067
+        ]
+      ],
+      "meaning": "Status reads, software W1C, masks excluding bits24/25, spare2-4 and spare2-8"
+    }
+  ],
+  "production_image": {
+    "sha256": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+    "text_va": "0xffffff8008080000",
+    "function_va": "0xffffff800868f7e0",
+    "function_file_offset": "0x60f7e0",
+    "fault_pc": "0xffffff800868f814",
+    "instruction": "b9400015: ldr w21, [x0]",
+    "failure_physical_address": "0x0188103c",
+    "scope": "Read-only original Image disassembly and native028 hardware diagnostic; no guest-image edits"
+  },
+  "registers": [
+    {
+      "name": "SP2SOC_STATUS",
+      "address": "0x0188101c",
+      "bytes": 4,
+      "access": "RO",
+      "modeled_bits": "0x03000000"
+    },
+    {
+      "name": "SP2SOC_SET",
+      "address": "0x01881020",
+      "bytes": 4,
+      "access": "WO/W1S",
+      "modeled_bits": "0x03000000"
+    },
+    {
+      "name": "SP2SOC_CLEAR",
+      "address": "0x01881024",
+      "bytes": 4,
+      "access": "WO/W1C",
+      "modeled_bits": "0x03000000"
+    },
+    {
+      "name": "SP2SOC_MASK",
+      "address": "0x01881028",
+      "bytes": 4,
+      "access": "WO",
+      "accepted_bits": "0xffffffff"
+    },
+    {
+      "name": "SOC2SP_SET",
+      "address": "0x01881030",
+      "bytes": 4,
+      "access": "WO/W1S",
+      "modeled_bits": "0x00000001"
+    },
+    {
+      "name": "RMB_ERROR",
+      "address": "0x0188103c",
+      "bytes": 4,
+      "access": "RO",
+      "reference_value": 0
+    },
+    {
+      "name": "RMB_ERROR_SPARE0",
+      "address": "0x0188200c",
+      "bytes": 4,
+      "access": "RO",
+      "reference_value": 0
+    },
+    {
+      "name": "RMB_ERROR_SPARE1",
+      "address": "0x01882010",
+      "bytes": 4,
+      "access": "RO",
+      "reference_value": 0
+    },
+    {
+      "name": "RMB_ERROR_SPARE2",
+      "address": "0x01882014",
+      "bytes": 4,
+      "access": "RO",
+      "reference_value": 0
+    }
+  ],
+  "reference_choices": {
+    "profile": "spcom-reference=on (default off), exercised with spss-emulation-reference=absent",
+    "absence": "Error/spare zero denotes no modeled error producer; no SPU firmware or readiness is modeled.",
+    "cause": "Only real guest SET stores produce SP2SOC notifications; mask and clear derive the IRQ output.",
+    "mask_reset": "No physical reset value is claimed; a guest mask write is required before IRQ can assert.",
+    "strict_access": "Consumer-observed directions and 32-bit operations; byte/halfword callbacks and unsupported notification bits reject without modifying latches.",
+    "cross_leaf": "An 8-byte transaction spanning adjacent four-byte leaves may be split by QEMU; neither atomic rejection nor full-width transaction provenance is claimed.",
+    "write_only_soc2sp": "Guest can issue bit0; this fixture does not claim remote delivery, consumption, or observable reset/restore of that unobservable WO latch."
+  },
+  "expected_irq": {
+    "dt_spi_index": 352,
+    "gic_intid": 384,
+    "dt_flags": 1,
+    "gic_configuration": "rising edge",
+    "cpu": 0,
+    "mechanism": "Guest EL2 IRQ exception with ICC_IAR1_EL1/ICC_EOIR1_EL1"
+  },
+  "host_scope": {
+    "writes": "Only command mailbox RAM",
+    "reads": "Only result mailbox RAM",
+    "qom_oracle": false,
+    "irq_injection": false
+  },
+  "normal_checkpoint": {
+    "qemu_produced": true,
+    "unmodified": true,
+    "count": 1,
+    "malformed_streams": false
+  },
+  "not_verified": [
+    "physical silicon reset state",
+    "secure firmware execution",
+    "PAS authentication",
+    "SPU readiness",
+    "SOC2SP remote consumption",
+    "cross-leaf atomicity"
+  ]
+}

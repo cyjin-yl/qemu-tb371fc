@@ -1,0 +1,222 @@
+{
+  "schema": "tb371fc-spss-glink-consumer-contract-v1",
+  "source_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+  "sources": [
+    {
+      "path": "drivers/rpmsg/qcom_glink_spss.c",
+      "blob": "e0a17bbbf079c9bb76a7878e01f9a162f7025b5f",
+      "lines": [
+        [
+          22,
+          33
+        ],
+        [
+          177,
+          215
+        ],
+        [
+          261,
+          320
+        ]
+      ],
+      "meaning": "SMEM item478, six-u32 descriptor plus two2048-byte FIFOs; LE64 address and LE32 length advertisement; guest owns ring heads/tails",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/rpmsg/qcom_glink_spss.c"
+    },
+    {
+      "path": "arch/arm64/boot/dts/vendor/qcom/kona.dtsi",
+      "blob": "938d949ede903fc0bed8e1560d0c5c46c9145f97",
+      "lines": [
+        [
+          3320,
+          3345
+        ],
+        [
+          3711,
+          3726
+        ]
+      ],
+      "meaning": "SPCS doorbell resource, QSEE SPI348/349, remote PID8, mailbox channel0, exact address/length resources",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona.dtsi"
+    },
+    {
+      "path": "drivers/mailbox/qcom-apcs-ipc-mailbox.c",
+      "blob": "f3deddf176bc8267bda2b94e332d420ec09b6460",
+      "lines": [
+        [
+          43,
+          49
+        ],
+        [
+          130,
+          138
+        ]
+      ],
+      "meaning": "Kona SPCS offset0 and regmap_write BIT(channel) outbound control",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/mailbox/qcom-apcs-ipc-mailbox.c"
+    },
+    {
+      "path": "drivers/rpmsg/qcom_glink_native.c",
+      "blob": "dcde0a2a6a78df1422da9dddb39e665ff46777ad",
+      "lines": [
+        [
+          62,
+          72
+        ],
+        [
+          249,
+          250
+        ],
+        [
+          475,
+          495
+        ],
+        [
+          2103,
+          2132
+        ],
+        [
+          2154,
+          2166
+        ]
+      ],
+      "meaning": "VERSION cmd0/version1/features1, FIFO submission followed by mailbox send, distinct inbound IRQ",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/rpmsg/qcom_glink_native.c"
+    },
+    {
+      "path": "drivers/rpmsg/qcom_glink_native.h",
+      "blob": "51c8e0d2c3f60b94a0b053cf3bc52b17bcc59115",
+      "lines": [
+        [
+          9,
+          11
+        ]
+      ],
+      "meaning": "GLINK_FEATURE_INTENT_REUSE=BIT0",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/rpmsg/qcom_glink_native.h"
+    }
+  ],
+  "production_image": {
+    "sha256": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+    "function_va": "0xffffff8008cf39c8",
+    "fault_pc": "0xffffff8008cf3cd0",
+    "file_offset": "0xc73cd0",
+    "fault_instruction": "f9000316: str x22,[x24]",
+    "next_instruction": "b90002fa: str w26,[x23]",
+    "observed_guest_address": "0x80903468",
+    "observed_size": "0x1018",
+    "physical_fault": "0x01885008",
+    "native_run": "native-full030",
+    "qemu_log_line": 3806746,
+    "guest_time_seconds": 127.201897
+  },
+  "registers": [
+    {
+      "name": "descriptor-address",
+      "address": "0x01885008",
+      "bytes": 8,
+      "access": "WO",
+      "source_operation": "LE64 guest physical address advertisement"
+    },
+    {
+      "name": "descriptor-size",
+      "address": "0x01885010",
+      "bytes": 4,
+      "access": "WO",
+      "source_operation": "LE32 descriptor and FIFO allocation length"
+    },
+    {
+      "name": "outbound-send",
+      "address": "0x0188501c",
+      "bytes": 4,
+      "access": "WO",
+      "source_operation": "32-bit channel mask; this consumer posts BIT0"
+    }
+  ],
+  "guest_memory": {
+    "descriptor_pa": "0x80903468",
+    "smem_item": 478,
+    "remote_pid": 8,
+    "total_bytes": 4120,
+    "cfg_bytes": 24,
+    "tx_fifo_bytes": 2048,
+    "rx_fifo_bytes": 2048,
+    "fields": [
+      "tx_tail",
+      "tx_head",
+      "tx_fifo_size",
+      "rx_tail",
+      "rx_head",
+      "rx_fifo_size"
+    ],
+    "version_packet_hex": "0000010001000000",
+    "submitted_tx_head": 8,
+    "expected_remote_tx_tail": 0,
+    "expected_rx_head": 0,
+    "expected_rx_tail": 0
+  },
+  "profiles": [
+    "default-off",
+    "GLINK-only with explicit absent-SPU input",
+    "SPCOM+GLINK with explicit absent-SPU input"
+  ],
+  "normal_wire_contract": {
+    "subsection": "qcom-sm8250-spss-irq-mask/glink",
+    "version": 1,
+    "payload_bytes": 21,
+    "format": ">IQIIB",
+    "fields": [
+      "profile",
+      "address",
+      "size",
+      "last_send",
+      "written"
+    ],
+    "profile": "0x474c4b31",
+    "written_bits": {
+      "address": 0,
+      "size": 1,
+      "send": 2
+    },
+    "expected_values_origin": "Independently chosen guest submissions; layout is the declared frozen QEMU VMState format",
+    "observations": [
+      "QEMU-produced source stream",
+      "QEMU-produced restored stream without rewriting WO registers",
+      "QEMU-produced reset stream"
+    ],
+    "input_stream_modification": false,
+    "malformed_streams": false
+  },
+  "verification": {
+    "guest_paths": "Actual CPU loads/stores and GIC IAR/pending/active state, host only mailbox RAM",
+    "qsee_spi_indices": [
+      348,
+      349
+    ],
+    "architectural_intids": [
+      380,
+      381
+    ],
+    "qsee_trigger": "level-high",
+    "architectural_readback": false,
+    "qom_calls": 0,
+    "normal_children": 4,
+    "guest_and_serialization_checks": 8,
+    "normal_output_streams": 3,
+    "serialized_values_are_remote_acceptance": false,
+    "gic_priority_mask": {
+      "guest_programmed": "0xf0",
+      "expected_readback": "0xf0",
+      "qsee_interrupt_priority": "0x80",
+      "reason": "ICC_PMR_EL1 unimplemented priority bits are RAZ/WI; 0xf0 is exactly representable with every architectural 4-8 bit implementation and permits priority 0x80",
+      "source": "Arm IHI0069H section 12.2.19 ICC_PMR_EL1, page 12-268",
+      "url": "https://documentation-service.arm.com/static/620531b00ca305732a3a5c10"
+    }
+  },
+  "reference_limits": [
+    "No SPU firmware, peer, READY, RX packet, VERSION_ACK, TX tail consumption, or inbound loopback",
+    "Descriptor and FIFO remain ordinary guest RAM; no model DMA is asserted by this test",
+    "Write-only reset/restore observations are serialization evidence, not MMIO readback or physical reset behavior",
+    "Invalid-width cases stay inside a register leaf; cross-leaf transaction atomicity is not claimed",
+    "Quiet IRQ/RAM observations are bounded; absence of all remote behavior follows from the declared model scope, not an unbounded runtime experiment"
+  ]
+}
