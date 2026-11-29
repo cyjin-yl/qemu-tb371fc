@@ -18,6 +18,7 @@
 #include "qemu/osdep.h"
 #include "qapi/error.h"
 #include "qemu/module.h"
+#include "hw/core/irq.h"
 #include "hw/intc/arm_gicv3.h"
 #include "gicv3_internal.h"
 
@@ -399,6 +400,26 @@ static void gicv3_set_irq(void *opaque, int irq, int level)
     }
 }
 
+void gicv3_update_wake_request(GICv3CPUState *cs)
+{
+    GICv3State *s = cs->gic;
+
+    if (!s->wakeup_reference) {
+        return;
+    }
+
+    /*
+     * IHI0069F 10.1: a sleeping PE's eligible pending interrupt is held at
+     * the Redistributor and requests power restoration. HPPI already includes
+     * individual and Distributor group enables, active state, security and
+     * target routing. Do not apply CPU-interface IGRPEN, PMR or running
+     * priority here: that interface is deliberately quiescent.
+     */
+    qemu_set_irq(s->wake_request[cs - s->cpu],
+                 (cs->gicr_waker & GICR_WAKER_ProcessorSleep) &&
+                 cs->hppi.prio != 0xff);
+}
+
 static void arm_gicv3_post_load(GICv3State *s)
 {
     int i;
@@ -411,6 +432,13 @@ static void arm_gicv3_post_load(GICv3State *s)
     gicv3_full_update_noirqset(s);
     /* Repopulate the cache of GICv3CPUState pointers for target CPUs */
     gicv3_cache_all_target_cpustates(s);
+    if (s->wakeup_reference) {
+        /* Re-evaluate routed SPIs with the restored target cache as well. */
+        gicv3_full_update_noirqset(s);
+        for (i = 0; i < s->num_cpu; i++) {
+            gicv3_update_wake_request(&s->cpu[i]);
+        }
+    }
 }
 
 static const MemoryRegionOps gic_ops[] = {

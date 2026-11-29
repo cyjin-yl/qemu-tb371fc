@@ -1015,7 +1015,8 @@ static void tb371fc_create_cpus(TB371FCMachineState *s, MemoryRegion *sysmem)
 {
     const CPUArchIdList *cpus = tb371fc_possible_cpu_arch_ids(MACHINE(s));
 
-    s->psci_cpuidle_profile = s->psci_cpuidle_reference;
+    /* Policy 2 includes GIC WakeRequest during retained PSCI standby. */
+    s->psci_cpuidle_profile = s->psci_cpuidle_reference ? 2 : 0;
     vmstate_register(NULL, 0, &vmstate_tb371fc_psci_cpuidle_config, s);
     for (unsigned int i = 0; i < TB371FC_CPUS; i++) {
         g_autofree char *name = g_strdup_printf("cpu%u", i);
@@ -1069,6 +1070,7 @@ static void tb371fc_create_gic(TB371FCMachineState *s)
     qdev_prop_set_uint32(s->gic, "num-irq", TB371FC_NUM_SPI + 32);
     qdev_prop_set_bit(s->gic, "has-security-extensions", false);
     qdev_prop_set_bit(s->gic, "has-lpi", false);
+    qdev_prop_set_bit(s->gic, "wakeup-reference", s->psci_cpuidle_reference);
     qlist_append_int(redists, TB371FC_CPUS);
     qdev_prop_set_array(s->gic, "redist-region-count", redists);
     busdev = SYS_BUS_DEVICE(s->gic);
@@ -1097,6 +1099,10 @@ static void tb371fc_create_gic(TB371FCMachineState *s)
                            qdev_get_gpio_in(cpu, ARM_CPU_VIRQ));
         sysbus_connect_irq(busdev, i + 3 * TB371FC_CPUS,
                            qdev_get_gpio_in(cpu, ARM_CPU_VFIQ));
+        if (s->psci_cpuidle_reference) {
+            qdev_connect_gpio_out_named(s->gic, "wake-request", i,
+                qdev_get_gpio_in_named(cpu, "psci-wake-request", 0));
+        }
     }
 }
 

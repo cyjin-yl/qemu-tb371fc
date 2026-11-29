@@ -81,6 +81,14 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/psci-cpuidle" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/psci-cpuidle.log"
+      - name: Check real SGI wake of quiesced PSCI standby and CPU_OFF isolation
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_psci_wakeup.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/psci-wakeup" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/psci-wakeup.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and r["control_completed"] and not r["baseline_control"]; assert len(r["cases"]) == 4 and all(c["passed"] for c in r["cases"]); assert r["cpu_off"]["passed"] and r["feature_off"]["passed"] and len(r["processes"]) == 2' "$RUNNER_TEMP/tb371fc-results/psci-wakeup/result.json"
       - name: Check EUD control, secure IO, PDC interrupts and checkpoints
         run: |
           set -euo pipefail

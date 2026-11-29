@@ -268,7 +268,15 @@ def main():
                     mismatch.expected_exit = 1
                     mismatch.monitor('migrate-incoming', file_channels(out / 'streams' / stream))
                     assert mismatch.wait_exit(30) == 1
-                    assert 'tb371fc-psci-cpuidle-config' in mismatch.stderr(), mismatch.stderr()
+                    diagnostic = mismatch.stderr()
+                    # A GIC configuration section can reject before the board.
+                    profile_reasons = (
+                        'tb371fc-psci-cpuidle-config',
+                        "Loading VM subsection 'arm_gicv3/wakeup-reference' "
+                        "in 'arm_gicv3' failed: 0 != 1",
+                        'Incoming GIC WakeRequest profile mismatch',
+                    )
+                    assert any(reason in diagnostic for reason in profile_reasons), diagnostic
                     assert mismatch.count['cont'] == 0
                 finally:
                     mismatch.close()

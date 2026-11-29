@@ -156,6 +156,18 @@ static bool arm_cpu_has_work(CPUState *cs)
     }
 
     /*
+     * The opt-in platform standby policy can retain the PE while its GIC
+     * CPU interface is quiescent. WakeRequest is independent of IRQ/FIQ and
+     * must never turn CPU_OFF into CPU_ON. The GPIO writer can be a different
+     * vCPU, so both sides use atomic accesses.
+     */
+    if (cpu->tb371fc_psci_cpuidle_reference &&
+        qatomic_read(&cpu->tb371fc_psci_retained_wait) &&
+        qatomic_read(&cpu->tb371fc_psci_wake_request)) {
+        return true;
+    }
+
+    /*
      * A wake-up event should only wake us if we are halted on a WFE
      */
     if (cpu->env.halt_reason == HALT_WFE && cpu->env.event_register) {
@@ -342,6 +354,12 @@ static void arm_cpu_reset_hold(Object *obj, ResetType type)
         acc->parent_phases.hold(obj, type);
     }
 
+    qatomic_set(&cpu->tb371fc_psci_retained_wait, false);
+    /*
+     * Do not clear tb371fc_psci_wake_request on a PE-only reset: the
+     * Redistributor owns this wire and may remain powered. GIC reset drives
+     * it low, and GIC post_load reconstructs it from architectural state.
+     */
     memset(env, 0, offsetof(CPUARMState, end_reset_fields));
 
     g_hash_table_foreach(cpu->cp_regs, cp_reg_reset, cpu);
@@ -807,6 +825,17 @@ void arm_emulate_firmware_reset(CPUState *cpustate, int target_el)
 
 
 #ifndef CONFIG_USER_ONLY
+static void arm_cpu_psci_wake_request(void *opaque, int n, int level)
+{
+    ARMCPU *cpu = opaque;
+
+    /* No CPU_INTERRUPT_* bit: the guest still owns interrupt delivery. */
+    qatomic_set(&cpu->tb371fc_psci_wake_request, !!level);
+    if (level && cpu->tb371fc_psci_cpuidle_reference) {
+        qemu_cpu_kick(CPU(cpu));
+    }
+}
+
 static void arm_cpu_set_irq(void *opaque, int irq, int level)
 {
     ARMCPU *cpu = opaque;
@@ -881,6 +910,7 @@ bool arm_cpu_exec_halt(CPUState *cs)
         if (cpu->wfxt_timer) {
             timer_del(cpu->wfxt_timer);
         }
+        qatomic_set(&cpu->tb371fc_psci_retained_wait, false);
         /* clear the halt reason */
         cpu->env.halt_reason = NOT_HALTED;
     }
@@ -1946,6 +1976,13 @@ static void arm_cpu_realizefn(DeviceState *dev, Error **errp)
                        current_accel_name());
             return;
         }
+    }
+#endif
+
+#ifndef CONFIG_USER_ONLY
+    if (cpu->tb371fc_psci_cpuidle_reference) {
+        qdev_init_gpio_in_named(dev, arm_cpu_psci_wake_request,
+                               "psci-wake-request", 1);
     }
 #endif
 

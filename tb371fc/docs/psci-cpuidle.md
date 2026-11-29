@@ -17,7 +17,7 @@ active. Mode 1 returns NOT_SUPPORTED; other modes return INVALID_PARAMETERS.
 This is needed by Linux's PSCI domain provider, which requests PC mode even
 when OSI is absent. No OSI transitions or coordination state are invented.
 
-Accepted suspend requests use QEMU's existing WFI path. The core retains its
+Accepted suspend requests use a retained standby wait. The core retains its
 state and resumes after the call on a wakeup, returning SUCCESS. It never
 jumps to the requested resume entry or powers down a CPU or cluster.
 Arm DEN0022D.b sections 5.4.5 and 5.4.6 permit a platform-coordinated request
@@ -35,8 +35,13 @@ No unsupported states are silently accepted to obtain a boot verdict.
 
 The machine freezes the selection before CPU realization and carries an
 always-present migration profile identity, including when disabled.
-Migration between different selections is rejected. Ordinary CPU WFI
-state is migrated by the existing CPU machinery.
+Migration between different selections is rejected. Enabled policy identity
+2 includes the independent GIC WakeRequest path described in
+[psci-wakeup.md](psci-wakeup.md); it rejects streams from the earlier enabled
+policy identity 1. The disabled policy remains identity 0 and adds no CPU or
+GIC migration subsection. A new enabled-policy CPU subsection saves whether
+the CPU is in retained PSCI standby; the wake-input level is reconstructed
+from the migrated GIC pending and WAKER state.
 
 `test_psci_cpuidle.py` reuses the QMP/QTest transport and the existing
 eight-CPU bare-metal mailbox pattern. It executes SMC32 and SMC64 calls,

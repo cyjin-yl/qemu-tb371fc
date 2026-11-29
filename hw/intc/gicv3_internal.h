@@ -734,6 +734,7 @@ void gicv3_init_cpuif(GICv3State *s, Error **errp);
  * security state.
  */
 void gicv3_cpuif_update(GICv3CPUState *cs);
+void gicv3_update_wake_request(GICv3CPUState *cs);
 
 /*
  * gicv3_cpuif_virt_irq_fiq_update:

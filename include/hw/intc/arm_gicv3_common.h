@@ -244,6 +244,12 @@ struct GICv3State {
     bool irq_reset_nonsecure;
     bool gicd_no_migration_shift_bug;
 
+    /* Optional emulated platform power-controller interface. */
+    bool wakeup_reference;
+    bool wakeup_received;
+    uint32_t wakeup_profile;
+    qemu_irq *wake_request;
+
     int dev_fd; /* kvm device fd if backed by kvm vgic support */
     Error *migration_blocker;
 

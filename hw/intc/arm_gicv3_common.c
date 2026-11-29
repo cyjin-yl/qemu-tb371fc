@@ -26,6 +26,8 @@
 #include "qemu/module.h"
 #include "qemu/error-report.h"
 #include "hw/core/cpu.h"
+#include "hw/core/irq.h"
+#include "hw/intc/arm_gicv3.h"
 #include "hw/intc/arm_gicv3_common.h"
 #include "hw/core/qdev-properties.h"
 #include "migration/vmstate.h"
@@ -87,6 +89,10 @@ static int gicv3_post_load(void *opaque, int version_id)
     GICv3State *s = (GICv3State *)opaque;
     ARMGICv3CommonClass *c = ARM_GICV3_COMMON_GET_CLASS(s);
 
+    if (s->wakeup_reference != s->wakeup_received) {
+        error_report("Incoming GIC WakeRequest profile mismatch");
+        return -EINVAL;
+    }
     gicv3_gicd_no_migration_shift_bug_post_load(s);
 
     if (c->post_load) {
@@ -225,6 +231,8 @@ static int gicv3_pre_load(void *opaque)
 {
     GICv3State *cs = opaque;
 
+    cs->wakeup_received = false;
+
    /*
     * The gicd_no_migration_shift_bug flag is used for migration compatibility
     * for old version QEMU which may have the GICD bmp shift bug under KVM mode.
@@ -277,6 +285,35 @@ const VMStateDescription vmstate_gicv3_gicd_nmi = {
     }
 };
 
+static bool gicv3_wakeup_needed(void *opaque)
+{
+    return ((GICv3State *)opaque)->wakeup_reference;
+}
+
+static int gicv3_wakeup_loaded(void *opaque, int version_id)
+{
+    GICv3State *s = opaque;
+
+    if (!s->wakeup_reference || s->wakeup_received) {
+        error_report("Incoming GIC WakeRequest profile mismatch");
+        return -EINVAL;
+    }
+    s->wakeup_received = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_gicv3_wakeup = {
+    .name = "arm_gicv3/wakeup-reference",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = gicv3_wakeup_needed,
+    .post_load = gicv3_wakeup_loaded,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(wakeup_profile, GICv3State),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_gicv3 = {
     .name = "arm_gicv3",
     .version_id = 1,
@@ -307,6 +344,7 @@ static const VMStateDescription vmstate_gicv3 = {
         &vmstate_gicv3_gicd_no_migration_shift_bug,
         &vmstate_gicv3_gicd_nmi,
         &vmstate_gicv3_hvf,
+        &vmstate_gicv3_wakeup,
         NULL
     }
 };
@@ -327,6 +365,12 @@ void gicv3_init_irqs_and_mmio(GICv3State *s, qemu_irq_handler handler,
      */
     i = s->num_irq - GIC_INTERNAL + GIC_INTERNAL * s->num_cpu;
     qdev_init_gpio_in(DEVICE(s), handler, i);
+
+    if (s->wakeup_reference) {
+        s->wake_request = g_new0(qemu_irq, s->num_cpu);
+        qdev_init_gpio_out_named(DEVICE(s), s->wake_request, "wake-request",
+                                s->num_cpu);
+    }
 
     for (i = 0; i < s->num_cpu; i++) {
         sysbus_init_irq(sbd, &s->cpu[i].parent_irq);
@@ -373,6 +417,13 @@ static void arm_gicv3_common_realize(DeviceState *dev, Error **errp)
 {
     GICv3State *s = ARM_GICV3_COMMON(dev);
     int i, rdist_capacity, cpuidx;
+
+    if (s->wakeup_reference &&
+        !object_dynamic_cast(OBJECT(s), TYPE_ARM_GICV3)) {
+        error_setg(errp, "wakeup-reference requires the emulated GICv3");
+        return;
+    }
+    s->wakeup_profile = s->wakeup_reference ? 1 : 0;
 
     /*
      * This GIC device supports only revisions 3 and 4. The GICv1/v2
@@ -582,6 +633,11 @@ static void arm_gicv3_common_reset_hold(Object *obj, ResetType type)
         }
     }
     s->gicd_no_migration_shift_bug = true;
+    if (s->wakeup_reference) {
+        for (i = 0; i < s->num_cpu; i++) {
+            qemu_set_irq(s->wake_request[i], 0);
+        }
+    }
 }
 
 static void arm_gic_common_linux_init(ARMLinuxBootIf *obj,
@@ -606,6 +662,7 @@ static const Property arm_gicv3_common_properties[] = {
     DEFINE_PROP_UINT32("num-irq", GICv3State, num_irq, 32),
     DEFINE_PROP_UINT32("revision", GICv3State, revision, 3),
     DEFINE_PROP_BOOL("has-lpi", GICv3State, lpi_enable, 0),
+    DEFINE_PROP_BOOL("wakeup-reference", GICv3State, wakeup_reference, false),
     DEFINE_PROP_BOOL("has-nmi", GICv3State, nmi_support, 0),
     DEFINE_PROP_BOOL("has-security-extensions", GICv3State, security_extn, 0),
     DEFINE_PROP_UINT32("maintenance-interrupt-id", GICv3State, maint_irq, 0),
@@ -634,12 +691,20 @@ static void arm_gicv3_common_class_init(ObjectClass *klass, const void *data)
     albifc->arm_linux_init = arm_gic_common_linux_init;
 }
 
+static void arm_gicv3_common_finalize(Object *obj)
+{
+    GICv3State *s = ARM_GICV3_COMMON(obj);
+
+    g_free(s->wake_request);
+}
+
 static const TypeInfo arm_gicv3_common_type = {
     .name = TYPE_ARM_GICV3_COMMON,
     .parent = TYPE_SYS_BUS_DEVICE,
     .instance_size = sizeof(GICv3State),
     .class_size = sizeof(ARMGICv3CommonClass),
     .class_init = arm_gicv3_common_class_init,
+    .instance_finalize = arm_gicv3_common_finalize,
     .abstract = true,
     .interfaces = (const InterfaceInfo[]) {
         { TYPE_ARM_LINUX_BOOT_IF },
