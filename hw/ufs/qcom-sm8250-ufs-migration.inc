@@ -178,7 +178,8 @@ static bool qcom_ufs_migration_valid(QcomSm8250UfsState *s, Error **errp)
         }
     }
 
-    if ((!s->power_on && (u->reg.hce || s->link != LINK_DOWN) &&
+    if (s->power_on != s->provider_power_on ||
+        (!s->power_on && (u->reg.hce || s->link != LINK_DOWN) &&
          !qcom_ufs_retention_qualified(s)) ||
         s->migrated_gdsc_retain_ff != s->gdsc_retain_ff) {
         error_setg(errp, "SM8250 UFS migration: inconsistent GDSC retention state");

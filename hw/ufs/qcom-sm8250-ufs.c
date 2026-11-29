@@ -84,6 +84,8 @@ struct QcomSm8250UfsState {
     uint32_t uic_cmd, uic_args[3];
     QcomUfsLink link;
     bool power_on, reset_held, device_reset_held;
+    /* GPIO-derived supply level is not overwritten by incoming VMState. */
+    bool provider_power_on;
     bool gdsc_retain_ff;
     uint8_t migrated_gdsc_retain_ff;
     bool phy_ready, initialized, uic_busy;
@@ -974,6 +976,7 @@ static void qcom_ufs_power_input(void *opaque, int n, int level)
     bool falling = s->power_on && !level;
     bool retain = falling && qcom_ufs_retention_qualified(s);
 
+    s->provider_power_on = !!level;
     s->power_on = !!level;
     if (falling && s->initialized && !retain) {
         qcom_ufs_reset_state(s);
