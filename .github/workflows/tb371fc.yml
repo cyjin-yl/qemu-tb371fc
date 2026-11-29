@@ -102,6 +102,13 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/mdss-rsc" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/mdss-rsc.log"
+      - name: Check Lucid PLL calibration STATUS, timing and capability migration
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dispcc_lucid_status.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/dispcc-lucid-status" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dispcc-lucid-status.log"
       - name: Check DPU CTL latches, parallel source rectangles and dual mixers
         run: |
           set -euo pipefail
@@ -508,6 +515,7 @@ jobs:
           if-no-files-found: warn
           path: |
             ${{ runner.temp }}/tb371fc-results/
+            !${{ runner.temp }}/tb371fc-results/dispcc-lucid-status/**/*.migration
             !${{ runner.temp }}/tb371fc-results/mdss-rsc/**/*.migration
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.migration
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.mig
