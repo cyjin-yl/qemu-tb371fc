@@ -27,6 +27,10 @@ qcom_mdss_gdsc_domains[QCOM_MDSS_GDSC_DOMAINS];
  */
 bool qcom_mdss_gdsc_bind_rsc_reference(DeviceState *dev, Error **errp);
 
+/* Enabled DPU video cannot yet migrate. A local provider guard rejects even
+ * old streams that have no DPU VMState section; default wire bytes are intact. */
+bool qcom_mdss_gdsc_bind_dpu_reference(DeviceState *dev, Error **errp);
+
 /*
  * One four-byte MDSS GDSCR window from the pinned original DT. This independent
  * type does not change the six-camera VMState. The explicit enabled-reference

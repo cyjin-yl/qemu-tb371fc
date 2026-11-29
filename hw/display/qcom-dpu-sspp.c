@@ -144,6 +144,73 @@ int qcom_dpu_sspp_decode(const QcomDpuSsppOps *ops, void *opaque,
     return 0;
 }
 
+typedef struct SsppRectView {
+    const QcomDpuSsppOps *ops;
+    void *opaque;
+    uint32_t base;
+    unsigned rectangle;
+} SsppRectView;
+
+static int rect_read(void *opaque, uint32_t address, uint32_t *value)
+{
+    SsppRectView *v = opaque;
+    uint32_t off = address - v->base;
+    int ret;
+
+    /* The selected rectangle is decoded by the unchanged solo datapath.
+     * This is a register-bank selection, not a change to guest registers. */
+    if (off == MULTIRECT) {
+        *value = 0;
+        return 0;
+    }
+    if (v->rectangle) {
+        switch (off) {
+        case SRC_SIZE: off = 0x16c; break;
+        case SRC_XY: off = 0x168; break;
+        case OUT_SIZE: off = 0x160; break;
+        case OUT_XY: off = 0x164; break;
+        case SRC0_ADDR: off = 0x18; break;
+        case SRC_FORMAT: off = 0x174; break;
+        case UNPACK: off = 0x178; break;
+        case OP_MODE: off = 0x17c; break;
+        default: break;
+        }
+    }
+    ret = v->ops->reg_read32(v->opaque, v->base + off, value);
+    if (!ret && v->rectangle && off == YSTRIDE0) {
+        *value >>= 16;
+    }
+    return ret;
+}
+
+int qcom_dpu_sspp_decode_rect(const QcomDpuSsppOps *ops, void *opaque,
+                             uint32_t base, unsigned rectangle,
+                             QcomDpuSsppPlane *plane,
+                             QcomDpuSsppResult *r)
+{
+    SsppRectView view = { ops, opaque, base, rectangle };
+    const QcomDpuSsppOps selected = { .reg_read32 = rect_read };
+    uint32_t mode;
+
+    if (!r) {
+        return -1;
+    }
+    memset(r, 0, sizeof(*r));
+    if (!ops || !ops->reg_read32 || !plane || rectangle > 1 ||
+        !valid_base(base)) {
+        return fail(r, "invalid SSPP rectangle interface");
+    }
+    if (ops->reg_read32(opaque, base + MULTIRECT, &mode)) {
+        r->fault_address = base + MULTIRECT;
+        return fail(r, "SSPP multirect register read failed");
+    }
+    if ((mode & ~3u) || (mode && !(mode & (1u << rectangle))) ||
+        (!mode && rectangle)) {
+        return fail(r, "SSPP rectangle is inactive or not parallel");
+    }
+    return qcom_dpu_sspp_decode(&selected, &view, base, plane, r);
+}
+
 int qcom_dpu_sspp_read_line(const QcomDpuSsppOps *ops, void *opaque,
                            const QcomDpuSsppPlane *p, uint32_t line,
                            uint8_t *rgba, size_t rgba_bytes,

@@ -42,6 +42,14 @@ int qcom_dpu_sspp_decode(const QcomDpuSsppOps *ops, void *opaque,
                         uint32_t source_base, QcomDpuSsppPlane *plane,
                         QcomDpuSsppResult *result);
 
+/* Select a real parallel-multirect register view (rectangle 0 or 1).
+ * The original entry point deliberately retains its solo-only contract.
+ * Time-multiplexed rectangles remain unsupported. */
+int qcom_dpu_sspp_decode_rect(const QcomDpuSsppOps *ops, void *opaque,
+                             uint32_t source_base, unsigned rectangle,
+                             QcomDpuSsppPlane *plane,
+                             QcomDpuSsppResult *result);
+
 /* Read one source scanline into RGBA byte order. A DMA fault retains only
  * fully fetched pixels in the output prefix and never reports completion.
  * The caller must not deliver an incomplete line as a completed frame. */

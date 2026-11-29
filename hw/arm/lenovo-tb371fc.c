@@ -58,6 +58,7 @@
 #include "hw/misc/qcom-npu-smp2p.h"
 #include "hw/misc/qcom-sm8250-camcc.h"
 #include "hw/misc/qcom-sm8250-dispcc.h"
+#include "hw/display/qcom-dpu-linear.h"
 #include "hw/misc/qcom-sm8250-mdss-ubwc.h"
 #include "hw/misc/qcom-sm8250-mdss-rsc.h"
 #include "hw/misc/qcom-sm8250-videocc.h"
@@ -242,6 +243,9 @@ struct TB371FCMachineState {
     DeviceState *dp_pll;
     DeviceState *mdss_ubwc;
     DeviceState *mdss_rsc;
+#ifdef CONFIG_PIXMAN
+    DeviceState *dpu_linear;
+#endif
     DeviceState *llcc;
     DeviceState *apps_smmu, *kgsl_smmu, *mmio_timer, *rpmh, *watchdog;
     DeviceState *adreno_smmu;
@@ -1364,6 +1368,9 @@ static void tb371fc_connect_display_power(TB371FCMachineState *s,
 {
     DeviceState *consumers[] = {
         s->dsi_pll, s->dp_pll, s->mdss_ubwc, s->mdss_rsc,
+#ifdef CONFIG_PIXMAN
+        s->dpu_linear,
+#endif
     };
     static const char *const fanout_names[] = {
         "mdss-pll-known-fanout", "mdss-pll-power-fanout",
@@ -1378,7 +1385,7 @@ static void tb371fc_connect_display_power(TB371FCMachineState *s,
                                             "domain0.powered", &error_fatal);
 
     /*
-     * DSI, DP, UBWC and RSC feedback share the existing MDSS owner. Each
+     * DSI, DP, UBWC, RSC and DPU feedback share the existing MDSS owner. Each
      * supplier output has one stateless fanout; retain both PLL connections.
      */
     for (unsigned signal = 0; signal < ARRAY_SIZE(inputs); signal++) {
@@ -1693,11 +1700,11 @@ static void tb371fc_create_mdss_ubwc(TB371FCMachineState *s,
     qdev_connect_clock_in(dev, "core",
         qdev_get_clock_out(dispcc, "disp_cc_mdss_mdp_clk"));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
-    /* Only four words respond; DPU, controller and VBIF windows stay open. */
+    /* Four exact MDSS words; the optional DPU owns separate inner windows. */
     sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, MDSS_UBWC_PHYSICAL_BASE);
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
         qdev_get_gpio_in(s->gic, MDSS_UBWC_PARENT_SPI));
-    /* No child controllers or synthetic frame interrupts are supplied. */
+    /* Child 0 is connected only to the programmed DPU video producer below. */
 }
 
 static void tb371fc_create_mdss_rsc(TB371FCMachineState *s,
@@ -1736,6 +1743,41 @@ static void tb371fc_create_mdss_rsc(TB371FCMachineState *s,
                                       &error_fatal));
     }
 }
+
+#ifdef CONFIG_PIXMAN
+static void tb371fc_create_dpu_linear(TB371FCMachineState *s,
+                                      DeviceState *mdss, DeviceState *dispcc)
+{
+    DeviceState *dev = qdev_new(QCOM_DPU_LINEAR_TYPE);
+    static const char *const inputs[] = { "iface", "core", "pixel0", "pixel1" };
+    static const char *const outputs[] = {
+        "disp_cc_mdss_ahb_clk", "disp_cc_mdss_mdp_clk",
+        "disp_cc_mdss_pclk0_clk", "disp_cc_mdss_pclk1_clk",
+    };
+
+    s->dpu_linear = dev;
+    dev->id = g_strdup("dpu-linear");
+    object_property_add_child(OBJECT(s), "dpu-linear", OBJECT(dev));
+    object_property_set_link(OBJECT(dev), "dma",
+        OBJECT(arm_smmuv2_get_dma_mr(s->apps_smmu, QCOM_DPU_LINEAR_SID)),
+        &error_fatal);
+    object_property_set_link(OBJECT(dev), "mdss-provider", OBJECT(mdss),
+                              &error_fatal);
+    object_property_set_link(OBJECT(dev), "irq-parent", OBJECT(s->mdss_ubwc),
+                              &error_fatal);
+    for (unsigned i = 0; i < ARRAY_SIZE(inputs); i++) {
+        qdev_connect_clock_in(dev, inputs[i], qdev_get_clock_out(dispcc, outputs[i]));
+    }
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    if (object_property_get_bool(OBJECT(dev), "enabled-reference", &error_fatal)) {
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, QCOM_DPU_LINEAR_BASE);
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, QCOM_DPU_LINEAR_BASE + 0x1000);
+    }
+    /* Linux msm_mdss.c routes DPU child 0 through MDSS, then GIC SPI 83. */
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
+        qdev_get_gpio_in_named(s->mdss_ubwc, "child-irq", 0));
+}
+#endif
 
 static void tb371fc_create_videocc(TB371FCMachineState *s)
 {
@@ -3427,6 +3469,9 @@ static void tb371fc_init(MachineState *ms)
     dispcc = tb371fc_create_dispcc(s);
     tb371fc_create_mdss_ubwc(s, mdss, dispcc);
     tb371fc_create_mdss_rsc(s, mdss, dispcc);
+#ifdef CONFIG_PIXMAN
+    tb371fc_create_dpu_linear(s, mdss, dispcc);
+#endif
     tb371fc_connect_display_power(s, mdss);
     tb371fc_create_llcc(s);
     tb371fc_realize_usb(s);

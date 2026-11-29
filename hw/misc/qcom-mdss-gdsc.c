@@ -65,6 +65,9 @@ struct QcomMdssGdscState {
     qemu_irq state_known[QCOM_MDSS_GDSC_DOMAINS];
     bool enabled_reference;
     bool ready;
+    /* Local configuration only: enabled DPU cannot be restored, even from
+     * a legacy stream that predates the optional DPU section. */
+    bool dpu_load_blocked;
 
     /* 36 immutable wire bytes precede all runtime and per-domain state. */
     uint32_t enabled_profile;
@@ -122,6 +125,19 @@ bool qcom_mdss_gdsc_bind_rsc_reference(DeviceState *dev, Error **errp)
     }
     /* No wire bytes or default profile change; identity is compared on load. */
     s->reference_identity = RSC_REFERENCE_IDENTITY;
+    return true;
+}
+
+bool qcom_mdss_gdsc_bind_dpu_reference(DeviceState *dev, Error **errp)
+{
+    QcomMdssGdscState *s = QCOM_MDSS_GDSC(dev);
+
+    if (!s->enabled_reference || s->dpu_load_blocked) {
+        error_setg(errp, TYPE_QCOM_MDSS_GDSC
+                   ": DPU needs an enabled domain without another DPU consumer");
+        return false;
+    }
+    s->dpu_load_blocked = true;
     return true;
 }
 
@@ -275,6 +291,11 @@ static int mdss_pre_load(void *opaque)
     for (i = 0; i < QCOM_MDSS_GDSC_DOMAINS; i++) {
         qemu_set_irq(s->state_known[i], 0);
         qemu_set_irq(s->power[i], 0);
+    }
+    if (s->dpu_load_blocked) {
+        error_report("DPU linear video: enabled-profile incoming migration and "
+                     "snapshots are unsupported (MDSS legacy-stream guard)");
+        return -EINVAL;
     }
     return 0;
 }
