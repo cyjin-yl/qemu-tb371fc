@@ -1501,6 +1501,122 @@
       },
       "unresolved_battery_boundary": "MM8013 still failed to probe with -107. This successful bounded run does not establish that the independent intermittent battery-driver fault seen in runs 022 and 023 is repaired.",
       "timing_qualification": "Boot-stage timestamps are guest kernel timestamps. observation_seconds is the observer's bounded elapsed measure, not 120 seconds of uninterrupted guest execution."
+    },
+    {
+      "candidate": "full16",
+      "attempt": 1,
+      "native_run": "native-full025",
+      "qemu_sha256": "873f4b7df8792c6d6338de936ab0248ac5bcee129d005d51cb745933f66db7a8",
+      "source_tree_sha1": "c53e4084371614892bb40f7496b917f0a8e43ef8",
+      "started_utc": "2026-11-29T05:32:15.858932+00:00",
+      "finished_utc": "2026-11-29T05:40:14.965782+00:00",
+      "executed": true,
+      "outcome": "android-userspace-incomplete",
+      "observation_seconds": 360.892,
+      "stop_reason": "time-bound",
+      "stop_on_first_kernel_failure": true,
+      "first_kernel_failure": null,
+      "stages": {
+        "kernel_entry": {
+          "source": "printk-0000/kernel-printk.log",
+          "line": 1,
+          "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+          "guest_time_seconds": 0
+        },
+        "ramdisk_unpack": {
+          "source": "printk-0005/kernel-printk.log",
+          "line": 608,
+          "text": "[    4.178988] Trying to unpack rootfs image as initramfs...",
+          "guest_time_seconds": 4.178988
+        },
+        "init_handoff": {
+          "source": "printk-0008/kernel-printk.log",
+          "line": 2855,
+          "text": "[    8.062781] Run /init as init process",
+          "guest_time_seconds": 8.062781
+        },
+        "android_first_stage_init": {
+          "source": "printk-0009/kernel-printk.log",
+          "line": 2900,
+          "text": "[    8.815433] init: init first stage started!",
+          "guest_time_seconds": 8.815433
+        },
+        "android_second_stage_init": {
+          "source": "printk-0056/kernel-printk.log",
+          "line": 3921,
+          "text": "[   55.644750] init: init second stage started!",
+          "guest_time_seconds": 55.64475
+        }
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "snapshot_consistent": false,
+      "factory_provenance_verified": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "android_userspace_observed": true,
+      "android_boot_completed_observed": false,
+      "interactive_display_verified": false,
+      "stock_android_boot_passed": false,
+      "qemu_returncode": 0,
+      "qmp_shutdown_normal": true,
+      "observation_receipt_sha256": "1e8245310ccbf2aff3005865384b9560f7e0ed274709681bac289f37e5b2738d",
+      "kernel_log_sha256": "ab1fcd84f613fe0935ce823740652c48158723a9e90e5951b4c72c0497e60575",
+      "additional_machine_settings": [
+        "psci-cpuidle-reference=on",
+        "eud-reference=on",
+        "aoss-stats-reference=on",
+        "pcie-reference=on",
+        "ufs-qref-handoff=on",
+        "ufs-smmu-handoff=on",
+        "sdcc2-reference=on",
+        "spss-emulation-reference=absent",
+        "geni-spi-reference=on",
+        "ufs-embedded-ref-clock=on",
+        "mm8013-reference=on"
+      ],
+      "raw_key_reference_enabled": false,
+      "frontier": "MM8013 probe succeeds with UNKNOWN identity and no measurement samples. Android second-stage init and ueventd coldboot are observed. PID 1 last reports waiting for modprobe of msm_11ad_proxy. This 360.892-second bounded run has no observed kernel failure; complete boot and UI remain unverified.",
+      "selected_markers": [
+        "[    5.732094] mm8013_probe start!",
+        "[    5.762623] mm8013_probe success!",
+        "[    8.062781] Run /init as init process",
+        "[    8.815433] init: init first stage started!",
+        "[   55.644750] init: init second stage started!",
+        "[   60.206479] init: Untracked pid 516 exited with status 0",
+        "[   60.535744] init: starting service 'ueventd'...",
+        "[   60.839047] init: starting service 'apexd-bootstrap'...",
+        "[   60.975163] init: SVC_EXEC service 'apexd-bootstrap' pid 522 (uid 0 gid 1000+0 context default) started; waiting...",
+        "[   61.291861] ueventd: ueventd started!",
+        "[   66.046142] init: Service 'apexd-bootstrap' (pid 522) exited with status 0 waiting took 5.160000 seconds",
+        "[   69.891280] init: starting service 'exec 1 (/vendor/bin/modprobe -a -d /vendor/lib/modules msm_11ad_proxy)'...",
+        "[   69.980735] init: SVC_EXEC service 'exec 1 (/vendor/bin/modprobe -a -d /vendor/lib/modules msm_11ad_proxy)' pid 524 (uid 0 gid 0+0 context u:r:vendor_modprobe:s0) started; waiting...",
+        "[   81.655174] ueventd: Coldboot took 19.939 seconds"
+      ],
+      "last_printk_marker": "[  247.803643] mm8013 1-0055: mm8013_read_reg reg2c: err -107",
+      "diagnostic_wrapper": {
+        "version": 5,
+        "guest_memory_written": false,
+        "reads_at_existing_paused_snapshots_only": true,
+        "original_strict_observer_unchanged": true,
+        "original_strict_observer_sha256": "9be3dbca2e89293d665987cf03d641d3d4a99ee40a4b43525ee45c3f229c900c"
+      },
+      "unresolved_battery_boundary": "The original probe failure branch was avoided by a successful source-qualified I2C transaction, with no guest patch or invented battery identity. Missing measurement words still NACK; SOC register 0x2c reports -107. This does not claim a complete physical battery simulation or prove all possible driver lifetimes.",
+      "timing_qualification": "Boot-stage times are guest kernel timestamps. observation_seconds is the observer bounded elapsed measure, not uninterrupted guest execution.",
+      "last_init_marker": "[   69.986400] init: Command 'exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -a -d /vendor/lib/modules msm_11ad_proxy' action=early-init (/vendor/etc/init/hw/init.qcom.rc:65) took 168ms and succeeded",
+      "mm8013_probe_success_observed": true,
+      "mm8013_raw_samples": "",
+      "mm8013_missing_soc_word_errors_in_final_ring": 2392,
+      "printk_snapshots": 248
     }
   ],
   "qualification": "Producer lacks an internal all-six-hash completion timestamp; this is a qualified boot diagnostic, not a fresh full-LUN verification.",
@@ -1508,4 +1624,3 @@
   "factory_provenance_verified": false,
   "ramdisk_init_wrapper": "Magisk wrapper present in captured ramdisk; input bytes retained unchanged"
 }
-
