@@ -58,6 +58,7 @@
 #include "hw/misc/qcom-npu-smp2p.h"
 #include "hw/misc/qcom-sm8250-camcc.h"
 #include "hw/misc/qcom-sm8250-dispcc.h"
+#include "hw/misc/qcom-sm8250-mdss-ubwc.h"
 #include "hw/misc/qcom-sm8250-videocc.h"
 #include "hw/misc/qcom-sm8250-dsi-pll.h"
 #include "hw/misc/qcom-sm8250-dp-pll.h"
@@ -238,6 +239,7 @@ struct TB371FCMachineState {
     bool spcom_reference;
     DeviceState *dsi_pll;
     DeviceState *dp_pll;
+    DeviceState *mdss_ubwc;
     DeviceState *llcc;
     DeviceState *apps_smmu, *kgsl_smmu, *mmio_timer, *rpmh, *watchdog;
     DeviceState *adreno_smmu;
@@ -1355,10 +1357,10 @@ static DeviceState *tb371fc_create_mdss_and_video_gdsc(TB371FCMachineState *s,
     return mdss;
 }
 
-static void tb371fc_connect_display_pll_power(TB371FCMachineState *s,
-                                              DeviceState *mdss)
+static void tb371fc_connect_display_power(TB371FCMachineState *s,
+                                           DeviceState *mdss)
 {
-    DeviceState *consumers[] = { s->dsi_pll, s->dp_pll };
+    DeviceState *consumers[] = { s->dsi_pll, s->dp_pll, s->mdss_ubwc };
     static const char *const fanout_names[] = {
         "mdss-pll-known-fanout", "mdss-pll-power-fanout",
     };
@@ -1372,8 +1374,8 @@ static void tb371fc_connect_display_pll_power(TB371FCMachineState *s,
                                             "domain0.powered", &error_fatal);
 
     /*
-     * DSI and DP share the existing MDSS owner. Each supplier output has one
-     * stateless fanout; attaching DP must not replace the DSI connection.
+     * DSI, DP and UBWC configuration share the existing MDSS owner. Each
+     * supplier output has one stateless fanout; retain both PLL connections.
      */
     for (unsigned signal = 0; signal < ARRAY_SIZE(inputs); signal++) {
         DeviceState *splitter = qdev_new(TYPE_SPLIT_IRQ);
@@ -1636,7 +1638,7 @@ static void tb371fc_create_llcc(TB371FCMachineState *s)
     }
 }
 
-static void tb371fc_create_dispcc(TB371FCMachineState *s)
+static DeviceState *tb371fc_create_dispcc(TB371FCMachineState *s)
 {
     DeviceState *dispcc = qdev_new(TYPE_QCOM_SM8250_DISPCC);
     static const char *const dsi_clocks[] = {
@@ -1670,6 +1672,28 @@ static void tb371fc_create_dispcc(TB371FCMachineState *s)
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dispcc), &error_fatal);
     /* 39 exact leaves; the existing MDSS GDSCR at +0x3000 remains separate. */
     sysbus_mmio_map(SYS_BUS_DEVICE(dispcc), 0, DISPCC_PHYSICAL_BASE);
+    return dispcc;
+}
+
+static void tb371fc_create_mdss_ubwc(TB371FCMachineState *s,
+                                   DeviceState *mdss, DeviceState *dispcc)
+{
+    DeviceState *dev = qdev_new(TYPE_QCOM_SM8250_MDSS_UBWC);
+
+    s->mdss_ubwc = dev;
+    object_property_add_child(OBJECT(s), "mdss-ubwc", OBJECT(dev));
+    object_property_set_link(OBJECT(dev), "mdss-provider", OBJECT(mdss),
+                              &error_fatal);
+    qdev_connect_clock_in(dev, "iface",
+        qdev_get_clock_out(dispcc, "disp_cc_mdss_ahb_clk"));
+    qdev_connect_clock_in(dev, "core",
+        qdev_get_clock_out(dispcc, "disp_cc_mdss_mdp_clk"));
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    /* Only four words respond; DPU, controller and VBIF windows stay open. */
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, MDSS_UBWC_PHYSICAL_BASE);
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
+        qdev_get_gpio_in(s->gic, MDSS_UBWC_PARENT_SPI));
+    /* No child controllers or synthetic frame interrupts are supplied. */
 }
 
 static void tb371fc_create_videocc(TB371FCMachineState *s)
@@ -3252,6 +3276,7 @@ static void tb371fc_init(MachineState *ms)
     TB371FCMachineState *s = TB371FC_MACHINE(ms);
     MemoryRegion *sysmem = get_system_memory();
     DeviceState *mdss;
+    DeviceState *dispcc;
     SysBusDevice *uart;
     uint64_t load_base;
 
@@ -3357,8 +3382,9 @@ static void tb371fc_init(MachineState *ms)
      */
     tb371fc_create_dsi_pll(s);
     tb371fc_create_dp_pll(s, mdss);
-    tb371fc_connect_display_pll_power(s, mdss);
-    tb371fc_create_dispcc(s);
+    dispcc = tb371fc_create_dispcc(s);
+    tb371fc_create_mdss_ubwc(s, mdss, dispcc);
+    tb371fc_connect_display_power(s, mdss);
     tb371fc_create_llcc(s);
     tb371fc_realize_usb(s);
     tb371fc_realize_pcie(s);
