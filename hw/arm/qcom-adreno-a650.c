@@ -25,6 +25,7 @@
 #include "hw/arm/qcom-adreno-smmu.h"
 #include "hw/arm/qcom-adreno-sqe.h"
 #include "hw/display/qcom-adreno-sp.h"
+#include "hw/display/qcom-adreno-raster.h"
 #include "system/address-spaces.h"
 
 #define GPU_REG_COUNT (QCOM_ADRENO_A650_SIZE / 4)
@@ -83,11 +84,13 @@ enum {
     CP_IB2_REM_SIZE = 0x092d,
     CP_ALWAYS_ON_COUNTER_LO = 0x0980,
     CP_ALWAYS_ON_COUNTER_HI = 0x0981,
+    PC_DRAW_CMD = 0x9840,
     PC_DISPATCH_CMD = 0x9841,
     PC_EVENT_CMD = 0x9842,
     PC_MARKER = 0x9880,
     HLSQ_LOAD_STATE_FRAG_CMD = 0xb9a0,
     HLSQ_LOAD_STATE_FRAG_ADDR = 0xb9a1,
+    HLSQ_DRAW_CMD = 0xbb00,
     HLSQ_DISPATCH_CMD = 0xbb01,
     HLSQ_EVENT_CMD = 0xbb02,
     CP_EVENT_START = 0xd600,
@@ -151,6 +154,12 @@ struct QcomAdrenoA650State {
     uint64_t sp_faults;
     uint64_t sp_global_bytes_read;
     uint64_t sp_global_bytes_written;
+    AdrenoRasterResult raster_result;
+    uint64_t raster_draws;
+    uint64_t raster_fragments;
+    uint64_t raster_instructions;
+    uint64_t raster_color_bytes;
+    uint64_t raster_faults;
 };
 
 static uint64_t adreno_pair(QcomAdrenoA650State *s, unsigned reg)
@@ -379,7 +388,7 @@ static bool adreno_config_register(uint32_t reg)
     case PC_MARKER:
         return true;
     default:
-        return false;
+        return adreno_raster_register_known(reg);
     }
 }
 
@@ -435,7 +444,7 @@ static int adreno_register_read(QcomAdrenoA650State *s, uint32_t reg,
         return 0;
     case RBBM_STATUS1:
     case RBBM_STATUS2:
-        /* There is no queued shader/raster work: it is rejected on dispatch. */
+        /* Supported shader/raster work runs synchronously; no work is queued. */
         *value = 0;
         return 0;
     case RBBM_STATUS3:
@@ -465,6 +474,7 @@ static int adreno_register_read(QcomAdrenoA650State *s, uint32_t reg,
 static void adreno_reset(DeviceState *dev);
 static int adreno_sp_load_shader(QcomAdrenoA650State *s, uint32_t command);
 static int adreno_sp_dispatch(QcomAdrenoA650State *s);
+static int adreno_raster_dispatch(QcomAdrenoA650State *s);
 
 static bool adreno_cache_event(uint32_t event)
 {
@@ -550,21 +560,26 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
         s->pipeline_phase = PIPELINE_STARTED;
         s->regs[reg] = value;
         return 0;
+    case HLSQ_DRAW_CMD:
     case HLSQ_DISPATCH_CMD:
-        if (s->pipeline_phase != PIPELINE_STARTED || s->event_type != 3 ||
+        if (s->pipeline_phase != PIPELINE_STARTED ||
+            s->event_type != (reg == HLSQ_DISPATCH_CMD ? 3 : 2) ||
             value != s->event_state_id) {
             return adreno_unknown(s, reg, true, value);
         }
         s->pipeline_phase = PIPELINE_HLSQ;
         s->regs[reg] = value;
         return 0;
+    case PC_DRAW_CMD:
     case PC_DISPATCH_CMD:
-        if (s->pipeline_phase != PIPELINE_HLSQ || s->event_type != 3 ||
+        if (s->pipeline_phase != PIPELINE_HLSQ ||
+            s->event_type != (reg == PC_DISPATCH_CMD ? 3 : 2) ||
             value != s->event_state_id) {
             return adreno_unknown(s, reg, true, value);
         }
         s->regs[reg] = value;
-        if (adreno_sp_dispatch(s)) {
+        if (reg == PC_DISPATCH_CMD ? adreno_sp_dispatch(s) :
+                                    adreno_raster_dispatch(s)) {
             return -1;
         }
         s->pipeline_phase = PIPELINE_COMPLETE;
@@ -938,12 +953,46 @@ static int adreno_sp_dispatch(QcomAdrenoA650State *s)
     return 0;
 }
 
+
+static int adreno_raster_dispatch(QcomAdrenoA650State *s)
+{
+    static const AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterStatus status;
+    g_autofree char *message = NULL;
+
+    if (s->faulted || s->dma_faulted) {
+        return -1;
+    }
+    adreno_busy(s, true);
+    status = adreno_raster_draw(&adreno_sp_ops, s, &limits, &s->raster_result);
+    s->raster_instructions += s->raster_result.instructions;
+    s->raster_color_bytes += s->raster_result.color_bytes_written;
+    if (status != ADRENO_RASTER_COMPLETE) {
+        s->raster_faults++;
+        message = g_strdup_printf("raster %s: stage=%u reg=0x%x value=0x%x "
+                                  "va=0x%" PRIx64 " pc=0x%" PRIx64,
+                                  adreno_raster_status_name(status),
+                                  (unsigned)s->raster_result.stage,
+                                  s->raster_result.fault_register,
+                                  s->raster_result.fault_register_value,
+                                  s->raster_result.fault_address,
+                                  s->raster_result.fault_pc);
+        adreno_fault(s, s->dma_faulted ? CP_INT_AHB_ERROR : CP_INT_HW_FAULT,
+                      message);
+        return -1;
+    }
+    s->raster_draws++;
+    s->raster_fragments += s->raster_result.fragments_completed;
+    /* Native raster bytes are not DPU scanout or a display completion. */
+    return 0;
+}
+
 static int adreno_pipe_write(void *opaque, uint32_t reg, uint32_t value)
 {
     QcomAdrenoA650State *s = opaque;
 
     /* These forms have no timestamp or cache-flush counter-decrement effect. */
-    if (reg == 0xe7 && (value == 1 || value == 3) &&
+    if (reg == 0xe7 && (value == 1 || value == 2 || value == 3) &&
         s->pipeline_phase == PIPELINE_IDLE && !s->faulted && !s->dma_faulted) {
         s->event_type = value;
         s->event_code = 0;
@@ -955,7 +1004,7 @@ static int adreno_pipe_write(void *opaque, uint32_t reg, uint32_t value)
         s->pipeline_phase == PIPELINE_IDLE && !s->faulted && !s->dma_faulted) {
         return 0;
     }
-    /* Unimplemented events, timestamps and draws never emit a completion. */
+    /* Unsupported events, timestamps or draw states never emit a completion. */
     return adreno_unknown(s, reg, true, value);
 }
 
@@ -1162,6 +1211,16 @@ static void adreno_init(Object *obj)
                                    &s->sp_global_bytes_read, OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "sp-global-bytes-written",
                                    &s->sp_global_bytes_written, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-draws", &s->raster_draws,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-fragments", &s->raster_fragments,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-instructions",
+                                   &s->raster_instructions, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-color-bytes",
+                                   &s->raster_color_bytes, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-faults", &s->raster_faults,
+                                   OBJ_PROP_FLAG_READ);
 }
 
 static void adreno_finalize(Object *obj)

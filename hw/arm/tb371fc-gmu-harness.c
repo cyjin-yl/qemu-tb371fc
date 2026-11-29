@@ -340,6 +340,8 @@ static void harness_start(void *opaque)
     load_firmware(s);
     configure_hfi(s);
     configure_smmu(s);
+    /* a6xx_gmu_fw_start(): A650 v2 sets veto_fal10 before releasing CM3. */
+    gmu_write_reg(0x1f8f0, 1);
     gmu_write_reg(0x1f9cc, 1);          /* TCM retention */
     gmu_write_reg(0x1f81c, 0);          /* Driver clears old status */
     gmu_write_reg(0x1f801, 2);          /* TCM_BOOT */
@@ -348,10 +350,21 @@ static void harness_start(void *opaque)
     gmu_write_reg(0x1f82d, 0x4052);
     gmu_write_reg(0x1f982, 0x06050200); /* A650 v2 chip ID */
     gmu_write_reg(0x1f900, LOG_VA);
+    gmu_write_reg(0x1f901, 0);          /* Cold-boot log write pointer */
+
+    /*
+     * a6xx_gmu_power_config(), vendor kernel 9d8abebf4ac4: A650 v2 has
+     * ADRENO_IFPC and ADRENO_RPMH. gmu_probe() selects GPU_HW_IFPC,
+     * whose setup falls through to SPTP. These are AP-written inputs, not
+     * firmware-ready results or emulated RPMh power-transition ACKs.
+     */
     gmu_write_reg(0x1f40f, 1);
     gmu_write_reg(0x1f400, 1);
     gmu_write_reg(0x1f401, 1);
-    gmu_write_reg(0x1f8c0, 0x09c40400);
+    gmu_write_reg(0x1f8c0, 0x09c40407); /* Base | IFPC (3) | SPTP (5) */
+    gmu_write_reg(0x1f8c1, 0x000a1680); /* GMU_PWR_COL_HYST */
+    gmu_write_reg(0x1f8c2, 0x000a1680);
+    gmu_write_reg(0x1f8e8, 0x00000f11); /* RPMh interface + LLC/DDR/MX/CX/GFX */
     gmu_write_reg(0x1f993, 0);
     s->start_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
     gmu_write_reg(0x1f800, 0);

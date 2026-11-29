@@ -57,7 +57,14 @@
 #define GMU_SYS_BUS_CONFIG           0x1f40f
 #define GMU_CM3_SYSRESET             0x1f800
 #define GMU_CM3_BOOT_CONFIG          0x1f801
-#define GMU_WDOG_COUNT               0x1f811
+#define GMU_CM3_IRQ_SETUP_0          0x1f803
+#define GMU_CM3_IRQ_SETUP_1          0x1f804
+#define GMU_CM3_IRQ_SETUP_2          0x1f807
+#define GMU_CM3_IRQ_SETUP_3          0x1f808
+#define GMU_CX_INTR_GEN_EN           0x1f80f
+#define GMU_CX_IRQ_BOOT_MODE         0x0003bfe0
+#define GMU_CX_IRQ_SETUP_COMPLETE    0x1f
+#define GMU_WDOG_BOOT_CONFIG         0x1f811
 #define GMU_WDOG_RESET               0x1f812
 #define GMU_WDOG_CTRL                0x1f813
 #define GMU_WDOG_BARK                0x1f816
@@ -121,6 +128,7 @@ struct TB371FCGMUState {
     int64_t watchdog_epoch_ns;
     bool held_reset;
     bool gpu_busy;
+    uint8_t cx_irq_setup;
 };
 
 static uint32_t *gmu_reg(TB371FCGMUState *s, uint32_t reg)
@@ -148,7 +156,8 @@ static void gmu_update_irqs(TB371FCGMUState *s)
     for (i = 0; i < 4; i++) {
         uint32_t pending = raw & *gmu_reg(s, GMU_HOST2GMU_INTR_EN_0 + i);
         *gmu_reg(s, GMU_HOST2GMU_INTR_INFO_0 + i) = pending;
-        qemu_set_irq(s->incoming_irq[i], !s->held_reset && pending);
+        qemu_set_irq(s->incoming_irq[i], !s->held_reset && pending &&
+                     s->cx_irq_setup == GMU_CX_IRQ_SETUP_COMPLETE);
     }
 }
 
@@ -165,7 +174,8 @@ static void gmu_watchdog_schedule(TB371FCGMUState *s)
         qemu_set_irq(s->watchdog_irq, 0);
         return;
     }
-    qemu_set_irq(s->watchdog_irq, bark && now >= bark);
+    qemu_set_irq(s->watchdog_irq, bark && now >= bark &&
+                 s->cx_irq_setup == GMU_CX_IRQ_SETUP_COMPLETE);
     if (bite && now >= bite) {
         *gmu_reg(s, GMU_AO_HOST_INTERRUPT_STATUS) |= 1;
         gmu_update_irqs(s);
@@ -231,8 +241,13 @@ static bool gmu_shared_register(uint32_t reg)
     case GMU_SYS_BUS_CONFIG:
     case GMU_CM3_SYSRESET:
     case GMU_CM3_BOOT_CONFIG:
+    case GMU_CM3_IRQ_SETUP_0:
+    case GMU_CM3_IRQ_SETUP_1:
+    case GMU_CM3_IRQ_SETUP_2:
+    case GMU_CM3_IRQ_SETUP_3:
+    case GMU_CX_INTR_GEN_EN:
     case 0x1f802: /* WFI_CONFIG */
-    case GMU_WDOG_COUNT:
+    case GMU_WDOG_BOOT_CONFIG:
     case GMU_WDOG_RESET:
     case GMU_WDOG_CTRL:
     case GMU_WDOG_BARK:
@@ -308,14 +323,19 @@ static MemTxResult gmu_read(void *opaque, hwaddr offset, uint64_t *value,
         return gmu_unknown(s, reg, false, 0);
     }
     switch (reg) {
+    case GMU_CM3_IRQ_SETUP_0:
+    case GMU_CM3_IRQ_SETUP_1:
+    case GMU_CM3_IRQ_SETUP_2:
+    case GMU_CM3_IRQ_SETUP_3:
+    case GMU_WDOG_BOOT_CONFIG:
+        /* The captured firmware never reads these internal setup ports. */
+        *value = 0;
+        return gmu_unknown(s, reg, false, 0);
     case GMU_ALWAYS_ON_COUNTER_L:
         *value = (uint32_t)gmu_xo_ticks(s->counter_epoch_ns);
         break;
     case GMU_ALWAYS_ON_COUNTER_H:
         *value = gmu_xo_ticks(s->counter_epoch_ns) >> 32;
-        break;
-    case GMU_WDOG_COUNT:
-        *value = (uint32_t)gmu_xo_ticks(s->watchdog_epoch_ns);
         break;
     case GMU_AO_GPU_CX_BUSY_STATUS:
         *value = s->gpu_busy ? (1U << 23) : 0;
@@ -385,6 +405,73 @@ static MemTxResult gmu_cache_maintain(TB371FCGMUState *s, uint32_t reg,
     return MEMTX_OK;
 }
 
+static MemTxResult gmu_irq_configure(TB371FCGMUState *s, uint32_t reg,
+                                    uint32_t value)
+{
+    unsigned int bit;
+    uint32_t expected;
+    uint8_t previous = s->cx_irq_setup;
+
+    /*
+     * a650_gmu.bin @0x1de8 programs this electrical routing mode before
+     * enabling NVIC inputs 36..39. Its vector registration proves that HFI
+     * uses these four inputs and the watchdog uses input 30. The public
+     * vendor header names only CX_INTR_GEN_EN; it does not describe the
+     * other four setup ports' individual fields. Consequently we support
+     * this mode as a whole, without inventing generic mask/clear semantics.
+     * Other modes and unobserved readback semantics remain explicit faults.
+     * No pending interrupt, firmware status or HFI response is fabricated.
+     */
+    switch (reg) {
+    case GMU_CX_INTR_GEN_EN:
+        if (!value) {
+            s->cx_irq_setup = 0;
+            *gmu_reg(s, reg) = 0;
+            gmu_update_irqs(s);
+            gmu_watchdog_schedule(s);
+            return MEMTX_OK;
+        }
+        bit = 0;
+        expected = GMU_CX_IRQ_BOOT_MODE;
+        break;
+    case GMU_CM3_IRQ_SETUP_0:
+        bit = 1;
+        expected = UINT32_MAX;
+        break;
+    case GMU_CM3_IRQ_SETUP_1:
+        bit = 2;
+        expected = UINT32_MAX;
+        break;
+    case GMU_CM3_IRQ_SETUP_2:
+        bit = 3;
+        expected = 0x3c07f;
+        break;
+    case GMU_CM3_IRQ_SETUP_3:
+        bit = 4;
+        expected = 0;
+        break;
+    default:
+        g_assert_not_reached();
+    }
+    if (value != expected ||
+        (previous == GMU_CX_IRQ_SETUP_COMPLETE &&
+         *gmu_reg(s, GMU_HOST2GMU_INTR_RAW_INFO))) {
+        /* Reconfiguration while an interrupt is live is not yet modeled. */
+        return gmu_unknown(s, reg, true, value);
+    }
+    *gmu_reg(s, reg) = value;
+    s->cx_irq_setup |= 1U << bit;
+    if (previous != GMU_CX_IRQ_SETUP_COMPLETE &&
+        s->cx_irq_setup == GMU_CX_IRQ_SETUP_COMPLETE) {
+        qemu_log_mask(LOG_GUEST_ERROR,
+                      "tb371fc-gmu: A650 CX interrupt routing configured "
+                      "pc=0x%08x\n", s->armv7m.cpu->env.regs[15]);
+    }
+    gmu_update_irqs(s);
+    gmu_watchdog_schedule(s);
+    return MEMTX_OK;
+}
+
 static MemTxResult gmu_write(void *opaque, hwaddr offset, uint64_t value,
                              unsigned int size, MemTxAttrs attrs)
 {
@@ -397,6 +484,12 @@ static MemTxResult gmu_write(void *opaque, hwaddr offset, uint64_t value,
         return gmu_unknown(s, reg, true, value);
     }
     switch (reg) {
+    case GMU_CM3_IRQ_SETUP_0:
+    case GMU_CM3_IRQ_SETUP_1:
+    case GMU_CM3_IRQ_SETUP_2:
+    case GMU_CM3_IRQ_SETUP_3:
+    case GMU_CX_INTR_GEN_EN:
+        return gmu_irq_configure(s, reg, value);
     case GMU_DCACHE_LINE_OP:
     case GMU_ICACHE_INVALIDATE:
     case GMU_DCACHE_INVALIDATE:
@@ -404,6 +497,19 @@ static MemTxResult gmu_write(void *opaque, hwaddr offset, uint64_t value,
     case GMU_CM3_SYSRESET:
         *gmu_reg(s, reg) = value & 1;
         gmu_set_reset(s, value & 1);
+        return MEMTX_OK;
+    case GMU_WDOG_BOOT_CONFIG:
+        /*
+         * Original firmware @0x288e writes zero here before WDOG_CTRL=3.
+         * The public register map does not identify this port. It is not
+         * established to be a counter: do not return synthesized ticks or
+         * reset a running watchdog on this write. Only the observed zero
+         * reset configuration while the watchdog is disabled is supported.
+         */
+        if (value || (*gmu_reg(s, GMU_WDOG_CTRL) & 1)) {
+            return gmu_unknown(s, reg, true, value);
+        }
+        *gmu_reg(s, reg) = 0;
         return MEMTX_OK;
     case GMU_GMU2HOST_INTR_SET:
         *gmu_reg(s, GMU_GMU2HOST_INTR_INFO) |= value;
@@ -427,7 +533,6 @@ static MemTxResult gmu_write(void *opaque, hwaddr offset, uint64_t value,
     case GMU_AO_GPU_CX_BUSY_STATUS:
     case GMU_ALWAYS_ON_COUNTER_L:
     case GMU_ALWAYS_ON_COUNTER_H:
-    case GMU_WDOG_COUNT:
     case GMU_DCACHE_LINE_STATUS:
     case GMU_ICACHE_STATUS:
     case GMU_DCACHE_STATUS:
@@ -493,6 +598,7 @@ static void gmu_reset(DeviceState *dev)
     memset(s->regs, 0, sizeof(s->regs));
     s->held_reset = true;
     s->gpu_busy = false;
+    s->cx_irq_setup = 0;
     s->counter_epoch_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
     s->watchdog_epoch_ns = s->counter_epoch_ns;
     *gmu_reg(s, GMU_CM3_SYSRESET) = 1;
@@ -513,13 +619,15 @@ static int gmu_post_load(void *opaque, int version)
 
 static const VMStateDescription vmstate_gmu = {
     .name = TYPE_TB371FC_GMU,
-    .version_id = 1,
-    .minimum_version_id = 1,
+    /* Version 1 had no CX interrupt configuration state. */
+    .version_id = 2,
+    .minimum_version_id = 2,
     .post_load = gmu_post_load,
     .fields = (const VMStateField[]) {
         VMSTATE_UINT32_ARRAY(regs, TB371FCGMUState, GMU_REG_COUNT),
         VMSTATE_BOOL(held_reset, TB371FCGMUState),
         VMSTATE_BOOL(gpu_busy, TB371FCGMUState),
+        VMSTATE_UINT8(cx_irq_setup, TB371FCGMUState),
         VMSTATE_INT64(counter_epoch_ns, TB371FCGMUState),
         VMSTATE_INT64(watchdog_epoch_ns, TB371FCGMUState),
         VMSTATE_TIMER_PTR(watchdog, TB371FCGMUState),
