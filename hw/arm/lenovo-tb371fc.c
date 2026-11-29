@@ -69,6 +69,7 @@
 #include "hw/misc/qcom-ipcc.h"
 #include "hw/misc/qcom-qsee-irq.h"
 #include "hw/misc/qcom-sm8250-spss-irq-mask.h"
+#include "hw/misc/qcom-sm8250-spss-utils.h"
 #include "hw/misc/qcom-sm8250-rpm-stats-offset.h"
 #include "hw/misc/qcom-sm8250-ddr-stats-offset.h"
 #include "hw/misc/qcom-sm8250-qce-bam.h"
@@ -202,6 +203,8 @@ struct TB371FCMachineState {
     DeviceState *ufs;
     DeviceState *sdhci2;
     bool sdhci2_reference;
+    bool spss_absent_reference;
+    uint32_t spss_profile;
     DeviceState *dsi_pll;
     DeviceState *dp_pll;
     DeviceState *llcc;
@@ -2424,6 +2427,38 @@ static void tb371fc_realize_sdhci2(TB371FCMachineState *s)
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(s->gic, 222));
 }
 
+static const VMStateDescription vmstate_tb371fc_spss_config = {
+    .name = "tb371fc/spss-emulation-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(spss_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static void tb371fc_create_spss_utils(TB371FCMachineState *s)
+{
+    DeviceState *dev;
+    static const uint64_t bases[QCOM_SPSS_UTILS_REGISTERS] = {
+        QCOM_SPSS_UTILS_MODE_BASE, QCOM_SPSS_UTILS_IAR_ENABLE_BASE,
+        QCOM_SPSS_UTILS_IAR_STATE_BASE, QCOM_SPSS_UTILS_EMULATION_BASE,
+    };
+
+    s->spss_profile = s->spss_absent_reference;
+    vmstate_register(NULL, 0, &vmstate_tb371fc_spss_config, s);
+    if (!s->spss_absent_reference) {
+        return;
+    }
+    dev = qdev_new(TYPE_QCOM_SM8250_SPSS_UTILS);
+    object_property_add_child(OBJECT(s), "spss-utils", OBJECT(dev));
+    qdev_prop_set_bit(dev, "enabled-reference", true);
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    for (unsigned i = 0; i < ARRAY_SIZE(bases); i++) {
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), i, bases[i]);
+    }
+}
+
 static void tb371fc_init(MachineState *ms)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(ms);
@@ -2470,6 +2505,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_tsens(s);
     tb371fc_create_watchdog(s);
     tb371fc_create_boot_resources(s);
+    tb371fc_create_spss_utils(s);
     tb371fc_create_coresight_tmc(s);
     tb371fc_create_coresight_replicators(s);
     tb371fc_create_coresight_funnels(s);
@@ -3087,9 +3123,33 @@ static void tb371fc_set_psci_cpuidle_reference(Object *obj, bool value,
     s->psci_cpuidle_reference = value;
 }
 
+static char *tb371fc_get_spss_emulation_reference(Object *obj, Error **errp)
+{
+    return g_strdup(TB371FC_MACHINE(obj)->spss_absent_reference ?
+                     "absent" : "off");
+}
+
+static void tb371fc_set_spss_emulation_reference(Object *obj, const char *value,
+                                                Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "spss-emulation-reference is fixed after creation");
+        return;
+    }
+    if (strcmp(value, "off") && strcmp(value, "absent")) {
+        error_setg(errp, "spss-emulation-reference must be off or absent");
+        return;
+    }
+    s->spss_absent_reference = !strcmp(value, "absent");
+}
+
 static void tb371fc_instance_init(Object *obj)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    s->spss_absent_reference = false;
 
     s->rpmh_profile = g_strdup("off");
     s->spmi_profile = g_strdup("off");
@@ -3151,6 +3211,12 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
 {
     MachineClass *mc = MACHINE_CLASS(oc);
 
+    object_class_property_add_str(oc, "spss-emulation-reference",
+        tb371fc_get_spss_emulation_reference,
+        tb371fc_set_spss_emulation_reference);
+    object_class_property_set_description(oc, "spss-emulation-reference",
+        "off (default) or explicit absent-SPU reference; four read-only "
+        "source-bound words, no physical fuse identity or secure processor");
     object_class_property_add_bool(oc, "sdhci2-reference",
         tb371fc_get_sdhci2_reference, tb371fc_set_sdhci2_reference);
     object_class_property_set_description(oc, "sdhci2-reference",
