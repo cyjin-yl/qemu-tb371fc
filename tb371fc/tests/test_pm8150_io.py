@@ -26,6 +26,15 @@ if not __debug__:
     raise SystemExit("Acceptance requires assertions; do not use -O.")
 
 
+class GpioOutputRig(SpmiRig):
+    def command(self, command):
+        # QTest permits only one intercepted device. This direction group
+        # observes GPIO enables; the IRQ groups retain the arbiter sink.
+        if command == f"irq_intercept_out {self.args.qom_path} sysbus-irq":
+            command = "irq_intercept_out /machine/spmi/io gpio-oe"
+        return super().command(command)
+
+
 def pin(r, name, index, level):
     r.command(f"set_irq_in /machine/spmi/io {name} {index} {int(level)}")
 
@@ -75,6 +84,30 @@ def gpio_direction_pull_and_open_drain(r):
         assert get(r, apid, 0x10) == 0  # Open drain low drives low.
         put(r, apid, 0x46, 0)
         assert get(r, apid, 0x10) == 0  # Disabled input buffer.
+
+    # An unused GPIO also proves the actual named output-enable wire releases,
+    # independently of the RT-status result seen through SPMI.
+    apid, line = IO_FIRST + 1, 1
+    put(r, apid, 0x40, 2)
+    put(r, apid, 0x46, 0x80)
+    for buffer, value in ((0x00, 1), (0x10, 0), (0x20, 1)):
+        external = 1 - value
+        put(r, apid, 0x45, buffer | 1)
+        put(r, apid, 0x44, value << 7)
+        pin(r, "gpio-in", line, external)
+        assert get(r, apid, 0x10) == value and r.irq[line]
+        put(r, apid, 0x45, buffer)  # PMIC_GPIO_STRENGTH_NO, all buffer types.
+        assert get(r, apid, 0x45) == buffer
+        assert get(r, apid, 0x10) == external and not r.irq[line]
+        pin(r, "gpio-in", line, value)
+        assert get(r, apid, 0x10) == value and not r.irq[line]
+        pin(r, "gpio-in", line, external)
+        assert get(r, apid, 0x10) == external and not r.irq[line]
+        put(r, apid, 0x45, buffer | 1)
+        assert get(r, apid, 0x10) == value and r.irq[line]
+    return {"no_drive_releases_actual_gpio_oe": True,
+            "no_drive_external_input_and_drive_restore": True,
+            "no_drive_buffer_subcases": ["push-pull", "open-drain", "open-source"]}
 
 
 def gpio_irq_masks_edge_level_and_second_owner_word(r):
@@ -387,7 +420,9 @@ def main():
                         missing_io_profile_rejects_migration):
                 details = test(a, directory) or {}
             else:
-                r = SpmiRig(a, directory)
+                rig = (GpioOutputRig if test is gpio_direction_pull_and_open_drain
+                       else SpmiRig)
+                r = rig(a, directory)
                 details = test(r) or {}
             checks.append({"name": test.__name__, "passed": True, **details})
         except Exception:
