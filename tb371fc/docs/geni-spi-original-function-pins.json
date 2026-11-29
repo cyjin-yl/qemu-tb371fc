@@ -1,0 +1,84 @@
+{
+  "image": "/work/physical-usb-cf805-20261129/six-lun-assembly-001/prepared/kernel.bin",
+  "image_sha256": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+  "text_virtual_address": "0xffffff8008080000",
+  "functions": [
+    {
+      "symbol": "get_se_proto",
+      "virtual_address": "0xffffff8008ce8190",
+      "image_offset": "0xc68190",
+      "size": 16,
+      "sha256": "891dbb0c156d2d1ab4aba5c0b95aaa7a44cfb794ad4d28cfb2341d3a8e6e1f7c"
+    },
+    {
+      "symbol": "geni_se_init",
+      "virtual_address": "0xffffff8008ce81c0",
+      "image_offset": "0xc681c0",
+      "size": 176,
+      "sha256": "b7357045392e4b383a7758bb80575e143ef203eda2c2f60dd68ca38849ee013d"
+    },
+    {
+      "symbol": "geni_se_select_mode",
+      "virtual_address": "0xffffff8008ce8270",
+      "image_offset": "0xc68270",
+      "size": 448,
+      "sha256": "68621a7e58db6633716d70f4a33b1e963be4e5d419646d854239b42d0f0e16f8"
+    },
+    {
+      "symbol": "spi_geni_prepare_transfer_hardware",
+      "virtual_address": "0xffffff8008914468",
+      "image_offset": "0x894468",
+      "size": 1544,
+      "sha256": "f45b3a5fdae8181351ad0f951d91109d4422ce4f41c12de59886f6eb1461b561"
+    },
+    {
+      "symbol": "spi_geni_transfer_one",
+      "virtual_address": "0xffffff80089150e0",
+      "image_offset": "0x8950e0",
+      "size": 3968,
+      "sha256": "421d686d8a3690927a1f0a69195d5ee798da52557557eaa946a01c00f2bc4257"
+    },
+    {
+      "symbol": "geni_spi_irq",
+      "virtual_address": "0xffffff8008914020",
+      "image_offset": "0x894020",
+      "size": 1096,
+      "sha256": "27e1ffe9b844a9f088307b0de3ae60d13efb9b3a2977ab78fda24fa4adcdc2da"
+    },
+    {
+      "symbol": "nvt_write_addr",
+      "virtual_address": "0xffffff8008ad8090",
+      "image_offset": "0xa58090",
+      "size": 256,
+      "sha256": "d8df91687554ead5b318b4b285a18fa7a311ffd28d3fd714d859e8e3e1caf409"
+    },
+    {
+      "symbol": "nvt_eng_reset",
+      "virtual_address": "0xffffff8008ad8778",
+      "image_offset": "0xa58778",
+      "size": 48,
+      "sha256": "7d231b2c9d5a8ced5c326b8e9ed104024aeac8d0a2bce0c2628d3175c0d100cf"
+    },
+    {
+      "symbol": "CTP_SPI_WRITE",
+      "virtual_address": "0xffffff8008ad7e88",
+      "image_offset": "0xa57e88",
+      "size": 408,
+      "sha256": "586d065cd29146bb09d986248c7b531980b54a9ff5625c5b9507636c45415b20"
+    },
+    {
+      "symbol": "CTP_SPI_READ",
+      "virtual_address": "0xffffff8008ad7cd0",
+      "image_offset": "0xa57cd0",
+      "size": 440,
+      "sha256": "cc270c38cef344be4bc9647ef80c920b2bde7a0fdb783b800e92a9f541c8353d"
+    },
+    {
+      "symbol": "nvt_ts_probe",
+      "virtual_address": "0xffffff8008ad9e10",
+      "image_offset": "0xa59e10",
+      "size": 5512,
+      "sha256": "fe13556ed6103282717034daaa9fb56ceb4b273716841c0283c2439cbcbcf3d8"
+    }
+  ]
+}

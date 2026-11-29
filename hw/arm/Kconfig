@@ -740,6 +740,7 @@ config LENOVO_TB371FC
     select DEVICE_TREE
     select GENERIC_LOADER
     select QCOM_GENI_UART
+    select QCOM_SM8250_GENI_SPI
     select QCOM_SM8250_GCC
     select QCOM_SM8250_GPUCC
     select QCOM_SM8250_NPUCC
