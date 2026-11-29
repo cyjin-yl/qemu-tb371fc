@@ -109,6 +109,18 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/dispcc-lucid-status" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dispcc-lucid-status.log"
+      - name: Upload the passed RSC and Lucid component build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tb371fc-reset-lucid-${{ github.sha }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/qemu-build/qemu-system-aarch64
+            ${{ runner.temp }}/tb371fc-results/source-commit.txt
+            ${{ runner.temp }}/tb371fc-results/qemu.sha256
+            ${{ runner.temp }}/tb371fc-results/mdss-rsc/result.json
+            ${{ runner.temp }}/tb371fc-results/dispcc-lucid-status/result.json
       - name: Check DPU CTL latches, parallel source rectangles and dual mixers
         run: |
           set -euo pipefail

@@ -216,7 +216,8 @@ class Stream:
         require(len(candidates) == 1, 'one complete VMDESCRIPTION trailer')
         self.end, self.desc = candidates[0]
         # The private GMU Cortex-M3 selects the board's 1 KiB minimum page.
-        require(self.desc.get('page_size') == 1024, 'GMU board migration page size')
+        require(type(self.desc.get('page_size')) is int and self.desc['page_size'] == 1024,
+                'GMU board migration page size')
         self.devices = {}
         for device in self.desc['devices']:
             key = (device['name'], device['instance_id'])
@@ -369,6 +370,7 @@ class Stream:
                 else:
                     require(self.take(self.uint(4)) == b'tb371fc', 'machine configuration')
             elif typ in (1, 4):
+                require(last_sid is None, 'missing previous section footer')
                 sid = self.uint(4); name = self.string(); instance = self.uint(4); version = self.uint(4)
                 require(sid not in self.sections, 'duplicate section ID')
                 key = (name, instance)
@@ -383,6 +385,7 @@ class Stream:
                     if name == 'cpu': self.cpu(instance, version, body, start, sid)
                 last_sid = sid
             elif typ in (2, 3):
+                require(last_sid is None, 'missing previous iterative section footer')
                 sid = self.uint(4)
                 require(self.sections.get(sid) == (('ram', 0), 4), 'unexpected iterative device')
                 self.ram(); last_sid = sid
@@ -393,11 +396,21 @@ class Stream:
                 require(self.uint(2) == 11 and self.uint(2) == 0, 'unexpected migration command')
             else:
                 raise ValueError(f'unknown migration marker {typ} at {start}')
+        require(last_sid is None, 'missing final section footer')
         require(self.pos == self.end and self.uint(1) == 0 and self.uint(1) == 6, 'forward parser did not reach exact trailer')
         size = self.uint(4); require(self.take(size) == self.raw[self.end + 6:] and self.pos == len(self.raw), 'complete trailer')
         require(sorted(c['instance'] for c in self.cpus) == list(range(8)), 'eight unique complete CPU sections')
         require([c['instance'] for c in self.auxiliary_cpus] == [8], 'one complete GMU CPU section')
         self.cpus.sort(key=lambda c: c['instance'])
+        # The metadata cannot stand in for devices absent from the wire.
+        companions = [(key, version) for key, version in self.sections.values()
+                      if key[0].startswith('armv7m') or key[0] == 'tb371fc-gmu']
+        require(sorted(companions) == sorted([
+            (('armv7m_nvic', 0), 4), (('armv7m_systick', 0), 3),
+            (('armv7m', 0), 1), (('tb371fc-gmu', 0), 2)]),
+            'complete exact GMU wire companions')
+        require(sorted(instance for name, instance in self.devices if name == 'cpu') ==
+                list(range(9)), 'declared CPU inventory matches complete wire inventory')
         return {'bytes': len(self.raw), 'sha256': digest(self.raw), 'cpu_sections': self.cpus,
                 'auxiliary_cpu_sections': self.auxiliary_cpus, 'page_size': 1024,
                 'ram_blocks': self.ram_sizes, 'ram_pages_parsed': self.ram_pages,

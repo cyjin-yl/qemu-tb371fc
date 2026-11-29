@@ -327,6 +327,13 @@ class Wire:
         equal(sorted(c['instance'] for c in self.cpu),list(range(8)),'all eight CPU sections')
         equal([c['instance'] for c in self.aux],[8],'one unique complete GMU CPU section')
         self.cpu.sort(key=lambda c:c['instance'])
+        actual_aux=[(key,version) for key,version in self.ids.values()
+                    if key[0].startswith('armv7m') or key[0]=='tb371fc-gmu']
+        equal(sorted(actual_aux),sorted([
+            (('armv7m_nvic',0),4),(('armv7m_systick',0),3),
+            (('armv7m',0),1),(('tb371fc-gmu',0),2)]),'exact actual GMU wire device inventory')
+        declared=sorted(index for name,index in self.devices if name=='cpu')
+        equal(declared,list(range(9)),'exact declared nine-CPU inventory')
         need(all(c['profile']==(1 if mode else None) for c in self.cpu),'all eight saved modes')
         return {'bytes':len(self.b),'sha256':sha(self.b),'cpu_sections':self.cpu,
                 'auxiliary_cpu_sections':self.aux,'page_size':1024,'ram_blocks':self.ram,
