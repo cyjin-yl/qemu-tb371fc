@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /*
- * SM8250 GENI I2C empty-bus reference controller.
+ * SM8250 GENI I2C empty-bus and optional FIFO reference controller.
  * This interface describes a virtual policy, not captured firmware or slaves.
  */
 #ifndef HW_MISC_QCOM_SM8250_GENI_I2C_H
@@ -22,6 +22,8 @@ OBJECT_DECLARE_SIMPLE_TYPE(QcomGeniI2CState, QCOM_SM8250_GENI_I2C)
 #define QCOM_GENI_I2C_VMSTATE_BYTES 305
 #define QCOM_GENI_I2C_LEGACY_PROFILE_ID UINT32_C(0x47493231)
 #define QCOM_GENI_I2C_PROFILE_ID UINT32_C(0x47493232)
+/* FIFO on the GI22 topology; distinct from older GIF1/GIF2 streams. */
+#define QCOM_GENI_I2C_FIFO_PROFILE_ID UINT32_C(0x47494633)
 #define QCOM_GENI_I2C_FW_REVISION UINT32_C(0x00000300)
 #define QCOM_GENI_I2C_HW_PARAM UINT32_C(0x20100000)
 #define QCOM_GENI_I2C_IOS_IDLE UINT32_C(3)

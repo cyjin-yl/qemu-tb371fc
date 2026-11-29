@@ -621,6 +621,50 @@ def secondary_phy_independent_and_reset_cancels_pending(r):
     r.clock_hz("/machine/usb0/pipe", 125_000_000)
 
 
+def primary_tx_preemphasis_retains_both_lanes_without_signalling_lock(r):
+    # Pinned kona-qmp-usb3.h names TXA/TXB_PRE_EMPH at 0x1308/0x1708.
+    # The production driver reads both before PCS startup. These byte-wide
+    # digital controls retain settings; no analog PHY-lock result is invented.
+    tuning = ((0x1308, 0xa5), (0x1708, 0x5a))
+    before = r.log_path.read_text().count("unsupported")
+    for offset, value in tuning:
+        assert r.get(SS[0] + offset) == 0  # Explicit reference reset policy.
+        r.put(SS[0] + offset, value)
+        assert r.get(SS[0] + offset) == value
+    assert r.log_path.read_text().count("unsupported") == before
+    assert r.get(SS[0] + 0x1c14) == 0x40
+    r.step(10000)
+    r.clock_hz("/machine/usb0/pipe", 0)
+    r.clock_hz("/machine/usb1/pipe", 0)
+    for offset, value in tuning:
+        for invalid in (0x100, 0xffffffff):
+            count = r.log_path.read_text().count("unsupported")
+            r.put(SS[0] + offset, invalid)
+            assert r.get(SS[0] + offset) == value
+            assert r.log_path.read_text().count("unsupported") == count + 1
+    for offset in (0x130c, 0x170c):
+        assert offset not in dict(recipes()[0])
+        count = r.log_path.read_text().count("unsupported")
+        r.get(SS[0] + offset)
+        r.put(SS[0] + offset, 1)
+        assert r.log_path.read_text().count("unsupported") == count + 2
+    status = r.phy(0)
+    assert r.get(SS[0] + status) == 0
+    for offset, value in tuning:
+        assert r.get(SS[0] + offset) == value
+    r.clock_hz("/machine/usb0/pipe", 125_000_000)
+    r.gw(0xf054, 0)
+    assert r.get(SS[0] + status) == 0x40
+    r.clock_hz("/machine/usb0/pipe", 0)
+    r.command("set_irq_in /machine/usb0 reset 2 1")
+    r.command("set_irq_in /machine/usb0 reset 2 0")
+    for offset, _ in tuning:
+        assert r.get(SS[0] + offset) == 0
+    r.gw(0xf054, 1)
+    r.step(10000)
+    r.clock_hz("/machine/usb0/pipe", 0)
+
+
 def secondary_tx_tuning_is_stored_and_does_not_signal_lock(r):
     # Actual production msm_ssphy_qmp_init unconditionally reads these three
     # words before starting PCS. Optional software tuning uses only bits 5:0.
@@ -899,6 +943,7 @@ PMIC_TESTS = (
 USB_TESTS = (
     dual_controller_capabilities_and_sparse_windows, controller_power_and_core_reset_gate_dma,
     primary_phy_requires_recipe_and_real_clock, secondary_phy_independent_and_reset_cancels_pending,
+    primary_tx_preemphasis_retains_both_lanes_without_signalling_lock,
     secondary_tx_tuning_is_stored_and_does_not_signal_lock,
     ss_link_debug_requires_phy_clock_and_explicit_peer,
     dwc3_reset_generic_and_endpoint_commands_are_finite,
@@ -964,6 +1009,8 @@ def migration_checks(args, directory, checks):
         source.device()
         for offset, value in ((0x214, 0x3f), (0x308, 0x15), (0x20c, 0x2a)):
             source.put(SS[1] + offset, value)
+        for offset, value in ((0x1308, 0xa5), (0x1708, 0x5a)):
+            source.put(SS[0] + offset, value)
         source.phy(0, wait=False)
         # Keep PHY pending while commands below complete: finish its first transition,
         # then remove/reapply power immediately before the snapshot.
@@ -995,6 +1042,8 @@ def migration_checks(args, directory, checks):
         assert target.get(WITNESS) == 0x5553424d
         for offset, value in ((0x214, 0x3f), (0x308, 0x15), (0x20c, 0x2a)):
             assert target.get(SS[1] + offset) == value
+        for offset, value in ((0x1308, 0xa5), (0x1708, 0x5a)):
+            assert target.get(SS[0] + offset) == value
         assert target.ur(0xc82c) & ACTIVE
         assert target.get(SS[0] + 0x1c14) & 0x40
         target.monitor("cont")

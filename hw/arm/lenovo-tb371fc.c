@@ -50,6 +50,7 @@
 #include "hw/misc/qcom-sm8250-pcie-empty.h"
 #include "hw/pci-host/qcom-sm8250-pcie.h"
 #include "hw/misc/qcom-sm8250-geni-i2c.h"
+#include "hw/i2c/mm8013.h"
 #include "hw/misc/qcom-sm8250-gpucc.h"
 #include "hw/misc/qcom-sm8250-npucc.h"
 #include "hw/misc/qcom-npu-smp2p.h"
@@ -74,6 +75,7 @@
 #include "hw/misc/qcom-ipcc.h"
 #include "hw/misc/qcom-qsee-irq.h"
 #include "hw/misc/qcom-sm8250-spss-irq-mask.h"
+#include "hw/misc/qcom-sm8250-spss-utils.h"
 #include "hw/misc/qcom-sm8250-rpm-stats-offset.h"
 #include "hw/misc/qcom-sm8250-ddr-stats-offset.h"
 #include "hw/misc/qcom-sm8250-qce-bam.h"
@@ -208,6 +210,8 @@ struct TB371FCMachineState {
     DeviceState *geni_i2c[QCOM_GENI_I2C_INSTANCE_COUNT];
     bool geni_i2c_enabled;
     bool geni_i2c_native_se4;
+    bool mm8013_reference;
+    uint32_t mm8013_profile;
     QcomSm8250GccState gcc;
     DeviceState *ufs;
     DeviceState *usb[2];
@@ -215,6 +219,8 @@ struct TB371FCMachineState {
     uint32_t usb_profile;
     bool sdcc2_reference;
     uint32_t sdcc2_profile;
+    bool spss_absent_reference;
+    uint32_t spss_profile;
     DeviceState *dsi_pll;
     DeviceState *dp_pll;
     DeviceState *llcc;
@@ -1721,6 +1727,16 @@ static unsigned tb371fc_geni_i2c_instance_count(TB371FCMachineState *s)
                                 QCOM_GENI_I2C_LEGACY_INSTANCE_COUNT;
 }
 
+static const VMStateDescription vmstate_tb371fc_mm8013_config = {
+    .name = "tb371fc/mm8013-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(mm8013_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
 {
     /* Retained command-line alias; enabled topology is always GI22. */
@@ -1728,6 +1744,12 @@ static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
         error_report("geni-i2c-native-se4 requires geni-i2c-enabled=on");
         exit(EXIT_FAILURE);
     }
+    if (s->mm8013_reference && !s->geni_i2c_enabled) {
+        error_report("mm8013-reference requires geni-i2c-enabled=on");
+        exit(EXIT_FAILURE);
+    }
+    s->mm8013_profile = s->mm8013_reference;
+    vmstate_register(NULL, 0, &vmstate_tb371fc_mm8013_config, s);
     for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
         const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
         DeviceState *dev = qdev_new(TYPE_QCOM_SM8250_GENI_I2C);
@@ -1738,6 +1760,8 @@ static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
         dev->id = g_strdup(name);
         qdev_prop_set_uint32(dev, "instance-id", inst->id);
         qdev_prop_set_bit(dev, "enabled-reference", s->geni_i2c_enabled);
+        qdev_prop_set_bit(dev, "fifo-reference",
+                          s->mm8013_reference && inst->id == 3);
     }
 }
 
@@ -1797,6 +1821,15 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, inst->base);
         sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
                             qdev_get_gpio_in(s->gic, inst->spi));
+        if (s->mm8013_reference && inst->id == 3) {
+            I2CBus *bus = I2C_BUS(qdev_get_child_bus(dev, "i2c"));
+            I2CSlave *slave = i2c_slave_new(TYPE_MM8013_REFERENCE,
+                                           MM8013_I2C_ADDRESS);
+
+            /* Original DT: /soc/i2c@98c000/mitsumi,mm8013@55. */
+            object_property_add_child(OBJECT(s), "mm8013", OBJECT(slave));
+            i2c_slave_realize_and_unref(slave, bus, &error_fatal);
+        }
     }
     if (s->geni_i2c_enabled) {
         /* Wrapper 0 and 1 also retain HS and console UART, respectively. */
@@ -3049,6 +3082,38 @@ static void tb371fc_create_sdcc2(TB371FCMachineState *s)
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(s->gic, 222));
 }
 
+static const VMStateDescription vmstate_tb371fc_spss_config = {
+    .name = "tb371fc/spss-emulation-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(spss_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static void tb371fc_create_spss_utils(TB371FCMachineState *s)
+{
+    DeviceState *dev;
+    static const uint64_t bases[QCOM_SPSS_UTILS_REGISTERS] = {
+        QCOM_SPSS_UTILS_MODE_BASE, QCOM_SPSS_UTILS_IAR_ENABLE_BASE,
+        QCOM_SPSS_UTILS_IAR_STATE_BASE, QCOM_SPSS_UTILS_EMULATION_BASE,
+    };
+
+    s->spss_profile = s->spss_absent_reference;
+    vmstate_register(NULL, 0, &vmstate_tb371fc_spss_config, s);
+    if (!s->spss_absent_reference) {
+        return;
+    }
+    dev = qdev_new(TYPE_QCOM_SM8250_SPSS_UTILS);
+    object_property_add_child(OBJECT(s), "spss-utils", OBJECT(dev));
+    qdev_prop_set_bit(dev, "enabled-reference", true);
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    for (unsigned i = 0; i < ARRAY_SIZE(bases); i++) {
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), i, bases[i]);
+    }
+}
+
 static void tb371fc_init(MachineState *ms)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(ms);
@@ -3111,6 +3176,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_tsens(s);
     tb371fc_create_watchdog(s);
     tb371fc_create_boot_resources(s);
+    tb371fc_create_spss_utils(s);
     tb371fc_create_coresight_tmc(s);
     tb371fc_create_coresight_replicators(s);
     tb371fc_create_coresight_funnels(s);
@@ -3622,6 +3688,22 @@ static void tb371fc_set_pcie_empty_reference(Object *obj, bool value, Error **er
     s->pcie_empty_reference = value;
 }
 
+static bool tb371fc_get_mm8013_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->mm8013_reference;
+}
+
+static void tb371fc_set_mm8013_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "mm8013-reference is fixed after machine creation");
+        return;
+    }
+    s->mm8013_reference = value;
+}
+
 static bool tb371fc_get_geni_i2c_enabled(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->geni_i2c_enabled;
@@ -3942,15 +4024,40 @@ static void tb371fc_set_aoss_stats_reference(Object *obj, bool value,
     s->aoss_stats_reference = value;
 }
 
+static char *tb371fc_get_spss_emulation_reference(Object *obj, Error **errp)
+{
+    return g_strdup(TB371FC_MACHINE(obj)->spss_absent_reference ?
+                     "absent" : "off");
+}
+
+static void tb371fc_set_spss_emulation_reference(Object *obj, const char *value,
+                                                Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "spss-emulation-reference is fixed after creation");
+        return;
+    }
+    if (strcmp(value, "off") && strcmp(value, "absent")) {
+        error_setg(errp, "spss-emulation-reference must be off or absent");
+        return;
+    }
+    s->spss_absent_reference = !strcmp(value, "absent");
+}
+
 static void tb371fc_instance_init(Object *obj)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    s->spss_absent_reference = false;
 
     s->rpmh_profile = g_strdup("off");
     s->spmi_profile = g_strdup("off");
     s->spmi_debug_fuse_enabled = false;
     s->geni_i2c_enabled = false;
     s->geni_i2c_native_se4 = false;
+    s->mm8013_reference = false;
     s->spmi_debug_fuse_word = NULL;
     s->qfprom_gpu_enabled = false;
     s->qfprom_gpu_speed_bin_byte = NULL;
@@ -3999,6 +4106,12 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     SmcccProviderClass *smccc = SMCCC_PROVIDER_CLASS(oc);
 
     smccc->call = tb371fc_smccc_call;
+    object_class_property_add_str(oc, "spss-emulation-reference",
+        tb371fc_get_spss_emulation_reference,
+        tb371fc_set_spss_emulation_reference);
+    object_class_property_set_description(oc, "spss-emulation-reference",
+        "off (default) or explicit absent-SPU reference; four read-only "
+        "source-bound words, no physical fuse identity or secure processor");
 
     mc->desc = "Experimental Lenovo TB371FC (SM8250 subset; A55/A77)";
     mc->init = tb371fc_init;
@@ -4083,12 +4196,17 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "pcie-empty-reference",
         "Explicit captured PCIe 0/1 control and PHY reference with empty "
         "ports (default off); no endpoint, link-up, DMA or physical PHY claim");
+    object_class_property_add_bool(oc, "mm8013-reference",
+        tb371fc_get_mm8013_reference, tb371fc_set_mm8013_reference);
+    object_class_property_set_description(oc, "mm8013-reference",
+        "Attach a synthetic MM8013 battery at SE3/0x55 using FIFO I2C "
+        "(default off); no physical battery measurements or analog model");
     object_class_property_add_bool(oc, "geni-i2c-enabled",
         tb371fc_get_geni_i2c_enabled, tb371fc_set_geni_i2c_enabled);
     object_class_property_set_description(oc, "geni-i2c-enabled",
         "Enable the ten declared I2C controller instances with the "
-        "virtual empty-bus policy (default off); address NACK, no slaves "
-        "or successful payload/DMA traffic");
+        "empty-bus policy (default off), except explicitly enabled "
+        "slave reference profiles; no DMA payload");
     object_class_property_add_bool(oc, "geni-i2c-native-se4",
         tb371fc_get_geni_i2c_native_se4, tb371fc_set_geni_i2c_native_se4);
     object_class_property_set_description(oc, "geni-i2c-native-se4",

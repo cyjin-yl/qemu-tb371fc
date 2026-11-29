@@ -677,7 +677,8 @@ static bool usb_ss_reg(QcomSM8250USBState *s, unsigned reg, bool write)
     if (!s->instance &&
         (reg == 0 || reg == 4 || reg == 8 || reg == 0xc ||
          reg == 0x10 || reg == 0x1c || reg == 0x120c ||
-         reg == 0x1214 || reg == 0x160c || reg == 0x1614)) {
+         reg == 0x1214 || reg == 0x1308 || reg == 0x160c ||
+         reg == 0x1614 || reg == 0x1708)) {
         return true;
     }
     for (unsigned i = 0; i < count; i++) {
