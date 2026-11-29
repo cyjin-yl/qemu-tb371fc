@@ -113,6 +113,7 @@ static const SpiRegister spi_registers[R_COUNT] = {
 struct QcomGeniSpiState {
     SysBusDevice parent_obj;
     MemoryRegion mmio;
+    MemoryRegion wrapper_version;
     MemoryRegion *dma_mr;
     AddressSpace dma_as;
     SSIBus *bus;
@@ -685,6 +686,44 @@ static const MemoryRegionOps spi_ops = {
     .impl = { .min_access_size = 1, .max_access_size = 8, .unaligned = true },
 };
 
+/* The fixed platform helper's only wrapper-common MMIO is HW_VER at +4.
+ * Follow the existing HS UART's bounded, AHB-qualified version view. The
+ * separate wrapper address remains readable with the SE clock stopped. */
+static MemTxResult spi_wrapper_read(void *opaque, hwaddr offset,
+                                   uint64_t *value, unsigned size,
+                                   MemTxAttrs attrs)
+{
+    QcomGeniSpiState *s = opaque;
+
+    *value = 0;
+    if (offset || size != 4 || !spi_bus_on(s)) {
+        qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_GENI_SPI
+                      ": rejected wrapper read offset=0x%" HWADDR_PRIx
+                      " size=%u\n", offset, size);
+        return MEMTX_ERROR;
+    }
+    *value = QCOM_GENI_SPI_WRAPPER_VERSION;
+    return MEMTX_OK;
+}
+
+static MemTxResult spi_wrapper_write(void *opaque, hwaddr offset,
+                                    uint64_t value, unsigned size,
+                                    MemTxAttrs attrs)
+{
+    qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_GENI_SPI
+                  ": rejected wrapper write offset=0x%" HWADDR_PRIx
+                  " size=%u\n", offset, size);
+    return MEMTX_ERROR;
+}
+
+static const MemoryRegionOps spi_wrapper_ops = {
+    .read_with_attrs = spi_wrapper_read,
+    .write_with_attrs = spi_wrapper_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+    .valid = { .min_access_size = 1, .max_access_size = 8, .unaligned = true },
+    .impl = { .min_access_size = 1, .max_access_size = 8, .unaligned = true },
+};
+
 static void spi_clear(QcomGeniSpiState *s)
 {
     spi_unschedule(s);
@@ -904,6 +943,10 @@ static void spi_init(Object *obj)
     memory_region_init_io(&s->mmio, obj, &spi_ops, s,
                           TYPE_QCOM_SM8250_GENI_SPI, QCOM_GENI_SPI_SIZE);
     sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->mmio);
+    memory_region_init_io(&s->wrapper_version, obj, &spi_wrapper_ops, s,
+                          TYPE_QCOM_SM8250_GENI_SPI "/wrapper-version",
+                          QCOM_GENI_SPI_WRAPPER_WINDOW_BYTES);
+    sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->wrapper_version);
     sysbus_init_irq(SYS_BUS_DEVICE(obj), &s->irq);
     qdev_init_gpio_out_named(DEVICE(obj), s->cs, "cs", 4);
     qdev_init_gpio_in_named(DEVICE(obj), spi_reset_input, "reset", 1);

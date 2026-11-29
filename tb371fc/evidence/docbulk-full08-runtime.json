@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "scope": "Full08 source-backed GENI SPI wrapper and actual runtime validation; captured Android still stops in late RPMh bus initialization.",
+  "candidate": {
+    "label": "full08",
+    "qemu_sha256": "e52e6c33e00ae983b9471e9e21d4d3735545c7cd1ef05e038acc1cf03ba1b315",
+    "source_tree_sha1": "47a622788598d921e49b1c0f15f592a9464392cc",
+    "build_receipt_sha256": "e9fd4e715404a4ffd458baddcfe3b0c3afab1870d8198a16ed11c50b12c897c1",
+    "source_snapshot_sha256": "aaa93a1043e37807a6a313b39dfd93057a8d5e799a01b26844b971c3d5a17ba7",
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false
+  },
+  "build": {
+    "returncode": 0,
+    "elapsed_seconds": 169.2750140700373,
+    "integrated_machine_smoke_passed": true
+  },
+  "same_binary_component_checks": {
+    "passed": true,
+    "total": 97,
+    "suites": [
+      {
+        "name": "GENI SPI GSP2, wrapper version, FIFO, translated DMA and migration",
+        "checks": 97,
+        "evidence": "geni-spi-wrapper-runtime.json",
+        "raw_receipt_sha256": "09667f62ab1affcbe9aac8e3719eebf861cacad615a355dd4c64c24052714cf2",
+        "test_sha256": "f3e23fca8263c0bee413f92f84b6fbff55f5a4733229f5726d8c765920b9fe46"
+      }
+    ]
+  },
+  "same_source_host_unit_checks": {
+    "passed": true,
+    "total": 14,
+    "scope": "Host C unit binaries built normally from the frozen full08 source; no native QEMU reconfiguration or replacement",
+    "raw_receipt_sha256": "3b5578d7f494b0c94497eb313e0846597250a28b964c3ac1774f9956977eb5f3",
+    "build": {
+      "command": [
+        "ninja",
+        "-j",
+        "2",
+        "tests/unit/test-ufs-crypto",
+        "tests/unit/test-ufs-sg"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 35.87965532095404
+    },
+    "checks": [
+      {
+        "name": "test-ufs-crypto",
+        "returncode": 0,
+        "expected_checks": 6,
+        "actual_checks": 6,
+        "binary_sha256": "5ff266c96cc10e3b6daf061f1fd2dcabd797293b48394e86b3a3ff9a6041dafe",
+        "passed": true
+      },
+      {
+        "name": "test-ufs-sg",
+        "returncode": 0,
+        "expected_checks": 8,
+        "actual_checks": 8,
+        "binary_sha256": "332a4bffe04a5efc5cd6d0bb01972691ec8ecd43c563db9f44aa1eaf94cdf9dd",
+        "passed": true
+      }
+    ],
+    "source_unchanged": true,
+    "native_qemu_unchanged": true
+  },
+  "native_observation": {
+    "evidence": "docbulk-original-input-observation.json",
+    "candidate": "full08",
+    "outcome": "kernel-failure",
+    "first_fault_function": "rpmh_rsc_debug+0x52c/0x530",
+    "unsupported_resource": "ALC",
+    "address": "0x00050080",
+    "android_userspace_observed": false,
+    "unchanged_captured_inputs": true,
+    "original_luns": 6
+  },
+  "predecessor_public_ci": {
+    "candidate": "full06",
+    "head_sha": "000f08edbc0d2e9283ec985001650382f50ece2d",
+    "run_id": 46217330530,
+    "url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46217330530",
+    "cpu_job_conclusion": "success",
+    "board_job_conclusion": "success",
+    "claimed_as_full08_ci": false
+  },
+  "scope_qualifications": [
+    "Full07's 491 local checks and full06's public CI are retained separately, not counted as new full08 executions.",
+    "The 14 host C unit checks use separate test executables from the frozen full08 source; they are not 14 native-QEMU guest checks.",
+    "The independent PCI companion build has not completed at this checkpoint; no new full08 PCI-qtest result is claimed here.",
+    "No Android userspace, boot completion, touch input, physical display or silicon conformance is claimed.",
+    "Later ALC model sources are excluded from this full08 publication."
+  ]
+}

@@ -1724,6 +1724,8 @@ static void tb371fc_realize_geni_spi(TB371FCMachineState *s)
     }
     sysbus_realize_and_unref(SYS_BUS_DEVICE(s->geni_spi), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(s->geni_spi), 0, QCOM_GENI_SPI_BASE);
+    sysbus_mmio_map(SYS_BUS_DEVICE(s->geni_spi), 1,
+                    QCOM_GENI_SPI_WRAPPER_VERSION_ADDRESS);
     sysbus_connect_irq(SYS_BUS_DEVICE(s->geni_spi), 0,
                         qdev_get_gpio_in(s->gic, QCOM_GENI_SPI_IRQ));
     /* No touchscreen or other SSI peer is invented by the board. */

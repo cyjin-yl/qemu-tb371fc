@@ -248,7 +248,7 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/geni-spi-sm8250" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/geni-spi-sm8250.log"
-          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 78 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/geni-spi-sm8250/result.json"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 97 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/geni-spi-sm8250/result.json"
       - name: Check UFS configuration descriptors from canonical LUN topology
         run: |
           set -euo pipefail

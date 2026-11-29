@@ -26,6 +26,7 @@ if not __debug__:
 
 ROOT = Path(__file__).resolve().parents[2]
 SE, GCC, APPS, CB = 0x00880000, 0x00100000, 0x15000000, 0x15080000
+WRAPPER_VERSION_ADDRESS, WRAPPER_VERSION = 0x008C0004, 0x20050000
 VOTE, RCG, CFG, RESET = 0x52010, 0x1E010, 0x1E014, 0x1E000
 TABLE, TX_PA, RX_PA = 0x82000000, 0x80010000, 0x80020000
 TX_IOVA, RX_IOVA = 0x10000, 0x20000
@@ -290,6 +291,50 @@ def main():
 
         r = start("vendor-init-and-fifo")
         clocks_on(r)
+        version = r.r(WRAPPER_VERSION_ADDRESS)
+        check("wrapper-reference-version-decodes-two-five-zero",
+              (version >> 28, (version >> 16) & 0xFFF, version & 0xFFFF)
+              == (2, 5, 0))
+        tree = r.monitor("human-monitor-command", {"command-line": "info mtree"})
+        wrapper_lines = [line.lower() for line in tree.splitlines()
+                         if "qcom-sm8250-geni-spi/wrapper-version" in line]
+        check("wrapper-is-an-exact-four-byte-view",
+              any("00000000008c0004-00000000008c0007" in line
+                  for line in wrapper_lines))
+        votes = r.r(GCC + VOTE)
+        r.w(GCC + VOTE, votes & ~0x10)
+        r.step()
+        check("wrapper-readable-with-serial-clock-stopped",
+              r.r(WRAPPER_VERSION_ADDRESS) == WRAPPER_VERSION and
+              r.monitor("qom-get", {"path": DEVICE + "/se-clk",
+                        "property": "qtest-clock-period"}) == 0)
+        r.w(GCC + VOTE, votes)
+        r.step()
+        for role, bit in (("m-ahb", 4), ("s-ahb", 2)):
+            r.w(GCC + VOTE, votes & ~bit)
+            r.step()
+            check(role + "-off-rejects-wrapper-read",
+                  r.r(WRAPPER_VERSION_ADDRESS) == 0 and
+                  r.monitor("qom-get", {"path": DEVICE + "/" + role,
+                            "property": "qtest-clock-period"}) == 0)
+            r.w(GCC + VOTE, votes)
+            r.step()
+            check(role + "-return-restores-wrapper-read",
+                  r.r(WRAPPER_VERSION_ADDRESS) == WRAPPER_VERSION)
+        r.w(WRAPPER_VERSION_ADDRESS, 0xFFFFFFFF)
+        r.command(f"writew {WRAPPER_VERSION_ADDRESS:#x} 1")
+        short_read = int(r.command(f"readw {WRAPPER_VERSION_ADDRESS:#x}")[0], 0)
+        byte_read = int(r.command(f"readb {WRAPPER_VERSION_ADDRESS + 1:#x}")[0], 0)
+        check("wrapper-readonly-and-short-accesses-rejected",
+              short_read == byte_read == 0 and
+              r.r(WRAPPER_VERSION_ADDRESS) == WRAPPER_VERSION)
+        check("wrapper-neighbours-remain-unmapped",
+              r.r(WRAPPER_VERSION_ADDRESS - 4) ==
+              r.r(WRAPPER_VERSION_ADDRESS + 4) == 0)
+        wrapper_log = (r.d / "qemu.stderr").read_text(errors="replace")
+        check("wrapper-rejections-have-device-diagnostics",
+              wrapper_log.count("rejected wrapper read") >= 4 and
+              wrapper_log.count("rejected wrapper write") >= 2)
         check("actual-protocol-read-is-spi", r.reg(0x68) == 0x100)
         check("explicit-fifo-personality", r.reg(0x64) == 0 and
               r.reg(0xE24) == r.reg(0xE28) == 0x20100000)
@@ -305,6 +350,27 @@ def main():
         check("source-packing-and-global-irq-mask", r.reg(0x260) == 0x7F8FE
               and r.reg(0x264) == 0xFFEFE
               and r.reg(0xE1C) == 0xF)
+        # Fixed driver's >=2.5 optional sampling and sideband delay paths.
+        # These are synthetic configuration inputs, not a silicon calibration.
+        cfg108 = (r.reg(0x2B0) & ~2 & ~0x700) | (3 << 8)
+        r.put(0x2B0, cfg108)
+        r.put(0x2B4, 1)  # CPOL=0 and CPHA=0 branch.
+        r.put(0x84, 1)
+        check("version-two-five-sampling-config-readback",
+              r.reg(0x2B0) == 0x300 and r.reg(0x2B4) == r.reg(0x84) == 1)
+        r.put(0x2B0, (r.reg(0x2B0) & ~0x300000) | (2 << 20))
+        r.put(0x274, r.reg(0x274) + 2)
+        check("source-sideband-and-pre-command-delay-readback",
+              r.reg(0x2B0) == 0x200300 and r.reg(0x274) == 2)
+        begin(r, 1, 4, 1)
+        feed(r, b"dly!")
+        r.step(3300)
+        check("pre-command-delay-does-not-complete-early",
+              r.prop("command-active") and not r.reg(0x610) & M_DONE)
+        r.step(500)
+        check("pre-command-delay-finishes-after-clocked-data",
+              not r.prop("command-active") and bool(r.reg(0x610) & M_DONE))
+        clear(r)
         begin(r, 1, 3)
         check("tx-command-waits-for-fifo-with-watermark",
               r.reg(0x40) == 1 and r.reg(0x610) & M_TX_WM and
@@ -416,6 +482,8 @@ def main():
         r, paused_stream = save_load("clock-paused-fifo", r)
         check("clock-paused-state-restored", r.reg(0x800) == 1 and
               r.prop("command-active") and not r.prop("engine-available"))
+        check("wrapper-restored-while-fifo-serial-clock-paused",
+              r.r(WRAPPER_VERSION_ADDRESS) == WRAPPER_VERSION)
         r.w(GCC + VOTE, votes)
         r.step(50_000)
         check("restored-clock-finishes-pending-word", r.reg(0x800) == 0 and
@@ -504,8 +572,12 @@ def main():
               r.r(0x00A90000 + 0x24) == 0x55)
         r.w(GCC + RESET, 1)
         r.step()
+        check("held-wrapper-reset-rejects-common-version-read",
+              r.r(WRAPPER_VERSION_ADDRESS) == 0)
         r.w(GCC + RESET, 0)
         r.step()
+        check("released-wrapper-reset-restores-immutable-version",
+              r.r(WRAPPER_VERSION_ADDRESS) == WRAPPER_VERSION)
         check("shared-wrapper-reset-clears-fifo-engine-and-configuration",
               r.reg(0x40) == r.reg(0x800) == r.reg(0x804) == r.reg(0x610) == 0
               and r.reg(0x48) == r.reg(0x258) == 0 and r.reg(0x68) == 0x100)
@@ -530,7 +602,12 @@ def main():
                "qcom-sm8250-geni-spi: invalid incoming state")
         wire = idle.read_bytes()
         body = section_body(wire, "qcom-sm8250-geni-spi")
-        check("known-wire-profile-prefix", struct.unpack_from(">I", wire, body)[0] == 0x47535031)
+        check("known-wire-profile-prefix", struct.unpack_from(">I", wire, body)[0] == 0x47535032)
+        old_profile = bytearray(wire)
+        struct.pack_into(">I", old_profile, body, 0x47535031)
+        path = args.out / "pre-wrapper-profile.migration"
+        path.write_bytes(old_profile)
+        reject("pre-wrapper-profile", path, "qcom-sm8250-geni-spi")
         for name, offset, replacement in (
             ("fifo-count-outside-capacity", 332, struct.pack(">I", 17)),
             ("reserved-cpol-state", 4 + 9 * 4, struct.pack(">I", 1)),

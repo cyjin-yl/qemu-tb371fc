@@ -428,6 +428,255 @@
           "[    8.239920] spss_utils [spss_probe]: Initialization completed ok, firmware_name [nospss]."
         ]
       }
+    },
+    {
+      "candidate": "full08",
+      "qemu_sha256": "e52e6c33e00ae983b9471e9e21d4d3735545c7cd1ef05e038acc1cf03ba1b315",
+      "source_tree_sha1": "47a622788598d921e49b1c0f15f592a9464392cc",
+      "started_utc": "2026-11-29T03:17:30.197833+00:00",
+      "finished_utc": "2026-11-29T03:18:09.121822+00:00",
+      "elapsed_seconds": 30.075,
+      "executed": true,
+      "outcome": "kernel-failure",
+      "first_kernel_failure": {
+        "source": "printk-0021/kernel-printk.log",
+        "line": 2828,
+        "text": "[   21.238365] Internal error: Oops - BUG: 0 [#1] PREEMPT SMP",
+        "guest_time_seconds": 21.238365
+      },
+      "first_fault_function": "rpmh_rsc_debug+0x52c/0x530",
+      "call_path": [
+        "rpmh_rsc_debug",
+        "rpmh_write_batch",
+        "msm_bus_commit_data",
+        "commit_late_init_data",
+        "msm_bus_device_late_init"
+      ],
+      "kernel_panic": {
+        "source": "printk-0021/kernel-printk.log",
+        "line": 2864,
+        "text": "[   21.242945] Kernel panic - not syncing: Attempted to kill init! exitcode=0x0000000b",
+        "guest_time_seconds": 21.242945
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "factory_provenance_verified": false,
+      "snapshot_consistent": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "stop_on_kernel_failure": true,
+      "core_input_digests_unchanged": {
+        "kernel": true,
+        "initrd": true,
+        "dtb": true,
+        "bootargs": true
+      },
+      "original_lun_stat_unchanged": [
+        {
+          "lun": 0,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 1,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 2,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 3,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 4,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 5,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        }
+      ],
+      "android_userspace_observed": false,
+      "android_boot_completed_observed": false,
+      "stock_android_boot_passed": false,
+      "observation_receipt_sha256": "3c1baf0381e626db2d8f5a010795064760068de3362d1af72e9ee1ebab011487",
+      "kernel_log_sha256": "57456698334fbc76c4db43d4431516bac18dc4ddccefd2c6c4ac74cfd201d303",
+      "qemu_log_sha256": "bb5abe7a89fc60f86cdbd790c5f6d2737f30bc74d9d228f405517d710768a0d2",
+      "observer_sha256": "9be3dbca2e89293d665987cf03d641d3d4a99ee40a4b43525ee45c3f229c900c",
+      "spi_progress": {
+        "same_candidate": true,
+        "kernel_log_sha256": "57456698334fbc76c4db43d4431516bac18dc4ddccefd2c6c4ac74cfd201d303",
+        "receipt_sha256": "3c1baf0381e626db2d8f5a010795064760068de3362d1af72e9ee1ebab011487",
+        "markers": {
+          "fifo-discovery": {
+            "line": 2591,
+            "guest_seconds": 10.44639
+          },
+          "chip-not-identified": {
+            "line": 2625,
+            "guest_seconds": 10.875757
+          },
+          "probe-einval": {
+            "line": 2626,
+            "guest_seconds": 10.890214
+          },
+          "driver-registration-returned": {
+            "line": 2627,
+            "guest_seconds": 10.890933
+          },
+          "rpmh-bus-not-responding": {
+            "line": 2825,
+            "guest_seconds": 21.232462
+          },
+          "later-msm-bus-init": {
+            "line": 2857,
+            "guest_seconds": 21.239598
+          },
+          "init-panic": {
+            "line": 2864,
+            "guest_seconds": 21.242945
+          }
+        },
+        "identification_register_groups": 3,
+        "identification_read_results": 15,
+        "each_six_byte_result_zero": true,
+        "probe_errno": -22,
+        "driver_init_finished_means_registration_only": true,
+        "fixed_source_audit": {
+          "source_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+          "driver_blob": "dc4217bac854ebe20695d9f136b46ca7d7296dfe",
+          "id_table_blob": "b2f48face5e6f49b5b581530c903c3a545a76e3a",
+          "id_entries": 36,
+          "all_zero_matching_entries": 0,
+          "all_entries_require_nonzero_masked_byte": true
+        },
+        "source_correlation_only_not_binary_equivalence": true,
+        "touchscreen_identified": false,
+        "android_userspace_reached": false,
+        "later_frontier": "RPMh BUS accelerator completion timeout; rpmh_rsc_debug and rpmh_write_batch in msm_bus_device_late_init, then init panic."
+      },
+      "rpmh_late_bus_diagnostic": {
+        "guest_late_init_seconds": 11.146869,
+        "guest_oops_seconds": 21.238365,
+        "driver": 2,
+        "tcs": 1,
+        "batch": [
+          {
+            "slot": 0,
+            "resource": "CN0",
+            "address": "0x00050074",
+            "vcd": 5,
+            "data": "0x60000034",
+            "message": "0x00010108",
+            "status": "0x00010100"
+          },
+          {
+            "slot": 1,
+            "resource": "CE0",
+            "address": "0x0005006c",
+            "vcd": 6,
+            "data": "0x40000000",
+            "message": "0x00010108",
+            "status": "0x00010100"
+          },
+          {
+            "slot": 2,
+            "resource": "IP0",
+            "address": "0x00050070",
+            "vcd": 7,
+            "data": "0x40000000",
+            "message": "0x00010108",
+            "status": "0x00010100"
+          },
+          {
+            "slot": 3,
+            "resource": "QUP0",
+            "address": "0x00050078",
+            "vcd": 8,
+            "data": "0x61e03fff",
+            "message": "0x00010108",
+            "status": "0x00010100"
+          },
+          {
+            "slot": 4,
+            "resource": "CO2",
+            "address": "0x00050060",
+            "vcd": 9,
+            "data": "0x20002d9e",
+            "message": "0x00010008",
+            "status": "0x00000100"
+          },
+          {
+            "slot": 5,
+            "resource": "CO0",
+            "address": "0x00050058",
+            "vcd": 9,
+            "data": "0x60002d9e",
+            "message": "0x00010108",
+            "status": "0x00010100"
+          },
+          {
+            "slot": 6,
+            "resource": "ALC",
+            "address": "0x00050080",
+            "vcd": 10,
+            "data": "0x40000000",
+            "message": "0x00010108",
+            "status": "0x00000100"
+          },
+          {
+            "slot": 7,
+            "resource": "ACV",
+            "address": "0x0005007c",
+            "vcd": 11,
+            "data": "0x60000008",
+            "message": "0x00010108",
+            "status": "0x00000000"
+          }
+        ],
+        "first_unsupported_command": "qcom-sm8250-rpmh: DRV2 TCS1 CMD6 unsupported msg=00010108 addr=00050080 data=40000000; no completion",
+        "root_cause": "The fixed 98-resource table has no ALC descriptor. The file command database includes a named ALC row, but this full08 model cannot bind it, so the ALC command stalls and the later ACV command is not issued.",
+        "derived_wait_mask": "0x000000ef",
+        "wait_mask_directly_observed": false,
+        "valid_zero_with_commit_is_bandwidth_withdrawal": true,
+        "completion_irq_loss_claimed": false,
+        "alc_fix_included_in_this_candidate": false,
+        "vendor_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+        "vendor_kona_bus_dtsi_blob": "a7306484d3c74cc590524f47241f1f05a526ed99",
+        "public_aop_static_evidence_blob": "164b7c32e5026abcd9a97e2eddf86d7b985f51c8",
+        "static_aop_record": {
+          "name": "ALC",
+          "address": "0x00050080",
+          "slave_id": 5,
+          "aux_hex": "0100000000000a00",
+          "unit": 1,
+          "width": 0,
+          "vcd": 10,
+          "live_command_database_captured": false
+        }
+      },
+      "qualifications": [
+        "Captured ramdisk already contains Magisk init; captured kernel/initrd/full DT/bootargs bytes remain unchanged.",
+        "The absent SPI peripheral returns zero and the native touch driver exits with -EINVAL. Touchscreen hardware and firmware are not implemented.",
+        "The ALC source change and its future runtime validation belong to a later candidate.",
+        "Passing this late initcall would still require the actual remaining initcalls, async synchronization and userspace exec to complete."
+      ]
     }
   ],
   "qualification": "Producer lacks an internal all-six-hash completion timestamp; this is a qualified boot diagnostic, not a fresh full-LUN verification.",
