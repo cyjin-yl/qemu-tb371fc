@@ -74,6 +74,13 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/psci-cpuidle" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/psci-cpuidle.log"
+      - name: Check opt-in SDHC2 probe, empty-slot power IRQ and runtime PM
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_sdhci_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/sdhci-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/sdhci-reference.log"
       - name: Check CoreSight TMC probe, ETF RAM, lock, flush and checkpoints
         run: |
           set -euo pipefail

@@ -82,5 +82,28 @@ substitute for a clean canonical build or for the original-kernel boot run.
 
 The follow-up uses the producer-sealed original kernel, ramdisk, full DT,
 bootargs and all six raw LUNs, with fresh writable QCOW2 overlays. Only the
-explicit SDHC2 machine property changes from the consumed full08 run. Its
-observed boundary and receipt are recorded after that run completes.
+explicit SDHC2 machine property changed from the consumed full08 run.
+
+The real kernel passed probe at 7.475622 s:
+
+```text
+mmc0: SDHCI controller on 8804000.sdhci [8804000.sdhci] using 32-bit ADMA in legacy mode
+```
+
+It then observed card-detect GPIO 1114 low, applied its BHT power-off path,
+reported card removal and drove power GPIO 1175 low. The original SDHC2
+external abort is resolved. No card transfer is claimed.
+
+The next fatal accesses are outside this device: the USB primary GDSC retained
+flip-flop request (`0x800` at physical `0x0010f004`), followed by an SPSS probe
+read at `0x00780234`. The latter kills PID 1 during kernel initcalls; the
+original Android first-stage init has not executed. This is the observed
+boundary, not an Android userspace success.
+
+Receipts are under
+`/work/qemu-sdhci-11e00/stock01/native001`, with the enclosing
+`runner-result.json` reporting no resource interruption. The final extracted
+printk SHA256 is
+`aae7b56d10a2d1c1ea6cbe625c9a426433f0dd1f589967279c0324445f188711`;
+the QEMU log SHA256 is
+`cccc7cdd227d66c74d017d45c5c3c022b8113b70ef51533d8dee6b9f4c58b847`.
