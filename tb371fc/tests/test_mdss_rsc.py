@@ -10,12 +10,14 @@ import argparse
 import json
 from pathlib import Path
 from types import SimpleNamespace
+import subprocess
 import time
 import traceback
 
 from qce_bam_test_transport import file_channels, put_json, sha
 from test_mdss_ubwc import (UbwcRig, BASE, GDSC, GDSC_BASE, CC, PERIOD,
                             DISPCC, OFFSETS, SM8250)
+from test_sde_rsc import RSCRig as InitRig, ON_MACHINE, PROFILE, run_initializer
 
 TYPE, DEVICE = "qcom-sm8250-mdss-rsc", "/machine/mdss-rsc"
 DRV, WRAP = 0x0af20000, 0x0af30000
@@ -116,8 +118,53 @@ def default_off(r):
     r.supply()
     assert not r.qget(GDSC, "domain0.hw-request-known")
     assert not r.qget(GDSC, "domain0.state-known")
-    r.reject_rsc(CTRL, "reference-disabled", value=1)
-    r.reject_rsc(POWER, "reference-disabled", write=False)
+    before = r.stderr()
+    r.get(CTRL)
+    r.get(POWER)
+    added = r.stderr()[len(before):]
+    assert 'reference-disabled' not in added and TYPE not in added
+    assert 'Invalid read' in added
+
+
+def existing_initializer(args, out):
+    """Exercise the unmodified old initializer through all shared addresses."""
+    r = InitRig(SimpleNamespace(qemu=args.qemu, machine=ON_MACHINE),
+                out / 'existing_initializer')
+    try:
+        assert r.qget('/machine/mdss-rsc', 'enabled-reference') is False
+        assert r.qget('/machine/sde-rsc', 'profile-id') == PROFILE
+        writes = run_initializer(r)
+        assert r.qget(GDSC, 'reference-identity') == 0x4d445331
+        return {'old_profile': PROFILE, 'actual_mmio_writes': len(writes),
+                'old_initializer_readback_passed': True}
+    finally:
+        r.close()
+
+
+def conflicting_profiles(args, out):
+    directory = out / 'conflicting_profiles'
+    directory.mkdir()
+    command = [str(Path(args.qemu).resolve()), '-M', ON_MACHINE,
+               '-accel', 'qtest', '-m', '128M', '-smp', '8', '-S',
+               '-display', 'none', '-monitor', 'none', '-serial', 'null',
+               '-serial', 'null', '-global', 'qcom-mdss-gdsc.enabled-reference=on',
+               '-global', TYPE + '.enabled-reference=on']
+    put_json(directory / 'command.json', command)
+    with (directory / 'stdout').open('xb') as o, (directory / 'stderr').open('xb') as e:
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=o, stderr=e)
+        try:
+            code = process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.terminate()
+            process.wait(timeout=10)
+            raise
+    error = (directory / 'stderr').read_text()
+    assert code == 1 and ('mdss-rsc enabled-reference and '
+        'sde-rsc-init-reference are mutually exclusive') in error, error
+    evidence = {'exit_code': code, 'pid': process.pid, 'actually_waited_and_reaped': True,
+                'forced_terminate': False, 'guest_cpu_executed': False}
+    put_json(directory / 'result.json', evidence)
+    return evidence
 
 
 def explicit_manual_wake(r):
@@ -392,6 +439,10 @@ def main():
             result = migration(args, out, state)
             report["migrations"].append({"name": state, **result})
             report["checks"].append({"name": "migrate_" + state, "passed": True})
+        report['existing_initializer'] = existing_initializer(args, out)
+        report['checks'].append({'name': 'existing_initializer', 'passed': True})
+        report['conflicting_profiles'] = conflicting_profiles(args, out)
+        report['checks'].append({'name': 'conflicting_profiles', 'passed': True})
         pairs = [("off_to_rsc", "off", "awake"),
                  ("rsc_to_off", "awake", "off"),
                  ("handoff_mismatch", "awake", "unknown")]
@@ -404,7 +455,7 @@ def main():
             report["checks"].append({"name": name, "passed": True})
         report["processes"] = cleanup(out)
         report["checks"].append({"name": "owned_children_reaped", "passed": True})
-        assert len(report["checks"]) == (17 if args.legacy_qemu else 15)
+        assert len(report["checks"]) == (19 if args.legacy_qemu else 17)
         assert sha(args.qemu) == report["qemu_sha256"]
         if args.legacy_qemu:
             assert sha(args.legacy_qemu) == report["legacy_qemu_sha256"]

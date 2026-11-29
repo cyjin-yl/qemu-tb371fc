@@ -1714,10 +1714,16 @@ static void tb371fc_create_mdss_rsc(TB371FCMachineState *s,
     qdev_connect_clock_in(dev, "gdsc",
         qdev_get_clock_out(dispcc, "disp_cc_mdss_non_gdsc_ahb_clk"));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
-    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, MDSS_RSC_DRV_BASE);
-    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, MDSS_RSC_WRAPPER_BASE);
     if (object_property_get_bool(OBJECT(dev), "enabled-reference",
                                  &error_fatal)) {
+        if (s->sde_rsc_init_reference) {
+            error_report("tb371fc: mdss-rsc enabled-reference and "
+                         "sde-rsc-init-reference are mutually exclusive");
+            exit(1);
+        }
+        /* Default-off must not shadow the older initialization-only owner. */
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, MDSS_RSC_DRV_BASE);
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, MDSS_RSC_WRAPPER_BASE);
         qdev_connect_gpio_out_named(dev, "hw-request", 0,
             qdev_get_gpio_in_named(mdss, "hw-request", 0));
         qdev_connect_gpio_out_named(dev, "hw-request-known", 0,

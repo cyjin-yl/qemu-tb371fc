@@ -9,6 +9,13 @@ Both properties below are optional and default to off:
 -global qcom-sm8250-mdss-rsc.boot-handoff-awake=on
 ```
 
+When disabled, the new device maps no MMIO and connects no request outputs.
+The existing `sde-rsc-init-reference=on` initialization-storage profile therefore
+retains ownership of these addresses. It is a distinct, incompatible profile:
+enabling both at once fails machine creation with an explicit conflict error.
+The focused test executes the original initializer/readback and checks this
+startup refusal, in addition to the new state-machine tests.
+
 The GDSC and DISPCC reference models must also be enabled. `boot-handoff-awake`
 declares that firmware handed an enabled display RSC to the direct-boot kernel
 with an outstanding wake request. It is not a measured silicon reset value.
