@@ -81,7 +81,7 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/psci-cpuidle" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/psci-cpuidle.log"
-      - name: Check sleeping-GIC PSCI rejection and restored timer wake
+      - name: Check sleeping-GIC wake requests and real timer recovery
         run: |
           set -euo pipefail
           python3 tb371fc/tests/test_psci_wake_reference.py \
@@ -224,6 +224,64 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/usb-reference" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/usb-reference.log"
+      - name: Check integrated boot devices, retention and migration profiles
+        run: |
+          set -euo pipefail
+          TB371FC_INTEGRATION_QEMU="$RUNNER_TEMP/qemu-build/qemu-system-aarch64"
+          TB371FC_INTEGRATION_SHA="$(sha256sum "$TB371FC_INTEGRATION_QEMU" | cut -d ' ' -f 1)"
+          TB371FC_INTEGRATION_RESULTS="$RUNNER_TEMP/tb371fc-results/integrated-boot"
+          mkdir -p "$TB371FC_INTEGRATION_RESULTS"
+          TB371FC_INTEGRATION_OUT="/tmp/tbi-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          ln -s "$TB371FC_INTEGRATION_RESULTS" "$TB371FC_INTEGRATION_OUT"
+          python3 -B tb371fc/tests/test_qup_wrapper_reference.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/qup-wrapper" \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/qup-wrapper.log"
+          python3 -B tb371fc/tests/test_geni_i2c_native_se4.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/geni-se4-alias" \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/geni-se4-alias.log"
+          python3 -B tb371fc/tests/test_ufs_reference_migration.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/ufs-reference" \
+            --qemu-sha256 "$TB371FC_INTEGRATION_SHA" \
+            --source "$GITHUB_WORKSPACE" \
+            --expected-bad-state reject \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/ufs-reference.log"
+          python3 -B tb371fc/tests/test_ufs_qref_handoff.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/ufs-qref" \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/ufs-qref.log"
+          python3 -B tb371fc/tests/test_ufs_gdsc_retention.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/ufs-retention" \
+            --qemu-sha256 "$TB371FC_INTEGRATION_SHA" \
+            --source "$GITHUB_WORKSPACE" \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/ufs-retention.log"
+          python3 -B tb371fc/tests/test_pcie_sm8250.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/pcie-rc0" \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/pcie-rc0.log"
+          python3 -B tb371fc/tests/test_pcie_empty_reference.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/pcie-empty" \
+            --capture tb371fc/data/pcie-captured-inputs.json \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/pcie-empty.log"
+          python3 -B tb371fc/tests/test_pcie_migration_invariants.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/pcie-malformed" \
+            --capture tb371fc/data/pcie-captured-inputs.json \
+            --expect-reject \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/pcie-malformed.log"
+          python3 -B tb371fc/tests/test_pcie_profile_selection.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/pcie-profiles" \
+            --qemu-sha256 "$TB371FC_INTEGRATION_SHA" \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/pcie-profiles.log"
+          python3 -B tb371fc/tests/test_sdhci_sm8250.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/sdcc2" \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/sdcc2.log"
       - name: Build the pinned unpatched Linux input
         run: |
           set -euo pipefail
@@ -296,6 +354,9 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/ufs-scm-reference/**/*.raw
             !${{ runner.temp }}/tb371fc-results/ufs-scm-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/ufs-g4-adaptation/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/integrated-boot/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/integrated-boot/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/integrated-boot/**/*.mig
             ${{ runner.temp }}/clean-linux/artifacts/
             ${{ runner.temp }}/qemu-build/qemu-system-aarch64
             ${{ runner.temp }}/qemu-build/tests/qtest/tb371fc-smmuv2-test

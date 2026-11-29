@@ -1,0 +1,1689 @@
+{
+  "schema": "tb371fc-upstream-reconcile-independent-review-v1",
+  "recorded_utc": "2026-11-29 03:43:10 UTC",
+  "author_agent": "/root/xnu_chain",
+  "workspace": "/work/qemu-upstream-reconcile-1248",
+  "active_repository_written": false,
+  "guest_started": false,
+  "pinned_base": "464bd35a046e77af57403561d9e9eaf2cddd8e90",
+  "pinned_upstream": "a26b2dcf06edb01eb78cfedeb9ecd764d504c02b",
+  "ours_frozen_snapshot_commit": "d6a17e19c900e52a364f68e7f59fb6096bc867bc",
+  "pr_records": [
+    {
+      "number": 75,
+      "url": "https://github.com/cyjin-yl/qemu-tb371fc/pull/75",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "base_sha": "8b44260046639f250e85dd78efdfa3d8f75fe4e2",
+      "head_sha": "1793e504fbe5333f88204bd570cc4a442d705cc8",
+      "merge_commit_sha": null,
+      "pr_metadata_updated_at": "2026-11-29T01:04:25Z",
+      "changed_files_at_pinned_head": [
+        {
+          "path": ".github/workflows/tb371fc.yml",
+          "status": "modified",
+          "additions": 8,
+          "deletions": 0
+        },
+        {
+          "path": "hw/arm/lenovo-tb371fc.c",
+          "status": "modified",
+          "additions": 40,
+          "deletions": 0
+        },
+        {
+          "path": "hw/misc/qcom-camera-gdsc.c",
+          "status": "modified",
+          "additions": 23,
+          "deletions": 5
+        },
+        {
+          "path": "hw/misc/qcom-gdsc.c",
+          "status": "modified",
+          "additions": 14,
+          "deletions": 3
+        },
+        {
+          "path": "hw/misc/qcom-gpu-cx-gdsc.c",
+          "status": "modified",
+          "additions": 6,
+          "deletions": 1
+        },
+        {
+          "path": "hw/misc/qcom-mdss-gdsc.c",
+          "status": "modified",
+          "additions": 5,
+          "deletions": 1
+        },
+        {
+          "path": "hw/misc/qcom-npu-gdsc.c",
+          "status": "modified",
+          "additions": 5,
+          "deletions": 1
+        },
+        {
+          "path": "hw/misc/qcom-spmi-pmic-arb.c",
+          "status": "modified",
+          "additions": 15,
+          "deletions": 11
+        },
+        {
+          "path": "hw/misc/qcom-video-gdsc.c",
+          "status": "modified",
+          "additions": 5,
+          "deletions": 1
+        },
+        {
+          "path": "include/hw/misc/qcom-camera-gdsc.h",
+          "status": "modified",
+          "additions": 4,
+          "deletions": 1
+        },
+        {
+          "path": "include/hw/misc/qcom-gdsc.h",
+          "status": "modified",
+          "additions": 4,
+          "deletions": 2
+        },
+        {
+          "path": "target/arm/cpu.h",
+          "status": "modified",
+          "additions": 3,
+          "deletions": 0
+        },
+        {
+          "path": "target/arm/kvm-consts.h",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0
+        },
+        {
+          "path": "target/arm/tcg/psci.c",
+          "status": "modified",
+          "additions": 57,
+          "deletions": 7
+        },
+        {
+          "path": "tb371fc/docs/camera-gdsc-reference.md",
+          "status": "modified",
+          "additions": 31,
+          "deletions": 8
+        },
+        {
+          "path": "tb371fc/docs/camera-gdsc-source-contract.md",
+          "status": "modified",
+          "additions": 11,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/gdsc-linux-init.md",
+          "status": "added",
+          "additions": 135,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/gpu-cx-gdsc.md",
+          "status": "modified",
+          "additions": 12,
+          "deletions": 1
+        },
+        {
+          "path": "tb371fc/docs/gpu-gx-gdsc.md",
+          "status": "modified",
+          "additions": 17,
+          "deletions": 1
+        },
+        {
+          "path": "tb371fc/docs/mdss-gdsc-reference.md",
+          "status": "modified",
+          "additions": 14,
+          "deletions": 2
+        },
+        {
+          "path": "tb371fc/docs/npu-gdsc-reference.md",
+          "status": "modified",
+          "additions": 18,
+          "deletions": 2
+        },
+        {
+          "path": "tb371fc/docs/psci-cpuidle.md",
+          "status": "added",
+          "additions": 46,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/spmi-pmic-arb.md",
+          "status": "modified",
+          "additions": 44,
+          "deletions": 16
+        },
+        {
+          "path": "tb371fc/docs/video-gdsc-reference.md",
+          "status": "modified",
+          "additions": 14,
+          "deletions": 2
+        },
+        {
+          "path": "tb371fc/scripts/ci_device_tests.py",
+          "status": "modified",
+          "additions": 3,
+          "deletions": 3
+        },
+        {
+          "path": "tb371fc/scripts/npu_gdsc_pending_ci_contract.py",
+          "status": "modified",
+          "additions": 22,
+          "deletions": 22
+        },
+        {
+          "path": "tb371fc/scripts/test_ci_device_tests.py",
+          "status": "modified",
+          "additions": 44,
+          "deletions": 12
+        },
+        {
+          "path": "tb371fc/tests/npu_gdsc_pending_test_contract.py",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "path": "tb371fc/tests/psci-cpuidle/link.ld",
+          "status": "added",
+          "additions": 12,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/psci-cpuidle/probe.c",
+          "status": "added",
+          "additions": 104,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/psci-cpuidle/start.S",
+          "status": "added",
+          "additions": 51,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_camera_gdsc.py",
+          "status": "modified",
+          "additions": 63,
+          "deletions": 29
+        },
+        {
+          "path": "tb371fc/tests/test_gpu_cx_gdsc.py",
+          "status": "modified",
+          "additions": 31,
+          "deletions": 11
+        },
+        {
+          "path": "tb371fc/tests/test_gpu_gx_gdsc.py",
+          "status": "modified",
+          "additions": 34,
+          "deletions": 17
+        },
+        {
+          "path": "tb371fc/tests/test_mdss_gdsc.py",
+          "status": "modified",
+          "additions": 13,
+          "deletions": 10
+        },
+        {
+          "path": "tb371fc/tests/test_npu_gdsc.py",
+          "status": "modified",
+          "additions": 16,
+          "deletions": 14
+        },
+        {
+          "path": "tb371fc/tests/test_npu_gdsc_pending.py",
+          "status": "modified",
+          "additions": 25,
+          "deletions": 19
+        },
+        {
+          "path": "tb371fc/tests/test_psci_cpuidle.py",
+          "status": "added",
+          "additions": 291,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_spmi_pmic_arb.py",
+          "status": "modified",
+          "additions": 23,
+          "deletions": 4
+        },
+        {
+          "path": "tb371fc/tests/test_video_gdsc.py",
+          "status": "modified",
+          "additions": 8,
+          "deletions": 7
+        }
+      ],
+      "scope": "Unmerged draft. Preserve independently reviewed frozen source bundles; this is not blanket approval of the whole current draft."
+    },
+    {
+      "number": 76,
+      "url": "https://github.com/cyjin-yl/qemu-tb371fc/pull/76",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "base_sha": "464bd35a046e77af57403561d9e9eaf2cddd8e90",
+      "head_sha": "8ad6a981c8b38b22a2b5abd037bb28e535ede25f",
+      "merge_commit_sha": null,
+      "pr_metadata_updated_at": "2026-11-29T03:15:12Z",
+      "changed_files_at_pinned_head": [
+        {
+          "path": ".github/workflows/tb371fc.yml",
+          "status": "modified",
+          "additions": 154,
+          "deletions": 4
+        },
+        {
+          "path": "hw/arm/Kconfig",
+          "status": "modified",
+          "additions": 7,
+          "deletions": 0
+        },
+        {
+          "path": "hw/arm/arm-smmuv2.c",
+          "status": "modified",
+          "additions": 91,
+          "deletions": 0
+        },
+        {
+          "path": "hw/arm/lenovo-tb371fc.c",
+          "status": "modified",
+          "additions": 917,
+          "deletions": 23
+        },
+        {
+          "path": "hw/core/meson.build",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0
+        },
+        {
+          "path": "hw/core/smccc-provider.c",
+          "status": "added",
+          "additions": 20,
+          "deletions": 0
+        },
+        {
+          "path": "hw/misc/Kconfig",
+          "status": "modified",
+          "additions": 12,
+          "deletions": 0
+        },
+        {
+          "path": "hw/misc/meson.build",
+          "status": "modified",
+          "additions": 8,
+          "deletions": 1
+        },
+        {
+          "path": "hw/misc/qcom-aoss-stats.c",
+          "status": "added",
+          "additions": 490,
+          "deletions": 0
+        },
+        {
+          "path": "hw/misc/qcom-camera-gdsc.c",
+          "status": "modified",
+          "additions": 23,
+          "deletions": 5
+        },
+        {
+          "path": "hw/misc/qcom-eud.c",
+          "status": "added",
+          "additions": 436,
+          "deletions": 0
+        },
+        {
+          "path": "hw/misc/qcom-gdsc.c",
+          "status": "modified",
+          "additions": 14,
+          "deletions": 3
+        },
+        {
+          "path": "hw/misc/qcom-gpu-cx-gdsc.c",
+          "status": "modified",
+          "additions": 6,
+          "deletions": 1
+        },
+        {
+          "path": "hw/misc/qcom-ipcc.c",
+          "status": "modified",
+          "additions": 50,
+          "deletions": 8
+        },
+        {
+          "path": "hw/misc/qcom-mdss-gdsc.c",
+          "status": "modified",
+          "additions": 5,
+          "deletions": 1
+        },
+        {
+          "path": "hw/misc/qcom-npu-gdsc.c",
+          "status": "modified",
+          "additions": 15,
+          "deletions": 2
+        },
+        {
+          "path": "hw/misc/qcom-npu-smp2p.c",
+          "status": "added",
+          "additions": 451,
+          "deletions": 0
+        },
+        {
+          "path": "hw/misc/qcom-pm8150-usb.c",
+          "status": "added",
+          "additions": 939,
+          "deletions": 0
+        },
+        {
+          "path": "hw/misc/qcom-sm8250-gcc-data.inc",
+          "status": "modified",
+          "additions": 229,
+          "deletions": 145
+        },
+        {
+          "path": "hw/misc/qcom-sm8250-gcc.c",
+          "status": "modified",
+          "additions": 125,
+          "deletions": 7
+        },
+        {
+          "path": "hw/misc/qcom-sm8250-npucc.c",
+          "status": "modified",
+          "additions": 84,
+          "deletions": 2
+        },
+        {
+          "path": "hw/misc/qcom-sm8250-spss-utils.c",
+          "status": "added",
+          "additions": 287,
+          "deletions": 0
+        },
+        {
+          "path": "hw/misc/qcom-smem-handoff.c",
+          "status": "modified",
+          "additions": 69,
+          "deletions": 9
+        },
+        {
+          "path": "hw/misc/qcom-spmi-pmic-arb.c",
+          "status": "modified",
+          "additions": 105,
+          "deletions": 21
+        },
+        {
+          "path": "hw/misc/qcom-video-gdsc.c",
+          "status": "modified",
+          "additions": 5,
+          "deletions": 1
+        },
+        {
+          "path": "hw/pci-host/Kconfig",
+          "status": "modified",
+          "additions": 4,
+          "deletions": 0
+        },
+        {
+          "path": "hw/pci-host/meson.build",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0
+        },
+        {
+          "path": "hw/pci-host/qcom-sm8250-pcie-phy.inc",
+          "status": "added",
+          "additions": 105,
+          "deletions": 0
+        },
+        {
+          "path": "hw/pci-host/qcom-sm8250-pcie.c",
+          "status": "added",
+          "additions": 790,
+          "deletions": 0
+        },
+        {
+          "path": "hw/sd/Kconfig",
+          "status": "modified",
+          "additions": 4,
+          "deletions": 0
+        },
+        {
+          "path": "hw/sd/meson.build",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0
+        },
+        {
+          "path": "hw/sd/qcom-sm8250-sdhci.c",
+          "status": "added",
+          "additions": 573,
+          "deletions": 0
+        },
+        {
+          "path": "hw/ssi/Kconfig",
+          "status": "modified",
+          "additions": 4,
+          "deletions": 0
+        },
+        {
+          "path": "hw/ssi/meson.build",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0
+        },
+        {
+          "path": "hw/ssi/qcom-sm8250-geni-spi.c",
+          "status": "added",
+          "additions": 955,
+          "deletions": 0
+        },
+        {
+          "path": "hw/ufs/crypto.c",
+          "status": "added",
+          "additions": 675,
+          "deletions": 0
+        },
+        {
+          "path": "hw/ufs/crypto.h",
+          "status": "added",
+          "additions": 59,
+          "deletions": 0
+        },
+        {
+          "path": "hw/ufs/lu.c",
+          "status": "modified",
+          "additions": 121,
+          "deletions": 22
+        },
+        {
+          "path": "hw/ufs/meson.build",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 1
+        },
+        {
+          "path": "hw/ufs/qcom-sm8250-ufs-ice.inc",
+          "status": "added",
+          "additions": 351,
+          "deletions": 0
+        },
+        {
+          "path": "hw/ufs/qcom-sm8250-ufs-migration.inc",
+          "status": "modified",
+          "additions": 79,
+          "deletions": 8
+        },
+        {
+          "path": "hw/ufs/qcom-sm8250-ufs-phy.inc",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0
+        },
+        {
+          "path": "hw/ufs/qcom-sm8250-ufs.c",
+          "status": "modified",
+          "additions": 112,
+          "deletions": 13
+        },
+        {
+          "path": "hw/ufs/sg.c",
+          "status": "added",
+          "additions": 99,
+          "deletions": 0
+        },
+        {
+          "path": "hw/ufs/trace-events",
+          "status": "modified",
+          "additions": 6,
+          "deletions": 0
+        },
+        {
+          "path": "hw/ufs/transfer.c",
+          "status": "added",
+          "additions": 92,
+          "deletions": 0
+        },
+        {
+          "path": "hw/ufs/transform.c",
+          "status": "added",
+          "additions": 108,
+          "deletions": 0
+        },
+        {
+          "path": "hw/ufs/ufs-pci.c",
+          "status": "modified",
+          "additions": 17,
+          "deletions": 0
+        },
+        {
+          "path": "hw/ufs/ufs-sysbus.c",
+          "status": "modified",
+          "additions": 10,
+          "deletions": 0
+        },
+        {
+          "path": "hw/ufs/ufs.c",
+          "status": "modified",
+          "additions": 367,
+          "deletions": 61
+        },
+        {
+          "path": "hw/ufs/ufs.h",
+          "status": "modified",
+          "additions": 59,
+          "deletions": 3
+        },
+        {
+          "path": "hw/usb/Kconfig",
+          "status": "modified",
+          "additions": 4,
+          "deletions": 0
+        },
+        {
+          "path": "hw/usb/meson.build",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0
+        },
+        {
+          "path": "hw/usb/qcom-sm8250-usb-phy-data.inc",
+          "status": "added",
+          "additions": 249,
+          "deletions": 0
+        },
+        {
+          "path": "hw/usb/qcom-sm8250-usb.c",
+          "status": "added",
+          "additions": 1545,
+          "deletions": 0
+        },
+        {
+          "path": "include/block/ufs.h",
+          "status": "modified",
+          "additions": 194,
+          "deletions": 2
+        },
+        {
+          "path": "include/hw/arm/arm-smmuv2.h",
+          "status": "modified",
+          "additions": 4,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/core/smccc-provider.h",
+          "status": "added",
+          "additions": 29,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/misc/qcom-aoss-stats.h",
+          "status": "added",
+          "additions": 39,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/misc/qcom-camera-gdsc.h",
+          "status": "modified",
+          "additions": 4,
+          "deletions": 1
+        },
+        {
+          "path": "include/hw/misc/qcom-eud.h",
+          "status": "added",
+          "additions": 30,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/misc/qcom-gdsc.h",
+          "status": "modified",
+          "additions": 4,
+          "deletions": 2
+        },
+        {
+          "path": "include/hw/misc/qcom-ipcc.h",
+          "status": "modified",
+          "additions": 3,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/misc/qcom-npu-smp2p.h",
+          "status": "added",
+          "additions": 11,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/misc/qcom-pm8150-usb.h",
+          "status": "added",
+          "additions": 27,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/misc/qcom-sm8250-gcc.h",
+          "status": "modified",
+          "additions": 6,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/misc/qcom-sm8250-npucc.h",
+          "status": "modified",
+          "additions": 6,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/misc/qcom-sm8250-spss-utils.h",
+          "status": "added",
+          "additions": 25,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/misc/qcom-smem-handoff.h",
+          "status": "modified",
+          "additions": 12,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/pci-host/qcom-sm8250-pcie.h",
+          "status": "added",
+          "additions": 32,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/sd/qcom-sm8250-sdhci.h",
+          "status": "added",
+          "additions": 22,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/ssi/qcom-sm8250-geni-spi.h",
+          "status": "added",
+          "additions": 22,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/ufs/qcom-sm8250-ufs.h",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/usb/qcom-sm8250-usb.h",
+          "status": "added",
+          "additions": 15,
+          "deletions": 0
+        },
+        {
+          "path": "target/arm/tcg/psci.c",
+          "status": "modified",
+          "additions": 49,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/data/pcie-sm8250-phy.json",
+          "status": "added",
+          "additions": 507,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/aoss-stats-reference.md",
+          "status": "added",
+          "additions": 227,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/camera-gdsc-reference.md",
+          "status": "modified",
+          "additions": 31,
+          "deletions": 8
+        },
+        {
+          "path": "tb371fc/docs/camera-gdsc-source-contract.md",
+          "status": "modified",
+          "additions": 11,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/eud.md",
+          "status": "added",
+          "additions": 199,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/gcc-sm8250-registers.json",
+          "status": "modified",
+          "additions": 4171,
+          "deletions": 225
+        },
+        {
+          "path": "tb371fc/docs/gcc-sm8250.md",
+          "status": "modified",
+          "additions": 189,
+          "deletions": 40
+        },
+        {
+          "path": "tb371fc/docs/gdsc-linux-init.md",
+          "status": "added",
+          "additions": 135,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/geni-spi-sm8250.md",
+          "status": "added",
+          "additions": 162,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/gpu-cx-gdsc.md",
+          "status": "modified",
+          "additions": 12,
+          "deletions": 1
+        },
+        {
+          "path": "tb371fc/docs/gpu-gx-gdsc.md",
+          "status": "modified",
+          "additions": 17,
+          "deletions": 1
+        },
+        {
+          "path": "tb371fc/docs/mdss-gdsc-reference.md",
+          "status": "modified",
+          "additions": 14,
+          "deletions": 2
+        },
+        {
+          "path": "tb371fc/docs/npu-gdsc-reference.md",
+          "status": "modified",
+          "additions": 18,
+          "deletions": 2
+        },
+        {
+          "path": "tb371fc/docs/npu-smp2p-reference.md",
+          "status": "added",
+          "additions": 179,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/pcie-sm8250.md",
+          "status": "added",
+          "additions": 158,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/sdhci-sm8250.md",
+          "status": "added",
+          "additions": 192,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/spmi-pmic-arb.md",
+          "status": "modified",
+          "additions": 52,
+          "deletions": 16
+        },
+        {
+          "path": "tb371fc/docs/spss-utils-reference.json",
+          "status": "added",
+          "additions": 84,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/spss-utils-reference.md",
+          "status": "added",
+          "additions": 174,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/ufs-configuration-descriptor.md",
+          "status": "added",
+          "additions": 80,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/ufs-ice-reference.md",
+          "status": "added",
+          "additions": 200,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/ufs-inline-crypto-core.md",
+          "status": "added",
+          "additions": 101,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/ufs-qmp-registers.json",
+          "status": "modified",
+          "additions": 8,
+          "deletions": 1
+        },
+        {
+          "path": "tb371fc/docs/ufs-qref-handoff.md",
+          "status": "added",
+          "additions": 115,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/ufs-smmu-handoff.md",
+          "status": "added",
+          "additions": 98,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/ufs-utrl-clear.md",
+          "status": "added",
+          "additions": 116,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/ufs-vendor-init.md",
+          "status": "added",
+          "additions": 146,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/ufs-vendor-phy-calibration.json",
+          "status": "added",
+          "additions": 1229,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/usb-dwc3-debug-contract.json",
+          "status": "added",
+          "additions": 96,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/usb-dwc3-debug.md",
+          "status": "added",
+          "additions": 115,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/usb-pmic-reference.md",
+          "status": "added",
+          "additions": 277,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/usb-ssphy-tuning-registers.json",
+          "status": "added",
+          "additions": 73,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/usb-ssphy-tuning.md",
+          "status": "added",
+          "additions": 13,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/video-gdsc-reference.md",
+          "status": "modified",
+          "additions": 14,
+          "deletions": 2
+        },
+        {
+          "path": "tb371fc/evidence/docbulk-firstprobe-correction.json",
+          "status": "added",
+          "additions": 134,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/docbulk-full03-runtime.json",
+          "status": "added",
+          "additions": 121,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/docbulk-full04-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/docbulk-full05-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/docbulk-full06-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/docbulk-full06-survey.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/docbulk-full07-linux-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/docbulk-full07-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/docbulk-original-input-observation.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/gcc-registered-cbcr-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/gcc-ufs-cbcr-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/gcc-usb-full06-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/gcc-usb-full07-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/geni-spi-reference-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/npu-smp2p-0a68/build.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/npu-smp2p-0a68/gcc-regression.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/npu-smp2p-0a68/npucc-regression.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/npu-smp2p-0a68/qtest.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/pcie-reference-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/sdhci-reference-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/spss-utils-reference-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/ufs-configuration-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/ufs-ice-reference-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/ufs-ice-source-contract.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/ufs-pci-crypto-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/ufs-qref-handoff-diagnosis.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/ufs-qref-handoff-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/ufs-smmu-handoff-diagnosis.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/ufs-smmu-handoff-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/ufs-utrl-clear-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/usb-dwc3-debug-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/evidence/usb-pmic-reference-runtime.json",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/scripts/build.sh",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/scripts/ci_device_tests.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/scripts/generate_gcc_sm8250.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/scripts/generate_ufs_qmp.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/scripts/npu_gdsc_pending_ci_contract.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/scripts/run_ufs_pci_compat.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/scripts/test_ci_device_tests.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/scripts/verify_gcc_generation.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/npu_gdsc_pending_test_contract.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_aoss_stats.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_camera_gdsc.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_ddr_stats_offset_sm8250.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_eud_reference.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_gcc_sm8250.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_geni_spi_sm8250.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_gpu_cx_gdsc.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_gpu_gx_gdsc.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_mdss_gdsc.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_npu_gdsc.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_npu_gdsc_pending.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_npu_smp2p.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_pcie_sm8250.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_rpm_stats_offset_sm8250.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_sdhci_sm8250.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_spmi_pmic_arb.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_spss_utils_reference.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_ufs_configuration.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_ufs_g4_adaptation.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_ufs_ice_reference.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_ufs_qref_handoff.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_ufs_scm_reference.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_ufs_sm8250.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_ufs_smmu_handoff.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_ufs_utrl_clear.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_usb_debug_reference.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_usb_reference.py",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/tests/test_video_gdsc.py",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tests/qtest/ufs-test.c",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tests/unit/meson.build",
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tests/unit/test-ufs-crypto.c",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "path": "tests/unit/test-ufs-sg.c",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        }
+      ],
+      "scope": "Unmerged draft. Preserve independently reviewed frozen source bundles; this is not blanket approval of the whole current draft."
+    },
+    {
+      "number": 77,
+      "url": "https://github.com/cyjin-yl/qemu-tb371fc/pull/77",
+      "state": "closed",
+      "draft": false,
+      "merged": true,
+      "base_sha": "464bd35a046e77af57403561d9e9eaf2cddd8e90",
+      "head_sha": "e2d335f9e75b2460db0cc1c44252379e97135b98",
+      "merge_commit_sha": "a26b2dcf06edb01eb78cfedeb9ecd764d504c02b",
+      "pr_metadata_updated_at": "2026-11-29T02:29:29Z",
+      "changed_files_at_pinned_head": [
+        {
+          "path": "hw/arm/lenovo-tb371fc.c",
+          "status": "modified",
+          "additions": 33,
+          "deletions": 21
+        },
+        {
+          "path": "hw/intc/arm_gicv3.c",
+          "status": "modified",
+          "additions": 51,
+          "deletions": 0
+        },
+        {
+          "path": "hw/intc/arm_gicv3_common.c",
+          "status": "modified",
+          "additions": 49,
+          "deletions": 0
+        },
+        {
+          "path": "hw/intc/arm_gicv3_cpuif.c",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0
+        },
+        {
+          "path": "hw/intc/arm_gicv3_redist.c",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0
+        },
+        {
+          "path": "hw/intc/gicv3_internal.h",
+          "status": "modified",
+          "additions": 3,
+          "deletions": 0
+        },
+        {
+          "path": "hw/misc/qcom-sm8250-gcc.c",
+          "status": "modified",
+          "additions": 16,
+          "deletions": 12
+        },
+        {
+          "path": "hw/misc/qcom-sm8250-geni-i2c-data.inc",
+          "status": "modified",
+          "additions": 15,
+          "deletions": 2
+        },
+        {
+          "path": "hw/misc/qcom-sm8250-geni-i2c.c",
+          "status": "modified",
+          "additions": 10,
+          "deletions": 4
+        },
+        {
+          "path": "include/hw/intc/arm_gicv3_common.h",
+          "status": "modified",
+          "additions": 3,
+          "deletions": 0
+        },
+        {
+          "path": "include/hw/misc/qcom-sm8250-geni-i2c.h",
+          "status": "modified",
+          "additions": 7,
+          "deletions": 4
+        },
+        {
+          "path": "target/arm/cpu.c",
+          "status": "modified",
+          "additions": 21,
+          "deletions": 0
+        },
+        {
+          "path": "target/arm/cpu.h",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0
+        },
+        {
+          "path": "tb371fc/docs/gcc-sm8250.md",
+          "status": "modified",
+          "additions": 24,
+          "deletions": 17
+        },
+        {
+          "path": "tb371fc/docs/geni-i2c-reference-policy.json",
+          "status": "modified",
+          "additions": 89,
+          "deletions": 4
+        },
+        {
+          "path": "tb371fc/docs/geni-uart.md",
+          "status": "modified",
+          "additions": 24,
+          "deletions": 1
+        },
+        {
+          "path": "tb371fc/docs/psci-cpuidle.md",
+          "status": "modified",
+          "additions": 51,
+          "deletions": 11
+        },
+        {
+          "path": "tb371fc/scripts/ci_device_tests.py",
+          "status": "modified",
+          "additions": 6,
+          "deletions": 6
+        },
+        {
+          "path": "tb371fc/scripts/geni_i2c_ci_contract.py",
+          "status": "modified",
+          "additions": 45,
+          "deletions": 27
+        },
+        {
+          "path": "tb371fc/scripts/test_ci_device_tests.py",
+          "status": "modified",
+          "additions": 34,
+          "deletions": 15
+        },
+        {
+          "path": "tb371fc/tests/geni_i2c_test_contract.py",
+          "status": "modified",
+          "additions": 17,
+          "deletions": 6
+        },
+        {
+          "path": "tb371fc/tests/psci-cpuidle/probe.c",
+          "status": "modified",
+          "additions": 100,
+          "deletions": 18
+        },
+        {
+          "path": "tb371fc/tests/test_camera_gdsc.py",
+          "status": "modified",
+          "additions": 3,
+          "deletions": 3
+        },
+        {
+          "path": "tb371fc/tests/test_gcc_cpuss.py",
+          "status": "modified",
+          "additions": 7,
+          "deletions": 7
+        },
+        {
+          "path": "tb371fc/tests/test_gcc_usb_mux.py",
+          "status": "modified",
+          "additions": 17,
+          "deletions": 17
+        },
+        {
+          "path": "tb371fc/tests/test_geni_clock_reset.py",
+          "status": "modified",
+          "additions": 18,
+          "deletions": 2
+        },
+        {
+          "path": "tb371fc/tests/test_geni_hs_sm8250.py",
+          "status": "modified",
+          "additions": 3,
+          "deletions": 3
+        },
+        {
+          "path": "tb371fc/tests/test_geni_i2c_sm8250.py",
+          "status": "modified",
+          "additions": 27,
+          "deletions": 19
+        },
+        {
+          "path": "tb371fc/tests/test_mdss_gdsc.py",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 2
+        },
+        {
+          "path": "tb371fc/tests/test_npu_gdsc.py",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 2
+        },
+        {
+          "path": "tb371fc/tests/test_psci_cpuidle.py",
+          "status": "modified",
+          "additions": 198,
+          "deletions": 25
+        },
+        {
+          "path": "tb371fc/tests/test_video_gdsc.py",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 2
+        }
+      ],
+      "scope": "Merged upstream; all 32 files considered in three-way reconciliation."
+    }
+  ],
+  "semantic_decisions": [
+    {
+      "area": "CPU/GIC",
+      "decision": "Eight files exactly equal a26. Retain sticky WakeRequest eligibility, CPU_OFF guard, reset/load redrive, mandatory connected-output subsection and immutable PSCI profile 2. Fresh ARMCPU objects required."
+    },
+    {
+      "area": "PSCI",
+      "decision": "Restore exact upstream accepted extended states 0x40000004/0x4100c244; preserve canonical SMCCC provider dispatch. Supersede temporary state-zero-only policy. Keep generic/default policy."
+    },
+    {
+      "area": "GENI",
+      "decision": "Use upstream enabled ten-controller GI22 / disabled original-nine GI21. Keep machine geni-i2c-native-se4 as immutable requires-enabled compatibility alias, with no extra device or distinct wire identity. Reject superseded GI41 identity."
+    },
+    {
+      "area": "GCC",
+      "decision": "Use VMState v4/minimum4 and corrected WRAP1 seed. Preserve mandatory qref/PCIe/SDCC guards, CBCR retention data, existing source-qualified gating."
+    },
+    {
+      "area": "Draft sources",
+      "decision": "Keep canonical UART/USB/UFS/PSCI/PCIe/SDCC source bundles. Do not copy entire PR76 board/GCC/UFS files. Pinned PR76 still has WRAP2 console seed and qref as PCS hard dependency."
+    },
+    {
+      "area": "CI",
+      "decision": "116-case order fixed. Exactly 13 fields change: six GCC version expectations and seven GENI topology/profile fields. Existing SPMI 26 checks and paired camera CFG windows preserved."
+    }
+  ],
+  "conflicts": {
+    "textual_core": [
+      "hw/arm/lenovo-tb371fc.c",
+      "hw/misc/qcom-sm8250-gcc.c",
+      "hw/misc/qcom-sm8250-geni-i2c.c",
+      "include/hw/misc/qcom-sm8250-geni-i2c.h"
+    ],
+    "semantic_clean_merge": [
+      "target/arm/tcg/psci.c"
+    ],
+    "test_docs": [
+      "tb371fc/docs/gcc-sm8250.md",
+      "tb371fc/docs/psci-cpuidle.md",
+      "tb371fc/scripts/test_ci_device_tests.py",
+      "tb371fc/tests/test_geni_clock_reset.py",
+      "tb371fc/tests/test_geni_i2c_sm8250.py",
+      "tb371fc/tests/test_psci_cpuidle.py"
+    ]
+  },
+  "pinned_pr76_source_reads": [
+    {
+      "url": "https://github.com/cyjin-yl/qemu-tb371fc/blob/8ad6a981c8b38b22a2b5abd037bb28e535ede25f/hw/ufs/qcom-sm8250-ufs.c",
+      "git_blob_sha": "07309910c07349d45491f4efb6c7e8417ba0f519",
+      "content": "\nstatic bool qcom_ufs_host_running(QcomSm8250UfsState *s)\n{\n    return qcom_ufs_host_accessible(s) &&\n           clock_get_hz(s->core_clk) && clock_get_hz(s->unipro_clk) &&\n           clock_get_hz(s->aggre_clk);\n}\n\n#include \"qcom-sm8250-ufs-ice.inc\"\n\nstatic bool qcom_ufs_link_running(QcomSm8250UfsState *s)\n{\n    return qcom_ufs_host_running(s) && s->phy_ready &&\n           !s->device_reset_held && clock_get_hz(s->sync_clk[0]) &&\n           clock_get_hz(s->sync_clk[1]) && clock_get_hz(s->sync_clk[2]);\n}\n\nstatic int64_t qcom_ufs_ahit_ns(QcomSm8250UfsState *s)\n{\n    uint32_t ahit = s->ufs.reg.ahit;\n    int64_t ns = (ahit & AHIT_TIMER_MASK) * 1000;\n    unsigned scale = (ahit & AHIT_SCALE_MASK) >> 10;\n\n    while (scale--) {\n        ns *= 10;\n    }\n    return ns;\n}\n\nstatic bool qcom_ufs_queues_idle(QcomSm8250UfsState *s)\n{\n    UfsHc *u = &s->ufs;\n    unsigned i;\n\n    if (u->resetting || u->reg.utrldbr || u->reg.utmrldbr) {\n        return false;\n    }\n    /* A submitted doorbell has READY slots before its BH sets UTRLDBR. */\n    for (i = 0; i < u->params.nutrs; i++) {\n        if (u->req_list[i].state != UFS_REQUEST_IDLE) {\n            return false;\n        }\n    }\n    return true;\n}\n\nstatic bool qcom_ufs_ahit_idle(QcomSm8250UfsState *s)\n{\n    return s->initialized && s->auto_hibern8 &&\n           (s->ufs.reg.ahit & AHIT_TIMER_MASK) && (s->ufs.reg.hce & 1) &&\n           s->link == LINK_ACTIVE && qcom_ufs_link_running(s) &&\n           !s->uic_busy && qcom_ufs_queues_idle(s);\n}\n\nstatic void qcom_ufs_update_ahit(QcomSm8250UfsState *s)\n{\n    if (!s->initialized) {\n        return;\n    }\n    if (!qcom_ufs_ahit_idle(s)) {\n        timer_del(s->ahit_timer);\n    } else if (!timer_pending(s->ahit_timer)) {\n        timer_mod(s->ahit_timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) +\n                  qcom_ufs_ahit_ns(s));\n    }\n}\n\nstatic void qcom_ufs_auto_enter(void *opaque)\n{\n    QcomSm8250UfsState *s = opaque;\n\n    if (qcom_ufs_ahit_idle(s)) {\n        s->link = LINK_HIBERN8;\n        s->ufs.link_hibern8 = true;\n        s->auto_hibern8_active = true;\n        /* Successful automatic transitions do not signal a UIC command. */\n    }\n}\n\nstatic bool qcom_ufs_auto_exit(QcomSm8250UfsState *s)\n{\n    if (!s->auto_hibern8_active) {\n        return true;\n    }\n    if (!qcom_ufs_link_running(s)) {\n        return false;\n    }\n    s->link = LINK_ACTIVE;\n    s->ufs.link_hibern8 = false;\n    s->auto_hibern8_active = false;\n    return true;\n}\n\nstatic bool qcom_ufs_phy_can_start(QcomSm8250UfsState *s)\n{\n    unsigned i;\n\n    if (!s->initialized || !s->power_on || s->reset_held ||\n        (s->vendor[V_CFG1 / 4] & UFS_PHY_RESET) ||\n        !clock_get_hz(s->ref_clk) || !clock_get_hz(s->phy_aux_clk) ||\n        !clock_get_hz(s->qref_clk) ||\n        !(s->phy_regs[PHY_POWER / 4] & 1) ||\n        (s->phy_regs[PHY_RESET / 4] & 1) ||\n        !(s->phy_regs[PHY_START / 4] & 1)) {\n        return false;\n    }\n    /*\n     * Require coverage of the driver's base-table addresses. Calibration\n     * parameter values and table-write ordering are not validated here.\n     */\n    for (i = 0; i < ARRAY_SIZE(qcom_ufs_phy_registers); i++) {\n        const QcomUfsPhyRegister *r = &qcom_ufs_phy_registers[i];\n        if (r->required && !s->phy_written[r->offset / 4]) {\n            return false;\n        }\n    }\n    return true;\n}\n\nstatic void qcom_ufs_symbols(QcomSm8250UfsState *s)\n{\n    unsigned i;\n\n    /*\n     * Explicit digital reference rate; physical M-PHY symbol timing is not\n     * inferred from the sampled gear. No payload bandwidth claim is made.\n     */\n    for (i = 0; i < ARRAY_SIZE(s->symbol_clk); i++) {\n        clock_update_hz(s->symbol_clk[i], s->phy_ready ? s->symbol_hz : 0);\n    }\n}\n\nstatic void qcom_ufs_drop_link(QcomSm8250UfsState *s)\n{\n    timer_del(s->ahit_timer);\n    s->link = LINK_DOWN;\n    s->ufs.link_hibern8 = false;\n    s->auto_hibern8_active = false;\n    s->ufs.reg.hcs &= ~(R_HCS_DP_MASK | R_HCS_UTRLRDY_MASK |\n                         R_HCS_UTMRLRDY_MASK);\n}\n\nstatic void qcom_ufs_phy_ready(void *opaque)\n{\n    QcomSm8250UfsState *s = opaque;\n\n    if (qcom_ufs_phy_can_start(s)) {\n        s->phy_ready = true;\n        qcom_ufs_symbols(s);\n        qcom_ufs_update_ahit(s);\n    }\n}\n\nstatic void qcom_ufs_update_phy(QcomSm8250UfsState *s)\n{\n    if (!s->initialized) {\n        return;\n    }\n    if (!qcom_ufs_phy_can_start(s)) {\n        timer_del(s->phy_timer);\n        if (s->phy_ready) {\n            s->phy_ready = false;\n            qcom_ufs_symbols(s);\n            /* Linux powers the PHY off while retaining a Hibern8 link. */\n            if (s->link != LINK_HIBERN8) {\n                qcom_ufs_drop_link(s);\n            }\n        }\n    } else if (!s->phy_ready && !timer_pending(s->phy_timer)) {\n        timer_mod(s->phy_timer,\n                   qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + PHY_READY_NS);\n    }\n}\n\nstatic void qcom_ufs_clock_changed(void *opaque, ClockEvent event)\n{\n    QcomSm8250UfsState *s = opaque;\n\n    qcom_ufs_update_ice(s);\n    qcom_ufs_update_phy(s);\n    qcom_ufs_update_ahit(s);\n}\n\nstatic const QcomUfsPhyRegister *qcom_ufs_phy_reg(hwaddr offset)\n{\n    size_t i;\n\n    for (i = 0; i < ARRAY_SIZE(qcom_ufs_phy_registers); i++) {\n        if (qcom_ufs_phy_registers[i].offset == offset) {\n            return &qcom_ufs_phy_registers[i];\n        }\n    }\n    return NULL;\n}\n\nstatic bool qcom_ufs_phy_preclock_control(hwaddr offset)\n{\n    /*\n     * The vendor power-control sequence programs these controls before it\n     * enables ref/aux clocks. Register access does not make the PHY ready.\n     */\n    return offset == PHY_RX0_INTERFACE_MODE ||\n           offset == PHY_RX1_INTERFACE_MODE || offset == PHY_POWER;\n}\n\nstatic bool qcom_ufs_phy_value_valid(hwaddr offset, uint32_t value)\n{\n    /* QMP v4 LINECFG_DISABLE exposes RX LineCfg disable at bit 1. */\n    return value <= 0xff &&\n           (offset != PHY_LINECFG || !(value & ~BIT(1)));\n}\n\nstatic MemTxResult qcom_ufs_phy_read(void *opaque, hwaddr offset,\n                                   uint64_t *value, unsigned size,\n                                   MemTxAttrs attrs)\n{\n    QcomSm8250UfsState *s = opaque;\n\n    *value = 0;\n    if (!s->power_on || s->reset_held ||\n        (!qcom_ufs_phy_preclock_control(offset) &&\n         (!clock_get_hz(s->ref_clk) || !clock_get_hz(s->phy_aux_clk)))) {\n        return MEMTX_ERROR;\n    }\n    if (!qcom_ufs_phy_reg(offset)) {\n        qemu_log_mask(LOG_UNIMP, \"sm8250-ufs: unknown PHY read 0x%\"\n                      HWADDR_PRIx \"\\n\", offset);\n        return MEMTX_ERROR;\n    }\n    *value = offset == PHY_READY ? s->phy_ready : s->phy_regs[offset / 4];\n    return MEMTX_OK;\n}\n\nstatic MemTxResult qcom_ufs_phy_write(void *opaque, hwaddr offset,\n                                    uint64_t value, unsigned size,\n                                    MemTxAttrs attrs)\n{\n    QcomSm8250UfsState *s = opaque;\n\n    if (!s->power_on || s->reset_held ||\n        (!qcom_ufs_phy_preclock_control(offset) &&\n         (!clock_get_hz(s->ref_clk) || !clock_get_hz(s->phy_aux_clk)))) {\n        return MEMTX_ERROR;\n    }\n    if (!qcom_ufs_phy_reg(offset) || offset == PHY_READY ||\n        !qcom_ufs_phy_value_valid(offset, value)) {\n        qemu_log_mask(LOG_UNIMP, \"sm8250-ufs: unsupported PHY write 0x%\"\n                      HWADDR_PRIx \" = 0x%\" PRIx64 \"\\n\", offset, value);\n        return MEMTX_ERROR;\n    }\n    s->phy_regs[offset / 4] = value;\n    s->phy_written[offset / 4] = true;\n    qcom_ufs_update_phy(s);\n    qcom_ufs_update_ahit(s);\n    return MEMTX_OK;\n}\n\n/*\n * The writable MIBs used by Linux's link/power negotiation. Unknown IDs fail\n * rather than becoming a successful zero-valued shadow register.\n */"
+    },
+    {
+      "url": "https://github.com/cyjin-yl/qemu-tb371fc/blob/8ad6a981c8b38b22a2b5abd037bb28e535ede25f/hw/misc/qcom-sm8250-gcc.c",
+      "git_blob_sha": "b0c2a0a25575827341f4de26aaea8ed9cee70700",
+      "content": "        s->pll_latch_deadline[i] = -1;\n    }\n    for (i = 0; i < GCC_POWER_DOMAINS; i++) {\n        s->power_deadline[i] = -1;\n        REG(s, gcc_power[i].reg) = GDSC_COLLAPSE;\n    }\n    if (s->boot_configured) {\n        /* Explicit Linux-entry firmware assumption; not a silicon POR dump. */\n        REG(s, 0) = PLL_FSM_EN | PLL_RESET_N;\n        REG(s, 4) = 31;\n        REG(s, 0x40) = 0x4000;\n        REG(s, 0xc) = 0x107; /* 600 MHz main, 300 MHz even at 19.2 MHz XO */\n        REG(s, 0x52018) = BIT(0);\n        s->active_m[0] = 31;\n        s->active_n[0] = 0x4000;\n        s->pll_locked[0] = clock_get_hz(s->xo) != 0;\n        REG(s, 0x1e4d4) = (6 << 8) | (2 << 12) | 1;\n        REG(s, 0x1e4d8) = 384;\n        REG(s, 0x1e4dc) = (~(15625 - 384)) & 0xffff;\n        REG(s, 0x1e4e0) = (~15625) & 0xffff;\n        s->active_cfg[128] = REG(s, 0x1e4d4);\n        s->active_m[128] = REG(s, 0x1e4d8);\n        s->active_n[128] = REG(s, 0x1e4dc);\n        s->active_d[128] = REG(s, 0x1e4e0);\n        REG(s, 0x52010) = BIT(8) | BIT(2) | BIT(1);\n    }\n    if (s->ufs_qref_handoff) {\n        /* Explicit inferred firmware handoff; subsequent writes stay real. */\n        REG(s, 0x8c000) = BIT(0);\n    }\n    s->ready = true;\n    s->updating = false;\n    s->update_pending = false;\n    gcc_update(s);\n}\n\nstatic int gcc_pre_save(void *opaque)\n{\n    QcomSm8250GccState *s = opaque;\n\n    s->migrated_parentless_profile = s->parentless_gate_reference;\n    s->migrated_ufs_qref_handoff = s->ufs_qref_handoff;\n    return 0;\n}\n\nstatic int gcc_pre_load(void *opaque)\n{\n    QcomSm8250GccState *s = opaque;\n\n    s->migrated_parentless_profile = 0;\n    s->migrated_ufs_qref_handoff = 0;\n    return 0;\n}\n\nstatic int gcc_post_load(void *opaque, int version)\n{\n    QcomSm8250GccState *s = opaque;\n    size_t i;\n    unsigned reg_index = 0;\n\n    if (s->migrated_parentless_profile != s->parentless_gate_reference) {\n        error_report(TYPE_QCOM_SM8250_GCC\n                     \": parentless gate profile differs in migration\");\n        return -EINVAL;\n    }\n    if (s->migrated_ufs_qref_handoff != s->ufs_qref_handoff) {"
+    },
+    {
+      "url": "https://github.com/cyjin-yl/qemu-tb371fc/blob/8ad6a981c8b38b22a2b5abd037bb28e535ede25f/target/arm/tcg/psci.c",
+      "git_blob_sha": "b95ce23b18a631dc94cfa47d0094fc0e0f77c841",
+      "content": "         * in x0 (if AArch64) or r0 (if AArch32).\n         */\n        int target_el = arm_feature(env, ARM_FEATURE_EL2) ? 2 : 1;\n        bool target_aarch64 = arm_el_is_aa64(env, target_el);\n\n        mpidr = param[1];\n        entry = param[2];\n        context_id = param[3];\n        ret = arm_set_cpu_on(mpidr, entry, context_id,\n                             target_el, target_aarch64);\n        break;\n    }\n    case QEMU_PSCI_0_1_FN_CPU_OFF:\n    case QEMU_PSCI_0_2_FN_CPU_OFF:\n        goto cpu_off;\n    case QEMU_PSCI_0_1_FN_CPU_SUSPEND:\n        if (cpu->tb371fc_psci_cpuidle_reference) {\n            /* This fixed profile exposes the PSCI 0.2+ extended ABI only. */\n            ret = QEMU_PSCI_RET_NOT_SUPPORTED;\n            break;\n        }\n        /* fallthrough */\n    case QEMU_PSCI_0_2_FN_CPU_SUSPEND:\n    case QEMU_PSCI_0_2_FN64_CPU_SUSPEND:\n        if (cpu->tb371fc_psci_cpuidle_reference) {\n            /* power_state is uint32 in both SMC32 and SMC64. */\n            uint32_t state = param[1];\n\n            /*\n             * Exact states from the R7 SM8250 DT. This is a reference policy,\n             * not a decoder for arbitrary Qualcomm firmware state IDs.\n             * Checking the whole value also rejects reserved bits and type.\n             */\n            if (state != 0x40000004 && state != 0x4100c244) {\n                ret = QEMU_PSCI_RET_INVALID_PARAMS;\n                break;\n            }\n        } else if (param[1] & 0xfffe0000) {\n            /* The default policy still rejects nonzero affinity levels. */\n            ret = QEMU_PSCI_RET_INVALID_PARAMS;\n            break;\n        }\n        /*\n         * DEN0022D.b 5.4.5/5.4.6 permits platform-coordinated requests to\n         * be downgraded to standby. No core/cluster context is lost here:\n         * resume follows the call after a wakeup, not entry_point_address.\n         */\n        if (is_a64(env)) {\n            env->xregs[0] = 0;\n        } else {\n            env->regs[0] = 0;\n        }\n        helper_wfi(env, 4);\n        break;\n    case QEMU_PSCI_1_0_FN_SET_SUSPEND_MODE:\n        if (!cpu->tb371fc_psci_cpuidle_reference) {\n            ret = QEMU_PSCI_RET_NOT_SUPPORTED;\n        } else {\n            uint32_t mode = param[1];\n\n            /* PC is already active; OS-initiated coordination is absent. */\n            ret = mode == 0 ? QEMU_PSCI_RET_SUCCESS :\n                  mode == 1 ? QEMU_PSCI_RET_NOT_SUPPORTED :\n                              QEMU_PSCI_RET_INVALID_PARAMS;\n        }\n        break;\n    case QEMU_PSCI_1_0_FN_PSCI_FEATURES:\n        switch (cpu->tb371fc_psci_cpuidle_reference ?\n                (uint32_t)param[1] : param[1]) {\n        case QEMU_PSCI_0_2_FN_CPU_SUSPEND:\n        case QEMU_PSCI_0_2_FN64_CPU_SUSPEND:"
+    }
+  ],
+  "artifacts": {
+    "core_patch": {
+      "file": "upstream-a26-core.patch",
+      "sha256": "5ea38e537f390c1decb46bdfef018ecffd3b7a6aa682067e2ff72c09c30b367b",
+      "files": 14
+    },
+    "fixtures_patch": {
+      "file": "upstream-a26-fixtures.patch",
+      "sha256": "62ff3f1ba4d642c2c5be5228a57537b22711789497e84a24bf27094f12cc173f",
+      "files": 23
+    },
+    "complete_patch": {
+      "file": "upstream-a26-complete.patch",
+      "sha256": "158a71666f31addf50c50c469b08139786d92767cd8e3b722ba96cc5ec701b40",
+      "files": 37
+    },
+    "complete_manifest": {
+      "file": "complete-manifest.json",
+      "sha256": "5f3424e6eb747250b4afb2f2bd10bf0c76e704f69d2c992a2112a763ea7fefaf"
+    }
+  },
+  "validation": {
+    "original_ci_units": 54,
+    "merged_ci_units": 54,
+    "python_ast_files": 16,
+    "guest_probe_compile_link_commands": 7,
+    "git_apply_checks_passed": true,
+    "core_hashes_unchanged_after_freeze": true,
+    "new_binary_runtime": false
+  },
+  "incompatible_old_contracts": [
+    "GCC v3 entire-machine streams",
+    "PSCI enabled profile 1",
+    "GENI native GI41"
+  ],
+  "next_runtime_gates": [
+    "Fresh coherent03 build with new ARMCPU layout",
+    "Upstream PSCI 12-group gate and updated three-mode PSCI/SMCCC probe",
+    "GI22 ten/on nine/off reference gate and SE4 alias 12-case gate",
+    "Same-version UFS reference and PCIe/SDCC profile gates; no full07 whole-machine qualification",
+    "Real Linux userspace heartbeat and captured six-LUN boot on final binary"
+  ],
+  "retention_review": {
+    "v1_patch_sha256": "75568616a602b1ed420cf90505b3aa179659d14b92e28499353cd80496e0249a",
+    "static_finding": "Incoming UFS power_on could overwrite live GCC power feedback; a retained H8 state with PHY_POWER=0 could pass after only power_on 0->1 mutation. No runtime failure was claimed.",
+    "v2_patch_sha256": "bd7cf54fea607d049eab2c93f1fbd484bc362e69254f8289e5476ad9197eb096",
+    "resolution": "Nonmigrated provider_power_on written only by power GPIO; validator compares incoming power_on to it before retention checks. Main wire unchanged. Static re-review passed; real positive/negative migration fixtures remain with lun owner."
+  }
+}
