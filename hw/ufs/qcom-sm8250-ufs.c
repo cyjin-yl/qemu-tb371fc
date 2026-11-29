@@ -84,6 +84,8 @@ struct QcomSm8250UfsState {
     uint32_t uic_cmd, uic_args[3];
     QcomUfsLink link;
     bool power_on, reset_held, device_reset_held;
+    bool gdsc_retain_ff;
+    uint8_t migrated_gdsc_retain_ff;
     bool phy_ready, initialized, uic_busy;
     bool auto_hibern8, auto_hibern8_active;
     bool scm_raw_key_reference, ice_loaded;
@@ -105,7 +107,8 @@ static void qcom_ufs_core_irq(void *opaque, int n, int level)
     QcomSm8250UfsState *s = opaque;
 
     qcom_ufs_update_ahit(s);
-    qemu_set_irq(s->irq, level);
+    /* Retained status does not drive an unpowered/reset host interrupt. */
+    qemu_set_irq(s->irq, level && s->power_on && !s->reset_held);
 }
 
 static void qcom_ufs_irq(QcomSm8250UfsState *s)
@@ -197,6 +200,19 @@ static bool qcom_ufs_queues_idle(QcomSm8250UfsState *s)
         }
     }
     return true;
+}
+
+/*
+ * The captured vdd-hba GDSC has qcom,retain-regs. Its real GDSCR[11]
+ * request permits the driver's idle Hibern8 power-collapse sequence.
+ * This does not preserve an active transfer or replace a controller reset.
+ */
+static bool qcom_ufs_retention_qualified(QcomSm8250UfsState *s)
+{
+    return s->gdsc_retain_ff && !s->reset_held &&
+           !s->device_reset_held && (s->ufs.reg.hce & 1) &&
+           s->link == LINK_HIBERN8 && qcom_ufs_queues_idle(s) &&
+           !s->uic_busy && !timer_pending(s->uic_timer);
 }
 
 static bool qcom_ufs_ahit_idle(QcomSm8250UfsState *s)
@@ -939,15 +955,39 @@ static void qcom_ufs_reset_input(void *opaque, int n, int level)
     qcom_ufs_update_phy(s);
 }
 
+static void qcom_ufs_retention_input(void *opaque, int n, int level)
+{
+    QcomSm8250UfsState *s = opaque;
+    bool lost = s->gdsc_retain_ff && !level;
+
+    s->gdsc_retain_ff = !!level;
+    if (lost && !s->power_on && s->initialized &&
+        s->link == LINK_HIBERN8) {
+        /* Clearing retention while collapsed cannot revive the old context. */
+        qcom_ufs_reset_state(s);
+    }
+}
+
 static void qcom_ufs_power_input(void *opaque, int n, int level)
 {
     QcomSm8250UfsState *s = opaque;
+    bool falling = s->power_on && !level;
+    bool retain = falling && qcom_ufs_retention_qualified(s);
 
-    s->power_on = level;
-    if (!level && s->initialized) {
+    s->power_on = !!level;
+    if (falling && s->initialized && !retain) {
         qcom_ufs_reset_state(s);
     }
+    /*
+     * A qualified collapse keeps HCI/vendor/DME and PHY configuration, but
+     * removes PCS/symbol readiness, PHY/AHIT/ICE timers and engine admission.
+     * Real clock/PHY restoration still precedes Hibern8 exit. Duplicate GPIO
+     * levels from GCC reevaluation are not additional power-loss edges.
+     */
     qcom_ufs_update_phy(s);
+    qcom_ufs_update_ice(s);
+    qcom_ufs_update_ahit(s);
+    qcom_ufs_irq(s);
 }
 
 static void qcom_ufs_device_reset_input(void *opaque, int n, int level)
@@ -1053,6 +1093,7 @@ static void qcom_ufs_init(Object *obj)
     object_property_add_str(obj, "link-state", qcom_ufs_get_link_state, NULL);
     qdev_init_gpio_in_named(dev, qcom_ufs_reset_input, "reset", 1);
     qdev_init_gpio_in_named(dev, qcom_ufs_power_input, "power", 1);
+    qdev_init_gpio_in_named(dev, qcom_ufs_retention_input, "retain-regs", 1);
     qdev_init_gpio_in_named(dev, qcom_ufs_device_reset_input,
                             "device-reset", 1);
     s->core_clk = qdev_init_clock_in(dev, "core-clk",

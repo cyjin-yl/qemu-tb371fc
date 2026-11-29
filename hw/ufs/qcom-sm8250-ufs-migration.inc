@@ -178,6 +178,13 @@ static bool qcom_ufs_migration_valid(QcomSm8250UfsState *s, Error **errp)
         }
     }
 
+    if ((!s->power_on && (u->reg.hce || s->link != LINK_DOWN) &&
+         !qcom_ufs_retention_qualified(s)) ||
+        s->migrated_gdsc_retain_ff != s->gdsc_retain_ff) {
+        error_setg(errp, "SM8250 UFS migration: inconsistent GDSC retention state");
+        return false;
+    }
+
     if (s->link > LINK_HIBERN8 || s->link < LINK_DOWN ||
         u->link_hibern8 != (s->link == LINK_HIBERN8) ||
         (u->reg.hcs & linked) != (s->link == LINK_DOWN ? 0 : linked) ||
@@ -277,6 +284,7 @@ static bool qcom_ufs_pre_save(void *opaque, Error **errp)
 {
     QcomSm8250UfsState *s = opaque;
 
+    s->migrated_gdsc_retain_ff = s->gdsc_retain_ff;
     return qcom_ufs_quiescent(s, errp) &&
            qcom_ufs_migration_valid(s, errp) &&
            qcom_ufs_migration_config(s, errp);
@@ -291,6 +299,7 @@ static bool qcom_ufs_pre_load(void *opaque, Error **errp)
         return false;
     }
     s->initialized = false;
+    s->migrated_gdsc_retain_ff = 0;
     s->auto_hibern8_active = false;
     s->ice_loaded = false;
     s->ufs.crypto.general_enable = false;
@@ -563,6 +572,27 @@ static const VMStateDescription vmstate_qcom_ufs_ice = {
     },
 };
 
+static bool qcom_ufs_retention_needed(void *opaque)
+{
+    return QCOM_SM8250_UFS(opaque)->gdsc_retain_ff;
+}
+
+/*
+ * GCC already migrates GDSCR[11] and redrives this GPIO before the UFS state.
+ * Keep the v1 main body unchanged. A nonzero retention selection requires
+ * this subsection, so an old receiver cannot silently accept retained state.
+ */
+static const VMStateDescription vmstate_qcom_ufs_retention = {
+    .name = TYPE_QCOM_SM8250_UFS "/gdsc-retention",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = qcom_ufs_retention_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT8(migrated_gdsc_retain_ff, QcomSm8250UfsState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_qcom_ufs = {
     .name = TYPE_QCOM_SM8250_UFS,
     .version_id = 1,
@@ -606,6 +636,7 @@ static const VMStateDescription vmstate_qcom_ufs = {
     },
     .subsections = (const VMStateDescription * const[]) {
         &vmstate_qcom_ufs_ahit,
+        &vmstate_qcom_ufs_retention,
         &vmstate_qcom_ufs_ice,
         NULL
     },

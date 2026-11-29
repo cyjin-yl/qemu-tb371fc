@@ -27,6 +27,7 @@ struct QcomSm8250GccState {
     Clock *clocks[GCC_CLOCKS];
     qemu_irq reset_out[GCC_RESETS];
     qemu_irq power_out[GCC_POWER_DOMAINS];
+    qemu_irq retention_out[GCC_POWER_DOMAINS];
     qemu_irq branch_open_out[GCC_CLOCKS];
     QEMUTimer *timer;
     uint32_t regs[GCC_REGISTER_WORDS];
