@@ -62,6 +62,7 @@
 #include "hw/misc/qcom-dcc.h"
 #include "hw/misc/qcom-eud.h"
 #include "hw/misc/qcom-aoss-stats.h"
+#include "hw/pci-host/qcom-sm8250-pcie.h"
 #include "hw/misc/arm-coresight-tmc.h"
 #include "hw/misc/arm-coresight-replicator.h"
 #include "hw/misc/arm-coresight-funnel.h"
@@ -207,6 +208,10 @@ struct TB371FCMachineState {
     DeviceState *usb[2];
     bool usb_reference;
     uint32_t usb_profile;
+    DeviceState *pcie0;
+    bool pcie_reference;
+    uint32_t pcie_profile;
+    bool pcie_perst_latch, pcie_perst_oe;
     DeviceState *dsi_pll;
     DeviceState *dp_pll;
     DeviceState *llcc;
@@ -253,6 +258,7 @@ struct TB371FCMachineState {
     uint64_t kernel_load_base;
     Clock *xo, *sleep, *fabric;
     bool gcc_boot_configured;
+    bool ufs_qref_handoff;
     uint64_t bootstrap_fabric_hz;
     MemoryRegion qup_version;
     MemoryRegion ufs_ice_probe;
@@ -1174,6 +1180,7 @@ static void tb371fc_create_gpu_gx_gdsc(TB371FCMachineState *s)
     object_property_add_child(OBJECT(s), "gpu-gx-gdsc", OBJECT(gdsc));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(gdsc), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(gdsc), QCOM_GDSC_CONTROL, 0x03d9100c);
+    sysbus_mmio_map(SYS_BUS_DEVICE(gdsc), QCOM_GDSC_CONFIG_STATUS, 0x03d91010);
     sysbus_mmio_map(SYS_BUS_DEVICE(gdsc), QCOM_GDSC_DOMAIN_CONTROL, 0x03d91508);
     sysbus_mmio_map(SYS_BUS_DEVICE(gdsc), QCOM_GDSC_SW_RESET, 0x03d91008);
     if (s->rpmh) {
@@ -1759,7 +1766,8 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
                             TYPE_QCOM_SM8250_GCC);
     gcc = DEVICE(&s->gcc);
     qdev_prop_set_bit(gcc, "boot-configured", s->gcc_boot_configured);
-    if (s->npu_smp2p_reference || s->usb_reference) {
+    qdev_prop_set_bit(gcc, "ufs-qref-handoff", s->ufs_qref_handoff);
+    if (s->npu_smp2p_reference || s->usb_reference || s->pcie_reference) {
         qdev_prop_set_bit(gcc, "parentless-gate-reference", true);
     }
     qdev_connect_clock_in(gcc, "xo", s->xo);
@@ -1796,6 +1804,12 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
         qdev_connect_clock_in(gcc, "gcc_usb3_sec_phy_pipe_clk_parent",
                                qdev_get_clock_out(s->usb[1], "pipe"));
         qdev_connect_clock_in(gcc, "gcc_usb3_sec_clkref_en_parent", s->xo);
+    }
+    if (s->pcie0) {
+        qdev_connect_clock_in(gcc, "gcc_pcie_0_pipe_clk_parent",
+                               qdev_get_clock_out(s->pcie0, "phy-pipe-clk"));
+        /* Explicit XO reference carrier behind the guest-controlled gate. */
+        qdev_connect_clock_in(gcc, "gcc_pcie_wifi_clkref_en_parent", s->xo);
     }
     if (s->prng_virtual) {
         /* Explicit virtual carrier; the silicon parent/rate is not known. */
@@ -2616,6 +2630,98 @@ static void tb371fc_realize_ufs(TB371FCMachineState *s)
 }
 
 
+static const VMStateDescription vmstate_tb371fc_pcie_config = {
+    .name = "tb371fc/pcie-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(pcie_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static void tb371fc_prepare_pcie(TB371FCMachineState *s)
+{
+    /* Keep both profile directions bound even when the child is absent. */
+    s->pcie_profile = s->pcie_reference;
+    vmstate_register(NULL, 0, &vmstate_tb371fc_pcie_config, s);
+    if (!s->pcie_reference) {
+        return;
+    }
+    s->pcie0 = qdev_new(TYPE_QCOM_SM8250_PCIE);
+    object_property_add_child(OBJECT(s), "pcie0", OBJECT(s->pcie0));
+}
+
+static void tb371fc_pcie_perst(void *opaque, int n, int level)
+{
+    TB371FCMachineState *s = opaque;
+
+    if (n == 0) {
+        s->pcie_perst_latch = !!level;
+    } else {
+        s->pcie_perst_oe = !!level;
+    }
+    /* An undriven reference pad keeps PERST asserted; no pull-up is inferred.
+     * Both cached inputs are derived again by TLMM reset/post_load outputs.
+     */
+    qemu_set_irq(qdev_get_gpio_in_named(s->pcie0, "perst-n", 0),
+                 s->pcie_perst_latch && s->pcie_perst_oe);
+}
+
+static void tb371fc_realize_pcie(TB371FCMachineState *s)
+{
+    static const struct {
+        const char *input;
+        const char *output;
+        unsigned gcc_index;
+    } clocks[QCOM_PCIE_CLOCKS] = {
+        { "cfg-clk", "gcc_pcie_0_cfg_ahb_clk", 51 },
+        { "aux-clk", "gcc_pcie_0_aux_clk", 49 },
+        { "mstr-clk", "gcc_pcie_0_mstr_axi_clk", 52 },
+        { "slv-clk", "gcc_pcie_0_slv_axi_clk", 54 },
+        { "slv-q2a-clk", "gcc_pcie_0_slv_q2a_axi_clk", 55 },
+        { "ref-clk", "gcc_pcie_wifi_clkref_en", 73 },
+        { "refgen-clk", "gcc_pcie0_phy_refgen_clk", 46 },
+        { "pipe-clk", "gcc_pcie_0_pipe_clk", 53 },
+    };
+    static const uint64_t bases[] = {
+        QCOM_SM8250_PCIE_PARF_BASE, QCOM_SM8250_PCIE_PHY_BASE,
+        QCOM_SM8250_PCIE_DBI_BASE, QCOM_SM8250_PCIE_ELBI_BASE,
+        QCOM_SM8250_PCIE_IATU_BASE, QCOM_SM8250_PCIE_CONF_BASE,
+    };
+    DeviceState *gcc = DEVICE(&s->gcc);
+    DeviceState *pcie = s->pcie0;
+
+    if (!pcie) {
+        return;
+    }
+    for (unsigned i = 0; i < ARRAY_SIZE(clocks); i++) {
+        qdev_connect_clock_in(pcie, clocks[i].input,
+                               qdev_get_clock_out(gcc, clocks[i].output));
+        qdev_connect_gpio_out_named(gcc, "branch-open", clocks[i].gcc_index,
+                                    qdev_get_gpio_in_named(pcie, "gate", i));
+        /* An attached consumer requests the bus when HWCG is selected. */
+        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request",
+                                           clocks[i].gcc_index), 1);
+    }
+    qdev_connect_gpio_out_named(gcc, "power", 0,
+                                qdev_get_gpio_in_named(pcie, "power", 0));
+    qdev_connect_gpio_out_named(gcc, "reset", 4,
+                                qdev_get_gpio_in_named(pcie, "core-reset", 0));
+    qdev_connect_gpio_out_named(gcc, "reset", 7,
+                                qdev_get_gpio_in_named(pcie, "phy-reset", 0));
+    qdev_connect_gpio_out_named(s->tlmm, "gpio-out", 79,
+                                qemu_allocate_irq(tb371fc_pcie_perst, s, 0));
+    qdev_connect_gpio_out_named(s->tlmm, "gpio-oe", 79,
+                                qemu_allocate_irq(tb371fc_pcie_perst, s, 1));
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(pcie), &error_fatal);
+    for (unsigned i = 0; i < ARRAY_SIZE(bases); i++) {
+        sysbus_mmio_map(SYS_BUS_DEVICE(pcie), i, bases[i]);
+    }
+    sysbus_connect_irq(SYS_BUS_DEVICE(pcie), 0,
+                        qdev_get_gpio_in(s->gic, 140));
+}
+
 static const VMStateDescription vmstate_tb371fc_usb_config = {
     .name = "tb371fc/usb-reference-config",
     .version_id = 1,
@@ -2791,6 +2897,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_smmus(s);
     tb371fc_create_tbu(s);
     tb371fc_prepare_usb(s);
+    tb371fc_prepare_pcie(s);
     if (s->enable_ufs) {
         s->ufs = qdev_new(TYPE_QCOM_SM8250_UFS);
         object_property_add_child(OBJECT(s), "ufs", OBJECT(s->ufs));
@@ -2827,6 +2934,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_dispcc(s);
     tb371fc_create_llcc(s);
     tb371fc_realize_usb(s);
+    tb371fc_realize_pcie(s);
     if (s->ufs) {
         tb371fc_realize_ufs(s);
         /* Native pinctrl states: output-low asserts the dedicated pad. */
@@ -2968,6 +3076,22 @@ static void tb371fc_set_gcc_boot(Object *obj, bool value, Error **errp)
         return;
     }
     s->gcc_boot_configured = value;
+}
+
+static bool tb371fc_get_ufs_qref_handoff(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->ufs_qref_handoff;
+}
+
+static void tb371fc_set_ufs_qref_handoff(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "ufs-qref-handoff is fixed after machine creation");
+        return;
+    }
+    s->ufs_qref_handoff = value;
 }
 
 static void tb371fc_get_fabric_hz(Object *obj, Visitor *v, const char *name,
@@ -3470,6 +3594,22 @@ static void tb371fc_set_psci_cpuidle_reference(Object *obj, bool value,
     s->psci_cpuidle_reference = value;
 }
 
+static bool tb371fc_get_pcie_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->pcie_reference;
+}
+
+static void tb371fc_set_pcie_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "pcie-reference is fixed after creation");
+        return;
+    }
+    s->pcie_reference = value;
+}
+
 static bool tb371fc_get_eud_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->eud_reference;
@@ -3523,6 +3663,7 @@ static void tb371fc_instance_init(Object *obj)
     s->gpu_smmuv500_reference = false;
     s->psci_cpuidle_reference = false;
     s->eud_reference = false;
+    s->pcie_reference = false;
     s->aoss_stats_reference = false;
     s->counter_exact = true;
     s->hyp_timer_ppi = TB371FC_PPI_HYP_TIMER;
@@ -3531,6 +3672,7 @@ static void tb371fc_instance_init(Object *obj)
     s->dsu_pmu_cycle_only = false;
     s->prng_virtual = false;
     s->gcc_boot_configured = true;
+    s->ufs_qref_handoff = false;
     s->enable_ufs = true;
     s->bootstrap_fabric_hz = 100000000;
 }
@@ -3571,6 +3713,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     mc->possible_cpu_arch_ids = tb371fc_possible_cpu_arch_ids;
     mc->cpu_index_to_instance_props = tb371fc_cpu_index_to_props;
 
+    object_class_property_add_bool(oc, "pcie-reference",
+        tb371fc_get_pcie_reference, tb371fc_set_pcie_reference);
+    object_class_property_set_description(oc, "pcie-reference",
+        "Opt-in source-bound RC0 control and PHY initialization; "
+        "no endpoint, radio firmware, PCIe packets or physical link is inferred");
     object_class_property_add_bool(oc, "aoss-stats-reference",
         tb371fc_get_aoss_stats_reference, tb371fc_set_aoss_stats_reference);
     object_class_property_set_description(oc, "aoss-stats-reference",
@@ -3719,6 +3866,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "ufs-enabled",
         "Create the SM8250 UFS controller/PHY (default on); off is an "
         "isolated component test profile, not the complete board");
+    object_class_property_add_bool(oc, "ufs-qref-handoff",
+        tb371fc_get_ufs_qref_handoff, tb371fc_set_ufs_qref_handoff);
+    object_class_property_set_description(oc, "ufs-qref-handoff",
+        "Explicit inferred firmware handoff: initially enable UFS qref gate; "
+        "later gate writes and source qualification remain effective");
     object_class_property_add_bool(oc, "gcc-boot-configured",
                                     tb371fc_get_gcc_boot,
                                     tb371fc_set_gcc_boot);

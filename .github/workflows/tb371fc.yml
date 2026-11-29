@@ -186,6 +186,29 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/ufs-scm-reference" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-scm-reference.log"
+      - name: Check UFS G4 RX capabilities, adaptation state and migrations
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_g4_adaptation.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ufs-g4-adaptation" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-g4-adaptation.log"
+      - name: Check explicit UFS qref handoff and pinned vendor PHY sequences
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_qref_handoff.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ufs-qref-handoff" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-qref-handoff.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 47 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/ufs-qref-handoff/result.json"
+      - name: Check PCIe RC0 controls, PHY gates and no-endpoint migrations
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_pcie_sm8250.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/pcie-sm8250" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/pcie-sm8250.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 81 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/pcie-sm8250/result.json"
       - name: Check NPU SMEM state provider, source-qualified gates and file migrations
         run: |
           set -euo pipefail
@@ -280,6 +303,11 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/ufs-ice-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/ufs-scm-reference/**/*.raw
             !${{ runner.temp }}/tb371fc-results/ufs-scm-reference/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/ufs-g4-adaptation/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/ufs-qref-handoff/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/ufs-qref-handoff/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/pcie-sm8250/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/pcie-sm8250/**/*.raw
             ${{ runner.temp }}/clean-linux/artifacts/
             ${{ runner.temp }}/qemu-build/qemu-system-aarch64
             ${{ runner.temp }}/qemu-build/tests/qtest/tb371fc-smmuv2-test

@@ -291,17 +291,13 @@ static bool gcc_pll_valid(QcomSm8250GccState *s, const GccClockDesc *d)
     return hz >= 249600000 && hz <= 2000000000;
 }
 
-static void gcc_update(QcomSm8250GccState *s)
+static void gcc_update_once(QcomSm8250GccState *s)
 {
     int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
     int64_t next = INT64_MAX;
     bool demand[GCC_CLOCKS];
     unsigned i;
 
-    if (!s->ready || s->updating) {
-        return;
-    }
-    s->updating = true;
     for (i = 0; i < GCC_CLOCKS; i++) {
         const GccClockDesc *d = &gcc_clocks[i];
         int64_t *deadline = &s->clock_deadline[i];
@@ -400,12 +396,52 @@ static void gcc_update(QcomSm8250GccState *s)
                          CLOCK_PERIOD_FROM_HZ(gcc_rate(s, i, demand, 0)));
         }
     }
+    for (i = 0; i < GCC_CLOCKS; i++) {
+        qemu_set_irq(s->branch_open_out[i],
+                     gcc_clocks[i].kind == GCC_BRANCH &&
+                     !gcc_branch_off(s, i, demand));
+    }
     if (next < INT64_MAX) {
         timer_mod_ns(s->timer, next);
     } else {
         timer_del(s->timer);
     }
+}
+
+static void gcc_update(QcomSm8250GccState *s)
+{
+    unsigned pass;
+
+    if (!s->ready) {
+        return;
+    }
+    if (s->updating) {
+        s->update_pending = true;
+        return;
+    }
+    s->updating = true;
+    /*
+     * A branch output can stop a PHY which then stops our external parent.
+     * Settle that feedback without recursion or publishing stale PIPE rates.
+     */
+    for (pass = 0; pass < GCC_CLOCKS; pass++) {
+        s->update_pending = false;
+        gcc_update_once(s);
+        if (!s->update_pending) {
+            break;
+        }
+    }
     s->updating = false;
+    if (s->update_pending) {
+        int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+
+        /* Do not wrap or repeatedly schedule a saturated virtual tick. */
+        if (now < INT64_MAX) {
+            timer_mod_ns(s->timer, now + 1);
+        } else {
+            timer_del(s->timer);
+        }
+    }
 }
 
 static MemTxResult gcc_read(void *opaque, hwaddr address, uint64_t *value,
@@ -622,7 +658,13 @@ static void gcc_reset(DeviceState *dev)
         s->active_d[128] = REG(s, 0x1e4e0);
         REG(s, 0x52010) = BIT(8) | BIT(2) | BIT(1);
     }
+    if (s->ufs_qref_handoff) {
+        /* Explicit inferred firmware handoff; subsequent writes stay real. */
+        REG(s, 0x8c000) = BIT(0);
+    }
     s->ready = true;
+    s->updating = false;
+    s->update_pending = false;
     gcc_update(s);
 }
 
@@ -631,6 +673,7 @@ static int gcc_pre_save(void *opaque)
     QcomSm8250GccState *s = opaque;
 
     s->migrated_parentless_profile = s->parentless_gate_reference;
+    s->migrated_ufs_qref_handoff = s->ufs_qref_handoff;
     return 0;
 }
 
@@ -639,6 +682,7 @@ static int gcc_pre_load(void *opaque)
     QcomSm8250GccState *s = opaque;
 
     s->migrated_parentless_profile = 0;
+    s->migrated_ufs_qref_handoff = 0;
     return 0;
 }
 
@@ -651,6 +695,11 @@ static int gcc_post_load(void *opaque, int version)
     if (s->migrated_parentless_profile != s->parentless_gate_reference) {
         error_report(TYPE_QCOM_SM8250_GCC
                      ": parentless gate profile differs in migration");
+        return -EINVAL;
+    }
+    if (s->migrated_ufs_qref_handoff != s->ufs_qref_handoff) {
+        error_report(TYPE_QCOM_SM8250_GCC
+                     ": ufs-qref-handoff profile mismatch");
         return -EINVAL;
     }
     /* Reject corrupt or reserved state on incoming migration. */
@@ -708,6 +757,7 @@ static int gcc_post_load(void *opaque, int version)
     }
     s->ready = true;
     s->updating = false;
+    s->update_pending = false;
     gcc_update(s);
     return 0;
 }
@@ -724,6 +774,22 @@ static const VMStateDescription vmstate_gcc_parentless = {
     .needed = gcc_parentless_needed,
     .fields = (const VMStateField[]) {
         VMSTATE_UINT32(migrated_parentless_profile, QcomSm8250GccState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static bool gcc_ufs_qref_handoff_needed(void *opaque)
+{
+    return QCOM_SM8250_GCC(opaque)->ufs_qref_handoff;
+}
+
+static const VMStateDescription vmstate_gcc_ufs_qref_handoff = {
+    .name = TYPE_QCOM_SM8250_GCC "/ufs-qref-handoff",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = gcc_ufs_qref_handoff_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(migrated_ufs_qref_handoff, QcomSm8250GccState),
         VMSTATE_END_OF_LIST()
     },
 };
@@ -765,6 +831,7 @@ static const VMStateDescription vmstate_gcc = {
     },
     .subsections = (const VMStateDescription * const []) {
         &vmstate_gcc_parentless,
+        &vmstate_gcc_ufs_qref_handoff,
         NULL
     },
 };
@@ -813,6 +880,7 @@ static void gcc_init(Object *obj)
     sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->iomem);
     qdev_init_gpio_out_named(dev, s->reset_out, "reset", GCC_RESETS);
     qdev_init_gpio_out_named(dev, s->power_out, "power", GCC_POWER_DOMAINS);
+    qdev_init_gpio_out_named(dev, s->branch_open_out, "branch-open", GCC_CLOCKS);
     qdev_init_gpio_in_named(dev, gcc_remote_vote, "remote-vote", GCC_CLOCKS);
     qdev_init_gpio_in_named(dev, gcc_hw_request, "hw-request", GCC_CLOCKS);
     s->xo = qdev_init_clock_in(dev, "xo", gcc_clock_changed, s, ClockUpdate);
@@ -862,6 +930,8 @@ static const Property gcc_properties[] = {
                      boot_configured, false),
     DEFINE_PROP_BOOL("parentless-gate-reference", QcomSm8250GccState,
                      parentless_gate_reference, false),
+    DEFINE_PROP_BOOL("ufs-qref-handoff", QcomSm8250GccState,
+                     ufs_qref_handoff, false),
 };
 
 static void gcc_class_init(ObjectClass *klass, const void *data)

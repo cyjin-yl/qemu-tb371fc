@@ -88,11 +88,11 @@ def state(value):
         need(type(value[key]) is int and 0 <= value[key] <= 0xffffffff, 'unsigned scalar ' + key)
     enabled, pending = value['enabled-reference'], value['unknown-feedback-pending']
     control = value['domain0.control']
-    need(not control & ~0xf801, 'only supported software control bits')
+    need(not control & ~0xfff801, 'only supported software control and wait bits')
     if not enabled:
         equal(control, 1, 'disabled control remains cold')
     profile = (2 if pending else 1) if enabled else 0
-    static = dict(zip(GLOBAL, (profile, 0x4e504731, 1, 4, 4, 0xffffffff, 1, 0xf803, POWER)))
+    static = dict(zip(GLOBAL, (profile, 0x4e504731, 1, 4, 4, 0xffffffff, 1, 0xfff803, POWER)))
     static.update({'domain0.name': 'npu-core', 'domain0.address': ADDRESS,
                    'domain0.dt-flags': 1, 'domain0.timeout-us': 100})
     requested = not bool(control & 1)
@@ -572,8 +572,8 @@ def raw_fixture(root, check, calls):
     else:
         flow.qt('irq_intercept_out ' + DEVICE + (' state-known' if name == 'pending-known-output' else ' power'))
         if name in ('default-strict', 'explicit-strict'):
-            flow.accepted(initial);flow.inputs(False, True);flow.write(0x5800)
-            equal(row['unknown_read_rejection']['before'], fixture_state(initial, control=0x5800, on=True), 'strict literal unknown state')
+            flow.accepted(initial);flow.inputs(False, True);flow.write(0x285800)
+            equal(row['unknown_read_rejection']['before'], fixture_state(initial, control=0x285800, on=True), 'strict literal unknown state')
             record_rejection(row['unknown_read_rejection']);flow.fence(row['line'])
         elif name in ('default-disabled', 'disabled-pending'):
             for value in row['access_rejections']:
@@ -590,13 +590,13 @@ def raw_fixture(root, check, calls):
                 flow.qmp('qom-set', {'path': DEVICE, 'property': prop, 'value': initial[prop]}, error=entry['response'])
             flow.gets(initial);flow.accepted(initial);flow.fence(row['line'])
         elif name == 'pending-poll-rmw':
-            flow.inputs(False, True, True, True);flow.write(0x5801)
-            flow.accepted(fixture_state(initial, control=0x5801, on=True, hw_known=True, hw=True))
-            flow.write(0x5800)
+            flow.inputs(False, True, True, True);flow.write(0x285801)
+            flow.accepted(fixture_state(initial, control=0x285801, on=True, hw_known=True, hw=True))
+            flow.write(0x285800)
             for value in row['polls']:
-                wanted = fixture_state(initial, control=0x5800, on=True, hw_known=True, hw=True)
+                wanted = fixture_state(initial, control=0x285800, on=True, hw_known=True, hw=True)
                 equal(value['state'], wanted, 'literal poll unknown state')
-                flow.qt(f'readl {ADDRESS:#x}', word=0x5800);flow.gets(wanted)
+                flow.qt(f'readl {ADDRESS:#x}', word=0x285800);flow.gets(wanted)
                 flow.qt('clock_step 1000', word=value['virtual_ns']);flow.fence(value['line'])
             flow.write(POWER | 0x7800)
             equal(row['final'], fixture_state(initial, control=0x7800, on=True, hw_known=True, hw=True), 'literal carry RMW state')
@@ -616,23 +616,23 @@ def raw_fixture(root, check, calls):
         elif name == 'pending-known-output':
             for value in row['known_output_rows']:
                 known, on, collapse = value['inputs'];flow.inputs(known, on)
-                control = 0x4800 | int(collapse);flow.write(control)
+                control = 0x284800 | int(collapse);flow.write(control)
                 wanted = fixture_state(initial, control=control, known=known, on=on)
                 equal(value['state'], wanted, 'literal knowledge truth state')
                 flow.accepted(wanted);flow.fence(value['line'])
         elif name == 'pending-reset':
-            flow.inputs(True, True, True, True);flow.write(0x5800);flow.accepted(row['before'])
+            flow.inputs(True, True, True, True);flow.write(0x285800);flow.accepted(row['before'])
             call = flow.qt('endianness', token='little');equal(call['irq_level'], True, 'actual pre-reset high')
             flow.qt(f'write {RAM:#x} 0x20 0x{WITNESS}');flow.qmp('system_reset', expected={})
             seen = False
             while not seen:
                 value = flow.qmp('qom-get', {'path': DEVICE, 'property': 'domain0.control'})['reply']['return']
-                need(type(value) is int and value in (0x5800, 1), 'bounded reset settlement state')
+                need(type(value) is int and value in (0x285800, 1), 'bounded reset settlement state')
                 seen = value == 1
             flow.accepted(row['after']);flow.qt(f'read {RAM:#x} 0x20', raw=bytes.fromhex(WITNESS));flow.fence(row['line'])
         elif name == 'pending-strict-access':
-            flow.inputs(False, True);flow.write(0x5800)
-            wanted = fixture_state(initial, control=0x5800, on=True)
+            flow.inputs(False, True);flow.write(0x285800)
+            wanted = fixture_state(initial, control=0x285800, on=True)
             for value in row['model_write_rejections']:
                 equal(value['before'], wanted, 'exact rejected control pre-state');record_rejection(value)
             for value in row['core_access_rejections']:
@@ -646,7 +646,7 @@ def raw_fixture(root, check, calls):
             flow.accepted(row['wide_write']['after']);flow.fence(row['line'])
         elif name in ('pending-unknown-source', 'pending-known-source'):
             known = name == 'pending-known-source'
-            wanted = fixture_state(initial, control=0x4800 if known else 0x5800,
+            wanted = fixture_state(initial, control=0x284800 if known else 0x285800,
                                    known=known, on=True, hw_known=known, hw=not known)
             equal(row['snapshot'], wanted, 'literal migration source state')
             flow.inputs(known, True, known, not known);flow.write(wanted['domain0.control']);flow.accepted(wanted)
@@ -734,14 +734,14 @@ def judge_npu_gdsc_pending_details(case, data):
     line(row['line'], 'power', False)
     row = checks['pending-poll-rmw']['details']
     for key, value in {'poll_limit': 100, 'step_ns': 1000, 'driver_executed': False,
-                       'guest_timeout_observed': False, 'rmw_before': 0x5801, 'rmw_after': 0x5800,
+                       'guest_timeout_observed': False, 'rmw_before': 0x285801, 'rmw_after': 0x285800,
                        'status_carry_write': POWER | 0x7800}.items():
         equal(row[key], value, 'finite poll ' + key)
     equal(len(row['polls']), 100, 'finite 100-read driver-style loop')
     clocks = []
     for index, item in enumerate(row['polls']):
-        equal(item['index'], index, 'poll exact order');equal(item['word'], 0x5800, 'unknown read control only')
-        s = state(item['state']);equal(s['domain0.control'], 0x5800, 'poll control')
+        equal(item['index'], index, 'poll exact order');equal(item['word'], 0x285800, 'unknown read control only')
+        s = state(item['state']);equal(s['domain0.control'], 0x285800, 'poll control')
         equal(s['parent-known'], False, 'poll never supplies parent')
         equal(s['parent-on'], True, 'stale on cannot create knowledge')
         equal(s['domain0.state-known'], False, 'poll remains unknown')
@@ -772,15 +772,15 @@ def judge_npu_gdsc_pending_details(case, data):
     row = checks['pending-reset']['details'];before, after = state(row['before']), state(row['after'])
     for key in ('parent-known', 'parent-on', 'domain0.hw-request-known', 'domain0.hw-request'):
         equal(before[key], True, 'pre-reset external fixture');equal(after[key], before[key], 'provider input retained')
-    equal(before['domain0.control'], 0x5800, 'warm reset source');equal(after['domain0.control'], 1, 'reset cold control')
+    equal(before['domain0.control'], 0x285800, 'warm reset source');equal(after['domain0.control'], 1, 'reset cold control')
     equal(row['reset_event_seen'], True, 'actual reset event');equal(row['provider_inputs_preserved'], True, 'reset provider boundary')
     equal(row['ram_address'], RAM, 'RAM outside DTB ROM reload');equal(row['ram_hex'], WITNESS, 'full RAM witness')
     line(row['line'], 'power', False)
     row = checks['pending-strict-access']['details']
     equal(len(row['model_write_rejections']), 6, 'all unsupported control writes')
-    for entry, bit in zip(row['model_write_rejections'][:5], (2, 3, 10, 16, 30)):
-        rejection(entry, 'unsupported-bits', write=True, value=0x5800 | 1 << bit)
-    rejection(row['model_write_rejections'][5], 'hw-mode-not-in-reference', write=True, value=0x5802)
+    for entry, bit in zip(row['model_write_rejections'][:5], (2, 3, 10, 24, 30)):
+        rejection(entry, 'unsupported-bits', write=True, value=0x285800 | 1 << bit)
+    rejection(row['model_write_rejections'][5], 'hw-mode-not-in-reference', write=True, value=0x285802)
     invalid = 'invalid size (min:4 max:4)';expected_core = []
     for write in (False, True):
         for width, offset, pieces in (('b', 0, [(0, 1)]), ('w', 0, [(0, 2)]),

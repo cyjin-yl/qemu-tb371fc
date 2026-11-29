@@ -106,6 +106,131 @@
       "stock_android_boot_passed": false,
       "observation_receipt_sha256": "cfd261740fd570b2630318430f998a42f33c3989fc2309efa62f2a85a1310e65",
       "kernel_log_sha256": "96e5036aff5f2be69555b13a0d3f919453a59af2e19142770d38759f9243632a"
+    },
+    {
+      "qemu_sha256": "47e43bb92b40d11f55cf55c4d40bbc6f633cc55c00029241b6b20245c6e1be88",
+      "source_tree_sha1": "738c997ce7353f2d2bf8210ba840a7fe948faa9f",
+      "started_utc": "2026-11-29T00:47:21.065829+00:00",
+      "finished_utc": "2026-11-29T00:47:42.067702+00:00",
+      "executed": true,
+      "outcome": "kernel-failure",
+      "bound_inputs_unchanged": true,
+      "candidate": "full04",
+      "first_kernel_failure": {
+        "source": "printk-0009/kernel-printk.log",
+        "line": 928,
+        "text": "[    8.538662] Internal error: synchronous external abort: 96000050 [#1] PREEMPT SMP",
+        "guest_time_seconds": 8.538662
+      },
+      "first_fault_function": "msm_pcie_enable+0xc3c/0x2758",
+      "rejected_mmio_write": {
+        "address": "0x01c01000",
+        "bytes": 4,
+        "value": "0x00000004"
+      },
+      "secondary_failure": {
+        "guest_time_seconds": 8.547771,
+        "driver_path": [
+          "clk_branch_set_flags",
+          "clk_set_flags",
+          "dwc3_msm_resume"
+        ],
+        "gcc_offset": "0x10010",
+        "value": "0x00004001"
+      },
+      "preceding_storage_failure": {
+        "function": "ufs_qcom_phy_qmp_v4_is_pcs_ready",
+        "error": -110,
+        "guest_time_seconds": 8.283068,
+        "lun_enumeration_observed": false
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "base_files_opened_read_only": true,
+      "android_userspace_observed": false,
+      "android_boot_completed_observed": false,
+      "stock_android_boot_passed": false,
+      "observation_receipt_sha256": "f850e9e5b19fd0e73de218d749a573d1d73d840186df39bb1e34c3e67a8cb403",
+      "kernel_log_sha256": "75d7cb193087f52a6194fd84a4fbd3f004870d6a7d698acc29437cc37f1f92d1"
+    },
+    {
+      "qemu_sha256": "3bb399285414ade2445a85e44445bf255ab05d2291c1f94ed52fadec5cf3100a",
+      "source_tree_sha1": "cbd7522a44f0cc441b3da89ad49130d9242f8cc9",
+      "started_utc": "2026-11-29T01:38:38.488871+00:00",
+      "finished_utc": "2026-11-29T01:38:56.066348+00:00",
+      "executed": true,
+      "outcome": "kernel-failure",
+      "bound_inputs_unchanged": true,
+      "candidate": "full05",
+      "first_kernel_failure": {
+        "source": "printk-0006/kernel-printk.log",
+        "line": 936,
+        "text": "[    5.281584] Internal error: synchronous external abort: 96000210 [#1] PREEMPT SMP",
+        "guest_time_seconds": 5.281584
+      },
+      "first_fault_function": "msm_ssphy_qmp_init+0x504/0x608",
+      "rejected_mmio_read": {
+        "device": "qcom-sm8250-usb",
+        "port": 1,
+        "region": 2,
+        "offset": "0x214",
+        "bytes": 4
+      },
+      "secondary_failure": {
+        "guest_time_seconds": 5.789022,
+        "function": "sdhci_msm_probe+0x13a4/0x2338",
+        "rejected_mmio_write": {
+          "address": "0x0880420c",
+          "bytes": 4,
+          "value": "0x00000a1c"
+        }
+      },
+      "storage_progress": {
+        "initial_link_power_observed": {
+          "guest_time_seconds": 5.081212,
+          "rx_tx_gear": [
+            1,
+            1
+          ],
+          "rx_tx_lane": [
+            1,
+            1
+          ],
+          "power_mode": "SLOWAUTO_MODE"
+        },
+        "pcs_timeout_observed": false,
+        "lun_enumeration_observed": false
+      },
+      "pcie_progress": {
+        "phy_ready_observed": true,
+        "endpoint_absent_link_training_failed": true,
+        "cnss_probe_error_return_observed": true,
+        "pci_bus_enumeration_success_claimed": false
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "base_files_opened_read_only": true,
+      "android_userspace_observed": false,
+      "android_boot_completed_observed": false,
+      "stock_android_boot_passed": false,
+      "observation_receipt_sha256": "3b69bb597cdda7a736ac8936494d251ace5ec1c55ada20bb194eec2301a96634",
+      "kernel_log_sha256": "7a12f0e0440bd041b645705da5ab72e4cdc2045077f51d64fa4e7402e57fed50"
     }
   ],
   "qualification": "Producer lacks an internal all-six-hash completion timestamp; this is a qualified boot diagnostic, not a fresh full-LUN verification.",

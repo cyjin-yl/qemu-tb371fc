@@ -1,0 +1,132 @@
+{
+  "schema": "tb371fc-gcc-ufs-cbcr-reference-v1",
+  "created_utc": "2026-11-29T00:48:34.924614+00:00",
+  "qemu_sha256": "47e43bb92b40d11f55cf55c4d40bbc6f633cc55c00029241b6b20245c6e1be88",
+  "source_tree_sha1": "738c997ce7353f2d2bf8210ba840a7fe948faa9f",
+  "integrated_machine_smoke_passed": true,
+  "register_scope": {
+    "registered_branches": 29,
+    "control_words": 19,
+    "additional_write_mask": "0x7000",
+    "fields": {
+      "periph_off": 12,
+      "retain_periph": 13,
+      "retain_mem": 14
+    },
+    "other_register_masks_unchanged": true,
+    "clock_rate_or_halt_qualification_changed": false
+  },
+  "public_generation": {
+    "passed": true,
+    "source_pins": [
+      {
+        "url": "https://raw.githubusercontent.com/gregkh/linux/v6.12.114/drivers/clk/qcom/gcc-sm8250.c",
+        "sha256": "b3b3865de3a297f906d5562a720d8d304538cef3c8d3703dee026cfd6dba06c8",
+        "expected_sha256": "b3b3865de3a297f906d5562a720d8d304538cef3c8d3703dee026cfd6dba06c8",
+        "bytes": 96749
+      },
+      {
+        "url": "https://raw.githubusercontent.com/gregkh/linux/v6.12.114/include/dt-bindings/clock/qcom,gcc-sm8250.h",
+        "sha256": "34682c01e5b21bb13db125afa3504c73606c294c23cfb3a96f6ea52cdffd2ff7",
+        "expected_sha256": "34682c01e5b21bb13db125afa3504c73606c294c23cfb3a96f6ea52cdffd2ff7",
+        "bytes": 10041
+      },
+      {
+        "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8250/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gcc-kona.c",
+        "sha256": "ed208678508c983d0989f1f135fac898c5a9a91c14af1fa42cd7ea2f24cd14cd",
+        "expected_sha256": "ed208678508c983d0989f1f135fac898c5a9a91c14af1fa42cd7ea2f24cd14cd",
+        "bytes": 115577
+      },
+      {
+        "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8250/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/clk-branch.c",
+        "sha256": "375830dc9cd0ecbc12ea018eee1d260d8ba724dc52f1ac8b3589a07bc75d08aa",
+        "expected_sha256": "375830dc9cd0ecbc12ea018eee1d260d8ba724dc52f1ac8b3589a07bc75d08aa",
+        "bytes": 10657
+      },
+      {
+        "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8250/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gdsc-regulator.c",
+        "sha256": "41acd7aa326c656db5b9dbe57c5fe05f1783abf8a299aaf9f8d4c58b9ecea3d2",
+        "expected_sha256": "41acd7aa326c656db5b9dbe57c5fe05f1783abf8a299aaf9f8d4c58b9ecea3d2",
+        "bytes": 24838
+      },
+      {
+        "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/scsi/ufs/ufs-qcom.c",
+        "sha256": "5914361ac55598d1e2ffb6105bbe161d93536aba7144310cc67cb94d400ac739",
+        "expected_sha256": "5914361ac55598d1e2ffb6105bbe161d93536aba7144310cc67cb94d400ac739",
+        "bytes": 80854
+      },
+      {
+        "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona.dtsi",
+        "sha256": "165d219cd6f0d9cebe9b75af145e508fd9b1ca78138d8517cdbc19217fa6bd8e",
+        "expected_sha256": "165d219cd6f0d9cebe9b75af145e508fd9b1ca78138d8517cdbc19217fa6bd8e",
+        "bytes": 133579
+      }
+    ],
+    "outputs": [
+      {
+        "name": "hw/misc/qcom-sm8250-gcc-data.inc",
+        "passed": true,
+        "generated_sha256": "e77ed133d76bb873482fc81f32fc9b26fd67c593f4d5f302cc55d9d3cd4ff3b9",
+        "committed_sha256": "e77ed133d76bb873482fc81f32fc9b26fd67c593f4d5f302cc55d9d3cd4ff3b9"
+      },
+      {
+        "name": "tb371fc/docs/gcc-sm8250-registers.json",
+        "passed": true,
+        "generated_sha256": "23fcaddcaf55b4bb0cb645a45871045986c30e87629dead27a5993f1a6151283",
+        "committed_sha256": "23fcaddcaf55b4bb0cb645a45871045986c30e87629dead27a5993f1a6151283"
+      }
+    ]
+  },
+  "runtime": {
+    "passed": true,
+    "qemu_unchanged": true,
+    "suites": [
+      {
+        "name": "gcc-registers",
+        "passed": true,
+        "exit_code": 0,
+        "script_sha256": "0c3ed57e7119080da8622fc1ca93d71c42ead933ac1363594fd7090975daa498",
+        "script_unchanged": true,
+        "elapsed_seconds": 17.538674395997077,
+        "check_count": 19
+      },
+      {
+        "name": "gcc-migration",
+        "passed": true,
+        "exit_code": 0,
+        "script_sha256": "0c3ed57e7119080da8622fc1ca93d71c42ead933ac1363594fd7090975daa498",
+        "script_unchanged": true,
+        "elapsed_seconds": 2.004365587956272,
+        "check_count": 5
+      },
+      {
+        "name": "usb-reference",
+        "passed": true,
+        "exit_code": 0,
+        "script_sha256": "a4e7656a5c485f92e54f373e08d16f6a11605eafff920ff2591d7ddc8b043c5c",
+        "script_unchanged": true,
+        "elapsed_seconds": 41.576169423991814,
+        "check_count": 40
+      },
+      {
+        "name": "ufs-ice-reference",
+        "passed": true,
+        "exit_code": 0,
+        "script_sha256": "31b72a6ee3ca04104396ff5cf066f603636201bdd55505494bf7680b3fc30709",
+        "script_unchanged": true,
+        "elapsed_seconds": 4.899821956991218,
+        "check_count": 26
+      },
+      {
+        "name": "ufs-scm-reference",
+        "passed": true,
+        "exit_code": 0,
+        "script_sha256": "41acfdb4b5f1b88947d5407f7ba5c35564fc5adbb5773e1169f8c66a346b2a70",
+        "script_unchanged": true,
+        "elapsed_seconds": 7.099205860984512,
+        "check_count": 58
+      }
+    ]
+  },
+  "scope": "Digital flag RMW/reset/migration and existing USB/ICE/SCM regressions; no physical retained-memory claim or native Android boot verdict"
+}

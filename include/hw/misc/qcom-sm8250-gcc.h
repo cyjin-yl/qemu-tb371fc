@@ -27,6 +27,7 @@ struct QcomSm8250GccState {
     Clock *clocks[GCC_CLOCKS];
     qemu_irq reset_out[GCC_RESETS];
     qemu_irq power_out[GCC_POWER_DOMAINS];
+    qemu_irq branch_open_out[GCC_CLOCKS];
     QEMUTimer *timer;
     uint32_t regs[GCC_REGISTER_WORDS];
     uint32_t active_cfg[GCC_CLOCKS];
@@ -44,8 +45,11 @@ struct QcomSm8250GccState {
     bool boot_configured;
     bool parentless_gate_reference;
     uint32_t migrated_parentless_profile;
+    bool ufs_qref_handoff;
+    uint32_t migrated_ufs_qref_handoff;
     bool ready;
     bool updating;
+    bool update_pending;
 };
 
 #endif

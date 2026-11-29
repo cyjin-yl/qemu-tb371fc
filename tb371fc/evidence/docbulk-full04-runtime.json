@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "candidate": "full04",
+  "qemu_sha256": "47e43bb92b40d11f55cf55c4d40bbc6f633cc55c00029241b6b20245c6e1be88",
+  "source_tree_sha1": "738c997ce7353f2d2bf8210ba840a7fe948faa9f",
+  "build_receipt_sha256": "eefa6662bac7af20476452cf337e4334be5983110c8ea9ac4addf5265992a831",
+  "integrated_machine_smoke_passed": true,
+  "private_paths_excluded": true,
+  "scope": "Frozen full04 component and clean-Linux results; Android is a separate failed observation",
+  "components": [
+    {
+      "name": "gcc-registers",
+      "passed": true,
+      "checks": 19,
+      "qemu_sha256": "47e43bb92b40d11f55cf55c4d40bbc6f633cc55c00029241b6b20245c6e1be88",
+      "result_sha256": "54df1b2f9a74e48f03a46a3f646bab58afdab187a282f3a314cc74b19c4aff5e"
+    },
+    {
+      "name": "gcc-migration",
+      "passed": true,
+      "checks": 5,
+      "qemu_sha256": "47e43bb92b40d11f55cf55c4d40bbc6f633cc55c00029241b6b20245c6e1be88",
+      "result_sha256": "e98ec734b92913f4dc3644c8f64839c986a70f3f63c6ada36f2a6bd6d63fa56a"
+    },
+    {
+      "name": "usb-reference",
+      "passed": true,
+      "checks": 40,
+      "qemu_sha256": "47e43bb92b40d11f55cf55c4d40bbc6f633cc55c00029241b6b20245c6e1be88",
+      "result_sha256": "57ffb7d75256e4abffdfa32cae15496e6807f3659e10ab319166b327f194c801",
+      "test_sha256": "a4e7656a5c485f92e54f373e08d16f6a11605eafff920ff2591d7ddc8b043c5c"
+    },
+    {
+      "name": "ufs-ice-reference",
+      "passed": true,
+      "checks": 26,
+      "qemu_sha256": "47e43bb92b40d11f55cf55c4d40bbc6f633cc55c00029241b6b20245c6e1be88",
+      "result_sha256": "9d10c57e824419a0d907d992401cd7e94cd325e0868f8918aee11eea8323a02a",
+      "test_sha256": "31b72a6ee3ca04104396ff5cf066f603636201bdd55505494bf7680b3fc30709"
+    },
+    {
+      "name": "ufs-scm-reference",
+      "passed": true,
+      "checks": 58,
+      "qemu_sha256": "47e43bb92b40d11f55cf55c4d40bbc6f633cc55c00029241b6b20245c6e1be88",
+      "result_sha256": "bb4542d4e82b45dc5c1774201eb63e8053aa5ee8c6d3db04a48cf84a849af541",
+      "test_sha256": "41acfdb4b5f1b88947d5407f7ba5c35564fc5adbb5773e1169f8c66a346b2a70"
+    },
+    {
+      "name": "ufs-g4-adaptation",
+      "passed": true,
+      "checks": 121,
+      "qemu_sha256": "47e43bb92b40d11f55cf55c4d40bbc6f633cc55c00029241b6b20245c6e1be88",
+      "result_sha256": "4793243d004644d81cc00ceec6987fcb44adcad0ec68f98ef8869e7d30a29bbe",
+      "test_sha256": "cef3633fab23de9a8bd9f126cbea4971d7f30140b5e6eb1fa3de20d69e249bfb",
+      "real_uic_commands": 114
+    }
+  ],
+  "gdsc": {
+    "passed": true,
+    "gates": [
+      {
+        "name": "gpu-gx-gdsc",
+        "passed": true,
+        "checks": 37,
+        "elapsed_seconds": 46.898
+      },
+      {
+        "name": "gpu-cx-gdsc",
+        "passed": true,
+        "checks": 26,
+        "elapsed_seconds": 33.261
+      },
+      {
+        "name": "camera-gdsc-reference",
+        "passed": true,
+        "checks": 29,
+        "elapsed_seconds": 42.374
+      },
+      {
+        "name": "mdss-gdsc-reference",
+        "passed": true,
+        "checks": 20,
+        "elapsed_seconds": 33.758
+      },
+      {
+        "name": "npu-gdsc-reference",
+        "passed": true,
+        "checks": 21,
+        "elapsed_seconds": 38.103
+      },
+      {
+        "name": "video-gdsc-reference",
+        "passed": true,
+        "checks": 22,
+        "elapsed_seconds": 49.496
+      },
+      {
+        "name": "npu-gdsc-pending-reference",
+        "passed": true,
+        "checks": 26,
+        "elapsed_seconds": 38.026
+      }
+    ],
+    "expected_gates": 7,
+    "expected_checks": 181,
+    "result_sha256": "2cd29e64f800747a0c50194bca64847313975e8bb36b18ae6072cb5f7bb7bc46",
+    "qemu_unchanged": true,
+    "test_inputs_unchanged": true
+  },
+  "linux": {
+    "passed": true,
+    "passed_gates": 5,
+    "expected_gates": 5,
+    "result_sha256": "647a69e8f01bc3547918ce186ef3fac82f271bc6fdcb3cec18e833ea26fe6d8e",
+    "qemu_unchanged": true,
+    "completed_utc": "2026-11-29T00:52:58.571404+00:00",
+    "kernel_sha256": "c513268fb0727d289fdfc0f02637c53cf5f976cc836ea9c586763f5f584bce40",
+    "kernel_version": "6.12.114",
+    "gates": [
+      {
+        "name": "linux-console-userspace",
+        "passed": true,
+        "checks": 8,
+        "elapsed_seconds": 41.219
+      },
+      {
+        "name": "linux-console-empty-ufs",
+        "passed": true,
+        "checks": 8,
+        "elapsed_seconds": 34.749
+      },
+      {
+        "name": "linux-ufs-smmu",
+        "passed": true,
+        "checks": 19,
+        "elapsed_seconds": 7.668
+      },
+      {
+        "name": "linux-ufs-rpmh",
+        "passed": true,
+        "checks": 23,
+        "elapsed_seconds": 6.505
+      },
+      {
+        "name": "linux-ufs-runtime-pm",
+        "passed": true,
+        "checks": 40,
+        "elapsed_seconds": 11.459
+      }
+    ]
+  },
+  "qualification": "These runs test digital contracts and a clean upstream Linux image. They do not establish captured Android userspace or physical peripheral equivalence."
+}

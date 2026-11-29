@@ -399,6 +399,7 @@ static bool qcom_ufs_dme_writable(uint16_t id)
     case 0x15a8: /* PA_TACTIVATE */
     case 0x15b0: case 0x15b1: case 0x15b2:
     case 0x15b3: case 0x15b4: case 0x15b5:
+    case 0x15d3: /* PA_PEERRXHSADAPTINITIAL */
     case 0x15d4: /* PA_TXHSADAPTTYPE */
     case 0x2040: /* DL_FC0PROTTIMEOUTVAL */
     case 0x2041: /* DL_TC0REPLAYTIMEOUTVAL */
@@ -420,7 +421,17 @@ static bool qcom_ufs_dme_writable(uint16_t id)
 static int qcom_ufs_dme_default(QcomSm8250UfsState *s, uint16_t id,
                                 uint16_t selector, uint32_t *value)
 {
-    if ((id < 0x1000 && selector > 1) || (id >= 0x1000 && selector)) {
+    /*
+     * UniPro uses selector lane for TX and PA_MAXDATALANES + lane for RX.
+     * The reference has two lanes; the vendor driver uses RX selector 4 for
+     * its G4 adaptation and timing-capability reads, never TX selector 0.
+     */
+    if (id == 0x008f || id == 0x0092 || id == 0x009f) {
+        if (selector < 4 || selector > 5) {
+            return UFS_UIC_CMD_RESULT_BAD_INDEX;
+        }
+    } else if ((id < 0x1000 && selector > 1) ||
+               (id >= 0x1000 && selector)) {
         return UFS_UIC_CMD_RESULT_BAD_INDEX;
     }
     switch (id) {
@@ -445,6 +456,14 @@ static int qcom_ufs_dme_default(QcomSm8250UfsState *s, uint16_t id,
     case 0x15aa: /* PA_GRANULARITY */
     case 0x008f: case 0x0092: /* RX time capability units */
         *value = 1;
+        return 0;
+    case 0x009f: /* RX_HS_ADAPT_INITIAL_CAPABILITY */
+        /*
+         * Digital reference capability from PA_PEERRXHSADAPTINITIAL_Default
+         * in the fixed Lenovo 9d8abebf unipro.h. This is the driver's 0x91
+         * fallback configuration, not a measured PHY calibration result.
+         */
+        *value = 0x91;
         return 0;
     case 0x1560: case 0x1580: /* initial active lanes */
     case 0x1568: case 0x1583: /* initial gears */

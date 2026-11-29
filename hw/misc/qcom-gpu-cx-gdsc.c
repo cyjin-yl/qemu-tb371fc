@@ -21,8 +21,13 @@
 #define GDSCR_PWR_ON       (1U << 31)
 #define GDSCR_COLLAPSE     (1U << 0)
 #define GDSCR_RETAIN_FF    (1U << 11)
+/* Wait fields are latched requests, not a measured transition delay. */
 #define GDSCR_CLK_DIS_WAIT 0x0000f000U
-#define GDSCR_WRITABLE     (GDSCR_COLLAPSE | GDSCR_RETAIN_FF | GDSCR_CLK_DIS_WAIT)
+#define GDSCR_EN_FEW_WAIT  0x000f0000U
+#define GDSCR_EN_REST_WAIT 0x00f00000U
+#define GDSCR_WRITABLE     (GDSCR_COLLAPSE | GDSCR_RETAIN_FF | \
+                           GDSCR_CLK_DIS_WAIT | GDSCR_EN_FEW_WAIT | \
+                           GDSCR_EN_REST_WAIT)
 
 typedef enum GdscTruth {
     GDSC_UNKNOWN = -1,

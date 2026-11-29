@@ -87,9 +87,11 @@ Only aligned 32-bit accesses at the exact address are supported.
 | HW_CONTROL | 1 | Rejected because the actual node does not declare hardware mode |
 | RETAIN_FF | 11 | Stores a request; no retained payload is modeled |
 | CLK_DIS_WAIT | 12..15 | Stores the field; no latency is inferred |
+| EN_FEW_WAIT | 16..19 | Stores the field without inferring latency |
+| EN_REST_WAIT | 20..23 | Stores the field without inferring latency |
 | POWER_ON | 31 | Derived read-only feedback; may be carried through ordinary RMW |
 
-The common control mask is `0xf803`, with an additional DT-based rejection
+The common control mask is `0xfff803`, with an additional DT-based rejection
 of HW_CONTROL. SW_OVERRIDE and all other non-status bits are unsupported.
 Rejected writes leave control unchanged. A wide transaction can split into
 the supported low word and an unassigned following word; no atomicity is
@@ -214,7 +216,7 @@ bytes. Fixed-width integers use the normal big-endian migration encoding.
 | 16 | 4 | Total mapped bytes 4 |
 | 20 | 4 | Parent resource index `0xffffffff`: no declared resource |
 | 24 | 4 | Cold control 1 |
-| 28 | 4 | Common write mask `0xf803` |
+| 28 | 4 | Common write mask `0xfff803` |
 | 32 | 4 | Power status mask `0x80000000` |
 | 36..37 | 2 | Parent-known and parent-on inputs |
 | 38 | 4 | Domain ID 0 |
@@ -303,3 +305,17 @@ Android userspace, completed boot and interactive UI were not observed. The
 same artifact's once marker is consumed, and it must not be rerun. The public
 records preserve complete file hashes and source-defined input/cleanup limits;
 no raw private log, original input content or instruction bytes are published.
+
+## Linux 6.12 initialization fields
+
+The [shared initialization contract](gdsc-linux-init.md) describes the source-backed
+three-field wait configuration and the compiled MMIO regression sequences. The
+fields are stored and migrated without changing the reference power predicate,
+provider knowledge, reset policy, or latency. The serialized static write mask
+is now `0x00fff803`; existing `VMSTATE_UINT32_EQUAL` checks reject a stream from
+the prior mask instead of silently normalizing its contract. No migration wire
+field is added.
+
+NPU shares these GDSCR fields, but this change does not claim a mainline
+SM8250 NPU driver probe. Its strict and pending-read profiles retain their
+distinct behavior and profile identity.
