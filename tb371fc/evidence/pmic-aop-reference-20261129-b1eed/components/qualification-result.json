@@ -1,0 +1,285 @@
+{
+  "schema": "tb371fc-pmic-aop-qualification-v1",
+  "status": "passed",
+  "started": 1795935865.2315505,
+  "full_linux_guest_started": false,
+  "scope": "11 PMIC groups plus 69 unchanged same-binary AOP/SPMI groups",
+  "tests": [
+    {
+      "report": {
+        "path": "/work/qemu-pmic-aop-b1eed-01/attempt002/t/aop-image/result.json",
+        "bytes": 5903,
+        "sha256": "ed09a84ec55be2749cf71caf5e91e3c8f72ff1ca345add8fa79a5c960852dae0"
+      },
+      "script": {
+        "path": "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests/test_aop_load_state.py",
+        "bytes": 15519,
+        "sha256": "52b0f6e8781a27b10db9f762f1bd38fd8139287bd5c12f673fc5500d5c867fee"
+      },
+      "groups": 13,
+      "same_binary_sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5",
+      "passed": true
+    },
+    {
+      "report": {
+        "path": "/work/qemu-pmic-aop-b1eed-01/attempt002/t/aop-old/result.json",
+        "bytes": 11266,
+        "sha256": "18a7c73a637f915b8543b5077e40404aa731870c71f9c9ba765960528919465d"
+      },
+      "script": {
+        "path": "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests/test_aop_reference.py",
+        "bytes": 34075,
+        "sha256": "447cc07b5ae45d5b1e669757961d60a7f01928c48c8ad9a6bd60916030ecbc1d"
+      },
+      "groups": 30,
+      "same_binary_sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5",
+      "passed": true
+    },
+    {
+      "report": {
+        "path": "/work/qemu-pmic-aop-b1eed-01/attempt002/t/spmi-old/result.json",
+        "bytes": 3146,
+        "sha256": "cda997654b9ffa8230f69ce7a8d18440ec9e5aa48ef083da8a5f1f481fea5ed1"
+      },
+      "script": {
+        "path": "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests/test_spmi_pmic_arb.py",
+        "bytes": 20009,
+        "sha256": "7962f5416f24425e2f6d26b0f63da1332b5c60c399489b0618292206776f2538"
+      },
+      "groups": 26,
+      "same_binary_sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5",
+      "passed": true
+    },
+    {
+      "report": {
+        "path": "/work/qemu-pmic-aop-b1eed-01/qualification003/pmic/result.json",
+        "bytes": 2850,
+        "sha256": "38e7a5765bcef9927fad9560b01e0550857a36d00fd75f73b726fccc81179c5b"
+      },
+      "script": {
+        "path": "/work/qemu-pmic-aop-b1eed-01/qualification003/suite/test_pm8150_io.py",
+        "bytes": 16876,
+        "sha256": "c99ee9df0c4f15c8c4d018669f27ab0728c2b0953a8daa1760ceb94d54021e73"
+      },
+      "groups": 11,
+      "same_binary_sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5",
+      "passed": true
+    }
+  ],
+  "controller": {
+    "path": "/work/qemu-pmic-aop-b1eed-01/qualification003/controller.py",
+    "bytes": 6320,
+    "sha256": "93635b150ac9d5545770c5f17982045fed5555c6e0fbe86a5a18a3aa29658df4"
+  },
+  "source_binding": {
+    "path": "/work/qemu-pmic-aop-b1eed-01/qualification003/source-identity.json",
+    "bytes": 2853,
+    "sha256": "803a28c19f99fbc45f7cc3813bb99b73425508620c53bafc5ed94274e3c00856"
+  },
+  "source": {
+    "compiled": {
+      "base": "6af27223cc5c7b2d5595c443702405bf2d26bff9",
+      "commit": "fa91c24b84947179a114abc7921f969011fe90bd",
+      "tree": "b4507932aff69027c1323ae9e49660f3632ddd7c",
+      "aop_reviewed_commit": "6b027bf841e593858ddaebf6ab1c416c7387dade",
+      "files": {
+        ".github/workflows/tb371fc.yml": "660aa7023ab16626bb47a3639ff317e9a0904702d700b780f0cc632aa5c1f9a3",
+        "hw/misc/meson.build": "7adedc310599c65e0c649bb5b28c94112397ecc60d834c2d16bfce51c45a5ddc",
+        "hw/misc/qcom-aop-qmp.c": "c4cc1cf6a6b6121cb419c1580427eec7dc28ff44f1e621be4f91539e5f2b42fa",
+        "hw/misc/qcom-pm8150-io.c": "e795a745cfe165dfdd1d1d3591bd4b0753bdec4cb86bfdf89eeaa274d3f191dd",
+        "hw/misc/qcom-spmi-pmic-arb.c": "451c207f601a571e0449fea0d87c66128bb8f0ac7c45dbefbe5e4ecdcb573aeb",
+        "include/hw/misc/qcom-pm8150-io.h": "13ab704ace23289be27a25a457cb276c20f9d14377bd0fdcb7a4143755dfdbf0",
+        "tb371fc/docs/aop-reference-peer.md": "5c594ee983cf75063e53fa2f4e868e8f37e8b579c23bf380da1871f5439a1db3",
+        "tb371fc/docs/pm8150-io-reference.md": "30ce408e3009480921686257ba6a9359fb6145056884c51e6a8da6fb1ece7c13",
+        "tb371fc/tests/test_aop_load_state.py": "52b0f6e8781a27b10db9f762f1bd38fd8139287bd5c12f673fc5500d5c867fee",
+        "tb371fc/tests/test_pm8150_io.py": "58b90752cb870a2b8fe5572aa7aded0cd3abc4a981a3f2a029f3f71b1e75adbb"
+      }
+    },
+    "qualification": {
+      "base": "6af27223cc5c7b2d5595c443702405bf2d26bff9",
+      "commit": "1fa7d8f86a3da9ec1dfd87e8097d9899e25d3fbb",
+      "tree": "37a36f6e4c3a868c34432c954581ab50acd86ae2",
+      "aop_reviewed_commit": "6b027bf841e593858ddaebf6ab1c416c7387dade",
+      "files": {
+        ".github/workflows/tb371fc.yml": "660aa7023ab16626bb47a3639ff317e9a0904702d700b780f0cc632aa5c1f9a3",
+        "hw/misc/meson.build": "7adedc310599c65e0c649bb5b28c94112397ecc60d834c2d16bfce51c45a5ddc",
+        "hw/misc/qcom-aop-qmp.c": "c4cc1cf6a6b6121cb419c1580427eec7dc28ff44f1e621be4f91539e5f2b42fa",
+        "hw/misc/qcom-pm8150-io.c": "e795a745cfe165dfdd1d1d3591bd4b0753bdec4cb86bfdf89eeaa274d3f191dd",
+        "hw/misc/qcom-spmi-pmic-arb.c": "451c207f601a571e0449fea0d87c66128bb8f0ac7c45dbefbe5e4ecdcb573aeb",
+        "include/hw/misc/qcom-pm8150-io.h": "13ab704ace23289be27a25a457cb276c20f9d14377bd0fdcb7a4143755dfdbf0",
+        "tb371fc/docs/aop-reference-peer.md": "5c594ee983cf75063e53fa2f4e868e8f37e8b579c23bf380da1871f5439a1db3",
+        "tb371fc/docs/pm8150-io-reference.md": "30ce408e3009480921686257ba6a9359fb6145056884c51e6a8da6fb1ece7c13",
+        "tb371fc/tests/test_aop_load_state.py": "52b0f6e8781a27b10db9f762f1bd38fd8139287bd5c12f673fc5500d5c867fee",
+        "tb371fc/tests/test_pm8150_io.py": "c99ee9df0c4f15c8c4d018669f27ab0728c2b0953a8daa1760ceb94d54021e73"
+      }
+    },
+    "qualification_change_paths": [
+      "tb371fc/tests/test_pm8150_io.py"
+    ],
+    "model_sources_changed": false,
+    "binary_recompiled": false
+  },
+  "binary": {
+    "path": "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+    "bytes": 67151064,
+    "sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5"
+  },
+  "retained_attempt002": {
+    "path": "/work/qemu-pmic-aop-b1eed-01/attempt002/result.json",
+    "bytes": 7854,
+    "sha256": "98b50f5f4a38135040a85d29aa07693d5851ec54c4f0eb79509927dde8631f62"
+  },
+  "command": {
+    "argv": [
+      "python3",
+      "-B",
+      "/work/qemu-pmic-aop-b1eed-01/qualification003/suite/test_pm8150_io.py",
+      "--qemu",
+      "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+      "--out",
+      "/work/qemu-pmic-aop-b1eed-01/qualification003/pmic"
+    ],
+    "pythonpath": "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests",
+    "pid": 303116,
+    "returncode": 0,
+    "reaped": true
+  },
+  "pmic_rejected_migrations": [
+    {
+      "source_io_reference": true,
+      "destination_io_reference": false,
+      "destination_exit": 1,
+      "destination_stderr": "qemu-system-aarch64: load of migration failed: Invalid argument: Unknown section or instance 'qcom-pm8150-io-reference' 0. Make sure that your current VM setup matches your saved VM setup, including any hotplugged devices\n",
+      "expected_rejection": "Unknown section or instance 'qcom-pm8150-io-reference' 0.",
+      "incoming_migration_rejected": true,
+      "source_migration": {
+        "status": "failed",
+        "error-desc": "Failed to flush QEMUFile: Unable to write to socket: Broken pipe"
+      }
+    },
+    {
+      "source_io_reference": false,
+      "destination_io_reference": true,
+      "destination_exit": 1,
+      "destination_stderr": "qemu-system-aarch64: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-spmi-pmic-arb': 50010400 != 50010000\n",
+      "expected_rejection": "device 'qcom-spmi-pmic-arb': 50010400 != 50010000",
+      "incoming_migration_rejected": true,
+      "source_migration": {
+        "status": "failed",
+        "error-desc": "Failed to flush QEMUFile: Unable to write to socket: Broken pipe"
+      }
+    }
+  ],
+  "qualified_groups": 80,
+  "owned_qemu_pids_remaining": [],
+  "protected_inputs_unchanged": true,
+  "binary_unchanged": true,
+  "protected_inputs": [
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/qualification003/controller.py",
+      "bytes": 6320,
+      "sha256": "93635b150ac9d5545770c5f17982045fed5555c6e0fbe86a5a18a3aa29658df4"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/qualification003/source-identity.json",
+      "bytes": 2853,
+      "sha256": "803a28c19f99fbc45f7cc3813bb99b73425508620c53bafc5ed94274e3c00856"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/source/.github/workflows/tb371fc.yml",
+      "bytes": 20108,
+      "sha256": "660aa7023ab16626bb47a3639ff317e9a0904702d700b780f0cc632aa5c1f9a3"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/source/hw/misc/meson.build",
+      "bytes": 11777,
+      "sha256": "7adedc310599c65e0c649bb5b28c94112397ecc60d834c2d16bfce51c45a5ddc"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/source/hw/misc/qcom-aop-qmp.c",
+      "bytes": 19349,
+      "sha256": "c4cc1cf6a6b6121cb419c1580427eec7dc28ff44f1e621be4f91539e5f2b42fa"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/source/hw/misc/qcom-pm8150-io.c",
+      "bytes": 16738,
+      "sha256": "e795a745cfe165dfdd1d1d3591bd4b0753bdec4cb86bfdf89eeaa274d3f191dd"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/source/hw/misc/qcom-spmi-pmic-arb.c",
+      "bytes": 32722,
+      "sha256": "451c207f601a571e0449fea0d87c66128bb8f0ac7c45dbefbe5e4ecdcb573aeb"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/source/include/hw/misc/qcom-pm8150-io.h",
+      "bytes": 951,
+      "sha256": "13ab704ace23289be27a25a457cb276c20f9d14377bd0fdcb7a4143755dfdbf0"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/docs/aop-reference-peer.md",
+      "bytes": 14143,
+      "sha256": "5c594ee983cf75063e53fa2f4e868e8f37e8b579c23bf380da1871f5439a1db3"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/docs/pm8150-io-reference.md",
+      "bytes": 7707,
+      "sha256": "30ce408e3009480921686257ba6a9359fb6145056884c51e6a8da6fb1ece7c13"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests/test_aop_load_state.py",
+      "bytes": 15519,
+      "sha256": "52b0f6e8781a27b10db9f762f1bd38fd8139287bd5c12f673fc5500d5c867fee"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests/test_pm8150_io.py",
+      "bytes": 14620,
+      "sha256": "58b90752cb870a2b8fe5572aa7aded0cd3abc4a981a3f2a029f3f71b1e75adbb"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+      "bytes": 67151064,
+      "sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/attempt002/result.json",
+      "bytes": 7854,
+      "sha256": "98b50f5f4a38135040a85d29aa07693d5851ec54c4f0eb79509927dde8631f62"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/attempt002/t/aop-image/result.json",
+      "bytes": 5903,
+      "sha256": "ed09a84ec55be2749cf71caf5e91e3c8f72ff1ca345add8fa79a5c960852dae0"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/attempt002/t/aop-old/result.json",
+      "bytes": 11266,
+      "sha256": "18a7c73a637f915b8543b5077e40404aa731870c71f9c9ba765960528919465d"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests/test_aop_reference.py",
+      "bytes": 34075,
+      "sha256": "447cc07b5ae45d5b1e669757961d60a7f01928c48c8ad9a6bd60916030ecbc1d"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/attempt002/t/spmi-old/result.json",
+      "bytes": 3146,
+      "sha256": "cda997654b9ffa8230f69ce7a8d18440ec9e5aa48ef083da8a5f1f481fea5ed1"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests/test_spmi_pmic_arb.py",
+      "bytes": 20009,
+      "sha256": "7962f5416f24425e2f6d26b0f63da1332b5c60c399489b0618292206776f2538"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/qualification003/suite/test_pm8150_io.py",
+      "bytes": 16876,
+      "sha256": "c99ee9df0c4f15c8c4d018669f27ab0728c2b0953a8daa1760ceb94d54021e73"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/qualification003/pmic/result.json",
+      "bytes": 2850,
+      "sha256": "38e7a5765bcef9927fad9560b01e0550857a36d00fd75f73b726fccc81179c5b"
+    }
+  ],
+  "ended": 1795935885.1262553
+}
