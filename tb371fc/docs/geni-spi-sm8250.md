@@ -52,7 +52,7 @@ and DMA memory transactions, not a synthetic touchscreen response table.
 | Interrupt | GIC SPI 373, level high |
 | Serial clock | `se-clk`, GCC `gcc_qupv3_wrap2_s0_clk`, current model index 119 |
 | AHB clocks | `m-ahb` / `s-ahb`, GCC wrapper 2 branches, indices 135 / 136 |
-| Shared reset | Wrapper 2 BCR, GCC index 26 / offset `0x1e000`; fanout also preserves the existing UART/I2C consumers |
+| Shared reset | Wrapper 2 BCR, GCC index 26 / offset `0x1e000`; fanout includes SPI and enabled wrapper 2 I2C consumers. The console uses the separate wrapper 1 reset |
 | DMA | Explicit `dma-memory` link through apps SMMUv2 stream ID `0x63` |
 | Profile identity | Always-present `tb371fc/geni-spi-reference-config` rejects off/on mismatches in either direction |
 
@@ -124,7 +124,9 @@ is enabled and nonzero GSI event enable is rejected.
 Wrapper reset clears all serial configuration, FIFOs, interrupts, descriptors,
 pending timer and chip selection. Immutable reference identification remains
 readable after reset release. Software cancel, DMA FSM reset and shared wrapper
-reset are tested separately.
+reset are tested separately. The console at `0xa90000` belongs to wrapper 1
+and retains its configuration across a wrapper 2 reset. The SPI fixture enables
+its wrapper 1 SE4 and AHB clocks before checking this reset isolation.
 
 Migration carries the controller profile, fifty named register slots, both
 FIFOs, counters, DMA arm state, chip selection, clocks and the pending timer.
@@ -146,10 +148,10 @@ are recorded in [the sanitized runtime evidence](../evidence/geni-spi-reference-
 
 The run includes known-data FIFO loopback at 8, 16 and 32 bits; partial final
 words; real SID `0x63` translated DMA; no-peer zero samples; distinct errors,
-cancel and abort; clock pause/resume; and wrapper reset that still reaches the
-existing console. Two actual file migrations restore paused FIFO work and
-active DMA. Five malformed controller states and both profile mismatch
-directions fail before resumption. The 78 checks include the expected process
+cancel and abort; clock pause/resume; and wrapper reset that still reached
+that historical full07 board's then-shared console. Two actual file migrations
+restore paused FIFO work and active DMA. Five malformed controller states and
+both profile mismatch directions fail before resumption. The 78 checks include the expected process
 exit checks: four ordinary exits and seven intentional incoming-load failures.
 
 A separate unmodified native observation using the same binary printed

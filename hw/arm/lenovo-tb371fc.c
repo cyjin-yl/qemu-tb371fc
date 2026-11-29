@@ -136,6 +136,7 @@ OBJECT_DECLARE_SIMPLE_TYPE(TB371FCMachineState, TB371FC_MACHINE)
 #define TB371FC_UART_SPI         357
 #define TB371FC_QUP_BASE         UINT64_C(0x00ac0000)
 #define TB371FC_QUP_SIZE         UINT64_C(0x6000)
+#define TB371FC_QUP_I2C_VERSION  UINT64_C(0x008c0004)
 #define TB371FC_TIMER_HZ         19200000
 #define TB371FC_GCC_BASE         UINT64_C(0x00100000)
 #define TB371FC_PRNG_BASE        UINT64_C(0x00793000)
@@ -282,6 +283,7 @@ struct TB371FCMachineState {
     bool ufs_smmu_handoff;
     uint64_t bootstrap_fabric_hz;
     MemoryRegion qup_version;
+    MemoryRegion qup_i2c_version;
     MemoryRegion ufs_ice_probe;
     struct arm_boot_info bootinfo;
     int fdt_size;
@@ -326,6 +328,50 @@ static const MemoryRegionOps tb371fc_qup_ops = {
     .valid.min_access_size = 4,
     .valid.max_access_size = 4,
     .valid.unaligned = false,
+};
+
+/*
+ * Native I2C engines at 0x884000/0x888000/0x894000 share QUP wrapper 2.
+ * Reuse the published native profile's immutable synthetic 2.5 version word;
+ * it is independent of SE clocks and does not identify captured hardware or
+ * execute firmware. Other wrapper registers remain absent. The SPI profile
+ * already owns this address with its AHB-qualified responder, so the board
+ * maps this native-only fallback only when SPI is absent.
+ */
+static MemTxResult tb371fc_qup_i2c_version_read(void *opaque, hwaddr offset,
+                                              uint64_t *value, unsigned size,
+                                              MemTxAttrs attrs)
+{
+    if (offset == 0 && size == 4) {
+        *value = TB371FC_QUP_VERSION;
+        return MEMTX_OK;
+    }
+
+    qemu_log_mask(LOG_GUEST_ERROR,
+                  "tb371fc: rejected reference QUP version read at 0x%"
+                  HWADDR_PRIx " size=%u\n",
+                  TB371FC_QUP_I2C_VERSION + offset, size);
+    *value = 0;
+    return MEMTX_ERROR;
+}
+
+static MemTxResult tb371fc_qup_i2c_version_write(void *opaque, hwaddr offset,
+                                               uint64_t value, unsigned size,
+                                               MemTxAttrs attrs)
+{
+    qemu_log_mask(LOG_GUEST_ERROR,
+                  "tb371fc: rejected reference QUP version write at 0x%"
+                  HWADDR_PRIx " size=%u (read-only)\n",
+                  TB371FC_QUP_I2C_VERSION + offset, size);
+    return MEMTX_ERROR;
+}
+
+static const MemoryRegionOps tb371fc_qup_i2c_version_ops = {
+    .read_with_attrs = tb371fc_qup_i2c_version_read,
+    .write_with_attrs = tb371fc_qup_i2c_version_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+    .valid = { .min_access_size = 4, .max_access_size = 4, .unaligned = false },
+    .impl = { .min_access_size = 4, .max_access_size = 4 },
 };
 
 /*
@@ -3283,6 +3329,13 @@ static void tb371fc_init(MachineState *ms)
     memory_region_init_io(&s->qup_version, OBJECT(s), &tb371fc_qup_ops, s,
                           "tb371fc.synthetic-qup-version", TB371FC_QUP_SIZE);
     memory_region_add_subregion(sysmem, TB371FC_QUP_BASE, &s->qup_version);
+    if (s->geni_i2c_native_se4 && !s->geni_spi_reference) {
+        memory_region_init_io(&s->qup_i2c_version, OBJECT(s),
+                              &tb371fc_qup_i2c_version_ops, s,
+                              "tb371fc.synthetic-qup-i2c-version", 4);
+        memory_region_add_subregion(sysmem, TB371FC_QUP_I2C_VERSION,
+                                    &s->qup_i2c_version);
+    }
 
     qdev_prop_set_chr(DEVICE(&s->uart_hs), "chardev", serial_hd(1));
     qdev_connect_clock_in(DEVICE(&s->uart_hs), "se-clk",

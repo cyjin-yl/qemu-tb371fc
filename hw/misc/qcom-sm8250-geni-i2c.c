@@ -1329,7 +1329,7 @@ static char *geni_i2c_profile_name(Object *obj, Error **errp)
 
     return g_strdup(s->data_reference ? "data-bus-v1" :
                     !s->enabled ? "disabled" :
-                    s->native_se4_topology ? "empty-bus-native-se4-v1" :
+                    s->native_se4_topology ? "empty-bus-native-se4-v2" :
                                             "empty-bus-v1");
 }
 

@@ -564,11 +564,17 @@ def main():
         check("reset-stalled-command-can-be-cancelled", bool(r.reg(0x610) & M_CANCEL)
               and not r.prop("command-active"))
         clear(r)
+        # Console SE4 belongs to WRAP1, independently of the SPI WRAP2 reset.
+        r.w(GCC + 0x184D4, 1)  # WRAP1 SE4 XO source, HID=1.
+        r.w(GCC + 0x184D0, 1)
+        r.w(GCC + 0x52008, r.r(GCC + 0x52008) |
+            (1 << 26) | (1 << 20) | (1 << 21))  # SE, M-AHB, S-AHB.
+        r.step()
         configure(r)
         begin(r, 1, 4)
         feed(r, b"rst!")
-        r.w(0x00A90000 + 0x24, 0x55)  # Existing board console, same reset sink.
-        check("legacy-console-configured-before-shared-reset",
+        r.w(0x00A90000 + 0x24, 0x55)
+        check("wrapper1-console-configured-before-wrapper2-reset",
               r.r(0x00A90000 + 0x24) == 0x55)
         r.w(GCC + RESET, 1)
         r.step()
@@ -581,8 +587,8 @@ def main():
         check("shared-wrapper-reset-clears-fifo-engine-and-configuration",
               r.reg(0x40) == r.reg(0x800) == r.reg(0x804) == r.reg(0x610) == 0
               and r.reg(0x48) == r.reg(0x258) == 0 and r.reg(0x68) == 0x100)
-        check("shared-reset-retains-existing-console-destination",
-              r.r(0x00A90000 + 0x24) == 0)
+        check("wrapper2-reset-preserves-wrapper1-console",
+              r.r(0x00A90000 + 0x24) == 0x55)
         idle = args.out / "idle.migration"
         r.monitor("migrate", {"uri": "file:" + str(idle)})
         check("idle-state-save", wait_migration(r)["status"] == "completed")

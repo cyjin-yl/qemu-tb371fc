@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import traceback
@@ -24,7 +25,8 @@ if not __debug__:
 LEGACY = {1, 3, 5, 9, 11, 13, 15, 16, 19}
 SE4 = 0x990000
 GCC = 0x100000
-GI21, GI22, GI23 = 0x47493231, 0x47493232, 0x47493233
+GI21, GI22, GI23, GI24 = 0x47493231, 0x47493232, 0x47493233, 0x47493234
+QUP2_VERSION, VERSION = 0x8c0004, 0x20050000
 
 
 class SE4Rig(TouchRig):
@@ -48,7 +50,7 @@ class SE4Rig(TouchRig):
                     "-qtest", f"unix:{run}/qtest,server=on,wait=off",
                     "-qtest-log", "/dev/null", "-qmp",
                     f"unix:{run}/qmp,server=on,wait=off", "-S",
-                    "-d", "unimp,guest_errors"]
+                    "-d", "unimp,guest_errors,invalid_mem"]
         if incoming:
             self.cmd += ["-incoming", "defer"]
         self.p = subprocess.Popen(self.cmd, stdin=subprocess.DEVNULL,
@@ -92,11 +94,19 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--qemu", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--legacy-qemu", type=Path,
+                   help="Optional frozen GI23 binary for actual revision comparisons")
     args = p.parse_args()
     args.qemu, args.out = args.qemu.resolve(), args.out.resolve()
+    if args.legacy_qemu:
+        args.legacy_qemu = args.legacy_qemu.resolve()
     args.out.mkdir(parents=True, exist_ok=False)
     result = {"qemu_sha256": sha(args.qemu), "test_sha256": sha(__file__),
-              "passed": False, "checks": [], "processes": []}
+              "passed": False, "checks": [], "processes": [],
+              "legacy_revision_requested": bool(args.legacy_qemu),
+              "legacy_revision_tested": False}
+    if args.legacy_qemu:
+        result["legacy_qemu_sha256"] = sha(args.legacy_qemu)
     r = None
 
     def check(name, ok, detail=None):
@@ -108,7 +118,7 @@ def main():
         assert r is None
         d = args.out / name
         d.mkdir()
-        r = SE4Rig(args.qemu, d, **kwargs)
+        r = SE4Rig(kwargs.pop("qemu", args.qemu), d, **kwargs)
         result["processes"].append({"name": name, "pid": r.p.pid, "command": r.cmd})
         return r
 
@@ -134,8 +144,8 @@ def main():
         r.clock_ns = int(r.command(f"clock_set {clock}")[0], 0)
         r.monitor("stop")
 
-    def reject_stream(name, stream, native):
-        start(name, native=native, incoming=True)
+    def reject_stream(name, stream, native, **kwargs):
+        start(name, native=native, incoming=True, **kwargs)
         try:
             r.monitor("migrate-incoming", {"uri": "file:" + str(stream)})
         except (OSError, ValueError, AssertionError) as error:
@@ -145,6 +155,24 @@ def main():
         check(name + "-profile-rejected", code == 1 and "invalid migration profile" in text,
               text[-1500:])
         close(expected=code)
+
+    def reject_mmio(name, command, diagnostic):
+        # qtest's OK is not a MemTxResult: require a fresh, exact MMIO error.
+        path = r.d / "qemu.stderr"
+        before = path.stat().st_size
+        returned = r.command(command)
+        r.monitor("query-status")
+        text = path.read_bytes()[before:].decode(errors="replace")
+        check(name, re.search(diagnostic, text, re.I) is not None,
+              {"command": command, "qtest_returned": returned, "diagnostic": text})
+
+    def absent_word(name, address):
+        reject_mmio(name, f"readl {address:#x}",
+                    rf"Invalid read at addr 0x{address:x}, size 4\b")
+
+    def neighbors(name):
+        absent_word(name + "-lower-neighbor-unmapped", QUP2_VERSION - 4)
+        absent_word(name + "-upper-neighbor-unmapped", QUP2_VERSION + 4)
 
     try:
         bad = subprocess.run([str(args.qemu), "-M", "tb371fc,ufs-enabled=off,geni-i2c-native-se4=on",
@@ -171,10 +199,52 @@ def main():
         check("legacy-migration-preserves-nine", r.instances() == LEGACY)
         close()
 
+        start("legacy-without-spi", peers=False)
+        absent_word("legacy-gi21-no-new-qup2-version", QUP2_VERSION)
+        neighbors("legacy-gi21")
+        close()
+
+        start("native-without-spi", native=True, peers=False)
+        check("native-version-needs-no-spi-device", not any(
+            x["name"] == "geni-spi-se14" for x in
+            r.monitor("qom-list", {"path": "/machine"})))
+        version = r.r(QUP2_VERSION)
+        check("native-original-qup2-version-read", version == VERSION,
+              {"address": hex(QUP2_VERSION), "value": hex(version)})
+        check("native-reference-version-with-se-clock-stopped",
+              not r.i2c_prop(15, "engine-available") and
+              r.r(QUP2_VERSION) == VERSION)
+        neighbors("native-i2c-only")
+        for width, suffix in ((1, "b"), (2, "w")):
+            reject_mmio(f"native-version-rejects-read-{width}",
+                        f"read{suffix} {QUP2_VERSION:#x}",
+                        rf"Invalid read at addr 0x0, size {width}\b.*"
+                        r"tb371fc.synthetic-qup-i2c-version")
+        reject_mmio("native-version-rejects-write", f"writel {QUP2_VERSION:#x} 0x55",
+                    r"rejected reference QUP version write at 0x8c0004 size=4 \(read-only\)")
+        check("native-version-remains-immutable", r.r(QUP2_VERSION) == VERSION)
+        native_only_stream, native_only_clock = save("native-no-spi")
+        close()
+        start("native-no-spi-receiver", native=True, peers=False, incoming=True)
+        load(native_only_stream, native_only_clock)
+        check("native-no-spi-migration-preserves-version", r.r(QUP2_VERSION) == VERSION)
+        close()
+
+        if args.legacy_qemu:
+            start("old-native-source", qemu=args.legacy_qemu, native=True, peers=False)
+            check("old-binary-really-has-gi23", r.i2c_prop(1, "reference-identity") == GI23)
+            absent_word("old-binary-original-qup2-read-is-rejected", QUP2_VERSION)
+            old_native_stream, _ = save("old-native-gi23")
+            close()
+            reject_stream("gi23-to-gi24", old_native_stream, True, peers=False)
+            reject_stream("gi24-to-gi23", native_only_stream, True, peers=False,
+                          qemu=args.legacy_qemu)
+            result["legacy_revision_tested"] = True
+
         start("native-with-peers", native=True)
         check("native-ten-instances", r.instances() == LEGACY | {4})
         check("native-profiles-do-not-reuse-gi22-empty-bus", all(
-            r.i2c_prop(i, "reference-identity") == (GI22 if i == 3 else GI23)
+            r.i2c_prop(i, "reference-identity") == (GI22 if i == 3 else GI24)
             for i in LEGACY | {4}) and r.i2c_prop(3, "profile") == "data-bus-v1")
         expected = {"physical-base": SE4, "window-bytes": 0x4000,
                     "interrupt-spi": 605, "wrapper-index": 0, "attached-slaves": 0,
@@ -191,6 +261,32 @@ def main():
         check("real-se4-irq-ack", r.r(SE4 + M_STATUS) == 0 and
               not r.i2c_prop(4, "irq-level") and r.irq.get(0) is False)
         spi_clocks_on(r)
+        check("native-spi-keeps-existing-version-owner", r.r(QUP2_VERSION) == VERSION)
+        neighbors("native-with-spi")
+        reject_mmio("spi-version-stays-read-only", f"writel {QUP2_VERSION:#x} 0x55",
+                    r"qcom-sm8250-geni-spi: rejected wrapper write offset=0x0 size=4")
+        for width, suffix in ((1, "b"), (2, "w")):
+            reject_mmio(f"spi-version-rejects-read-{width}",
+                        f"read{suffix} {QUP2_VERSION:#x}",
+                        rf"qcom-sm8250-geni-spi: rejected wrapper read offset=0x0 size={width}\b")
+        vote = r.r(GCC + 0x52010)
+        r.w(GCC + 0x52010, vote & ~(1 << 4))
+        r.step()
+        check("spi-version-readable-with-se-clock-stopped",
+              r.monitor("qom-get", {"path": "/machine/geni-spi-se14/se-clk",
+                        "property": "qtest-clock-period"}) == 0 and
+              r.r(QUP2_VERSION) == VERSION)
+        r.w(GCC + 0x52010, vote)
+        r.step()
+        for bit in (1, 2):
+            r.w(GCC + 0x52010, vote & ~(1 << bit))
+            r.step()
+            reject_mmio(f"spi-version-still-requires-ahb-{bit}",
+                        f"readl {QUP2_VERSION:#x}",
+                        r"qcom-sm8250-geni-spi: rejected wrapper read offset=0x0 size=4")
+            r.w(GCC + 0x52010, vote)
+            r.step()
+            check(f"spi-version-recovers-after-ahb-{bit}", r.r(QUP2_VERSION) == VERSION)
         check("nt-spi-coexists", r.nread(0x1fb104, 6) == bytes.fromhex("ffffff326503"))
         r.monitor("cont")
         r.w(GCC + 0x17000, 1)
@@ -218,6 +314,9 @@ def main():
         check("native-migration-keeps-mm8013-data-profile", r.i2c_prop(3, "reference-identity") == GI22)
         close()
         reject_stream("on-to-off", on_stream, False)
+        if args.legacy_qemu:
+            check("legacy-binary-unchanged", sha(args.legacy_qemu) ==
+                  result["legacy_qemu_sha256"])
         result["passed"] = True
     except BaseException:
         result["error"] = traceback.format_exc()
