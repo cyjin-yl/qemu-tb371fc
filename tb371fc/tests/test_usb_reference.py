@@ -27,6 +27,9 @@ PMIC = "/machine/spmi/usb"
 PORTS = (0x0a600000, 0x0a800000)
 HS = (0x088e3000, 0x088e4000)
 SS = (0x088e8000, 0x088eb000)
+# Pinned TX DRV/PRE/POST1 words for combo A/B and the secondary UNI lane.
+TX_TUNING = ((0x1214, 0x1308, 0x120c, 0x1614, 0x1708, 0x160c),
+             (0x214, 0x308, 0x20c))
 GCC = 0x00100000
 SMMU = 0x15000000
 RTC, ALARM, CHGR, DCDC, BATIF, USBIN, DCIN, TYPEC, MISC, PD, ADC, CAL, ADCA, ADCL, PBS = range(6, 21)
@@ -549,6 +552,35 @@ def dual_controller_capabilities_and_sparse_windows(r):
         r.uw(0xc120, 0, port)
         r.uw(0xca00, 0x1234, port)  # Physical endpoint 32 does not exist.
         assert r.ur(0xc120, port) == 0x5533300a
+    # Complete vendor TX diagnostic/tuning class, including both combo lanes.
+    # Successful readback does not generate a calibration, clock, or cable.
+    for port, offsets in enumerate(TX_TUNING):
+        peer = 1 - port
+        peer_before = [r.get(SS[peer] + off) for off in TX_TUNING[peer]]
+        log_start = r.log_path.stat().st_size
+        for i, offset in enumerate(offsets):
+            assert r.get(SS[port] + offset) == 0
+            for value in (0x30, 0, 1 + i, 0x3f):
+                r.put(SS[port] + offset, value)
+                assert r.get(SS[port] + offset) == value
+        assert r.log_path.read_bytes()[log_start:] == b""
+        status = 0x1c14 if port == 0 else 0x814
+        r.step(2000)
+        assert r.get(SS[port] + status) == 0x40
+        r.clock_hz(f"/machine/usb{port}/pipe", 0)
+        assert r.ur(DSTS, port) & (1 << 22)
+        for offset in offsets:
+            for invalid in (0x40, 0x100):
+                log_start = r.log_path.stat().st_size
+                r.put(SS[port] + offset, invalid)
+                assert r.get(SS[port] + offset) == 0x3f
+                diagnostic = (f"qcom-sm8250-usb: port{port} unsupported write "
+                              f"region2 +0x{offset:x} size4\n").encode()
+                assert r.log_path.read_bytes()[log_start:] == diagnostic
+        r.command(f"set_irq_in /machine/usb{port} reset 2 1")
+        assert all(r.get(SS[port] + off) == 0 for off in offsets)
+        r.command(f"set_irq_in /machine/usb{port} reset 2 0")
+        assert [r.get(SS[peer] + off) for off in TX_TUNING[peer]] == peer_before
     r.put(HS[0] + 0x50, 0x100)
     assert r.get(HS[0] + 0x50) == 2
     r.get(SS[0] + 0x1ffc)

@@ -667,7 +667,7 @@ def main():
         add(facts['offset'], cbcr_contract['write_mask'])
     for d in resets: add(d['reg'], d['mask'])
     for d in gdscs: add(d['reg'], 0xfff007, 0x80000000)
-    # Restrict the vendor request to the three explicitly bound control words.
+    # Restrict the vendor request to the four explicitly bound control words.
     # Power-state declarations and the existing digital transitions are unchanged.
     for domain in [ufs_phy] + retain_ff_extra:
         add(domain['reg'], 1 << retain_ff_bit)

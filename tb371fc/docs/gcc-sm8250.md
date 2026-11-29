@@ -645,5 +645,28 @@ preservation, stopped clocks, reserved-bit atomic rejection, reset, and
 process-to-process migration of mixed field values. The existing 19 ordinary
 case and five migration verdict structure is retained. Regeneration now
 requires --vendor-ufs and --vendor-dts in addition to the five prior inputs;
-the public verifier fetches and hashes all seven pins and compares both output
-files byte for byte.
+the UFS supplement binds those seven inputs. The current full CBCR generator
+also requires `--vendor-usb` and `--vendor-usb-dts`; its public verifier fetches
+and hashes all nine pins and compares both output files byte for byte.
+
+## USB reference parentless gates
+
+The optional parentless-gate-reference device property reuses PR76 full12's
+source-derived category: 81 modeled Kona branch declarations have no CCF
+parent, including primary/secondary USB sleep clocks. The integrated board enables it with an explicitly selected
+`usb-reference`, `npu-smp2p-reference`, `pcie-reference` or `sdcc2-reference`
+profile. A requested gate in this category may report
+open when no external provider is connected, while its numeric rate remains
+unknown/zero. A connected stopped source and named PHY inputs stay closed.
+Default behavior of all other gates is preserved.
+
+The property is serialized in an optional, checked GCC subsection. Main
+version 4 and the corrected WRAP1 console wiring remain mandatory. Different
+on/off profiles reject migration. Reentrant clock changes are settled through
+the existing rate/update logic without recursive propagation; a finite retry
+continues at a later virtual tick if needed.
+
+Primary USB GDSCR at GCC+0xf004 additionally accepts the source-defined
+RETAIN_FF bit11, matching PR81. This extends the prior three-word retention
+allowlist to four; status bits, reserved bits, transition prerequisites and
+the unknown-rate boundary remain unchanged.

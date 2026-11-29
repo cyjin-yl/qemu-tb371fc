@@ -202,10 +202,15 @@ static bool llcc_capture_valid(QcomSm8250LlccState *s, unsigned slice)
            (!llcc_activating(phase) || llcc_recipe_valid(s, slice));
 }
 
-static void llcc_timer(void *opaque)
+/*
+ * A CPU can observe MMIO after a virtual deadline but before the main loop
+ * dispatches its timer. Settle the same captured operation without advancing
+ * virtual time or bypassing recipe validation.
+ */
+static void llcc_complete_due(QcomSm8250LlccState *s)
 {
-    QcomSm8250LlccState *s = opaque;
     int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    bool completed = false;
     unsigned i;
 
     for (i = 0; i < LLCC_SLICES; i++) {
@@ -214,9 +219,17 @@ static void llcc_timer(void *opaque)
                 s->active[i] = s->phase[i] == LLCC_PENDING_ACTIVATE;
             }
             llcc_cancel(s, i);
+            completed = true;
         }
     }
-    llcc_schedule(s);
+    if (completed) {
+        llcc_schedule(s);
+    }
+}
+
+static void llcc_timer(void *opaque)
+{
+    llcc_complete_due(opaque);
 }
 
 static void llcc_command(QcomSm8250LlccState *s, unsigned slice,
@@ -294,6 +307,7 @@ static MemTxResult llcc_read(void *opaque, hwaddr address, uint64_t *value,
     d = &llcc_regs[reg];
     switch (d->kind) {
     case LLCC_REG_STATUS:
+        llcc_complete_due(s);
         *value = s->active[d->slice] ? 1 : 2;
         break;
     case LLCC_REG_COMMON_STATUS:
@@ -341,6 +355,8 @@ static MemTxResult llcc_write(void *opaque, hwaddr address, uint64_t value,
          value != 3 && value != 4 && value != 5)) {
         return llcc_reject(w, offset, "write", size, "unsupported-bits");
     }
+    /* A later valid write must not retroactively cancel an elapsed command. */
+    llcc_complete_due(s);
     changed = s->regs[reg] ^ value;
     if (changed && (d->kind == LLCC_REG_ATTR0 || d->kind == LLCC_REG_ATTR1)) {
         llcc_cancel(s, d->slice);

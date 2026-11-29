@@ -421,6 +421,23 @@ static void spmi_finish(QcomSpmiPmicArbState *s, SpmiChannel *c,
     }
 }
 
+/*
+ * MMIO may observe an elapsed deadline before the main-loop timer callback
+ * acquires the BQL, especially while multiple TCG CPUs poll with IRQs masked.
+ * Settle only this already-due transaction through the same validation path.
+ * Reading before the deadline never completes it or advances virtual time.
+ */
+static void spmi_sync_channel(QcomSpmiPmicArbState *s, SpmiChannel *c,
+                              unsigned apid, bool observer, unsigned ee)
+{
+    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+
+    if (c->busy && c->deadline <= now) {
+        spmi_finish(s, c, apid, observer, ee, now);
+        spmi_schedule(s);
+    }
+}
+
 static void spmi_timer(void *opaque)
 {
     QcomSpmiPmicArbState *s = opaque;
@@ -553,6 +570,10 @@ static MemTxResult spmi_read(void *opaque, hwaddr offset, uint64_t *value,
         *value = c->command;
         break;
     case ARB_STATUS:
+        spmi_sync_channel(s, c, apid,
+                          w->index == QCOM_SPMI_PMIC_ARB_OBSRVR,
+                          w->index == QCOM_SPMI_PMIC_ARB_OBSRVR ?
+                          offset / ARB_RW_STRIDE : s->execution_environment);
         *value = c->status;
         break;
     case ARB_WDATA0:
@@ -561,6 +582,10 @@ static MemTxResult spmi_read(void *opaque, hwaddr offset, uint64_t *value,
         break;
     case ARB_RDATA0:
     case ARB_RDATA1:
+        spmi_sync_channel(s, c, apid,
+                          w->index == QCOM_SPMI_PMIC_ARB_OBSRVR,
+                          w->index == QCOM_SPMI_PMIC_ARB_OBSRVR ?
+                          offset / ARB_RW_STRIDE : s->execution_environment);
         *value = c->rdata[(reg - ARB_RDATA0) / 4];
         break;
     case ARB_ACC_ENABLE:
@@ -595,6 +620,10 @@ static MemTxResult spmi_write(void *opaque, hwaddr offset, uint64_t value,
     }
     switch (reg) {
     case ARB_CMD:
+        spmi_sync_channel(s, c, apid,
+                          w->index == QCOM_SPMI_PMIC_ARB_OBSRVR,
+                          w->index == QCOM_SPMI_PMIC_ARB_OBSRVR ?
+                          offset / ARB_RW_STRIDE : s->execution_environment);
         spmi_start(s, c, value);
         break;
     case ARB_WDATA0:
