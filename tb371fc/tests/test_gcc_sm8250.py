@@ -30,7 +30,7 @@ UART_CFG = (6 << 8) | (2 << 12) | 1
 PERIOD_UNIT = 1_000_000_000 << 32
 RETAIN_FF = 1 << 11  # Pinned Kona gdsc-regulator.c GDSCR request field.
 # (GCC-relative GDSCR, existing power GPIO index), independently pinned below.
-RETAIN_FF_DOMAINS = ((0x77004, 4), (0x10004, 6), (0x6b004, 0))
+RETAIN_FF_DOMAINS = ((0x77004, 4), (0xf004, 5), (0x10004, 6), (0x6b004, 0))
 
 
 # Independently transcribed from pinned Kona branch declarations. HW_CTL
@@ -827,8 +827,8 @@ def unsupported_registers_are_diagnosed(r):
     assert 'unsupported write 0x00000001 at 0x1e4e4' in log, log
     assert 'unsupported write 0x00001234 at 0x18' in log, log
     assert 'unsupported read at 0xdead0' in log, log
-    # Only the three bound domains accept retain; the other eight still reject.
-    for offset in (0x8d004, 0x6004, 0x75004, 0xf004,
+    # Only the four bound domains accept retain; the other seven still reject.
+    for offset in (0x8d004, 0x6004, 0x75004,
                    0x7d050, 0x7d058, 0x7d054, 0x7d06c):
         before = r.read(offset)
         log_start = r.log_path.stat().st_size
