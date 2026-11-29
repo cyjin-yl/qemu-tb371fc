@@ -1,6 +1,5 @@
 config TB371FC_FIRMWARE_FB
     bool
-    default y if LENOVO_TB371FC && PIXMAN
     depends on PIXMAN
     select FRAMEBUFFER
 

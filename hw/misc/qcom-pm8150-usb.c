@@ -22,6 +22,7 @@
 #include "qemu/timer.h"
 #include "qemu/cutils.h"
 #include "system/rtc.h"
+#include "system/system.h"
 
 enum {
     P_RTC, P_ALARM, P_CHGR, P_DCDC, P_BATIF, P_USB, P_DC, P_TYPEC,
