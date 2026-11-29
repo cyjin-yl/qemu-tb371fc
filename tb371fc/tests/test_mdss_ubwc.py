@@ -46,7 +46,8 @@ if not __debug__:
 class UbwcRig(Rig):
     """Keep the shared owned-child transport; only the launch profile differs."""
 
-    def __init__(self, args, directory, *, enabled=True, incoming=False):
+    def __init__(self, args, directory, *, enabled=True, incoming=False,
+                 machine=MACHINE, extra_args=()):
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=False)
         self.sockets = Path(tempfile.mkdtemp(prefix="mdssubwc-"))
@@ -62,7 +63,7 @@ class UbwcRig(Rig):
         self.logs = {name: (self.directory / name).open("wb")
                      for name in ("qemu.stdout", "qemu.stderr")}
         self.protocol = (self.directory / "protocol.jsonl").open("w")
-        command = [str(Path(args.qemu).resolve()), "-machine", MACHINE,
+        command = [str(Path(args.qemu).resolve()), "-machine", machine,
                    "-accel", "qtest", "-m", "128M", "-smp", "8", "-S",
                    "-display", "none", "-monitor", "none", "-serial", "null",
                    "-serial", "null", "-d", "unimp,guest_errors,invalid_mem",
@@ -71,6 +72,7 @@ class UbwcRig(Rig):
                    "-qtest-log", str(self.directory / "qtest-server.log"),
                    "-global", "qcom-mdss-gdsc.enabled-reference=on",
                    "-global", "qcom-sm8250-dispcc.enabled-reference=on"]
+        command += list(extra_args)
         if enabled is not None:
             command += ["-global", TYPE + ".enabled-reference=" +
                         ("on" if enabled else "off")]

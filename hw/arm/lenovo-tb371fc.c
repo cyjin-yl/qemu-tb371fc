@@ -245,6 +245,7 @@ struct TB371FCMachineState {
     char *tbu_profile;
     bool rpmh_boot_configured;
     bool sde_rsc_init_reference;
+    DeviceState *sde_rsc;
     MemoryRegion qtest_dma_alias;
     MemoryRegion qtest_gpu_dma_alias[2];
     bool gpu_smmuv500_reference;
@@ -1206,6 +1207,7 @@ static void tb371fc_create_sde_rsc(TB371FCMachineState *s)
         exit(1);
     }
     dev = qdev_new(TYPE_QCOM_SM8250_SDE_RSC);
+    s->sde_rsc = dev;
     object_property_add_child(OBJECT(s), "sde-rsc", OBJECT(dev));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
     /* Original-DT wrapper plus only non-TCS subwindows of the shared DRV. */
@@ -1649,6 +1651,34 @@ static DeviceState *tb371fc_create_dispcc(TB371FCMachineState *s)
     /* 39 exact leaves; the existing MDSS GDSCR at +0x3000 remains separate. */
     sysbus_mmio_map(SYS_BUS_DEVICE(dispcc), 0, DISPCC_PHYSICAL_BASE);
     return dispcc;
+}
+
+
+static void tb371fc_connect_sde_rsc_request(TB371FCMachineState *s,
+                                           DeviceState *mdss,
+                                           DeviceState *dispcc)
+{
+    DeviceState *rsc = s->sde_rsc;
+    bool known, request;
+
+    /* Initialization-only leaves the GDSC request inputs disconnected. */
+    if (!rsc ||
+        !object_property_get_bool(OBJECT(rsc), "power-request-reference",
+                                  &error_fatal)) {
+        return;
+    }
+    qdev_connect_gpio_out_named(rsc, "hw-request", 0,
+        qdev_get_gpio_in_named(mdss, "hw-request", 0));
+    qdev_connect_gpio_out_named(rsc, "hw-request-known", 0,
+        qdev_get_gpio_in_named(mdss, "hw-request-known", 0));
+    /* DISP_CC_MDSS_RSCC_BCR is reset output 1, register +0x4000 bit 0. */
+    qdev_connect_gpio_out_named(dispcc, "reset", 1,
+        qdev_get_gpio_in_named(rsc, "reset", 0));
+    known = object_property_get_bool(OBJECT(rsc), "request-known",
+                                     &error_fatal);
+    request = object_property_get_bool(OBJECT(rsc), "request", &error_fatal);
+    qemu_set_irq(qdev_get_gpio_in_named(mdss, "hw-request", 0), request);
+    qemu_set_irq(qdev_get_gpio_in_named(mdss, "hw-request-known", 0), known);
 }
 
 static void tb371fc_create_mdss_ubwc(TB371FCMachineState *s,
@@ -3181,6 +3211,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_dsi_pll(s);
     tb371fc_create_dp_pll(s, mdss);
     dispcc = tb371fc_create_dispcc(s);
+    tb371fc_connect_sde_rsc_request(s, mdss, dispcc);
     tb371fc_create_mdss_ubwc(s, mdss, dispcc);
     tb371fc_connect_display_power(s, mdss);
     tb371fc_create_llcc(s);

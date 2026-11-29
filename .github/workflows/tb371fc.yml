@@ -166,6 +166,13 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/sde-rsc" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/sde-rsc.log"
+      - name: Check RSC hardware request through RPMh GDSC clocks and UBWC
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_sde_rsc_request.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/sde-rsc-request" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/sde-rsc-request.log"
       - name: Check explicit GPU QFPROM nvmem cells and immutable checkpoints
         run: |
           set -euo pipefail
