@@ -1,0 +1,832 @@
+{
+  "schema_version": 1,
+  "scope": "Actual controlled QTest/QMP execution of file-only BCM ALC. Synthetic command DB and buffers; no private media, firmware execution, or physical timing claim.",
+  "compiled_candidate": {
+    "source_tree_sha1": "e00444e4c6c425bc4a94a597d7868ffd9c32ff8e",
+    "binary_sha256": "c6089c9858a84e602c5d790daf2e20791034a8fb7886595a8aa01e30f2ee0d8e",
+    "build_receipt_sha256": "7b9fdc2e5ee1e3836e820d4f9c868a36794e1537b3953682d1621c70d8b71840",
+    "source_snapshot_sha256": "f24cd504a78e808bb21196c80c971f0fb0ce6609eefc31b19761129f4ac50cfa",
+    "source_files_sha256": {
+      "hw/misc/qcom-sm8250-rpmh.c": "1e3fab0cd1377ee8144a04dbfd548252fe3bc623fae48309fea34748e99a99f3",
+      "include/hw/misc/qcom-sm8250-rpmh.h": "287933628ae69d71e5906a246aa414e8e7a78eb46d1ebe88de5e28224611f503"
+    },
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false,
+    "integrated_machine_smoke_passed": true
+  },
+  "test_overlay": {
+    "path": "tb371fc/tests/test_rpmh_bcm_alc.py",
+    "sha256": "bfe463ef4a60f75ec6fe49e88bad888a508112cc1d729b91ebf1a45ed2597be9",
+    "helper_sha256": {
+      "test_rpmh_sm8250.py": "aa8250a4799da7e6db8cd871d3115d6c3b747baa99cd6aee0c99e3bca1c24baf",
+      "test_rpmh_display.py": "eedc4d025763a91e89e0f4fea038054aa16763c4ceb8d303037d3e4d636b5557",
+      "test_rpmh_wait_mask.py": "e31d7bd6f834ad2def391d5c0a821fb762368680fd91250682cfe712dcf633fa",
+      "test_gcc_sm8250.py": "b0dbf9e1f79c724d42fff49051df9e34ab95bbc4b62ce74f773a0f8bf12db4ff",
+      "test_gpucc_sm8250.py": "3fde64d74406729714b4d5c86d21f745a918baf12475858217971c6bcce23967",
+      "test_geni_uart.py": "4ab5857e40f3d320656677812abb86d2683c310764d35baa7a32b4aa53572fbd",
+      "test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8"
+    },
+    "not_part_of_compiled_source_snapshot": true
+  },
+  "database": {
+    "sha256": "fe49c39b6b1e137125bfa014e0b727b3eb3c90303767329d4497d252ea63fe49",
+    "rows": 99,
+    "public_metadata_git_blob": "164b7c32e5026abcd9a97e2eddf86d7b985f51c8",
+    "metadata_path": "tb371fc/evidence/expansion-20261123/aop-command-db-static.json",
+    "synthetic_change": "SH0 VCD=10 to share an independently exercised commit domain with ALC",
+    "default_98_row_reference_sha256": "416efcf69817cc7b0465a33724bace31e576040b3ec775e0a184a2d051f8c6f8",
+    "default_reference_fixture_file_sha256": "3643c21533d446ae42e0f84f71a1b8604cba0da500baf539b10d5c9aa578ddfc"
+  },
+  "old_binary_negative_control": {
+    "passed": true,
+    "binary_sha256": "e52e6c33e00ae983b9471e9e21d4d3735545c7cd1ef05e038acc1cf03ba1b315",
+    "result_receipt_sha256": "abccaf3f1b47c12a4b9ac6b5d04e10e80cb391ad3abb4966e2f8ed18a51dd16c",
+    "controller_sha256": "52d4382e52e23c083c1a6d1c3e2cc4cb4d400c48e59f3d58d927c124b9c30c04",
+    "database_sha256": "fe49c39b6b1e137125bfa014e0b727b3eb3c90303767329d4497d252ea63fe49",
+    "drv": 2,
+    "tcs": 1,
+    "wait": "0xef",
+    "enabled_mask": "0xff",
+    "batch": [
+      {
+        "name": "CN0",
+        "address": "0x50074",
+        "data": "0x60000034",
+        "vcd": 5,
+        "unit": 20000,
+        "width": 4,
+        "msgid": "0x10108"
+      },
+      {
+        "name": "CE0",
+        "address": "0x5006c",
+        "data": "0x40000000",
+        "vcd": 6,
+        "unit": 6802,
+        "width": 8,
+        "msgid": "0x10108"
+      },
+      {
+        "name": "IP0",
+        "address": "0x50070",
+        "data": "0x40000000",
+        "vcd": 7,
+        "unit": 40,
+        "width": 8,
+        "msgid": "0x10108"
+      },
+      {
+        "name": "QUP0",
+        "address": "0x50078",
+        "data": "0x61e03fff",
+        "vcd": 8,
+        "unit": 1,
+        "width": 4,
+        "msgid": "0x10108"
+      },
+      {
+        "name": "CO2",
+        "address": "0x50060",
+        "data": "0x20002d9e",
+        "vcd": 9,
+        "unit": 2740000,
+        "width": 64,
+        "msgid": "0x10008"
+      },
+      {
+        "name": "CO0",
+        "address": "0x50058",
+        "data": "0x60002d9e",
+        "vcd": 9,
+        "unit": 2740000,
+        "width": 64,
+        "msgid": "0x10108"
+      },
+      {
+        "name": "ALC",
+        "address": "0x50080",
+        "data": "0x40000000",
+        "vcd": 10,
+        "unit": 1,
+        "width": 0,
+        "msgid": "0x10108"
+      },
+      {
+        "name": "ACV",
+        "address": "0x5007c",
+        "data": "0x60000008",
+        "vcd": 11,
+        "unit": 1,
+        "width": 0,
+        "msgid": "0x10108"
+      }
+    ],
+    "observed_statuses": [
+      "0x10100",
+      "0x10100",
+      "0x10100",
+      "0x10100",
+      "0x100",
+      "0x10100",
+      "0x100",
+      "0x0"
+    ],
+    "unsupported_diagnostic": "DRV2 TCS1 CMD6 unsupported msg=00010108 addr=00050080 data=40000000; no completion",
+    "acv_unissued": true,
+    "tcs_busy_without_irq": true,
+    "CO2_issued_only_status_is_expected_nonresponse_behavior": true,
+    "binary_unchanged": true
+  },
+  "runtime": {
+    "passed": true,
+    "check_count": 61,
+    "elapsed_seconds": 22.363775112957228,
+    "result_receipt_sha256": "b2a7566f9d1be1c69ca89539796adf44684c14a039a166680a658838b798569a",
+    "binary_unchanged": true,
+    "test_unchanged": true,
+    "checks": [
+      {
+        "name": "default_synthetic_profile_does_not_bind_ALC",
+        "passed": true
+      },
+      {
+        "name": "default_98_resource_command_db_bytes_unchanged",
+        "passed": true
+      },
+      {
+        "name": "unbound_ALC_remains_unsupported_without_completion",
+        "passed": true
+      },
+      {
+        "name": "no_ALC_stream_retains_main_v3_98_rows_and_no_subsection",
+        "passed": true
+      },
+      {
+        "name": "no_ALC_actual_pending_file_migration_preserves_remaining_600_ns",
+        "passed": true
+      },
+      {
+        "name": "file_typed_ALC_binds_exact_address_with_zero_initial_votes",
+        "passed": true
+      },
+      {
+        "name": "external_database_mapped_exactly",
+        "passed": true
+      },
+      {
+        "name": "all_eight_ALC_observation_properties_readonly",
+        "passed": true
+      },
+      {
+        "name": "eight_slot_batch_issues_only_first_command_initially",
+        "passed": true
+      },
+      {
+        "name": "first_command_does_not_complete_before_1000_ns",
+        "passed": true
+      },
+      {
+        "name": "first_deadline_commits_CN0_and_issues_CE0",
+        "passed": true
+      },
+      {
+        "name": "nonresponse_CO2_is_staged_and_next_same_VCD_command_issued",
+        "passed": true
+      },
+      {
+        "name": "CO0_commit_applies_both_VCD9_votes_before_ALC",
+        "passed": true
+      },
+      {
+        "name": "ALC_does_not_complete_early",
+        "passed": true
+      },
+      {
+        "name": "VALID0_ALC_commit_completes_and_unblocks_ACV",
+        "passed": true
+      },
+      {
+        "name": "exact_eight_slot_batch_finishes_with_ACV_vote8",
+        "passed": true
+      },
+      {
+        "name": "masked_completion_retains_pending_TCS1",
+        "passed": true
+      },
+      {
+        "name": "unmask_wrong_W1C_and_matching_W1C_preserve_IRQ_contract",
+        "passed": true
+      },
+      {
+        "name": "ALC_committed_valid_X_and_Y_votes_are_observable",
+        "passed": true
+      },
+      {
+        "name": "VALID0_COMMIT_withdraws_previously_nonzero_ALC_vote",
+        "passed": true
+      },
+      {
+        "name": "both_14_bit_BCM_vote_boundaries_are_accepted",
+        "passed": true
+      },
+      {
+        "name": "reserved_bit28_fails_without_ack_or_vote_change",
+        "passed": true
+      },
+      {
+        "name": "reserved_bit31_fails_without_ack_or_vote_change",
+        "passed": true
+      },
+      {
+        "name": "unmodeled_field_fails_without_ack_or_vote_change",
+        "passed": true
+      },
+      {
+        "name": "cancel_stall_then_valid_command_recovers",
+        "passed": true
+      },
+      {
+        "name": "ALC_noncommit_is_staged_without_changing_aggregate",
+        "passed": true
+      },
+      {
+        "name": "different_VCD_commit_cannot_flush_ALC",
+        "passed": true
+      },
+      {
+        "name": "synthetic_same_VCD_commit_flushes_ALC_and_SH0_together",
+        "passed": true
+      },
+      {
+        "name": "ALC_commit_flushes_preexisting_same_VCD_staging",
+        "passed": true
+      },
+      {
+        "name": "APPS_and_display_aggregate_X_Y_independent_maxima",
+        "passed": true
+      },
+      {
+        "name": "display_commit_does_not_flush_APPS_staged_ALC",
+        "passed": true
+      },
+      {
+        "name": "APPS_same_VCD_commit_flushes_only_its_staged_ALC",
+        "passed": true
+      },
+      {
+        "name": "APPS_withdrawal_preserves_display_vote",
+        "passed": true
+      },
+      {
+        "name": "last_voter_withdrawal_disables_ALC",
+        "passed": true
+      },
+      {
+        "name": "system_reset_clears_votes_staging_commands_and_pending_IRQs",
+        "passed": true
+      },
+      {
+        "name": "reset_cancels_old_timers_and_drops_uncommitted_ALC_staging",
+        "passed": true
+      },
+      {
+        "name": "pending_stream_has_exact_88_byte_optional_ALC_payload_after_98_rows",
+        "passed": true
+      },
+      {
+        "name": "pending_ALC_vote_restored_before_device_MMIO_or_cont",
+        "passed": true
+      },
+      {
+        "name": "restored_ALC_withdrawal_occurs_at_remaining_499_plus_1_ns",
+        "passed": true
+      },
+      {
+        "name": "restored_ALC_completion_advances_to_ACV_without_restarting_batch",
+        "passed": true
+      },
+      {
+        "name": "restored_ACV_timer_and_completion_IRQ_finish_at_original_deadline",
+        "passed": true
+      },
+      {
+        "name": "restored_eight_slot_batch_finishes_all_commands",
+        "passed": true
+      },
+      {
+        "name": "all_88_ALC_subsection_bytes_match_independent_per_voter_setup",
+        "passed": true
+      },
+      {
+        "name": "committed_votes_restore_while_staged_values_remain_unapplied",
+        "passed": true
+      },
+      {
+        "name": "restored_APPS_same_VCD_commit_applies_only_APPS_staging",
+        "passed": true
+      },
+      {
+        "name": "restored_display_same_VCD_commit_preserves_independent_votes_and_IRQ",
+        "passed": true
+      },
+      {
+        "name": "both_restored_voters_withdraw_independently",
+        "passed": true
+      },
+      {
+        "name": "migration_rejects_ALC_file_to_reference_without_ALC",
+        "passed": true,
+        "diagnostic": "qcom-sm8250-rpmh: BCM ALC migration profile mismatch",
+        "source_sha256": "205a0888c0331c933cb1f3ce6c0559c8ff04579df91ae838e3382cf74242d088",
+        "destination_exit": 1
+      },
+      {
+        "name": "migration_rejects_reference_without_subsection_to_ALC_file",
+        "passed": true,
+        "diagnostic": "qcom-sm8250-rpmh: BCM ALC migration profile mismatch",
+        "source_sha256": "f9990190d9db793443170301146bb9a8f882fa6d9f478444dbefaeb3a5ab4e20",
+        "destination_exit": 1
+      },
+      {
+        "name": "migration_rejects_missing_subsection_same_database",
+        "passed": true,
+        "diagnostic": "qcom-sm8250-rpmh: BCM ALC migration profile mismatch",
+        "source_sha256": "d6c0e4767d3f0aa8415935d35816a5e66a688f8a7d4e10d30e02fcd90728b217",
+        "destination_exit": 1
+      },
+      {
+        "name": "migration_rejects_duplicate_subsection",
+        "passed": true,
+        "diagnostic": "qcom-sm8250-rpmh: duplicate BCM ALC migration subsection",
+        "source_sha256": "6ee45da4cb556a0f5b68ce31b2842f9fe8995943ac1b98c7636d8619788749ea",
+        "destination_exit": 1
+      },
+      {
+        "name": "migration_rejects_policy_zero",
+        "passed": true,
+        "diagnostic": "qcom-sm8250-rpmh: invalid BCM ALC subsection policy",
+        "source_sha256": "5c4a2306859062bdc642e458f7c223ff0d4b703d927b3a9ecbcc88a3d9a61d72",
+        "destination_exit": 1
+      },
+      {
+        "name": "migration_rejects_policy_two",
+        "passed": true,
+        "diagnostic": "qcom-sm8250-rpmh: invalid BCM ALC subsection policy",
+        "source_sha256": "9c668e258b77f8c826830e938727d5c7a55aac946d9b3ec4a3237ffecca3373c",
+        "destination_exit": 1
+      },
+      {
+        "name": "migration_rejects_vote_x_over_14_bits",
+        "passed": true,
+        "diagnostic": "qcom-sm8250-rpmh: invalid incoming BCM state for ALC voter 2",
+        "source_sha256": "f1713d0a14914fe7321c975b67aa44c77ae60603d55515b75c2960550327bbad",
+        "destination_exit": 1
+      },
+      {
+        "name": "migration_rejects_vote_y_over_14_bits",
+        "passed": true,
+        "diagnostic": "qcom-sm8250-rpmh: invalid incoming BCM state for ALC voter 2",
+        "source_sha256": "36edc6316fb5fd134a210da425174ab5f1e725c2ae2e044f9afb38cd20534a69",
+        "destination_exit": 1
+      },
+      {
+        "name": "migration_rejects_valid_over_one",
+        "passed": true,
+        "diagnostic": "qcom-sm8250-rpmh: invalid incoming BCM state for ALC voter 2",
+        "source_sha256": "80c2457b70d9fca2a1da5363cf6990eae9419e8f3327e8140dc44049589f31b9",
+        "destination_exit": 1
+      },
+      {
+        "name": "migration_rejects_nonzero_reserved_field3",
+        "passed": true,
+        "diagnostic": "qcom-sm8250-rpmh: invalid incoming BCM state for ALC voter 2",
+        "source_sha256": "1ea5aececbfb77804a035c841bc3005ee7a579d5ac78531758e0bfdef0d4c1ae",
+        "destination_exit": 1
+      },
+      {
+        "name": "migration_rejects_invalid_vote_with_nonzero_X_Y",
+        "passed": true,
+        "diagnostic": "qcom-sm8250-rpmh: invalid incoming BCM state for ALC voter 2",
+        "source_sha256": "3c011aa363465df7567c66937d4cb0673f587287d33aa9911476b89a6ac7ad59",
+        "destination_exit": 1
+      },
+      {
+        "name": "migration_rejects_staged_COMMIT_bit",
+        "passed": true,
+        "diagnostic": "qcom-sm8250-rpmh: invalid incoming BCM state for ALC voter 2",
+        "source_sha256": "35e2c131b6142002fe47afd1d189bb324ea1be951a171c97c545714677cca758",
+        "destination_exit": 1
+      },
+      {
+        "name": "migration_rejects_staged_reserved_bit28",
+        "passed": true,
+        "diagnostic": "qcom-sm8250-rpmh: invalid incoming BCM state for ALC voter 2",
+        "source_sha256": "c9cec8abd2d5faee99c5296c29188bbb6f298c43737560787c5815c606ccc9d8",
+        "destination_exit": 1
+      },
+      {
+        "name": "original_staged_migration_file_unchanged_after_negative_controls",
+        "passed": true
+      }
+    ],
+    "normal_qemu_exits": 8,
+    "expected_rejected_incoming_exits": 13
+  },
+  "migration": {
+    "main_version": 3,
+    "main_minimum_version": 2,
+    "main_payload_bytes": 19424,
+    "legacy_resource_rows": 98,
+    "ALC_subsection_name": "qcom-sm8250-rpmh/bcm-alc",
+    "ALC_subsection_version": 1,
+    "ALC_subsection_bytes": 88,
+    "ALC_mutable_resource_bytes": 84,
+    "real_source_streams": [
+      {
+        "scenario": "reference-pending",
+        "sha256": "f9990190d9db793443170301146bb9a8f882fa6d9f478444dbefaeb3a5ab4e20",
+        "virtual_ns": 1400,
+        "source_status": "completed",
+        "stream_modified": false,
+        "main": {
+          "name": "qcom-sm8250-rpmh",
+          "version": 3,
+          "payload_offset": 1484154,
+          "payload_bytes": 19424,
+          "legacy_resource_rows": 98,
+          "payload_sha256": "6c2e579c021ffacb2f2d993ed60bc0228bea4d7f11390d01183e16d6cc9d2bc8"
+        },
+        "subsection": null
+      },
+      {
+        "scenario": "ALC-pending-batch",
+        "sha256": "34f104e8b55409bbc750ad54b3966a558619239906acdd631c508e56541873b1",
+        "virtual_ns": 7500,
+        "source_status": "completed",
+        "stream_modified": false,
+        "main": {
+          "name": "qcom-sm8250-rpmh",
+          "version": 3,
+          "payload_offset": 1484154,
+          "payload_bytes": 19424,
+          "legacy_resource_rows": 98,
+          "payload_sha256": "7f40f7afe05b38bfc5eee10dc8af7361dc1dbcfb9e013db34d37f6de6ba6cc88"
+        },
+        "subsection": {
+          "name": "qcom-sm8250-rpmh/bcm-alc",
+          "version": 1,
+          "header_offset": 1503578,
+          "payload_offset": 1503608,
+          "payload_bytes": 88,
+          "resource_mutable_bytes": 84,
+          "payload_sha256": "6509c469a25df9eb06499477d35aa7c3a7c8bb5bff9245112d40c93d845d6413",
+          "policy": 1,
+          "votes": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              9,
+              6,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "staged": [
+            0,
+            0,
+            537018374,
+            0
+          ],
+          "dirty": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "scenario": "ALC-staged-voters",
+        "sha256": "205a0888c0331c933cb1f3ce6c0559c8ff04579df91ae838e3382cf74242d088",
+        "virtual_ns": 6000,
+        "source_status": "completed",
+        "stream_modified": false,
+        "main": {
+          "name": "qcom-sm8250-rpmh",
+          "version": 3,
+          "payload_offset": 1484154,
+          "payload_bytes": 19424,
+          "legacy_resource_rows": 98,
+          "payload_sha256": "18be2a53b912697ce3f49f2cca2fc6a73f5bdaa8ced739e14c26f3cbecadffe8"
+        },
+        "subsection": {
+          "name": "qcom-sm8250-rpmh/bcm-alc",
+          "version": 1,
+          "header_offset": 1503578,
+          "payload_offset": 1503608,
+          "payload_bytes": 88,
+          "resource_mutable_bytes": 84,
+          "payload_sha256": "13725acabfc4a156b2c4c09518c5c0fceca668a0166d000308fc010ba2630aa4",
+          "policy": 1,
+          "votes": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              7,
+              3,
+              1,
+              0
+            ],
+            [
+              2,
+              11,
+              1,
+              0
+            ]
+          ],
+          "staged": [
+            0,
+            0,
+            537083909,
+            536936465
+          ],
+          "dirty": [
+            0,
+            0,
+            1,
+            1
+          ]
+        }
+      }
+    ],
+    "real_destination_loads": [
+      {
+        "scenario": "reference-target",
+        "source_sha256": "f9990190d9db793443170301146bb9a8f882fa6d9f478444dbefaeb3a5ab4e20",
+        "source_virtual_ns": 1400,
+        "target_virtual_ns": 1400,
+        "target_status": "completed",
+        "stream_modified": false
+      },
+      {
+        "scenario": "pending-target",
+        "source_sha256": "34f104e8b55409bbc750ad54b3966a558619239906acdd631c508e56541873b1",
+        "source_virtual_ns": 7500,
+        "target_virtual_ns": 7500,
+        "target_status": "completed",
+        "stream_modified": false
+      },
+      {
+        "scenario": "staged-target",
+        "source_sha256": "205a0888c0331c933cb1f3ce6c0559c8ff04579df91ae838e3382cf74242d088",
+        "source_virtual_ns": 6000,
+        "target_virtual_ns": 6000,
+        "target_status": "completed",
+        "stream_modified": false
+      },
+      {
+        "scenario": "actual-old-binary-target",
+        "source_sha256": "2653c741f7ff270f22b6397838b73081a0c40e0c89f6405694381d51ec839d52",
+        "source_virtual_ns": 400,
+        "target_virtual_ns": 400,
+        "target_status": "completed",
+        "stream_modified": false
+      }
+    ],
+    "rejected_streams": [
+      {
+        "name": "ALC_file_to_reference_without_ALC",
+        "stream_sha256": "205a0888c0331c933cb1f3ce6c0559c8ff04579df91ae838e3382cf74242d088",
+        "diagnostic": "qcom-sm8250-rpmh: BCM ALC migration profile mismatch",
+        "destination_exit": 1,
+        "target_never_resumed": true,
+        "mutation": null
+      },
+      {
+        "name": "reference_without_subsection_to_ALC_file",
+        "stream_sha256": "f9990190d9db793443170301146bb9a8f882fa6d9f478444dbefaeb3a5ab4e20",
+        "diagnostic": "qcom-sm8250-rpmh: BCM ALC migration profile mismatch",
+        "destination_exit": 1,
+        "target_never_resumed": true,
+        "mutation": null
+      },
+      {
+        "name": "missing_subsection_same_database",
+        "stream_sha256": "d6c0e4767d3f0aa8415935d35816a5e66a688f8a7d4e10d30e02fcd90728b217",
+        "diagnostic": "qcom-sm8250-rpmh: BCM ALC migration profile mismatch",
+        "destination_exit": 1,
+        "target_never_resumed": true,
+        "mutation": {
+          "kind": "missing_subsection_same_database",
+          "source_sha256": "205a0888c0331c933cb1f3ce6c0559c8ff04579df91ae838e3382cf74242d088",
+          "subsection_header_offset": 1503578,
+          "subsection_end_offset": 1503696,
+          "source_database_digest_unchanged": true
+        }
+      },
+      {
+        "name": "duplicate_subsection",
+        "stream_sha256": "6ee45da4cb556a0f5b68ce31b2842f9fe8995943ac1b98c7636d8619788749ea",
+        "diagnostic": "qcom-sm8250-rpmh: duplicate BCM ALC migration subsection",
+        "destination_exit": 1,
+        "target_never_resumed": true,
+        "mutation": {
+          "kind": "duplicate_subsection",
+          "source_sha256": "205a0888c0331c933cb1f3ce6c0559c8ff04579df91ae838e3382cf74242d088",
+          "subsection_header_offset": 1503578,
+          "subsection_end_offset": 1503696,
+          "source_database_digest_unchanged": true
+        }
+      },
+      {
+        "name": "policy_zero",
+        "stream_sha256": "5c4a2306859062bdc642e458f7c223ff0d4b703d927b3a9ecbcc88a3d9a61d72",
+        "diagnostic": "qcom-sm8250-rpmh: invalid BCM ALC subsection policy",
+        "destination_exit": 1,
+        "target_never_resumed": true,
+        "mutation": {
+          "source_sha256": "205a0888c0331c933cb1f3ce6c0559c8ff04579df91ae838e3382cf74242d088",
+          "payload_field_offset": 0,
+          "absolute_field_offset": 1503608,
+          "field_width": 4,
+          "original_value": 1,
+          "modified_value": 0,
+          "all_other_bytes_unchanged": true
+        }
+      },
+      {
+        "name": "policy_two",
+        "stream_sha256": "9c668e258b77f8c826830e938727d5c7a55aac946d9b3ec4a3237ffecca3373c",
+        "diagnostic": "qcom-sm8250-rpmh: invalid BCM ALC subsection policy",
+        "destination_exit": 1,
+        "target_never_resumed": true,
+        "mutation": {
+          "source_sha256": "205a0888c0331c933cb1f3ce6c0559c8ff04579df91ae838e3382cf74242d088",
+          "payload_field_offset": 0,
+          "absolute_field_offset": 1503608,
+          "field_width": 4,
+          "original_value": 1,
+          "modified_value": 2,
+          "all_other_bytes_unchanged": true
+        }
+      },
+      {
+        "name": "vote_x_over_14_bits",
+        "stream_sha256": "f1713d0a14914fe7321c975b67aa44c77ae60603d55515b75c2960550327bbad",
+        "diagnostic": "qcom-sm8250-rpmh: invalid incoming BCM state for ALC voter 2",
+        "destination_exit": 1,
+        "target_never_resumed": true,
+        "mutation": {
+          "source_sha256": "205a0888c0331c933cb1f3ce6c0559c8ff04579df91ae838e3382cf74242d088",
+          "payload_field_offset": 36,
+          "absolute_field_offset": 1503644,
+          "field_width": 4,
+          "original_value": 7,
+          "modified_value": 16384,
+          "all_other_bytes_unchanged": true
+        }
+      },
+      {
+        "name": "vote_y_over_14_bits",
+        "stream_sha256": "36edc6316fb5fd134a210da425174ab5f1e725c2ae2e044f9afb38cd20534a69",
+        "diagnostic": "qcom-sm8250-rpmh: invalid incoming BCM state for ALC voter 2",
+        "destination_exit": 1,
+        "target_never_resumed": true,
+        "mutation": {
+          "source_sha256": "205a0888c0331c933cb1f3ce6c0559c8ff04579df91ae838e3382cf74242d088",
+          "payload_field_offset": 40,
+          "absolute_field_offset": 1503648,
+          "field_width": 4,
+          "original_value": 3,
+          "modified_value": 16384,
+          "all_other_bytes_unchanged": true
+        }
+      },
+      {
+        "name": "valid_over_one",
+        "stream_sha256": "80c2457b70d9fca2a1da5363cf6990eae9419e8f3327e8140dc44049589f31b9",
+        "diagnostic": "qcom-sm8250-rpmh: invalid incoming BCM state for ALC voter 2",
+        "destination_exit": 1,
+        "target_never_resumed": true,
+        "mutation": {
+          "source_sha256": "205a0888c0331c933cb1f3ce6c0559c8ff04579df91ae838e3382cf74242d088",
+          "payload_field_offset": 44,
+          "absolute_field_offset": 1503652,
+          "field_width": 4,
+          "original_value": 1,
+          "modified_value": 2,
+          "all_other_bytes_unchanged": true
+        }
+      },
+      {
+        "name": "nonzero_reserved_field3",
+        "stream_sha256": "1ea5aececbfb77804a035c841bc3005ee7a579d5ac78531758e0bfdef0d4c1ae",
+        "diagnostic": "qcom-sm8250-rpmh: invalid incoming BCM state for ALC voter 2",
+        "destination_exit": 1,
+        "target_never_resumed": true,
+        "mutation": {
+          "source_sha256": "205a0888c0331c933cb1f3ce6c0559c8ff04579df91ae838e3382cf74242d088",
+          "payload_field_offset": 48,
+          "absolute_field_offset": 1503656,
+          "field_width": 4,
+          "original_value": 0,
+          "modified_value": 1,
+          "all_other_bytes_unchanged": true
+        }
+      },
+      {
+        "name": "invalid_vote_with_nonzero_X_Y",
+        "stream_sha256": "3c011aa363465df7567c66937d4cb0673f587287d33aa9911476b89a6ac7ad59",
+        "diagnostic": "qcom-sm8250-rpmh: invalid incoming BCM state for ALC voter 2",
+        "destination_exit": 1,
+        "target_never_resumed": true,
+        "mutation": {
+          "source_sha256": "205a0888c0331c933cb1f3ce6c0559c8ff04579df91ae838e3382cf74242d088",
+          "payload_field_offset": 44,
+          "absolute_field_offset": 1503652,
+          "field_width": 4,
+          "original_value": 1,
+          "modified_value": 0,
+          "all_other_bytes_unchanged": true
+        }
+      },
+      {
+        "name": "staged_COMMIT_bit",
+        "stream_sha256": "35e2c131b6142002fe47afd1d189bb324ea1be951a171c97c545714677cca758",
+        "diagnostic": "qcom-sm8250-rpmh: invalid incoming BCM state for ALC voter 2",
+        "destination_exit": 1,
+        "target_never_resumed": true,
+        "mutation": {
+          "source_sha256": "205a0888c0331c933cb1f3ce6c0559c8ff04579df91ae838e3382cf74242d088",
+          "payload_field_offset": 76,
+          "absolute_field_offset": 1503684,
+          "field_width": 4,
+          "original_value": 537083909,
+          "modified_value": 1610825733,
+          "all_other_bytes_unchanged": true
+        }
+      },
+      {
+        "name": "staged_reserved_bit28",
+        "stream_sha256": "c9cec8abd2d5faee99c5296c29188bbb6f298c43737560787c5815c606ccc9d8",
+        "diagnostic": "qcom-sm8250-rpmh: invalid incoming BCM state for ALC voter 2",
+        "destination_exit": 1,
+        "target_never_resumed": true,
+        "mutation": {
+          "source_sha256": "205a0888c0331c933cb1f3ce6c0559c8ff04579df91ae838e3382cf74242d088",
+          "payload_field_offset": 76,
+          "absolute_field_offset": 1503684,
+          "field_width": 4,
+          "original_value": 537083909,
+          "modified_value": 805519365,
+          "all_other_bytes_unchanged": true
+        }
+      }
+    ],
+    "actual_old_binary_compatibility": {
+      "passed": true,
+      "source_qemu_sha256": "e52e6c33e00ae983b9471e9e21d4d3735545c7cd1ef05e038acc1cf03ba1b315",
+      "target_qemu_sha256": "c6089c9858a84e602c5d790daf2e20791034a8fb7886595a8aa01e30f2ee0d8e",
+      "stream_sha256": "2653c741f7ff270f22b6397838b73081a0c40e0c89f6405694381d51ec839d52",
+      "real_old_binary_stream_unmodified": true,
+      "main_version": 3,
+      "main_payload_bytes": 19424,
+      "ALC_subsection_absent": true,
+      "before_at_999_ns": 0,
+      "after_at_1000_ns": 13,
+      "remaining_delay_preserved_ns": 600
+    }
+  },
+  "limits": [
+    "The normal public fixture runs 61 checks. Its optional legacy-stream input adds a separately reported old-binary compatibility result, not an extra check to that count.",
+    "The old full08 negative control was a separate controlled run using the same synthetic database and the exact recorded batch.",
+    "Default reference DB bytes and the first 98 migration rows are unchanged; ALC is bound only by an explicit file profile.",
+    "These component results do not establish passage through the native ALC late-init batch, Android userspace, AOP firmware execution, physical bus throughput, or physical RPMh command latency."
+  ]
+}

@@ -249,6 +249,14 @@ jobs:
             --out "$RUNNER_TEMP/tb371fc-results/geni-spi-sm8250" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/geni-spi-sm8250.log"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 97 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/geni-spi-sm8250/result.json"
+      - name: Check RPMh ALC withdrawal, independent voters and migration
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_rpmh_bcm_alc.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/rpmh-bcm-alc" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/rpmh-bcm-alc.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 61 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/rpmh-bcm-alc/result.json"
       - name: Check UFS configuration descriptors from canonical LUN topology
         run: |
           set -euo pipefail
@@ -374,6 +382,7 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/usb-debug-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/geni-spi-sm8250/**/*.raw
             !${{ runner.temp }}/tb371fc-results/geni-spi-sm8250/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/rpmh-bcm-alc/**/*.migration
             !${{ runner.temp }}/tb371fc-results/ufs-configuration/**/*.raw
             !${{ runner.temp }}/tb371fc-results/ufs-configuration/**/*.migration
             !${{ runner.temp }}/tb371fc-results/ufs-utrl-clear/**/*.raw

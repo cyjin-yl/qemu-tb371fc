@@ -677,6 +677,245 @@
         "The ALC source change and its future runtime validation belong to a later candidate.",
         "Passing this late initcall would still require the actual remaining initcalls, async synchronization and userspace exec to complete."
       ]
+    },
+    {
+      "candidate": "full09",
+      "attempt": 1,
+      "qemu_sha256": "c6089c9858a84e602c5d790daf2e20791034a8fb7886595a8aa01e30f2ee0d8e",
+      "source_tree_sha1": "e00444e4c6c425bc4a94a597d7868ffd9c32ff8e",
+      "started_utc": "2026-11-29T03:35:52.941313+00:00",
+      "finished_utc": "2026-11-29T03:36:16.945146+00:00",
+      "elapsed_seconds": 14.056,
+      "executed": true,
+      "outcome": "kernel-failure",
+      "first_kernel_failure": {
+        "source": "printk-0008/kernel-printk.log",
+        "line": 1511,
+        "text": "[    7.310302] Internal error: synchronous external abort: 96000210 [#1] PREEMPT SMP",
+        "guest_time_seconds": 7.310302
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "factory_provenance_verified": false,
+      "snapshot_consistent": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "stop_on_kernel_failure": true,
+      "core_input_digests_unchanged": {
+        "kernel": true,
+        "initrd": true,
+        "dtb": true,
+        "bootargs": true
+      },
+      "original_lun_stat_unchanged": [
+        {
+          "lun": 0,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 1,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 2,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 3,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 4,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 5,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        }
+      ],
+      "android_userspace_observed": false,
+      "android_boot_completed_observed": false,
+      "stock_android_boot_passed": false,
+      "observation_receipt_sha256": "42067df6d13db8389cec8ea79a3c471cfaabf7f6917f60ee6dcdcfaa69658361",
+      "kernel_log_sha256": "e878ca9f4cfc924fd704bde83668086bff71277b58476d5d931fd850f2ddd5d9",
+      "qemu_log_sha256": "d3e701f169efe204b895a3386089d008302e9c8bceaef0a82f94c81c8d6d2558",
+      "observer_sha256": "9be3dbca2e89293d665987cf03d641d3d4a99ee40a4b43525ee45c3f229c900c",
+      "ufs_ungate_failure": {
+        "evidence": [
+          "[    7.265952] ufshcd-qcom 1d84000.ufshc: Controller not ready to accept UIC commands",
+          "[    7.266142] ufshcd-qcom 1d84000.ufshc: pwr ctrl cmd 0x18 with mode 0x0 uic error -5",
+          "[    7.266335] ufshcd-qcom 1d84000.ufshc: UFS Host state=2",
+          "[    7.266466] ufshcd-qcom 1d84000.ufshc: Device power mode=1, UIC link state=2",
+          "[    7.266497] ufshcd-qcom 1d84000.ufshc: PM in progress=0, sys. suspended=0",
+          "[    7.266569] ufshcd-qcom 1d84000.ufshc: Clk gate=1, hibern8 on idle=4",
+          "[    7.267600] 1d84000.ufshc host regs: 00000030: 00000000 00000000 00000000 00000000",
+          "[    7.269336] ufshcd-qcom 1d84000.ufshc: last_hibern8_exit_tstamp at 0 us, hibern8_exit_cnt = 0"
+        ],
+        "uic_command": "0x18",
+        "uic_dispatch_reached": false,
+        "return_errno": -5,
+        "trigger": "HCS UIC_COMMAND_READY clear before dispatch",
+        "driver_state": {
+          "host": "OPERATIONAL",
+          "device_power": "ACTIVE",
+          "link": "HIBERN8",
+          "clock_gate": "CLKS_ON",
+          "hibern8_on_idle": "AUTO_HIBERN8",
+          "pm_in_progress": false,
+          "system_suspended": false
+        },
+        "failure_layer": "Idle clock ungating / Hibern8 exit; subsequent PHY register dump raises synchronous external abort",
+        "completion_timeout_claimed": false,
+        "runtime_suspend_callback_timeout_claimed": false
+      },
+      "alc_late_init_reached": false,
+      "qualifications": [
+        "The captured inputs, explicit reference profiles and strict first-kernel-failure stop condition are unchanged.",
+        "This native run stopped before the ALC late-init batch. The separate 61-check synthetic ALC suite is not a native boot success claim.",
+        "Both full09 native failures are retained; no successful-retry substitution is made.",
+        "Captured ramdisk contains a pre-existing Magisk init wrapper."
+      ],
+      "first_fault_function": "hex_dump_to_buffer+0x1cc/0x3c0",
+      "call_path": [
+        "hex_dump_to_buffer",
+        "print_hex_dump",
+        "ufs_qcom_phy_dump_regs",
+        "ufs_qcom_phy_qmp_v4_dbg_register_dump",
+        "ufs_qcom_phy_dbg_register_dump",
+        "ufs_qcom_dump_dbg_regs",
+        "ufshcd_print_host_regs",
+        "ufshcd_uic_pwr_ctrl",
+        "ufshcd_uic_hibern8_exit",
+        "ufshcd_ungate_work"
+      ]
+    },
+    {
+      "candidate": "full09",
+      "attempt": 2,
+      "qemu_sha256": "c6089c9858a84e602c5d790daf2e20791034a8fb7886595a8aa01e30f2ee0d8e",
+      "source_tree_sha1": "e00444e4c6c425bc4a94a597d7868ffd9c32ff8e",
+      "started_utc": "2026-11-29T03:37:50.722543+00:00",
+      "finished_utc": "2026-11-29T03:38:07.951284+00:00",
+      "elapsed_seconds": 13.791,
+      "executed": true,
+      "outcome": "kernel-failure",
+      "first_kernel_failure": {
+        "source": "printk-0009/kernel-printk.log",
+        "line": 1211,
+        "text": "[    8.406550] Internal error: synchronous external abort: 96000210 [#1] PREEMPT SMP",
+        "guest_time_seconds": 8.40655
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "factory_provenance_verified": false,
+      "snapshot_consistent": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "stop_on_kernel_failure": true,
+      "core_input_digests_unchanged": {
+        "kernel": true,
+        "initrd": true,
+        "dtb": true,
+        "bootargs": true
+      },
+      "original_lun_stat_unchanged": [
+        {
+          "lun": 0,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 1,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 2,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 3,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 4,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 5,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        }
+      ],
+      "android_userspace_observed": false,
+      "android_boot_completed_observed": false,
+      "stock_android_boot_passed": false,
+      "observation_receipt_sha256": "12a4f66bd478f37b59523b5ff1b533edb25f8e7ec8bee24a80cd9bdee70c1210",
+      "kernel_log_sha256": "7c3aa56cd672215e318f84267e8a975d27ac9a841d38cab39892a2fe008893b7",
+      "qemu_log_sha256": "93ece565bfb3249e2dd7daf4b7ab5328873c8330eecd5c03a431057d24f9abe9",
+      "observer_sha256": "9be3dbca2e89293d665987cf03d641d3d4a99ee40a4b43525ee45c3f229c900c",
+      "ufs_ungate_failure": {
+        "evidence": [
+          "[    8.324252] ufshcd-qcom 1d84000.ufshc: Controller not ready to accept UIC commands",
+          "[    8.324339] ufshcd-qcom 1d84000.ufshc: pwr ctrl cmd 0x18 with mode 0x0 uic error -5",
+          "[    8.324385] ufshcd-qcom 1d84000.ufshc: UFS Host state=2",
+          "[    8.324519] ufshcd-qcom 1d84000.ufshc: Device power mode=1, UIC link state=2",
+          "[    8.324537] ufshcd-qcom 1d84000.ufshc: PM in progress=0, sys. suspended=0",
+          "[    8.324590] ufshcd-qcom 1d84000.ufshc: Clk gate=1, hibern8 on idle=4",
+          "[    8.326175] 1d84000.ufshc host regs: 00000030: 00000000 00000000 00000000 00000000",
+          "[    8.326511] ufshcd-qcom 1d84000.ufshc: last_hibern8_exit_tstamp at 0 us, hibern8_exit_cnt = 1"
+        ],
+        "uic_command": "0x18",
+        "uic_dispatch_reached": false,
+        "return_errno": -5,
+        "trigger": "HCS UIC_COMMAND_READY clear before dispatch",
+        "driver_state": {
+          "host": "OPERATIONAL",
+          "device_power": "ACTIVE",
+          "link": "HIBERN8",
+          "clock_gate": "CLKS_ON",
+          "hibern8_on_idle": "AUTO_HIBERN8",
+          "pm_in_progress": false,
+          "system_suspended": false
+        },
+        "failure_layer": "Idle clock ungating / Hibern8 exit; subsequent PHY register dump raises synchronous external abort",
+        "completion_timeout_claimed": false,
+        "runtime_suspend_callback_timeout_claimed": false
+      },
+      "alc_late_init_reached": false,
+      "qualifications": [
+        "The captured inputs, explicit reference profiles and strict first-kernel-failure stop condition are unchanged.",
+        "This native run stopped before the ALC late-init batch. The separate 61-check synthetic ALC suite is not a native boot success claim.",
+        "Both full09 native failures are retained; no successful-retry substitution is made.",
+        "Captured ramdisk contains a pre-existing Magisk init wrapper."
+      ]
     }
   ],
   "qualification": "Producer lacks an internal all-six-hash completion timestamp; this is a qualified boot diagnostic, not a fresh full-LUN verification.",
