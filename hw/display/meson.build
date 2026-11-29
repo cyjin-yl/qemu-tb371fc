@@ -1,5 +1,7 @@
 hw_display_modules = {}
 
+system_ss.add(when: 'CONFIG_TB371FC_FIRMWARE_FB', if_true: [files('tb371fc-firmware-fb.c'), pixman])
+
 system_ss.add(when: 'CONFIG_DDC', if_true: files('i2c-ddc.c'))
 system_ss.add(when: 'CONFIG_EDID', if_true: files('edid-generate.c', 'edid-region.c'))
 

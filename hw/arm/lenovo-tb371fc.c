@@ -43,6 +43,7 @@
 #include "hw/core/qdev-clock.h"
 #include "hw/core/qdev-properties.h"
 #include "hw/core/sysbus.h"
+#include "hw/display/tb371fc-firmware-fb.h"
 #include "hw/intc/arm_gicv3.h"
 #include "hw/intc/arm_gicv3_common.h"
 #include "hw/intc/qcom-pdc.h"
@@ -66,6 +67,7 @@
 #include "hw/pci-host/qcom-sm8250-pcie.h"
 #include "hw/sd/qcom-sm8250-sdhci.h"
 #include "hw/ssi/qcom-sm8250-geni-spi.h"
+#include "hw/ssi/ssi.h"
 #include "hw/misc/arm-coresight-tmc.h"
 #include "hw/misc/arm-coresight-replicator.h"
 #include "hw/misc/arm-coresight-funnel.h"
@@ -206,11 +208,14 @@ struct TB371FCMachineState {
     QcomGeniUartState uart;
     QcomGeniUartState uart_hs;
     DeviceState *geni_i2c[QCOM_GENI_I2C_INSTANCE_COUNT];
+    bool firmware_framebuffer;
     bool geni_i2c_enabled;
     bool mm8013_reference;
     DeviceState *geni_spi;
     bool geni_spi_reference;
     uint32_t geni_spi_profile;
+    bool nt36532_reference;
+    uint32_t nt36532_profile;
     QcomSm8250GccState gcc;
     DeviceState *ufs;
     DeviceState *usb[2];
@@ -1707,8 +1712,24 @@ static const VMStateDescription vmstate_tb371fc_geni_spi_config = {
     },
 };
 
+static const VMStateDescription vmstate_tb371fc_nt36532_config = {
+    .name = "tb371fc/nt36532-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(nt36532_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static void tb371fc_prepare_geni_spi(TB371FCMachineState *s)
 {
+    s->nt36532_profile = s->nt36532_reference;
+    vmstate_register(NULL, 0, &vmstate_tb371fc_nt36532_config, s);
+    if (s->nt36532_reference && !s->geni_spi_reference) {
+        error_report("nt36532-reference requires geni-spi-reference=on");
+        exit(EXIT_FAILURE);
+    }
     s->geni_spi_profile = s->geni_spi_reference;
     vmstate_register(NULL, 0, &vmstate_tb371fc_geni_spi_config, s);
     if (!s->geni_spi_reference) {
@@ -1744,7 +1765,21 @@ static void tb371fc_realize_geni_spi(TB371FCMachineState *s)
                     QCOM_GENI_SPI_WRAPPER_VERSION_ADDRESS);
     sysbus_connect_irq(SYS_BUS_DEVICE(s->geni_spi), 0,
                         qdev_get_gpio_in(s->gic, QCOM_GENI_SPI_IRQ));
-    /* No touchscreen or other SSI peer is invented by the board. */
+    if (s->nt36532_reference) {
+        DeviceState *touch = qdev_new("nt36532-reference");
+
+        object_property_add_child(OBJECT(s), "nt36532", OBJECT(touch));
+        qdev_realize_and_unref(touch, qdev_get_child_bus(s->geni_spi, "spi"),
+                               &error_fatal);
+        qdev_connect_gpio_out_named(s->geni_spi, "cs", 0,
+                                    qdev_get_gpio_in_named(touch, SSI_GPIO_CS, 0));
+        qdev_connect_gpio_out_named(touch, "irq", 0,
+                                    qdev_get_gpio_in_named(s->tlmm, "gpio-in", 68));
+        qdev_connect_gpio_out_named(s->tlmm, "gpio-out", 56,
+                                    qdev_get_gpio_in_named(touch, "reset-pin", 0));
+        qdev_connect_gpio_out_named(s->tlmm, "gpio-oe", 56,
+                                    qdev_get_gpio_in_named(touch, "reset-pin", 1));
+    }
 }
 
 /*
@@ -3031,6 +3066,42 @@ static void tb371fc_realize_usb(TB371FCMachineState *s)
     }
 }
 
+static void tb371fc_create_firmware_framebuffer(TB371FCMachineState *s)
+{
+    if (!s->firmware_framebuffer) {
+        return;
+    }
+#ifdef CONFIG_TB371FC_FIRMWARE_FB
+    DeviceState *dev = qdev_new(TYPE_TB371FC_FIRMWARE_FB);
+
+    object_property_add_child(OBJECT(s), "firmware-framebuffer-display",
+                              OBJECT(dev));
+    qdev_prop_set_link(dev, "ram", OBJECT(MACHINE(s)->ram));
+    qdev_prop_set_uint64(dev, "ram-base", TB371FC_RAM_BASE);
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+#else
+    error_report("firmware-framebuffer needs a build with --enable-pixman");
+    exit(EXIT_FAILURE);
+#endif
+}
+
+static bool tb371fc_get_firmware_framebuffer(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->firmware_framebuffer;
+}
+
+static void tb371fc_set_firmware_framebuffer(Object *obj, bool value,
+                                             Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "firmware-framebuffer is fixed after machine creation");
+        return;
+    }
+    s->firmware_framebuffer = value;
+}
+
 static void tb371fc_init(MachineState *ms)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(ms);
@@ -3077,6 +3148,7 @@ static void tb371fc_init(MachineState *ms)
         exit(1);
     }
     memory_region_add_subregion(sysmem, TB371FC_RAM_BASE, ms->ram);
+    tb371fc_create_firmware_framebuffer(s);
     tb371fc_create_dsu_pmu(s);
     tb371fc_create_cpus(s, sysmem);
     tb371fc_create_gic(s);
@@ -3891,6 +3963,22 @@ static void tb371fc_set_geni_spi_reference(Object *obj, bool value, Error **errp
     s->geni_spi_reference = value;
 }
 
+static bool tb371fc_get_nt36532_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->nt36532_reference;
+}
+
+static void tb371fc_set_nt36532_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "nt36532-reference is fixed after creation");
+        return;
+    }
+    s->nt36532_reference = value;
+}
+
 static void tb371fc_set_sdcc2_reference(Object *obj, bool value, Error **errp)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
@@ -3980,6 +4068,7 @@ static void tb371fc_instance_init(Object *obj)
     s->pcie_reference = false;
     s->sdcc2_reference = false;
     s->geni_spi_reference = false;
+    s->nt36532_reference = false;
     s->spss_absent_reference = false;
     s->aoss_stats_reference = false;
     s->counter_exact = true;
@@ -4026,6 +4115,12 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     mc->default_ram_size = TB371FC_RAM_MAX;
     mc->default_ram_id = "tb371fc.ram";
     mc->minimum_page_bits = 12;
+    object_class_property_add_bool(oc, "firmware-framebuffer",
+        tb371fc_get_firmware_framebuffer, tb371fc_set_firmware_framebuffer);
+    object_class_property_set_description(oc, "firmware-framebuffer",
+        "Display existing 2944x1840 a8r8g8b8 firmware framebuffer RAM; "
+        "no DPU/DSI, GPU acceleration or DT changes");
+
     mc->no_cdrom = true;
     mc->no_floppy = true;
     mc->no_parallel = true;
@@ -4036,7 +4131,12 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         tb371fc_get_geni_spi_reference, tb371fc_set_geni_spi_reference);
     object_class_property_set_description(oc, "geni-spi-reference",
         "Opt-in wrapper 2 SE0 SPI master through its real clocks and SMMU; "
-        "no attached touchscreen or other SPI peer");
+        "SPI peers are separately opt-in");
+    object_class_property_add_bool(oc, "nt36532-reference",
+        tb371fc_get_nt36532_reference, tb371fc_set_nt36532_reference);
+    object_class_property_set_description(oc, "nt36532-reference",
+        "Opt-in host touch reports via NT36532 SPI and TLMM IRQ; "
+        "requires geni-spi-reference; no firmware execution");
     object_class_property_add_bool(oc, "sdcc2-reference",
         tb371fc_get_sdcc2_reference, tb371fc_set_sdcc2_reference);
     object_class_property_set_description(oc, "sdcc2-reference",

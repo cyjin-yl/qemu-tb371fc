@@ -21,6 +21,7 @@
 #include "qemu/module.h"
 #include "qemu/timer.h"
 #include "qemu/cutils.h"
+#include "system/rtc.h"
 
 enum {
     P_RTC, P_ALARM, P_CHGR, P_DCDC, P_BATIF, P_USB, P_DC, P_TYPEC,
@@ -45,6 +46,7 @@ struct QcomPM8150USBState {
     qemu_irq irqs[QCOM_PM8150_USB_IRQS];
     qemu_irq usb_state[2];
     QEMUTimer *timer;
+    QEMUTimer *rtc_timer;
     PMICIRQ irq[QCOM_PM8150_USB_PERIPHERALS];
     uint8_t regs[QCOM_PM8150_USB_PERIPHERALS][256];
     uint16_t samples[3][256];
@@ -53,6 +55,11 @@ struct QcomPM8150USBState {
     uint32_t rtc_epoch;
     uint32_t rtc_seconds;
     int64_t rtc_base_ns;
+    int64_t rtc_base_vmstate_ns;
+    uint32_t rtc_initial_seconds;
+    QEMUClockType rtc_clock_type;
+    bool rtc_use_qemu_time;
+    bool rtc_initialized;
     int64_t alarm_deadline;
     int64_t adc_deadline[3];
     int64_t pd_deadline;
@@ -133,7 +140,7 @@ static uint32_t rtc_now(QcomPM8150USBState *s)
     uint64_t ticks = 0;
     if (s->regs[P_RTC][0x46] & 0x80) {
         ticks = MAX(INT64_C(0),
-                    qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) - s->rtc_base_ns) /
+                    qemu_clock_get_ns(s->rtc_clock_type) - s->rtc_base_ns) /
                 NANOSECONDS_PER_SECOND;
     }
     return s->rtc_seconds + ticks;
@@ -141,7 +148,7 @@ static uint32_t rtc_now(QcomPM8150USBState *s)
 
 static void rtc_sync(QcomPM8150USBState *s)
 {
-    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    int64_t now = qemu_clock_get_ns(s->rtc_clock_type);
     if (s->regs[P_RTC][0x46] & 0x80) {
         int64_t elapsed = MAX(INT64_C(0), now - s->rtc_base_ns);
         s->rtc_seconds += elapsed / NANOSECONDS_PER_SECOND;
@@ -154,16 +161,27 @@ static void rtc_sync(QcomPM8150USBState *s)
 
 static void rtc_schedule_alarm(QcomPM8150USBState *s)
 {
+    timer_del(s->rtc_timer);
     s->alarm_deadline = -1;
     if ((s->regs[P_RTC][0x46] & s->regs[P_ALARM][0x46] & 0x80) &&
         !(s->irq[P_ALARM].raw & 2)) {
         uint32_t alarm = ldl_le_p(&s->regs[P_ALARM][0x40]);
         uint32_t delta = alarm - rtc_now(s);
-        int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
-        int64_t phase = (now - s->rtc_base_ns) % NANOSECONDS_PER_SECOND;
+        int64_t now = qemu_clock_get_ns(s->rtc_clock_type);
+        int64_t phase = MAX(INT64_C(0), now - s->rtc_base_ns) %
+                        NANOSECONDS_PER_SECOND;
         s->alarm_deadline = now + (uint64_t)delta * NANOSECONDS_PER_SECOND -
                             (delta ? phase : 0);
+        timer_mod_ns(s->rtc_timer, s->alarm_deadline);
     }
+}
+
+static void rtc_alarm(void *opaque)
+{
+    QcomPM8150USBState *s = opaque;
+
+    s->alarm_deadline = -1;
+    pmic_irq_raw(s, P_ALARM, s->irq[P_ALARM].raw | 2);
 }
 
 /* Sparse register permissions, from the pinned SMB5 register header.
@@ -431,10 +449,6 @@ static void pmic_timer(void *opaque)
     QcomPM8150USBState *s = opaque;
     int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), wd;
 
-    if (s->alarm_deadline >= 0 && s->alarm_deadline <= now) {
-        s->alarm_deadline = -1;
-        pmic_irq_raw(s, P_ALARM, s->irq[P_ALARM].raw | 2);
-    }
     for (unsigned slot = 0; slot < 3; slot++) {
         if (s->adc_deadline[slot] >= 0 && s->adc_deadline[slot] <= now) {
             unsigned i = adc_index(slot);
@@ -487,7 +501,6 @@ static void pmic_schedule(QcomPM8150USBState *s)
 {
     int64_t next = INT64_MAX, wd = watchdog_deadline(s);
 #define NEXT(t) do { if ((t) >= 0) { next = MIN(next, (t)); } } while (0)
-    NEXT(s->alarm_deadline);
     for (unsigned i = 0; i < 3; i++) {
         NEXT(s->adc_deadline[i]);
     }
@@ -525,6 +538,7 @@ static void pmic_write_byte(QcomPM8150USBState *s, unsigned index,
         return;
     }
     if (index == P_RTC) {
+        now = qemu_clock_get_ns(s->rtc_clock_type);
         if (reg == 0x46) {
             rtc_sync(s);
             if (!(s->regs[P_RTC][0x46] & 0x80)) {
@@ -706,14 +720,31 @@ static void pmic_set_rx_packet(Object *obj, const char *value, Error **errp)
 static void pmic_reset(Object *obj, ResetType type)
 {
     QcomPM8150USBState *s = QCOM_PM8150_USB(obj);
+    uint8_t rtc_regs[2][256];
+    PMICIRQ alarm_irq;
+    bool retain_rtc = s->rtc_use_qemu_time && s->rtc_initialized;
+
+    /* AP reset does not remove power from the battery-backed RTC domain. */
+    if (retain_rtc) {
+        memcpy(rtc_regs, s->regs, sizeof(rtc_regs));
+        alarm_irq = s->irq[P_ALARM];
+    }
     timer_del(s->timer);
+    timer_del(s->rtc_timer);
     memset(s->regs, 0, sizeof(s->regs));
     memset(s->irq, 0, sizeof(s->irq));
     for (unsigned i = P_CHGR; i <= P_MISC; i++) {
         s->regs[i][4] = 2;
     }
-    s->rtc_seconds = s->rtc_epoch;
-    s->rtc_base_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    if (retain_rtc) {
+        memcpy(s->regs, rtc_regs, sizeof(rtc_regs));
+        s->irq[P_ALARM] = alarm_irq;
+    } else {
+        s->rtc_seconds = s->rtc_initial_seconds;
+        s->rtc_base_ns = qemu_clock_get_ns(s->rtc_clock_type);
+        s->regs[P_RTC][0x46] = s->rtc_use_qemu_time ? 0x80 : 0;
+    }
+    s->rtc_initialized = true;
     s->alarm_deadline = -1;
     s->pd_deadline = -1;
     s->apsd_deadline = -1;
@@ -736,13 +767,43 @@ static void pmic_reset(Object *obj, ResetType type)
     for (unsigned i = 0; i < QCOM_PM8150_USB_PERIPHERALS; i++) {
         pmic_irq_update(s, i);
     }
+    rtc_schedule_alarm(s);
+}
+
+static int pmic_pre_save(void *opaque)
+{
+    QcomPM8150USBState *s = opaque;
+
+    /* Fold whole seconds before rebasing onto another host's uptime. */
+    rtc_sync(s);
+    s->rtc_base_vmstate_ns = s->rtc_base_ns;
+    if (s->rtc_clock_type == QEMU_CLOCK_REALTIME) {
+        /* Host monotonic origins need not agree on the destination. */
+        s->rtc_base_vmstate_ns += qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) -
+                                 qemu_clock_get_ns(QEMU_CLOCK_REALTIME);
+    }
+    return 0;
 }
 
 static int pmic_post_load(void *opaque, int version_id)
 {
     QcomPM8150USBState *s = opaque;
+
+    s->rtc_base_ns = s->rtc_base_vmstate_ns;
+    if (s->rtc_clock_type == QEMU_CLOCK_REALTIME) {
+        int64_t offset = qemu_clock_get_ns(QEMU_CLOCK_REALTIME) -
+                         qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+
+        if ((offset > 0 && s->rtc_base_ns > INT64_MAX - offset) ||
+            (offset < 0 && s->rtc_base_ns < INT64_MIN - offset)) {
+            return -EINVAL;
+        }
+        s->rtc_base_ns += offset;
+    }
     if (memcmp(s->samples, s->expected_samples, sizeof(s->samples)) ||
-        s->rtc_base_ns < 0 || s->alarm_deadline < -1 ||
+        s->rtc_base_ns < (s->rtc_clock_type == QEMU_CLOCK_REALTIME ?
+                          -NANOSECONDS_PER_SECOND : 0) ||
+        s->alarm_deadline < -1 ||
         s->pd_deadline < -1 || s->apsd_deadline < -1 ||
         s->aicl_deadline < -1 || s->watchdog_base < -1 ||
         s->watchdog_stage > 3 || s->pd_tx_size > 30 ||
@@ -786,6 +847,7 @@ static int pmic_post_load(void *opaque, int version_id)
     qemu_set_irq(s->usb_state[0], s->pins & 1);
     qemu_set_irq(s->usb_state[1], (s->pins & 6) == 6 &&
                  !(s->regs[P_TYPEC][0x44] & 1));
+    rtc_schedule_alarm(s);
     pmic_schedule(s);
     return 0;
 }
@@ -804,6 +866,7 @@ static const VMStateDescription vmstate_pmic_irq = {
 static const VMStateDescription vmstate_pmic = {
     .name = TYPE_QCOM_PM8150_USB,
     .version_id = 1, .minimum_version_id = 1,
+    .pre_save = pmic_pre_save,
     .post_load = pmic_post_load,
     .fields = (const VMStateField[]) {
         VMSTATE_UINT32_EQUAL(rtc_epoch, QcomPM8150USBState),
@@ -817,7 +880,7 @@ static const VMStateDescription vmstate_pmic = {
         VMSTATE_STRUCT_ARRAY(irq, QcomPM8150USBState,
             QCOM_PM8150_USB_PERIPHERALS, 1, vmstate_pmic_irq, PMICIRQ),
         VMSTATE_UINT32(rtc_seconds, QcomPM8150USBState),
-        VMSTATE_INT64(rtc_base_ns, QcomPM8150USBState),
+        VMSTATE_INT64(rtc_base_vmstate_ns, QcomPM8150USBState),
         VMSTATE_INT64(alarm_deadline, QcomPM8150USBState),
         VMSTATE_INT64_ARRAY(adc_deadline, QcomPM8150USBState, 3),
         VMSTATE_INT64(pd_deadline, QcomPM8150USBState),
@@ -840,6 +903,8 @@ static const VMStateDescription vmstate_pmic = {
 
 static const Property pmic_properties[] = {
     DEFINE_PROP_UINT32("rtc-epoch", QcomPM8150USBState, rtc_epoch, 0),
+    DEFINE_PROP_BOOL("rtc-use-qemu-time", QcomPM8150USBState,
+                     rtc_use_qemu_time, false),
     DEFINE_PROP_UINT64("command-delay-ns", QcomPM8150USBState,
                        command_delay_ns, 100000),
     DEFINE_PROP_UINT64("adc-delay-ns", QcomPM8150USBState, adc_delay_ns, 100000),
@@ -886,7 +951,27 @@ static void pmic_realize(DeviceState *dev, Error **errp)
             s->samples[slot][channel] = value;
         }
     }
-    s->profile_key = 0x81500000u | s->test_pins;
+    s->rtc_clock_type = s->rtc_use_qemu_time ? rtc_clock : QEMU_CLOCK_VIRTUAL;
+    s->rtc_initial_seconds = s->rtc_epoch;
+    if (s->rtc_use_qemu_time) {
+        struct tm tm;
+        int64_t initial;
+
+        if (s->rtc_epoch) {
+            error_setg(errp, "rtc-epoch conflicts with rtc-use-qemu-time=on");
+            return;
+        }
+        qemu_get_timedate(&tm, 0);
+        initial = mktimegm(&tm);
+        if (initial < 0 || initial > UINT32_MAX) {
+            error_setg(errp, "PM8150 RTC base must fit unsigned 32-bit seconds");
+            return;
+        }
+        s->rtc_initial_seconds = initial;
+    }
+    s->rtc_timer = timer_new_ns(s->rtc_clock_type, rtc_alarm, s);
+    s->profile_key = 0x81500000u | s->test_pins |
+                     (s->rtc_use_qemu_time ? 2u | (s->rtc_clock_type << 2) : 0);
     memcpy(s->expected_samples, s->samples, sizeof(s->samples));
     if (s->test_pins) {
         qdev_init_gpio_in_named(dev, pmic_test_pin, "pins", 8);
@@ -909,7 +994,12 @@ static void pmic_init(Object *obj)
 
 static void pmic_finalize(Object *obj)
 {
-    timer_free(QCOM_PM8150_USB(obj)->timer);
+    QcomPM8150USBState *s = QCOM_PM8150_USB(obj);
+
+    timer_free(s->timer);
+    if (s->rtc_timer) {
+        timer_free(s->rtc_timer);
+    }
 }
 
 static void pmic_class_init(ObjectClass *klass, const void *data)
