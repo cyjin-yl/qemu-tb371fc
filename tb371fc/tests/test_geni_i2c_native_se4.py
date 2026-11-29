@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Actual QTest coverage for the explicit Linux DT GENI I2C SE4 topology.
+"""Actual QTest coverage for the native SE4 compatibility alias and GI22.
 
 Reuses the established transport and independent empty-bus register contract.
 The extra controller has no attached slave, successful transfer or DMA payload.
@@ -15,7 +15,8 @@ import subprocess
 import traceback
 
 from geni_i2c_test_contract import (
-    INSTANCES, GETTERS, PROFILE_ID, TYPE, WINDOW_BYTES, FW_REVISION,
+    INSTANCES, LEGACY_INSTANCES, GETTERS, PROFILE_ID, LEGACY_PROFILE_ID,
+    TYPE, WINDOW_BYTES, FW_REVISION,
     FIFO_WORDS, FIFO_WORD_BITS, IOS_IDLE, VMSTATE_BYTES, REGISTER_ORDER,
     REGISTER_MASKS, cold_operations, command_value, register_values,
     M_CMD, M_STATUS, M_CLEAR, TX_LEN, TX_FIFO, DMA_MODE, DMA_TX_PTR_L,
@@ -28,10 +29,9 @@ from test_geni_i2c_sm8250 import strict_leaves, device_diagnostics, core_diagnos
 if not __debug__:
     raise SystemExit("Run this acceptance without Python -O.")
 
-NATIVE_ID = 0x47493431
-EXTRA = (4, 0x990000, 605, 0, 95, 0x52008, 1 << 14)
-LEGACY_IDS = tuple(row[0] for row in INSTANCES)
-ALL_ROWS = INSTANCES + (EXTRA,)
+HISTORICAL_GI41 = 0x47493431
+LEGACY_IDS = tuple(row[0] for row in LEGACY_INSTANCES)
+assert INSTANCES[-1] == (4, 0x990000, 605, 0, 95, 0x52008, 1 << 14)
 BASE, VOTE, SE, M_AHB, S_AHB = 0x990000, 0x152008, 1 << 14, 1 << 6, 1 << 7
 BCR = 0x117000
 PERIOD = 1_000_000_000 << 32
@@ -87,15 +87,15 @@ class NativeRig(I2CRig):
 
 
 def rows(r):
-    return ALL_ROWS if r.native else INSTANCES
+    return INSTANCES if r.enabled else LEGACY_INSTANCES
 
 
 def world(r):
     result = {}
     for number, base, spi, wrapper, *_ in rows(r):
         value = {key: r.qom(number, key) for key in GETTERS}
-        assert value["reference-identity"] == (NATIVE_ID if r.native else PROFILE_ID)
-        profile = "empty-bus-native-se4-v1" if r.native else "empty-bus-v1"
+        assert value["reference-identity"] == (PROFILE_ID if r.enabled else LEGACY_PROFILE_ID)
+        profile = "empty-bus-v2"
         assert value["profile"] == (profile if r.enabled else "disabled")
         assert value["instance-id"] == value["instance-id-readonly"] == number
         assert (value["physical-base"], value["window-bytes"],
@@ -124,12 +124,12 @@ def mapping(r):
     names = {item["name"] for item in children if item["name"].startswith("geni-i2c-se")}
     assert names == {"geni-i2c-se" + str(row[0]) for row in rows(r)}
     assert [x for x in leaves if x[0] <= BASE <= x[1]] == (
-        [(BASE, BASE + WINDOW_BYTES - 1, TYPE)] if r.native and r.enabled else [])
+        [(BASE, BASE + WINDOW_BYTES - 1, TYPE)] if r.enabled else [])
     return actual
 
 
 def initialize_extra(r):
-    assert r.native and r.enabled
+    assert r.enabled
     r.gate(SE | M_AHB | S_AHB, True)
     assert r.qom(4, "se-clock-period") == PERIOD // 19_200_000
     assert r.qom(4, "m-ahb-clock-period") == r.qom(4, "s-ahb-clock-period") == PERIOD // 100_000_000
@@ -164,8 +164,9 @@ def unmapped(r, address):
 
 def original_case(r):
     mapped, observed = mapping(r), world(r)
-    absent = unmapped(r, BASE + FW_MAIN)
-    return {"mapping": mapped, "world": observed, "native_fw_address_unmapped": absent}
+    assert len(mapped) == 10 and observed["4"]["reference-identity"] == PROFILE_ID
+    return {"mapping": mapped, "world": observed,
+            "enabled_without_alias_already_includes_se4": True}
 
 
 def controller_case(r):
@@ -257,7 +258,7 @@ def reset_case(r):
 
 def wire(row, enabled, native, value):
     number, base, spi, wrapper, *_ = row
-    profile = struct.pack(">IIIQ11I", int(enabled), NATIVE_ID if native else PROFILE_ID,
+    profile = struct.pack(">IIIQ11I", int(enabled), PROFILE_ID if enabled else LEGACY_PROFILE_ID,
                           number, base, WINDOW_BYTES, spi, wrapper,
                           FW_REVISION, FW_REVISION, 0, 0, FIFO_WORDS, FIFO_WORD_BITS, IOS_IDLE, 0)
     return (profile + bytes.fromhex(value["registers-hex"]) +
@@ -305,7 +306,7 @@ def save(r, filename):
 
 
 def reject_stream(r, filename):
-    r.intercept(4 if r.native else 1)
+    r.intercept(4 if r.enabled else 1)
     r.check_irq(False)
     before = dict(r.count)
     r.expected_exit = 1
@@ -324,6 +325,19 @@ def reject_stream(r, filename):
             "no_guest_mmio_or_cont": True, "command_error": error}
 
 
+def load_equivalent(r, filename, expected):
+    first = world(r)
+    before = dict(r.count)
+    r.monitor("migrate-incoming", file_channels(filename))
+    migration = r.migrate_wait()
+    assert not r.monitor("query-status")["running"]
+    assert world(r) == expected
+    assert r.count["memory"] == r.count["cont"] == 0
+    return {"migration": migration, "identical_loaded_device_state": True,
+            "alias_does_not_change_wire_profile": True, "preload": first,
+            "counters_before_incoming": before}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--qemu", required=True)
@@ -333,7 +347,7 @@ def main():
     args.machine = MACHINE
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    report = {"schema": "tb371fc-geni-i2c-native-se4-compiled-v1", "passed": False,
+    report = {"schema": "tb371fc-geni-i2c-native-se4-alias-compiled-v2", "passed": False,
               "binary": {"path": args.qemu, "sha256": sha(Path(args.qemu))},
               "checks": [], "guest_cpu_executed": False, "native_kernel_boot_claimed": False,
               "attached_peripheral_or_successful_payload_claimed": False}
@@ -349,7 +363,7 @@ def main():
             r.close()
     try:
         fixture("original-disabled", lambda r: {"mapping": mapping(r), "world": world(r)}, enabled=False)
-        fixture("original-nine-only", original_case)
+        fixture("enabled-includes-se4", original_case)
         fixture("native-controller", controller_case, native=True)
         fixture("native-shared-reset", reset_case, native=True, hs=True)
         native_path, original_path = out / "native.migration", out / "original.migration"
@@ -366,7 +380,7 @@ def main():
         native = fixture("native-source", native_source, native=True)
         original = fixture("original-source", lambda r: save(r, original_path))
         assert [x["instance"] for x in native["sections"]] == list(LEGACY_IDS) + [4]
-        assert [x["instance"] for x in original["sections"]] == list(LEGACY_IDS)
+        assert [x["instance"] for x in original["sections"]] == list(LEGACY_IDS) + [4]
         def roundtrip(r):
             before = dict(r.count)
             first = world(r)
@@ -385,8 +399,24 @@ def main():
                     "clock_restore_preserves_nack_and_fifo": True,
                     "no_device_mmio_before_first_state": True, "before": before}
         fixture("native-target", roundtrip, native=True, incoming=True)
-        fixture("native-to-original-rejected", lambda r: reject_stream(r, native_path), incoming=True)
-        fixture("original-to-native-rejected", lambda r: reject_stream(r, original_path), native=True, incoming=True)
+        fixture("alias-to-enabled-same-profile",
+                lambda r: load_equivalent(r, native_path, native["snapshot"]), incoming=True)
+        fixture("enabled-to-alias-same-profile",
+                lambda r: load_equivalent(r, original_path, original["snapshot"]),
+                native=True, incoming=True)
+        old_identity = bytearray(native_path.read_bytes())
+        for section in native["sections"]:
+            identity_at = section["payload_offset"] + 4
+            assert struct.unpack_from(">I", old_identity, identity_at)[0] == PROFILE_ID
+            struct.pack_into(">I", old_identity, identity_at, HISTORICAL_GI41)
+        old_path = out / "same-version-historical-gi41-identity.migration"
+        old_path.write_bytes(old_identity)
+        report["gi41_fault_injection"] = {
+            "source_sha256": sha(native_path), "mutant_sha256": sha(old_path),
+            "identity_only_changed": True, "instances": len(native["sections"]),
+            "whole_legacy_machine_compatibility_claimed": False}
+        fixture("historical-gi41-identity-rejected",
+                lambda r: reject_stream(r, old_path), native=True, incoming=True)
         changed = bytearray(native_path.read_bytes())
         offset = native["sections"][-1]["payload_offset"] + 24
         changed[offset + 3] ^= 1
@@ -402,7 +432,7 @@ def main():
         report["checks"].append({"name": "native-requires-enabled", "passed": True,
                                  "exit_code": invalid.returncode})
         report["cleanup"] = verify_i2c_cleanup(out, expected_cleanup)
-        report["expected_checks"] = 11
+        report["expected_checks"] = 12
         assert len(report["checks"]) == report["expected_checks"]
         assert sha(Path(args.qemu)) == report["binary"]["sha256"]
         report["passed"] = True

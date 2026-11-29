@@ -1,49 +1,86 @@
 # R7 PSCI CPU-idle reference policy
 
-`-M tb371fc,psci-cpuidle-reference=on` selects a static virtual policy,
-disabled by default and shared by all eight CPUs. It advertises the extended
-StateID format so Linux can register the CPU power domains in the supplied DT.
-The only supported `CPU_SUSPEND` state is `0`: standby with retained CPU and
-interrupt-controller context. Every nonzero state returns
-`INVALID_PARAMETERS`, including the DT's `0x40000004` CPU and `0x4100c244`
-cluster context-loss requests. No unsupported request enters WFI or returns a
-success that implies the requested context-loss path was implemented.
+`-M tb371fc,psci-cpuidle-reference=on` selects a static virtual policy for
+the R7 DT's `0x40000004` CPU and `0x4100c244` cluster suspend requests.
+It is disabled by default and applies identically to all eight CPUs.
+It does not change the supplied DT, the generic machine, or physical firmware.
 
-The original policy downgraded these context-loss requests to WFI. A real
-Linux run demonstrated that this can hang after `CPU_PM_ENTER`: Linux has
-already disabled Group 1 and marked the redistributor asleep, while this
-QEMU GIC model has no separate redistributor wake-request path. Rejecting the
-request lets Linux execute its CPU-PM exit path and restore the interrupt
-interface. The before/after probe executes that exact sleeping-GIC condition;
-an ordinary timer test with Group 1 still enabled is insufficient evidence.
-See [the wake-path evidence and scope](psci-wake-reference.md).
+The enabled policy reports CPU_SUSPEND feature flags `2`: extended StateID
+format, with OS-initiated coordination unsupported. Only the two complete
+32-bit state values above are accepted. Unknown IDs, changed type bits, and
+reserved bits return INVALID_PARAMETERS. The power-state and mode arguments
+are uint32 even in an SMC64 call. Legacy PSCI 0.1 CPU_SUSPEND is not exposed
+by this fixed extended-format policy.
 
-The enabled policy reports `CPU_SUSPEND` feature flags `2`: extended StateID
-with OS-initiated coordination unsupported. `SET_SUSPEND_MODE(0)` succeeds
-because platform-coordinated mode is already active. Mode `1` returns
-`NOT_SUPPORTED`; other modes return `INVALID_PARAMETERS`. State and mode
-arguments are uint32 even in an SMC64 call. Legacy PSCI 0.1 `CPU_SUSPEND` is
-not exposed by this fixed extended-format policy. The default profile keeps
-its original ABI and behavior.
+SET_SUSPEND_MODE(0) succeeds because platform-coordinated mode is already
+active. Mode 1 returns NOT_SUPPORTED; other modes return INVALID_PARAMETERS.
+This is needed by Linux's PSCI domain provider, which requests PC mode even
+when OSI is absent. No OSI transitions or coordination state are invented.
 
-Accepted state-0 standby uses QEMU's existing WFI path. The core resumes
-after the call on an interrupt and returns success; it does not jump to a
-resume entry, power down a core, or implement physical idle residency or
-system suspend. The error and coordination choices follow the PSCI
-platform-coordinated contract described in Arm DEN0022D.b, sections 5.4
-and 5.20:
+Accepted suspend requests use QEMU's existing WFI path. The core retains its
+state and resumes after the call on a wakeup, returning SUCCESS. It never
+jumps to the requested resume entry or powers down a CPU or cluster.
+Arm DEN0022D.b sections 5.4.5 and 5.4.6 permit a platform-coordinated request
+to be downgraded to standby; the requested state is the deepest tolerable
+state, not a promise that context will be lost. Sections 5.4.2.2 and 5.20
+define the format and mode negotiation:
 https://documentation-service.arm.com/static/60feb9bf3d73a34b640e1b67
 
-The machine freezes the selection before CPU realization and carries an
-always-present migration profile identity, including the disabled selection.
-Migration between different selections is rejected. Ordinary state-0 WFI
-is migrated by the existing CPU machinery.
+## Independent wake request
 
-`test_psci_cpuidle.py` retains the eight-CPU mailbox checks for SMC32/SMC64,
-feature and mode negotiation, uint32 arguments, state-0 timer wake, reset,
-halted-standby continuation, and migration-profile mismatch. It explicitly
-rejects the two DT context-loss values. `test_psci_wake_reference.py` adds
-the actual Group-1-off/redistributor-sleep sequence, verifies rejection
-without changing pending timer state, and then verifies physical and
-hypervisor timer wakeups after restoring the interrupt interface. Both use
-small public bare-metal probes; neither requires private Android media.
+The first policy revision tested timer wake with the GIC CPU interface open.
+A real R7 Linux run exposed its missing power-controller path: CPU_PM_ENTER
+disabled ICC_IGRPEN1 and set GICR_WAKER.ProcessorSleep before CPU_SUSPEND.
+Ordinary IRQ delivery then remained disabled, so the retained CPU could not
+return from WFI to let Linux perform CPU_PM_EXIT. Earlier timer tests did
+not cover this sequence.
+
+The enabled board policy now connects a separate GIC WakeRequest output to
+each CPU's retained-standby wake input. An enabled pending SGI/PPI, or a
+directly routed SPI, can latch this request while ProcessorSleep is set.
+The interrupt must be enabled individually and at the Distributor, and must
+not already be active. Eligibility does not use ICC_IGRPEN, ICC_PMR, or the
+highest-priority-pending cache. E1NWF remains RAZ/WI; 1-of-N SPIs are outside
+this power-up path. This board has no LPIs.
+
+WakeRequest remains asserted if the interrupt subsequently stops being
+pending. Only clearing ProcessorSleep or resetting the GIC clears it.
+The atomic CPU input and CPU kick wake the existing WFI path without
+injecting an IRQ, changing the guest's GIC registers, or waking a PSCI_OFF
+CPU. The guest still clears ProcessorSleep and restores its CPU interface.
+The default-off machine leaves this output unconnected and retains its
+previous interrupt behavior.
+
+This follows the separate wake path described in the Arm GICv3/v4 Overview,
+section 5, and the sticky WakeRequest semantics in the GIC-625 TRM, section 3.3:
+https://documentation-service.arm.com/static/68077c770887e84c5ae973da
+https://documentation-service.arm.com/static/61c0ad872183326f21772069
+
+## Migration and measured scope
+
+The machine freezes the selection before CPU realization and always carries
+a migration profile identity: disabled is 0, the corrected enabled contract
+is 2. The earlier enabled identity 1 is incompatible. The GIC saves its
+per-CPU sticky latch in an optional subsection, present only when the wake
+output is connected. Incoming streams with a missing/unexpected subsection,
+or a true latch with ProcessorSleep clear, are rejected. After load, route
+caches are rebuilt before the GIC drives the CPU's derived input again.
+Ordinary CPU WFI state is migrated by the existing CPU machinery.
+
+The R7 ARM64 `cpu_suspend()` finisher maps a direct SUCCESS return to
+`-EOPNOTSUPP`. Consequently this profile can establish DT state parsing,
+CPU PM domain registration and interrupt-driven retention wakeup, but it
+does not establish successful Linux context-loss idle entry, physical
+residency, power savings, system suspend, or Qualcomm firmware equivalence.
+No unsupported states are silently accepted to obtain a boot verdict.
+
+`test_psci_cpuidle.py` reuses the existing QMP/QTest transport and eight-CPU
+bare-metal mailbox. It executes SMC32/64 feature, mode and error calls,
+observes real timer/GIC wakes and retained X19/SP, and exercises the Linux
+G1-disabled/ProcessorSleep sequence with PMR zero. It also executes a VHE
+EL2 timer wake through HYP PPI 10, a guest-generated cross-CPU SGI, and
+negative individual-enable, Distributor-enable and active-pending cases.
+It checks default-off behavior, reset, sleeping and sticky-latch process
+migration, both profile mismatch directions, and deliberately corrupted
+wire-field fixtures for the old identity and a contradictory latch.
+No physical device or private Android input is used.

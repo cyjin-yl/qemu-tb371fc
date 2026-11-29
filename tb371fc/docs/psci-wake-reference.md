@@ -1,30 +1,27 @@
 # PSCI reference idle and actual interrupt wake
 
-The default PSCI ABI is unchanged. With `psci-cpuidle-reference=on`, the
-board advertises the extended power-state format and platform-coordinated
-mode. State zero retains the running CPU context and uses the existing WFI
-path. Other power-state requests return `INVALID_PARAMETERS`: this profile
-does not implement power collapse, restore lost CPU context, or restart at
-the supplied entry point. OSI remains unsupported.
+The enabled policy now follows upstream PR77 and the full contract in
+`psci-cpuidle.md`: profile 2 accepts the exact R7 states `0x40000004` and
+`0x4100c244`, downgrading them to retained standby. An independent sticky
+GIC WakeRequest wakes WFI while Group 1 is disabled and the redistributor
+is sleeping. The guest retains context, returns after SMC, and restores
+its own GIC interface. It does not restart at the supplied entry address
+or model physical power collapse. Default PSCI behavior is unchanged.
 
-Linux disables its GIC Group 1 interface and puts the redistributor to sleep
-before a context-loss request. Treating that request as an in-place WFI left
-no implemented wake path. The reference refuses it so Linux can unwind its
-CPU-PM sequence and restore its GIC. The caller's pending timer is preserved.
+`tests/test_psci_cpuidle.py` is the upstream comprehensive acceptance for
+timer/SGI wake, negative eligibility, reset, retained state, migration and
+profile/latch corruption. `tests/test_psci_wake_reference.py` adds the
+existing integration with the narrow SMCCC provider. It builds a small
+freestanding AArch64 guest and runs default, reference, and reference plus
+provider cases with one 128 MiB process at a time. The default rejects
+the extended requests; the reference resumes through its independent
+wake input without altering the sleeping GIC or pending timer. Subsequent
+physical and HYP timer calls exercise actual retained standby wake.
 
-`tests/test_psci_wake_reference.py` builds a small freestanding AArch64
-guest, then runs default, reference, and reference-plus-SMCCC-provider cases.
-Each uses 128 MiB, eight CPUs and one TCG process at a time. It tests actual
-SMC32/SMC64 calls with sleeping GIC and pending IRQ, followed by real physical
-and HYP timer standby wake. A cross GCC/linker is required.
-
-The historical full03 stall and full04 correction reports are under
-`docs/evidence/2026-11-29/psci-context-loss`. They bind the older development
-binary and CPU layout. A new coherent canonical build must run its own gate;
-these older results do not substitute for that run.
-
-Arm's state validation and coordination rules are described in DEN0022D.b,
-sections 5.4.5–5.4.6. DENIED is reserved for OSI coordination failures.
-
-- https://documentation-service.arm.com/static/60feb9bf3d73a34b640e1b67
-- https://documentation-service.arm.com/static/6703a8b8d7e4b739d817e10d
+The old temporary state-zero-only rejection policy is superseded. Its
+full03/full04 and coherent01/coherent02 receipts remain tied to those
+historical development binaries and CPU layouts; they do not establish
+correctness of this merged implementation. The optional old-stall mode
+is a reproduction classification, never a fixed-binary pass. A current
+result must use all three positive cases without that mode and bind the
+fresh binary and guest probe source hashes.

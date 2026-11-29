@@ -852,10 +852,13 @@ static const VMStateDescription vmstate_gcc = {
     /*
      * v1 had 84 external inputs; v2 corrected CPUSS and retained 83.
      * v3 keeps those 83 slots/names but adds the shared USB mux test input.
-     * Reject older streams before decoding the changed clock state.
+     * v4 binds the corrected WRAP1 console wiring and firmware clock seed.
+     * The payload is unchanged, but old WRAP2 streams are incompatible,
+     * including boards with the PSCI reference profile disabled.
+     * Reject older streams before decoding their clock state.
      */
-    .version_id = 3,
-    .minimum_version_id = 3,
+    .version_id = 4,
+    .minimum_version_id = 4,
     .pre_save = gcc_pre_save,
     .pre_load = gcc_pre_load,
     .post_load = gcc_post_load,

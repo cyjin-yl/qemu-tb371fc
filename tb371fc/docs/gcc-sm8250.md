@@ -194,9 +194,9 @@ python3 tb371fc/tests/test_gcc_usb_mux.py \
 The mux gate requires 15 groups covering independent nonzero PHY inputs, the shared test input,
 XO and undefined selection, loss/change of a selected source, local/remote
 branch votes, reserved-bit rejection, reset, and the absence of test controls
-in a paused TCG process. It transfers real v3 state between processes and
+in a paused TCG process. It transfers real v4 state between processes and
 checks input/selector/vote restoration and subsequent clock changes. A
-separate snapshot with only its GCC header advertised as version 2 must be
+separate snapshot with only its GCC header advertised as version 3 must be
 rejected before fields are decoded. It does not execute an older QEMU binary
 or prove native USB functionality.
 
@@ -356,8 +356,8 @@ record the following read-only observations:
   from a successful digital clock transition.
 
 The machine exposes a configurable `bootstrap-fabric-hz` value, currently
-**100 MHz**, solely to supply wrapper 2's M/S AHB parent inputs for the direct
-Linux entry configuration. That number is a declared bootstrap assumption; it
+**100 MHz**, supplying the console wrapper 1's M/S AHB parent inputs for the
+direct Linux entry configuration. That number is a declared bootstrap assumption; it
 was not measured on the tablet. Other unknown external branch parents remain
 unconnected. Apart from the two GPU fabric gate-status cases above, their
 branches remain stopped even if software sets enable.
@@ -513,15 +513,22 @@ individually.
 
 ## Migration and verification
 
-**The GCC stream now requires VMState version 3. Versions 1 and 2 are rejected.**
+**The GCC stream requires VMState v4/min4. Versions 1, 2 and 3 are rejected.**
 The earlier CPUSS supplement changed the serialized external-clock array
-from 84 entries to 83 and required v2. The USB mux supplement preserves all
-83 slots and names, but adds a separately serialized shared test Clock input,
-so it requires v3/min3. The minimum version is checked before decoding any
-GCC fields. The CPUSS and mux gates respectively test explicit v1 and v2
-header rejection against actual v3 snapshots. Historical v1/v2 receipts
-remain evidence for their original binaries; they do not establish
-cross-version compatibility.
+from 84 entries to 83 and required v2. The USB mux supplement retained those
+83 slots and names but added a shared test Clock input, requiring v3.
+Version 4 keeps the v3 payload layout and deliberately breaks compatibility
+with the old WRAP2 console wiring and firmware clock seed. Clock periods and
+GCC register validation do not identify the provider/consumer topology. This
+version gate covers the default board with PSCI reference disabled; it does
+not depend on a PSCI profile mismatch.
+
+The minimum version is checked before decoding any GCC fields. The CPUSS and
+mux gates reuse their existing cases to test explicit v1 and v3 header
+rejection against actual v4 snapshots. No old binary is executed by these
+header-relabeling negative cases. Earlier v3 statements and historical
+receipts describe their original device supplements and binaries; they do
+not establish compatibility with the current WRAP1 board.
 
 VMState retains programming, active divider/PLL state, votes, power state and
 pending transition deadlines. Incoming state is validated and output clocks and

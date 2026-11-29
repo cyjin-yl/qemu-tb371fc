@@ -205,7 +205,7 @@ struct TB371FCMachineState {
     DeviceState *prng;
     QcomGeniUartState uart;
     QcomGeniUartState uart_hs;
-    DeviceState *geni_i2c[QCOM_GENI_I2C_INSTANCE_COUNT + 1];
+    DeviceState *geni_i2c[QCOM_GENI_I2C_INSTANCE_COUNT];
     bool geni_i2c_enabled;
     bool geni_i2c_native_se4;
     QcomSm8250GccState gcc;
@@ -1056,7 +1056,8 @@ static void tb371fc_create_cpus(TB371FCMachineState *s, MemoryRegion *sysmem)
 {
     const CPUArchIdList *cpus = tb371fc_possible_cpu_arch_ids(MACHINE(s));
 
-    s->psci_cpuidle_profile = s->psci_cpuidle_reference;
+    /* Profile 2 adds the independent, latched GIC power-controller wake. */
+    s->psci_cpuidle_profile = s->psci_cpuidle_reference ? 2 : 0;
     vmstate_register(NULL, 0, &vmstate_tb371fc_psci_cpuidle_config, s);
     for (unsigned int i = 0; i < TB371FC_CPUS; i++) {
         g_autofree char *name = g_strdup_printf("cpu%u", i);
@@ -1138,6 +1139,10 @@ static void tb371fc_create_gic(TB371FCMachineState *s)
                            qdev_get_gpio_in(cpu, ARM_CPU_VIRQ));
         sysbus_connect_irq(busdev, i + 3 * TB371FC_CPUS,
                            qdev_get_gpio_in(cpu, ARM_CPU_VFIQ));
+        if (s->psci_cpuidle_reference) {
+            qdev_connect_gpio_out_named(s->gic, "wake-request", i,
+                qdev_get_gpio_in_named(cpu, "psci-wake-request", 0));
+        }
     }
 }
 
@@ -1709,30 +1714,22 @@ static void tb371fc_create_noc_qos(TB371FCMachineState *s)
      */
 }
 
-static unsigned tb371fc_geni_i2c_count(TB371FCMachineState *s)
+static unsigned tb371fc_geni_i2c_instance_count(TB371FCMachineState *s)
 {
-    return qcom_geni_i2c_instance_count() + s->geni_i2c_native_se4;
-}
-
-static const QcomGeniI2CInstance *
-tb371fc_geni_i2c_at(TB371FCMachineState *s, unsigned index)
-{
-    if (index < qcom_geni_i2c_instance_count()) {
-        return qcom_geni_i2c_instance_at(index);
-    }
-    assert(s->geni_i2c_native_se4 &&
-           index == qcom_geni_i2c_instance_count());
-    return qcom_geni_i2c_native_se4_instance();
+    /* Preserve the original nine disabled devices and their migration order. */
+    return s->geni_i2c_enabled ? qcom_geni_i2c_instance_count() :
+                                QCOM_GENI_I2C_LEGACY_INSTANCE_COUNT;
 }
 
 static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
 {
+    /* Retained command-line alias; enabled topology is always GI22. */
     if (s->geni_i2c_native_se4 && !s->geni_i2c_enabled) {
         error_report("geni-i2c-native-se4 requires geni-i2c-enabled=on");
         exit(EXIT_FAILURE);
     }
-    for (unsigned i = 0; i < tb371fc_geni_i2c_count(s); i++) {
-        const QcomGeniI2CInstance *inst = tb371fc_geni_i2c_at(s, i);
+    for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
+        const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
         DeviceState *dev = qdev_new(TYPE_QCOM_SM8250_GENI_I2C);
         g_autofree char *name = g_strdup_printf("geni-i2c-se%u", inst->id);
 
@@ -1741,8 +1738,6 @@ static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
         dev->id = g_strdup(name);
         qdev_prop_set_uint32(dev, "instance-id", inst->id);
         qdev_prop_set_bit(dev, "enabled-reference", s->geni_i2c_enabled);
-        /* The unchanged 64-byte guard rejects cross-topology migration. */
-        qdev_prop_set_bit(dev, "native-se4-topology", s->geni_i2c_native_se4);
     }
 }
 
@@ -1763,8 +1758,8 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
     if (!s->geni_i2c_enabled) {
         return legacy ? qdev_get_gpio_in_named(legacy, "reset", 0) : NULL;
     }
-    for (unsigned i = 0; i < tb371fc_geni_i2c_count(s); i++) {
-        count += tb371fc_geni_i2c_at(s, i)->wrapper == wrapper;
+    for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
+        count += qcom_geni_i2c_instance_at(i)->wrapper == wrapper;
     }
     assert(count > 0);
     splitter = qdev_new(TYPE_SPLIT_IRQ);
@@ -1776,8 +1771,8 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
         qdev_connect_gpio_out(splitter, output++,
                               qdev_get_gpio_in_named(legacy, "reset", 0));
     }
-    for (unsigned i = 0; i < tb371fc_geni_i2c_count(s); i++) {
-        if (tb371fc_geni_i2c_at(s, i)->wrapper == wrapper) {
+    for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
+        if (qcom_geni_i2c_instance_at(i)->wrapper == wrapper) {
             qdev_connect_gpio_out(splitter, output++,
                 qdev_get_gpio_in_named(s->geni_i2c[i], "reset", 0));
         }
@@ -1788,8 +1783,8 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
 
 static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
 {
-    for (unsigned i = 0; i < tb371fc_geni_i2c_count(s); i++) {
-        const QcomGeniI2CInstance *inst = tb371fc_geni_i2c_at(s, i);
+    for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
+        const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
         DeviceState *dev = s->geni_i2c[i];
 
         qdev_connect_clock_in(dev, "se-clk",
@@ -1976,8 +1971,8 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
         qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 132), 1);
     }
     if (s->geni_i2c_enabled) {
-        for (unsigned i = 0; i < tb371fc_geni_i2c_count(s); i++) {
-            const QcomGeniI2CInstance *inst = tb371fc_geni_i2c_at(s, i);
+        for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
+            const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
 
             /* Current provider indices, not the vendor DT clock IDs. */
             qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request",
@@ -4031,7 +4026,7 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_add_bool(oc, "psci-cpuidle-reference",
         tb371fc_get_psci_cpuidle_reference, tb371fc_set_psci_cpuidle_reference);
     object_class_property_set_description(oc, "psci-cpuidle-reference",
-        "Extended PSCI format with state-zero standby and explicit context-loss rejection; "
+        "Extended R7 PSCI states with platform-coordinated standby downgrade; "
         "off by default, no context loss or physical power management");
     object_class_property_add_str(oc, "aop-profile",
         tb371fc_get_aop_profile, tb371fc_set_aop_profile);
@@ -4089,14 +4084,14 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_add_bool(oc, "geni-i2c-enabled",
         tb371fc_get_geni_i2c_enabled, tb371fc_set_geni_i2c_enabled);
     object_class_property_set_description(oc, "geni-i2c-enabled",
-        "Enable the nine original-DT I2C controller instances with the "
+        "Enable the ten declared I2C controller instances with the "
         "virtual empty-bus policy (default off); address NACK, no slaves "
         "or successful payload/DMA traffic");
     object_class_property_add_bool(oc, "geni-i2c-native-se4",
         tb371fc_get_geni_i2c_native_se4, tb371fc_set_geni_i2c_native_se4);
     object_class_property_set_description(oc, "geni-i2c-native-se4",
-        "Append Linux DT I2C SE4 at 0x990000 to the empty-bus reference "
-        "(default off); requires geni-i2c-enabled, no attached slave or DMA");
+        "Compatibility alias requiring geni-i2c-enabled=on; enabled I2C "
+        "always includes SE4 with the upstream GI22 migration profile");
     object_class_property_add_bool(oc, "spmi-debug-fuse-enabled",
         tb371fc_get_spmi_debug_fuse_enabled, tb371fc_set_spmi_debug_fuse_enabled);
     object_class_property_set_description(oc, "spmi-debug-fuse-enabled",

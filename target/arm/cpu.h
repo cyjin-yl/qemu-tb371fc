@@ -1033,6 +1033,8 @@ struct ArchCPU {
 
     /* Static TB371FC TCG policy; no independent CPU QOM toggle. */
     bool tb371fc_psci_cpuidle_reference;
+    /* GPIO input, re-driven by the GIC after reset/incoming migration. */
+    bool tb371fc_psci_wake_request;
 
     /* For v8M, initial value of the Secure VTOR */
     uint32_t init_svtor;

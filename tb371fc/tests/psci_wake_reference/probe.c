@@ -144,12 +144,15 @@ static void powerdown_with_sleeping_gic(void)
     text("GIC_SLEEP_PENDING: Group1 disabled, WAKER asleep, timer PPI pending\n");
     for (unsigned i = 0; i < 2; ++i) {
         for (unsigned j = 0; j < 2; ++j) {
-            check((u32)call(functions[i], states[j]) == 0xfffffffeU, 20 + i*8 + j);
+            check((u32)call(functions[i], states[j]) ==
+                  (EXTENDED ? 0U : 0xfffffffeU), 20 + i*8 + j);
             check(MMIO32(GICR + 0x14) == 6 && group1_enabled() == 0, 40+i*8+j);
             check(MMIO32(GICR_SGI + 0x200) & (1U << 30), 60+i*8+j);
         }
     }
-    text("POWERDOWN_REFUSED: four real SMC calls, GIC state and pending preserved\n");
+    text(EXTENDED ?
+         "RETAINED_WAKE: four real SMC calls, closed GIC and pending preserved\n" :
+         "POWERDOWN_REFUSED: default policy preserves GIC state and pending\n");
     MMIO32(GICR + 0x14) &= ~2U;
     __asm__ volatile("dsb sy\nisb" : : : "memory");
     check(MMIO32(GICR + 0x14) == 0, 85);
@@ -159,7 +162,7 @@ static void powerdown_with_sleeping_gic(void)
 static void standby(u64 fn, int hyp, u64 code)
 {
     timer_start(hyp);
-    check(call(fn, 0) == 0, code);
+    check(call(fn, EXTENDED ? 0x40000004 : 0) == 0, code);
     check(timer_status(hyp) & 4, code+1);
     acknowledge(hyp, code+2);
 }

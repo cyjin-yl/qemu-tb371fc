@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Real PSCI/GIC sleep contract probes; optional old-binary stall reproduction."""
 import argparse,hashlib,json,os,pathlib,shutil,signal,subprocess,time,traceback
+if not __debug__:
+    raise SystemExit("Run this acceptance without Python -O.")
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--qemu',type=pathlib.Path,required=True)
 p.add_argument('--expected-qemu-sha256',required=True)
@@ -11,7 +13,8 @@ p.add_argument('--expect-stall-case',action='append',default=[],choices=['extend
 a=p.parse_args();out=a.out.resolve();out.mkdir(exist_ok=False)
 qemu=a.qemu.resolve(strict=True);here=pathlib.Path(__file__).resolve().parent/'psci_wake_reference'
 digest=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
-r={'scope':'real SMC, sleeping GIC, pending IRQ, and physical/hyp timer wake',
+r={'scope':'real SMC, retained closed-GIC wake, pending IRQ, and physical/hyp timer wake',
+   'reference_profile':2,'historical_rejection_results_inherited':False,
    'resources':'one 128MiB guest at a time, 8 CPUs, TCG single','started':time.time(),
    'qemu':str(qemu),'qemu_sha256':digest(qemu),'runs':[],'fixed_binary_verified':False,'passed':False}
 def command(name,argv,timeout=30):

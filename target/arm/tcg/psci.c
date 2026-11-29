@@ -216,17 +216,11 @@ void arm_handle_psci_call(ARMCPU *cpu)
             uint32_t state = param[1];
 
             /*
-             * Only standby StateID 0 has an in-place resume implementation.
-             * Context-loss callers can disable GIC Group 1 and put their
-             * redistributor to sleep before this call. QEMU has no separate
-             * sleeping-redistributor wake request, so replacing powerdown
-             * with WFI can strand the CPU with a real interrupt pending.
-             *
-             * Reject context loss and unknown platform IDs before WFI.
-             * INVALID_PARAMETERS is the platform-coordinated-mode error;
-             * returning lets Linux run CPU_PM_EXIT and restore its GIC.
+             * Exact states from the R7 SM8250 DT. This is a reference policy,
+             * not a decoder for arbitrary Qualcomm firmware state IDs.
+             * Checking the whole value also rejects reserved bits and type.
              */
-            if (state != 0) {
+            if (state != 0x40000004 && state != 0x4100c244) {
                 ret = QEMU_PSCI_RET_INVALID_PARAMS;
                 break;
             }
@@ -236,9 +230,9 @@ void arm_handle_psci_call(ARMCPU *cpu)
             break;
         }
         /*
-         * The reference profile reaches WFI only for implemented standby.
-         * It retains context and resumes after the call on an interrupt.
-         * The default PSCI policy is unchanged.
+         * DEN0022D.b 5.4.5/5.4.6 permits platform-coordinated requests to
+         * be downgraded to standby. No core/cluster context is lost here:
+         * resume follows the call after a wakeup, not entry_point_address.
          */
         if (is_a64(env)) {
             env->xregs[0] = 0;
