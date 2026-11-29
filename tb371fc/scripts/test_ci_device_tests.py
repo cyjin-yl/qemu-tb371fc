@@ -13,6 +13,9 @@ import unittest
 
 import ci_device_tests as ci
 
+# Historical plan fingerprints include SPMI's 26 checks and the camera GDSC's
+# six paired control/CFG windows; other retained fields and order are unchanged.
+
 
 class VerdictTests(unittest.TestCase):
     def setUp(self):
@@ -346,6 +349,29 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(rpmh["main_payload_bytes_with_default_clock"], 19424)
         self.assertEqual(rpmh["subsection_payload_bytes"], 24)
 
+    def test_spmi_pmic_gate_requires_exactly_twenty_six_checks(self):
+        args = SimpleNamespace(suite="components", qemu=Path("/test/qemu"),
+                               build_dir=Path("/test/build"), kernel=None)
+        cases = ci.plan(args, Path("/test/runtime"))
+        case = next(item for item in cases if item.name == "spmi-pmic-arb")
+        self.assertEqual(case.expected_count, 26)
+        self.assertEqual(case.count_field, "checks")
+        self.assertIn(str(ci.ROOT / "tb371fc/tests/test_spmi_pmic_arb.py"),
+                      case.command)
+        with tempfile.TemporaryDirectory(prefix="tbci-spmi-count-") as directory:
+            report = Path(directory) / "result.json"
+            receipt_case = copy.copy(case)
+            receipt_case.result = str(report)
+            for count in (25, 26, 27):
+                report.write_text(json.dumps({"passed": True, "checks": [
+                    {"name": "spmi-check-" + str(index), "passed": True}
+                    for index in range(count)]}))
+                if count == 26:
+                    self.assertEqual(ci.judge(receipt_case, report)["check_count"], 26)
+                else:
+                    with self.subTest(count=count), self.assertRaises(ValueError):
+                        ci.judge(receipt_case, report)
+
     def test_spmi_route_requires_real_unintercepted_transfer(self):
         args = SimpleNamespace(suite="all", qemu=Path("/test/qemu"),
                                build_dir=Path("/test/build"), kernel=None)
@@ -645,7 +671,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(len(retained), 98)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True,
                                                 separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(fingerprint, "c37b44cd9cba85b593be878e97e98b4af8df15ff8bedae72ba001f00291c82c6")
+        self.assertEqual(fingerprint, "06fb5599deac8fb20ddd0168ecb03858da62faef749f7118f5819b802f77ac12")
 
 
 
@@ -766,7 +792,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(len(retained), 100)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True,
                                                 separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(fingerprint, "c3a85b57e4a88b6c4378e479df0c3e1d6e083a21a6abec0ed432c40d2950c1af")
+        self.assertEqual(fingerprint, "d8ac7e3d740063b8e187cb899883c89372be6d3a943357dbbbcc82e3987d3d88")
 
 
     def test_ddr_stats_offset_contract_and_prior_102_contracts(self):
@@ -897,7 +923,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(len(retained), 102)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True,
                                                 separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(fingerprint, "5ed8bc26826b07347d21ea3bf6dc5c392e449acb241e8007b20debe0f21ba1ea")
+        self.assertEqual(fingerprint, "1daf3280df038eee44a6ee4b16dd09a0b734181b636a0d23a646d98591edc791")
 
 
 class GeniContractTests(unittest.TestCase):
@@ -1076,7 +1102,7 @@ class GeniContractTests(unittest.TestCase):
         retained = [normalize(vars(case)) for case in cases if case.name not in additions]
         self.assertEqual(len(retained), 104)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(fingerprint, "2420779f94ded1adff2751ae2424764557a421b25f10784db9c69df4a4e5286a")
+        self.assertEqual(fingerprint, "8eae07b6fc911832fc23bc017215fff43f30206e3ed921c14c3c1766f8d6de22")
 
     def test_source_cache_is_scoped_to_the_run_and_recorded(self):
         fixture = self.root / "cache-run" / "01"
@@ -1117,7 +1143,7 @@ class QceContractTests(unittest.TestCase):
         retained = [normalize(vars(case)) for case in self.plan if case.name not in additions]
         self.assertEqual(len(retained), 107)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(fingerprint, "53489eaf9a4141bc48c69b910ac86fae384065c637829c2ce7f990da0b5365f8")
+        self.assertEqual(fingerprint, "ca864a0ece52a0e3becd347572d6bc3f3930fd3e018570f76164cd888055078d")
         self.args.suite = "linux"
         self.assertEqual(len(ci.plan(self.args, Path("/test/runtime"))), 5)
 
@@ -1224,8 +1250,8 @@ class SpmiDebugFuseContractTests(unittest.TestCase):
             return value
         normalized = [normalize(vars(case)) for case in self.plan]
         fingerprint = lambda rows: hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-        self.assertEqual(fingerprint(normalized[:110]), '28eac5e25ea2c4720b47628c30d8b3b08407c96f476f75dc60f175912326b5a6')
-        self.assertEqual(fingerprint(normalized[:111]), '3bb17209275609d01562d59528c01b1000b011e84a7377f5114d408b5e22ddee')
+        self.assertEqual(fingerprint(normalized[:110]), '46cee69fbbb8c76ce6207ce67bb4b511ce7a0473ab8b81bc8b0067fc6dfc9913')
+        self.assertEqual(fingerprint(normalized[:111]), '35f911c5678a428362ee85e00957f2db8b7ce31f05ff492a7b0126dbd108e092')
         self.assertEqual(self.case.expected_count, 22)
         self.assertEqual(self.case.expected_lengths, {'admission_rejections':8, 'access_rejections':21,
                          'migrations':3, 'rejected_migrations':4, 'corrupted_stream_rejections':2,
@@ -1360,7 +1386,7 @@ class GeniI2cContractTests(unittest.TestCase):
             return value
         prefix = [normalize(vars(case)) for case in self.plan[:111]]
         fingerprint = hashlib.sha256(json.dumps(prefix, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(fingerprint, "3bb17209275609d01562d59528c01b1000b011e84a7377f5114d408b5e22ddee")
+        self.assertEqual(fingerprint, "35f911c5678a428362ee85e00957f2db8b7ce31f05ff492a7b0126dbd108e092")
         for suite, count in (("components", 111), ("linux", 5)):
             args = SimpleNamespace(suite=suite, qemu=Path("/test/qemu"),
                                    build_dir=Path("/test/build"), kernel=None)
@@ -1540,7 +1566,7 @@ class NpuGdscPendingContractTests(unittest.TestCase):
             return value
         prefix = [normalize(vars(case)) for case in self.plan[:112]]
         fingerprint = hashlib.sha256(json.dumps(prefix, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(fingerprint, "23920b243e9ca1830658dd5800125136795cd7e0aa3b598f1046895d81c3dfd5")
+        self.assertEqual(fingerprint, "4f578f06333ef1a096dd35bdc6b83d0da18762d5f9f83be315dcfcde6150756a")
         for suite, count in (("components", 111), ("linux", 5)):
             args = SimpleNamespace(suite=suite, qemu=Path("/test/qemu"),
                                    build_dir=Path("/test/build"), kernel=None)
@@ -1573,7 +1599,7 @@ class NpuGdscPendingContractTests(unittest.TestCase):
             "enabled-profile": 2, "reference-identity": 0x4e504731,
             "domain-count": 1, "register-bytes": 4, "mapped-bytes": 4,
             "parent-resource-index": 0xffffffff, "cold-control": 1,
-            "control-write-mask": 0xf803, "power-status-mask": 0x80000000,
+            "control-write-mask": 0xfff803, "power-status-mask": 0x80000000,
             "parent-known": False, "parent-on": True,
             "domain0.name": "npu-core", "domain0.address": 0x09981004,
             "domain0.dt-flags": 1, "domain0.timeout-us": 100,
@@ -1586,12 +1612,18 @@ class NpuGdscPendingContractTests(unittest.TestCase):
         self.assertEqual(f.state(sample), sample)
         raw = bytes.fromhex(
             "00000002 4e504731 00000001 00000004 00000004 ffffffff "
-            "00000001 0000f803 80000000 00 01 "
+            "00000001 00fff803 80000000 00 01 "
             "00000000 0000000009981004 00000001 00000064 00005800 01 01")
         self.assertEqual(len(raw), 64)
         self.assertEqual(f.wire(sample), raw)
+        wait_fields = copy.deepcopy(sample)
+        wait_fields["domain0.control"] = 0x285800
+        self.assertEqual(f.state(wait_fields), wait_fields)
+        self.assertEqual(f.wire(wait_fields)[58:62], bytes.fromhex("00285800"))
         for key, value in (("enabled-profile", 1), ("domain0.state-known", True),
                            ("domain0.powered", True), ("domain0.control", 0x5802),
+                           ("domain0.control", 0x01005800),
+                           ("control-write-mask", 0xf803),
                            ("parent-known", 0)):
             changed = copy.deepcopy(sample);changed[key] = value
             with self.subTest(field=key), self.assertRaises(ValueError):
@@ -1662,7 +1694,7 @@ class RasZeroRecordsContractTests(unittest.TestCase):
             row["kind"] = case.result if case.result in ("exit", "stdout", "tap") else "file"
             prefix.append(row)
         actual = hashlib.sha256(json.dumps(prefix, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(actual, "019195770f0c505817a1b4c8d09aab81ec3b44956c772ea57a1cdfbd80eb383b")
+        self.assertEqual(actual, "22bbbfb604c5620d60f0829342d82447fa3e16c7baf0ae5a913282209c27c33e")
         for suite, count in (("components", 111), ("linux", 5)):
             args = SimpleNamespace(suite=suite, qemu=Path("/test/qemu"),
                                    build_dir=Path("/test/build"), kernel=None)

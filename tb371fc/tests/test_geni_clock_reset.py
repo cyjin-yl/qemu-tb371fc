@@ -12,6 +12,8 @@ import json
 import os
 from pathlib import Path
 import select
+import struct
+import subprocess
 import tempfile
 import time
 import traceback
@@ -25,8 +27,11 @@ from test_geni_migration import wait_migration
 if not __debug__:
     raise SystemExit('Run these checks without Python -O.')
 
-VOTE, BCR = 0x100000 + 0x52010, 0x100000 + 0x1e000
-SE, M_AHB, S_AHB = 1 << 8, 1 << 2, 1 << 1
+# a90000 is QUP wrapper 1 SE4. Vendor IDs 114/134/135 translate to
+# mainline/provider IDs 113/133/134; physical registers agree in both drivers.
+VOTE, BCR = 0x100000 + 0x52008, 0x100000 + 0x18000
+SE, M_AHB, S_AHB = 1 << 26, 1 << 20, 1 << 21
+OTHER_VOTE, OTHER_BCR = 0x100000 + 0x52010, 0x100000 + 0x1e000
 PERIOD_UNIT = 1_000_000_000 << 32
 
 
@@ -55,6 +60,63 @@ def handoff_clocks_deliver_console(r):
     r.tx(b'GCC-wired')
     assert r.serial_read(9) == b'GCC-wired'
     assert r.read(M_STATUS) & DONE
+
+
+
+def handoff_programs_the_console_wrapper(r):
+    assert r.gcc_read(VOTE) == SE | M_AHB | S_AHB
+    assert r.gcc_read(OTHER_VOTE) == 0
+    assert r.gcc_read(0x1184d4) == (6 << 8) | (2 << 12) | 1
+    assert r.gcc_read(0x1184d8) == 384
+    assert r.gcc_read(0x1184dc) == (~(15625 - 384)) & 0xffff
+    assert r.gcc_read(0x1184e0) == (~15625) & 0xffff
+    assert all(r.gcc_read(a) == 0 for a in (0x11e4d4, 0x11e4d8,
+                                           0x11e4dc, 0x11e4e0))
+    r.gate(SE, False)
+    assert r.period('se-clk') == 0
+    r.monitor('system_reset')
+    r.wait_for(lambda: r.period('se-clk') == PERIOD_UNIT // 7_372_800,
+               'wrapper 1 firmware handoff after reset')
+    assert r.gcc_read(VOTE) == SE | M_AHB | S_AHB
+    assert r.gcc_read(OTHER_VOTE) == 0
+
+
+def wrapper2_clock_and_reset_do_not_control_console(r):
+    periods = {name: r.period(name) for name in ('se-clk', 'm-ahb', 's-ahb')}
+    r.write(TX_LEN, 17)
+    for vote in (0, (1 << 8) | (1 << 2) | (1 << 1), 0):
+        r.gcc_write(OTHER_VOTE, vote)
+        for reset in (1, 0):
+            r.gcc_write(OTHER_BCR, reset)
+            assert {name: r.period(name) for name in periods} == periods
+            assert r.read(TX_LEN) == 17
+    r.tx(b'wrap1')
+    assert r.serial_read(5) == b'wrap1'
+
+
+def generated_dtb_names_the_same_provider_clocks(r):
+    kernel = r.directory / 'public-Image'
+    header = bytearray(64)
+    struct.pack_into('<QQ', header, 8, 0x80000, 0x100000)
+    header[56:60] = b'ARM\x64'
+    kernel.write_bytes(header)
+    dtb = r.directory / 'generated.dtb'
+    command = [r.args.qemu, '-machine', r.args.machine + ',dumpdtb=' + str(dtb),
+               '-accel', 'qtest', '-m', '128M', '-display', 'none',
+               '-monitor', 'none', '-serial', 'none', '-S', '-kernel', str(kernel)]
+    result = subprocess.run(command, capture_output=True, timeout=15)
+    (r.directory / 'dumpdtb.stdout').write_bytes(result.stdout)
+    (r.directory / 'dumpdtb.stderr').write_bytes(result.stderr)
+    assert result.returncode == 0, result.stderr.decode(errors='replace')
+    def cells(node, prop):
+        value = subprocess.run(['fdtget', '-t', 'x', str(dtb), node, prop],
+                               capture_output=True, text=True, check=True, timeout=5)
+        return [int(x, 16) for x in value.stdout.split()]
+    uart = cells('/soc/geniqup@ac0000/serial@a90000', 'clocks')
+    wrapper = cells('/soc/geniqup@ac0000', 'clocks')
+    assert len(uart) == 2 and uart[1] == 113, uart
+    assert wrapper == [uart[0], 133, uart[0], 134], wrapper
+    assert uart[0] != 0
 
 
 def serial_engine_pause_preserves_fifo_and_pending_irq(r):
@@ -173,7 +235,10 @@ def zero_length_completion_waits_for_engine_clock(r):
     r.expect_no_serial()
 
 
-TESTS = [handoff_clocks_deliver_console,
+TESTS = [handoff_programs_the_console_wrapper,
+         handoff_clocks_deliver_console,
+         wrapper2_clock_and_reset_do_not_control_console,
+         generated_dtb_names_the_same_provider_clocks,
          serial_engine_pause_preserves_fifo_and_pending_irq,
          rx_backpressure_while_clock_stopped,
          ahb_gates_reject_mmio_without_mutation,

@@ -1016,9 +1016,9 @@ def plan(args, runtime):
                          'vmstate_version': 1,
                          'vmstate_payload_bytes': 194,
                          'domain_count': 6,
-                         'register_count': 6,
+                         'register_count': 12,
                          'sparse_window_count': 6,
-                         'mapped_bytes': 24,
+                         'mapped_bytes': 48,
                          'gpio_output_count': 12,
                          'parent_resource_index': 3,
                          'reference_identity': 1128743985,
@@ -1219,7 +1219,7 @@ def plan(args, runtime):
         device("dcc-capture", "test_dcc.py",
                output="--out", result="file", count=17)
         device("spmi-pmic-arb", "test_spmi_pmic_arb.py",
-               output="--out", result="file", count=25)
+               output="--out", result="file", count=26)
         device("spmi-pdc-gic-route", "test_spmi_pdc_route.py",
                output="--out", result="file", count=8,
                expected={"all_passed": True, "expected_checks": 8,

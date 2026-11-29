@@ -24,7 +24,7 @@ STATUS = 0x03d91540
 POWER = 1 << 31
 COLLAPSE = 1
 RETAIN = 1 << 11
-CONFIG = 0xf800
+CONFIG = 0xfff800
 UNKNOWN = 'unknown modeled state; refusing read'
 MISMATCH = 'reset profile or transition-ns differs between source and destination'
 MIGRATION_ATTEMPTS = []
@@ -396,11 +396,19 @@ def external_vote_keeps_power_without_hlos_vote(r):
     r.settle()
     r.expect_feedback(True)
     check(r.read() & COLLAPSE, 'external vote changed HLOS request')
+    # Linux init carries RO PWR_ON through the timing RMW, then the VOTABLE
+    # path establishes its own HLOS request without dropping an external hold.
+    value = (r.read() & ~0x00fff006) | 0x00282000
+    check(value == 0x80282001, 'external power init RMW')
+    r.write(value)
+    r.expect_feedback(True)
+    check(r.read() == 0x80282001, 'timing config lost external power')
     # Driver is_enabled tests both power and the absence of HLOS collapse.
     check(not (r.read() & POWER and not r.read() & COLLAPSE),
           'external vote was misreported as an HLOS vote')
-    r.write(0)
-    r.write(COLLAPSE)
+    r.write(r.read() & ~COLLAPSE)
+    check(r.read() == 0x80282000, 'VOTABLE init did not establish HLOS request')
+    r.write(r.read() | COLLAPSE)
     check(r.get('transition-pending') is False, 'HLOS disable removed external hold')
     r.expect_feedback(True)
     r.external(False)
@@ -426,21 +434,32 @@ def validity_tracks_unknown_votes_with_hlos_dominance(r):
 def retain_and_clock_wait_config_are_latched_without_new_power_vote(r):
     r.settle_reference()
     r.parent(True)
-    r.write(0xf801)
+    # Linux v6.12 gdsc_init writes timing 2/8/2 and preserves collapse bit0.
+    before = r.snapshot()
+    value = (r.read() & ~0x00fff006) | 0x00282000
+    check(value == 0x00282001, 'cold Linux init must preserve SW_COLLAPSE')
+    r.write(value)
+    check(r.read() == 0x00282001, 'Linux timing configuration readback')
+    check(r.read(status=True) == 0, 'timing-only init fabricated power')
+    check(r.get('transition-pending') is before['transition-pending'],
+          'timing-only init introduced a power transition')
+    r.write(0xfff801)
     r.step(2 * r.transition_ns)
     r.expect_feedback(False)
-    check(r.read() == 0xf801, 'retention/wait configuration readback')
-    r.write(0xf800)
+    check(r.read() == 0xfff801, 'retention/all wait fields readback')
+    r.write(0xfff800)
     deadline = r.get('transition-deadline-ns')
     r.step(r.transition_ns // 2)
-    r.write(0x1000)
+    r.write(0x9a1000)
     check(r.get('transition-deadline-ns') == deadline,
           'config-only change altered reference completion time')
     r.run_to(deadline)
     r.expect_feedback(True)
     r.write(r.read() | COLLAPSE)
     r.settle()
-    check(r.read() == 0x1001, 'collapse discarded controller configuration')
+    check(r.read() == 0x9a1001, 'collapse discarded controller configuration')
+    r.reset()
+    r.settle_reference()
     r.expect_feedback(False)
 
 
@@ -473,7 +492,7 @@ def unsupported_modes_and_bits_preserve_request_timer_and_feedback(r):
     r.step(r.transition_ns // 2)
     before = r.snapshot()
     diagnostic = r.diagnostic_count('unsupported')
-    for value in (2, 4, 0x100, 0x10000, 0x100000, 0xffffffff):
+    for value in (2, 4, 0x100, 0x1000000, 0x40000000, 0xffffffff):
         r.write(value)
         check(r.snapshot() == before, ('partial unsupported write', value))
     check(r.diagnostic_count('unsupported') == diagnostic + 6,
@@ -634,14 +653,15 @@ def migration_case(args, directory, mode):
         if reference:
             source.settle_reference()
             source.parent(True)
+            source.write(0x282001)
             if mode == 'external':
                 source.external(True)
                 source.settle()
             else:
-                source.write(0)
+                source.write(0x282000)
                 if mode == 'pending-off':
                     source.settle()
-                    source.write(COLLAPSE)
+                    source.write(0x282001)
                 source.step(source.transition_ns // 2)
         target = GdscRig(args, directory / 'target', reference=reference,
                          incoming=True, intercept=intercept)

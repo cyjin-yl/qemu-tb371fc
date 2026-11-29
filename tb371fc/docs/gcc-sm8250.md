@@ -66,8 +66,8 @@ The Lenovo community 4.19 candidate source at commit
 `9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1` was also checked:
 
 - [gcc-kona.c](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/clk/qcom/gcc-kona.c)
-  agrees on the console RCG `0x1e4d0`, branch `0x1e4cc`, and vote register
-  `0x52010` bit 8. Its `lucid_vco` table provides the model's accepted
+  agrees on the console wrapper 1 SE4 RCG `0x184d0`, branch `0x184cc`,
+  and vote register `0x52008` bit 26. Its `lucid_vco` table provides the model's accepted
   249.6 MHz to 2 GHz digital configuration range. Its SHA-256 is
   `ed208678508c983d0989f1f135fac898c5a9a91c14af1fa42cd7ea2f24cd14cd`.
 - [clk-rpmh.c](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/clk/qcom/clk-rpmh.c)
@@ -490,14 +490,23 @@ are explicit model defaults, **not captured silicon power-on values**.
 
 The TB371FC machine's `gcc-boot-configured` property defaults to **true** for
 its declared direct-Linux firmware handoff. This initializes GPLL0 to 600 MHz,
-its documented even divider to 300 MHz, and wrapper 2 SE4 to 7.3728 MHz with
+its documented even divider to 300 MHz, and wrapper 1 SE4 to 7.3728 MHz with
 M=384, N=15625 and HID=1. It enables the UART, M_AHB and S_AHB HLOS votes.
 This is derived from the driver's clock table and the existing console setup;
 it is not a copy of a captured stock bootloader register image.
 
 The machine connects the UART to the actual GCC outputs
-`gcc_qupv3_wrap2_s4_clk`, `gcc_qupv3_wrap_2_m_ahb_clk`, and
-`gcc_qupv3_wrap_2_s_ahb_clk`, and reset output 26 to the GENI reset input.
+`gcc_qupv3_wrap1_s4_clk`, `gcc_qupv3_wrap_1_m_ahb_clk`, and
+`gcc_qupv3_wrap_1_s_ahb_clk`, and reset output 25 to the GENI reset input.
+Both the captured vendor DT (`qcom,qup_uart@a90000`, clocks 114/134/135)
+and the mainline DT (`geniqup@ac0000/serial@a90000`, clocks 113/133/134)
+identify these same named clocks; the binding numbers differ. The firmware
+handoff programs RCG 114 at `0x184d0` and vote bits 26/20/21 at `0x52008`.
+Wrapper 1 reset fans out to the console and that wrapper's I2C engines when
+the I2C profile is enabled; wrapper 2 reset does not reset the console.
+Historical binaries incorrectly attached this console to wrapper 2. Their
+runtime/migration receipts remain tied to those binaries; the updated tests
+claim migration only between matching corrected binaries.
 [GENI clock/reset behavior](geni-uart.md#clock-and-reset-inputs) explains what
 those connections do. Other downstream device connections must be assessed
 individually.
@@ -585,3 +594,49 @@ clock/reset suite passed 6/6 and its paused-clock migration passed 4/4. The UART
 correction concerns its idle FIFO watermark; no GCC register semantics were
 changed for that fix. See the [component receipts](../evidence/expansion-20261123/revalidation-4/summary.json).
 The earlier receipts retain their original binary hashes and scope.
+
+## UFS CBCR flag requests
+
+The pinned Lenovo [UFS consumer](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/scsi/ufs/ufs-qcom.c)
+calls ufs_qcom_force_mem_config() before HCE power-up. It traverses the HBA
+clock list, retains memory for core_clk_ice (and the supported HW_CTL alias),
+clears that request for other clocks, then clears peripheral retention and
+peripheral-off requests. Its [Kona clock list](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona.dtsi)
+has eight GCC consumers and one RPMh CXO consumer. The RPMh reference clock does
+not acquire a GCC register through this supplement.
+
+The pinned [branch provider](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/clk-branch.c)
+defines set/clear pairs for PERIPH_OFF bit 12, RETAIN_PERIPH bit 13 and
+RETAIN_MEM bit 14. Both ordinary and HW_CTL branch operations delegate these
+requests to their CBCR. The generator validates every UFS declaration in the
+matching [GCC provider](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gcc-kona.c):
+29 clock registrations share 19 existing control words. The Lenovo copies of
+these two provider files are byte-identical to the existing OnePlus pins.
+
+| Branch family | Card CBCR | PHY CBCR |
+|---|---:|---:|
+| AXI | 0x75010 | 0x77010 |
+| AHB | 0x75018 | 0x77018 |
+| TX symbol 0 | 0x7501c | 0x7701c |
+| RX symbol 0 | 0x75020 | 0x77020 |
+| UniPro core | 0x7505c | 0x7705c |
+| ICE core | 0x75064 | 0x77064 |
+| PHY auxiliary | 0x7509c | 0x7709c |
+| RX symbol 1 | 0x750b8 | 0x770b8 |
+| Aggregate AXI | 0x750cc | 0x770cc |
+
+The remaining reference gate is gcc_ufs_1x_clkref_en at 0x8c000.
+All offsets are relative to GCC. The three request fields add write mask
+0x7000; existing software enable, HWCG, derived status and surrounding
+register masks remain intact. These are digital request bits. They do not
+synthesize a source frequency, change a stopped parent's qualification,
+preserve physical SRAM, or imply analog retention behavior.
+
+Existing sparse GCC storage carries the fields through reset and migration.
+The GCC QTest cases exercise set/clear RMW for all 19 words, software/HWCG
+preservation, stopped clocks, reserved-bit atomic rejection, reset, and
+process-to-process migration of mixed field values. The existing 19 ordinary
+case and five migration verdict structure is retained. Regeneration now
+requires --vendor-ufs and --vendor-dts in addition to the five prior inputs;
+the public verifier fetches and hashes all seven pins and compares both output
+files byte for byte.

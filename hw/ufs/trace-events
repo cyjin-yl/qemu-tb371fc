@@ -17,6 +17,10 @@ ufs_mcq_create_cq(uint8_t cqid, uint64_t addr, uint16_t size) "mcq create cq cqi
 ufs_write_mcq_op_reg(uint8_t qid, uint32_t offset, uint32_t data) "qid %"PRIu8", offset 0x%"PRIx32", data 0x%"PRIx32""
 ufs_process_tmr(uint8_t func, uint32_t tag, uint8_t resp) "query_func 0x%"PRIx8", task_tag %"PRIu32", tm_resp 0x%"PRIx8""
 ufs_hce_reset(void) "HCE 1 -> 0 reset: cancelling BHs, resetting MCQ and request lists"
+ufs_crypto_cfg_write(uint16_t slot, uint8_t dword) "crypto config slot %"PRIu16", dword %"PRIu8""
+ufs_crypto_slot_activate(uint16_t slot, uint8_t capability, uint32_t data_unit_size, uint64_t generation) "crypto config slot %"PRIu16" activated, capability %"PRIu8", data unit size %"PRIu32", generation %"PRIu64""
+ufs_crypto_slot_evict(uint16_t slot, uint64_t generation) "crypto config slot %"PRIu16" evicted, generation %"PRIu64""
+ufs_crypto_request_start(uint8_t config, uint64_t dun, uint32_t length, uint32_t data_unit_size, const char *direction, int request_slot, int queue) "crypto config %"PRIu8", DUN %"PRIu64", length %"PRIu32", data unit size %"PRIu32", direction %s, request slot %d, queue %d"
 
 # error condition
 ufs_err_dma_read_utrd(uint32_t slot, uint64_t addr) "failed to read utrd. UTRLDBR slot %"PRIu32", UTRD dma addr %"PRIu64""
@@ -55,6 +59,8 @@ ufs_err_mcq_create_cq_already_exists(uint8_t qid) "mcq cqid %"PRIu8 "already exi
 ufs_err_mcq_delete_cq_invalid_cqid(uint8_t qid) "invalid mcq cqid %"PRIu8""
 ufs_err_mcq_delete_cq_not_exists(uint8_t qid) "mcq cqid %"PRIu8 "not exists"
 ufs_err_mcq_delete_cq_sq_not_deleted(uint8_t sqid, uint8_t cqid) "mcq sq %"PRIu8" still has cq %"PRIu8""
+ufs_err_crypto_invalid_config(uint16_t slot, const char *reason) "crypto config slot %"PRIu16" invalid: %s"
+ufs_err_crypto_request(uint8_t ocs, uint8_t cci, const char *reason) "crypto request failed with OCS 0x%"PRIx8", CCI %"PRIu8": %s"
 
 # HID (Host Initiated Defragmentation)
 ufs_hid_defrag_operation(uint8_t op, uint8_t state) "HID defrag operation 0x%"PRIx8", new state 0x%"PRIx8""

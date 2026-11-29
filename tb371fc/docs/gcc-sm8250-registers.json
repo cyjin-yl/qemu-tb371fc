@@ -177,6 +177,3680 @@
         "line": 3272
       },
       "scope": "USB/PCIe digital retain request only; no retained payload or new power state. Existing XO and virtual transition conditions still apply."
+    },
+    {
+      "name": "lenovo-kona-ufs-cbcr-flags",
+      "revision": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+      "path": "drivers/scsi/ufs/ufs-qcom.c",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/scsi/ufs/ufs-qcom.c",
+      "sha256": "5914361ac55598d1e2ffb6105bbe161d93536aba7144310cc67cb94d400ac739",
+      "device_tree": {
+        "path": "arch/arm64/boot/dts/vendor/qcom/kona.dtsi",
+        "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona.dtsi",
+        "sha256": "165d219cd6f0d9cebe9b75af145e508fd9b1ca78138d8517cdbc19217fa6bd8e"
+      },
+      "register_owner": {
+        "path": "drivers/clk/qcom/gcc-kona.c",
+        "url": "https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gcc-kona.c",
+        "sha256": "ed208678508c983d0989f1f135fac898c5a9a91c14af1fa42cd7ea2f24cd14cd"
+      },
+      "flag_provider": {
+        "path": "drivers/clk/qcom/clk-branch.c",
+        "url": "https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/clk-branch.c",
+        "sha256": "375830dc9cd0ecbc12ea018eee1d260d8ba724dc52f1ac8b3589a07bc75d08aa"
+      },
+      "scope": "Digital request fields for all registered UFS CBCRs, including shared HW_CTL aliases; no retained RAM, new clock availability or analog power is inferred",
+      "field_bits": {
+        "periph_off": 12,
+        "retain_periph": 13,
+        "retain_mem": 14
+      },
+      "write_mask": 28672,
+      "branches": [
+        {
+          "name": "gcc_aggre_ufs_card_axi_clk",
+          "model_clock_id": 5,
+          "register_offset": 479436,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 1580
+        },
+        {
+          "name": "gcc_aggre_ufs_card_axi_hw_ctl_clk",
+          "model_clock_id": 5,
+          "register_offset": 479436,
+          "enable_mask": 2,
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 1600
+        },
+        {
+          "name": "gcc_aggre_ufs_phy_axi_clk",
+          "model_clock_id": 6,
+          "register_offset": 487628,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 1620
+        },
+        {
+          "name": "gcc_aggre_ufs_phy_axi_hw_ctl_clk",
+          "model_clock_id": 6,
+          "register_offset": 487628,
+          "enable_mask": 2,
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 1640
+        },
+        {
+          "name": "gcc_ufs_1x_clkref_en",
+          "model_clock_id": 148,
+          "register_offset": 573440,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3327
+        },
+        {
+          "name": "gcc_ufs_card_ahb_clk",
+          "model_clock_id": 149,
+          "register_offset": 479256,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3340
+        },
+        {
+          "name": "gcc_ufs_card_axi_clk",
+          "model_clock_id": 150,
+          "register_offset": 479248,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3355
+        },
+        {
+          "name": "gcc_ufs_card_axi_hw_ctl_clk",
+          "model_clock_id": 150,
+          "register_offset": 479248,
+          "enable_mask": 2,
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3375
+        },
+        {
+          "name": "gcc_ufs_card_ice_core_clk",
+          "model_clock_id": 152,
+          "register_offset": 479332,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3395
+        },
+        {
+          "name": "gcc_ufs_card_ice_core_hw_ctl_clk",
+          "model_clock_id": 152,
+          "register_offset": 479332,
+          "enable_mask": 2,
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3415
+        },
+        {
+          "name": "gcc_ufs_card_phy_aux_clk",
+          "model_clock_id": 154,
+          "register_offset": 479388,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3435
+        },
+        {
+          "name": "gcc_ufs_card_phy_aux_hw_ctl_clk",
+          "model_clock_id": 154,
+          "register_offset": 479388,
+          "enable_mask": 2,
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3455
+        },
+        {
+          "name": "gcc_ufs_card_rx_symbol_0_clk",
+          "model_clock_id": 156,
+          "register_offset": 479264,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3475
+        },
+        {
+          "name": "gcc_ufs_card_rx_symbol_1_clk",
+          "model_clock_id": 157,
+          "register_offset": 479416,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3488
+        },
+        {
+          "name": "gcc_ufs_card_tx_symbol_0_clk",
+          "model_clock_id": 158,
+          "register_offset": 479260,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3501
+        },
+        {
+          "name": "gcc_ufs_card_unipro_core_clk",
+          "model_clock_id": 159,
+          "register_offset": 479324,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3514
+        },
+        {
+          "name": "gcc_ufs_card_unipro_core_hw_ctl_clk",
+          "model_clock_id": 159,
+          "register_offset": 479324,
+          "enable_mask": 2,
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3534
+        },
+        {
+          "name": "gcc_ufs_phy_ahb_clk",
+          "model_clock_id": 161,
+          "register_offset": 487448,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3554
+        },
+        {
+          "name": "gcc_ufs_phy_axi_clk",
+          "model_clock_id": 162,
+          "register_offset": 487440,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3569
+        },
+        {
+          "name": "gcc_ufs_phy_axi_hw_ctl_clk",
+          "model_clock_id": 162,
+          "register_offset": 487440,
+          "enable_mask": 2,
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3589
+        },
+        {
+          "name": "gcc_ufs_phy_ice_core_clk",
+          "model_clock_id": 164,
+          "register_offset": 487524,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3609
+        },
+        {
+          "name": "gcc_ufs_phy_ice_core_hw_ctl_clk",
+          "model_clock_id": 164,
+          "register_offset": 487524,
+          "enable_mask": 2,
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3629
+        },
+        {
+          "name": "gcc_ufs_phy_phy_aux_clk",
+          "model_clock_id": 166,
+          "register_offset": 487580,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3649
+        },
+        {
+          "name": "gcc_ufs_phy_phy_aux_hw_ctl_clk",
+          "model_clock_id": 166,
+          "register_offset": 487580,
+          "enable_mask": 2,
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3669
+        },
+        {
+          "name": "gcc_ufs_phy_rx_symbol_0_clk",
+          "model_clock_id": 168,
+          "register_offset": 487456,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3689
+        },
+        {
+          "name": "gcc_ufs_phy_rx_symbol_1_clk",
+          "model_clock_id": 169,
+          "register_offset": 487608,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3702
+        },
+        {
+          "name": "gcc_ufs_phy_tx_symbol_0_clk",
+          "model_clock_id": 170,
+          "register_offset": 487452,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3715
+        },
+        {
+          "name": "gcc_ufs_phy_unipro_core_clk",
+          "model_clock_id": 171,
+          "register_offset": 487516,
+          "enable_mask": 1,
+          "ops": "clk_branch2_ops",
+          "source_line": 3728
+        },
+        {
+          "name": "gcc_ufs_phy_unipro_core_hw_ctl_clk",
+          "model_clock_id": 171,
+          "register_offset": 487516,
+          "enable_mask": 2,
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3748
+        }
+      ],
+      "register_offsets": [
+        479248,
+        479256,
+        479260,
+        479264,
+        479324,
+        479332,
+        479388,
+        479416,
+        479436,
+        487440,
+        487448,
+        487452,
+        487456,
+        487516,
+        487524,
+        487580,
+        487608,
+        487628,
+        573440
+      ],
+      "consumer_function": "ufs_qcom_force_mem_config",
+      "consumer_source_line": 373,
+      "consumers": [
+        {
+          "name": "core_clk",
+          "provider": "clock_gcc",
+          "binding": "GCC_UFS_PHY_AXI_CLK",
+          "register_offset": 487440,
+          "model_clock_id": 162,
+          "requested_flag_value": 0
+        },
+        {
+          "name": "bus_aggr_clk",
+          "provider": "clock_gcc",
+          "binding": "GCC_AGGRE_UFS_PHY_AXI_CLK",
+          "register_offset": 487628,
+          "model_clock_id": 6,
+          "requested_flag_value": 0
+        },
+        {
+          "name": "iface_clk",
+          "provider": "clock_gcc",
+          "binding": "GCC_UFS_PHY_AHB_CLK",
+          "register_offset": 487448,
+          "model_clock_id": 161,
+          "requested_flag_value": 0
+        },
+        {
+          "name": "core_clk_unipro",
+          "provider": "clock_gcc",
+          "binding": "GCC_UFS_PHY_UNIPRO_CORE_CLK",
+          "register_offset": 487516,
+          "model_clock_id": 171,
+          "requested_flag_value": 0
+        },
+        {
+          "name": "core_clk_ice",
+          "provider": "clock_gcc",
+          "binding": "GCC_UFS_PHY_ICE_CORE_CLK",
+          "register_offset": 487524,
+          "model_clock_id": 164,
+          "requested_flag_value": 16384
+        },
+        {
+          "name": "ref_clk",
+          "provider": "clock_rpmh",
+          "binding": "RPMH_CXO_CLK",
+          "scope": "RPMh reference clock; no GCC CBCR is added"
+        },
+        {
+          "name": "tx_lane0_sync_clk",
+          "provider": "clock_gcc",
+          "binding": "GCC_UFS_PHY_TX_SYMBOL_0_CLK",
+          "register_offset": 487452,
+          "model_clock_id": 170,
+          "requested_flag_value": 0
+        },
+        {
+          "name": "rx_lane0_sync_clk",
+          "provider": "clock_gcc",
+          "binding": "GCC_UFS_PHY_RX_SYMBOL_0_CLK",
+          "register_offset": 487456,
+          "model_clock_id": 168,
+          "requested_flag_value": 0
+        },
+        {
+          "name": "rx_lane1_sync_clk",
+          "provider": "clock_gcc",
+          "binding": "GCC_UFS_PHY_RX_SYMBOL_1_CLK",
+          "register_offset": 487608,
+          "model_clock_id": 169,
+          "requested_flag_value": 0
+        }
+      ]
+    },
+    {
+      "name": "kona-registered-cbcr-flags",
+      "revision": "94304e12a3509eac7b3716bf574ce0b1fcaacbae",
+      "path": "drivers/clk/qcom/gcc-kona.c",
+      "url": "https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gcc-kona.c",
+      "sha256": "ed208678508c983d0989f1f135fac898c5a9a91c14af1fa42cd7ea2f24cd14cd",
+      "flag_provider": {
+        "path": "drivers/clk/qcom/clk-branch.c",
+        "url": "https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/clk-branch.c",
+        "sha256": "375830dc9cd0ecbc12ea018eee1d260d8ba724dc52f1ac8b3589a07bc75d08aa"
+      },
+      "usb_consumer": {
+        "revision": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+        "path": "drivers/usb/dwc3/dwc3-msm.c",
+        "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/usb/dwc3/dwc3-msm.c",
+        "sha256": "4bb1b6325e760bb18a40e9bd6645b8c82a4f40c45947b574bf1eb7635b5c148b"
+      },
+      "usb_device_tree": {
+        "path": "arch/arm64/boot/dts/vendor/qcom/kona-usb.dtsi",
+        "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona-usb.dtsi",
+        "sha256": "d89473bae977e911fdbd1f7a8b57508d0af0318068df253e526ddb71e17d5c18"
+      },
+      "scope": "Digital request fields for each registered, modeled branch with a source-defined set_flags callback and explicit CBCR; no retained payload, rate, new register address or clock availability is inferred",
+      "field_bits": {
+        "periph_off": 12,
+        "retain_periph": 13,
+        "retain_mem": 14
+      },
+      "write_mask": 28672,
+      "registered_branch_count": 155,
+      "supported_branch_count": 151,
+      "register_count": 141,
+      "ops_callbacks": {
+        "clk_branch_ops": "clk_branch_set_flags",
+        "clk_branch2_ops": "clk_branch_set_flags",
+        "clk_branch2_hw_ctl_ops": "clk_branch_set_flags",
+        "clk_branch_simple_ops": null
+      },
+      "branches": [
+        {
+          "name": "gcc_aggre_noc_pcie_tbu_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1567,
+          "binding": "GCC_AGGRE_NOC_PCIE_TBU_CLK",
+          "register_offset": 589836,
+          "enable_register": 589836,
+          "enable_mask": 1,
+          "model_clock_id": 4,
+          "model_clock_name": "gcc_aggre_noc_pcie_tbu_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_aggre_ufs_card_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1580,
+          "binding": "GCC_AGGRE_UFS_CARD_AXI_CLK",
+          "register_offset": 479436,
+          "enable_register": 479436,
+          "enable_mask": 1,
+          "model_clock_id": 5,
+          "model_clock_name": "gcc_aggre_ufs_card_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_aggre_ufs_card_axi_hw_ctl_clk",
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 1600,
+          "binding": "GCC_AGGRE_UFS_CARD_AXI_HW_CTL_CLK",
+          "register_offset": 479436,
+          "enable_register": 479436,
+          "enable_mask": 2,
+          "model_clock_id": 5,
+          "model_clock_name": "gcc_aggre_ufs_card_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_aggre_ufs_phy_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1620,
+          "binding": "GCC_AGGRE_UFS_PHY_AXI_CLK",
+          "register_offset": 487628,
+          "enable_register": 487628,
+          "enable_mask": 1,
+          "model_clock_id": 6,
+          "model_clock_name": "gcc_aggre_ufs_phy_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_aggre_ufs_phy_axi_hw_ctl_clk",
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 1640,
+          "binding": "GCC_AGGRE_UFS_PHY_AXI_HW_CTL_CLK",
+          "register_offset": 487628,
+          "enable_register": 487628,
+          "enable_mask": 2,
+          "model_clock_id": 6,
+          "model_clock_name": "gcc_aggre_ufs_phy_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_aggre_usb3_prim_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1660,
+          "binding": "GCC_AGGRE_USB3_PRIM_AXI_CLK",
+          "register_offset": 61568,
+          "enable_register": 61568,
+          "enable_mask": 1,
+          "model_clock_id": 7,
+          "model_clock_name": "gcc_aggre_usb3_prim_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_aggre_usb3_sec_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1678,
+          "binding": "GCC_AGGRE_USB3_SEC_AXI_CLK",
+          "register_offset": 65664,
+          "enable_register": 65664,
+          "enable_mask": 1,
+          "model_clock_id": 8,
+          "model_clock_name": "gcc_aggre_usb3_sec_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_boot_rom_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1696,
+          "binding": "GCC_BOOT_ROM_AHB_CLK",
+          "register_offset": 229380,
+          "enable_register": 335872,
+          "enable_mask": 1024,
+          "model_clock_id": 9,
+          "model_clock_name": "gcc_boot_rom_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_camera_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1711,
+          "binding": "GCC_CAMERA_AHB_CLK",
+          "register_offset": 45064,
+          "enable_register": 45064,
+          "enable_mask": 1,
+          "model_clock_id": 10,
+          "model_clock_name": "gcc_camera_ahb_clk",
+          "probe_only": true
+        },
+        {
+          "name": "gcc_camera_hf_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1727,
+          "binding": "GCC_CAMERA_HF_AXI_CLK",
+          "register_offset": 45100,
+          "enable_register": 45100,
+          "enable_mask": 1,
+          "model_clock_id": 11,
+          "model_clock_name": "gcc_camera_hf_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_camera_sf_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1740,
+          "binding": "GCC_CAMERA_SF_AXI_CLK",
+          "register_offset": 45104,
+          "enable_register": 45104,
+          "enable_mask": 1,
+          "model_clock_id": 12,
+          "model_clock_name": "gcc_camera_sf_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_camera_xo_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1753,
+          "binding": "GCC_CAMERA_XO_CLK",
+          "register_offset": 45120,
+          "enable_register": 45120,
+          "enable_mask": 1,
+          "model_clock_id": 13,
+          "model_clock_name": "gcc_camera_xo_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_cfg_noc_usb3_prim_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1767,
+          "binding": "GCC_CFG_NOC_USB3_PRIM_AXI_CLK",
+          "register_offset": 61564,
+          "enable_register": 61564,
+          "enable_mask": 1,
+          "model_clock_id": 14,
+          "model_clock_name": "gcc_cfg_noc_usb3_prim_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_cfg_noc_usb3_sec_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1785,
+          "binding": "GCC_CFG_NOC_USB3_SEC_AXI_CLK",
+          "register_offset": 65660,
+          "enable_register": 65660,
+          "enable_mask": 1,
+          "model_clock_id": 15,
+          "model_clock_name": "gcc_cfg_noc_usb3_sec_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_cpuss_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1803,
+          "binding": "GCC_CPUSS_AHB_CLK",
+          "register_offset": 294912,
+          "enable_register": 335872,
+          "enable_mask": 2097152,
+          "model_clock_id": 16,
+          "model_clock_name": "gcc_cpuss_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_cpuss_dvm_bus_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1821,
+          "binding": "GCC_CPUSS_DVM_BUS_CLK",
+          "register_offset": 295308,
+          "enable_register": 295308,
+          "enable_mask": 1,
+          "model_clock_id": 19,
+          "model_clock_name": "gcc_cpuss_dvm_bus_clk",
+          "probe_only": true
+        },
+        {
+          "name": "gcc_cpuss_rbcpr_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1835,
+          "binding": "GCC_CPUSS_RBCPR_CLK",
+          "register_offset": 294916,
+          "enable_register": 294916,
+          "enable_mask": 1,
+          "model_clock_id": 20,
+          "model_clock_name": "gcc_cpuss_rbcpr_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ddrss_gpu_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1848,
+          "binding": "GCC_DDRSS_GPU_AXI_CLK",
+          "register_offset": 463188,
+          "enable_register": 463188,
+          "enable_mask": 1,
+          "model_clock_id": 21,
+          "model_clock_name": "gcc_ddrss_gpu_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ddrss_pcie_sf_tbu_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1861,
+          "binding": "GCC_DDRSS_PCIE_SF_TBU_CLK",
+          "register_offset": 577624,
+          "enable_register": 577624,
+          "enable_mask": 1,
+          "model_clock_id": 22,
+          "model_clock_name": "gcc_ddrss_pcie_sf_tbu_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_disp_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1874,
+          "binding": "GCC_DISP_AHB_CLK",
+          "register_offset": 45068,
+          "enable_register": 45068,
+          "enable_mask": 1,
+          "model_clock_id": 23,
+          "model_clock_name": "gcc_disp_ahb_clk",
+          "probe_only": true
+        },
+        {
+          "name": "gcc_disp_hf_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1890,
+          "binding": "GCC_DISP_HF_AXI_CLK",
+          "register_offset": 45108,
+          "enable_register": 45108,
+          "enable_mask": 1,
+          "model_clock_id": 24,
+          "model_clock_name": "gcc_disp_hf_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_disp_sf_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1903,
+          "binding": "GCC_DISP_SF_AXI_CLK",
+          "register_offset": 45112,
+          "enable_register": 45112,
+          "enable_mask": 1,
+          "model_clock_id": 25,
+          "model_clock_name": "gcc_disp_sf_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_disp_xo_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1916,
+          "binding": "GCC_DISP_XO_CLK",
+          "register_offset": 45124,
+          "enable_register": 45124,
+          "enable_mask": 1,
+          "model_clock_id": 26,
+          "model_clock_name": "gcc_disp_xo_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_gp1_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1930,
+          "binding": "GCC_GP1_CLK",
+          "register_offset": 409600,
+          "enable_register": 409600,
+          "enable_mask": 1,
+          "model_clock_id": 27,
+          "model_clock_name": "gcc_gp1_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_gp2_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1948,
+          "binding": "GCC_GP2_CLK",
+          "register_offset": 413696,
+          "enable_register": 413696,
+          "enable_mask": 1,
+          "model_clock_id": 29,
+          "model_clock_name": "gcc_gp2_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_gp3_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1966,
+          "binding": "GCC_GP3_CLK",
+          "register_offset": 417792,
+          "enable_register": 417792,
+          "enable_mask": 1,
+          "model_clock_id": 31,
+          "model_clock_name": "gcc_gp3_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_gpu_cfg_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 1984,
+          "binding": "GCC_GPU_CFG_AHB_CLK",
+          "register_offset": 462852,
+          "enable_register": 462852,
+          "enable_mask": 1,
+          "model_clock_id": 33,
+          "model_clock_name": "gcc_gpu_cfg_ahb_clk",
+          "probe_only": true
+        },
+        {
+          "name": "gcc_gpu_iref_en",
+          "ops": "clk_branch2_ops",
+          "source_line": 2034,
+          "binding": "GCC_GPU_IREF_EN",
+          "register_offset": 573460,
+          "enable_register": 573460,
+          "enable_mask": 1,
+          "model_clock_id": 36,
+          "model_clock_name": "gcc_gpu_iref_en",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_gpu_memnoc_gfx_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2047,
+          "binding": "GCC_GPU_MEMNOC_GFX_CLK",
+          "register_offset": 462860,
+          "enable_register": 462860,
+          "enable_mask": 1,
+          "model_clock_id": 37,
+          "model_clock_name": "gcc_gpu_memnoc_gfx_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_gpu_snoc_dvm_gfx_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2060,
+          "binding": "GCC_GPU_SNOC_DVM_GFX_CLK",
+          "register_offset": 462872,
+          "enable_register": 462872,
+          "enable_mask": 1,
+          "model_clock_id": 38,
+          "model_clock_name": "gcc_gpu_snoc_dvm_gfx_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_npu_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2073,
+          "binding": "GCC_NPU_AXI_CLK",
+          "register_offset": 315400,
+          "enable_register": 315400,
+          "enable_mask": 1,
+          "model_clock_id": 39,
+          "model_clock_name": "gcc_npu_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_npu_bwmon_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2086,
+          "binding": "GCC_NPU_BWMON_AXI_CLK",
+          "register_offset": 471048,
+          "enable_register": 471048,
+          "enable_mask": 1,
+          "model_clock_id": 40,
+          "model_clock_name": "gcc_npu_bwmon_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_npu_bwmon_cfg_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2099,
+          "binding": "GCC_NPU_BWMON_CFG_AHB_CLK",
+          "register_offset": 471044,
+          "enable_register": 471044,
+          "enable_mask": 1,
+          "model_clock_id": 41,
+          "model_clock_name": "gcc_npu_bwmon_cfg_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_npu_cfg_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2112,
+          "binding": "GCC_NPU_CFG_AHB_CLK",
+          "register_offset": 315396,
+          "enable_register": 315396,
+          "enable_mask": 1,
+          "model_clock_id": 42,
+          "model_clock_name": "gcc_npu_cfg_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_npu_dma_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2128,
+          "binding": "GCC_NPU_DMA_CLK",
+          "register_offset": 315404,
+          "enable_register": 315404,
+          "enable_mask": 1,
+          "model_clock_id": 43,
+          "model_clock_name": "gcc_npu_dma_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie0_phy_refgen_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2175,
+          "binding": "GCC_PCIE0_PHY_REFGEN_CLK",
+          "register_offset": 454700,
+          "enable_register": 454700,
+          "enable_mask": 1,
+          "model_clock_id": 46,
+          "model_clock_name": "gcc_pcie0_phy_refgen_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie1_phy_refgen_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2193,
+          "binding": "GCC_PCIE1_PHY_REFGEN_CLK",
+          "register_offset": 454704,
+          "enable_register": 454704,
+          "enable_mask": 1,
+          "model_clock_id": 47,
+          "model_clock_name": "gcc_pcie1_phy_refgen_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie2_phy_refgen_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2211,
+          "binding": "GCC_PCIE2_PHY_REFGEN_CLK",
+          "register_offset": 454708,
+          "enable_register": 454708,
+          "enable_mask": 1,
+          "model_clock_id": 48,
+          "model_clock_name": "gcc_pcie2_phy_refgen_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_0_aux_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2229,
+          "binding": "GCC_PCIE_0_AUX_CLK",
+          "register_offset": 438312,
+          "enable_register": 335880,
+          "enable_mask": 8,
+          "model_clock_id": 49,
+          "model_clock_name": "gcc_pcie_0_aux_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_0_cfg_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2247,
+          "binding": "GCC_PCIE_0_CFG_AHB_CLK",
+          "register_offset": 438308,
+          "enable_register": 335880,
+          "enable_mask": 4,
+          "model_clock_id": 51,
+          "model_clock_name": "gcc_pcie_0_cfg_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_0_mstr_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2262,
+          "binding": "GCC_PCIE_0_MSTR_AXI_CLK",
+          "register_offset": 438300,
+          "enable_register": 335880,
+          "enable_mask": 2,
+          "model_clock_id": 52,
+          "model_clock_name": "gcc_pcie_0_mstr_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_0_pipe_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2275,
+          "binding": "GCC_PCIE_0_PIPE_CLK",
+          "register_offset": 438316,
+          "enable_register": 335880,
+          "enable_mask": 16,
+          "model_clock_id": 53,
+          "model_clock_name": "gcc_pcie_0_pipe_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_0_slv_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2288,
+          "binding": "GCC_PCIE_0_SLV_AXI_CLK",
+          "register_offset": 438292,
+          "enable_register": 335880,
+          "enable_mask": 1,
+          "model_clock_id": 54,
+          "model_clock_name": "gcc_pcie_0_slv_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_0_slv_q2a_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2303,
+          "binding": "GCC_PCIE_0_SLV_Q2A_AXI_CLK",
+          "register_offset": 438288,
+          "enable_register": 335880,
+          "enable_mask": 32,
+          "model_clock_id": 55,
+          "model_clock_name": "gcc_pcie_0_slv_q2a_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_1_aux_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2316,
+          "binding": "GCC_PCIE_1_AUX_CLK",
+          "register_offset": 577576,
+          "enable_register": 335872,
+          "enable_mask": 536870912,
+          "model_clock_id": 56,
+          "model_clock_name": "gcc_pcie_1_aux_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_1_cfg_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2334,
+          "binding": "GCC_PCIE_1_CFG_AHB_CLK",
+          "register_offset": 577572,
+          "enable_register": 335872,
+          "enable_mask": 268435456,
+          "model_clock_id": 58,
+          "model_clock_name": "gcc_pcie_1_cfg_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_1_mstr_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2349,
+          "binding": "GCC_PCIE_1_MSTR_AXI_CLK",
+          "register_offset": 577564,
+          "enable_register": 335872,
+          "enable_mask": 134217728,
+          "model_clock_id": 59,
+          "model_clock_name": "gcc_pcie_1_mstr_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_1_pipe_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2362,
+          "binding": "GCC_PCIE_1_PIPE_CLK",
+          "register_offset": 577580,
+          "enable_register": 335872,
+          "enable_mask": 1073741824,
+          "model_clock_id": 60,
+          "model_clock_name": "gcc_pcie_1_pipe_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_1_slv_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2375,
+          "binding": "GCC_PCIE_1_SLV_AXI_CLK",
+          "register_offset": 577556,
+          "enable_register": 335872,
+          "enable_mask": 67108864,
+          "model_clock_id": 61,
+          "model_clock_name": "gcc_pcie_1_slv_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_1_slv_q2a_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2390,
+          "binding": "GCC_PCIE_1_SLV_Q2A_AXI_CLK",
+          "register_offset": 577552,
+          "enable_register": 335872,
+          "enable_mask": 33554432,
+          "model_clock_id": 62,
+          "model_clock_name": "gcc_pcie_1_slv_q2a_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_2_aux_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2403,
+          "binding": "GCC_PCIE_2_AUX_CLK",
+          "register_offset": 24616,
+          "enable_register": 335888,
+          "enable_mask": 16384,
+          "model_clock_id": 63,
+          "model_clock_name": "gcc_pcie_2_aux_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_2_cfg_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2421,
+          "binding": "GCC_PCIE_2_CFG_AHB_CLK",
+          "register_offset": 24612,
+          "enable_register": 335888,
+          "enable_mask": 8192,
+          "model_clock_id": 65,
+          "model_clock_name": "gcc_pcie_2_cfg_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_2_mstr_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2436,
+          "binding": "GCC_PCIE_2_MSTR_AXI_CLK",
+          "register_offset": 24604,
+          "enable_register": 335888,
+          "enable_mask": 4096,
+          "model_clock_id": 66,
+          "model_clock_name": "gcc_pcie_2_mstr_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_2_pipe_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2449,
+          "binding": "GCC_PCIE_2_PIPE_CLK",
+          "register_offset": 24620,
+          "enable_register": 335888,
+          "enable_mask": 32768,
+          "model_clock_id": 67,
+          "model_clock_name": "gcc_pcie_2_pipe_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_2_slv_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2462,
+          "binding": "GCC_PCIE_2_SLV_AXI_CLK",
+          "register_offset": 24596,
+          "enable_register": 335888,
+          "enable_mask": 2048,
+          "model_clock_id": 68,
+          "model_clock_name": "gcc_pcie_2_slv_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_2_slv_q2a_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2477,
+          "binding": "GCC_PCIE_2_SLV_Q2A_AXI_CLK",
+          "register_offset": 24592,
+          "enable_register": 335888,
+          "enable_mask": 1024,
+          "model_clock_id": 69,
+          "model_clock_name": "gcc_pcie_2_slv_q2a_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_mdm_clkref_en",
+          "ops": "clk_branch2_ops",
+          "source_line": 2490,
+          "binding": "GCC_PCIE_MDM_CLKREF_EN",
+          "register_offset": 573452,
+          "enable_register": 573452,
+          "enable_mask": 1,
+          "model_clock_id": 70,
+          "model_clock_name": "gcc_pcie_mdm_clkref_en",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_phy_aux_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2503,
+          "binding": "GCC_PCIE_PHY_AUX_CLK",
+          "register_offset": 454660,
+          "enable_register": 454660,
+          "enable_mask": 1,
+          "model_clock_id": 71,
+          "model_clock_name": "gcc_pcie_phy_aux_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_wifi_clkref_en",
+          "ops": "clk_branch2_ops",
+          "source_line": 2521,
+          "binding": "GCC_PCIE_WIFI_CLKREF_EN",
+          "register_offset": 573444,
+          "enable_register": 573444,
+          "enable_mask": 1,
+          "model_clock_id": 73,
+          "model_clock_name": "gcc_pcie_wifi_clkref_en",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pcie_wigig_clkref_en",
+          "ops": "clk_branch2_ops",
+          "source_line": 2534,
+          "binding": "GCC_PCIE_WIGIG_CLKREF_EN",
+          "register_offset": 573448,
+          "enable_register": 573448,
+          "enable_mask": 1,
+          "model_clock_id": 74,
+          "model_clock_name": "gcc_pcie_wigig_clkref_en",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pdm2_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2547,
+          "binding": "GCC_PDM2_CLK",
+          "register_offset": 208908,
+          "enable_register": 208908,
+          "enable_mask": 1,
+          "model_clock_id": 75,
+          "model_clock_name": "gcc_pdm2_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pdm_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2565,
+          "binding": "GCC_PDM_AHB_CLK",
+          "register_offset": 208900,
+          "enable_register": 208900,
+          "enable_mask": 1,
+          "model_clock_id": 77,
+          "model_clock_name": "gcc_pdm_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_pdm_xo4_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2580,
+          "binding": "GCC_PDM_XO4_CLK",
+          "register_offset": 208904,
+          "enable_register": 208904,
+          "enable_mask": 1,
+          "model_clock_id": 78,
+          "model_clock_name": "gcc_pdm_xo4_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_prng_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2593,
+          "binding": "GCC_PRNG_AHB_CLK",
+          "register_offset": 212996,
+          "enable_register": 335872,
+          "enable_mask": 8192,
+          "model_clock_id": 79,
+          "model_clock_name": "gcc_prng_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qmip_camera_nrt_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2606,
+          "binding": "GCC_QMIP_CAMERA_NRT_AHB_CLK",
+          "register_offset": 45080,
+          "enable_register": 45080,
+          "enable_mask": 1,
+          "model_clock_id": 80,
+          "model_clock_name": "gcc_qmip_camera_nrt_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qmip_camera_rt_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2621,
+          "binding": "GCC_QMIP_CAMERA_RT_AHB_CLK",
+          "register_offset": 45084,
+          "enable_register": 45084,
+          "enable_mask": 1,
+          "model_clock_id": 81,
+          "model_clock_name": "gcc_qmip_camera_rt_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qmip_disp_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2636,
+          "binding": "GCC_QMIP_DISP_AHB_CLK",
+          "register_offset": 45088,
+          "enable_register": 45088,
+          "enable_mask": 1,
+          "model_clock_id": 82,
+          "model_clock_name": "gcc_qmip_disp_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qmip_video_cvp_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2651,
+          "binding": "GCC_QMIP_VIDEO_CVP_AHB_CLK",
+          "register_offset": 45072,
+          "enable_register": 45072,
+          "enable_mask": 1,
+          "model_clock_id": 83,
+          "model_clock_name": "gcc_qmip_video_cvp_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qmip_video_vcodec_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2666,
+          "binding": "GCC_QMIP_VIDEO_VCODEC_AHB_CLK",
+          "register_offset": 45076,
+          "enable_register": 45076,
+          "enable_mask": 1,
+          "model_clock_id": 84,
+          "model_clock_name": "gcc_qmip_video_vcodec_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap0_core_2x_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2681,
+          "binding": "GCC_QUPV3_WRAP0_CORE_2X_CLK",
+          "register_offset": 143368,
+          "enable_register": 335880,
+          "enable_mask": 512,
+          "model_clock_id": 85,
+          "model_clock_name": "gcc_qupv3_wrap0_core_2x_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap0_core_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2694,
+          "binding": "GCC_QUPV3_WRAP0_CORE_CLK",
+          "register_offset": 143360,
+          "enable_register": 335880,
+          "enable_mask": 256,
+          "model_clock_id": 86,
+          "model_clock_name": "gcc_qupv3_wrap0_core_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap0_s0_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2707,
+          "binding": "GCC_QUPV3_WRAP0_S0_CLK",
+          "register_offset": 94220,
+          "enable_register": 335880,
+          "enable_mask": 1024,
+          "model_clock_id": 87,
+          "model_clock_name": "gcc_qupv3_wrap0_s0_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap0_s1_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2725,
+          "binding": "GCC_QUPV3_WRAP0_S1_CLK",
+          "register_offset": 94524,
+          "enable_register": 335880,
+          "enable_mask": 2048,
+          "model_clock_id": 89,
+          "model_clock_name": "gcc_qupv3_wrap0_s1_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap0_s2_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2743,
+          "binding": "GCC_QUPV3_WRAP0_S2_CLK",
+          "register_offset": 94828,
+          "enable_register": 335880,
+          "enable_mask": 4096,
+          "model_clock_id": 91,
+          "model_clock_name": "gcc_qupv3_wrap0_s2_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap0_s3_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2761,
+          "binding": "GCC_QUPV3_WRAP0_S3_CLK",
+          "register_offset": 95132,
+          "enable_register": 335880,
+          "enable_mask": 8192,
+          "model_clock_id": 93,
+          "model_clock_name": "gcc_qupv3_wrap0_s3_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap0_s4_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2779,
+          "binding": "GCC_QUPV3_WRAP0_S4_CLK",
+          "register_offset": 95436,
+          "enable_register": 335880,
+          "enable_mask": 16384,
+          "model_clock_id": 95,
+          "model_clock_name": "gcc_qupv3_wrap0_s4_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap0_s5_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2797,
+          "binding": "GCC_QUPV3_WRAP0_S5_CLK",
+          "register_offset": 95740,
+          "enable_register": 335880,
+          "enable_mask": 32768,
+          "model_clock_id": 97,
+          "model_clock_name": "gcc_qupv3_wrap0_s5_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap0_s6_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2815,
+          "binding": "GCC_QUPV3_WRAP0_S6_CLK",
+          "register_offset": 96044,
+          "enable_register": 335880,
+          "enable_mask": 65536,
+          "model_clock_id": 99,
+          "model_clock_name": "gcc_qupv3_wrap0_s6_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap0_s7_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2833,
+          "binding": "GCC_QUPV3_WRAP0_S7_CLK",
+          "register_offset": 96348,
+          "enable_register": 335880,
+          "enable_mask": 131072,
+          "model_clock_id": 101,
+          "model_clock_name": "gcc_qupv3_wrap0_s7_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap1_core_2x_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2851,
+          "binding": "GCC_QUPV3_WRAP1_CORE_2X_CLK",
+          "register_offset": 143680,
+          "enable_register": 335880,
+          "enable_mask": 262144,
+          "model_clock_id": 103,
+          "model_clock_name": "gcc_qupv3_wrap1_core_2x_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap1_core_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2864,
+          "binding": "GCC_QUPV3_WRAP1_CORE_CLK",
+          "register_offset": 143672,
+          "enable_register": 335880,
+          "enable_mask": 524288,
+          "model_clock_id": 104,
+          "model_clock_name": "gcc_qupv3_wrap1_core_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap1_s0_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2877,
+          "binding": "GCC_QUPV3_WRAP1_S0_CLK",
+          "register_offset": 98316,
+          "enable_register": 335880,
+          "enable_mask": 4194304,
+          "model_clock_id": 105,
+          "model_clock_name": "gcc_qupv3_wrap1_s0_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap1_s1_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2895,
+          "binding": "GCC_QUPV3_WRAP1_S1_CLK",
+          "register_offset": 98620,
+          "enable_register": 335880,
+          "enable_mask": 8388608,
+          "model_clock_id": 107,
+          "model_clock_name": "gcc_qupv3_wrap1_s1_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap1_s2_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2913,
+          "binding": "GCC_QUPV3_WRAP1_S2_CLK",
+          "register_offset": 98924,
+          "enable_register": 335880,
+          "enable_mask": 16777216,
+          "model_clock_id": 109,
+          "model_clock_name": "gcc_qupv3_wrap1_s2_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap1_s3_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2931,
+          "binding": "GCC_QUPV3_WRAP1_S3_CLK",
+          "register_offset": 99228,
+          "enable_register": 335880,
+          "enable_mask": 33554432,
+          "model_clock_id": 111,
+          "model_clock_name": "gcc_qupv3_wrap1_s3_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap1_s4_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2949,
+          "binding": "GCC_QUPV3_WRAP1_S4_CLK",
+          "register_offset": 99532,
+          "enable_register": 335880,
+          "enable_mask": 67108864,
+          "model_clock_id": 113,
+          "model_clock_name": "gcc_qupv3_wrap1_s4_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap1_s5_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2967,
+          "binding": "GCC_QUPV3_WRAP1_S5_CLK",
+          "register_offset": 99836,
+          "enable_register": 335880,
+          "enable_mask": 134217728,
+          "model_clock_id": 115,
+          "model_clock_name": "gcc_qupv3_wrap1_s5_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap2_core_2x_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2985,
+          "binding": "GCC_QUPV3_WRAP2_CORE_2X_CLK",
+          "register_offset": 143992,
+          "enable_register": 335888,
+          "enable_mask": 8,
+          "model_clock_id": 117,
+          "model_clock_name": "gcc_qupv3_wrap2_core_2x_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap2_core_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 2998,
+          "binding": "GCC_QUPV3_WRAP2_CORE_CLK",
+          "register_offset": 143984,
+          "enable_register": 335888,
+          "enable_mask": 1,
+          "model_clock_id": 118,
+          "model_clock_name": "gcc_qupv3_wrap2_core_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap2_s0_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3011,
+          "binding": "GCC_QUPV3_WRAP2_S0_CLK",
+          "register_offset": 122892,
+          "enable_register": 335888,
+          "enable_mask": 16,
+          "model_clock_id": 119,
+          "model_clock_name": "gcc_qupv3_wrap2_s0_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap2_s1_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3029,
+          "binding": "GCC_QUPV3_WRAP2_S1_CLK",
+          "register_offset": 123196,
+          "enable_register": 335888,
+          "enable_mask": 32,
+          "model_clock_id": 121,
+          "model_clock_name": "gcc_qupv3_wrap2_s1_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap2_s2_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3047,
+          "binding": "GCC_QUPV3_WRAP2_S2_CLK",
+          "register_offset": 123500,
+          "enable_register": 335888,
+          "enable_mask": 64,
+          "model_clock_id": 123,
+          "model_clock_name": "gcc_qupv3_wrap2_s2_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap2_s3_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3065,
+          "binding": "GCC_QUPV3_WRAP2_S3_CLK",
+          "register_offset": 123804,
+          "enable_register": 335888,
+          "enable_mask": 128,
+          "model_clock_id": 125,
+          "model_clock_name": "gcc_qupv3_wrap2_s3_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap2_s4_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3083,
+          "binding": "GCC_QUPV3_WRAP2_S4_CLK",
+          "register_offset": 124108,
+          "enable_register": 335888,
+          "enable_mask": 256,
+          "model_clock_id": 127,
+          "model_clock_name": "gcc_qupv3_wrap2_s4_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap2_s5_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3101,
+          "binding": "GCC_QUPV3_WRAP2_S5_CLK",
+          "register_offset": 124412,
+          "enable_register": 335888,
+          "enable_mask": 512,
+          "model_clock_id": 129,
+          "model_clock_name": "gcc_qupv3_wrap2_s5_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap_0_m_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3119,
+          "binding": "GCC_QUPV3_WRAP_0_M_AHB_CLK",
+          "register_offset": 94212,
+          "enable_register": 335880,
+          "enable_mask": 64,
+          "model_clock_id": 131,
+          "model_clock_name": "gcc_qupv3_wrap_0_m_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap_0_s_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3132,
+          "binding": "GCC_QUPV3_WRAP_0_S_AHB_CLK",
+          "register_offset": 94216,
+          "enable_register": 335880,
+          "enable_mask": 128,
+          "model_clock_id": 132,
+          "model_clock_name": "gcc_qupv3_wrap_0_s_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap_1_m_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3147,
+          "binding": "GCC_QUPV3_WRAP_1_M_AHB_CLK",
+          "register_offset": 98308,
+          "enable_register": 335880,
+          "enable_mask": 1048576,
+          "model_clock_id": 133,
+          "model_clock_name": "gcc_qupv3_wrap_1_m_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap_1_s_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3160,
+          "binding": "GCC_QUPV3_WRAP_1_S_AHB_CLK",
+          "register_offset": 98312,
+          "enable_register": 335880,
+          "enable_mask": 2097152,
+          "model_clock_id": 134,
+          "model_clock_name": "gcc_qupv3_wrap_1_s_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap_2_m_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3175,
+          "binding": "GCC_QUPV3_WRAP_2_M_AHB_CLK",
+          "register_offset": 122884,
+          "enable_register": 335888,
+          "enable_mask": 4,
+          "model_clock_id": 135,
+          "model_clock_name": "gcc_qupv3_wrap_2_m_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_qupv3_wrap_2_s_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3188,
+          "binding": "GCC_QUPV3_WRAP_2_S_AHB_CLK",
+          "register_offset": 122888,
+          "enable_register": 335888,
+          "enable_mask": 2,
+          "model_clock_id": 136,
+          "model_clock_name": "gcc_qupv3_wrap_2_s_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_sdcc2_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3203,
+          "binding": "GCC_SDCC2_AHB_CLK",
+          "register_offset": 81928,
+          "enable_register": 81928,
+          "enable_mask": 1,
+          "model_clock_id": 137,
+          "model_clock_name": "gcc_sdcc2_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_sdcc2_apps_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3216,
+          "binding": "GCC_SDCC2_APPS_CLK",
+          "register_offset": 81924,
+          "enable_register": 81924,
+          "enable_mask": 1,
+          "model_clock_id": 138,
+          "model_clock_name": "gcc_sdcc2_apps_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_sdcc4_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3234,
+          "binding": "GCC_SDCC4_AHB_CLK",
+          "register_offset": 90120,
+          "enable_register": 90120,
+          "enable_mask": 1,
+          "model_clock_id": 140,
+          "model_clock_name": "gcc_sdcc4_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_sdcc4_apps_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3247,
+          "binding": "GCC_SDCC4_APPS_CLK",
+          "register_offset": 90116,
+          "enable_register": 90116,
+          "enable_mask": 1,
+          "model_clock_id": 141,
+          "model_clock_name": "gcc_sdcc4_apps_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_sys_noc_cpuss_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3265,
+          "binding": "GCC_SYS_NOC_CPUSS_AHB_CLK",
+          "register_offset": 295320,
+          "enable_register": 335872,
+          "enable_mask": 1,
+          "model_clock_id": 143,
+          "model_clock_name": "gcc_sys_noc_cpuss_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_tsif_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3283,
+          "binding": "GCC_TSIF_AHB_CLK",
+          "register_offset": 221188,
+          "enable_register": 221188,
+          "enable_mask": 1,
+          "model_clock_id": 144,
+          "model_clock_name": "gcc_tsif_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_tsif_inactivity_timers_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3296,
+          "binding": "GCC_TSIF_INACTIVITY_TIMERS_CLK",
+          "register_offset": 221196,
+          "enable_register": 221196,
+          "enable_mask": 1,
+          "model_clock_id": 145,
+          "model_clock_name": "gcc_tsif_inactivity_timers_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_tsif_ref_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3309,
+          "binding": "GCC_TSIF_REF_CLK",
+          "register_offset": 221192,
+          "enable_register": 221192,
+          "enable_mask": 1,
+          "model_clock_id": 146,
+          "model_clock_name": "gcc_tsif_ref_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_1x_clkref_en",
+          "ops": "clk_branch2_ops",
+          "source_line": 3327,
+          "binding": "GCC_UFS_1X_CLKREF_EN",
+          "register_offset": 573440,
+          "enable_register": 573440,
+          "enable_mask": 1,
+          "model_clock_id": 148,
+          "model_clock_name": "gcc_ufs_1x_clkref_en",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_card_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3340,
+          "binding": "GCC_UFS_CARD_AHB_CLK",
+          "register_offset": 479256,
+          "enable_register": 479256,
+          "enable_mask": 1,
+          "model_clock_id": 149,
+          "model_clock_name": "gcc_ufs_card_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_card_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3355,
+          "binding": "GCC_UFS_CARD_AXI_CLK",
+          "register_offset": 479248,
+          "enable_register": 479248,
+          "enable_mask": 1,
+          "model_clock_id": 150,
+          "model_clock_name": "gcc_ufs_card_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_card_axi_hw_ctl_clk",
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3375,
+          "binding": "GCC_UFS_CARD_AXI_HW_CTL_CLK",
+          "register_offset": 479248,
+          "enable_register": 479248,
+          "enable_mask": 2,
+          "model_clock_id": 150,
+          "model_clock_name": "gcc_ufs_card_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_card_ice_core_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3395,
+          "binding": "GCC_UFS_CARD_ICE_CORE_CLK",
+          "register_offset": 479332,
+          "enable_register": 479332,
+          "enable_mask": 1,
+          "model_clock_id": 152,
+          "model_clock_name": "gcc_ufs_card_ice_core_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_card_ice_core_hw_ctl_clk",
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3415,
+          "binding": "GCC_UFS_CARD_ICE_CORE_HW_CTL_CLK",
+          "register_offset": 479332,
+          "enable_register": 479332,
+          "enable_mask": 2,
+          "model_clock_id": 152,
+          "model_clock_name": "gcc_ufs_card_ice_core_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_card_phy_aux_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3435,
+          "binding": "GCC_UFS_CARD_PHY_AUX_CLK",
+          "register_offset": 479388,
+          "enable_register": 479388,
+          "enable_mask": 1,
+          "model_clock_id": 154,
+          "model_clock_name": "gcc_ufs_card_phy_aux_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_card_phy_aux_hw_ctl_clk",
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3455,
+          "binding": "GCC_UFS_CARD_PHY_AUX_HW_CTL_CLK",
+          "register_offset": 479388,
+          "enable_register": 479388,
+          "enable_mask": 2,
+          "model_clock_id": 154,
+          "model_clock_name": "gcc_ufs_card_phy_aux_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_card_rx_symbol_0_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3475,
+          "binding": "GCC_UFS_CARD_RX_SYMBOL_0_CLK",
+          "register_offset": 479264,
+          "enable_register": 479264,
+          "enable_mask": 1,
+          "model_clock_id": 156,
+          "model_clock_name": "gcc_ufs_card_rx_symbol_0_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_card_rx_symbol_1_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3488,
+          "binding": "GCC_UFS_CARD_RX_SYMBOL_1_CLK",
+          "register_offset": 479416,
+          "enable_register": 479416,
+          "enable_mask": 1,
+          "model_clock_id": 157,
+          "model_clock_name": "gcc_ufs_card_rx_symbol_1_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_card_tx_symbol_0_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3501,
+          "binding": "GCC_UFS_CARD_TX_SYMBOL_0_CLK",
+          "register_offset": 479260,
+          "enable_register": 479260,
+          "enable_mask": 1,
+          "model_clock_id": 158,
+          "model_clock_name": "gcc_ufs_card_tx_symbol_0_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_card_unipro_core_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3514,
+          "binding": "GCC_UFS_CARD_UNIPRO_CORE_CLK",
+          "register_offset": 479324,
+          "enable_register": 479324,
+          "enable_mask": 1,
+          "model_clock_id": 159,
+          "model_clock_name": "gcc_ufs_card_unipro_core_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_card_unipro_core_hw_ctl_clk",
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3534,
+          "binding": "GCC_UFS_CARD_UNIPRO_CORE_HW_CTL_CLK",
+          "register_offset": 479324,
+          "enable_register": 479324,
+          "enable_mask": 2,
+          "model_clock_id": 159,
+          "model_clock_name": "gcc_ufs_card_unipro_core_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_phy_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3554,
+          "binding": "GCC_UFS_PHY_AHB_CLK",
+          "register_offset": 487448,
+          "enable_register": 487448,
+          "enable_mask": 1,
+          "model_clock_id": 161,
+          "model_clock_name": "gcc_ufs_phy_ahb_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_phy_axi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3569,
+          "binding": "GCC_UFS_PHY_AXI_CLK",
+          "register_offset": 487440,
+          "enable_register": 487440,
+          "enable_mask": 1,
+          "model_clock_id": 162,
+          "model_clock_name": "gcc_ufs_phy_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_phy_axi_hw_ctl_clk",
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3589,
+          "binding": "GCC_UFS_PHY_AXI_HW_CTL_CLK",
+          "register_offset": 487440,
+          "enable_register": 487440,
+          "enable_mask": 2,
+          "model_clock_id": 162,
+          "model_clock_name": "gcc_ufs_phy_axi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_phy_ice_core_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3609,
+          "binding": "GCC_UFS_PHY_ICE_CORE_CLK",
+          "register_offset": 487524,
+          "enable_register": 487524,
+          "enable_mask": 1,
+          "model_clock_id": 164,
+          "model_clock_name": "gcc_ufs_phy_ice_core_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_phy_ice_core_hw_ctl_clk",
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3629,
+          "binding": "GCC_UFS_PHY_ICE_CORE_HW_CTL_CLK",
+          "register_offset": 487524,
+          "enable_register": 487524,
+          "enable_mask": 2,
+          "model_clock_id": 164,
+          "model_clock_name": "gcc_ufs_phy_ice_core_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_phy_phy_aux_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3649,
+          "binding": "GCC_UFS_PHY_PHY_AUX_CLK",
+          "register_offset": 487580,
+          "enable_register": 487580,
+          "enable_mask": 1,
+          "model_clock_id": 166,
+          "model_clock_name": "gcc_ufs_phy_phy_aux_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_phy_phy_aux_hw_ctl_clk",
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3669,
+          "binding": "GCC_UFS_PHY_PHY_AUX_HW_CTL_CLK",
+          "register_offset": 487580,
+          "enable_register": 487580,
+          "enable_mask": 2,
+          "model_clock_id": 166,
+          "model_clock_name": "gcc_ufs_phy_phy_aux_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_phy_rx_symbol_0_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3689,
+          "binding": "GCC_UFS_PHY_RX_SYMBOL_0_CLK",
+          "register_offset": 487456,
+          "enable_register": 487456,
+          "enable_mask": 1,
+          "model_clock_id": 168,
+          "model_clock_name": "gcc_ufs_phy_rx_symbol_0_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_phy_rx_symbol_1_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3702,
+          "binding": "GCC_UFS_PHY_RX_SYMBOL_1_CLK",
+          "register_offset": 487608,
+          "enable_register": 487608,
+          "enable_mask": 1,
+          "model_clock_id": 169,
+          "model_clock_name": "gcc_ufs_phy_rx_symbol_1_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_phy_tx_symbol_0_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3715,
+          "binding": "GCC_UFS_PHY_TX_SYMBOL_0_CLK",
+          "register_offset": 487452,
+          "enable_register": 487452,
+          "enable_mask": 1,
+          "model_clock_id": 170,
+          "model_clock_name": "gcc_ufs_phy_tx_symbol_0_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_phy_unipro_core_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3728,
+          "binding": "GCC_UFS_PHY_UNIPRO_CORE_CLK",
+          "register_offset": 487516,
+          "enable_register": 487516,
+          "enable_mask": 1,
+          "model_clock_id": 171,
+          "model_clock_name": "gcc_ufs_phy_unipro_core_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_ufs_phy_unipro_core_hw_ctl_clk",
+          "ops": "clk_branch2_hw_ctl_ops",
+          "source_line": 3748,
+          "binding": "GCC_UFS_PHY_UNIPRO_CORE_HW_CTL_CLK",
+          "register_offset": 487516,
+          "enable_register": 487516,
+          "enable_mask": 2,
+          "model_clock_id": 171,
+          "model_clock_name": "gcc_ufs_phy_unipro_core_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_usb30_prim_master_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3768,
+          "binding": "GCC_USB30_PRIM_MASTER_CLK",
+          "register_offset": 61456,
+          "enable_register": 61456,
+          "enable_mask": 1,
+          "model_clock_id": 173,
+          "model_clock_name": "gcc_usb30_prim_master_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_usb30_prim_mock_utmi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3786,
+          "binding": "GCC_USB30_PRIM_MOCK_UTMI_CLK",
+          "register_offset": 61468,
+          "enable_register": 61468,
+          "enable_mask": 1,
+          "model_clock_id": 175,
+          "model_clock_name": "gcc_usb30_prim_mock_utmi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_usb30_prim_sleep_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3804,
+          "binding": "GCC_USB30_PRIM_SLEEP_CLK",
+          "register_offset": 61464,
+          "enable_register": 61464,
+          "enable_mask": 1,
+          "model_clock_id": 178,
+          "model_clock_name": "gcc_usb30_prim_sleep_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_usb30_sec_master_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3817,
+          "binding": "GCC_USB30_SEC_MASTER_CLK",
+          "register_offset": 65552,
+          "enable_register": 65552,
+          "enable_mask": 1,
+          "model_clock_id": 179,
+          "model_clock_name": "gcc_usb30_sec_master_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_usb30_sec_mock_utmi_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3835,
+          "binding": "GCC_USB30_SEC_MOCK_UTMI_CLK",
+          "register_offset": 65564,
+          "enable_register": 65564,
+          "enable_mask": 1,
+          "model_clock_id": 181,
+          "model_clock_name": "gcc_usb30_sec_mock_utmi_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_usb30_sec_sleep_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3853,
+          "binding": "GCC_USB30_SEC_SLEEP_CLK",
+          "register_offset": 65560,
+          "enable_register": 65560,
+          "enable_mask": 1,
+          "model_clock_id": 184,
+          "model_clock_name": "gcc_usb30_sec_sleep_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_usb3_prim_phy_aux_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3866,
+          "binding": "GCC_USB3_PRIM_PHY_AUX_CLK",
+          "register_offset": 61524,
+          "enable_register": 61524,
+          "enable_mask": 1,
+          "model_clock_id": 185,
+          "model_clock_name": "gcc_usb3_prim_phy_aux_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_usb3_prim_phy_com_aux_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3884,
+          "binding": "GCC_USB3_PRIM_PHY_COM_AUX_CLK",
+          "register_offset": 61528,
+          "enable_register": 61528,
+          "enable_mask": 1,
+          "model_clock_id": 187,
+          "model_clock_name": "gcc_usb3_prim_phy_com_aux_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_usb3_prim_phy_pipe_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3902,
+          "binding": "GCC_USB3_PRIM_PHY_PIPE_CLK",
+          "register_offset": 61532,
+          "enable_register": 61532,
+          "enable_mask": 1,
+          "model_clock_id": 188,
+          "model_clock_name": "gcc_usb3_prim_phy_pipe_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_usb3_sec_clkref_en",
+          "ops": "clk_branch2_ops",
+          "source_line": 3920,
+          "binding": "GCC_USB3_SEC_CLKREF_EN",
+          "register_offset": 573456,
+          "enable_register": 573456,
+          "enable_mask": 1,
+          "model_clock_id": 190,
+          "model_clock_name": "gcc_usb3_sec_clkref_en",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_usb3_sec_phy_aux_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3933,
+          "binding": "GCC_USB3_SEC_PHY_AUX_CLK",
+          "register_offset": 65620,
+          "enable_register": 65620,
+          "enable_mask": 1,
+          "model_clock_id": 191,
+          "model_clock_name": "gcc_usb3_sec_phy_aux_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_usb3_sec_phy_com_aux_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3951,
+          "binding": "GCC_USB3_SEC_PHY_COM_AUX_CLK",
+          "register_offset": 65624,
+          "enable_register": 65624,
+          "enable_mask": 1,
+          "model_clock_id": 193,
+          "model_clock_name": "gcc_usb3_sec_phy_com_aux_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_usb3_sec_phy_pipe_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3969,
+          "binding": "GCC_USB3_SEC_PHY_PIPE_CLK",
+          "register_offset": 65628,
+          "enable_register": 65628,
+          "enable_mask": 1,
+          "model_clock_id": 194,
+          "model_clock_name": "gcc_usb3_sec_phy_pipe_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_video_ahb_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 3987,
+          "binding": "GCC_VIDEO_AHB_CLK",
+          "register_offset": 45060,
+          "enable_register": 45060,
+          "enable_mask": 1,
+          "model_clock_id": 196,
+          "model_clock_name": "gcc_video_ahb_clk",
+          "probe_only": true
+        },
+        {
+          "name": "gcc_video_axi0_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 4003,
+          "binding": "GCC_VIDEO_AXI0_CLK",
+          "register_offset": 45092,
+          "enable_register": 45092,
+          "enable_mask": 1,
+          "model_clock_id": 197,
+          "model_clock_name": "gcc_video_axi0_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_video_axi1_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 4016,
+          "binding": "GCC_VIDEO_AXI1_CLK",
+          "register_offset": 45096,
+          "enable_register": 45096,
+          "enable_mask": 1,
+          "model_clock_id": 198,
+          "model_clock_name": "gcc_video_axi1_clk",
+          "probe_only": false
+        },
+        {
+          "name": "gcc_video_xo_clk",
+          "ops": "clk_branch2_ops",
+          "source_line": 4029,
+          "binding": "GCC_VIDEO_XO_CLK",
+          "register_offset": 45116,
+          "enable_register": 45116,
+          "enable_mask": 1,
+          "model_clock_id": 199,
+          "model_clock_name": "gcc_video_xo_clk",
+          "probe_only": false
+        }
+      ],
+      "registers": [
+        {
+          "offset": 24592,
+          "model_clock_id": 69,
+          "model_clock_name": "gcc_pcie_2_slv_q2a_axi_clk",
+          "enable_register": 335888,
+          "enable_mask": 1024,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 24596,
+          "model_clock_id": 68,
+          "model_clock_name": "gcc_pcie_2_slv_axi_clk",
+          "enable_register": 335888,
+          "enable_mask": 2048,
+          "hwcg_register": 24596,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 24604,
+          "model_clock_id": 66,
+          "model_clock_name": "gcc_pcie_2_mstr_axi_clk",
+          "enable_register": 335888,
+          "enable_mask": 4096,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 24612,
+          "model_clock_id": 65,
+          "model_clock_name": "gcc_pcie_2_cfg_ahb_clk",
+          "enable_register": 335888,
+          "enable_mask": 8192,
+          "hwcg_register": 24612,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 24616,
+          "model_clock_id": 63,
+          "model_clock_name": "gcc_pcie_2_aux_clk",
+          "enable_register": 335888,
+          "enable_mask": 16384,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 24620,
+          "model_clock_id": 67,
+          "model_clock_name": "gcc_pcie_2_pipe_clk",
+          "enable_register": 335888,
+          "enable_mask": 32768,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 45060,
+          "model_clock_id": 196,
+          "model_clock_name": "gcc_video_ahb_clk",
+          "enable_register": 45060,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": false
+        },
+        {
+          "offset": 45064,
+          "model_clock_id": 10,
+          "model_clock_name": "gcc_camera_ahb_clk",
+          "enable_register": 45064,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": false
+        },
+        {
+          "offset": 45068,
+          "model_clock_id": 23,
+          "model_clock_name": "gcc_disp_ahb_clk",
+          "enable_register": 45068,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": false
+        },
+        {
+          "offset": 45072,
+          "model_clock_id": 83,
+          "model_clock_name": "gcc_qmip_video_cvp_ahb_clk",
+          "enable_register": 45072,
+          "enable_mask": 1,
+          "hwcg_register": 45072,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 45076,
+          "model_clock_id": 84,
+          "model_clock_name": "gcc_qmip_video_vcodec_ahb_clk",
+          "enable_register": 45076,
+          "enable_mask": 1,
+          "hwcg_register": 45076,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 45080,
+          "model_clock_id": 80,
+          "model_clock_name": "gcc_qmip_camera_nrt_ahb_clk",
+          "enable_register": 45080,
+          "enable_mask": 1,
+          "hwcg_register": 45080,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 45084,
+          "model_clock_id": 81,
+          "model_clock_name": "gcc_qmip_camera_rt_ahb_clk",
+          "enable_register": 45084,
+          "enable_mask": 1,
+          "hwcg_register": 45084,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 45088,
+          "model_clock_id": 82,
+          "model_clock_name": "gcc_qmip_disp_ahb_clk",
+          "enable_register": 45088,
+          "enable_mask": 1,
+          "hwcg_register": 45088,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 45092,
+          "model_clock_id": 197,
+          "model_clock_name": "gcc_video_axi0_clk",
+          "enable_register": 45092,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 45096,
+          "model_clock_id": 198,
+          "model_clock_name": "gcc_video_axi1_clk",
+          "enable_register": 45096,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 45100,
+          "model_clock_id": 11,
+          "model_clock_name": "gcc_camera_hf_axi_clk",
+          "enable_register": 45100,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 45104,
+          "model_clock_id": 12,
+          "model_clock_name": "gcc_camera_sf_axi_clk",
+          "enable_register": 45104,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 45108,
+          "model_clock_id": 24,
+          "model_clock_name": "gcc_disp_hf_axi_clk",
+          "enable_register": 45108,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 45112,
+          "model_clock_id": 25,
+          "model_clock_name": "gcc_disp_sf_axi_clk",
+          "enable_register": 45112,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 45116,
+          "model_clock_id": 199,
+          "model_clock_name": "gcc_video_xo_clk",
+          "enable_register": 45116,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 45120,
+          "model_clock_id": 13,
+          "model_clock_name": "gcc_camera_xo_clk",
+          "enable_register": 45120,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 45124,
+          "model_clock_id": 26,
+          "model_clock_name": "gcc_disp_xo_clk",
+          "enable_register": 45124,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 61456,
+          "model_clock_id": 173,
+          "model_clock_name": "gcc_usb30_prim_master_clk",
+          "enable_register": 61456,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 61464,
+          "model_clock_id": 178,
+          "model_clock_name": "gcc_usb30_prim_sleep_clk",
+          "enable_register": 61464,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 61468,
+          "model_clock_id": 175,
+          "model_clock_name": "gcc_usb30_prim_mock_utmi_clk",
+          "enable_register": 61468,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 61524,
+          "model_clock_id": 185,
+          "model_clock_name": "gcc_usb3_prim_phy_aux_clk",
+          "enable_register": 61524,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 61528,
+          "model_clock_id": 187,
+          "model_clock_name": "gcc_usb3_prim_phy_com_aux_clk",
+          "enable_register": 61528,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 61532,
+          "model_clock_id": 188,
+          "model_clock_name": "gcc_usb3_prim_phy_pipe_clk",
+          "enable_register": 61532,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 61564,
+          "model_clock_id": 14,
+          "model_clock_name": "gcc_cfg_noc_usb3_prim_axi_clk",
+          "enable_register": 61564,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 61568,
+          "model_clock_id": 7,
+          "model_clock_name": "gcc_aggre_usb3_prim_axi_clk",
+          "enable_register": 61568,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 65552,
+          "model_clock_id": 179,
+          "model_clock_name": "gcc_usb30_sec_master_clk",
+          "enable_register": 65552,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 65560,
+          "model_clock_id": 184,
+          "model_clock_name": "gcc_usb30_sec_sleep_clk",
+          "enable_register": 65560,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 65564,
+          "model_clock_id": 181,
+          "model_clock_name": "gcc_usb30_sec_mock_utmi_clk",
+          "enable_register": 65564,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 65620,
+          "model_clock_id": 191,
+          "model_clock_name": "gcc_usb3_sec_phy_aux_clk",
+          "enable_register": 65620,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 65624,
+          "model_clock_id": 193,
+          "model_clock_name": "gcc_usb3_sec_phy_com_aux_clk",
+          "enable_register": 65624,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 65628,
+          "model_clock_id": 194,
+          "model_clock_name": "gcc_usb3_sec_phy_pipe_clk",
+          "enable_register": 65628,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 65660,
+          "model_clock_id": 15,
+          "model_clock_name": "gcc_cfg_noc_usb3_sec_axi_clk",
+          "enable_register": 65660,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 65664,
+          "model_clock_id": 8,
+          "model_clock_name": "gcc_aggre_usb3_sec_axi_clk",
+          "enable_register": 65664,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 81924,
+          "model_clock_id": 138,
+          "model_clock_name": "gcc_sdcc2_apps_clk",
+          "enable_register": 81924,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 81928,
+          "model_clock_id": 137,
+          "model_clock_name": "gcc_sdcc2_ahb_clk",
+          "enable_register": 81928,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 90116,
+          "model_clock_id": 141,
+          "model_clock_name": "gcc_sdcc4_apps_clk",
+          "enable_register": 90116,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 90120,
+          "model_clock_id": 140,
+          "model_clock_name": "gcc_sdcc4_ahb_clk",
+          "enable_register": 90120,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 94212,
+          "model_clock_id": 131,
+          "model_clock_name": "gcc_qupv3_wrap_0_m_ahb_clk",
+          "enable_register": 335880,
+          "enable_mask": 64,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 94216,
+          "model_clock_id": 132,
+          "model_clock_name": "gcc_qupv3_wrap_0_s_ahb_clk",
+          "enable_register": 335880,
+          "enable_mask": 128,
+          "hwcg_register": 94216,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 94220,
+          "model_clock_id": 87,
+          "model_clock_name": "gcc_qupv3_wrap0_s0_clk",
+          "enable_register": 335880,
+          "enable_mask": 1024,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 94524,
+          "model_clock_id": 89,
+          "model_clock_name": "gcc_qupv3_wrap0_s1_clk",
+          "enable_register": 335880,
+          "enable_mask": 2048,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 94828,
+          "model_clock_id": 91,
+          "model_clock_name": "gcc_qupv3_wrap0_s2_clk",
+          "enable_register": 335880,
+          "enable_mask": 4096,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 95132,
+          "model_clock_id": 93,
+          "model_clock_name": "gcc_qupv3_wrap0_s3_clk",
+          "enable_register": 335880,
+          "enable_mask": 8192,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 95436,
+          "model_clock_id": 95,
+          "model_clock_name": "gcc_qupv3_wrap0_s4_clk",
+          "enable_register": 335880,
+          "enable_mask": 16384,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 95740,
+          "model_clock_id": 97,
+          "model_clock_name": "gcc_qupv3_wrap0_s5_clk",
+          "enable_register": 335880,
+          "enable_mask": 32768,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 96044,
+          "model_clock_id": 99,
+          "model_clock_name": "gcc_qupv3_wrap0_s6_clk",
+          "enable_register": 335880,
+          "enable_mask": 65536,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 96348,
+          "model_clock_id": 101,
+          "model_clock_name": "gcc_qupv3_wrap0_s7_clk",
+          "enable_register": 335880,
+          "enable_mask": 131072,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 98308,
+          "model_clock_id": 133,
+          "model_clock_name": "gcc_qupv3_wrap_1_m_ahb_clk",
+          "enable_register": 335880,
+          "enable_mask": 1048576,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 98312,
+          "model_clock_id": 134,
+          "model_clock_name": "gcc_qupv3_wrap_1_s_ahb_clk",
+          "enable_register": 335880,
+          "enable_mask": 2097152,
+          "hwcg_register": 98312,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 98316,
+          "model_clock_id": 105,
+          "model_clock_name": "gcc_qupv3_wrap1_s0_clk",
+          "enable_register": 335880,
+          "enable_mask": 4194304,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 98620,
+          "model_clock_id": 107,
+          "model_clock_name": "gcc_qupv3_wrap1_s1_clk",
+          "enable_register": 335880,
+          "enable_mask": 8388608,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 98924,
+          "model_clock_id": 109,
+          "model_clock_name": "gcc_qupv3_wrap1_s2_clk",
+          "enable_register": 335880,
+          "enable_mask": 16777216,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 99228,
+          "model_clock_id": 111,
+          "model_clock_name": "gcc_qupv3_wrap1_s3_clk",
+          "enable_register": 335880,
+          "enable_mask": 33554432,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 99532,
+          "model_clock_id": 113,
+          "model_clock_name": "gcc_qupv3_wrap1_s4_clk",
+          "enable_register": 335880,
+          "enable_mask": 67108864,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 99836,
+          "model_clock_id": 115,
+          "model_clock_name": "gcc_qupv3_wrap1_s5_clk",
+          "enable_register": 335880,
+          "enable_mask": 134217728,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 122884,
+          "model_clock_id": 135,
+          "model_clock_name": "gcc_qupv3_wrap_2_m_ahb_clk",
+          "enable_register": 335888,
+          "enable_mask": 4,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 122888,
+          "model_clock_id": 136,
+          "model_clock_name": "gcc_qupv3_wrap_2_s_ahb_clk",
+          "enable_register": 335888,
+          "enable_mask": 2,
+          "hwcg_register": 122888,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 122892,
+          "model_clock_id": 119,
+          "model_clock_name": "gcc_qupv3_wrap2_s0_clk",
+          "enable_register": 335888,
+          "enable_mask": 16,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 123196,
+          "model_clock_id": 121,
+          "model_clock_name": "gcc_qupv3_wrap2_s1_clk",
+          "enable_register": 335888,
+          "enable_mask": 32,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 123500,
+          "model_clock_id": 123,
+          "model_clock_name": "gcc_qupv3_wrap2_s2_clk",
+          "enable_register": 335888,
+          "enable_mask": 64,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 123804,
+          "model_clock_id": 125,
+          "model_clock_name": "gcc_qupv3_wrap2_s3_clk",
+          "enable_register": 335888,
+          "enable_mask": 128,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 124108,
+          "model_clock_id": 127,
+          "model_clock_name": "gcc_qupv3_wrap2_s4_clk",
+          "enable_register": 335888,
+          "enable_mask": 256,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 124412,
+          "model_clock_id": 129,
+          "model_clock_name": "gcc_qupv3_wrap2_s5_clk",
+          "enable_register": 335888,
+          "enable_mask": 512,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 143360,
+          "model_clock_id": 86,
+          "model_clock_name": "gcc_qupv3_wrap0_core_clk",
+          "enable_register": 335880,
+          "enable_mask": 256,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 143368,
+          "model_clock_id": 85,
+          "model_clock_name": "gcc_qupv3_wrap0_core_2x_clk",
+          "enable_register": 335880,
+          "enable_mask": 512,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 143672,
+          "model_clock_id": 104,
+          "model_clock_name": "gcc_qupv3_wrap1_core_clk",
+          "enable_register": 335880,
+          "enable_mask": 524288,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 143680,
+          "model_clock_id": 103,
+          "model_clock_name": "gcc_qupv3_wrap1_core_2x_clk",
+          "enable_register": 335880,
+          "enable_mask": 262144,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 143984,
+          "model_clock_id": 118,
+          "model_clock_name": "gcc_qupv3_wrap2_core_clk",
+          "enable_register": 335888,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 143992,
+          "model_clock_id": 117,
+          "model_clock_name": "gcc_qupv3_wrap2_core_2x_clk",
+          "enable_register": 335888,
+          "enable_mask": 8,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 208900,
+          "model_clock_id": 77,
+          "model_clock_name": "gcc_pdm_ahb_clk",
+          "enable_register": 208900,
+          "enable_mask": 1,
+          "hwcg_register": 208900,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 208904,
+          "model_clock_id": 78,
+          "model_clock_name": "gcc_pdm_xo4_clk",
+          "enable_register": 208904,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 208908,
+          "model_clock_id": 75,
+          "model_clock_name": "gcc_pdm2_clk",
+          "enable_register": 208908,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 212996,
+          "model_clock_id": 79,
+          "model_clock_name": "gcc_prng_ahb_clk",
+          "enable_register": 335872,
+          "enable_mask": 8192,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 221188,
+          "model_clock_id": 144,
+          "model_clock_name": "gcc_tsif_ahb_clk",
+          "enable_register": 221188,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 221192,
+          "model_clock_id": 146,
+          "model_clock_name": "gcc_tsif_ref_clk",
+          "enable_register": 221192,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 221196,
+          "model_clock_id": 145,
+          "model_clock_name": "gcc_tsif_inactivity_timers_clk",
+          "enable_register": 221196,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 229380,
+          "model_clock_id": 9,
+          "model_clock_name": "gcc_boot_rom_ahb_clk",
+          "enable_register": 335872,
+          "enable_mask": 1024,
+          "hwcg_register": 229380,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 294912,
+          "model_clock_id": 16,
+          "model_clock_name": "gcc_cpuss_ahb_clk",
+          "enable_register": 335872,
+          "enable_mask": 2097152,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 294916,
+          "model_clock_id": 20,
+          "model_clock_name": "gcc_cpuss_rbcpr_clk",
+          "enable_register": 294916,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 295308,
+          "model_clock_id": 19,
+          "model_clock_name": "gcc_cpuss_dvm_bus_clk",
+          "enable_register": 295308,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": false
+        },
+        {
+          "offset": 295320,
+          "model_clock_id": 143,
+          "model_clock_name": "gcc_sys_noc_cpuss_ahb_clk",
+          "enable_register": 335872,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 315396,
+          "model_clock_id": 42,
+          "model_clock_name": "gcc_npu_cfg_ahb_clk",
+          "enable_register": 315396,
+          "enable_mask": 1,
+          "hwcg_register": 315396,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 315400,
+          "model_clock_id": 39,
+          "model_clock_name": "gcc_npu_axi_clk",
+          "enable_register": 315400,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 315404,
+          "model_clock_id": 43,
+          "model_clock_name": "gcc_npu_dma_clk",
+          "enable_register": 315404,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 409600,
+          "model_clock_id": 27,
+          "model_clock_name": "gcc_gp1_clk",
+          "enable_register": 409600,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 413696,
+          "model_clock_id": 29,
+          "model_clock_name": "gcc_gp2_clk",
+          "enable_register": 413696,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 417792,
+          "model_clock_id": 31,
+          "model_clock_name": "gcc_gp3_clk",
+          "enable_register": 417792,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 438288,
+          "model_clock_id": 55,
+          "model_clock_name": "gcc_pcie_0_slv_q2a_axi_clk",
+          "enable_register": 335880,
+          "enable_mask": 32,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 438292,
+          "model_clock_id": 54,
+          "model_clock_name": "gcc_pcie_0_slv_axi_clk",
+          "enable_register": 335880,
+          "enable_mask": 1,
+          "hwcg_register": 438292,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 438300,
+          "model_clock_id": 52,
+          "model_clock_name": "gcc_pcie_0_mstr_axi_clk",
+          "enable_register": 335880,
+          "enable_mask": 2,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 438308,
+          "model_clock_id": 51,
+          "model_clock_name": "gcc_pcie_0_cfg_ahb_clk",
+          "enable_register": 335880,
+          "enable_mask": 4,
+          "hwcg_register": 438308,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 438312,
+          "model_clock_id": 49,
+          "model_clock_name": "gcc_pcie_0_aux_clk",
+          "enable_register": 335880,
+          "enable_mask": 8,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 438316,
+          "model_clock_id": 53,
+          "model_clock_name": "gcc_pcie_0_pipe_clk",
+          "enable_register": 335880,
+          "enable_mask": 16,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 454660,
+          "model_clock_id": 71,
+          "model_clock_name": "gcc_pcie_phy_aux_clk",
+          "enable_register": 454660,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 454700,
+          "model_clock_id": 46,
+          "model_clock_name": "gcc_pcie0_phy_refgen_clk",
+          "enable_register": 454700,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 454704,
+          "model_clock_id": 47,
+          "model_clock_name": "gcc_pcie1_phy_refgen_clk",
+          "enable_register": 454704,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 454708,
+          "model_clock_id": 48,
+          "model_clock_name": "gcc_pcie2_phy_refgen_clk",
+          "enable_register": 454708,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 462852,
+          "model_clock_id": 33,
+          "model_clock_name": "gcc_gpu_cfg_ahb_clk",
+          "enable_register": 462852,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": false
+        },
+        {
+          "offset": 462860,
+          "model_clock_id": 37,
+          "model_clock_name": "gcc_gpu_memnoc_gfx_clk",
+          "enable_register": 462860,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 462872,
+          "model_clock_id": 38,
+          "model_clock_name": "gcc_gpu_snoc_dvm_gfx_clk",
+          "enable_register": 462872,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 463188,
+          "model_clock_id": 21,
+          "model_clock_name": "gcc_ddrss_gpu_axi_clk",
+          "enable_register": 463188,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 471044,
+          "model_clock_id": 41,
+          "model_clock_name": "gcc_npu_bwmon_cfg_ahb_clk",
+          "enable_register": 471044,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 471048,
+          "model_clock_id": 40,
+          "model_clock_name": "gcc_npu_bwmon_axi_clk",
+          "enable_register": 471048,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 479248,
+          "model_clock_id": 150,
+          "model_clock_name": "gcc_ufs_card_axi_clk",
+          "enable_register": 479248,
+          "enable_mask": 1,
+          "hwcg_register": 479248,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 479256,
+          "model_clock_id": 149,
+          "model_clock_name": "gcc_ufs_card_ahb_clk",
+          "enable_register": 479256,
+          "enable_mask": 1,
+          "hwcg_register": 479256,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 479260,
+          "model_clock_id": 158,
+          "model_clock_name": "gcc_ufs_card_tx_symbol_0_clk",
+          "enable_register": 479260,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 479264,
+          "model_clock_id": 156,
+          "model_clock_name": "gcc_ufs_card_rx_symbol_0_clk",
+          "enable_register": 479264,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 479324,
+          "model_clock_id": 159,
+          "model_clock_name": "gcc_ufs_card_unipro_core_clk",
+          "enable_register": 479324,
+          "enable_mask": 1,
+          "hwcg_register": 479324,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 479332,
+          "model_clock_id": 152,
+          "model_clock_name": "gcc_ufs_card_ice_core_clk",
+          "enable_register": 479332,
+          "enable_mask": 1,
+          "hwcg_register": 479332,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 479388,
+          "model_clock_id": 154,
+          "model_clock_name": "gcc_ufs_card_phy_aux_clk",
+          "enable_register": 479388,
+          "enable_mask": 1,
+          "hwcg_register": 479388,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 479416,
+          "model_clock_id": 157,
+          "model_clock_name": "gcc_ufs_card_rx_symbol_1_clk",
+          "enable_register": 479416,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 479436,
+          "model_clock_id": 5,
+          "model_clock_name": "gcc_aggre_ufs_card_axi_clk",
+          "enable_register": 479436,
+          "enable_mask": 1,
+          "hwcg_register": 479436,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 487440,
+          "model_clock_id": 162,
+          "model_clock_name": "gcc_ufs_phy_axi_clk",
+          "enable_register": 487440,
+          "enable_mask": 1,
+          "hwcg_register": 487440,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 487448,
+          "model_clock_id": 161,
+          "model_clock_name": "gcc_ufs_phy_ahb_clk",
+          "enable_register": 487448,
+          "enable_mask": 1,
+          "hwcg_register": 487448,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 487452,
+          "model_clock_id": 170,
+          "model_clock_name": "gcc_ufs_phy_tx_symbol_0_clk",
+          "enable_register": 487452,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 487456,
+          "model_clock_id": 168,
+          "model_clock_name": "gcc_ufs_phy_rx_symbol_0_clk",
+          "enable_register": 487456,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 487516,
+          "model_clock_id": 171,
+          "model_clock_name": "gcc_ufs_phy_unipro_core_clk",
+          "enable_register": 487516,
+          "enable_mask": 1,
+          "hwcg_register": 487516,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 487524,
+          "model_clock_id": 164,
+          "model_clock_name": "gcc_ufs_phy_ice_core_clk",
+          "enable_register": 487524,
+          "enable_mask": 1,
+          "hwcg_register": 487524,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 487580,
+          "model_clock_id": 166,
+          "model_clock_name": "gcc_ufs_phy_phy_aux_clk",
+          "enable_register": 487580,
+          "enable_mask": 1,
+          "hwcg_register": 487580,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 487608,
+          "model_clock_id": 169,
+          "model_clock_name": "gcc_ufs_phy_rx_symbol_1_clk",
+          "enable_register": 487608,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 487628,
+          "model_clock_id": 6,
+          "model_clock_name": "gcc_aggre_ufs_phy_axi_clk",
+          "enable_register": 487628,
+          "enable_mask": 1,
+          "hwcg_register": 487628,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 573440,
+          "model_clock_id": 148,
+          "model_clock_name": "gcc_ufs_1x_clkref_en",
+          "enable_register": 573440,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 573444,
+          "model_clock_id": 73,
+          "model_clock_name": "gcc_pcie_wifi_clkref_en",
+          "enable_register": 573444,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 573448,
+          "model_clock_id": 74,
+          "model_clock_name": "gcc_pcie_wigig_clkref_en",
+          "enable_register": 573448,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 573452,
+          "model_clock_id": 70,
+          "model_clock_name": "gcc_pcie_mdm_clkref_en",
+          "enable_register": 573452,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 573456,
+          "model_clock_id": 190,
+          "model_clock_name": "gcc_usb3_sec_clkref_en",
+          "enable_register": 573456,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 573460,
+          "model_clock_id": 36,
+          "model_clock_name": "gcc_gpu_iref_en",
+          "enable_register": 573460,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 577552,
+          "model_clock_id": 62,
+          "model_clock_name": "gcc_pcie_1_slv_q2a_axi_clk",
+          "enable_register": 335872,
+          "enable_mask": 33554432,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 577556,
+          "model_clock_id": 61,
+          "model_clock_name": "gcc_pcie_1_slv_axi_clk",
+          "enable_register": 335872,
+          "enable_mask": 67108864,
+          "hwcg_register": 577556,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 577564,
+          "model_clock_id": 59,
+          "model_clock_name": "gcc_pcie_1_mstr_axi_clk",
+          "enable_register": 335872,
+          "enable_mask": 134217728,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 577572,
+          "model_clock_id": 58,
+          "model_clock_name": "gcc_pcie_1_cfg_ahb_clk",
+          "enable_register": 335872,
+          "enable_mask": 268435456,
+          "hwcg_register": 577572,
+          "hwcg_mask": 2,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 577576,
+          "model_clock_id": 56,
+          "model_clock_name": "gcc_pcie_1_aux_clk",
+          "enable_register": 335872,
+          "enable_mask": 536870912,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 577580,
+          "model_clock_id": 60,
+          "model_clock_name": "gcc_pcie_1_pipe_clk",
+          "enable_register": 335872,
+          "enable_mask": 1073741824,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 577624,
+          "model_clock_id": 22,
+          "model_clock_name": "gcc_ddrss_pcie_sf_tbu_clk",
+          "enable_register": 577624,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        },
+        {
+          "offset": 589836,
+          "model_clock_id": 4,
+          "model_clock_name": "gcc_aggre_noc_pcie_tbu_clk",
+          "enable_register": 589836,
+          "enable_mask": 1,
+          "hwcg_register": 0,
+          "hwcg_mask": 0,
+          "modeled_halt_status": true
+        }
+      ],
+      "excluded": [
+        {
+          "name": "gcc_gpu_gpll0_clk_src",
+          "ops": "clk_branch2_ops",
+          "source_line": 2000,
+          "binding": "GCC_GPU_GPLL0_CLK_SRC",
+          "reason": "no-explicit-cbcr"
+        },
+        {
+          "name": "gcc_gpu_gpll0_div_clk_src",
+          "ops": "clk_branch2_ops",
+          "source_line": 2017,
+          "binding": "GCC_GPU_GPLL0_DIV_CLK_SRC",
+          "reason": "no-explicit-cbcr"
+        },
+        {
+          "name": "gcc_npu_gpll0_clk_src",
+          "ops": "clk_branch2_ops",
+          "source_line": 2141,
+          "binding": "GCC_NPU_GPLL0_CLK_SRC",
+          "reason": "no-explicit-cbcr"
+        },
+        {
+          "name": "gcc_npu_gpll0_div_clk_src",
+          "ops": "clk_branch2_ops",
+          "source_line": 2158,
+          "binding": "GCC_NPU_GPLL0_DIV_CLK_SRC",
+          "reason": "no-explicit-cbcr"
+        }
+      ],
+      "usb_consumers": [
+        {
+          "instance": 0,
+          "name": "core_clk",
+          "binding": "GCC_USB30_PRIM_MASTER_CLK",
+          "register_offset": 61456,
+          "resume_set_mask": 24576,
+          "suspend_clear_mask": 24576,
+          "suspend_condition": "not in host mode and no active VBUS"
+        },
+        {
+          "instance": 1,
+          "name": "core_clk",
+          "binding": "GCC_USB30_SEC_MASTER_CLK",
+          "register_offset": 65552,
+          "resume_set_mask": 24576,
+          "suspend_clear_mask": 24576,
+          "suspend_condition": "not in host mode and no active VBUS"
+        }
+      ],
+      "usb_resume_source_line": 2755
     }
   ],
   "clocks": [
@@ -304,7 +3978,9 @@
         -127
       ],
       "external": 0,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 1567
     },
     {
       "id": 5,
@@ -434,7 +4110,9 @@
         -127
       ],
       "external": 1,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 1696
     },
     {
       "id": 10,
@@ -460,7 +4138,9 @@
         -127
       ],
       "external": 2,
-      "halt_check": "probe-only CBCR"
+      "halt_check": "probe-only CBCR",
+      "parentless_gate": true,
+      "parentless_source_line": 1711
     },
     {
       "id": 11,
@@ -486,7 +4166,9 @@
         -127
       ],
       "external": 3,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 1727
     },
     {
       "id": 12,
@@ -512,7 +4194,9 @@
         -127
       ],
       "external": 4,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 1740
     },
     {
       "id": 13,
@@ -538,7 +4222,9 @@
         -127
       ],
       "external": 5,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 1753
     },
     {
       "id": 14,
@@ -693,7 +4379,9 @@
         -127
       ],
       "external": 6,
-      "halt_check": "probe-only CBCR"
+      "halt_check": "probe-only CBCR",
+      "parentless_gate": true,
+      "parentless_source_line": 1821
     },
     {
       "id": 20,
@@ -719,7 +4407,9 @@
         -127
       ],
       "external": 7,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 1835
     },
     {
       "id": 21,
@@ -745,7 +4435,9 @@
         -127
       ],
       "external": 8,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 1848
     },
     {
       "id": 22,
@@ -771,7 +4463,9 @@
         -127
       ],
       "external": 9,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 1861
     },
     {
       "id": 23,
@@ -797,7 +4491,9 @@
         -127
       ],
       "external": 10,
-      "halt_check": "probe-only CBCR"
+      "halt_check": "probe-only CBCR",
+      "parentless_gate": true,
+      "parentless_source_line": 1874
     },
     {
       "id": 24,
@@ -823,7 +4519,9 @@
         -127
       ],
       "external": 11,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 1890
     },
     {
       "id": 25,
@@ -849,7 +4547,9 @@
         -127
       ],
       "external": 12,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 1903
     },
     {
       "id": 26,
@@ -875,7 +4575,9 @@
         -127
       ],
       "external": 13,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 1916
     },
     {
       "id": 27,
@@ -1057,7 +4759,9 @@
         -127
       ],
       "external": 14,
-      "halt_check": "probe-only CBCR"
+      "halt_check": "probe-only CBCR",
+      "parentless_gate": true,
+      "parentless_source_line": 1984
     },
     {
       "id": 34,
@@ -1135,7 +4839,9 @@
         -127
       ],
       "external": 15,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 2034
     },
     {
       "id": 37,
@@ -1161,7 +4867,9 @@
         -127
       ],
       "external": 16,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2047
     },
     {
       "id": 38,
@@ -1187,7 +4895,9 @@
         -127
       ],
       "external": 17,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 2060
     },
     {
       "id": 39,
@@ -1213,7 +4923,9 @@
         -127
       ],
       "external": 18,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2073
     },
     {
       "id": 40,
@@ -1239,7 +4951,9 @@
         -127
       ],
       "external": 19,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2086
     },
     {
       "id": 41,
@@ -1265,7 +4979,9 @@
         -127
       ],
       "external": 20,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 2099
     },
     {
       "id": 42,
@@ -1291,7 +5007,9 @@
         -127
       ],
       "external": 21,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 2112
     },
     {
       "id": 43,
@@ -1317,7 +5035,9 @@
         -127
       ],
       "external": 22,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2128
     },
     {
       "id": 44,
@@ -1525,7 +5245,9 @@
         -127
       ],
       "external": 23,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2247
     },
     {
       "id": 52,
@@ -1551,7 +5273,9 @@
         -127
       ],
       "external": 24,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2262
     },
     {
       "id": 53,
@@ -1577,7 +5301,9 @@
         -127
       ],
       "external": 25,
-      "halt_check": "BRANCH_HALT_SKIP"
+      "halt_check": "BRANCH_HALT_SKIP",
+      "parentless_gate": true,
+      "parentless_source_line": 2275
     },
     {
       "id": 54,
@@ -1603,7 +5329,9 @@
         -127
       ],
       "external": 26,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2288
     },
     {
       "id": 55,
@@ -1629,7 +5357,9 @@
         -127
       ],
       "external": 27,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2303
     },
     {
       "id": 56,
@@ -1707,7 +5437,9 @@
         -127
       ],
       "external": 28,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2334
     },
     {
       "id": 59,
@@ -1733,7 +5465,9 @@
         -127
       ],
       "external": 29,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2349
     },
     {
       "id": 60,
@@ -1759,7 +5493,9 @@
         -127
       ],
       "external": 30,
-      "halt_check": "BRANCH_HALT_SKIP"
+      "halt_check": "BRANCH_HALT_SKIP",
+      "parentless_gate": true,
+      "parentless_source_line": 2362
     },
     {
       "id": 61,
@@ -1785,7 +5521,9 @@
         -127
       ],
       "external": 31,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2375
     },
     {
       "id": 62,
@@ -1811,7 +5549,9 @@
         -127
       ],
       "external": 32,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2390
     },
     {
       "id": 63,
@@ -1889,7 +5629,9 @@
         -127
       ],
       "external": 33,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2421
     },
     {
       "id": 66,
@@ -1915,7 +5657,9 @@
         -127
       ],
       "external": 34,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2436
     },
     {
       "id": 67,
@@ -1941,7 +5685,9 @@
         -127
       ],
       "external": 35,
-      "halt_check": "BRANCH_HALT_SKIP"
+      "halt_check": "BRANCH_HALT_SKIP",
+      "parentless_gate": true,
+      "parentless_source_line": 2449
     },
     {
       "id": 68,
@@ -1967,7 +5713,9 @@
         -127
       ],
       "external": 36,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2462
     },
     {
       "id": 69,
@@ -1993,7 +5741,9 @@
         -127
       ],
       "external": 37,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2477
     },
     {
       "id": 70,
@@ -2019,7 +5769,9 @@
         -127
       ],
       "external": 38,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 2490
     },
     {
       "id": 71,
@@ -2097,7 +5849,9 @@
         -127
       ],
       "external": 39,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 2521
     },
     {
       "id": 74,
@@ -2123,7 +5877,9 @@
         -127
       ],
       "external": 40,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 2534
     },
     {
       "id": 75,
@@ -2201,7 +5957,9 @@
         -127
       ],
       "external": 41,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 2565
     },
     {
       "id": 78,
@@ -2227,7 +5985,9 @@
         -127
       ],
       "external": 42,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 2580
     },
     {
       "id": 79,
@@ -2253,7 +6013,9 @@
         -127
       ],
       "external": 43,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2593
     },
     {
       "id": 80,
@@ -2279,7 +6041,9 @@
         -127
       ],
       "external": 44,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2606
     },
     {
       "id": 81,
@@ -2305,7 +6069,9 @@
         -127
       ],
       "external": 45,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2621
     },
     {
       "id": 82,
@@ -2331,7 +6097,9 @@
         -127
       ],
       "external": 46,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2636
     },
     {
       "id": 83,
@@ -2357,7 +6125,9 @@
         -127
       ],
       "external": 47,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2651
     },
     {
       "id": 84,
@@ -2383,7 +6153,9 @@
         -127
       ],
       "external": 48,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2666
     },
     {
       "id": 85,
@@ -2409,7 +6181,9 @@
         -127
       ],
       "external": 49,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2681
     },
     {
       "id": 86,
@@ -2435,7 +6209,9 @@
         -127
       ],
       "external": 50,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2694
     },
     {
       "id": 87,
@@ -2877,7 +6653,9 @@
         -127
       ],
       "external": 51,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2851
     },
     {
       "id": 104,
@@ -2903,7 +6681,9 @@
         -127
       ],
       "external": 52,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2864
     },
     {
       "id": 105,
@@ -3241,7 +7021,9 @@
         -127
       ],
       "external": 53,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2985
     },
     {
       "id": 118,
@@ -3267,7 +7049,9 @@
         -127
       ],
       "external": 54,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 2998
     },
     {
       "id": 119,
@@ -3605,7 +7389,9 @@
         -127
       ],
       "external": 55,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 3119
     },
     {
       "id": 132,
@@ -3631,7 +7417,9 @@
         -127
       ],
       "external": 56,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 3132
     },
     {
       "id": 133,
@@ -3657,7 +7445,9 @@
         -127
       ],
       "external": 57,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 3147
     },
     {
       "id": 134,
@@ -3683,7 +7473,9 @@
         -127
       ],
       "external": 58,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 3160
     },
     {
       "id": 135,
@@ -3709,7 +7501,9 @@
         -127
       ],
       "external": 59,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 3175
     },
     {
       "id": 136,
@@ -3735,7 +7529,9 @@
         -127
       ],
       "external": 60,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 3188
     },
     {
       "id": 137,
@@ -3761,7 +7557,9 @@
         -127
       ],
       "external": 61,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 3203
     },
     {
       "id": 138,
@@ -3839,7 +7637,9 @@
         -127
       ],
       "external": 62,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 3234
     },
     {
       "id": 141,
@@ -3945,7 +7745,9 @@
         -127
       ],
       "external": 63,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 3283
     },
     {
       "id": 145,
@@ -3971,7 +7773,9 @@
         -127
       ],
       "external": 64,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 3296
     },
     {
       "id": 146,
@@ -4049,7 +7853,9 @@
         -127
       ],
       "external": 65,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 3327
     },
     {
       "id": 149,
@@ -4075,7 +7881,9 @@
         -127
       ],
       "external": 66,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 3340
     },
     {
       "id": 150,
@@ -4257,7 +8065,9 @@
         -127
       ],
       "external": 67,
-      "halt_check": "BRANCH_HALT_DELAY"
+      "halt_check": "BRANCH_HALT_DELAY",
+      "parentless_gate": true,
+      "parentless_source_line": 3475
     },
     {
       "id": 157,
@@ -4283,7 +8093,9 @@
         -127
       ],
       "external": 68,
-      "halt_check": "BRANCH_HALT_DELAY"
+      "halt_check": "BRANCH_HALT_DELAY",
+      "parentless_gate": true,
+      "parentless_source_line": 3488
     },
     {
       "id": 158,
@@ -4309,7 +8121,9 @@
         -127
       ],
       "external": 69,
-      "halt_check": "BRANCH_HALT_DELAY"
+      "halt_check": "BRANCH_HALT_DELAY",
+      "parentless_gate": true,
+      "parentless_source_line": 3501
     },
     {
       "id": 159,
@@ -4387,7 +8201,9 @@
         -127
       ],
       "external": 70,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 3554
     },
     {
       "id": 162,
@@ -4569,7 +8385,9 @@
         -127
       ],
       "external": 71,
-      "halt_check": "BRANCH_HALT_DELAY"
+      "halt_check": "BRANCH_HALT_DELAY",
+      "parentless_gate": true,
+      "parentless_source_line": 3689
     },
     {
       "id": 169,
@@ -4595,7 +8413,9 @@
         -127
       ],
       "external": 72,
-      "halt_check": "BRANCH_HALT_DELAY"
+      "halt_check": "BRANCH_HALT_DELAY",
+      "parentless_gate": true,
+      "parentless_source_line": 3702
     },
     {
       "id": 170,
@@ -4621,7 +8441,9 @@
         -127
       ],
       "external": 73,
-      "halt_check": "BRANCH_HALT_DELAY"
+      "halt_check": "BRANCH_HALT_DELAY",
+      "parentless_gate": true,
+      "parentless_source_line": 3715
     },
     {
       "id": 171,
@@ -4828,7 +8650,9 @@
         -127
       ],
       "external": 74,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 3804
     },
     {
       "id": 179,
@@ -4983,7 +8807,9 @@
         -127
       ],
       "external": 75,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 3853
     },
     {
       "id": 185,
@@ -5149,7 +8975,9 @@
         -127
       ],
       "external": 77,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 3920
     },
     {
       "id": 191,
@@ -5315,7 +9143,9 @@
         -127
       ],
       "external": 79,
-      "halt_check": "probe-only CBCR"
+      "halt_check": "probe-only CBCR",
+      "parentless_gate": true,
+      "parentless_source_line": 3987
     },
     {
       "id": 197,
@@ -5341,7 +9171,9 @@
         -127
       ],
       "external": 80,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 4003
     },
     {
       "id": 198,
@@ -5367,7 +9199,9 @@
         -127
       ],
       "external": 81,
-      "halt_check": "BRANCH_HALT_VOTED"
+      "halt_check": "BRANCH_HALT_VOTED",
+      "parentless_gate": true,
+      "parentless_source_line": 4016
     },
     {
       "id": 199,
@@ -5393,7 +9227,9 @@
         -127
       ],
       "external": 82,
-      "halt_check": "BRANCH_HALT"
+      "halt_check": "BRANCH_HALT",
+      "parentless_gate": true,
+      "parentless_source_line": 4029
     }
   ],
   "resets": [
@@ -5846,32 +9682,32 @@
     },
     {
       "offset": 24592,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 24596,
-      "write_mask": 2,
+      "write_mask": 28674,
       "status_mask": 4026531840
     },
     {
       "offset": 24604,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 24612,
-      "write_mask": 2,
+      "write_mask": 28674,
       "status_mask": 4026531840
     },
     {
       "offset": 24616,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 24620,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -5906,87 +9742,87 @@
     },
     {
       "offset": 45060,
-      "write_mask": 24577,
+      "write_mask": 28673,
       "status_mask": 0
     },
     {
       "offset": 45064,
-      "write_mask": 24577,
+      "write_mask": 28673,
       "status_mask": 0
     },
     {
       "offset": 45068,
-      "write_mask": 24577,
+      "write_mask": 28673,
       "status_mask": 0
     },
     {
       "offset": 45072,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
       "offset": 45076,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
       "offset": 45080,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
       "offset": 45084,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
       "offset": 45088,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
       "offset": 45092,
-      "write_mask": 5,
+      "write_mask": 28677,
       "status_mask": 4026531840
     },
     {
       "offset": 45096,
-      "write_mask": 5,
+      "write_mask": 28677,
       "status_mask": 4026531840
     },
     {
       "offset": 45100,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 45104,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 45108,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 45112,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 45116,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 45120,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 45124,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -6001,17 +9837,17 @@
     },
     {
       "offset": 61456,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 61464,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 61468,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -6056,17 +9892,17 @@
     },
     {
       "offset": 61524,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 61528,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 61532,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -6086,12 +9922,12 @@
     },
     {
       "offset": 61564,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 61568,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -6106,17 +9942,17 @@
     },
     {
       "offset": 65552,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 65560,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 65564,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -6161,17 +9997,17 @@
     },
     {
       "offset": 65620,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 65624,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 65628,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -6191,12 +10027,12 @@
     },
     {
       "offset": 65660,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 65664,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -6216,12 +10052,12 @@
     },
     {
       "offset": 81924,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 81928,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -6256,12 +10092,12 @@
     },
     {
       "offset": 90116,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 90120,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -6296,17 +10132,17 @@
     },
     {
       "offset": 94212,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 94216,
-      "write_mask": 2,
+      "write_mask": 28674,
       "status_mask": 4026531840
     },
     {
       "offset": 94220,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6341,7 +10177,7 @@
     },
     {
       "offset": 94524,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6376,7 +10212,7 @@
     },
     {
       "offset": 94828,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6411,7 +10247,7 @@
     },
     {
       "offset": 95132,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6446,7 +10282,7 @@
     },
     {
       "offset": 95436,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6481,7 +10317,7 @@
     },
     {
       "offset": 95740,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6516,7 +10352,7 @@
     },
     {
       "offset": 96044,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6551,7 +10387,7 @@
     },
     {
       "offset": 96348,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6591,17 +10427,17 @@
     },
     {
       "offset": 98308,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 98312,
-      "write_mask": 2,
+      "write_mask": 28674,
       "status_mask": 4026531840
     },
     {
       "offset": 98316,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6636,7 +10472,7 @@
     },
     {
       "offset": 98620,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6671,7 +10507,7 @@
     },
     {
       "offset": 98924,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6706,7 +10542,7 @@
     },
     {
       "offset": 99228,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6741,7 +10577,7 @@
     },
     {
       "offset": 99532,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6776,7 +10612,7 @@
     },
     {
       "offset": 99836,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6891,17 +10727,17 @@
     },
     {
       "offset": 122884,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 122888,
-      "write_mask": 2,
+      "write_mask": 28674,
       "status_mask": 4026531840
     },
     {
       "offset": 122892,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6936,7 +10772,7 @@
     },
     {
       "offset": 123196,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -6971,7 +10807,7 @@
     },
     {
       "offset": 123500,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -7006,7 +10842,7 @@
     },
     {
       "offset": 123804,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -7041,7 +10877,7 @@
     },
     {
       "offset": 124108,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -7076,7 +10912,7 @@
     },
     {
       "offset": 124412,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -7131,32 +10967,32 @@
     },
     {
       "offset": 143360,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 143368,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 143672,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 143680,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 143984,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 143992,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -7166,17 +11002,17 @@
     },
     {
       "offset": 208900,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
       "offset": 208904,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 208908,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -7196,7 +11032,7 @@
     },
     {
       "offset": 212996,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -7206,17 +11042,17 @@
     },
     {
       "offset": 221188,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 221192,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 221196,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -7246,17 +11082,17 @@
     },
     {
       "offset": 229380,
-      "write_mask": 2,
+      "write_mask": 28674,
       "status_mask": 4026531840
     },
     {
       "offset": 294912,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 294916,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -7276,12 +11112,12 @@
     },
     {
       "offset": 295308,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 0
     },
     {
       "offset": 295320,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -7291,17 +11127,17 @@
     },
     {
       "offset": 315396,
-      "write_mask": 24579,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
       "offset": 315400,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 315404,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -7361,7 +11197,7 @@
     },
     {
       "offset": 409600,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -7391,7 +11227,7 @@
     },
     {
       "offset": 413696,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -7421,7 +11257,7 @@
     },
     {
       "offset": 417792,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -7466,32 +11302,32 @@
     },
     {
       "offset": 438288,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 438292,
-      "write_mask": 2,
+      "write_mask": 28674,
       "status_mask": 4026531840
     },
     {
       "offset": 438300,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 438308,
-      "write_mask": 2,
+      "write_mask": 28674,
       "status_mask": 4026531840
     },
     {
       "offset": 438312,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 438316,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -7546,7 +11382,7 @@
     },
     {
       "offset": 454660,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -7571,17 +11407,17 @@
     },
     {
       "offset": 454700,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 454704,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 454708,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -7591,17 +11427,17 @@
     },
     {
       "offset": 462852,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 0
     },
     {
       "offset": 462860,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 462872,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -7611,7 +11447,7 @@
     },
     {
       "offset": 463188,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -7621,12 +11457,12 @@
     },
     {
       "offset": 471044,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 471048,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -7641,22 +11477,22 @@
     },
     {
       "offset": 479248,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
       "offset": 479256,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
       "offset": 479260,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 479264,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -7686,12 +11522,12 @@
     },
     {
       "offset": 479324,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
       "offset": 479332,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
@@ -7716,7 +11552,7 @@
     },
     {
       "offset": 479388,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
@@ -7731,12 +11567,12 @@
     },
     {
       "offset": 479416,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 479436,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
@@ -7826,22 +11662,22 @@
     },
     {
       "offset": 487440,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
       "offset": 487448,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
       "offset": 487452,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 487456,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -7871,12 +11707,12 @@
     },
     {
       "offset": 487516,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
       "offset": 487524,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
@@ -7901,7 +11737,7 @@
     },
     {
       "offset": 487580,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
@@ -7916,12 +11752,12 @@
     },
     {
       "offset": 487608,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 487628,
-      "write_mask": 3,
+      "write_mask": 28675,
       "status_mask": 4026531840
     },
     {
@@ -7946,32 +11782,32 @@
     },
     {
       "offset": 573440,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 573444,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 573448,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 573452,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 573456,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
       "offset": 573460,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -7986,32 +11822,32 @@
     },
     {
       "offset": 577552,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 577556,
-      "write_mask": 2,
+      "write_mask": 28674,
       "status_mask": 4026531840
     },
     {
       "offset": 577564,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 577572,
-      "write_mask": 2,
+      "write_mask": 28674,
       "status_mask": 4026531840
     },
     {
       "offset": 577576,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
       "offset": 577580,
-      "write_mask": 0,
+      "write_mask": 28672,
       "status_mask": 4026531840
     },
     {
@@ -8041,7 +11877,7 @@
     },
     {
       "offset": 577624,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     },
     {
@@ -8066,7 +11902,7 @@
     },
     {
       "offset": 589836,
-      "write_mask": 1,
+      "write_mask": 28673,
       "status_mask": 4026531840
     }
   ]

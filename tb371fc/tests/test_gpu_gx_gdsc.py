@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """GPU GX request, isolation/reset, negative MMIO, and real migration tests.
 
-The optional digital reference controller owns only the three captured GX
+The optional digital reference controller owns the four source-qualified GX
 registers. CX remains the independent timed controller. Tests do not establish
 GPU/GMU execution, rail behavior, or a native firmware handoff.
 """
@@ -22,13 +22,16 @@ GDSCR = 0x03d9100c
 GX_GDSCR = 0x03d9100c
 GX_DOMAIN = 0x03d91508
 GX_RESET = 0x03d91008
+GX_CONFIG = 0x03d91010
+POWER_UP_COMPLETE = 1 << 16
+POWER_DOWN_COMPLETE = 1 << 15
 GX_PATH = '/machine/gpu-gx-gdsc'
 PWR_ON = 1 << 31
 COLLAPSE = 1
 HW_CONTROL = 1 << 1
 SW_OVERRIDE = 1 << 2
 RETAIN = 1 << 11
-WAIT = 0xf << 12
+WAIT = 0xfff << 12
 PROFILE_DIAGNOSTIC = 'reference-on differs between source and destination'
 ENABLED_PROFILE_DIAGNOSTIC = 'enabled-reference differs between source and destination'
 UNSUPPORTED_DIAGNOSTIC = 'qcom-gdsc: unsupported'
@@ -277,7 +280,8 @@ class GdscRig:
                     property='power-on')) is False, 'unknown feedback asserted power')
         before = self.diagnostic_count(UNKNOWN_PARENT)
         self.read()
-        check(self.diagnostic_count(UNKNOWN_PARENT) == before + 1,
+        self.read(GX_CONFIG)
+        check(self.diagnostic_count(UNKNOWN_PARENT) == before + 2,
               'unknown power feedback read was not rejected')
         self.expect_gpio(False)
 
@@ -288,6 +292,9 @@ class GdscRig:
                     property='state-known')) is True, 'reference state unknown')
         check(self.monitor('qom-get', dict(path=self.path,
                     property='power-on')) is powered, 'GX power readback')
+        check(self.read(GX_CONFIG) == (POWER_UP_COMPLETE if powered else
+                                       POWER_DOWN_COMPLETE),
+              'CFG_GDSCR completion differs from derived power')
         self.expect_gpio(powered)
 
     def diagnostic_count(self, text=UNSUPPORTED_DIAGNOSTIC):
@@ -321,15 +328,24 @@ def explicit_on_reference_starts_powered(rig):
 
 def downstream_software_enable_disable_read_modify_write(rig):
     rig.expect(COLLAPSE, False)
-    value = rig.read()
-    rig.write(value & ~COLLAPSE)
-    rig.expect(0, True)
-    value = rig.read()
-    rig.write(value | COLLAPSE)
-    rig.expect(COLLAPSE, False)
+    # Linux gdsc_init: set all waits, clear HW/override, retain bit0.
+    value = (rig.read() & ~0x00fff006) | 0x00282000
+    check(value == 0x00282001, 'cold Linux init must preserve SW_COLLAPSE')
+    rig.write(value)
+    rig.expect(0x00282001, False)
+    # The GX POLL_CFG_GDSCR path reads bit16/15 at gdscr + 4.
+    rig.write(rig.read() & ~COLLAPSE)
+    rig.expect(0x00282000, True)
+    rig.write(rig.read() | COLLAPSE)
+    rig.expect(0x00282001, False)
 
 
 def read_only_power_bit_cannot_override_votes(rig):
+    before = rig.diagnostic_count()
+    rig.write(POWER_UP_COMPLETE, GX_CONFIG)
+    rig.write(0, GX_CONFIG)
+    check(rig.diagnostic_count() == before + 2, 'CFG_GDSCR writes not rejected')
+    rig.expect(COLLAPSE, False)
     rig.write(PWR_ON | COLLAPSE)
     rig.expect(COLLAPSE, False)
     rig.write(0)
@@ -407,7 +423,7 @@ def unknown_and_override_bits_are_rejected_without_partial_updates(rig):
     value = RETAIN | (3 << 12) | COLLAPSE
     rig.write(value)
     before = rig.diagnostic_count()
-    for bad in (SW_OVERRIDE, 1 << 3, 1 << 10, 1 << 16, 1 << 30):
+    for bad in (SW_OVERRIDE, 1 << 3, 1 << 10, 1 << 24, 1 << 30):
         # Clearing collapse in the rejected transaction must not power up.
         rig.write(RETAIN | bad)
         rig.expect(value, False)
@@ -758,7 +774,7 @@ def rejected_migration(args, directory, source_reference, target_reference,
             target.close()
 
 
-def default_unknown_profile_rejects_all_three_windows(args, directory):
+def default_profile_rejects_all_four_windows(args, directory):
     rig = GdscRig(args_with_profile(args, 'none'), directory,
                   reference=None, parent=None)
     try:
@@ -767,10 +783,11 @@ def default_unknown_profile_rejects_all_three_windows(args, directory):
         check(rig.monitor('qom-get', dict(path=rig.path,
                    property='state-known')) is False, 'default state invented')
         before = rig.diagnostic_count()
-        for address in (GDSCR, GX_DOMAIN, GX_RESET):
+        for address in (GDSCR, GX_CONFIG, GX_DOMAIN, GX_RESET):
             rig.read(address)
             rig.write(0, address)
-        check(rig.diagnostic_count() - before == 6, 'unknown accesses not rejected')
+        check(rig.diagnostic_count() - before == 8,
+              'unknown accesses not rejected')
         rig.input('hw-enable', True)
         rig.input('external-vote', True)
         rig.step(1_000_000)
@@ -778,7 +795,7 @@ def default_unknown_profile_rejects_all_three_windows(args, directory):
         check(rig.monitor('qom-get', dict(path=rig.path,
                    property='power-on')) is False, 'default model invented power')
         return dict(profile='default unknown', state_known=False,
-                    rejected_transactions=6, intercepted_output='power-on')
+                    rejected_transactions=8, intercepted_output='power-on')
     finally:
         rig.close()
 
@@ -897,8 +914,8 @@ def main():
             finally:
                 rig.close()
         cases.append((function.__name__, run_case, False))
-    cases.append(('default_unknown_rejects_all_three_windows',
-                  lambda directory: default_unknown_profile_rejects_all_three_windows(
+    cases.append(('default_unknown_rejects_all_four_windows',
+                  lambda directory: default_profile_rejects_all_four_windows(
                       args, directory), False))
     for output_name in ('clamp-io', 'reset-asserted', 'state-known'):
         cases.append(('observed_' + output_name,
@@ -909,7 +926,7 @@ def main():
                       args, directory), False))
     for name, reference, control, hw_enable, external_vote, powered in [
         ('migration_software_on_with_retention_and_wait', False,
-         RETAIN | (9 << 12), False, False, True),
+         RETAIN | 0x289000, False, False, True),
         ('migration_hardware_mode_and_active_hardware_vote', False,
          HW_CONTROL | COLLAPSE | RETAIN, True, False, True),
         ('migration_independent_vote_while_hardware_vote_is_low', False,

@@ -139,6 +139,13 @@ if have_system
     'test-base64': [],
     'test-bufferiszero': [],
     'test-smp-parse': [qom, meson.project_source_root() / 'hw/core/machine-smp.c'],
+    'test-ufs-crypto': [crypto,
+                        meson.project_source_root() / 'hw/ufs/crypto.c',
+                        meson.project_source_root() / 'hw/ufs/transform.c'],
+    'test-ufs-sg': [crypto,
+                    meson.project_source_root() / 'hw/ufs/sg.c',
+                    meson.project_source_root() / 'hw/ufs/transform.c',
+                    meson.project_source_root() / 'hw/ufs/transfer.c'],
     'test-vmstate': [migration, io],
     'test-yank': ['socket-helpers.c', qom, io, chardev],
     'test-ram-discard-manager': [

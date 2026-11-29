@@ -61,9 +61,9 @@ RX_READ_ERR, RX_WATERMARK, RX_LAST, TX_WRITE_ERR, TX_WATERMARK = (
     1 << n for n in (24, 26, 27, 29, 30))
 M_COLD, S_COLD = 0x0cc00030, 0x0c000030
 HS_VOTE, HS_RESET = GCC + 0x52008, GCC + 0x17000
-OLD_VOTE, OLD_RESET = GCC + 0x52010, GCC + 0x1e000
+OLD_VOTE, OLD_RESET = GCC + 0x52008, GCC + 0x18000
 HS_SE, HS_M_AHB, HS_S_AHB = 1 << 16, 1 << 6, 1 << 7
-OLD_SE = 1 << 8
+OLD_SE = 1 << 26
 PERIOD_UNIT = 1_000_000_000 << 32
 
 
@@ -493,7 +493,7 @@ def wrapper_reset_isolation_and_fixed_identity(r):
     hs=engine_world(r)
     r.write_absolute(OLD_RESET,1);r.write_absolute(OLD_RESET,0)
     assert engine_world(r)==hs
-    return {'reset24_affected_hs_only':True,'reset26_affected_console_only':True,
+    return {'reset24_affected_hs_only':True,'reset25_affected_console_only':True,
             'mutable_state_reset_to_observed_fresh_state':True,'fixed_identity_preserved':True,
             'physical_firmware_retention_claimed':False}
 

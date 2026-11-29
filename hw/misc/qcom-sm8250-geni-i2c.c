@@ -36,6 +36,24 @@
 
 #include "qcom-sm8250-geni-i2c-data.inc"
 
+/*
+ * The original DT disables this I2C node; the retained Linux DT enables it.
+ * Keep the frozen nine-instance table and its migration order unchanged.
+ */
+static const QcomGeniI2CInstance geni_i2c_native_se4 = {
+    .id = 4, .base = UINT64_C(0x00990000), .spi = 605, .wrapper = 0,
+    .se_clock = "gcc_qupv3_wrap0_s4_clk",
+    .m_ahb_clock = "gcc_qupv3_wrap_0_m_ahb_clk",
+    .s_ahb_clock = "gcc_qupv3_wrap_0_s_ahb_clk",
+    .se_clock_index = 95, .m_ahb_clock_index = 131,
+    .s_ahb_clock_index = 132, .reset_index = 24,
+};
+
+const QcomGeniI2CInstance *qcom_geni_i2c_native_se4_instance(void)
+{
+    return &geni_i2c_native_se4;
+}
+
 #define BIT32(n) (UINT32_C(1) << (n))
 #define M_ILLEGAL BIT32(2)
 #define M_FAILURE BIT32(3)
@@ -140,6 +158,7 @@ struct QcomGeniI2CState {
     Clock *m_ahb;
     Clock *s_ahb;
     bool enabled;
+    bool native_se4_topology;
     uint32_t instance_id;
     const QcomGeniI2CInstance *instance;
     uint32_t regs[QCOM_GENI_I2C_REGISTER_COUNT];
@@ -155,6 +174,24 @@ struct QcomGeniI2CState {
     uint64_t input_periods[3];
     VMChangeStateEntry *vmchange;
 };
+
+static const QcomGeniI2CInstance *geni_i2c_instance(QcomGeniI2CState *s)
+{
+    const QcomGeniI2CInstance *instance =
+        qcom_geni_i2c_instance_by_id(s->instance_id);
+
+    if (!instance && s->native_se4_topology &&
+        s->instance_id == geni_i2c_native_se4.id) {
+        instance = &geni_i2c_native_se4;
+    }
+    return instance;
+}
+
+static uint32_t geni_i2c_profile_identity(QcomGeniI2CState *s)
+{
+    return s->native_se4_topology ? QCOM_GENI_I2C_NATIVE_SE4_PROFILE_ID :
+                                   QCOM_GENI_I2C_PROFILE_ID;
+}
 
 static bool geni_i2c_bus_available(QcomGeniI2CState *s)
 {
@@ -511,7 +548,7 @@ static QcomGeniI2CProfile geni_i2c_expected_profile(QcomGeniI2CState *s)
 {
     QcomGeniI2CProfile p = {
         .enabled = s->enabled,
-        .identity = QCOM_GENI_I2C_PROFILE_ID,
+        .identity = geni_i2c_profile_identity(s),
         .instance = s->instance_id,
         .base = s->instance->base,
         .size = QCOM_GENI_I2C_WINDOW_BYTES,
@@ -684,12 +721,11 @@ static void geni_i2c_get_uint(Object *obj, Visitor *v, const char *name,
                               void *opaque, Error **errp)
 {
     QcomGeniI2CState *s = QCOM_SM8250_GENI_I2C(obj);
-    const QcomGeniI2CInstance *instance =
-        qcom_geni_i2c_instance_by_id(s->instance_id);
+    const QcomGeniI2CInstance *instance = geni_i2c_instance(s);
     uint64_t value;
 
     switch ((uintptr_t)opaque) {
-    case GET_IDENTITY: value = QCOM_GENI_I2C_PROFILE_ID; break;
+    case GET_IDENTITY: value = geni_i2c_profile_identity(s); break;
     case GET_INSTANCE: value = s->instance_id; break;
     case GET_BASE: value = instance ? instance->base : 0; break;
     case GET_SIZE: value = QCOM_GENI_I2C_WINDOW_BYTES; break;
@@ -735,7 +771,11 @@ static char *geni_i2c_profile_name(Object *obj, Error **errp)
 {
     QcomGeniI2CState *s = QCOM_SM8250_GENI_I2C(obj);
 
-    return g_strdup(s->enabled ? "empty-bus-v1" : "disabled");
+    if (!s->enabled) {
+        return g_strdup("disabled");
+    }
+    return g_strdup(s->native_se4_topology ?
+                    "empty-bus-native-se4-v1" : "empty-bus-v1");
 }
 
 static char *geni_i2c_registers_hex(Object *obj, Error **errp)
@@ -808,6 +848,8 @@ static void geni_i2c_add_pure_properties(Object *obj)
 
 static const Property geni_i2c_properties[] = {
     DEFINE_PROP_BOOL("enabled-reference", QcomGeniI2CState, enabled, false),
+    DEFINE_PROP_BOOL("native-se4-topology", QcomGeniI2CState,
+                     native_se4_topology, false),
     DEFINE_PROP_UINT32("instance-id", QcomGeniI2CState, instance_id, UINT32_MAX),
 };
 
@@ -818,7 +860,7 @@ static void geni_i2c_realize(DeviceState *dev, Error **errp)
     QEMU_BUILD_BUG_ON(I_REGISTER_COUNT != QCOM_GENI_I2C_REGISTER_COUNT);
     QEMU_BUILD_BUG_ON(ARRAY_SIZE(geni_i2c_registers) !=
                       QCOM_GENI_I2C_REGISTER_COUNT);
-    s->instance = qcom_geni_i2c_instance_by_id(s->instance_id);
+    s->instance = geni_i2c_instance(s);
     if (!s->instance) {
         error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
                    ": instance-id must name an original-DT enabled instance");

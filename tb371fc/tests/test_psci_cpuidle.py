@@ -183,7 +183,7 @@ def main():
     report = dict(schema='tb371fc-psci-cpuidle-reference-test-v1', passed=False,
                   baseline_only=args.baseline_only, qemu_sha256=sha(args.qemu),
                   checks=[], processes=[], migrations=[],
-                  scope='SMC negotiation and platform-coordinated standby downgrade',
+                  scope='SMC negotiation and context-loss rejection and platform-coordinated standby',
                   context_loss_verified=False, physical_idle_verified=False)
     def check(name):
         report['checks'].append(dict(name=name, passed=True))
@@ -220,16 +220,16 @@ def main():
                     'path': '/machine', 'property': 'psci-cpuidle-reference', 'value': False})
                 assert 'fixed after creation' in changed['error']['desc']
                 check('eight-cpu-features-pc-only-mode-and-immutable-selection')
-                invalid = (0, 4, 0x0100c244, 0x00010004, 0x40000005,
-                           0x4100c245, 0x50000004, 0x60000004, 0xc0000004)
+                invalid = (4, 0x0100c244, 0x00010004, 0x40000005,
+                           0x4100c245, 0x50000004, 0x60000004, 0xc0000004,
+                           *STATES)
                 for fid in SUSPEND:
                     for state in invalid:
                         assert source.call(fid, state) == INVALID
                     for cpu in (0, 7):
-                        for state in STATES:
-                            timer_wake(source, fid, state, cpu)
-                    timer_wake(source, fid, 0x100000000 | STATES[0], 0)
-                check('exact-states-u32-abi-and-actual-timer-gic-wakeup')
+                        timer_wake(source, fid, 0, cpu)
+                    timer_wake(source, fid, 0x100000000, 0)
+                check('context-loss-rejected-u32-abi-and-actual-timer-gic-wakeup')
                 source.stop()
                 source.write_ram(CONTROL, bytes(80))
                 for cpu in range(8):
@@ -238,7 +238,7 @@ def main():
                 source.start()
                 features(source, 2)
                 check('reset-preserves-static-policy-and-restarts-eight-cpus')
-                request = source.issue(SUSPEND[1], STATES[0], wait=False)
+                request = source.issue(SUSPEND[1], 0, wait=False)
                 time.sleep(.03)
                 assert source.row(0)[4] != request, 'suspend returned without wakeup'
                 assert source.call(FEATURES, SUSPEND[1], cpu=7) == 2
@@ -257,7 +257,7 @@ def main():
                 target.wake(0)
                 value = target.finish(0)
                 assert value['result'] == 0 and value['pending'] & (1 << 30), value
-                timer_wake(target, SUSPEND[0], STATES[1], 7)
+                timer_wake(target, SUSPEND[0], 0, 7)
                 check('halted-standby-migrates-and-wakes-at-retained-caller')
             finally:
                 target.close()

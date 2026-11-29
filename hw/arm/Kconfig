@@ -731,6 +731,9 @@ config ARMSSE
 config LENOVO_TB371FC
     bool
     depends on TCG && AARCH64
+    select QCOM_SM8250_USB
+    select QCOM_EUD
+    select QCOM_AOSS_STATS
     select ARM_GIC
     # QEMU 11.1.3 links the ARM TCG GICv5 CPU interface unconditionally.
     # This satisfies its symbols; the TB371FC board still creates GICv3.
@@ -739,6 +742,8 @@ config LENOVO_TB371FC
     select GENERIC_LOADER
     select QCOM_GENI_UART
     select QCOM_SM8250_GCC
+    select QCOM_SM8250_PCIE_EMPTY
+    select QCOM_SM8250_PCIE
     select QCOM_SM8250_GPUCC
     select QCOM_SM8250_NPUCC
     select QCOM_SM8250_CAMCC
@@ -750,6 +755,7 @@ config LENOVO_TB371FC
     select QCOM_NOC_QOS
     select QCOM_SM8250_RPMH
     select QCOM_SM8250_UFS
+    select QCOM_SM8250_SDHCI
     select ARM_SMMUV2
     select QCOM_SMMUV500
     select ARM_ARCH_TIMER_MMIO

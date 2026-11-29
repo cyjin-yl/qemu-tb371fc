@@ -1436,6 +1436,13 @@
       ]
     },
     {
+      "offset": 3400,
+      "name": "QPHY_V4_PCS_UFS_LINECFG_DISABLE",
+      "required": false,
+      "documented_driver_values": [],
+      "tables": []
+    },
+    {
       "offset": 3408,
       "name": "QPHY_V4_PCS_UFS_RX_MIN_HIBERN8_TIME",
       "required": true,
@@ -1501,5 +1508,5 @@
       ]
     }
   ],
-  "generated_sha256": "b2eb4147fb568b247c85cb0d9c9a14ee6855ca62ee85937ebca9cdf38b72e848"
+  "generated_sha256": "17c614222d06960402156800ed327988be04e1f268c08bfe298df85520f1115a"
 }

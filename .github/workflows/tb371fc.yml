@@ -31,7 +31,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential git ca-certificates \
             python3 python3-venv python3-distlib ninja-build meson pkg-config \
-            libglib2.0-dev libpixman-1-dev zlib1g-dev libfdt-dev device-tree-compiler \
+            libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev device-tree-compiler \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libc6-dev-arm64-cross \
             curl xz-utils bc bison flex libssl-dev libelf-dev util-linux
       - name: Validate original Android input preservation and bounded orchestration
@@ -55,6 +55,13 @@ jobs:
             tests/qtest/tb371fc-smmuv2-test tests/qtest/tb371fc-tlmm-test \
             tests/qtest/tb371fc-pdc-test \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/c-qtest-build.log"
+          ninja -C "$RUNNER_TEMP/qemu-build" -j2 \
+            tests/unit/test-ufs-crypto tests/unit/test-ufs-sg \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-crypto-unit-build.log"
+          "$RUNNER_TEMP/qemu-build/tests/unit/test-ufs-crypto" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-crypto-unit.log"
+          "$RUNNER_TEMP/qemu-build/tests/unit/test-ufs-sg" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-sg-unit.log"
           "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" --version \
             > "$RUNNER_TEMP/tb371fc-results/qemu-version.txt"
           sha256sum "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
@@ -74,6 +81,28 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/psci-cpuidle" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/psci-cpuidle.log"
+      - name: Check sleeping-GIC PSCI rejection and restored timer wake
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_psci_wake_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --expected-qemu-sha256 "$(sha256sum "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" | cut -d ' ' -f 1)" \
+            --out "$RUNNER_TEMP/tb371fc-results/psci-wake-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/psci-wake-reference.log"
+      - name: Check EUD control, secure IO, PDC interrupts and checkpoints
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_eud_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/eud-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/eud-reference.log"
+      - name: Check PDC RPM DDR statistics and migration contracts
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_aoss_stats.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/aoss-stats-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/aoss-stats-reference.log"
       - name: Check CoreSight TMC probe, ETF RAM, lock, flush and checkpoints
         run: |
           set -euo pipefail
@@ -151,6 +180,34 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/ufs-migration" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-migration.log"
+      - name: Check UFS ICE ciphertext, clock gating, key eviction and migration
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_ice_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ufs-ice-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-ice-reference.log"
+      - name: Execute real TCG UFS SCM calls and raw-key reference checks
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_scm_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ufs-scm-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-scm-reference.log"
+      - name: Check UFS G4 RX capabilities, adaptation state and migrations
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_g4_adaptation.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ufs-g4-adaptation" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-g4-adaptation.log"
+      - name: Check NPU SMEM state provider, source-qualified gates and file migrations
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_npu_smp2p.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/npu-smp2p" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/npu-smp2p.log"
       - name: Run every public component gate sequentially
         run: |
           set -euo pipefail
@@ -163,6 +220,10 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/gpu-smmuv500" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/gpu-smmuv500.log"
+          python3 tb371fc/tests/test_usb_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/usb-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/usb-reference.log"
       - name: Build the pinned unpatched Linux input
         run: |
           set -euo pipefail
@@ -214,6 +275,8 @@ jobs:
           path: |
             ${{ runner.temp }}/tb371fc-results/
             !${{ runner.temp }}/tb371fc-results/psci-cpuidle/streams/*.mig
+            !${{ runner.temp }}/tb371fc-results/eud-reference/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/aoss-stats-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/coresight-tmc/streams/*.mig
             !${{ runner.temp }}/tb371fc-results/coresight-replicator/streams/*.mig
             !${{ runner.temp }}/tb371fc-results/coresight-funnel/streams/*.mig
@@ -228,6 +291,11 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/linux-ufs-migration/disk.raw
             !${{ runner.temp }}/tb371fc-results/linux-ufs-pm-migration/checkpoint.migration
             !${{ runner.temp }}/tb371fc-results/linux-ufs-pm-migration/disk.raw
+            !${{ runner.temp }}/tb371fc-results/ufs-ice-reference/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/ufs-ice-reference/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/ufs-scm-reference/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/ufs-scm-reference/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/ufs-g4-adaptation/**/*.migration
             ${{ runner.temp }}/clean-linux/artifacts/
             ${{ runner.temp }}/qemu-build/qemu-system-aarch64
             ${{ runner.temp }}/qemu-build/tests/qtest/tb371fc-smmuv2-test
@@ -261,7 +329,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential git ca-certificates \
             python3 python3-venv python3-distlib ninja-build meson pkg-config \
-            libglib2.0-dev libpixman-1-dev zlib1g-dev libfdt-dev \
+            libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
       - name: Build the CPU test configuration with the generic loader
         run: |
@@ -271,7 +339,7 @@ jobs:
           cd "$RUNNER_TEMP/a77-build"
           "$repo/configure" --target-list=aarch64-softmmu \
             --with-devices-aarch64=a77-test --without-default-devices \
-            --without-default-features --enable-system --enable-tcg --enable-fdt \
+            --without-default-features --enable-system --enable-tcg --enable-fdt --enable-gcrypt \
             --disable-docs --disable-tools --disable-guest-agent \
             2>&1 | tee "$RUNNER_TEMP/a77-results/configure.log"
           ninja -j2 qemu-system-aarch64 tests/qtest/qos-test \

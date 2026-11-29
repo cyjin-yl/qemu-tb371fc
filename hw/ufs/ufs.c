@@ -19,12 +19,12 @@
 #include "hw/core/irq.h"
 #include "trace.h"
 #include "ufs.h"
+#include "crypto.h"
 
 /* The QEMU-UFS device follows spec version 4.1 */
 #define UFS_SPEC_VER 0x0410
 #define UFS_MAX_NUTRS 32
 #define UFS_MAX_NUTMRS 8
-#define UFS_MCQ_QCFGPTR 2
 
 /* Each value represents the temperature in celsius as (value - 80) */
 #define UFS_TEMPERATURE 120
@@ -52,8 +52,15 @@ static inline uint64_t ufs_mcq_op_reg_addr(UfsHc *u, int qid)
 
 static inline uint64_t ufs_reg_size(UfsHc *u)
 {
+    uint64_t size;
+
     /* Total UFS HCI Register size in bytes */
-    return ufs_mcq_op_reg_addr(u, 0) + sizeof(u->mcq_op_reg);
+    size = ufs_mcq_op_reg_addr(u, 0) + sizeof(u->mcq_op_reg);
+    if (u->crypto.supported) {
+        size = MAX(size, ufs_crypto_reg_end(u));
+    }
+
+    return size;
 }
 
 static inline bool ufs_is_mcq_reg(UfsHc *u, uint64_t addr, unsigned size)
@@ -190,7 +197,7 @@ static MemTxResult ufs_dma_read_prdt(UfsRequest *req)
 {
     UfsHc *u = req->hc;
     uint16_t prdt_len = le16_to_cpu(req->utrd.prd_table_length);
-    uint16_t prdt_byte_off =
+    uint32_t prdt_byte_off =
         le16_to_cpu(req->utrd.prd_table_offset) * sizeof(uint32_t);
     uint32_t prdt_size = prdt_len * sizeof(UfshcdSgEntry);
     g_autofree UfshcdSgEntry *prd_entries = NULL;
@@ -198,14 +205,17 @@ static MemTxResult ufs_dma_read_prdt(UfsRequest *req)
     int err;
 
     assert(!req->sg);
+    req->data_len = 0;
 
     if (prdt_size == 0) {
         return MEMTX_OK;
     }
-    prd_entries = g_new(UfshcdSgEntry, prdt_size);
-
     req_upiu_base_addr = ufs_get_req_upiu_base_addr(&req->utrd);
+    if (req_upiu_base_addr > UINT64_MAX - prdt_byte_off) {
+        return MEMTX_DECODE_ERROR;
+    }
     prdt_base_addr = req_upiu_base_addr + prdt_byte_off;
+    prd_entries = g_new(UfshcdSgEntry, prdt_len);
 
     err = ufs_addr_read(u, prdt_base_addr, prd_entries, prdt_size);
     if (err) {
@@ -325,9 +335,7 @@ static MemTxResult ufs_dma_write_upiu(UfsRequest *req)
 {
     MemTxResult ret;
 
-    /* A rejected crypto descriptor was never submitted to the device. */
-    if (le32_to_cpu(req->utrd.header.dword_2) !=
-        UFS_OCS_INVALID_CRYPTO_CONFIG) {
+    if (!req->crypto.failed) {
         ret = ufs_dma_write_rsp_upiu(req);
         if (ret) {
             return ret;
@@ -469,6 +477,7 @@ static void ufs_mcq_init_req(UfsHc *u, UfsRequest *req, UfsSq *sq)
     req->state = UFS_REQUEST_IDLE;
     req->slot = UFS_INVALID_SLOT;
     req->sq = sq;
+    req->mcq_generation = sq->generation;
 }
 
 static void ufs_mcq_process_sq(void *opaque)
@@ -486,7 +495,8 @@ static void ufs_mcq_process_sq(void *opaque)
         return;
     }
 
-    while (!(ufs_mcq_sq_empty(u, sq->sqid) || QTAILQ_EMPTY(&sq->req_list))) {
+    while (!sq->stopped && !ufs_mcq_sq_empty(u, sq->sqid) &&
+           !QTAILQ_EMPTY(&sq->req_list)) {
         addr = sq->addr + head;
         err = ufs_addr_read(sq->u, addr, (void *)&sqe, sizeof(sqe));
         if (err) {
@@ -519,6 +529,17 @@ static void ufs_mcq_process_sq(void *opaque)
     }
 }
 
+static void ufs_mcq_recycle_req(UfsRequest *req)
+{
+    UfsSq *sq = req->sq;
+
+    assert(!req->sreq);
+    ufs_clear_req(req);
+    req->state = UFS_REQUEST_IDLE;
+    req->mcq_cleanup = false;
+    QTAILQ_INSERT_TAIL(&sq->req_list, req, entry);
+}
+
 static void ufs_mcq_process_cq(void *opaque)
 {
     UfsCq *cq = opaque;
@@ -533,10 +554,8 @@ static void ufs_mcq_process_cq(void *opaque)
             break;
         }
 
-        if ((le32_to_cpu(req->utrd.header.dword_0) >> 28) !=
-            UFS_UTP_CMD_TYPE_NULL &&
-            le32_to_cpu(req->utrd.header.dword_2) !=
-            UFS_OCS_INVALID_CRYPTO_CONFIG) {
+        if (ufs_utrd_get_command_type(&req->utrd) !=
+            UFS_UTP_CMD_TYPE_NULL && !req->crypto.failed) {
             ufs_dma_write_rsp_upiu(req);
         }
 
@@ -549,7 +568,7 @@ static void ufs_mcq_process_cq(void *opaque)
         uint16_t resp_off = le16_to_cpu(req->utrd.response_upiu_offset);
         uint16_t prdt_len = le16_to_cpu(req->utrd.prd_table_length);
         uint16_t prdt_off = le16_to_cpu(req->utrd.prd_table_offset);
-        uint8_t status = le32_to_cpu(req->utrd.header.dword_2) & UFS_MASK_OCS;
+        uint8_t status = ufs_utrd_get_ocs(&req->utrd);
 
         ucdba |= req->sq->sqid;
         req->cqe.utp_addr = cpu_to_le64(ucdba);
@@ -581,9 +600,7 @@ static void ufs_mcq_process_cq(void *opaque)
             qemu_bh_schedule(req->sq->bh);
         }
 
-        ufs_clear_req(req);
-        req->state = UFS_REQUEST_IDLE;
-        QTAILQ_INSERT_TAIL(&req->sq->req_list, req, entry);
+        ufs_mcq_recycle_req(req);
     }
 
     if (!ufs_mcq_cq_empty(u, cq->cqid)) {
@@ -866,12 +883,14 @@ void ufs_reset_controller(UfsHc *u)
     uint32_t ver = u->reg.ver, hcpid = u->reg.hcpid, hcmid = u->reg.hcmid;
 
     ufs_hce_reset(u);
+    ufs_crypto_reset(u);
     memset(&u->reg, 0, sizeof(u->reg));
     u->reg.cap = cap;
     u->reg.mcqcap = mcqcap;
     u->reg.ver = ver;
     u->reg.hcpid = hcpid;
     u->reg.hcmid = hcmid;
+    ufs_crypto_init_capabilities(u);
     ufs_irq_check(u);
 }
 
@@ -995,6 +1014,72 @@ static void ufs_process_tmr(UfsHc *u, uint32_t val)
     }
 }
 
+static bool ufs_mcq_reconfigure_sq(UfsHc *u, uint8_t qid, uint32_t attr)
+{
+    UfsMcqReg *reg = &u->mcq_reg[qid];
+    UfsSq *sq = u->sq[qid];
+    uint8_t cqid = FIELD_EX32(attr, SQATTR, CQID);
+    uint16_t qsize =
+        ((FIELD_EX32(attr, SQATTR, SIZE) + 1) << 2) / sizeof(UfsSqEntry);
+
+    if (!sq || cqid >= u->params.mcq_maxq || !u->cq[cqid]) {
+        trace_ufs_err_mcq_create_sq_invalid_cqid(cqid);
+        return false;
+    }
+
+    if (!qsize || qsize != sq->size) {
+        trace_ufs_err_mcq_create_sq_invalid_size(qid);
+        return false;
+    }
+
+    sq->cq = u->cq[cqid];
+    sq->addr = ((uint64_t)reg->squba << 32) | reg->sqlba;
+    return true;
+}
+
+static bool ufs_mcq_reconfigure_cq(UfsHc *u, uint8_t qid, uint32_t attr)
+{
+    UfsMcqReg *reg = &u->mcq_reg[qid];
+    UfsCq *cq = u->cq[qid];
+    uint16_t qsize =
+        ((FIELD_EX32(attr, CQATTR, SIZE) + 1) << 2) / sizeof(UfsCqEntry);
+
+    if (!cq || !qsize || qsize != cq->size) {
+        trace_ufs_err_mcq_create_cq_invalid_size(qid);
+        return false;
+    }
+
+    cq->addr = ((uint64_t)reg->cquba << 32) | reg->cqlba;
+    return true;
+}
+
+static void ufs_mcq_reset(UfsHc *u)
+{
+    UfsRequest *req, *next;
+
+    for (int i = 0; i < ARRAY_SIZE(u->sq); i++) {
+        if (u->sq[i]) {
+            qemu_bh_cancel(u->sq[i]->bh);
+            u->sq[i]->generation++;
+            u->sq[i]->stopped = false;
+        }
+    }
+
+    for (int i = 0; i < ARRAY_SIZE(u->cq); i++) {
+        if (!u->cq[i]) {
+            continue;
+        }
+
+        qemu_bh_cancel(u->cq[i]->bh);
+        QTAILQ_FOREACH_SAFE(req, &u->cq[i]->req_list, entry, next) {
+            QTAILQ_REMOVE(&u->cq[i]->req_list, req, entry);
+            ufs_mcq_recycle_req(req);
+        }
+    }
+
+    memset(&u->mcq_op_reg, 0, sizeof(u->mcq_op_reg));
+}
+
 static void ufs_write_reg(UfsHc *u, hwaddr offset, uint32_t data, unsigned size)
 {
     switch (offset) {
@@ -1007,16 +1092,29 @@ static void ufs_write_reg(UfsHc *u, hwaddr offset, uint32_t data, unsigned size)
         ufs_irq_check(u);
         break;
     case A_HCE:
-        if (!FIELD_EX32(u->reg.hce, HCE, HCE) && FIELD_EX32(data, HCE, HCE)) {
+    {
+        bool was_enabled = FIELD_EX32(u->reg.hce, HCE, HCE);
+        bool enable = FIELD_EX32(data, HCE, HCE);
+
+        if (!was_enabled && enable) {
             u->reg.hcs = FIELD_DP32(u->reg.hcs, HCS, UCRDY, 1);
             u->reg.hce = FIELD_DP32(u->reg.hce, HCE, HCE, 1);
         } else if (FIELD_EX32(u->reg.hce, HCE, HCE) &&
                    !FIELD_EX32(data, HCE, HCE)) {
             ufs_hce_reset(u);
             u->reg.hcs = 0;
-            u->reg.hce = FIELD_DP32(u->reg.hce, HCE, HCE, 0);
+            ufs_mcq_reset(u);
+            ufs_crypto_reset(u);
         }
+
+        u->crypto.general_enable =
+            enable && u->crypto.supported && FIELD_EX32(data, HCE, CGE);
+        u->reg.hce = 0;
+        u->reg.hce = FIELD_DP32(u->reg.hce, HCE, HCE, enable);
+        u->reg.hce = FIELD_DP32(u->reg.hce, HCE, CGE,
+                                ufs_crypto_general_enabled(u));
         break;
+    }
     case A_UTRLBA:
         u->reg.utrlba = data & R_UTRLBA_UTRLBA_MASK;
         break;
@@ -1056,6 +1154,10 @@ static void ufs_write_reg(UfsHc *u, hwaddr offset, uint32_t data, unsigned size)
         break;
     case A_MCQCONFIG:
         u->reg.mcqconfig = data;
+        break;
+    case A_CCAP:
+    case A_CRYPTOCAP:
+        /* Read-only capability registers. */
         break;
     case A_UTMRLDBR:
         if (!FIELD_EX32(u->reg.hce, HCE, HCE) ||
@@ -1097,6 +1199,9 @@ static void ufs_write_mcq_reg(UfsHc *u, hwaddr offset, uint32_t data,
             if (!ufs_mcq_delete_sq(u, qid)) {
                 break;
             }
+        } else if (FIELD_EX32(data, SQATTR, SQEN) &&
+                   !ufs_mcq_reconfigure_sq(u, qid, data)) {
+            break;
         }
         reg->sqattr = data;
         break;
@@ -1120,6 +1225,9 @@ static void ufs_write_mcq_reg(UfsHc *u, hwaddr offset, uint32_t data,
             if (!ufs_mcq_delete_cq(u, qid)) {
                 break;
             }
+        } else if (FIELD_EX32(data, CQATTR, CQEN) &&
+                   !ufs_mcq_reconfigure_cq(u, qid, data)) {
+            break;
         }
         reg->cqattr = data;
         break;
@@ -1165,7 +1273,9 @@ static void ufs_mcq_process_db(UfsHc *u, uint8_t qid, uint32_t db)
     }
 
     ufs_mcq_update_sq_tail(u, sq->sqid, db);
-    qemu_bh_schedule(sq->bh);
+    if (!sq->stopped) {
+        qemu_bh_schedule(sq->bh);
+    }
 }
 
 static void ufs_mcq_sq_cleanup(UfsHc *u, uint8_t qid)
@@ -1245,6 +1355,9 @@ static void ufs_write_mcq_op_reg(UfsHc *u, hwaddr offset, uint32_t data,
         bool prev_stop = FIELD_EX32(opr->sq.rtc, SQRTC, STOP);
         bool new_stop = FIELD_EX32(data, SQRTC, STOP);
 
+        if (u->sq[qid]) {
+            u->sq[qid]->stopped = new_stop;
+        }
         if (!prev_stop && new_stop) {
             /* SQ_STOP (0 -> 1): Stop queue */
             opr->sq.rts = FIELD_DP32(opr->sq.rts, SQRTS, STS, 1);
@@ -1335,6 +1448,10 @@ uint64_t ufs_mmio_read(void *opaque, hwaddr addr, unsigned size)
     } else if (ufs_is_mcq_op_reg(u, addr, size)) {
         offset = addr - ufs_mcq_op_reg_addr(u, 0);
         ptr = (uint32_t *)&u->mcq_op_reg;
+    } else if (ufs_is_crypto_cfg_reg(u, addr, size)) {
+        value = ufs_crypto_cfg_read(u, addr);
+        trace_ufs_mmio_read(addr, value, size);
+        return value;
     } else {
         trace_ufs_err_invalid_register_offset(addr);
         return 0;
@@ -1349,6 +1466,12 @@ void ufs_mmio_write(void *opaque, hwaddr addr, uint64_t data,
                            unsigned size)
 {
     UfsHc *u = (UfsHc *)opaque;
+
+    /* Configuration writes may contain keys; never trace their values. */
+    if (ufs_is_crypto_cfg_reg(u, addr, size)) {
+        ufs_crypto_cfg_write(u, addr, data);
+        return;
+    }
 
     trace_ufs_mmio_write(addr, data, size);
 
@@ -1370,6 +1493,11 @@ static const MemoryRegionOps ufs_mmio_ops = {
     .impl = {
         .min_access_size = 4,
         .max_access_size = 4,
+    },
+    .valid = {
+        .min_access_size = 4,
+        .max_access_size = 4,
+        .unaligned = false,
     },
 };
 
@@ -1597,6 +1725,22 @@ static QueryRespCode ufs_write_flag_value(UfsHc *u, uint8_t idn, uint8_t value)
 {
     switch (idn) {
     case UFS_QUERY_FLAG_IDN_FDEVICEINIT:
+        /*
+         * The UFS device-init sequence subsumes the generic SCSI power-on
+         * reset.  Do not leak that synthetic unit attention into the first
+         * SCSI command issued while firmware probes an initialized LU.
+         */
+        for (uint8_t lun = 0; lun < UFS_MAX_LUS; lun++) {
+            UfsLu *lu = u->lus[lun];
+
+            if (lu == NULL) {
+                continue;
+            }
+
+            lu->scsi_dev->unit_attention = SENSE_CODE(NO_SENSE);
+            lu->bus.unit_attention = SENSE_CODE(NO_SENSE);
+            scsi_device_unit_attention_reported(lu->scsi_dev);
+        }
         u->flags.device_init = 0;
         break;
     case UFS_QUERY_FLAG_IDN_PERMANENT_WPE:
@@ -2195,15 +2339,22 @@ static QueryRespCode ufs_read_unit_desc(UfsRequest *req)
 {
     UfsHc *u = req->hc;
     uint8_t lun = req->req_upiu.qr.index;
+    UnitDescriptor disabled_desc = {
+        .length = sizeof(UnitDescriptor),
+        .descriptor_idn = UFS_QUERY_DESC_IDN_UNIT,
+        .unit_index = lun,
+    };
 
-    if (lun != UFS_UPIU_RPMB_WLUN &&
-        (lun >= UFS_MAX_LUS || u->lus[lun] == NULL)) {
+    if (lun != UFS_UPIU_RPMB_WLUN && lun >= UFS_MAX_LUS) {
         trace_ufs_err_query_invalid_index(req->req_upiu.qr.opcode, lun);
         return UFS_QUERY_RESULT_INVALID_INDEX;
     }
 
     if (lun == UFS_UPIU_RPMB_WLUN) {
         memcpy(&req->rsp_upiu.qr.data, &rpmb_unit_desc, rpmb_unit_desc.length);
+    } else if (u->lus[lun] == NULL) {
+        memcpy(&req->rsp_upiu.qr.data, &disabled_desc,
+               sizeof(disabled_desc));
     } else {
         memcpy(&req->rsp_upiu.qr.data, &u->lus[lun]->unit_desc,
                sizeof(u->lus[lun]->unit_desc));
@@ -2437,14 +2588,17 @@ static UfsReqResult ufs_exec_query_cmd(UfsRequest *req)
                           data_segment_length);
     ufs_build_query_response(req);
 
-    if (status != UFS_QUERY_RESULT_SUCCESS) {
-        return UFS_REQUEST_FAIL;
-    }
+    /*
+     * Query response errors are command-level results, not transport errors.
+     * The response code above tells the guest why the query failed; OCS must
+     * still report that the request was transferred and completed normally.
+     */
     return UFS_REQUEST_SUCCESS;
 }
 
 static void ufs_exec_req(UfsRequest *req)
 {
+    enum UtpOcsCodes ocs;
     UfsReqResult req_result;
 
     /* MCQ already fetched the UTRD from its submission queue. */
@@ -2452,30 +2606,32 @@ static void ufs_exec_req(UfsRequest *req)
         return;
     }
 
-    /*
-     * CAP.CS is clear: there are no crypto configuration slots or keys.
-     * Reject before parsing the PRDT or submitting any SCSI operation.
-     * Silently treating an encrypted request as plaintext can corrupt media
-     * and disclose data. Use the normal legacy/MCQ completion machinery.
-     */
-    if (le32_to_cpu(req->utrd.header.dword_0) &
-        UFS_UTP_REQ_DESC_CRYPTO_ENABLE_CMD) {
+    ocs = ufs_crypto_parse_utrd(req);
+    if (ocs != UFS_OCS_SUCCESS) {
         if (ufs_mcq_req(req)) {
             hwaddr addr = ufs_get_req_upiu_base_addr(&req->utrd);
 
-            /* UFSHCI 4.1 CQEs still need the original tag and LUN. */
+            /* Preserve tag/LUN without touching a rejected PRDT. */
             if (ufs_addr_read(req->hc, addr, &req->req_upiu.header,
                               sizeof(UtpUpiuHeader))) {
                 trace_ufs_err_dma_read_req_upiu(req->slot, addr);
                 return;
             }
         }
-        ufs_complete_req(req, UFS_REQUEST_INVALID_CRYPTO);
+        ufs_complete_req(req, ocs);
         return;
     }
 
     if (ufs_dma_read_upiu(req)) {
         return;
+    }
+
+    if (req->crypto.enabled) {
+        ocs = ufs_crypto_validate_upiu(req);
+        if (ocs != UFS_OCS_SUCCESS) {
+            ufs_complete_req(req, ocs);
+            return;
+        }
     }
 
     switch (req->req_upiu.header.trans_type) {
@@ -2500,7 +2656,7 @@ static void ufs_exec_req(UfsRequest *req)
      * duplicate processing, ufs_complete_req() is not called for scsi commands.
      */
     if (req_result != UFS_REQUEST_NO_COMPLETE) {
-        ufs_complete_req(req, req_result);
+        ufs_complete_req_result(req, req_result);
     }
 }
 
@@ -2527,24 +2683,19 @@ static void ufs_process_req(void *opaque)
     }
 }
 
-void ufs_complete_req(UfsRequest *req, UfsReqResult req_result)
+void ufs_complete_req(UfsRequest *req, enum UtpOcsCodes ocs)
 {
     UfsHc *u = req->hc;
     assert(req->state == UFS_REQUEST_RUNNING);
+    assert((ocs & UFS_MASK_OCS) == ocs);
 
-    switch (req_result) {
-    case UFS_REQUEST_SUCCESS:
-        req->utrd.header.dword_2 = cpu_to_le32(UFS_OCS_SUCCESS);
-        break;
-    case UFS_REQUEST_MISMATCH_DATA_BUF:
-        req->utrd.header.dword_2 = cpu_to_le32(UFS_OCS_MISMATCH_DATA_BUF_SIZE);
-        break;
-    case UFS_REQUEST_INVALID_CRYPTO:
-        req->utrd.header.dword_2 = cpu_to_le32(UFS_OCS_INVALID_CRYPTO_CONFIG);
-        break;
-    default:
-        req->utrd.header.dword_2 = cpu_to_le32(UFS_OCS_INVALID_CMD_TABLE_ATTR);
-        break;
+    req->utrd.header.dword_2 = 0;
+    ufs_utrd_set_ocs(&req->utrd, ocs);
+
+    if (ocs == UFS_OCS_INVALID_CRYPTO_CONFIG ||
+        ocs == UFS_OCS_GENERAL_CRYPTO_ERROR) {
+        req->crypto.failed = true;
+        req->crypto.failure_ocs = ocs;
     }
 
     req->state = UFS_REQUEST_COMPLETE;
@@ -2554,6 +2705,19 @@ void ufs_complete_req(UfsRequest *req, UfsReqResult req_result)
     }
 
     if (ufs_mcq_req(req)) {
+        if (req->mcq_cleanup ||
+            req->mcq_generation != req->sq->generation) {
+            UfsSq *sq = req->sq;
+            bool queue_was_empty = QTAILQ_EMPTY(&sq->req_list);
+
+            ufs_mcq_recycle_req(req);
+            if (queue_was_empty && !sq->stopped &&
+                !ufs_mcq_sq_empty(u, sq->sqid)) {
+                qemu_bh_schedule(sq->bh);
+            }
+            return;
+        }
+
         trace_ufs_mcq_complete_req(req->sq->sqid);
         QTAILQ_INSERT_TAIL(&req->sq->cq->req_list, req, entry);
         qemu_bh_schedule(req->sq->cq->bh);
@@ -2561,6 +2725,21 @@ void ufs_complete_req(UfsRequest *req, UfsReqResult req_result)
         trace_ufs_complete_req(req->slot);
         qemu_bh_schedule(u->complete_bh);
     }
+}
+
+void ufs_complete_req_result(UfsRequest *req, UfsReqResult req_result)
+{
+    enum UtpOcsCodes ocs = UFS_OCS_INVALID_CMD_TABLE_ATTR;
+
+    if (req_result == UFS_REQUEST_SUCCESS) {
+        ocs = UFS_OCS_SUCCESS;
+    } else if (req_result == UFS_REQUEST_MISMATCH_DATA_BUF) {
+        ocs = UFS_OCS_MISMATCH_DATA_BUF_SIZE;
+    } else if (req_result == UFS_REQUEST_INVALID_CRYPTO) {
+        ocs = UFS_OCS_INVALID_CRYPTO_CONFIG;
+    }
+
+    ufs_complete_req(req, ocs);
 }
 
 static void ufs_clear_req(UfsRequest *req)
@@ -2575,12 +2754,13 @@ static void ufs_clear_req(UfsRequest *req)
         qemu_sglist_destroy(req->sg);
         g_free(req->sg);
         req->sg = NULL;
-        req->data_len = 0;
     }
+    req->data_len = 0;
 
     memset(&req->utrd, 0, sizeof(req->utrd));
     memset(&req->req_upiu, 0, sizeof(req->req_upiu));
     memset(&req->rsp_upiu, 0, sizeof(req->rsp_upiu));
+    ufs_crypto_clear_request(req);
 }
 
 static void ufs_sendback_req(void *opaque)
@@ -2597,6 +2777,7 @@ static void ufs_sendback_req(void *opaque)
         }
 
         if (ufs_dma_write_upiu(req)) {
+            ufs_crypto_clear_request(req);
             req->state = UFS_REQUEST_ERROR;
             continue;
         }
@@ -2605,8 +2786,8 @@ static void ufs_sendback_req(void *opaque)
          * TODO: UTP Transfer Request Interrupt Aggregation Control is not yet
          * supported
          */
-        if (le32_to_cpu(req->utrd.header.dword_2) != UFS_OCS_SUCCESS ||
-            le32_to_cpu(req->utrd.header.dword_0) & UFS_UTP_REQ_DESC_INT_CMD) {
+        if (ufs_utrd_get_ocs(&req->utrd) != UFS_OCS_SUCCESS ||
+            ufs_utrd_get_interrupt(&req->utrd)) {
             u->reg.is = FIELD_DP32(u->reg.is, IS, UTRCS, 1);
         }
 
@@ -3003,6 +3184,7 @@ static void ufs_init_hc(UfsHc *u)
     memset(&u->reg, 0, sizeof(u->reg));
     memset(&u->mcq_reg, 0, sizeof(u->mcq_reg));
     memset(&u->mcq_op_reg, 0, sizeof(u->mcq_op_reg));
+    ufs_crypto_init_capabilities(u);
     cap = FIELD_DP32(cap, CAP, NUTRS, (u->params.nutrs - 1));
     cap = FIELD_DP32(cap, CAP, RTT, 2);
     cap = FIELD_DP32(cap, CAP, NUTMRS, (u->params.nutmrs - 1));
@@ -3010,7 +3192,7 @@ static void ufs_init_hc(UfsHc *u)
     cap = FIELD_DP32(cap, CAP, 64AS, 1);
     cap = FIELD_DP32(cap, CAP, OODDS, 0);
     cap = FIELD_DP32(cap, CAP, UICDMETMS, 0);
-    cap = FIELD_DP32(cap, CAP, CS, 0);
+    cap = FIELD_DP32(cap, CAP, CS, u->crypto.supported);
     cap = FIELD_DP32(cap, CAP, LSDBS, 0);
     cap = FIELD_DP32(cap, CAP, MCQS, u->params.mcq);
     u->reg.cap = cap;
@@ -3123,6 +3305,9 @@ bool ufs_realize(UfsHc *u, DeviceState *dev, AddressSpace *dma_as, Error **errp)
     if (!ufs_check_constraints(u, errp)) {
         return false;
     }
+    if (!ufs_crypto_realize(u, errp)) {
+        return false;
+    }
 
     qbus_init(&u->bus, sizeof(UfsBus), TYPE_UFS_BUS, dev, dev->id);
     u->bus.hc = u;
@@ -3164,6 +3349,8 @@ void ufs_unrealize(UfsHc *u)
             u->cq[i] = NULL;
         }
     }
+
+    ufs_crypto_unrealize(u);
 }
 
 static bool ufs_bus_check_address(BusState *qbus, DeviceState *qdev,

@@ -213,3 +213,14 @@ At the time this contract was prepared, the camera model had only source and
 static review. Compilation, component runtime, and original-image progress
 require the next formal CI artifact and separately archived native result.
 No whole-board or Android success is inferred from this contract.
+
+## Linux 6.12 supplement
+
+The original DT provenance above describes the initial six control words. The
+[shared Linux initialization contract](gdsc-linux-init.md) supplies independent
+primary-source evidence for three wait fields and six adjacent CFG_GDSCR words.
+The current camera owner maps six eight-byte windows, leaving all other CAMCC
+words to their existing sparse owner. The complete register list is in the
+[updated reference](camera-gdsc-reference.md). These additional completion views
+are derived from current model state; they do not introduce firmware success or
+an unqualified power-on state.
