@@ -192,7 +192,7 @@ def decode_guest(raw, cpu, mode, epoch, elf):
 class Stream:
     """Complete file framing, RAM pages, fields, footer and trailer bounds."""
     def __init__(self, raw):
-        self.raw, self.pos, self.cpus = raw, 0, []
+        self.raw, self.pos, self.cpus, self.auxiliary_cpus = raw, 0, [], []
         self.sections = {}
         self.ram_sizes = {}
         self.ram_name = None
@@ -215,7 +215,8 @@ class Stream:
             at = raw.find(b'\x00\x06', at + 1)
         require(len(candidates) == 1, 'one complete VMDESCRIPTION trailer')
         self.end, self.desc = candidates[0]
-        require(self.desc.get('page_size') == 4096, 'migration page size')
+        # The private GMU Cortex-M3 selects the board's 1 KiB minimum page.
+        require(self.desc.get('page_size') == 1024, 'GMU board migration page size')
         self.devices = {}
         for device in self.desc['devices']:
             key = (device['name'], device['instance_id'])
@@ -261,12 +262,12 @@ class Stream:
 
     def ram(self):
         while True:
-            word = self.uint(8); flags = word & 4095; addr = word & ~4095
+            word = self.uint(8); flags = word & 1023; addr = word & ~1023
             if flags & 4:
                 remaining = addr
                 while remaining:
                     name = self.string(); size = self.uint(8)
-                    require(name not in self.ram_sizes and 0 < size <= remaining and size % 4096 == 0, 'RAM block size')
+                    require(name not in self.ram_sizes and 0 < size <= remaining and size % 1024 == 0, 'RAM block size')
                     self.ram_sizes[name] = size; remaining -= size
                 flags &= ~4
             if flags & (2 | 8):
@@ -275,8 +276,8 @@ class Stream:
                     flags &= ~32
                 else:
                     self.ram_name = self.string()
-                require(self.ram_name in self.ram_sizes and addr + 4096 <= self.ram_sizes[self.ram_name], 'RAM page identity/range')
-                self.take(1 if flags & 2 else 4096)
+                require(self.ram_name in self.ram_sizes and addr + 1024 <= self.ram_sizes[self.ram_name], 'RAM page identity/range')
+                self.take(1 if flags & 2 else 1024)
                 self.ram_pages += 1
                 flags &= ~(2 | 8)
             if flags == 0x200: continue
@@ -285,7 +286,7 @@ class Stream:
             require(flags == 0, 'unsupported migration RAM flag')
 
     def cpu(self, instance, version, body, section_start, sid):
-        require(instance in range(8) and version == 22, 'CPU section identity/version')
+        require(instance in range(9) and version == 22, 'CPU section identity/version')
         base = body['start']; fields = body['fields']
         byname = {}
         for f in fields: byname.setdefault(f['name'], []).append(f)
@@ -293,7 +294,7 @@ class Stream:
         count_field = byname['cpreg_vmstate_array_len'][0]
         require((count_field['start'] - base, count_field['size']) == (568, 4), 'CPU v22 prefix length')
         count = int.from_bytes(self.raw[base + 568:base + 572], 'big', signed=True)
-        require(0 < count < 65536, 'CPU CPreg count bound')
+        require(count == 0 if instance == 8 else 0 < count < 65536, 'CPU CPreg count bound')
         indexes = byname.get('cpreg_vmstate_indexes', []); values = byname.get('cpreg_vmstate_values', [])
         require(len(indexes) == len(values) == count, 'complete CPU CPreg arrays')
         actual_ids, actual_values, offsets = [], [], []
@@ -305,6 +306,32 @@ class Stream:
             offsets.append(val['start'])
         require(actual_ids == sorted(set(actual_ids)), 'CPreg indexes sorted/unique')
         require(fields[-1]['start'] + fields[-1]['size'] == base + 637 + count * 16, 'CPU v22 complete base size')
+        if instance == 8:
+            # Parse the one powered-off M-profile CPU completely. It is never
+            # an application RAS participant and has no A-profile CPregs.
+            require((fields[-1]['name'], fields[-1]['size']) == ('power_state', 1)
+                    and self.raw[base + 636] == 1, 'GMU CPU remains powered off')
+            shape = [(s['name'], s['version'], s['end'] - s['body_start'])
+                     for s in body['subsections']]
+            require(shape == [('cpu/m', 4, 150), ('cpu/pmsav7-rnr', 1, 4),
+                              ('cpu/pmsav7', 1, 96), ('cpu/irq-line-state', 1, 4)],
+                    'exact GMU M3 subsections without RAS')
+            nested = body['subsections'][0]['body']['subsections']
+            require([(s['name'], s['version'], s['end'] - s['body_start']) for s in nested] ==
+                    [('cpu/m/faultmask-primask', 1, 8), ('cpu/m/csselr', 1, 8),
+                     ('cpu/m/scr', 1, 4), ('cpu/m/other-sp', 1, 4)],
+                    'complete GMU M-profile state')
+            require(all(not s['body']['subsections'] for s in nested + body['subsections'][1:]),
+                    'no unknown nested GMU CPU state')
+            self.auxiliary_cpus.append({'instance': instance, 'version': version,
+                'section_id': sid, 'section_start': section_start,
+                'body_start': base, 'body_end': body['end'], 'base_bytes': 637,
+                'cpreg_count': count, 'cpreg_ids': actual_ids, 'cpreg_values': actual_values,
+                'new_registers': [], 'profile': None, 'powered_off': True,
+                'subsections': [{k: s[k] for k in ('name', 'version', 'start', 'body_start', 'end')}
+                               for s in body['subsections']],
+                'body_sha256': digest(self.raw[base:body['end']])})
+            return
         require(ERRIDR_KVM_ID in actual_ids and actual_values[actual_ids.index(ERRIDR_KVM_ID)] == 0, 'existing ERRIDR migration zero')
         ras = [s for s in body['subsections'] if s['name'] == SUBSECTION]
         require(len(ras) <= 1, 'duplicate RAS profile subsection')
@@ -369,8 +396,10 @@ class Stream:
         require(self.pos == self.end and self.uint(1) == 0 and self.uint(1) == 6, 'forward parser did not reach exact trailer')
         size = self.uint(4); require(self.take(size) == self.raw[self.end + 6:] and self.pos == len(self.raw), 'complete trailer')
         require(sorted(c['instance'] for c in self.cpus) == list(range(8)), 'eight unique complete CPU sections')
+        require([c['instance'] for c in self.auxiliary_cpus] == [8], 'one complete GMU CPU section')
         self.cpus.sort(key=lambda c: c['instance'])
         return {'bytes': len(self.raw), 'sha256': digest(self.raw), 'cpu_sections': self.cpus,
+                'auxiliary_cpu_sections': self.auxiliary_cpus, 'page_size': 1024,
                 'ram_blocks': self.ram_sizes, 'ram_pages_parsed': self.ram_pages,
                 'complete_forward_parse': True, 'all_bytes_consumed': True}
 
