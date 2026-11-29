@@ -379,3 +379,6 @@ config QCOM_EUD
 config QCOM_AOSS_STATS
     bool
     default y if LENOVO_TB371FC
+
+config QCOM_SM8250_SPSS_UTILS
+    bool

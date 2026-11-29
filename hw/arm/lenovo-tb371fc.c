@@ -63,6 +63,7 @@
 #include "hw/misc/qcom-eud.h"
 #include "hw/misc/qcom-aoss-stats.h"
 #include "hw/pci-host/qcom-sm8250-pcie.h"
+#include "hw/sd/qcom-sm8250-sdhci.h"
 #include "hw/misc/arm-coresight-tmc.h"
 #include "hw/misc/arm-coresight-replicator.h"
 #include "hw/misc/arm-coresight-funnel.h"
@@ -73,6 +74,7 @@
 #include "hw/misc/qcom-ipcc.h"
 #include "hw/misc/qcom-qsee-irq.h"
 #include "hw/misc/qcom-sm8250-spss-irq-mask.h"
+#include "hw/misc/qcom-sm8250-spss-utils.h"
 #include "hw/misc/qcom-sm8250-rpm-stats-offset.h"
 #include "hw/misc/qcom-sm8250-ddr-stats-offset.h"
 #include "hw/misc/qcom-sm8250-qce-bam.h"
@@ -212,6 +214,10 @@ struct TB371FCMachineState {
     bool pcie_reference;
     uint32_t pcie_profile;
     bool pcie_perst_latch, pcie_perst_oe;
+    bool sdcc2_reference;
+    uint32_t sdcc2_profile;
+    bool spss_absent_reference;
+    uint32_t spss_profile;
     DeviceState *dsi_pll;
     DeviceState *dp_pll;
     DeviceState *llcc;
@@ -259,6 +265,7 @@ struct TB371FCMachineState {
     Clock *xo, *sleep, *fabric;
     bool gcc_boot_configured;
     bool ufs_qref_handoff;
+    bool ufs_smmu_handoff;
     uint64_t bootstrap_fabric_hz;
     MemoryRegion qup_version;
     MemoryRegion ufs_ice_probe;
@@ -1767,7 +1774,8 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
     gcc = DEVICE(&s->gcc);
     qdev_prop_set_bit(gcc, "boot-configured", s->gcc_boot_configured);
     qdev_prop_set_bit(gcc, "ufs-qref-handoff", s->ufs_qref_handoff);
-    if (s->npu_smp2p_reference || s->usb_reference || s->pcie_reference) {
+    if (s->npu_smp2p_reference || s->usb_reference || s->pcie_reference ||
+        s->sdcc2_reference) {
         qdev_prop_set_bit(gcc, "parentless-gate-reference", true);
     }
     qdev_connect_clock_in(gcc, "xo", s->xo);
@@ -1857,6 +1865,18 @@ static DeviceState *tb371fc_create_smmu(TB371FCMachineState *s,
     object_property_add_child(OBJECT(s), name, OBJECT(dev));
     qdev_prop_set_uint32(dev, "mmio-size", size);
     qdev_prop_set_uint32(dev, "num-context-banks", cb);
+    if (base == TB371FC_APPS_SMMU_BASE && s->ufs_smmu_handoff) {
+        /*
+         * The captured/downstream UFS node has no iommus property. Its SMMU
+         * driver preserves TRANS streams discovered from firmware, including
+         * a disabled stage-1 context. This is an explicit initial-state
+         * reference, not a measured bootloader register capture.
+         */
+        qdev_prop_set_uint32(dev, "boot-stream-id", 0xe0);
+        qdev_prop_set_uint32(dev, "boot-stream-mask", 0x400);
+        qdev_prop_set_uint32(dev, "boot-stream-index", 127);
+        qdev_prop_set_uint32(dev, "boot-context-bank", 95);
+    }
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, base);
     assert(count == cb + 2);
@@ -2722,6 +2742,86 @@ static void tb371fc_realize_pcie(TB371FCMachineState *s)
                         qdev_get_gpio_in(s->gic, 140));
 }
 
+static const VMStateDescription vmstate_tb371fc_sdcc2_config = {
+    .name = "tb371fc/sdcc2-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(sdcc2_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static void tb371fc_create_sdcc2(TB371FCMachineState *s)
+{
+    DeviceState *dev;
+    DeviceState *gcc = DEVICE(&s->gcc);
+    static const struct {
+        const char *input, *output;
+        unsigned index;
+    } clocks[] = {
+        { "iface-clk", "gcc_sdcc2_ahb_clk", 137 },
+        { "core-clk", "gcc_sdcc2_apps_clk", 138 },
+    };
+
+    s->sdcc2_profile = s->sdcc2_reference;
+    vmstate_register(NULL, 0, &vmstate_tb371fc_sdcc2_config, s);
+    if (!s->sdcc2_reference) {
+        return;
+    }
+    dev = qdev_new(TYPE_QCOM_SM8250_SDHCI);
+    object_property_add_child(OBJECT(s), "sdcc2", OBJECT(dev));
+    for (unsigned i = 0; i < ARRAY_SIZE(clocks); i++) {
+        qdev_connect_clock_in(dev, clocks[i].input,
+                              qdev_get_clock_out(gcc, clocks[i].output));
+        qdev_connect_gpio_out_named(gcc, "branch-open", clocks[i].index,
+                                    qdev_get_gpio_in_named(dev, "gate", i));
+        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request",
+                                           clocks[i].index), 1);
+    }
+    qdev_connect_gpio_out_named(gcc, "reset", 29,
+                                qdev_get_gpio_in_named(dev, "reset", 0));
+    qdev_connect_gpio_out_named(dev, "card-present", 0,
+                                qdev_get_gpio_in_named(s->tlmm, "gpio-in", 14));
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, 0x08804000);
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, 0x08804100);
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, qdev_get_gpio_in(s->gic, 204));
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(s->gic, 222));
+}
+
+static const VMStateDescription vmstate_tb371fc_spss_config = {
+    .name = "tb371fc/spss-emulation-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(spss_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static void tb371fc_create_spss_utils(TB371FCMachineState *s)
+{
+    DeviceState *dev;
+    static const uint64_t bases[QCOM_SPSS_UTILS_REGISTERS] = {
+        QCOM_SPSS_UTILS_MODE_BASE, QCOM_SPSS_UTILS_IAR_ENABLE_BASE,
+        QCOM_SPSS_UTILS_IAR_STATE_BASE, QCOM_SPSS_UTILS_EMULATION_BASE,
+    };
+
+    s->spss_profile = s->spss_absent_reference;
+    vmstate_register(NULL, 0, &vmstate_tb371fc_spss_config, s);
+    if (!s->spss_absent_reference) {
+        return;
+    }
+    dev = qdev_new(TYPE_QCOM_SM8250_SPSS_UTILS);
+    object_property_add_child(OBJECT(s), "spss-utils", OBJECT(dev));
+    qdev_prop_set_bit(dev, "enabled-reference", true);
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    for (unsigned i = 0; i < ARRAY_SIZE(bases); i++) {
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), i, bases[i]);
+    }
+}
+
 static const VMStateDescription vmstate_tb371fc_usb_config = {
     .name = "tb371fc/usb-reference-config",
     .version_id = 1,
@@ -2887,6 +2987,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_tsens(s);
     tb371fc_create_watchdog(s);
     tb371fc_create_boot_resources(s);
+    tb371fc_create_spss_utils(s);
     tb371fc_create_coresight_tmc(s);
     tb371fc_create_coresight_replicators(s);
     tb371fc_create_coresight_funnels(s);
@@ -2935,6 +3036,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_llcc(s);
     tb371fc_realize_usb(s);
     tb371fc_realize_pcie(s);
+    tb371fc_create_sdcc2(s);
     if (s->ufs) {
         tb371fc_realize_ufs(s);
         /* Native pinctrl states: output-low asserts the dedicated pad. */
@@ -3076,6 +3178,22 @@ static void tb371fc_set_gcc_boot(Object *obj, bool value, Error **errp)
         return;
     }
     s->gcc_boot_configured = value;
+}
+
+static bool tb371fc_get_ufs_smmu_handoff(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->ufs_smmu_handoff;
+}
+
+static void tb371fc_set_ufs_smmu_handoff(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "ufs-smmu-handoff is fixed after machine creation");
+        return;
+    }
+    s->ufs_smmu_handoff = value;
 }
 
 static bool tb371fc_get_ufs_qref_handoff(Object *obj, Error **errp)
@@ -3610,6 +3728,44 @@ static void tb371fc_set_pcie_reference(Object *obj, bool value, Error **errp)
     s->pcie_reference = value;
 }
 
+static bool tb371fc_get_sdcc2_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->sdcc2_reference;
+}
+
+static void tb371fc_set_sdcc2_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "sdcc2-reference is fixed after creation");
+        return;
+    }
+    s->sdcc2_reference = value;
+}
+
+static char *tb371fc_get_spss_emulation_reference(Object *obj, Error **errp)
+{
+    return g_strdup(TB371FC_MACHINE(obj)->spss_absent_reference ?
+                     "absent" : "off");
+}
+
+static void tb371fc_set_spss_emulation_reference(Object *obj, const char *value,
+                                                Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "spss-emulation-reference is fixed after creation");
+        return;
+    }
+    if (strcmp(value, "off") && strcmp(value, "absent")) {
+        error_setg(errp, "spss-emulation-reference must be off or absent");
+        return;
+    }
+    s->spss_absent_reference = !strcmp(value, "absent");
+}
+
 static bool tb371fc_get_eud_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->eud_reference;
@@ -3664,6 +3820,8 @@ static void tb371fc_instance_init(Object *obj)
     s->psci_cpuidle_reference = false;
     s->eud_reference = false;
     s->pcie_reference = false;
+    s->sdcc2_reference = false;
+    s->spss_absent_reference = false;
     s->aoss_stats_reference = false;
     s->counter_exact = true;
     s->hyp_timer_ppi = TB371FC_PPI_HYP_TIMER;
@@ -3673,6 +3831,7 @@ static void tb371fc_instance_init(Object *obj)
     s->prng_virtual = false;
     s->gcc_boot_configured = true;
     s->ufs_qref_handoff = false;
+    s->ufs_smmu_handoff = false;
     s->enable_ufs = true;
     s->bootstrap_fabric_hz = 100000000;
 }
@@ -3713,6 +3872,16 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     mc->possible_cpu_arch_ids = tb371fc_possible_cpu_arch_ids;
     mc->cpu_index_to_instance_props = tb371fc_cpu_index_to_props;
 
+    object_class_property_add_bool(oc, "sdcc2-reference",
+        tb371fc_get_sdcc2_reference, tb371fc_set_sdcc2_reference);
+    object_class_property_set_description(oc, "sdcc2-reference",
+        "Opt-in source-bound SDCC2 host controller with no attached card");
+    object_class_property_add_str(oc, "spss-emulation-reference",
+        tb371fc_get_spss_emulation_reference,
+        tb371fc_set_spss_emulation_reference);
+    object_class_property_set_description(oc, "spss-emulation-reference",
+        "off (default) or explicit absent-SPU reference; four read-only "
+        "source-bound words, no physical fuse identity or secure processor");
     object_class_property_add_bool(oc, "pcie-reference",
         tb371fc_get_pcie_reference, tb371fc_set_pcie_reference);
     object_class_property_set_description(oc, "pcie-reference",
@@ -3866,6 +4035,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "ufs-enabled",
         "Create the SM8250 UFS controller/PHY (default on); off is an "
         "isolated component test profile, not the complete board");
+    object_class_property_add_bool(oc, "ufs-smmu-handoff",
+        tb371fc_get_ufs_smmu_handoff, tb371fc_set_ufs_smmu_handoff);
+    object_class_property_set_description(oc, "ufs-smmu-handoff",
+        "Opt-in firmware reference: UFS e0/4e0 stream in SMR127 and disabled "
+        "stage-1 CB95; later SMMU writes remain authoritative (default off)");
     object_class_property_add_bool(oc, "ufs-qref-handoff",
         tb371fc_get_ufs_qref_handoff, tb371fc_set_ufs_qref_handoff);
     object_class_property_set_description(oc, "ufs-qref-handoff",

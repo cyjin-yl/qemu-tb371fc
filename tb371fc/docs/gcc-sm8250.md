@@ -438,50 +438,26 @@ establish that an entire peripheral or NoC is modeled.
 
 ## GDSCR retain-FF request fields
 
-The fixed [Kona regulator driver](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gdsc-regulator.c)
-defines GDSCR bit 11 as `RETAIN_FF_ENABLE_MASK` and selects it with
-`qcom,retain-regs`. Its enable sequence clears software collapse, polls
-`PWR_ON`, then writes the retain request using its earlier local register
-value. A cold enable can therefore write `0x800`, without the read-only
-`PWR_ON` bit. Disable sets collapse by read/modify/write and preserves the
-retain request.
+The fixed [Kona regulator driver](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gdsc-regulator.c) defines GDSCR bit 11 as `RETAIN_FF_ENABLE_MASK` and selects it with `qcom,retain-regs`. Its enable sequence clears software collapse, polls `PWR_ON`, then writes the retain request using its earlier local register value. A cold enable can write `0x800` without the read-only `PWR_ON` bit. Disable sets collapse by read/modify/write and preserves the request.
 
-The generator binds that definition to these three existing words and
-validates their names, binding indices, offsets and upstream power-state
-declarations against the pinned input files:
+The generator parses every GCC regulator in the fixed [Lenovo Kona DT](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona.dtsi). Each explicit `qcom,retain-regs` declaration must match its existing descriptor name, regulator name, physical address, four-byte size and binding ID. This source-bound class contains six words:
 
 | Domain | GCC offset | Board PA | Existing power GPIO |
 | --- | --- | --- | ---: |
-| UFS PHY, already supported | `0x77004` | `0x00177004` | 4 |
-| USB secondary | `0x10004` | `0x00110004` | 6 |
 | PCIe0 | `0x6b004` | `0x0016b004` | 0 |
+| PCIe1 | `0x8d004` | `0x0018d004` | 1 |
+| PCIe2 | `0x6004` | `0x00106004` | 2 |
+| UFS PHY | `0x77004` | `0x00177004` | 4 |
+| USB primary | `0xf004` | `0x0010f004` | 5 |
+| USB secondary | `0x10004` | `0x00110004` | 6 |
 
-USB secondary and PCIe0 gain only bit 11: their writable mask becomes
-`0x00fff807`, with status mask `0x80000000` unchanged. Their existing
-`PWRSTS_RET_ON` source metadata does not add a new emulated power state.
-The other eight GDSCs still reject bit 11. Register count, GPIO and Clock
-geometry, and the generic GCC power transition implementation are unchanged.
+Each has writable mask `0x00fff807` and unchanged status mask `0x80000000`. The full06 increment adds only bit 11 for the three previously missing domains: PCIe1, PCIe2 and USB primary. Existing `PWRSTS_RET_ON` metadata does not add an emulated power state. Four TBU nodes omit the retain property; UFS-card has no regulator node in this pinned DT. Those five domains still reject bit 11. Register count, GPIO/Clock geometry and the generic power transition implementation remain unchanged.
 
-This is stored digital request state. Setting it while collapsed leaves power
-off; normal enable/disable still needs XO and the existing virtual deadline.
-Autonomous hardware control and unknown bits remain rejected. No retained
-peripheral payload, USB link, PCIe link, physical power or electrical retention
-behavior is established.
+This is digital request state. Setting it while collapsed leaves power off; normal enable/disable still needs XO and the existing virtual deadline. Autonomous hardware control and unknown bits remain rejected. No retained payload, USB/PCIe link, physical power or electrical retention behavior is established.
 
-The existing 19-group GCC suite exercises each of the three domains through
-the enable/poll/retain sequence, delayed disable/re-enable, explicit clearing,
-power GPIO observations, sibling isolation, reset, mixed unknown-bit writes
-and adjacent holes. Its existing 5-group process migration suite transfers
-all three nonzero retain requests with pending power deadlines, then checks
-restoration and continued switching. The generation gate still verifies two
-byte-exact generated outputs from the seven pinned sources.
+The existing 19-group GCC suite exercises all six domains through enable/poll/retain, delayed disable/re-enable, explicit clearing, power GPIO observations, sibling isolation, reset, mixed unknown-bit writes and adjacent holes. Its five-group process migration suite transfers all six nonzero requests with pending power deadlines, then checks restoration and continued switching. The generation gate verifies two byte-exact outputs from nine pinned public sources. Published full05 receipts keep their original three-domain scope; six-domain runtime results belong to the subsequent frozen candidate.
 
-The register array already carries these bits in GCC VMState v3, so this
-increment adds no serialized fields or version change. An older receiving
-binary that lacks either new mask bit will reject a nonzero retain request
-in that word; equal layout does not establish unrestricted compatibility
-between historical binaries. These component checks do not establish an
-original-kernel or Android boot result.
+The existing register array carries these bits in GCC VMState v3, so no serialized field or version changes. An older receiving binary that lacks a mask bit rejects a nonzero request in that word; equal layout does not imply unrestricted historical compatibility. These component checks do not establish an original-kernel or Android boot result.
 
 ## Cold state and firmware handoff are separate configurations
 
@@ -754,3 +730,7 @@ separate fixture-only followup and does not change this binary.
 
 The sanitized source/generation/runtime receipt is
 [gcc-registered-cbcr-runtime.json](../evidence/gcc-registered-cbcr-runtime.json).
+
+## Measured six-domain retain regression
+
+The full06 source tree `51a884225eb2367954ce8435ad024faa893fb0f6` and binary `f9c07e78d9f8a953df870ec0c04eda1c1ecd88a1c608773935ae734da8744ee4` passed all 19 GCC ordinary groups and five actual file-migration groups. These runs include all six source-declared retain-regs domains and the 141-address CBCR matrix. All nine public input hashes and both generated outputs reproduced exactly. Earlier full05 evidence retains its three-domain scope. See [the full06 component receipt](../evidence/gcc-usb-full06-runtime.json).

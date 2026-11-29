@@ -179,6 +179,116 @@
       "scope": "USB/PCIe digital retain request only; no retained payload or new power state. Existing XO and virtual transition conditions still apply."
     },
     {
+      "name": "lenovo-kona-retain-regs-domains",
+      "revision": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+      "path": "arch/arm64/boot/dts/vendor/qcom/kona.dtsi",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona.dtsi",
+      "sha256": "165d219cd6f0d9cebe9b75af145e508fd9b1ca78138d8517cdbc19217fa6bd8e",
+      "dt_property": "qcom,retain-regs",
+      "write_mask": 2048,
+      "field_provider": {
+        "path": "drivers/clk/qcom/gdsc-regulator.c",
+        "url": "https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gdsc-regulator.c",
+        "sha256": "41acd7aa326c656db5b9dbe57c5fe05f1783abf8a299aaf9f8d4c58b9ecea3d2",
+        "macro_line": 30
+      },
+      "scope": "All six source-declared GCC digital retain requests; no retained payload, new power state, inferred fuse, or clock availability",
+      "registers": [
+        {
+          "name": "pcie_0_gdsc",
+          "power_domain_id": 0,
+          "register_offset": 438276,
+          "physical_address": 1486852,
+          "size": 4,
+          "dts_line": 2553
+        },
+        {
+          "name": "pcie_1_gdsc",
+          "power_domain_id": 1,
+          "register_offset": 577540,
+          "physical_address": 1626116,
+          "size": 4,
+          "dts_line": 2560
+        },
+        {
+          "name": "pcie_2_gdsc",
+          "power_domain_id": 2,
+          "register_offset": 24580,
+          "physical_address": 1073156,
+          "size": 4,
+          "dts_line": 2567
+        },
+        {
+          "name": "ufs_phy_gdsc",
+          "power_domain_id": 4,
+          "register_offset": 487428,
+          "physical_address": 1536004,
+          "size": 4,
+          "dts_line": 2574
+        },
+        {
+          "name": "usb30_prim_gdsc",
+          "power_domain_id": 5,
+          "register_offset": 61444,
+          "physical_address": 1110020,
+          "size": 4,
+          "dts_line": 2582
+        },
+        {
+          "name": "usb30_sec_gdsc",
+          "power_domain_id": 6,
+          "register_offset": 65540,
+          "physical_address": 1114116,
+          "size": 4,
+          "dts_line": 2589
+        }
+      ],
+      "excluded": [
+        {
+          "name": "ufs_card_gdsc",
+          "power_domain_id": 3,
+          "register_offset": 479236,
+          "reason": "regulator absent from pinned DT"
+        },
+        {
+          "name": "hlos1_vote_mmnoc_mmu_tbu_hf0_gdsc",
+          "power_domain_id": 7,
+          "register_offset": 512080,
+          "physical_address": 1560656,
+          "size": 4,
+          "dts_line": 2596,
+          "reason": "qcom,retain-regs absent"
+        },
+        {
+          "name": "hlos1_vote_mmnoc_mmu_tbu_hf1_gdsc",
+          "power_domain_id": 8,
+          "register_offset": 512088,
+          "physical_address": 1560664,
+          "size": 4,
+          "dts_line": 2604,
+          "reason": "qcom,retain-regs absent"
+        },
+        {
+          "name": "hlos1_vote_mmnoc_mmu_tbu_sf0_gdsc",
+          "power_domain_id": 9,
+          "register_offset": 512084,
+          "physical_address": 1560660,
+          "size": 4,
+          "dts_line": 2612,
+          "reason": "qcom,retain-regs absent"
+        },
+        {
+          "name": "hlos1_vote_mmnoc_mmu_tbu_sf1_gdsc",
+          "power_domain_id": 10,
+          "register_offset": 512108,
+          "physical_address": 1560684,
+          "size": 4,
+          "dts_line": 2620,
+          "reason": "qcom,retain-regs absent"
+        }
+      ]
+    },
+    {
       "name": "lenovo-kona-ufs-cbcr-flags",
       "revision": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
       "path": "drivers/scsi/ufs/ufs-qcom.c",
@@ -9677,7 +9787,7 @@
     },
     {
       "offset": 24580,
-      "write_mask": 16773127,
+      "write_mask": 16775175,
       "status_mask": 2147483648
     },
     {
@@ -9832,7 +9942,7 @@
     },
     {
       "offset": 61444,
-      "write_mask": 16773127,
+      "write_mask": 16775175,
       "status_mask": 2147483648
     },
     {
@@ -11817,7 +11927,7 @@
     },
     {
       "offset": 577540,
-      "write_mask": 16773127,
+      "write_mask": 16775175,
       "status_mask": 2147483648
     },
     {

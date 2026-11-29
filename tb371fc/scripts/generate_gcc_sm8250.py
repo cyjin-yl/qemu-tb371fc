@@ -111,6 +111,51 @@ def gdsc_retain_field(source):
     return retain_bit, source.count('\n', 0, macro.start()) + 1
 
 
+def gdsc_retain_domains(dts_source, gdscs):
+    """Bind qcom,retain-regs to every existing GCC GDSCR in the pinned DT."""
+    by_name = {d['name']: d for d in gdscs}
+    seen, bound, excluded = set(), [], []
+    pattern = r'(\w+):\s*qcom,gdsc@([0-9a-f]+)\s*\{([^}]+)\}'
+    for match in re.finditer(pattern, dts_source):
+        name, address, body = match.groups()
+        address = int(address, 16)
+        if name not in by_name:
+            if 0x100000 <= address < 0x200000:
+                raise ValueError('unbound GCC regulator in pinned DT: ' + name)
+            continue
+        domain = by_name[name]
+        expected = 0x100000 + domain['reg']
+        reg = required(r'\breg\s*=\s*<(0x[0-9a-f]+)\s+(0x[0-9a-f]+)>;',
+                       body)
+        required(r'\bcompatible\s*=\s*"qcom,gdsc";', body)
+        regulator = required(r'\bregulator-name\s*=\s*"([^"]+)";', body)
+        if (name in seen or address != expected or
+                (int(reg.group(1), 16), int(reg.group(2), 16)) != (expected, 4) or
+                regulator.group(1) != name):
+            raise ValueError('GCC regulator binding changed: ' + name)
+        seen.add(name)
+        record = dict(name=name, power_domain_id=domain['id'],
+                      register_offset=domain['reg'], physical_address=address,
+                      size=4, dts_line=dts_source.count('\n', 0, match.start()) + 1)
+        if re.search(r'\bqcom,retain-regs\s*;', body):
+            bound.append(record)
+        else:
+            excluded.append(dict(**record, reason='qcom,retain-regs absent'))
+    absent = sorted(set(by_name) - seen)
+    if absent != ['ufs_card_gdsc'] or {d['power_domain_id'] for d in bound} != {
+            0, 1, 2, 4, 5, 6}:
+        raise ValueError('unexpected pinned GCC retain-regs domain category')
+    if {d['power_domain_id'] for d in excluded} != {7, 8, 9, 10}:
+        raise ValueError('unexpected GCC domains without retain-regs')
+    for name in absent:
+        domain = by_name[name]
+        excluded.append(dict(name=name, power_domain_id=domain['id'],
+                             register_offset=domain['reg'],
+                             reason='regulator absent from pinned DT'))
+    return dict(registers=sorted(bound, key=lambda d: d['power_domain_id']),
+                excluded=sorted(excluded, key=lambda d: d['power_domain_id']))
+
+
 def ufs_cbcr_contract(vendor_source, branch_source, ufs_source, dts_source, clocks):
     """Bound the UFS request fields to registered, source-described CBCRs."""
     fields = {}
@@ -620,6 +665,7 @@ def main():
                 expected_id, expected_reg, True):
             raise ValueError('unexpected USB/PCIe GDSC register or power states')
         retain_ff_extra.append(domain)
+    retain_domains = gdsc_retain_domains(dts_source, gdscs)
     ufs_contract = ufs_cbcr_contract(vendor_source, branch_source,
                                     ufs_source, dts_source, clocks)
     cbcr_contract = registered_cbcr_contract(
@@ -666,10 +712,10 @@ def main():
         add(facts['offset'], cbcr_contract['write_mask'])
     for d in resets: add(d['reg'], d['mask'])
     for d in gdscs: add(d['reg'], 0xfff007, 0x80000000)
-    # Restrict the vendor request to the three explicitly bound control words.
-    # Power-state declarations and the existing digital transitions are unchanged.
-    for domain in [ufs_phy] + retain_ff_extra:
-        add(domain['reg'], 1 << retain_ff_bit)
+    # Complete the source-declared class; do not infer retention for TBU/card
+    # domains without this DT property. Power-state transitions stay unchanged.
+    for domain in retain_domains['registers']:
+        add(domain['register_offset'], 1 << retain_ff_bit)
     add(0x4d110, 3); add(0x71028, 3)
     for reg, (rw, ro) in regs.items():
         if rw & ro: raise ValueError('overlapping rw/ro bits at ' + hex(reg))
@@ -761,7 +807,20 @@ def main():
                                               line=d['line']),
                           scope='USB/PCIe digital retain request only; no retained payload or new power state. Existing XO and virtual transition conditions still apply.')
                      for d in retain_ff_extra] +
-                    [dict(name='lenovo-kona-ufs-cbcr-flags',
+                    [dict(name='lenovo-kona-retain-regs-domains',
+                          revision=LENOVO_REVISION,
+                          path=LENOVO_DTS_PATH,
+                          url=LENOVO_URL + LENOVO_DTS_PATH,
+                          sha256=LENOVO_DTS_SHA256,
+                          dt_property='qcom,retain-regs',
+                          write_mask=1 << retain_ff_bit,
+                          field_provider=dict(path=VENDOR_GDSC_PATH,
+                                              url=VENDOR_GDSC_URL,
+                                              sha256=VENDOR_GDSC_SHA256,
+                                              macro_line=retain_ff_line),
+                          scope='All six source-declared GCC digital retain requests; no retained payload, new power state, inferred fuse, or clock availability',
+                          **retain_domains),
+                     dict(name='lenovo-kona-ufs-cbcr-flags',
                           revision=LENOVO_REVISION,
                           path=LENOVO_UFS_PATH,
                           url=LENOVO_URL + LENOVO_UFS_PATH,

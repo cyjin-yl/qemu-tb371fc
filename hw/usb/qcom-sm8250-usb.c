@@ -646,10 +646,21 @@ static bool usb_ss_reg(QcomSM8250USBState *s, unsigned reg, bool write)
         reg == (s->instance ? 0x88c : 0x1c8c)) {
         return true;
     }
+    /* qcom,kona-qmp-usb3.h at Lenovo 9d8abebf: TX_DRV_LVL,
+     * PRE_EMPH and TX_EMP_POST1_LVL for both combo lanes and the UNI lane.
+     * These are byte-wide tuning latches, not PCS_READY aliases. The captured
+     * kernel writes optional tuning then reads all three before starting PCS.
+     * Their values do not claim analog signal quality or satisfy PLL readiness.
+     */
+    if (s->instance ?
+        (reg == 0x214 || reg == 0x308 || reg == 0x20c) :
+        (reg == 0x1214 || reg == 0x1308 || reg == 0x120c ||
+         reg == 0x1614 || reg == 0x1708 || reg == 0x160c)) {
+        return true;
+    }
     if (!s->instance &&
         (reg == 0 || reg == 4 || reg == 8 || reg == 0xc ||
-         reg == 0x10 || reg == 0x1c || reg == 0x120c ||
-         reg == 0x1214 || reg == 0x160c || reg == 0x1614)) {
+         reg == 0x10 || reg == 0x1c)) {
         return true;
     }
     for (unsigned i = 0; i < count; i++) {

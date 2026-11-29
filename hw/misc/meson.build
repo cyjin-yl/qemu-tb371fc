@@ -217,3 +217,5 @@ system_ss.add(when: 'CONFIG_QCOM_SM8250_GENI_I2C', if_true: files('qcom-sm8250-g
 system_ss.add(when: 'CONFIG_QCOM_EUD', if_true: files('qcom-eud.c'))
 
 system_ss.add(when: 'CONFIG_QCOM_AOSS_STATS', if_true: files('qcom-aoss-stats.c'))
+
+system_ss.add(when: 'CONFIG_QCOM_SM8250_SPSS_UTILS', if_true: files('qcom-sm8250-spss-utils.c'))

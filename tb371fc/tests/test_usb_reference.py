@@ -27,6 +27,10 @@ PMIC = "/machine/spmi/usb"
 PORTS = (0x0a600000, 0x0a800000)
 HS = (0x088e3000, 0x088e4000)
 SS = (0x088e8000, 0x088eb000)
+# Independently named by pinned qcom,kona-qmp-usb3.h: DRV, PRE, POST1.
+# The captured kernel reads these in this order before the PCS start/poll.
+TX_TUNING = ((0x1214, 0x1308, 0x120c, 0x1614, 0x1708, 0x160c),
+             (0x214, 0x308, 0x20c))
 GCC = 0x00100000
 SMMU = 0x15000000
 RTC, ALARM, CHGR, DCDC, BATIF, USBIN, DCIN, TYPEC, MISC, PD, ADC, CAL, ADCA, ADCL, PBS = range(6, 21)
@@ -547,6 +551,34 @@ def dual_controller_capabilities_and_sparse_windows(r):
         r.uw(0xc120, 0, port)
         r.uw(0xca00, 0x1234, port)  # Physical endpoint 32 does not exist.
         assert r.ur(0xc120, port) == 0x5533300a
+    # Complete vendor TX diagnostic/tuning class, including both combo lanes.
+    # Successful readback does not generate a calibration, clock, or cable.
+    for port, offsets in enumerate(TX_TUNING):
+        peer = 1 - port
+        peer_before = [r.get(SS[peer] + off) for off in TX_TUNING[peer]]
+        log_start = r.log_path.stat().st_size
+        for i, offset in enumerate(offsets):
+            assert r.get(SS[port] + offset) == 0
+            for value in (0x30, 0, 1 + i, 0x3f, 0xff):
+                r.put(SS[port] + offset, value)
+                assert r.get(SS[port] + offset) == value
+        assert r.log_path.read_bytes()[log_start:] == b""
+        status = 0x1c14 if port == 0 else 0x814
+        r.step(2000)
+        assert r.get(SS[port] + status) == 0x40
+        r.clock_hz(f"/machine/usb{port}/pipe", 0)
+        assert r.ur(DSTS, port) & (1 << 22)
+        for offset in offsets:
+            log_start = r.log_path.stat().st_size
+            r.put(SS[port] + offset, 0x100)
+            assert r.get(SS[port] + offset) == 0xff
+            diagnostic = (f"qcom-sm8250-usb: port{port} unsupported write "
+                          f"region2 +0x{offset:x} size4\n").encode()
+            assert r.log_path.read_bytes()[log_start:] == diagnostic
+        r.command(f"set_irq_in /machine/usb{port} reset 2 1")
+        assert all(r.get(SS[port] + off) == 0 for off in offsets)
+        r.command(f"set_irq_in /machine/usb{port} reset 2 0")
+        assert [r.get(SS[peer] + off) for off in TX_TUNING[peer]] == peer_before
     r.put(HS[0] + 0x50, 0x100)
     assert r.get(HS[0] + 0x50) == 2
     r.get(SS[0] + 0x1ffc)
@@ -895,6 +927,11 @@ def migration_checks(args, directory, checks):
         # Keep PHY pending while commands below complete: finish its first transition,
         # then remove/reapply power immediately before the snapshot.
         source.step(1000)
+        tuning = {(port, off): 0x10 + port * 8 + i
+                  for port, offsets in enumerate(TX_TUNING)
+                  for i, off in enumerate(offsets)}
+        for (port, offset), value in tuning.items():
+            source.put(SS[port] + offset, value)
         pd_enable(source)
         source.pin(1, True)
         source.wb(PD, 0x44, 1)
@@ -920,6 +957,8 @@ def migration_checks(args, directory, checks):
         assert wait_migration(target)["status"] == "completed"
         assert not target.monitor("query-status")["running"]
         assert target.get(WITNESS) == 0x5553424d
+        assert all(target.get(SS[port] + offset) == value
+                   for (port, offset), value in tuning.items())
         assert target.ur(0xc82c) & ACTIVE
         assert target.get(SS[0] + 0x1c14) & 0x40
         target.monitor("cont")

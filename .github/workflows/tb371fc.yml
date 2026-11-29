@@ -209,6 +209,30 @@ jobs:
             --out "$RUNNER_TEMP/tb371fc-results/pcie-sm8250" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/pcie-sm8250.log"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 81 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/pcie-sm8250/result.json"
+      - name: Check SDCC2 standard host and strict vendor state without media
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_sdhci_sm8250.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/sdhci-sm8250" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/sdhci-sm8250.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 83 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/sdhci-sm8250/result.json"
+      - name: Check explicit absent-SPSS reference leaves and immutable migration identity
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_spss_utils_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/spss-utils-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/spss-utils-reference.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 28 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/spss-utils-reference/result.json"
+      - name: Check UFS SMMU firmware handoff and real translated DMA
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_smmu_handoff.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ufs-smmu-handoff" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-smmu-handoff.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 59 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/ufs-smmu-handoff/result.json"
       - name: Check NPU SMEM state provider, source-qualified gates and file migrations
         run: |
           set -euo pipefail
@@ -308,6 +332,12 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/ufs-qref-handoff/**/*.raw
             !${{ runner.temp }}/tb371fc-results/pcie-sm8250/**/*.migration
             !${{ runner.temp }}/tb371fc-results/pcie-sm8250/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/sdhci-sm8250/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/sdhci-sm8250/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/spss-utils-reference/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/spss-utils-reference/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/ufs-smmu-handoff/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/ufs-smmu-handoff/**/*.migration
             ${{ runner.temp }}/clean-linux/artifacts/
             ${{ runner.temp }}/qemu-build/qemu-system-aarch64
             ${{ runner.temp }}/qemu-build/tests/qtest/tb371fc-smmuv2-test

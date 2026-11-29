@@ -231,6 +231,76 @@
       "stock_android_boot_passed": false,
       "observation_receipt_sha256": "3b69bb597cdda7a736ac8936494d251ace5ec1c55ada20bb194eec2301a96634",
       "kernel_log_sha256": "7a12f0e0440bd041b645705da5ab72e4cdc2045077f51d64fa4e7402e57fed50"
+    },
+    {
+      "qemu_sha256": "f9c07e78d9f8a953df870ec0c04eda1c1ecd88a1c608773935ae734da8744ee4",
+      "source_tree_sha1": "51a884225eb2367954ce8435ad024faa893fb0f6",
+      "started_utc": "2026-11-29T02:15:28.327309+00:00",
+      "finished_utc": "2026-11-29T02:15:51.679958+00:00",
+      "executed": true,
+      "outcome": "kernel-failure",
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "elapsed_seconds": 12.649,
+      "base_files_opened_read_only": true,
+      "stop_on_kernel_failure": true,
+      "candidate": "full06",
+      "first_kernel_failure": {
+        "source": "printk-0006/kernel-printk.log",
+        "line": 957,
+        "text": "[    6.028373] Internal error: synchronous external abort: 96000210 [#1] PREEMPT SMP",
+        "guest_time_seconds": 6.028373
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "factory_provenance_verified": false,
+      "snapshot_consistent": false,
+      "android_userspace_observed": false,
+      "android_boot_completed_observed": false,
+      "stock_android_boot_passed": false,
+      "observation_receipt_sha256": "884a94cb8882eab24fe73cc690a942c63ea636b0c2c97afeeed428e614107255",
+      "kernel_log_sha256": "1767bf59018006b5c663550cc7ba08f9a0f98f085adf8222b7a8f85f38f579c0",
+      "ramdisk_init_wrapper": "Magisk init already present in the captured ramdisk; unchanged captured-device inputs, not a pristine-factory claim.",
+      "storage_progress": {
+        "ordinary_luns_enumerated": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "ordinary_lun_evidence": [
+          "[    5.954097] scsi 0:0:0:0: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+          "[    5.963992] scsi 0:0:0:1: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+          "[    5.970296] scsi 0:0:0:2: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+          "[    6.038263] scsi 0:0:0:3: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+          "[    6.046453] scsi 0:0:0:4: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+          "[    6.052167] scsi 0:0:0:5: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+        ],
+        "g4_two_lane_evidence": [
+          "[    5.838180] ufshcd-qcom 1d84000.ufshc: ufshcd_print_pwr_info:[RX, TX]: gear=[4, 4], lane[2, 2], pwr[FAST MODE, FAST MODE], rate = 1"
+        ],
+        "configuration_descriptor_query_supported": false
+      },
+      "reference_profile_note": "Explicit firmware/device reference profiles; these are not physical register captures.",
+      "first_fault_function": "dwc3_msm_resume+0x650/0x950",
+      "rejected_mmio_read": {
+        "device": "qcom-sm8250-usb",
+        "port": 1,
+        "region": 0,
+        "offset": "0xc164",
+        "bytes": 4
+      },
+      "observer_sha256": "9be3dbca2e89293d665987cf03d641d3d4a99ee40a4b43525ee45c3f229c900c"
     }
   ],
   "qualification": "Producer lacks an internal all-six-hash completion timestamp; this is a qualified boot diagnostic, not a fresh full-LUN verification.",
