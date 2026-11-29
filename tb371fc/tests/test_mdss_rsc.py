@@ -27,7 +27,8 @@ F0_LO, F0_HI = WRAP + 0x2020, WRAP + 0x2024
 F1_LO, F1_HI = WRAP + 0x3020, WRAP + 0x3024
 REGS = (MODES, CTRL, OVERRIDE, OVERRIDE2, F0_LO, F0_HI, F1_LO, F1_HI)
 FIELDS = ("enabled-profile", "handoff-profile", "reference-identity",
-          "mapped-bytes", "phase", "request-known", "request-on",
+          "mapped-bytes", "phase", "reset-asserted", "handoff-lost",
+          "request-known", "request-on",
           "power-known", "power-on", "register-accessible",
           "input.iface.period", "input.gdsc.period")
 UNKNOWN, AWAKE, ARMED, BUSY, COLLAPSING, ASLEEP, WAKING = range(7)
@@ -118,6 +119,10 @@ def default_off(r):
     r.supply()
     assert not r.qget(GDSC, "domain0.hw-request-known")
     assert not r.qget(GDSC, "domain0.state-known")
+    r.put(CC + 0x4000, 1)
+    assert not r.rq("reset-asserted") and not r.rq("handoff-lost")
+    assert not r.qget(GDSC, "domain0.hw-request-known")
+    r.put(CC + 0x4000, 0)
     before = r.stderr()
     r.get(CTRL)
     r.get(POWER)
@@ -272,9 +277,7 @@ def strict_registers_and_clock_gate(r):
     assert r.get(POWER) == 0
 
 
-def reset_handoff(r):
-    r.supply()
-    r.enter()
+def system_reset(r):
     r.events.clear()
     r.monitor("system_reset")
     end = time.monotonic() + 5
@@ -284,7 +287,14 @@ def reset_handoff(r):
             break
         assert time.monotonic() < end
         time.sleep(0.01)
+
+
+def reset_handoff(r):
+    r.supply()
+    r.enter()
+    system_reset(r)
     assert r.rq("request-on") and r.rq("phase") == WAKING
+    assert not r.rq("reset-asserted") and not r.rq("handoff-lost")
     assert r.qget(GDSC, "domain0.control") == 1
     assert not r.rq("power-on")
     assert r.rq("reg.1.0000") == 1 and r.rq("reg.0.0c20") == 3
@@ -292,11 +302,68 @@ def reset_handoff(r):
     assert r.rq("phase") == AWAKE and r.get(POWER) == 0
 
 
+def assert_reset_unknown(r):
+    assert r.rq("handoff-lost") and r.rq("phase") == UNKNOWN
+    assert not r.rq("request-known") and not r.rq("request-on")
+    assert not r.qget(GDSC, "domain0.hw-request-known")
+    assert not r.qget(GDSC, "domain0.state-known")
+
+
+def reject_reset_recovery(r):
+    r.put(OVERRIDE, 0)
+    r.put(F1_LO, 0)
+    r.put(F1_HI, 0)
+    r.reject_rsc(CTRL, "reset-state-unknown", value=1)
+    assert_reset_unknown(r)
+
+
+def block_reset_handoff_loss(r):
+    r.supply()
+    r.configure()
+    assert r.rq("phase") == AWAKE
+    r.put(CC + 0x4000, 1)
+    assert r.qget(DISPCC, "reg.4000") == 1
+    assert r.rq("reset-asserted")
+    assert_reset_unknown(r)
+    assert r.rstate()["registers"] == [0] * len(REGS)
+    r.reject_rsc(CTRL, "reset-asserted", value=1)
+    r.reject_rsc(POWER, "reset-asserted", write=False)
+    r.put(CC + 0x4000, 0)
+    assert not r.rq("reset-asserted")
+    reject_reset_recovery(r)
+    system_reset(r)
+    assert not r.rq("reset-asserted") and not r.rq("handoff-lost")
+    assert r.rq("request-known") and r.rq("phase") == WAKING
+    r.supply()
+    assert r.rq("phase") == AWAKE
+
+
+def block_reset_without_register_clocks(r):
+    r.supply()
+    for branch in (0x400c, 0x4004):
+        r.put(CC + branch, 0)
+    assert not r.rq("register-accessible")
+    assert r.qget(GDSC, "domain0.powered")
+    r.put(CC + 0x4000, 1)
+    assert r.rq("reset-asserted")
+    assert_reset_unknown(r)
+    r.put(CC + 0x4000, 0)
+    for branch in (0x400c, 0x4004):
+        r.put(CC + branch, 1)
+    assert r.rq("register-accessible")
+    reject_reset_recovery(r)
+
+
 def prepare_state(r, state):
     r.supply(hardware=state != "collapse_pending")
     r.configure()
     if state in ("asleep", "wake_pending", "collapse_pending"):
         r.enter(complete=state != "collapse_pending")
+    if state in ("reset_held", "reset_released"):
+        r.put(CC + 0x4000, 1)
+        if state == "reset_released":
+            r.put(CC + 0x4000, 0)
+        assert_reset_unknown(r)
     if state == "wake_pending":
         r.qt(f"set_irq_in {GDSC} parent-on 0 0")
         r.wake()
@@ -329,6 +396,21 @@ def migration(args, out, state):
         assert target.migrate_wait()["status"] == "completed"
         assert target.rstate() == saved and target.state() == ubwc
         assert target.count["device_mmio"] == before
+        if state in ("reset_held", "reset_released"):
+            assert target.rq("reset-asserted") == (state == "reset_held")
+            assert_reset_unknown(target)
+            if state == "reset_held":
+                target.put(CC + 0x4000, 0)
+            reject_reset_recovery(target)
+            system_reset(target)
+            assert not target.rq("handoff-lost")
+            target.supply()
+            assert target.rq("phase") == AWAKE
+            assert sha(stream) == identity["sha256"]
+            return {**identity, "source_state": saved,
+                    "first_observation_before_device_mmio": True,
+                    "block_reset_loss_survived_restore": True,
+                    "continued_after_restore": True}
         # Continue through the connected request/feedback path after restore.
         target.qt(f"set_irq_in {GDSC} parent-on 0 1")
         target.qt(f"set_irq_in {GDSC} parent-known 0 1")
@@ -402,6 +484,77 @@ def profile_rejection(args, out, name, source_kind, target_kind):
         target.close()
 
 
+def reset_version_rejection(args, out, old_source):
+    name = "reset_v1_to_v2" if old_source else "reset_v2_to_v1"
+    stream = out / "streams" / (name + ".mig")
+    src_bin = args.pre_reset_qemu if old_source else args.qemu
+    dst_bin = args.qemu if old_source else args.pre_reset_qemu
+    source = RscRig(SimpleNamespace(qemu=src_bin), out / (name + "-source"))
+    try:
+        source.supply()
+        source.monitor("stop")
+        source.monitor("migrate", file_channels(stream))
+        assert source.migrate_wait()["status"] == "completed"
+        digest = sha(stream)
+    finally:
+        source.close()
+    target = RscRig(SimpleNamespace(qemu=dst_bin), out / (name + "-target"),
+                    incoming=True)
+    target.expected_exit = 1
+    target.expected_failure = True
+    try:
+        try:
+            target.monitor("migrate-incoming", file_channels(stream))
+        except (EOFError, OSError):
+            pass
+        assert target.wait_exit(10) == 1
+        log = target.stderr()
+        direction = "too old" if old_source else "too new"
+        assert TYPE in log and "version_id" in log and direction in log, log
+        assert sha(stream) == digest
+        return {"name": name, "stream_sha256": digest,
+                "payload_modified": False, "expected_exit": 1,
+                "enabled_old_stream_rejected": True}
+    finally:
+        target.close()
+
+
+def disabled_version_compatibility(args, out, old_source):
+    name = "disabled_v1_to_v2" if old_source else "disabled_v2_to_v1"
+    stream = out / "streams" / (name + ".mig")
+    src_bin = args.pre_reset_qemu if old_source else args.qemu
+    dst_bin = args.qemu if old_source else args.pre_reset_qemu
+    source = RscRig(SimpleNamespace(qemu=src_bin), out / (name + "-source"),
+                    reference=False)
+    try:
+        source.supply(hardware=False)
+        source.configure()
+        source.monitor("stop")
+        saved = source.state()
+        clock_ns = source.clock_ns
+        source.monitor("migrate", file_channels(stream))
+        assert source.migrate_wait()["status"] == "completed"
+        digest = sha(stream)
+    finally:
+        source.close()
+    target = RscRig(SimpleNamespace(qemu=dst_bin), out / (name + "-target"),
+                    reference=False, incoming=True)
+    try:
+        target.set_clock(clock_ns)
+        before = target.count["device_mmio"]
+        target.monitor("migrate-incoming", file_channels(stream))
+        assert target.migrate_wait()["status"] == "completed"
+        assert target.state() == saved
+        assert not target.qget(GDSC, "domain0.hw-request-known")
+        assert target.count["device_mmio"] == before
+        assert sha(stream) == digest
+        return {"name": name, "stream_sha256": digest,
+                "payload_modified": False, "default_stream_compatible": True,
+                "first_observation_before_device_mmio": True}
+    finally:
+        target.close()
+
+
 def cleanup(out):
     records = []
     for path in sorted(out.glob("*/cleanup.json")):
@@ -426,14 +579,16 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--qemu", required=True)
     p.add_argument("--legacy-qemu", help="real pre-RSC binary, optional two-way refusal")
+    p.add_argument("--pre-reset-qemu", help="real enabled-RSC version-1 binary")
     p.add_argument("--out", required=True)
     args = p.parse_args()
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=False)
     (out / "streams").mkdir()
-    report = {"schema": "tb371fc-mdss-rsc-v1", "passed": False,
+    report = {"schema": "tb371fc-mdss-rsc-v2", "passed": False,
               "qemu_sha256": sha(args.qemu), "test_sha256": sha(__file__),
               "legacy_qemu_sha256": sha(args.legacy_qemu) if args.legacy_qemu else None,
+              "pre_reset_qemu_sha256": sha(args.pre_reset_qemu) if args.pre_reset_qemu else None,
               "checks": [], "migrations": [], "processes": [],
               "hardware_reset_measured": False, "linux_boot_tested": False,
               "display_tested": False, "request_or_feedback_irq_injected": False,
@@ -442,7 +597,8 @@ def main():
     try:
         for fun in (default_off, explicit_manual_wake, declared_handoff,
                     mode2_order_and_feedback, actual_pending_transitions,
-                    strict_registers_and_clock_gate, reset_handoff):
+                    strict_registers_and_clock_gate, reset_handoff,
+                    block_reset_handoff_loss, block_reset_without_register_clocks):
             r = RscRig(args, out / fun.__name__, reference=fun != default_off,
                        handoff=fun != explicit_manual_wake)
             try:
@@ -450,7 +606,8 @@ def main():
                 report["checks"].append({"name": fun.__name__, "passed": True})
             finally:
                 r.close()
-        for state in ("awake", "asleep", "wake_pending", "collapse_pending"):
+        for state in ("awake", "asleep", "wake_pending", "collapse_pending",
+                      "reset_held", "reset_released"):
             result = migration(args, out, state)
             report["migrations"].append({"name": state, **result})
             report["checks"].append({"name": "migrate_" + state, "passed": True})
@@ -468,9 +625,17 @@ def main():
             result = profile_rejection(args, out, name, source, target)
             report["migrations"].append({"name": name, **result})
             report["checks"].append({"name": name, "passed": True})
+        if args.pre_reset_qemu:
+            for old_source in (True, False):
+                for fun in (reset_version_rejection, disabled_version_compatibility):
+                    result = fun(args, out, old_source)
+                    report["migrations"].append(result)
+                    report["checks"].append({"name": result["name"], "passed": True})
+            assert sha(args.pre_reset_qemu) == report["pre_reset_qemu_sha256"]
         report["processes"] = cleanup(out)
         report["checks"].append({"name": "owned_children_reaped", "passed": True})
-        assert len(report["checks"]) == (19 if args.legacy_qemu else 17)
+        expected = 21 + (2 if args.legacy_qemu else 0) + (4 if args.pre_reset_qemu else 0)
+        assert len(report["checks"]) == expected
         assert sha(args.qemu) == report["qemu_sha256"]
         if args.legacy_qemu:
             assert sha(args.legacy_qemu) == report["legacy_qemu_sha256"]

@@ -1714,6 +1714,8 @@ static void tb371fc_create_mdss_rsc(TB371FCMachineState *s,
 
     s->mdss_rsc = dev;
     object_property_add_child(OBJECT(s), "mdss-rsc", OBJECT(dev));
+    object_property_set_link(OBJECT(dev), "dispcc-provider", OBJECT(dispcc),
+                              &error_fatal);
     object_property_set_link(OBJECT(dev), "mdss-provider", OBJECT(mdss),
                               &error_fatal);
     qdev_connect_clock_in(dev, "iface",
@@ -1728,6 +1730,12 @@ static void tb371fc_create_mdss_rsc(TB371FCMachineState *s,
                          "sde-rsc-init-reference are mutually exclusive");
             exit(1);
         }
+        /* DISP_CC_MDSS_RSCC_BCR: DISPCC reset output 1, +0x4000 bit 0. */
+        qdev_connect_gpio_out_named(dispcc, "reset", 1,
+            qdev_get_gpio_in_named(dev, "reset", 0));
+        qemu_set_irq(qdev_get_gpio_in_named(dev, "reset", 0),
+            object_property_get_uint(OBJECT(dispcc), "reg.4000",
+                                     &error_fatal) & 1);
         /* Default-off must not shadow the older initialization-only owner. */
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, MDSS_RSC_DRV_BASE);
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, MDSS_RSC_WRAPPER_BASE);

@@ -77,8 +77,17 @@ leaves wake pending. Unknown power feedback rejects the status read instead
 of returning a misleading zero. The same sequence can recover a cancelled
 force-busy entry.
 
-Protocol reset reapplies the selected virtual handoff; it preserves supplier
-inputs and does not change the GDSC's own reset policy. Wrong widths, unaligned
+Whole-machine reference initialization reapplies the selected virtual handoff;
+it preserves supplier inputs and does not change the GDSC's own reset policy.
+The actual DISPCC `DISP_CC_MDSS_RSCC_BCR` output (`+0x4000`, bit 0) is connected
+to the RSC block-reset input only when this profile is enabled. Assertion clears
+the modeled registers and withdraws request validity even with register clocks
+off. Accesses while held reject. Deassertion does not replay a firmware handoff:
+`handoff-lost` stays set and manual-wake writes cannot recreate sequencer state.
+Only whole-machine initialization can reapply the explicitly selected reference
+handoff; reset does not synthesize a completed hardware wake sequence.
+
+Wrong widths, unaligned
 accesses, unsupported bits, timed wakes, VSync solver programming, and invalid
 command order reject without changing state.
 
@@ -96,11 +105,16 @@ outputs. Its GDSC retains the existing `MDS1` identity and wire layout.
 An enabled RSC binds its GDSC to immutable identity `MDS2`. This is checked in
 the existing GDSC section before functional state is loaded: an old stream
 which has no RSC section cannot silently enter an RSC-enabled target. The
-reverse direction is also rejected. The RSC's own `RSC1` section additionally
-binds the handoff property and geometry, carries the command phase and clocks,
+reverse direction is also rejected. The RSC's own `RSC2` section (VMState version 2, minimum 2) additionally
+binds the handoff property and geometry, carries the command phase, reset-held
+and handoff-loss state, and clocks,
 and checks its request/feedback against the restored real provider. It never
 repairs a mismatch by injecting new inputs during pre-load. Same-profile
-awake, asleep and incomplete transitions can continue after restore.
+awake, asleep, incomplete and reset-invalidated states can continue after
+restore. The restored reset input must equal the actual restored DISPCC BCR;
+it is checked before accepting the RSC state. Enabled version-1 streams are
+rejected in both directions because they did not preserve guest block-reset
+history. Default-disabled streams still contain no RSC section.
 
 ## Focused acceptance
 
