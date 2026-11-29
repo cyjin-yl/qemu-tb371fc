@@ -102,6 +102,20 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/mdss-rsc" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/mdss-rsc.log"
+      - name: Check DPU CTL latches, parallel source rectangles and dual mixers
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dpu_linear_core.py \
+            --out "$RUNNER_TEMP/tb371fc-results/dpu-linear-core" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dpu-linear-core.log"
+      - name: Execute clocked DPU scanout, guest drawing, SMMU faults and real IRQs
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dpu_linear.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --qemu-img /usr/bin/qemu-img \
+            --out "$RUNNER_TEMP/tb371fc-results/dpu-linear" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dpu-linear.log"
       - name: Check firmware framebuffer scanout, guest stores and RAM migration
         run: |
           set -euo pipefail
@@ -495,6 +509,9 @@ jobs:
           path: |
             ${{ runner.temp }}/tb371fc-results/
             !${{ runner.temp }}/tb371fc-results/mdss-rsc/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.qcow2
+            !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.raw
             !${{ runner.temp }}/tb371fc-results/pm8150-rtc-time/**/*.mig
             !${{ runner.temp }}/tb371fc-results/nt36532-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/geni-i2c-native-se4/*.migration
@@ -564,7 +581,7 @@ jobs:
             'The UFS checkpoint gates resume the same PID 1, nonce and boot ID in a new process, then perform direct block I/O; only quiescent UFS queues are supported.' \
             'The runtime-suspended mode adds 22 guest checks and preserves the open fd, Hibern8 and gated clocks before ordinary read wake; neither mode establishes system suspend or in-flight request serialization.' \
             'Additional component gates require crypto rejection, Auto-Hibern8, retained RPMh wake requests and opt-in TBU HALT/ECATS with process checkpoint rejection tests.' \
-            'No private production Image or AOP input is used. Stock Android, full native-DT boot, analog behavior, Adreno and complete-device equivalence are not attested.' \
+            'Additional gates measure authored SQE/IR3 drawing, authenticated RPMB, RSC and linear DPU contracts. Private production images, stock Android graphics, original secure GPU bootstrap, DSC/DSI panel transport, analog behavior and complete-device equivalence are not attested by this workflow.' \
             >> "$GITHUB_STEP_SUMMARY"
 
   cortex-a77-architecture:
