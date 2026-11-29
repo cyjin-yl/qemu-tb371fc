@@ -736,6 +736,7 @@ config LENOVO_TB371FC
     select QCOM_AOSS_STATS
     select QCOM_SM8250_PCIE
     select QCOM_SM8250_SDHCI
+    select QCOM_SM8250_GENI_SPI
     select QCOM_SM8250_SPSS_UTILS
     select ARM_GIC
     # QEMU 11.1.3 links the ARM TCG GICv5 CPU interface unconditionally.

@@ -233,6 +233,38 @@ jobs:
             --out "$RUNNER_TEMP/tb371fc-results/ufs-smmu-handoff" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-smmu-handoff.log"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 59 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/ufs-smmu-handoff/result.json"
+      - name: Check DWC3 link observations, FIFO ownership and strict debug migrations
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_usb_debug_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/usb-debug-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/usb-debug-reference.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 48 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/usb-debug-reference/result.json"
+      - name: Check GENI SPI FIFO, translated DMA and absent-peer behavior
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_geni_spi_sm8250.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/geni-spi-sm8250" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/geni-spi-sm8250.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 78 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/geni-spi-sm8250/result.json"
+      - name: Check UFS configuration descriptors from canonical LUN topology
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_configuration.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ufs-configuration" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-configuration.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 84 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/ufs-configuration/result.json"
+      - name: Check UFS write-zero-clear and real asynchronous cancellation
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_utrl_clear.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ufs-utrl-clear" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-utrl-clear.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 35 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/ufs-utrl-clear/result.json"
       - name: Check NPU SMEM state provider, source-qualified gates and file migrations
         run: |
           set -euo pipefail
@@ -338,6 +370,14 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/spss-utils-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/ufs-smmu-handoff/**/*.raw
             !${{ runner.temp }}/tb371fc-results/ufs-smmu-handoff/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/usb-debug-reference/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/usb-debug-reference/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/geni-spi-sm8250/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/geni-spi-sm8250/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/ufs-configuration/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/ufs-configuration/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/ufs-utrl-clear/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/ufs-utrl-clear/**/*.migration
             ${{ runner.temp }}/clean-linux/artifacts/
             ${{ runner.temp }}/qemu-build/qemu-system-aarch64
             ${{ runner.temp }}/qemu-build/tests/qtest/tb371fc-smmuv2-test
@@ -429,6 +469,6 @@ jobs:
         run: |
           printf '%s\n' \
             'The isolated A77 job requires 852 guest instruction/ID/PMU checks across nine configurations and two invalid-configuration rejections.' \
-            'A separate 17-case PCI UFS regression covers the shared controller core, legacy and MCQ crypto rejection without skips.' \
+            'A separate 41-case PCI UFS regression covers the shared controller core, legacy and MCQ crypto rejection without skips.' \
             'These architectural checks do not validate silicon cache capacities, cache timing, DSU behavior or performance.' \
             >> "$GITHUB_STEP_SUMMARY"

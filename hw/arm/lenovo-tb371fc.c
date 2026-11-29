@@ -64,6 +64,7 @@
 #include "hw/misc/qcom-aoss-stats.h"
 #include "hw/pci-host/qcom-sm8250-pcie.h"
 #include "hw/sd/qcom-sm8250-sdhci.h"
+#include "hw/ssi/qcom-sm8250-geni-spi.h"
 #include "hw/misc/arm-coresight-tmc.h"
 #include "hw/misc/arm-coresight-replicator.h"
 #include "hw/misc/arm-coresight-funnel.h"
@@ -205,6 +206,9 @@ struct TB371FCMachineState {
     QcomGeniUartState uart_hs;
     DeviceState *geni_i2c[QCOM_GENI_I2C_INSTANCE_COUNT];
     bool geni_i2c_enabled;
+    DeviceState *geni_spi;
+    bool geni_spi_reference;
+    uint32_t geni_spi_profile;
     QcomSm8250GccState gcc;
     DeviceState *ufs;
     DeviceState *usb[2];
@@ -1677,9 +1681,57 @@ static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
     }
 }
 
+static const VMStateDescription vmstate_tb371fc_geni_spi_config = {
+    .name = "tb371fc/geni-spi-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(geni_spi_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static void tb371fc_prepare_geni_spi(TB371FCMachineState *s)
+{
+    s->geni_spi_profile = s->geni_spi_reference;
+    vmstate_register(NULL, 0, &vmstate_tb371fc_geni_spi_config, s);
+    if (!s->geni_spi_reference) {
+        return;
+    }
+    s->geni_spi = qdev_new(TYPE_QCOM_SM8250_GENI_SPI);
+    object_property_add_child(OBJECT(s), "geni-spi-se14", OBJECT(s->geni_spi));
+}
+
+static void tb371fc_realize_geni_spi(TB371FCMachineState *s)
+{
+    static const struct {
+        const char *input, *output;
+    } clocks[] = {
+        { "se-clk", "gcc_qupv3_wrap2_s0_clk" },
+        { "m-ahb", "gcc_qupv3_wrap_2_m_ahb_clk" },
+        { "s-ahb", "gcc_qupv3_wrap_2_s_ahb_clk" },
+    };
+
+    if (!s->geni_spi) {
+        return;
+    }
+    object_property_set_link(OBJECT(s->geni_spi), "dma-memory",
+        OBJECT(arm_smmuv2_get_dma_mr(s->apps_smmu, QCOM_GENI_SPI_STREAM_ID)),
+        &error_fatal);
+    for (unsigned i = 0; i < ARRAY_SIZE(clocks); i++) {
+        qdev_connect_clock_in(s->geni_spi, clocks[i].input,
+            qdev_get_clock_out(DEVICE(&s->gcc), clocks[i].output));
+    }
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(s->geni_spi), &error_fatal);
+    sysbus_mmio_map(SYS_BUS_DEVICE(s->geni_spi), 0, QCOM_GENI_SPI_BASE);
+    sysbus_connect_irq(SYS_BUS_DEVICE(s->geni_spi), 0,
+                        qdev_get_gpio_in(s->gic, QCOM_GENI_SPI_IRQ));
+    /* No touchscreen or other SSI peer is invented by the board. */
+}
+
 /*
- * Each shared wrapper reset has one output owner. When the I2C profile is
- * off, keep the original legacy destination and create no new fanout.
+ * Each shared wrapper reset has one output owner. With both serial-engine
+ * profiles off, keep the original legacy destination and create no fanout.
  * The stateless splitters are the same core device already used above.
  */
 static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
@@ -1690,13 +1742,17 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
     g_autofree char *name = NULL;
     unsigned count = legacy ? 1 : 0;
     unsigned output = 0;
+    bool spi = wrapper == 2 && s->geni_spi;
 
-    if (!s->geni_i2c_enabled) {
+    if (!s->geni_i2c_enabled && !spi) {
         return legacy ? qdev_get_gpio_in_named(legacy, "reset", 0) : NULL;
     }
-    for (unsigned i = 0; i < qcom_geni_i2c_instance_count(); i++) {
-        count += qcom_geni_i2c_instance_at(i)->wrapper == wrapper;
+    if (s->geni_i2c_enabled) {
+        for (unsigned i = 0; i < qcom_geni_i2c_instance_count(); i++) {
+            count += qcom_geni_i2c_instance_at(i)->wrapper == wrapper;
+        }
     }
+    count += spi;
     assert(count > 0);
     splitter = qdev_new(TYPE_SPLIT_IRQ);
     name = g_strdup_printf("geni-i2c-wrap%u-reset-fanout", wrapper);
@@ -1707,11 +1763,17 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
         qdev_connect_gpio_out(splitter, output++,
                               qdev_get_gpio_in_named(legacy, "reset", 0));
     }
-    for (unsigned i = 0; i < qcom_geni_i2c_instance_count(); i++) {
-        if (qcom_geni_i2c_instance_at(i)->wrapper == wrapper) {
-            qdev_connect_gpio_out(splitter, output++,
-                qdev_get_gpio_in_named(s->geni_i2c[i], "reset", 0));
+    if (s->geni_i2c_enabled) {
+        for (unsigned i = 0; i < qcom_geni_i2c_instance_count(); i++) {
+            if (qcom_geni_i2c_instance_at(i)->wrapper == wrapper) {
+                qdev_connect_gpio_out(splitter, output++,
+                    qdev_get_gpio_in_named(s->geni_i2c[i], "reset", 0));
+            }
         }
+    }
+    if (spi) {
+        qdev_connect_gpio_out(splitter, output++,
+                              qdev_get_gpio_in_named(s->geni_spi, "reset", 0));
     }
     assert(output == count);
     return qdev_get_gpio_in(splitter, 0);
@@ -1838,6 +1900,10 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
         qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 99), 1);
         qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 131), 1);
         qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 132), 1);
+    }
+    if (s->geni_spi) {
+        /* Wrapper 2 AHB carriers and HWCG requests already serve the UART. */
+        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 119), 1);
     }
     if (s->geni_i2c_enabled) {
         for (unsigned i = 0; i < qcom_geni_i2c_instance_count(); i++) {
@@ -3008,6 +3074,7 @@ static void tb371fc_init(MachineState *ms)
     object_initialize_child(OBJECT(s), "uart-hs", &s->uart_hs,
                             TYPE_QCOM_SM8250_GENI_HS);
     tb371fc_prepare_geni_i2c(s);
+    tb371fc_prepare_geni_spi(s);
     tb371fc_create_gcc(s);
     tb371fc_create_prng(s);
     tb371fc_create_cpufreq(s);
@@ -3037,6 +3104,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_realize_usb(s);
     tb371fc_realize_pcie(s);
     tb371fc_create_sdcc2(s);
+    tb371fc_realize_geni_spi(s);
     if (s->ufs) {
         tb371fc_realize_ufs(s);
         /* Native pinctrl states: output-low asserts the dedicated pad. */
@@ -3733,6 +3801,22 @@ static bool tb371fc_get_sdcc2_reference(Object *obj, Error **errp)
     return TB371FC_MACHINE(obj)->sdcc2_reference;
 }
 
+static bool tb371fc_get_geni_spi_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->geni_spi_reference;
+}
+
+static void tb371fc_set_geni_spi_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "geni-spi-reference is fixed after creation");
+        return;
+    }
+    s->geni_spi_reference = value;
+}
+
 static void tb371fc_set_sdcc2_reference(Object *obj, bool value, Error **errp)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
@@ -3821,6 +3905,7 @@ static void tb371fc_instance_init(Object *obj)
     s->eud_reference = false;
     s->pcie_reference = false;
     s->sdcc2_reference = false;
+    s->geni_spi_reference = false;
     s->spss_absent_reference = false;
     s->aoss_stats_reference = false;
     s->counter_exact = true;
@@ -3872,6 +3957,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     mc->possible_cpu_arch_ids = tb371fc_possible_cpu_arch_ids;
     mc->cpu_index_to_instance_props = tb371fc_cpu_index_to_props;
 
+    object_class_property_add_bool(oc, "geni-spi-reference",
+        tb371fc_get_geni_spi_reference, tb371fc_set_geni_spi_reference);
+    object_class_property_set_description(oc, "geni-spi-reference",
+        "Opt-in wrapper 2 SE0 SPI master through its real clocks and SMMU; "
+        "no attached touchscreen or other SPI peer");
     object_class_property_add_bool(oc, "sdcc2-reference",
         tb371fc_get_sdcc2_reference, tb371fc_set_sdcc2_reference);
     object_class_property_set_description(oc, "sdcc2-reference",

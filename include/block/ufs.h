@@ -366,6 +366,50 @@ typedef struct QEMU_PACKED DeviceDescriptor {
     uint32_t num_shared_write_booster_buffer_alloc_units;
 } DeviceDescriptor;
 
+/*
+ * Configuration descriptor layout advertised by bUD0BaseOffset=0x16 and
+ * bUDConfigPLength=0x1a. Each descriptor index covers eight ordinary LUs.
+ */
+#define UFS_CONFIG_LUS 8
+typedef struct QEMU_PACKED UnitConfigurationDescriptor {
+    uint8_t lu_enable;
+    uint8_t boot_lun_id;
+    uint8_t lu_write_protect;
+    uint8_t memory_type;
+    uint32_t num_alloc_units;
+    uint8_t data_reliability;
+    uint8_t logical_block_size;
+    uint8_t provisioning_type;
+    uint16_t context_capabilities;
+    uint8_t reserved[3];
+    uint16_t max_active_hpb_regions;
+    uint16_t hpb_pinned_region_start;
+    uint16_t num_hpb_pinned_regions;
+    uint32_t lu_num_write_booster_buffer_alloc_units;
+} UnitConfigurationDescriptor;
+
+typedef struct QEMU_PACKED ConfigurationDescriptor {
+    uint8_t length;
+    uint8_t descriptor_idn;
+    uint8_t conf_desc_continue;
+    uint8_t boot_enable;
+    uint8_t descr_access_en;
+    uint8_t init_power_mode;
+    uint8_t high_priority_lun;
+    uint8_t secure_removal_type;
+    uint8_t init_active_icc_level;
+    uint16_t periodic_rtc_update;
+    uint8_t reserved;
+    uint8_t rpmb_region_enable;
+    uint8_t rpmb_region_1_size;
+    uint8_t rpmb_region_2_size;
+    uint8_t rpmb_region_3_size;
+    uint8_t write_booster_buffer_preserve_user_space_en;
+    uint8_t write_booster_buffer_type;
+    uint32_t num_shared_write_booster_buffer_alloc_units;
+    UnitConfigurationDescriptor unit[UFS_CONFIG_LUS];
+} ConfigurationDescriptor;
+
 typedef struct QEMU_PACKED GeometryDescriptor {
     uint8_t length;
     uint8_t descriptor_idn;
@@ -1511,6 +1555,13 @@ static inline void _ufs_check_size(void)
     QEMU_BUILD_BUG_ON(sizeof(UfsMcqCqIntReg) != 12);
     QEMU_BUILD_BUG_ON(sizeof(UfsMcqOpReg) != 48);
     QEMU_BUILD_BUG_ON(sizeof(DeviceDescriptor) != 89);
+    QEMU_BUILD_BUG_ON(sizeof(UnitConfigurationDescriptor) != 0x1a);
+    QEMU_BUILD_BUG_ON(offsetof(ConfigurationDescriptor, unit) != 0x16);
+    QEMU_BUILD_BUG_ON(sizeof(ConfigurationDescriptor) != 0xe6);
+    QEMU_BUILD_BUG_ON(offsetof(UnitConfigurationDescriptor,
+                             num_alloc_units) != 4);
+    QEMU_BUILD_BUG_ON(offsetof(UnitConfigurationDescriptor,
+                             lu_num_write_booster_buffer_alloc_units) != 0x16);
     QEMU_BUILD_BUG_ON(sizeof(GeometryDescriptor) != 105);
     QEMU_BUILD_BUG_ON(sizeof(UnitDescriptor) != 45);
     QEMU_BUILD_BUG_ON(sizeof(RpmbUnitDescriptor) != 35);

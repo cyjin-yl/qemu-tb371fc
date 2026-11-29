@@ -1,0 +1,526 @@
+{
+  "schema_version": 1,
+  "kind": "ufs-legacy-utrl-clear",
+  "scope": "Exercise legacy UTRLCLR with actual translated DMA and asynchronous SCSI.\n\nA delayed null-co backend creates outstanding reads without private media.\nCancellation does not roll back data DMA that happened before the clear.\nNo guest kernel, physical storage, MCQ cancellation, or silicon is claimed.\n",
+  "candidate": {
+    "label": "full07",
+    "qemu_sha256": "cfa34bf0ba7a90ef39cfc09688fea3dbb704b5beca51ba88926bc30c1d4276b5",
+    "source_tree_sha1": "b207a63dc1d707eaffa8a6a64e7bf304bd10d37f",
+    "build_receipt_sha256": "34ea41f8f3d9fda24b116c32e424055f551e25fd57d2b8bb9efce9daa1f88a4d",
+    "source_snapshot_sha256": "39613389178fbd35c93a44106035c03639f901cdd02d0d96369a400f32535fc8",
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false
+  },
+  "passed": true,
+  "checks_passed": 35,
+  "checks": [
+    {
+      "name": "thirty-two-translated-legacy-slots",
+      "passed": true
+    },
+    {
+      "name": "ordinary-nop-completes-and-notifies",
+      "passed": true
+    },
+    {
+      "name": "both-running-dma-failures-observed",
+      "passed": true
+    },
+    {
+      "name": "write-ones-preserve-all-pending-bits",
+      "passed": true
+    },
+    {
+      "name": "write-zero-selects-highest-slot",
+      "passed": true
+    },
+    {
+      "name": "clear-preserves-existing-cnr-is-and-irq",
+      "passed": true
+    },
+    {
+      "name": "idle-slot-clear-is-idempotent",
+      "passed": true
+    },
+    {
+      "name": "write-all-zeroes-clears-remaining-slot",
+      "passed": true
+    },
+    {
+      "name": "late-bhs-do-not-complete-withdrawn-requests",
+      "passed": true
+    },
+    {
+      "name": "running-failure-slot-reuses-after-clear",
+      "passed": true
+    },
+    {
+      "name": "response-dma-error-state-observed",
+      "passed": true
+    },
+    {
+      "name": "error-state-clears-without-response-or-irq",
+      "passed": true
+    },
+    {
+      "name": "error-slot-reuses-after-clear",
+      "passed": true
+    },
+    {
+      "name": "ready-state-withdrawn-before-execution",
+      "passed": true
+    },
+    {
+      "name": "ready-cancellation-performs-no-dma-or-completion",
+      "passed": true
+    },
+    {
+      "name": "ready-slot-reuses-after-clear",
+      "passed": true
+    },
+    {
+      "name": "two-delayed-scsi-reads-are-pending",
+      "passed": true
+    },
+    {
+      "name": "asynchronous-selected-request-is-cancelled",
+      "passed": true
+    },
+    {
+      "name": "unselected-asynchronous-request-still-completes",
+      "passed": true
+    },
+    {
+      "name": "cancelled-slot-has-no-late-response-or-data-change",
+      "passed": true
+    },
+    {
+      "name": "asynchronous-cancelled-slot-reuses",
+      "passed": true
+    },
+    {
+      "name": "two-selected-delayed-requests-are-pending",
+      "passed": true
+    },
+    {
+      "name": "all-selected-bits-clear-before-nested-aio-completion",
+      "passed": true
+    },
+    {
+      "name": "both-batch-cancelled-slots-reuse",
+      "passed": true
+    },
+    {
+      "name": "real-ice-engine-and-xts-slot-ready",
+      "passed": true
+    },
+    {
+      "name": "thirty-three-real-crypto-cancellations-complete",
+      "passed": true
+    },
+    {
+      "name": "crypto-request-budget-is-reclaimed",
+      "passed": true
+    },
+    {
+      "name": "cancellation-keeps-programmed-key-slot",
+      "passed": true
+    },
+    {
+      "name": "new-encrypted-read-completes-after-cancellation-budget",
+      "passed": true
+    },
+    {
+      "name": "keys-and-staging-explicitly-evicted",
+      "passed": true
+    },
+    {
+      "name": "cancelled-requests-pass-real-quiescent-migration",
+      "passed": true,
+      "detail": {
+        "status": "completed",
+        "setup-time": 3,
+        "downtime": 44,
+        "total-time": 61,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 372860,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 340.3537931034483,
+          "transferred": 2467565,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32757,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 77824,
+          "normal": 19
+        }
+      }
+    },
+    {
+      "name": "quiescent-cancellation-state-restores",
+      "passed": true
+    },
+    {
+      "name": "restored-slot-can-complete-a-fresh-request",
+      "passed": true
+    },
+    {
+      "name": "candidate-and-test-inputs-unchanged",
+      "passed": true
+    },
+    {
+      "name": "owned-qemu-children-reaped-normally",
+      "passed": true
+    }
+  ],
+  "raw_result_sha256": "6614f42fb11ebffabbbb0f70620ceb1f05956ccea9d8df19790ee6ae1eea0ad6",
+  "source_sha256": {
+    "hw/ufs/ufs.c": "e1ac2e636c3ff3e253c1505c2b79f73f3ae9c9932b51df382e18e40023c5bbfc"
+  },
+  "test_inputs": {
+    "tb371fc/tests/test_ufs_utrl_clear.py": "73bb89723e06423ed93724b0c5fd54271c2db563f7eafa42e102a5eea645f5f4",
+    "tb371fc/tests/test_ufs_sm8250.py": "a1c6fb5d1320e5b5c1bd59803c59601fdab84f7096f9e7f09db3b41640110a0c",
+    "tb371fc/tests/test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+    "tb371fc/tests/test_ufs_ice_reference.py": "31b72a6ee3ca04104396ff5cf066f603636201bdd55505494bf7680b3fc30709",
+    "tb371fc/tests/test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8",
+    "tb371fc/docs/ufs-qmp-registers.json": "274142ee69586bd1ffa07c2a7dc24e4a378db9871886c508423484bfdb045939"
+  },
+  "started_utc": "2026-11-29T03:02:15.292739+00:00",
+  "completed_utc": "2026-11-29T03:02:57.125196+00:00",
+  "elapsed_seconds": 41.832,
+  "backend": {
+    "driver": "null-co",
+    "latency_ns": 1000000000,
+    "read_zeroes": true,
+    "persistent_media": false
+  },
+  "observed_request_states": [
+    {
+      "state": "RUNNING",
+      "evidence": "request-UPIU DMA failure in both slots"
+    },
+    {
+      "state": "ERROR",
+      "evidence": "response-UPIU DMA failure after NOP completion"
+    },
+    {
+      "state": "READY",
+      "evidence": "doorbell trace with no request execution before same-batch clear"
+    }
+  ],
+  "nested_aio": {
+    "scsi_cancel_trace_lines": [
+      "scsi_req_cancel target 0 lun 0 tag 3"
+    ],
+    "internal_complete_slots": [
+      7
+    ],
+    "sendback_slots": []
+  },
+  "crypto_cancel_iterations": [
+    {
+      "iteration": 0,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 1,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 2,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 3,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 4,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 5,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 6,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 7,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 8,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 9,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 10,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 11,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 12,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 13,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 14,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 15,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 16,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 17,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 18,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 19,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 20,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 21,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 22,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 23,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 24,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 25,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 26,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 27,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 28,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 29,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 30,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 31,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    },
+    {
+      "iteration": 32,
+      "request_started": true,
+      "scsi_cancel_observed": true,
+      "no_completion": true,
+      "destination_canary_preserved": true
+    }
+  ],
+  "migration": {
+    "save": {
+      "status": "completed",
+      "setup-time": 3,
+      "downtime": 44,
+      "total-time": 61,
+      "ram": {
+        "total": 134250496,
+        "postcopy-requests": 0,
+        "dirty-sync-count": 2,
+        "multifd-bytes": 0,
+        "pages-per-second": 0,
+        "downtime-bytes": 372860,
+        "page-size": 4096,
+        "remaining": 0,
+        "postcopy-bytes": 0,
+        "mbps": 340.3537931034483,
+        "transferred": 2467565,
+        "dirty-sync-missed-zero-copy": 0,
+        "precopy-bytes": 0,
+        "duplicate": 32757,
+        "dirty-pages-rate": 0,
+        "normal-bytes": 77824,
+        "normal": 19
+      }
+    },
+    "clock_ns": 4540000,
+    "stream_sha256": "041550ae5607b16d534ae0aa3e886f3e8406be528c9cdfa666708d5c820f71a0",
+    "load": {
+      "status": "completed"
+    }
+  },
+  "processes": [
+    {
+      "name": "source",
+      "cleanup": {
+        "forced_terminate": false,
+        "forced_kill": false,
+        "signals_to_preexisting_processes": false,
+        "quit_acknowledged": true,
+        "exit_code": 0,
+        "actually_waited_and_reaped": true
+      }
+    },
+    {
+      "name": "receiver",
+      "cleanup": {
+        "forced_terminate": false,
+        "forced_kill": false,
+        "signals_to_preexisting_processes": false,
+        "quit_acknowledged": true,
+        "exit_code": 0,
+        "actually_waited_and_reaped": true
+      }
+    }
+  ],
+  "private_inputs_used": false,
+  "guest_kernel_executed": false,
+  "mcq_cancellation_claimed": false,
+  "cancellation_rolls_back_prior_data_dma": false,
+  "qualifications": [
+    "Synthetic null-co backend and controlled QTest memory only; no captured device media or Android kernel.",
+    "All selected doorbells are withdrawn before synchronous cancellation may poll nested AIO.",
+    "Programmed ICE slot keys survive request cancellation; per-request crypto resources are reclaimed.",
+    "Full06 predates UTRLCLR; this result applies only to the identified full07 candidate."
+  ]
+}

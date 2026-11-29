@@ -301,6 +301,133 @@
         "bytes": 4
       },
       "observer_sha256": "9be3dbca2e89293d665987cf03d641d3d4a99ee40a4b43525ee45c3f229c900c"
+    },
+    {
+      "candidate": "full07",
+      "qemu_sha256": "cfa34bf0ba7a90ef39cfc09688fea3dbb704b5beca51ba88926bc30c1d4276b5",
+      "source_tree_sha1": "b207a63dc1d707eaffa8a6a64e7bf304bd10d37f",
+      "started_utc": "2026-11-29T03:02:18.526635+00:00",
+      "finished_utc": "2026-11-29T03:02:42.063903+00:00",
+      "elapsed_seconds": 13.7,
+      "executed": true,
+      "outcome": "kernel-failure",
+      "first_kernel_failure": {
+        "source": "printk-0009/kernel-printk.log",
+        "line": 2592,
+        "text": "[    8.413862] Internal error: synchronous external abort: 96000010 [#1] PREEMPT SMP",
+        "guest_time_seconds": 8.413862
+      },
+      "first_fault_function": "geni_se_qupv3_hw_version+0x2c/0x58",
+      "caller": "spi_geni_prepare_transfer_hardware+0x3a8/0x608",
+      "rejected_mmio_read": {
+        "address": "0x008c0004",
+        "bytes": 4
+      },
+      "kernel_panic": {
+        "source": "printk-0009/kernel-printk.log",
+        "line": 2640,
+        "text": "[    8.416501] Kernel panic - not syncing: Attempted to kill init! exitcode=0x0000000b",
+        "guest_time_seconds": 8.416501
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "factory_provenance_verified": false,
+      "snapshot_consistent": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "stop_on_kernel_failure": true,
+      "core_input_digests_unchanged": {
+        "kernel": true,
+        "initrd": true,
+        "dtb": true,
+        "bootargs": true
+      },
+      "original_lun_stat_unchanged": [
+        {
+          "lun": 0,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 1,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 2,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 3,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 4,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        },
+        {
+          "lun": 5,
+          "stat_unchanged": true,
+          "full_base_digest_rechecked_after_run": false
+        }
+      ],
+      "android_userspace_observed": false,
+      "android_boot_completed_observed": false,
+      "stock_android_boot_passed": false,
+      "observation_receipt_sha256": "499f7cc2a1b377583fa9043648ec7f45cd9cb80db0a7a54d74a14c77f06650fa",
+      "kernel_log_sha256": "93f14fc6c42348116b64ec427a3f487b1194672430f9391ad1c60967400057ca",
+      "observer_sha256": "9be3dbca2e89293d665987cf03d641d3d4a99ee40a4b43525ee45c3f229c900c",
+      "storage_progress": {
+        "ordinary_luns_enumerated": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "ordinary_lun_evidence": [
+          "[    6.004428] scsi 0:0:0:0: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+          "[    6.016371] scsi 0:0:0:1: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+          "[    6.022286] scsi 0:0:0:2: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+          "[    6.039787] scsi 0:0:0:3: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+          "[    6.102217] scsi 0:0:0:4: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+          "[    6.119711] scsi 0:0:0:5: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+        ],
+        "g4_two_lane_evidence": [
+          "[    5.909310] ufshcd-qcom 1d84000.ufshc: ufshcd_print_pwr_info:[RX, TX]: gear=[4, 4], lane[2, 2], pwr[FAST MODE, FAST MODE], rate = 1"
+        ],
+        "configuration_descriptor_query_error_observed": false
+      },
+      "spi_progress": {
+        "probe_completed": true,
+        "fifo_discovery_evidence": [
+          "[    8.408437] spi_geni 880000.spi: tx_fifo 16 rx_fifo 16 tx_width 32"
+        ],
+        "completed_native_spi_transaction": false
+      },
+      "qualifications": [
+        "Captured ramdisk already contains Magisk init; all captured input bytes remain unchanged.",
+        "Wrapper version support is not part of this full07 candidate; a later candidate must be built and observed separately.",
+        "The late initcall position does not establish completion of asynchronous or deferred probes."
+      ],
+      "spss_progress": {
+        "initialization_evidence": [
+          "[    8.239920] spss_utils [spss_probe]: Initialization completed ok, firmware_name [nospss]."
+        ]
+      }
     }
   ],
   "qualification": "Producer lacks an internal all-six-hash completion timestamp; this is a qualified boot diagnostic, not a fresh full-LUN verification.",

@@ -39,6 +39,14 @@
 #define GSNPSID 0xc120
 #define GBUSERRLO 0xc130
 #define GBUSERRHI 0xc134
+#define GPRTBIMAP0 0xc138
+#define GPRTBIMAP1 0xc13c
+#define GDBGFIFOSPACE 0xc160
+#define GDBGLTSSM 0xc164
+#define GPRTBIMAP_HS0 0xc180
+#define GPRTBIMAP_HS1 0xc184
+#define GPRTBIMAP_FS0 0xc188
+#define GPRTBIMAP_FS1 0xc18c
 #define GUSB2PHYCFG 0xc200
 #define GUSB3PIPECTL 0xc2c0
 #define DCFG 0xc700
@@ -328,7 +336,7 @@ static void usb_update_link(QcomSM8250USBState *s)
                s->reset_deadline < 0 && usb_device_mode(s);
     bool link = run && (s->pins & 3) == 3 && (usb_hs_ready(s) || s->phy_ready);
     bool old = s->connected;
-    uint32_t speed = s->phy_ready && ((C(s, DCFG) & 7) >= 4) ? 4 : 0;
+    uint32_t speed = s->phy_ready && ((C(s, DCFG) & 7) == 4) ? 4 : 0;
     C(s, DSTS) = (run ? 0 : DSTS_HALT) | DSTS_IDLE | (1u << 17) |
                  (link ? speed : 5u << 18);
     s->connected = link;
@@ -343,6 +351,94 @@ static void usb_update_link(QcomSM8250USBState *s)
                                   !usb_device_mode(s) && usb_core_ready(s));
     }
     usb_update_irq(s);
+}
+
+/*
+ * Lenovo 9d8abebf core.h/core.c/debugfs.c and dwc3_pwr_event_handler().
+ * GDBGLTSSM reports LINKSTATE in bits 25:22, not DSTS's bits 21:18.
+ * These are digital observations, not a copy of another SoC's PIPE/POR word.
+ * In particular, permission to suspend the PHY is not a negotiated U3 link.
+ */
+static uint32_t usb_debug_link_state(QcomSM8250USBState *s)
+{
+    if (!usb_core_ready(s) || !s->phy_ready ||
+        (C(s, GCTL) & (1u << 11)) ||
+        (C(s, GUSB3PIPECTL) & (1u << 31))) {
+        return 4; /* SS.Disabled: reset, power or required clock is absent. */
+    }
+    if (usb_device_mode(s)) {
+        if (!(C(s, DCTL) & DCTL_RUN) || s->reset_deadline >= 0) {
+            return 4;
+        }
+        if ((s->pins & 3) == 3 && (C(s, DCFG) & 7) == 4) {
+            return 0; /* Explicit attached peer in the existing Gen1 model. */
+        }
+        return 5; /* Rx.Detect; no SuperSpeed peer has established a link. */
+    } else {
+        XHCIState *xhci = &XHCI_SYSBUS(s->xhci)->xhci;
+        XHCIPort *port = &xhci->ports[xhci->numports_2];
+
+        /* The existing xHCI engine owns host link transitions and migration. */
+        if (!(port->portsc & (1u << 9))) {
+            return 4; /* PORTSC.PP is clear. */
+        }
+        return (port->portsc & 1) ? (port->portsc >> 5) & 15 : 5;
+    }
+}
+
+static uint32_t usb_debug_fifo_space(QcomSM8250USBState *s)
+{
+    uint32_t selector = C(s, GDBGFIFOSPACE);
+    unsigned number = selector & 31;
+    unsigned type = (selector >> 5) & 15;
+    DWC3Endpoint *ep = &s->ep[number];
+    unsigned space = 0;
+
+    if (usb_core_ready(s) && usb_device_mode(s) && ep->configured) {
+        switch (type) {
+        case 0: /* TXFIFO: the physical IN endpoint's configured FIFO. */
+            if (number & 1) {
+                unsigned fifo = (ep->config[0] >> 17) & 31;
+                if (fifo < 16) {
+                    space = C(s, 0xc300 + fifo * 4) & 0xffff;
+                }
+            }
+            break;
+        case 1: /* All physical OUT endpoints share the modeled RX FIFO. */
+            if (!(number & 1)) {
+                space = C(s, 0xc380) & 0xffff;
+            }
+            break;
+        case 2: /* One transfer resource per physical endpoint, by design. */
+        case 3:
+            if ((number & 1) == (type == 2)) {
+                space = ep->allocated && !ep->active && ep->deadline < 0 &&
+                        (C(s, DALEPENA) & (1u << number));
+            }
+            break;
+        default:
+            /* RXINFO/PSTAT/DESCFETCH/EVENT/AUXEVENT have no internal queue:
+             * packet, descriptor and event DMA complete synchronously.
+             * Zero is the modeled capacity, not a fabricated free slot or
+             * a claim about the separate guest-memory GEVNT ring space.
+             */
+            break;
+        }
+    }
+    return selector | (space << 16);
+}
+
+static bool usb_port_map(unsigned reg)
+{
+    return reg == GPRTBIMAP0 || reg == GPRTBIMAP1 ||
+           reg == GPRTBIMAP_HS0 || reg == GPRTBIMAP_HS1 ||
+           reg == GPRTBIMAP_FS0 || reg == GPRTBIMAP_FS1;
+}
+
+static bool usb_port_map_low(unsigned reg)
+{
+    return reg == GPRTBIMAP0 || reg == GPRTBIMAP_HS0 ||
+           reg == GPRTBIMAP_FS0;
 }
 
 static const struct USBPhyInitReg *usb_phy_table(QcomSM8250USBState *s,
@@ -612,15 +708,18 @@ static void usb_schedule(QcomSM8250USBState *s)
 
 static bool usb_core_reg(unsigned reg, bool write)
 {
+    if (usb_port_map(reg)) {
+        return !write || usb_port_map_low(reg);
+    }
     if ((reg >= 0xc140 && reg <= 0xc15c) || reg == GSNPSID ||
-        reg == 0xc600 || reg == DSTS || reg == OSTS) {
+        reg == 0xc600 || reg == DSTS || reg == OSTS || reg == GDBGLTSSM) {
         return !write;
     }
     switch (reg) {
     case 0xc100: case 0xc104: case 0xc108: case 0xc10c:
     case GCTL: case 0xc114: case GSTS: case 0xc11c:
     case 0xc124: case 0xc128: case 0xc12c: case 0xc130: case 0xc134:
-    case 0xc138: case 0xc13c: case 0xc19c: case 0xc60c: case 0xc630:
+    case GDBGFIFOSPACE: case 0xc19c: case 0xc60c: case 0xc630:
     case GUSB2PHYCFG: case GUSB3PIPECTL:
     case DCFG: case DCTL: case DEVTEN: case DGCMDPAR:
     case DGCMD: case DALEPENA:
@@ -734,6 +833,18 @@ static MemTxResult usb_read(void *opaque, hwaddr address, uint64_t *value,
         *value = SCR(s, reg - QSCRATCH);
     } else if (!usb_core_reg(reg, false)) {
         return usb_bad(w, address, size, false);
+    } else if (reg == GDBGLTSSM) {
+        /* Each instance has one SS port. The low four selector bits are
+         * the documented port selector for this register, not an endpoint.
+         */
+        if (C(s, GDBGFIFOSPACE) & 15) {
+            return usb_bad(w, address, size, false);
+        }
+        *value = usb_debug_link_state(s) << 22;
+    } else if (reg == GDBGFIFOSPACE) {
+        *value = usb_debug_fifo_space(s);
+    } else if (usb_port_map(reg)) {
+        *value = 0; /* One port, bus instance zero, separately for SS/HS/FS. */
     } else if (reg >= 0xc400 && reg < 0xc440) {
         USBEventRing *e = &s->event[(reg - 0xc400) / 16];
         switch (reg & 15) {
@@ -799,7 +910,18 @@ static MemTxResult usb_write(void *opaque, hwaddr address, uint64_t value,
     if (!usb_core_reg(reg, true)) {
         return usb_bad(w, address, size, true);
     }
-    if (reg >= 0xc400 && reg < 0xc440) {
+    if (reg == GDBGFIFOSPACE) {
+        if ((val & 0xfe00) || ((val >> 5) & 15) > 8) {
+            return usb_bad(w, address, size, true);
+        }
+        /* Space Available is RO. Preserve valid read/modify/write usage. */
+        C(s, reg) = val & 0x1ff;
+    } else if (usb_port_map(reg)) {
+        /* No alternate bus instance or extra port exists in this profile. */
+        if (val) {
+            return usb_bad(w, address, size, true);
+        }
+    } else if (reg >= 0xc400 && reg < 0xc440) {
         USBEventRing *e = &s->event[(reg - 0xc400) / 16];
         unsigned field = reg & 15;
         if (field == 12) {
@@ -846,6 +968,14 @@ static MemTxResult usb_write(void *opaque, hwaddr address, uint64_t value,
         } else {
             p->par[2 - (reg & 15) / 4] = val;
         }
+    } else if (reg == DCFG) {
+        /* This capability profile implements Gen1, not Gen2 or reserved
+         * speed encodings. Do not silently downshift them to a ready link.
+         */
+        if ((val & 7) > 4) {
+            return usb_bad(w, address, size, true);
+        }
+        C(s, reg) = val;
     } else if (reg == DCTL) {
         C(s, reg) = val;
         if (val & DCTL_RESET) {
@@ -1139,6 +1269,21 @@ static int usb_post_load(void *opaque, int version_id)
         C(s, 0xc140) != 0x4020404a ||
         C(s, 0xc144) != ((4u << 15) | (1u << 24)) ||
         C(s, 0xc14c) != ((16u << 18) | (32u << 12) | 5)) {
+        return -EINVAL;
+    }
+    if ((C(s, GDBGFIFOSPACE) & ~0x1ffu) ||
+        ((C(s, GDBGFIFOSPACE) >> 5) & 15) > 8 ||
+        C(s, GDBGLTSSM) != 0 ||
+        C(s, GPRTBIMAP0) || C(s, GPRTBIMAP1) ||
+        C(s, GPRTBIMAP_HS0) || C(s, GPRTBIMAP_HS1) ||
+        C(s, GPRTBIMAP_FS0) || C(s, GPRTBIMAP_FS1)) {
+        qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_USB
+                      ": invalid migrated debug selector or port map\n");
+        return -EINVAL;
+    }
+    if ((C(s, DCFG) & 7) > 4) {
+        qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_USB
+                      ": unsupported migrated device speed\n");
         return -EINVAL;
     }
     for (unsigned i = 0; i < USB_EVENTS; i++) {
