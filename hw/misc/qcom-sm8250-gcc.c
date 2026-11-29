@@ -609,15 +609,16 @@ static void gcc_reset(DeviceState *dev)
         s->active_m[0] = 31;
         s->active_n[0] = 0x4000;
         s->pll_locked[0] = clock_get_hz(s->xo) != 0;
-        REG(s, 0x1e4d4) = (6 << 8) | (2 << 12) | 1;
-        REG(s, 0x1e4d8) = 384;
-        REG(s, 0x1e4dc) = (~(15625 - 384)) & 0xffff;
-        REG(s, 0x1e4e0) = (~15625) & 0xffff;
-        s->active_cfg[128] = REG(s, 0x1e4d4);
-        s->active_m[128] = REG(s, 0x1e4d8);
-        s->active_n[128] = REG(s, 0x1e4dc);
-        s->active_d[128] = REG(s, 0x1e4e0);
-        REG(s, 0x52010) = BIT(8) | BIT(2) | BIT(1);
+        /* Console at 0xa90000: QUPv3 wrapper 1, serial engine 4. */
+        REG(s, 0x184d4) = (6 << 8) | (2 << 12) | 1;
+        REG(s, 0x184d8) = 384;
+        REG(s, 0x184dc) = (~(15625 - 384)) & 0xffff;
+        REG(s, 0x184e0) = (~15625) & 0xffff;
+        s->active_cfg[114] = REG(s, 0x184d4);
+        s->active_m[114] = REG(s, 0x184d8);
+        s->active_n[114] = REG(s, 0x184dc);
+        s->active_d[114] = REG(s, 0x184e0);
+        REG(s, 0x52008) = BIT(26) | BIT(20) | BIT(21);
     }
     s->ready = true;
     gcc_update(s);
@@ -693,10 +694,13 @@ static const VMStateDescription vmstate_gcc = {
     /*
      * v1 had 84 external inputs; v2 corrected CPUSS and retained 83.
      * v3 keeps those 83 slots/names but adds the shared USB mux test input.
-     * Reject older streams before decoding the changed clock state.
+     * v4 binds the corrected WRAP1 console wiring and firmware clock seed.
+     * The payload is unchanged, but old WRAP2 streams are incompatible,
+     * including boards with the PSCI reference profile disabled.
+     * Reject older streams before decoding their clock state.
      */
-    .version_id = 3,
-    .minimum_version_id = 3,
+    .version_id = 4,
+    .minimum_version_id = 4,
     .post_load = gcc_post_load,
     .fields = (const VMStateField[]) {
         VMSTATE_UINT32_ARRAY(regs, QcomSm8250GccState, GCC_REGISTER_WORDS),

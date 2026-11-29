@@ -25,8 +25,10 @@ from test_geni_migration import wait_migration
 if not __debug__:
     raise SystemExit('Run these checks without Python -O.')
 
-VOTE, BCR = 0x100000 + 0x52010, 0x100000 + 0x1e000
-SE, M_AHB, S_AHB = 1 << 8, 1 << 2, 1 << 1
+VOTE, BCR = 0x100000 + 0x52008, 0x100000 + 0x18000
+SE, M_AHB, S_AHB = 1 << 26, 1 << 20, 1 << 21
+WRAP2_VOTE, WRAP2_BCR = 0x100000 + 0x52010, 0x100000 + 0x1e000
+WRAP2_CLOCKS = (1 << 8) | (1 << 2) | (1 << 1)
 PERIOD_UNIT = 1_000_000_000 << 32
 
 
@@ -50,6 +52,13 @@ class WiredRig(Rig):
 
 
 def handoff_clocks_deliver_console(r):
+    assert r.gcc_read(VOTE) & (SE | M_AHB | S_AHB) == SE | M_AHB | S_AHB
+    assert not r.gcc_read(WRAP2_VOTE) & WRAP2_CLOCKS
+    # The unrelated wrapper 2 votes cannot supply or interrupt this console.
+    r.gcc_write(WRAP2_VOTE, WRAP2_CLOCKS)
+    assert r.period('se-clk') == PERIOD_UNIT // 7_372_800
+    assert r.period('m-ahb') == r.period('s-ahb') == PERIOD_UNIT // 100_000_000
+    r.gcc_write(WRAP2_VOTE, 0)
     assert r.period('se-clk') == PERIOD_UNIT // 7_372_800
     assert r.period('m-ahb') == r.period('s-ahb') == PERIOD_UNIT // 100_000_000
     r.tx(b'GCC-wired')
@@ -64,6 +73,7 @@ def serial_engine_pause_preserves_fifo_and_pending_irq(r):
     r.write(TX_LEN, 5)
     r.write(M_CMD, START)
     r.assert_irq(True)
+    r.gcc_write(WRAP2_VOTE, WRAP2_CLOCKS)
     r.gate(SE, False)
     assert r.period('se-clk') == 0
     r.assert_irq(False)
@@ -112,6 +122,8 @@ def rx_backpressure_while_clock_stopped(r):
 
 
 def ahb_gates_reject_mmio_without_mutation(r):
+    # Wrong-wrapper votes must not conceal loss of either actual AHB input.
+    r.gcc_write(WRAP2_VOTE, WRAP2_CLOCKS)
     for mask, name in [(M_AHB, 'm-ahb'), (S_AHB, 's-ahb')]:
         r.write(TX_LEN, 0x1234)
         r.gate(mask, False)
@@ -140,6 +152,10 @@ def wrapper_bcr_flushes_fifo_and_holds_reset(r):
     r.gate(SE, False)
     r.write(TX_FIFO, 0x48474645)
     assert r.read(TX_STATUS) == 1
+    r.gcc_write(WRAP2_BCR, 1)
+    assert r.read(TX_STATUS) == 1
+    assert r.read(RX_STATUS) == 0xb0000001
+    r.gcc_write(WRAP2_BCR, 0)
     r.gcc_write(BCR, 1)
     r.assert_irq(False)
     # Held reset rejects guest writes and cannot restart the serial engine.
