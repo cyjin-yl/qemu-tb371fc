@@ -350,7 +350,8 @@ def main():
         raise ValueError('unexpected UFS PHY GDSC register or power states')
     retain_ff_extra = []
     for name, expected_id, expected_reg in (
-            ('pcie_0_gdsc', 0, 0x6b004), ('usb30_sec_gdsc', 6, 0x10004)):
+            ('pcie_0_gdsc', 0, 0x6b004), ('usb30_prim_gdsc', 5, 0xf004),
+            ('usb30_sec_gdsc', 6, 0x10004)):
         domain = next(d for d in gdscs if d['name'] == name)
         if (domain['id'], domain['reg'], domain['retention']) != (
                 expected_id, expected_reg, True):
@@ -393,7 +394,7 @@ def main():
     add(video_facts[0], retention_mask)
     for d in resets: add(d['reg'], d['mask'])
     for d in gdscs: add(d['reg'], 0xfff007, 0x80000000)
-    # Restrict the vendor request to the three explicitly bound control words.
+    # Restrict the vendor request to the four explicitly bound control words.
     # Power-state declarations and the existing digital transitions are unchanged.
     for domain in [ufs_phy] + retain_ff_extra:
         add(domain['reg'], 1 << retain_ff_bit)

@@ -444,20 +444,21 @@ value. A cold enable can therefore write `0x800`, without the read-only
 `PWR_ON` bit. Disable sets collapse by read/modify/write and preserves the
 retain request.
 
-The generator binds that definition to these three existing words and
+The generator binds that definition to these four existing words and
 validates their names, binding indices, offsets and upstream power-state
 declarations against the pinned input files:
 
 | Domain | GCC offset | Board PA | Existing power GPIO |
 | --- | --- | --- | ---: |
 | UFS PHY, already supported | `0x77004` | `0x00177004` | 4 |
+| USB primary | `0xf004` | `0x0010f004` | 5 |
 | USB secondary | `0x10004` | `0x00110004` | 6 |
 | PCIe0 | `0x6b004` | `0x0016b004` | 0 |
 
-USB secondary and PCIe0 gain only bit 11: their writable mask becomes
+USB primary, USB secondary and PCIe0 accept bit 11: their writable mask becomes
 `0x00fff807`, with status mask `0x80000000` unchanged. Their existing
 `PWRSTS_RET_ON` source metadata does not add a new emulated power state.
-The other eight GDSCs still reject bit 11. Register count, GPIO and Clock
+The other seven GDSCs still reject bit 11. Register count, GPIO and Clock
 geometry, and the generic GCC power transition implementation are unchanged.
 
 This is stored digital request state. Setting it while collapsed leaves power
@@ -466,20 +467,27 @@ Autonomous hardware control and unknown bits remain rejected. No retained
 peripheral payload, USB link, PCIe link, physical power or electrical retention
 behavior is established.
 
-The existing 19-group GCC suite exercises each of the three domains through
+The existing 19-group GCC suite exercises each of the four domains through
 the enable/poll/retain sequence, delayed disable/re-enable, explicit clearing,
 power GPIO observations, sibling isolation, reset, mixed unknown-bit writes
 and adjacent holes. Its existing 5-group process migration suite transfers
-all three nonzero retain requests with pending power deadlines, then checks
+all four nonzero retain requests with pending power deadlines, then checks
 restoration and continued switching. The generation gate still verifies two
 byte-exact generated outputs from the same five pinned sources.
 
 The register array already carries these bits in GCC VMState v3, so this
 increment adds no serialized fields or version change. An older receiving
-binary that lacks either new mask bit will reject a nonzero retain request
+binary that lacks the retain mask bit for a saved word will reject a nonzero retain request
 in that word; equal layout does not establish unrestricted compatibility
 between historical binaries. These component checks do not establish an
 original-kernel or Android boot result.
+
+The original Android `stock01` continuation on 2026-11-29 reached USB
+`gdsc_enable` after the SDHC2 probe and issued `0x800` at physical
+`0x0010f004`. The earlier mask rejected that exact request. Adding the primary
+USB domain changes only this write-mask bit; the generated domain geometry,
+power-state declarations and transition algorithm stay identical. The source
+generator validates the same five pinned inputs before emitting the new table.
 
 ## Cold state and firmware handoff are separate configurations
 
