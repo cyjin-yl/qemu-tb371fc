@@ -5,8 +5,10 @@
 The register oracle comes from the approved zero-records ABI and AArch64
 encodings, not from parsing the candidate C implementation. The stream parser
 walks the complete QEMU v3 framing and all declared fields before identifying
-CPU v22 data. VMDESCRIPTION supplies sizes for unrelated devices, never the
-expected RAS register IDs, values, CPU count, or profile layout.
+CPU v22 data. The two explicit board layouts are eight APs with 4 KiB pages,
+or eight APs plus the GMU Cortex-M3 with 1 KiB pages. VMDESCRIPTION supplies
+sizes for unrelated devices, never the expected RAS register IDs, values,
+CPU inventory, or profile layout.
 """
 import hashlib
 import json
@@ -194,6 +196,7 @@ class Stream:
     def __init__(self, raw):
         self.raw, self.pos, self.cpus = raw, 0, []
         self.sections = {}
+        self.gmu_cpus = []
         self.ram_sizes = {}
         self.ram_name = None
         self.ram_pages = 0
@@ -215,7 +218,9 @@ class Stream:
             at = raw.find(b'\x00\x06', at + 1)
         require(len(candidates) == 1, 'one complete VMDESCRIPTION trailer')
         self.end, self.desc = candidates[0]
-        require(self.desc.get('page_size') == 4096, 'migration page size')
+        self.page_size = self.desc.get('page_size')
+        require(type(self.page_size) is int and self.page_size in (1024, 4096),
+                'migration page size must be 1 KiB or 4 KiB')
         self.devices = {}
         for device in self.desc['devices']:
             key = (device['name'], device['instance_id'])
@@ -261,12 +266,14 @@ class Stream:
 
     def ram(self):
         while True:
-            word = self.uint(8); flags = word & 4095; addr = word & ~4095
+            word = self.uint(8)
+            mask = self.page_size - 1
+            flags, addr = word & mask, word & ~mask
             if flags & 4:
                 remaining = addr
                 while remaining:
                     name = self.string(); size = self.uint(8)
-                    require(name not in self.ram_sizes and 0 < size <= remaining and size % 4096 == 0, 'RAM block size')
+                    require(name not in self.ram_sizes and 0 < size <= remaining and size % self.page_size == 0, 'RAM block size')
                     self.ram_sizes[name] = size; remaining -= size
                 flags &= ~4
             if flags & (2 | 8):
@@ -275,8 +282,8 @@ class Stream:
                     flags &= ~32
                 else:
                     self.ram_name = self.string()
-                require(self.ram_name in self.ram_sizes and addr + 4096 <= self.ram_sizes[self.ram_name], 'RAM page identity/range')
-                self.take(1 if flags & 2 else 4096)
+                require(self.ram_name in self.ram_sizes and addr + self.page_size <= self.ram_sizes[self.ram_name], 'RAM page identity/range')
+                self.take(1 if flags & 2 else self.page_size)
                 self.ram_pages += 1
                 flags &= ~(2 | 8)
             if flags == 0x200: continue
@@ -330,6 +337,36 @@ class Stream:
             'subsections': [{k: s[k] for k in ('name', 'version', 'start', 'body_start', 'end')} for s in body['subsections']],
             'body_sha256': digest(self.raw[base:body['end']])})
 
+    def gmu_cpu(self, instance, version, body, section_start, sid):
+        """The separate Cortex-M3 is not one of the eight RAS APs."""
+        require(instance == 8 and version == 22 and self.page_size == 1024,
+                'GMU CPU identity/version/page size')
+        base = body['start']; fields = body['fields']
+        byname = {}
+        for f in fields: byname.setdefault(f['name'], []).append(f)
+        count_fields = byname.get('cpreg_vmstate_array_len', [])
+        require(len(count_fields) == 1 and
+                (count_fields[0]['start'] - base, count_fields[0]['size']) == (568, 4),
+                'GMU CPU v22 CPreg count field')
+        count = int.from_bytes(self.raw[base + 568:base + 572], 'big', signed=True)
+        require(count == 0 and not byname.get('cpreg_vmstate_indexes') and
+                not byname.get('cpreg_vmstate_values'), 'GMU has no AArch64 CPregs')
+        require(fields[-1]['start'] + fields[-1]['size'] == base + 637,
+                'GMU CPU v22 complete base size')
+        expected = [('cpu/m', 4), ('cpu/pmsav7-rnr', 1),
+                    ('cpu/pmsav7', 1), ('cpu/irq-line-state', 1)]
+        require([(sub['name'], sub['version']) for sub in body['subsections']] ==
+                expected, 'GMU exact M-profile subsections without RAS')
+        require([sub['end'] - sub['body_start'] for sub in body['subsections']] ==
+                [150, 4, 96, 4], 'GMU exact M-profile subsection sizes')
+        self.gmu_cpus.append({'instance': instance, 'version': version,
+            'section_id': sid, 'section_start': section_start,
+            'body_start': base, 'body_end': body['end'], 'base_bytes': 637,
+            'cpreg_count': 0, 'subsections': [
+                {key: sub[key] for key in ('name', 'version', 'start', 'body_start', 'end')}
+                for sub in body['subsections']],
+            'body_sha256': digest(self.raw[base:body['end']])})
+
     def parse(self):
         require(self.take(8) == b'QEVM\0\0\0\x03', 'migration magic/version3')
         last_sid = None
@@ -353,7 +390,11 @@ class Stream:
                     desc = self.devices[key]
                     require(desc['version'] == version, 'VMState section version disagreement')
                     body = self.fields(desc)
-                    if name == 'cpu': self.cpu(instance, version, body, start, sid)
+                    if name == 'cpu':
+                        if instance == 8:
+                            self.gmu_cpu(instance, version, body, start, sid)
+                        else:
+                            self.cpu(instance, version, body, start, sid)
                 last_sid = sid
             elif typ in (2, 3):
                 sid = self.uint(4)
@@ -370,8 +411,28 @@ class Stream:
         size = self.uint(4); require(self.take(size) == self.raw[self.end + 6:] and self.pos == len(self.raw), 'complete trailer')
         require(sorted(c['instance'] for c in self.cpus) == list(range(8)), 'eight unique complete CPU sections')
         self.cpus.sort(key=lambda c: c['instance'])
+        parsed = list(self.sections.values())
+        armv7m = [(key, version) for key, version in parsed
+                  if key[0].startswith('armv7m')]
+        if self.page_size == 1024:
+            require([cpu['instance'] for cpu in self.gmu_cpus] == [8],
+                    'one complete GMU CPU section')
+            require(sorted(armv7m) == sorted([
+                (('armv7m_nvic', 0), 4), (('armv7m_systick', 0), 3),
+                (('armv7m', 0), 1)]), 'complete GMU ARMv7-M wire companions')
+            require([(key, version) for key, version in parsed
+                     if key[0] == 'tb371fc-gmu'] == [(('tb371fc-gmu', 0), 2)],
+                    'complete GMU board wire companion')
+        else:
+            require(not self.gmu_cpus and not armv7m,
+                    'legacy 4 KiB layout must have only eight APs')
+        declared_cpus = sorted(instance for name, instance in self.devices if name == 'cpu')
+        require(declared_cpus == list(range(9 if self.gmu_cpus else 8)),
+                'declared CPU inventory matches complete wire inventory')
         return {'bytes': len(self.raw), 'sha256': digest(self.raw), 'cpu_sections': self.cpus,
                 'ram_blocks': self.ram_sizes, 'ram_pages_parsed': self.ram_pages,
+                'page_size': self.page_size, 'gmu_cpu_sections': self.gmu_cpus,
+                'total_cpu_sections': len(self.cpus) + len(self.gmu_cpus),
                 'complete_forward_parse': True, 'all_bytes_consumed': True}
 
 

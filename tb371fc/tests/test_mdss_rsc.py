@@ -509,8 +509,9 @@ def reset_version_rejection(args, out, old_source):
             pass
         assert target.wait_exit(10) == 1
         log = target.stderr()
-        direction = "too old" if old_source else "too new"
-        assert TYPE in log and "version_id" in log and direction in log, log
+        diagnostic = (f"{TYPE}: incoming version_id 1 is too old for local minimum version_id 2"
+                      if old_source else f"unsupported version 2 for '{TYPE}' v1")
+        assert diagnostic in log, log
         assert sha(stream) == digest
         return {"name": name, "stream_sha256": digest,
                 "payload_modified": False, "expected_exit": 1,
