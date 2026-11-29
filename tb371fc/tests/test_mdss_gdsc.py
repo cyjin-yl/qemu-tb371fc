@@ -42,7 +42,7 @@ RPMH, RPMH_BASE = "/machine/rpmh", 0x18200000
 COLLAPSE, HW_MODE, RETAIN, WAIT, POWER = 1, 2, 1 << 11, 0xfff << 12, 1 << 31
 WRITE_MASK, IDENTITY, VMSTATE_BYTES = 0xfff803, 0x4d445331, 64
 REGION = TYPE + ".mdss-core-control"
-RETENTION_MASK = 0x6001
+RETENTION_MASK = 0x7001
 EXPECTED_CHECKS = 20
 DEFAULT_MACHINE = (
     "tb371fc,gcc-boot-configured=off,ufs-enabled=off,"
@@ -482,31 +482,38 @@ def display_ahb_retention_storage_keeps_unknown_clock_and_neighbors_strict(r):
     before = r.pure_snapshot()
     for enabled in (0, 1):
         r.raw_write(DISP_AHB, enabled)
-        for bit in (1 << 13, 1 << 14):
+        for bit in (1 << 12, 1 << 13, 1 << 14):
             value = r.raw_read(DISP_AHB) | bit
             r.raw_write(DISP_AHB, value)
             assert r.raw_read(DISP_AHB) == value
-        for bit in (1 << 13, 1 << 14):
+        for bit in (1 << 12, 1 << 13, 1 << 14):
             value = r.raw_read(DISP_AHB) & ~bit
             r.raw_write(DISP_AHB, value)
             assert r.raw_read(DISP_AHB) == value
         assert r.raw_read(DISP_AHB) == enabled
-    for value in (0, 1, 0x2000, 0x2001, 0x4000, 0x4001, 0x6000, 0x6001):
+    for value in (0, 1, 0x1000, 0x1001, 0x2000, 0x2001, 0x3000, 0x3001,
+                  0x4000, 0x4001, 0x5000, 0x5001, 0x6000, 0x6001, 0x7000, 0x7001):
         r.raw_write(DISP_AHB, value)
         r.step(5000)
         assert r.raw_read(DISP_AHB) == value
         assert r.display_period() == r.display_period(True) == 0
         assert r.pure_snapshot() == before
-    for address, bad in ((DISP_AHB, 0x7001), (DISP_AHB, 0x8001),
-                         (GCC + 0xb004, 0x7001), (GCC + 0x4d004, 0x7003)):
+    # Both neighbors are real CBCRs; NPU additionally implements HWCG bit 1.
+    for address, value in ((GCC + 0xb004, 0x7001), (GCC + 0x4d004, 0x7003)):
+        old_status = r.raw_read(address) & 0xf0000000
+        r.raw_write(address, value)
+        assert r.raw_read(address) == old_status | value
+    # Reject actual reserved bits 11/15, not the supported CBCR bit 12.
+    for address, bad in ((DISP_AHB, 0x7801), (DISP_AHB, 0xf001),
+                         (GCC + 0xb004, 0x7801), (GCC + 0x4d004, 0x7803)):
         text = f"qcom-sm8250-gcc: unsupported write 0x{bad:08x} at 0x{address-GCC:x}"
         previous, old = r.diagnostic_count(text), r.raw_read(address)
         r.raw_write(address, bad)
         assert r.diagnostic_count(text) == previous + 1
         assert r.raw_read(address) == old
-    r.raw_write(CAMERA_AHB, 0x6001)
-    assert r.raw_read(CAMERA_AHB) == 0x6001
-    assert r.raw_read(DISP_AHB) == 0x6001
+    r.raw_write(CAMERA_AHB, 0x7001)
+    assert r.raw_read(CAMERA_AHB) == 0x7001
+    assert r.raw_read(DISP_AHB) == RETENTION_MASK
     return {"vendor_binding_id": 24, "qemu_descriptor_id": 23,
             "external_parent_index": 10, "invented_frequency": False}
 

@@ -1,0 +1,65 @@
+{
+  "active_ci_files_unchanged": true,
+  "base_commit": "044df4d40c243d44229ae8028570b300d1fb26e2",
+  "ci_non_plan_functions_ast_unchanged": [
+    "sha",
+    "utc",
+    "preserve_fixture",
+    "expected_json_value",
+    "checked_verdict_fields",
+    "check_identity",
+    "judge_geni_hs_details",
+    "judge",
+    "run_case",
+    "main"
+  ],
+  "files": {
+    "tb371fc/scripts/ci_device_tests.py": {
+      "after": {
+        "bytes": 102308,
+        "sha256": "56377808c4c23e3845bb700f7019ee1302ae89d63fe72f9ce2fe5eb752af0b65"
+      },
+      "before": {
+        "bytes": 102308,
+        "sha256": "11b1b5c14388360d1f3c6c492b10534538976d3b1761569285d19a4b9edb8c85"
+      }
+    },
+    "tb371fc/scripts/test_ci_device_tests.py": {
+      "after": {
+        "bytes": 113728,
+        "sha256": "0c291b64babd681010a0ef4137b692dc99e81c3128f06055055d221193d2772a"
+      },
+      "before": {
+        "bytes": 113420,
+        "sha256": "1c0122d7f553bf57f551c33a0ee6415d17ed1d54cf59456a7dd422e14f490fb8"
+      }
+    }
+  },
+  "fingerprint_update": {
+    "bytes": 2133,
+    "path": "/work/qemu-ci-metadata-1248/v2/fingerprint-update.json",
+    "sha256": "47b8cfd03d304211971e961f9c75591b61cba216cb853d6fa84b92899f6b8169"
+  },
+  "guest_started": false,
+  "other_contract_helpers_unchanged": true,
+  "passed": true,
+  "patch": {
+    "bytes": 10497,
+    "path": "/work/qemu-ci-metadata-1248/v2/ci-metadata-v2.patch",
+    "sha256": "a5feacf2d3af942adaef6205e3b4d34806ce531484c7329321ab9ba52fded6e7"
+  },
+  "plan_whitelist": {
+    "bytes": 2797,
+    "path": "/work/qemu-ci-metadata-1248/v2/plan-whitelist-result.json",
+    "sha256": "a9238ece6e1537cb0a0d89aec343994975b6a819d2e6242eba78f8f690426101"
+  },
+  "prior_v1_patch_and_result_unchanged": true,
+  "schema": "tb371fc-ci-metadata-correction-v2",
+  "scope": "Six metadata fields only: GENI count6->9, UFS count56->65, camera/display/video CBCR masks0x6001->0x7001, NPU CBCR mask0x6003->0x7003. All verdict and per-check logic unchanged; GDSC counts29/20/21/22 unchanged.",
+  "unit_result": {
+    "bytes": 414,
+    "path": "/work/qemu-ci-metadata-1248/v2/unit-after/result.json",
+    "sha256": "e8033c3ed1915e7dbdb503385ebbef4f141726a1c99f9ca1666918c3aaeb8e25"
+  },
+  "unit_tests_passed": 54
+}

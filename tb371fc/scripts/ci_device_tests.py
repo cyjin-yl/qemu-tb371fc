@@ -293,7 +293,7 @@ def plan(args, runtime):
                          "native_kernel_probe_observed": False},
                expected_lengths={"migrations": 1, "rejected_migrations": 1})
         device("geni-clock-reset", "test_geni_clock_reset.py",
-               output="--work-dir", verdict="success", count=6)
+               output="--work-dir", verdict="success", count=9)
         device("geni-clock-migration", "test_geni_clock_reset.py",
                "--migration-only", output="--work-dir", verdict="success", count=4)
         device("mpm2-sleep-counter", "test_mpm2_sleep_counter.py",
@@ -1027,7 +1027,7 @@ def plan(args, runtime):
                          'modeled_clock_count': 0,
                          'gcc_vmstate_version': 4,
                          'gcc_camera_ahb_clock_id': 10,
-                         'gcc_camera_ahb_write_mask': 24577,
+                         'gcc_camera_ahb_write_mask': 28673,
                          'guest_cpu_executed': False,
                          'native_kernel_probe_observed': False,
                          'camera_execution_observed': False,
@@ -1063,7 +1063,7 @@ def plan(args, runtime):
                          "modeled_clock_count": 0,
                          "gcc_vmstate_version": 4,
                          "gcc_display_ahb_clock_id": 23,
-                         "gcc_display_ahb_write_mask": 0x6001,
+                         "gcc_display_ahb_write_mask": 0x7001,
                          "guest_cpu_executed": False,
                          "native_kernel_probe_observed": False,
                          "display_execution_observed": False,
@@ -1107,7 +1107,7 @@ def plan(args, runtime):
                          "modeled_clock_count": 0,
                          "gcc_vmstate_version": 4,
                          "gcc_npu_cfg_ahb_clock_id": 42,
-                         "gcc_npu_cfg_ahb_write_mask": 0x6003,
+                         "gcc_npu_cfg_ahb_write_mask": 0x7003,
                          "gcc_npu_cfg_ahb_external_parent_index": 21,
                          "gcc_npu_cfg_ahb_status_mask": 0xf0000000,
                          "guest_cpu_executed": False,
@@ -1157,7 +1157,7 @@ def plan(args, runtime):
                          "modeled_clock_count": 0,
                          "gcc_vmstate_version": 4,
                          "gcc_video_ahb_clock_id": 196,
-                         "gcc_video_ahb_write_mask": 0x6001,
+                         "gcc_video_ahb_write_mask": 0x7001,
                          "gcc_video_ahb_external_parent_index": 79,
                          "gcc_video_ahb_status_mask": 0,
                          "guest_cpu_executed": False,
@@ -1198,7 +1198,7 @@ def plan(args, runtime):
         device("dcc-operations", "test_dcc_ops.py",
                output="--out", result="file", count=16)
         device("ufs-register-dma", "test_ufs_sm8250.py",
-               output="--out", result="file", count=56)
+               output="--out", result="file", count=65)
         device("ufs-crypto-rejection", "test_ufs_crypto.py",
                output="--out", result="file", count=14,
                expected={"qemu_unchanged": True, "private_inputs_used": False})

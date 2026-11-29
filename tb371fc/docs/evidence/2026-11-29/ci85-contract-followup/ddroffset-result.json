@@ -1,0 +1,1527 @@
+{
+  "schema": "tb371fc-ddr-stats-offset-sm8250-v1",
+  "suite": "ddr-stats-offset-sm8250-reference",
+  "expected_checks": 20,
+  "expected_completed_migrations": 2,
+  "expected_rejected_migrations": 2,
+  "expected_corrupted_stream_rejections": 6,
+  "expected_unmodified_streams": 2,
+  "expected_stream_files": 8,
+  "vmstate_version": 1,
+  "vmstate_minimum_version": 1,
+  "vmstate_payload_bytes": 24,
+  "reference_identity": 1146310449,
+  "physical_base": 205455388,
+  "register_count": 1,
+  "sparse_window_count": 1,
+  "mapped_bytes": 4,
+  "reference_window_mapped_only_when_enabled": true,
+  "default_off_mapped_bytes": 0,
+  "source_offset_value": 983224,
+  "first_observation_qom_get_count": 17,
+  "irq_output_count": 0,
+  "input_clock_count": 0,
+  "output_clock_count": 0,
+  "timer_count": 0,
+  "reference_enabled_by_default": false,
+  "readonly_offset_register": true,
+  "mutable_device_state": false,
+  "migration_destination_device_state_dirtied": false,
+  "migration_destination_ram_witness_dirtied": true,
+  "stats_payload_modeled": false,
+  "rpm_offset_modeled": false,
+  "firmware_modeled": false,
+  "ready_modeled": false,
+  "guest_cpu_executed": false,
+  "native_kernel_probe_observed": false,
+  "android_boot_passed": false,
+  "binary_unchanged": true,
+  "qemu": "/work/qemu-final-userspace-1248/coherent05/qemu-system-aarch64",
+  "machine": "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off",
+  "work_dir": "/work/qemu-usb-npu-integration-1248/runtime-output/ci85stats2/ddroffset",
+  "qemu_sha256_before": "aa38dd949c97e76a41bc84e70ba755283e723aced3163391bd801fe680ed7f7e",
+  "qemu_sha256_after": "aa38dd949c97e76a41bc84e70ba755283e723aced3163391bd801fe680ed7f7e",
+  "test_script_sha256": "cb86614006e54440e2064da65b325ab0f40024c85dfbacd225d9b9178e9ef2b9",
+  "source_revision": "98719830b0de5584f5588bbe9f4c8304d97a64c6",
+  "geometry_source_revision": "75f2c0b3690702c90863c2e138cb5520670845ea",
+  "actual_dt_sha256": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+  "scope": "One configured read-only DDR statistics offset word, mapped only when enabled. The default-off address remains unmapped. No statistics payload, RPM offset, firmware, READY, clock or timer behavior. No mutable device state is claimed: incoming prewarming changes RAM only. No guest CPU, native probe or Android boot claim.",
+  "checks": [
+    {
+      "name": "cold_identity_and_pure_getters",
+      "passed": true,
+      "fixture": "ordinary-00-cold_identity_and_pure_getters",
+      "actual_pure_getters": 17,
+      "offset_known_from_enabled_layout": true,
+      "exact_qom_types": {
+        "enabled-profile": "uint64",
+        "reference-identity": "uint64",
+        "physical-base": "uint64",
+        "window-bytes": "uint64",
+        "offset-value": "uint64",
+        "vmstate-bytes": "uint64",
+        "register-count": "uint64",
+        "irq-output-count": "uint64",
+        "clock-input-count": "uint64",
+        "clock-output-count": "uint64",
+        "timer-count": "uint64",
+        "offset-known": "bool",
+        "stats-payload-modeled": "bool",
+        "rpm-offset-modeled": "bool",
+        "firmware-modeled": "bool",
+        "ready-modeled": "bool",
+        "enabled-reference": "bool"
+      }
+    },
+    {
+      "name": "enabled_reads_return_only_layout_offset",
+      "passed": true,
+      "fixture": "ordinary-01-enabled_reads_return_only_layout_offset",
+      "actual_reads": [
+        {
+          "command": "readl 0xc3f001c",
+          "actual_read_data_checked": true,
+          "specific_rejection_absent": true,
+          "state_unchanged": true,
+          "returned_u32": 983224
+        },
+        {
+          "command": "readl 0xc3f001c",
+          "actual_read_data_checked": true,
+          "specific_rejection_absent": true,
+          "state_unchanged": true,
+          "returned_u32": 983224
+        },
+        {
+          "command": "readl 0xc3f001c",
+          "actual_read_data_checked": true,
+          "specific_rejection_absent": true,
+          "state_unchanged": true,
+          "returned_u32": 983224
+        },
+        {
+          "command": "read 0xc3f001c 4",
+          "actual_read_data_checked": true,
+          "specific_rejection_absent": true,
+          "state_unchanged": true,
+          "returned_bytes_hex": "b8000f00"
+        }
+      ],
+      "byte_order": "little",
+      "buffered_read_command": "read 0xc3f001c 5",
+      "buffered_read_valid_prefix_hex": "b8000f00",
+      "buffered_read_actual_core_rejections": [
+        [
+          "read",
+          205455392,
+          1,
+          "(null)",
+          "rejected"
+        ]
+      ],
+      "buffered_read_failed_suffix_interpreted": false,
+      "buffered_read_whole_buffer_succeeded": false,
+      "whole_buffer_atomicity_claimed": false,
+      "offset_does_not_supply_statistics_records": true
+    },
+    {
+      "name": "all_aligned_writes_are_readonly",
+      "passed": true,
+      "fixture": "ordinary-02-all_aligned_writes_are_readonly",
+      "rejected_u32_patterns": [
+        0,
+        983224,
+        4294967295,
+        2147483648,
+        1,
+        1431655765,
+        2863311530,
+        16909060
+      ],
+      "actual_rejections": [
+        {
+          "command": "writel 0xc3f001c 0x0",
+          "callback_offset": 0,
+          "callback_size": 4,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x0 size 4 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writel 0xc3f001c 0xf00b8",
+          "callback_offset": 0,
+          "callback_size": 4,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x0 size 4 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writel 0xc3f001c 0xffffffff",
+          "callback_offset": 0,
+          "callback_size": 4,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x0 size 4 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writel 0xc3f001c 0x80000000",
+          "callback_offset": 0,
+          "callback_size": 4,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x0 size 4 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writel 0xc3f001c 0x1",
+          "callback_offset": 0,
+          "callback_size": 4,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x0 size 4 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writel 0xc3f001c 0x55555555",
+          "callback_offset": 0,
+          "callback_size": 4,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x0 size 4 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writel 0xc3f001c 0xaaaaaaaa",
+          "callback_offset": 0,
+          "callback_size": 4,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x0 size 4 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writel 0xc3f001c 0x1020304",
+          "callback_offset": 0,
+          "callback_size": 4,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x0 size 4 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        }
+      ],
+      "mutable_device_state": false
+    },
+    {
+      "name": "narrow_unaligned_and_u64_reads_are_rejected",
+      "passed": true,
+      "fixture": "ordinary-03-narrow_unaligned_and_u64_reads_are_rejected",
+      "actual_rejections": [
+        {
+          "command": "readb 0xc3f001c",
+          "callback_offset": 0,
+          "callback_size": 1,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected read offset=0x0 size 1 (disabled-or-invalid-access)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "readb 0xc3f001d",
+          "callback_offset": 1,
+          "callback_size": 1,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected read offset=0x1 size 1 (disabled-or-invalid-access)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "readb 0xc3f001e",
+          "callback_offset": 2,
+          "callback_size": 1,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected read offset=0x2 size 1 (disabled-or-invalid-access)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "readb 0xc3f001f",
+          "callback_offset": 3,
+          "callback_size": 1,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected read offset=0x3 size 1 (disabled-or-invalid-access)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "readw 0xc3f001c",
+          "callback_offset": 0,
+          "callback_size": 2,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected read offset=0x0 size 2 (disabled-or-invalid-access)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "readw 0xc3f001d",
+          "callback_offset": 1,
+          "callback_size": 2,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected read offset=0x1 size 2 (disabled-or-invalid-access)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "readw 0xc3f001e",
+          "callback_offset": 2,
+          "callback_size": 2,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected read offset=0x2 size 2 (disabled-or-invalid-access)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "readl 0xc3f001d",
+          "callback_offset": 1,
+          "callback_size": 4,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected read offset=0x1 size 4 (disabled-or-invalid-access)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "readl 0xc3f001e",
+          "callback_offset": 2,
+          "callback_size": 4,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected read offset=0x2 size 4 (disabled-or-invalid-access)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "readl 0xc3f001f",
+          "callback_offset": 3,
+          "callback_size": 4,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected read offset=0x3 size 4 (disabled-or-invalid-access)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "readq 0xc3f001c",
+          "callback_offset": 0,
+          "callback_size": 8,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected read offset=0x0 size 8 (disabled-or-invalid-access)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        }
+      ],
+      "u64_split_into_valid_u32_reads": false,
+      "rejected_read_numeric_values_interpreted": false
+    },
+    {
+      "name": "invalid_write_shapes_and_buffered_write_never_change_layout",
+      "passed": true,
+      "fixture": "ordinary-04-invalid_write_shapes_and_buffered_write_never_change_layout",
+      "actual_scalar_rejections": [
+        {
+          "command": "writeb 0xc3f001c 0xff",
+          "callback_offset": 0,
+          "callback_size": 1,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x0 size 1 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writeb 0xc3f001d 0xff",
+          "callback_offset": 1,
+          "callback_size": 1,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x1 size 1 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writeb 0xc3f001e 0xff",
+          "callback_offset": 2,
+          "callback_size": 1,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x2 size 1 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writeb 0xc3f001f 0xff",
+          "callback_offset": 3,
+          "callback_size": 1,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x3 size 1 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writew 0xc3f001c 0xffff",
+          "callback_offset": 0,
+          "callback_size": 2,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x0 size 2 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writew 0xc3f001d 0xffff",
+          "callback_offset": 1,
+          "callback_size": 2,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x1 size 2 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writew 0xc3f001e 0xffff",
+          "callback_offset": 2,
+          "callback_size": 2,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x2 size 2 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writel 0xc3f001d 0xffffffff",
+          "callback_offset": 1,
+          "callback_size": 4,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x1 size 4 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writel 0xc3f001e 0xffffffff",
+          "callback_offset": 2,
+          "callback_size": 4,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x2 size 4 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writel 0xc3f001f 0xffffffff",
+          "callback_offset": 3,
+          "callback_size": 4,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x3 size 4 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writeq 0xc3f001c 0xffffffffffffffff",
+          "callback_offset": 0,
+          "callback_size": 8,
+          "specific_diagnostic": "qcom-sm8250-ddr-stats-offset: rejected write offset=0x0 size 8 (read-only-register)",
+          "device_callback_rejection_count": 1,
+          "actual_core_rejections": [],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        }
+      ],
+      "typed_eight_byte_callback_rejected_without_split": true,
+      "buffered_write_command": "write 0xc3f001c 5 0x04030201ff",
+      "buffered_write_actual_core_rejections": [
+        [
+          "write",
+          205455392,
+          1,
+          "(null)",
+          "rejected"
+        ]
+      ],
+      "buffered_write_changed_device_state": false,
+      "whole_buffer_atomicity_claimed": false
+    },
+    {
+      "name": "reset_retains_enabled_layout_without_firmware_data",
+      "passed": true,
+      "fixture": "ordinary-05-reset_retains_enabled_layout_without_firmware_data",
+      "reset_preserves_configured_profile_and_offset": true,
+      "statistics_or_firmware_data_invented": false
+    },
+    {
+      "name": "exact_single_leaf_and_unmodeled_neighbors",
+      "passed": true,
+      "fixture": "ordinary-06-exact_single_leaf_and_unmodeled_neighbors",
+      "exact_leaves": 1,
+      "mapped_bytes": 4,
+      "true_holes": [
+        205455360,
+        205455384,
+        205455392
+      ],
+      "inactive_aoss_record_addresses": [
+        205455544,
+        205455548,
+        205455868
+      ],
+      "inactive_aoss_profile_verified": true,
+      "aoss_state_before": {
+        "enabled-profile": 0,
+        "last-event-ticks": 0
+      },
+      "aoss_state_after": {
+        "enabled-profile": 0,
+        "last-event-ticks": 0
+      },
+      "hole_observations": [
+        {
+          "address": 205455360,
+          "actual_core_rejections": [
+            [
+              "read",
+              205455360,
+              4,
+              "(null)",
+              "rejected"
+            ],
+            [
+              "write",
+              205455360,
+              4,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "expected_region": "(null)"
+        },
+        {
+          "address": 205455384,
+          "actual_core_rejections": [
+            [
+              "read",
+              205455384,
+              4,
+              "(null)",
+              "rejected"
+            ],
+            [
+              "write",
+              205455384,
+              4,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "expected_region": "(null)"
+        },
+        {
+          "address": 205455392,
+          "actual_core_rejections": [
+            [
+              "read",
+              205455392,
+              4,
+              "(null)",
+              "rejected"
+            ],
+            [
+              "write",
+              205455392,
+              4,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "expected_region": "(null)"
+        },
+        {
+          "address": 205455544,
+          "actual_core_rejections": [],
+          "expected_region": "qcom-aoss-stats.2"
+        },
+        {
+          "address": 205455548,
+          "actual_core_rejections": [],
+          "expected_region": "qcom-aoss-stats.2"
+        },
+        {
+          "address": 205455868,
+          "actual_core_rejections": [],
+          "expected_region": "qcom-aoss-stats.2"
+        }
+      ],
+      "active_mapping": {
+        "active_leaf_count": 1,
+        "active_mapped_bytes": 4,
+        "mtree_file": "mtree.txt",
+        "configured_profile_enabled": true
+      },
+      "rpm_offset_added": false,
+      "statistics_payload_added": false
+    },
+    {
+      "name": "runtime_observers_are_readonly_and_time_has_no_effect",
+      "passed": true,
+      "fixture": "ordinary-07-runtime_observers_are_readonly_and_time_has_no_effect",
+      "readonly_properties_checked": [
+        "enabled-profile",
+        "reference-identity",
+        "physical-base",
+        "window-bytes",
+        "offset-value",
+        "vmstate-bytes",
+        "register-count",
+        "irq-output-count",
+        "clock-input-count",
+        "clock-output-count",
+        "timer-count",
+        "offset-known",
+        "stats-payload-modeled",
+        "rpm-offset-modeled",
+        "firmware-modeled",
+        "ready-modeled",
+        "enabled-reference"
+      ],
+      "timer_or_event_progress_invented": false
+    },
+    {
+      "name": "default_off_keeps_unknown_offset_and_rejects_all_access",
+      "passed": true,
+      "default_profile_used": true,
+      "actual_rejections": [
+        {
+          "command": "readb 0xc3f001c",
+          "requested_address": 205455388,
+          "requested_size": 1,
+          "unassigned_transport": true,
+          "device_callback_rejection_count": 0,
+          "actual_core_rejections": [
+            [
+              "read",
+              205455388,
+              1,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writeb 0xc3f001c 0x0",
+          "requested_address": 205455388,
+          "requested_size": 1,
+          "unassigned_transport": true,
+          "device_callback_rejection_count": 0,
+          "actual_core_rejections": [
+            [
+              "write",
+              205455388,
+              1,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "readw 0xc3f001c",
+          "requested_address": 205455388,
+          "requested_size": 2,
+          "unassigned_transport": true,
+          "device_callback_rejection_count": 0,
+          "actual_core_rejections": [
+            [
+              "read",
+              205455388,
+              2,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writew 0xc3f001c 0x0",
+          "requested_address": 205455388,
+          "requested_size": 2,
+          "unassigned_transport": true,
+          "device_callback_rejection_count": 0,
+          "actual_core_rejections": [
+            [
+              "write",
+              205455388,
+              2,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "readl 0xc3f001c",
+          "requested_address": 205455388,
+          "requested_size": 4,
+          "unassigned_transport": true,
+          "device_callback_rejection_count": 0,
+          "actual_core_rejections": [
+            [
+              "read",
+              205455388,
+              4,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writel 0xc3f001c 0x0",
+          "requested_address": 205455388,
+          "requested_size": 4,
+          "unassigned_transport": true,
+          "device_callback_rejection_count": 0,
+          "actual_core_rejections": [
+            [
+              "write",
+              205455388,
+              4,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "readq 0xc3f001c",
+          "requested_address": 205455388,
+          "requested_size": 8,
+          "unassigned_transport": true,
+          "device_callback_rejection_count": 0,
+          "actual_core_rejections": [
+            [
+              "read",
+              205455388,
+              4,
+              "(null)",
+              "rejected"
+            ],
+            [
+              "read",
+              205455392,
+              4,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writeq 0xc3f001c 0x0",
+          "requested_address": 205455388,
+          "requested_size": 8,
+          "unassigned_transport": true,
+          "device_callback_rejection_count": 0,
+          "actual_core_rejections": [
+            [
+              "write",
+              205455388,
+              4,
+              "(null)",
+              "rejected"
+            ],
+            [
+              "write",
+              205455392,
+              4,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writel 0xc3f001c 0xf00b8",
+          "requested_address": 205455388,
+          "requested_size": 4,
+          "unassigned_transport": true,
+          "device_callback_rejection_count": 0,
+          "actual_core_rejections": [
+            [
+              "write",
+              205455388,
+              4,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        },
+        {
+          "command": "writel 0xc3f001c 0xffffffff",
+          "requested_address": 205455388,
+          "requested_size": 4,
+          "unassigned_transport": true,
+          "device_callback_rejection_count": 0,
+          "actual_core_rejections": [
+            [
+              "write",
+              205455388,
+              4,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "state_unchanged": true,
+          "error_numeric_value_used_as_oracle": false
+        }
+      ],
+      "active_mapping_before_reset": {
+        "active_leaf_count": 0,
+        "active_mapped_bytes": 0,
+        "mtree_file": "mtree-before-reset.txt",
+        "configured_profile_enabled": false
+      },
+      "active_mapping_after_reset": {
+        "active_leaf_count": 0,
+        "active_mapped_bytes": 0,
+        "mtree_file": "mtree-after-reset.txt",
+        "configured_profile_enabled": false
+      },
+      "default_off_mapped_bytes": 0,
+      "unknown_zero_is_not_a_valid_guest_offset": true
+    },
+    {
+      "name": "paused_tcg_exposes_no_mutating_fixture_or_guest_execution",
+      "passed": true,
+      "fixture_override_absent": true,
+      "guest_cpu_executed": false
+    },
+    {
+      "name": "migration_enabled",
+      "passed": true,
+      "first_observation_mmio_delta": 0,
+      "first_observation_cont_delta": 0,
+      "ram_witness_loaded_before_cont": true,
+      "device_state_dirtied": false,
+      "post_restore_reset_retains_profile": true
+    },
+    {
+      "name": "migration_disabled",
+      "passed": true,
+      "first_observation_mmio_delta": 0,
+      "first_observation_cont_delta": 0,
+      "ram_witness_loaded_before_cont": true,
+      "device_state_dirtied": false,
+      "post_restore_reset_retains_profile": true
+    },
+    {
+      "name": "profile_on_to_off_rejected",
+      "passed": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated profile mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-profile-on_to_off",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    },
+    {
+      "name": "profile_off_to_on_rejected",
+      "passed": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated profile mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-profile-off_to_on",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    },
+    {
+      "name": "single_bit_profile_rejected",
+      "passed": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated profile mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-profile",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    },
+    {
+      "name": "single_bit_identity_rejected",
+      "passed": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated identity mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-identity",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    },
+    {
+      "name": "single_bit_physical_base_rejected",
+      "passed": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated geometry mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-physical_base",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    },
+    {
+      "name": "single_bit_window_bytes_rejected",
+      "passed": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated geometry mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-window_bytes",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    },
+    {
+      "name": "single_bit_enabled_offset_rejected",
+      "passed": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated offset mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-enabled_offset",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    },
+    {
+      "name": "single_bit_disabled_offset_rejected",
+      "passed": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated offset mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-disabled_offset",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    }
+  ],
+  "migrations": [
+    {
+      "name": "migration_enabled",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "snapshot_file": "ddr-stats-offset-enabled.migration",
+      "snapshot_sha256": "3b45c93b65dd9b978ce551dd555fea4afa6d7a3b6a88f9a47a7f6b785b300d0a",
+      "stream_modified": false,
+      "source_directory": "migration-enabled-source",
+      "target_directory": "migration-enabled-target",
+      "first_target_observation": {
+        "snapshot": {
+          "enabled-profile": 1,
+          "reference-identity": 1146310449,
+          "physical-base": 205455388,
+          "window-bytes": 4,
+          "offset-value": 983224,
+          "vmstate-bytes": 24,
+          "register-count": 1,
+          "irq-output-count": 0,
+          "clock-input-count": 0,
+          "clock-output-count": 0,
+          "timer-count": 0,
+          "offset-known": true,
+          "stats-payload-modeled": false,
+          "rpm-offset-modeled": false,
+          "firmware-modeled": false,
+          "ready-modeled": false,
+          "enabled-reference": true
+        },
+        "query_migrate": {
+          "status": "completed"
+        },
+        "device_mmio_count_before_incoming": 0,
+        "device_mmio_count_after_first_observation": 0,
+        "memory_command_count_before_incoming": 2,
+        "memory_command_count_after_first_observation": 2,
+        "qmp_cont_count_before_incoming": 0,
+        "qmp_cont_count_after_first_observation": 0,
+        "qom_get_count_before_first_observation": 17,
+        "qom_get_count_after_first_observation": 34,
+        "first_observation_qom_get_count": 17,
+        "repeated_snapshot": {
+          "enabled-profile": 1,
+          "reference-identity": 1146310449,
+          "physical-base": 205455388,
+          "window-bytes": 4,
+          "offset-value": 983224,
+          "vmstate-bytes": 24,
+          "register-count": 1,
+          "irq-output-count": 0,
+          "clock-input-count": 0,
+          "clock-output-count": 0,
+          "timer-count": 0,
+          "offset-known": true,
+          "stats-payload-modeled": false,
+          "rpm-offset-modeled": false,
+          "firmware-modeled": false,
+          "ready-modeled": false,
+          "enabled-reference": true
+        },
+        "qom_get_count_after_repeated_observation": 51,
+        "repeated_observation_qom_get_count": 17,
+        "device_mmio_since_incoming": false,
+        "any_memory_command_since_incoming_before_observations": false,
+        "qmp_cont_since_incoming": false,
+        "guest_cpu_executed": false,
+        "shared_log_timestamp_claimed": false,
+        "device_state_mutable": false,
+        "device_state_dirtied": false,
+        "ram_witness": 1146310400,
+        "ram_witness_before": 3148656895,
+        "ram_witness_loaded": true,
+        "ram_witness_checked_before_cont": true
+      },
+      "continued_after_restore": true,
+      "all_24_payload_bytes_verified": true,
+      "post_restore_layout_and_read_semantics_checked": true,
+      "post_restore_reset_retains_profile": true,
+      "active_mapping_after_restore": {
+        "active_leaf_count": 1,
+        "active_mapped_bytes": 4,
+        "mtree_file": "mtree-after-restore.txt",
+        "configured_profile_enabled": true
+      },
+      "active_mapping_after_reset": {
+        "active_leaf_count": 1,
+        "active_mapped_bytes": 4,
+        "mtree_file": "mtree-after-reset.txt",
+        "configured_profile_enabled": true
+      },
+      "destination_ram_witness_dirtied": true,
+      "destination_device_state_dirtied": false
+    },
+    {
+      "name": "migration_disabled",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "snapshot_file": "ddr-stats-offset-disabled.migration",
+      "snapshot_sha256": "55fbf77ae56493f7072d177b0b18f78a6c0cb6d0bcc174f1215c8bf2b9fa1006",
+      "stream_modified": false,
+      "source_directory": "migration-disabled-source",
+      "target_directory": "migration-disabled-target",
+      "first_target_observation": {
+        "snapshot": {
+          "enabled-profile": 0,
+          "reference-identity": 1146310449,
+          "physical-base": 205455388,
+          "window-bytes": 4,
+          "offset-value": 0,
+          "vmstate-bytes": 24,
+          "register-count": 1,
+          "irq-output-count": 0,
+          "clock-input-count": 0,
+          "clock-output-count": 0,
+          "timer-count": 0,
+          "offset-known": false,
+          "stats-payload-modeled": false,
+          "rpm-offset-modeled": false,
+          "firmware-modeled": false,
+          "ready-modeled": false,
+          "enabled-reference": false
+        },
+        "query_migrate": {
+          "status": "completed"
+        },
+        "device_mmio_count_before_incoming": 0,
+        "device_mmio_count_after_first_observation": 0,
+        "memory_command_count_before_incoming": 2,
+        "memory_command_count_after_first_observation": 2,
+        "qmp_cont_count_before_incoming": 0,
+        "qmp_cont_count_after_first_observation": 0,
+        "qom_get_count_before_first_observation": 17,
+        "qom_get_count_after_first_observation": 34,
+        "first_observation_qom_get_count": 17,
+        "repeated_snapshot": {
+          "enabled-profile": 0,
+          "reference-identity": 1146310449,
+          "physical-base": 205455388,
+          "window-bytes": 4,
+          "offset-value": 0,
+          "vmstate-bytes": 24,
+          "register-count": 1,
+          "irq-output-count": 0,
+          "clock-input-count": 0,
+          "clock-output-count": 0,
+          "timer-count": 0,
+          "offset-known": false,
+          "stats-payload-modeled": false,
+          "rpm-offset-modeled": false,
+          "firmware-modeled": false,
+          "ready-modeled": false,
+          "enabled-reference": false
+        },
+        "qom_get_count_after_repeated_observation": 51,
+        "repeated_observation_qom_get_count": 17,
+        "device_mmio_since_incoming": false,
+        "any_memory_command_since_incoming_before_observations": false,
+        "qmp_cont_since_incoming": false,
+        "guest_cpu_executed": false,
+        "shared_log_timestamp_claimed": false,
+        "device_state_mutable": false,
+        "device_state_dirtied": false,
+        "ram_witness": 1146310401,
+        "ram_witness_before": 3148656894,
+        "ram_witness_loaded": true,
+        "ram_witness_checked_before_cont": true
+      },
+      "continued_after_restore": true,
+      "all_24_payload_bytes_verified": true,
+      "post_restore_layout_and_read_semantics_checked": true,
+      "post_restore_reset_retains_profile": true,
+      "active_mapping_after_restore": {
+        "active_leaf_count": 0,
+        "active_mapped_bytes": 0,
+        "mtree_file": "mtree-after-restore.txt",
+        "configured_profile_enabled": false
+      },
+      "active_mapping_after_reset": {
+        "active_leaf_count": 0,
+        "active_mapped_bytes": 0,
+        "mtree_file": "mtree-after-reset.txt",
+        "configured_profile_enabled": false
+      },
+      "destination_ram_witness_dirtied": true,
+      "destination_device_state_dirtied": false
+    }
+  ],
+  "rejected_migrations": [
+    {
+      "name": "on_to_off",
+      "passed": true,
+      "snapshot_file": "ddr-stats-offset-enabled.migration",
+      "snapshot_sha256": "3b45c93b65dd9b978ce551dd555fea4afa6d7a3b6a88f9a47a7f6b785b300d0a",
+      "stream_modified": false,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated profile mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-profile-on_to_off",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    },
+    {
+      "name": "off_to_on",
+      "passed": true,
+      "snapshot_file": "ddr-stats-offset-disabled.migration",
+      "snapshot_sha256": "55fbf77ae56493f7072d177b0b18f78a6c0cb6d0bcc174f1215c8bf2b9fa1006",
+      "stream_modified": false,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated profile mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-profile-off_to_on",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    }
+  ],
+  "corrupted_stream_rejections": [
+    {
+      "name": "profile",
+      "passed": true,
+      "source_file": "ddr-stats-offset-enabled.migration",
+      "source_sha256": "3b45c93b65dd9b978ce551dd555fea4afa6d7a3b6a88f9a47a7f6b785b300d0a",
+      "snapshot_file": "ddr-stats-offset-corrupt-profile.migration",
+      "snapshot_sha256": "3b626f6aaa62cd5f5dc43f809037f4dcdf4386319337b92cdd473bc7662450ad",
+      "stream_modified": true,
+      "field_offset": 0,
+      "field_bytes": 4,
+      "old_value": 1,
+      "xor": 2,
+      "changed_byte_offsets": [
+        407296
+      ],
+      "changed_bits": 1,
+      "destination_reference_enabled": true,
+      "original_stream_unchanged": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated profile mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-profile",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    },
+    {
+      "name": "identity",
+      "passed": true,
+      "source_file": "ddr-stats-offset-enabled.migration",
+      "source_sha256": "3b45c93b65dd9b978ce551dd555fea4afa6d7a3b6a88f9a47a7f6b785b300d0a",
+      "snapshot_file": "ddr-stats-offset-corrupt-identity.migration",
+      "snapshot_sha256": "689072d7216181c7a4ab23cde4e406688fbac47a56606317a2349129d62a02d4",
+      "stream_modified": true,
+      "field_offset": 4,
+      "field_bytes": 4,
+      "old_value": 1146310449,
+      "xor": 1,
+      "changed_byte_offsets": [
+        407300
+      ],
+      "changed_bits": 1,
+      "destination_reference_enabled": true,
+      "original_stream_unchanged": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated identity mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-identity",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    },
+    {
+      "name": "physical_base",
+      "passed": true,
+      "source_file": "ddr-stats-offset-enabled.migration",
+      "source_sha256": "3b45c93b65dd9b978ce551dd555fea4afa6d7a3b6a88f9a47a7f6b785b300d0a",
+      "snapshot_file": "ddr-stats-offset-corrupt-physical_base.migration",
+      "snapshot_sha256": "589417b4855b5750ea6f547e4af83adf431e806a5ff0bf5642501c7c0d3b54bc",
+      "stream_modified": true,
+      "field_offset": 8,
+      "field_bytes": 8,
+      "old_value": 205455388,
+      "xor": 4,
+      "changed_byte_offsets": [
+        407308
+      ],
+      "changed_bits": 1,
+      "destination_reference_enabled": true,
+      "original_stream_unchanged": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated geometry mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-physical_base",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    },
+    {
+      "name": "window_bytes",
+      "passed": true,
+      "source_file": "ddr-stats-offset-enabled.migration",
+      "source_sha256": "3b45c93b65dd9b978ce551dd555fea4afa6d7a3b6a88f9a47a7f6b785b300d0a",
+      "snapshot_file": "ddr-stats-offset-corrupt-window_bytes.migration",
+      "snapshot_sha256": "d3df611c1c04f1a56df6c21738b7c03481cee3c691130afe665372f875ce3545",
+      "stream_modified": true,
+      "field_offset": 16,
+      "field_bytes": 4,
+      "old_value": 4,
+      "xor": 1,
+      "changed_byte_offsets": [
+        407312
+      ],
+      "changed_bits": 1,
+      "destination_reference_enabled": true,
+      "original_stream_unchanged": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated geometry mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-window_bytes",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    },
+    {
+      "name": "enabled_offset",
+      "passed": true,
+      "source_file": "ddr-stats-offset-enabled.migration",
+      "source_sha256": "3b45c93b65dd9b978ce551dd555fea4afa6d7a3b6a88f9a47a7f6b785b300d0a",
+      "snapshot_file": "ddr-stats-offset-corrupt-enabled_offset.migration",
+      "snapshot_sha256": "e2f9cec2f93b7edbc5f17db2b748f9a42a3664c5cddc88e6178486223490a3da",
+      "stream_modified": true,
+      "field_offset": 20,
+      "field_bytes": 4,
+      "old_value": 983224,
+      "xor": 1,
+      "changed_byte_offsets": [
+        407316
+      ],
+      "changed_bits": 1,
+      "destination_reference_enabled": true,
+      "original_stream_unchanged": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated offset mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-enabled_offset",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    },
+    {
+      "name": "disabled_offset",
+      "passed": true,
+      "source_file": "ddr-stats-offset-disabled.migration",
+      "source_sha256": "55fbf77ae56493f7072d177b0b18f78a6c0cb6d0bcc174f1215c8bf2b9fa1006",
+      "snapshot_file": "ddr-stats-offset-corrupt-disabled_offset.migration",
+      "snapshot_sha256": "0e5ac98a35be06dfc26b5121a2afab931be41e5c0c57d5153b47b56fcee97ad2",
+      "stream_modified": true,
+      "field_offset": 20,
+      "field_bytes": 4,
+      "old_value": 0,
+      "xor": 1,
+      "changed_byte_offsets": [
+        407316
+      ],
+      "changed_bits": 1,
+      "destination_reference_enabled": false,
+      "original_stream_unchanged": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-sm8250-ddr-stats-offset: migrated offset mismatch",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-disabled_offset",
+      "device_mmio_commands": 0,
+      "memory_commands": 0,
+      "cont_commands": 0
+    }
+  ],
+  "migration_sources": [
+    {
+      "file": "ddr-stats-offset-enabled.migration",
+      "bytes": 2366887,
+      "sha256": "3b45c93b65dd9b978ce551dd555fea4afa6d7a3b6a88f9a47a7f6b785b300d0a",
+      "source_directory": "migration-enabled-source",
+      "source_virtual_ns": 100000,
+      "source_status": "completed",
+      "source_query_migrate": {
+        "status": "completed",
+        "setup-time": 2,
+        "downtime": 24,
+        "total-time": 35,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 307340,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 573.7907878787878,
+          "transferred": 2366887,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32773,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 12288,
+          "normal": 3
+        }
+      },
+      "snapshot": {
+        "enabled-profile": 1,
+        "reference-identity": 1146310449,
+        "physical-base": 205455388,
+        "window-bytes": 4,
+        "offset-value": 983224,
+        "vmstate-bytes": 24,
+        "register-count": 1,
+        "irq-output-count": 0,
+        "clock-input-count": 0,
+        "clock-output-count": 0,
+        "timer-count": 0,
+        "offset-known": true,
+        "stats-payload-modeled": false,
+        "rpm-offset-modeled": false,
+        "firmware-modeled": false,
+        "ready-modeled": false,
+        "enabled-reference": true
+      },
+      "sections": {
+        "ddr_stats_offset": {
+          "name": "qcom-sm8250-ddr-stats-offset",
+          "instance_id": 0,
+          "version": 1,
+          "header_offset": 407251,
+          "section_id": 37,
+          "payload_offset": 407293,
+          "payload_bytes": 24,
+          "footer_offset": 407317,
+          "footer_hex": "7e00000025",
+          "payload_file": "ddr-stats-offset-enabled.migration.ddr-stats-offset-v1.payload.bin",
+          "payload_sha256": "50b3f7cb5503a3b08f24e362bfaf46b6506bb3da4778ea0a965145ffda1726b8",
+          "all_bytes_match_stopped_source_qom": true
+        }
+      },
+      "ram_witness": 1146310400,
+      "stream_modified": false,
+      "device_state_mutable": false
+    },
+    {
+      "file": "ddr-stats-offset-disabled.migration",
+      "bytes": 2366887,
+      "sha256": "55fbf77ae56493f7072d177b0b18f78a6c0cb6d0bcc174f1215c8bf2b9fa1006",
+      "source_directory": "migration-disabled-source",
+      "source_virtual_ns": 200000,
+      "source_status": "completed",
+      "source_query_migrate": {
+        "status": "completed",
+        "setup-time": 3,
+        "downtime": 24,
+        "total-time": 36,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 307340,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 573.7907878787878,
+          "transferred": 2366887,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32773,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 12288,
+          "normal": 3
+        }
+      },
+      "snapshot": {
+        "enabled-profile": 0,
+        "reference-identity": 1146310449,
+        "physical-base": 205455388,
+        "window-bytes": 4,
+        "offset-value": 0,
+        "vmstate-bytes": 24,
+        "register-count": 1,
+        "irq-output-count": 0,
+        "clock-input-count": 0,
+        "clock-output-count": 0,
+        "timer-count": 0,
+        "offset-known": false,
+        "stats-payload-modeled": false,
+        "rpm-offset-modeled": false,
+        "firmware-modeled": false,
+        "ready-modeled": false,
+        "enabled-reference": false
+      },
+      "sections": {
+        "ddr_stats_offset": {
+          "name": "qcom-sm8250-ddr-stats-offset",
+          "instance_id": 0,
+          "version": 1,
+          "header_offset": 407251,
+          "section_id": 37,
+          "payload_offset": 407293,
+          "payload_bytes": 24,
+          "footer_offset": 407317,
+          "footer_hex": "7e00000025",
+          "payload_file": "ddr-stats-offset-disabled.migration.ddr-stats-offset-v1.payload.bin",
+          "payload_sha256": "abc1ce7286a3c65759e4d37a91f95d16a9f745e7b1c2c373a556ba017dc1bb1c",
+          "all_bytes_match_stopped_source_qom": true
+        }
+      },
+      "ram_witness": 1146310401,
+      "stream_modified": false,
+      "device_state_mutable": false
+    }
+  ],
+  "actual_stream_files": [
+    {
+      "name": "ddr-stats-offset-corrupt-disabled_offset.migration",
+      "bytes": 2366887,
+      "sha256": "0e5ac98a35be06dfc26b5121a2afab931be41e5c0c57d5153b47b56fcee97ad2"
+    },
+    {
+      "name": "ddr-stats-offset-corrupt-enabled_offset.migration",
+      "bytes": 2366887,
+      "sha256": "e2f9cec2f93b7edbc5f17db2b748f9a42a3664c5cddc88e6178486223490a3da"
+    },
+    {
+      "name": "ddr-stats-offset-corrupt-identity.migration",
+      "bytes": 2366887,
+      "sha256": "689072d7216181c7a4ab23cde4e406688fbac47a56606317a2349129d62a02d4"
+    },
+    {
+      "name": "ddr-stats-offset-corrupt-physical_base.migration",
+      "bytes": 2366887,
+      "sha256": "589417b4855b5750ea6f547e4af83adf431e806a5ff0bf5642501c7c0d3b54bc"
+    },
+    {
+      "name": "ddr-stats-offset-corrupt-profile.migration",
+      "bytes": 2366887,
+      "sha256": "3b626f6aaa62cd5f5dc43f809037f4dcdf4386319337b92cdd473bc7662450ad"
+    },
+    {
+      "name": "ddr-stats-offset-corrupt-window_bytes.migration",
+      "bytes": 2366887,
+      "sha256": "d3df611c1c04f1a56df6c21738b7c03481cee3c691130afe665372f875ce3545"
+    },
+    {
+      "name": "ddr-stats-offset-disabled.migration",
+      "bytes": 2366887,
+      "sha256": "55fbf77ae56493f7072d177b0b18f78a6c0cb6d0bcc174f1215c8bf2b9fa1006"
+    },
+    {
+      "name": "ddr-stats-offset-enabled.migration",
+      "bytes": 2366887,
+      "sha256": "3b45c93b65dd9b978ce551dd555fea4afa6d7a3b6a88f9a47a7f6b785b300d0a"
+    }
+  ],
+  "passed": true,
+  "duration_seconds": 24.121903972991277
+}

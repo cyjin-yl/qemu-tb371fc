@@ -81,6 +81,22 @@ invalid-state rejection. Older whole-machine streams are not qualified:
 camera CFG_GDSCR mappings and GCC v4 intentionally change that compatibility
 boundary. A component migration result is not a guest boot result.
 
+## CI contract follow-up
+
+The first PR85 component run passed 103 of 111 public gates. Its eight
+failures separated into two stale result counts, four GDSC fixtures still
+rejecting supported GCC CBCR retention bits, and two stats fixtures treating
+an explicitly disabled AOSS window as an unmapped hole. The preserved
+[CI follow-up evidence](evidence/2026-11-29/ci85-contract-followup/README.md)
+records those failures and the narrow test/contract corrections.
+
+On the unchanged coherent05 binary, the corrected stats suites passed
+20 + 20 checks and the four GDSC suites passed 29 + 20 + 21 + 22 checks.
+The CI contract unit suite passed 54 host-only tests. The six plan-field
+changes preserve all verdict, identity, per-check and uniqueness validation.
+These 132 device checks are additional exact-binary local executions, not a
+claim that the full GitHub workflow has already passed on the new commit.
+
 ## Captured six-LUN boundary and remaining work
 
 The original kernel, captured ramdisk, full DT and original arguments are
