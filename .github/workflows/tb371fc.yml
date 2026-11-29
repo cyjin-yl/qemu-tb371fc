@@ -33,7 +33,7 @@ jobs:
             python3 python3-venv python3-distlib ninja-build meson pkg-config \
             libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev device-tree-compiler \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libc6-dev-arm64-cross \
-            curl xz-utils bc bison flex libssl-dev libelf-dev util-linux
+            curl xz-utils bc bison flex libssl-dev libelf-dev util-linux qemu-utils
       - name: Validate original Android input preservation and bounded orchestration
         run: |
           set -euo pipefail
@@ -67,6 +67,41 @@ jobs:
           sha256sum "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             > "$RUNNER_TEMP/tb371fc-results/qemu.sha256"
           git rev-parse HEAD > "$RUNNER_TEMP/tb371fc-results/source-commit.txt"
+      - name: Check authenticated RPMB frames and durable backend failures
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_rpmb_core.py \
+            --out "$RUNNER_TEMP/ufs-rpmb-core" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-rpmb-core.log"
+      - name: Check RPMB commands, translated DMA, IRQ, persistence and rollback rejection
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_rpmb.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --qemu-img /usr/bin/qemu-img \
+            --out "$RUNNER_TEMP/ufs-rpmb-qemu" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-rpmb-qemu.log"
+      - name: Check native SPSS GLINK descriptors, ownership and doorbells
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_spss_glink.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --work-dir "$RUNNER_TEMP/tb371fc-results/spss-glink" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/spss-glink.log"
+      - name: Execute authored SQE raster and IR3 with real SMMU access checks
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_adreno_a650_raster_afuc.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/adreno-raster-afuc" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-raster-afuc.log"
+      - name: Check MDSS RSC power requests, feedback and original profile isolation
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_mdss_rsc.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/mdss-rsc" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/mdss-rsc.log"
       - name: Check firmware framebuffer scanout, guest stores and RAM migration
         run: |
           set -euo pipefail
@@ -430,6 +465,26 @@ jobs:
             --kernel "$RUNNER_TEMP/clean-linux/artifacts/Image" \
             --out "$RUNNER_TEMP/tb371fc-results/linux-ufs-pm-migration" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/linux-ufs-pm-migration.log"
+      - name: Collect RPMB verdicts and device logs without backend media
+        if: always()
+        run: |
+          python3 - "$RUNNER_TEMP" <<'PY'
+          from pathlib import Path
+          import shutil
+          import sys
+          root = Path(sys.argv[1])
+          for name in ('ufs-rpmb-core', 'ufs-rpmb-qemu'):
+              src = root / name
+              dst = root / 'tb371fc-results' / name
+              paths = [src / 'result.json']
+              if name == 'ufs-rpmb-qemu':
+                  paths.extend(src.rglob('qemu.stderr'))
+              for path in paths:
+                  if path.is_file():
+                      target = dst / path.relative_to(src)
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      shutil.copy2(path, target)
+          PY
       - name: Upload receipts, logs and public runnable inputs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -439,6 +494,7 @@ jobs:
           if-no-files-found: warn
           path: |
             ${{ runner.temp }}/tb371fc-results/
+            !${{ runner.temp }}/tb371fc-results/mdss-rsc/**/*.migration
             !${{ runner.temp }}/tb371fc-results/pm8150-rtc-time/**/*.mig
             !${{ runner.temp }}/tb371fc-results/nt36532-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/geni-i2c-native-se4/*.migration
