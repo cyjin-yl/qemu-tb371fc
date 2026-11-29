@@ -18,6 +18,18 @@ OBJECT_DECLARE_SIMPLE_TYPE(QcomSmemHandoffState, QCOM_SMEM_HANDOFF)
 #define QCOM_SMEM_GLOBAL_SIZE \
     (QCOM_SMEM_PTABLE_OFFSET - QCOM_SMEM_GLOBAL_OFFSET)
 
+/* Optional NPU SMP2P reference partition; exact IDs come from the live DT. */
+#define QCOM_NPU_SMEM_ITEMS 618
+#define QCOM_NPU_SMEM_PART_SIZE 0x1000
+#define QCOM_NPU_SMEM_PART_OFFSET \
+    (QCOM_SMEM_PTABLE_OFFSET - QCOM_NPU_SMEM_PART_SIZE)
+#define QCOM_NPU_SMEM_HOST 10
+#define QCOM_NPU_SMEM_OUTBOUND 616
+#define QCOM_NPU_SMEM_INBOUND 617
+#define QCOM_NPU_SMP2P_BYTES 340
+#define QCOM_NPU_SMP2P_ALIGNED 344
+#define QCOM_NPU_SMP2P_MAGIC 0x504d5324
+
 /*
  * Always instantiate the device so migration compares both profiles in both
  * directions. reference-empty=false registers no ROM and changes no RAM.

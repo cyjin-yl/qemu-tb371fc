@@ -38,6 +38,7 @@
 #define GPU_SNOC_DVM_GFX_CBCR 0x71018
 #define GDSC_COLLAPSE     BIT(0)
 #define GDSC_HW_CONTROL   BIT(1)
+#define GDSC_RETAIN_FF    BIT(11)
 #define GDSC_ON           BIT(31)
 
 /* Ordering delays, in virtual ns; not measured silicon timing. */
@@ -247,7 +248,7 @@ static uint64_t gcc_rate(QcomSm8250GccState *s, int id,
 }
 
 /*
- * These two Kona branches have no CCF parent/rate dependency. Their driver
+ * The generated Kona category has no CCF parent/rate dependency. Its driver
  * polls the gate status independently of its (unavailable) numeric rate.
  * With no modeled fabric source, assume the digital gate can open. This
  * does not create a Clock frequency or model fabric activity/bandwidth.
@@ -371,7 +372,6 @@ static void gcc_update_once(QcomSm8250GccState *s)
         uint32_t value = REG(s, gcc_power[i].reg);
         bool wanted = !(value & GDSC_COLLAPSE);
         int64_t *deadline = &s->power_deadline[i];
-
         if (wanted == s->power_on[i] || !clock_get_hz(s->xo) ||
             (value & GDSC_HW_CONTROL)) {
             *deadline = -1;
@@ -384,6 +384,8 @@ static void gcc_update_once(QcomSm8250GccState *s)
         if (*deadline >= 0) {
             next = MIN(next, *deadline);
         }
+        /* Publish retention before the associated power transition. */
+        qemu_set_irq(s->retention_out[i], !!(value & GDSC_RETAIN_FF));
         qemu_set_irq(s->power_out[i], s->power_on[i]);
     }
     for (i = 0; i < GCC_RESETS; i++) {
@@ -396,6 +398,11 @@ static void gcc_update_once(QcomSm8250GccState *s)
             clock_update(s->clocks[i],
                          CLOCK_PERIOD_FROM_HZ(gcc_rate(s, i, demand, 0)));
         }
+    }
+    for (i = 0; i < GCC_CLOCKS; i++) {
+        qemu_set_irq(s->branch_open_out[i],
+                     gcc_clocks[i].kind == GCC_BRANCH &&
+                     !gcc_branch_off(s, i, demand));
     }
     if (next < INT64_MAX) {
         timer_mod_ns(s->timer, next);
@@ -644,7 +651,7 @@ static void gcc_reset(DeviceState *dev)
         s->active_m[0] = 31;
         s->active_n[0] = 0x4000;
         s->pll_locked[0] = clock_get_hz(s->xo) != 0;
-        /* Console at 0xa90000: QUPv3 wrapper 1, serial engine 4. */
+        /* Console at 0xa90000: wrapper 1 SE4, not wrapper 2. */
         REG(s, 0x184d4) = (6 << 8) | (2 << 12) | 1;
         REG(s, 0x184d8) = 384;
         REG(s, 0x184dc) = (~(15625 - 384)) & 0xffff;
@@ -654,6 +661,10 @@ static void gcc_reset(DeviceState *dev)
         s->active_n[114] = REG(s, 0x184dc);
         s->active_d[114] = REG(s, 0x184e0);
         REG(s, 0x52008) = BIT(26) | BIT(20) | BIT(21);
+    }
+    if (s->ufs_qref_handoff) {
+        /* Explicit inferred firmware handoff; subsequent writes stay real. */
+        REG(s, 0x8c000) = BIT(0);
     }
     s->ready = true;
     s->updating = false;
@@ -665,7 +676,14 @@ static int gcc_pre_save(void *opaque)
 {
     QcomSm8250GccState *s = opaque;
 
+    if (s->pcie_selection_profile > 2) {
+        error_report(TYPE_QCOM_SM8250_GCC ": invalid PCIe selection profile");
+        return -EINVAL;
+    }
+    s->migrated_pcie_selection_profile = s->pcie_selection_profile;
+    s->migrated_sdcc2_reference_profile = s->sdcc2_reference_profile;
     s->migrated_parentless_profile = s->parentless_gate_reference;
+    s->migrated_ufs_qref_handoff = s->ufs_qref_handoff;
     return 0;
 }
 
@@ -674,6 +692,10 @@ static int gcc_pre_load(void *opaque)
     QcomSm8250GccState *s = opaque;
 
     s->migrated_parentless_profile = 0;
+    s->migrated_ufs_qref_handoff = 0;
+    /* Older off-profile streams lack the optional selection subsection. */
+    s->migrated_pcie_selection_profile = 0;
+    s->migrated_sdcc2_reference_profile = 0;
     return 0;
 }
 
@@ -686,6 +708,22 @@ static int gcc_post_load(void *opaque, int version)
     if (s->migrated_parentless_profile != s->parentless_gate_reference) {
         error_report(TYPE_QCOM_SM8250_GCC
                      ": parentless gate profile differs in migration");
+        return -EINVAL;
+    }
+    if (s->migrated_ufs_qref_handoff != s->ufs_qref_handoff) {
+        error_report(TYPE_QCOM_SM8250_GCC
+                     ": ufs-qref-handoff profile mismatch");
+        return -EINVAL;
+    }
+    if (s->pcie_selection_profile > 2 ||
+        s->migrated_pcie_selection_profile != s->pcie_selection_profile) {
+        error_report(TYPE_QCOM_SM8250_GCC
+                     ": PCIe selection profile mismatch");
+        return -EINVAL;
+    }
+    if (s->migrated_sdcc2_reference_profile != s->sdcc2_reference_profile) {
+        error_report(TYPE_QCOM_SM8250_GCC
+                     ": SDCC2 reference profile mismatch");
         return -EINVAL;
     }
     /* Reject corrupt or reserved state on incoming migration. */
@@ -764,6 +802,54 @@ static const VMStateDescription vmstate_gcc_parentless = {
     },
 };
 
+static bool gcc_ufs_qref_handoff_needed(void *opaque)
+{
+    return QCOM_SM8250_GCC(opaque)->ufs_qref_handoff;
+}
+
+static const VMStateDescription vmstate_gcc_ufs_qref_handoff = {
+    .name = TYPE_QCOM_SM8250_GCC "/ufs-qref-handoff",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = gcc_ufs_qref_handoff_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(migrated_ufs_qref_handoff, QcomSm8250GccState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static bool gcc_pcie_selection_needed(void *opaque)
+{
+    return QCOM_SM8250_GCC(opaque)->pcie_selection_profile != 0;
+}
+
+static const VMStateDescription vmstate_gcc_pcie_selection = {
+    .name = TYPE_QCOM_SM8250_GCC "/pcie-selection-profile",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = gcc_pcie_selection_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(migrated_pcie_selection_profile, QcomSm8250GccState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static bool gcc_sdcc2_reference_needed(void *opaque)
+{
+    return QCOM_SM8250_GCC(opaque)->sdcc2_reference_profile;
+}
+
+static const VMStateDescription vmstate_gcc_sdcc2_reference = {
+    .name = TYPE_QCOM_SM8250_GCC "/sdcc2-reference-profile",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = gcc_sdcc2_reference_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(migrated_sdcc2_reference_profile, QcomSm8250GccState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_gcc = {
     .name = TYPE_QCOM_SM8250_GCC,
     /*
@@ -804,6 +890,9 @@ static const VMStateDescription vmstate_gcc = {
     },
     .subsections = (const VMStateDescription * const []) {
         &vmstate_gcc_parentless,
+        &vmstate_gcc_ufs_qref_handoff,
+        &vmstate_gcc_pcie_selection,
+        &vmstate_gcc_sdcc2_reference,
         NULL
     },
 };
@@ -852,6 +941,9 @@ static void gcc_init(Object *obj)
     sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->iomem);
     qdev_init_gpio_out_named(dev, s->reset_out, "reset", GCC_RESETS);
     qdev_init_gpio_out_named(dev, s->power_out, "power", GCC_POWER_DOMAINS);
+    qdev_init_gpio_out_named(dev, s->retention_out, "retain-regs",
+                            GCC_POWER_DOMAINS);
+    qdev_init_gpio_out_named(dev, s->branch_open_out, "branch-open", GCC_CLOCKS);
     qdev_init_gpio_in_named(dev, gcc_remote_vote, "remote-vote", GCC_CLOCKS);
     qdev_init_gpio_in_named(dev, gcc_hw_request, "hw-request", GCC_CLOCKS);
     s->xo = qdev_init_clock_in(dev, "xo", gcc_clock_changed, s, ClockUpdate);
@@ -901,6 +993,12 @@ static const Property gcc_properties[] = {
                      boot_configured, false),
     DEFINE_PROP_BOOL("parentless-gate-reference", QcomSm8250GccState,
                      parentless_gate_reference, false),
+    DEFINE_PROP_BOOL("ufs-qref-handoff", QcomSm8250GccState,
+                     ufs_qref_handoff, false),
+    DEFINE_PROP_BOOL("sdcc2-reference-profile", QcomSm8250GccState,
+                     sdcc2_reference_profile, false),
+    DEFINE_PROP_UINT32("pcie-selection-profile", QcomSm8250GccState,
+                       pcie_selection_profile, 0),
 };
 
 static void gcc_class_init(ObjectClass *klass, const void *data)

@@ -369,19 +369,47 @@ def exact_single_leaf_and_unmodeled_neighbors(r):
     found = {(int(a, 16), int(b, 16), name) for a, b, name in re.findall(pattern, tree)}
     assert found == {(BASE, BASE + 3, REGION)}, found
     before = r.world()
-    holes = (0x0c3f0000, 0x0c3f0008, 0x0c3f001c,
-             0x0c3f0048, 0x0c3f004c, 0x0c3f00a4)
+    holes = (0x0c3f0000, 0x0c3f0008, 0x0c3f001c)
+    inactive_records = (0x0c3f0048, 0x0c3f004c, 0x0c3f00a4)
+    # The separate AOSS model reserves these record windows even when off.
+    # They must remain inaccessible, with its exact disabled/read-only errors.
+    def aoss_state():
+        return {name: r.monitor("qom-get", {
+                    "path": "/machine/aoss-stats", "property": name})
+                for name in ("enabled-profile", "last-event-ticks")}
+
+    aoss_before = aoss_state()
+    assert aoss_before == {"enabled-profile": 0, "last-event-ticks": 0}, aoss_before
     observations = []
-    for address in holes:
-        old = core_diagnostics(r.log_path.read_text(errors="replace"))
+    for address in holes + inactive_records:
+        old_log = r.log_path.read_text(errors="replace")
+        old = core_diagnostics(old_log)
         r.raw_read(address)
         r.raw_write(address, 0xa55a5aa5)
-        added = core_diagnostics(r.log_path.read_text(errors="replace"))[len(old):]
-        assert added == [(op, address, 4, "(null)", "rejected")
-                         for op in ("read", "write")], added
+        new_log = r.log_path.read_text(errors="replace")
+        added = core_diagnostics(new_log)[len(old):]
+        region = "qcom-aoss-stats.1" if address in inactive_records else "(null)"
+        expected_core = ([] if address in inactive_records else
+                         [(op, address, 4, "(null)", "rejected")
+                          for op in ("read", "write")])
+        assert added == expected_core, added
+        if address in inactive_records:
+            offset = address - 0x0c3f0048
+            model_lines = [line for line in new_log[len(old_log):].splitlines()
+                           if line.startswith("qcom-aoss-stats: rejected")]
+            assert model_lines == [
+                f"qcom-aoss-stats: rejected read region=1 offset={offset:#x} "
+                "size=4 (reference-disabled)",
+                f"qcom-aoss-stats: rejected write region=1 offset={offset:#x} "
+                "size=4 (read-only-records)"], model_lines
         assert r.world() == before
-        observations.append({"address": address, "actual_core_rejections": added})
+        assert aoss_state() == aoss_before
+        observations.append({"address": address, "actual_core_rejections": added,
+                             "expected_region": region})
     return {"exact_leaves": 1, "mapped_bytes": 4, "true_holes": list(holes),
+            "inactive_aoss_record_addresses": list(inactive_records),
+            "inactive_aoss_profile_verified": True,
+            "aoss_state_before": aoss_before, "aoss_state_after": aoss_state(),
             "hole_observations": observations, "ddr_offset_added": False,
             "statistics_payload_added": False}
 

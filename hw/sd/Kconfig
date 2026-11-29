@@ -23,3 +23,6 @@ config SDHCI_PCI
 config CADENCE_SDHCI
     bool
     select SDHCI
+config QCOM_SM8250_SDHCI
+    bool
+    select SDHCI

@@ -17,5 +17,8 @@ typedef void (*QcomIpccPeerSend)(void *opaque, uint16_t sender,
 bool qcom_ipcc_receive(DeviceState *dev, uint16_t sender, uint16_t signal);
 void qcom_ipcc_set_peer_send(DeviceState *dev, QcomIpccPeerSend send,
                              void *opaque);
+/* A destination-specific peer coexists with the legacy catch-all AOP peer. */
+bool qcom_ipcc_add_peer(DeviceState *dev, uint16_t recipient,
+                        QcomIpccPeerSend send, void *opaque, Error **errp);
 
 #endif

@@ -1,0 +1,747 @@
+{
+  "schema": "tb371fc-native05-battery-readonly-observation-v1",
+  "owner": "/root/xnu_chain",
+  "scope": "Read actual ordinary native05 stack and captured DT; compare bounded pinned public source only.",
+  "kernel_sha256": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+  "log": {
+    "path": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical05-native001/printk-0009/kernel-printk.log",
+    "sha256": "3a5313b627291d957fc1374741cf23eed82f3eff4e9cd0418a874b92f83269a4"
+  },
+  "captured_dtb": {
+    "path": "/work/physical-usb-cf805-20261129/six-lun-assembly-001/prepared/full.dtb",
+    "sha256": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+    "i2c_compatible_nodes": [
+      {
+        "node": "/soc/i2c@980000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0x980000",
+            "0x4000"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@984000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0x984000",
+            "0x4000"
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@984000/ctn730@28",
+        "props": {
+          "compatible": [
+            "nxp,ctn730"
+          ],
+          "reg": [
+            "0x28"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@988000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0x988000",
+            "0x4000"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@98c000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0x98c000",
+            "0x4000"
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@98c000/mitsumi,mm8013@55",
+        "props": {
+          "compatible": [
+            "mitsumi,mm8013c06"
+          ],
+          "reg": [
+            "0x55"
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@990000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0x990000",
+            "0x4000"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@994000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0x994000",
+            "0x4000"
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@994000/ktz8866@11",
+        "props": {
+          "compatible": [
+            "ktz,ktz8866a"
+          ],
+          "status": [
+            "ok"
+          ],
+          "reg": [
+            "0x11"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@998000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0x998000",
+            "0x4000"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@99c000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0x99c000",
+            "0x4000"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@a80000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0xa80000",
+            "0x4000"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@a84000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0xa84000",
+            "0x4000"
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@a84000/dhall@18",
+        "props": {
+          "status": [
+            "okay"
+          ],
+          "compatible": [
+            "isentek,OCH8801-0"
+          ],
+          "reg": [
+            "0x18"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@a84000/hq_redriver@28",
+        "props": {
+          "compatible": [
+            "hq_redriver,ps5169"
+          ],
+          "reg": [
+            "0x28"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@a88000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0xa88000",
+            "0x4000"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@a8c000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0xa8c000",
+            "0x4000"
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@a8c000/ktz8866@11",
+        "props": {
+          "compatible": [
+            "ktz,ktz8866b"
+          ],
+          "status": [
+            "ok"
+          ],
+          "reg": [
+            "0x11"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@a90000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0xa90000",
+            "0x4000"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@a94000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0xa94000",
+            "0x4000"
+          ],
+          "status": [
+            "okay"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@a94000/mouse@60",
+        "props": {
+          "compatible": [
+            "hid-over-i2c"
+          ],
+          "reg": [
+            "0x60"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@880000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0x880000",
+            "0x4000"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@884000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0x884000",
+            "0x4000"
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@884000/tfa98xx@34",
+        "props": {
+          "compatible": [
+            "tfa,tfa98xx"
+          ],
+          "reg": [
+            "0x34"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@884000/tfa98xx@35",
+        "props": {
+          "compatible": [
+            "tfa,tfa98xx"
+          ],
+          "reg": [
+            "0x35"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@884000/tfa98xx@36",
+        "props": {
+          "compatible": [
+            "tfa,tfa98xx"
+          ],
+          "reg": [
+            "0x36"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@884000/tfa98xx@37",
+        "props": {
+          "compatible": [
+            "tfa,tfa98xx"
+          ],
+          "reg": [
+            "0x37"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@884000/nq@64",
+        "props": {
+          "compatible": [
+            "rtc6226"
+          ],
+          "reg": [
+            "0x64"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@884000/redriver@1c",
+        "props": {
+          "compatible": [
+            "onnn,redriver"
+          ],
+          "reg": [
+            "0x1c"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@884000/qcom,smb1390@10",
+        "props": {
+          "compatible": [
+            "qcom,i2c-pmic"
+          ],
+          "reg": [
+            "0x10"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@884000/qcom,smb1390@10/qcom,revid@100",
+        "props": {
+          "compatible": [
+            "qcom,qpnp-revid"
+          ],
+          "reg": [
+            "0x100"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@884000/qcom,smb1390@10/qcom,charge_pump",
+        "props": {
+          "compatible": [
+            "qcom,smb1390-charger-psy"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@884000/qcom,smb1390_slave@18",
+        "props": {
+          "compatible": [
+            "qcom,i2c-pmic"
+          ],
+          "reg": [
+            "0x18"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@884000/qcom,smb1390_slave@18/qcom,charge_pump_slave",
+        "props": {
+          "compatible": [
+            "qcom,smb1390-slave"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@888000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0x888000",
+            "0x4000"
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@888000/qcom,smb1396@34",
+        "props": {
+          "compatible": [
+            "qcom,i2c-pmic"
+          ],
+          "reg": [
+            "0x34"
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@888000/qcom,smb1396@34/qcom,revid",
+        "props": {
+          "compatible": [
+            "qcom,qpnp-revid"
+          ],
+          "reg": [
+            "0x100"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@888000/qcom,smb1396@34/qcom,div2_cp",
+        "props": {
+          "compatible": [
+            "qcom,smb1396-div2-cp-master"
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@888000/qcom,smb1396@35",
+        "props": {
+          "compatible": [
+            "qcom,i2c-pmic"
+          ],
+          "reg": [
+            "0x35"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@888000/qcom,smb1396@35/qcom,div2_cp_slave",
+        "props": {
+          "compatible": [
+            "qcom,smb1396-div2-cp-slave"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@888000/qcom,smb1398@36",
+        "props": {
+          "compatible": [
+            "qcom,i2c-pmic"
+          ],
+          "reg": [
+            "0x36"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@888000/qcom,smb1398@36/qcom,pre_regulator",
+        "props": {
+          "compatible": [
+            "qcom,smb1398-pre-regulator"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@88c000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0x88c000",
+            "0x4000"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@890000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0x890000",
+            "0x4000"
+          ],
+          "status": [
+            "disabled"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@894000",
+        "props": {
+          "compatible": [
+            "qcom,i2c-geni"
+          ],
+          "reg": [
+            "0x894000",
+            "0x4000"
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      },
+      {
+        "node": "/soc/i2c@894000/fsa4480@42",
+        "props": {
+          "compatible": [
+            "qcom,fsa4480-i2c"
+          ],
+          "reg": [
+            "0x42"
+          ]
+        }
+      }
+    ],
+    "battery_candidates": [
+      {
+        "node": "/soc/thermal-zones/chg-skin-therm-usr/cooling-maps/batt_cdev0",
+        "props": {}
+      },
+      {
+        "node": "/soc/thermal-zones/chg-skin-therm-usr/cooling-maps/batt_cdev1",
+        "props": {}
+      },
+      {
+        "node": "/soc/thermal-zones/chg-skin-therm-usr/cooling-maps/batt_cdev2",
+        "props": {}
+      },
+      {
+        "node": "/soc/thermal-zones/chg-skin-therm-usr/cooling-maps/batt_cdev3",
+        "props": {}
+      },
+      {
+        "node": "/soc/thermal-zones/chg-skin-therm-usr/cooling-maps/batt_cdev4",
+        "props": {}
+      },
+      {
+        "node": "/soc/thermal-zones/chg-skin-therm-usr/cooling-maps/batt_cdev5",
+        "props": {}
+      },
+      {
+        "node": "/soc/thermal-zones/chg-skin-therm-usr/cooling-maps/batt_cdev6",
+        "props": {}
+      },
+      {
+        "node": "/soc/qcom,spmi@c440000/qcom,pm8150b@2/qpnp,fg/qcom,fg-batt-soc@4000",
+        "props": {
+          "status": [
+            "okay"
+          ],
+          "reg": [
+            "0x4000",
+            "0x100"
+          ]
+        }
+      },
+      {
+        "node": "/soc/qcom,spmi@c440000/qcom,pm8150b@2/qpnp,fg/qcom,fg-batt-info@4100",
+        "props": {
+          "status": [
+            "okay"
+          ],
+          "reg": [
+            "0x4100",
+            "0x100"
+          ]
+        }
+      },
+      {
+        "node": "/vendor/qcom,battery-data",
+        "props": {}
+      }
+    ]
+  },
+  "public_source": {
+    "repository": "tem423/android_kernel_lenovo_tb371fc",
+    "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+    "files": [
+      {
+        "path": "drivers/power/supply/qcom/qpnp-smb5.c",
+        "git_blob_sha": "10d4fd59e32938a8c857490fe83f3f99305554f2",
+        "hq_batt_id_get_present": false,
+        "mm8013_present": false,
+        "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/power/supply/qcom/qpnp-smb5.c"
+      },
+      {
+        "path": "drivers/power/supply/qcom/smb5-lib.c",
+        "git_blob_sha": "86cb1ecfeeb16f592a0feaf901ac2909bdae95ae",
+        "hq_batt_id_get_present": false,
+        "mm8013_present": false,
+        "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/power/supply/qcom/smb5-lib.c"
+      },
+      {
+        "path": "drivers/power/supply/qcom/battery.c",
+        "git_blob_sha": "ec45b7d1c502dab0b83666a08773d805d20ec015",
+        "hq_batt_id_get_present": false,
+        "mm8013_present": false,
+        "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/power/supply/qcom/battery.c"
+      },
+      {
+        "path": "drivers/power/supply/bq27xxx_battery.c",
+        "git_blob_sha": "9ba849b35512b965bd68d914e73a216ea1ca7ff3",
+        "hq_batt_id_get_present": false,
+        "mm8013_present": false,
+        "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/power/supply/bq27xxx_battery.c"
+      }
+    ],
+    "code_search_hq_batt_id_get_results": 0,
+    "power_tree": {
+      "sha": "990adc6ad11fa6eb050f4985e9862f8cf6b8ba11",
+      "entries": 193,
+      "truncated": false
+    },
+    "misc_tree": {
+      "sha": "771b2b489384f3cf440922a6e1e677cc43f759bd",
+      "entries": 380,
+      "truncated": false
+    }
+  },
+  "conclusions": [
+    "The actual ordinary guest stack is i2c_smbus_write_word_data+0x38 -> hq_batt_id_get+0x34 -> smb5_batt_get_prop+0x370, with adapter register x20 zero. This is guest software dereferencing an absent adapter, not evidence of a missing MMIO register.",
+    "Captured /soc/i2c@894000 is enabled and has only fsa4480@42 (qcom,fsa4480-i2c) as its direct child. The nearby -107 errors therefore are not attributed to the battery gauge.",
+    "The captured enabled I2C candidate for subsequent battery-device investigation is /soc/i2c@98c000/mitsumi,mm8013@55 (mitsumi,mm8013c06). No direct hq_batt_id_get-to-client association has been proven in this review.",
+    "The bounded pinned public source differs from the observed private battery path: sampled qpnp-smb5.c contains smb5_batt_get_prop but no hq_batt_id_get; smb5-lib.c and qpnp-smb5.c refer to bq27541-0. This reference must not be substituted for the actual captured Mitsumi device.",
+    "Further progress requires binding the actual hq battery client initialization/probe and adapter lifecycle to the captured node before any device implementation. No generic ACK, invented battery ID, protocol model, or kernel workaround is warranted by these observations."
+  ],
+  "source_modified": false,
+  "guest_started": false,
+  "kernel_patched": false,
+  "ack_synthesized": false,
+  "private_driver_mapping_verified": false,
+  "spSS_touched": false,
+  "stack_excerpt": "[    8.644170] pm8150b_charger: usb_source_change_irq_handler: APSD_STATUS = 0x00\n[    8.644859] pm8150b_charger: smblib_eval_chg_termination: Couldn't read SOC value, rc=-22\n[    8.665684] get prop 208 is not supported in usb\n[    8.674763] Unable to handle kernel NULL pointer dereference at virtual address 0000000000000020\n[    8.674815] Mem abort info:\n[    8.674833]   ESR = 0x96000005\n[    8.674872]   Exception class = DABT (current EL), IL = 32 bits\n[    8.674895]   SET = 0, FnV = 0\n[    8.674912]   EA = 0, S1PTW = 0\n[    8.674935] Data abort info:\n[    8.674955]   ISV = 0, ISS = 0x00000005\n[    8.674975]   CM = 0, WnR = 0\n[    8.675080] [0000000000000020] user address but active_mm is swapper\n[    8.675688] Internal error: Oops: 96000005 [#1] PREEMPT SMP\n[    8.675854] Modules linked in:\n[    8.676087] Process kworker/5:6 (pid: 413, stack limit = 0x0000000085afd189)\n[    8.676124] CPU: 5 PID: 413 Comm: kworker/5:6 Tainted: G S      W         4.19.157-perf+ #1\n[    8.676137] Hardware name: Qualcomm Technologies, Inc. kona QRD (DT)\n[    8.676177] Workqueue: events power_supply_changed_work\n[    8.676197] pstate: 60c00005 (nZCv daif +PAN +UAO)\n[    8.676215] pc : i2c_smbus_write_word_data+0x38/0xb0\n[    8.676231] lr : hq_batt_id_get+0x34/0xf0\n[    8.676241] sp : ffffff8018cdbae0\n[    8.676251] x29: ffffff8018cdbb10 x28: ffffffc15825d000 \n[    8.676267] x27: 0000000000000000 x26: ffffff800a3505e0 \n[    8.676281] x25: 0000000000000026 x24: ffffff800a34eb80 \n[    8.676294] x23: 00000000000000d3 x22: 0000000000000000 \n[    8.676308] x21: 00000000000058a1 x20: 0000000000000000 \n[    8.676322] x19: 0000000000007500 x18: 0000000001312d00 \n[    8.676335] x17: 00000000000766e2 x16: 000000000000002a \n[    8.676349] x15: ffffff8009385408 x14: 0000000000080800 \n[    8.676363] x13: ffffffbf05669948 x12: 00000000000000c3 \n[    8.676377] x11: ffffff8008bc032c x10: ffffff80098265bb \n[    8.676391] x9 : 00000000000000d3 x8 : 1a7bf921309a1400 \n[    8.676404] x7 : 606b71ff6e656d68 x6 : ffffffc15a52c65b \n[    8.676418] x5 : 0000008000000000 x4 : ffffffc17fbb7da0 \n[    8.676431] x3 : 000000000000bd0d x2 : 0000000000000008 \n[    8.676445] x1 : 0000000000000002 x0 : ffffffc158a17500 \n[    8.676461] Call trace:\n[    8.676476]  i2c_smbus_write_word_data+0x38/0xb0\n[    8.676489]  hq_batt_id_get+0x34/0xf0\n[    8.676502]  smb5_batt_get_prop+0x370/0x3f8\n[    8.676515]  power_supply_get_property+0x20/0x48\n[    8.676528]  power_supply_show_property+0x80/0x2d0\n[    8.676541]  power_supply_uevent+0x110/0x1c0\n[    8.676558]  dev_uevent+0x17c/0x1c0\n[    8.676593]  kobject_uevent_env+0x1dc/0x5d0\n[    8.676611]  kobject_uevent+0x10/0x18\n[    8.676624]  power_supply_changed_work+0x84/0xc0\n[    8.676641]  process_one_work+0x278/0x440\n[    8.676654]  worker_thread+0x260/0x4a8\n[    8.676667]  kthread+0x140/0x150\n[    8.676681]  ret_from_fork+0x10/0x18\n[    8.676896] Code: f9400c14 790003e2 79400013 79400415 (f9401288) \n[    8.677413] ---[ end trace e3179ff7bd4c4255 ]---\n[    8.682582] QCOM-BATT: pl_fcc_vote_callback: cp_fcc_ua=6000000 total_fcc_ua=6000000 forced_main_fcc=0\n[    8.686544] bcl_soc:bcl_read_soc battery percentage read error:-61\n[    8.739671] SMB5 status - usb:present=0 type=0 batt:present = 0 health = 1 charge = 1\n[    8.740096] QPNP SMB5 probed successfully\n[    8.743732] adc-tm read reg 15 failed with -19\n[    8.743765] read failed for BTM channels\n[    8.743855] qcom,adc-tm c440000.qcom,spmi:qcom,pm8150@0:adc_tm@3500: adc-tm init failed\n[    8.746402] adc-tm read reg 15 failed with -19\n[    8.746425] read failed for BTM channels\n[    8.746449] qcom,adc-tm c440000.qcom,spmi:qcom,pm8150b@2:adc_tm@3500: adc-tm init failed",
+  "observed_utc": "2026-11-29T05:10:46.362854+00:00"
+}

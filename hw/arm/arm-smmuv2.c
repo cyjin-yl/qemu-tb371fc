@@ -101,6 +101,8 @@ struct ArmSMMUv2State {
     uint32_t num_context_banks;
     uint32_t num_smrs;
     uint32_t aarch64_granules;
+    uint32_t boot_identity_sid;
+    bool boot_identity_loaded;
     uint32_t gr0[WORDS];
     uint32_t gr1[WORDS];
     uint32_t cb[MAX_CB][WORDS];
@@ -874,15 +876,43 @@ static void smmuv2_reset_hold(Object *obj, ResetType type)
     for (i = 0; i < s->num_smrs; i++) {
         s->gr0[S2CR_BASE / 4 + i] = 2 << 16;
     }
+    if (s->boot_identity_sid != UINT32_MAX) {
+        unsigned smr = s->num_smrs - 1, cb = s->num_context_banks - 1;
+
+        /*
+         * Explicit direct-kernel firmware-handoff reference. Reserve a
+         * standard TRANS entry and a disabled stage-1 context. A guest
+         * handoff scanner can retain both, and all subsequent accesses use
+         * normal SMR/S2CR/context semantics. This is no permanent SID bypass.
+         */
+        s->gr0[SMR_BASE / 4 + smr] = BIT32(31) | s->boot_identity_sid;
+        s->gr0[S2CR_BASE / 4 + smr] = cb;
+        s->gr1[cb] = 1 << 16;                 /* S1_TRANS_S2_BYPASS */
+        s->gr1[(0x800 + cb * 4) / 4] = 1;    /* AArch64 context */
+    }
+    s->boot_identity_loaded = false;
     smmuv2_update_irqs(s);
     qemu_mutex_unlock(&s->lock);
     smmuv2_invalidate(s);
+}
+
+static int smmuv2_pre_load(void *opaque)
+{
+    ArmSMMUv2State *s = opaque;
+
+    s->boot_identity_loaded = false;
+    return 0;
 }
 
 static int smmuv2_post_load(void *opaque, int version)
 {
     ArmSMMUv2State *s = opaque;
 
+    if ((s->boot_identity_sid != UINT32_MAX) != s->boot_identity_loaded) {
+        error_report("arm-smmuv2: boot identity profile does not match "
+                     "incoming state");
+        return -EINVAL;
+    }
     /* Version 2 could only expose 4K; do not change its guest-visible IDR2. */
     if (version < 3 && s->aarch64_granules != GRANULE_4K) {
         error_report("arm-smmuv2: version 2 requires aarch64-granules=1");
@@ -894,11 +924,39 @@ static int smmuv2_post_load(void *opaque, int version)
     return 0;
 }
 
+static bool smmuv2_boot_identity_needed(void *opaque)
+{
+    ArmSMMUv2State *s = opaque;
+
+    return s->boot_identity_sid != UINT32_MAX;
+}
+
+static int smmuv2_boot_identity_post_load(void *opaque, int version)
+{
+    ArmSMMUv2State *s = opaque;
+
+    s->boot_identity_loaded = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_smmuv2_boot_identity = {
+    .name = TYPE_ARM_SMMUV2 "/boot-identity-reference",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = smmuv2_boot_identity_needed,
+    .post_load = smmuv2_boot_identity_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(boot_identity_sid, ArmSMMUv2State),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_smmuv2 = {
     .name = TYPE_ARM_SMMUV2,
     /* Version 1 did not identify the geometry; it cannot be checked safely. */
     .version_id = 3,
     .minimum_version_id = 2,
+    .pre_load = smmuv2_pre_load,
     .post_load = smmuv2_post_load,
     .fields = (const VMStateField[]) {
         VMSTATE_UINT32_EQUAL(mmio_size, ArmSMMUv2State),
@@ -909,6 +967,10 @@ static const VMStateDescription vmstate_smmuv2 = {
         VMSTATE_UINT32_ARRAY(gr1, ArmSMMUv2State, WORDS),
         VMSTATE_UINT32_2DARRAY(cb, ArmSMMUv2State, MAX_CB, WORDS),
         VMSTATE_END_OF_LIST()
+    },
+    .subsections = (const VMStateDescription * const []) {
+        &vmstate_smmuv2_boot_identity,
+        NULL,
     },
 };
 
@@ -930,6 +992,11 @@ static void smmuv2_realize(DeviceState *dev, Error **errp)
         (s->aarch64_granules & ~GRANULE_MASK)) {
         error_setg(errp, "arm-smmuv2 aarch64-granules must include 4K (bit 0) "
                    "and may include 16K (bit 1) and 64K (bit 2)");
+        return;
+    }
+    if (s->boot_identity_sid != UINT32_MAX && s->boot_identity_sid >= 0x8000) {
+        error_setg(errp, "arm-smmuv2 boot-identity-sid must be a 15-bit SID "
+                   "or 0xffffffff (disabled)");
         return;
     }
     if (!s->memory) {
@@ -980,6 +1047,8 @@ static const Property smmuv2_properties[] = {
     DEFINE_PROP_UINT32("num-smrs", ArmSMMUv2State, num_smrs, 128),
     DEFINE_PROP_UINT32("aarch64-granules", ArmSMMUv2State, aarch64_granules,
                        GRANULE_4K),
+    DEFINE_PROP_UINT32("boot-identity-sid", ArmSMMUv2State, boot_identity_sid,
+                       UINT32_MAX),
     DEFINE_PROP_LINK("memory", ArmSMMUv2State, memory,
                      TYPE_MEMORY_REGION, MemoryRegion *),
 };

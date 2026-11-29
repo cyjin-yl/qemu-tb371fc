@@ -30,8 +30,171 @@ UART_CFG = (6 << 8) | (2 << 12) | 1
 PERIOD_UNIT = 1_000_000_000 << 32
 RETAIN_FF = 1 << 11  # Pinned Kona gdsc-regulator.c GDSCR request field.
 # (GCC-relative GDSCR, existing power GPIO index), independently pinned below.
-# USB30 primary (id 5) exercises the original gdsc_enable write at 0x10f004.
 RETAIN_FF_DOMAINS = ((0x77004, 4), (0xf004, 5), (0x10004, 6), (0x6b004, 0))
+
+
+# Independently transcribed from pinned Kona branch declarations. HW_CTL
+# aliases use bit 1 of the same word; they do not add another MMIO register.
+UFS_CBCR_FLAGS = (1 << 12) | (1 << 13) | (1 << 14)
+UFS_CBCRS = tuple(
+    (base + offset, low_mask,
+     ('gcc_aggre_ufs_' + kind + '_axi_clk') if suffix == 'aggre' else
+     ('gcc_ufs_' + kind + '_' + suffix + '_clk'))
+    for kind, base in (('card', 0x75000), ('phy', 0x77000))
+    for offset, low_mask, suffix in (
+        (0x10, 3, 'axi'), (0x18, 3, 'ahb'), (0x1c, 1, 'tx_symbol_0'),
+        (0x20, 1, 'rx_symbol_0'), (0x5c, 3, 'unipro_core'),
+        (0x64, 3, 'ice_core'), (0x9c, 3, 'phy_aux'),
+        (0xb8, 1, 'rx_symbol_1'), (0xcc, 3, 'aggre'))
+) + ((0x8c000, 1, 'gcc_ufs_1x_clkref_en'),)
+
+
+# Fixed source-bound CBCR matrix: offset, existing low request mask, output,
+# enable register/mask and existing status mask. The nine-input generation gate
+# independently verifies every owner/ops callback; these tests exercise MMIO.
+REGISTERED_CBCRS = (
+    (0x6010, 0x0, 'gcc_pcie_2_slv_q2a_axi_clk', 0x52010, 0x400, 0xf0000000),
+    (0x6014, 0x2, 'gcc_pcie_2_slv_axi_clk', 0x52010, 0x800, 0xf0000000),
+    (0x601c, 0x0, 'gcc_pcie_2_mstr_axi_clk', 0x52010, 0x1000, 0xf0000000),
+    (0x6024, 0x2, 'gcc_pcie_2_cfg_ahb_clk', 0x52010, 0x2000, 0xf0000000),
+    (0x6028, 0x0, 'gcc_pcie_2_aux_clk', 0x52010, 0x4000, 0xf0000000),
+    (0x602c, 0x0, 'gcc_pcie_2_pipe_clk', 0x52010, 0x8000, 0xf0000000),
+    (0xb004, 0x1, 'gcc_video_ahb_clk', 0xb004, 0x1, 0x0),
+    (0xb008, 0x1, 'gcc_camera_ahb_clk', 0xb008, 0x1, 0x0),
+    (0xb00c, 0x1, 'gcc_disp_ahb_clk', 0xb00c, 0x1, 0x0),
+    (0xb010, 0x3, 'gcc_qmip_video_cvp_ahb_clk', 0xb010, 0x1, 0xf0000000),
+    (0xb014, 0x3, 'gcc_qmip_video_vcodec_ahb_clk', 0xb014, 0x1, 0xf0000000),
+    (0xb018, 0x3, 'gcc_qmip_camera_nrt_ahb_clk', 0xb018, 0x1, 0xf0000000),
+    (0xb01c, 0x3, 'gcc_qmip_camera_rt_ahb_clk', 0xb01c, 0x1, 0xf0000000),
+    (0xb020, 0x3, 'gcc_qmip_disp_ahb_clk', 0xb020, 0x1, 0xf0000000),
+    (0xb024, 0x5, 'gcc_video_axi0_clk', 0xb024, 0x1, 0xf0000000),
+    (0xb028, 0x5, 'gcc_video_axi1_clk', 0xb028, 0x1, 0xf0000000),
+    (0xb02c, 0x1, 'gcc_camera_hf_axi_clk', 0xb02c, 0x1, 0xf0000000),
+    (0xb030, 0x1, 'gcc_camera_sf_axi_clk', 0xb030, 0x1, 0xf0000000),
+    (0xb034, 0x1, 'gcc_disp_hf_axi_clk', 0xb034, 0x1, 0xf0000000),
+    (0xb038, 0x1, 'gcc_disp_sf_axi_clk', 0xb038, 0x1, 0xf0000000),
+    (0xb03c, 0x1, 'gcc_video_xo_clk', 0xb03c, 0x1, 0xf0000000),
+    (0xb040, 0x1, 'gcc_camera_xo_clk', 0xb040, 0x1, 0xf0000000),
+    (0xb044, 0x1, 'gcc_disp_xo_clk', 0xb044, 0x1, 0xf0000000),
+    (0xf010, 0x1, 'gcc_usb30_prim_master_clk', 0xf010, 0x1, 0xf0000000),
+    (0xf018, 0x1, 'gcc_usb30_prim_sleep_clk', 0xf018, 0x1, 0xf0000000),
+    (0xf01c, 0x1, 'gcc_usb30_prim_mock_utmi_clk', 0xf01c, 0x1, 0xf0000000),
+    (0xf054, 0x1, 'gcc_usb3_prim_phy_aux_clk', 0xf054, 0x1, 0xf0000000),
+    (0xf058, 0x1, 'gcc_usb3_prim_phy_com_aux_clk', 0xf058, 0x1, 0xf0000000),
+    (0xf05c, 0x1, 'gcc_usb3_prim_phy_pipe_clk', 0xf05c, 0x1, 0xf0000000),
+    (0xf07c, 0x1, 'gcc_cfg_noc_usb3_prim_axi_clk', 0xf07c, 0x1, 0xf0000000),
+    (0xf080, 0x1, 'gcc_aggre_usb3_prim_axi_clk', 0xf080, 0x1, 0xf0000000),
+    (0x10010, 0x1, 'gcc_usb30_sec_master_clk', 0x10010, 0x1, 0xf0000000),
+    (0x10018, 0x1, 'gcc_usb30_sec_sleep_clk', 0x10018, 0x1, 0xf0000000),
+    (0x1001c, 0x1, 'gcc_usb30_sec_mock_utmi_clk', 0x1001c, 0x1, 0xf0000000),
+    (0x10054, 0x1, 'gcc_usb3_sec_phy_aux_clk', 0x10054, 0x1, 0xf0000000),
+    (0x10058, 0x1, 'gcc_usb3_sec_phy_com_aux_clk', 0x10058, 0x1, 0xf0000000),
+    (0x1005c, 0x1, 'gcc_usb3_sec_phy_pipe_clk', 0x1005c, 0x1, 0xf0000000),
+    (0x1007c, 0x1, 'gcc_cfg_noc_usb3_sec_axi_clk', 0x1007c, 0x1, 0xf0000000),
+    (0x10080, 0x1, 'gcc_aggre_usb3_sec_axi_clk', 0x10080, 0x1, 0xf0000000),
+    (0x14004, 0x1, 'gcc_sdcc2_apps_clk', 0x14004, 0x1, 0xf0000000),
+    (0x14008, 0x1, 'gcc_sdcc2_ahb_clk', 0x14008, 0x1, 0xf0000000),
+    (0x16004, 0x1, 'gcc_sdcc4_apps_clk', 0x16004, 0x1, 0xf0000000),
+    (0x16008, 0x1, 'gcc_sdcc4_ahb_clk', 0x16008, 0x1, 0xf0000000),
+    (0x17004, 0x0, 'gcc_qupv3_wrap_0_m_ahb_clk', 0x52008, 0x40, 0xf0000000),
+    (0x17008, 0x2, 'gcc_qupv3_wrap_0_s_ahb_clk', 0x52008, 0x80, 0xf0000000),
+    (0x1700c, 0x0, 'gcc_qupv3_wrap0_s0_clk', 0x52008, 0x400, 0xf0000000),
+    (0x1713c, 0x0, 'gcc_qupv3_wrap0_s1_clk', 0x52008, 0x800, 0xf0000000),
+    (0x1726c, 0x0, 'gcc_qupv3_wrap0_s2_clk', 0x52008, 0x1000, 0xf0000000),
+    (0x1739c, 0x0, 'gcc_qupv3_wrap0_s3_clk', 0x52008, 0x2000, 0xf0000000),
+    (0x174cc, 0x0, 'gcc_qupv3_wrap0_s4_clk', 0x52008, 0x4000, 0xf0000000),
+    (0x175fc, 0x0, 'gcc_qupv3_wrap0_s5_clk', 0x52008, 0x8000, 0xf0000000),
+    (0x1772c, 0x0, 'gcc_qupv3_wrap0_s6_clk', 0x52008, 0x10000, 0xf0000000),
+    (0x1785c, 0x0, 'gcc_qupv3_wrap0_s7_clk', 0x52008, 0x20000, 0xf0000000),
+    (0x18004, 0x0, 'gcc_qupv3_wrap_1_m_ahb_clk', 0x52008, 0x100000, 0xf0000000),
+    (0x18008, 0x2, 'gcc_qupv3_wrap_1_s_ahb_clk', 0x52008, 0x200000, 0xf0000000),
+    (0x1800c, 0x0, 'gcc_qupv3_wrap1_s0_clk', 0x52008, 0x400000, 0xf0000000),
+    (0x1813c, 0x0, 'gcc_qupv3_wrap1_s1_clk', 0x52008, 0x800000, 0xf0000000),
+    (0x1826c, 0x0, 'gcc_qupv3_wrap1_s2_clk', 0x52008, 0x1000000, 0xf0000000),
+    (0x1839c, 0x0, 'gcc_qupv3_wrap1_s3_clk', 0x52008, 0x2000000, 0xf0000000),
+    (0x184cc, 0x0, 'gcc_qupv3_wrap1_s4_clk', 0x52008, 0x4000000, 0xf0000000),
+    (0x185fc, 0x0, 'gcc_qupv3_wrap1_s5_clk', 0x52008, 0x8000000, 0xf0000000),
+    (0x1e004, 0x0, 'gcc_qupv3_wrap_2_m_ahb_clk', 0x52010, 0x4, 0xf0000000),
+    (0x1e008, 0x2, 'gcc_qupv3_wrap_2_s_ahb_clk', 0x52010, 0x2, 0xf0000000),
+    (0x1e00c, 0x0, 'gcc_qupv3_wrap2_s0_clk', 0x52010, 0x10, 0xf0000000),
+    (0x1e13c, 0x0, 'gcc_qupv3_wrap2_s1_clk', 0x52010, 0x20, 0xf0000000),
+    (0x1e26c, 0x0, 'gcc_qupv3_wrap2_s2_clk', 0x52010, 0x40, 0xf0000000),
+    (0x1e39c, 0x0, 'gcc_qupv3_wrap2_s3_clk', 0x52010, 0x80, 0xf0000000),
+    (0x1e4cc, 0x0, 'gcc_qupv3_wrap2_s4_clk', 0x52010, 0x100, 0xf0000000),
+    (0x1e5fc, 0x0, 'gcc_qupv3_wrap2_s5_clk', 0x52010, 0x200, 0xf0000000),
+    (0x23000, 0x0, 'gcc_qupv3_wrap0_core_clk', 0x52008, 0x100, 0xf0000000),
+    (0x23008, 0x0, 'gcc_qupv3_wrap0_core_2x_clk', 0x52008, 0x200, 0xf0000000),
+    (0x23138, 0x0, 'gcc_qupv3_wrap1_core_clk', 0x52008, 0x80000, 0xf0000000),
+    (0x23140, 0x0, 'gcc_qupv3_wrap1_core_2x_clk', 0x52008, 0x40000, 0xf0000000),
+    (0x23270, 0x0, 'gcc_qupv3_wrap2_core_clk', 0x52010, 0x1, 0xf0000000),
+    (0x23278, 0x0, 'gcc_qupv3_wrap2_core_2x_clk', 0x52010, 0x8, 0xf0000000),
+    (0x33004, 0x3, 'gcc_pdm_ahb_clk', 0x33004, 0x1, 0xf0000000),
+    (0x33008, 0x1, 'gcc_pdm_xo4_clk', 0x33008, 0x1, 0xf0000000),
+    (0x3300c, 0x1, 'gcc_pdm2_clk', 0x3300c, 0x1, 0xf0000000),
+    (0x34004, 0x0, 'gcc_prng_ahb_clk', 0x52000, 0x2000, 0xf0000000),
+    (0x36004, 0x1, 'gcc_tsif_ahb_clk', 0x36004, 0x1, 0xf0000000),
+    (0x36008, 0x1, 'gcc_tsif_ref_clk', 0x36008, 0x1, 0xf0000000),
+    (0x3600c, 0x1, 'gcc_tsif_inactivity_timers_clk', 0x3600c, 0x1, 0xf0000000),
+    (0x38004, 0x2, 'gcc_boot_rom_ahb_clk', 0x52000, 0x400, 0xf0000000),
+    (0x48000, 0x0, 'gcc_cpuss_ahb_clk', 0x52000, 0x200000, 0xf0000000),
+    (0x48004, 0x1, 'gcc_cpuss_rbcpr_clk', 0x48004, 0x1, 0xf0000000),
+    (0x4818c, 0x1, 'gcc_cpuss_dvm_bus_clk', 0x4818c, 0x1, 0x0),
+    (0x48198, 0x0, 'gcc_sys_noc_cpuss_ahb_clk', 0x52000, 0x1, 0xf0000000),
+    (0x4d004, 0x3, 'gcc_npu_cfg_ahb_clk', 0x4d004, 0x1, 0xf0000000),
+    (0x4d008, 0x1, 'gcc_npu_axi_clk', 0x4d008, 0x1, 0xf0000000),
+    (0x4d00c, 0x1, 'gcc_npu_dma_clk', 0x4d00c, 0x1, 0xf0000000),
+    (0x64000, 0x1, 'gcc_gp1_clk', 0x64000, 0x1, 0xf0000000),
+    (0x65000, 0x1, 'gcc_gp2_clk', 0x65000, 0x1, 0xf0000000),
+    (0x66000, 0x1, 'gcc_gp3_clk', 0x66000, 0x1, 0xf0000000),
+    (0x6b010, 0x0, 'gcc_pcie_0_slv_q2a_axi_clk', 0x52008, 0x20, 0xf0000000),
+    (0x6b014, 0x2, 'gcc_pcie_0_slv_axi_clk', 0x52008, 0x1, 0xf0000000),
+    (0x6b01c, 0x0, 'gcc_pcie_0_mstr_axi_clk', 0x52008, 0x2, 0xf0000000),
+    (0x6b024, 0x2, 'gcc_pcie_0_cfg_ahb_clk', 0x52008, 0x4, 0xf0000000),
+    (0x6b028, 0x0, 'gcc_pcie_0_aux_clk', 0x52008, 0x8, 0xf0000000),
+    (0x6b02c, 0x0, 'gcc_pcie_0_pipe_clk', 0x52008, 0x10, 0xf0000000),
+    (0x6f004, 0x1, 'gcc_pcie_phy_aux_clk', 0x6f004, 0x1, 0xf0000000),
+    (0x6f02c, 0x1, 'gcc_pcie0_phy_refgen_clk', 0x6f02c, 0x1, 0xf0000000),
+    (0x6f030, 0x1, 'gcc_pcie1_phy_refgen_clk', 0x6f030, 0x1, 0xf0000000),
+    (0x6f034, 0x1, 'gcc_pcie2_phy_refgen_clk', 0x6f034, 0x1, 0xf0000000),
+    (0x71004, 0x1, 'gcc_gpu_cfg_ahb_clk', 0x71004, 0x1, 0x0),
+    (0x7100c, 0x1, 'gcc_gpu_memnoc_gfx_clk', 0x7100c, 0x1, 0xf0000000),
+    (0x71018, 0x1, 'gcc_gpu_snoc_dvm_gfx_clk', 0x71018, 0x1, 0xf0000000),
+    (0x71154, 0x1, 'gcc_ddrss_gpu_axi_clk', 0x71154, 0x1, 0xf0000000),
+    (0x73004, 0x1, 'gcc_npu_bwmon_cfg_ahb_clk', 0x73004, 0x1, 0xf0000000),
+    (0x73008, 0x1, 'gcc_npu_bwmon_axi_clk', 0x73008, 0x1, 0xf0000000),
+    (0x75010, 0x3, 'gcc_ufs_card_axi_clk', 0x75010, 0x1, 0xf0000000),
+    (0x75018, 0x3, 'gcc_ufs_card_ahb_clk', 0x75018, 0x1, 0xf0000000),
+    (0x7501c, 0x1, 'gcc_ufs_card_tx_symbol_0_clk', 0x7501c, 0x1, 0xf0000000),
+    (0x75020, 0x1, 'gcc_ufs_card_rx_symbol_0_clk', 0x75020, 0x1, 0xf0000000),
+    (0x7505c, 0x3, 'gcc_ufs_card_unipro_core_clk', 0x7505c, 0x1, 0xf0000000),
+    (0x75064, 0x3, 'gcc_ufs_card_ice_core_clk', 0x75064, 0x1, 0xf0000000),
+    (0x7509c, 0x3, 'gcc_ufs_card_phy_aux_clk', 0x7509c, 0x1, 0xf0000000),
+    (0x750b8, 0x1, 'gcc_ufs_card_rx_symbol_1_clk', 0x750b8, 0x1, 0xf0000000),
+    (0x750cc, 0x3, 'gcc_aggre_ufs_card_axi_clk', 0x750cc, 0x1, 0xf0000000),
+    (0x77010, 0x3, 'gcc_ufs_phy_axi_clk', 0x77010, 0x1, 0xf0000000),
+    (0x77018, 0x3, 'gcc_ufs_phy_ahb_clk', 0x77018, 0x1, 0xf0000000),
+    (0x7701c, 0x1, 'gcc_ufs_phy_tx_symbol_0_clk', 0x7701c, 0x1, 0xf0000000),
+    (0x77020, 0x1, 'gcc_ufs_phy_rx_symbol_0_clk', 0x77020, 0x1, 0xf0000000),
+    (0x7705c, 0x3, 'gcc_ufs_phy_unipro_core_clk', 0x7705c, 0x1, 0xf0000000),
+    (0x77064, 0x3, 'gcc_ufs_phy_ice_core_clk', 0x77064, 0x1, 0xf0000000),
+    (0x7709c, 0x3, 'gcc_ufs_phy_phy_aux_clk', 0x7709c, 0x1, 0xf0000000),
+    (0x770b8, 0x1, 'gcc_ufs_phy_rx_symbol_1_clk', 0x770b8, 0x1, 0xf0000000),
+    (0x770cc, 0x3, 'gcc_aggre_ufs_phy_axi_clk', 0x770cc, 0x1, 0xf0000000),
+    (0x8c000, 0x1, 'gcc_ufs_1x_clkref_en', 0x8c000, 0x1, 0xf0000000),
+    (0x8c004, 0x1, 'gcc_pcie_wifi_clkref_en', 0x8c004, 0x1, 0xf0000000),
+    (0x8c008, 0x1, 'gcc_pcie_wigig_clkref_en', 0x8c008, 0x1, 0xf0000000),
+    (0x8c00c, 0x1, 'gcc_pcie_mdm_clkref_en', 0x8c00c, 0x1, 0xf0000000),
+    (0x8c010, 0x1, 'gcc_usb3_sec_clkref_en', 0x8c010, 0x1, 0xf0000000),
+    (0x8c014, 0x1, 'gcc_gpu_iref_en', 0x8c014, 0x1, 0xf0000000),
+    (0x8d010, 0x0, 'gcc_pcie_1_slv_q2a_axi_clk', 0x52000, 0x2000000, 0xf0000000),
+    (0x8d014, 0x2, 'gcc_pcie_1_slv_axi_clk', 0x52000, 0x4000000, 0xf0000000),
+    (0x8d01c, 0x0, 'gcc_pcie_1_mstr_axi_clk', 0x52000, 0x8000000, 0xf0000000),
+    (0x8d024, 0x2, 'gcc_pcie_1_cfg_ahb_clk', 0x52000, 0x10000000, 0xf0000000),
+    (0x8d028, 0x0, 'gcc_pcie_1_aux_clk', 0x52000, 0x20000000, 0xf0000000),
+    (0x8d02c, 0x0, 'gcc_pcie_1_pipe_clk', 0x52000, 0x40000000, 0xf0000000),
+    (0x8d058, 0x1, 'gcc_ddrss_pcie_sf_tbu_clk', 0x8d058, 0x1, 0xf0000000),
+    (0x9000c, 0x1, 'gcc_aggre_noc_pcie_tbu_clk', 0x9000c, 0x1, 0xf0000000),
+)
 
 
 class GccRig(Rig):
@@ -60,7 +223,7 @@ class GccRig(Rig):
             self.connections.append(self.qmp)
             self.qmpfile = self.qmp.makefile('rwb', buffering=0)
             self.events = []
-            self.irq = {i: False for i in range(45)}
+            self.irq = {i: False for i in range(200)}
             greeting = json.loads(self.qmpfile.readline())
             assert 'QMP' in greeting, greeting
             self.monitor('qmp_capabilities')
@@ -335,6 +498,7 @@ def absent_external_parent_is_not_success(r):
     r.write(0x77020, 1)
     assert r.read(0x77020) & OFF
     r.expect_hz(name, 0)
+    r.expect_line(168, False)
 
 
 def gpu_fabric_gate_status_without_modeled_rate(r):
@@ -345,42 +509,75 @@ def gpu_fabric_gate_status_without_modeled_rate(r):
         r.expect_hz(name + '_parent', 0)
         r.expect_hz(name, 0)
         assert r.read(offset) == OFF
+        r.expect_line(number, False)
         r.write(offset, 1)
         assert r.read(offset) == 1
+        r.expect_line(number, True)
         assert r.read(other) == OFF
         r.expect_hz(name, 0)
         r.write(offset, 0)
         assert r.read(offset) == OFF
+        r.expect_line(number, False)
 
         # The existing remote vote affects gate state, not numeric rate.
         r.gpio('remote-vote', number, True)
         assert r.read(offset) == 0
+        r.expect_line(number, True)
         r.write(offset, 1)
         assert r.read(offset) == 1
+        r.expect_line(number, True)
         r.write(offset, 0)
         assert r.read(offset) == 0
+        r.expect_line(number, True)
         r.expect_hz(name, 0)
         r.gpio('remote-vote', number, False)
         assert r.read(offset) == OFF
+        r.expect_line(number, False)
 
         # Reset clears local programming; the remote provider still votes.
         r.write(offset, 1)
         r.gpio('remote-vote', number, True)
         r.reset()
         assert r.read(offset) == 0
+        r.expect_line(number, True)
         assert r.read(other) == OFF
         r.expect_hz(name + '_parent', 0)
         r.expect_hz(name, 0)
         r.gpio('remote-vote', number, False)
         assert r.read(offset) == OFF
+        r.expect_line(number, False)
         r.write(offset, 1)
         r.reset()
         assert r.read(offset) == OFF
+        r.expect_line(number, False)
 
 
 def external_parent_gate_contracts(r):
     absent_external_parent_is_not_success(r)
     gpu_fabric_gate_status_without_modeled_rate(r)
+    # Non-branch outputs never claim gate state, even when a PLL/RCG runs.
+    for number in (0, 1, 126, 189, 195):
+        r.expect_line(number, False)
+    uart_config(r)
+    r.write(VOTE, 1 << 8)
+    r.expect_line(127, False)
+    pll(r)
+    r.expect_line(127, True)
+    r.expect_hz('gcc_qupv3_wrap2_s4_clk', 7_372_800)
+    r.write(0x52018, 0)
+    r.expect_line(127, False)
+    r.gpio('remote-vote', 127, True)
+    r.expect_line(127, False)  # A request cannot revive a stopped parent.
+    pll(r)
+    r.expect_line(127, True)
+    r.write(VOTE, 0)
+    r.expect_line(127, True)
+    r.gpio('remote-vote', 127, False)
+    r.expect_line(127, False)
+    for number in (0, 1, 126, 189, 195):
+        r.expect_line(number, False)
+
+external_parent_gate_contracts.intercept = 'branch-open'
 
 
 def sleep_parent_and_integer_divider(r):
@@ -394,6 +591,130 @@ def sleep_parent_and_integer_divider(r):
     r.write(0x64004, ROOT | BUSY)
     r.step(1000)
     r.expect_hz('gcc_gp1_clk', 100_000_000)
+
+
+
+def ufs_cbcr_flag_requests(r):
+    """All registered UFS CBCRs accept source-defined flag RMWs only."""
+    assert len(UFS_CBCRS) == 19
+    for offset, low_mask, name in UFS_CBCRS:
+        # Requests alone never enable a stopped branch.
+        r.write(offset, UFS_CBCR_FLAGS)
+        assert r.read(offset) == OFF | UFS_CBCR_FLAGS, hex(offset)
+        r.expect_hz(name, 0)
+        r.write(offset, low_mask)
+        baseline = r.read(offset)
+        period = r.period(name)
+        for bit in (12, 13, 14):
+            before = r.read(offset)
+            r.write(offset, before | (1 << bit))
+            assert r.read(offset) == before | (1 << bit), hex(offset)
+            assert r.read(offset) & low_mask == low_mask
+            assert r.read(offset) & 0xf0000000 == baseline & 0xf0000000
+            assert r.period(name) == period
+        # Mixed valid/reserved writes reject atomically.
+        before = r.read(offset)
+        log_start = r.log_path.stat().st_size
+        r.write(offset, before | (1 << 15))
+        assert r.read(offset) == before, hex(offset)
+        expected = (f'qcom-sm8250-gcc: unsupported write '
+                    f'0x{before | (1 << 15):08x} at 0x{offset:x}\n').encode()
+        assert r.log_path.read_bytes()[log_start:] == expected
+        for bit in (14, 13, 12):
+            before = r.read(offset)
+            r.write(offset, before & ~(1 << bit))
+            assert r.read(offset) == before & ~(1 << bit), hex(offset)
+            assert r.read(offset) & low_mask == low_mask
+            assert r.period(name) == period
+        # Match ufs_qcom_force_mem_config after seeding all three requests.
+        r.write(offset, r.read(offset) | UFS_CBCR_FLAGS)
+        memory = (1 << 14) if 'ice_core' in name else 0
+        r.write(offset, (r.read(offset) & ~UFS_CBCR_FLAGS) | memory)
+        assert r.read(offset) & UFS_CBCR_FLAGS == memory
+        assert r.read(offset) & low_mask == low_mask
+        r.write(offset, r.read(offset) | UFS_CBCR_FLAGS)
+    # The complete branch class still grants no flags to RCGs or reset words.
+    for offset, flags in ((UART_CMD, UFS_CBCR_FLAGS), (0x77000, 1 << 12)):
+        before = r.read(offset)
+        log_start = r.log_path.stat().st_size
+        r.write(offset, before | flags)
+        assert r.read(offset) == before
+        expected = (f'qcom-sm8250-gcc: unsupported write '
+                    f'0x{before | flags:08x} at 0x{offset:x}\n').encode()
+        assert r.log_path.read_bytes()[log_start:] == expected
+    r.monitor('system_reset')
+    r.wait_for(lambda: all(r.read(offset) & (UFS_CBCR_FLAGS | low_mask) == 0
+                          for offset, low_mask, _ in UFS_CBCRS),
+               'all UFS CBCR request and gate fields reset')
+    for offset, _, name in UFS_CBCRS:
+        assert r.read(offset) == OFF
+        r.expect_hz(name, 0)
+
+
+def registered_cbcr_flag_requests(r):
+    """Every supported CBCR preserves existing gates/status/rates across flags."""
+    assert len(REGISTERED_CBCRS) == 141
+    assert len({row[0] for row in REGISTERED_CBCRS}) == 141
+    r.reset()
+    reset_values = {offset: r.read(offset)
+                    for offset, *_ in REGISTERED_CBCRS}
+    reset_periods = {name: r.period(name)
+                     for _, _, name, *_ in REGISTERED_CBCRS}
+    for offset, low_mask, name, enable, enable_mask, status_mask in REGISTERED_CBCRS:
+        initial = reset_values[offset]
+        r.write(offset, initial | UFS_CBCR_FLAGS)
+        assert r.read(offset) == initial | UFS_CBCR_FLAGS, hex(offset)
+        assert r.period(name) == reset_periods[name]
+        # Exercise both direct gates and shared vote registers. HW_CTL and
+        # shared reset bits already owned by this word must survive all RMWs.
+        r.write(offset, (initial & ~UFS_CBCR_FLAGS) | low_mask)
+        vote_before = r.read(enable)
+        if enable != offset:
+            r.write(enable, vote_before | enable_mask)
+        baseline, period = r.read(offset), r.period(name)
+        for bit in (12, 13, 14):
+            before = r.read(offset)
+            r.write(offset, before | (1 << bit))
+            assert r.read(offset) == before | (1 << bit), hex(offset)
+            assert r.read(offset) & low_mask == baseline & low_mask
+            assert r.read(offset) & status_mask == baseline & status_mask
+            assert r.period(name) == period
+        before = r.read(offset)
+        log_start = r.log_path.stat().st_size
+        r.write(offset, before | (1 << 15))
+        assert r.read(offset) == before, hex(offset)
+        expected = (f'qcom-sm8250-gcc: unsupported write '
+                    f'0x{before | (1 << 15):08x} at 0x{offset:x}\n').encode()
+        assert r.log_path.read_bytes()[log_start:] == expected
+        for bit in (14, 13, 12):
+            before = r.read(offset)
+            r.write(offset, before & ~(1 << bit))
+            assert r.read(offset) == before & ~(1 << bit), hex(offset)
+            assert r.read(offset) & low_mask == baseline & low_mask
+            assert r.read(offset) & status_mask == baseline & status_mask
+            assert r.period(name) == period
+        if enable != offset:
+            r.write(enable, vote_before)
+        r.write(offset, initial)
+    # Real USB suspend/resume uses these same two CBCRs and set/clear pairs.
+    for offset in (0xf010, 0x10010):
+        r.write(offset, 1)
+        before, period = r.read(offset), r.period(
+            'gcc_usb30_prim_master_clk' if offset == 0xf010 else
+            'gcc_usb30_sec_master_clk')
+        r.write(offset, r.read(offset) | (1 << 14))
+        r.write(offset, r.read(offset) | (1 << 13))
+        assert r.read(offset) == before | (3 << 13)
+        r.write(offset, r.read(offset) & ~(1 << 14))
+        r.write(offset, r.read(offset) & ~(1 << 13))
+        assert r.read(offset) == before
+        assert r.period('gcc_usb30_prim_master_clk' if offset == 0xf010 else
+                        'gcc_usb30_sec_master_clk') == period
+    for offset, *_ in REGISTERED_CBCRS:
+        r.write(offset, r.read(offset) | UFS_CBCR_FLAGS)
+    r.reset()
+    assert {offset: r.read(offset) for offset, *_ in REGISTERED_CBCRS} == reset_values
+    assert {name: r.period(name) for _, _, name, *_ in REGISTERED_CBCRS} == reset_periods
 
 
 def reset_lines_and_shared_cbcr_bits(r):
@@ -413,6 +734,8 @@ def reset_lines_and_shared_cbcr_bits(r):
     r.write(0xb024, r.read(0xb024) & ~4)
     assert r.read(0xb024) & 5 == 1
     r.expect_line(43, False)
+    ufs_cbcr_flag_requests(r)
+    registered_cbcr_flag_requests(r)
 
 
 def software_power_transition(r):
@@ -561,12 +884,26 @@ def migration(args, directory):
             source.write(offset, 0)
             source.write(offset, source.read(offset) | RETAIN_FF)
             assert source.read(offset) == RETAIN_FF
+        ufs_periods = {}
+        for i, (offset, low_mask, name) in enumerate(UFS_CBCRS):
+            flags = ((i % 7) + 1) << 12
+            source.write(offset, flags | (i & low_mask))
+            assert source.read(offset) & UFS_CBCR_FLAGS == flags
+            ufs_periods[name] = source.period(name)
+        cbcr_periods = {}
+        for i, (offset, _, name, *_rest) in enumerate(REGISTERED_CBCRS):
+            flags = ((i % 7) + 1) << 12
+            source.write(offset, (source.read(offset) & ~UFS_CBCR_FLAGS) | flags)
+            assert source.read(offset) & UFS_CBCR_FLAGS == flags
+            cbcr_periods[name] = source.period(name)
         source.expect_hz('gcc_qupv3_wrap2_s4_clk', 7_372_800)
         source.expect_line(33, True)
         regs = (0, 4, 0x40, 0x52018, UART_CMD, UART_CMD + 4,
                 UART_CMD + 8, UART_CMD + 12, UART_CMD + 16,
                 UART_CBCR, VOTE, 0x77000) + tuple(
-                    offset for offset, _ in RETAIN_FF_DOMAINS)
+                    offset for offset, _ in RETAIN_FF_DOMAINS) + tuple(
+                    offset for offset, _, _ in UFS_CBCRS) + tuple(
+                    offset for offset, *_ in REGISTERED_CBCRS)
         source.monitor('stop')
         before = {hex(reg): source.read(reg) for reg in regs}
         source.command('writel 0x80010000 0x47434331')
@@ -586,6 +923,20 @@ def migration(args, directory):
         assert before == after, {'before': before, 'after': after}
         assert all(after[hex(offset)] == RETAIN_FF
                    for offset, _ in RETAIN_FF_DOMAINS)
+        for offset, _, name, *_rest in REGISTERED_CBCRS:
+            assert target.period(name) == cbcr_periods[name]
+            original = target.read(offset)
+            target.write(offset, original & ~UFS_CBCR_FLAGS)
+            assert target.read(offset) == original & ~UFS_CBCR_FLAGS
+            target.write(offset, original)
+            assert target.read(offset) == original
+        for offset, low_mask, name in UFS_CBCRS:
+            assert target.period(name) == ufs_periods[name]
+            flags_before = target.read(offset)
+            target.write(offset, flags_before & ~UFS_CBCR_FLAGS)
+            assert target.read(offset) == flags_before & ~UFS_CBCR_FLAGS
+            target.write(offset, flags_before)
+            assert target.read(offset) == flags_before
         assert int(target.command('readl 0x80010000')[0], 0) == 0x47434331
         target.expect_hz('gcc_qupv3_wrap2_s4_clk', 7_372_800)
         target.expect_line(33, True)

@@ -585,7 +585,7 @@ def case_ahb_gating(r):
 def case_shared_reset(r):
     init = init_all(r)
     set_vote(r, 0x52008, 1 << 16, True)  # existing HS SE clock
-    set_vote(r, 0x52008, 1 << 26, True)  # existing console UART SE clock
+    set_vote(r, 0x52008, 1 << 26, True)  # console: wrapper 1 SE4
     legacy_cold = legacy_world(r)
     r.intercept(1)
     rows = []

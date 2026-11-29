@@ -282,3 +282,11 @@ does not yet load a captured native APID/ownership profile or expose a
 general external PMIC peripheral-bus API. Those capabilities require future
 implementation and separate evidence; no reference table is silently
 substituted for an absent native capture.
+
+### Combined USB reference profile
+
+With the separate usb-reference option enabled, the pre-existing virtual USB
+profile also exposes explicit zero-valued REV1 (0x100) and option (0x108) bytes.
+This combined profile uses the same complete REV2/minor/major table above.
+Without usb-reference, these extra bytes remain unsupported. Its migration key
+retains USB bit 9 in addition to the completed revision-map identity.

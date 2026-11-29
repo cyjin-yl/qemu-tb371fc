@@ -40,6 +40,12 @@ struct QcomSm8250NpuccState {
     QEMUTimer *timer;
 
     bool enabled_reference;
+    bool fabric_reference;
+    bool fabric_source_available[2];
+    bool fabric_domain_known;
+    bool fabric_domain_on;
+    bool fabric_loaded;
+    uint32_t fabric_topology;
     uint32_t reference_profile;
     bool ready, updating;
     uint32_t regs[NPUCC_REGISTERS];

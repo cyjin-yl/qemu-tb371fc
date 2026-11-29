@@ -1,0 +1,22 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+#ifndef HW_SD_QCOM_SM8250_SDHCI_H
+#define HW_SD_QCOM_SM8250_SDHCI_H
+
+#include "hw/sd/sdhci.h"
+
+#define TYPE_QCOM_SM8250_SDHCI "qcom-sm8250-sdhci"
+OBJECT_DECLARE_TYPE(QcomSm8250SdhciState, QcomSm8250SdhciClass,
+                    QCOM_SM8250_SDHCI)
+
+#define QCOM_SM8250_SDCC2_BASE UINT64_C(0x08804000)
+#define QCOM_SM8250_SDCC2_SIZE 0x1000
+#define QCOM_SM8250_SDCC2_STANDARD_SIZE 0x100
+#define QCOM_SM8250_SDCC2_VENDOR_SIZE 0xf00
+
+enum {
+    QCOM_SDCC2_IFACE,
+    QCOM_SDCC2_CORE,
+    QCOM_SDCC2_CLOCKS,
+};
+
+#endif

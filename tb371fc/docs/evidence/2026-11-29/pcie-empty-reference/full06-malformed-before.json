@@ -1,0 +1,123 @@
+{
+  "binary_sha256": "5b5374d57a1950dac59ca24008f84e20659fdec582d9bb2d54fad0d98e2f70b1",
+  "script_sha256": "6ebfb2c3dbdeef0e48c56714cca7875c82e982faa1a5012950d344f067cb66d5",
+  "expected_malformed_behavior": "accept",
+  "passed": true,
+  "checks": [
+    {
+      "name": "normal_snapshot",
+      "expected_reject": false,
+      "passed": true,
+      "loaded": true,
+      "qemu_returncode": 0,
+      "child_reaped": true
+    },
+    {
+      "name": "power_off_retains_calibration",
+      "expected_reject": false,
+      "passed": true,
+      "loaded": true,
+      "resurrected_without_programming": true,
+      "qemu_returncode": 0,
+      "child_reaped": true
+    },
+    {
+      "name": "phy_reset_retains_calibration",
+      "expected_reject": false,
+      "passed": true,
+      "loaded": true,
+      "qemu_returncode": 0,
+      "child_reaped": true
+    },
+    {
+      "name": "unwritten_word_has_value",
+      "expected_reject": false,
+      "passed": true,
+      "loaded": true,
+      "qemu_returncode": 0,
+      "child_reaped": true
+    },
+    {
+      "name": "core_reset_retains_control",
+      "expected_reject": false,
+      "passed": true,
+      "loaded": true,
+      "qemu_returncode": 0,
+      "child_reaped": true
+    },
+    {
+      "name": "qualified_without_ready_or_deadline",
+      "expected_reject": false,
+      "passed": true,
+      "loaded": true,
+      "qemu_returncode": 0,
+      "child_reaped": true
+    }
+  ],
+  "guest_cpu_executed": false,
+  "normal_snapshot_sha256": "dd3fc1a0bfba67255dc556ef701cfce38e16e2758aaf5f003e9ed30ff340fbac",
+  "mutations": [
+    {
+      "name": "power_off_retains_calibration",
+      "snapshot": "/work/qemu-usb-npu-integration-1248/runtime-output/pcie-malformed-full06-001/power_off_retains_calibration.migration",
+      "sha256": "1f2190bdb44cf68cce94a9b7f41a9c5391bab0701ae94820ca6eb032ff4a1678",
+      "changed_offsets": [
+        2144688,
+        2144689
+      ],
+      "section": "qcom-sm8250-pcie-empty",
+      "instance": 0,
+      "payload_offset": 2143898
+    },
+    {
+      "name": "phy_reset_retains_calibration",
+      "snapshot": "/work/qemu-usb-npu-integration-1248/runtime-output/pcie-malformed-full06-001/phy_reset_retains_calibration.migration",
+      "sha256": "d3fe5057b911bae20742014e306f986ac095fd799f32b07b325082652f7a4664",
+      "changed_offsets": [
+        2144687,
+        2144689
+      ],
+      "section": "qcom-sm8250-pcie-empty",
+      "instance": 0,
+      "payload_offset": 2143898
+    },
+    {
+      "name": "unwritten_word_has_value",
+      "snapshot": "/work/qemu-usb-npu-integration-1248/runtime-output/pcie-malformed-full06-001/unwritten_word_has_value.migration",
+      "sha256": "7fcedbdf65ac2ffb2b4391b3cd24ae0db810f393a1c3c845aa9446550816432e",
+      "changed_offsets": [
+        2144562,
+        2144689
+      ],
+      "section": "qcom-sm8250-pcie-empty",
+      "instance": 0,
+      "payload_offset": 2143898
+    },
+    {
+      "name": "core_reset_retains_control",
+      "snapshot": "/work/qemu-usb-npu-integration-1248/runtime-output/pcie-malformed-full06-001/core_reset_retains_control.migration",
+      "sha256": "5696121aaec1ee72f840525823925a68a5fadbd8b967845d8cadbaa9d843006d",
+      "changed_offsets": [
+        2143904,
+        2143905,
+        2144686,
+        2144689
+      ],
+      "section": "qcom-sm8250-pcie-empty",
+      "instance": 0,
+      "payload_offset": 2143898
+    },
+    {
+      "name": "qualified_without_ready_or_deadline",
+      "snapshot": "/work/qemu-usb-npu-integration-1248/runtime-output/pcie-malformed-full06-001/qualified_without_ready_or_deadline.migration",
+      "sha256": "493a111581efff25b4cf850790b0a94b277027ebbabebfccb80a8901b3eac17a",
+      "changed_offsets": [
+        2144689
+      ],
+      "section": "qcom-sm8250-pcie-empty",
+      "instance": 0,
+      "payload_offset": 2143898
+    }
+  ],
+  "binary_unchanged": true
+}

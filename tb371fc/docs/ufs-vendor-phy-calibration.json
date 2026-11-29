@@ -1,0 +1,1229 @@
+{
+  "schema_version": 1,
+  "license": "GPL-2.0-only",
+  "copyright": "Copyright (c) 2018-2019, The Linux Foundation. All rights reserved.",
+  "source": {
+    "repository": "tem423/android_kernel_lenovo_tb371fc",
+    "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+    "path": "drivers/phy/qualcomm/phy-qcom-ufs-qmp-v4.h",
+    "blob_sha1": "4d4fd5ce5c0c6936aebbe2b0239fa5efd9cf5a17",
+    "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/phy/qualcomm/phy-qcom-ufs-qmp-v4.h"
+  },
+  "tables": {
+    "phy_cal_table_rate_A": [
+      {
+        "register": "UFS_PHY_POWER_DOWN_CONTROL",
+        "offset": 3076,
+        "value": 1
+      },
+      {
+        "register": "QSERDES_COM_SYSCLK_EN_SEL",
+        "offset": 148,
+        "value": 217
+      },
+      {
+        "register": "QSERDES_COM_HSCLK_SEL",
+        "offset": 344,
+        "value": 17
+      },
+      {
+        "register": "QSERDES_COM_HSCLK_HS_SWITCH_SEL",
+        "offset": 348,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_COM_LOCK_CMP_EN",
+        "offset": 164,
+        "value": 1
+      },
+      {
+        "register": "QSERDES_COM_VCO_TUNE_MAP",
+        "offset": 268,
+        "value": 2
+      },
+      {
+        "register": "QSERDES_COM_PLL_IVCO",
+        "offset": 88,
+        "value": 15
+      },
+      {
+        "register": "QSERDES_COM_VCO_TUNE_INITVAL2",
+        "offset": 292,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_COM_BIN_VCOCAL_HSCLK_SEL",
+        "offset": 444,
+        "value": 17
+      },
+      {
+        "register": "QSERDES_COM_DEC_START_MODE0",
+        "offset": 188,
+        "value": 130
+      },
+      {
+        "register": "QSERDES_COM_CP_CTRL_MODE0",
+        "offset": 116,
+        "value": 6
+      },
+      {
+        "register": "QSERDES_COM_PLL_RCTRL_MODE0",
+        "offset": 124,
+        "value": 22
+      },
+      {
+        "register": "QSERDES_COM_PLL_CCTRL_MODE0",
+        "offset": 132,
+        "value": 54
+      },
+      {
+        "register": "QSERDES_COM_LOCK_CMP1_MODE0",
+        "offset": 172,
+        "value": 255
+      },
+      {
+        "register": "QSERDES_COM_LOCK_CMP2_MODE0",
+        "offset": 176,
+        "value": 12
+      },
+      {
+        "register": "QSERDES_COM_BIN_VCOCAL_CMP_CODE1_MODE0",
+        "offset": 428,
+        "value": 172
+      },
+      {
+        "register": "QSERDES_COM_BIN_VCOCAL_CMP_CODE2_MODE0",
+        "offset": 432,
+        "value": 30
+      },
+      {
+        "register": "QSERDES_COM_DEC_START_MODE1",
+        "offset": 196,
+        "value": 152
+      },
+      {
+        "register": "QSERDES_COM_CP_CTRL_MODE1",
+        "offset": 120,
+        "value": 6
+      },
+      {
+        "register": "QSERDES_COM_PLL_RCTRL_MODE1",
+        "offset": 128,
+        "value": 22
+      },
+      {
+        "register": "QSERDES_COM_PLL_CCTRL_MODE1",
+        "offset": 136,
+        "value": 54
+      },
+      {
+        "register": "QSERDES_COM_LOCK_CMP1_MODE1",
+        "offset": 180,
+        "value": 50
+      },
+      {
+        "register": "QSERDES_COM_LOCK_CMP2_MODE1",
+        "offset": 184,
+        "value": 15
+      },
+      {
+        "register": "QSERDES_COM_BIN_VCOCAL_CMP_CODE1_MODE1",
+        "offset": 436,
+        "value": 221
+      },
+      {
+        "register": "QSERDES_COM_BIN_VCOCAL_CMP_CODE2_MODE1",
+        "offset": 440,
+        "value": 35
+      },
+      {
+        "register": "QSERDES_TX0_PWM_GEAR_1_DIVIDER_BAND0_1",
+        "offset": 1240,
+        "value": 6
+      },
+      {
+        "register": "QSERDES_TX0_PWM_GEAR_2_DIVIDER_BAND0_1",
+        "offset": 1244,
+        "value": 3
+      },
+      {
+        "register": "QSERDES_TX0_PWM_GEAR_3_DIVIDER_BAND0_1",
+        "offset": 1248,
+        "value": 1
+      },
+      {
+        "register": "QSERDES_TX0_PWM_GEAR_4_DIVIDER_BAND0_1",
+        "offset": 1252,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_TX0_LANE_MODE_1",
+        "offset": 1156,
+        "value": 229
+      },
+      {
+        "register": "QSERDES_TX0_TRAN_DRVR_EMP_EN",
+        "offset": 1208,
+        "value": 12
+      },
+      {
+        "register": "QSERDES_RX0_SIGDET_LVL",
+        "offset": 1824,
+        "value": 36
+      },
+      {
+        "register": "QSERDES_RX0_SIGDET_CNTRL",
+        "offset": 1820,
+        "value": 15
+      },
+      {
+        "register": "QSERDES_RX0_SIGDET_DEGLITCH_CNTRL",
+        "offset": 1828,
+        "value": 30
+      },
+      {
+        "register": "QSERDES_RX0_RX_BAND",
+        "offset": 1832,
+        "value": 24
+      },
+      {
+        "register": "QSERDES_RX0_UCDR_FASTLOCK_FO_GAIN",
+        "offset": 1584,
+        "value": 10
+      },
+      {
+        "register": "QSERDES_RX0_UCDR_SO_SATURATION_AND_ENABLE",
+        "offset": 1588,
+        "value": 90
+      },
+      {
+        "register": "QSERDES_RX0_UCDR_PI_CONTROLS",
+        "offset": 1604,
+        "value": 241
+      },
+      {
+        "register": "QSERDES_RX0_UCDR_FASTLOCK_COUNT_LOW",
+        "offset": 1596,
+        "value": 128
+      },
+      {
+        "register": "QSERDES_RX0_UCDR_PI_CTRL2",
+        "offset": 1608,
+        "value": 129
+      },
+      {
+        "register": "QSERDES_RX0_UCDR_FO_GAIN",
+        "offset": 1544,
+        "value": 14
+      },
+      {
+        "register": "QSERDES_RX0_UCDR_SO_GAIN",
+        "offset": 1556,
+        "value": 4
+      },
+      {
+        "register": "QSERDES_RX0_RX_TERM_BW",
+        "offset": 1664,
+        "value": 111
+      },
+      {
+        "register": "QSERDES_RX0_RX_EQU_ADAPTOR_CNTRL1",
+        "offset": 1768,
+        "value": 4
+      },
+      {
+        "register": "QSERDES_RX0_RX_EQU_ADAPTOR_CNTRL2",
+        "offset": 1772,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_RX0_RX_EQU_ADAPTOR_CNTRL3",
+        "offset": 1776,
+        "value": 9
+      },
+      {
+        "register": "QSERDES_RX0_RX_EQU_ADAPTOR_CNTRL4",
+        "offset": 1780,
+        "value": 7
+      },
+      {
+        "register": "QSERDES_RX0_RX_EQ_OFFSET_ADAPTOR_CNTRL1",
+        "offset": 1808,
+        "value": 23
+      },
+      {
+        "register": "QSERDES_RX0_RX_OFFSET_ADAPTOR_CNTRL2",
+        "offset": 1812,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_RX0_RX_IDAC_MEASURE_TIME",
+        "offset": 1792,
+        "value": 32
+      },
+      {
+        "register": "QSERDES_RX0_RX_IDAC_TSETTLE_LOW",
+        "offset": 1784,
+        "value": 128
+      },
+      {
+        "register": "QSERDES_RX0_RX_IDAC_TSETTLE_HIGH",
+        "offset": 1788,
+        "value": 1
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_00_LOW",
+        "offset": 1904,
+        "value": 63
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_00_HIGH",
+        "offset": 1908,
+        "value": 255
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_00_HIGH2",
+        "offset": 1912,
+        "value": 255
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_00_HIGH3",
+        "offset": 1916,
+        "value": 127
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_00_HIGH4",
+        "offset": 1920,
+        "value": 44
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_01_LOW",
+        "offset": 1924,
+        "value": 109
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_01_HIGH",
+        "offset": 1928,
+        "value": 109
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_01_HIGH2",
+        "offset": 1932,
+        "value": 237
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_01_HIGH3",
+        "offset": 1936,
+        "value": 59
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_01_HIGH4",
+        "offset": 1940,
+        "value": 60
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_10_LOW",
+        "offset": 1944,
+        "value": 224
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_10_HIGH",
+        "offset": 1948,
+        "value": 200
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_10_HIGH2",
+        "offset": 1952,
+        "value": 200
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_10_HIGH3",
+        "offset": 1956,
+        "value": 59
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_10_HIGH4",
+        "offset": 1960,
+        "value": 177
+      },
+      {
+        "register": "QSERDES_RX0_DCC_CTRL1",
+        "offset": 1980,
+        "value": 12
+      },
+      {
+        "register": "QSERDES_RX0_GM_CAL",
+        "offset": 1756,
+        "value": 15
+      },
+      {
+        "register": "UFS_PHY_RX_SIGDET_CTRL2",
+        "offset": 3416,
+        "value": 109
+      },
+      {
+        "register": "UFS_PHY_TX_LARGE_AMP_DRV_LVL",
+        "offset": 3120,
+        "value": 16
+      },
+      {
+        "register": "UFS_PHY_TX_SMALL_AMP_DRV_LVL",
+        "offset": 3128,
+        "value": 2
+      },
+      {
+        "register": "UFS_PHY_TX_MID_TERM_CTRL1",
+        "offset": 3544,
+        "value": 67
+      },
+      {
+        "register": "UFS_PHY_DEBUG_BUS_CLKSEL",
+        "offset": 3364,
+        "value": 31
+      },
+      {
+        "register": "UFS_PHY_RX_MIN_HIBERN8_TIME",
+        "offset": 3408,
+        "value": 255
+      },
+      {
+        "register": "UFS_PHY_BIST_FIXED_PAT_CTRL",
+        "offset": 3168,
+        "value": 10
+      }
+    ],
+    "phy_cal_table_rate_A_no_g4": [
+      {
+        "register": "UFS_PHY_POWER_DOWN_CONTROL",
+        "offset": 3076,
+        "value": 1
+      },
+      {
+        "register": "QSERDES_COM_SYSCLK_EN_SEL",
+        "offset": 148,
+        "value": 217
+      },
+      {
+        "register": "QSERDES_COM_HSCLK_SEL",
+        "offset": 344,
+        "value": 17
+      },
+      {
+        "register": "QSERDES_COM_HSCLK_HS_SWITCH_SEL",
+        "offset": 348,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_COM_LOCK_CMP_EN",
+        "offset": 164,
+        "value": 1
+      },
+      {
+        "register": "QSERDES_COM_VCO_TUNE_MAP",
+        "offset": 268,
+        "value": 2
+      },
+      {
+        "register": "QSERDES_COM_PLL_IVCO",
+        "offset": 88,
+        "value": 15
+      },
+      {
+        "register": "QSERDES_COM_VCO_TUNE_INITVAL2",
+        "offset": 292,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_COM_BIN_VCOCAL_HSCLK_SEL",
+        "offset": 444,
+        "value": 17
+      },
+      {
+        "register": "QSERDES_COM_DEC_START_MODE0",
+        "offset": 188,
+        "value": 130
+      },
+      {
+        "register": "QSERDES_COM_CP_CTRL_MODE0",
+        "offset": 116,
+        "value": 6
+      },
+      {
+        "register": "QSERDES_COM_PLL_RCTRL_MODE0",
+        "offset": 124,
+        "value": 22
+      },
+      {
+        "register": "QSERDES_COM_PLL_CCTRL_MODE0",
+        "offset": 132,
+        "value": 54
+      },
+      {
+        "register": "QSERDES_COM_LOCK_CMP1_MODE0",
+        "offset": 172,
+        "value": 255
+      },
+      {
+        "register": "QSERDES_COM_LOCK_CMP2_MODE0",
+        "offset": 176,
+        "value": 12
+      },
+      {
+        "register": "QSERDES_COM_BIN_VCOCAL_CMP_CODE1_MODE0",
+        "offset": 428,
+        "value": 172
+      },
+      {
+        "register": "QSERDES_COM_BIN_VCOCAL_CMP_CODE2_MODE0",
+        "offset": 432,
+        "value": 30
+      },
+      {
+        "register": "QSERDES_COM_DEC_START_MODE1",
+        "offset": 196,
+        "value": 152
+      },
+      {
+        "register": "QSERDES_COM_CP_CTRL_MODE1",
+        "offset": 120,
+        "value": 6
+      },
+      {
+        "register": "QSERDES_COM_PLL_RCTRL_MODE1",
+        "offset": 128,
+        "value": 22
+      },
+      {
+        "register": "QSERDES_COM_PLL_CCTRL_MODE1",
+        "offset": 136,
+        "value": 54
+      },
+      {
+        "register": "QSERDES_COM_LOCK_CMP1_MODE1",
+        "offset": 180,
+        "value": 50
+      },
+      {
+        "register": "QSERDES_COM_LOCK_CMP2_MODE1",
+        "offset": 184,
+        "value": 15
+      },
+      {
+        "register": "QSERDES_COM_BIN_VCOCAL_CMP_CODE1_MODE1",
+        "offset": 436,
+        "value": 221
+      },
+      {
+        "register": "QSERDES_COM_BIN_VCOCAL_CMP_CODE2_MODE1",
+        "offset": 440,
+        "value": 35
+      },
+      {
+        "register": "QSERDES_TX0_PWM_GEAR_1_DIVIDER_BAND0_1",
+        "offset": 1240,
+        "value": 6
+      },
+      {
+        "register": "QSERDES_TX0_PWM_GEAR_2_DIVIDER_BAND0_1",
+        "offset": 1244,
+        "value": 3
+      },
+      {
+        "register": "QSERDES_TX0_PWM_GEAR_3_DIVIDER_BAND0_1",
+        "offset": 1248,
+        "value": 1
+      },
+      {
+        "register": "QSERDES_TX0_PWM_GEAR_4_DIVIDER_BAND0_1",
+        "offset": 1252,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_TX0_LANE_MODE_1",
+        "offset": 1156,
+        "value": 53
+      },
+      {
+        "register": "QSERDES_TX0_TRAN_DRVR_EMP_EN",
+        "offset": 1208,
+        "value": 12
+      },
+      {
+        "register": "QSERDES_RX0_SIGDET_LVL",
+        "offset": 1824,
+        "value": 36
+      },
+      {
+        "register": "QSERDES_RX0_SIGDET_CNTRL",
+        "offset": 1820,
+        "value": 15
+      },
+      {
+        "register": "QSERDES_RX0_SIGDET_DEGLITCH_CNTRL",
+        "offset": 1828,
+        "value": 30
+      },
+      {
+        "register": "QSERDES_RX0_RX_BAND",
+        "offset": 1832,
+        "value": 24
+      },
+      {
+        "register": "QSERDES_RX0_UCDR_FASTLOCK_FO_GAIN",
+        "offset": 1584,
+        "value": 10
+      },
+      {
+        "register": "QSERDES_RX0_UCDR_SO_SATURATION_AND_ENABLE",
+        "offset": 1588,
+        "value": 90
+      },
+      {
+        "register": "QSERDES_RX0_UCDR_PI_CONTROLS",
+        "offset": 1604,
+        "value": 241
+      },
+      {
+        "register": "QSERDES_RX0_UCDR_FASTLOCK_COUNT_LOW",
+        "offset": 1596,
+        "value": 128
+      },
+      {
+        "register": "QSERDES_RX0_UCDR_PI_CTRL2",
+        "offset": 1608,
+        "value": 128
+      },
+      {
+        "register": "QSERDES_RX0_UCDR_FO_GAIN",
+        "offset": 1544,
+        "value": 14
+      },
+      {
+        "register": "QSERDES_RX0_UCDR_SO_GAIN",
+        "offset": 1556,
+        "value": 4
+      },
+      {
+        "register": "QSERDES_RX0_RX_TERM_BW",
+        "offset": 1664,
+        "value": 27
+      },
+      {
+        "register": "QSERDES_RX0_RX_EQU_ADAPTOR_CNTRL2",
+        "offset": 1772,
+        "value": 6
+      },
+      {
+        "register": "QSERDES_RX0_RX_EQU_ADAPTOR_CNTRL3",
+        "offset": 1776,
+        "value": 4
+      },
+      {
+        "register": "QSERDES_RX0_RX_EQU_ADAPTOR_CNTRL4",
+        "offset": 1780,
+        "value": 29
+      },
+      {
+        "register": "QSERDES_RX0_RX_OFFSET_ADAPTOR_CNTRL2",
+        "offset": 1812,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_RX0_RX_IDAC_MEASURE_TIME",
+        "offset": 1792,
+        "value": 16
+      },
+      {
+        "register": "QSERDES_RX0_RX_IDAC_TSETTLE_LOW",
+        "offset": 1784,
+        "value": 192
+      },
+      {
+        "register": "QSERDES_RX0_RX_IDAC_TSETTLE_HIGH",
+        "offset": 1788,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_00_LOW",
+        "offset": 1904,
+        "value": 109
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_00_HIGH",
+        "offset": 1908,
+        "value": 109
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_00_HIGH2",
+        "offset": 1912,
+        "value": 237
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_00_HIGH3",
+        "offset": 1916,
+        "value": 59
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_00_HIGH4",
+        "offset": 1920,
+        "value": 60
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_01_LOW",
+        "offset": 1924,
+        "value": 109
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_01_HIGH",
+        "offset": 1928,
+        "value": 109
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_01_HIGH2",
+        "offset": 1932,
+        "value": 237
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_01_HIGH3",
+        "offset": 1936,
+        "value": 59
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_01_HIGH4",
+        "offset": 1940,
+        "value": 60
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_10_LOW",
+        "offset": 1944,
+        "value": 224
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_10_HIGH",
+        "offset": 1948,
+        "value": 200
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_10_HIGH2",
+        "offset": 1952,
+        "value": 200
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_10_HIGH3",
+        "offset": 1956,
+        "value": 59
+      },
+      {
+        "register": "QSERDES_RX0_RX_MODE_10_HIGH4",
+        "offset": 1960,
+        "value": 177
+      },
+      {
+        "register": "UFS_PHY_RX_SIGDET_CTRL2",
+        "offset": 3416,
+        "value": 109
+      },
+      {
+        "register": "UFS_PHY_TX_LARGE_AMP_DRV_LVL",
+        "offset": 3120,
+        "value": 10
+      },
+      {
+        "register": "UFS_PHY_TX_SMALL_AMP_DRV_LVL",
+        "offset": 3128,
+        "value": 2
+      },
+      {
+        "register": "UFS_PHY_TX_MID_TERM_CTRL1",
+        "offset": 3544,
+        "value": 67
+      },
+      {
+        "register": "UFS_PHY_DEBUG_BUS_CLKSEL",
+        "offset": 3364,
+        "value": 31
+      },
+      {
+        "register": "UFS_PHY_RX_MIN_HIBERN8_TIME",
+        "offset": 3408,
+        "value": 255
+      },
+      {
+        "register": "UFS_PHY_PLL_CNTL",
+        "offset": 3116,
+        "value": 3
+      },
+      {
+        "register": "UFS_PHY_TIMER_20US_CORECLK_STEPS_MSB",
+        "offset": 3084,
+        "value": 22
+      },
+      {
+        "register": "UFS_PHY_TIMER_20US_CORECLK_STEPS_LSB",
+        "offset": 3088,
+        "value": 216
+      },
+      {
+        "register": "UFS_PHY_TX_PWM_GEAR_BAND",
+        "offset": 3424,
+        "value": 170
+      },
+      {
+        "register": "UFS_PHY_TX_HS_GEAR_BAND",
+        "offset": 3432,
+        "value": 6
+      },
+      {
+        "register": "UFS_PHY_TX_HSGEAR_CAPABILITY",
+        "offset": 3188,
+        "value": 3
+      },
+      {
+        "register": "UFS_PHY_RX_HSGEAR_CAPABILITY",
+        "offset": 3252,
+        "value": 3
+      }
+    ],
+    "phy_cal_table_2nd_lane": [
+      {
+        "register": "QSERDES_TX1_PWM_GEAR_1_DIVIDER_BAND0_1",
+        "offset": 2264,
+        "value": 6
+      },
+      {
+        "register": "QSERDES_TX1_PWM_GEAR_2_DIVIDER_BAND0_1",
+        "offset": 2268,
+        "value": 3
+      },
+      {
+        "register": "QSERDES_TX1_PWM_GEAR_3_DIVIDER_BAND0_1",
+        "offset": 2272,
+        "value": 1
+      },
+      {
+        "register": "QSERDES_TX1_PWM_GEAR_4_DIVIDER_BAND0_1",
+        "offset": 2276,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_TX1_LANE_MODE_1",
+        "offset": 2180,
+        "value": 229
+      },
+      {
+        "register": "QSERDES_TX1_TRAN_DRVR_EMP_EN",
+        "offset": 2232,
+        "value": 12
+      },
+      {
+        "register": "QSERDES_RX1_SIGDET_LVL",
+        "offset": 2848,
+        "value": 36
+      },
+      {
+        "register": "QSERDES_RX1_SIGDET_CNTRL",
+        "offset": 2844,
+        "value": 15
+      },
+      {
+        "register": "QSERDES_RX1_SIGDET_DEGLITCH_CNTRL",
+        "offset": 2852,
+        "value": 30
+      },
+      {
+        "register": "QSERDES_RX1_RX_BAND",
+        "offset": 2856,
+        "value": 24
+      },
+      {
+        "register": "QSERDES_RX1_UCDR_FASTLOCK_FO_GAIN",
+        "offset": 2608,
+        "value": 10
+      },
+      {
+        "register": "QSERDES_RX1_UCDR_SO_SATURATION_AND_ENABLE",
+        "offset": 2612,
+        "value": 90
+      },
+      {
+        "register": "QSERDES_RX1_UCDR_PI_CONTROLS",
+        "offset": 2628,
+        "value": 241
+      },
+      {
+        "register": "QSERDES_RX1_UCDR_FASTLOCK_COUNT_LOW",
+        "offset": 2620,
+        "value": 128
+      },
+      {
+        "register": "QSERDES_RX1_UCDR_PI_CTRL2",
+        "offset": 2632,
+        "value": 129
+      },
+      {
+        "register": "QSERDES_RX1_UCDR_FO_GAIN",
+        "offset": 2568,
+        "value": 14
+      },
+      {
+        "register": "QSERDES_RX1_UCDR_SO_GAIN",
+        "offset": 2580,
+        "value": 4
+      },
+      {
+        "register": "QSERDES_RX1_RX_TERM_BW",
+        "offset": 2688,
+        "value": 111
+      },
+      {
+        "register": "QSERDES_RX1_RX_EQU_ADAPTOR_CNTRL1",
+        "offset": 2792,
+        "value": 4
+      },
+      {
+        "register": "QSERDES_RX1_RX_EQU_ADAPTOR_CNTRL2",
+        "offset": 2796,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_RX1_RX_EQU_ADAPTOR_CNTRL3",
+        "offset": 2800,
+        "value": 9
+      },
+      {
+        "register": "QSERDES_RX1_RX_EQU_ADAPTOR_CNTRL4",
+        "offset": 2804,
+        "value": 7
+      },
+      {
+        "register": "QSERDES_RX1_RX_EQ_OFFSET_ADAPTOR_CNTRL1",
+        "offset": 2832,
+        "value": 23
+      },
+      {
+        "register": "QSERDES_RX1_RX_OFFSET_ADAPTOR_CNTRL2",
+        "offset": 2836,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_RX1_RX_IDAC_MEASURE_TIME",
+        "offset": 2816,
+        "value": 32
+      },
+      {
+        "register": "QSERDES_RX1_RX_IDAC_TSETTLE_LOW",
+        "offset": 2808,
+        "value": 128
+      },
+      {
+        "register": "QSERDES_RX1_RX_IDAC_TSETTLE_HIGH",
+        "offset": 2812,
+        "value": 1
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_00_LOW",
+        "offset": 2928,
+        "value": 63
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_00_HIGH",
+        "offset": 2932,
+        "value": 255
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_00_HIGH2",
+        "offset": 2936,
+        "value": 255
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_00_HIGH3",
+        "offset": 2940,
+        "value": 127
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_00_HIGH4",
+        "offset": 2944,
+        "value": 44
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_01_LOW",
+        "offset": 2948,
+        "value": 109
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_01_HIGH",
+        "offset": 2952,
+        "value": 109
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_01_HIGH2",
+        "offset": 2956,
+        "value": 237
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_01_HIGH3",
+        "offset": 2960,
+        "value": 59
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_01_HIGH4",
+        "offset": 2964,
+        "value": 60
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_10_LOW",
+        "offset": 2968,
+        "value": 224
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_10_HIGH",
+        "offset": 2972,
+        "value": 200
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_10_HIGH2",
+        "offset": 2976,
+        "value": 200
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_10_HIGH3",
+        "offset": 2980,
+        "value": 59
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_10_HIGH4",
+        "offset": 2984,
+        "value": 177
+      },
+      {
+        "register": "QSERDES_RX1_DCC_CTRL1",
+        "offset": 3004,
+        "value": 12
+      },
+      {
+        "register": "QSERDES_RX1_GM_CAL",
+        "offset": 2780,
+        "value": 15
+      },
+      {
+        "register": "UFS_PHY_MULTI_LANE_CTRL1",
+        "offset": 3552,
+        "value": 2
+      }
+    ],
+    "phy_cal_table_2nd_lane_no_g4": [
+      {
+        "register": "QSERDES_TX1_PWM_GEAR_1_DIVIDER_BAND0_1",
+        "offset": 2264,
+        "value": 6
+      },
+      {
+        "register": "QSERDES_TX1_PWM_GEAR_2_DIVIDER_BAND0_1",
+        "offset": 2268,
+        "value": 3
+      },
+      {
+        "register": "QSERDES_TX1_PWM_GEAR_3_DIVIDER_BAND0_1",
+        "offset": 2272,
+        "value": 1
+      },
+      {
+        "register": "QSERDES_TX1_PWM_GEAR_4_DIVIDER_BAND0_1",
+        "offset": 2276,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_TX1_LANE_MODE_1",
+        "offset": 2180,
+        "value": 53
+      },
+      {
+        "register": "QSERDES_TX1_TRAN_DRVR_EMP_EN",
+        "offset": 2232,
+        "value": 12
+      },
+      {
+        "register": "QSERDES_RX1_SIGDET_LVL",
+        "offset": 2848,
+        "value": 36
+      },
+      {
+        "register": "QSERDES_RX1_SIGDET_CNTRL",
+        "offset": 2844,
+        "value": 15
+      },
+      {
+        "register": "QSERDES_RX1_SIGDET_DEGLITCH_CNTRL",
+        "offset": 2852,
+        "value": 30
+      },
+      {
+        "register": "QSERDES_RX1_RX_BAND",
+        "offset": 2856,
+        "value": 24
+      },
+      {
+        "register": "QSERDES_RX1_UCDR_FASTLOCK_FO_GAIN",
+        "offset": 2608,
+        "value": 10
+      },
+      {
+        "register": "QSERDES_RX1_UCDR_SO_SATURATION_AND_ENABLE",
+        "offset": 2612,
+        "value": 90
+      },
+      {
+        "register": "QSERDES_RX1_UCDR_PI_CONTROLS",
+        "offset": 2628,
+        "value": 241
+      },
+      {
+        "register": "QSERDES_RX1_UCDR_FASTLOCK_COUNT_LOW",
+        "offset": 2620,
+        "value": 128
+      },
+      {
+        "register": "QSERDES_RX1_UCDR_PI_CTRL2",
+        "offset": 2632,
+        "value": 128
+      },
+      {
+        "register": "QSERDES_RX1_UCDR_FO_GAIN",
+        "offset": 2568,
+        "value": 14
+      },
+      {
+        "register": "QSERDES_RX1_UCDR_SO_GAIN",
+        "offset": 2580,
+        "value": 4
+      },
+      {
+        "register": "QSERDES_RX1_RX_TERM_BW",
+        "offset": 2688,
+        "value": 27
+      },
+      {
+        "register": "QSERDES_RX1_RX_EQU_ADAPTOR_CNTRL2",
+        "offset": 2796,
+        "value": 6
+      },
+      {
+        "register": "QSERDES_RX1_RX_EQU_ADAPTOR_CNTRL3",
+        "offset": 2800,
+        "value": 4
+      },
+      {
+        "register": "QSERDES_RX1_RX_EQU_ADAPTOR_CNTRL4",
+        "offset": 2804,
+        "value": 29
+      },
+      {
+        "register": "QSERDES_RX1_RX_OFFSET_ADAPTOR_CNTRL2",
+        "offset": 2836,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_RX1_RX_IDAC_MEASURE_TIME",
+        "offset": 2816,
+        "value": 16
+      },
+      {
+        "register": "QSERDES_RX1_RX_IDAC_TSETTLE_LOW",
+        "offset": 2808,
+        "value": 192
+      },
+      {
+        "register": "QSERDES_RX1_RX_IDAC_TSETTLE_HIGH",
+        "offset": 2812,
+        "value": 0
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_00_LOW",
+        "offset": 2928,
+        "value": 109
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_00_HIGH",
+        "offset": 2932,
+        "value": 109
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_00_HIGH2",
+        "offset": 2936,
+        "value": 237
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_00_HIGH3",
+        "offset": 2940,
+        "value": 59
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_00_HIGH4",
+        "offset": 2944,
+        "value": 60
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_01_LOW",
+        "offset": 2948,
+        "value": 109
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_01_HIGH",
+        "offset": 2952,
+        "value": 109
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_01_HIGH2",
+        "offset": 2956,
+        "value": 237
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_01_HIGH3",
+        "offset": 2960,
+        "value": 59
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_01_HIGH4",
+        "offset": 2964,
+        "value": 60
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_10_LOW",
+        "offset": 2968,
+        "value": 224
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_10_HIGH",
+        "offset": 2972,
+        "value": 200
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_10_HIGH2",
+        "offset": 2976,
+        "value": 200
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_10_HIGH3",
+        "offset": 2980,
+        "value": 59
+      },
+      {
+        "register": "QSERDES_RX1_RX_MODE_10_HIGH4",
+        "offset": 2984,
+        "value": 177
+      },
+      {
+        "register": "UFS_PHY_MULTI_LANE_CTRL1",
+        "offset": 3552,
+        "value": 2
+      }
+    ],
+    "phy_cal_table_rate_B": [
+      {
+        "register": "QSERDES_COM_VCO_TUNE_MAP",
+        "offset": 268,
+        "value": 6
+      }
+    ]
+  }
+}

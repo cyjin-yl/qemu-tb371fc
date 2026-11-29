@@ -1,0 +1,18 @@
+{
+  "kind": "normal-userspace-serial-qualification-rejected",
+  "qualified": false,
+  "returncode": 1,
+  "command": [
+    "python3",
+    "/work/r7-native-psci-init-1248-20261129-14/collect-native-userspace.py"
+  ],
+  "stdout": "",
+  "stderr": "Traceback (most recent call last):\n  File \"/work/r7-native-psci-init-1248-20261129-14/collect-native-userspace.py\", line 49, in records\n    value, end = json.JSONDecoder().raw_decode(normalized.decode(\"ascii\"))\n                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/json/decoder.py\", line 361, in raw_decode\n    obj, end = self.scan_once(s, idx)\n               ~~~~~~~~~~~~~~^^^^^^^^\njson.decoder.JSONDecodeError: Invalid control character at: line 1 column 641 (char 640)\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/work/r7-native-psci-init-1248-20261129-14/collect-native-userspace.py\", line 155, in <module>\n    main()\n    ~~~~^^\n  File \"/work/r7-native-psci-init-1248-20261129-14/collect-native-userspace.py\", line 78, in main\n    parsed = records(raw)\n  File \"/work/r7-native-psci-init-1248-20261129-14/collect-native-userspace.py\", line 51, in records\n    assert consumed < 16384, \"proof record is not bounded valid JSON\"\n           ^^^^^^^^^^^^^^^^\nAssertionError: proof record is not bounded valid JSON\n",
+  "collector_sha256": "80b53b98087d29d1868ac839d231989063003d7048c72aada2fcd82076ca2272",
+  "serial": {
+    "bytes": 4537373,
+    "sha256": "e4b10a4894c36d8e5fcbf1abf81ff6cab1fe3f2615a1d561c876ddbaa7d15d00"
+  },
+  "launcher_result_sha256": "72573f8cbde490d09bdfa7b776c6aa52b38c738b19d329880c1242842ad534fd",
+  "complete_proof_receipt_exists": false
+}

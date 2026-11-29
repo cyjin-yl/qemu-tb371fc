@@ -21,11 +21,55 @@
 #include "helper.h"
 #include "kvm-consts.h"
 #include "qemu/main-loop.h"
+#include "hw/core/smccc-provider.h"
+#include "qapi/error.h"
 #include "system/runstate.h"
 #include "internals.h"
 #include "arm-powerctl.h"
 #include "target/arm/multiprocessing.h"
 #include "target/arm/trace.h"
+
+/*
+ * A board may explicitly attach a narrow SMCCC provider. Existing machines
+ * have no such link, and ordinary PSCI dispatch remains authoritative.
+ */
+static bool arm_try_smccc_provider(ARMCPU *cpu)
+{
+    CPUARMState *env = &cpu->env;
+    Object *provider;
+    SmcccProviderClass *klass;
+    uint64_t args[8];
+    unsigned i;
+
+    if (cpu->psci_conduit != QEMU_PSCI_CONDUIT_SMC ||
+        !object_property_find(OBJECT(cpu), SMCCC_PROVIDER_LINK)) {
+        return false;
+    }
+    provider = object_property_get_link(OBJECT(cpu), SMCCC_PROVIDER_LINK,
+                                        &error_abort);
+    if (!provider || !object_dynamic_cast(provider, TYPE_SMCCC_PROVIDER)) {
+        return false;
+    }
+    klass = SMCCC_PROVIDER_GET_CLASS(provider);
+    if (!klass->call) {
+        return false;
+    }
+    for (i = 0; i < ARRAY_SIZE(args); i++) {
+        args[i] = is_a64(env) ? env->xregs[i] : env->regs[i];
+    }
+    g_assert(bql_locked());
+    if (!klass->call(provider, args, is_a64(env))) {
+        return false;
+    }
+    for (i = 0; i < 4; i++) {
+        if (is_a64(env)) {
+            env->xregs[i] = args[i];
+        } else {
+            env->regs[i] = args[i];
+        }
+    }
+    return true;
+}
 
 bool arm_is_psci_call(ARMCPU *cpu, int excp_type)
 {
@@ -255,7 +299,12 @@ void arm_handle_psci_call(ARMCPU *cpu)
         break;
     case QEMU_PSCI_0_1_FN_MIGRATE:
     case QEMU_PSCI_0_2_FN_MIGRATE:
+        ret = QEMU_PSCI_RET_NOT_SUPPORTED;
+        break;
     default:
+        if (arm_try_smccc_provider(cpu)) {
+            return;
+        }
         ret = QEMU_PSCI_RET_NOT_SUPPORTED;
         break;
     }
