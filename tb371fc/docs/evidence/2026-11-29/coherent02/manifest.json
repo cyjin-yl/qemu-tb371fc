@@ -1,0 +1,39 @@
+{
+  "binary_sha256": "7b423554aaaaf0cd0503b067edbfd48be3bf32f87af42598fb85c7f7e658987c",
+  "files": {
+    "build-result.json": {
+      "source": "/work/qemu-final-userspace-1248/coherent02/build-result.json",
+      "bytes": 8745,
+      "sha256": "ec6764e4cccd7d8d0f07ae4d518db1285d35d8b496f04681058098185e465d10"
+    },
+    "device-suites.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c2g1/result.json",
+      "bytes": 37449,
+      "sha256": "12f8e75f1940955e77ce81810cde33fffc5b1c69efbac47068ed7f9d7202d224"
+    },
+    "sdcc2-result.json": {
+      "source": "/work/qemu-final-userspace-1248/coherent02/sdcc2-evidence/result.json",
+      "bytes": 29600,
+      "sha256": "e3dbeecd29275241826d3663e49f26170a5f47ea9734bb74c5e9aa385b32d40f"
+    },
+    "sdcc2-first-fixture-failure.json": {
+      "source": "/work/qemu-final-userspace-1248/coherent02/sdcc2-evidence/failed-first-run-result.json",
+      "bytes": 22563,
+      "sha256": "814e26f266b874bdd0e207ed4452b38b50fdb93586ad76fd26cdb3030f557499"
+    },
+    "linux12-userspace-result.json": {
+      "source": "/work/qemu-final-userspace-1248/linux12-evidence/native-userspace-result.json",
+      "bytes": 13016,
+      "sha256": "26c5151d582cf56fa6533f8cfac2d04cd9e8ed20b95ebcb33182780ff7e7fa01"
+    },
+    "captured-boot-progress.json": {
+      "sha256": "b713ed506974150dd14fe7b72924c7dff6c1bfd5ce7cbd2bd482ff756a87583a"
+    },
+    "README.md": {
+      "sha256": "bcf7023cdc176755c6922d85f1fb63ac38378170377021939cf0a445c7378e53"
+    }
+  },
+  "total_device_checks": 527,
+  "native_linux_userspace_verified": true,
+  "captured_android_userspace_verified": false
+}

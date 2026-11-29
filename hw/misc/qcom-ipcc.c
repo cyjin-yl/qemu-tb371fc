@@ -33,6 +33,13 @@
  * bound makes hostile guest streams/migrations consume fixed host memory.
  */
 #define IPCC_MAX_PAIRS          4096
+#define IPCC_MAX_PEERS          8
+
+typedef struct QcomIpccPeer {
+    uint16_t recipient;
+    QcomIpccPeerSend send;
+    void *opaque;
+} QcomIpccPeer;
 
 typedef struct QcomIpccPair {
     uint32_t id;
@@ -52,6 +59,8 @@ struct QcomIpccState {
     uint64_t tx_count;
     QcomIpccPeerSend peer_send;
     void *peer_opaque;
+    QcomIpccPeer peers[IPCC_MAX_PEERS];
+    unsigned num_peers;
 };
 
 static QcomIpccPair *ipcc_find(QcomIpccState *s, uint32_t id, bool create)
@@ -135,6 +144,46 @@ void qcom_ipcc_set_peer_send(DeviceState *dev, QcomIpccPeerSend send,
     s->peer_opaque = opaque;
 }
 
+bool qcom_ipcc_add_peer(DeviceState *dev, uint16_t recipient,
+                        QcomIpccPeerSend send, void *opaque, Error **errp)
+{
+    QcomIpccState *s = QCOM_IPCC(dev);
+
+    if (!send || recipient == s->local_client_id ||
+        s->num_peers == IPCC_MAX_PEERS) {
+        error_setg(errp, TYPE_QCOM_IPCC ": invalid peer registration");
+        return false;
+    }
+    for (unsigned i = 0; i < s->num_peers; i++) {
+        if (s->peers[i].recipient == recipient) {
+            error_setg(errp, TYPE_QCOM_IPCC ": duplicate peer %u", recipient);
+            return false;
+        }
+    }
+    s->peers[s->num_peers++] = (QcomIpccPeer) { recipient, send, opaque };
+    return true;
+}
+
+static void ipcc_send_peer(QcomIpccState *s, uint16_t recipient,
+                           uint16_t signal)
+{
+    for (unsigned i = 0; i < s->num_peers; i++) {
+        QcomIpccPeer *p = &s->peers[i];
+
+        if (p->recipient == recipient) {
+            p->send(p->opaque, s->local_client_id, recipient, signal);
+            return;
+        }
+    }
+    if (s->peer_send) {
+        s->peer_send(s->peer_opaque, s->local_client_id, recipient, signal);
+    } else {
+        qemu_log_mask(LOG_UNIMP, TYPE_QCOM_IPCC
+                      ": transmit to unmodeled client %u signal %u; "
+                      "no receive/reply fabricated\n", recipient, signal);
+    }
+}
+
 static void ipcc_clear(QcomIpccState *s)
 {
     memset(s->pairs, 0, sizeof(s->pairs));
@@ -205,14 +254,7 @@ static MemTxResult ipcc_write(void *opaque, hwaddr address, uint64_t value,
         s->last_tx = id;
         s->tx_count++;
         if (recipient != s->local_client_id) {
-            if (s->peer_send) {
-                s->peer_send(s->peer_opaque, s->local_client_id,
-                             recipient, signal);
-            } else {
-                qemu_log_mask(LOG_UNIMP, TYPE_QCOM_IPCC
-                              ": transmit to unmodeled client %u signal %u; "
-                              "no receive/reply fabricated\n", recipient, signal);
-            }
+            ipcc_send_peer(s, recipient, signal);
         }
         return MEMTX_OK;
     case IPCC_RECV_ENABLE:

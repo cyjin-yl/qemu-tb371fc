@@ -1,0 +1,507 @@
+{
+  "schema_version": 1,
+  "source": {
+    "repository": "tem423/android_kernel_lenovo_tb371fc",
+    "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+    "path": "arch/arm64/boot/dts/vendor/qcom/kona-pcie.dtsi",
+    "blob_sha": "230f2b50a990525d654ea328927c4e32c8cac2df",
+    "node": "pcie0"
+  },
+  "sequence": [
+    {
+      "offset": 2112,
+      "value": 3,
+      "delay_us": 0
+    },
+    {
+      "offset": 148,
+      "value": 8,
+      "delay_us": 0
+    },
+    {
+      "offset": 340,
+      "value": 52,
+      "delay_us": 0
+    },
+    {
+      "offset": 364,
+      "value": 8,
+      "delay_us": 0
+    },
+    {
+      "offset": 88,
+      "value": 15,
+      "delay_us": 0
+    },
+    {
+      "offset": 164,
+      "value": 66,
+      "delay_us": 0
+    },
+    {
+      "offset": 272,
+      "value": 36,
+      "delay_us": 0
+    },
+    {
+      "offset": 284,
+      "value": 3,
+      "delay_us": 0
+    },
+    {
+      "offset": 280,
+      "value": 180,
+      "delay_us": 0
+    },
+    {
+      "offset": 268,
+      "value": 2,
+      "delay_us": 0
+    },
+    {
+      "offset": 444,
+      "value": 17,
+      "delay_us": 0
+    },
+    {
+      "offset": 188,
+      "value": 130,
+      "delay_us": 0
+    },
+    {
+      "offset": 212,
+      "value": 3,
+      "delay_us": 0
+    },
+    {
+      "offset": 208,
+      "value": 85,
+      "delay_us": 0
+    },
+    {
+      "offset": 204,
+      "value": 85,
+      "delay_us": 0
+    },
+    {
+      "offset": 176,
+      "value": 26,
+      "delay_us": 0
+    },
+    {
+      "offset": 172,
+      "value": 10,
+      "delay_us": 0
+    },
+    {
+      "offset": 196,
+      "value": 104,
+      "delay_us": 0
+    },
+    {
+      "offset": 224,
+      "value": 2,
+      "delay_us": 0
+    },
+    {
+      "offset": 220,
+      "value": 170,
+      "delay_us": 0
+    },
+    {
+      "offset": 216,
+      "value": 171,
+      "delay_us": 0
+    },
+    {
+      "offset": 184,
+      "value": 52,
+      "delay_us": 0
+    },
+    {
+      "offset": 180,
+      "value": 20,
+      "delay_us": 0
+    },
+    {
+      "offset": 344,
+      "value": 1,
+      "delay_us": 0
+    },
+    {
+      "offset": 116,
+      "value": 6,
+      "delay_us": 0
+    },
+    {
+      "offset": 124,
+      "value": 22,
+      "delay_us": 0
+    },
+    {
+      "offset": 132,
+      "value": 54,
+      "delay_us": 0
+    },
+    {
+      "offset": 120,
+      "value": 6,
+      "delay_us": 0
+    },
+    {
+      "offset": 128,
+      "value": 22,
+      "delay_us": 0
+    },
+    {
+      "offset": 136,
+      "value": 54,
+      "delay_us": 0
+    },
+    {
+      "offset": 432,
+      "value": 30,
+      "delay_us": 0
+    },
+    {
+      "offset": 428,
+      "value": 202,
+      "delay_us": 0
+    },
+    {
+      "offset": 440,
+      "value": 24,
+      "delay_us": 0
+    },
+    {
+      "offset": 436,
+      "value": 162,
+      "delay_us": 0
+    },
+    {
+      "offset": 80,
+      "value": 7,
+      "delay_us": 0
+    },
+    {
+      "offset": 16,
+      "value": 1,
+      "delay_us": 0
+    },
+    {
+      "offset": 28,
+      "value": 49,
+      "delay_us": 0
+    },
+    {
+      "offset": 32,
+      "value": 1,
+      "delay_us": 0
+    },
+    {
+      "offset": 36,
+      "value": 222,
+      "delay_us": 0
+    },
+    {
+      "offset": 40,
+      "value": 7,
+      "delay_us": 0
+    },
+    {
+      "offset": 48,
+      "value": 76,
+      "delay_us": 0
+    },
+    {
+      "offset": 52,
+      "value": 6,
+      "delay_us": 0
+    },
+    {
+      "offset": 668,
+      "value": 18,
+      "delay_us": 0
+    },
+    {
+      "offset": 644,
+      "value": 53,
+      "delay_us": 0
+    },
+    {
+      "offset": 572,
+      "value": 17,
+      "delay_us": 0
+    },
+    {
+      "offset": 1308,
+      "value": 3,
+      "delay_us": 0
+    },
+    {
+      "offset": 1304,
+      "value": 28,
+      "delay_us": 0
+    },
+    {
+      "offset": 1316,
+      "value": 30,
+      "delay_us": 0
+    },
+    {
+      "offset": 1256,
+      "value": 0,
+      "delay_us": 0
+    },
+    {
+      "offset": 1260,
+      "value": 14,
+      "delay_us": 0
+    },
+    {
+      "offset": 1264,
+      "value": 74,
+      "delay_us": 0
+    },
+    {
+      "offset": 1268,
+      "value": 15,
+      "delay_us": 0
+    },
+    {
+      "offset": 1460,
+      "value": 4,
+      "delay_us": 0
+    },
+    {
+      "offset": 1076,
+      "value": 127,
+      "delay_us": 0
+    },
+    {
+      "offset": 1092,
+      "value": 112,
+      "delay_us": 0
+    },
+    {
+      "offset": 1296,
+      "value": 23,
+      "delay_us": 0
+    },
+    {
+      "offset": 1236,
+      "value": 4,
+      "delay_us": 0
+    },
+    {
+      "offset": 1240,
+      "value": 7,
+      "delay_us": 0
+    },
+    {
+      "offset": 1432,
+      "value": 212,
+      "delay_us": 0
+    },
+    {
+      "offset": 1436,
+      "value": 84,
+      "delay_us": 0
+    },
+    {
+      "offset": 1440,
+      "value": 219,
+      "delay_us": 0
+    },
+    {
+      "offset": 1444,
+      "value": 59,
+      "delay_us": 0
+    },
+    {
+      "offset": 1448,
+      "value": 49,
+      "delay_us": 0
+    },
+    {
+      "offset": 1412,
+      "value": 36,
+      "delay_us": 0
+    },
+    {
+      "offset": 1416,
+      "value": 228,
+      "delay_us": 0
+    },
+    {
+      "offset": 1420,
+      "value": 236,
+      "delay_us": 0
+    },
+    {
+      "offset": 1424,
+      "value": 59,
+      "delay_us": 0
+    },
+    {
+      "offset": 1428,
+      "value": 54,
+      "delay_us": 0
+    },
+    {
+      "offset": 1392,
+      "value": 63,
+      "delay_us": 0
+    },
+    {
+      "offset": 1396,
+      "value": 63,
+      "delay_us": 0
+    },
+    {
+      "offset": 1400,
+      "value": 255,
+      "delay_us": 0
+    },
+    {
+      "offset": 1404,
+      "value": 127,
+      "delay_us": 0
+    },
+    {
+      "offset": 1408,
+      "value": 20,
+      "delay_us": 0
+    },
+    {
+      "offset": 1276,
+      "value": 0,
+      "delay_us": 0
+    },
+    {
+      "offset": 1272,
+      "value": 192,
+      "delay_us": 0
+    },
+    {
+      "offset": 1120,
+      "value": 48,
+      "delay_us": 0
+    },
+    {
+      "offset": 1124,
+      "value": 0,
+      "delay_us": 0
+    },
+    {
+      "offset": 1468,
+      "value": 12,
+      "delay_us": 0
+    },
+    {
+      "offset": 1244,
+      "value": 27,
+      "delay_us": 0
+    },
+    {
+      "offset": 1032,
+      "value": 12,
+      "delay_us": 0
+    },
+    {
+      "offset": 1044,
+      "value": 3,
+      "delay_us": 0
+    },
+    {
+      "offset": 1464,
+      "value": 48,
+      "delay_us": 0
+    },
+    {
+      "offset": 2468,
+      "value": 1,
+      "delay_us": 0
+    },
+    {
+      "offset": 3216,
+      "value": 0,
+      "delay_us": 0
+    },
+    {
+      "offset": 3136,
+      "value": 1,
+      "delay_us": 0
+    },
+    {
+      "offset": 3144,
+      "value": 1,
+      "delay_us": 0
+    },
+    {
+      "offset": 3152,
+      "value": 0,
+      "delay_us": 0
+    },
+    {
+      "offset": 3252,
+      "value": 51,
+      "delay_us": 0
+    },
+    {
+      "offset": 3260,
+      "value": 0,
+      "delay_us": 0
+    },
+    {
+      "offset": 3296,
+      "value": 88,
+      "delay_us": 0
+    },
+    {
+      "offset": 3236,
+      "value": 15,
+      "delay_us": 0
+    },
+    {
+      "offset": 72,
+      "value": 144,
+      "delay_us": 0
+    },
+    {
+      "offset": 3100,
+      "value": 193,
+      "delay_us": 0
+    },
+    {
+      "offset": 2440,
+      "value": 119,
+      "delay_us": 0
+    },
+    {
+      "offset": 2456,
+      "value": 11,
+      "delay_us": 0
+    },
+    {
+      "offset": 2268,
+      "value": 13,
+      "delay_us": 0
+    },
+    {
+      "offset": 2540,
+      "value": 18,
+      "delay_us": 0
+    },
+    {
+      "offset": 2048,
+      "value": 0,
+      "delay_us": 0
+    },
+    {
+      "offset": 2116,
+      "value": 3,
+      "delay_us": 0
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "schema": "tb371fc-captured-boot-progress-v1",
+  "binary_sha256": "a50b7c93a47f860eb3b311bbdbf095df40404f10bf1bfaef52a93db5ec8f4120",
+  "original_report_sha256": "d205fdafe555d45a217d2ca5054f43d0c61bba95c8eeb9feba2e948d873b49fb",
+  "source_report": "/work/qemu-usb-npu-integration-1248/runtime-output/full08-native001/result.json",
+  "preservation": {
+    "core_input_digests_unchanged": {
+      "kernel": true,
+      "initrd": true,
+      "dtb": true,
+      "bootargs": true
+    },
+    "original_luns": [
+      {
+        "lun": 0,
+        "stat_unchanged": true,
+        "base_sha256_supplied": "26bd4f9ef2849939ceef061fe6eb932a494816ce3ced53ab50ae866ffac616ed",
+        "full_base_digest_rechecked_after_run": false
+      },
+      {
+        "lun": 1,
+        "stat_unchanged": true,
+        "base_sha256_supplied": "a8c8cca1088a61deef8e1c859b60edac7403a72bec70ace756b142233a880c62",
+        "full_base_digest_rechecked_after_run": false
+      },
+      {
+        "lun": 2,
+        "stat_unchanged": true,
+        "base_sha256_supplied": "1a4e833928802a27025931ea1e42807af30845afe283601be9d789a0b2cc8d6a",
+        "full_base_digest_rechecked_after_run": false
+      },
+      {
+        "lun": 3,
+        "stat_unchanged": true,
+        "base_sha256_supplied": "8db33409a712ab168affe1c1b45e41ac0d11f3c240491c665797d251bb37cb49",
+        "full_base_digest_rechecked_after_run": false
+      },
+      {
+        "lun": 4,
+        "stat_unchanged": true,
+        "base_sha256_supplied": "851754fe6beac70fd4c2f8948fab7f412d27f42a319ae77b710169f6ccb64a49",
+        "full_base_digest_rechecked_after_run": false
+      },
+      {
+        "lun": 5,
+        "stat_unchanged": true,
+        "base_sha256_supplied": "2971d0d1abc700528d65b817587ea5b8acfca8ae6830068b07078f9cf1c3cdb3",
+        "full_base_digest_rechecked_after_run": false
+      }
+    ],
+    "preserved": true
+  },
+  "sealed_file_identities_unchanged": true,
+  "qemu_unchanged": true,
+  "outcome": "kernel-failure",
+  "observed_storage": {
+    "scsi_luns": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "block_devices": [
+      "sda",
+      "sdb",
+      "sdc",
+      "sdd",
+      "sde",
+      "sdf"
+    ],
+    "partition_tables_read": [
+      "sda",
+      "sdb",
+      "sdc"
+    ],
+    "prior_unmatched_stream_e0_fault_resolved": true,
+    "description": "Actual captured-kernel SCSI discovery, MODE SENSE and GPT reads, not QTest injection"
+  },
+  "next_failure": {
+    "guest_seconds": 7.863986,
+    "function": "sdhci_msm_probe+0x13a4",
+    "operation": "32-bit write",
+    "address": "0x0880420c",
+    "value": "0x00000a1c",
+    "description": "Unmodeled removable SDHC2 vendor control register"
+  },
+  "android_userspace_observed": false,
+  "resource_outcome": "completed-within-resource-boundary",
+  "peak_sampled_memcg_bytes": 1902559232,
+  "remaining_qemu": [],
+  "standalone_smmu_handoff_gate_completed": false,
+  "limitations": [
+    "Direct kernel handoff, not PBL/XBL/ABL execution",
+    "Unchanged captured ramdisk already contains a Magisk wrapper",
+    "Explicit digital reference profiles; not a silicon attestation",
+    "Base LUN producer seal checked; full 128GB digest was not recomputed"
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "schema": "tb371fc-psci-sleep-contract-evidence-v1",
+  "legacy_source": {
+    "scope": "reject unsupported extended context-loss suspend without entering WFI",
+    "base_sha256": "58b9d3551f02be1b07be1dc605beee6fd2778e2c917b8eb9381f4fda032b8e79",
+    "source_sha256": "5e9ea3879396827927b3737ed3ca6c4738e29d1fcb985bd7666c1710ead05aeb",
+    "patch_sha256": "f733e6f3ef5bc6ebbccddfe6075c296577cd0edc8ebcab722eb237d091080a11",
+    "source": "/work/qemu-psci-wake-1248/legacy/target/arm/tcg/psci.c",
+    "layout": "legacy full03 ARMCPU; no structure changes",
+    "specification": "DEN0022D.b 5.4.5-5.4.6; INVALID_PARAMETERS for unsupported platform power_state; DENIED is OSI-only",
+    "runtime_evidence": "Linux04 register snapshots place seven CPUs at the PSCI SMC with context-loss state0x40000004; the separate reproducer establishes the disabled-Group1 sleep deadlock on the same frozen full03 binary."
+  },
+  "old_reproducer": {
+    "qemu_sha256": "726c5963397fa9f024f3b1ed14f2de18e1feaf6d997d5d543a12ee191d058ad1",
+    "passed": true,
+    "fixed_binary_verified": false,
+    "sources": {
+      "probe.c": "a8163e38a34d9d3f16cad8d4cb4043f32974e92bea795d9e4748f655d96908d1",
+      "start.S": "b3ce21b029d293a5b82389cfc83139d79c0b21defe54634ede00eb8cf661d2b0",
+      "probe.ld": "4f119def629a8242283feeb8ffc8bc23d16d9d6a0f58c95579f177fe407a8e84"
+    }
+  },
+  "fixed_probe": {
+    "qemu_sha256": "7011ab956ff78e918077569cad09f6d339e13d374783cda463b22269c17b0e8b",
+    "passed": true,
+    "fixed_binary_verified": true,
+    "sources": {
+      "probe.c": "a8163e38a34d9d3f16cad8d4cb4043f32974e92bea795d9e4748f655d96908d1",
+      "start.S": "b3ce21b029d293a5b82389cfc83139d79c0b21defe54634ede00eb8cf661d2b0",
+      "probe.ld": "4f119def629a8242283feeb8ffc8bc23d16d9d6a0f58c95579f177fe407a8e84"
+    }
+  },
+  "old_outcomes": [
+    {
+      "name": "run-original",
+      "outcome": "sleep-contract-and-timer-wake-passed",
+      "returncode": 0,
+      "timed_out": null,
+      "child_reaped": true
+    },
+    {
+      "name": "run-extended",
+      "outcome": "old-sleep-stall-reproduced",
+      "returncode": null,
+      "timed_out": true,
+      "child_reaped": true
+    }
+  ],
+  "fixed_outcomes": [
+    {
+      "name": "run-original",
+      "outcome": "sleep-contract-and-timer-wake-passed",
+      "returncode": 0,
+      "child_reaped": true
+    },
+    {
+      "name": "run-extended",
+      "outcome": "sleep-contract-and-timer-wake-passed",
+      "returncode": 0,
+      "child_reaped": true
+    },
+    {
+      "name": "run-extended-scm",
+      "outcome": "sleep-contract-and-timer-wake-passed",
+      "returncode": 0,
+      "child_reaped": true
+    }
+  ],
+  "runtime_scope": "explicit development reference profile; power collapse and resume-at-entrypoint are not implemented",
+  "reference_urls": [
+    "https://documentation-service.arm.com/static/60feb9bf3d73a34b640e1b67",
+    "https://documentation-service.arm.com/static/6703a8b8d7e4b739d817e10d"
+  ]
+}

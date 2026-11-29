@@ -33,6 +33,9 @@ static void ufs_sysbus_init(Object *obj)
     SysbusUfsState *s = SYSBUS_UFS(obj);
 
     sysbus_init_irq(SYS_BUS_DEVICE(obj), &s->ufs.irq);
+    object_property_add_uint32_ptr(obj, "x-crypto-active-requests",
+                                    &s->ufs.crypto.active_requests,
+                                    OBJ_PROP_FLAG_READ);
 }
 
 static const Property ufs_sysbus_props[] = {
@@ -40,6 +43,7 @@ static const Property ufs_sysbus_props[] = {
     DEFINE_PROP_UINT8("nutrs", SysbusUfsState, ufs.params.nutrs, 32),
     DEFINE_PROP_UINT8("nutmrs", SysbusUfsState, ufs.params.nutmrs, 8),
     DEFINE_PROP_BOOL("mcq", SysbusUfsState, ufs.params.mcq, false),
+    DEFINE_PROP_BOOL("crypto", SysbusUfsState, ufs.params.crypto, false),
     DEFINE_PROP_UINT8("mcq-maxq", SysbusUfsState, ufs.params.mcq_maxq, 2),
     DEFINE_PROP_UINT32("wb-max-size", SysbusUfsState, ufs.params.wb_max_size,
                        0x400),
@@ -52,6 +56,11 @@ static const VMStateDescription ufs_sysbus_vmstate = {
     .unmigratable = 1,
 };
 
+static void ufs_sysbus_reset(DeviceState *dev)
+{
+    ufs_reset_controller(&SYSBUS_UFS(dev)->ufs);
+}
+
 static void ufs_sysbus_class_init(ObjectClass *oc, const void *data)
 {
     DeviceClass *dc = DEVICE_CLASS(oc);
@@ -59,6 +68,7 @@ static void ufs_sysbus_class_init(ObjectClass *oc, const void *data)
     dc->realize = ufs_sysbus_realize;
     dc->unrealize = ufs_sysbus_unrealize;
     dc->vmsd = &ufs_sysbus_vmstate;
+    device_class_set_legacy_reset(dc, ufs_sysbus_reset);
     dc->desc = "Universal Flash Storage";
     device_class_set_props(dc, ufs_sysbus_props);
     set_bit(DEVICE_CATEGORY_STORAGE, dc->categories);

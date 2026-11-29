@@ -31,7 +31,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential git ca-certificates \
             python3 python3-venv python3-distlib ninja-build meson pkg-config \
-            libglib2.0-dev libpixman-1-dev zlib1g-dev libfdt-dev device-tree-compiler \
+            libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev device-tree-compiler \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libc6-dev-arm64-cross \
             curl xz-utils bc bison flex libssl-dev libelf-dev util-linux
       - name: Validate original Android input preservation and bounded orchestration
@@ -55,6 +55,13 @@ jobs:
             tests/qtest/tb371fc-smmuv2-test tests/qtest/tb371fc-tlmm-test \
             tests/qtest/tb371fc-pdc-test \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/c-qtest-build.log"
+          ninja -C "$RUNNER_TEMP/qemu-build" -j2 \
+            tests/unit/test-ufs-crypto tests/unit/test-ufs-sg \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-crypto-unit-build.log"
+          "$RUNNER_TEMP/qemu-build/tests/unit/test-ufs-crypto" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-crypto-unit.log"
+          "$RUNNER_TEMP/qemu-build/tests/unit/test-ufs-sg" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-sg-unit.log"
           "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" --version \
             > "$RUNNER_TEMP/tb371fc-results/qemu-version.txt"
           sha256sum "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
@@ -74,6 +81,28 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/psci-cpuidle" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/psci-cpuidle.log"
+      - name: Check sleeping-GIC wake requests and real timer recovery
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_psci_wake_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --expected-qemu-sha256 "$(sha256sum "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" | cut -d ' ' -f 1)" \
+            --out "$RUNNER_TEMP/tb371fc-results/psci-wake-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/psci-wake-reference.log"
+      - name: Check EUD control, secure IO, PDC interrupts and checkpoints
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_eud_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/eud-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/eud-reference.log"
+      - name: Check PDC RPM DDR statistics and migration contracts
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_aoss_stats.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/aoss-stats-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/aoss-stats-reference.log"
       - name: Check CoreSight TMC probe, ETF RAM, lock, flush and checkpoints
         run: |
           set -euo pipefail
@@ -151,6 +180,34 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/ufs-migration" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-migration.log"
+      - name: Check UFS ICE ciphertext, clock gating, key eviction and migration
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_ice_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ufs-ice-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-ice-reference.log"
+      - name: Execute real TCG UFS SCM calls and raw-key reference checks
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_scm_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ufs-scm-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-scm-reference.log"
+      - name: Check UFS G4 RX capabilities, adaptation state and migrations
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_g4_adaptation.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ufs-g4-adaptation" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-g4-adaptation.log"
+      - name: Check NPU SMEM state provider, source-qualified gates and file migrations
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_npu_smp2p.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/npu-smp2p" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/npu-smp2p.log"
       - name: Run every public component gate sequentially
         run: |
           set -euo pipefail
@@ -163,10 +220,6 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/gpu-smmuv500" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/gpu-smmuv500.log"
-          python3 tb371fc/tests/test_qup_wrapper_reference.py \
-            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
-            --out "$RUNNER_TEMP/tb371fc-results/qup-wrapper-reference" \
-            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/qup-wrapper-reference.log"
           python3 tb371fc/tests/test_cpu_poll_deadlines.py \
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/cpu-poll-deadlines" \
@@ -179,6 +232,59 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/usb-debug-reference" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/usb-debug-reference.log"
+      - name: Check integrated boot devices and migration profiles
+        run: |
+          set -euo pipefail
+          TB371FC_INTEGRATION_QEMU="$RUNNER_TEMP/qemu-build/qemu-system-aarch64"
+          TB371FC_INTEGRATION_SHA="$(sha256sum "$TB371FC_INTEGRATION_QEMU" | cut -d ' ' -f 1)"
+          TB371FC_INTEGRATION_RESULTS="$RUNNER_TEMP/tb371fc-results/integrated-boot"
+          mkdir -p "$TB371FC_INTEGRATION_RESULTS"
+          TB371FC_INTEGRATION_OUT="/tmp/tbi-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          ln -s "$TB371FC_INTEGRATION_RESULTS" "$TB371FC_INTEGRATION_OUT"
+          python3 -B tb371fc/tests/test_qup_wrapper_reference.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/qup-wrapper" \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/qup-wrapper.log"
+          python3 -B tb371fc/tests/test_geni_i2c_native_se4.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/geni-se4-alias" \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/geni-se4-alias.log"
+          python3 -B tb371fc/tests/test_ufs_reference_migration.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/ufs-reference" \
+            --qemu-sha256 "$TB371FC_INTEGRATION_SHA" \
+            --source "$GITHUB_WORKSPACE" \
+            --expected-bad-state reject \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/ufs-reference.log"
+          python3 -B tb371fc/tests/test_ufs_qref_handoff.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/ufs-qref" \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/ufs-qref.log"
+          # The standalone UFS GDSC retention suite has no completed runtime qualification yet.
+          python3 -B tb371fc/tests/test_pcie_sm8250.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/pcie-rc0" \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/pcie-rc0.log"
+          python3 -B tb371fc/tests/test_pcie_empty_reference.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/pcie-empty" \
+            --capture tb371fc/data/pcie-captured-inputs.json \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/pcie-empty.log"
+          python3 -B tb371fc/tests/test_pcie_migration_invariants.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/pcie-malformed" \
+            --capture tb371fc/data/pcie-captured-inputs.json \
+            --expect-reject \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/pcie-malformed.log"
+          python3 -B tb371fc/tests/test_pcie_profile_selection.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/pcie-profiles" \
+            --qemu-sha256 "$TB371FC_INTEGRATION_SHA" \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/pcie-profiles.log"
+          python3 -B tb371fc/tests/test_sdhci_sm8250.py \
+            --qemu "$TB371FC_INTEGRATION_QEMU" \
+            --out "$TB371FC_INTEGRATION_OUT/sdcc2" \
+            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/sdcc2.log"
       - name: Build the pinned unpatched Linux input
         run: |
           set -euo pipefail
@@ -230,6 +336,8 @@ jobs:
           path: |
             ${{ runner.temp }}/tb371fc-results/
             !${{ runner.temp }}/tb371fc-results/psci-cpuidle/streams/*.mig
+            !${{ runner.temp }}/tb371fc-results/eud-reference/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/aoss-stats-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/coresight-tmc/streams/*.mig
             !${{ runner.temp }}/tb371fc-results/coresight-replicator/streams/*.mig
             !${{ runner.temp }}/tb371fc-results/coresight-funnel/streams/*.mig
@@ -244,6 +352,14 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/linux-ufs-migration/disk.raw
             !${{ runner.temp }}/tb371fc-results/linux-ufs-pm-migration/checkpoint.migration
             !${{ runner.temp }}/tb371fc-results/linux-ufs-pm-migration/disk.raw
+            !${{ runner.temp }}/tb371fc-results/ufs-ice-reference/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/ufs-ice-reference/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/ufs-scm-reference/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/ufs-scm-reference/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/ufs-g4-adaptation/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/integrated-boot/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/integrated-boot/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/integrated-boot/**/*.mig
             ${{ runner.temp }}/clean-linux/artifacts/
             ${{ runner.temp }}/qemu-build/qemu-system-aarch64
             ${{ runner.temp }}/qemu-build/tests/qtest/tb371fc-smmuv2-test
@@ -277,7 +393,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential git ca-certificates \
             python3 python3-venv python3-distlib ninja-build meson pkg-config \
-            libglib2.0-dev libpixman-1-dev zlib1g-dev libfdt-dev \
+            libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
       - name: Build the CPU test configuration with the generic loader
         run: |
@@ -287,7 +403,7 @@ jobs:
           cd "$RUNNER_TEMP/a77-build"
           "$repo/configure" --target-list=aarch64-softmmu \
             --with-devices-aarch64=a77-test --without-default-devices \
-            --without-default-features --enable-system --enable-tcg --enable-fdt \
+            --without-default-features --enable-system --enable-tcg --enable-fdt --enable-gcrypt \
             --disable-docs --disable-tools --disable-guest-agent \
             2>&1 | tee "$RUNNER_TEMP/a77-results/configure.log"
           ninja -j2 qemu-system-aarch64 tests/qtest/qos-test \
@@ -335,6 +451,6 @@ jobs:
         run: |
           printf '%s\n' \
             'The isolated A77 job requires 852 guest instruction/ID/PMU checks across nine configurations and two invalid-configuration rejections.' \
-            'A separate 17-case PCI UFS regression covers the shared controller core, legacy and MCQ crypto rejection without skips.' \
+            'The full PCI UFS regression covers the shared controller core, legacy and MCQ crypto rejection without skips.' \
             'These architectural checks do not validate silicon cache capacities, cache timing, DSU behavior or performance.' \
             >> "$GITHUB_STEP_SUMMARY"

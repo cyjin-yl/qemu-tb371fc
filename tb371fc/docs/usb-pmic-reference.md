@@ -17,7 +17,7 @@ documented GCC parentless gate reference. It requires the reference SPMI map.
 The default board profile remains unchanged. Machine, SPMI, PMIC and controller
 configuration identities are checked during migration.
 
-## Integration on the public R7 baseline
+## PR86 donor integration on the public R7 baseline
 
 The USB/PMIC controller implementations, PHY table and existing tests are
 imported from PR76 full12, compiled source tree
@@ -35,6 +35,11 @@ test pins, ADC samples or simulated partner are enabled by default.
 A parentless branch can acknowledge a digital gate request with an unknown
 zero numeric rate. A named PHY parent or a connected stopped source remains
 unavailable. This is an explicit reference policy, not a measured TB371FC clock.
+
+The preceding subsection records the PR86 donor scope. The integrated userspace
+branch also retains its separately selected UFS/ICE, PCIe, SDCC2, NPU and EUD
+profiles. Their configuration identities and runtime qualification are independent.
+The EUD ownership rules below select a single owner of the mode word.
 
 ## Source binding
 

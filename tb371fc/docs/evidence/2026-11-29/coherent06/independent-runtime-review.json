@@ -1,0 +1,279 @@
+{
+  "schema": "coherent06-independent-readonly-review-v1",
+  "reviewer": "/root/xnu_chain",
+  "reviewed_utc": "2026-11-29T07:00:09.934832+00:00",
+  "review_passed": true,
+  "scope": "Second-person read-only review of already executed coherent06 build/component reports and native06 logs. No new guest, migration stream, reverse engineering, source change or push. Linux16 not re-reviewed in this receipt.",
+  "source_git_commit": "38d75bb99e1be8f2a7f0c809881dfc67c0eb933d",
+  "binary": {
+    "path": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64",
+    "sha256": "b9a67d8be85aaac728a6dccccd67ed36b4cea419783e45282ceb1530141816b3",
+    "bytes": 69125088,
+    "independently_read_and_hashed": true
+  },
+  "build_receipt": {
+    "path": "/work/qemu-final-userspace-1248/build-coherent06-result.json",
+    "sha256": "94271d2f3cd5fd9f9e096884b21776b956417af97fe4ec59177bab0cac7063cb",
+    "passed": true,
+    "source_unchanged": true
+  },
+  "reviewed_merge_after_files_match_frozen_suite_manifest": {
+    "count": 17,
+    "paths": [
+      ".github/workflows/tb371fc.yml",
+      "hw/arm/Kconfig",
+      "hw/arm/lenovo-tb371fc.c",
+      "hw/misc/meson.build",
+      "hw/misc/qcom-sm8250-gcc-data.inc",
+      "hw/misc/qcom-sm8250-gcc.c",
+      "hw/misc/qcom-spmi-pmic-arb.c",
+      "hw/usb/meson.build",
+      "hw/usb/qcom-sm8250-usb.c",
+      "include/hw/misc/qcom-sm8250-gcc.h",
+      "tb371fc/docs/gcc-sm8250.md",
+      "tb371fc/docs/usb-pmic-reference.md",
+      "tb371fc/docs/usb-ssphy-tuning-registers.json",
+      "tb371fc/docs/usb-ssphy-tuning.md",
+      "tb371fc/scripts/generate_gcc_sm8250.py",
+      "tb371fc/tests/test_gcc_sm8250.py",
+      "tb371fc/tests/test_usb_reference.py"
+    ]
+  },
+  "component_receipt": {
+    "path": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/result.json",
+    "sha256": "4de30ff60b753fca40a64642586e118f0a56edbff3756f01a3bc0242867ed4ab",
+    "bytes": 68594,
+    "total_checks": 185,
+    "passed": true,
+    "binary_unchanged": true,
+    "source_unchanged": true,
+    "active_qemu_after": [],
+    "suites": [
+      {
+        "name": "cpupoll",
+        "result_sha256": "d145229e9b06b9a474fca10d8efed39e19c492c8bc0abf4540579a51a99d0d2b",
+        "check_count": 7,
+        "all_check_flags_true": true,
+        "unique_check_names": true,
+        "returncode": 0,
+        "no_active_qemu_after": true,
+        "cpu_recomputed": {
+          "operations": 1795,
+          "families": {
+            "llcc": 1538,
+            "gpu-cx": 257
+          },
+          "controls": [
+            {
+              "name": "llcc.invalid_recipe",
+              "control": 157335552,
+              "status": 157335556,
+              "first": 3,
+              "second": 2,
+              "mask": 3,
+              "expected": 1,
+              "budget_us": 100,
+              "delay_us": 0,
+              "expected_timeout": true,
+              "mutate_sid1_attr_after_delay": false,
+              "observed_status": 2,
+              "polls": 29,
+              "timeout": 1,
+              "current_el": 8,
+              "daif": 960,
+              "started": 971706,
+              "ended": 975219,
+              "frequency": 19200000,
+              "poll_started": 971749,
+              "budget_ticks": 1920
+            },
+            {
+              "name": "gpu-cx.parent_off",
+              "control": 64557164,
+              "status": 64558400,
+              "first": 2629632,
+              "second": null,
+              "mask": 2147483648,
+              "expected": 2147483648,
+              "budget_us": 1500,
+              "delay_us": 1,
+              "expected_timeout": true,
+              "mutate_sid1_attr_after_delay": false,
+              "observed_status": 0,
+              "polls": 2755,
+              "timeout": 1,
+              "current_el": 8,
+              "daif": 960,
+              "started": 1284302,
+              "ended": 1313401,
+              "frequency": 19200000,
+              "poll_started": 1284582,
+              "budget_ticks": 28800
+            }
+          ],
+          "checks": {
+            "actual_CPU_context": true,
+            "unchanged_Linux_poll_budgets": true,
+            "valid_operations_complete_invalid_operations_timeout": true,
+            "observed_status_follows_operation": true,
+            "negative_controls_remain_known_inactive_until_deadline": true,
+            "normal_QEMU_exit_and_reap": true,
+            "binary_and_fixture_unchanged": true
+          },
+          "host_clock_advance": false,
+          "forced_completion": false,
+          "qtest_clock_step_absent": true,
+          "qemu_returncode": 0,
+          "child_reaped": true,
+          "trace_sha256": "4b0c21c5c1a4950280222aeee5458e6fdf43b0524f0bdb0d0c6b2ca758286a29",
+          "qtest_sha256": "f41e8101bde7e89cf93cc7e65115990cc118496c7e6887f3cac4c9917754b3b0"
+        }
+      },
+      {
+        "name": "llcc",
+        "result_sha256": "16e4dcfe5c76c10449369b48bc44abb33089158fbefed6c05b8f16673542661d",
+        "check_count": 32,
+        "all_check_flags_true": true,
+        "unique_check_names": true,
+        "returncode": 0,
+        "no_active_qemu_after": true
+      },
+      {
+        "name": "gpucx",
+        "result_sha256": "b8786f65961e5a2b66a26b11a5e1ad760c0fd2d140613615c32784d209bd09f2",
+        "check_count": 26,
+        "all_check_flags_true": true,
+        "unique_check_names": true,
+        "returncode": 0,
+        "no_active_qemu_after": true
+      },
+      {
+        "name": "spmi",
+        "result_sha256": "7d73fee0a33ae9ee67ef265a2e6b5e89faf3077dc3115819e546828a1b657c5c",
+        "check_count": 26,
+        "all_check_flags_true": true,
+        "unique_check_names": true,
+        "returncode": 0,
+        "no_active_qemu_after": true
+      },
+      {
+        "name": "usb",
+        "result_sha256": "f5e6ae8386305d45d9efa74b8f659640850921961b2e588d05573511a45cbdbc",
+        "check_count": 46,
+        "all_check_flags_true": true,
+        "unique_check_names": true,
+        "returncode": 0,
+        "no_active_qemu_after": true
+      },
+      {
+        "name": "usbdebug",
+        "result_sha256": "91ae82a28b7cadc756111c20be108030650a1e68095ba484dd00bd156c7fdee8",
+        "check_count": 48,
+        "all_check_flags_true": true,
+        "unique_check_names": true,
+        "returncode": 0,
+        "no_active_qemu_after": true,
+        "process_exits": {
+          "normal_exit": 5,
+          "expected_rejection_exit_1": 13,
+          "all_expected": true
+        }
+      }
+    ]
+  },
+  "native_receipt": {
+    "path": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical06-native001/result.json",
+    "sha256": "16366d4a0f4dab1529d4ff5a8441db35b41f39cbcb7ec42216dfccd81eeac15a",
+    "bytes": 71247,
+    "same_binary_sha256": "b9a67d8be85aaac728a6dccccd67ed36b4cea419783e45282ceb1530141816b3",
+    "scope": "Original Android direct-kernel boot; OEM PBL/XBL/ABL chain is not executed",
+    "executed": true,
+    "outcome": "kernel-failure",
+    "stock_android_boot_passed": false,
+    "android_userspace_observed": false,
+    "all_six_luns_enumerated": true,
+    "lun_log_lines": [
+      {
+        "line": 952,
+        "text": "[    7.815287] scsi 0:0:0:0: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+      },
+      {
+        "line": 989,
+        "text": "[    7.988488] scsi 0:0:0:1: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+      },
+      {
+        "line": 1002,
+        "text": "[    8.063311] scsi 0:0:0:2: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+      },
+      {
+        "line": 1019,
+        "text": "[    8.082399] scsi 0:0:0:3: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+      },
+      {
+        "line": 1022,
+        "text": "[    8.088063] scsi 0:0:0:4: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+      },
+      {
+        "line": 1025,
+        "text": "[    8.098417] scsi 0:0:0:5: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+      }
+    ],
+    "first_fault": {
+      "guest_time_seconds": 10.819163,
+      "address": "00afa658c2000017",
+      "pc": "i2c_smbus_write_word_data+0x28/0xb0",
+      "lr": "hq_batt_id_get+0x34/0xf0",
+      "x0": "00afa658c1ffffff",
+      "x19": "00afa658c1ffffff",
+      "x20": "ffffffc158a6af00",
+      "workqueue": "events power_supply_changed_work",
+      "boundary": "This run records a non-null invalid client-pointer value. It is not the native05 NULL-adapter finding; root cause is not inferred."
+    },
+    "later_fault": {
+      "guest_time_seconds": 11.084182,
+      "pc": "spss_probe+0x1a0/0xba8",
+      "qemu_diagnostic": [
+        "Invalid read at addr 0x780234, size 4, region '(null)', reason: rejected"
+      ],
+      "panic_guest_time_seconds": 11.086892,
+      "panic": "Attempted to kill init! exitcode=0x0000000b"
+    },
+    "printk_log": {
+      "path": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical06-native001/printk-0013/kernel-printk.log",
+      "sha256": "bf503237012335c567ba225b35e2acf799f04e9c5e5351248629f1ddac194d7b",
+      "guest_memory_written": false
+    },
+    "qemu_log": {
+      "path": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical06-native001/qemu.log",
+      "sha256": "0c9b9e36d441d2fde808e7922527cc25c3ad58f15b30e199ff181c006cb2f44b"
+    },
+    "cleanup": {
+      "qemu_returncode": 0,
+      "qmp_quit_acknowledged": true,
+      "qmp_shutdown_normal": true,
+      "final_running": false,
+      "drain_terminal": "reset",
+      "drain_error": null,
+      "prior_command_error": null,
+      "interpretation": "Terminal reset followed acknowledged host-qmp-quit and normal returncode; not a boot or cleanup failure."
+    },
+    "input_preservation": {
+      "base_files_opened_read_only": true,
+      "sealed_file_identities_unchanged": true,
+      "core_input_digests_unchanged": {
+        "kernel": true,
+        "initrd": true,
+        "dtb": true,
+        "bootargs": true
+      },
+      "preserved": true,
+      "full_base_digest_rechecked_before_run": false,
+      "boundary": "Existing preverified LUN seals were consumed; no fresh full-six-LUN hash claim for this run."
+    }
+  },
+  "limitations": [
+    "185 component checks establish the named component contracts on this exact binary, not physical USB attestation or Android boot.",
+    "No standalone UFS GDSC retention qualification is added.",
+    "OEM PBL/XBL/ABL execution and XNU userspace are not established by this review."
+  ]
+}
