@@ -1,0 +1,44 @@
+{
+  "scope": "Original stock06 consumes corrected SPI clock topology",
+  "binary_sha256": "b399159594c988fc75e3292b410690b88d53c95b2955ee2f4bccea86ee92b01c",
+  "original_spi_fifo_probe_completed": true,
+  "absent_touch_identity_rejected_by_original_driver": true,
+  "spi_rejected_access_logged": false,
+  "android_userspace_observed": false,
+  "next_failure": "RPMh late-init bandwidth unvote at address0x50080 data0x40000000; no completion, rpmh_rsc_debug BUG and PID1 panic",
+  "kernel_panicked": true,
+  "qemu_returncode": 0,
+  "runner_returncode": 2,
+  "resource_interrupted": null,
+  "owned_qemu_after": [],
+  "original_inputs_preserved": true,
+  "sealed_file_identities_unchanged": true,
+  "base_files_opened_read_only": true,
+  "selected_printk": [
+    "[    9.235484] [NVT-ts] nvt_driver_init 3423: tp_newdrv_start",
+    "[    9.235558] [NVT-ts] nvt_driver_init 3426: gpio_82 = 0",
+    "[    9.248487] spi_geni 880000.spi: tx_fifo 16 rx_fifo 16 tx_width 32",
+    "[    9.589650] [NVT-ts] nvt_ts_probe 2505: chip is not identified",
+    "[    9.590932] [NVT-ts] nvt_driver_init 3446: finished",
+    "[   19.938756] kernel BUG at drivers/soc/qcom/rpmh-rsc.c:749!",
+    "[   19.939767] pc : rpmh_rsc_debug+0x52c/0x530",
+    "[   19.940056]  rpmh_write_batch+0x2a0/0x2d8",
+    "[   19.940108]  msm_bus_device_late_init+0x34/0x40",
+    "[   19.942653] Kernel panic - not syncing: Attempted to kill init! exitcode=0x0000000b"
+  ],
+  "selected_rpmh_diagnostics": [
+    "qcom-sm8250-rpmh: DRV2 TCS0 CMD6 unsupported msg=00010108 addr=00050080 data=40000000; no completion"
+  ],
+  "receipt_sha256": {
+    "prepare.json": "36b970b8a4b63b4f79375f71cc72268d9756e4376cc3f1cde3876ba10e6c4245",
+    "configuration.json": "5d289c8819e740795fbc46f9e8220f4438dfcd121f796a5a9614240e83640ce1",
+    "argv.json": "265517bbf2674a67b512e62129cda0197650623fdacf3b5a679224b8267bf963",
+    "runner-result.json": "35b8909cd16758aaccc6617f71de17c2cef21a98c480957e9b73637e4fe8b04b",
+    "native001/result.json": "c1e9653b02b6438432892066a0e4d725b927c15a063c1e09b9c9d18501f0b308",
+    "native001/qemu.log": "5ddc7903d673b5fb5b18b1f492acf1bdccc81aa89be15caacbdac1c0e8a543db"
+  },
+  "latest_printk": {
+    "path": "/work/qemu-sdhci-11e00/stock06/native001/printk-0021/kernel-printk.log",
+    "sha256": "fda5a6f13d9ceefadc81348c3107a42f6243450b3f5cb228b0ec4131151a3dca"
+  }
+}

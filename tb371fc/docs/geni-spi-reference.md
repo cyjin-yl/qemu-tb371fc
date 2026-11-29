@@ -32,21 +32,28 @@ The original DTB SHA-256 is
 `5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207`.
 Its `/soc/spi@880000` is `qcom,spi-geni`, status `ok`, with a `0x4000`
 register window and GIC SPI **373**, level high. Wrapper phandle `0x2c0`
-resolves to `/soc/qcom,qupv3_2_geni_se@8c0000`; that wrapper version window
-already belongs to the board's console UART provider.
+resolves to `/soc/qcom,qupv3_2_geni_se@8c0000`. The existing synthetic
+wrapper version word at `0x8c0004` is available when SPI is enabled.
+Its reference value remains `0x20050000`; the qualified diagnostic board
+also provides this word to its I2C profile.
 
 | Input | Original DT binding | QEMU provider |
 | --- | --- | --- |
-| SE clock | GCC ID 120 | `gcc_qupv3_wrap1_s0_clk`, table index 105 |
-| Master AHB | GCC ID 136 | `gcc_qupv3_wrap_1_m_ahb_clk`, index 133 |
-| Slave AHB | GCC ID 137 | `gcc_qupv3_wrap_1_s_ahb_clk`, index 134 |
-| Wrapper reset | Existing GCC wrapper 1 BCR | GPIO reset 25, register `0x18000` |
+| SE clock | GCC ID 120 | `gcc_qupv3_wrap2_s0_clk`, table index 119 |
+| Master AHB | GCC ID 136 | `gcc_qupv3_wrap_2_m_ahb_clk`, index 135 |
+| Slave AHB | GCC ID 137 | `gcc_qupv3_wrap_2_s_ahb_clk`, index 136 |
+| Wrapper reset | GCC wrapper 2 BCR | GPIO reset 26, register `0x1e000` |
 | Peripheral | `/novatek@0`, `novatek,NVT-ts-spi` | CS0, maximum 9.6 MHz |
 | Peripheral GPIOs | TLMM 56 reset; 68 IRQ | Existing TLMM, no invented touch IRQ |
 
 These binding IDs and provider table indices are different numbering schemes.
-The new device joins the existing wrapper reset fanout; it does not replace
-the UART or I2C reset destination. Its clocks use the existing GCC outputs.
+The SPI device joins wrapper 2 I2C instances 15, 16 and 19 on reset 26.
+The older public base retains its legacy console on that same reset; the
+diagnostic board retains its existing console on wrapper 1. Neither is
+rewired by this SPI change. SPI alone also receives
+the wrapper 2 parent clocks, reset and version word. The original Kona
+driver votes master AHB, slave AHB and SE in that order at `0x52010`,
+using bits 2, 1 and 4. Wrapper 1 votes cannot power this controller.
 
 The public consumer is pinned to
 [`9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1`](https://github.com/tem423/android_kernel_lenovo_tb371fc/tree/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1):
@@ -75,8 +82,10 @@ the corresponding complete disassembly SHA-256 is
 
 The machine option is **`geni-spi-reference=on`**. It defaults off, with no
 SPI device or MMIO mapping. The enabled QOM path is
-`/machine/geni-spi-se8`; the existing I2C and UART device classes are unchanged.
-An immutable board migration field rejects a mismatch of this option.
+`/machine/geni-spi-wrap2-s0`; the existing I2C and UART device classes are unchanged.
+An immutable board migration field uses topology profile 2 when enabled
+and rejects the earlier diagnostic wrapper-1 profile as well as an option
+mismatch. The controller transfer-state profile remains unchanged.
 
 The virtual profile is `empty-spi-pullup-v1`, ABI identity `0x47535031`.
 The profile declares SPI protocol value 1 in firmware-revision bits 15:8,
@@ -179,7 +188,7 @@ also needs the accompanying Kconfig/Meson patch. The manifest identifies
 the exact source and evidence hashes; runtime qualification is recorded in
 the separate build receipt rather than inferred from this document.
 
-## Qualified diagnostic candidate and public integration
+## Historical first diagnostic candidate (build06)
 
 The exact new C/header and reviewed board integration built successfully in
 `build06`. The resulting binary SHA-256 is
@@ -217,3 +226,65 @@ clock configuration. They did not validate the original driver's bound
 clock topology. The consumed native run is preserved separately, with no
 original input mutation or live QEMU left behind. See
 [stock05 observed boundary](evidence/2026-11-29/geni-spi-original-stock05.json).
+
+## Corrected original clock contract (build07)
+
+Stock05 exposed an incorrect mapping of the original vendor clock IDs to
+wrapper 1. The exact Kona binding header identifies IDs 120/136/137 as
+wrapper 2 SE0/master AHB/slave AHB. The pinned clock driver supplies vote
+register `0x52010`, masks `0x10`/`0x4`/`0x2`, and BCR26 at `0x1e000`.
+The current mapping table above includes this correction. The historical
+build06 and stock05 receipts remain unchanged.
+
+The board correction also supplies wrapper 2 parent clocks and its existing
+version word when SPI is used without I2C. It preserves all I2C instance
+accessors, unrelated UART reset paths, UFS integration and original inputs.
+The controller's FIFO, IRQ, unsupported-DMA and strict access behavior is
+unchanged; rejected accesses now log their clock and reset state.
+
+The independent fixture now uses the original driver's master-AHB →
+slave-AHB → SE clock order. It verifies that wrong-wrapper votes/reset cannot
+enable SPI, tests SPI with the I2C profile disabled, and checks BCR26 sharing
+with I2C 15/16/19 while leaving wrapper-1 devices untouched. The corrected
+candidate passed all 13 SPI groups, the existing 11 native-SE4 GENI groups,
+and 3 MM8013 scenarios, with source/fixture/binary seals unchanged.
+
+The source contracts are pinned to vendor header SHA-256
+`ec7b2a775a7f96a543c064c7fc733fb83ffa7e3dae3c4bb517200627ae5f7fed`
+and clock driver SHA-256
+`ed208678508c983d0989f1f135fac898c5a9a91c14af1fa42cd7ea2f24cd14cd`.
+See [the corrected wiring review](geni-spi-wrapper2-review.md) and
+[build07 evidence](evidence/2026-11-29/geni-spi-reference-build07.json).
+These tests establish the modeled clock and transfer contract; the next
+unchanged-input native observation remains a separate boot gate.
+
+### Public-base adaptation
+
+The public base already supplies wrapper 2 fabric parents and a legacy
+console destination on reset 26. Its SPI correction preserves those existing
+connections and adds the SPI reset destination to the same splitter. The
+new four-byte wrapper version mapping is present only with SPI enabled; its
+read/write implementation is identical to the qualified diagnostic version
+word after changing only the private field names. This adaptation is subject
+to the clean public build and functional workflow, separately from build07.
+
+## Original stock06: SPI consumer advances
+
+The corrected candidate ran once with the same machine options and unchanged
+original boot inputs and six backing LUNs. The original SPI driver reported
+16-word TX/RX FIFOs and 32-bit FIFO width, completed all three sets of five
+Novatek identity attempts, rejected the all-FF absent chip, and finished its
+driver initialization. No rejected SPI access was logged.
+
+The kernel then reached later bus initialization. Its next real failure was
+an unsupported RPMh late-init bandwidth-unvote command at address `0x50080`,
+data `0x40000000`, followed by the original timeout diagnostic BUG in
+`rpmh_rsc_debug` and a PID 1 panic. Android userspace was not observed. This
+new runtime boundary is separate from the now-consumed SPI probe fix.
+
+See [stock06 native evidence](evidence/2026-11-29/geni-spi-original-stock06.json)
+and [original Image clock relocation proof](geni-spi-original-clock-relocations.json).
+The original image's `gcc_kona_clocks` slots for IDs 120/136/137 resolve by
+actual R_AARCH64_RELATIVE entries to the wrapper-2 clock objects, independently
+confirming the pinned public source mapping. Original backing LUNs remained
+read-only, preservation checks passed, and no owned QEMU remained alive.

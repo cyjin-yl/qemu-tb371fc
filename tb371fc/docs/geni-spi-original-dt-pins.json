@@ -99,12 +99,20 @@
     137
   ],
   "qemu_provider_indices": [
-    105,
-    133,
-    134
+    119,
+    135,
+    136
   ],
-  "reset_provider_index": 25,
+  "reset_provider_index": 26,
   "qemu_register_base": "0x880000",
   "gic_spi": 373,
-  "typed_decode_note": "String properties decoded by DT property type; numeric cells are big-endian u32, including zero-valued reg and GPIO flags."
+  "typed_decode_note": "String properties decoded by DT property type; numeric cells are big-endian u32, including zero-valued reg and GPIO flags.",
+  "qom_path": "/machine/geni-spi-wrap2-s0",
+  "clock_binding_source": {
+    "path": "include/dt-bindings/clock/qcom,gcc-kona.h",
+    "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+    "sha256": "ec7b2a775a7f96a543c064c7fc733fb83ffa7e3dae3c4bb517200627ae5f7fed"
+  },
+  "supersedes_derived_clock_mapping_sha256": "353b2936054367e57162bf0b3d823683c505b846e50c82f71f6ed16d5699a1c8",
+  "raw_dtb_node_data_unchanged": true
 }

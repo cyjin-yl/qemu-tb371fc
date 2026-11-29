@@ -161,6 +161,7 @@ OBJECT_DECLARE_SIMPLE_TYPE(TB371FCMachineState, TB371FC_MACHINE)
 #define TB371FC_PPI_MAINT        9
 
 #define TB371FC_QUP_VERSION      0x20050000
+#define TB371FC_QUP_SPI_VERSION  UINT64_C(0x008c0004)
 
 #define TB371FC_MEMORY_NODE "/memory@80000000"
 #define TB371FC_GCC_NODE "/soc/clock-controller@100000"
@@ -251,6 +252,7 @@ struct TB371FCMachineState {
     bool gcc_boot_configured;
     uint64_t bootstrap_fabric_hz;
     MemoryRegion qup_version;
+    MemoryRegion qup_spi_version;
     MemoryRegion ufs_ice_probe;
     struct arm_boot_info bootinfo;
     int fdt_size;
@@ -295,6 +297,42 @@ static const MemoryRegionOps tb371fc_qup_ops = {
     .valid.min_access_size = 4,
     .valid.max_access_size = 4,
     .valid.unaligned = false,
+};
+
+static MemTxResult tb371fc_qup_spi_version_read(void *opaque, hwaddr offset,
+                                               uint64_t *value, unsigned size,
+                                               MemTxAttrs attrs)
+{
+    if (offset == 0 && size == 4) {
+        *value = TB371FC_QUP_VERSION;
+        return MEMTX_OK;
+    }
+
+    qemu_log_mask(LOG_GUEST_ERROR,
+                  "tb371fc: rejected reference QUP version read at 0x%"
+                  HWADDR_PRIx " size=%u\n",
+                  TB371FC_QUP_SPI_VERSION + offset, size);
+    *value = 0;
+    return MEMTX_ERROR;
+}
+
+static MemTxResult tb371fc_qup_spi_version_write(void *opaque, hwaddr offset,
+                                                uint64_t value, unsigned size,
+                                                MemTxAttrs attrs)
+{
+    qemu_log_mask(LOG_GUEST_ERROR,
+                  "tb371fc: rejected reference QUP version write at 0x%"
+                  HWADDR_PRIx " size=%u (read-only)\n",
+                  TB371FC_QUP_SPI_VERSION + offset, size);
+    return MEMTX_ERROR;
+}
+
+static const MemoryRegionOps tb371fc_qup_spi_version_ops = {
+    .read_with_attrs = tb371fc_qup_spi_version_read,
+    .write_with_attrs = tb371fc_qup_spi_version_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+    .valid = { .min_access_size = 4, .max_access_size = 4, .unaligned = false },
+    .impl = { .min_access_size = 4, .max_access_size = 4 },
 };
 
 /*
@@ -1605,11 +1643,12 @@ static const VMStateDescription vmstate_tb371fc_geni_spi_config = {
 
 static void tb371fc_prepare_geni_spi(TB371FCMachineState *s)
 {
-    s->geni_spi_profile = s->geni_spi_reference;
+    /* Profile 2 rejects the earlier diagnostic wrapper-1 wiring. */
+    s->geni_spi_profile = s->geni_spi_reference ? 2 : 0;
     vmstate_register(NULL, 0, &vmstate_tb371fc_geni_spi_config, s);
     if (s->geni_spi_reference) {
         s->geni_spi = qdev_new(TYPE_QCOM_SM8250_GENI_SPI);
-        object_property_add_child(OBJECT(s), "geni-spi-se8",
+        object_property_add_child(OBJECT(s), "geni-spi-wrap2-s0",
                                   OBJECT(s->geni_spi));
     }
 }
@@ -1621,13 +1660,13 @@ static void tb371fc_realize_geni_spi(TB371FCMachineState *s)
     if (!dev) {
         return;
     }
-    /* Original DT clocks 120/136/137; provider table indices 105/133/134. */
+    /* Original DT clocks 120/136/137; Kona provider table indices 119/135/136. */
     qdev_connect_clock_in(dev, "se-clk",
-        qdev_get_clock_out(DEVICE(&s->gcc), "gcc_qupv3_wrap1_s0_clk"));
+        qdev_get_clock_out(DEVICE(&s->gcc), "gcc_qupv3_wrap2_s0_clk"));
     qdev_connect_clock_in(dev, "m-ahb",
-        qdev_get_clock_out(DEVICE(&s->gcc), "gcc_qupv3_wrap_1_m_ahb_clk"));
+        qdev_get_clock_out(DEVICE(&s->gcc), "gcc_qupv3_wrap_2_m_ahb_clk"));
     qdev_connect_clock_in(dev, "s-ahb",
-        qdev_get_clock_out(DEVICE(&s->gcc), "gcc_qupv3_wrap_1_s_ahb_clk"));
+        qdev_get_clock_out(DEVICE(&s->gcc), "gcc_qupv3_wrap_2_s_ahb_clk"));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, QCOM_GENI_SPI_BASE);
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
@@ -1645,7 +1684,7 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
 {
     DeviceState *splitter;
     g_autofree char *name = NULL;
-    bool spi = wrapper == 1 && s->geni_spi_reference;
+    bool spi = wrapper == 2 && s->geni_spi_reference;
     unsigned count = (legacy ? 1 : 0) + spi;
     unsigned output = 0;
 
@@ -1795,9 +1834,9 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
         qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 132), 1);
     }
     if (s->geni_spi_reference) {
-        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 105), 1);
-        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 133), 1);
-        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 134), 1);
+        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 119), 1);
+        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 135), 1);
+        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 136), 1);
     }
     if (s->geni_i2c_enabled) {
         for (unsigned i = 0; i < qcom_geni_i2c_instance_count(); i++) {
@@ -2669,6 +2708,13 @@ static void tb371fc_init(MachineState *ms)
     memory_region_init_io(&s->qup_version, OBJECT(s), &tb371fc_qup_ops, s,
                           "tb371fc.synthetic-qup-version", TB371FC_QUP_SIZE);
     memory_region_add_subregion(sysmem, TB371FC_QUP_BASE, &s->qup_version);
+    if (s->geni_spi_reference) {
+        memory_region_init_io(&s->qup_spi_version, OBJECT(s),
+                              &tb371fc_qup_spi_version_ops, s,
+                              "tb371fc.synthetic-qup-spi-version", 4);
+        memory_region_add_subregion(sysmem, TB371FC_QUP_SPI_VERSION,
+                                    &s->qup_spi_version);
+    }
 
     qdev_prop_set_chr(DEVICE(&s->uart_hs), "chardev", serial_hd(1));
     qdev_connect_clock_in(DEVICE(&s->uart_hs), "se-clk",
@@ -3407,7 +3453,7 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_add_bool(oc, "geni-spi-reference",
         tb371fc_get_geni_spi_reference, tb371fc_set_geni_spi_reference);
     object_class_property_set_description(oc, "geni-spi-reference",
-        "Explicit SE8 SPI FIFO reference with an empty pulled-high bus "
+        "Explicit wrapper 2 SE0 SPI FIFO reference with an empty pulled-high bus "
         "(default off); no touch peripheral, firmware identity or DMA");
     object_class_property_add_bool(oc, "geni-i2c-enabled",
         tb371fc_get_geni_i2c_enabled, tb371fc_set_geni_i2c_enabled);

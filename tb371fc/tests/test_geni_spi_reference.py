@@ -15,8 +15,10 @@ import time
 import traceback
 
 sys.dont_write_bytecode = True
-BASE, GCC, PATH = 0x880000, 0x100000, '/machine/geni-spi-se8'
-VOTE, VOTE_BITS, CORE_BIT, BCR = 0x52008, 0x700000, 0x400000, 0x18000
+BASE, GCC, PATH = 0x880000, 0x100000, '/machine/geni-spi-wrap2-s0'
+VOTE, VOTE_BITS, CORE_BIT, BCR = 0x52010, 0x16, 0x10, 0x1e000
+M_AHB_BIT, S_AHB_BIT = 0x4, 0x2
+WRONG_VOTE, WRONG_BITS, WRONG_BCR = 0x52008, 0x700000, 0x18000
 FW, FIFO_DISABLE, HW0, HW1 = 0x68, 0x64, 0xe24, 0xe28
 M_CMD, M_CTRL, M_STATUS, M_EN, M_CLEAR = 0x600, 0x604, 0x610, 0x614, 0x618
 TX_FIFO, RX_FIFO, RX_STATUS, TX_WM, RX_WM = 0x700, 0x780, 0x804, 0x80c, 0x810
@@ -29,6 +31,10 @@ DMA_TX_STATUS, DMA_RX_STATUS = 0xc40, 0xd40
 SOURCE_PREFIX = ('https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/'
                  '9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/')
 SOURCE_PINS = {
+    'vendor_clock_binding': {'url': SOURCE_PREFIX + 'include/dt-bindings/clock/qcom,gcc-kona.h',
+                            'sha256': 'ec7b2a775a7f96a543c064c7fc733fb83ffa7e3dae3c4bb517200627ae5f7fed'},
+    'vendor_clock_driver': {'url': SOURCE_PREFIX + 'drivers/clk/qcom/gcc-kona.c',
+                           'sha256': 'ed208678508c983d0989f1f135fac898c5a9a91c14af1fa42cd7ea2f24cd14cd'},
     'spi_driver': {'url': SOURCE_PREFIX + 'drivers/spi/spi-geni-qcom.c',
                    'sha256': 'ee8afd17d7022c494b7bf7529e9cafd6e080cd6b0575803fd8724e44c7aa2231'},
     'geni_helper': {'url': SOURCE_PREFIX + 'drivers/platform/msm/qcom-geni-se.c',
@@ -65,7 +71,13 @@ class Consumer:
         assert actual is level and self.r.irq[0] is level, (actual, self.r.irq, level)
 
     def initialize(self):
-        self.gcc_write(VOTE, self.gcc_read(VOTE) | VOTE_BITS)
+        # Pinned vendor se_geni_clks_on: master AHB, slave AHB, then SE.
+        self.gcc_write(VOTE, self.gcc_read(VOTE) | M_AHB_BIT)
+        assert self.qom('m-ahb-clock-period') > 0
+        self.gcc_write(VOTE, self.gcc_read(VOTE) | S_AHB_BIT)
+        assert self.qom('s-ahb-clock-period') > 0 and self.qom('bus-available')
+        self.gcc_write(VOTE, self.gcc_read(VOTE) | CORE_BIT)
+        assert self.qom('engine-available')
         assert (self.read(FW) >> 8) & 0xff == 1
         assert self.read(FIFO_DISABLE) & 1 == 0
         assert self.read(HW0) == self.read(HW1) == 0x20100000
@@ -215,7 +227,7 @@ def main():
     assert 'geni-spi-reference' not in args.machine
     out = args.out.resolve(); out.mkdir(parents=True, exist_ok=False)
     checks, fixtures, cleanup = [], [], {}
-    report = {'schema': 'tb371fc-geni-spi-consumer-v1', 'passed': False,
+    report = {'schema': 'tb371fc-geni-spi-consumer-v2', 'passed': False,
               'qemu_sha256': sha(args.qemu), 'test_sha256': sha(__file__),
               'source_pins': SOURCE_PINS, 'checks': checks, 'fixtures': fixtures,
               'helpers_sha256': {name: sha(args.helpers / name) for name in (
@@ -228,13 +240,13 @@ def main():
     def check(name, detail=None):
         checks.append({'name': name, 'passed': True, 'detail': detail})
 
-    def start(name, enabled=True, incoming=False):
+    def start(name, enabled=True, incoming=False, i2c_enabled=True):
         nonlocal current
         assert current is None
         a = copy(args)
         if enabled:
             a.machine += ',geni-spi-reference=on'
-        current = I2CRig(a, out / name, enabled=True, incoming=incoming)
+        current = I2CRig(a, out / name, enabled=i2c_enabled, incoming=incoming)
         cleanup[name] = 0
         if enabled:
             current.qt('irq_intercept_out ' + PATH + ' sysbus-irq')
@@ -251,12 +263,54 @@ def main():
     try:
         p = start('default-off', enabled=False)
         children = p.r.monitor('qom-list', {'path': '/machine'})
-        assert not any(row['name'] == 'geni-spi-se8' for row in children)
+        assert not any(row['name'] == 'geni-spi-wrap2-s0' for row in children)
         p.read(FW)
         close()
         stderr = (out / 'default-off/qemu.stderr').read_text(errors='replace')
         assert '0x880068' in stderr and ('Invalid read' in stderr or 'unassigned' in stderr)
         check('default-off-has-no-device-or-mmio-window')
+
+        p = start('spi-alone', i2c_enabled=False)
+        children = p.r.monitor('qom-list', {'path': '/machine'})
+        assert p.r.monitor('qom-get', {'path': '/machine',
+                                      'property': 'geni-i2c-enabled'}) is False
+        # Existing inert I2C children remain present when their profile is off.
+        for child in children:
+            if child['name'].startswith('geni-i2c-se'):
+                assert p.r.monitor('qom-get', {'path': '/machine/' + child['name'],
+                                               'property': 'enabled-reference'}) is False
+        assert not p.qom('bus-available') and not p.qom('engine-available')
+        wrong_votes = p.gcc_read(WRONG_VOTE)
+        p.gcc_write(WRONG_VOTE, wrong_votes | WRONG_BITS)
+        p.gcc_write(WRONG_BCR, 1)
+        assert p.qom('reset-held') is False
+        assert all(p.qom(prop) == 0 for prop in
+                   ('se-clock-period', 'm-ahb-clock-period', 's-ahb-clock-period'))
+        rejected = p.qom('rejected-accesses')
+        p.read(FW)
+        assert p.qom('rejected-accesses') == rejected + 1
+        p.gcc_write(WRONG_BCR, 0)
+        p.gcc_write(WRONG_VOTE, wrong_votes)
+        check('wrong-wrapper-votes-and-reset-cannot-power-spi')
+        p.gcc_write(VOTE, p.gcc_read(VOTE) | M_AHB_BIT)
+        assert p.qom('m-ahb-clock-period') > 0
+        assert p.qom('s-ahb-clock-period') == 0 and not p.qom('bus-available')
+        p.gcc_write(VOTE, p.gcc_read(VOTE) | S_AHB_BIT)
+        assert p.qom('bus-available') and not p.qom('engine-available')
+        assert p.read(FW) == 0x100
+        p.gcc_write(VOTE, p.gcc_read(VOTE) | CORE_BIT)
+        assert p.qom('engine-available')
+        # Existing documented wrapper reference, also required without I2C.
+        assert int(p.r.qt('readl 0x8c0004')[0], 0) == 0x20050000
+        p.initialize()
+        p.transfer(b'\xff\xff\xff'); p.transfer(b'\x80\x5a')
+        p.gcc_write(BCR, 1)
+        assert p.qom('reset-held') and not p.qom('bus-available')
+        p.gcc_write(BCR, 0)
+        assert not p.qom('reset-held') and p.qom('bus-available')
+        p.initialize(); p.transfer(b'\x07')
+        check('native-wrapper2-clock-order-and-spi-alone-probe-reset')
+        close()
 
         p = start('reference')
         p.initialize()
@@ -336,13 +390,19 @@ def main():
         p.start(1, 2)
         p.gcc_write(BCR, 1)
         assert not p.qom('command-active') and not p.qom('cs-asserted'); p.irq(False)
-        for instance in (9, 11, 13):
+        for instance in (15, 16, 19):
             assert p.r.qom(instance, 'reset-held') is True
-        p.gcc_write(BCR, 0)
         for instance in (9, 11, 13):
+            assert p.r.qom(instance, 'reset-held') is False
+        p.gcc_write(BCR, 0)
+        for instance in (15, 16, 19):
             assert p.r.qom(instance, 'reset-held') is False
         assert p.read(M_STATUS) == 0 and p.read(TX_LEN) == 0
         p.initialize(); p.transfer(b'\xc8')
+        p.gcc_write(WRONG_BCR, 1)
+        assert not p.qom('reset-held') and p.qom('engine-available')
+        p.transfer(b'\xf1')
+        p.gcc_write(WRONG_BCR, 0)
         check('clock-removal-aborts-and-shared-block-reset-clears-state')
 
         migrations = []
@@ -381,10 +441,10 @@ def main():
         check('idle-migration-restores-registers-clocks-pending-irq-and-working-transfers', loaded)
         close()
         report['cleanup'] = verify_i2c_cleanup(out, cleanup)
-        assert len(report['cleanup']) == 3
+        assert len(report['cleanup']) == 4
         report['binary_unchanged'] = sha(args.qemu) == report['qemu_sha256']
         assert report['binary_unchanged']
-        assert len(checks) == 11
+        assert len(checks) == 13
         report['passed'] = True
     except BaseException:
         report['error'] = traceback.format_exc()

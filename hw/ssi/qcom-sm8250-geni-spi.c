@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /*
- * SM8250 QUPv3 wrapper 1 SE0 SPI, finite empty-bus reference.
+ * SM8250 QUPv3 wrapper 2 SE0 SPI, finite empty-bus reference.
  *
  * The original DT places this controller at 0x880000, SPI 373. Register,
  * opcode, IRQ and FIFO sequencing come from TB371FC vendor revision
@@ -399,8 +399,12 @@ static MemTxResult reject(QcomGeniSPIState *s, hwaddr offset, bool write)
 {
     s->rejected_accesses++;
     qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_GENI_SPI
-                  ": rejected %s at offset 0x%" HWADDR_PRIx "\n",
-                  write ? "write" : "read", offset);
+                  ": rejected %s at offset 0x%" HWADDR_PRIx
+                  " (ready=%d loading=%d reset=%d m-ahb=%" PRIu64
+                  " s-ahb=%" PRIu64 " se=%" PRIu64 ")\n",
+                  write ? "write" : "read", offset,
+                  s->ready, s->loading, s->reset_input || s->reset_held,
+                  clock_get(s->m_ahb), clock_get(s->s_ahb), clock_get(s->se_clk));
     return MEMTX_ERROR;
 }
 

@@ -1,0 +1,64 @@
+{
+  "image": "/work/physical-usb-cf805-20261129/six-lun-assembly-001/prepared/kernel.bin",
+  "image_sha256_from_sealed_inputs": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+  "text_base": "0xffffff8008080000",
+  "gcc_kona_clocks_va": "0xffffff800a299b00",
+  "method": "Read exact R_AARCH64_RELATIVE ELF64 Rela records for zero-initialized raw clock-pointer slots. Each addend equals the corresponding named clk_branch symbol+24; pinned vendor clk-branch.h has two u32 and four byte fields followed by an 8-byte unsigned long at offset16, so clkr begins at24 on AArch64. No guest/kernel was modified or executed.",
+  "entries": [
+    {
+      "dt_clock_id": 120,
+      "array_entry_va": "0xffffff800a299ec0",
+      "raw_unrelocated_pointer": "0000000000000000",
+      "clock_symbol": "gcc_qupv3_wrap2_s0_clk",
+      "clock_symbol_va": "0xffffff800a29c858",
+      "relocations": [
+        {
+          "relocation_file_offset": "0x1fad200",
+          "r_offset": "0xffffff800a299ec0",
+          "r_info": "0x403",
+          "r_addend": "0xffffff800a29c870",
+          "raw_rela64": "c09e290a80ffffff030400000000000070c8290a80ffffff"
+        }
+      ],
+      "clock_object_first64": "000000000ce001000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "halt_reg_at_offset4": "0x1e00c"
+    },
+    {
+      "dt_clock_id": 136,
+      "array_entry_va": "0xffffff800a299f40",
+      "raw_unrelocated_pointer": "0000000000000000",
+      "clock_symbol": "gcc_qupv3_wrap_2_m_ahb_clk",
+      "clock_symbol_va": "0xffffff800a29cde8",
+      "relocations": [
+        {
+          "relocation_file_offset": "0x1fad380",
+          "r_offset": "0xffffff800a299f40",
+          "r_info": "0x403",
+          "r_addend": "0xffffff800a29ce00",
+          "raw_rela64": "409f290a80ffffff030400000000000000ce290a80ffffff"
+        }
+      ],
+      "clock_object_first64": "0000000004e001000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "halt_reg_at_offset4": "0x1e004"
+    },
+    {
+      "dt_clock_id": 137,
+      "array_entry_va": "0xffffff800a299f48",
+      "raw_unrelocated_pointer": "0000000000000000",
+      "clock_symbol": "gcc_qupv3_wrap_2_s_ahb_clk",
+      "clock_symbol_va": "0xffffff800a29ce38",
+      "relocations": [
+        {
+          "relocation_file_offset": "0x1fad398",
+          "r_offset": "0xffffff800a299f48",
+          "r_info": "0x403",
+          "r_addend": "0xffffff800a29ce50",
+          "raw_rela64": "489f290a80ffffff030400000000000050ce290a80ffffff"
+        }
+      ],
+      "clock_object_first64": "08e0010008e001000100800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "halt_reg_at_offset4": "0x1e008"
+    }
+  ],
+  "all_three_resolve_to_wrapper2": true
+}

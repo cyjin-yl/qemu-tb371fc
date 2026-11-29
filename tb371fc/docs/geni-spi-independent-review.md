@@ -1,4 +1,11 @@
-# Independent GENI SPI model review
+# Historical first GENI SPI model review
+
+This records the first controller/source review. Stock05 subsequently
+showed that the board clock mapping assumed here was wrong: the original
+DT binds wrapper 2, not wrapper 1. The current correction and independent
+wiring review are in [geni-spi-wrapper2-review.md](geni-spi-wrapper2-review.md).
+The historical source hashes and statements below are retained as the
+record of that review, not presented as the current clock contract.
 
 Result: no blocking issue found in the frozen source reviewed below. This is
 a read-only C/header/board review; it is not compilation, QTest or original
