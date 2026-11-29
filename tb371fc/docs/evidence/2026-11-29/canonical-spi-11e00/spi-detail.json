@@ -1,0 +1,1015 @@
+{
+  "binary_unchanged": true,
+  "checks": [
+    {
+      "detail": null,
+      "name": "default-off-has-no-device-or-mmio-window",
+      "passed": true
+    },
+    {
+      "detail": null,
+      "name": "wrong-wrapper-votes-and-reset-cannot-power-spi",
+      "passed": true
+    },
+    {
+      "detail": null,
+      "name": "native-wrapper2-clock-order-and-spi-alone-probe-reset",
+      "passed": true
+    },
+    {
+      "detail": null,
+      "name": "source-pinned-protocol-fifo-and-driver-initialization",
+      "passed": true
+    },
+    {
+      "detail": null,
+      "name": "native-probe-3-2-7-byte-writes-and-8-byte-duplex",
+      "passed": true
+    },
+    {
+      "detail": null,
+      "name": "loopback-little-endian-tail-counts-and-64-byte-boundary",
+      "passed": true
+    },
+    {
+      "detail": null,
+      "name": "level-watermark-mask-unmask-fragment-cancel-and-abort",
+      "passed": true
+    },
+    {
+      "detail": null,
+      "name": "unsupported-opcode-length-and-format-never-complete",
+      "passed": true
+    },
+    {
+      "detail": null,
+      "name": "unsupported-dma-reports-error-without-memory-access-or-done",
+      "passed": true
+    },
+    {
+      "detail": null,
+      "name": "read-only-holes-and-bad-width-do-not-change-valid-state",
+      "passed": true
+    },
+    {
+      "detail": null,
+      "name": "clock-removal-aborts-and-shared-block-reset-clears-state",
+      "passed": true
+    },
+    {
+      "detail": [
+        {
+          "mode": "active-transfer",
+          "query_migrate": {
+            "error-desc": "pre-save failed: qcom-sm8250-geni-spi",
+            "status": "failed"
+          }
+        },
+        {
+          "mode": "fragment-held-cs",
+          "query_migrate": {
+            "error-desc": "pre-save failed: qcom-sm8250-geni-spi",
+            "status": "failed"
+          }
+        }
+      ],
+      "name": "active-and-held-chipselect-migration-rejected",
+      "passed": true
+    },
+    {
+      "detail": {
+        "status": "completed"
+      },
+      "name": "idle-migration-restores-registers-clocks-pending-irq-and-working-transfers",
+      "passed": true
+    }
+  ],
+  "cleanup": [
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 1,
+        "device_mmio": 0,
+        "gcc_mmio": 0,
+        "memory": 1,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 1,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 15392
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 22
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "default-off",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 219771,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 73,
+          "complete_after_actual_wait": true,
+          "sha256": "1ef2aa50bfa789c680ea21bdd0d4a63652423294e93785e4fc9325e9864e9165"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 1,
+        "device_mmio": 0,
+        "gcc_mmio": 0,
+        "memory": 26,
+        "qom_get": 9,
+        "qom_set": 0,
+        "qtest": 32,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 840
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 407
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "idle-target",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        }
+      ],
+      "pid": 219807,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 1,
+        "device_mmio": 0,
+        "gcc_mmio": 19,
+        "memory": 651,
+        "qom_get": 196,
+        "qom_set": 0,
+        "qtest": 736,
+        "ram": 2
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 8760
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 7501
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "reference",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        }
+      ],
+      "pid": 219793,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 851,
+          "complete_after_actual_wait": true,
+          "sha256": "0c33f45edb55329088a0c1870f7d0d75a2bbc19a5f7968559732c0e69a796f12"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 1,
+        "device_mmio": 0,
+        "gcc_mmio": 25,
+        "memory": 152,
+        "qom_get": 63,
+        "qom_set": 0,
+        "qtest": 179,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 17079
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 1481
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "spi-alone",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        }
+      ],
+      "pid": 219782,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 100,
+          "complete_after_actual_wait": true,
+          "sha256": "e0a5aa929b456658c18340bbc96149b28ed9f7a82efa8fa379528369ec82ac69"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    }
+  ],
+  "fixtures": [
+    {
+      "argv": [
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/build02/qemu-system-aarch64",
+        "-machine",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,geni-i2c-enabled=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-smp",
+        "8",
+        "-S",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-serial",
+        "null",
+        "-serial",
+        "null",
+        "-d",
+        "unimp,guest_errors,invalid_mem",
+        "-qmp",
+        "unix:/tmp/gi2-44so_9km/m,server=on,wait=off",
+        "-qtest",
+        "unix:/tmp/gi2-44so_9km/t,server=on,wait=off",
+        "-qtest-log",
+        "/work/cs11e-g1/spi/default-off/qtest-server.log"
+      ],
+      "name": "default-off"
+    },
+    {
+      "argv": [
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/build02/qemu-system-aarch64",
+        "-machine",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,geni-spi-reference=on,geni-i2c-enabled=off",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-smp",
+        "8",
+        "-S",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-serial",
+        "null",
+        "-serial",
+        "null",
+        "-d",
+        "unimp,guest_errors,invalid_mem",
+        "-qmp",
+        "unix:/tmp/gi2-lnqtc203/m,server=on,wait=off",
+        "-qtest",
+        "unix:/tmp/gi2-lnqtc203/t,server=on,wait=off",
+        "-qtest-log",
+        "/work/cs11e-g1/spi/spi-alone/qtest-server.log"
+      ],
+      "name": "spi-alone"
+    },
+    {
+      "argv": [
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/build02/qemu-system-aarch64",
+        "-machine",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,geni-spi-reference=on,geni-i2c-enabled=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-smp",
+        "8",
+        "-S",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-serial",
+        "null",
+        "-serial",
+        "null",
+        "-d",
+        "unimp,guest_errors,invalid_mem",
+        "-qmp",
+        "unix:/tmp/gi2-8l4o40st/m,server=on,wait=off",
+        "-qtest",
+        "unix:/tmp/gi2-8l4o40st/t,server=on,wait=off",
+        "-qtest-log",
+        "/work/cs11e-g1/spi/reference/qtest-server.log"
+      ],
+      "name": "reference"
+    },
+    {
+      "argv": [
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/build02/qemu-system-aarch64",
+        "-machine",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,geni-spi-reference=on,geni-i2c-enabled=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-smp",
+        "8",
+        "-S",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-serial",
+        "null",
+        "-serial",
+        "null",
+        "-d",
+        "unimp,guest_errors,invalid_mem",
+        "-qmp",
+        "unix:/tmp/gi2-scpa58tt/m,server=on,wait=off",
+        "-qtest",
+        "unix:/tmp/gi2-scpa58tt/t,server=on,wait=off",
+        "-qtest-log",
+        "/work/cs11e-g1/spi/idle-target/qtest-server.log",
+        "-incoming",
+        "defer"
+      ],
+      "name": "idle-target"
+    }
+  ],
+  "guest_cpu_executed": false,
+  "helpers_sha256": {
+    "geni_i2c_test_contract.py": "3c9df91051d44ecce58ee01e2fb9fab511149ea179053cbeba6753f115acb2aa",
+    "geni_i2c_test_transport.py": "4da6ea805781a328f80c8c6b458a6351269e20bff0304c4af48413340441acc3",
+    "qce_bam_test_transport.py": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c"
+  },
+  "migration": {
+    "path": "/work/cs11e-g1/spi/idle.mig",
+    "query_migrate": {
+      "downtime": 24,
+      "ram": {
+        "dirty-pages-rate": 0,
+        "dirty-sync-count": 2,
+        "dirty-sync-missed-zero-copy": 0,
+        "downtime-bytes": 307340,
+        "duplicate": 32773,
+        "mbps": 592.76625,
+        "multifd-bytes": 0,
+        "normal": 3,
+        "normal-bytes": 12288,
+        "page-size": 4096,
+        "pages-per-second": 0,
+        "postcopy-bytes": 0,
+        "postcopy-requests": 0,
+        "precopy-bytes": 0,
+        "remaining": 0,
+        "total": 134250496,
+        "transferred": 2371065
+      },
+      "setup-time": 1,
+      "status": "completed",
+      "total-time": 33
+    },
+    "sha256": "e2c16daf884c4fac3892afcf2c900228b22a1665d42b44d18f30f8d806cf112d"
+  },
+  "original_luns_opened": false,
+  "passed": true,
+  "physical_peripherals_attached": false,
+  "qemu_sha256": "9129fd6777b3f36a7340f2fdbae0945901c1848cd55533e8125d88ef29d6c382",
+  "qtest_ok_is_memtx_result": false,
+  "schema": "tb371fc-geni-spi-consumer-v2",
+  "source_pins": {
+    "geni_header": {
+      "sha256": "ff0313eaa597c87be8dc83fc7f9befc89ec0bdf26889f98aa1a5652ce980dff7",
+      "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/include/linux/qcom-geni-se.h"
+    },
+    "geni_helper": {
+      "sha256": "825bc397caabf39af269127ca641e86f1244929fdc9daad613f2cb7d913d1dd3",
+      "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/platform/msm/qcom-geni-se.c"
+    },
+    "spi_driver": {
+      "sha256": "ee8afd17d7022c494b7bf7529e9cafd6e080cd6b0575803fd8724e44c7aa2231",
+      "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/spi/spi-geni-qcom.c"
+    },
+    "vendor_clock_binding": {
+      "sha256": "ec7b2a775a7f96a543c064c7fc733fb83ffa7e3dae3c4bb517200627ae5f7fed",
+      "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/include/dt-bindings/clock/qcom,gcc-kona.h"
+    },
+    "vendor_clock_driver": {
+      "sha256": "ed208678508c983d0989f1f135fac898c5a9a91c14af1fa42cd7ea2f24cd14cd",
+      "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/clk/qcom/gcc-kona.c"
+    }
+  },
+  "test_reads_model_source_as_oracle": false,
+  "test_sha256": "c419e521fdca0a0b94fa16342cad674376b7b499a6375fb19bbb82d142e0e8e3",
+  "transfers": [
+    {
+      "count": 3,
+      "fragment": false,
+      "loopback": false,
+      "opcode": 1,
+      "rx": "",
+      "tx": "ffffff"
+    },
+    {
+      "count": 2,
+      "fragment": false,
+      "loopback": false,
+      "opcode": 1,
+      "rx": "",
+      "tx": "805a"
+    },
+    {
+      "count": 7,
+      "fragment": false,
+      "loopback": false,
+      "opcode": 1,
+      "rx": "",
+      "tx": "00000000000000"
+    },
+    {
+      "count": 8,
+      "fragment": false,
+      "loopback": false,
+      "opcode": 3,
+      "rx": "ffffffffffffffff",
+      "tx": "0001020304050607"
+    },
+    {
+      "count": 1,
+      "fragment": false,
+      "loopback": true,
+      "opcode": 3,
+      "rx": "01",
+      "tx": "01"
+    },
+    {
+      "count": 2,
+      "fragment": false,
+      "loopback": true,
+      "opcode": 3,
+      "rx": "0227",
+      "tx": "0227"
+    },
+    {
+      "count": 3,
+      "fragment": false,
+      "loopback": true,
+      "opcode": 3,
+      "rx": "03284d",
+      "tx": "03284d"
+    },
+    {
+      "count": 7,
+      "fragment": false,
+      "loopback": true,
+      "opcode": 3,
+      "rx": "072c51769bc0e5",
+      "tx": "072c51769bc0e5"
+    },
+    {
+      "count": 64,
+      "fragment": false,
+      "loopback": true,
+      "opcode": 3,
+      "rx": "40658aafd4f91e43688db2d7fc21466b90b5daff24496e93b8dd02274c7196bbe0052a4f7499bee3082d52779cc1e60b30557a9fc4e90e33587da2c7ec11365b",
+      "tx": "40658aafd4f91e43688db2d7fc21466b90b5daff24496e93b8dd02274c7196bbe0052a4f7499bee3082d52779cc1e60b30557a9fc4e90e33587da2c7ec11365b"
+    },
+    {
+      "count": 3,
+      "fragment": false,
+      "loopback": false,
+      "opcode": 2,
+      "rx": "ffffff",
+      "tx": null
+    },
+    {
+      "count": 2,
+      "fragment": true,
+      "loopback": false,
+      "opcode": 1,
+      "rx": "",
+      "tx": "1234"
+    },
+    {
+      "count": 1,
+      "fragment": false,
+      "loopback": false,
+      "opcode": 1,
+      "rx": "",
+      "tx": "56"
+    },
+    {
+      "count": 1,
+      "fragment": false,
+      "loopback": false,
+      "opcode": 1,
+      "rx": "",
+      "tx": "a6"
+    },
+    {
+      "count": 1,
+      "fragment": false,
+      "loopback": false,
+      "opcode": 1,
+      "rx": "",
+      "tx": "52"
+    },
+    {
+      "count": 1,
+      "fragment": false,
+      "loopback": false,
+      "opcode": 1,
+      "rx": "",
+      "tx": "b7"
+    },
+    {
+      "count": 1,
+      "fragment": false,
+      "loopback": false,
+      "opcode": 1,
+      "rx": "",
+      "tx": "c8"
+    },
+    {
+      "count": 1,
+      "fragment": false,
+      "loopback": false,
+      "opcode": 1,
+      "rx": "",
+      "tx": "f1"
+    },
+    {
+      "count": 1,
+      "fragment": false,
+      "loopback": false,
+      "opcode": 1,
+      "rx": "",
+      "tx": "d9"
+    },
+    {
+      "count": 1,
+      "fragment": true,
+      "loopback": false,
+      "opcode": 1,
+      "rx": "",
+      "tx": "42"
+    },
+    {
+      "count": 1,
+      "fragment": false,
+      "loopback": false,
+      "opcode": 1,
+      "rx": "",
+      "tx": "d9"
+    }
+  ]
+}

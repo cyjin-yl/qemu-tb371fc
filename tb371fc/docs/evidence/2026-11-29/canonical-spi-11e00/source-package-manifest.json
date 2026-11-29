@@ -1,0 +1,73 @@
+{
+  "schema": "canonical-spi-wrap2-addon-v1",
+  "base_commit": "1553a0b5bc9fa616cc391e5ddea7a26b9028f6f0",
+  "canonical_base": "f00f44c446255e95389328fc4abd862515f7e67b",
+  "branch": "feat/canonical-spi-wrap2-11e00",
+  "patch_sha256": "0fcccd5a224be4915e2471c0d9f09ff73b8903d0263c12760074123a3c086834",
+  "files": [
+    {
+      "path": "hw/arm/lenovo-tb371fc.c",
+      "preimage_sha256": "a717837c296009f723159549c6ce6ff8f71bb209e40101478c47390faa66411a",
+      "postimage_sha256": "f5b7244eb3e544449999930c72ec5679548491030fe4aa1e0eab87d7498ce8ac",
+      "bytes": 184714
+    },
+    {
+      "path": "hw/arm/Kconfig",
+      "preimage_sha256": "c6e99e0c16b448969ff58fa1451abca0802d9d0a8c28140163b7da310d544d3f",
+      "postimage_sha256": "12eeae3f25888f7ef650982ef988fc000cdc81bd8d4dfbd55b94d3d88b8c874c",
+      "bytes": 15929
+    },
+    {
+      "path": "hw/ssi/Kconfig",
+      "preimage_sha256": "96c300a929213f62a55e015bf0c609d93bb7d1d3dc8cb2513f11825fe219eded",
+      "postimage_sha256": "66cd8aa4db0c9adb06c678b913e3200b5ae36c3bde080bbcd843bbda42530528",
+      "bytes": 407
+    },
+    {
+      "path": "hw/ssi/meson.build",
+      "preimage_sha256": "ff66f1fd47e7a53755cb3d30fa3e5e2ac08ab7a93d3189a0b335f3a7ad253ed5",
+      "postimage_sha256": "24099e9689d6099cad25deb831e8fccf8d75dc0bbd603803a435f0aabc033fe1",
+      "bytes": 1182
+    },
+    {
+      "path": "hw/ssi/qcom-sm8250-geni-spi.c",
+      "preimage_sha256": null,
+      "postimage_sha256": "ba166f46f214b2587712fb00993217283356a7c3de738dc6de17f56bd8a36eb5",
+      "bytes": 28385
+    },
+    {
+      "path": "include/hw/ssi/qcom-sm8250-geni-spi.h",
+      "preimage_sha256": null,
+      "postimage_sha256": "251e8f979f54cdd6baa48dc98c04e6393673db891c7b5446627d9d0459b61f33",
+      "bytes": 657
+    },
+    {
+      "path": "tb371fc/tests/test_geni_spi_reference.py",
+      "preimage_sha256": null,
+      "postimage_sha256": "c419e521fdca0a0b94fa16342cad674376b7b499a6375fb19bbb82d142e0e8e3",
+      "bytes": 21957
+    },
+    {
+      "path": "tb371fc/docs/canonical-spi-wrap2-20261129.md",
+      "preimage_sha256": null,
+      "postimage_sha256": "56e530fb606d3edd84d9e5d339c19df929410d58bbbd4c81d21e275b20fedbe0",
+      "bytes": 2340
+    }
+  ],
+  "checks": [
+    "git apply --check",
+    "apply",
+    "reverse --check",
+    "all postimages exact"
+  ],
+  "compiled": false,
+  "native_guest_run": false,
+  "source_owner_repo_changed": false,
+  "adaptations": [
+    "canonical instance accessor preserved",
+    "canonical SDCC2 init anchor preserved",
+    "wrapper2 correction applied in memory before writing postimage",
+    "GI21/GI22/GIF3 implementation and table unchanged",
+    "retention/provider/EUD/SDCC2 implementation unchanged"
+  ]
+}

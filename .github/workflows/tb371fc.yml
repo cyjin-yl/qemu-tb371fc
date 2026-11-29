@@ -117,6 +117,22 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/mm8013-reference" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/mm8013-reference.log"
+      - name: Check opt-in wrapper 2 SPI FIFO, empty bus, IRQ and checkpoints
+        run: |
+          set -euo pipefail
+          TB371FC_SPI_RESULTS="$RUNNER_TEMP/tb371fc-results/geni-spi-wrap2"
+          TB371FC_SPI_OUT="/tmp/tbs-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$TB371FC_SPI_RESULTS"
+          ln -s "$TB371FC_SPI_RESULTS" "$TB371FC_SPI_OUT"
+          python3 tb371fc/tests/test_geni_spi_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$TB371FC_SPI_OUT/spi" \
+            2>&1 | tee "$TB371FC_SPI_RESULTS/spi.log"
+          python3 tb371fc/tests/test_mm8013_boundaries.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$TB371FC_SPI_OUT/mm8013" \
+            --machine tb371fc,ufs-enabled=off,gcc-boot-configured=off,geni-spi-reference=on \
+            2>&1 | tee "$TB371FC_SPI_RESULTS/mm8013.log"
       - name: Check CoreSight TMC probe, ETF RAM, lock, flush and checkpoints
         run: |
           set -euo pipefail
@@ -288,6 +304,7 @@ jobs:
           if-no-files-found: warn
           path: |
             ${{ runner.temp }}/tb371fc-results/
+            !${{ runner.temp }}/tb371fc-results/geni-spi-wrap2/**/*.migration
             !${{ runner.temp }}/tb371fc-results/mm8013-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/mm8013-reference/*.migration
             !${{ runner.temp }}/tb371fc-results/spss-utils-reference/**/*.migration

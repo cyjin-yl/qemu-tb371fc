@@ -1,0 +1,123 @@
+{
+  "schema": "canonical-spi-wrap2-qualification-v1",
+  "canonical_base": "f00f44c446255e95389328fc4abd862515f7e67b",
+  "component_parent": "1553a0b5bc9fa616cc391e5ddea7a26b9028f6f0",
+  "source_commit": "9fd61259e3c12dbf94dd56a342e96a8d229dd978",
+  "compiled_source_manifest_sha256": "adb4af778568e21280b43ef6aec12de75a05a28e96a5a1c99c8f1319bf70988e",
+  "binary": {
+    "path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/build02/qemu-system-aarch64",
+    "sha256": "9129fd6777b3f36a7340f2fdbae0945901c1848cd55533e8125d88ef29d6c382",
+    "bytes": 69300664
+  },
+  "affected_qtests": {
+    "spi_wrap2": 13,
+    "canonical_geni": 76,
+    "mm8013_with_spi": 3
+  },
+  "passed": true,
+  "total_affected_checks": 92,
+  "prior_component_checks": 177,
+  "prior_checks_repeated_on_this_binary": false,
+  "build01_failure_preserved": "Missing quote-local tb371fc-dsu-pmu.h include path; no source change.",
+  "build02_recipe_fix": "Add frozen TU parent as -iquote; compile only board and SPI model.",
+  "full_clean_build_executed": false,
+  "native_guest_run": false,
+  "original_disks_opened": false,
+  "remaining_owned_qemu_pids": [],
+  "source_owner_worktree_changed": false,
+  "public_canonical_observation": {
+    "pr": "https://github.com/cyjin-yl/qemu-tb371fc/pull/85",
+    "head": "044df4d40c243d44229ae8028570b300d1fb26e2",
+    "merge_base": "f00f44c446255e95389328fc4abd862515f7e67b",
+    "ahead_by": 16,
+    "behind_by": 0,
+    "later_commits_in_this_binary": false,
+    "overlapping_source_paths": [
+      "hw/usb/qcom-sm8250-usb.c",
+      "hw/misc/qcom-sm8250-gcc-data.inc"
+    ]
+  },
+  "records": [
+    {
+      "source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/package-manifest.json",
+      "stored": "source-package-manifest.json",
+      "raw_sha256": "adb4af778568e21280b43ef6aec12de75a05a28e96a5a1c99c8f1319bf70988e",
+      "raw_bytes": 2695,
+      "stored_sha256": "adb4af778568e21280b43ef6aec12de75a05a28e96a5a1c99c8f1319bf70988e",
+      "stored_bytes": 2695,
+      "gzip_byte_exact_roundtrip": false
+    },
+    {
+      "source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/build01-result.json",
+      "stored": "build01-result.json",
+      "raw_sha256": "d0f1c0ac16b0f1c6bde45b9108b7ff769ccc928c26db03fd792f84cf9b0f9683",
+      "raw_bytes": 111351,
+      "stored_sha256": "d0f1c0ac16b0f1c6bde45b9108b7ff769ccc928c26db03fd792f84cf9b0f9683",
+      "stored_bytes": 111351,
+      "gzip_byte_exact_roundtrip": false
+    },
+    {
+      "source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/build02-result.json",
+      "stored": "build02-result.json",
+      "raw_sha256": "5ce0aeb2459024d35036ba5637c86781062e8e6048fde1b9592d83cdd81cb2e2",
+      "raw_bytes": 193257,
+      "stored_sha256": "5ce0aeb2459024d35036ba5637c86781062e8e6048fde1b9592d83cdd81cb2e2",
+      "stored_bytes": 193257,
+      "gzip_byte_exact_roundtrip": false
+    },
+    {
+      "source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/gates01-result.json",
+      "stored": "gates01-result.json",
+      "raw_sha256": "ad656c3a9e266576c3a99baaa6e3b708762c12edf55a482e69074ec73384c93e",
+      "raw_bytes": 4213,
+      "stored_sha256": "ad656c3a9e266576c3a99baaa6e3b708762c12edf55a482e69074ec73384c93e",
+      "stored_bytes": 4213,
+      "gzip_byte_exact_roundtrip": false
+    },
+    {
+      "source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/build02/compile-plan.json",
+      "stored": "compile-plan.json",
+      "raw_sha256": "ac9e798e5d14f66f922fb2936fba8a5cca16ee7108496f8130167d9b3a9b5625",
+      "raw_bytes": 8108,
+      "stored_sha256": "ac9e798e5d14f66f922fb2936fba8a5cca16ee7108496f8130167d9b3a9b5625",
+      "stored_bytes": 8108,
+      "gzip_byte_exact_roundtrip": false
+    },
+    {
+      "source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/build02/link-plan.json",
+      "stored": "link-plan.json",
+      "raw_sha256": "fa533f89d11dceb59dd7d5ec68f75c242203992bab108869da942e46c88b2f93",
+      "raw_bytes": 66197,
+      "stored_sha256": "fa533f89d11dceb59dd7d5ec68f75c242203992bab108869da942e46c88b2f93",
+      "stored_bytes": 66197,
+      "gzip_byte_exact_roundtrip": false
+    },
+    {
+      "source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/cs11e-g1/spi/result.json",
+      "stored": "spi-detail.json",
+      "raw_sha256": "016d63d7bf1977dcf735e68aa94ead2b1c7e74bd031db77d5a6511f338dfae2f",
+      "raw_bytes": 23770,
+      "stored_sha256": "016d63d7bf1977dcf735e68aa94ead2b1c7e74bd031db77d5a6511f338dfae2f",
+      "stored_bytes": 23770,
+      "gzip_byte_exact_roundtrip": false
+    },
+    {
+      "source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/cs11e-g1/geni/result.json",
+      "stored": "geni-detail.json.gz",
+      "raw_sha256": "a7b0434f79154f57af50143bd4a6c2286002971e64252dde24a6681774c888d1",
+      "raw_bytes": 15291599,
+      "stored_sha256": "1f13d73d8f4b9b2bde048f485328e9f56261097d07a0f019682e1f4238a10074",
+      "stored_bytes": 317163,
+      "gzip_byte_exact_roundtrip": true
+    },
+    {
+      "source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/cs11e-g1/mm8013/result.json",
+      "stored": "mm8013-detail.json",
+      "raw_sha256": "abacf79b5c464c203546d36e9498b931085478eaa1163d9552882d94a3f0865b",
+      "raw_bytes": 82475,
+      "stored_sha256": "abacf79b5c464c203546d36e9498b931085478eaa1163d9552882d94a3f0865b",
+      "stored_bytes": 82475,
+      "gzip_byte_exact_roundtrip": false
+    }
+  ]
+}

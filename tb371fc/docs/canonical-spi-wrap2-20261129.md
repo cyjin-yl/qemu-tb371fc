@@ -38,3 +38,13 @@ That result qualifies the diagnostic lineage; this canonical addon requires
 its own incremental build and affected checks before claiming qualification.
 
 No original disk or native guest is part of the addon integration check.
+
+## Executed canonical qualification
+
+The isolated canonical addon subsequently compiled and passed SPI 13,
+canonical GENI 76, and SPI-on MM8013 3 checks (92 total) on binary SHA-256
+`9129fd6777b3f36a7340f2fdbae0945901c1848cd55533e8125d88ef29d6c382`.
+The failed first include recipe, corrected second build, complete raw checks
+and process cleanup are preserved under
+`docs/evidence/2026-11-29/canonical-spi-11e00`. No original guest was launched.
+The parent 177-check result applies to its separate exact binary.

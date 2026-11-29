@@ -1,0 +1,105 @@
+{
+  "schema": "canonical-spi-wrap2-gates-v1",
+  "owner": "/root/linux_userspace",
+  "started": 1795930246.339514,
+  "pid": 219753,
+  "passed": true,
+  "guest_cpu_executed": false,
+  "original_disks_opened": false,
+  "cases": [
+    {
+      "name": "spi",
+      "argv": [
+        "python3",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/source/tb371fc/tests/test_geni_spi_reference.py",
+        "--qemu",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/build02/qemu-system-aarch64",
+        "--out",
+        "/work/cs11e-g1/spi",
+        "--helpers",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source/tb371fc/tests",
+        "--machine",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off"
+      ],
+      "started": 1795930249.4570563,
+      "finished": 1795930256.6960475,
+      "returncode": 0,
+      "passed": true,
+      "checks": 13,
+      "expected_checks": 13,
+      "result": "/work/cs11e-g1/spi/result.json",
+      "result_sha256": "016d63d7bf1977dcf735e68aa94ead2b1c7e74bd031db77d5a6511f338dfae2f",
+      "stdout": "/work/cs11e-g1/spi.stdout",
+      "stderr": "/work/cs11e-g1/spi.stderr"
+    },
+    {
+      "name": "geni",
+      "argv": [
+        "python3",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source/tb371fc/tests/test_geni_i2c_sm8250.py",
+        "--qemu",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/build02/qemu-system-aarch64",
+        "--out",
+        "/work/cs11e-g1/geni",
+        "--machine",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off"
+      ],
+      "started": 1795930256.697317,
+      "finished": 1795930527.6101315,
+      "returncode": 0,
+      "passed": true,
+      "checks": 76,
+      "expected_checks": 76,
+      "result": "/work/cs11e-g1/geni/result.json",
+      "result_sha256": "a7b0434f79154f57af50143bd4a6c2286002971e64252dde24a6681774c888d1",
+      "stdout": "/work/cs11e-g1/geni.stdout",
+      "stderr": "/work/cs11e-g1/geni.stderr"
+    },
+    {
+      "name": "mm8013",
+      "argv": [
+        "python3",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source/tb371fc/tests/test_mm8013_boundaries.py",
+        "--qemu",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/build02/qemu-system-aarch64",
+        "--out",
+        "/work/cs11e-g1/mm8013",
+        "--machine",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,geni-spi-reference=on"
+      ],
+      "started": 1795930527.632785,
+      "finished": 1795930536.7211351,
+      "returncode": 0,
+      "passed": true,
+      "checks": 3,
+      "expected_checks": 3,
+      "result": "/work/cs11e-g1/mm8013/result.json",
+      "result_sha256": "abacf79b5c464c203546d36e9498b931085478eaa1163d9552882d94a3f0865b",
+      "stdout": "/work/cs11e-g1/mm8013.stdout",
+      "stderr": "/work/cs11e-g1/mm8013.stderr"
+    }
+  ],
+  "fixture_sha256": {
+    "test_mm8013_boundaries.py": "ab7660deba34aaf7bd2d80ab10f4a57f4f7d69acfa40362c286477e05acd3f68",
+    "test_geni_i2c_sm8250.py": "891b5becc09e9973f86bf7c3b813cd465ef5207f480f78ffcbfc0c3e53fe9817",
+    "geni_i2c_test_contract.py": "3c9df91051d44ecce58ee01e2fb9fab511149ea179053cbeba6753f115acb2aa",
+    "geni_i2c_test_transport.py": "4da6ea805781a328f80c8c6b458a6351269e20bff0304c4af48413340441acc3",
+    "qce_bam_test_transport.py": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c",
+    "test_geni_spi_reference.py": "c419e521fdca0a0b94fa16342cad674376b7b499a6375fb19bbb82d142e0e8e3"
+  },
+  "binary": {
+    "path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/spi-addon01/build02/qemu-system-aarch64",
+    "sha256": "9129fd6777b3f36a7340f2fdbae0945901c1848cd55533e8125d88ef29d6c382",
+    "bytes": 69300664
+  },
+  "build_receipt_sha256": "5ce0aeb2459024d35036ba5637c86781062e8e6048fde1b9592d83cdd81cb2e2",
+  "source_manifest_sha256": "adb4af778568e21280b43ef6aec12de75a05a28e96a5a1c99c8f1319bf70988e",
+  "phase": "finished",
+  "updated": 1795930537.6327689,
+  "remaining_owned_qemu_pids": [],
+  "binary_unchanged": true,
+  "fixtures_unchanged": true,
+  "source_unchanged": true,
+  "total_checks": 92,
+  "finished": 1795930537.6327677
+}
