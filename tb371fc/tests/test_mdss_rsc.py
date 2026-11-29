@@ -505,7 +505,7 @@ def reset_version_rejection(args, out, old_source):
     try:
         try:
             target.monitor("migrate-incoming", file_channels(stream))
-        except (EOFError, OSError):
+        except (AssertionError, EOFError, OSError):
             pass
         assert target.wait_exit(10) == 1
         log = target.stderr()

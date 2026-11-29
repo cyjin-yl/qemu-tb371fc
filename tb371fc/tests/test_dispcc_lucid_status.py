@@ -21,6 +21,7 @@ from test_dispcc_sm8250 import (
     LOCK_NS, XO, RAM, VMSTATE_BYTES, DispRig, configure_pll, output_on,
     receive_source, file_channels, digest, write_json, pll_rate,
     dispcc_payload, mdss_payload, unique_section, wait_migration,
+    PERIOD_UNIT,
 )
 
 if not __debug__:
@@ -33,13 +34,13 @@ MAINLINE = 0x329a699c
 
 class StatusRig(DispRig):
     def __init__(self, qemu, directory, *, status=False, enabled=True,
-                 incoming=False):
+                 incoming=False, rpmh=False):
         self.expected_exit = 0
         self.closed = False
         self.status_capability = status
         super().__init__(SimpleNamespace(qemu=qemu, machine=DEFAULT_MACHINE),
                          directory, reference=True if enabled else None,
-                         incoming=incoming,
+                         incoming=incoming, rpmh=rpmh,
                          extra_globals=([TYPE + ".lucid-status-reference=on"]
                                         if status else ()))
 
@@ -155,25 +156,50 @@ def readonly_and_access_shape(r):
 
 
 def clocks_and_invalid_recipe(r):
+    # bi_tcxo has a real producer. Do not override a connected Clock with QOM.
+    assert r.has_rpmh and r.period("bi_tcxo") == 0
+    r.run_one("xo.lvl", 1)
+    assert r.period("bi_tcxo") == PERIOD_UNIT // XO
     configure(r, 0)
-    r.write(0x20, 0x429a699c)
+    r.write(0x20, 0x329a699d)  # One bit outside either sourced recipe.
     r.write(0x38, 1)
     r.step(50_000)
     assert r.read(STATUS[0]) == 0 and not r.pll(0, "locked")
     r.reset_device()
+    assert r.period("bi_tcxo") == 0
+    configure(r, 0)
+    r.write(0x38, 1)
+    r.step(50_000)
+    assert r.read(STATUS[0]) == 0 and not r.pll(0, "lock-pending")
+    r.run_one("xo.lvl", 1)
+    r.write(0x38, 0)
+    r.write(0x38, 1)
+    assert r.pll(0, "lock-pending")
+    r.step(1000)
+    r.run_one("xo.lvl", 0)
+    assert r.period("bi_tcxo") == 0
+    r.step(50_000)
+    assert r.read(STATUS[0]) == 0 and not r.pll(0, "lock-pending")
+    r.run_one("xo.lvl", 1)
+    assert r.period("bi_tcxo") == PERIOD_UNIT // XO
+    remaining = r.pll(0, "lock-deadline") - r.last_clock
+    assert 0 < remaining <= LOCK_NS
+    r.step(remaining - 1)
+    assert not r.pll(0, "calibrated") and r.read(STATUS[0]) == 0
+    mmio = r.device_mmio_operations
+    r.step(1)
+    assert r.pll(0, "calibrated") and r.pll(0, "locked")
+    assert r.device_mmio_operations == mmio
+    assert r.read(STATUS[0]) == PCAL
+    r.reset_device()
+    assert r.read(STATUS[0]) == 0
+    r.run_one("xo.lvl", 1)
     configure(r, 0)
     r.write(0x38, 1)
     r.step(1000)
-    r.fixture("bi_tcxo", 0)
+    standby(r, 0)
     r.step(50_000)
     assert r.read(STATUS[0]) == 0 and not r.pll(0, "lock-pending")
-    r.fixture("bi_tcxo", XO)
-    r.step(LOCK_NS - 1)
-    assert r.read(STATUS[0]) == 0
-    r.step(1)
-    assert r.read(STATUS[0]) == PCAL and r.pll(0, "locked")
-    r.reset_device()
-    assert r.read(STATUS[0]) == 0
 
 
 def sparse_views(r):
@@ -268,20 +294,39 @@ def migration(args, out, name, *, source_old=False, target_old=False,
         else:
             observed = receive_source(target, path, saved)
             result = {"completed": True,
-                      "first_observation_before_mmio": not observed["device_mmio_since_incoming"]}
+                       "first_observation_before_mmio": not observed["device_mmio_since_incoming"]}
+            # receive_source proves the target is stopped. Resume only after
+            # that pure observation; then prove timers finish before MMIO.
+            target.monitor("cont")
+            assert target.monitor("query-status")["running"]
+            result["continued_after_restore"] = True
             if state == "pending":
                 target.step(LOCK_NS - 1000 - 1)
+                assert not any(target.pll(p, "calibrated") or
+                               target.pll(p, "locked") for p in range(2))
                 assert all(target.read(x) == 0 for x in STATUS)
+                mmio = target.device_mmio_operations
                 target.step(1)
+                assert all(target.pll(p, "calibrated") and
+                           target.pll(p, "locked") for p in range(2))
+                assert target.device_mmio_operations == mmio
                 assert all(target.read(x) == PCAL for x in STATUS)
+                result["deadline_completed_before_mmio"] = True
             elif target_cap:
                 expected = PCAL if state == "calibrated" else 0
+                assert all(target.pll(p, "calibrated") == bool(expected)
+                           for p in range(2))
                 assert all(target.read(x) == expected for x in STATUS)
                 if state == "standby":
                     for p in range(2):
                         target.write(p * 0x1000 + 0x38, 1)
+                    mmio = target.device_mmio_operations
                     target.step(LOCK_NS)
+                    assert all(target.pll(p, "calibrated") and
+                               target.pll(p, "locked") for p in range(2))
+                    assert target.device_mmio_operations == mmio
                     assert all(target.read(x) == PCAL for x in STATUS)
+                    result["deadline_completed_before_mmio"] = True
             if state == "vendor":
                 for p in range(2):
                     target.expect_hz(f"disp_cc_pll{p}", pll_rate(p))
@@ -369,7 +414,8 @@ def main():
               "physical_tablet_tested": False, "started": time.time()}
     try:
         for fun in (prepare_sequence, readonly_and_access_shape, clocks_and_invalid_recipe, sparse_views):
-            r = StatusRig(args.qemu, out / fun.__name__, status=True)
+            r = StatusRig(args.qemu, out / fun.__name__, status=True,
+                          rpmh=fun is clocks_and_invalid_recipe)
             try:
                 fun(r)
                 report["checks"].append({"name": fun.__name__, "passed": True})
