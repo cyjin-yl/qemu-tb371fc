@@ -143,3 +143,6 @@ endif
 system_ss.add(when: 'CONFIG_OMAP', if_true: files('omap_lcdc.c'))
 
 modules += { 'hw-display': hw_display_modules }
+
+system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-adreno-ir3.c'))
+system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-adreno-sp.c'))

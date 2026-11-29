@@ -1,0 +1,143 @@
+/* SPDX-License-Identifier: MIT */
+#ifndef HW_QCOM_ADRENO_SP_H
+#define HW_QCOM_ADRENO_SP_H
+
+#include "hw/display/qcom-adreno-ir3.h"
+
+enum AdrenoSPRegister {
+    ADRENO_SP_CS_CTRL0 = 0xa9b0,
+    ADRENO_SP_CS_CTRL1 = 0xa9b1,
+    ADRENO_SP_CS_FIRST_EXEC = 0xa9b3,
+    ADRENO_SP_CS_OBJ_START = 0xa9b4,
+    ADRENO_SP_CS_CONFIG = 0xa9bb,
+    ADRENO_SP_CS_INSTRLEN = 0xa9bc,
+    ADRENO_SP_HLSQ_CS_CNTL = 0xb987,
+    ADRENO_SP_HLSQ_NDRANGE0 = 0xb990,
+    ADRENO_SP_HLSQ_CS_CNTL0 = 0xb997,
+    ADRENO_SP_HLSQ_CS_CNTL1 = 0xb998,
+    ADRENO_SP_HLSQ_GROUP_X = 0xb999,
+};
+
+typedef enum AdrenoSPStatus {
+    ADRENO_SP_COMPLETE,
+    ADRENO_SP_BAD_ARGUMENT,
+    ADRENO_SP_REGISTER_FAULT,
+    ADRENO_SP_BAD_CONFIG,
+    ADRENO_SP_UNSUPPORTED_CONFIG,
+    ADRENO_SP_RESOURCE_LIMIT,
+    ADRENO_SP_SHADER_FETCH_FAULT,
+    ADRENO_SP_STORAGE_FAULT,
+    ADRENO_SP_IR3_FAULT,
+    ADRENO_SP_BARRIER_FAULT,
+} AdrenoSPStatus;
+
+typedef enum AdrenoSPAccessIntent {
+    ADRENO_SP_SHADER_FETCH,
+    ADRENO_SP_DATA_READ,
+    ADRENO_SP_DATA_WRITE,
+} AdrenoSPAccessIntent;
+
+enum AdrenoSPCheckedPermission {
+    ADRENO_SP_CHECKED_READ = 1,
+    ADRENO_SP_CHECKED_EXECUTE = 2,
+    ADRENO_SP_CHECKED_WRITE = 4,
+};
+
+typedef struct AdrenoSPConfig {
+    uint64_t shader_va;
+    size_t shader_bytes;
+    uint32_t local_size[3], global_size[3], global_offset[3], group_count[3];
+    uint32_t local_invocations, shared_bytes, constant_dwords;
+    uint32_t sp_ctrl0, sp_ctrl1, sp_config, hlsq_ctrl, hlsq_ctrl1;
+    uint8_t dimensions;
+    uint8_t group_id_reg, group_size_reg, group_offset_reg;
+    uint8_t local_id_reg, linear_local_id_reg;
+    bool merged_regs;
+    uint64_t workgroups, invocations;
+} AdrenoSPConfig;
+
+typedef struct AdrenoSPGroupStorage {
+    /* All storage is caller-owned and remains valid until finish_workgroup. */
+    AdrenoIR3State *fibers;
+    size_t fiber_capacity;
+    uint8_t *local_memory;
+    size_t local_capacity;
+    uint32_t *shared_registers;
+    size_t shared_register_capacity;
+    const uint32_t *constants;
+    size_t constant_dwords;
+} AdrenoSPGroupStorage;
+
+typedef struct AdrenoSPOps {
+    /* Register offsets are DWORD indices, not byte addresses. */
+    bool (*read_reg)(void *opaque, uint32_t reg, uint32_t *value);
+    /*
+     * Must translate the guest GPU VA and enforce the real DMA read policy.
+     * SHADER_FETCH is an intent, not proof of an XN check. Report only checks
+     * actually performed. READ is required; EXECUTE remains separately visible.
+     */
+    bool (*read_gpu)(void *opaque, uint64_t gpu_va, void *data, size_t bytes,
+                     AdrenoSPAccessIntent intent, uint32_t *checked_permissions);
+    /*
+     * Byte-addressed GPU VA writes, including unaligned/8/16-bit stores.
+     * Enforce real DMA write permissions without read-modify-write. Return
+     * the exact committed prefix on failure; it must not be rolled back.
+     * Missing support faults at STG, without affecting shaders that do not
+     * store globally. Report CHECKED_WRITE only when actually checked.
+     */
+    bool (*write_gpu)(void *opaque, uint64_t gpu_va, const void *data, size_t bytes,
+                      AdrenoSPAccessIntent intent, uint32_t *checked_permissions,
+                      size_t *bytes_completed);
+    /*
+     * Provides persistent per-workgroup storage, with explicit capacity.
+     * No mapping from workgroups to physical SP cores is assumed by this core.
+     * Existing local RAM and r/h registers are retained, then system inputs are
+     * populated. The owner initializes fresh storage and determines its lifetime.
+     */
+    bool (*acquire_workgroup)(void *opaque, const AdrenoSPConfig *config,
+                              const uint32_t group[3], AdrenoSPGroupStorage *out);
+    /* Paired with every successful acquire, including faults and partial writes. */
+    void (*finish_workgroup)(void *opaque, const uint32_t group[3],
+                             const AdrenoSPGroupStorage *storage, bool completed);
+} AdrenoSPOps;
+
+typedef struct AdrenoSPLimits {
+    size_t max_shader_bytes;
+    uint64_t max_workgroups;
+    uint64_t max_invocations;
+    uint64_t instruction_budget;
+} AdrenoSPLimits;
+
+#define ADRENO_SP_DEFAULT_LIMITS \
+    { 1024 * 1024, 4096, 1024 * 1024, 10000000 }
+
+typedef struct AdrenoSPResult {
+    AdrenoSPStatus status;
+    AdrenoSPConfig config;
+    uint32_t fault_register;
+    uint64_t fault_address, fault_pc, fault_instruction;
+    uint32_t fault_group[3], fault_fiber;
+    AdrenoIR3Status ir3_status;
+    uint64_t groups_started, groups_completed;
+    uint64_t invocations_started, invocations_completed;
+    uint64_t instructions, barriers, local_stores, local_bytes_written;
+    uint64_t local_redirected_stores;
+    uint64_t global_loads, global_stores, global_bytes_read, global_bytes_written;
+    size_t fault_bytes_completed;
+    bool fault_write;
+    uint32_t shader_permissions_checked;
+} AdrenoSPResult;
+
+/*
+ * Synchronous compute only. The device validates EVENT/START/HLSQ/PC ordering
+ * before calling this function and owns subsequent interrupt/event delivery.
+ * COMPLETE requires every invocation to reach END. Unsupported instructions,
+ * divergent barriers, DMA faults and exhausted budgets never report completion.
+ * No firmware files, PIL authentication or SETSECURE policy are handled here.
+ */
+AdrenoSPStatus adreno_sp_compute_dispatch(const AdrenoSPOps *ops, void *opaque,
+                                           const AdrenoSPLimits *limits,
+                                           AdrenoSPResult *result);
+const char *adreno_sp_status_name(AdrenoSPStatus status);
+
+#endif
