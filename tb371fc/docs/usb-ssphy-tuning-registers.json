@@ -1,0 +1,73 @@
+{
+  "schema": "tb371fc-usb-ssphy-tuning-v1",
+  "source_revision": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+  "source_path": "include/dt-bindings/phy/qcom,kona-qmp-usb3.h",
+  "source_sha256": "e5728312490a0800ddcd1ecc8e31eb563d3a406cacbad3be014c25b6569292cc",
+  "source_url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/include/dt-bindings/phy/qcom,kona-qmp-usb3.h",
+  "registers": [
+    {
+      "name": "USB3_DP_QSERDES_TXA_TX_DRV_LVL",
+      "port": 0,
+      "offset": 4628,
+      "source_line": 142
+    },
+    {
+      "name": "USB3_DP_QSERDES_TXA_PRE_EMPH",
+      "port": 0,
+      "offset": 4872,
+      "source_line": 203
+    },
+    {
+      "name": "USB3_DP_QSERDES_TXA_TX_EMP_POST1_LVL",
+      "port": 0,
+      "offset": 4620,
+      "source_line": 140
+    },
+    {
+      "name": "USB3_DP_QSERDES_TXB_TX_DRV_LVL",
+      "port": 0,
+      "offset": 5652,
+      "source_line": 362
+    },
+    {
+      "name": "USB3_DP_QSERDES_TXB_PRE_EMPH",
+      "port": 0,
+      "offset": 5896,
+      "source_line": 423
+    },
+    {
+      "name": "USB3_DP_QSERDES_TXB_TX_EMP_POST1_LVL",
+      "port": 0,
+      "offset": 5644,
+      "source_line": 360
+    },
+    {
+      "name": "USB3_UNI_QSERDES_TX_TX_DRV_LVL",
+      "port": 1,
+      "offset": 532,
+      "source_line": 865
+    },
+    {
+      "name": "USB3_UNI_QSERDES_TX_PRE_EMPH",
+      "port": 1,
+      "offset": 776,
+      "source_line": 926
+    },
+    {
+      "name": "USB3_UNI_QSERDES_TX_TX_EMP_POST1_LVL",
+      "port": 1,
+      "offset": 524,
+      "source_line": 863
+    }
+  ],
+  "register_width_bits": 8,
+  "bus_width_bits": 32,
+  "captured_kernel_sha256": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+  "captured_function": "msm_ssphy_qmp_init",
+  "captured_fault_offset": "0x504",
+  "captured_semantics": "Optional TX tuning writes, then DRV/PRE/POST1 readback before PCS start and readiness poll; captured function differs from public mirror",
+  "physical_reset_values_attested": false,
+  "analog_signal_quality_modeled": false,
+  "ready_alias": false,
+  "scope": "Exact sparse tuning latches; existing PLL recipe, clocks, reset, power and finite PHY-ready conditions unchanged"
+}

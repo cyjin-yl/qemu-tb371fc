@@ -6,10 +6,12 @@
  * Protocol/geometry: pinned Linux and Qualcomm drivers in
  * tb371fc/docs/spmi-pmic-arb.md. Native VERSION/APID/ownership registers
  * have not been captured. This deterministic table is a reference fixture.
- * No regulator, charger, ADC, GPIO, RTC, or analog PMIC is synthesized.
+ * The opt-in usb-reference child supplies documented digital RTC/ADC/USB
+ * protocols. It does not synthesize analog PMIC observations.
  */
 #include "qemu/osdep.h"
 #include "hw/misc/qcom-spmi-pmic-arb.h"
+#include "hw/misc/qcom-pm8150-usb.h"
 #include "hw/core/irq.h"
 #include "hw/core/qdev-properties.h"
 #include "hw/core/resettable.h"
@@ -48,6 +50,7 @@
 #define ARB_EXT_READL          1u
 #define ARB_TEST_FIRST         4
 #define ARB_TEST_COUNT         2
+#define ARB_USB_FIRST          6
 #define PMIC_RT                0x10
 #define PMIC_TYPE              0x11
 #define PMIC_POL_HIGH          0x12
@@ -103,6 +106,21 @@ static const SpmiReferenceEntry spmi_reference[] = {
     { 0xa01, 0, 0x24, false, { 0, 0, 1 } }, /* PM8009 */
     { 0xffe, 0, 0, true, { 0 } }, /* Synthetic IRQ peripheral, EE0 */
     { 0xffd, 1, 0, true, { 0 } }, /* Synthetic IRQ peripheral, EE1 */
+    { 0x060, 0, 0, false, { 0 } },  /* PM8150 RTC counter */
+    { 0x061, 0, 0, true, { 0 } },   /* PM8150 RTC alarm */
+    { 0x210, 0, 0, true, { 0 } },   /* PM8150B SMB5 charger */
+    { 0x211, 0, 0, true, { 0 } },   /* DCDC */
+    { 0x212, 0, 0, true, { 0 } },   /* BATIF */
+    { 0x213, 0, 0, true, { 0 } },   /* USBIN */
+    { 0x214, 0, 0, true, { 0 } },   /* DCIN */
+    { 0x215, 0, 0, true, { 0 } },   /* Type-C */
+    { 0x216, 0, 0, true, { 0 } },   /* MISC */
+    { 0x217, 0, 0, true, { 0 } },   /* USB PD PHY */
+    { 0x231, 0, 0, true, { 0 } },   /* PM8150B ADC5 */
+    { 0x237, 0, 0, false, { 0 } },  /* PM8150B ADC calibration control */
+    { 0x031, 0, 0, true, { 0 } },   /* PM8150 ADC5 */
+    { 0x431, 0, 0, true, { 0 } },   /* PM8150L ADC5 */
+    { 0x275, 0, 0, true, { 0 } },   /* SMB5 MISC PBS pulse-skip status */
 };
 
 struct QcomSpmiPmicArbState {
@@ -121,13 +139,17 @@ struct QcomSpmiPmicArbState {
     uint32_t profile_key;
     bool reference_map;
     bool test_peripheral;
+    bool usb_reference;
+    QcomPM8150USBState *usb;
 };
 
 static const SpmiReferenceEntry *spmi_entry(QcomSpmiPmicArbState *s,
                                            unsigned apid)
 {
     if (apid >= ARRAY_SIZE(spmi_reference) ||
-        (apid >= ARB_TEST_FIRST && !s->test_peripheral)) {
+        (apid >= ARB_TEST_FIRST && apid < ARB_USB_FIRST &&
+         !s->test_peripheral) ||
+        (apid >= ARB_USB_FIRST && !s->usb_reference)) {
         return NULL;
     }
     return &spmi_reference[apid];
@@ -141,6 +163,12 @@ static uint8_t spmi_level_active(const SpmiPeripheralIrq *p)
 
 static uint8_t spmi_visible_irq(QcomSpmiPmicArbState *s, unsigned apid)
 {
+    if (s->usb_reference && apid >= ARB_USB_FIRST &&
+        apid < ARRAY_SIZE(spmi_reference) && s->access_enable[apid]) {
+        uint8_t enabled = 0;
+        qcom_pm8150_usb_read(s->usb, apid - ARB_USB_FIRST, 0x15, &enabled);
+        return s->irq_pending[apid] & enabled;
+    }
     if (!s->test_peripheral || apid < ARB_TEST_FIRST ||
         apid >= ARB_TEST_FIRST + ARB_TEST_COUNT || !s->access_enable[apid]) {
         return 0;
@@ -153,14 +181,26 @@ static void spmi_update_output(QcomSpmiPmicArbState *s)
 {
     bool active = false;
 
-    for (unsigned i = 0; i < ARB_TEST_COUNT; i++) {
-        unsigned apid = ARB_TEST_FIRST + i;
+    for (unsigned apid = ARB_TEST_FIRST;
+         apid < ARRAY_SIZE(spmi_reference); apid++) {
         const SpmiReferenceEntry *entry = spmi_entry(s, apid);
 
-        active |= entry && entry->owner == s->execution_environment &&
+        active |= entry && entry->irq_owner &&
+                  entry->owner == s->execution_environment &&
                   spmi_visible_irq(s, apid);
     }
     qemu_set_irq(s->irq, active);
+}
+
+static void spmi_usb_irq(void *opaque, int line, int level)
+{
+    QcomSpmiPmicArbState *s = opaque;
+    unsigned apid = ARB_USB_FIRST + line / 8;
+
+    if (level) {
+        s->irq_pending[apid] |= 1u << (line % 8);
+    }
+    spmi_update_output(s);
 }
 
 /*
@@ -213,10 +253,17 @@ static bool spmi_read_byte(QcomSpmiPmicArbState *s, unsigned apid,
             *value = entry->subtype;
         } else if (offset >= 1 && offset <= 3) {
             *value = entry->revision[offset - 1];
+        } else if (s->usb_reference && (offset == 0 || offset == 8)) {
+            /* USB profile's explicit REV1/options; not measured identity. */
+            *value = 0;
         } else {
             return false; /* REV1, fabrication IDs and other bytes unknown. */
         }
         return true;
+    }
+    if (apid >= ARB_USB_FIRST) {
+        return qcom_pm8150_usb_read(s->usb, apid - ARB_USB_FIRST,
+                                    offset, value);
     }
     p = &s->peripheral[apid - ARB_TEST_FIRST];
     if (offset < sizeof(test_rom)) {
@@ -252,6 +299,10 @@ static bool spmi_read_byte(QcomSpmiPmicArbState *s, unsigned apid,
 static bool spmi_byte_writable(QcomSpmiPmicArbState *s, unsigned apid,
                                unsigned offset)
 {
+    if (s->usb_reference && apid >= ARB_USB_FIRST &&
+        apid < ARRAY_SIZE(spmi_reference)) {
+        return qcom_pm8150_usb_writable(apid - ARB_USB_FIRST, offset);
+    }
     return s->test_peripheral && apid >= ARB_TEST_FIRST &&
            apid < ARB_TEST_FIRST + ARB_TEST_COUNT &&
            offset >= PMIC_TYPE && offset <= PMIC_ENABLE_CLEAR;
@@ -318,11 +369,16 @@ static uint32_t spmi_execute(QcomSpmiPmicArbState *s, SpmiChannel *c,
         }
         stl_le_p(data, c->pending_data[0]);
         stl_le_p(data + 4, c->pending_data[1]);
-        for (unsigned i = 0; i < length; i++) {
-            spmi_write_byte(&s->peripheral[apid - ARB_TEST_FIRST],
-                             offset + i, data[i]);
+        if (apid >= ARB_USB_FIRST) {
+            qcom_pm8150_usb_write(s->usb, apid - ARB_USB_FIRST,
+                                  offset, data, length);
+        } else {
+            for (unsigned i = 0; i < length; i++) {
+                spmi_write_byte(&s->peripheral[apid - ARB_TEST_FIRST],
+                                 offset + i, data[i]);
+            }
+            spmi_propagate_peripheral(s, apid - ARB_TEST_FIRST);
         }
-        spmi_propagate_peripheral(s, apid - ARB_TEST_FIRST);
     }
     return ARB_DONE;
 }
@@ -362,6 +418,23 @@ static void spmi_finish(QcomSpmiPmicArbState *s, SpmiChannel *c,
                           observer ? "observer" : "write", apid,
                           c->command, c->status);
         }
+    }
+}
+
+/*
+ * MMIO may observe an elapsed deadline before the main-loop timer callback
+ * acquires the BQL, especially while multiple TCG CPUs poll with IRQs masked.
+ * Settle only this already-due transaction through the same validation path.
+ * Reading before the deadline never completes it or advances virtual time.
+ */
+static void spmi_sync_channel(QcomSpmiPmicArbState *s, SpmiChannel *c,
+                              unsigned apid, bool observer, unsigned ee)
+{
+    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+
+    if (c->busy && c->deadline <= now) {
+        spmi_finish(s, c, apid, observer, ee, now);
+        spmi_schedule(s);
     }
 }
 
@@ -497,6 +570,10 @@ static MemTxResult spmi_read(void *opaque, hwaddr offset, uint64_t *value,
         *value = c->command;
         break;
     case ARB_STATUS:
+        spmi_sync_channel(s, c, apid,
+                          w->index == QCOM_SPMI_PMIC_ARB_OBSRVR,
+                          w->index == QCOM_SPMI_PMIC_ARB_OBSRVR ?
+                          offset / ARB_RW_STRIDE : s->execution_environment);
         *value = c->status;
         break;
     case ARB_WDATA0:
@@ -505,6 +582,10 @@ static MemTxResult spmi_read(void *opaque, hwaddr offset, uint64_t *value,
         break;
     case ARB_RDATA0:
     case ARB_RDATA1:
+        spmi_sync_channel(s, c, apid,
+                          w->index == QCOM_SPMI_PMIC_ARB_OBSRVR,
+                          w->index == QCOM_SPMI_PMIC_ARB_OBSRVR ?
+                          offset / ARB_RW_STRIDE : s->execution_environment);
         *value = c->rdata[(reg - ARB_RDATA0) / 4];
         break;
     case ARB_ACC_ENABLE:
@@ -539,6 +620,10 @@ static MemTxResult spmi_write(void *opaque, hwaddr offset, uint64_t value,
     }
     switch (reg) {
     case ARB_CMD:
+        spmi_sync_channel(s, c, apid,
+                          w->index == QCOM_SPMI_PMIC_ARB_OBSRVR,
+                          w->index == QCOM_SPMI_PMIC_ARB_OBSRVR ?
+                          offset / ARB_RW_STRIDE : s->execution_environment);
         spmi_start(s, c, value);
         break;
     case ARB_WDATA0:
@@ -583,6 +668,10 @@ static void spmi_reset(Object *obj, ResetType type)
     QcomSpmiPmicArbState *s = QCOM_SPMI_PMIC_ARB(obj);
 
     timer_del(s->timer);
+    if (s->usb) {
+        /* DeviceState QOM children without a bus need an explicit reset. */
+        device_cold_reset(DEVICE(s->usb));
+    }
     memset(s->rw, 0, sizeof(s->rw));
     memset(s->obs, 0, sizeof(s->obs));
     memset(s->access_enable, 0, sizeof(s->access_enable));
@@ -683,6 +772,8 @@ static const Property spmi_properties[] = {
     DEFINE_PROP_BOOL("reference-map", QcomSpmiPmicArbState, reference_map, false),
     DEFINE_PROP_BOOL("test-peripheral", QcomSpmiPmicArbState,
                      test_peripheral, false),
+    DEFINE_PROP_BOOL("usb-reference", QcomSpmiPmicArbState,
+                     usb_reference, false),
     DEFINE_PROP_UINT32("execution-environment", QcomSpmiPmicArbState,
                        execution_environment, 0),
     DEFINE_PROP_UINT64("transaction-delay-ns", QcomSpmiPmicArbState,
@@ -707,7 +798,25 @@ static void spmi_realize(DeviceState *dev, Error **errp)
         return;
     }
     s->profile_key = ARB_REFERENCE_PROFILE | s->execution_environment |
-                     ((uint32_t)s->test_peripheral << 8);
+                     ((uint32_t)s->test_peripheral << 8) |
+                     ((uint32_t)s->usb_reference << 9);
+    if (s->usb_reference) {
+        DeviceState *usb = qdev_new(TYPE_QCOM_PM8150_USB);
+
+        object_property_add_child(OBJECT(s), "usb", OBJECT(usb));
+        s->usb = QCOM_PM8150_USB(usb);
+        if (!qdev_realize(usb, NULL, errp)) {
+            object_unref(usb);
+            return;
+        }
+        qdev_init_gpio_in_named(dev, spmi_usb_irq, "usb-irq",
+                               QCOM_PM8150_USB_IRQS);
+        for (unsigned i = 0; i < QCOM_PM8150_USB_IRQS; i++) {
+            qdev_connect_gpio_out_named(usb, "irq", i,
+                qdev_get_gpio_in_named(dev, "usb-irq", i));
+        }
+        object_unref(usb);
+    }
     if (s->test_peripheral) {
         qdev_init_gpio_in_named(dev, spmi_test_input, "test-irq",
                                ARB_TEST_COUNT * 8);

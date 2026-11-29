@@ -167,6 +167,18 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/qup-wrapper-reference" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/qup-wrapper-reference.log"
+          python3 tb371fc/tests/test_cpu_poll_deadlines.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/cpu-poll-deadlines" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/cpu-poll-deadlines.log"
+          python3 tb371fc/tests/test_usb_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/usb-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/usb-reference.log"
+          python3 tb371fc/tests/test_usb_debug_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/usb-debug-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/usb-debug-reference.log"
       - name: Build the pinned unpatched Linux input
         run: |
           set -euo pipefail

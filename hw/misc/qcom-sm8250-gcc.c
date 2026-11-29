@@ -16,6 +16,7 @@
 #include "qapi/error.h"
 #include "qapi/visitor.h"
 #include "system/qtest.h"
+#include "qemu/error-report.h"
 #include "qemu/log.h"
 #include "qemu/module.h"
 
@@ -257,7 +258,9 @@ static bool gcc_branch_off(QcomSm8250GccState *s, unsigned id,
 {
     const GccClockDesc *d = &gcc_clocks[id];
 
-    if ((d->reg == GPU_MEMNOC_GFX_CBCR || d->reg == GPU_SNOC_DVM_GFX_CBCR) &&
+    if ((s->parentless_gate_reference || d->reg == GPU_MEMNOC_GFX_CBCR ||
+         d->reg == GPU_SNOC_DVM_GFX_CBCR) &&
+        gcc_parentless[id] && d->external >= 0 && d->parent == -4 &&
         !clock_has_source(s->external[d->external])) {
         return !gcc_branch_requested(s, id);
     }
@@ -288,17 +291,13 @@ static bool gcc_pll_valid(QcomSm8250GccState *s, const GccClockDesc *d)
     return hz >= 249600000 && hz <= 2000000000;
 }
 
-static void gcc_update(QcomSm8250GccState *s)
+static void gcc_update_once(QcomSm8250GccState *s)
 {
     int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
     int64_t next = INT64_MAX;
     bool demand[GCC_CLOCKS];
     unsigned i;
 
-    if (!s->ready || s->updating) {
-        return;
-    }
-    s->updating = true;
     for (i = 0; i < GCC_CLOCKS; i++) {
         const GccClockDesc *d = &gcc_clocks[i];
         int64_t *deadline = &s->clock_deadline[i];
@@ -372,6 +371,7 @@ static void gcc_update(QcomSm8250GccState *s)
         uint32_t value = REG(s, gcc_power[i].reg);
         bool wanted = !(value & GDSC_COLLAPSE);
         int64_t *deadline = &s->power_deadline[i];
+
         if (wanted == s->power_on[i] || !clock_get_hz(s->xo) ||
             (value & GDSC_HW_CONTROL)) {
             *deadline = -1;
@@ -402,7 +402,42 @@ static void gcc_update(QcomSm8250GccState *s)
     } else {
         timer_del(s->timer);
     }
+}
+
+static void gcc_update(QcomSm8250GccState *s)
+{
+    unsigned pass;
+
+    if (!s->ready) {
+        return;
+    }
+    if (s->updating) {
+        s->update_pending = true;
+        return;
+    }
+    s->updating = true;
+    /*
+     * A branch output can stop a PHY which then stops our external parent.
+     * Settle that feedback without recursion or publishing stale PIPE rates.
+     */
+    for (pass = 0; pass < GCC_CLOCKS; pass++) {
+        s->update_pending = false;
+        gcc_update_once(s);
+        if (!s->update_pending) {
+            break;
+        }
+    }
     s->updating = false;
+    if (s->update_pending) {
+        int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+
+        /* Do not wrap or repeatedly schedule a saturated virtual tick. */
+        if (now < INT64_MAX) {
+            timer_mod_ns(s->timer, now + 1);
+        } else {
+            timer_del(s->timer);
+        }
+    }
 }
 
 static MemTxResult gcc_read(void *opaque, hwaddr address, uint64_t *value,
@@ -621,7 +656,25 @@ static void gcc_reset(DeviceState *dev)
         REG(s, 0x52008) = BIT(26) | BIT(20) | BIT(21);
     }
     s->ready = true;
+    s->updating = false;
+    s->update_pending = false;
     gcc_update(s);
+}
+
+static int gcc_pre_save(void *opaque)
+{
+    QcomSm8250GccState *s = opaque;
+
+    s->migrated_parentless_profile = s->parentless_gate_reference;
+    return 0;
+}
+
+static int gcc_pre_load(void *opaque)
+{
+    QcomSm8250GccState *s = opaque;
+
+    s->migrated_parentless_profile = 0;
+    return 0;
 }
 
 static int gcc_post_load(void *opaque, int version)
@@ -630,6 +683,11 @@ static int gcc_post_load(void *opaque, int version)
     size_t i;
     unsigned reg_index = 0;
 
+    if (s->migrated_parentless_profile != s->parentless_gate_reference) {
+        error_report(TYPE_QCOM_SM8250_GCC
+                     ": parentless gate profile differs in migration");
+        return -EINVAL;
+    }
     /* Reject corrupt or reserved state on incoming migration. */
     for (i = 0; i < GCC_REGISTER_WORDS; i++) {
         if (reg_index < ARRAY_SIZE(gcc_registers) &&
@@ -685,9 +743,26 @@ static int gcc_post_load(void *opaque, int version)
     }
     s->ready = true;
     s->updating = false;
+    s->update_pending = false;
     gcc_update(s);
     return 0;
 }
+
+static bool gcc_parentless_needed(void *opaque)
+{
+    return QCOM_SM8250_GCC(opaque)->parentless_gate_reference;
+}
+
+static const VMStateDescription vmstate_gcc_parentless = {
+    .name = TYPE_QCOM_SM8250_GCC "/parentless-gate-reference",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = gcc_parentless_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(migrated_parentless_profile, QcomSm8250GccState),
+        VMSTATE_END_OF_LIST()
+    },
+};
 
 static const VMStateDescription vmstate_gcc = {
     .name = TYPE_QCOM_SM8250_GCC,
@@ -701,6 +776,8 @@ static const VMStateDescription vmstate_gcc = {
      */
     .version_id = 4,
     .minimum_version_id = 4,
+    .pre_save = gcc_pre_save,
+    .pre_load = gcc_pre_load,
     .post_load = gcc_post_load,
     .fields = (const VMStateField[]) {
         VMSTATE_UINT32_ARRAY(regs, QcomSm8250GccState, GCC_REGISTER_WORDS),
@@ -724,6 +801,10 @@ static const VMStateDescription vmstate_gcc = {
         VMSTATE_ARRAY_CLOCK(external, QcomSm8250GccState,
                              GCC_EXTERNAL_PARENTS),
         VMSTATE_END_OF_LIST()
+    },
+    .subsections = (const VMStateDescription * const []) {
+        &vmstate_gcc_parentless,
+        NULL
     },
 };
 
@@ -818,6 +899,8 @@ static void gcc_finalize(Object *obj)
 static const Property gcc_properties[] = {
     DEFINE_PROP_BOOL("boot-configured", QcomSm8250GccState,
                      boot_configured, false),
+    DEFINE_PROP_BOOL("parentless-gate-reference", QcomSm8250GccState,
+                     parentless_gate_reference, false),
 };
 
 static void gcc_class_init(ObjectClass *klass, const void *data)

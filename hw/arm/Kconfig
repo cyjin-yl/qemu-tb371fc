@@ -780,6 +780,7 @@ config LENOVO_TB371FC
     select QCOM_VIDEO_GDSC
     select SPLIT_IRQ
     select QCOM_SPMI_PMIC_ARB
+    select QCOM_SM8250_USB
     select QCOM_SM8250_SPMI_DEBUG_FUSE
     select QCOM_SM8250_QFPROM_GPU
     select QCOM_SM8250_GENI_I2C
