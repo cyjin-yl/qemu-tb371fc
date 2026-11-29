@@ -33,6 +33,7 @@
 #define DT_RETAIN_REGS       BIT(0)
 #define DT_HW_MODE_DECLARED  BIT(1)
 #define REFERENCE_IDENTITY  UINT32_C(0x4d445331) /* "MDS1" */
+#define RSC_REFERENCE_IDENTITY UINT32_C(0x4d445332) /* "MDS2", RSC requester */
 #define MMCX_RESOURCE_INDEX 3
 
 const QcomMdssGdscDomainDesc
@@ -108,6 +109,20 @@ static bool powered(const QcomMdssGdscState *s, const MdssGdscDomain *d)
 {
     return s->enabled_reference && s->parent_known && s->parent_on &&
            request_known(d) && requested(d);
+}
+
+bool qcom_mdss_gdsc_bind_rsc_reference(DeviceState *dev, Error **errp)
+{
+    QcomMdssGdscState *s = QCOM_MDSS_GDSC(dev);
+
+    if (!s->enabled_reference || s->reference_identity != REFERENCE_IDENTITY) {
+        error_setg(errp, TYPE_QCOM_MDSS_GDSC
+                   ": RSC needs an enabled domain without another requester");
+        return false;
+    }
+    /* No wire bytes or default profile change; identity is compared on load. */
+    s->reference_identity = RSC_REFERENCE_IDENTITY;
+    return true;
 }
 
 static void mdss_publish(QcomMdssGdscState *s)

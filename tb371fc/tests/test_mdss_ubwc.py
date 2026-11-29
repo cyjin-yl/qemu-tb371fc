@@ -46,7 +46,8 @@ if not __debug__:
 class UbwcRig(Rig):
     """Keep the shared owned-child transport; only the launch profile differs."""
 
-    def __init__(self, args, directory, *, enabled=True, incoming=False):
+    def __init__(self, args, directory, *, enabled=True, incoming=False,
+                 extra_globals=()):
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=False)
         self.sockets = Path(tempfile.mkdtemp(prefix="mdssubwc-"))
@@ -74,6 +75,8 @@ class UbwcRig(Rig):
         if enabled is not None:
             command += ["-global", TYPE + ".enabled-reference=" +
                         ("on" if enabled else "off")]
+        for prop in extra_globals:
+            command += ["-global", prop]
         if incoming:
             command += ["-incoming", "defer"]
         self.command_line = command

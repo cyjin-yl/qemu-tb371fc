@@ -21,6 +21,13 @@ extern const QcomMdssGdscDomainDesc
 qcom_mdss_gdsc_domains[QCOM_MDSS_GDSC_DOMAINS];
 
 /*
+ * Bind the explicit RSC requester before machine startup. The distinct
+ * immutable wire identity rejects an older stream without that producer.
+ * The default, disconnected-hardware-request profile retains its identity.
+ */
+bool qcom_mdss_gdsc_bind_rsc_reference(DeviceState *dev, Error **errp);
+
+/*
  * One four-byte MDSS GDSCR window from the pinned original DT. This independent
  * type does not change the six-camera VMState. The explicit enabled-reference
  * profile starts collapsed; no clock, display engine, retained payload or

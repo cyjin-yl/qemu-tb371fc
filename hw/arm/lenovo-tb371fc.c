@@ -59,6 +59,7 @@
 #include "hw/misc/qcom-sm8250-camcc.h"
 #include "hw/misc/qcom-sm8250-dispcc.h"
 #include "hw/misc/qcom-sm8250-mdss-ubwc.h"
+#include "hw/misc/qcom-sm8250-mdss-rsc.h"
 #include "hw/misc/qcom-sm8250-videocc.h"
 #include "hw/misc/qcom-sm8250-dsi-pll.h"
 #include "hw/misc/qcom-sm8250-dp-pll.h"
@@ -240,6 +241,7 @@ struct TB371FCMachineState {
     DeviceState *dsi_pll;
     DeviceState *dp_pll;
     DeviceState *mdss_ubwc;
+    DeviceState *mdss_rsc;
     DeviceState *llcc;
     DeviceState *apps_smmu, *kgsl_smmu, *mmio_timer, *rpmh, *watchdog;
     DeviceState *adreno_smmu;
@@ -1360,7 +1362,9 @@ static DeviceState *tb371fc_create_mdss_and_video_gdsc(TB371FCMachineState *s,
 static void tb371fc_connect_display_power(TB371FCMachineState *s,
                                            DeviceState *mdss)
 {
-    DeviceState *consumers[] = { s->dsi_pll, s->dp_pll, s->mdss_ubwc };
+    DeviceState *consumers[] = {
+        s->dsi_pll, s->dp_pll, s->mdss_ubwc, s->mdss_rsc,
+    };
     static const char *const fanout_names[] = {
         "mdss-pll-known-fanout", "mdss-pll-power-fanout",
     };
@@ -1374,7 +1378,7 @@ static void tb371fc_connect_display_power(TB371FCMachineState *s,
                                             "domain0.powered", &error_fatal);
 
     /*
-     * DSI, DP and UBWC configuration share the existing MDSS owner. Each
+     * DSI, DP, UBWC and RSC feedback share the existing MDSS owner. Each
      * supplier output has one stateless fanout; retain both PLL connections.
      */
     for (unsigned signal = 0; signal < ARRAY_SIZE(inputs); signal++) {
@@ -1694,6 +1698,37 @@ static void tb371fc_create_mdss_ubwc(TB371FCMachineState *s,
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
         qdev_get_gpio_in(s->gic, MDSS_UBWC_PARENT_SPI));
     /* No child controllers or synthetic frame interrupts are supplied. */
+}
+
+static void tb371fc_create_mdss_rsc(TB371FCMachineState *s,
+                                   DeviceState *mdss, DeviceState *dispcc)
+{
+    DeviceState *dev = qdev_new(TYPE_QCOM_SM8250_MDSS_RSC);
+
+    s->mdss_rsc = dev;
+    object_property_add_child(OBJECT(s), "mdss-rsc", OBJECT(dev));
+    object_property_set_link(OBJECT(dev), "mdss-provider", OBJECT(mdss),
+                              &error_fatal);
+    qdev_connect_clock_in(dev, "iface",
+        qdev_get_clock_out(dispcc, "disp_cc_mdss_rscc_ahb_clk"));
+    qdev_connect_clock_in(dev, "gdsc",
+        qdev_get_clock_out(dispcc, "disp_cc_mdss_non_gdsc_ahb_clk"));
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, MDSS_RSC_DRV_BASE);
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, MDSS_RSC_WRAPPER_BASE);
+    if (object_property_get_bool(OBJECT(dev), "enabled-reference",
+                                 &error_fatal)) {
+        qdev_connect_gpio_out_named(dev, "hw-request", 0,
+            qdev_get_gpio_in_named(mdss, "hw-request", 0));
+        qdev_connect_gpio_out_named(dev, "hw-request-known", 0,
+            qdev_get_gpio_in_named(mdss, "hw-request-known", 0));
+        /* A declared firmware handoff is a request, never forced feedback. */
+        qemu_set_irq(qdev_get_gpio_in_named(mdss, "hw-request", 0),
+            object_property_get_bool(OBJECT(dev), "request-on", &error_fatal));
+        qemu_set_irq(qdev_get_gpio_in_named(mdss, "hw-request-known", 0),
+            object_property_get_bool(OBJECT(dev), "request-known",
+                                      &error_fatal));
+    }
 }
 
 static void tb371fc_create_videocc(TB371FCMachineState *s)
@@ -3384,6 +3419,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_dp_pll(s, mdss);
     dispcc = tb371fc_create_dispcc(s);
     tb371fc_create_mdss_ubwc(s, mdss, dispcc);
+    tb371fc_create_mdss_rsc(s, mdss, dispcc);
     tb371fc_connect_display_power(s, mdss);
     tb371fc_create_llcc(s);
     tb371fc_realize_usb(s);

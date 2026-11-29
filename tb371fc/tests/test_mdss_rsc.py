@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Compiled RSC requests, real GDSC feedback, clock gates and migration.
+
+Only the disconnected MMCX parent is supplied by a QTest fixture. RSC request
+and GDSC feedback lines are never injected. No Linux/display completion is
+claimed. All migration streams are real and remain unmodified.
+"""
+import argparse
+import json
+from pathlib import Path
+from types import SimpleNamespace
+import time
+import traceback
+
+from qce_bam_test_transport import file_channels, put_json, sha
+from test_mdss_ubwc import (UbwcRig, BASE, GDSC, GDSC_BASE, CC, PERIOD,
+                            DISPCC, OFFSETS, SM8250)
+
+TYPE, DEVICE = "qcom-sm8250-mdss-rsc", "/machine/mdss-rsc"
+DRV, WRAP = 0x0af20000, 0x0af30000
+MODES, CTRL, OVERRIDE = DRV + 0xc20, WRAP, WRAP + 4
+POWER, OVERRIDE2 = WRAP + 0x24, WRAP + 0x40
+F0_LO, F0_HI = WRAP + 0x2020, WRAP + 0x2024
+F1_LO, F1_HI = WRAP + 0x3020, WRAP + 0x3024
+REGS = (MODES, CTRL, OVERRIDE, OVERRIDE2, F0_LO, F0_HI, F1_LO, F1_HI)
+FIELDS = ("enabled-profile", "handoff-profile", "reference-identity",
+          "mapped-bytes", "phase", "request-known", "request-on",
+          "power-known", "power-on", "register-accessible",
+          "input.iface.period", "input.gdsc.period")
+UNKNOWN, AWAKE, ARMED, BUSY, COLLAPSING, ASLEEP, WAKING = range(7)
+
+if not __debug__:
+    raise SystemExit("Acceptance requires assertions; do not use -O.")
+
+
+class RscRig(UbwcRig):
+    def __init__(self, args, directory, *, reference=True, handoff=True,
+                 incoming=False):
+        props = [TYPE + ".enabled-reference=" + ("on" if reference else "off")]
+        if reference:
+            props += [TYPE + ".boot-handoff-awake=" + ("on" if handoff else "off")]
+        super().__init__(args, directory, incoming=incoming, extra_globals=props)
+
+    def rq(self, prop):
+        return self.qget(DEVICE, prop)
+
+    def rstate(self):
+        return {**{x: self.rq(x) for x in FIELDS},
+                "registers": [self.rq(f"reg.{int(a >= WRAP)}."
+                                      f"{a - (WRAP if a >= WRAP else DRV):04x}")
+                              for a in REGS],
+                "gdsc": {k: self.qget(GDSC, "domain0." + k)
+                         for k in ("control", "hw-request-known", "hw-request",
+                                   "state-known", "powered")}}
+
+    def rclocks(self):
+        # Both real RSC buses are children of the already-configured AHB RCG.
+        for name, offset, output in (
+                ("iface", 0x400c, "disp_cc_mdss_rscc_ahb_clk"),
+                ("gdsc", 0x4004, "disp_cc_mdss_non_gdsc_ahb_clk")):
+            self.put(CC + offset, 1)
+            assert self.rq(f"input.{name}.period") == PERIOD
+            assert self.qget(DISPCC + "/" + output, "qtest-clock-period") == PERIOD
+
+    def supply(self, hardware=True):
+        self.power()
+        self.clocks()
+        self.rclocks()
+        self.put(GDSC_BASE, 2 if hardware else 0)
+
+    def reject_rsc(self, address, reason, *, value=0, width="l", write=True):
+        saved, before = self.rstate(), self.stderr()
+        if write:
+            self.put(address, value, width)
+        else:
+            self.get(address, width)
+        resource, offset = (1, address - WRAP) if address >= WRAP else (0, address - DRV)
+        expected = (f"{TYPE}: rejected {'write' if write else 'read'} "
+                    f"resource={resource} offset={offset:#x} "
+                    f"size={dict(b=1, w=2, l=4, q=8)[width]} "
+                    f"value={value if write else 0:#x} reason={reason}")
+        lines = self.stderr()[len(before):].splitlines()
+        assert lines.count(expected) == 1, (expected, lines)
+        assert len([x for x in lines if TYPE + ": rejected" in x]) == 1
+        assert self.rstate() == saved
+
+    def enter(self, *, complete=True):
+        self.put(MODES, 7)
+        self.put(F0_HI, 0xffffffff)
+        self.put(F0_LO, 0xffffffff)
+        self.put(CTRL, 9)
+        assert self.rq("phase") == ARMED
+        self.put(OVERRIDE2, 0)
+        self.put(OVERRIDE, 3)
+        assert self.rq("phase") == BUSY
+        self.put(OVERRIDE, 0x201)
+        assert self.rq("request-known") and not self.rq("request-on")
+        assert self.get(POWER) == (0x1000 if complete else 0)
+        assert self.rq("phase") == (ASLEEP if complete else COLLAPSING)
+        if complete:
+            self.put(OVERRIDE, 0x101)
+
+    def wake(self):
+        self.put(OVERRIDE, 0)
+        self.put(F1_LO, 0)
+        self.put(F1_HI, 0)
+        self.put(CTRL, 1)
+        assert self.rq("request-known") and self.rq("request-on")
+
+
+def default_off(r):
+    assert r.rq("enabled-reference") is False
+    assert r.rq("phase") == UNKNOWN
+    assert r.qget(GDSC, "reference-identity") == 0x4d445331
+    r.supply()
+    assert not r.qget(GDSC, "domain0.hw-request-known")
+    assert not r.qget(GDSC, "domain0.state-known")
+    r.reject_rsc(CTRL, "reference-disabled", value=1)
+    r.reject_rsc(POWER, "reference-disabled", write=False)
+
+
+def explicit_manual_wake(r):
+    r.supply()
+    assert r.rq("phase") == UNKNOWN
+    assert not r.qget(GDSC, "domain0.state-known")
+    r.reject_rsc(POWER, "power-feedback-unknown", write=False)
+    r.reject(0x144, "power-unknown", value=0x103e)
+    r.reject_rsc(CTRL, "manual-wake-order", value=1)
+    r.put(F1_LO, 0)
+    r.reject_rsc(CTRL, "manual-wake-order", value=1)
+    r.put(F1_HI, 0)
+    r.put(CTRL, 1)
+    assert r.rq("phase") == AWAKE and r.get(POWER) == 0
+    r.configure()
+
+
+def declared_handoff(r):
+    assert r.qget(GDSC, "reference-identity") == 0x4d445332
+    assert r.rq("request-known") and r.rq("request-on")
+    assert r.rq("phase") == WAKING
+    # A handoff request alone cannot power an unknown parent or cold GDSC.
+    assert not r.qget(GDSC, "domain0.powered")
+    r.put(GDSC_BASE, 2)
+    assert not r.qget(GDSC, "domain0.state-known")
+    r.reject_rsc(POWER, "clock-off", write=False)
+    r.power()
+    r.put(GDSC_BASE, 2)
+    assert r.qget(GDSC, "domain0.powered")
+    # Latched firmware request does not depend on register-clock accesses.
+    assert r.rq("phase") == AWAKE and not r.rq("register-accessible")
+    r.clocks()
+    r.configure()
+    r.rclocks()
+    assert r.get(POWER) == 0
+
+
+def mode2_order_and_feedback(r):
+    r.supply()
+    r.configure()
+    r.reject_rsc(OVERRIDE, "force-idle-order", value=0x201)
+    r.reject_rsc(CTRL, "mode2-entry-order", value=9)
+    r.put(MODES, 7)
+    r.put(CTRL, 9)
+    r.reject_rsc(OVERRIDE, "force-idle-order", value=0x201)
+    r.put(OVERRIDE, 3)
+    r.put(OVERRIDE, 0x201)
+    assert r.rq("phase") == ASLEEP
+    assert r.get(POWER) == 0x1000
+    assert not r.qget(GDSC, "domain0.powered")
+    r.reject(0x144, "power-off", write=False)
+    r.reject_rsc(CTRL, "manual-wake-order", value=1)
+    r.wake()
+    assert r.rq("phase") == AWAKE and r.get(POWER) == 0
+    r.put(MODES, 3)
+    r.put(OVERRIDE, 0x101)
+    assert [r.get(BASE + x) for x in OFFSETS] == list(SM8250)
+    assert not r.qom("irq-level")
+
+
+def actual_pending_transitions(r):
+    r.supply(hardware=False)
+    r.enter(complete=False)
+    # Software-on overrides the external RSC request. No collapsed ACK yet.
+    assert r.qget(GDSC, "domain0.powered")
+    r.put(GDSC_BASE, 2)
+    assert r.rq("phase") == ASLEEP and r.get(POWER) == 0x1000
+    r.qt(f"set_irq_in {GDSC} parent-on 0 0")
+    r.wake()
+    assert r.rq("phase") == WAKING and r.get(POWER) == 0x1000
+    r.qt(f"set_irq_in {GDSC} parent-known 0 0")
+    r.reject_rsc(POWER, "power-feedback-unknown", write=False)
+    r.qt(f"set_irq_in {GDSC} parent-on 0 1")
+    r.qt(f"set_irq_in {GDSC} parent-known 0 1")
+    assert r.rq("phase") == AWAKE and r.get(POWER) == 0
+    # Failed-entry recovery cancels BUSY through the driver's wake sequence.
+    r.put(MODES, 7)
+    r.put(CTRL, 9)
+    r.put(OVERRIDE, 3)
+    r.wake()
+    assert r.rq("phase") == AWAKE
+
+
+def strict_registers_and_clock_gate(r):
+    r.supply()
+    for width in ("b", "w", "q"):
+        r.reject_rsc(CTRL, "access-shape", width=width, value=0)
+        r.reject_rsc(CTRL, "access-shape", width=width, write=False)
+    r.reject_rsc(CTRL + 1, "access-shape", width="b")
+    r.reject_rsc(CTRL, "unsupported-bits", value=0x10)
+    r.reject_rsc(POWER, "read-only", value=0x1000)
+    r.reject_rsc(OVERRIDE2, "vsync-solver-not-modeled", value=1)
+    r.reject_rsc(F1_LO, "timed-wake-not-modeled", value=1)
+    r.reject_rsc(MODES, "unsupported-modes", value=1)
+    for branch in (0x400c, 0x4004):
+        r.put(CC + branch, 0)
+        r.reject_rsc(POWER, "clock-off", write=False)
+        r.reject_rsc(MODES, "clock-off", value=7)
+        assert r.qget(GDSC, "domain0.powered")
+        r.put(CC + branch, 1)
+    # No fake hardware ID or sequence-PC leaf: only mapped words are owned.
+    mtree = r.monitor("human-monitor-command", {"command-line": "info mtree -f"})
+    (r.directory / "mtree.txt").write_text(mtree)
+    assert r.rq("mapped-bytes") == 36
+    assert r.get(POWER) == 0
+
+
+def reset_handoff(r):
+    r.supply()
+    r.enter()
+    r.events.clear()
+    r.monitor("system_reset")
+    end = time.monotonic() + 5
+    while True:
+        r.monitor("query-status")
+        if any(x.get("event") == "RESET" for x in r.events):
+            break
+        assert time.monotonic() < end
+        time.sleep(0.01)
+    assert r.rq("request-on") and r.rq("phase") == WAKING
+    assert r.qget(GDSC, "domain0.control") == 1
+    assert not r.rq("power-on")
+    assert r.rq("reg.1.0000") == 1 and r.rq("reg.0.0c20") == 3
+    r.supply()
+    assert r.rq("phase") == AWAKE and r.get(POWER) == 0
+
+
+def prepare_state(r, state):
+    r.supply(hardware=state != "collapse_pending")
+    r.configure()
+    if state in ("asleep", "wake_pending", "collapse_pending"):
+        r.enter(complete=state != "collapse_pending")
+    if state == "wake_pending":
+        r.qt(f"set_irq_in {GDSC} parent-on 0 0")
+        r.wake()
+        assert r.rq("phase") == WAKING
+
+
+def migration(args, out, state):
+    name = "migrate_" + state
+    stream = out / "streams" / (name + ".mig")
+    source = RscRig(args, out / (name + "-source"))
+    try:
+        prepare_state(source, state)
+        source.monitor("stop")
+        saved, ubwc = source.rstate(), source.state()
+        source.monitor("migrate", file_channels(stream))
+        assert source.migrate_wait()["status"] == "completed"
+        identity = {"bytes": stream.stat().st_size, "sha256": sha(stream),
+                    "virtual_ns": source.clock_ns, "payload_modified": False}
+        assert source.rstate() == saved
+    finally:
+        source.close()
+    target = RscRig(args, out / (name + "-target"), incoming=True)
+    try:
+        target.supply()
+        if state == "awake":
+            target.enter()
+        target.set_clock(identity["virtual_ns"])
+        before = target.count["device_mmio"]
+        target.monitor("migrate-incoming", file_channels(stream))
+        assert target.migrate_wait()["status"] == "completed"
+        assert target.rstate() == saved and target.state() == ubwc
+        assert target.count["device_mmio"] == before
+        # Continue through the connected request/feedback path after restore.
+        target.qt(f"set_irq_in {GDSC} parent-on 0 1")
+        target.qt(f"set_irq_in {GDSC} parent-known 0 1")
+        target.put(GDSC_BASE, 2)
+        if state in ("asleep", "collapse_pending"):
+            target.wake()
+        assert target.rq("phase") == AWAKE and target.get(POWER) == 0
+        assert [target.get(BASE + x) for x in OFFSETS] == list(SM8250)
+        assert sha(stream) == identity["sha256"]
+        return {**identity, "source_state": saved,
+                "first_observation_before_device_mmio": True,
+                "continued_after_restore": True}
+    finally:
+        target.close()
+
+
+def profile_rejection(args, out, name, source_kind, target_kind):
+    stream = out / "streams" / (name + ".mig")
+
+    def create(kind, directory, incoming=False):
+        if kind == "legacy":
+            return UbwcRig(SimpleNamespace(qemu=args.legacy_qemu), directory,
+                           incoming=incoming)
+        return RscRig(args, directory, reference=kind != "off",
+                      handoff=kind != "unknown", incoming=incoming)
+
+    source = create(source_kind, out / (name + "-source"))
+    try:
+        source.power()
+        source.clocks()
+        source.configure()
+        source.monitor("stop")
+        source.monitor("migrate", file_channels(stream))
+        assert source.migrate_wait()["status"] == "completed"
+        digest = sha(stream)
+    finally:
+        source.close()
+    target = create(target_kind, out / (name + "-target"), incoming=True)
+    target.expected_exit = 1
+    target.expected_failure = True
+    try:
+        try:
+            target.monitor("migrate-incoming", file_channels(stream))
+        except (EOFError, OSError):
+            pass
+        assert target.wait_exit(10) == 1
+        log = target.stderr()
+        expected = "handoff_profile" if {source_kind, target_kind} == {
+            "awake", "unknown"} else "reference_identity"
+        assert expected in log and "failed to load" in log, log
+        assert sha(stream) == digest
+        return {"source": source_kind, "target": target_kind,
+                "stream_sha256": digest, "payload_modified": False,
+                "expected_failed_field": expected, "exit_code": 1}
+    finally:
+        target.close()
+
+
+def cleanup(out):
+    records = []
+    for path in sorted(out.glob("*/cleanup.json")):
+        v = json.loads(path.read_text())
+        assert v["actually_waited_and_reaped"] and v["wait_calls"], v
+        assert v["exit_code"] == v["expected_exit_code"], v
+        assert not v["forced_terminate"] and not v["forced_kill"], v
+        assert not v["signals_to_preexisting_processes"], v
+        assert v["unexpected_qtest_drain_lines"] == [], v
+        if v["exit_code"] == 0:
+            assert v["quit_sent"] and v["quit_acknowledged"], v
+            assert v["quit_error"] is None, v
+        for channel in v["drains"].values():
+            assert channel["error"] is None, v
+            assert channel["terminal"] in ("eof", "reset"), v
+        records.append({"fixture": path.parent.name, **v})
+    assert records
+    return records
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--qemu", required=True)
+    p.add_argument("--legacy-qemu", help="real pre-RSC binary, optional two-way refusal")
+    p.add_argument("--out", required=True)
+    args = p.parse_args()
+    out = Path(args.out).resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    (out / "streams").mkdir()
+    report = {"schema": "tb371fc-mdss-rsc-v1", "passed": False,
+              "qemu_sha256": sha(args.qemu), "test_sha256": sha(__file__),
+              "legacy_qemu_sha256": sha(args.legacy_qemu) if args.legacy_qemu else None,
+              "checks": [], "migrations": [], "processes": [],
+              "hardware_reset_measured": False, "linux_boot_tested": False,
+              "display_tested": False, "request_or_feedback_irq_injected": False,
+              "disconnected_mmxc_parent_fixture": True,
+              "migration_streams_modified": False}
+    try:
+        for fun in (default_off, explicit_manual_wake, declared_handoff,
+                    mode2_order_and_feedback, actual_pending_transitions,
+                    strict_registers_and_clock_gate, reset_handoff):
+            r = RscRig(args, out / fun.__name__, reference=fun != default_off,
+                       handoff=fun != explicit_manual_wake)
+            try:
+                fun(r)
+                report["checks"].append({"name": fun.__name__, "passed": True})
+            finally:
+                r.close()
+        for state in ("awake", "asleep", "wake_pending", "collapse_pending"):
+            result = migration(args, out, state)
+            report["migrations"].append({"name": state, **result})
+            report["checks"].append({"name": "migrate_" + state, "passed": True})
+        pairs = [("off_to_rsc", "off", "awake"),
+                 ("rsc_to_off", "awake", "off"),
+                 ("handoff_mismatch", "awake", "unknown")]
+        if args.legacy_qemu:
+            pairs += [("legacy_to_rsc", "legacy", "awake"),
+                      ("rsc_to_legacy", "awake", "legacy")]
+        for name, source, target in pairs:
+            result = profile_rejection(args, out, name, source, target)
+            report["migrations"].append({"name": name, **result})
+            report["checks"].append({"name": name, "passed": True})
+        report["processes"] = cleanup(out)
+        report["checks"].append({"name": "owned_children_reaped", "passed": True})
+        assert len(report["checks"]) == (17 if args.legacy_qemu else 15)
+        assert sha(args.qemu) == report["qemu_sha256"]
+        if args.legacy_qemu:
+            assert sha(args.legacy_qemu) == report["legacy_qemu_sha256"]
+        report["passed"] = True
+    except BaseException as exc:
+        report["error"] = f"{type(exc).__name__}: {exc}"
+        report["traceback"] = traceback.format_exc()
+    put_json(out / "result.json", report)
+    print(json.dumps({"passed": report["passed"], "checks": len(report["checks"]),
+                      "result": str(out / "result.json")}, sort_keys=True))
+    return 0 if report["passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
