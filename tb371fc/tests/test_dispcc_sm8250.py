@@ -340,7 +340,8 @@ RCG_FIELDS = tuple(stage + "-" + field for stage in ("active", "pending")
 class DispRig(CameraRig):
     """Existing socket/RPMh transport, with entirely independent DISPCC accessors."""
     def __init__(self, args, directory, *, reference=True, incoming=False,
-                 accel="qtest", rpmh=False, mdss=False, legacy=False):
+                 accel="qtest", rpmh=False, mdss=False, legacy=False,
+                 extra_globals=()):
         self.args = copy.copy(args)
         self.args.qom_path, self.args.base = RPMH, RPMH_BASE
         self.directory = Path(directory)
@@ -369,6 +370,8 @@ class DispRig(CameraRig):
             command += ["-global", "qcom-sm8250-camcc.enabled-reference=on",
                         "-global", "qcom-sm8250-npucc.enabled-reference=on",
                         "-global", "qcom-sm8250-gpucc.enabled-reference=on"]
+        for value in extra_globals:
+            command += ["-global", value]
         if accel == "qtest":
             command += ["-qtest", f"unix:{self.socket_directory}/t,server=on,wait=off",
                         "-qtest-log", "/dev/null"]
