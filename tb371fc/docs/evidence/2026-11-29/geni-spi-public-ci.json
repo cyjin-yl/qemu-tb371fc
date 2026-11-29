@@ -1,0 +1,252 @@
+{
+  "schema": 1,
+  "kind": "clean_public_source_functional_workflow",
+  "code_head": "a0f091562638756932c043cb2e5fb85725bbec39",
+  "run": {
+    "run_id": 46228630974,
+    "name": "TB371FC public functional gates",
+    "head_sha": "a0f091562638756932c043cb2e5fb85725bbec39",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46228630974",
+    "created_at": "2026-11-29T05:19:14Z",
+    "updated_at": "2026-11-29T05:44:38Z",
+    "run_attempt": 1
+  },
+  "jobs": [
+    {
+      "id": 141239210467,
+      "name": "cortex-a77-architecture",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Install CPU probe build dependencies",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Build the CPU test configuration with the generic loader",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run every shared UFS PCI regression without skips",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Execute A77 feature, instruction, cache-ID and PMU probes",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Upload CPU evidence and the tested binary",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "State the CPU scope",
+          "conclusion": "success"
+        },
+        {
+          "number": 16,
+          "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "conclusion": "success"
+        },
+        {
+          "number": 17,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 141239210817,
+      "name": "board-components-and-linux",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Install build and public test dependencies",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Validate original Android input preservation and bounded orchestration",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Build the dedicated machine and C QTests",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Check FDT padding, PSCI topology and supplied memory metadata",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Check opt-in PSCI idle negotiation, real wakeup and checkpoints",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Check opt-in SDHC2 probe, empty-slot power IRQ and runtime PM",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Check explicit SPSS absent-SPU probe reference and checkpoints",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Check opt-in MM8013 through GENI FIFO, IRQ and SMBus word transactions",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Check opt-in GENI SPI FIFO, empty bus, reset and migration",
+          "conclusion": "success"
+        },
+        {
+          "number": 12,
+          "name": "Check CoreSight TMC probe, ETF RAM, lock, flush and checkpoints",
+          "conclusion": "success"
+        },
+        {
+          "number": 13,
+          "name": "Check CoreSight replicator probe, filter, claim and checkpoint controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 14,
+          "name": "Check CoreSight funnel control, claim, enumeration and checkpoints",
+          "conclusion": "success"
+        },
+        {
+          "number": 15,
+          "name": "Check CoreSight STM probe, disabled authentication and checkpoints",
+          "conclusion": "success"
+        },
+        {
+          "number": 16,
+          "name": "Check opt-in STM legacy DEVARCH compatibility and profile isolation",
+          "conclusion": "success"
+        },
+        {
+          "number": 17,
+          "name": "Check CoreSight TPDA authentication denial and checkpoints",
+          "conclusion": "success"
+        },
+        {
+          "number": 18,
+          "name": "Check CoreSight TPDM zero-dataset management and checkpoints",
+          "conclusion": "success"
+        },
+        {
+          "number": 19,
+          "name": "Check restricted ETMv4.2 registers, locks, state and checkpoints",
+          "conclusion": "success"
+        },
+        {
+          "number": 20,
+          "name": "Check opt-in SDE RSC initialization reference and checkpoints",
+          "conclusion": "success"
+        },
+        {
+          "number": 21,
+          "name": "Check explicit GPU QFPROM nvmem cells and immutable checkpoints",
+          "conclusion": "success"
+        },
+        {
+          "number": 22,
+          "name": "Run quiescent UFS process checkpoints and rejection gates",
+          "conclusion": "success"
+        },
+        {
+          "number": 23,
+          "name": "Run every public component gate sequentially",
+          "conclusion": "success"
+        },
+        {
+          "number": 24,
+          "name": "Build the pinned unpatched Linux input",
+          "conclusion": "success"
+        },
+        {
+          "number": 25,
+          "name": "Run five Linux user-space, UFS, SMMU, RPMh and runtime-PM gates",
+          "conclusion": "success"
+        },
+        {
+          "number": 26,
+          "name": "Build the full-DTB user-space fixture without executing a guest",
+          "conclusion": "success"
+        },
+        {
+          "number": 27,
+          "name": "Continue real Linux UFS I/O across a quiescent process checkpoint",
+          "conclusion": "success"
+        },
+        {
+          "number": 28,
+          "name": "Continue suspended Linux UFS by ordinary I/O after a process checkpoint",
+          "conclusion": "success"
+        },
+        {
+          "number": 29,
+          "name": "Upload receipts, logs and public runnable inputs",
+          "conclusion": "success"
+        },
+        {
+          "number": 30,
+          "name": "State the measured boundary",
+          "conclusion": "success"
+        },
+        {
+          "number": 60,
+          "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "conclusion": "success"
+        },
+        {
+          "number": 61,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "qualification": {
+    "clean_public_source_build": true,
+    "public_cpu_and_component_gates": true,
+    "public_linux_userspace_and_ufs_checkpoints": true,
+    "original_six_lun_guest_run_in_this_workflow": false,
+    "android_full14_is_separate_observation": true
+  },
+  "interpretation": "This completed workflow qualifies code head a0f091562638756932c043cb2e5fb85725bbec39. Later changes in this evidence commit are documentation and JSON only; no second heavy workflow is claimed."
+}

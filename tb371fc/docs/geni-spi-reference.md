@@ -288,3 +288,34 @@ The original image's `gcc_kona_clocks` slots for IDs 120/136/137 resolve by
 actual R_AARCH64_RELATIVE entries to the wrapper-2 clock objects, independently
 confirming the pinned public source mapping. Original backing LUNs remained
 read-only, preservation checks passed, and no owned QEMU remained alive.
+
+## Clean public build and functional workflow
+
+The exact public code head `a0f091562638756932c043cb2e5fb85725bbec39`
+passed [workflow 46228630974](https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46228630974)
+on 2026-11-29. Both `cortex-a77-architecture` and
+`board-components-and-linux` completed successfully. The latter built the
+public machine from source and ran the SPI fixture, all public component
+gates, five Linux userspace/storage/runtime-PM gates, and both active and
+suspended UFS process-checkpoint continuations. The source identity and job
+steps are recorded in [the CI receipt](evidence/2026-11-29/geni-spi-public-ci.json).
+This is the separate clean-build gate promised above. It does not replace
+stock06's original-input outcome or turn a normal QMP exit into boot success.
+
+## Subsequent original-input userspace evidence
+
+A separate integrated full14 build, recorded by [PR #76](https://github.com/cyjin-yl/qemu-tb371fc/pull/76)
+at `2d8f7a9d99ec46221bbaaf0325243a434d5366fb`, has already consumed
+its own original six-LUN observation. It incorporates the qualified ALC
+bandwidth-unvote provider and embedded UFS reference-clock contract and
+reached Android first-stage init, second-stage init, ueventd coldboot and
+foundational service managers. This is a different source tree and binary;
+its success is not attributed to the SPI-only public branch or to stock06.
+No extra original guest run was launched for this review.
+
+The [full14 QSEE review](full14-qsee-userspace-review.md) pins that observation,
+explains the next `/dev/qseecom` init action, and separates a failed feature
+query's stale register value from a valid QSEE version. Its original daemon
+and storage analysis establishes why the six ordinary LUNs do not supply
+RPMB or a running trusted environment. Android framework completion,
+interactive display, Keymaster and encrypted userdata remain unqualified.
