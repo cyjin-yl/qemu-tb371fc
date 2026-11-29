@@ -1,0 +1,135 @@
+{
+  "schema": "tb371fc-spcom-rmb-reference-registers-v1",
+  "repository": "tem423/android_kernel_lenovo_tb371fc",
+  "revision": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+  "source_pins": [
+    {
+      "path": "drivers/soc/qcom/spcom.c",
+      "git_blob": "c15239bb9ac08edf02dabd5c78500f7cff180cde",
+      "bytes": 66995,
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/soc/qcom/spcom.c"
+    },
+    {
+      "path": "drivers/soc/qcom/subsys-pil-tz.c",
+      "git_blob": "68ea839c635556f75665f9613c63a498d824bf22",
+      "bytes": 32046,
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/soc/qcom/subsys-pil-tz.c"
+    },
+    {
+      "path": "arch/arm64/boot/dts/vendor/qcom/kona.dtsi",
+      "git_blob": "938d949ede903fc0bed8e1560d0c5c46c9145f97",
+      "bytes": 133579,
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona.dtsi"
+    }
+  ],
+  "registers": [
+    {
+      "region": 0,
+      "name": "mask",
+      "address": "0x01881028",
+      "bytes": 4,
+      "access": "write",
+      "reference_mask": null
+    },
+    {
+      "region": 1,
+      "name": "status",
+      "address": "0x0188101c",
+      "bytes": 4,
+      "access": "read",
+      "reference_mask": "0x03000000"
+    },
+    {
+      "region": 2,
+      "name": "set",
+      "address": "0x01881020",
+      "bytes": 4,
+      "access": "write",
+      "reference_mask": "0x03000000"
+    },
+    {
+      "region": 3,
+      "name": "clear",
+      "address": "0x01881024",
+      "bytes": 4,
+      "access": "write",
+      "reference_mask": "0x03000000"
+    },
+    {
+      "region": 4,
+      "name": "soc2sp_set",
+      "address": "0x01881030",
+      "bytes": 4,
+      "access": "write",
+      "reference_mask": "0x00000001"
+    },
+    {
+      "region": 5,
+      "name": "error",
+      "address": "0x0188103c",
+      "bytes": 4,
+      "access": "read",
+      "reference_mask": "0x00000000"
+    },
+    {
+      "region": 6,
+      "name": "spare0",
+      "address": "0x0188200c",
+      "bytes": 4,
+      "access": "read",
+      "reference_mask": "0x00000000"
+    },
+    {
+      "region": 7,
+      "name": "spare1",
+      "address": "0x01882010",
+      "bytes": 4,
+      "access": "read",
+      "reference_mask": "0x00000000"
+    },
+    {
+      "region": 8,
+      "name": "spare2",
+      "address": "0x01882014",
+      "bytes": 4,
+      "access": "read",
+      "reference_mask": "0x00000000"
+    }
+  ],
+  "register_count": 9,
+  "mapped_bytes": 36,
+  "irq": {
+    "gic_spi": 352,
+    "intid": 384,
+    "source_dt_flags": 1,
+    "software_set_bits": [
+      24,
+      25
+    ],
+    "mask_requires_prior_software_write": true
+  },
+  "outbound": {
+    "ssr_bit": 0,
+    "remote_consumer": false
+  },
+  "error_policy": {
+    "external_producer": false,
+    "reference_value": 0,
+    "physical_reset_value_measured": false,
+    "firmware_success_proven": false
+  },
+  "migration": {
+    "main_bytes": 25,
+    "subsection": "qcom-sm8250-spss-irq-mask/mailbox",
+    "subsection_payload_bytes": 12,
+    "identity": "0x524d4231",
+    "default_off_main_layout_preserved": true
+  },
+  "scope": {
+    "timers": 0,
+    "secure_processor": false,
+    "firmware_execution": false,
+    "pas": false,
+    "remote_rpmsg": false
+  }
+}

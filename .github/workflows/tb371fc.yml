@@ -241,6 +241,14 @@ jobs:
             --out "$RUNNER_TEMP/tb371fc-results/spss-utils-reference" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/spss-utils-reference.log"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 28 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/spss-utils-reference/result.json"
+      - name: Check guest SPCOM mailbox IRQ, reset and normal checkpoint
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_spcom_mailbox.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/spcom-mailbox" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/spcom-mailbox.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 8 and all(c["passed"] for c in r["checks"]); assert len(r["processes"]) == 4 and len(r["snapshots"]) == 1; assert not r["model_state_oracle"] and not r["host_peripheral_writes"] and not r["host_irq_injection"]' "$RUNNER_TEMP/tb371fc-results/spcom-mailbox/result.json"
       - name: Check UFS SMMU firmware handoff and real translated DMA
         run: |
           set -euo pipefail
@@ -426,6 +434,7 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/sdhci-sm8250/**/*.migration
             !${{ runner.temp }}/tb371fc-results/spss-utils-reference/**/*.raw
             !${{ runner.temp }}/tb371fc-results/spss-utils-reference/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/spcom-mailbox/*.mig
             !${{ runner.temp }}/tb371fc-results/ufs-smmu-handoff/**/*.raw
             !${{ runner.temp }}/tb371fc-results/ufs-smmu-handoff/**/*.migration
             !${{ runner.temp }}/tb371fc-results/usb-debug-reference/**/*.raw

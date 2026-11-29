@@ -9,4 +9,26 @@
 OBJECT_DECLARE_SIMPLE_TYPE(QcomSm8250SpssIrqMaskState,
                           QCOM_SM8250_SPSS_IRQ_MASK)
 
+/*
+ * Exact source-consumed RMB leaves. The mask remains region 0 and keeps its
+ * original write-only contract. Other regions exist only with mailbox-reference.
+ */
+#define QCOM_SPSS_RMB_WORDS 9
+#define QCOM_SPSS_RMB_SP2SOC_BITS UINT32_C(0x03000000)
+#define QCOM_SPSS_RMB_SOC2SP_BITS UINT32_C(0x00000001)
+
+enum {
+    QCOM_SPSS_RMB_MASK,
+    QCOM_SPSS_RMB_STATUS,
+    QCOM_SPSS_RMB_SET,
+    QCOM_SPSS_RMB_CLEAR,
+    QCOM_SPSS_RMB_SOC2SP_SET,
+    QCOM_SPSS_RMB_ERROR,
+    QCOM_SPSS_RMB_SPARE0,
+    QCOM_SPSS_RMB_SPARE1,
+    QCOM_SPSS_RMB_SPARE2,
+};
+
+hwaddr qcom_sm8250_spss_rmb_base(unsigned index);
+
 #endif

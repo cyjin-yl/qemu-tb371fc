@@ -224,6 +224,7 @@ struct TB371FCMachineState {
     uint32_t sdcc2_profile;
     bool spss_absent_reference;
     uint32_t spss_profile;
+    bool spcom_reference;
     DeviceState *dsi_pll;
     DeviceState *dp_pll;
     DeviceState *llcc;
@@ -2347,10 +2348,25 @@ static void tb371fc_create_boot_resources(TB371FCMachineState *s)
                            qdev_get_gpio_in(s->gic, 348 + i));
     }
 
-    /* Actual SPSS mask word only; no status, IRQ, PAS or secure-firmware peer. */
+    /*
+     * The default profile retains only the original write-control word.
+     * SPCOM explicitly adds guest-driven mailbox latches, never an SPU peer.
+     */
     object_property_add_child(OBJECT(s), "spss-irq-mask", OBJECT(spss_mask));
+    if (s->spcom_reference) {
+        qdev_prop_set_bit(spss_mask, "enabled-reference", true);
+        qdev_prop_set_bit(spss_mask, "mailbox-reference", true);
+    }
     sysbus_realize_and_unref(SYS_BUS_DEVICE(spss_mask), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(spss_mask), 0, 0x01881028);
+    if (s->spcom_reference) {
+        for (unsigned i = 1; i < QCOM_SPSS_RMB_WORDS; i++) {
+            sysbus_mmio_map(SYS_BUS_DEVICE(spss_mask), i,
+                           qcom_sm8250_spss_rmb_base(i));
+        }
+        sysbus_connect_irq(SYS_BUS_DEVICE(spss_mask), 0,
+                           qdev_get_gpio_in(s->gic, 352));
+    }
 
     /* Exact reference offset word; no statistics payload or other AOP words. */
     object_property_add_child(OBJECT(s), "rpm-stats-offset",
@@ -3924,6 +3940,22 @@ static void tb371fc_set_spss_emulation_reference(Object *obj, const char *value,
     s->spss_absent_reference = !strcmp(value, "absent");
 }
 
+static bool tb371fc_get_spcom_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->spcom_reference;
+}
+
+static void tb371fc_set_spcom_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "spcom-reference is fixed after creation");
+        return;
+    }
+    s->spcom_reference = value;
+}
+
 static bool tb371fc_get_eud_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->eud_reference;
@@ -3981,6 +4013,7 @@ static void tb371fc_instance_init(Object *obj)
     s->sdcc2_reference = false;
     s->geni_spi_reference = false;
     s->spss_absent_reference = false;
+    s->spcom_reference = false;
     s->aoss_stats_reference = false;
     s->counter_exact = true;
     s->hyp_timer_ppi = TB371FC_PPI_HYP_TIMER;
@@ -4047,6 +4080,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "spss-emulation-reference",
         "off (default) or explicit absent-SPU reference; four read-only "
         "source-bound words, no physical fuse identity or secure processor");
+    object_class_property_add_bool(oc, "spcom-reference",
+        tb371fc_get_spcom_reference, tb371fc_set_spcom_reference);
+    object_class_property_set_description(oc, "spcom-reference",
+        "Opt-in source-bound SPSS RMB mailbox latches; guest SET-driven IRQ, "
+        "no secure firmware or remote RPMSG peer");
     object_class_property_add_bool(oc, "pcie-reference",
         tb371fc_get_pcie_reference, tb371fc_set_pcie_reference);
     object_class_property_set_description(oc, "pcie-reference",
