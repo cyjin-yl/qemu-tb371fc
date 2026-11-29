@@ -1,0 +1,101 @@
+{
+  "schema": "canonical-component-raw-artifacts-v1",
+  "files": {
+    "build01-preflight-failed.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01-result.json",
+      "bytes": 4094,
+      "sha256": "6a844d6ed7108f54337b65e3dd0c98541df3894b93a3214e479087396ddde496"
+    },
+    "build02.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02-result.json",
+      "bytes": 138530,
+      "sha256": "274c1b10685743c18ca43c195c4734af40bf8948e8b04d1ebd232fcc0b91f650"
+    },
+    "gates01-path-limit-failed.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01-result.json",
+      "bytes": 7758,
+      "sha256": "e50aad88ecad34ce218a70f8e50f1e445a6674d4d29d59a7935c3bb3141a1c2d"
+    },
+    "gates02-continuation.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates02-result.json",
+      "bytes": 10809,
+      "sha256": "7316925fc9eb412e39e98393a95ba2bcb778aab214203e1ef1a621bf46d7603c"
+    },
+    "mm8013.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/mm8013/result.json",
+      "bytes": 82511,
+      "sha256": "52c066fa154a93778149bca93623e7be81c9905e27cd1e6ad6d56773639b19e0"
+    },
+    "geni.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/geni/result.json",
+      "bytes": 15291586,
+      "sha256": "23071f0b1ca3c3408a420713964d16996e637221e4b3eca7c88f2a7f9c457239"
+    },
+    "spss.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/spss/result.json",
+      "bytes": 58811,
+      "sha256": "a1ad1fbca62b0022e5df59e6033e6050b6d9042118271a751e3780f103eb5be0"
+    },
+    "usb-initial-path-limit-failed.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/usb/result.json",
+      "bytes": 7016,
+      "sha256": "783f7383099509ec14a6799407c21dda54539785451e937e13d531372d5a9a85"
+    },
+    "usb-combined.json": {
+      "original_path": "/work/cc11e-g2/usb-combined.json",
+      "bytes": 6639,
+      "sha256": "6f542e01aa369f8f9e4c42a07699c3606b0a7eaee9dfaa3a7385a48bdeae0c14"
+    },
+    "gcc.json": {
+      "original_path": "/work/cc11e-g2/gcc.json",
+      "bytes": 2621,
+      "sha256": "bd4c2ce273634f4f481b402a3020afbd6c1880ae8d14ebf41c0d17dabfbaa89b"
+    },
+    "gcc-migration.json": {
+      "original_path": "/work/cc11e-g2/gcc-migration.json",
+      "bytes": 1891,
+      "sha256": "785a93f710b707667cc6636bafa89a864bcfb1909266387a8fd998fd5f0cd799"
+    },
+    "source-package-manifest.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/package-manifest.json",
+      "bytes": 21964,
+      "sha256": "64f9aa240c9d7bb13b9ed7eb5f20573cc2cd6a19ba7a2e0c18af3d3e64622d54"
+    },
+    "static-review.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/static-review.json",
+      "bytes": 4433,
+      "sha256": "e26765588a8100c60d978e6c9f95c5500de1258bd3d664d7b66a18231ebb94c1"
+    },
+    "merge-resolutions.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/resolution-log.json",
+      "bytes": 5788,
+      "sha256": "0f30abea07876c409bfcbfd6618561b116011ddd864dd88eebce54fc83772432"
+    },
+    "live-drift.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/live-drift-build02.json",
+      "bytes": 1231,
+      "sha256": "300b142c6c60aa63c56bf31bd047701976d784f26efa939063ea6788abfb5279"
+    },
+    "link-inputs.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/link-inputs.json",
+      "bytes": 510593,
+      "sha256": "69be3029db0158f80afb14e436e362653c8aeb02368840e4c27a80b5975903be"
+    },
+    "compile-plan.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/compile-plan.json",
+      "bytes": 36831,
+      "sha256": "8c6ebc18dcbc4e0f7f183732ea592b3ab8fc512a0727b6a79dc0045fa49f4bd7"
+    },
+    "link-plan.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/link-plan.json",
+      "bytes": 66052,
+      "sha256": "a7512b85d438844000ef04ab909f7f46bd3133fa4e26915c1d83e65952d9827e"
+    },
+    "generated-headers.json": {
+      "original_path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/generated-headers.json",
+      "bytes": 92844,
+      "sha256": "68a21c8bacf791be3ba103148521dd5dd2f113252a37dc2f4f5a2c9fd06449bf"
+    }
+  },
+  "note": "Original receipts retain historical source-only metadata, failed first preflight, and AF_UNIX path-length failure; qualified.json and gates02-continuation.json compose final qualified result. No raw failure rewritten."
+}

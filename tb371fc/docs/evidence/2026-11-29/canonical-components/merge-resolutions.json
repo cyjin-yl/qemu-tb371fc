@@ -1,0 +1,117 @@
+{
+  "resolutions": [
+    {
+      "file": "hw/arm/lenovo-tb371fc.c",
+      "conflict": 1,
+      "reason": "Keep canonical native-se4 compatibility alias plus MM8013 config fields",
+      "preimage_conflict_sha256": "d8978894626457246897806af47472484971c78154f9739bd369b959dba4f7df",
+      "resolved_sha256": "ff678db503c345a59fe20d3dda529a81bfb8e732ef624d38dd784423ece95db9"
+    },
+    {
+      "file": "hw/arm/lenovo-tb371fc.c",
+      "conflict": 2,
+      "reason": "Keep canonical USB/SDCC2 fields; add only absent-SPU fields",
+      "preimage_conflict_sha256": "75d1e7b701733c7540984183d795d4d1c8d58607ab590032ffec93a692875616",
+      "resolved_sha256": "32b707b845761f32f549a4d80c71b213b35bcf59054d6279d1eeecc67f236efa"
+    },
+    {
+      "file": "hw/arm/lenovo-tb371fc.c",
+      "conflict": 3,
+      "reason": "Both immutable option checks; preserve ten-enabled/nine-disabled loop and register MM profile",
+      "preimage_conflict_sha256": "07707d3217cb77ca8af94c4266b47c58a6e380674dd9562be92942abb1082940",
+      "resolved_sha256": "51c166dc271f8cdc38c524a5e70c82f8668ddd8c7dda2d2ef7032903d36c57c8"
+    },
+    {
+      "file": "hw/arm/lenovo-tb371fc.c",
+      "conflict": 4,
+      "reason": "Retain canonical implementation/properties and add only new component",
+      "preimage_conflict_sha256": "c01ef06d2735ed3811e17f73ce6113ef3a1ba426d7858d7fa7c53580d94c4d70",
+      "resolved_sha256": "58b387268c96d602bf4dd80a5bddae83d9f6618e752c869e44becfb68f11d389"
+    },
+    {
+      "file": "hw/arm/lenovo-tb371fc.c",
+      "conflict": 5,
+      "reason": "Retain canonical implementation/properties and add only new component",
+      "preimage_conflict_sha256": "d8701063c749b15dd21c11807780070099734082a7f27601a1a246a76474bae0",
+      "resolved_sha256": "78f95921a5810a62e286326f4df9eebae99465fc7ac35081ac795713942d51a8"
+    },
+    {
+      "file": "hw/arm/lenovo-tb371fc.c",
+      "conflict": 6,
+      "reason": "Retain canonical implementation/properties and add only new component",
+      "preimage_conflict_sha256": "a2a361dd9d97f7382b7524206c6442977f829728a9e2c369897e1894e50b22cd",
+      "resolved_sha256": "ad7babf1da8325231cf18312242e2b63c9ff6eca72acefd88c7c2f46705f7679"
+    },
+    {
+      "file": "hw/arm/lenovo-tb371fc.c",
+      "conflict": 7,
+      "reason": "Keep canonical SMCCC and SDCC2; add absent-SPU property without legacy SDHCI2 alias",
+      "preimage_conflict_sha256": "742f78b1350700015c56e20e72901e1e15f5c48aa7fae016bff401f618365717",
+      "resolved_sha256": "213754e59dba0b6dfde7fa020564b67c93f86c6ab0fcd3f38eccf9c9fe9819f0"
+    },
+    {
+      "file": "hw/arm/lenovo-tb371fc.c",
+      "conflict": 8,
+      "reason": "Retain canonical implementation/properties and add only new component",
+      "preimage_conflict_sha256": "afe3535406d7afb59f45bed3d0ecb1303516d973373992e911e8bd1f7bf0d67e",
+      "resolved_sha256": "ef1d9d7b28c536c4b5635329987aa51213eb8399d1f1ee51e50e051aea2c4706"
+    },
+    {
+      "file": "hw/arm/lenovo-tb371fc.c",
+      "conflict": 9,
+      "reason": "Keep canonical ten-instance topology and alias; describe optional FIFO slave profile",
+      "preimage_conflict_sha256": "7a5251e54ef98134ea20623493e5537fefe953b3f2ca8b83ca01372aa2417bc5",
+      "resolved_sha256": "fe123c99a6477275895d4b7cc25f4883abe5d4ea78c2b507e91a679f7f79987d"
+    },
+    {
+      "file": ".github/workflows/tb371fc.yml",
+      "conflict": 1,
+      "reason": "Keep corrected canonical AOSS paths; append SPSS and MM8013 gates",
+      "preimage_conflict_sha256": "c1f54d8328a663e3c1b4ad35bec31d2692e87e9a4394fe3826aa105bb3d24716",
+      "resolved_sha256": "bddd526a95e9314b204846c0feb7f8bafcd48b546f4951a210553f198e304eb3"
+    },
+    {
+      "file": "hw/misc/qcom-sm8250-gcc-data.inc",
+      "conflict": 1,
+      "reason": "Only add primary USB GDSCR bit11; preserve three existing CBCR 0x7000 masks",
+      "preimage_conflict_sha256": "2b7893caf270ebd2f7169dbec4f2fa98cab1bca4910b5f6b5da4537a4b0d9efc",
+      "resolved_sha256": "9c5c4a92dc8c0eda0649f398a9dc93788d4917dffcf771d02829ac95e1659b25"
+    },
+    {
+      "file": "hw/misc/qcom-sm8250-geni-i2c.c",
+      "conflict": 1,
+      "reason": "Default GI22 profile unchanged; FIFO uses separate canonical v3 policy",
+      "preimage_conflict_sha256": "f2833414a7fd4b2c70012b2d4a6058675ff19c6fb4b5dfb1fde7aa98ce114d74",
+      "resolved_sha256": "d87356e94f401051b8e071fdf929cb3f79241819ea3b12eae773700c8f2ee591"
+    },
+    {
+      "file": "include/hw/misc/qcom-sm8250-geni-i2c.h",
+      "conflict": 1,
+      "reason": "Keep GI21 disabled and GI22 enabled; assign GIF3 only to explicit FIFO profile",
+      "preimage_conflict_sha256": "b18723191a4da0f4d6923866719ed72145dd0832d29550dbc46c582eb80fa4cb",
+      "resolved_sha256": "241216818799da59b2c06264b59f24172ed8e1a3b7cb0b013e80e34f7f8c2a8b"
+    },
+    {
+      "file": "hw/misc/qcom-sm8250-geni-i2c.c",
+      "reason": "Remove old native-se4 descriptor, fallback helper, property and duplicate identity function; keep canonical instance table and original identity helper with explicit FIFO branch",
+      "removed_function_block_sha256": "42a66212e725c48bff9d91500d2243f661ffbc1e57bdce98603d2aa0e46c94cb"
+    }
+  ],
+  "extra_canonical_files": [
+    "hw/misc/qcom-sm8250-geni-i2c-data.inc",
+    "hw/usb/qcom-sm8250-usb.c",
+    "tb371fc/tests/test_usb_reference.py"
+  ],
+  "usb": {
+    "check": {
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "Checking patch hw/usb/qcom-sm8250-usb.c...\nHunk #1 succeeded at 677 (offset 1 line).\nChecking patch tb371fc/tests/test_usb_reference.py...\nHunk #1 succeeded at 619 (offset 1 line).\nHunk #2 succeeded at 943 (offset 1 line).\nHunk #3 succeeded at 1009 (offset 1 line).\nHunk #4 succeeded at 1042 (offset 1 line).\n"
+    },
+    "apply": {
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  }
+}

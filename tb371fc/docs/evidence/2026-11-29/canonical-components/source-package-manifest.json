@@ -1,0 +1,599 @@
+{
+  "schema": "tb371fc-canonical-components-package-v1",
+  "owner": "/root/linux_userspace",
+  "created_at": 1795926514.287187,
+  "canonical_commit": "f00f44c446255e95389328fc4abd862515f7e67b",
+  "public_commit": "b6a84c8616fcda9ee3df5dd0a31de961dd201c29",
+  "public_ci_url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46221045494",
+  "public_ci_result": "success (parent verified; not merged-candidate runtime evidence)",
+  "source_only": true,
+  "compiled": false,
+  "qtest_run": false,
+  "native_guest_run": false,
+  "shared_source_mutated": false,
+  "retention_implementation_changed": false,
+  "patch": {
+    "path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/canonical-components.patch",
+    "sha256": "12e1e3285878082c54c175ca022074c57414534afe507235cbc654d314ac71f9",
+    "bytes": 165586,
+    "files": [
+      {
+        "path": "hw/arm/Kconfig",
+        "preimage_sha256": "e5a7db353ed557622ce0208fe360501b42f74708ec71b711fab9ccc0a5e21a69",
+        "postimage_sha256": "c6e99e0c16b448969ff58fa1451abca0802d9d0a8c28140163b7da310d544d3f",
+        "mode": "100644",
+        "bytes": 15897
+      },
+      {
+        "path": "hw/arm/lenovo-tb371fc.c",
+        "preimage_sha256": "2f124817e5ec74f4d6baeb9647db93536425230316bb7ca5c1840dbbc87df4ba",
+        "postimage_sha256": "a717837c296009f723159549c6ce6ff8f71bb209e40101478c47390faa66411a",
+        "mode": "100644",
+        "bytes": 181483
+      },
+      {
+        "path": "hw/i2c/Kconfig",
+        "preimage_sha256": "64065413fe35e304b44c68f9fe71677ec14a5592552820b06be149717e9295c1",
+        "postimage_sha256": "8b7410a327593b98f6a090c9a783df255d8fb3f473db07a71d9f23e9d7864cb1",
+        "mode": "100644",
+        "bytes": 744
+      },
+      {
+        "path": "hw/i2c/meson.build",
+        "preimage_sha256": "e44773a04d42915d5d6740082d039bfa92e37f2e31480c85d0bef1f5505b0e82",
+        "postimage_sha256": "3ed42d2af7762a9f50aec851a77080cfc2b7f4789b5ff4fb5f193ddecadeeb20",
+        "mode": "100644",
+        "bytes": 1555
+      },
+      {
+        "path": "hw/i2c/mm8013.c",
+        "preimage_sha256": null,
+        "postimage_sha256": "c7e4c307cad00cede24df07903f1f27b21b56efc1e97badc1fbe2cc6ae7fa4be",
+        "mode": "100644",
+        "bytes": 7205
+      },
+      {
+        "path": "hw/misc/Kconfig",
+        "preimage_sha256": "d0d6a26c85ca8c88bb302e84d452bf7f703c38baf02cf5baee1bb4a8daa05d6d",
+        "postimage_sha256": "abf1510d50046b26f6381f9c671e6444229c3ea2324fd3409c81242e685d9757",
+        "mode": "100644",
+        "bytes": 4618
+      },
+      {
+        "path": "hw/misc/meson.build",
+        "preimage_sha256": "1994befeb3bb77b28ac2266f583fe82a0556efcfb4cd1d4d7188378e311cbc38",
+        "postimage_sha256": "420e932826fba7f71aa67dcab0b0ef4b0220e629cd8b2d0449f9f73bdd9e6c61",
+        "mode": "100644",
+        "bytes": 12060
+      },
+      {
+        "path": "hw/misc/qcom-sm8250-gcc-data.inc",
+        "preimage_sha256": "8d5636d40abffc1b22ae1a19ed415f69ebded3cb888c613ee69ccfc60efba741",
+        "postimage_sha256": "82b0710d8fb59ad76fbece18f7acf98356f99b335e9f6bc434ff3abf208091cb",
+        "mode": "100644",
+        "bytes": 68294
+      },
+      {
+        "path": "hw/misc/qcom-sm8250-geni-i2c.c",
+        "preimage_sha256": "c5a6ebce00be5849681024c4cec9502cbea8c59e6c5a322977518923612c7744",
+        "postimage_sha256": "41930a085fca8a2b29f70be360b02ac2aff2305596375bc2bf7b475e317419c2",
+        "mode": "100644",
+        "bytes": 41562
+      },
+      {
+        "path": "hw/misc/qcom-sm8250-spss-utils.c",
+        "preimage_sha256": null,
+        "postimage_sha256": "799d7aa841766881a3216abfc68c7724b8d212baedd6f499209dfa5527ee9fc6",
+        "mode": "100644",
+        "bytes": 9943
+      },
+      {
+        "path": "hw/usb/qcom-sm8250-usb.c",
+        "preimage_sha256": "dded8a36b412d52814090d1a9612ee52d6ccbd4ae204ceea388bea94aca2d784",
+        "postimage_sha256": "ba57b4adef378c0af1aa6645ded8cbf21c27f5b595287bf66cf75832d77bed1f",
+        "mode": "100644",
+        "bytes": 48284
+      },
+      {
+        "path": "include/hw/i2c/mm8013.h",
+        "preimage_sha256": null,
+        "postimage_sha256": "7a15f11f5b5aef9cb057e233ad34b06db0a941d7e263fa88559cd2e333f88d60",
+        "mode": "100644",
+        "bytes": 294
+      },
+      {
+        "path": "include/hw/misc/qcom-sm8250-geni-i2c.h",
+        "preimage_sha256": "35379bf254015e969a711d536624e93f8eebde9118e0642e5636827b614a826a",
+        "postimage_sha256": "b51e94a03567b2840e70c4a97e939ccc0764ddd0a703a996565d2e337186ebd3",
+        "mode": "100644",
+        "bytes": 2087
+      },
+      {
+        "path": "include/hw/misc/qcom-sm8250-spss-utils.h",
+        "preimage_sha256": null,
+        "postimage_sha256": "19d7340432e5c24a67e3ca98dfd0df908c7b4297d9600b85fa5afaec62c1c1fc",
+        "mode": "100644",
+        "bytes": 822
+      },
+      {
+        "path": "tb371fc/data/usb-combo-preemph-reference.json",
+        "preimage_sha256": null,
+        "postimage_sha256": "85175466e8f9d70c0cfe2aec4f5340a844d55683549d02e4fc515caa262b0639",
+        "mode": "100644",
+        "bytes": 1865
+      },
+      {
+        "path": "tb371fc/docs/canonical-components-20261129.md",
+        "preimage_sha256": null,
+        "postimage_sha256": "ac03c765dd71cef0de4c447f1af52662d23e02f003dd663aacfdcf4f4c8e3471",
+        "mode": "100644",
+        "bytes": 5025
+      },
+      {
+        "path": "tb371fc/docs/evidence/2026-11-29/mm8013-reference/original-stock03.json",
+        "preimage_sha256": null,
+        "postimage_sha256": "32fb1d56c7d5a433d04ff28d5a138bb8cc308ad3007f7db2bd1b3bcfb02a805d",
+        "mode": "100644",
+        "bytes": 2196
+      },
+      {
+        "path": "tb371fc/docs/evidence/2026-11-29/mm8013-reference/qualified.json",
+        "preimage_sha256": null,
+        "postimage_sha256": "b02853c3c05a667296d4d7ec7f427b2bae201ce7ff7574cab3db8c3ed0aa4393",
+        "mode": "100644",
+        "bytes": 3526
+      },
+      {
+        "path": "tb371fc/docs/gcc-sm8250-registers.json",
+        "preimage_sha256": "34412d3e05ce54599130285586dae95334e8031315c072b2ca3d38df54a2ccdf",
+        "postimage_sha256": "bd86f81945d392eab935a0d3e2c7094df70768ddd31a19812727addb256759da",
+        "mode": "100644",
+        "bytes": 279322
+      },
+      {
+        "path": "tb371fc/docs/gcc-sm8250.md",
+        "preimage_sha256": "76ab18757528c6a97b4af98a5a945923e66a9dd5bab0cf6016c4c75cbb28e48c",
+        "postimage_sha256": "463d41897696edffd6a4f8703b4b03769ec204a9e54ffcb81c2222565c607210",
+        "mode": "100644",
+        "bytes": 40065
+      },
+      {
+        "path": "tb371fc/docs/mm8013-independent-review.md",
+        "preimage_sha256": null,
+        "postimage_sha256": "f7b4590e688163ee6e5e75b68dc3a92433c81bb0dd75b670b4c35129747d56f8",
+        "mode": "100644",
+        "bytes": 7922
+      },
+      {
+        "path": "tb371fc/docs/mm8013-original-function-pins.json",
+        "preimage_sha256": null,
+        "postimage_sha256": "52fc1917117bd024a4de8e956ec14ccee59311eb3671e2a4cdc11cb623ef914f",
+        "mode": "100644",
+        "bytes": 7283
+      },
+      {
+        "path": "tb371fc/docs/mm8013-reference.md",
+        "preimage_sha256": null,
+        "postimage_sha256": "1369dec691a789a4de3c138cf6642a96657efaa924a892cc035f6fba8aa6c28e",
+        "mode": "100644",
+        "bytes": 8898
+      },
+      {
+        "path": "tb371fc/docs/spss-utils-reference.json",
+        "preimage_sha256": null,
+        "postimage_sha256": "825caf36b2c8fad55b6268858a35c8a703112f4f6ba9f93fdfd4d4fd8a6e6617",
+        "mode": "100644",
+        "bytes": 2463
+      },
+      {
+        "path": "tb371fc/docs/spss-utils-reference.md",
+        "preimage_sha256": null,
+        "postimage_sha256": "5d54b5aab4e66e6ec96053c32708c8d34a4935363d58ac96cdd19bf282e0456c",
+        "mode": "100644",
+        "bytes": 10566
+      },
+      {
+        "path": "tb371fc/docs/usb-combo-preemph-reference.md",
+        "preimage_sha256": null,
+        "postimage_sha256": "fbf091ca2b8169770aeeef5e767d839d0145a3195961b2917021a6ccd2788595",
+        "mode": "100644",
+        "bytes": 2075
+      },
+      {
+        "path": "tb371fc/patches/usb-combo-preemph-reference.patch",
+        "preimage_sha256": null,
+        "postimage_sha256": "ed11f6236f111134df3c9f0f9fbcc370e7f08ac518d43dab5c467826ccd7f3c3",
+        "mode": "100644",
+        "bytes": 4140
+      },
+      {
+        "path": "tb371fc/scripts/generate_gcc_sm8250.py",
+        "preimage_sha256": "d4f41559d400d49b6e70dfadd74b369ea248a67bcddc68a05b435207df61afe3",
+        "postimage_sha256": "8be8877e61889dcd6b744ac007751ed67c6ce234cd999983716f6d53e676aa49",
+        "mode": "100644",
+        "bytes": 52150
+      },
+      {
+        "path": "tb371fc/tests/test_gcc_sm8250.py",
+        "preimage_sha256": "c9a58a835de027f3d1c342ce315aa362c69e664cc61b3ed9d7ab29a91dafcee6",
+        "postimage_sha256": "fd6009c6b5f331f96fc4c6b00ae45b1b9614508fb7b353db13792755ac6e7c3e",
+        "mode": "100644",
+        "bytes": 45942
+      },
+      {
+        "path": "tb371fc/tests/test_mm8013_boundaries.py",
+        "preimage_sha256": null,
+        "postimage_sha256": "ab7660deba34aaf7bd2d80ab10f4a57f4f7d69acfa40362c286477e05acd3f68",
+        "mode": "100644",
+        "bytes": 17176
+      },
+      {
+        "path": "tb371fc/tests/test_spss_utils_reference.py",
+        "preimage_sha256": null,
+        "postimage_sha256": "eb80a3b7e79c0d97d2a1d93cfe2113e2bae2c84ef9ed91051b6ac30826b8679b",
+        "mode": "100644",
+        "bytes": 22264
+      },
+      {
+        "path": "tb371fc/tests/test_usb_reference.py",
+        "preimage_sha256": "66a08f5effc6977ec1a9441b2d4627d1caa5b274d20b9048440b632ca9e26741",
+        "postimage_sha256": "681ca9d640aadaea3ab6baee55ac9cea37a0d4d65f988cc41155f96770e99c7d",
+        "mode": "100644",
+        "bytes": 45321
+      }
+    ]
+  },
+  "ci_patch": {
+    "path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/canonical-components-ci.patch",
+    "sha256": "6f0fa84963aec8c34bf9b5be4721500f41aca52628afe85dfe48e13e315ff78f",
+    "bytes": 1326,
+    "files": [
+      {
+        "path": ".github/workflows/tb371fc.yml",
+        "preimage_sha256": "a6a111191be849d706860824c54ee35152d371d714922a553fd778baa3225e3e",
+        "postimage_sha256": "914cce66b8394656901b16a2f2305c3befad1e6a03bc18a2abe8f396b9b43c64",
+        "mode": "100644",
+        "bytes": 26880
+      }
+    ],
+    "basis": "observed live canonical workflow with existing owner integration edits"
+  },
+  "checks": {
+    "main": {
+      "commands": [
+        {
+          "argv": [
+            "git",
+            "apply",
+            "--check",
+            "/work/qemu-sdhci-11e00/canonical-components-linux-11e/canonical-components.patch"
+          ],
+          "returncode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "git",
+            "apply",
+            "/work/qemu-sdhci-11e00/canonical-components-linux-11e/canonical-components.patch"
+          ],
+          "returncode": 0,
+          "stdout": "",
+          "stderr": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/canonical-components.patch:2802: trailing whitespace.\n \n/work/qemu-sdhci-11e00/canonical-components-linux-11e/canonical-components.patch:2803: trailing whitespace.\n \nwarning: 2 lines add whitespace errors.\n"
+        },
+        {
+          "argv": [
+            "git",
+            "apply",
+            "--reverse",
+            "--check",
+            "/work/qemu-sdhci-11e00/canonical-components-linux-11e/canonical-components.patch"
+          ],
+          "returncode": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      ],
+      "applied_postimages_exact": true,
+      "reverse_applied_preimages_exact": true
+    },
+    "ci": {
+      "commands": [
+        {
+          "argv": [
+            "git",
+            "apply",
+            "--check",
+            "/work/qemu-sdhci-11e00/canonical-components-linux-11e/canonical-components-ci.patch"
+          ],
+          "returncode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "git",
+            "apply",
+            "/work/qemu-sdhci-11e00/canonical-components-linux-11e/canonical-components-ci.patch"
+          ],
+          "returncode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "git",
+            "apply",
+            "--reverse",
+            "--check",
+            "/work/qemu-sdhci-11e00/canonical-components-linux-11e/canonical-components-ci.patch"
+          ],
+          "returncode": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      ],
+      "applied_postimages_exact": true,
+      "reverse_applied_preimages_exact": true
+    }
+  },
+  "live_preimage_check": [
+    {
+      "path": "hw/arm/Kconfig",
+      "head_sha256": "e5a7db353ed557622ce0208fe360501b42f74708ec71b711fab9ccc0a5e21a69",
+      "live_sha256": "e5a7db353ed557622ce0208fe360501b42f74708ec71b711fab9ccc0a5e21a69",
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "hw/arm/lenovo-tb371fc.c",
+      "head_sha256": "2f124817e5ec74f4d6baeb9647db93536425230316bb7ca5c1840dbbc87df4ba",
+      "live_sha256": "2f124817e5ec74f4d6baeb9647db93536425230316bb7ca5c1840dbbc87df4ba",
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "hw/i2c/Kconfig",
+      "head_sha256": "64065413fe35e304b44c68f9fe71677ec14a5592552820b06be149717e9295c1",
+      "live_sha256": "64065413fe35e304b44c68f9fe71677ec14a5592552820b06be149717e9295c1",
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "hw/i2c/meson.build",
+      "head_sha256": "e44773a04d42915d5d6740082d039bfa92e37f2e31480c85d0bef1f5505b0e82",
+      "live_sha256": "e44773a04d42915d5d6740082d039bfa92e37f2e31480c85d0bef1f5505b0e82",
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "hw/i2c/mm8013.c",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "hw/misc/Kconfig",
+      "head_sha256": "d0d6a26c85ca8c88bb302e84d452bf7f703c38baf02cf5baee1bb4a8daa05d6d",
+      "live_sha256": "d0d6a26c85ca8c88bb302e84d452bf7f703c38baf02cf5baee1bb4a8daa05d6d",
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "hw/misc/meson.build",
+      "head_sha256": "1994befeb3bb77b28ac2266f583fe82a0556efcfb4cd1d4d7188378e311cbc38",
+      "live_sha256": "1994befeb3bb77b28ac2266f583fe82a0556efcfb4cd1d4d7188378e311cbc38",
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "hw/misc/qcom-sm8250-gcc-data.inc",
+      "head_sha256": "8d5636d40abffc1b22ae1a19ed415f69ebded3cb888c613ee69ccfc60efba741",
+      "live_sha256": "82b0710d8fb59ad76fbece18f7acf98356f99b335e9f6bc434ff3abf208091cb",
+      "head_matches_preimage": true,
+      "live_matches_preimage": false
+    },
+    {
+      "path": "hw/misc/qcom-sm8250-geni-i2c.c",
+      "head_sha256": "c5a6ebce00be5849681024c4cec9502cbea8c59e6c5a322977518923612c7744",
+      "live_sha256": "c5a6ebce00be5849681024c4cec9502cbea8c59e6c5a322977518923612c7744",
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "hw/misc/qcom-sm8250-spss-utils.c",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "hw/usb/qcom-sm8250-usb.c",
+      "head_sha256": "dded8a36b412d52814090d1a9612ee52d6ccbd4ae204ceea388bea94aca2d784",
+      "live_sha256": "dded8a36b412d52814090d1a9612ee52d6ccbd4ae204ceea388bea94aca2d784",
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "include/hw/i2c/mm8013.h",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "include/hw/misc/qcom-sm8250-geni-i2c.h",
+      "head_sha256": "35379bf254015e969a711d536624e93f8eebde9118e0642e5636827b614a826a",
+      "live_sha256": "35379bf254015e969a711d536624e93f8eebde9118e0642e5636827b614a826a",
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "include/hw/misc/qcom-sm8250-spss-utils.h",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "tb371fc/data/usb-combo-preemph-reference.json",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "tb371fc/docs/canonical-components-20261129.md",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "tb371fc/docs/evidence/2026-11-29/mm8013-reference/original-stock03.json",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "tb371fc/docs/evidence/2026-11-29/mm8013-reference/qualified.json",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "tb371fc/docs/gcc-sm8250-registers.json",
+      "head_sha256": "34412d3e05ce54599130285586dae95334e8031315c072b2ca3d38df54a2ccdf",
+      "live_sha256": "bd86f81945d392eab935a0d3e2c7094df70768ddd31a19812727addb256759da",
+      "head_matches_preimage": true,
+      "live_matches_preimage": false
+    },
+    {
+      "path": "tb371fc/docs/gcc-sm8250.md",
+      "head_sha256": "76ab18757528c6a97b4af98a5a945923e66a9dd5bab0cf6016c4c75cbb28e48c",
+      "live_sha256": "76ab18757528c6a97b4af98a5a945923e66a9dd5bab0cf6016c4c75cbb28e48c",
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "tb371fc/docs/mm8013-independent-review.md",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "tb371fc/docs/mm8013-original-function-pins.json",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "tb371fc/docs/mm8013-reference.md",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "tb371fc/docs/spss-utils-reference.json",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "tb371fc/docs/spss-utils-reference.md",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "tb371fc/docs/usb-combo-preemph-reference.md",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "tb371fc/patches/usb-combo-preemph-reference.patch",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "tb371fc/scripts/generate_gcc_sm8250.py",
+      "head_sha256": "d4f41559d400d49b6e70dfadd74b369ea248a67bcddc68a05b435207df61afe3",
+      "live_sha256": "c1abf2e0751c12758c3adb6d6ce46e1f16fcbd79bafc43dca546759fca11f4ee",
+      "head_matches_preimage": true,
+      "live_matches_preimage": false
+    },
+    {
+      "path": "tb371fc/tests/test_gcc_sm8250.py",
+      "head_sha256": "c9a58a835de027f3d1c342ce315aa362c69e664cc61b3ed9d7ab29a91dafcee6",
+      "live_sha256": "252ec9d22e802a6ad7768185c79150ff4be0032e814554679a033fb062e6febe",
+      "head_matches_preimage": true,
+      "live_matches_preimage": false
+    },
+    {
+      "path": "tb371fc/tests/test_mm8013_boundaries.py",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "tb371fc/tests/test_spss_utils_reference.py",
+      "head_sha256": null,
+      "live_sha256": null,
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    },
+    {
+      "path": "tb371fc/tests/test_usb_reference.py",
+      "head_sha256": "66a08f5effc6977ec1a9441b2d4627d1caa5b274d20b9048440b632ca9e26741",
+      "live_sha256": "66a08f5effc6977ec1a9441b2d4627d1caa5b274d20b9048440b632ca9e26741",
+      "head_matches_preimage": true,
+      "live_matches_preimage": true
+    }
+  ],
+  "rebuild_units": [
+    "hw/arm/lenovo-tb371fc.c",
+    "hw/misc/qcom-sm8250-gcc.c",
+    "hw/misc/qcom-sm8250-geni-i2c.c",
+    "hw/i2c/mm8013.c",
+    "hw/misc/qcom-sm8250-spss-utils.c",
+    "hw/usb/qcom-sm8250-usb.c",
+    "hw/i2c/core.c"
+  ],
+  "new_configs": [
+    "CONFIG_MM8013_REFERENCE",
+    "CONFIG_QCOM_SM8250_SPSS_UTILS"
+  ],
+  "i2c_core": "canonical03 compile database has a recipe but its final link omits core; explicitly compile and add hw/i2c/core.c for the new real I2C path",
+  "required_gates": [
+    "canonical GENI topology/default/migration",
+    "MM8013 FIFO/boundaries/idle migration",
+    "SPSS absent reference/boundaries/migration",
+    "USB reference with primary pre-emphasis and migration",
+    "GCC registers and migration"
+  ],
+  "independent_review": {
+    "path": "/workspace/scratch/11e00c69a808/canonical-review-ufs/geni-mm8013-review.md",
+    "sha256": "2c22c6c4e9ac6b32ae7e43318ffe6da5820c2e497b2e5c4c2f0b126cf7f7cefe",
+    "result": "no blocker; four exact hashes verified; nine FIFO helpers byte-identical to previously qualified implementation"
+  },
+  "usb_test_count": {
+    "before": 14,
+    "after": 15,
+    "expected_total": "len(PMIC_TESTS)+len(USB_TESTS)+12; no hard-coded CI count"
+  },
+  "gcc_register_test_count": 19
+}

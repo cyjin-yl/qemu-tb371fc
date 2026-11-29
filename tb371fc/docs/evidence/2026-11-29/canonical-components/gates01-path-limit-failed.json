@@ -1,0 +1,127 @@
+{
+  "schema": "tb371fc-canonical-components-gates-v1",
+  "owner": "/root/linux_userspace",
+  "started": 1795926772.1131406,
+  "pid": 196601,
+  "passed": false,
+  "phase": "failed",
+  "native_guest_run": false,
+  "original_disks_opened": false,
+  "cases": [
+    {
+      "name": "mm8013",
+      "argv": [
+        "python3",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source/tb371fc/tests/test_mm8013_boundaries.py",
+        "--qemu",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/mm8013"
+      ],
+      "cwd": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source",
+      "started": 1795926773.4413369,
+      "finished": 1795926779.338328,
+      "returncode": 0,
+      "passed": true,
+      "reported_checks": 3,
+      "expected_checks": null,
+      "result": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/mm8013/result.json",
+      "result_sha256": "52c066fa154a93778149bca93623e7be81c9905e27cd1e6ad6d56773639b19e0",
+      "stdout": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/mm8013.stdout",
+      "stderr": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/mm8013.stderr",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "geni",
+      "argv": [
+        "python3",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source/tb371fc/tests/test_geni_i2c_sm8250.py",
+        "--qemu",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/geni"
+      ],
+      "cwd": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source",
+      "started": 1795926779.3395371,
+      "finished": 1795927043.1774745,
+      "returncode": 0,
+      "passed": true,
+      "reported_checks": 76,
+      "expected_checks": 76,
+      "result": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/geni/result.json",
+      "result_sha256": "23071f0b1ca3c3408a420713964d16996e637221e4b3eca7c88f2a7f9c457239",
+      "stdout": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/geni.stdout",
+      "stderr": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/geni.stderr",
+      "stdout_sha256": "1f491cb9871693b22097bca4dbadb5f7baf0abc15d16e6a1f9d97d02d2a1f8af",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "spss",
+      "argv": [
+        "python3",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source/tb371fc/tests/test_spss_utils_reference.py",
+        "--qemu",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/spss"
+      ],
+      "cwd": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source",
+      "started": 1795927043.191363,
+      "finished": 1795927057.1468194,
+      "returncode": 0,
+      "passed": true,
+      "reported_checks": 28,
+      "expected_checks": 28,
+      "result": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/spss/result.json",
+      "result_sha256": "a1ad1fbca62b0022e5df59e6033e6050b6d9042118271a751e3780f103eb5be0",
+      "stdout": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/spss.stdout",
+      "stderr": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/spss.stderr",
+      "stdout_sha256": "24e618b51588e4c8de520497ccd225e74b57151ba61a91ef09083ecb14adf088",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "usb",
+      "argv": [
+        "python3",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source/tb371fc/tests/test_usb_reference.py",
+        "--qemu",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/usb"
+      ],
+      "cwd": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source",
+      "started": 1795927057.1478343,
+      "finished": 1795927092.1185946,
+      "returncode": 1,
+      "passed": false,
+      "reported_checks": 36,
+      "expected_checks": 46,
+      "result": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/usb/result.json",
+      "result_sha256": "783f7383099509ec14a6799407c21dda54539785451e937e13d531372d5a9a85",
+      "stdout": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/usb.stdout",
+      "stderr": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/usb.stderr",
+      "stdout_sha256": "75ecd183308ad47c8e44b91e84cf43509d8c97f2d5b2ab6b14a463065b8a6f48",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "binary": {
+    "path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/qemu-system-aarch64",
+    "sha256": "04ed3db0ad3de8f31033dfdf1b8676346cf4a5b49b080d4e8ab057474cd92fe4",
+    "bytes": 69240048
+  },
+  "build_receipt_sha256": "274c1b10685743c18ca43c195c4734af40bf8948e8b04d1ebd232fcc0b91f650",
+  "fixture_sha256": {
+    "test_mm8013_boundaries.py": "ab7660deba34aaf7bd2d80ab10f4a57f4f7d69acfa40362c286477e05acd3f68",
+    "test_geni_i2c_sm8250.py": "891b5becc09e9973f86bf7c3b813cd465ef5207f480f78ffcbfc0c3e53fe9817",
+    "geni_i2c_test_contract.py": "3c9df91051d44ecce58ee01e2fb9fab511149ea179053cbeba6753f115acb2aa",
+    "geni_i2c_test_transport.py": "4da6ea805781a328f80c8c6b458a6351269e20bff0304c4af48413340441acc3",
+    "qce_bam_test_transport.py": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c",
+    "test_spss_utils_reference.py": "eb80a3b7e79c0d97d2a1d93cfe2113e2bae2c84ef9ed91051b6ac30826b8679b",
+    "test_usb_reference.py": "681ca9d640aadaea3ab6baee55ac9cea37a0d4d65f988cc41155f96770e99c7d",
+    "test_gcc_sm8250.py": "fd6009c6b5f331f96fc4c6b00ae45b1b9614508fb7b353db13792755ac6e7c3e"
+  },
+  "updated": 1795927092.2011607,
+  "error": "Traceback (most recent call last):\n  File \"/work/qemu-sdhci-11e00/canonical-components-linux-11e/run-component-gates.py\", line 58, in <module>\n    assert cp.returncode==0 and passed,repr(row)+'\\n'+stderr.read_text()[-4000:]+'\\n'+str(data.get('error',''))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'name': 'usb', 'argv': ['python3', '/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source/tb371fc/tests/test_usb_reference.py', '--qemu', '/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/qemu-system-aarch64', '--out', '/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/usb'], 'cwd': '/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source', 'started': 1795927057.1478343, 'finished': 1795927092.1185946, 'returncode': 1, 'passed': False, 'reported_checks': 36, 'expected_checks': 46, 'result': '/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/usb/result.json', 'result_sha256': '783f7383099509ec14a6799407c21dda54539785451e937e13d531372d5a9a85', 'stdout': '/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/usb.stdout', 'stderr': '/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/usb.stderr', 'stdout_sha256': '75ecd183308ad47c8e44b91e84cf43509d8c97f2d5b2ab6b14a463065b8a6f48', 'stderr_sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'}\n\n\n",
+  "finished": 1795927092.2011588
+}

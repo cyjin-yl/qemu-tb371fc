@@ -1,0 +1,205 @@
+{
+  "schema": "tb371fc-canonical-components-qualification-v1",
+  "qualified": true,
+  "created": 1795927638.6430094,
+  "owner": "/root/linux_userspace",
+  "canonical_base_commit": "f00f44c446255e95389328fc4abd862515f7e67b",
+  "public_components_commit": "b6a84c8616fcda9ee3df5dd0a31de961dd201c29",
+  "public_ci_url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46221045494",
+  "source_patch_sha256": "12e1e3285878082c54c175ca022074c57414534afe507235cbc654d314ac71f9",
+  "ci_patch_sha256": "6f0fa84963aec8c34bf9b5be4721500f41aca52628afe85dfe48e13e315ff78f",
+  "binary": {
+    "path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/qemu-system-aarch64",
+    "sha256": "04ed3db0ad3de8f31033dfdf1b8676346cf4a5b49b080d4e8ab057474cd92fe4",
+    "bytes": 69240048
+  },
+  "build_receipt": {
+    "path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02-result.json",
+    "sha256": "274c1b10685743c18ca43c195c4734af40bf8948e8b04d1ebd232fcc0b91f650"
+  },
+  "gates_receipt": {
+    "path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates02-result.json",
+    "sha256": "7316925fc9eb412e39e98393a95ba2bcb778aab214203e1ef1a621bf46d7603c"
+  },
+  "cases": [
+    {
+      "name": "mm8013",
+      "argv": [
+        "python3",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source/tb371fc/tests/test_mm8013_boundaries.py",
+        "--qemu",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/mm8013"
+      ],
+      "cwd": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source",
+      "started": 1795926773.4413369,
+      "finished": 1795926779.338328,
+      "returncode": 0,
+      "passed": true,
+      "reported_checks": 3,
+      "expected_checks": null,
+      "result": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/mm8013/result.json",
+      "result_sha256": "52c066fa154a93778149bca93623e7be81c9905e27cd1e6ad6d56773639b19e0",
+      "stdout": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/mm8013.stdout",
+      "stderr": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/mm8013.stderr",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "geni",
+      "argv": [
+        "python3",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source/tb371fc/tests/test_geni_i2c_sm8250.py",
+        "--qemu",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/geni"
+      ],
+      "cwd": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source",
+      "started": 1795926779.3395371,
+      "finished": 1795927043.1774745,
+      "returncode": 0,
+      "passed": true,
+      "reported_checks": 76,
+      "expected_checks": 76,
+      "result": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/geni/result.json",
+      "result_sha256": "23071f0b1ca3c3408a420713964d16996e637221e4b3eca7c88f2a7f9c457239",
+      "stdout": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/geni.stdout",
+      "stderr": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/geni.stderr",
+      "stdout_sha256": "1f491cb9871693b22097bca4dbadb5f7baf0abc15d16e6a1f9d97d02d2a1f8af",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "spss",
+      "argv": [
+        "python3",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source/tb371fc/tests/test_spss_utils_reference.py",
+        "--qemu",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/spss"
+      ],
+      "cwd": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source",
+      "started": 1795927043.191363,
+      "finished": 1795927057.1468194,
+      "returncode": 0,
+      "passed": true,
+      "reported_checks": 28,
+      "expected_checks": 28,
+      "result": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/spss/result.json",
+      "result_sha256": "a1ad1fbca62b0022e5df59e6033e6050b6d9042118271a751e3780f103eb5be0",
+      "stdout": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/spss.stdout",
+      "stderr": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/spss.stderr",
+      "stdout_sha256": "24e618b51588e4c8de520497ccd225e74b57151ba61a91ef09083ecb14adf088",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "usb",
+      "passed": true,
+      "reported_checks": 46,
+      "ordinary_checks_reused": 34,
+      "migration_checks_executed": 12,
+      "result": "/work/cc11e-g2/usb-combined.json",
+      "result_sha256": "6f542e01aa369f8f9e4c42a07699c3606b0a7eaee9dfaa3a7385a48bdeae0c14",
+      "started": 1795927345.6870568,
+      "finished": 1795927359.5579593
+    },
+    {
+      "name": "gcc",
+      "argv": [
+        "python3",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source/tb371fc/tests/test_gcc_sm8250.py",
+        "--qemu",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/qemu-system-aarch64",
+        "--work-dir",
+        "/work/cc11e-g2/gcc"
+      ],
+      "cwd": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source",
+      "started": 1795927359.5624082,
+      "finished": 1795927377.481977,
+      "returncode": 0,
+      "passed": true,
+      "reported_checks": 19,
+      "expected_checks": 19,
+      "result": "/work/cc11e-g2/gcc.json",
+      "result_sha256": "bd4c2ce273634f4f481b402a3020afbd6c1880ae8d14ebf41c0d17dabfbaa89b",
+      "stdout": "/work/cc11e-g2/gcc.stdout",
+      "stderr": "/work/cc11e-g2/gcc.stderr",
+      "stdout_sha256": "bd4c2ce273634f4f481b402a3020afbd6c1880ae8d14ebf41c0d17dabfbaa89b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "gcc-migration",
+      "argv": [
+        "python3",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source/tb371fc/tests/test_gcc_sm8250.py",
+        "--qemu",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/qemu-system-aarch64",
+        "--migration-only",
+        "--work-dir",
+        "/work/cc11e-g2/gcc-migration"
+      ],
+      "cwd": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source",
+      "started": 1795927377.4829028,
+      "finished": 1795927380.0625124,
+      "returncode": 0,
+      "passed": true,
+      "reported_checks": 5,
+      "expected_checks": 5,
+      "result": "/work/cc11e-g2/gcc-migration.json",
+      "result_sha256": "785a93f710b707667cc6636bafa89a864bcfb1909266387a8fd998fd5f0cd799",
+      "stdout": "/work/cc11e-g2/gcc-migration.stdout",
+      "stderr": "/work/cc11e-g2/gcc-migration.stderr",
+      "stdout_sha256": "785a93f710b707667cc6636bafa89a864bcfb1909266387a8fd998fd5f0cd799",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "reported_check_count": 177,
+  "failed_receipts_preserved": {
+    "build01": {
+      "path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01-result.json",
+      "sha256": "6a844d6ed7108f54337b65e3dd0c98541df3894b93a3214e479087396ddde496",
+      "reason": "preflight found I2C core recipe existed but object was absent from canonical03 final link; no C compilation occurred in build01"
+    },
+    "gates01": {
+      "gate_receipt": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01-result.json",
+      "sha256": "e50aad88ecad34ce218a70f8e50f1e445a6674d4d29d59a7935c3bb3141a1c2d",
+      "usb_receipt": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/usb/result.json",
+      "usb_sha256": "783f7383099509ec14a6799407c21dda54539785451e937e13d531372d5a9a85",
+      "cause": "AF_UNIX path too long",
+      "device_models_changed": false
+    }
+  },
+  "compiled_units": [
+    "hw/arm/lenovo-tb371fc.c",
+    "hw/misc/qcom-sm8250-gcc.c",
+    "hw/misc/qcom-sm8250-geni-i2c.c",
+    "hw/usb/qcom-sm8250-usb.c",
+    "hw/i2c/mm8013.c",
+    "hw/misc/qcom-sm8250-spss-utils.c",
+    "hw/i2c/core.c"
+  ],
+  "frozen_link_input_count": 1145,
+  "base_inputs_stable": true,
+  "source_inputs_unchanged": true,
+  "test_inputs_unchanged": true,
+  "binary_unchanged": true,
+  "remaining_owned_qemu_pids": [],
+  "shared_repository_mutated": false,
+  "shared_build_mutated": false,
+  "original_guest_run": false,
+  "original_disks_opened": false,
+  "native_boot_qualified": false,
+  "live_applicability": {
+    "observed_ci_sha256": "61f0f2e0e4dbe7cfdf42fd62de7c6486068e731209e77d920e2b6790eb3ba873",
+    "ci_patch_preimage_matches": false,
+    "source_basis": "frozen f00f44; current live GCC data and schema already equal candidate; generator/test functional diff empty, comment differences remain",
+    "drift_receipt": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/live-drift-build02.json"
+  },
+  "limits": [
+    "QTest qualification of the affected device integration only, no new original-image or native guest boot",
+    "USB evidence combines 34 ordinary checks from gates01 with 12 migration checks in a short directory; raw gates01 passed=false is retained",
+    "New FIFO profile GIF3 is distinct from earlier GIF1/GIF2; no whole-board migration compatibility claim"
+  ]
+}

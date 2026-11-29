@@ -1,0 +1,79 @@
+{
+  "schema": "tb371fc-canonical-components-build-v1",
+  "owner": "/root/linux_userspace",
+  "started": 1795926290.8905587,
+  "pid": 194824,
+  "canonical_commit": "f00f44c446255e95389328fc4abd862515f7e67b",
+  "passed": false,
+  "phase": "failed",
+  "source_repository_mutated": false,
+  "base_build_mutated": false,
+  "native_guest_run": false,
+  "memory_before": {
+    "memory.current": "34308096",
+    "memory.max": "4294967296",
+    "memory.swap.max": "2147483648",
+    "memory.events": "low 0\nhigh 0\nmax 55664\noom 52\noom_kill 30\noom_group_kill 0\nsock_throttled 0",
+    "cpu.max": "400000 100000"
+  },
+  "steps": [
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/canonical-components.patch"
+      ],
+      "cwd": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source",
+      "log": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/apply-check.log",
+      "returncode": 0,
+      "started": 1795926314.3837664,
+      "finished": 1795926315.2578778,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "/work/qemu-sdhci-11e00/canonical-components-linux-11e/canonical-components.patch"
+      ],
+      "cwd": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/source",
+      "log": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build01/apply.log",
+      "returncode": 0,
+      "started": 1795926315.3100538,
+      "finished": 1795926315.3421867,
+      "log_sha256": "40412eba404c2f663e38102674ce8b92f0b89636dc77480c032bf863a94e1eea"
+    }
+  ],
+  "patch_sha256": "6831264514d04ef51b67f9beaf0fe61ee6f6ec68adffa68f4948cfcc69ea7146",
+  "base_binary": {
+    "path": "/work/qemu-final-userspace-1248/coherent03/qemu-system-aarch64",
+    "sha256": "1c3a2bc77051ef4615e768678af473a2329a9d6a16f1d6288d758b688b2b8950"
+  },
+  "updated": 1795926335.7500963,
+  "protected_sources": {
+    "target/arm/cpu.h": "5ac35704072eb0d043a0880fe665e88fa254c8134092eb66585a59c42213f660",
+    "target/arm/cpu.c": "6085e334291ba8ee33b1551141cae55ed1b6974d4cd8336203eb9eee1512e828",
+    "target/arm/tcg/psci.c": "6dca33718bec0c81f70e9113998441574073e895df2df8ca87c59c8b32859f9f",
+    "hw/intc/arm_gicv3.c": "955f51b52f2e8cf5799e21314f0559b0d796cd2cb0f9fa7a4b1447b38d5e80d8",
+    "hw/intc/arm_gicv3_common.c": "cdc1254ede7d9abf03f8ca0e5bcfa67ed3526fd893b146c848615fd7cacf2408",
+    "hw/intc/arm_gicv3_cpuif.c": "fd3e2407d24d17a98172335ae062ffd2c2719aeff35b9b3fa1f62464e18490aa",
+    "hw/intc/arm_gicv3_redist.c": "ef00d0c72a2c4c5c3ce39de36ff1194a8ac273dbeb32a271adf60380210736d4",
+    "hw/misc/qcom-sm8250-gcc.c": "21dff9c91863a0d47fd287ebd98b5cb5b0b559dc41991305e1528a79372e5505",
+    "include/hw/misc/qcom-sm8250-gcc.h": "4b68c077a080cab636cdba0822ebcc0c5e365a7c2555cfc1033db207aafd924a",
+    "hw/misc/qcom-sm8250-geni-i2c-data.inc": "20255608189991821b4165e1697bd4da55404d1ca78b802b19bb7bf4a35c7f63",
+    "hw/ufs/qcom-sm8250-ufs.c": "2b33a76dfd8fbd42c6cae3636e7fd7bcee0e2fbf7675ec4281d104973a81ddcb",
+    "hw/ufs/qcom-sm8250-ufs-migration.inc": "c8e7b75e7845851fb8ca97b494d5cfeb4e562d714e01e3faa541c6114fbdc92f",
+    "hw/sd/qcom-sm8250-sdhci.c": "8784fa87ed98cc31ea78dec74f6951b0ff8bf57fe128d2dc1b08b328a279b284",
+    "hw/misc/qcom-eud.c": "4421d51b96c80c494a0cca453cd2ff1290df2db25a2a48a057dd542be9ae7202"
+  },
+  "error": "Traceback (most recent call last):\n  File \"/work/qemu-sdhci-11e00/canonical-components-linux-11e/build-components.py\", line 79, in <module>\n    assert required_core in original_link, 'I2C core absent from canonical03 linked inputs.'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: I2C core absent from canonical03 linked inputs.\n",
+  "finished": 1795926335.7493074,
+  "memory_after": {
+    "memory.current": "78147584",
+    "memory.max": "4294967296",
+    "memory.swap.max": "2147483648",
+    "memory.events": "low 0\nhigh 0\nmax 55664\noom 52\noom_kill 30\noom_group_kill 0\nsock_throttled 0",
+    "cpu.max": "400000 100000"
+  }
+}

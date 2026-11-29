@@ -1,0 +1,8 @@
+{
+  "repository": "cyjin-yl/qemu-tb371fc",
+  "commit": "f00f44c446255e95389328fc4abd862515f7e67b",
+  "method": "GitHub connector fetch_commit",
+  "status": 422,
+  "message": "No commit found for SHA",
+  "outcome": "Keep prerequisite bundle; no base ref or PR published."
+}

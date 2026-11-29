@@ -1,0 +1,3440 @@
+[
+  {
+    "path": "qemu-version.h",
+    "sha256": "1694ec1b0335792b761d8c4a384486a65e8a9afb286acaa6f1f7b3948804d8cf",
+    "preimage": {
+      "bytes": 62,
+      "mtime_ns": 1795923763629023469,
+      "inode": 20861198
+    }
+  },
+  {
+    "path": "config-poison.h",
+    "sha256": "4c6118e019bfb385d70915a87ca0c57ed55cec479f7918ca0df9b717fbede618",
+    "preimage": {
+      "bytes": 3346,
+      "mtime_ns": 1795923762916988053,
+      "inode": 20860944
+    }
+  },
+  {
+    "path": "hmp-commands-info.h",
+    "sha256": "c0f9100c8239b30c9b23e19fe16ff112fc322314b46646bf92704f762ca2c9da",
+    "preimage": {
+      "bytes": 12777,
+      "mtime_ns": 1795923765989140861,
+      "inode": 20856788
+    }
+  },
+  {
+    "path": "config-host.h",
+    "sha256": "b48818b9e422fe4f58a1277149cec904c0e2964ee49784c4b2b6ac5ff7918277",
+    "preimage": {
+      "bytes": 6817,
+      "mtime_ns": 1795923478287416426,
+      "inode": 20854513
+    }
+  },
+  {
+    "path": "qemu-img-cmds.h",
+    "sha256": "7ae2598f8775c5833e5eb8f2bc7de94eda1eb58a763e961e81cc24687f191c99",
+    "preimage": {
+      "bytes": 2621,
+      "mtime_ns": 1795923765465114796,
+      "inode": 20858860
+    }
+  },
+  {
+    "path": "hmp-commands.h",
+    "sha256": "fa5d34182c14a50c9bbb9d3d4f4acc1a6d26a08a046bece3587dbc6b68d08a02",
+    "preimage": {
+      "bytes": 27583,
+      "mtime_ns": 1795923765784130664,
+      "inode": 20861099
+    }
+  },
+  {
+    "path": "aarch64-softmmu-config-devices.h",
+    "sha256": "8e81cda874c9c250e550ee5577433817042ec5f694b0bd81cc7a820870ae9b7a",
+    "preimage": {
+      "bytes": 2517,
+      "mtime_ns": 1795923478285416333,
+      "inode": 20854512
+    }
+  },
+  {
+    "path": "aarch64-softmmu-config-target.h",
+    "sha256": "1cbef1f0fc88be29f6d06d40469401fd411d2d855ee126e33ee1797a316c7c1c",
+    "preimage": {
+      "bytes": 495,
+      "mtime_ns": 1795923469384006314,
+      "inode": 20857659
+    }
+  },
+  {
+    "path": "libcommon.a.p/decode-insns.c.inc",
+    "sha256": "080776465a0540d19a0d0d24824d509e8e0bf44fe3ead0ed48508fde794e92bc",
+    "preimage": {
+      "bytes": 729105,
+      "mtime_ns": 1795924022453897340,
+      "inode": 20863644
+    }
+  },
+  {
+    "path": "qapi/qapi-events-misc.h",
+    "sha256": "4c636127e72e1da0e0dc171919086a3b4bb8447e3a0e58efc4586640b792b48b",
+    "preimage": {
+      "bytes": 695,
+      "mtime_ns": 1795923760818883694,
+      "inode": 20861621
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-accelerator.h",
+    "sha256": "8f4addb62e323a8699538aee1960c0b7078882edb714ef72cc45cfdec9bfda73",
+    "preimage": {
+      "bytes": 1134,
+      "mtime_ns": 1795923760706878123,
+      "inode": 20859374
+    }
+  },
+  {
+    "path": "qapi/qapi-events-rocker.h",
+    "sha256": "277f151518c538d2d1a5efe3af245a84a2504b6247f0a9f631b05410419ac653",
+    "preimage": {
+      "bytes": 466,
+      "mtime_ns": 1795923760813883445,
+      "inode": 20861587
+    }
+  },
+  {
+    "path": "qapi/qapi-types-uefi.h",
+    "sha256": "ab0d9487bb85888bfb2cdb29d9eeddd16bda8373510be31467babeebeb9c8305",
+    "preimage": {
+      "bytes": 1223,
+      "mtime_ns": 1795923760517868721,
+      "inode": 20861579
+    }
+  },
+  {
+    "path": "qapi/qapi-types-run-state.h",
+    "sha256": "41fc708a6a0f973ec91d7a46f5bfb55830ca09ba9453aacbecdc752c8399ce21",
+    "preimage": {
+      "bytes": 8908,
+      "mtime_ns": 1795923760505868124,
+      "inode": 20859707
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-sockets.h",
+    "sha256": "c6683fde3de496bf50c2fefcbce2c7ce55487c3543ee71727e78f6c060b4990a",
+    "preimage": {
+      "bytes": 452,
+      "mtime_ns": 1795923760772881406,
+      "inode": 20861769
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-run-state.h",
+    "sha256": "ff959a2bd1557751384a5ed75e178613655a9511f37e5578bed0f754cdc11e88",
+    "preimage": {
+      "bytes": 4488,
+      "mtime_ns": 1795923760705878073,
+      "inode": 20859368
+    }
+  },
+  {
+    "path": "qapi/qapi-events-block-export.h",
+    "sha256": "e8dca5ddcacbcb2a4d2b86750b57c19e8724334230a68bb78f9d8e4bb419f04f",
+    "preimage": {
+      "bytes": 619,
+      "mtime_ns": 1795923760811883346,
+      "inode": 20861917
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-net.h",
+    "sha256": "b3c7d636521a80bf7eaf80ca947407d5a9925425fff615dcaa40ceb2516d47c4",
+    "preimage": {
+      "bytes": 1125,
+      "mtime_ns": 1795923760777881654,
+      "inode": 20861799
+    }
+  },
+  {
+    "path": "qapi/qapi-types-net.h",
+    "sha256": "686d2176ab9ffe996d976d7f037d954b8ba25269ec041305101a3c299386e052",
+    "preimage": {
+      "bytes": 18535,
+      "mtime_ns": 1795923760508868274,
+      "inode": 20859725
+    }
+  },
+  {
+    "path": "qapi/qapi-events-misc-arm.h",
+    "sha256": "a1c93a24a701d6e82ebb913046603802301d75e18056c38108ea43fe0b88648a",
+    "preimage": {
+      "bytes": 474,
+      "mtime_ns": 1795923760818883694,
+      "inode": 20861623
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-ebpf.h",
+    "sha256": "f7864e05b1319fda795b7d91099f44685db1fc6661462232ee9a072330665bb0",
+    "preimage": {
+      "bytes": 1046,
+      "mtime_ns": 1795923760708878222,
+      "inode": 20859388
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-compat.h",
+    "sha256": "7b6faea9f7f5521b75564e94ff2b4053b7c149d546bdfd1e0a1190026cfeb6f2",
+    "preimage": {
+      "bytes": 448,
+      "mtime_ns": 1795923760780881804,
+      "inode": 20861826
+    }
+  },
+  {
+    "path": "qapi/qapi-events-tpm.h",
+    "sha256": "305735a7a6d36f7b0c908513cb124681d6809101f434e50c5aac2fd8212ba8e9",
+    "preimage": {
+      "bytes": 454,
+      "mtime_ns": 1795923760813883445,
+      "inode": 20861589
+    }
+  },
+  {
+    "path": "qapi/qapi-events-block-core.h",
+    "sha256": "d5b621354642f3b274d7cf88ab50219fe20764e891d13f5bb963c598ec76fda5",
+    "preimage": {
+      "bytes": 1923,
+      "mtime_ns": 1795923760811883346,
+      "inode": 20861915
+    }
+  },
+  {
+    "path": "qapi/qapi-events-introspect.h",
+    "sha256": "85b682875e79a06920a133de25cadebe220697a673c8d8abcf0b449e11c37303",
+    "preimage": {
+      "bytes": 482,
+      "mtime_ns": 1795923760815883544,
+      "inode": 20861605
+    }
+  },
+  {
+    "path": "qapi/qapi-types-machine-common.h",
+    "sha256": "4b720ef5c7b4720b89e71ec4d566f57817bad1e084c3f19071f9026c37ddcef2",
+    "preimage": {
+      "bytes": 2590,
+      "mtime_ns": 1795923760512868473,
+      "inode": 20859753
+    }
+  },
+  {
+    "path": "qapi/qapi-types-misc-i386.h",
+    "sha256": "eeb1c01735d69531a4e65be2c4cbc21f5939f8bcd7bcdd02f8bc313fe95ede67",
+    "preimage": {
+      "bytes": 5129,
+      "mtime_ns": 1795923760514868572,
+      "inode": 20859767
+    }
+  },
+  {
+    "path": "qapi/qapi-types-acpi.h",
+    "sha256": "91aedad220de2ccb6534915c7c6deb5668d9f07e5c17757de0c44241435f9281",
+    "preimage": {
+      "bytes": 1820,
+      "mtime_ns": 1795923760514868572,
+      "inode": 20859771
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-machine.h",
+    "sha256": "3ebec9f4a440f2e1807289adc46ac219d442fe33fe3015f4755d3d0ce3651892",
+    "preimage": {
+      "bytes": 15358,
+      "mtime_ns": 1795923760713878471,
+      "inode": 20861720
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-misc-i386.h",
+    "sha256": "8c039a435801f2861c9537f9e46a78cf6addd62b3c67e5d6f5ce81e0e7a1a81f",
+    "preimage": {
+      "bytes": 3323,
+      "mtime_ns": 1795923760714878520,
+      "inode": 20861732
+    }
+  },
+  {
+    "path": "qapi/qapi-types-rocker.h",
+    "sha256": "df517a589ef9874aaf1bde721d370088768cc45220628fb024cb656bf8ef1956",
+    "preimage": {
+      "bytes": 5716,
+      "mtime_ns": 1795923760508868274,
+      "inode": 20859729
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-replay.h",
+    "sha256": "5540a43ffeb215da4e391945b6525fe6129ab40b98f5d5e70585feebc2db0378",
+    "preimage": {
+      "bytes": 973,
+      "mtime_ns": 1795923760784882002,
+      "inode": 20861850
+    }
+  },
+  {
+    "path": "qapi/qapi-types-acpi-hest.h",
+    "sha256": "09c1c2e6d4dd8f64d0e30edb9011605ed75e5206ec911b950c2f7e5526f532cd",
+    "preimage": {
+      "bytes": 584,
+      "mtime_ns": 1795923760515868622,
+      "inode": 20859773
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-acpi-hest.h",
+    "sha256": "a6bbd4bc12166d26d457a08fdbe0b746bc0319287bdb20d4bc14da318197d151",
+    "preimage": {
+      "bytes": 604,
+      "mtime_ns": 1795923760715878570,
+      "inode": 20861738
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-run-state.h",
+    "sha256": "a9c7790d3d4b8ebc268a52e03174542bd23c581e743cb4ce7bca092a5af98f67",
+    "preimage": {
+      "bytes": 991,
+      "mtime_ns": 1795923760773881455,
+      "inode": 20861772
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-uefi.h",
+    "sha256": "d65ef1518f65d342343264d636a510f0c95be27ff484c94e037961254aec13a2",
+    "preimage": {
+      "bytes": 440,
+      "mtime_ns": 1795923760790882301,
+      "inode": 20861892
+    }
+  },
+  {
+    "path": "qapi/qapi-visit.h",
+    "sha256": "0e3ebc10a193a4e7042ca837a46afbb5acc00e7351814be0049e554aedfb95a4",
+    "preimage": {
+      "bytes": 1817,
+      "mtime_ns": 1795923760703877973,
+      "inode": 20859358
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-machine-s390x.h",
+    "sha256": "6f5e340d5c2c5675b8a69dcd1123fc1642d31abf8cd7fe96c7dd7a164b6bf1ce",
+    "preimage": {
+      "bytes": 1126,
+      "mtime_ns": 1795923760713878471,
+      "inode": 20861722
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-block-export.h",
+    "sha256": "502583f06237418d7b34c4408d7efd1d2b0b083b6e3a278c7d8d932a3abd9a6f",
+    "preimage": {
+      "bytes": 4277,
+      "mtime_ns": 1795923760707878172,
+      "inode": 20859380
+    }
+  },
+  {
+    "path": "qapi/qapi-types-ui.h",
+    "sha256": "0873c4efab9de3489fd9aca687fcbc9d5571bc34e2c5a701237f27e2e14bd578",
+    "preimage": {
+      "bytes": 31668,
+      "mtime_ns": 1795923760509868323,
+      "inode": 20859733
+    }
+  },
+  {
+    "path": "qapi/qapi-events-dump.h",
+    "sha256": "9175f1c5c5b7d55ed33e3bae8e8b731a0d77ad0acf303362eac0d4bfdd83cd02",
+    "preimage": {
+      "bytes": 540,
+      "mtime_ns": 1795923760812883395,
+      "inode": 20861921
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-error.h",
+    "sha256": "c8ea1f3a24ec9752eee8df95c600d22f60f37b93f2c03d4bddc5457b6a634dcb",
+    "preimage": {
+      "bytes": 583,
+      "mtime_ns": 1795923760704878023,
+      "inode": 20859362
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-error.h",
+    "sha256": "9bc76470036e2f6cbc90424fd005673e8d569f18fb768733830174133094ec45",
+    "preimage": {
+      "bytes": 444,
+      "mtime_ns": 1795923760772881406,
+      "inode": 20861763
+    }
+  },
+  {
+    "path": "qapi/qapi-events-audio.h",
+    "sha256": "6dc14a93340706150926d1439f614302bb978a89307ed0126ce64efbe6d7e056",
+    "preimage": {
+      "bytes": 462,
+      "mtime_ns": 1795923760819883744,
+      "inode": 20861627
+    }
+  },
+  {
+    "path": "qapi/qapi-types-block-export.h",
+    "sha256": "99160c70261130d5f0c957556c599ba30000b6fb9083564e43cd761a1ae75f28",
+    "preimage": {
+      "bytes": 9381,
+      "mtime_ns": 1795923760507868224,
+      "inode": 20859719
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-trace.h",
+    "sha256": "0bcf8fb1fa2b25544f8cfbed868b14435fd5e9676d05bc4b80bcb4e8022aa72c",
+    "preimage": {
+      "bytes": 818,
+      "mtime_ns": 1795923760780881804,
+      "inode": 20861823
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-trace.h",
+    "sha256": "ef0f1fbfb2a7499b3125b44a966a3cf64332c5b76483f5fffc860de18fac1e40",
+    "preimage": {
+      "bytes": 1157,
+      "mtime_ns": 1795923760711878371,
+      "inode": 20861706
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-block.h",
+    "sha256": "c03b9d4cd92f7556983579571464bc6458a6ded8abd64472906853c3d888b419",
+    "preimage": {
+      "bytes": 2314,
+      "mtime_ns": 1795923760774881505,
+      "inode": 20861784
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-common.h",
+    "sha256": "256c0202517164e8e7898d42ffd4a3a15a6731249d61c4698c2fdeaeeb5894c4",
+    "preimage": {
+      "bytes": 448,
+      "mtime_ns": 1795923760772881406,
+      "inode": 20861766
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-block.h",
+    "sha256": "46237cce46f56d40ffbd2165f3e2409c294981f4aa19bde2c7823f3ba6ea4818",
+    "preimage": {
+      "bytes": 2278,
+      "mtime_ns": 1795923760706878123,
+      "inode": 20859376
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-control.h",
+    "sha256": "11aac171e75bd9e155d72228f1f6a4a394a9cbf81d58e12a89a57552c3652c59",
+    "preimage": {
+      "bytes": 1838,
+      "mtime_ns": 1795923760711878371,
+      "inode": 20861710
+    }
+  },
+  {
+    "path": "qapi/qapi-builtin-visit.h",
+    "sha256": "459a587d084ac50bb338207768d26bb64f5f3985f715d7e0837c7394c6ecfe41",
+    "preimage": {
+      "bytes": 2139,
+      "mtime_ns": 1795923760703877973,
+      "inode": 20859356
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-acpi-hest.h",
+    "sha256": "984dd75e598414a667a58652329fb85243b3b1e8a17e9abdc2ab907e7d2b7a2f",
+    "preimage": {
+      "bytes": 604,
+      "mtime_ns": 1795923760787882152,
+      "inode": 20861871
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-crypto.h",
+    "sha256": "29368ea9baad8715e5da2857b9c2e19f9c39de7e025478f169ee9be9a90bf421",
+    "preimage": {
+      "bytes": 448,
+      "mtime_ns": 1795923760773881455,
+      "inode": 20861775
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-misc-i386.h",
+    "sha256": "2ce90c5998ad777dc087465d9f734994caa547160b5e58f5481a5107f24abedd",
+    "preimage": {
+      "bytes": 1875,
+      "mtime_ns": 1795923760785882052,
+      "inode": 20861862
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-tpm.h",
+    "sha256": "c7061f23e5d0391f9c474f92f1b9c8d926d923e0e71a037cac5929c443bc553e",
+    "preimage": {
+      "bytes": 3130,
+      "mtime_ns": 1795923760709878272,
+      "inode": 20861696
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-rocker.h",
+    "sha256": "bc157fd30d0f5cbf18402cf7b0fb526526fea499ee65e0737c03ed82d988e45d",
+    "preimage": {
+      "bytes": 3044,
+      "mtime_ns": 1795923760709878272,
+      "inode": 20859390
+    }
+  },
+  {
+    "path": "qapi/qapi-types-accelerator.h",
+    "sha256": "9444b6378158415172cb763ea3d247019ebf94e8149b0449e564db8f9989fc62",
+    "preimage": {
+      "bytes": 1553,
+      "mtime_ns": 1795923760506868174,
+      "inode": 20859713
+    }
+  },
+  {
+    "path": "qapi/qapi-events-char.h",
+    "sha256": "8f7a45ba2b55b1774d4c74c205b63cfe9dd9ebfcddfeee37d26da27833a3e632",
+    "preimage": {
+      "bytes": 557,
+      "mtime_ns": 1795923760811883346,
+      "inode": 20861919
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-acpi.h",
+    "sha256": "04f8254bac839019d1e5d3c5e77964d2a27ab57c05d0f3ffe592a120e460b37b",
+    "preimage": {
+      "bytes": 582,
+      "mtime_ns": 1795923760786882102,
+      "inode": 20861868
+    }
+  },
+  {
+    "path": "qapi/qapi-events-machine-s390x.h",
+    "sha256": "e3255cdec89822ff64a386d20099a5ade4c442797970d1d7db721cc895f951a7",
+    "preimage": {
+      "bytes": 668,
+      "mtime_ns": 1795923760817883644,
+      "inode": 20861615
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-dump.h",
+    "sha256": "9b2e10a7dfc6d3de75c62665904be1ba01626c1a474f6df0cfe04f66980946fd",
+    "preimage": {
+      "bytes": 1516,
+      "mtime_ns": 1795923760708878222,
+      "inode": 20859384
+    }
+  },
+  {
+    "path": "qapi/qapi-events-common.h",
+    "sha256": "c5911402f599e74e718858e444ddd811c4533a617eeeeefcb35a6b5ada150a73",
+    "preimage": {
+      "bytes": 466,
+      "mtime_ns": 1795923760809883246,
+      "inode": 20861901
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-misc-arm.h",
+    "sha256": "06e732c226a425d5e1a7795ff1ee6e7d68976663169754088d8151795d7bd3d3",
+    "preimage": {
+      "bytes": 600,
+      "mtime_ns": 1795923760785882052,
+      "inode": 20861859
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-cxl.h",
+    "sha256": "648b745874f401f2c0fd54a73762ddd3c74cad04ad8f488848d8d5868784f10f",
+    "preimage": {
+      "bytes": 3335,
+      "mtime_ns": 1795923760717878670,
+      "inode": 20861750
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-pci.h",
+    "sha256": "9abd6d01c035b230bbe4537d25e8f46dc517fcb2a7ca8602fb973d63b877c490",
+    "preimage": {
+      "bytes": 2390,
+      "mtime_ns": 1795923760715878570,
+      "inode": 20861740
+    }
+  },
+  {
+    "path": "qapi/qapi-events-crypto.h",
+    "sha256": "d7b89c580ca67ef0448982660c485ff264e664c6ba775ce006af3d968dd1c128",
+    "preimage": {
+      "bytes": 466,
+      "mtime_ns": 1795923760810883296,
+      "inode": 20861907
+    }
+  },
+  {
+    "path": "qapi/qapi-types-yank.h",
+    "sha256": "32c658d9945aea0565db13da241897c098a547ab3d4719ebc486f9f22983c1aa",
+    "preimage": {
+      "bytes": 2116,
+      "mtime_ns": 1795923760513868522,
+      "inode": 20859761
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-qdev.h",
+    "sha256": "f3e525a4af6288346b2c257b9c374ebd6b523a90d412d819768f178a82c0ea04",
+    "preimage": {
+      "bytes": 904,
+      "mtime_ns": 1795923760782881903,
+      "inode": 20861838
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-accelerator.h",
+    "sha256": "5cdccc50c22671f95ac95ad62aa9640c6d5b9e35c0f7e6f28aa3326a8424a107",
+    "preimage": {
+      "bytes": 870,
+      "mtime_ns": 1795923760774881505,
+      "inode": 20861781
+    }
+  },
+  {
+    "path": "qapi/qapi-types-machine.h",
+    "sha256": "f102b901d65fa6ebdfdcdfbff27d7fb0d4623b302a6140a31d86938bb9422b0b",
+    "preimage": {
+      "bytes": 27927,
+      "mtime_ns": 1795923760512868473,
+      "inode": 20859755
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-char.h",
+    "sha256": "5c2c3c38e118182e2d5c3448219d27dde824f74beb7d70dc6316efceb6e5a072",
+    "preimage": {
+      "bytes": 9709,
+      "mtime_ns": 1795923760707878172,
+      "inode": 20859382
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-replay.h",
+    "sha256": "79f0ebab0f42c6dd4d6412c27a692d9e32a8c848a1a4508baeab43ad750dc57f",
+    "preimage": {
+      "bytes": 1004,
+      "mtime_ns": 1795923760713878471,
+      "inode": 20861724
+    }
+  },
+  {
+    "path": "qapi/qapi-types-crypto.h",
+    "sha256": "4e33369df759397d245bc2df7d45e263cca98665eb94fcd02c64d0351f01bdaf",
+    "preimage": {
+      "bytes": 15837,
+      "mtime_ns": 1795923760505868124,
+      "inode": 20859709
+    }
+  },
+  {
+    "path": "qapi/qapi-commands.h",
+    "sha256": "ebf9bd52cc95e4042f831dfeabcbc7c7e394460def453c0b3c2854ea39917899",
+    "preimage": {
+      "bytes": 1925,
+      "mtime_ns": 1795923760771881356,
+      "inode": 20861757
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-vfio.h",
+    "sha256": "6021da669e9d4e887694a73eefc9e930e34c9d6f7b654263e2091b3ead681fb4",
+    "preimage": {
+      "bytes": 440,
+      "mtime_ns": 1795923760788882201,
+      "inode": 20861883
+    }
+  },
+  {
+    "path": "qapi/qapi-events-qom.h",
+    "sha256": "088ff312ce13f8b62bbfbb4de4ef0cefbbac1cba7975dcd0651ad8fa24f70872",
+    "preimage": {
+      "bytes": 585,
+      "mtime_ns": 1795923760816883594,
+      "inode": 20861607
+    }
+  },
+  {
+    "path": "qapi/qapi-types-common.h",
+    "sha256": "b03bbea18d5813b5a73797631f376df5a794a2c4c078d41661bb7d7033fa9d9d",
+    "preimage": {
+      "bytes": 4177,
+      "mtime_ns": 1795923760504868075,
+      "inode": 20859703
+    }
+  },
+  {
+    "path": "qapi/qapi-types-audio.h",
+    "sha256": "77e34dfa6eb74dd98017c0a2790bee5bb3d116a1ea21f38f246e53f91de3f183",
+    "preimage": {
+      "bytes": 16160,
+      "mtime_ns": 1795923760514868572,
+      "inode": 20859769
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-compat.h",
+    "sha256": "35a5c626f2f36ee8936f34782555acf60098f378e0ac19f404024ab4ddeff179",
+    "preimage": {
+      "bytes": 912,
+      "mtime_ns": 1795923760711878371,
+      "inode": 20861708
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-stats.h",
+    "sha256": "797c3d5f88b3c9adfae776240126ee4b02bc4d32a7d274ac7c9d641e19d63ebf",
+    "preimage": {
+      "bytes": 3180,
+      "mtime_ns": 1795923760716878620,
+      "inode": 20861742
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-stats.h",
+    "sha256": "1e3dfa19106ae2e1bedf8f83977a01beb62b3c2ca51d70059ea5dbc191c1f800",
+    "preimage": {
+      "bytes": 761,
+      "mtime_ns": 1795923760787882152,
+      "inode": 20861877
+    }
+  },
+  {
+    "path": "qapi/qapi-events-pci.h",
+    "sha256": "c338550c58a8c2161be596294068109e35db50ca9c77c3eaca17d58aa95091e7",
+    "preimage": {
+      "bytes": 454,
+      "mtime_ns": 1795923760820883793,
+      "inode": 20861633
+    }
+  },
+  {
+    "path": "qapi/qapi-events-compat.h",
+    "sha256": "e41c01fa058e02d8d5166ea713f4c521156f879e514c49e4e84e7f8796b9dc48",
+    "preimage": {
+      "bytes": 466,
+      "mtime_ns": 1795923760815883544,
+      "inode": 20861601
+    }
+  },
+  {
+    "path": "qapi/qapi-events-replay.h",
+    "sha256": "1017cf2bbd5b9d306628cb4b338e705eadb6ea67837b5e2371df738888c7f71e",
+    "preimage": {
+      "bytes": 498,
+      "mtime_ns": 1795923760817883644,
+      "inode": 20861617
+    }
+  },
+  {
+    "path": "qapi/qapi-types-qdev.h",
+    "sha256": "0ac826f29f9bbd275e44d33099fd24a1535a9ef12a02778b72d4aa030bd5957e",
+    "preimage": {
+      "bytes": 1298,
+      "mtime_ns": 1795923760511868423,
+      "inode": 20859751
+    }
+  },
+  {
+    "path": "qapi/qapi-events-acpi-hest.h",
+    "sha256": "25a3a7e821d58cc8b87bbeeb6f4938cc2037abffa81bb31640e54a54336c7918",
+    "preimage": {
+      "bytes": 478,
+      "mtime_ns": 1795923760819883744,
+      "inode": 20861631
+    }
+  },
+  {
+    "path": "qapi/qapi-types-job.h",
+    "sha256": "68955d0b83ab9e9b41c7de9bb84f693df0837c22f77e834197d656433087cc97",
+    "preimage": {
+      "bytes": 2901,
+      "mtime_ns": 1795923760506868174,
+      "inode": 20859711
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-job.h",
+    "sha256": "5d506bbca81ee66343b5fbdfc607a018fc075a7406f694c64f2e62fec0dc234b",
+    "preimage": {
+      "bytes": 1290,
+      "mtime_ns": 1795923760774881505,
+      "inode": 20861778
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-misc.h",
+    "sha256": "8457ae600aa8f60e17f7854c8d71505c548c4ae1840c297f88020cbe52296f79",
+    "preimage": {
+      "bytes": 3852,
+      "mtime_ns": 1795923760714878520,
+      "inode": 20861728
+    }
+  },
+  {
+    "path": "qapi/qapi-events-cxl.h",
+    "sha256": "9bf21d781b23abaa59fba9ebc0d3643457fa59d82e19c7cd3a12fc12f7d13590",
+    "preimage": {
+      "bytes": 454,
+      "mtime_ns": 1795923760821883843,
+      "inode": 20861643
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-yank.h",
+    "sha256": "dd074db68fd6d945ffb678a8aa0eb69dceef5053d5211117c70f83fbaf868cac",
+    "preimage": {
+      "bytes": 682,
+      "mtime_ns": 1795923760784882002,
+      "inode": 20861853
+    }
+  },
+  {
+    "path": "qapi/qapi-events-misc-i386.h",
+    "sha256": "d117d898a79be22c7b5fbde96e1f0dda09d5d51e020decdac032519de2e2e598",
+    "preimage": {
+      "bytes": 478,
+      "mtime_ns": 1795923760819883744,
+      "inode": 20861625
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-authz.h",
+    "sha256": "d667402b217264a148f4a009773ce30cb1a5c02772b0fdb8bbe3859768ba5723",
+    "preimage": {
+      "bytes": 1950,
+      "mtime_ns": 1795923760710878322,
+      "inode": 20861700
+    }
+  },
+  {
+    "path": "qapi/qapi-events-run-state.h",
+    "sha256": "64f0a855ccfb4659919d22fdd60393c745c75d19f3f7c8069ca1eaaae69a9cdb",
+    "preimage": {
+      "bytes": 1246,
+      "mtime_ns": 1795923760809883246,
+      "inode": 20861905
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-authz.h",
+    "sha256": "e23026c3787bf805215ca4d921602c8a03136414632a15fb5679e542a72b01fa",
+    "preimage": {
+      "bytes": 444,
+      "mtime_ns": 1795923760779881754,
+      "inode": 20861814
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-qom.h",
+    "sha256": "db5d62345903caf71833a619ecd070b14153c478c3e8c28e7b74471334d075bf",
+    "preimage": {
+      "bytes": 13317,
+      "mtime_ns": 1795923760712878421,
+      "inode": 20861714
+    }
+  },
+  {
+    "path": "qapi/qapi-events-accelerator.h",
+    "sha256": "e84c39b2822b852d04e0fa37e887dec67b8d25bf02f885d3ead8330822d75b55",
+    "preimage": {
+      "bytes": 518,
+      "mtime_ns": 1795923760810883296,
+      "inode": 20861911
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-rocker.h",
+    "sha256": "51ab26e0e00f907c4ce81b44b7c300f4200a9f1b31ce3db36f6c7396b8e0c40a",
+    "preimage": {
+      "bytes": 1142,
+      "mtime_ns": 1795923760777881654,
+      "inode": 20861805
+    }
+  },
+  {
+    "path": "qapi/qapi-types-replay.h",
+    "sha256": "1dd46a14c6d7903f82957cdaaec6666c7262d82fb4c9b640af0be7772a534eca",
+    "preimage": {
+      "bytes": 1190,
+      "mtime_ns": 1795923760513868522,
+      "inode": 20859759
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-crypto.h",
+    "sha256": "74da4a57cfec613c0cd068d75f2cc2d5c6fb542d6220902dab2412f02f7ccc03",
+    "preimage": {
+      "bytes": 7192,
+      "mtime_ns": 1795923760705878073,
+      "inode": 20859370
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-common.h",
+    "sha256": "1905da098b2e85833bcc18c325b2308bd6d65a9d47d5818e39b3cafb4928b6c2",
+    "preimage": {
+      "bytes": 1920,
+      "mtime_ns": 1795923760704878023,
+      "inode": 20859364
+    }
+  },
+  {
+    "path": "qapi/qapi-types-compat.h",
+    "sha256": "cd47c6a405064ed246aee13cb4f9d711071d7cb0409351771292e8f9c056380c",
+    "preimage": {
+      "bytes": 1529,
+      "mtime_ns": 1795923760510868373,
+      "inode": 20859743
+    }
+  },
+  {
+    "path": "qapi/qapi-events-sockets.h",
+    "sha256": "4e225d200b7c8c269bbf69676f8dc97e2d365576ef2d1f7f2a590856e5052ca9",
+    "preimage": {
+      "bytes": 470,
+      "mtime_ns": 1795923760809883246,
+      "inode": 20861903
+    }
+  },
+  {
+    "path": "qapi/qapi-events-ebpf.h",
+    "sha256": "3c9ba2f70a6ae6c91766e28d2c943f3857ba8e1f1d76084f64b6de6c06699752",
+    "preimage": {
+      "bytes": 458,
+      "mtime_ns": 1795923760812883395,
+      "inode": 20861585
+    }
+  },
+  {
+    "path": "qapi/qapi-types-vfio.h",
+    "sha256": "6fb139b90961505c85166d409f979c3ec0ab446f5dcca4bc9acd2269bab9d851",
+    "preimage": {
+      "bytes": 1213,
+      "mtime_ns": 1795923760516868672,
+      "inode": 20861573
+    }
+  },
+  {
+    "path": "qapi/qapi-types-control.h",
+    "sha256": "c2c73f8a16bf681e846a48a53465e30cfa4f2f3cea5a5705143eac20e16b7b3d",
+    "preimage": {
+      "bytes": 2590,
+      "mtime_ns": 1795923760511868423,
+      "inode": 20859745
+    }
+  },
+  {
+    "path": "qapi/qapi-types-machine-s390x.h",
+    "sha256": "9b1a9ee559bb25aa178f85542cede2743f4c3a752b8b5dbd20be3b721c594b34",
+    "preimage": {
+      "bytes": 1634,
+      "mtime_ns": 1795923760512868473,
+      "inode": 20859757
+    }
+  },
+  {
+    "path": "qapi/qapi-types-pragma.h",
+    "sha256": "b5cc33f13aefa36bf871e345b06fc3350b2f3bb65404147618b2748721c98ecb",
+    "preimage": {
+      "bytes": 436,
+      "mtime_ns": 1795923760504868075,
+      "inode": 20859699
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-migration.h",
+    "sha256": "bfa90b70b92b686a75e98c31faee3337e66a816f63b663fdeeb3146fc4a1aaec",
+    "preimage": {
+      "bytes": 9853,
+      "mtime_ns": 1795923760710878322,
+      "inode": 20861702
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-introspect.h",
+    "sha256": "e8fa7f83d56ee69babec00a8bf4f4beea5d2cb75a8457ea4f6f571b2f62ca389",
+    "preimage": {
+      "bytes": 4116,
+      "mtime_ns": 1795923760711878371,
+      "inode": 20861712
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-block-core.h",
+    "sha256": "28d2697e111daaf0c1491fda2528c79515dc1fac8a62e35f6b680d2b0d6e956c",
+    "preimage": {
+      "bytes": 44223,
+      "mtime_ns": 1795923760707878172,
+      "inode": 20859378
+    }
+  },
+  {
+    "path": "qapi/qapi-events-vfio.h",
+    "sha256": "e97e2fffc72e6e8b506947d32534e3f21ada78170e6e6850031e71d6b38b8b4d",
+    "preimage": {
+      "bytes": 578,
+      "mtime_ns": 1795923760820883793,
+      "inode": 20861639
+    }
+  },
+  {
+    "path": "qapi/qapi-types-ebpf.h",
+    "sha256": "309b7b8d17f21943553bfe0a62065bf53a7e12134a5f0ab6a3b4950f01c25152",
+    "preimage": {
+      "bytes": 1326,
+      "mtime_ns": 1795923760508868274,
+      "inode": 20859727
+    }
+  },
+  {
+    "path": "qapi/qapi-types-migration.h",
+    "sha256": "1b7e3b637a12198cc5b0cfba68a956486c66a49304fc2301976a2ee2e1cdfa2d",
+    "preimage": {
+      "bytes": 23607,
+      "mtime_ns": 1795923760509868323,
+      "inode": 20859737
+    }
+  },
+  {
+    "path": "qapi/qapi-events-authz.h",
+    "sha256": "418d2530faffd21407aa8c57d6a6c381609b7acbf839dd111ec13b374ef6f68e",
+    "preimage": {
+      "bytes": 462,
+      "mtime_ns": 1795923760813883445,
+      "inode": 20861593
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-acpi.h",
+    "sha256": "5ef30602acbcd793b5b5ec1dbcb6866f52afefda6b9875fe4f9e3504732de8fa",
+    "preimage": {
+      "bytes": 1207,
+      "mtime_ns": 1795923760715878570,
+      "inode": 20861736
+    }
+  },
+  {
+    "path": "qapi/qapi-events-cryptodev.h",
+    "sha256": "4d41b24b67f0ff3d9d8e3acd4ad76bb7fb39cf20d350ccbbce105c5304effeb0",
+    "preimage": {
+      "bytes": 478,
+      "mtime_ns": 1795923760821883843,
+      "inode": 20861641
+    }
+  },
+  {
+    "path": "qapi/qapi-events-qdev.h",
+    "sha256": "3eef34229dca83ed058dc4e096a923a43b8849209c0bf0c4401b8206db782a94",
+    "preimage": {
+      "bytes": 650,
+      "mtime_ns": 1795923760816883594,
+      "inode": 20861609
+    }
+  },
+  {
+    "path": "qapi/qapi-events-machine.h",
+    "sha256": "a909c809f84f8c09a3610efebadf48d98e2c7f21f4961cc60353236353fcba9a",
+    "preimage": {
+      "bytes": 786,
+      "mtime_ns": 1795923760817883644,
+      "inode": 20861613
+    }
+  },
+  {
+    "path": "qapi/qapi-events-job.h",
+    "sha256": "dc0770ee858d419f1280ffe2da85681b298b369d94c6139cdb7ef3303f9a7627",
+    "preimage": {
+      "bytes": 529,
+      "mtime_ns": 1795923760810883296,
+      "inode": 20861909
+    }
+  },
+  {
+    "path": "qapi/qapi-types-cxl.h",
+    "sha256": "24f21ab9e89689eee267f659a111b9c60e105a4b9257beb85777b8d8519bf39a",
+    "preimage": {
+      "bytes": 9516,
+      "mtime_ns": 1795923760516868672,
+      "inode": 20861577
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-cxl.h",
+    "sha256": "47bf91b444a8914f927ad613d9d17c619a937a44bc4d2d8365d38a541d517891",
+    "preimage": {
+      "bytes": 4023,
+      "mtime_ns": 1795923760789882251,
+      "inode": 20861889
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-virtio.h",
+    "sha256": "1b632786d0c1cfc20a364ddfe34cde1f7412709155cae918a76fa3d793f32818",
+    "preimage": {
+      "bytes": 4974,
+      "mtime_ns": 1795923760716878620,
+      "inode": 20861744
+    }
+  },
+  {
+    "path": "qapi/qapi-events-transaction.h",
+    "sha256": "bcfbee3cc73dfd81b56b6db87603ba92dad46c7d7badc463e9d02391f38221d0",
+    "preimage": {
+      "bytes": 522,
+      "mtime_ns": 1795923760814883495,
+      "inode": 20861597
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-uefi.h",
+    "sha256": "36caeee9963e38655f2851c07a05180891bfc44b882a72904e9022e257bb9609",
+    "preimage": {
+      "bytes": 976,
+      "mtime_ns": 1795923760717878670,
+      "inode": 20861752
+    }
+  },
+  {
+    "path": "qapi/qapi-types-pci.h",
+    "sha256": "c550cc62a2b0000295445ac5a5b9ded39db6f9efb52c5cff3cc53b11d1eb39ad",
+    "preimage": {
+      "bytes": 3644,
+      "mtime_ns": 1795923760515868622,
+      "inode": 20859775
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-pci.h",
+    "sha256": "29de7e609a378fc43035c25eb57399147762cb23ce65884802c176a1ade334cd",
+    "preimage": {
+      "bytes": 548,
+      "mtime_ns": 1795923760787882152,
+      "inode": 20861874
+    }
+  },
+  {
+    "path": "qapi/qapi-events-pragma.h",
+    "sha256": "e21a0c2a4cd2adfa0bdbd68a9beeac289bf8ffa58fca419c0f9bc05f22027a27",
+    "preimage": {
+      "bytes": 466,
+      "mtime_ns": 1795923760808883196,
+      "inode": 20861897
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-ebpf.h",
+    "sha256": "98dc6a01c2249a6c734fd0f23d78a6a394f12c5db22e58a839220421688ea712",
+    "preimage": {
+      "bytes": 634,
+      "mtime_ns": 1795923760777881654,
+      "inode": 20861802
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-pragma.h",
+    "sha256": "e352f5a71aeaa8a212472b72205573841b0b6cf75db83729429fd936551dc07d",
+    "preimage": {
+      "bytes": 472,
+      "mtime_ns": 1795923760704878023,
+      "inode": 20859360
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-qom.h",
+    "sha256": "a02a6eae86930ab4db9f2ec1fa51b7417b80e74df4ec6336d468dd67f50dc70c",
+    "preimage": {
+      "bytes": 1765,
+      "mtime_ns": 1795923760782881903,
+      "inode": 20861835
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-migration.h",
+    "sha256": "dbf7fdb343933665eb3e011fc877ec0b15659a92246657982a56773a73d64d1d",
+    "preimage": {
+      "bytes": 5425,
+      "mtime_ns": 1795923760779881754,
+      "inode": 20861817
+    }
+  },
+  {
+    "path": "qapi/qapi-types-qom.h",
+    "sha256": "3b5323d935971f6434499d36d0e279dc44929711aa61b489a16713ec90a1cda4",
+    "preimage": {
+      "bytes": 34016,
+      "mtime_ns": 1795923760511868423,
+      "inode": 20859749
+    }
+  },
+  {
+    "path": "qapi/qapi-types-trace.h",
+    "sha256": "2ea90c34ce65b3c65df17e6f648076ccc3981cc59e25927e076f7e731dd67685",
+    "preimage": {
+      "bytes": 1640,
+      "mtime_ns": 1795923760510868373,
+      "inode": 20859741
+    }
+  },
+  {
+    "path": "qapi/qapi-events-stats.h",
+    "sha256": "5b9c5af26df51b586d38e5f45bea4cd732de68b2d6d80e94c22e48a08db4b593",
+    "preimage": {
+      "bytes": 462,
+      "mtime_ns": 1795923760820883793,
+      "inode": 20861635
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-machine-s390x.h",
+    "sha256": "a07161dd2d3d209f1845694844f9e08fe6ec6e224521513663e0a9f14c988bc1",
+    "preimage": {
+      "bytes": 1018,
+      "mtime_ns": 1795923760783881953,
+      "inode": 20861847
+    }
+  },
+  {
+    "path": "qapi/qapi-types-error.h",
+    "sha256": "19383ae08d4c8ae349382ffc790da4e4e38d402b079eeaffdc0f8225063c3917",
+    "preimage": {
+      "bytes": 829,
+      "mtime_ns": 1795923760504868075,
+      "inode": 20859701
+    }
+  },
+  {
+    "path": "qapi/qapi-events-virtio.h",
+    "sha256": "75fc49e9c6df8513dac400d4884d494e0c144a72e0277f7172c7e51c9088fd84",
+    "preimage": {
+      "bytes": 466,
+      "mtime_ns": 1795923760820883793,
+      "inode": 20861637
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-transaction.h",
+    "sha256": "23d79afbc04c06c54663eb28c2bec6d6afba2a09d652237d1b8ac38b9dd8fd69",
+    "preimage": {
+      "bytes": 681,
+      "mtime_ns": 1795923760780881804,
+      "inode": 20861820
+    }
+  },
+  {
+    "path": "qapi/qapi-events-yank.h",
+    "sha256": "c13b95c552a4a8ed22bee17dd93c529a4679f83684c7547732defb9c3ad18f45",
+    "preimage": {
+      "bytes": 458,
+      "mtime_ns": 1795923760818883694,
+      "inode": 20861619
+    }
+  },
+  {
+    "path": "qapi/qapi-events-machine-common.h",
+    "sha256": "d71eb0abe78a95d0a8412e888e4ff74e0b2023a543134160f5206b5ccae3da89",
+    "preimage": {
+      "bytes": 498,
+      "mtime_ns": 1795923760816883594,
+      "inode": 20861611
+    }
+  },
+  {
+    "path": "qapi/qapi-types-virtio.h",
+    "sha256": "948605941cd5963821110880953f9916f23030e94449dff55c0ef1a6496f428e",
+    "preimage": {
+      "bytes": 8798,
+      "mtime_ns": 1795923760515868622,
+      "inode": 20861571
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-job.h",
+    "sha256": "467aed7355cf7c39e317f2ebc217c921de378195dfd70389c5a76e02155c5128",
+    "preimage": {
+      "bytes": 1775,
+      "mtime_ns": 1795923760705878073,
+      "inode": 20859372
+    }
+  },
+  {
+    "path": "qapi/qapi-types-block.h",
+    "sha256": "852a04c7ce2673963960b02fc567d7922fdf677726af220e41c06f18705be252",
+    "preimage": {
+      "bytes": 4044,
+      "mtime_ns": 1795923760506868174,
+      "inode": 20859715
+    }
+  },
+  {
+    "path": "qapi/qapi-features.h",
+    "sha256": "8a57e5627fd65c30c695ae8529b30d45a14295b669885a93ff3b7aa8d82e3fdf",
+    "preimage": {
+      "bytes": 778,
+      "mtime_ns": 1795923760518868771,
+      "inode": 20861581
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-machine-common.h",
+    "sha256": "0f18aef90f810501a097dac6d00f6ac0366071cf38de24b62ed742e06593e691",
+    "preimage": {
+      "bytes": 480,
+      "mtime_ns": 1795923760782881903,
+      "inode": 20861841
+    }
+  },
+  {
+    "path": "qapi/qapi-events-control.h",
+    "sha256": "08e6a6adefca7589d6443133133e1c6fffee114e66e2fe16352df99ad3a0c199",
+    "preimage": {
+      "bytes": 470,
+      "mtime_ns": 1795923760815883544,
+      "inode": 20861603
+    }
+  },
+  {
+    "path": "qapi/qapi-types-sockets.h",
+    "sha256": "3a914877ce74cf4e12d652645291d8635658921553fb8de5762abb4e54a08c6b",
+    "preimage": {
+      "bytes": 6533,
+      "mtime_ns": 1795923760505868124,
+      "inode": 20859705
+    }
+  },
+  {
+    "path": "qapi/qapi-events.h",
+    "sha256": "2a2a066a659c973708c1e76be6a130150c6af906bac3c489a40336679bca1feb",
+    "preimage": {
+      "bytes": 1855,
+      "mtime_ns": 1795923760808883196,
+      "inode": 20861895
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-ui.h",
+    "sha256": "8de96b77f7cd93e773e680e5111a18ba99029e34a1802898801010e4848c24b6",
+    "preimage": {
+      "bytes": 14685,
+      "mtime_ns": 1795923760709878272,
+      "inode": 20861698
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-control.h",
+    "sha256": "c98dde0d3c61e1dc541fcf7acada8033678a77448ebf8e6fd4e5252549ab094c",
+    "preimage": {
+      "bytes": 954,
+      "mtime_ns": 1795923760781881853,
+      "inode": 20861829
+    }
+  },
+  {
+    "path": "qapi/qapi-types-char.h",
+    "sha256": "d5ca86e5aa4c9b2dc0c00a4cad8d00b952fc33eba7e4f8cde990169f304e5c51",
+    "preimage": {
+      "bytes": 20475,
+      "mtime_ns": 1795923760507868224,
+      "inode": 20859721
+    }
+  },
+  {
+    "path": "qapi/qapi-events-block.h",
+    "sha256": "735bdbd28cba81cfc0b845387a65db86519547cb628acef7e07bf56ae8b934cf",
+    "preimage": {
+      "bytes": 672,
+      "mtime_ns": 1795923760810883296,
+      "inode": 20861913
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-block-export.h",
+    "sha256": "2d735738a633ba8c9c0590bcd80cff852890343bf7928504190255dbf0ffab22",
+    "preimage": {
+      "bytes": 1749,
+      "mtime_ns": 1795923760775881555,
+      "inode": 20861790
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-block-core.h",
+    "sha256": "f824ac9f212a2cbe778644152169fb931ac777781f4e0fa5421d75e4bc4bc46a",
+    "preimage": {
+      "bytes": 8729,
+      "mtime_ns": 1795923760775881555,
+      "inode": 20861787
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-introspect.h",
+    "sha256": "f64cdd6156e1db767dd8f791eb943a7b4a1b292ff3592a941a8d6a746ea6935d",
+    "preimage": {
+      "bytes": 593,
+      "mtime_ns": 1795923760781881853,
+      "inode": 20861832
+    }
+  },
+  {
+    "path": "qapi/qapi-types-misc-arm.h",
+    "sha256": "d8aa659a3668e55c3a693417ca68d0d1ebe352380b7a2f0dda6675627ac8f368",
+    "preimage": {
+      "bytes": 1990,
+      "mtime_ns": 1795923760513868522,
+      "inode": 20859765
+    }
+  },
+  {
+    "path": "qapi/qapi-types-dump.h",
+    "sha256": "b5a7001f59496404c108b659e329341b81eb5a4de859734bc6c9e511a083e32e",
+    "preimage": {
+      "bytes": 2712,
+      "mtime_ns": 1795923760508868274,
+      "inode": 20859723
+    }
+  },
+  {
+    "path": "qapi/qapi-events-error.h",
+    "sha256": "e20600b395b66663eb2ef663273a0024a9cd278ab4c22b05dd985150e644ff5e",
+    "preimage": {
+      "bytes": 462,
+      "mtime_ns": 1795923760808883196,
+      "inode": 20861899
+    }
+  },
+  {
+    "path": "qapi/qapi-types-stats.h",
+    "sha256": "6dd809f2de4a72e12045cb2300505d1a7ef415e40fd0fbb0e54667dd7a44e119",
+    "preimage": {
+      "bytes": 5423,
+      "mtime_ns": 1795923760515868622,
+      "inode": 20861569
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-audio.h",
+    "sha256": "c6a1fae3b139203e22c1a0b8708dc3abbe8a9e37e153efed2e5d21470e540920",
+    "preimage": {
+      "bytes": 569,
+      "mtime_ns": 1795923760786882102,
+      "inode": 20861865
+    }
+  },
+  {
+    "path": "qapi/qapi-events-trace.h",
+    "sha256": "733266ca7e79be8ed310c1abe95c32dd630068d48c3827644ae3450bae615083",
+    "preimage": {
+      "bytes": 462,
+      "mtime_ns": 1795923760814883495,
+      "inode": 20861599
+    }
+  },
+  {
+    "path": "qapi/qapi-emit-events.h",
+    "sha256": "d40dcc40dcb2540871e1ccd87c2882eee47996059022090b5f1b151e176f1808",
+    "preimage": {
+      "bytes": 2542,
+      "mtime_ns": 1795923760822883893,
+      "inode": 20861647
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-audio.h",
+    "sha256": "81d863d84649427b59a7fbf597ad87501c882e465581d489de76d862021df9a6",
+    "preimage": {
+      "bytes": 5990,
+      "mtime_ns": 1795923760715878570,
+      "inode": 20861734
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-yank.h",
+    "sha256": "69dfd727d52b5cc142563677664e42a0f69c90f228eb129196a048a7fa66331f",
+    "preimage": {
+      "bytes": 1549,
+      "mtime_ns": 1795923760713878471,
+      "inode": 20861726
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-net.h",
+    "sha256": "e48751fb0e6c373b10799a16d2d66f99724cbdd42989b4cd9ad68fbb7ac1da56",
+    "preimage": {
+      "bytes": 9237,
+      "mtime_ns": 1795923760708878222,
+      "inode": 20859386
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-cryptodev.h",
+    "sha256": "ba06ead89aa76307d97826d312f7456c2b6a2f7a1bdda0c3f4f2ccd351d4e94b",
+    "preimage": {
+      "bytes": 591,
+      "mtime_ns": 1795923760789882251,
+      "inode": 20861886
+    }
+  },
+  {
+    "path": "qapi/qapi-events-ui.h",
+    "sha256": "6f1a2e79b63fafe507497939e714c76db5867798072c05708ad7b9a6c6909ffa",
+    "preimage": {
+      "bytes": 1501,
+      "mtime_ns": 1795923760813883445,
+      "inode": 20861591
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-virtio.h",
+    "sha256": "adc99bb27677c34fb202a8856dc878bfe59db0df8c07f2e9677cb5d04684a413",
+    "preimage": {
+      "bytes": 1340,
+      "mtime_ns": 1795923760788882201,
+      "inode": 20861880
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-ui.h",
+    "sha256": "4372ebb7d856336696197adc15971d27f65837641eb419f82f7f47165f5a02b9",
+    "preimage": {
+      "bytes": 2961,
+      "mtime_ns": 1795923760778881704,
+      "inode": 20861811
+    }
+  },
+  {
+    "path": "qapi/qapi-types-transaction.h",
+    "sha256": "1b9a69fff9378829206194253644b0acc6ed1e36862ceffe193a7f230da67fc5",
+    "preimage": {
+      "bytes": 6391,
+      "mtime_ns": 1795923760510868373,
+      "inode": 20859739
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-misc.h",
+    "sha256": "8479cd7b5b015f07e75a61666b63a5005e2c3cf1c422074a667415a270e370fb",
+    "preimage": {
+      "bytes": 2542,
+      "mtime_ns": 1795923760785882052,
+      "inode": 20861856
+    }
+  },
+  {
+    "path": "qapi/qapi-init-commands.h",
+    "sha256": "4af65be5113816d691e71d0b24a6284f971fe8c9d8150dc888b8d4ab67eb387b",
+    "preimage": {
+      "bytes": 483,
+      "mtime_ns": 1795923760770881306,
+      "inode": 20861754
+    }
+  },
+  {
+    "path": "qapi/qapi-introspect.h",
+    "sha256": "cc3a7359cb65756fcec5e0a3b311163cd60da88d52ebce444140da417ff834de",
+    "preimage": {
+      "bytes": 437,
+      "mtime_ns": 1795923760886887076,
+      "inode": 20861923
+    }
+  },
+  {
+    "path": "qapi/qapi-builtin-types.h",
+    "sha256": "bd01ca797ed67feee56fc9834431c1c080e7678bef4a4bdbada84dd0a60c2779",
+    "preimage": {
+      "bytes": 3718,
+      "mtime_ns": 1795923760503868025,
+      "inode": 20859695
+    }
+  },
+  {
+    "path": "qapi/qapi-events-acpi.h",
+    "sha256": "ac058b6c57d9a16d90e779b2c8ec27b5ea3bd0abeaf8b707b8cb8b4399ea288d",
+    "preimage": {
+      "bytes": 516,
+      "mtime_ns": 1795923760819883744,
+      "inode": 20861629
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-char.h",
+    "sha256": "30a187e2182381734d8e5e0cddbd43c7cfda07b67052e75440127283caf2a4c2",
+    "preimage": {
+      "bytes": 1707,
+      "mtime_ns": 1795923760776881604,
+      "inode": 20861793
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-transaction.h",
+    "sha256": "6d8aa7ed17262dcf774f94ddfae2fd9d14ba3f4a5a48bc7df4589ca115703e8d",
+    "preimage": {
+      "bytes": 3915,
+      "mtime_ns": 1795923760710878322,
+      "inode": 20861704
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-pragma.h",
+    "sha256": "094f6604aded35a562caa47b6ada739a78ca1fe87d5ba38b320894b5c550552c",
+    "preimage": {
+      "bytes": 448,
+      "mtime_ns": 1795923760771881356,
+      "inode": 20861760
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-machine.h",
+    "sha256": "5dc0eb63468f21de8e0e6c5ab06ed87f5095a8408349fe6f30e9160cc481fe17",
+    "preimage": {
+      "bytes": 5375,
+      "mtime_ns": 1795923760783881953,
+      "inode": 20861844
+    }
+  },
+  {
+    "path": "qapi/qapi-types-block-core.h",
+    "sha256": "7c8b75bf8e4c8a8c94af5b8cc87a8fd9f17bc1fbb7fb2a77bc8551924c4486bf",
+    "preimage": {
+      "bytes": 105404,
+      "mtime_ns": 1795923760507868224,
+      "inode": 20859717
+    }
+  },
+  {
+    "path": "qapi/qapi-types-introspect.h",
+    "sha256": "ff9092d2537c5756d018e82e7d9774cdb15e7314dc67d9db198985c787248931",
+    "preimage": {
+      "bytes": 6777,
+      "mtime_ns": 1795923760511868423,
+      "inode": 20859747
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-machine-common.h",
+    "sha256": "d3fbf4304e3366852794dfabf745813afd19fa4329c9da6c39c3119343b6bd19",
+    "preimage": {
+      "bytes": 1467,
+      "mtime_ns": 1795923760712878421,
+      "inode": 20861718
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-vfio.h",
+    "sha256": "88a6ab1cab012d8f45236d62b0cecc33bd86a4a3078f851c98036873c75d91be",
+    "preimage": {
+      "bytes": 703,
+      "mtime_ns": 1795923760716878620,
+      "inode": 20861746
+    }
+  },
+  {
+    "path": "qapi/qapi-types-tpm.h",
+    "sha256": "209f52bd009f5df8efc6ca391b6cad767042ce35d1cd17011d834af15ae410cc",
+    "preimage": {
+      "bytes": 5031,
+      "mtime_ns": 1795923760509868323,
+      "inode": 20859731
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-tpm.h",
+    "sha256": "6642d8be0863606496b98c2447c10b69bab57fead5a1834afd6a172506c88397",
+    "preimage": {
+      "bytes": 970,
+      "mtime_ns": 1795923760778881704,
+      "inode": 20861808
+    }
+  },
+  {
+    "path": "qapi/qapi-events-net.h",
+    "sha256": "ee49ee4a93797590059617ed8c22507dfc501e725ef57bdcdd549a412996a01c",
+    "preimage": {
+      "bytes": 973,
+      "mtime_ns": 1795923760812883395,
+      "inode": 20861583
+    }
+  },
+  {
+    "path": "qapi/qapi-events-migration.h",
+    "sha256": "d51e989c3204ce314377b8d9dc2606925b3bf423d6b0bf9c39d57328ef6cf8dc",
+    "preimage": {
+      "bytes": 784,
+      "mtime_ns": 1795923760814883495,
+      "inode": 20861595
+    }
+  },
+  {
+    "path": "qapi/qapi-types.h",
+    "sha256": "67e7fc71d7203042d9cc1736568f6b5fd27573d70ed7b14681fa07f1b4bff7eb",
+    "preimage": {
+      "bytes": 1788,
+      "mtime_ns": 1795923760504868075,
+      "inode": 20859697
+    }
+  },
+  {
+    "path": "qapi/qapi-commands-dump.h",
+    "sha256": "4a9c721691cfe38baa3c5bd32e2ae49f9f597333a73624e8b9a88add63808af0",
+    "preimage": {
+      "bytes": 1030,
+      "mtime_ns": 1795923760776881604,
+      "inode": 20861796
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-sockets.h",
+    "sha256": "20d6d9ba5c29b89bb5a9e046186117a1b26a424a8c969d1079d109837fc6e7ec",
+    "preimage": {
+      "bytes": 3700,
+      "mtime_ns": 1795923760705878073,
+      "inode": 20859366
+    }
+  },
+  {
+    "path": "qapi/qapi-types-misc.h",
+    "sha256": "b8347cdc305435aee96adada13d61541cc793a1f984a033989645d09e0af3868",
+    "preimage": {
+      "bytes": 5971,
+      "mtime_ns": 1795923760513868522,
+      "inode": 20859763
+    }
+  },
+  {
+    "path": "qapi/qapi-types-authz.h",
+    "sha256": "61839d51f496e5d17c56f3a20a4df348b09b3906f958e5b31b7b2f94dd00e958",
+    "preimage": {
+      "bytes": 2755,
+      "mtime_ns": 1795923760509868323,
+      "inode": 20859735
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-qdev.h",
+    "sha256": "77835e6b6b7f306d577389707a239a486453eba5281cb3760dd8eb0e9ce32a72",
+    "preimage": {
+      "bytes": 1170,
+      "mtime_ns": 1795923760712878421,
+      "inode": 20861716
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-cryptodev.h",
+    "sha256": "0788fb574b3f9788631777a73f0bdbcdc3a5d3b2d169462e0bab52acec44fc77",
+    "preimage": {
+      "bytes": 1755,
+      "mtime_ns": 1795923760717878670,
+      "inode": 20861748
+    }
+  },
+  {
+    "path": "qapi/qapi-events-uefi.h",
+    "sha256": "01868a2d9f2e117a51f9914a3b7b8c164222f2684075c04f8e7a6a22c467b272",
+    "preimage": {
+      "bytes": 458,
+      "mtime_ns": 1795923760821883843,
+      "inode": 20861645
+    }
+  },
+  {
+    "path": "qapi/qapi-visit-misc-arm.h",
+    "sha256": "3718e57e2afb17176415861f9d8a807d1f98035a431ca194512032e853b74b76",
+    "preimage": {
+      "bytes": 1014,
+      "mtime_ns": 1795923760714878520,
+      "inode": 20861730
+    }
+  },
+  {
+    "path": "qapi/qapi-types-cryptodev.h",
+    "sha256": "9aadc7141fa77acfbc0138790143e01bd2a8f82caaafe21c55fd7432814d8054",
+    "preimage": {
+      "bytes": 3356,
+      "mtime_ns": 1795923760516868672,
+      "inode": 20861575
+    }
+  },
+  {
+    "path": "ui/input-keymap-qcode-to-linux.c.inc",
+    "sha256": "cda2282e3d6150c593cddc9e66c51026736a7d28d1495e8de0eafa7538d4302d",
+    "preimage": {
+      "bytes": 18654,
+      "mtime_ns": 1795923785312101979,
+      "inode": 20862099
+    }
+  },
+  {
+    "path": "ui/input-keymap-linux-to-qnum.c.inc",
+    "sha256": "fb0f5f9fb861e5ed2e495a21b7d2b1ec9e1e4f1631e72e7de182357efbd0a0e7",
+    "preimage": {
+      "bytes": 19534,
+      "mtime_ns": 1795923785446108644,
+      "inode": 20862338
+    }
+  },
+  {
+    "path": "ui/input-keymap-linux-to-sun.c.inc",
+    "sha256": "ef4a74bdc6d23ed1072ae0f88e6b3cdec17c55b9abc9ae4bdafc1e21782bc510",
+    "preimage": {
+      "bytes": 9417,
+      "mtime_ns": 1795923785605116553,
+      "inode": 20862211
+    }
+  },
+  {
+    "path": "ui/input-keymap-xorgkbd-to-linux.c.inc",
+    "sha256": "7fe6f8f09e63e83285a87225278d6cd5f2c66a9ea5dd2fcfa41d874a365d1291",
+    "preimage": {
+      "bytes": 9657,
+      "mtime_ns": 1795923786357153960,
+      "inode": 20862339
+    }
+  },
+  {
+    "path": "ui/input-keymap-atset1-to-linux.c.inc",
+    "sha256": "e047ca14be0e956b0bdf2bb41c04d112bb03fa143c481e973cb668aadb95dfc6",
+    "preimage": {
+      "bytes": 20403,
+      "mtime_ns": 1795923784652069149,
+      "inode": 20860727
+    }
+  },
+  {
+    "path": "ui/input-keymap-linux-to-qcode.c.inc",
+    "sha256": "1f9c9e2efeb1df1de9e7777e4c4db732e33a5d4dc4d7dde9450d3d1d822dafba",
+    "preimage": {
+      "bytes": 55709,
+      "mtime_ns": 1795923784782075616,
+      "inode": 20861231
+    }
+  },
+  {
+    "path": "ui/input-keymap-xorgxwin-to-linux.c.inc",
+    "sha256": "4f969b2a2b9036add935598f2743c66586e31a2f99330c35910e07a967ce6ee2",
+    "preimage": {
+      "bytes": 9884,
+      "mtime_ns": 1795923786591165599,
+      "inode": 20860728
+    }
+  },
+  {
+    "path": "ui/input-keymap-usb-to-linux.c.inc",
+    "sha256": "2e79f081eb617a1c42054c108af15376e8c48ec768d32b6d762adf817914b2c2",
+    "preimage": {
+      "bytes": 13575,
+      "mtime_ns": 1795923785874129934,
+      "inode": 20861461
+    }
+  },
+  {
+    "path": "ui/input-keymap-osx-to-linux.c.inc",
+    "sha256": "17e8d7b655365d6d5791edbefa6567907c11690be9e2f9efabe3e5472f3e814b",
+    "preimage": {
+      "bytes": 10929,
+      "mtime_ns": 1795923786708171419,
+      "inode": 20860958
+    }
+  },
+  {
+    "path": "ui/input-keymap-linux-to-atset3.c.inc",
+    "sha256": "a47ce6dcbfcbd358ed28e8274dad048f4ead49694677810d93d58a423bade406",
+    "preimage": {
+      "bytes": 11963,
+      "mtime_ns": 1795923785183095562,
+      "inode": 20859886
+    }
+  },
+  {
+    "path": "ui/input-keymap-xorgxquartz-to-linux.c.inc",
+    "sha256": "b9359b63467f5bc33bae62d629ca84d7b5f5998c23a1643f0a0e435896c6b2d6",
+    "preimage": {
+      "bytes": 10670,
+      "mtime_ns": 1795923786474159779,
+      "inode": 20861932
+    }
+  },
+  {
+    "path": "ui/input-keymap-qnum-to-linux.c.inc",
+    "sha256": "d392ebe3b59017f292dc02421fc5877b3f6cff09f743476a53fd8f67f57aa63c",
+    "preimage": {
+      "bytes": 19539,
+      "mtime_ns": 1795923785752123865,
+      "inode": 20860003
+    }
+  },
+  {
+    "path": "ui/input-keymap-linux-to-atset2.c.inc",
+    "sha256": "a4e8c2a248f6a93a95d70d91645eda7bedd9a71634850cd7b3181f98e14b2658",
+    "preimage": {
+      "bytes": 12195,
+      "mtime_ns": 1795923785059089394,
+      "inode": 20859885
+    }
+  },
+  {
+    "path": "ui/input-keymap-win32-to-linux.c.inc",
+    "sha256": "e44ec46ade371274f9902b8ebcdd2bb52ef84fcb5564e50858ec14dfcd2ae6d9",
+    "preimage": {
+      "bytes": 14293,
+      "mtime_ns": 1795923786020137196,
+      "inode": 20860004
+    }
+  },
+  {
+    "path": "ui/input-keymap-linux-to-atset1.c.inc",
+    "sha256": "989721c63c1b3a8fe020d7877bf5aced6dbeaef234c0f05461dc45b61c9486b4",
+    "preimage": {
+      "bytes": 20478,
+      "mtime_ns": 1795923784933083127,
+      "inode": 20859432
+    }
+  },
+  {
+    "path": "ui/input-keymap-x11-to-linux.c.inc",
+    "sha256": "492c1a8067f61e68d915769f391d70f0bf5a8eea1149e132bd0a7ecb2f58d1d3",
+    "preimage": {
+      "bytes": 14517,
+      "mtime_ns": 1795923786214146846,
+      "inode": 20862212
+    }
+  },
+  {
+    "path": "block/module_block.h",
+    "sha256": "561a5ac6fe112a5ce990e7064b030e04d647c8a55f71285ec8c0fc45727bc6b8",
+    "preimage": {
+      "bytes": 353,
+      "mtime_ns": 1795924021936871623,
+      "inode": 20864129
+    }
+  },
+  {
+    "path": "libsystem_arm.a.p/decode-vfp-uncond.c.inc",
+    "sha256": "9dca25561ee89b9d3f967c99f530141d855bb0aa7043e4cf7bdf9ef30b0b47e0",
+    "preimage": {
+      "bytes": 13767,
+      "mtime_ns": 1795924023649956831,
+      "inode": 20856828
+    }
+  },
+  {
+    "path": "libsystem_arm.a.p/decode-neon-dp.c.inc",
+    "sha256": "d22a26bb070ae252579211381c89ffd5885f7c74cda87673cbbbea4b8d479222",
+    "preimage": {
+      "bytes": 151321,
+      "mtime_ns": 1795924022874918281,
+      "inode": 20863646
+    }
+  },
+  {
+    "path": "libsystem_arm.a.p/decode-t16.c.inc",
+    "sha256": "7892761a7ac5d90838ec89d66045caa73c4bdf9a3612b6d952840493fb2fbcfa",
+    "preimage": {
+      "bytes": 43921,
+      "mtime_ns": 1795924023496949221,
+      "inode": 20859588
+    }
+  },
+  {
+    "path": "libsystem_arm.a.p/decode-neon-shared.c.inc",
+    "sha256": "3c3563e94f6763dc461799a8ac577fa12a66d0c60499a906ccce70cadf0a4159",
+    "preimage": {
+      "bytes": 17889,
+      "mtime_ns": 1795924022764912810,
+      "inode": 20863022
+    }
+  },
+  {
+    "path": "libsystem_arm.a.p/decode-a32.c.inc",
+    "sha256": "21b762b7f9f91216996c667a275dc97837d6b1c60c390935860e06750542d143",
+    "preimage": {
+      "bytes": 148537,
+      "mtime_ns": 1795924023091929075,
+      "inode": 20862413
+    }
+  },
+  {
+    "path": "libsystem_arm.a.p/decode-vfp.c.inc",
+    "sha256": "476b4383d21ecaa19782d0ba7b577af85d2754d9831e936ca9d9dd6b553bc60f",
+    "preimage": {
+      "bytes": 66821,
+      "mtime_ns": 1795924023564952604,
+      "inode": 20862688
+    }
+  },
+  {
+    "path": "libsystem_arm.a.p/decode-a32-uncond.c.inc",
+    "sha256": "cfb612f25e0ce6c7ed5b7e9e676e19b838dcf359c2bb1f410f35f6c68c7fd959",
+    "preimage": {
+      "bytes": 10383,
+      "mtime_ns": 1795924023265937731,
+      "inode": 20862687
+    }
+  },
+  {
+    "path": "libsystem_arm.a.p/decode-m-nocp.c.inc",
+    "sha256": "356c70c975bb837937c840818aaef5b7f9dd83160573ebde941ea09f24c2fd0d",
+    "preimage": {
+      "bytes": 6876,
+      "mtime_ns": 1795924022550902165,
+      "inode": 20863645
+    }
+  },
+  {
+    "path": "libsystem_arm.a.p/decode-mve.c.inc",
+    "sha256": "35981836e407bf0d268960b0ca8fa092cd3ca4c68f88c361770d2142ae7f1ea8",
+    "preimage": {
+      "bytes": 188844,
+      "mtime_ns": 1795924022679908582,
+      "inode": 20863021
+    }
+  },
+  {
+    "path": "libsystem_arm.a.p/decode-neon-ls.c.inc",
+    "sha256": "2cabb1a956910b093a54ed478f46916bd41d9b028121e4877ffe2855b72bcd32",
+    "preimage": {
+      "bytes": 5184,
+      "mtime_ns": 1795924022985923803,
+      "inode": 20862412
+    }
+  },
+  {
+    "path": "libsystem_arm.a.p/decode-t32.c.inc",
+    "sha256": "60f43cefc6199c7315d67564fbb703816a633069c433bc436e7650cd45befe0b",
+    "preimage": {
+      "bytes": 173237,
+      "mtime_ns": 1795924023409944893,
+      "inode": 20863647
+    }
+  },
+  {
+    "path": "libqemu-aarch64-softmmu.a.p/decode-sve.c.inc",
+    "sha256": "e3705eb8475a20475e702074e7ba23f91e73c77f0deb84e09e894ca8c6973916",
+    "preimage": {
+      "bytes": 496192,
+      "mtime_ns": 1795924041939866566,
+      "inode": 20863881
+    }
+  },
+  {
+    "path": "libqemu-aarch64-softmmu.a.p/decode-sme-fa64.c.inc",
+    "sha256": "10204ac766752a21afb29ba7a81bc8054fc43fa3aa4c339d1dbb7b9a45e009b2",
+    "preimage": {
+      "bytes": 7817,
+      "mtime_ns": 1795924042202879648,
+      "inode": 20856831
+    }
+  },
+  {
+    "path": "libqemu-aarch64-softmmu.a.p/decode-a64.c.inc",
+    "sha256": "53dfba696f7dfdd1c96191b0424ab8faf1cb295337273f9ca68b1775cc86ec0f",
+    "preimage": {
+      "bytes": 640951,
+      "mtime_ns": 1795924041736856469,
+      "inode": 20863770
+    }
+  },
+  {
+    "path": "libqemu-aarch64-softmmu.a.p/decode-sme.c.inc",
+    "sha256": "9bf86bcab15653c6c8672317ecec300db16649854536f759ac574fd4c7005fb7",
+    "preimage": {
+      "bytes": 367591,
+      "mtime_ns": 1795924042107874923,
+      "inode": 20860611
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_run_state_trace_events.h",
+    "sha256": "8105cbe17f5edbacbaace94cf52e0dffd07b7f77b9432bfcc8a7e05883516266",
+    "preimage": {
+      "bytes": 4599,
+      "mtime_ns": 1795923782415957925,
+      "inode": 20860870
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_qdev_trace_events.h",
+    "sha256": "24acfc39514af9f419091732e8708c6d19b203b3fe8a1ef651dc6d6c85d23862",
+    "preimage": {
+      "bytes": 4668,
+      "mtime_ns": 1795923783591016373,
+      "inode": 20861360
+    }
+  },
+  {
+    "path": "trace/trace-net.h",
+    "sha256": "ccbf846b9f0fb6ea87f53904e7e7e9f68c53bf34971ec261dd8bab269089952c",
+    "preimage": {
+      "bytes": 13055,
+      "mtime_ns": 1795923776997688422,
+      "inode": 20859881
+    }
+  },
+  {
+    "path": "trace/trace-backends.h",
+    "sha256": "eb6f9daa9e42c9dfa6ca3514de47d91047642264e8a3e6200b5eeaaa26c6122b",
+    "preimage": {
+      "bytes": 21432,
+      "mtime_ns": 1795923769146297897,
+      "inode": 20861105
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_vfio_trace_events.h",
+    "sha256": "b64a18963cf110343c771f6460c6cd7511710a4891617f061fda90bedaefd808",
+    "preimage": {
+      "bytes": 374,
+      "mtime_ns": 1795923782934983742,
+      "inode": 20860724
+    }
+  },
+  {
+    "path": "trace/trace-target_i386.h",
+    "sha256": "6fcc08e29c2baabfca8bd384883b8e74486c17f83f101b4eb3533630dc8df631",
+    "preimage": {
+      "bytes": 9925,
+      "mtime_ns": 1795923778596767960,
+      "inode": 20861113
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_machine_s390x_trace_events.h",
+    "sha256": "7880a9b3db1c33a89d2292223077b3470b3325212651be8c1aac50a6435644de",
+    "preimage": {
+      "bytes": 3505,
+      "mtime_ns": 1795923781491911964,
+      "inode": 20862096
+    }
+  },
+  {
+    "path": "trace/trace-target_ppc.h",
+    "sha256": "f53858b81cb554096c7c3585c47c58948d0b4617b1f5f0ca9719d45bb7a6e952",
+    "preimage": {
+      "bytes": 21521,
+      "mtime_ns": 1795923779354805665,
+      "inode": 20860866
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_dump_trace_events.h",
+    "sha256": "5f7cbd4a771d998619716b987a9c7f352ed93686c21fc609ce4b473b61fa1c2d",
+    "preimage": {
+      "bytes": 4844,
+      "mtime_ns": 1795923780909883014,
+      "inode": 20861114
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_block_trace_events.h",
+    "sha256": "3aff77ee08da01bc858772b55f5cb2c84051f43484f9c94e4ded45cee279af27",
+    "preimage": {
+      "bytes": 13684,
+      "mtime_ns": 1795923780089842225,
+      "inode": 20860868
+    }
+  },
+  {
+    "path": "trace/trace-hw_mem.h",
+    "sha256": "1802fa3f95c4afe0764570a160dd45d1039ead956dac6c10e0dc985a65709837",
+    "preimage": {
+      "bytes": 2896,
+      "mtime_ns": 1795923772561467766,
+      "inode": 20861211
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_authz_trace_events.h",
+    "sha256": "4a314d1b6a6057f2d2391e786952ace747e5840f84945f481e2dffc7567e5a6b",
+    "preimage": {
+      "bytes": 377,
+      "mtime_ns": 1795923780015838545,
+      "inode": 20860400
+    }
+  },
+  {
+    "path": "trace/trace-audio.h",
+    "sha256": "ee39e4c74762ee642cb974ce169550e860cbc57119596b39e5523c8668c79dd3",
+    "preimage": {
+      "bytes": 36221,
+      "mtime_ns": 1795923769031292177,
+      "inode": 20859134
+    }
+  },
+  {
+    "path": "trace/trace-hw_sd.h",
+    "sha256": "3b2db1b42d65dbdb4ab9df0288ffb5f2be2d270b4d5085585193c0e00d67bdef",
+    "preimage": {
+      "bytes": 40335,
+      "mtime_ns": 1795923774541566256,
+      "inode": 20862084
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_ebpf_trace_events.h",
+    "sha256": "7154110c11de8c1238a78705d84d9fbcce9e1db5251ef409c3f264f7ecc495b1",
+    "preimage": {
+      "bytes": 1730,
+      "mtime_ns": 1795923781014888237,
+      "inode": 20859007
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_stats_trace_events.h",
+    "sha256": "dbeb4f53f18ab3e841cb207c4cb07331f78a84d870736f2b50442c78e13dd0b2",
+    "preimage": {
+      "bytes": 3193,
+      "mtime_ns": 1795923782591966680,
+      "inode": 20860871
+    }
+  },
+  {
+    "path": "trace/trace-hw_i386_kvm.h",
+    "sha256": "19ad8c8b322ec262d08185c419a50e5a33d918585e57857a1c39185df33f206f",
+    "preimage": {
+      "bytes": 15125,
+      "mtime_ns": 1795923771996439662,
+      "inode": 20860949
+    }
+  },
+  {
+    "path": "trace/trace-migration.h",
+    "sha256": "2ba7f5a9ca697f98d21c7e1ca1fd547a98714fb34e8cac81232884353421b98b",
+    "preimage": {
+      "bytes": 245939,
+      "mtime_ns": 1795923776825679867,
+      "inode": 20861357
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_uefi_trace_events.h",
+    "sha256": "8154c9c010988306ae0b4d70cd1eb87ccde64f9ad38b30b207c948c9e0d255d1",
+    "preimage": {
+      "bytes": 374,
+      "mtime_ns": 1795923784210047163,
+      "inode": 20861460
+    }
+  },
+  {
+    "path": "trace/trace-hw_sparc64.h",
+    "sha256": "32ce6eb73b69f105b4b5e713794d84d84656d0994f1762ea2bf24c7fdaca0290",
+    "preimage": {
+      "bytes": 11803,
+      "mtime_ns": 1795923774944586302,
+      "inode": 20860491
+    }
+  },
+  {
+    "path": "trace/trace-hw_riscv.h",
+    "sha256": "52a745537768370b45f5ef78981d346b0b0cb590ef454509dddc0a31d09691c4",
+    "preimage": {
+      "bytes": 16484,
+      "mtime_ns": 1795923774191548846,
+      "inode": 20860950
+    }
+  },
+  {
+    "path": "trace/trace-accel_mshv.h",
+    "sha256": "e258d73ede39ba5a94a7a2f21bb127722ee7d645b4b341cca016c79f97299317",
+    "preimage": {
+      "bytes": 13478,
+      "mtime_ns": 1795923768812281283,
+      "inode": 20859133
+    }
+  },
+  {
+    "path": "trace/trace-target_arm.h",
+    "sha256": "ee870926d5e9c2ed3fde520f6b0e02cebd2543202c7fc220266629c1de8bedfc",
+    "preimage": {
+      "bytes": 14175,
+      "mtime_ns": 1795923777961736374,
+      "inode": 20861972
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_acpi_hest_trace_events.h",
+    "sha256": "ec9bc5d84ac28b3277725b51475020e957e6436c9aef49c77dc01e424644e800",
+    "preimage": {
+      "bytes": 1893,
+      "mtime_ns": 1795923783378005778,
+      "inode": 20861655
+    }
+  },
+  {
+    "path": "trace/trace-hw_hexagon.h",
+    "sha256": "8ca0a1e003149c271cbe872efa32fe17adcbe282b2e352e674c2cbb690b69869",
+    "preimage": {
+      "bytes": 1747,
+      "mtime_ns": 1795923770997389969,
+      "inode": 20861961
+    }
+  },
+  {
+    "path": "trace/trace-hw_vfio.h",
+    "sha256": "9b963a808232acf6e1b661e69af9e250c9372c0fcc222cf2373874cec22c0e16",
+    "preimage": {
+      "bytes": 125031,
+      "mtime_ns": 1795923775766627190,
+      "inode": 20860709
+    }
+  },
+  {
+    "path": "trace/trace-target_riscv.h",
+    "sha256": "19d8ba35b22d55e5c96dcdda38b47fa8ce8b2c33e05452f0a9a06980ec276fb1",
+    "preimage": {
+      "bytes": 5859,
+      "mtime_ns": 1795923779543815066,
+      "inode": 20860717
+    }
+  },
+  {
+    "path": "trace/trace-hw_virtio.h",
+    "sha256": "5cc4b0fee9c2fdcbbbc3ec786848728585503e4bbb3afb4ce02a20ae29bb1221",
+    "preimage": {
+      "bytes": 101090,
+      "mtime_ns": 1795923775959636790,
+      "inode": 20860711
+    }
+  },
+  {
+    "path": "trace/trace-hw_usb.h",
+    "sha256": "dc7b0c38f33d4777fd5063432001eb342e9bd975b47c4baa4bf6002bcd4d85f8",
+    "preimage": {
+      "bytes": 231897,
+      "mtime_ns": 1795923775605619182,
+      "inode": 20859001
+    }
+  },
+  {
+    "path": "trace/trace-hw_xen.h",
+    "sha256": "9da5d8c8144e7a7dc284667bc986f12e0972eef8d4d4adf766f5f8147f26d405",
+    "preimage": {
+      "bytes": 50958,
+      "mtime_ns": 1795923776209649226,
+      "inode": 20858872
+    }
+  },
+  {
+    "path": "trace/trace-hw_i386_xen.h",
+    "sha256": "33dd4bc95369c84ab28390af802c5a036570217b19e199dc19ad33c454684016",
+    "preimage": {
+      "bytes": 2222,
+      "mtime_ns": 1795923771897434738,
+      "inode": 20859135
+    }
+  },
+  {
+    "path": "trace/trace-hw_mips.h",
+    "sha256": "7f4096ce9032a229f0536b946adf9ebbf802dbf590959d10a37cf2358ebf9a6b",
+    "preimage": {
+      "bytes": 1493,
+      "mtime_ns": 1795923772631471248,
+      "inode": 20862080
+    }
+  },
+  {
+    "path": "trace/trace-hw_sparc.h",
+    "sha256": "1f63cdd885afef4c82281544f29c183bd6abc9b7d7bf957377da094d323c12ac",
+    "preimage": {
+      "bytes": 9680,
+      "mtime_ns": 1795923774831580681,
+      "inode": 20861456
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_block_core_trace_events.h",
+    "sha256": "79d4032afda45c51adb49f8c3b16a6161c83cf5ff76f662a6f2ea7122ec2bf6a",
+    "preimage": {
+      "bytes": 61706,
+      "mtime_ns": 1795923780164845956,
+      "inode": 20858875
+    }
+  },
+  {
+    "path": "trace/trace-hw_audio.h",
+    "sha256": "b94fcd5e75b039d58e0933ae228b113ab0e379af43e64ca1eab23536cea83358",
+    "preimage": {
+      "bytes": 32783,
+      "mtime_ns": 1795923770290354802,
+      "inode": 20858993
+    }
+  },
+  {
+    "path": "trace/trace-hw_display.h",
+    "sha256": "4c42b320bbce0e7a1f64a6769ac60d4cdd0b20af69cc760882b3de92599c9df6",
+    "preimage": {
+      "bytes": 128440,
+      "mtime_ns": 1795923770620371217,
+      "inode": 20861205
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_block_export_trace_events.h",
+    "sha256": "b0da19ea248b187d3c9a78452ac3a0ef326c32ab1595bc37ffcb2931567d236f",
+    "preimage": {
+      "bytes": 10596,
+      "mtime_ns": 1795923780243849886,
+      "inode": 20860869
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_qom_trace_events.h",
+    "sha256": "24835d95dbb3b73cef6e0639570ba8c9d54db1b739a637da40ab2502a397d72d",
+    "preimage": {
+      "bytes": 11066,
+      "mtime_ns": 1795923782276951011,
+      "inode": 20861980
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_trace_trace_events.h",
+    "sha256": "0089c6dae059f6166c08231a6f5f6965f9e0c2b7f30e756a83aa717e7ec9d572",
+    "preimage": {
+      "bytes": 3385,
+      "mtime_ns": 1795923782685971356,
+      "inode": 20860872
+    }
+  },
+  {
+    "path": "trace/trace-hw_uefi.h",
+    "sha256": "512d57c396b1eb98e167004a291aaba24adde689f2380915672f8bb685270518",
+    "preimage": {
+      "bytes": 6498,
+      "mtime_ns": 1795923775407609332,
+      "inode": 20861967
+    }
+  },
+  {
+    "path": "trace/trace-hw_ssi.h",
+    "sha256": "06a33dabfff1623efe7225001a3c0b0e4da96659c5580604c6477ccb95506f16",
+    "preimage": {
+      "bytes": 33980,
+      "mtime_ns": 1795923775027590430,
+      "inode": 20861353
+    }
+  },
+  {
+    "path": "trace/trace-hw_acpi.h",
+    "sha256": "8c43c78012c8a7052721df391c2aadb473b0151b0dc56cfa892ca847f7f6339f",
+    "preimage": {
+      "bytes": 50270,
+      "mtime_ns": 1795923769729326896,
+      "inode": 20860571
+    }
+  },
+  {
+    "path": "trace/trace-hw_watchdog.h",
+    "sha256": "4fd8299f84688904b2baf77559369c767bb551aa733cd73bd0cb4413e879b98a",
+    "preimage": {
+      "bytes": 24043,
+      "mtime_ns": 1795923776124644997,
+      "inode": 20859880
+    }
+  },
+  {
+    "path": "trace/trace-hw_adc.h",
+    "sha256": "fe6fe6c86219ebac04dd1947532c7c0f4166fc0a4370ac73918138292285399f",
+    "preimage": {
+      "bytes": 3086,
+      "mtime_ns": 1795923769872334010,
+      "inode": 20858861
+    }
+  },
+  {
+    "path": "trace/trace-hw_rtc.h",
+    "sha256": "1565d69d7cd3b521cd92133c7b7297ad71aa60f902d9fdff84617410ed24b663",
+    "preimage": {
+      "bytes": 15662,
+      "mtime_ns": 1795923774050541832,
+      "inode": 20858999
+    }
+  },
+  {
+    "path": "trace/trace-target_i386_whpx.h",
+    "sha256": "d9488e1e1db6fde7aa10910b71b1995c0cc48e0ba1d68d58402855e4f74c3c50",
+    "preimage": {
+      "bytes": 1084,
+      "mtime_ns": 1795923778837779948,
+      "inode": 20861220
+    }
+  },
+  {
+    "path": "trace/trace-target_sparc.h",
+    "sha256": "b50ddd7b6d22202bd5ebaa56b8be93fb24fb020733b2a0614b8a574317779a41",
+    "preimage": {
+      "bytes": 16979,
+      "mtime_ns": 1795923779937834664,
+      "inode": 20860955
+    }
+  },
+  {
+    "path": "trace/trace-accel_hvf.h",
+    "sha256": "c4b6b88de15eba2b373086807943ab703c17c4fd45b9ea921293c0d6ed26ffc0",
+    "preimage": {
+      "bytes": 2355,
+      "mtime_ns": 1795923768597270588,
+      "inode": 20861102
+    }
+  },
+  {
+    "path": "trace/trace-accel_tcg.h",
+    "sha256": "0bd8327e0fc014282902173cbc8d465ff925dff344138dc22e50e768560af6db",
+    "preimage": {
+      "bytes": 12078,
+      "mtime_ns": 1795923777642720506,
+      "inode": 20861219
+    }
+  },
+  {
+    "path": "trace/trace-hw_misc_macio.h",
+    "sha256": "250b5dc820fcb200996c56838efff0b01703d9bad5082cb2722bc3877c32434a",
+    "preimage": {
+      "bytes": 22955,
+      "mtime_ns": 1795923772852482241,
+      "inode": 20861106
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_misc_trace_events.h",
+    "sha256": "126e3eda7c8e7f2abbf84fcdaeec20eeb0fc8181959247798af3afbded5f9872",
+    "preimage": {
+      "bytes": 19295,
+      "mtime_ns": 1795923781974935989,
+      "inode": 20861119
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_char_trace_events.h",
+    "sha256": "6c3dca9a049f2dfaf16881ee0a7e7d5ebd2baeb2ac6a205d656c5c7f5726d3f2",
+    "preimage": {
+      "bytes": 11581,
+      "mtime_ns": 1795923780386856999,
+      "inode": 20861222
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_tpm_trace_events.h",
+    "sha256": "b3399d08b22fa19ff6586a151532c74cbb25e19cdd1be5015ba94bb3c354e37f",
+    "preimage": {
+      "bytes": 4493,
+      "mtime_ns": 1795923784137043532,
+      "inode": 20860957
+    }
+  },
+  {
+    "path": "trace/trace-hw_fsi.h",
+    "sha256": "b4f1c7711292ee50a3e7ecc26c8a0b83e8cbf8b480b054266bdec96a0fff95b4",
+    "preimage": {
+      "bytes": 9141,
+      "mtime_ns": 1795923770866383453,
+      "inode": 20860487
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_sockets_trace_events.h",
+    "sha256": "2dfcd1f4228e5bb1d1671da93745974086af1f983c84425881b85b8c827f3154",
+    "preimage": {
+      "bytes": 383,
+      "mtime_ns": 1795923782488961557,
+      "inode": 20861928
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_acpi_trace_events.h",
+    "sha256": "b6ae9477f7b97cce10b1698f447a4fe660cedca1e92e4035d1d1d9e456a147e5",
+    "preimage": {
+      "bytes": 1890,
+      "mtime_ns": 1795923783312002495,
+      "inode": 20861931
+    }
+  },
+  {
+    "path": "trace/trace-hw_dma.h",
+    "sha256": "0a3fe4eacf8bcf81c905ac3c0fcd9cd7afab99aed39a074dc408cde21f32e638",
+    "preimage": {
+      "bytes": 24071,
+      "mtime_ns": 1795923770776378977,
+      "inode": 20861206
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_virtio_trace_events.h",
+    "sha256": "6cc6554887b9b05b41fb9d306974e35e1235876fbc7be6258133569674871d8b",
+    "preimage": {
+      "bytes": 8217,
+      "mtime_ns": 1795923783063990159,
+      "inode": 20858877
+    }
+  },
+  {
+    "path": "trace/trace-target_loongarch.h",
+    "sha256": "235110cf56f0cb6615da7df632d3faa9770f4184c5794a1749af4d1d9ba61bde",
+    "preimage": {
+      "bytes": 7037,
+      "mtime_ns": 1795923779042790145,
+      "inode": 20859004
+    }
+  },
+  {
+    "path": "trace/trace-hw_isa.h",
+    "sha256": "00a9798faed8a2f5cdb38d697742b2d7e57415cf774b6b997e367c892fafe062",
+    "preimage": {
+      "bytes": 11000,
+      "mtime_ns": 1795923772482463837,
+      "inode": 20858996
+    }
+  },
+  {
+    "path": "trace/trace-hw_nitro.h",
+    "sha256": "1aa30e0c0151a2652ca45da3edfa84302d10f9ee61c5fa115731b299b7f22640",
+    "preimage": {
+      "bytes": 2208,
+      "mtime_ns": 1795923773198499452,
+      "inode": 20860707
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_common_trace_events.h",
+    "sha256": "805e406858495e025046230542e9b4e7d5f9beec32bcca32c7f19573010aa0c6",
+    "preimage": {
+      "bytes": 380,
+      "mtime_ns": 1795923780454860381,
+      "inode": 20861974
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_rocker_trace_events.h",
+    "sha256": "28655aaa7ae3985f4e706c3f05bdd5208805c079c37a5ba1a6e7d9c8d188d01c",
+    "preimage": {
+      "bytes": 6369,
+      "mtime_ns": 1795923783824027963,
+      "inode": 20861228
+    }
+  },
+  {
+    "path": "trace/trace-hw_remote.h",
+    "sha256": "824e96b9250820455e9a1757062ff7fefea07bad7780e8e15dde773cd4d03e80",
+    "preimage": {
+      "bytes": 7319,
+      "mtime_ns": 1795923777553716079,
+      "inode": 20858873
+    }
+  },
+  {
+    "path": "trace/trace-accel_nitro.h",
+    "sha256": "9026c266d585fa76444638bb261f7a7a6d4b652f7356d2c09231872b5d4deaa1",
+    "preimage": {
+      "bytes": 975,
+      "mtime_ns": 1795923768923286804,
+      "inode": 20859875
+    }
+  },
+  {
+    "path": "trace/trace-hw_net.h",
+    "sha256": "a44a60d372ae7a9babb87a626794c20f3e4b63d7d3bede6cc3deb478512a52bf",
+    "preimage": {
+      "bytes": 305317,
+      "mtime_ns": 1795923773012490200,
+      "inode": 20862082
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_ui_trace_events.h",
+    "sha256": "aafe1e2056aa754874ccdabbf329e3342f8cb738902cf53e9a91acf9ea229fd7",
+    "preimage": {
+      "bytes": 19721,
+      "mtime_ns": 1795923784296051441,
+      "inode": 20861982
+    }
+  },
+  {
+    "path": "trace/trace-hw_9pfs.h",
+    "sha256": "516ecf0badf38715e8e865e54e092f5516a42591f31eee58dfe13f1ccc27b12e",
+    "preimage": {
+      "bytes": 34565,
+      "mtime_ns": 1795923769600320480,
+      "inode": 20858990
+    }
+  },
+  {
+    "path": "trace/trace-hw_input.h",
+    "sha256": "a0c7e5ea6ea3fa5920c12d0bb67284740ab6acb3904fd3ce1a6ceec9198cd39a",
+    "preimage": {
+      "bytes": 25432,
+      "mtime_ns": 1795923772290454286,
+      "inode": 20861209
+    }
+  },
+  {
+    "path": "trace/trace-nbd.h",
+    "sha256": "2b5fa2477ffb2b437928731105f7160f5afeeab9abeaa6dd52b41fbbd51f83c9",
+    "preimage": {
+      "bytes": 53039,
+      "mtime_ns": 1795923768325257058,
+      "inode": 20860855
+    }
+  },
+  {
+    "path": "trace/trace-hw_nvme.h",
+    "sha256": "cc4d5eb6252f937ca9d3dd5b1df82492f590b9c1c92c364301f09d645f73ea2e",
+    "preimage": {
+      "bytes": 164070,
+      "mtime_ns": 1795923773536516265,
+      "inode": 20858864
+    }
+  },
+  {
+    "path": "trace/trace-hw_ide.h",
+    "sha256": "34fa9a5d3542758533d93d96132e09ec26acf9f2389d3a69da1f816fbb473d47",
+    "preimage": {
+      "bytes": 67025,
+      "mtime_ns": 1795923772186449113,
+      "inode": 20859986
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_error_trace_events.h",
+    "sha256": "7767e942564d4de89c3db782badfbe2063c31119fa8dbc9a97d8cd440f574188",
+    "preimage": {
+      "bytes": 377,
+      "mtime_ns": 1795923781081891570,
+      "inode": 20861115
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_introspect_trace_events.h",
+    "sha256": "a7db40df80593b75f3c82bb9781cf81fb03e32f5dda062e07a7cdff43e00baef",
+    "preimage": {
+      "bytes": 1836,
+      "mtime_ns": 1795923781147894853,
+      "inode": 20862094
+    }
+  },
+  {
+    "path": "trace/trace-root.h",
+    "sha256": "a214a4f0d83e13a15294fad131bb55b7ad86fed4d1f1e28967422ade12cc8054",
+    "preimage": {
+      "bytes": 8786,
+      "mtime_ns": 1795923766723177371,
+      "inode": 20861351
+    }
+  },
+  {
+    "path": "trace/trace-target_arm_hvf.h",
+    "sha256": "2326c9a6ae45dff34bf64a8386a8d3350dab9ef230cddece60223cdd3714c307",
+    "preimage": {
+      "bytes": 11634,
+      "mtime_ns": 1795923778039740254,
+      "inode": 20862088
+    }
+  },
+  {
+    "path": "trace/trace-target_arm_tcg.h",
+    "sha256": "b5c0e053e8f1ac3d105bb136a9a84aa6384d4aef8b01926305ec26df2b66ffe3",
+    "preimage": {
+      "bytes": 4922,
+      "mtime_ns": 1795923778204748461,
+      "inode": 20861112
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_misc_i386_trace_events.h",
+    "sha256": "608da0153664c9da649b7f6f8ce72602d39256f7e5b29d334a2b01fe569c45cf",
+    "preimage": {
+      "bytes": 15284,
+      "mtime_ns": 1795923784022037811,
+      "inode": 20860573
+    }
+  },
+  {
+    "path": "trace/trace-hw_core.h",
+    "sha256": "53ab3a725be5bceffa46190a4dfb8a0dcf0b4bd9559c11663f65fbc5d2e8f8d2",
+    "preimage": {
+      "bytes": 17605,
+      "mtime_ns": 1795923777877732195,
+      "inode": 20859882
+    }
+  },
+  {
+    "path": "trace/trace-hw_char.h",
+    "sha256": "3079d38c1a6e7ef16f314ab3e1f86cbe6a4787b70cc5c3ef1cb2ae8f44f0e99b",
+    "preimage": {
+      "bytes": 70743,
+      "mtime_ns": 1795923770491364800,
+      "inode": 20859985
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_audio_trace_events.h",
+    "sha256": "f95b345d8baf62e0d4cfd9ee5f4901615e9ed03132cd9489283b63c2904645e4",
+    "preimage": {
+      "bytes": 1785,
+      "mtime_ns": 1795923783447009210,
+      "inode": 20860001
+    }
+  },
+  {
+    "path": "trace/trace-monitor.h",
+    "sha256": "e1e8014c9d2b3520ba0a4f3388d05b4a06c1094264f80681967dc0b5a37d4bfe",
+    "preimage": {
+      "bytes": 8349,
+      "mtime_ns": 1795923767295205824,
+      "inode": 20861100
+    }
+  },
+  {
+    "path": "trace/trace-hw_tpm.h",
+    "sha256": "b6d0920a3405ec45ea3a4ceaf7e171d2e3b448fe3749a165a2c5a5b66c006f63",
+    "preimage": {
+      "bytes": 22732,
+      "mtime_ns": 1795923775241601075,
+      "inode": 20859989
+    }
+  },
+  {
+    "path": "trace/trace-target_mips_tcg.h",
+    "sha256": "130b3deb560280ddb9b334c3a909ae74e35a8154fef0b14c6ead718664db99cb",
+    "preimage": {
+      "bytes": 1687,
+      "mtime_ns": 1795923779176796811,
+      "inode": 20861221
+    }
+  },
+  {
+    "path": "trace/trace-accel_kvm.h",
+    "sha256": "ce3b65d2a90f0889e3b9ae031a86425a23543156e4450cd7d8cf8eb4b1ae0346",
+    "preimage": {
+      "bytes": 25334,
+      "mtime_ns": 1795923768706276010,
+      "inode": 20860857
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_crypto_trace_events.h",
+    "sha256": "24b5d7b118f80d1c364f34b2df8aed8c5da57d525d77fb4841ddee26b4cca604",
+    "preimage": {
+      "bytes": 380,
+      "mtime_ns": 1795923780650870131,
+      "inode": 20861978
+    }
+  },
+  {
+    "path": "trace/trace-hw_ppc.h",
+    "sha256": "2995dfea30591b2b58f0ddb8b80c9b9d0e2f347c2227ada3b7529c0d85de2c7f",
+    "preimage": {
+      "bytes": 89655,
+      "mtime_ns": 1795923773919535316,
+      "inode": 20859988
+    }
+  },
+  {
+    "path": "trace/trace-target_i386_kvm.h",
+    "sha256": "c54f7249828e3e573b1fa1b7efc49e3f37b50b8f8cc84769436db648957c8b1f",
+    "preimage": {
+      "bytes": 8572,
+      "mtime_ns": 1795923778761776168,
+      "inode": 20862090
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_control_trace_events.h",
+    "sha256": "9239130e30309f105cb31acb6caa2853b11df666b253c51a4c45c333389540d8",
+    "preimage": {
+      "bytes": 5844,
+      "mtime_ns": 1795923780585866897,
+      "inode": 20861976
+    }
+  },
+  {
+    "path": "trace/trace-hw_block.h",
+    "sha256": "e8be95dd1773af92696b7202741b898f5ef13ac9cdbd5c3929ddf2f70b264aff",
+    "preimage": {
+      "bytes": 64062,
+      "mtime_ns": 1795923770392359876,
+      "inode": 20861959
+    }
+  },
+  {
+    "path": "trace/trace-hw_s390x.h",
+    "sha256": "e553a26b2046fac92e363b16ac452f8652f274712060b0c8da5df7111da33e6f",
+    "preimage": {
+      "bytes": 18768,
+      "mtime_ns": 1795923774297554119,
+      "inode": 20859000
+    }
+  },
+  {
+    "path": "trace/trace-ui.h",
+    "sha256": "5811e03b34731cef253c63252b335640607a5eb52474bb767bbd85d19ea2061a",
+    "preimage": {
+      "bytes": 123816,
+      "mtime_ns": 1795923777347705832,
+      "inode": 20861926
+    }
+  },
+  {
+    "path": "trace/trace-hw_i2c.h",
+    "sha256": "aa9900641901d78f00f5301c161f9f0b858eb393db524c3a95efff73d77948d0",
+    "preimage": {
+      "bytes": 23785,
+      "mtime_ns": 1795923771257402902,
+      "inode": 20860948
+    }
+  },
+  {
+    "path": "trace/trace-qapi.h",
+    "sha256": "0033b0d55f4872a5a48a343fa334ac78e4188aa8d36c4c80c61bd222738af022",
+    "preimage": {
+      "bytes": 18834,
+      "mtime_ns": 1795923767032192742,
+      "inode": 20860946
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_cryptodev_trace_events.h",
+    "sha256": "583c061973d37903835d3a8d6b9c5552c2813ecd3caa9e2c04a1ff850ffc9ba6",
+    "preimage": {
+      "bytes": 1813,
+      "mtime_ns": 1795923783521012891,
+      "inode": 20860726
+    }
+  },
+  {
+    "path": "trace/trace-system.h",
+    "sha256": "1833518f854ce539f58e6f46ebd8a4434a609ea1931c944b338e71066bbcaeb2",
+    "preimage": {
+      "bytes": 28399,
+      "mtime_ns": 1795923777215699266,
+      "inode": 20861217
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_yank_trace_events.h",
+    "sha256": "96975badac57566226cd99bb801c2db164e88309caeb0c3f774d54f68c5751a1",
+    "preimage": {
+      "bytes": 2926,
+      "mtime_ns": 1795923783134993690,
+      "inode": 20861929
+    }
+  },
+  {
+    "path": "trace/trace-qom.h",
+    "sha256": "23279d4069d64f14239072968e2e36d9c0579bf7e73f45d2fa1ed6d41a2a6f87",
+    "preimage": {
+      "bytes": 9581,
+      "mtime_ns": 1795923767132197716,
+      "inode": 20858367
+    }
+  },
+  {
+    "path": "trace/trace-hw_misc.h",
+    "sha256": "65635ee6e81ea7630063ee28897c0b6f1d265a8120bd9c4eb722ad95b6a58ef1",
+    "preimage": {
+      "bytes": 213755,
+      "mtime_ns": 1795923772737476521,
+      "inode": 20860705
+    }
+  },
+  {
+    "path": "trace/trace-hw_vfio_user.h",
+    "sha256": "47607b7c07b31e2828ac9b88c54131241badf707d989f8e289405d01cd9cf86e",
+    "preimage": {
+      "bytes": 10148,
+      "mtime_ns": 1795923775869632313,
+      "inode": 20860710
+    }
+  },
+  {
+    "path": "trace/trace-target_s390x.h",
+    "sha256": "f894f42583a7c150fda1fa8e298a9bc32fd002f47e7652aa2db9ed9a4ade68b1",
+    "preimage": {
+      "bytes": 5172,
+      "mtime_ns": 1795923779672821483,
+      "inode": 20860493
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_pci_trace_events.h",
+    "sha256": "5f81a660f0e3570a256937ded9c01619fa837fdd527ee4d3670a58d043db0f61",
+    "preimage": {
+      "bytes": 1675,
+      "mtime_ns": 1795923783734023486,
+      "inode": 20862098
+    }
+  },
+  {
+    "path": "trace/trace-hw_net_can.h",
+    "sha256": "ede0e00b79650870ec49775d7fbbe8714257bd2b439c8b10e31e25b814c3dd84",
+    "preimage": {
+      "bytes": 21431,
+      "mtime_ns": 1795923773119495522,
+      "inode": 20860862
+    }
+  },
+  {
+    "path": "trace/trace-hw_arm.h",
+    "sha256": "081611a4b0da8dad16d04904bcbece1d9ff1cc7ad55c44c9f0f45f1b9fcb4009",
+    "preimage": {
+      "bytes": 55600,
+      "mtime_ns": 1795923770156348136,
+      "inode": 20861202
+    }
+  },
+  {
+    "path": "trace/trace-hw_i3c.h",
+    "sha256": "7c46949132805ff111c8b22884df6ef8a31d75142be86ae9330f656b5532a330",
+    "preimage": {
+      "bytes": 25944,
+      "mtime_ns": 1795923771409410463,
+      "inode": 20859552
+    }
+  },
+  {
+    "path": "trace/trace-authz.h",
+    "sha256": "01d441b4565e878912b44abb3640a833f3e83dc8261b38b2377c25d1f2b13a97",
+    "preimage": {
+      "bytes": 5361,
+      "mtime_ns": 1795923767851233481,
+      "inode": 20861956
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_machine_trace_events.h",
+    "sha256": "ebe1e57a995ae10434954df9e95271555a7211b0f2dc728985b18a59ef1047f0",
+    "preimage": {
+      "bytes": 49088,
+      "mtime_ns": 1795923781356905249,
+      "inode": 20861117
+    }
+  },
+  {
+    "path": "trace/trace-hw_vmapple.h",
+    "sha256": "8598fd9d0ce0bd515ab8a15271947d45b5771b2690a53c924bb51021b8d9d251",
+    "preimage": {
+      "bytes": 10094,
+      "mtime_ns": 1795923776035640571,
+      "inode": 20859990
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_transaction_trace_events.h",
+    "sha256": "edc961bde356db7bdc2f532d4e01c93313126479bd245953b8cacb22361d5f38",
+    "preimage": {
+      "bytes": 1763,
+      "mtime_ns": 1795923782864980260,
+      "inode": 20861226
+    }
+  },
+  {
+    "path": "trace/trace-crypto.h",
+    "sha256": "691747d58ff5b01f9058e73037d82779914bd42570822bbb2e1a4f33265c700a",
+    "preimage": {
+      "bytes": 14623,
+      "mtime_ns": 1795923766907186524,
+      "inode": 20860198
+    }
+  },
+  {
+    "path": "trace/trace-gdbstub.h",
+    "sha256": "98590b8d482824a88b06706c224b1a2f14efe6bd912b3582e7310c84da8e438d",
+    "preimage": {
+      "bytes": 22319,
+      "mtime_ns": 1795923767625222239,
+      "inode": 20861954
+    }
+  },
+  {
+    "path": "trace/trace-hw_sh4.h",
+    "sha256": "545ce32afe6f6b965c044766478e959dcd54c8660e9489f8c7f6d23a82f75a9f",
+    "preimage": {
+      "bytes": 1641,
+      "mtime_ns": 1795923774731575707,
+      "inode": 20858871
+    }
+  },
+  {
+    "path": "trace/trace-hw_hyperv.h",
+    "sha256": "ae1b2a098bfa4bff00863eebb8d12c7361305c925abebc725c48f64fa77cbbbf",
+    "preimage": {
+      "bytes": 24681,
+      "mtime_ns": 1795923771092394695,
+      "inode": 20858995
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_misc_arm_trace_events.h",
+    "sha256": "102c729e9d17c6307a98f7d0970d378de485ea138db219982f1cb4782149c922",
+    "preimage": {
+      "bytes": 1918,
+      "mtime_ns": 1795923783906032042,
+      "inode": 20861657
+    }
+  },
+  {
+    "path": "trace/trace-ebpf.h",
+    "sha256": "1e6b2e4d908e2b1f3c34cfa4276b2ac14499a095250620640cd674a304790589",
+    "preimage": {
+      "bytes": 4777,
+      "mtime_ns": 1795923769458313416,
+      "inode": 20860702
+    }
+  },
+  {
+    "path": "trace/trace-hw_pci_host.h",
+    "sha256": "cf60a685a46cfdace5f4155e63f2ae86cce73bbcff936ca3e84c6a6fef20b8ba",
+    "preimage": {
+      "bytes": 38971,
+      "mtime_ns": 1795923773837531237,
+      "inode": 20861966
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_machine_common_trace_events.h",
+    "sha256": "f211a50f107b495c3ffb1be2e0477e4edc18ff18b7e66248e57f2ea4a2b4bb5b",
+    "preimage": {
+      "bytes": 404,
+      "mtime_ns": 1795923781284901667,
+      "inode": 20859999
+    }
+  },
+  {
+    "path": "trace/trace-chardev.h",
+    "sha256": "b5b563a2c292f4ea2e65c2f4b2949e13650ee8e0b7e55ddefa7c95cf188f4d97",
+    "preimage": {
+      "bytes": 14207,
+      "mtime_ns": 1795923768057243727,
+      "inode": 20861101
+    }
+  },
+  {
+    "path": "trace/trace-target_hppa.h",
+    "sha256": "7120a323d4f82502956201804be4f82016d219e2d5adc6d68c13b4ee8e25a3c4",
+    "preimage": {
+      "bytes": 4639,
+      "mtime_ns": 1795923778445760449,
+      "inode": 20862089
+    }
+  },
+  {
+    "path": "trace/trace-util.h",
+    "sha256": "c70262f8648bef3eefa3656ed659f998bb56b27aa9abc2831772953b1e9b7fdd",
+    "preimage": {
+      "bytes": 53954,
+      "mtime_ns": 1795923767460214031,
+      "inode": 20860947
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_pragma_trace_events.h",
+    "sha256": "3659e55af2bdeb4ea60e35f86a7dd7d0d3207551d784e8c9e723793d593bcfa4",
+    "preimage": {
+      "bytes": 380,
+      "mtime_ns": 1795923782210947728,
+      "inode": 20861223
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_job_trace_events.h",
+    "sha256": "3f843fda740abf6f5927be3a679aba238a190ab47b4f7ca693c4554e5d566856",
+    "preimage": {
+      "bytes": 9693,
+      "mtime_ns": 1795923781215898235,
+      "inode": 20862208
+    }
+  },
+  {
+    "path": "trace/trace-replay.h",
+    "sha256": "422ff5e1975e52b57411948656aafba0027ce1dbd8acb4164a47a4fdc4c1f70f",
+    "preimage": {
+      "bytes": 7515,
+      "mtime_ns": 1795923777128694939,
+      "inode": 20860713
+    }
+  },
+  {
+    "path": "trace/trace-target_s390x_kvm.h",
+    "sha256": "e15da7c7a41d06aff9a70ee87fcbb3b0d110ecdec80c1389f5657f83e27fcc56",
+    "preimage": {
+      "bytes": 6852,
+      "mtime_ns": 1795923779832829441,
+      "inode": 20860494
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_cxl_trace_events.h",
+    "sha256": "da1236a01b12a53b7be34243d4b8748176d24ca424804cd517d0b10720b3d143",
+    "preimage": {
+      "bytes": 13018,
+      "mtime_ns": 1795923780841879632,
+      "inode": 20862093
+    }
+  },
+  {
+    "path": "trace/trace-hw_nubus.h",
+    "sha256": "258f78ff8093d8c590be02c028bbc8f99af03c847b2c2886cbf7e37fa5270e70",
+    "preimage": {
+      "bytes": 3029,
+      "mtime_ns": 1795923773364507709,
+      "inode": 20858863
+    }
+  },
+  {
+    "path": "trace/trace-hw_alpha.h",
+    "sha256": "674880075f477d8d7ca0b7e1ee2c4189e98f8a341403161e03fee39488a4ea3d",
+    "preimage": {
+      "bytes": 904,
+      "mtime_ns": 1795923769944337591,
+      "inode": 20860704
+    }
+  },
+  {
+    "path": "trace/trace-hw_pci.h",
+    "sha256": "e71b5e05119bc7f8f325395c5c6a1bb3032402b387817ff102205d61a8ad6731",
+    "preimage": {
+      "bytes": 12938,
+      "mtime_ns": 1795923773743526562,
+      "inode": 20861452
+    }
+  },
+  {
+    "path": "trace/trace-hw_scsi.h",
+    "sha256": "23ce15cf3dd7052fe7a231d25d847af331eb80621cb0695c66cfd677ff5b4464",
+    "preimage": {
+      "bytes": 251697,
+      "mtime_ns": 1795923774424560436,
+      "inode": 20858866
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_accelerator_trace_events.h",
+    "sha256": "7d7e02430dbc8f467bc93dee0c63a94f0a6b8861755122f7c0126902bc4ebaa1",
+    "preimage": {
+      "bytes": 4613,
+      "mtime_ns": 1795923783241999013,
+      "inode": 20861227
+    }
+  },
+  {
+    "path": "trace/trace-hw_nvram.h",
+    "sha256": "899e0cb201dbbb7b106276fe865578edd7c28d16c77919a4dbce63382ec2a352",
+    "preimage": {
+      "bytes": 10073,
+      "mtime_ns": 1795923773647521786,
+      "inode": 20858997
+    }
+  },
+  {
+    "path": "trace/trace-hw_i386.h",
+    "sha256": "d525575a58d5d47169629d2c3dfa8849ae026bce8b9bb38ce1d9ef55c3befb9c",
+    "preimage": {
+      "bytes": 85579,
+      "mtime_ns": 1795923771648422352,
+      "inode": 20861207
+    }
+  },
+  {
+    "path": "trace/trace-hw_ufs.h",
+    "sha256": "0a911611a2b709e0d9d269117e695f179e46266fe0a0763ea98f9d734e07d234",
+    "preimage": {
+      "bytes": 44429,
+      "mtime_ns": 1795923775492613561,
+      "inode": 20861215
+    }
+  },
+  {
+    "path": "trace/trace-hw_gpio.h",
+    "sha256": "461adc0015f535bde8892bcab6cc239c3baaa8fd3bbee82d67a746d0038f712f",
+    "preimage": {
+      "bytes": 20960,
+      "mtime_ns": 1795923776320654747,
+      "inode": 20862086
+    }
+  },
+  {
+    "path": "trace/trace-hw_intc.h",
+    "sha256": "b577b5fcba541134af70ae5d21ab9bc7e754b1e3a58d6817bc47fd4b35bdee77",
+    "preimage": {
+      "bytes": 203367,
+      "mtime_ns": 1795923772392459360,
+      "inode": 20861965
+    }
+  },
+  {
+    "path": "trace/trace-io.h",
+    "sha256": "e6406b7eeb22b63ad15bce7f1fd5e104b4d43449f9dd4c1ce222ef52380f0658",
+    "preimage": {
+      "bytes": 45784,
+      "mtime_ns": 1795923768232252432,
+      "inode": 20859129
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_compat_trace_events.h",
+    "sha256": "b5fe2bd3db76f2d8f7b8c425eb49dcc3f3d419ad2066456086dd34840b7f3e09",
+    "preimage": {
+      "bytes": 380,
+      "mtime_ns": 1795923780521863714,
+      "inode": 20861975
+    }
+  },
+  {
+    "path": "trace/trace-hw_timer.h",
+    "sha256": "c5a58e45b2d1c97b43748ab88791baad3f3f02e8c1e2f6614050bf2ed64263e1",
+    "preimage": {
+      "bytes": 63690,
+      "mtime_ns": 1795923775144596250,
+      "inode": 20859878
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_replay_trace_events.h",
+    "sha256": "3810261e920597e8b710890ff0ab743e831693c79a2ab1623f03fb1dc7948a74",
+    "preimage": {
+      "bytes": 5937,
+      "mtime_ns": 1795923782347954543,
+      "inode": 20861225
+    }
+  },
+  {
+    "path": "trace/trace-backends_tpm.h",
+    "sha256": "575724481a8526a2a7de9a44cdfe42b200b1c6f6a4940f7a5f58312bb60d6f99",
+    "preimage": {
+      "bytes": 21588,
+      "mtime_ns": 1795923769229302025,
+      "inode": 20858988
+    }
+  },
+  {
+    "path": "trace/trace-scsi.h",
+    "sha256": "322e1de78c78243571031da81c4f2aa0f780f44ff06941b03d39a51aaee1b1fa",
+    "preimage": {
+      "bytes": 1551,
+      "mtime_ns": 1795923768460263774,
+      "inode": 20860700
+    }
+  },
+  {
+    "path": "trace/trace-hw_sensor.h",
+    "sha256": "71002c37bdc43fc0a9c5eed692f170c946756f27a910d9d4000d6f2d373fff95",
+    "preimage": {
+      "bytes": 2128,
+      "mtime_ns": 1795923774635570931,
+      "inode": 20858869
+    }
+  },
+  {
+    "path": "trace/trace-tools_qemu_vnc.h",
+    "sha256": "7497fa872492b79c5ea9ae6b356dd680bc27ab045e7745dadf5dc5d6b2307fab",
+    "preimage": {
+      "bytes": 14779,
+      "mtime_ns": 1795923767750228457,
+      "inode": 20861955
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_migration_trace_events.h",
+    "sha256": "c68e4ea8a70c7780526273a9b283d156d64337c6ad8d0a6deb4ea17b6d9ba805",
+    "preimage": {
+      "bytes": 42032,
+      "mtime_ns": 1795923781621918430,
+      "inode": 20861358
+    }
+  },
+  {
+    "path": "trace/trace-qapi_commands_net_trace_events.h",
+    "sha256": "ee9dd06543d338fb6161ffae16d33de10945a1ff2f5218028b87011e9a0d2d57",
+    "preimage": {
+      "bytes": 7076,
+      "mtime_ns": 1795923782136944048,
+      "inode": 20862097
+    }
+  },
+  {
+    "path": "trace/trace-block.h",
+    "sha256": "9331a585602b9b70ea42c018f5e1f64eb92e053c94808cc228a844adaf001a99",
+    "preimage": {
+      "bytes": 108104,
+      "mtime_ns": 1795923767972239499,
+      "inode": 20861957
+    }
+  },
+  {
+    "path": "subprojects/berkeley-testfloat-3/platform.h",
+    "sha256": "0227096b634cb5cf37b2eaf313fc2fcde35f493e107616377ff7c98b593251a8",
+    "preimage": {
+      "bytes": 161,
+      "mtime_ns": 1795923498683355911,
+      "inode": 20855674
+    }
+  },
+  {
+    "path": "subprojects/berkeley-softfloat-3/platform.h",
+    "sha256": "0227096b634cb5cf37b2eaf313fc2fcde35f493e107616377ff7c98b593251a8",
+    "preimage": {
+      "bytes": 161,
+      "mtime_ns": 1795923497577304964,
+      "inode": 20859162
+    }
+  },
+  {
+    "path": "ui/shader/texture-blit-flip-vert.h",
+    "sha256": "9ae96d8f4c3be7db2fcd6c0f6087463edb57834fc3fcfdf5ca13b1ab95745e53",
+    "preimage": {
+      "bytes": 330,
+      "mtime_ns": 1795923787303201016,
+      "inode": 20860876
+    }
+  },
+  {
+    "path": "ui/shader/texture-blit-vert.h",
+    "sha256": "f6cccd992f14c1896cdacd8746cd334152eab7ff2c5ac262a4cb083a9761d3a1",
+    "preimage": {
+      "bytes": 325,
+      "mtime_ns": 1795923787192195494,
+      "inode": 20860959
+    }
+  },
+  {
+    "path": "ui/shader/texture-blit-frag.h",
+    "sha256": "38123c12c0861b2ec89d261f11a2f4f7e97db80a372dbc35430eabe454ccd02a",
+    "preimage": {
+      "bytes": 301,
+      "mtime_ns": 1795923787085190172,
+      "inode": 20860875
+    }
+  }
+]

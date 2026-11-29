@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "suite": "SM8250 GCC actual process-to-process migration",
+  "qemu": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/qemu-system-aarch64",
+  "machine": "tb371fc,gcc-boot-configured=off,ufs-enabled=off",
+  "qemu_sha256": "04ed3db0ad3de8f31033dfdf1b8676346cf4a5b49b080d4e8ab057474cd92fe4",
+  "work_dir": "/work/cc11e-g2/gcc-migration",
+  "checks": [
+    {
+      "check": "active_clock_pending_update_power_and_reset",
+      "status": "pass"
+    },
+    {
+      "check": "actual_qmp_migration_completed",
+      "status": "pass"
+    },
+    {
+      "check": "registers_clock_remote_vote_gpio_and_ram_preserved",
+      "status": "pass"
+    },
+    {
+      "check": "pending_timers_resume_at_test_controlled_deadlines",
+      "status": "pass"
+    },
+    {
+      "check": "destination_clocks_votes_and_reset_continue",
+      "status": "pass"
+    }
+  ],
+  "ram_per_process": "128 MiB",
+  "scope": "Clock register/gate state, software reset/power and controlled virtual-time transitions; no analog, silicon timing, voltage or full-SoC equivalence",
+  "success": true,
+  "migration": {
+    "source": {
+      "status": "completed",
+      "setup-time": 3,
+      "downtime": 31,
+      "total-time": 48,
+      "ram": {
+        "total": 134250496,
+        "postcopy-requests": 0,
+        "dirty-sync-count": 2,
+        "multifd-bytes": 0,
+        "pages-per-second": 0,
+        "downtime-bytes": 307340,
+        "page-size": 4096,
+        "remaining": 0,
+        "postcopy-bytes": 0,
+        "mbps": 420.87413333333336,
+        "transferred": 2367417,
+        "dirty-sync-missed-zero-copy": 0,
+        "precopy-bytes": 0,
+        "duplicate": 32773,
+        "dirty-pages-rate": 0,
+        "normal-bytes": 12288,
+        "normal": 3
+      }
+    },
+    "target": {
+      "status": "completed"
+    }
+  },
+  "qtest_virtual_ns_at_transfer": 6000,
+  "expected_checks": 5
+}

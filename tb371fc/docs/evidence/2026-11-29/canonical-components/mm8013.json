@@ -1,0 +1,3552 @@
+{
+  "binary": {
+    "path": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/build02/qemu-system-aarch64",
+    "sha256": "04ed3db0ad3de8f31033dfdf1b8676346cf4a5b49b080d4e8ab057474cd92fe4"
+  },
+  "binary_sha256_after": "04ed3db0ad3de8f31033dfdf1b8676346cf4a5b49b080d4e8ab057474cd92fe4",
+  "dma_exercised": false,
+  "fixtures": [
+    {
+      "continuation": {
+        "accelerator": "qtest",
+        "cont_commands": 1,
+        "guest_cpu_executed": false,
+        "running": true
+      },
+      "details": {
+        "checks": [
+          "default-off-address-nack"
+        ],
+        "transfers": [
+          {
+            "address": 85,
+            "bytes": "000800",
+            "direction": "write",
+            "fifo_words": [],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            }
+          }
+        ]
+      },
+      "name": "default-absent",
+      "passed": true
+    },
+    {
+      "continuation": {
+        "accelerator": "qtest",
+        "cont_commands": 1,
+        "guest_cpu_executed": false,
+        "running": true
+      },
+      "details": {
+        "checks": [
+          "control-response-only-after-complete-valid-word-stop",
+          "probe-control-0008-stop-4ms-repeated-start-read-0101",
+          "all-original-image-consumer-registers-readable",
+          "voltage-full-le16-boundaries-and-nonsymmetric-byte-order",
+          "partial-word-stop-discards-write",
+          "fourth-byte-nack-does-not-commit-complete-prefix",
+          "partial-word-repeated-start-rejected-and-discarded",
+          "complete-staged-word-process-call-rejected-without-commit",
+          "cancel-discards-complete-staged-word-before-stop",
+          "stop-clears-command-selection",
+          "normal-master-nack-stop-clears-read-state",
+          "unsupported-and-byte-swapped-control-nack-preserves-response",
+          "write-to-readonly-register-nack-no-mutation",
+          "unknown-register-nack-and-next-transfer-recovers",
+          "unattached-address-nack-no-alias",
+          "held-bus-address-change-nack-no-alias"
+        ],
+        "initial_reference_words": {
+          "0x06": 2981,
+          "0x08": 3800,
+          "0x0c": 2000,
+          "0x12": 4000,
+          "0x14": 0,
+          "0x16": 65535,
+          "0x2a": 0,
+          "0x2c": 50,
+          "0x2e": 100,
+          "0x30": 4200,
+          "0x3c": 4000
+        },
+        "transfers": [
+          {
+            "address": 85,
+            "bytes": "00",
+            "direction": "write",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "0000",
+            "direction": "read",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "0008",
+            "direction": "write",
+            "fifo_words": [
+              2048
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "00",
+            "direction": "write",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "0000",
+            "direction": "read",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "00080099",
+            "direction": "write",
+            "fifo_words": [
+              2566916096
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "00",
+            "direction": "write",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "0000",
+            "direction": "read",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "000800",
+            "direction": "write",
+            "fifo_words": [
+              2048
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "00",
+            "direction": "write",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "0101",
+            "direction": "read",
+            "fifo_words": [
+              257
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "06",
+            "direction": "write",
+            "fifo_words": [
+              6
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "a50b",
+            "direction": "read",
+            "fifo_words": [
+              2981
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "08",
+            "direction": "write",
+            "fifo_words": [
+              8
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "d80e",
+            "direction": "read",
+            "fifo_words": [
+              3800
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "0c",
+            "direction": "write",
+            "fifo_words": [
+              12
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "d007",
+            "direction": "read",
+            "fifo_words": [
+              2000
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "12",
+            "direction": "write",
+            "fifo_words": [
+              18
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "a00f",
+            "direction": "read",
+            "fifo_words": [
+              4000
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "14",
+            "direction": "write",
+            "fifo_words": [
+              20
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "0000",
+            "direction": "read",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "16",
+            "direction": "write",
+            "fifo_words": [
+              22
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "ffff",
+            "direction": "read",
+            "fifo_words": [
+              65535
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "2a",
+            "direction": "write",
+            "fifo_words": [
+              42
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "0000",
+            "direction": "read",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "2c",
+            "direction": "write",
+            "fifo_words": [
+              44
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "3200",
+            "direction": "read",
+            "fifo_words": [
+              50
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "2e",
+            "direction": "write",
+            "fifo_words": [
+              46
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "6400",
+            "direction": "read",
+            "fifo_words": [
+              100
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "6810",
+            "direction": "read",
+            "fifo_words": [
+              4200
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "3c",
+            "direction": "write",
+            "fifo_words": [
+              60
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "a00f",
+            "direction": "read",
+            "fifo_words": [
+              4000
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "300000",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "0000",
+            "direction": "read",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "303412",
+            "direction": "write",
+            "fifo_words": [
+              1193008
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "3412",
+            "direction": "read",
+            "fifo_words": [
+              4660
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "300180",
+            "direction": "write",
+            "fifo_words": [
+              8388912
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "0180",
+            "direction": "read",
+            "fifo_words": [
+              32769
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "30ffff",
+            "direction": "write",
+            "fifo_words": [
+              16777008
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "ffff",
+            "direction": "read",
+            "fifo_words": [
+              65535
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "305634",
+            "direction": "write",
+            "fifo_words": [
+              3429936
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "30ab",
+            "direction": "write",
+            "fifo_words": [
+              43824
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "5634",
+            "direction": "read",
+            "fifo_words": [
+              13398
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "30341299",
+            "direction": "write",
+            "fifo_words": [
+              2568107056
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "5634",
+            "direction": "read",
+            "fifo_words": [
+              13398
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "3077",
+            "direction": "write",
+            "fifo_words": [
+              30512
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "",
+            "direction": "read",
+            "fifo_words": [],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "5634",
+            "direction": "read",
+            "fifo_words": [
+              13398
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "303412",
+            "direction": "write",
+            "fifo_words": [
+              1193008
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "",
+            "direction": "read",
+            "fifo_words": [],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "5634",
+            "direction": "read",
+            "fifo_words": [
+              13398
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "303412",
+            "direction": "write",
+            "fifo_words": [
+              1193008
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "5634",
+            "direction": "read",
+            "fifo_words": [
+              13398
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "",
+            "direction": "read",
+            "fifo_words": [],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "5634",
+            "direction": "read",
+            "fifo_words": [
+              13398
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "",
+            "direction": "read",
+            "fifo_words": [],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "00",
+            "direction": "write",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "0101",
+            "direction": "read",
+            "fifo_words": [
+              257
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "000900",
+            "direction": "write",
+            "fifo_words": [
+              2304
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "00",
+            "direction": "write",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "0101",
+            "direction": "read",
+            "fifo_words": [
+              257
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "000008",
+            "direction": "write",
+            "fifo_words": [
+              524288
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "00",
+            "direction": "write",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "0101",
+            "direction": "read",
+            "fifo_words": [
+              257
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "081122",
+            "direction": "write",
+            "fifo_words": [
+              2232584
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "08",
+            "direction": "write",
+            "fifo_words": [
+              8
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "d80e",
+            "direction": "read",
+            "fifo_words": [
+              3800
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "ff",
+            "direction": "write",
+            "fifo_words": [
+              255
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "5634",
+            "direction": "read",
+            "fifo_words": [
+              13398
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 84,
+            "bytes": "000800",
+            "direction": "write",
+            "fifo_words": [],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "00",
+            "direction": "write",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "0101",
+            "direction": "read",
+            "fifo_words": [
+              257
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 84,
+            "bytes": "000800",
+            "direction": "write",
+            "fifo_words": [],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1032,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "5634",
+            "direction": "read",
+            "fifo_words": [
+              13398
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "306810",
+            "direction": "write",
+            "fifo_words": [
+              1075248
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "6810",
+            "direction": "read",
+            "fifo_words": [
+              4200
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "6810",
+            "direction": "read",
+            "fifo_words": [
+              4200
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "6810",
+            "direction": "read",
+            "fifo_words": [
+              4200
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "6810",
+            "direction": "read",
+            "fifo_words": [
+              4200
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "307856",
+            "direction": "write",
+            "fifo_words": [
+              5666864
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": false,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "00",
+            "direction": "write",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "0101",
+            "direction": "read",
+            "fifo_words": [
+              257
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "7856",
+            "direction": "read",
+            "fifo_words": [
+              22136
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          }
+        ]
+      },
+      "name": "reference-101",
+      "passed": true
+    },
+    {
+      "continuation": {
+        "accelerator": "qtest",
+        "cont_commands": 1,
+        "guest_cpu_executed": false,
+        "running": true
+      },
+      "details": {
+        "checks": [
+          "idle-controller-and-slave-state-restored"
+        ],
+        "transfers": [
+          {
+            "address": 85,
+            "bytes": "00",
+            "direction": "write",
+            "fifo_words": [
+              0
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "0101",
+            "direction": "read",
+            "fifo_words": [
+              257
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          },
+          {
+            "address": 85,
+            "bytes": "30",
+            "direction": "write",
+            "fifo_words": [
+              48
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1073741824,
+              "rx": 0
+            },
+            "stop_stretch": true,
+            "terminal_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 1,
+              "rx": 0
+            }
+          },
+          {
+            "address": 85,
+            "bytes": "7856",
+            "direction": "read",
+            "fifo_words": [
+              22136
+            ],
+            "initial_irq": {
+              "dma_mode": 0,
+              "dma_rx": 0,
+              "dma_tx": 0,
+              "main": 134217729,
+              "rx": 2684354561
+            },
+            "length": 2
+          }
+        ]
+      },
+      "name": "idle-migration-target",
+      "passed": true,
+      "query_migrate": {
+        "status": "completed"
+      }
+    }
+  ],
+  "guest_cpu_executed": false,
+  "guest_driver_executed": false,
+  "migration": {
+    "busy_rejections": [
+      {
+        "after_cancel_value": 4200,
+        "file": "active-tx-rejected.mig",
+        "mode": "active-tx",
+        "query_migrate": {
+          "error-desc": "pre-save failed: qcom-sm8250-geni-i2c",
+          "status": "failed"
+        }
+      },
+      {
+        "after_cancel_value": 4200,
+        "file": "stop-stretch-held-rejected.mig",
+        "mode": "stop-stretch-held",
+        "query_migrate": {
+          "error-desc": "pre-save failed: qcom-sm8250-geni-i2c",
+          "status": "failed"
+        }
+      }
+    ],
+    "idle": {
+      "bytes": 2366112,
+      "expected_charge_voltage": 22136,
+      "expected_control_response": 257,
+      "file": "/work/qemu-sdhci-11e00/canonical-components-linux-11e/gates01/mm8013/idle-reference.mig",
+      "query_migrate": {
+        "downtime": 33,
+        "ram": {
+          "dirty-pages-rate": 0,
+          "dirty-sync-count": 2,
+          "dirty-sync-missed-zero-copy": 0,
+          "downtime-bytes": 303245,
+          "duplicate": 32774,
+          "mbps": 440.20688372093025,
+          "multifd-bytes": 0,
+          "normal": 2,
+          "normal-bytes": 8192,
+          "page-size": 4096,
+          "pages-per-second": 0,
+          "postcopy-bytes": 0,
+          "postcopy-requests": 0,
+          "precopy-bytes": 0,
+          "remaining": 0,
+          "total": 134250496,
+          "transferred": 2366112
+        },
+        "setup-time": 1,
+        "status": "completed",
+        "total-time": 44
+      },
+      "sha256": "df1b040179a179b09eafa02d2210e967c09002ac1369138946d7c871e414686e"
+    }
+  },
+  "passed": true,
+  "physical_battery_values_claimed": false,
+  "processes": [
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 1,
+        "device_mmio": 63,
+        "gcc_mmio": 3,
+        "memory": 66,
+        "qom_get": 3,
+        "qom_set": 0,
+        "qtest": 70,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 550
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 830
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "default-absent",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        }
+      ],
+      "pid": 196608,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 1,
+        "device_mmio": 122,
+        "gcc_mmio": 0,
+        "memory": 122,
+        "qom_get": 11,
+        "qom_set": 0,
+        "qtest": 134,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 893
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 1829
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "idle-migration-target",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        }
+      ],
+      "pid": 196640,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 1,
+        "device_mmio": 3402,
+        "gcc_mmio": 3,
+        "memory": 3405,
+        "qom_get": 273,
+        "qom_set": 0,
+        "qtest": 3680,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 10811
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 50566
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "reference-101",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        }
+      ],
+      "pid": 196619,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 1053,
+          "complete_after_actual_wait": true,
+          "sha256": "8cd1b7a45efd141819e176e722c7980b03888873c7b76a924bd8dda4705c0af9"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    }
+  ],
+  "schema": "tb371fc-mm8013-fifo-boundaries-v1",
+  "source_pins": {
+    "geni_driver": {
+      "evidence": "IRQ lines 238-345; FIFO transfer setup lines 785-876.",
+      "sha256": "3b9561a5ce7420da2102ce11f2a2e68eed16df3347d2b9fbe91770ef3f29b4a8",
+      "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/i2c/busses/i2c-qcom-geni.c"
+    },
+    "geni_header": {
+      "evidence": "RX_LAST bit 31, valid bytes bits 30:28, word count bits 24:0.",
+      "sha256": "ff0313eaa597c87be8dc83fc7f9befc89ec0bdf26889f98aa1a5652ce980dff7",
+      "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/include/linux/qcom-geni-se.h"
+    },
+    "linux_mm8013": {
+      "evidence": "BATID_101=0x0101; control write 0x0008; 8-bit commands/LE16 values.",
+      "sha256": "f9eac483c633b0dc130f1b0a6b7cc0e31b4c7b253740a911f35cb72fd4a2ecdd",
+      "url": "https://raw.githubusercontent.com/torvalds/linux/865730eec5435ce40a5dc3c615077d04c8f95098/drivers/power/supply/mm8013.c"
+    },
+    "smbus_protocol": {
+      "evidence": "Read Word/Write Word: DataLow followed by DataHigh.",
+      "url": "https://docs.kernel.org/i2c/smbus-protocol.html"
+    }
+  },
+  "test_oracle_reads_model_implementation": false
+}

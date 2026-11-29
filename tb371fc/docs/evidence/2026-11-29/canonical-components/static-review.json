@@ -1,0 +1,119 @@
+{
+  "conflict_markers": [],
+  "syntax": {
+    "tb371fc/data/usb-combo-preemph-reference.json": "JSON parsed",
+    "tb371fc/scripts/generate_gcc_sm8250.py": "python AST parsed",
+    "tb371fc/tests/test_usb_reference.py": "python AST parsed",
+    "tb371fc/tests/test_mm8013_boundaries.py": "python AST parsed",
+    "tb371fc/tests/test_gcc_sm8250.py": "python AST parsed",
+    "tb371fc/tests/test_spss_utils_reference.py": "python AST parsed",
+    "tb371fc/docs/mm8013-original-function-pins.json": "JSON parsed",
+    "tb371fc/docs/gcc-sm8250-registers.json": "JSON parsed",
+    "tb371fc/docs/spss-utils-reference.json": "JSON parsed",
+    "tb371fc/docs/evidence/2026-11-29/mm8013-reference/qualified.json": "JSON parsed",
+    "tb371fc/docs/evidence/2026-11-29/mm8013-reference/original-stock03.json": "JSON parsed",
+    "workflow-head-adapted": "37 shell blocks bash -n only",
+    "workflow-live-adapted": "38 shell blocks bash -n only"
+  },
+  "json_register_changes": [
+    {
+      "offset": 61444,
+      "before": {
+        "offset": 61444,
+        "write_mask": 16773127,
+        "status_mask": 2147483648
+      },
+      "after": {
+        "offset": 61444,
+        "write_mask": 16775175,
+        "status_mask": 2147483648
+      }
+    }
+  ],
+  "table_changed_lines": [
+    "--- canonical\n",
+    "+++ candidate\n",
+    "@@ -1198,7 +1198,7 @@\n",
+    "     { 0x0b040, 0x00007001, 0xf0000000 },\n",
+    "     { 0x0b044, 0x00007001, 0xf0000000 },\n",
+    "     { 0x0f000, 0x00000001, 0x00000000 },\n",
+    "-    { 0x0f004, 0x00fff007, 0x80000000 },\n",
+    "+    { 0x0f004, 0x00fff807, 0x80000000 },\n",
+    "     { 0x0f010, 0x00007001, 0xf0000000 },\n",
+    "     { 0x0f018, 0x00007001, 0xf0000000 },\n",
+    "     { 0x0f01c, 0x00007001, 0xf0000000 },\n"
+  ],
+  "board_function_changes": {
+    "hw/arm/lenovo-tb371fc.c": {
+      "removed": [],
+      "added": [
+        "tb371fc_create_spss_utils",
+        "tb371fc_get_mm8013_reference",
+        "tb371fc_get_spss_emulation_reference",
+        "tb371fc_set_mm8013_reference",
+        "tb371fc_set_spss_emulation_reference"
+      ],
+      "modified": [
+        "tb371fc_instance_init",
+        "tb371fc_prepare_geni_i2c",
+        "tb371fc_init",
+        "tb371fc_realize_geni_i2c",
+        "tb371fc_class_init"
+      ],
+      "unchanged": 161
+    },
+    "hw/misc/qcom-sm8250-geni-i2c.c": {
+      "removed": [],
+      "added": [
+        "QTAILQ_FOREACH",
+        "geni_i2c_end_bus",
+        "geni_i2c_fifo_abort",
+        "geni_i2c_fifo_command",
+        "geni_i2c_fifo_done",
+        "geni_i2c_fifo_needed",
+        "geni_i2c_fifo_post_load",
+        "geni_i2c_fifo_tx",
+        "geni_i2c_slave_count",
+        "geni_i2c_status_mask"
+      ],
+      "modified": [
+        "geni_i2c_clear_functional_state",
+        "geni_i2c_realize",
+        "geni_i2c_profile_identity",
+        "geni_i2c_expected_profile",
+        "geni_i2c_update_irq",
+        "geni_i2c_class_init",
+        "geni_i2c_post_load",
+        "geni_i2c_address_command",
+        "geni_i2c_profile_name",
+        "geni_i2c_add_pure_properties",
+        "geni_i2c_pre_save",
+        "geni_i2c_write",
+        "geni_i2c_pre_load",
+        "geni_i2c_get_uint",
+        "geni_i2c_get_bool",
+        "geni_i2c_read"
+      ],
+      "unchanged": 17
+    }
+  },
+  "duplicate_function_definitions": {
+    "hw/arm/lenovo-tb371fc.c": [],
+    "hw/misc/qcom-sm8250-geni-i2c.c": []
+  },
+  "public_files_exact": {
+    "hw/i2c/mm8013.c": "c7e4c307cad00cede24df07903f1f27b21b56efc1e97badc1fbe2cc6ae7fa4be",
+    "include/hw/i2c/mm8013.h": "7a15f11f5b5aef9cb057e233ad34b06db0a941d7e263fa88559cd2e333f88d60",
+    "hw/misc/qcom-sm8250-spss-utils.c": "799d7aa841766881a3216abfc68c7724b8d212baedd6f499209dfa5527ee9fc6",
+    "include/hw/misc/qcom-sm8250-spss-utils.h": "19d7340432e5c24a67e3ca98dfd0df908c7b4297d9600b85fa5afaec62c1c1fc",
+    "tb371fc/tests/test_mm8013_boundaries.py": "ab7660deba34aaf7bd2d80ab10f4a57f4f7d69acfa40362c286477e05acd3f68",
+    "tb371fc/tests/test_spss_utils_reference.py": "eb80a3b7e79c0d97d2a1d93cfe2113e2bae2c84ef9ed91051b6ac30826b8679b"
+  },
+  "ci_live": {
+    "head_sha256": "682a1005f6fd9e4a0d0268ecd0b3cfcabd15e25423c4289c7151208049a1c5dc",
+    "live_preimage_sha256": "a6a111191be849d706860824c54ee35152d371d714922a553fd778baa3225e3e",
+    "candidate_sha256": "914cce66b8394656901b16a2f2305c3befad1e6a03bc18a2abe8f396b9b43c64",
+    "head_equals_live": false,
+    "existing_owner_changes_preserved": true
+  }
+}
