@@ -32,6 +32,9 @@
 #include "qom/object.h"
 #include "hw/arm/boot.h"
 #include "hw/arm/arm-smmuv2.h"
+#include "hw/arm/qcom-adreno-smmu.h"
+#include "hw/arm/qcom-adreno-a650.h"
+#include "hw/arm/tb371fc-gmu.h"
 #include "hw/arm/qcom-smmuv500.h"
 #include "hw/arm/qcom-sm8250-tbu.h"
 #include "hw/arm/machines-qom.h"
@@ -78,6 +81,7 @@
 #include "hw/misc/qcom-ipcc.h"
 #include "hw/misc/qcom-qsee-irq.h"
 #include "hw/misc/qcom-sm8250-spss-irq-mask.h"
+#include "hw/misc/qcom-sm8250-spss-glink.h"
 #include "hw/misc/qcom-sm8250-spss-utils.h"
 #include "hw/misc/qcom-sm8250-rpm-stats-offset.h"
 #include "hw/misc/qcom-sm8250-ddr-stats-offset.h"
@@ -236,6 +240,9 @@ struct TB371FCMachineState {
     DeviceState *dp_pll;
     DeviceState *llcc;
     DeviceState *apps_smmu, *kgsl_smmu, *mmio_timer, *rpmh, *watchdog;
+    DeviceState *adreno_smmu;
+    DeviceState *adreno;
+    DeviceState *gmu;
     DeviceState *tlmm;
     DeviceState *pdc;
     DeviceState *eud;
@@ -1040,6 +1047,10 @@ static CpuInstanceProperties tb371fc_cpu_index_to_props(MachineState *ms,
 {
     const CPUArchIdList *cpus = tb371fc_possible_cpu_arch_ids(ms);
 
+    if (index == TB371FC_CPUS) {
+        /* The embedded M3 is not an application CPU or hotplug slot. */
+        return (CpuInstanceProperties) { 0 };
+    }
     assert(index < cpus->len);
     return cpus->cpus[index].props;
 }
@@ -2180,6 +2191,44 @@ static void tb371fc_create_smmus(TB371FCMachineState *s)
     }
     tb371fc_create_smmuv500(s);
     tb371fc_create_gpu_smmuv500(s);
+
+    s->adreno_smmu = qdev_new(TYPE_QCOM_ADRENO_SMMU);
+    object_property_add_child(OBJECT(s), "adreno-smmu", OBJECT(s->adreno_smmu));
+    object_property_set_link(OBJECT(s->adreno_smmu), "smmu",
+                             OBJECT(s->kgsl_smmu), &error_fatal);
+    qdev_realize_and_unref(s->adreno_smmu, NULL, &error_fatal);
+}
+
+static void tb371fc_create_adreno(TB371FCMachineState *s)
+{
+    DeviceState *dev = qdev_new(TYPE_QCOM_ADRENO_A650);
+
+    s->adreno = dev;
+    object_property_add_child(OBJECT(s), "adreno-a650", OBJECT(dev));
+    object_property_set_link(OBJECT(dev), "smmu", OBJECT(s->kgsl_smmu),
+                             &error_fatal);
+    object_property_set_link(OBJECT(dev), "cp-aperture", OBJECT(s->adreno_smmu),
+                             &error_fatal);
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, QCOM_ADRENO_A650_BASE);
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, qdev_get_gpio_in(s->gic, 300));
+}
+
+static void tb371fc_create_gmu(TB371FCMachineState *s)
+{
+    DeviceState *dev = qdev_new(TYPE_TB371FC_GMU);
+
+    s->gmu = dev;
+    object_property_add_child(OBJECT(s), "gmu", OBJECT(dev));
+    object_property_set_link(OBJECT(dev), "smmu", OBJECT(s->kgsl_smmu),
+                             &error_fatal);
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    /* Its sparse holes must preserve the existing GPUCC/GDSC registers. */
+    sysbus_mmio_map_overlap(SYS_BUS_DEVICE(dev), 0, TB371FC_GMU_HOST_BASE, 1);
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, qdev_get_gpio_in(s->gic, 304));
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(s->gic, 305));
+    qdev_connect_gpio_out_named(s->adreno, "busy", 0,
+                                qdev_get_gpio_in_named(dev, "gpu-busy", 0));
 }
 
 static void tb371fc_create_tbu(TB371FCMachineState *s)
@@ -2466,6 +2515,16 @@ static void tb371fc_create_boot_resources(TB371FCMachineState *s)
                            qdev_get_gpio_in(s->gic, 352));
     }
 
+    if (s->spcom_reference) {
+        DeviceState *glink = qdev_new(TYPE_QCOM_SM8250_SPSS_GLINK);
+
+        object_property_add_child(OBJECT(s), "spss-glink", OBJECT(glink));
+        sysbus_realize_and_unref(SYS_BUS_DEVICE(glink), &error_fatal);
+        sysbus_mmio_map(SYS_BUS_DEVICE(glink), 0, QCOM_SPSS_GLINK_ADDR_BASE);
+        sysbus_mmio_map(SYS_BUS_DEVICE(glink), 1, QCOM_SPSS_GLINK_SIZE_BASE);
+        sysbus_mmio_map(SYS_BUS_DEVICE(glink), 2, QCOM_SPSS_GLINK_TX_BASE);
+    }
+
     /* Exact reference offset word; no statistics payload or other AOP words. */
     object_property_add_child(OBJECT(s), "rpm-stats-offset",
                               OBJECT(rpm_stats_offset));
@@ -2634,6 +2693,12 @@ static bool tb371fc_smccc_call(Object *obj, uint64_t args[8], bool aarch64)
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
     SmcccProviderClass *klass;
 
+    if (s->adreno_smmu) {
+        klass = SMCCC_PROVIDER_GET_CLASS(s->adreno_smmu);
+        if (klass->call && klass->call(OBJECT(s->adreno_smmu), args, aarch64)) {
+            return true;
+        }
+    }
     if (s->eud) {
         klass = SMCCC_PROVIDER_GET_CLASS(s->eud);
         if (klass->call && klass->call(OBJECT(s->eud), args, aarch64)) {
@@ -2651,7 +2716,7 @@ static bool tb371fc_smccc_call(Object *obj, uint64_t args[8], bool aarch64)
 
 static void tb371fc_connect_smccc(TB371FCMachineState *s)
 {
-    if (!s->eud && !(s->ufs && s->ufs_crypto_reference)) {
+    if (!s->adreno_smmu && !s->eud && !(s->ufs && s->ufs_crypto_reference)) {
         return;
     }
     for (unsigned i = 0; i < TB371FC_CPUS; i++) {
@@ -3255,6 +3320,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_coresight_tpdms(s);
     tb371fc_create_coresight_etms(s);
     tb371fc_create_smmus(s);
+    tb371fc_create_adreno(s);
     tb371fc_create_tbu(s);
     tb371fc_prepare_usb(s);
     tb371fc_prepare_pcie(s);
@@ -3378,6 +3444,8 @@ static void tb371fc_init(MachineState *ms)
     s->bootinfo.modify_dtb_memory = tb371fc_fixup_memory;
     tb371fc_create_fdt(s);
     arm_load_kernel(s->cpu[0], ms, &s->bootinfo);
+    /* The embedded M3 must not inherit the A-profile boot/reset hooks. */
+    tb371fc_create_gmu(s);
 }
 
 static bool tb371fc_get_ufs(Object *obj, Error **errp)
@@ -4233,9 +4301,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     mc->default_cpus = TB371FC_CPUS;
     mc->min_cpus = TB371FC_CPUS;
     mc->max_cpus = TB371FC_CPUS;
+    mc->auxiliary_cpu_count = 1;
     mc->default_ram_size = TB371FC_RAM_MAX;
     mc->default_ram_id = "tb371fc.ram";
-    mc->minimum_page_bits = 12;
+    /* The embedded Cortex-M3 requires 1 KiB internal TCG pages. */
+    mc->minimum_page_bits = 10;
     object_class_property_add_bool(oc, "firmware-framebuffer",
         tb371fc_get_firmware_framebuffer, tb371fc_set_firmware_framebuffer);
     object_class_property_set_description(oc, "firmware-framebuffer",
