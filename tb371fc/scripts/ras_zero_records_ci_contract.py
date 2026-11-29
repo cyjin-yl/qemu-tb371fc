@@ -34,7 +34,9 @@ ORDER = NORMAL[:5] + INVALID + NORMAL[5:] + ('cross-on-to-off', 'cross-off-to-on
 SUMMARY = {'checks':35,'processes':35,'normal_exit_processes':11,'rejected_processes':24,
            'actual_Popen_wait_calls':59,'successful_incoming':4,'roundtrips':2,'rejected_migrations':22,
            'actual_stream_files':24,'guest_epochs':10,'cpus_per_epoch':8,'operations_per_cpu_epoch':112,
-           'guest_instruction_operations':8960,'whole_cpu_sections_per_saved_stream':8,
+            'guest_instruction_operations':8960,'whole_cpu_sections_per_saved_stream':9,
+            'application_cpu_sections_per_saved_stream':8,'auxiliary_cpu_sections_per_saved_stream':1,
+            'migration_page_size':1024,
            'new_zero_const_cpregs_per_enabled_cpu':7,'retained_cpu_vmstate_version':22,
            'profile_subsection_version':1,'profile_payload_bytes':4}
 EXPECTED_VALUES = {'schema': SCHEMA, 'summary': SUMMARY, 'binary_unchanged': True,
@@ -175,7 +177,7 @@ def guest_bytes(raw, cpu, mode, epoch, elf):
 class Wire:
     """Separate acceptance implementation of the full v3 stream walk."""
     def __init__(self,raw):
-        self.b=raw;self.p=0;self.ids={};self.ram={};self.ram_name=None;self.pages=0;self.cpu=[]
+        self.b=raw;self.p=0;self.ids={};self.ram={};self.ram_name=None;self.pages=0;self.cpu=[];self.aux=[]
         candidates=[]
         at=raw.find(b'\x00\x06',max(8,len(raw)-16*1024*1024))
         while at!=-1:
@@ -187,7 +189,7 @@ class Wire:
             at=raw.find(b'\x00\x06',at+1)
         need(len(candidates)==1,'one exact complete stream trailer')
         self.end,self.desc=candidates[0]
-        equal(self.desc['page_size'],4096,'stream RAM page size')
+        equal(self.desc['page_size'],1024,'M-profile GMU selects exact 1 KiB stream pages')
         self.devices={}
         for d in self.desc['devices']:
             key=d['name'],d['instance_id'];need(key not in self.devices and type(d.get('fields')) is list,'stream device description')
@@ -219,29 +221,29 @@ class Wire:
 
     def ram_body(self):
         while True:
-            word=self.u(8);flags=word&4095;offset=word&~4095
+            word=self.u(8);flags=word&1023;offset=word&~1023
             if flags&4:
                 left=offset
                 while left:
                     name=self.string();size=self.u(8)
-                    need(name not in self.ram and size>0 and size<=left and size%4096==0,'RAM complete block declaration')
+                    need(name not in self.ram and size>0 and size<=left and size%1024==0,'RAM complete block declaration')
                     self.ram[name]=size;left-=size
                 flags&=~4
             if flags&10:
                 need(flags&10 in (2,8),'RAM compressed/page encoding')
                 if flags&32:flags&=~32
                 else:self.ram_name=self.string()
-                need(self.ram_name in self.ram and offset+4096<=self.ram[self.ram_name],'RAM exact page bound')
-                self.take(1 if flags&2 else 4096);self.pages+=1;flags&=~10
+                need(self.ram_name in self.ram and offset+1024<=self.ram[self.ram_name],'RAM exact page bound')
+                self.take(1 if flags&2 else 1024);self.pages+=1;flags&=~10
             if flags==0x200:continue
             if flags&16:
                 equal(flags,16,'RAM terminal flags');break
             equal(flags,0,'unknown RAM flags')
 
     def cpu_body(self,instance,version,section,section_start,start,fields,subs):
-        equal(version,22,'CPU unchanged version');need(instance in range(8),'CPU instance')
+        equal(version,22,'CPU unchanged version');need(instance in range(9),'CPU instance')
         n=int.from_bytes(self.b[start+568:start+572],'big',signed=True)
-        need(0<n<65536,'CPU CPreg array count')
+        need(n==0 if instance==8 else 0<n<65536,'CPU CPreg array count')
         def selected(name):return [x for x in fields if x[0]==name]
         equal(selected('cpreg_vmstate_array_len'),[('cpreg_vmstate_array_len',start+568,4)],'CPU count offset')
         equal(selected('cpreg_vmstate_indexes'),[('cpreg_vmstate_indexes',start+572+i*8,8) for i in range(n)],'all CPreg index fields')
@@ -250,6 +252,24 @@ class Wire:
         indexes=list(struct.unpack_from('>'+str(n)+'Q',self.b,start+572))
         values=list(struct.unpack_from('>'+str(n)+'Q',self.b,start+572+8*n))
         need(indexes==sorted(set(indexes)),'CPreg ordering and uniqueness')
+        if instance==8:
+            equal(fields[-1],('power_state',start+636,1),'GMU power field')
+            equal(self.b[start+636],1,'GMU powered off in saved CPU state')
+            equal([(s['name'],s['version'],s['end']-s['body_start']) for s in subs],
+                  [('cpu/m',4,150),('cpu/pmsav7-rnr',1,4),('cpu/pmsav7',1,96),
+                   ('cpu/irq-line-state',1,4)],'only exact M3 CPU subsections, no RAS')
+            children=subs[0]['subsections']
+            equal([(s['name'],s['version'],s['end']-s['body_start']) for s in children],
+                  [('cpu/m/faultmask-primask',1,8),('cpu/m/csselr',1,8),
+                   ('cpu/m/scr',1,4),('cpu/m/other-sp',1,4)],'complete M-profile child subsections')
+            need(all(not s['subsections'] for s in children+subs[1:]),'no extra nested GMU state')
+            self.aux.append({'instance':instance,'version':version,'section_id':section,
+                'section_start':section_start,'body_start':start,'body_end':self.p,
+                'base_bytes':637,'cpreg_count':n,'cpreg_ids':indexes,'cpreg_values':values,
+                'new_registers':[],'profile':None,'powered_off':True,
+                'subsections':[{k:s[k] for k in ('name','version','start','body_start','end')} for s in subs],
+                'body_sha256':sha(self.b[start:self.p])})
+            return
         need(0x603000000013c298 in indexes and values[indexes.index(0x603000000013c298)]==0,'old ERRIDR zero')
         ras=[s for s in subs if s['name']==SUB];need(len(ras)<=1,'unique RAS subsection')
         profile=None
@@ -305,9 +325,18 @@ class Wire:
         equal(self.take(2),b'\x00\x06','EOF/trailer markers');size=self.u(4)
         equal(self.take(size),self.b[self.end+6:],'full VMDESCRIPTION');equal(self.p,len(self.b),'no trailing bytes')
         equal(sorted(c['instance'] for c in self.cpu),list(range(8)),'all eight CPU sections')
+        equal([c['instance'] for c in self.aux],[8],'one unique complete GMU CPU section')
         self.cpu.sort(key=lambda c:c['instance'])
+        actual_aux=[(key,version) for key,version in self.ids.values()
+                    if key[0].startswith('armv7m') or key[0]=='tb371fc-gmu']
+        equal(sorted(actual_aux),sorted([
+            (('armv7m_nvic',0),4),(('armv7m_systick',0),3),
+            (('armv7m',0),1),(('tb371fc-gmu',0),2)]),'exact actual GMU wire device inventory')
+        declared=sorted(index for name,index in self.devices if name=='cpu')
+        equal(declared,list(range(9)),'exact declared nine-CPU inventory')
         need(all(c['profile']==(1 if mode else None) for c in self.cpu),'all eight saved modes')
-        return {'bytes':len(self.b),'sha256':sha(self.b),'cpu_sections':self.cpu,'ram_blocks':self.ram,
+        return {'bytes':len(self.b),'sha256':sha(self.b),'cpu_sections':self.cpu,
+                'auxiliary_cpu_sections':self.aux,'page_size':1024,'ram_blocks':self.ram,
                 'ram_pages_parsed':self.pages,'complete_forward_parse':True,'all_bytes_consumed':True}
 
 
@@ -457,6 +486,35 @@ class Flow:
         raw=bytes.fromhex(words[1][2:]);equal(len(raw),size,'complete actual QTest read bytes');return raw
     def stopped(self):
         v=self.q('query-status');equal(v['running'],False,'actual stopped state');return v
+    def topology(self):
+        cpus=self.q('query-cpus-fast')
+        need(type(cpus)is list and len(cpus)==9,'all nine actual CPU entities')
+        need(all(type(c['cpu-index'])is int for c in cpus),'integer CPU index metadata')
+        indexed={c['cpu-index']:c for c in cpus}
+        equal(set(indexed),set(range(9)),'eight AP indexes plus unique GMU index8')
+        mpidrs=[]
+        for i in range(8):
+            c=indexed[i];path=f'/machine/cpu{i}'
+            equal(c['qom-path'],path,'exact AP QOM path')
+            equal(c['qom-type'],'cortex-a55-arm-cpu' if i<4 else 'cortex-a77-arm-cpu','AP CPU type')
+            equal(c.get('props'),{'socket-id':0,'core-id':i,'thread-id':0},'AP topology')
+            value=self.q('qom-get',{'path':path,'property':'mp-affinity'})
+            equal(value,i<<8,'actual AP MPIDR');mpidrs.append(value)
+        c=indexed[8];path='/machine/gmu/armv7m/cpu'
+        equal(c['qom-path'],path,'exact GMU QOM path')
+        equal(c['qom-type'],'cortex-m3-arm-cpu','GMU is Cortex-M3')
+        equal(c.get('props',{}),{},'GMU not part of AP topology')
+        off=self.q('qom-get',{'path':path,'property':'start-powered-off'})
+        equal(off,True,'GMU starts powered off')
+        rows=self.q('qom-list',{'path':path})
+        need(type(rows)is list,'actual GMU property metadata')
+        properties={r['name']:r['type'] for r in rows}
+        equal(len(properties),len(rows),'unique GMU property names')
+        need(CPU_PROP not in properties and PROFILE not in properties,'no GMU RAS opt-in/profile properties')
+        actual={'all_qmp_cpus':cpus,'application_mpidrs':mpidrs,
+                'gmu_start_powered_off':off,'gmu_property_types':properties}
+        claim=json.loads(read_file(self.root,self.name+'/cpu-topology.json'))
+        equal(claim,actual,'complete topology file matches raw QMP')
     def profiles(self,claimed):
         before=self.calls[self.i]['before'];states=[]
         for repeat in range(2):
@@ -625,7 +683,9 @@ def judge_ras_zero_records_details(case,data):
         mode,incoming=command_identity(directory,name,qemu,root)
         calls,events=raw_protocol(directory,c,mode,name in INVALID);all_calls+=calls
         flow=Flow(calls,events,root,name,mode,elf);flows[name]=flow
-        if name not in INVALID:equal(flow.q('qmp_capabilities'),{},'QMP negotiation first')
+        if name not in INVALID:
+            equal(flow.q('qmp_capabilities'),{},'QMP negotiation first')
+            flow.topology()
     equal(sum(len(c['wait_calls']) for c in cleanups.values()),59,'all59 actual waits')
     epochs=[]
     for name in NORMAL[:5]:

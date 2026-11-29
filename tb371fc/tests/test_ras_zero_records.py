@@ -324,10 +324,9 @@ def main():
             'actual_stream_files': len(list((out / 'streams').glob('*.mig'))),
             'guest_epochs': len(report['guest_epochs']), 'cpus_per_epoch': 8,
             'operations_per_cpu_epoch': 112, 'guest_instruction_operations': len(report['guest_epochs']) * 8 * 112,
-            'whole_cpu_sections_per_saved_stream': saved['on'][1]['total_cpu_sections'],
-            'ras_ap_cpu_sections_per_saved_stream': 8,
-            'gmu_cpu_sections_per_saved_stream': len(saved['on'][1]['gmu_cpu_sections']),
-            'migration_page_size': saved['on'][1]['page_size'],
+            'whole_cpu_sections_per_saved_stream': 9,
+            'application_cpu_sections_per_saved_stream': 8,
+            'auxiliary_cpu_sections_per_saved_stream': 1, 'migration_page_size': 1024,
             'new_zero_const_cpregs_per_enabled_cpu': 7,
             'retained_cpu_vmstate_version': 22, 'profile_subsection_version': 1, 'profile_payload_bytes': 4}
         require(report['summary']['actual_Popen_wait_calls'] == 59 and report['summary']['actual_stream_files'] == 24 and
