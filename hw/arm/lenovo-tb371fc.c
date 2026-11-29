@@ -94,6 +94,7 @@
 #include "hw/misc/qcom-sm8250-rpmh.h"
 #include "hw/misc/qcom-sm8250-sde-rsc.h"
 #include "hw/ufs/qcom-sm8250-ufs.h"
+#include "hw/sd/qcom-sm8250-sdhci.h"
 #include "hw/timer/arm-arch-timer-mmio.h"
 #include "hw/timer/qcom-mpm2-sleep-counter.h"
 #include "hw/watchdog/qcom-kpss.h"
@@ -199,6 +200,8 @@ struct TB371FCMachineState {
     bool geni_i2c_enabled;
     QcomSm8250GccState gcc;
     DeviceState *ufs;
+    DeviceState *sdhci2;
+    bool sdhci2_reference;
     DeviceState *dsi_pll;
     DeviceState *dp_pll;
     DeviceState *llcc;
@@ -2402,6 +2405,25 @@ static void tb371fc_realize_ufs(TB371FCMachineState *s)
                        qdev_get_gpio_in(s->gic, TB371FC_UFS_SPI));
 }
 
+static void tb371fc_realize_sdhci2(TB371FCMachineState *s)
+{
+    DeviceState *dev;
+
+    if (!s->sdhci2_reference) {
+        return;
+    }
+    dev = s->sdhci2 = qdev_new(TYPE_QCOM_SM8250_SDHCI);
+    object_property_add_child(OBJECT(s), "sdhci2", OBJECT(dev));
+    qdev_connect_clock_in(dev, "iface-clk",
+        qdev_get_clock_out(DEVICE(&s->gcc), "gcc_sdcc2_ahb_clk"));
+    qdev_connect_clock_in(dev, "core-clk",
+        qdev_get_clock_out(DEVICE(&s->gcc), "gcc_sdcc2_apps_clk"));
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, 0x08804000);
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, qdev_get_gpio_in(s->gic, 204));
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(s->gic, 222));
+}
+
 static void tb371fc_init(MachineState *ms)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(ms);
@@ -2491,6 +2513,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_connect_display_pll_power(s, mdss);
     tb371fc_create_dispcc(s);
     tb371fc_create_llcc(s);
+    tb371fc_realize_sdhci2(s);
     if (s->ufs) {
         tb371fc_realize_ufs(s);
         /* Native pinctrl states: output-low asserts the dedicated pad. */
@@ -3108,9 +3131,30 @@ static void tb371fc_instance_finalize(Object *obj)
     g_free(s->tbu_profile);
 }
 
+static bool tb371fc_get_sdhci2_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->sdhci2_reference;
+}
+
+static void tb371fc_set_sdhci2_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->gic) {
+        error_setg(errp, "sdhci2-reference is fixed after machine creation");
+        return;
+    }
+    s->sdhci2_reference = value;
+}
+
 static void tb371fc_class_init(ObjectClass *oc, const void *data)
 {
     MachineClass *mc = MACHINE_CLASS(oc);
+
+    object_class_property_add_bool(oc, "sdhci2-reference",
+        tb371fc_get_sdhci2_reference, tb371fc_set_sdhci2_reference);
+    object_class_property_set_description(oc, "sdhci2-reference",
+        "Explicit SDHC2 v5 reference with generic SDHCI and an empty SD slot");
 
     mc->desc = "Experimental Lenovo TB371FC (SM8250 subset; A55/A77)";
     mc->init = tb371fc_init;
