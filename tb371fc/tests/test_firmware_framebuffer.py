@@ -14,7 +14,8 @@ import zlib
 
 WIDTH, HEIGHT, STRIDE = 2944, 1840, 11776
 BASE = 0x9c000000
-MAILBOX = 0x80070000
+# The generated board DTB occupies 0x80000000..0x80100000.
+MAILBOX = 0x80180000
 PALETTE = [(216, 79, 87), (49, 181, 165), (65, 125, 224), (230, 186, 74)]
 
 if not __debug__:
@@ -238,7 +239,7 @@ def main():
         probe = args.out / 'paint.elf'
         assembly = Path(__file__).parent / 'firmware-framebuffer/paint.S'
         subprocess.run([args.cc, '-nostdlib', '-static', '-Wl,--build-id=none',
-            '-Wl,-Ttext=0x80080000', str(assembly), '-o', str(probe)], check=True, timeout=30)
+            '-Wl,-Ttext=0x80200000', str(assembly), '-o', str(probe)], check=True, timeout=30)
         producer = Guest(args.qemu, args.out / 'tcg', probe=probe)
         guests.append(producer)
         producer.qmp('cont')

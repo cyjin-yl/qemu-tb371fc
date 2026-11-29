@@ -17,7 +17,7 @@ row:
     subs x1, x1, #1
     b.ne row
     dsb sy
-    ldr x0, =0x80070000
+    ldr x0, =0x80180000
     ldr w2, =0x46574231
     str w2, [x0]
     dsb sy
