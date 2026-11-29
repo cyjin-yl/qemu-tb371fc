@@ -18,7 +18,7 @@ from types import SimpleNamespace
 
 from test_dispcc_sm8250 import (
     CC, TYPE, DEVICE, DEFAULT_MACHINE, LOCK, PCAL, RESET_N, OUTCTRL,
-    LOCK_NS, XO, RAM, VMSTATE_BYTES, DispRig, configure_pll, output_on,
+    LOCK_NS, XO, PERIOD_UNIT, RAM, VMSTATE_BYTES, DispRig, configure_pll, output_on,
     receive_source, file_channels, digest, write_json, pll_rate,
     dispcc_payload, mdss_payload, unique_section, wait_migration,
 )
@@ -33,13 +33,13 @@ MAINLINE = 0x329a699c
 
 class StatusRig(DispRig):
     def __init__(self, qemu, directory, *, status=False, enabled=True,
-                 incoming=False):
+                 incoming=False, rpmh=False):
         self.expected_exit = 0
         self.closed = False
         self.status_capability = status
         super().__init__(SimpleNamespace(qemu=qemu, machine=DEFAULT_MACHINE),
                          directory, reference=True if enabled else None,
-                         incoming=incoming,
+                         incoming=incoming, rpmh=rpmh,
                          extra_globals=([TYPE + ".lucid-status-reference=on"]
                                         if status else ()))
 
@@ -155,19 +155,28 @@ def readonly_and_access_shape(r):
 
 
 def clocks_and_invalid_recipe(r):
+    # bi_tcxo is board-connected: use real RPMh votes, never override its input.
+    assert r.has_rpmh and r.period("bi_tcxo") == 0
+    r.run_one("xo.lvl", 1)
+    assert r.period("bi_tcxo") == PERIOD_UNIT // XO
     configure(r, 0)
     r.write(0x20, 0x429a699c)
     r.write(0x38, 1)
     r.step(50_000)
     assert r.read(STATUS[0]) == 0 and not r.pll(0, "locked")
     r.reset_device()
+    assert r.period("bi_tcxo") == 0
+    r.run_one("xo.lvl", 1)
+    assert r.period("bi_tcxo") == PERIOD_UNIT // XO
     configure(r, 0)
     r.write(0x38, 1)
     r.step(1000)
-    r.fixture("bi_tcxo", 0)
+    r.run_one("xo.lvl", 0)
+    assert r.period("bi_tcxo") == 0
     r.step(50_000)
     assert r.read(STATUS[0]) == 0 and not r.pll(0, "lock-pending")
-    r.fixture("bi_tcxo", XO)
+    r.run_one("xo.lvl", 1)
+    assert r.period("bi_tcxo") == PERIOD_UNIT // XO
     r.step(LOCK_NS - 1)
     assert r.read(STATUS[0]) == 0
     r.step(1)
@@ -369,7 +378,8 @@ def main():
               "physical_tablet_tested": False, "started": time.time()}
     try:
         for fun in (prepare_sequence, readonly_and_access_shape, clocks_and_invalid_recipe, sparse_views):
-            r = StatusRig(args.qemu, out / fun.__name__, status=True)
+            r = StatusRig(args.qemu, out / fun.__name__, status=True,
+                          rpmh=fun is clocks_and_invalid_recipe)
             try:
                 fun(r)
                 report["checks"].append({"name": fun.__name__, "passed": True})
