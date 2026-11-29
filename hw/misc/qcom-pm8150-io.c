@@ -94,7 +94,9 @@ static bool io_gpio_driving(QcomPM8150IOState *s, unsigned index)
     unsigned buffer = r[0x45] >> 4;
     bool value = r[0x44] & 0x80;
 
-    return (r[0x46] & 0x80) && (mode == 1 || mode == 2) &&
+    /* Strength zero is the Linux binding's digital no-drive setting. */
+    return (r[0x46] & 0x80) && (r[0x45] & 3) &&
+           (mode == 1 || mode == 2) &&
            (buffer == 0 || (buffer == 1 && !value) || (buffer == 2 && value));
 }
 
