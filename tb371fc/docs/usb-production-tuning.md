@@ -1,4 +1,4 @@
-# Production USB UNI TX tuning controls
+# Production USB TX tuning controls
 
 The captured 4.19.157 production kernel reads three secondary PHY words before
 starting PCS. This is an extra tuning/debug path absent from the currently
@@ -53,3 +53,44 @@ values, every rejected high-bit write, absence of readiness before the PLL
 recipe, loss of readiness after the auxiliary clock is removed, hardware
 reset clearing, normal migration, and rejection of malformed migration
 streams carrying bit 6 in each newly modeled field.
+
+## Primary combo PHY lanes
+
+The same production Image reaches the primary combo PHY once the USB primary
+GDSCR retain request is accepted. The coherent04 original-kernel observation
+records `msm_ssphy_qmp_init+0x4a0` reading primary offset `0x1308`, with the
+faulting instruction `0xb9400104`, `x9=0x1308` and `x3=0x3f`. The pinned Kona
+header identifies the complete two-lane software tuning group:
+
+| Combo PHY offset | Pinned binding suffix | Software field |
+| --- | --- | --- |
+| `0x1214` | `USB3_DP_QSERDES_TXA_TX_DRV_LVL` | Bits 5:0 |
+| `0x1308` | `USB3_DP_QSERDES_TXA_PRE_EMPH` | Bits 5:0 |
+| `0x120c` | `USB3_DP_QSERDES_TXA_TX_EMP_POST1_LVL` | Bits 5:0 |
+| `0x1614` | `USB3_DP_QSERDES_TXB_TX_DRV_LVL` | Bits 5:0 |
+| `0x1708` | `USB3_DP_QSERDES_TXB_PRE_EMPH` | Bits 5:0 |
+| `0x160c` | `USB3_DP_QSERDES_TXB_TX_EMP_POST1_LVL` | Bits 5:0 |
+
+The fixed extracted function contains actual `AND #0x3f` instructions for both
+lanes: at virtual addresses `0xffffff8008a1620c` and `0xffffff8008a16228`
+(drive level), `0xffffff8008a16264` and `0xffffff8008a16280` (pre-emphasis),
+and `0xffffff8008a162bc` and `0xffffff8008a162d8` (post-emphasis). The
+primary diagnostic loads span `0xffffff8008a16310` through
+`0xffffff8008a16388`. These instructions, rather than a sampled register
+value at the fault, establish the implemented software-field width.
+
+Both lanes use the same declared digital reference reset value of zero and
+the same finite six-bit software-field contract as the secondary UNI PHY.
+The two pre-emphasis words are newly accessible; the four previously retained
+drive/post-emphasis words now apply the observed six-bit restriction on writes
+and incoming state. Existing valid six-bit settings preserve their wire layout.
+The fixed PLL calibration table, status derivation, clock requirements and
+reset behavior are unchanged. A tuning read or write cannot supply a missing
+PLL recipe, assert pipe readiness, connect a device or complete a transfer.
+
+The ordinary primary-lane test exercises all six words, distinct settings,
+high-bit rejection without mutation, unsupported neighboring words, actual
+PLL readiness, auxiliary-clock loss and PHY reset. The existing normal
+save/load round trip also checks all six primary settings. These checks are
+component qualification; original-kernel and userspace results retain their
+own binary identities and must be reported separately.
