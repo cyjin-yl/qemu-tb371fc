@@ -301,7 +301,13 @@ bool tb371fc_secure_load(TB371FCSecureBoot *s, Object *owner,
         g_autofree char *name = g_strdup_printf("tb371fc.secure-ram.%u", i);
         TB371FCSecureRegion *r = &s->region[i];
 
-        memory_region_init_ram(&r->ram, owner, name, r->size, &error_fatal);
+        /*
+         * MachineState owns this region but is not a DeviceState. The
+         * migration-registering helper requires a device owner; native EL3
+         * already blocks migration, so retain ownership without registration.
+         */
+        memory_region_init_ram_flags_nomigrate(&r->ram, owner, name, r->size,
+                                               0, &error_fatal);
         memory_region_add_subregion(&s->memory, r->base, &r->ram);
     }
     for (unsigned i = 0; i < nseg; i++) {

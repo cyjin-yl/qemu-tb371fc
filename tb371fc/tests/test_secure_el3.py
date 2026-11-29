@@ -121,11 +121,16 @@ def main():
         proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=stderr)
         try:
             q = QMP(proc, sock)
-        except BaseException:
-            proc.terminate()
+        except BaseException as exc:
+            if proc.poll() is None:
+                proc.terminate()
             proc.wait(timeout=5)
             stderr.close()
-            raise
+            detail = (out / (name + ".stderr")).read_text(errors="replace")
+            raise RuntimeError(
+                f"QEMU {name} startup failed (exit {proc.returncode}): "
+                f"{detail.strip() or 'no stderr'}"
+            ) from exc
         return proc, q, stderr
 
     def finish(proc, q, stderr):
