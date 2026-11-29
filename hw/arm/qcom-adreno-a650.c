@@ -26,6 +26,7 @@
 #include "hw/arm/qcom-adreno-sqe.h"
 #include "hw/display/qcom-adreno-sp.h"
 #include "hw/display/qcom-adreno-raster.h"
+#include "hw/display/qcom-adreno-vulkan.h"
 #include "system/address-spaces.h"
 
 #define GPU_REG_COUNT (QCOM_ADRENO_A650_SIZE / 4)
@@ -148,6 +149,10 @@ struct QcomAdrenoA650State {
     uint8_t event_code;
     uint64_t cache_events;
     AdrenoSPResult sp_result;
+    char *sp_backend;
+    char *vulkan_socket;
+    bool use_vulkan;
+    AdrenoVulkanClient vulkan;
     uint64_t sp_dispatches;
     uint64_t sp_invocations;
     uint64_t sp_instructions;
@@ -919,6 +924,15 @@ static int adreno_sp_load_shader(QcomAdrenoA650State *s, uint32_t command)
     return 0;
 }
 
+static AdrenoSPStatus adreno_vulkan_group(void *opaque,
+    const AdrenoSPConfig *config, AdrenoSPGroupStorage *storage,
+    const uint8_t *shader, uint64_t *budget, AdrenoSPResult *result)
+{
+    QcomAdrenoA650State *s = opaque;
+    return adreno_vulkan_execute_group(&s->vulkan, config, storage,
+                                       shader, budget, result);
+}
+
 static int adreno_sp_dispatch(QcomAdrenoA650State *s)
 {
     static const AdrenoSPLimits limits = ADRENO_SP_DEFAULT_LIMITS;
@@ -928,14 +942,21 @@ static int adreno_sp_dispatch(QcomAdrenoA650State *s)
     if (s->faulted || s->dma_faulted) {
         return -1;
     }
+    AdrenoSPOps ops = adreno_sp_ops;
+    if (s->use_vulkan) {
+        ops.execute_workgroup = adreno_vulkan_group;
+    }
     adreno_busy(s, true);
-    status = adreno_sp_compute_dispatch(&adreno_sp_ops, s, &limits,
-                                         &s->sp_result);
+    status = adreno_sp_compute_dispatch(&ops, s, &limits, &s->sp_result);
     s->sp_instructions += s->sp_result.instructions;
     s->sp_global_bytes_read += s->sp_result.global_bytes_read;
     s->sp_global_bytes_written += s->sp_result.global_bytes_written;
     if (status != ADRENO_SP_COMPLETE) {
         s->sp_faults++;
+        if (status == ADRENO_SP_BACKEND_FAULT) {
+            qemu_log_mask(LOG_GUEST_ERROR, "adreno-a650: Vulkan backend: %s\n",
+                          s->vulkan.error);
+        }
         message = g_strdup_printf("SP %s: reg=0x%x va=0x%" PRIx64
                                   " pc=0x%" PRIx64 " instruction=0x%" PRIx64,
                                   adreno_sp_status_name(status),
@@ -1111,6 +1132,10 @@ static int adreno_pre_save(void *opaque)
 {
     QcomAdrenoA650State *s = opaque;
 
+    if (s->use_vulkan) {
+        error_report("adreno-a650: external Vulkan session migration is unsupported");
+        return -EINVAL;
+    }
     if (s->started || s->sp_state_used) {
         error_report("adreno-a650: active SQE/SP migration requires native "
                      "state serialization, which is not implemented");
@@ -1163,6 +1188,17 @@ static void adreno_realize(DeviceState *dev, Error **errp)
         error_setg(errp, "adreno-a650 requires realized GPU SMMU and CP aperture");
         return;
     }
+    const char *backend = s->sp_backend ? s->sp_backend : "cpu";
+    if (strcmp(backend, "cpu") && strcmp(backend, "vulkan")) {
+        error_setg(errp, "adreno-a650 sp-backend must be cpu or vulkan");
+        return;
+    }
+    s->use_vulkan = !strcmp(backend, "vulkan");
+    adreno_vulkan_client_init(&s->vulkan, s->vulkan_socket);
+    if (s->use_vulkan && !adreno_vulkan_client_probe(&s->vulkan)) {
+        error_setg(errp, "adreno-a650 Vulkan backend unavailable: %s", s->vulkan.error);
+        return;
+    }
     s->sp_fibers = g_new0(AdrenoIR3State, A650_SP_MAX_FIBERS);
     s->sp_local = g_malloc0(A650_SP_LOCAL_BYTES);
     s->dma_as = arm_smmuv2_get_dma_as(s->smmu, 0);
@@ -1177,6 +1213,8 @@ static void adreno_init(Object *obj)
     QcomAdrenoA650State *s = QCOM_ADRENO_A650(obj);
     SysBusDevice *sbd = SYS_BUS_DEVICE(obj);
 
+    s->sp_backend = g_strdup("cpu");
+    adreno_vulkan_client_init(&s->vulkan, NULL);
     memory_region_init_io(&s->mmio, obj, &adreno_mmio_ops, s,
                           "adreno-a650-gx", QCOM_ADRENO_A650_SIZE);
     sysbus_init_mmio(sbd, &s->mmio);
@@ -1211,6 +1249,20 @@ static void adreno_init(Object *obj)
                                    &s->sp_global_bytes_read, OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "sp-global-bytes-written",
                                    &s->sp_global_bytes_written, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "sp-vulkan-blocks", &s->vulkan.blocks,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "sp-vulkan-instructions",
+                                   &s->vulkan.instructions, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "sp-vulkan-memory-instructions",
+                                   &s->vulkan.memory_instructions, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "sp-vulkan-failures", &s->vulkan.failures,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint32_ptr(obj, "sp-vulkan-vendor", &s->vulkan.vendor_id,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint32_ptr(obj, "sp-vulkan-device", &s->vulkan.device_id,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint32_ptr(obj, "sp-vulkan-device-type", &s->vulkan.device_type,
+                                   OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "raster-draws", &s->raster_draws,
                                    OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "raster-fragments", &s->raster_fragments,
@@ -1227,6 +1279,7 @@ static void adreno_finalize(Object *obj)
 {
     QcomAdrenoA650State *s = QCOM_ADRENO_A650(obj);
 
+    adreno_vulkan_client_close(&s->vulkan);
     qcom_adreno_sqe_free(s->sqe);
     g_free(s->sp_fibers);
     g_free(s->sp_local);
@@ -1235,6 +1288,8 @@ static void adreno_finalize(Object *obj)
 }
 
 static const Property adreno_props[] = {
+    DEFINE_PROP_STRING("sp-backend", QcomAdrenoA650State, sp_backend),
+    DEFINE_PROP_STRING("vulkan-socket", QcomAdrenoA650State, vulkan_socket),
     DEFINE_PROP_LINK("smmu", QcomAdrenoA650State, smmu,
                      TYPE_ARM_SMMUV2, DeviceState *),
     DEFINE_PROP_LINK("cp-aperture", QcomAdrenoA650State, aperture,

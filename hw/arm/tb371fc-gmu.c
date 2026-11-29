@@ -55,6 +55,7 @@
 #define GMU_ICACHE_STATUS            0x1f409
 #define GMU_DCACHE_STATUS            0x1f40a
 #define GMU_SYS_BUS_CONFIG           0x1f40f
+#define GMU_READ_BUFFER_INVALIDATE   0x1f412
 #define GMU_CM3_SYSRESET             0x1f800
 #define GMU_CM3_BOOT_CONFIG          0x1f801
 #define GMU_CM3_IRQ_SETUP_0          0x1f803
@@ -87,6 +88,14 @@
 #define GMU_AO_HOST_INTERRUPT_STATUS 0x23b05
 #define GMU_AO_HOST_INTERRUPT_MASK   0x23b06
 #define GMU_AO_GPU_CX_BUSY_STATUS    0x23b0c
+#define GMU_AO_AHB_FENCE_CTRL        0x23b10
+#define GMU_AHB_FENCE_RANGE_0        0x23b11
+#define GMU_AHB_FENCE_RANGE_1        0x23b12
+#define GMU_AHB_FENCE_STATUS         0x23b13
+#define GMU_AHB_FENCE_STATUS_CLR     0x23b14
+#define GMU_AHB_FENCE_ALLOW          0
+#define GMU_AHB_FENCE_MODE_COMMITTED (1U << 4)
+#define GMU_AHB_FENCE_A650_RANGE_0   0x80a008a0U
 
 typedef struct GMURegisterWindow {
     MemoryRegion mr;
@@ -239,6 +248,7 @@ static bool gmu_shared_register(uint32_t reg)
     case GMU_ICACHE_STATUS:
     case GMU_DCACHE_STATUS:
     case GMU_SYS_BUS_CONFIG:
+    case GMU_READ_BUFFER_INVALIDATE:
     case GMU_CM3_SYSRESET:
     case GMU_CM3_BOOT_CONFIG:
     case GMU_CM3_IRQ_SETUP_0:
@@ -283,6 +293,11 @@ static bool gmu_shared_register(uint32_t reg)
     case 0x23b0a: /* GMU_CGC_DELAY_CNTL */
     case 0x23b0b: /* GMU_CGC_HYST_CNTL */
     case GMU_AO_GPU_CX_BUSY_STATUS:
+    case GMU_AO_AHB_FENCE_CTRL:
+    case GMU_AHB_FENCE_RANGE_0:
+    case GMU_AHB_FENCE_RANGE_1:
+    case GMU_AHB_FENCE_STATUS:
+    case GMU_AHB_FENCE_STATUS_CLR:
     case 0x23b0e: /* GPU_CX_BUSY_MASK */
     case 0x23b16: /* AO_SPARE_CNTL */
         return true;
@@ -328,7 +343,10 @@ static MemTxResult gmu_read(void *opaque, hwaddr offset, uint64_t *value,
     case GMU_CM3_IRQ_SETUP_2:
     case GMU_CM3_IRQ_SETUP_3:
     case GMU_WDOG_BOOT_CONFIG:
-        /* The captured firmware never reads these internal setup ports. */
+    case GMU_READ_BUFFER_INVALIDATE:
+    case GMU_AHB_FENCE_RANGE_1:
+    case GMU_AHB_FENCE_STATUS_CLR:
+        /* No readback contract is established for these setup/clear ports. */
         *value = 0;
         return gmu_unknown(s, reg, false, 0);
     case GMU_ALWAYS_ON_COUNTER_L:
@@ -351,6 +369,26 @@ static MemTxResult gmu_cache_maintain(TB371FCGMUState *s, uint32_t reg,
                                     uint32_t command)
 {
     uint32_t status;
+
+    if (reg == GMU_READ_BUFFER_INVALIDATE) {
+        /*
+         * Original InvalidateReadBuffer @0x1f74 writes 1 at @0x1f82,
+         * between DSB and DSB/ISB, before the HFI consumer reads queue
+         * indices (@0x660e). It has no completion/status read. This
+         * coherent model has no separate stale read-buffer contents;
+         * order memory before subsequent SMMU-translated queue loads.
+         * Do not change a queue index, firmware status, IRQ or ACK.
+         */
+        if (command != 1) {
+            return gmu_unknown(s, reg, true, command);
+        }
+        smp_mb();
+        s->cache_commands++;
+        qemu_log_mask(LOG_GUEST_ERROR,
+                      "tb371fc-gmu: coherent read-buffer invalidation "
+                      "pc=0x%08x\n", s->armv7m.cpu->env.regs[15]);
+        return MEMTX_OK;
+    }
 
     switch (reg) {
     case GMU_DCACHE_LINE_OP:
@@ -484,6 +522,42 @@ static MemTxResult gmu_write(void *opaque, hwaddr offset, uint64_t value,
         return gmu_unknown(s, reg, true, value);
     }
     switch (reg) {
+    case GMU_AO_AHB_FENCE_CTRL:
+        /*
+         * Vendor adreno.c and a6xx_gmu_suspend() establish 0 as ALLOW.
+         * Nonzero modes require actual external AHB transaction gating;
+         * do not accept them or synthesize their completion here.
+         * Original firmware @0x9214 polls STATUS[4] after a mode write,
+         * then clears that bit through STATUS_CLR. An ALLOW request is
+         * complete after the already-open model bus is ordered.
+         */
+        if (value != GMU_AHB_FENCE_ALLOW) {
+            return gmu_unknown(s, reg, true, value);
+        }
+        smp_mb();
+        *gmu_reg(s, reg) = GMU_AHB_FENCE_ALLOW;
+        *gmu_reg(s, GMU_AHB_FENCE_STATUS) |= GMU_AHB_FENCE_MODE_COMMITTED;
+        return MEMTX_OK;
+    case GMU_AHB_FENCE_RANGE_0:
+        /*
+         * a6xx_gmu_fw_start() supplies this exact A650 configuration.
+         * Retain it only in ALLOW mode. The range's field units have not
+         * been established, so this does not invent address comparisons
+         * or silently enable an unimplemented fenced mode.
+         */
+        if (*gmu_reg(s, GMU_AO_AHB_FENCE_CTRL) != GMU_AHB_FENCE_ALLOW ||
+            value != GMU_AHB_FENCE_A650_RANGE_0) {
+            return gmu_unknown(s, reg, true, value);
+        }
+        *gmu_reg(s, reg) = value;
+        return MEMTX_OK;
+    case GMU_AHB_FENCE_STATUS_CLR:
+        /* KMD clears dropped-write bits with 7; firmware clears bit 4. */
+        if (value & ~(7U | GMU_AHB_FENCE_MODE_COMMITTED)) {
+            return gmu_unknown(s, reg, true, value);
+        }
+        *gmu_reg(s, GMU_AHB_FENCE_STATUS) &= ~value;
+        return MEMTX_OK;
     case GMU_CM3_IRQ_SETUP_0:
     case GMU_CM3_IRQ_SETUP_1:
     case GMU_CM3_IRQ_SETUP_2:
@@ -493,6 +567,7 @@ static MemTxResult gmu_write(void *opaque, hwaddr offset, uint64_t value,
     case GMU_DCACHE_LINE_OP:
     case GMU_ICACHE_INVALIDATE:
     case GMU_DCACHE_INVALIDATE:
+    case GMU_READ_BUFFER_INVALIDATE:
         return gmu_cache_maintain(s, reg, value);
     case GMU_CM3_SYSRESET:
         *gmu_reg(s, reg) = value & 1;
@@ -531,6 +606,8 @@ static MemTxResult gmu_write(void *opaque, hwaddr offset, uint64_t value,
     case GMU_HOST2GMU_INTR_INFO_0 ... GMU_HOST2GMU_INTR_INFO_0 + 3:
     case GMU_AO_HOST_INTERRUPT_STATUS:
     case GMU_AO_GPU_CX_BUSY_STATUS:
+    case GMU_AHB_FENCE_RANGE_1:
+    case GMU_AHB_FENCE_STATUS:
     case GMU_ALWAYS_ON_COUNTER_L:
     case GMU_ALWAYS_ON_COUNTER_H:
     case GMU_DCACHE_LINE_STATUS:
@@ -596,6 +673,12 @@ static void gmu_reset(DeviceState *dev)
     TB371FCGMUState *s = TB371FC_GMU(dev);
 
     memset(s->regs, 0, sizeof(s->regs));
+    /*
+     * This model starts with the GPU AHB bus powered and unfenced. It is
+     * an explicit initial model configuration, not a sampled silicon
+     * reset value. No non-ALLOW transition is accepted by this model.
+     */
+    *gmu_reg(s, GMU_AO_AHB_FENCE_CTRL) = GMU_AHB_FENCE_ALLOW;
     s->held_reset = true;
     s->gpu_busy = false;
     s->cx_irq_setup = 0;

@@ -29,6 +29,7 @@ typedef enum AdrenoSPStatus {
     ADRENO_SP_STORAGE_FAULT,
     ADRENO_SP_IR3_FAULT,
     ADRENO_SP_BARRIER_FAULT,
+    ADRENO_SP_BACKEND_FAULT,
 } AdrenoSPStatus;
 
 typedef enum AdrenoSPAccessIntent {
@@ -68,6 +69,8 @@ typedef struct AdrenoSPGroupStorage {
     size_t constant_dwords;
 } AdrenoSPGroupStorage;
 
+struct AdrenoSPResult;
+
 typedef struct AdrenoSPOps {
     /* Register offsets are DWORD indices, not byte addresses. */
     bool (*read_reg)(void *opaque, uint32_t reg, uint32_t *value);
@@ -99,6 +102,14 @@ typedef struct AdrenoSPOps {
     /* Paired with every successful acquire, including faults and partial writes. */
     void (*finish_workgroup)(void *opaque, const uint32_t group[3],
                              const AdrenoSPGroupStorage *storage, bool completed);
+    /*
+     * Optional strict executor. NULL selects the native CPU implementation.
+     * A selected external executor must never fall back silently. Memory
+     * callbacks installed in each fiber remain authoritative for guest DMA.
+     */
+    AdrenoSPStatus (*execute_workgroup)(void *opaque,
+        const AdrenoSPConfig *config, AdrenoSPGroupStorage *storage,
+        const uint8_t *shader, uint64_t *budget, struct AdrenoSPResult *result);
 } AdrenoSPOps;
 
 typedef struct AdrenoSPLimits {

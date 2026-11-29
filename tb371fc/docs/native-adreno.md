@@ -23,6 +23,11 @@ precomputed output for the Adreno command stream.
   shared-memory stores, barriers, and global-memory LDG/STG forms. Register
   and local-memory storage persists between workgroups. Completion requires
   each invocation to execute END.
+- The optional Vulkan compute executor translates supported native IR3
+  integer ALU prefixes into SPIR-V and submits them to a selected physical
+  host GPU. Native memory and control instructions retain the existing
+  IR3/SMMU path. Selecting this executor does not replace the guest driver,
+  introduce another virtual GPU, or permit a software fallback.
 - Native dispatch and cache events require the matching event type, state
   identifier, HLSQ/PC sequence and actual work completion. Ring exhaustion
   does not generate a fabricated interrupt or timestamp. A DMA fault retains
@@ -78,16 +83,68 @@ It adds the raster wiring, portable draw reproduction, SSPP core and GMU
 initialization updates. A successful build does not make the draw test pass.
 Checkpoint `03677b0ff11d0ab7b4a3228f4ba0e41a54fd6573` additionally records the
 authored AFUC diagnostic and an updated comment, with no device logic change.
-The latest compiled checkpoint is `4c857746ca287abbf68d7d11b1c77f62efe9d095`,
-binary SHA-256 `c396716d195189c201065e5fb097d254885d3e8cd12c1d1d064143263bfa8900`.
-Its additional change supplies the original driver's A650 power inputs in
-the GMU diagnostic harness; it does not alter the shader implementation.
+The current integrated checkpoint is `d5fde416fb5176f724bbcd6bb55618246cf2e6ad`,
+binary SHA-256 `03f6e77dad36dfcdcb956b7f8839b8fcc77126696851564f266eb3d4c1d6630a`.
+It includes the optional physical-GPU compute executor, the original driver's
+A650 power inputs in the GMU harness, and the GMU memory-ordering operations
+needed for the actual firmware/HFI result below.
 
 This fixture deliberately isolates the command path from secure bootstrap.
 It is not evidence that the full original SQE startup, Android graphics or
 the physical GPU has passed. Separately, the original SQE startup executes
 its initialization instructions and stops explicitly at unsupported
 SETSECURE mode 2.
+
+## Native IR3 on a physical host GPU
+
+The default `sp-backend=cpu` retains the native instruction interpreter.
+`sp-backend=vulkan` selects a bounded hybrid executor for compute: one
+invocation per workgroup, full-width 32-bit MOV/COV, ADD.U/ADD.S and XOR.B.
+Its emitted shader loads runtime register inputs and performs the arithmetic
+on the selected physical GPU. Only written GPRs are committed after a real
+Vulkan fence and a shader-to-host visibility barrier. Unsupported ALU forms,
+unconfirmed GPU submissions and transport failures do not fall back to CPU
+arithmetic. Native LDG/STG retain actual SMMU checks and partial writes;
+raster VS/FS still run in the native CPU interpreter.
+
+Worker compilation, private-socket setup, device selection and failure
+semantics are described in [the backend README](../../contrib/adreno/README.md).
+The portable integrated diagnostic is:
+
+```sh
+python3 tb371fc/tests/test_adreno_a650_vulkan.py \
+  --qemu /path/to/qemu-system-aarch64 --sqe /path/to/private/a650_sqe.fw \
+  --socket /private/task/adreno.sock --out /path/to/new-vulkan-results
+```
+
+It uses the same native shader with two guest input pages, then repeats it
+with a read-only output page and a store crossing into a read-only page.
+The test invokes the original CP_EXEC_CS handler through the diagnostic
+bootstrap; it never calls the helper protocol directly. Correct output,
+physical-device identity, completed GPU blocks, SMMU fault address and all
+guard bytes must agree.
+
+All four cases passed on the current integrated binary with an actual Intel
+Arc A380 (`8086:56a5`, Vulkan physical-device type 2). Each case completed two
+GPU blocks containing seven native ALU instructions, with no backend failure.
+The identical shader first loads its operands from guest RAM; the two input
+pairs produce different ADD/XOR results on the GPU:
+
+| Case | Guest input words | Output bytes / fault | Committed bytes | Completed dispatches |
+| --- | --- | --- | ---: | ---: |
+| Read/write A | `fffffff0`, `00000030` | `20000000c0ffffff` | 8 | 1 |
+| Read/write B | `11223344`, `55667788` | `ccaa8866cc444444` | 8 | 1 |
+| Read-only output | Same as A | Unchanged; SMMU permission fault at `0x21ffe` | 0 | 0 |
+| Cross-page store | Same as A | Prefix `2000`; permission fault at `0x22000` | 2 | 0 |
+
+All 8 KiB of output and guard storage match in every case. Successful runs
+execute all ten native instructions through END and return the CP to WAITIN;
+the denied stores stop after eight completed instructions. The worker binary
+SHA-256 is `e3a8a9269802df02104bff97b5426412b6f8c5fa8f80389871d01116b195a1d8`.
+The compiler also passed five focused groups and four Vulkan 1.1 SPIR-V
+validation cases; the default CPU SP executor passed its seven regression
+groups. These results establish actual physical-host-GPU execution for this
+subset. They do not establish faster execution or Android graphics acceleration.
 
 ## Raster execution and the original draw frontier
 
@@ -146,11 +203,30 @@ unimplemented; a single-context test does not resolve that uncertainty.
 
 The unchanged original GMU firmware executes its DCache/ICache maintenance,
 the captured CX interrupt-route initialization, and external instructions
-through SID 5 SMMU translation beyond the 16 KiB ITCM. The latest run reaches
-its own write of `HFI_CTRL_STATUS=1` and stops at an unimplemented read of
-`GMU_AO_AHB_FENCE_CTRL` (GPU register `0x23b10`, CM3 PC `0x93e8`). Ready
-`0x100` and the firmware version reply are still absent. HFI enable alone is
-not successful startup. There is no actual SID 5 SMMU fault in this run.
+through SID 5 SMMU translation beyond the 16 KiB ITCM. On the current binary
+it writes `HFI_CTRL_STATUS=1`, writes ready `0x100` at CM3 PC `0x8cb2`, and
+answers the host's real HFI FW_VER request with
+`[00010401 00100201 00000000 20010008]`. The reply contains a successful status
+and firmware version `0x20010008`. The isolated run exits successfully after
+this round trip; its trace has no unsupported MMIO operation or SMMU fault.
+
+```sh
+/path/to/qemu-system-aarch64 -M tb371fc-gmu-harness \
+  -accel tcg,thread=single -m 64M -kernel /path/to/private/a650_gmu.bin \
+  -display none -serial none -monitor none -no-reboot
+```
+
+This proves firmware boot and one HFI transaction. It does not exercise the
+subsequent PERF_TBL, BW_VOTE_TBL and CORE_FW_START sequence or Android's GPU
+driver. The firmware image SHA-256 is
+`df79fa8482fcc7587bb239b9c9e2b24bce4729893b990fe3f82b30da8175b01c`.
+
+The model starts with the GPU AHB bus powered and unfenced, an explicit
+initial condition rather than an asserted physical reset value. ALLOW-mode
+requests perform real ordering; unsupported nonzero fence modes fault
+without changing control/status. The firmware's InvalidateReadBuffer command
+orders the coherent RAM model before queue loads; it does not edit queue
+indices, ready bits, interrupts or reply contents.
 
 An earlier ResourceMgrInit assertion exposed omitted AP startup inputs in the
 diagnostic harness. Supplying the original A650 driver's IFPC/RPMh/FAL inputs
@@ -196,8 +272,9 @@ Authenticated PAS/ZAP loading and SETSECURE transitions, several internal
 SQE controls, complete shader/texture/raster operations, and DPU/DSC/DSI
 scanout remain incomplete. The SMMUv2 API currently checks read/write
 permissions; separate shader execute/XN enforcement is not claimed.
-Instruction interpretation runs on the host CPU. A host-GPU acceleration
-backend is not implemented.
+The default interpreter runs on the host CPU. The optional physical-GPU
+executor covers the bounded integer compute subset above; complete shader,
+graphics and display acceleration remain unimplemented.
 
 The 600-second six-LUN Android diagnostic reaches first- and second-stage
 init without an observed kernel panic, but does not reach boot completion or

@@ -336,7 +336,9 @@ AdrenoSPStatus adreno_sp_compute_dispatch(const AdrenoSPOps *ops, void *opaque,
                     }
                     r->groups_started++;
                     r->invocations_started += c->local_invocations;
-                    r->status = execute_group(c, &storage, shader, &budget, r);
+                    r->status = ops->execute_workgroup ?
+                        ops->execute_workgroup(opaque, c, &storage, shader, &budget, r) :
+                        execute_group(c, &storage, shader, &budget, r);
                     for (uint32_t i = 0; i < c->local_invocations; i++) {
                         AdrenoIR3State *s = &storage.fibers[i];
                         r->invocations_completed += s->status == ADRENO_IR3_END;
@@ -372,7 +374,7 @@ const char *adreno_sp_status_name(AdrenoSPStatus status)
     static const char *const names[] = {
         "complete", "bad-argument", "register-fault", "bad-config",
         "unsupported-config", "resource-limit", "shader-fetch-fault",
-        "storage-fault", "ir3-fault", "barrier-fault",
+        "storage-fault", "ir3-fault", "barrier-fault", "backend-fault",
     };
     return (unsigned)status < sizeof(names) / sizeof(names[0]) ?
            names[status] : "invalid-status";

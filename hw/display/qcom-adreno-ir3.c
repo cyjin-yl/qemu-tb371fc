@@ -1152,7 +1152,7 @@ const char *adreno_ir3_status_name(AdrenoIR3Status status)
     static const char *const names[] = {
         "running", "end", "unsupported", "bad-encoding", "bad-register",
         "bad-constant", "bad-branch", "numeric-range", "instruction-budget",
-        "bad-memory", "wait-barrier", "global-memory-fault",
+        "bad-memory", "wait-barrier", "global-memory-fault", "backend-fault",
     };
     return (unsigned)status < sizeof(names) / sizeof(names[0]) ?
            names[status] : "invalid-status";

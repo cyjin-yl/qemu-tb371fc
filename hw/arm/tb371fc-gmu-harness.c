@@ -347,6 +347,7 @@ static void harness_start(void *opaque)
     gmu_write_reg(0x1f801, 2);          /* TCM_BOOT */
     gmu_write_reg(0x1f985, HFI_VA);
     gmu_write_reg(0x1f984, 1);
+    gmu_write_reg(0x23b11, 0x80a008a0); /* Original GMU_FENCE_RANGE_MASK */
     gmu_write_reg(0x1f82d, 0x4052);
     gmu_write_reg(0x1f982, 0x06050200); /* A650 v2 chip ID */
     gmu_write_reg(0x1f900, LOG_VA);

@@ -24,6 +24,7 @@ typedef enum AdrenoIR3Status {
     ADRENO_IR3_BAD_MEMORY,
     ADRENO_IR3_WAIT_BARRIER,
     ADRENO_IR3_GLOBAL_FAULT,
+    ADRENO_IR3_BACKEND_FAULT,
 } AdrenoIR3Status;
 
 typedef struct AdrenoIR3GlobalOps {
