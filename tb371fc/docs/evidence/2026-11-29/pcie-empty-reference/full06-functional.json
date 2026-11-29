@@ -1,0 +1,55 @@
+{
+  "qemu_sha256": "5b5374d57a1950dac59ca24008f84e20659fdec582d9bb2d54fad0d98e2f70b1",
+  "test_sha256": "655a27de5ce259c34f9a49b86e059cb1a81611e7ce8f425580b12614d7a034bd",
+  "capture_sha256": "8af8779254a44808cc42a187469db5d33f714524260f169266ad115e2fc6f510",
+  "checks": [
+    {
+      "name": "default_profile_unmapped",
+      "passed": true,
+      "qemu_returncode": 0,
+      "child_reaped": true
+    },
+    {
+      "name": "actual_vendor_control_path_empty_link",
+      "passed": true,
+      "qemu_returncode": 0,
+      "child_reaped": true
+    },
+    {
+      "name": "absent_or_wrong_calibration_never_qualifies",
+      "passed": true,
+      "qemu_returncode": 0,
+      "child_reaped": true
+    },
+    {
+      "name": "clock_dependencies_have_distinct_roles",
+      "passed": true,
+      "qemu_returncode": 0,
+      "child_reaped": true
+    },
+    {
+      "name": "rejected_accesses_preserve_state",
+      "passed": true,
+      "qemu_returncode": 0,
+      "child_reaped": true
+    },
+    {
+      "name": "reset_and_power_require_reprogramming",
+      "passed": true,
+      "qemu_returncode": 0,
+      "child_reaped": true
+    },
+    {
+      "name": "actual_migration_ready_and_pending",
+      "passed": true,
+      "detail": {
+        "retained_phy_words": 235,
+        "pending_timer_completed": true
+      }
+    }
+  ],
+  "passed": true,
+  "guest_cpu_executed": false,
+  "binary_unchanged": true,
+  "elapsed_seconds": 8.949
+}

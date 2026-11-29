@@ -1,0 +1,64 @@
+{
+  "owner": "/root/qemu_devices",
+  "time": 1795926873.6186628,
+  "files": {
+    "build-result.json": {
+      "source": "/work/qemu-final-userspace-1248/coherent03/build-result.json",
+      "bytes": 10444,
+      "sha256": "4d07cbde247b830814ba9ac402212a8e92b280e16dc5fe499f1f5ad1d16e90e3"
+    },
+    "device-suites.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c3g1/result.json",
+      "bytes": 41888,
+      "sha256": "da224133787070f9398c8a81e445d9ec4a4c67d2a1666b8cd16ee0fd05accdce"
+    },
+    "psci-result.json": {
+      "source": "/work/qemu-psci-upstream-1248/coherent03-001/result.json",
+      "bytes": 15092,
+      "sha256": "2dbbcb11b46d0c9792dcc0fbdfdc4473f436a62404996fe0ea082cda8afafba2"
+    },
+    "psci-cpuidle-result.json": {
+      "source": "/work/qemu-psci-upstream-1248/coherent03-001/cpuidle/result.json",
+      "bytes": 16848,
+      "sha256": "728ef8b3696a9bb4db21b3e8764745fb655b8640ac16f8db6ea30523d3b445fd"
+    },
+    "psci-wake-result.json": {
+      "source": "/work/qemu-psci-upstream-1248/coherent03-001/wake-provider/result.json",
+      "bytes": 3934,
+      "sha256": "3d1e2aecaaec1426bb56df0573f7616b8ed18f2382d2fe86b64680ac19bf7e38"
+    },
+    "psci-completion.json": {
+      "source": "/work/qemu-psci-upstream-1248/coherent03-001/completion.json",
+      "bytes": 1105,
+      "sha256": "51f350796334581c85919fbaeeef3044c5ee204596050ff18b907716c43908c5"
+    },
+    "native-result.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/result.json",
+      "bytes": 71395,
+      "sha256": "6fe819df95344bfbc406fc2c51b06d428a0eb0df2df23cd3bb6327bd45df7b28"
+    },
+    "upstream-8d3-inclusion.json": {
+      "source": "/work/qemu-upstream-reconcile-1248/latest-8d3/conclusion.json",
+      "bytes": 13870,
+      "sha256": "2ed773688322b2ca533a5524bf6e0c3722a22aab0d66b9b1dfb125143b913f3f"
+    },
+    "upstream-8d3-merge.json": {
+      "source": "/work/qemu-final-userspace-1248/upstream-8d3-merge-result.json",
+      "bytes": 963,
+      "sha256": "32485d2742621f4193aafd22e4ca867e382205a58bdf5764886c6d3ac484289b"
+    },
+    "README.md": {
+      "bytes": 2234,
+      "sha256": "6e528e7273a3daf1ba71d367c3d68199ef31afd2b95fc972a8602d426db0fc33"
+    },
+    "native-summary.json": {
+      "bytes": 1264,
+      "sha256": "3631253f0db3afbd21a379f64deb6b4ca2c13979787ce96a760ea62c1d1b108f"
+    }
+  },
+  "immutable_source_receipts_copied_byte_for_byte": true,
+  "binary_sha256": "1c3a2bc77051ef4615e768678af473a2329a9d6a16f1d6288d758b688b2b8950",
+  "device_checks": 620,
+  "android_userspace_passed": false,
+  "standalone_gdsc_retention_qualified": false
+}

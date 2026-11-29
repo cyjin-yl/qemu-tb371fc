@@ -1,0 +1,23 @@
+{
+  "complete-manifest.json": {
+    "source": "/work/qemu-upstream-reconcile-1248/complete-manifest.json",
+    "sha256": "5f3424e6eb747250b4afb2f2bd10bf0c76e704f69d2c992a2112a763ea7fefaf",
+    "bytes": 15813
+  },
+  "ci-plan-delta.json": {
+    "source": "/work/qemu-upstream-reconcile-1248/ci-plan-delta.json",
+    "sha256": "a24b396c816f52eae93c3b9eba8429b79fd1a38a65e56497f7accc587aff5759",
+    "bytes": 1848
+  },
+  "merge-review.md": {
+    "source": "/work/qemu-upstream-reconcile-1248/merge-review.md",
+    "sha256": "af6c363b79c44762feb2b91f1a6a64671eb15df16841d4e991c01dbdd8ca3059",
+    "bytes": 6242
+  },
+  "merge-review.json": {
+    "source": "/work/qemu-upstream-reconcile-1248/merge-review.json",
+    "sha256": "1e2676189308e76af88537ab3dc684bba50ad404ef3e39161455893847bbfa14",
+    "bytes": 60033
+  },
+  "scope": "Historical independent source review and CI-contract validation. Runtime proof for the new binary is separate and pending."
+}

@@ -1,0 +1,137 @@
+{
+  "active_qemu_before": [],
+  "cgroup_before_guest": {
+    "cpu.max": "200000 100000",
+    "memory.current": "28729344",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+    "memory.max": "8589934592",
+    "memory.swap.max": "0"
+  },
+  "created_utc": "2026-11-29T06:49:03.299337+00:00",
+  "guest_started": false,
+  "imports_verified": [
+    "launch_second_stage",
+    "second_stage_inputs",
+    "native_dt"
+  ],
+  "input_paths_writable": false,
+  "ldd": {
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "\tlinux-vdso.so.1 (0x000073b453876000)\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x000073b452c18000)\n\tlibfdt.so.1 => /lib/x86_64-linux-gnu/libfdt.so.1 (0x000073b452c0d000)\n\tlibgcrypt.so.20 => /work/qemu-psci-full02-1248-20261129-01/lib/libgcrypt.so.20 (0x000073b452a70000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x000073b452980000)\n\tlibglib-2.0.so.0 => /lib/x86_64-linux-gnu/libglib-2.0.so.0 (0x000073b452825000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x000073b452631000)\n\tlibgpg-error.so.0 => /work/qemu-psci-full02-1248-20261129-01/lib/libgpg-error.so.0 (0x000073b452607000)\n\t/lib64/ld-linux-x86-64.so.2 (0x000073b453878000)\n\tlibatomic.so.1 => /lib/x86_64-linux-gnu/libatomic.so.1 (0x000073b4525fd000)\n\tlibpcre2-8.so.0 => /lib/x86_64-linux-gnu/libpcre2-8.so.0 (0x000073b45254e000)\n"
+  },
+  "media_content_hash_policy": "The unchanged run.py will hash current media including one full 4GiB rootfs before starting QEMU; this namespace preflight compares file identity without a second large scan.",
+  "media_namespace_stat": {
+    "dtb": {
+      "bytes": 126961,
+      "ctime_ns": 1795912892230310116,
+      "dev": 53,
+      "ino": 4126846,
+      "mtime_ns": 1795912892230310116,
+      "path": "/work/r7-debug-uart-dtb-1248-20261129-02/board-debug-uart.dtb"
+    },
+    "initramfs": {
+      "bytes": 32410635,
+      "ctime_ns": 1795912963041551852,
+      "dev": 53,
+      "ino": 4128282,
+      "mtime_ns": 1795912963041551852,
+      "path": "/work/r7-uart-icc-media-1248-20261129-02/initramfs-r7-uart-icc-same-build.img"
+    },
+    "kernel": {
+      "bytes": 41228296,
+      "ctime_ns": 1795912160170380887,
+      "dev": 53,
+      "ino": 4126223,
+      "mtime_ns": 1795912160170380887,
+      "path": "/work/r7-uart-icc-1248-20261129-01/artifacts/Image"
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "ctime_ns": 1795917897410886145,
+      "dev": 53,
+      "ino": 4182316,
+      "mtime_ns": 1795917897410886145,
+      "path": "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4"
+    }
+  },
+  "mountinfo": [
+    "7628 7617 0:53 /tb371fc-build-20261123 /work ro,noatime - zfs rpool/hot rw,xattr,posixacl,casesensitive",
+    "7632 7628 0:53 /tb371fc-build-20261123/r7-native-psci-init-1248-20261129-16 /work/r7-native-psci-init-1248-20261129-16 rw,noatime - zfs rpool/hot rw,xattr,posixacl,casesensitive"
+  ],
+  "own_output_directory_writable": true,
+  "passed": true,
+  "python": "3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0]",
+  "runtime_creation": {
+    "argv": [
+      "sudo",
+      "-n",
+      "pct",
+      "exec",
+      "102",
+      "--",
+      "docker",
+      "run",
+      "-d",
+      "--name",
+      "tb371fc-linux-runtime-1248",
+      "--memory",
+      "8g",
+      "--memory-swap",
+      "8g",
+      "--cpus",
+      "2",
+      "--network",
+      "none",
+      "--label",
+      "tb371fc.owner=/root/lun_connect",
+      "--label",
+      "tb371fc.run=linux16",
+      "--label",
+      "tb371fc.scope=normal-native-userspace",
+      "--mount",
+      "type=bind,src=/tank/hot/tb371fc-build-20261123,dst=/work,readonly",
+      "--mount",
+      "type=bind,src=/tank/hot/tb371fc-build-20261123/r7-native-psci-init-1248-20261129-16,dst=/work/r7-native-psci-init-1248-20261129-16",
+      "sha256:fb12f4c02e029303b49c18dd617ee965b9506ec85a0da93f023fe0ee97970f0f",
+      "sleep",
+      "infinity"
+    ],
+    "container_id": "3735a5187a7c23cccb14a1bdc0d011b6809618bff5880e9f8649c508ac2a42e0",
+    "container_name": "tb371fc-linux-runtime-1248",
+    "created_utc": "2026-11-29T06:48:11.124532+00:00",
+    "credentials_or_existing_container_snapshot_used": false,
+    "guest_started": false,
+    "host_memory_before": {
+      "MemAvailable": 26220929024,
+      "MemFree": 24852377600
+    },
+    "image_id": "sha256:fb12f4c02e029303b49c18dd617ee965b9506ec85a0da93f023fe0ee97970f0f",
+    "memory_bytes": 8589934592,
+    "memory_swap_total_bytes": 8589934592,
+    "mounts": [
+      {
+        "Destination": "/work",
+        "RW": false,
+        "Source": "/tank/hot/tb371fc-build-20261123",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/work/r7-native-psci-init-1248-20261129-16",
+        "RW": true,
+        "Source": "/tank/hot/tb371fc-build-20261123/r7-native-psci-init-1248-20261129-16",
+        "Type": "bind"
+      }
+    ],
+    "nano_cpus": 2000000000,
+    "network_mode": "none",
+    "schema": "tb371fc-linux16-runtime-creation-v1"
+  },
+  "same_media_inode_stat_as_ssd_namespace": true,
+  "schema": "tb371fc-linux16-runtime-preflight-v1",
+  "version": {
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "QEMU emulator version 11.1.3\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers\n"
+  }
+}

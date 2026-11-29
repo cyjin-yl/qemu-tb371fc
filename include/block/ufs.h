@@ -4,6 +4,49 @@
 #define BLOCK_UFS_H
 
 #include "hw/core/registerfields.h"
+#include "qemu/bswap.h"
+
+#define UFS_CRYPTO_NUM_CAPABILITIES 1
+#define UFS_CRYPTO_NUM_SLOTS 32
+#define UFS_CRYPTO_CONFIG_ENTRY_SIZE 128
+#define UFS_CRYPTO_KEY_SIZE 64
+#define UFS_CRYPTO_CONFIG_BASE 0x2000
+#define UFS_CRYPTO_KEY_DWORD_COUNT 16
+#define UFS_CRYPTO_CONFIG_DWORD_INDEX 16
+#define UFS_CRYPTO_VENDOR_DWORD_INDEX 17
+#define UFS_CRYPTO_CONFIG_DWORD_COUNT 32
+
+#define UFS_CRYPTO_ALGORITHM_AES_XTS 0x00
+#define UFS_CRYPTO_KEY_SIZE_256 0x03
+#define UFS_CRYPTO_SDUS_512 0x01
+#define UFS_CRYPTO_SDUS_4096 0x08
+#define UFS_CRYPTO_CONFIGURATION_ENABLE 0x80
+
+typedef struct QEMU_PACKED UfsCryptoCapabilities {
+    uint8_t num_crypto_capabilities;
+    uint8_t config_count;
+    uint8_t reserved;
+    uint8_t config_array_ptr;
+} UfsCryptoCapabilities;
+
+typedef struct QEMU_PACKED UfsCryptoCapability {
+    uint8_t algorithm_id;
+    uint8_t sdus_mask;
+    uint8_t key_size;
+    uint8_t reserved;
+} UfsCryptoCapability;
+
+typedef struct QEMU_PACKED UfsCryptoConfigEntry {
+    uint8_t crypto_key[UFS_CRYPTO_KEY_SIZE];
+    uint8_t data_unit_size;
+    uint8_t crypto_capability_index;
+    uint8_t reserved_1;
+    uint8_t config_enable;
+    uint8_t reserved_multi_host;
+    uint8_t reserved_2;
+    uint8_t vendor_specific[2];
+    uint8_t reserved_3[56];
+} UfsCryptoConfigEntry;
 
 typedef struct QEMU_PACKED UfsReg {
     uint32_t cap;
@@ -46,7 +89,8 @@ typedef struct QEMU_PACKED UfsReg {
     uint32_t rsvd7[4];
     uint32_t rsvd8[16];
     uint32_t ccap;
-    uint32_t rsvd9[127];
+    uint32_t crypto_cap[UFS_CRYPTO_NUM_CAPABILITIES];
+    uint32_t rsvd9[126];
     uint32_t config;
     uint32_t rsvd10[3];
     uint32_t rsvd11[28];
@@ -147,6 +191,7 @@ REG32(UCMDARG1, offsetof(UfsReg, ucmdarg1))
 REG32(UCMDARG2, offsetof(UfsReg, ucmdarg2))
 REG32(UCMDARG3, offsetof(UfsReg, ucmdarg3))
 REG32(CCAP, offsetof(UfsReg, ccap))
+REG32(CRYPTOCAP, offsetof(UfsReg, crypto_cap[0]))
 REG32(CONFIG, offsetof(UfsReg, config))
     FIELD(CONFIG, QT, 0, 1)
 REG32(MCQCONFIG, offsetof(UfsReg, mcqconfig))
@@ -239,6 +284,9 @@ REG32(SQRTS, offsetof(UfsMcqSqReg, rts))
     FIELD(SQRTS, STS, 0, 1)
     FIELD(SQRTS, CUS, 1, 1)
     FIELD(SQRTS, RTC, 4, 4)
+
+#define UFS_MCQ_SQ_STOP (1U << 0)
+#define UFS_MCQ_SQ_ICU  (1U << 1)
 
 typedef struct QEMU_PACKED UfsMcqCqReg {
     uint32_t hp;
@@ -705,7 +753,7 @@ enum UtpOcsCodes {
 };
 
 enum {
-    UFS_MASK_OCS = 0xFF,
+    UFS_MASK_OCS = 0x0F,
 };
 
 /*
@@ -764,6 +812,67 @@ typedef struct QEMU_PACKED UtpTransferReqDesc {
     uint16_t prd_table_length;
     uint16_t prd_table_offset;
 } UtpTransferReqDesc;
+
+#define UFS_UTRD_CCI_SHIFT 0
+#define UFS_UTRD_CCI_MASK 0xff
+#define UFS_UTRD_CRYPTO_ENABLE_SHIFT 23
+#define UFS_UTRD_INTERRUPT_SHIFT 24
+#define UFS_UTRD_DATA_DIRECTION_SHIFT 25
+#define UFS_UTRD_DATA_DIRECTION_MASK 0x3
+#define UFS_UTRD_COMMAND_TYPE_SHIFT 28
+#define UFS_UTRD_COMMAND_TYPE_MASK 0xf
+
+static inline uint8_t
+ufs_utrd_get_command_type(const UtpTransferReqDesc *utrd)
+{
+    return (le32_to_cpu(utrd->header.dword_0) >>
+            UFS_UTRD_COMMAND_TYPE_SHIFT) & UFS_UTRD_COMMAND_TYPE_MASK;
+}
+
+static inline uint8_t
+ufs_utrd_get_data_direction(const UtpTransferReqDesc *utrd)
+{
+    return (le32_to_cpu(utrd->header.dword_0) >>
+            UFS_UTRD_DATA_DIRECTION_SHIFT) & UFS_UTRD_DATA_DIRECTION_MASK;
+}
+
+static inline bool ufs_utrd_get_interrupt(const UtpTransferReqDesc *utrd)
+{
+    return le32_to_cpu(utrd->header.dword_0) &
+           (1U << UFS_UTRD_INTERRUPT_SHIFT);
+}
+
+static inline bool ufs_utrd_get_crypto_enable(const UtpTransferReqDesc *utrd)
+{
+    return le32_to_cpu(utrd->header.dword_0) &
+           (1U << UFS_UTRD_CRYPTO_ENABLE_SHIFT);
+}
+
+static inline uint8_t ufs_utrd_get_cci(const UtpTransferReqDesc *utrd)
+{
+    return (le32_to_cpu(utrd->header.dword_0) >> UFS_UTRD_CCI_SHIFT) &
+           UFS_UTRD_CCI_MASK;
+}
+
+static inline uint64_t ufs_utrd_get_dun(const UtpTransferReqDesc *utrd)
+{
+    return le32_to_cpu(utrd->header.dword_1) |
+           ((uint64_t)le32_to_cpu(utrd->header.dword_3) << 32);
+}
+
+static inline uint8_t ufs_utrd_get_ocs(const UtpTransferReqDesc *utrd)
+{
+    return le32_to_cpu(utrd->header.dword_2) & UFS_MASK_OCS;
+}
+
+static inline void ufs_utrd_set_ocs(UtpTransferReqDesc *utrd, uint8_t ocs)
+{
+    uint32_t dword_2 = le32_to_cpu(utrd->header.dword_2);
+
+    dword_2 &= ~UFS_MASK_OCS;
+    dword_2 |= ocs & UFS_MASK_OCS;
+    utrd->header.dword_2 = cpu_to_le32(dword_2);
+}
 
 /*
  * UTMRD structure.
@@ -1362,7 +1471,39 @@ typedef struct QEMU_PACKED UfsCqEntry {
 
 static inline void _ufs_check_size(void)
 {
+    QEMU_BUILD_BUG_ON(sizeof(UfsCryptoCapabilities) != 4);
+    QEMU_BUILD_BUG_ON(
+        offsetof(UfsCryptoCapabilities, num_crypto_capabilities) != 0);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoCapabilities, config_count) != 1);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoCapabilities, reserved) != 2);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoCapabilities, config_array_ptr) != 3);
+    QEMU_BUILD_BUG_ON(sizeof(UfsCryptoCapability) != 4);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoCapability, algorithm_id) != 0);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoCapability, sdus_mask) != 1);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoCapability, key_size) != 2);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoCapability, reserved) != 3);
+    QEMU_BUILD_BUG_ON(sizeof(UfsCryptoConfigEntry) !=
+                      UFS_CRYPTO_CONFIG_ENTRY_SIZE);
+    QEMU_BUILD_BUG_ON(UFS_CRYPTO_KEY_DWORD_COUNT * sizeof(uint32_t) !=
+                      UFS_CRYPTO_KEY_SIZE);
+    QEMU_BUILD_BUG_ON(UFS_CRYPTO_CONFIG_DWORD_COUNT * sizeof(uint32_t) !=
+                      UFS_CRYPTO_CONFIG_ENTRY_SIZE);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoConfigEntry, crypto_key) != 0);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoConfigEntry, data_unit_size) != 64);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoConfigEntry,
+                               crypto_capability_index) != 65);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoConfigEntry, reserved_1) != 66);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoConfigEntry, config_enable) != 67);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoConfigEntry, reserved_multi_host) !=
+                      68);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoConfigEntry, reserved_2) != 69);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoConfigEntry, vendor_specific) != 70);
+    QEMU_BUILD_BUG_ON(offsetof(UfsCryptoConfigEntry, reserved_3) != 72);
     QEMU_BUILD_BUG_ON(sizeof(UfsReg) != 0x38C);
+    QEMU_BUILD_BUG_ON(offsetof(UfsReg, ccap) != 0x100);
+    QEMU_BUILD_BUG_ON(offsetof(UfsReg, crypto_cap[0]) != 0x104);
+    QEMU_BUILD_BUG_ON(offsetof(UfsReg, config) != 0x300);
+    QEMU_BUILD_BUG_ON(offsetof(UfsReg, mcqconfig) != 0x380);
     QEMU_BUILD_BUG_ON(sizeof(UfsMcqReg) != 64);
     QEMU_BUILD_BUG_ON(sizeof(UfsMcqSqReg) != 20);
     QEMU_BUILD_BUG_ON(sizeof(UfsMcqCqReg) != 8);

@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "returncode": 0,
+  "host_only": true,
+  "guest_started": false,
+  "tests": 54,
+  "ci_sha256": "56377808c4c23e3845bb700f7019ee1302ae89d63fe72f9ce2fe5eb752af0b65",
+  "unit_sha256": "0c291b64babd681010a0ef4137b692dc99e81c3128f06055055d221193d2772a",
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "4a54a547e626ca2a829fc17ab4777efe4e9299f5f8f98ec8d0871ca7d75e2207"
+}

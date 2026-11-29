@@ -1,0 +1,15 @@
+{
+  "command": [
+    "/usr/bin/python3",
+    "-B",
+    "tb371fc/scripts/test_ci_device_tests.py",
+    "-v"
+  ],
+  "guest_started": false,
+  "passed": true,
+  "returncode": 0,
+  "stderr_sha256": "87a916dbe0feb79e3031fcbb5324777b38435362fb6397532348e6cc45555c29",
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests_run": 54,
+  "utc": "2026-11-29T05:59:00.232590+00:00"
+}

@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "suite": "PM8150 digital I/O reference",
+  "qemu_sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5",
+  "test_sha256": "58b90752cb870a2b8fe5572aa7aded0cd3abc4a981a3f2a029f3f71b1e75adbb",
+  "checks": [
+    {
+      "name": "linux_gpio_discovery_and_existing_apids",
+      "passed": true
+    },
+    {
+      "name": "gpio_direction_pull_and_open_drain",
+      "passed": true
+    },
+    {
+      "name": "gpio_irq_masks_edge_level_and_second_owner_word",
+      "passed": true
+    },
+    {
+      "name": "sparse_and_invalid_configuration_is_atomic",
+      "passed": true
+    },
+    {
+      "name": "linux_pon_configuration_and_real_debounce",
+      "passed": true
+    },
+    {
+      "name": "thermal_alarm_has_external_state_and_no_adc_fabrication",
+      "passed": true
+    },
+    {
+      "name": "reset_cancels_debounce_and_reapplies_io_gates",
+      "passed": true
+    },
+    {
+      "name": "profile_off_and_foreign_owner",
+      "passed": true
+    },
+    {
+      "name": "usb_and_io_profiles_have_disjoint_stable_apids",
+      "passed": false,
+      "error": "Traceback (most recent call last):\n  File \"/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests/test_pm8150_io.py\", line 346, in main\n    test(a, directory)\n    ~~~~^^^^^^^^^^^^^^\n  File \"/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests/test_pm8150_io.py\", line 232, in usb_and_io_profiles_have_disjoint_stable_apids\n    assert (r.get(CORE + 0x900 + 4 * apid) >> 8) & 0xfff == ppid\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+    },
+    {
+      "name": "migration_preserves_pending_debounce_and_gpio",
+      "passed": true
+    },
+    {
+      "name": "missing_io_profile_rejects_migration",
+      "passed": false,
+      "error": "Traceback (most recent call last):\n  File \"/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests/test_pm8150_io.py\", line 346, in main\n    test(a, directory)\n    ~~~~^^^^^^^^^^^^^^\n  File \"/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests/test_pm8150_io.py\", line 306, in missing_io_profile_rejects_migration\n    assert \"Unknown savevm section\" in log and \"qcom-pm8150-io-reference\" in log, log\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: qemu-system-aarch64: load of migration failed: Invalid argument: Unknown section or instance 'qcom-pm8150-io-reference' 0. Make sure that your current VM setup matches your saved VM setup, including any hotplugged devices\n\n"
+    }
+  ],
+  "passed": false,
+  "scope": "SPMI transactions, external digital inputs, GPIO/IRQ, debounce and migration; no physical PMIC, analog temperature or DSP execution claim"
+}

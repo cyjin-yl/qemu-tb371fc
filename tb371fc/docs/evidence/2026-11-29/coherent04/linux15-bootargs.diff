@@ -1,0 +1,5 @@
+--- linux14.bootargs
++++ linux15.bootargs
+@@ -1 +1 @@
+-earlycon=qcom_geni,0xa90000 console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug keep_bootcon selinux=1 systemd.log_target=kmsg systemd.log_level=debug systemd.show_status=yes tb371fc.native-verify=1
++earlycon=qcom_geni,0xa90000 console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug selinux=1 systemd.log_target=kmsg systemd.log_level=debug systemd.show_status=yes tb371fc.native-verify=1

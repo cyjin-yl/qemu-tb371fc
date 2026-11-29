@@ -262,6 +262,9 @@ source macio/Kconfig
 config QCOM_SM8250_GCC
     bool
 
+config QCOM_SM8250_PCIE_EMPTY
+    bool
+
 config QCOM_NOC_QOS
     bool
 
@@ -370,3 +373,12 @@ config QCOM_DEVFREQ_FW
 
 config QCOM_NOC_SBM
     bool
+
+
+config QCOM_EUD
+    bool
+    default y if LENOVO_TB371FC
+
+config QCOM_AOSS_STATS
+    bool
+    default y if LENOVO_TB371FC

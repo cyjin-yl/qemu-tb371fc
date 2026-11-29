@@ -1,0 +1,2089 @@
+{
+  "schema": "tb371fc-mdss-gdsc-v1",
+  "suite": "mdss-gdsc-reference",
+  "qemu": "/work/qemu-final-userspace-1248/coherent05/qemu-system-aarch64",
+  "machine": "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off",
+  "work_dir": "/tmp/ci85gdsc1/mdss",
+  "qemu_sha256_before": "aa38dd949c97e76a41bc84e70ba755283e723aced3163391bd801fe680ed7f7e",
+  "qemu_sha256_after": "aa38dd949c97e76a41bc84e70ba755283e723aced3163391bd801fe680ed7f7e",
+  "test_script_sha256": "2ebb7d7a4f6b46654cd9be0ce6e2b8955412f8d2d0a7a415fba8fe1e700da037",
+  "expected_checks": 20,
+  "expected_completed_migrations": 3,
+  "expected_rejected_migrations": 2,
+  "expected_corrupted_stream_rejections": 2,
+  "expected_unmodified_streams": 4,
+  "expected_stream_files": 6,
+  "vmstate_version": 1,
+  "vmstate_payload_bytes": 64,
+  "domain_count": 1,
+  "register_count": 1,
+  "sparse_window_count": 1,
+  "mapped_bytes": 4,
+  "gpio_output_count": 2,
+  "parent_resource_index": 3,
+  "reference_identity": 1296323377,
+  "camera_vmstate_version": 1,
+  "camera_vmstate_payload_bytes": 194,
+  "modeled_timer_count": 0,
+  "modeled_clock_count": 0,
+  "gcc_vmstate_version": 4,
+  "gcc_display_ahb_clock_id": 23,
+  "gcc_display_ahb_write_mask": 28673,
+  "actual_dt_sha256": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+  "fixed_gdsc_driver_sha256": "41acd7aa326c656db5b9dbe57c5fe05f1783abf8a299aaf9f8d4c58b9ecea3d2",
+  "reference_command_db_sha256": "416efcf69817cc7b0465a33724bace31e576040b3ec775e0a184a2d051f8c6f8",
+  "guest_cpu_executed": false,
+  "native_kernel_probe_observed": false,
+  "display_execution_observed": false,
+  "analog_power_modeled": false,
+  "retention_effect_modeled": false,
+  "android_boot_passed": false,
+  "parent_output_intercepted": false,
+  "binary_unchanged": true,
+  "checks": [
+    {
+      "name": "cold_identity_one_word_and_readonly_properties",
+      "passed": true,
+      "fixture": "ordinary-00-cold_identity_one_word_and_readonly_properties",
+      "readonly_properties_checked": 22,
+      "mapped_bytes": 4
+    },
+    {
+      "name": "literal_probe_enable_disable_and_readonly_power_rmw",
+      "passed": true,
+      "fixture": "ordinary-01-literal_probe_enable_disable_and_readonly_power_rmw"
+    },
+    {
+      "name": "software_three_valued_parent_truth",
+      "passed": true,
+      "fixture": "ordinary-02-software_three_valued_parent_truth"
+    },
+    {
+      "name": "hardware_three_valued_request_truth_and_collapse_precedence",
+      "passed": true,
+      "fixture": "ordinary-03-hardware_three_valued_request_truth_and_collapse_precedence"
+    },
+    {
+      "name": "reserved_bits_reject_atomically_without_changing_camera",
+      "passed": true,
+      "fixture": "ordinary-04-reserved_bits_reject_atomically_without_changing_camera"
+    },
+    {
+      "name": "unknown_feedback_never_becomes_known_through_reads_or_time",
+      "passed": true,
+      "fixture": "ordinary-05-unknown_feedback_never_becomes_known_through_reads_or_time"
+    },
+    {
+      "name": "access_shapes_and_unowned_controller_holes_are_exact",
+      "passed": true,
+      "fixture": "ordinary-06-access_shapes_and_unowned_controller_holes_are_exact"
+    },
+    {
+      "name": "reset_preserves_external_inputs_and_collapses_only_control",
+      "passed": true,
+      "fixture": "ordinary-07-reset_preserves_external_inputs_and_collapses_only_control"
+    },
+    {
+      "name": "power_and_knowledge_outputs_are_distinct_real_gpio_lines",
+      "passed": true,
+      "fixture": "ordinary-08-power_and_knowledge_outputs_are_distinct_real_gpio_lines"
+    },
+    {
+      "name": "real_mmcx_fanout_keeps_camera_and_mdss_as_siblings",
+      "passed": true,
+      "fixture": "ordinary-09-real_mmcx_fanout_keeps_camera_and_mdss_as_siblings",
+      "parent_output_intercepted": false,
+      "camera_siblings_observed": 6
+    },
+    {
+      "name": "display_ahb_retention_storage_keeps_unknown_clock_and_neighbors_strict",
+      "passed": true,
+      "fixture": "ordinary-10-display_ahb_retention_storage_keeps_unknown_clock_and_neighbors_strict",
+      "vendor_binding_id": 24,
+      "qemu_descriptor_id": 23,
+      "external_parent_index": 10,
+      "invented_frequency": false
+    },
+    {
+      "name": "explicit_mdss_profile_is_independent_of_camera_and_gpu",
+      "passed": true,
+      "fixture": "explicit_mdss_profile_is_independent_of_camera_and_gpu"
+    },
+    {
+      "name": "paused_tcg_pure_getters_do_not_execute_guest_or_repair_state",
+      "passed": true,
+      "fixture": "paused_tcg_pure_getters_do_not_execute_guest_or_repair_state"
+    },
+    {
+      "name": "mdss_camera_and_gcc_restore_before_mmio_then_continue",
+      "passed": true
+    },
+    {
+      "name": "pending_mmcx_deadline_and_unknown_request_restore_without_mmio_repair",
+      "passed": true
+    },
+    {
+      "name": "unknown_inputs_and_validity_migrate_without_becoming_available",
+      "passed": true
+    },
+    {
+      "name": "profile_enabled_to_disabled_rejected",
+      "passed": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "0 != 1",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-enabled_to_disabled"
+    },
+    {
+      "name": "profile_disabled_to_enabled_rejected",
+      "passed": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "1 != 0",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-disabled_to_enabled"
+    },
+    {
+      "name": "single_bit_domain_address_rejected",
+      "passed": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "af03000 != af03004",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-domain_address"
+    },
+    {
+      "name": "single_bit_control_rejected",
+      "passed": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-mdss-gdsc: invalid migrated mdss domain 0",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-control"
+    }
+  ],
+  "migrations": [
+    {
+      "name": "independent_mdss_camera_and_retention",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "source_directory": "state-source",
+      "target_directory": "state-target",
+      "snapshot_file": "mdss-state.bin",
+      "snapshot_sha256": "5a6fb2bed3125e0ece5ac98d505ce2b496d6371ebd066da3ab8bc31730a20bf4",
+      "stream_modified": false,
+      "source_snapshot": {
+        "mdss": {
+          "enabled-reference": true,
+          "globals": {
+            "enabled-profile": 1,
+            "reference-identity": 1296323377,
+            "domain-count": 1,
+            "register-bytes": 4,
+            "mapped-bytes": 4,
+            "parent-resource-index": 3,
+            "cold-control": 1,
+            "control-write-mask": 16775171,
+            "power-status-mask": 2147483648
+          },
+          "parent-known": true,
+          "parent-on": true,
+          "domains": [
+            {
+              "name": "mdss-core",
+              "address": 183513088,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 2250755,
+              "request-known": true,
+              "requested": true,
+              "state-known": true,
+              "powered": true,
+              "hw-request-known": true,
+              "hw-request": true
+            }
+          ]
+        },
+        "camera": {
+          "enabled-reference": true,
+          "globals": {
+            "enabled-profile": 1,
+            "reference-identity": 1128743985,
+            "domain-count": 6,
+            "register-bytes": 4,
+            "mapped-bytes": 48,
+            "parent-resource-index": 3,
+            "cold-control": 1,
+            "control-write-mask": 16775171,
+            "power-status-mask": 2147483648
+          },
+          "parent-known": true,
+          "parent-on": true,
+          "domains": [
+            {
+              "name": "bps",
+              "address": 181432324,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 0,
+              "request-known": true,
+              "requested": true,
+              "state-known": true,
+              "powered": true,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ipe",
+              "address": 181436420,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "sbi",
+              "address": 181440516,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ife0",
+              "address": 181444612,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ife1",
+              "address": 181448708,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "titan-top",
+              "address": 181453124,
+              "dt-flags": 1,
+              "timeout-us": 500,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            }
+          ]
+        },
+        "provider": {
+          "mmcx_value": 1,
+          "mmcx_present": 1,
+          "mmcx_enabled": 1,
+          "cx_value": 0,
+          "mx_value": 0,
+          "gfx_value": 0,
+          "command_db_sha256": "416efcf69817cc7b0465a33724bace31e576040b3ec775e0a184a2d051f8c6f8",
+          "xo_input_period": 111848106666
+        },
+        "display_parent_period": 0,
+        "display_output_period": 0
+      },
+      "first_target_observation": {
+        "snapshot": {
+          "mdss": {
+            "enabled-reference": true,
+            "globals": {
+              "enabled-profile": 1,
+              "reference-identity": 1296323377,
+              "domain-count": 1,
+              "register-bytes": 4,
+              "mapped-bytes": 4,
+              "parent-resource-index": 3,
+              "cold-control": 1,
+              "control-write-mask": 16775171,
+              "power-status-mask": 2147483648
+            },
+            "parent-known": true,
+            "parent-on": true,
+            "domains": [
+              {
+                "name": "mdss-core",
+                "address": 183513088,
+                "dt-flags": 3,
+                "timeout-us": 100,
+                "control": 2250755,
+                "request-known": true,
+                "requested": true,
+                "state-known": true,
+                "powered": true,
+                "hw-request-known": true,
+                "hw-request": true
+              }
+            ]
+          },
+          "camera": {
+            "enabled-reference": true,
+            "globals": {
+              "enabled-profile": 1,
+              "reference-identity": 1128743985,
+              "domain-count": 6,
+              "register-bytes": 4,
+              "mapped-bytes": 48,
+              "parent-resource-index": 3,
+              "cold-control": 1,
+              "control-write-mask": 16775171,
+              "power-status-mask": 2147483648
+            },
+            "parent-known": true,
+            "parent-on": true,
+            "domains": [
+              {
+                "name": "bps",
+                "address": 181432324,
+                "dt-flags": 3,
+                "timeout-us": 100,
+                "control": 0,
+                "request-known": true,
+                "requested": true,
+                "state-known": true,
+                "powered": true,
+                "hw-request-known": false,
+                "hw-request": false
+              },
+              {
+                "name": "ipe",
+                "address": 181436420,
+                "dt-flags": 3,
+                "timeout-us": 100,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              },
+              {
+                "name": "sbi",
+                "address": 181440516,
+                "dt-flags": 1,
+                "timeout-us": 100,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              },
+              {
+                "name": "ife0",
+                "address": 181444612,
+                "dt-flags": 1,
+                "timeout-us": 100,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              },
+              {
+                "name": "ife1",
+                "address": 181448708,
+                "dt-flags": 1,
+                "timeout-us": 100,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              },
+              {
+                "name": "titan-top",
+                "address": 181453124,
+                "dt-flags": 1,
+                "timeout-us": 500,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              }
+            ]
+          },
+          "provider": {
+            "mmcx_value": 1,
+            "mmcx_present": 1,
+            "mmcx_enabled": 1,
+            "cx_value": 0,
+            "mx_value": 0,
+            "gfx_value": 0,
+            "command_db_sha256": "416efcf69817cc7b0465a33724bace31e576040b3ec775e0a184a2d051f8c6f8",
+            "xo_input_period": 111848106666
+          },
+          "display_parent_period": 0,
+          "display_output_period": 0
+        },
+        "device_mmio_since_incoming": false,
+        "qmp_cont_since_incoming": false,
+        "guest_cpu_executed": false,
+        "ram_witness": 1296323377,
+        "query_migrate": {
+          "status": "completed"
+        }
+      },
+      "continued_after_restore": true,
+      "stale_target_parent_command_discarded": true
+    },
+    {
+      "name": "pending_real_parent_and_unknown_hardware_request",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "source_directory": "pending-source",
+      "target_directory": "pending-target",
+      "snapshot_file": "mdss-parent-pending.bin",
+      "snapshot_sha256": "a58511d1cdef27ab9c7585a7b2ad469266a710eb83802c2cc28b443fe49b8d0a",
+      "stream_modified": false,
+      "source_snapshot": {
+        "mdss": {
+          "enabled-reference": true,
+          "globals": {
+            "enabled-profile": 1,
+            "reference-identity": 1296323377,
+            "domain-count": 1,
+            "register-bytes": 4,
+            "mapped-bytes": 4,
+            "parent-resource-index": 3,
+            "cold-control": 1,
+            "control-write-mask": 16775171,
+            "power-status-mask": 2147483648
+          },
+          "parent-known": true,
+          "parent-on": false,
+          "domains": [
+            {
+              "name": "mdss-core",
+              "address": 183513088,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 2050,
+              "request-known": false,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": true
+            }
+          ]
+        },
+        "camera": {
+          "enabled-reference": true,
+          "globals": {
+            "enabled-profile": 1,
+            "reference-identity": 1128743985,
+            "domain-count": 6,
+            "register-bytes": 4,
+            "mapped-bytes": 48,
+            "parent-resource-index": 3,
+            "cold-control": 1,
+            "control-write-mask": 16775171,
+            "power-status-mask": 2147483648
+          },
+          "parent-known": true,
+          "parent-on": false,
+          "domains": [
+            {
+              "name": "bps",
+              "address": 181432324,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 0,
+              "request-known": true,
+              "requested": true,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ipe",
+              "address": 181436420,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "sbi",
+              "address": 181440516,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ife0",
+              "address": 181444612,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ife1",
+              "address": 181448708,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "titan-top",
+              "address": 181453124,
+              "dt-flags": 1,
+              "timeout-us": 500,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            }
+          ]
+        },
+        "provider": {
+          "mmcx_value": 0,
+          "mmcx_present": 1,
+          "mmcx_enabled": 0,
+          "cx_value": 0,
+          "mx_value": 0,
+          "gfx_value": 0,
+          "command_db_sha256": "416efcf69817cc7b0465a33724bace31e576040b3ec775e0a184a2d051f8c6f8",
+          "xo_input_period": 111848106666
+        },
+        "display_parent_period": 0,
+        "display_output_period": 0
+      },
+      "first_target_observation": {
+        "snapshot": {
+          "mdss": {
+            "enabled-reference": true,
+            "globals": {
+              "enabled-profile": 1,
+              "reference-identity": 1296323377,
+              "domain-count": 1,
+              "register-bytes": 4,
+              "mapped-bytes": 4,
+              "parent-resource-index": 3,
+              "cold-control": 1,
+              "control-write-mask": 16775171,
+              "power-status-mask": 2147483648
+            },
+            "parent-known": true,
+            "parent-on": false,
+            "domains": [
+              {
+                "name": "mdss-core",
+                "address": 183513088,
+                "dt-flags": 3,
+                "timeout-us": 100,
+                "control": 2050,
+                "request-known": false,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": true
+              }
+            ]
+          },
+          "camera": {
+            "enabled-reference": true,
+            "globals": {
+              "enabled-profile": 1,
+              "reference-identity": 1128743985,
+              "domain-count": 6,
+              "register-bytes": 4,
+              "mapped-bytes": 48,
+              "parent-resource-index": 3,
+              "cold-control": 1,
+              "control-write-mask": 16775171,
+              "power-status-mask": 2147483648
+            },
+            "parent-known": true,
+            "parent-on": false,
+            "domains": [
+              {
+                "name": "bps",
+                "address": 181432324,
+                "dt-flags": 3,
+                "timeout-us": 100,
+                "control": 0,
+                "request-known": true,
+                "requested": true,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              },
+              {
+                "name": "ipe",
+                "address": 181436420,
+                "dt-flags": 3,
+                "timeout-us": 100,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              },
+              {
+                "name": "sbi",
+                "address": 181440516,
+                "dt-flags": 1,
+                "timeout-us": 100,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              },
+              {
+                "name": "ife0",
+                "address": 181444612,
+                "dt-flags": 1,
+                "timeout-us": 100,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              },
+              {
+                "name": "ife1",
+                "address": 181448708,
+                "dt-flags": 1,
+                "timeout-us": 100,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              },
+              {
+                "name": "titan-top",
+                "address": 181453124,
+                "dt-flags": 1,
+                "timeout-us": 500,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              }
+            ]
+          },
+          "provider": {
+            "mmcx_value": 0,
+            "mmcx_present": 1,
+            "mmcx_enabled": 0,
+            "cx_value": 0,
+            "mx_value": 0,
+            "gfx_value": 0,
+            "command_db_sha256": "416efcf69817cc7b0465a33724bace31e576040b3ec775e0a184a2d051f8c6f8",
+            "xo_input_period": 111848106666
+          },
+          "display_parent_period": 0,
+          "display_output_period": 0
+        },
+        "device_mmio_since_incoming": false,
+        "qmp_cont_since_incoming": false,
+        "guest_cpu_executed": false,
+        "ram_witness": 1296323377,
+        "query_migrate": {
+          "status": "completed"
+        }
+      },
+      "continued_after_restore": true,
+      "absolute_parent_deadline_ns": 4000,
+      "remaining_ns_at_transfer": 600,
+      "timer_and_validity_verified_before_first_device_mmio": true
+    },
+    {
+      "name": "unknown_parent_and_request_levels",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "source_directory": "unknown-source",
+      "target_directory": "unknown-target",
+      "snapshot_file": "mdss-unknown-inputs.bin",
+      "snapshot_sha256": "d6618bb8777f563c13634ea6899fcaaa782702d5c4c6789e0432d2d61acafb1b",
+      "stream_modified": false,
+      "source_snapshot": {
+        "mdss": {
+          "enabled-reference": true,
+          "globals": {
+            "enabled-profile": 1,
+            "reference-identity": 1296323377,
+            "domain-count": 1,
+            "register-bytes": 4,
+            "mapped-bytes": 4,
+            "parent-resource-index": 3,
+            "cold-control": 1,
+            "control-write-mask": 16775171,
+            "power-status-mask": 2147483648
+          },
+          "parent-known": false,
+          "parent-on": true,
+          "domains": [
+            {
+              "name": "mdss-core",
+              "address": 183513088,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 2050,
+              "request-known": false,
+              "requested": false,
+              "state-known": false,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": true
+            }
+          ]
+        },
+        "camera": {
+          "enabled-reference": true,
+          "globals": {
+            "enabled-profile": 1,
+            "reference-identity": 1128743985,
+            "domain-count": 6,
+            "register-bytes": 4,
+            "mapped-bytes": 48,
+            "parent-resource-index": 3,
+            "cold-control": 1,
+            "control-write-mask": 16775171,
+            "power-status-mask": 2147483648
+          },
+          "parent-known": false,
+          "parent-on": false,
+          "domains": [
+            {
+              "name": "bps",
+              "address": 181432324,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ipe",
+              "address": 181436420,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "sbi",
+              "address": 181440516,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ife0",
+              "address": 181444612,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ife1",
+              "address": 181448708,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "titan-top",
+              "address": 181453124,
+              "dt-flags": 1,
+              "timeout-us": 500,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            }
+          ]
+        },
+        "provider": null,
+        "display_parent_period": 0,
+        "display_output_period": 0
+      },
+      "first_target_observation": {
+        "snapshot": {
+          "mdss": {
+            "enabled-reference": true,
+            "globals": {
+              "enabled-profile": 1,
+              "reference-identity": 1296323377,
+              "domain-count": 1,
+              "register-bytes": 4,
+              "mapped-bytes": 4,
+              "parent-resource-index": 3,
+              "cold-control": 1,
+              "control-write-mask": 16775171,
+              "power-status-mask": 2147483648
+            },
+            "parent-known": false,
+            "parent-on": true,
+            "domains": [
+              {
+                "name": "mdss-core",
+                "address": 183513088,
+                "dt-flags": 3,
+                "timeout-us": 100,
+                "control": 2050,
+                "request-known": false,
+                "requested": false,
+                "state-known": false,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": true
+              }
+            ]
+          },
+          "camera": {
+            "enabled-reference": true,
+            "globals": {
+              "enabled-profile": 1,
+              "reference-identity": 1128743985,
+              "domain-count": 6,
+              "register-bytes": 4,
+              "mapped-bytes": 48,
+              "parent-resource-index": 3,
+              "cold-control": 1,
+              "control-write-mask": 16775171,
+              "power-status-mask": 2147483648
+            },
+            "parent-known": false,
+            "parent-on": false,
+            "domains": [
+              {
+                "name": "bps",
+                "address": 181432324,
+                "dt-flags": 3,
+                "timeout-us": 100,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              },
+              {
+                "name": "ipe",
+                "address": 181436420,
+                "dt-flags": 3,
+                "timeout-us": 100,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              },
+              {
+                "name": "sbi",
+                "address": 181440516,
+                "dt-flags": 1,
+                "timeout-us": 100,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              },
+              {
+                "name": "ife0",
+                "address": 181444612,
+                "dt-flags": 1,
+                "timeout-us": 100,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              },
+              {
+                "name": "ife1",
+                "address": 181448708,
+                "dt-flags": 1,
+                "timeout-us": 100,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              },
+              {
+                "name": "titan-top",
+                "address": 181453124,
+                "dt-flags": 1,
+                "timeout-us": 500,
+                "control": 1,
+                "request-known": true,
+                "requested": false,
+                "state-known": true,
+                "powered": false,
+                "hw-request-known": false,
+                "hw-request": false
+              }
+            ]
+          },
+          "provider": null,
+          "display_parent_period": 0,
+          "display_output_period": 0
+        },
+        "device_mmio_since_incoming": false,
+        "qmp_cont_since_incoming": false,
+        "guest_cpu_executed": false,
+        "ram_witness": 1296323377,
+        "query_migrate": {
+          "status": "completed"
+        }
+      },
+      "continued_after_restore": true
+    }
+  ],
+  "rejected_migrations": [
+    {
+      "name": "enabled_to_disabled",
+      "passed": true,
+      "snapshot_file": "mdss-state.bin",
+      "snapshot_sha256": "5a6fb2bed3125e0ece5ac98d505ce2b496d6371ebd066da3ab8bc31730a20bf4",
+      "stream_modified": false,
+      "destination_exit": 1,
+      "expected_diagnostic": "0 != 1",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-enabled_to_disabled"
+    },
+    {
+      "name": "disabled_to_enabled",
+      "passed": true,
+      "snapshot_file": "mdss-disabled.bin",
+      "snapshot_sha256": "a4c2a97eb6eb627c17f217fc58c06e5646a39a31abea895f20f26bc5c6b208bb",
+      "stream_modified": false,
+      "destination_exit": 1,
+      "expected_diagnostic": "1 != 0",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-disabled_to_enabled"
+    }
+  ],
+  "corrupted_stream_rejections": [
+    {
+      "name": "domain_address",
+      "passed": true,
+      "snapshot_file": "mdss-corrupt-domain_address.bin",
+      "snapshot_sha256": "e041fac3f7097e9421bb6c9c0e73d2b1b4ce275f8e81bf1905afd45c8137584e",
+      "stream_modified": true,
+      "field_offset": 42,
+      "changed_byte_offsets": [
+        2161303
+      ],
+      "changed_bits": 1,
+      "original_stream_unchanged": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "af03000 != af03004",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-domain_address"
+    },
+    {
+      "name": "control",
+      "passed": true,
+      "snapshot_file": "mdss-corrupt-control.bin",
+      "snapshot_sha256": "a69dcb66248db8d137b940c553f172768968d01b026d9468c86d367f6ab87939",
+      "stream_modified": true,
+      "field_offset": 58,
+      "changed_byte_offsets": [
+        2161315
+      ],
+      "changed_bits": 1,
+      "original_stream_unchanged": true,
+      "destination_exit": 1,
+      "expected_diagnostic": "qcom-mdss-gdsc: invalid migrated mdss domain 0",
+      "specific_load_failure_observed": true,
+      "command_error": null,
+      "target_directory": "reject-corrupt-control"
+    }
+  ],
+  "migration_sources": [
+    {
+      "file": "mdss-state.bin",
+      "sha256": "5a6fb2bed3125e0ece5ac98d505ce2b496d6371ebd066da3ab8bc31730a20bf4",
+      "bytes": 2388408,
+      "source_directory": "state-source",
+      "source_virtual_ns": 1137,
+      "source_status": "completed",
+      "source_query_migrate": {
+        "status": "completed",
+        "setup-time": 3,
+        "downtime": 34,
+        "total-time": 49,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 307340,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 415.3753043478261,
+          "transferred": 2388408,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32773,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 12288,
+          "normal": 3
+        }
+      },
+      "snapshot": {
+        "mdss": {
+          "enabled-reference": true,
+          "globals": {
+            "enabled-profile": 1,
+            "reference-identity": 1296323377,
+            "domain-count": 1,
+            "register-bytes": 4,
+            "mapped-bytes": 4,
+            "parent-resource-index": 3,
+            "cold-control": 1,
+            "control-write-mask": 16775171,
+            "power-status-mask": 2147483648
+          },
+          "parent-known": true,
+          "parent-on": true,
+          "domains": [
+            {
+              "name": "mdss-core",
+              "address": 183513088,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 2250755,
+              "request-known": true,
+              "requested": true,
+              "state-known": true,
+              "powered": true,
+              "hw-request-known": true,
+              "hw-request": true
+            }
+          ]
+        },
+        "camera": {
+          "enabled-reference": true,
+          "globals": {
+            "enabled-profile": 1,
+            "reference-identity": 1128743985,
+            "domain-count": 6,
+            "register-bytes": 4,
+            "mapped-bytes": 48,
+            "parent-resource-index": 3,
+            "cold-control": 1,
+            "control-write-mask": 16775171,
+            "power-status-mask": 2147483648
+          },
+          "parent-known": true,
+          "parent-on": true,
+          "domains": [
+            {
+              "name": "bps",
+              "address": 181432324,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 0,
+              "request-known": true,
+              "requested": true,
+              "state-known": true,
+              "powered": true,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ipe",
+              "address": 181436420,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "sbi",
+              "address": 181440516,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ife0",
+              "address": 181444612,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ife1",
+              "address": 181448708,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "titan-top",
+              "address": 181453124,
+              "dt-flags": 1,
+              "timeout-us": 500,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            }
+          ]
+        },
+        "provider": {
+          "mmcx_value": 1,
+          "mmcx_present": 1,
+          "mmcx_enabled": 1,
+          "cx_value": 0,
+          "mx_value": 0,
+          "gfx_value": 0,
+          "command_db_sha256": "416efcf69817cc7b0465a33724bace31e576040b3ec775e0a184a2d051f8c6f8",
+          "xo_input_period": 111848106666
+        },
+        "display_parent_period": 0,
+        "display_output_period": 0
+      },
+      "sections": {
+        "mdss": {
+          "name": "qcom-mdss-gdsc",
+          "instance_id": 0,
+          "version": 1,
+          "header_offset": 2161226,
+          "section_id": 182,
+          "payload_offset": 2161254,
+          "payload_bytes": 64,
+          "footer_offset": 2161318,
+          "footer_hex": "7e000000b6",
+          "payload_file": "mdss-state.bin.mdss-v1.payload.bin",
+          "payload_sha256": "a877076be2293becc5fd54f5e4f30c3a59a381404dd0121db9265222d2b2f694",
+          "payload_hex": "000000014d445331000000010000000400000004000000030000000100fff80380000000010100000000000000000af030000000000300000064002258030101",
+          "all_bytes_match_stopped_source_qom": true
+        },
+        "camera": {
+          "name": "qcom-camera-gdsc",
+          "instance_id": 0,
+          "version": 1,
+          "header_offset": 2160997,
+          "section_id": 181,
+          "payload_offset": 2161027,
+          "payload_bytes": 194,
+          "footer_offset": 2161221,
+          "footer_hex": "7e000000b5",
+          "payload_file": "mdss-state.bin.camera-v1.payload.bin",
+          "payload_sha256": "21f83e801798fcc8b489288b40707b3132bd33909ed1f329542b34bff2cee6dd",
+          "payload_hex": "0000000143474431000000060000000400000030000000030000000100fff80380000000010100000000000000000ad07004000000030000006400000000000000000001000000000ad08004000000030000006400000001000000000002000000000ad09004000000010000006400000001000000000003000000000ad0a004000000010000006400000001000000000004000000000ad0b004000000010000006400000001000000000005000000000ad0c14400000001000001f4000000010000",
+          "all_bytes_match_stopped_source_qom": true
+        },
+        "rpmh": {
+          "name": "qcom-sm8250-rpmh",
+          "instance_id": 0,
+          "version": 3,
+          "header_offset": 1488050,
+          "section_id": 117,
+          "payload_offset": 1488080,
+          "payload_bytes": 19424,
+          "footer_offset": 1507504,
+          "footer_hex": "7e00000075",
+          "all_bytes_match_literal_source_scenario": true,
+          "payload_sha256": "0283b7b8efae17e39933ca42a2f3285eefd7d49fc5b4f3973a2861ecf83069f5"
+        },
+        "gcc": {
+          "name": "qcom-sm8250-gcc",
+          "instance_id": 0,
+          "version": 4,
+          "header_offset": 1507509,
+          "section_id": 118,
+          "payload_offset": 1507538,
+          "payload_bytes": 645271,
+          "footer_offset": 2152809,
+          "footer_hex": "7e00000076",
+          "selected_registers": {
+            "0xb004": 0,
+            "0xb008": 0,
+            "0xb00c": 28673
+          },
+          "complete_gcc_runtime_oracle_claimed": false
+        }
+      },
+      "stream_modified": false
+    },
+    {
+      "file": "mdss-parent-pending.bin",
+      "sha256": "a58511d1cdef27ab9c7585a7b2ad469266a710eb83802c2cc28b443fe49b8d0a",
+      "bytes": 2388408,
+      "source_directory": "pending-source",
+      "source_virtual_ns": 3400,
+      "source_status": "completed",
+      "source_query_migrate": {
+        "status": "completed",
+        "setup-time": 7,
+        "downtime": 37,
+        "total-time": 59,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 307340,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 367.44738461538464,
+          "transferred": 2388408,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32773,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 12288,
+          "normal": 3
+        }
+      },
+      "snapshot": {
+        "mdss": {
+          "enabled-reference": true,
+          "globals": {
+            "enabled-profile": 1,
+            "reference-identity": 1296323377,
+            "domain-count": 1,
+            "register-bytes": 4,
+            "mapped-bytes": 4,
+            "parent-resource-index": 3,
+            "cold-control": 1,
+            "control-write-mask": 16775171,
+            "power-status-mask": 2147483648
+          },
+          "parent-known": true,
+          "parent-on": false,
+          "domains": [
+            {
+              "name": "mdss-core",
+              "address": 183513088,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 2050,
+              "request-known": false,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": true
+            }
+          ]
+        },
+        "camera": {
+          "enabled-reference": true,
+          "globals": {
+            "enabled-profile": 1,
+            "reference-identity": 1128743985,
+            "domain-count": 6,
+            "register-bytes": 4,
+            "mapped-bytes": 48,
+            "parent-resource-index": 3,
+            "cold-control": 1,
+            "control-write-mask": 16775171,
+            "power-status-mask": 2147483648
+          },
+          "parent-known": true,
+          "parent-on": false,
+          "domains": [
+            {
+              "name": "bps",
+              "address": 181432324,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 0,
+              "request-known": true,
+              "requested": true,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ipe",
+              "address": 181436420,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "sbi",
+              "address": 181440516,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ife0",
+              "address": 181444612,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ife1",
+              "address": 181448708,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "titan-top",
+              "address": 181453124,
+              "dt-flags": 1,
+              "timeout-us": 500,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            }
+          ]
+        },
+        "provider": {
+          "mmcx_value": 0,
+          "mmcx_present": 1,
+          "mmcx_enabled": 0,
+          "cx_value": 0,
+          "mx_value": 0,
+          "gfx_value": 0,
+          "command_db_sha256": "416efcf69817cc7b0465a33724bace31e576040b3ec775e0a184a2d051f8c6f8",
+          "xo_input_period": 111848106666
+        },
+        "display_parent_period": 0,
+        "display_output_period": 0
+      },
+      "sections": {
+        "mdss": {
+          "name": "qcom-mdss-gdsc",
+          "instance_id": 0,
+          "version": 1,
+          "header_offset": 2161226,
+          "section_id": 182,
+          "payload_offset": 2161254,
+          "payload_bytes": 64,
+          "footer_offset": 2161318,
+          "footer_hex": "7e000000b6",
+          "payload_file": "mdss-parent-pending.bin.mdss-v1.payload.bin",
+          "payload_sha256": "d27b79abd65204ee021851c25a8276679ffaac67fd2133044313a95d3feac2a2",
+          "payload_hex": "000000014d445331000000010000000400000004000000030000000100fff80380000000010000000000000000000af030000000000300000064000008020001",
+          "all_bytes_match_stopped_source_qom": true
+        },
+        "camera": {
+          "name": "qcom-camera-gdsc",
+          "instance_id": 0,
+          "version": 1,
+          "header_offset": 2160997,
+          "section_id": 181,
+          "payload_offset": 2161027,
+          "payload_bytes": 194,
+          "footer_offset": 2161221,
+          "footer_hex": "7e000000b5",
+          "payload_file": "mdss-parent-pending.bin.camera-v1.payload.bin",
+          "payload_sha256": "14e830f9f8e2d56e2fdb5bf2d289a53277afcbbf101afc18e1fdd04fe79f798f",
+          "payload_hex": "0000000143474431000000060000000400000030000000030000000100fff80380000000010000000000000000000ad07004000000030000006400000000000000000001000000000ad08004000000030000006400000001000000000002000000000ad09004000000010000006400000001000000000003000000000ad0a004000000010000006400000001000000000004000000000ad0b004000000010000006400000001000000000005000000000ad0c14400000001000001f4000000010000",
+          "all_bytes_match_stopped_source_qom": true
+        },
+        "rpmh": {
+          "name": "qcom-sm8250-rpmh",
+          "instance_id": 0,
+          "version": 3,
+          "header_offset": 1488050,
+          "section_id": 117,
+          "payload_offset": 1488080,
+          "payload_bytes": 19424,
+          "footer_offset": 1507504,
+          "footer_hex": "7e00000075",
+          "all_bytes_match_literal_source_scenario": true,
+          "payload_sha256": "585a1d47fa2ea411dc373a752456ce4ed43f715b4e6a0a6e530bcedee3264c4c"
+        },
+        "gcc": {
+          "name": "qcom-sm8250-gcc",
+          "instance_id": 0,
+          "version": 4,
+          "header_offset": 1507509,
+          "section_id": 118,
+          "payload_offset": 1507538,
+          "payload_bytes": 645271,
+          "footer_offset": 2152809,
+          "footer_hex": "7e00000076",
+          "selected_registers": {
+            "0xb004": 0,
+            "0xb008": 0,
+            "0xb00c": 28673
+          },
+          "complete_gcc_runtime_oracle_claimed": false
+        }
+      },
+      "stream_modified": false
+    },
+    {
+      "file": "mdss-unknown-inputs.bin",
+      "sha256": "d6618bb8777f563c13634ea6899fcaaa782702d5c4c6789e0432d2d61acafb1b",
+      "bytes": 2366887,
+      "source_directory": "unknown-source",
+      "source_virtual_ns": 0,
+      "source_status": "completed",
+      "source_query_migrate": {
+        "status": "completed",
+        "setup-time": 2,
+        "downtime": 26,
+        "total-time": 41,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 307340,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 485.51528205128204,
+          "transferred": 2366887,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32773,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 12288,
+          "normal": 3
+        }
+      },
+      "snapshot": {
+        "mdss": {
+          "enabled-reference": true,
+          "globals": {
+            "enabled-profile": 1,
+            "reference-identity": 1296323377,
+            "domain-count": 1,
+            "register-bytes": 4,
+            "mapped-bytes": 4,
+            "parent-resource-index": 3,
+            "cold-control": 1,
+            "control-write-mask": 16775171,
+            "power-status-mask": 2147483648
+          },
+          "parent-known": false,
+          "parent-on": true,
+          "domains": [
+            {
+              "name": "mdss-core",
+              "address": 183513088,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 2050,
+              "request-known": false,
+              "requested": false,
+              "state-known": false,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": true
+            }
+          ]
+        },
+        "camera": {
+          "enabled-reference": true,
+          "globals": {
+            "enabled-profile": 1,
+            "reference-identity": 1128743985,
+            "domain-count": 6,
+            "register-bytes": 4,
+            "mapped-bytes": 48,
+            "parent-resource-index": 3,
+            "cold-control": 1,
+            "control-write-mask": 16775171,
+            "power-status-mask": 2147483648
+          },
+          "parent-known": false,
+          "parent-on": false,
+          "domains": [
+            {
+              "name": "bps",
+              "address": 181432324,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ipe",
+              "address": 181436420,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "sbi",
+              "address": 181440516,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ife0",
+              "address": 181444612,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ife1",
+              "address": 181448708,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "titan-top",
+              "address": 181453124,
+              "dt-flags": 1,
+              "timeout-us": 500,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            }
+          ]
+        },
+        "provider": null,
+        "display_parent_period": 0,
+        "display_output_period": 0
+      },
+      "sections": {
+        "mdss": {
+          "name": "qcom-mdss-gdsc",
+          "instance_id": 0,
+          "version": 1,
+          "header_offset": 2141767,
+          "section_id": 181,
+          "payload_offset": 2141795,
+          "payload_bytes": 64,
+          "footer_offset": 2141859,
+          "footer_hex": "7e000000b5",
+          "payload_file": "mdss-unknown-inputs.bin.mdss-v1.payload.bin",
+          "payload_sha256": "69d99b7b85a9150c2dd8621740b7818a2b3c9da5b65edb77f20bcda1e4854734",
+          "payload_hex": "000000014d445331000000010000000400000004000000030000000100fff80380000000000100000000000000000af030000000000300000064000008020001",
+          "all_bytes_match_stopped_source_qom": true
+        },
+        "camera": {
+          "name": "qcom-camera-gdsc",
+          "instance_id": 0,
+          "version": 1,
+          "header_offset": 2141538,
+          "section_id": 180,
+          "payload_offset": 2141568,
+          "payload_bytes": 194,
+          "footer_offset": 2141762,
+          "footer_hex": "7e000000b4",
+          "payload_file": "mdss-unknown-inputs.bin.camera-v1.payload.bin",
+          "payload_sha256": "7aa78cb0baf9c720f187bac472b09844c730b8380fe4dd499d771095df7bad4c",
+          "payload_hex": "0000000143474431000000060000000400000030000000030000000100fff80380000000000000000000000000000ad07004000000030000006400000001000000000001000000000ad08004000000030000006400000001000000000002000000000ad09004000000010000006400000001000000000003000000000ad0a004000000010000006400000001000000000004000000000ad0b004000000010000006400000001000000000005000000000ad0c14400000001000001f4000000010000",
+          "all_bytes_match_stopped_source_qom": true
+        },
+        "gcc": {
+          "name": "qcom-sm8250-gcc",
+          "instance_id": 0,
+          "version": 4,
+          "header_offset": 1488050,
+          "section_id": 117,
+          "payload_offset": 1488079,
+          "payload_bytes": 645271,
+          "footer_offset": 2133350,
+          "footer_hex": "7e00000075",
+          "selected_registers": {
+            "0xb004": 0,
+            "0xb008": 0,
+            "0xb00c": 0
+          },
+          "complete_gcc_runtime_oracle_claimed": false
+        }
+      },
+      "stream_modified": false
+    },
+    {
+      "file": "mdss-disabled.bin",
+      "sha256": "a4c2a97eb6eb627c17f217fc58c06e5646a39a31abea895f20f26bc5c6b208bb",
+      "bytes": 2388408,
+      "source_directory": "disabled-source",
+      "source_virtual_ns": 0,
+      "source_status": "completed",
+      "source_query_migrate": {
+        "status": "completed",
+        "setup-time": 7,
+        "downtime": 43,
+        "total-time": 67,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 307340,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 318.4544,
+          "transferred": 2388408,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32773,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 12288,
+          "normal": 3
+        }
+      },
+      "snapshot": {
+        "mdss": {
+          "enabled-reference": false,
+          "globals": {
+            "enabled-profile": 0,
+            "reference-identity": 1296323377,
+            "domain-count": 1,
+            "register-bytes": 4,
+            "mapped-bytes": 4,
+            "parent-resource-index": 3,
+            "cold-control": 1,
+            "control-write-mask": 16775171,
+            "power-status-mask": 2147483648
+          },
+          "parent-known": true,
+          "parent-on": false,
+          "domains": [
+            {
+              "name": "mdss-core",
+              "address": 183513088,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": false,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            }
+          ]
+        },
+        "camera": {
+          "enabled-reference": true,
+          "globals": {
+            "enabled-profile": 1,
+            "reference-identity": 1128743985,
+            "domain-count": 6,
+            "register-bytes": 4,
+            "mapped-bytes": 48,
+            "parent-resource-index": 3,
+            "cold-control": 1,
+            "control-write-mask": 16775171,
+            "power-status-mask": 2147483648
+          },
+          "parent-known": true,
+          "parent-on": false,
+          "domains": [
+            {
+              "name": "bps",
+              "address": 181432324,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ipe",
+              "address": 181436420,
+              "dt-flags": 3,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "sbi",
+              "address": 181440516,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ife0",
+              "address": 181444612,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "ife1",
+              "address": 181448708,
+              "dt-flags": 1,
+              "timeout-us": 100,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            },
+            {
+              "name": "titan-top",
+              "address": 181453124,
+              "dt-flags": 1,
+              "timeout-us": 500,
+              "control": 1,
+              "request-known": true,
+              "requested": false,
+              "state-known": true,
+              "powered": false,
+              "hw-request-known": false,
+              "hw-request": false
+            }
+          ]
+        },
+        "provider": {
+          "mmcx_value": 0,
+          "mmcx_present": 1,
+          "mmcx_enabled": 0,
+          "cx_value": 0,
+          "mx_value": 0,
+          "gfx_value": 0,
+          "command_db_sha256": "416efcf69817cc7b0465a33724bace31e576040b3ec775e0a184a2d051f8c6f8",
+          "xo_input_period": 111848106666
+        },
+        "display_parent_period": 0,
+        "display_output_period": 0
+      },
+      "sections": {
+        "mdss": {
+          "name": "qcom-mdss-gdsc",
+          "instance_id": 0,
+          "version": 1,
+          "header_offset": 2161226,
+          "section_id": 182,
+          "payload_offset": 2161254,
+          "payload_bytes": 64,
+          "footer_offset": 2161318,
+          "footer_hex": "7e000000b6",
+          "payload_file": "mdss-disabled.bin.mdss-v1.payload.bin",
+          "payload_sha256": "99083388ab06b53cbfc5de05b02d04b98eaf93c1106523f395da790d9bd5efd6",
+          "payload_hex": "000000004d445331000000010000000400000004000000030000000100fff80380000000010000000000000000000af030000000000300000064000000010000",
+          "all_bytes_match_stopped_source_qom": true
+        },
+        "camera": {
+          "name": "qcom-camera-gdsc",
+          "instance_id": 0,
+          "version": 1,
+          "header_offset": 2160997,
+          "section_id": 181,
+          "payload_offset": 2161027,
+          "payload_bytes": 194,
+          "footer_offset": 2161221,
+          "footer_hex": "7e000000b5",
+          "payload_file": "mdss-disabled.bin.camera-v1.payload.bin",
+          "payload_sha256": "d0f92f355f4d007829c9fecc70cb4243c3ca7c652b253dcde993462369db6934",
+          "payload_hex": "0000000143474431000000060000000400000030000000030000000100fff80380000000010000000000000000000ad07004000000030000006400000001000000000001000000000ad08004000000030000006400000001000000000002000000000ad09004000000010000006400000001000000000003000000000ad0a004000000010000006400000001000000000004000000000ad0b004000000010000006400000001000000000005000000000ad0c14400000001000001f4000000010000",
+          "all_bytes_match_stopped_source_qom": true
+        },
+        "rpmh": {
+          "name": "qcom-sm8250-rpmh",
+          "instance_id": 0,
+          "version": 3,
+          "header_offset": 1488050,
+          "section_id": 117,
+          "payload_offset": 1488080,
+          "payload_bytes": 19424,
+          "footer_offset": 1507504,
+          "footer_hex": "7e00000075",
+          "all_bytes_match_literal_source_scenario": true,
+          "payload_sha256": "dc758603cf5e5814afb0aa73330e42b6352003f5e877a6f17698820ef4dedbb7"
+        },
+        "gcc": {
+          "name": "qcom-sm8250-gcc",
+          "instance_id": 0,
+          "version": 4,
+          "header_offset": 1507509,
+          "section_id": 118,
+          "payload_offset": 1507538,
+          "payload_bytes": 645271,
+          "footer_offset": 2152809,
+          "footer_hex": "7e00000076",
+          "selected_registers": {
+            "0xb004": 0,
+            "0xb008": 0,
+            "0xb00c": 0
+          },
+          "complete_gcc_runtime_oracle_claimed": false
+        }
+      },
+      "stream_modified": false
+    }
+  ],
+  "passed": true,
+  "actual_stream_files": [
+    {
+      "file": "mdss-state.bin",
+      "bytes": 2388408,
+      "sha256": "5a6fb2bed3125e0ece5ac98d505ce2b496d6371ebd066da3ab8bc31730a20bf4"
+    },
+    {
+      "file": "mdss-parent-pending.bin",
+      "bytes": 2388408,
+      "sha256": "a58511d1cdef27ab9c7585a7b2ad469266a710eb83802c2cc28b443fe49b8d0a"
+    },
+    {
+      "file": "mdss-unknown-inputs.bin",
+      "bytes": 2366887,
+      "sha256": "d6618bb8777f563c13634ea6899fcaaa782702d5c4c6789e0432d2d61acafb1b"
+    },
+    {
+      "file": "mdss-disabled.bin",
+      "bytes": 2388408,
+      "sha256": "a4c2a97eb6eb627c17f217fc58c06e5646a39a31abea895f20f26bc5c6b208bb"
+    },
+    {
+      "file": "mdss-corrupt-domain_address.bin",
+      "bytes": 2388408,
+      "sha256": "e041fac3f7097e9421bb6c9c0e73d2b1b4ce275f8e81bf1905afd45c8137584e"
+    },
+    {
+      "file": "mdss-corrupt-control.bin",
+      "bytes": 2388408,
+      "sha256": "a69dcb66248db8d137b940c553f172768968d01b026d9468c86d367f6ab87939"
+    }
+  ],
+  "seconds": 33.018511
+}

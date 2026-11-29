@@ -1,0 +1,42 @@
+{
+  "kind": "local-qemu-candidate",
+  "base_commit": "6af27223cc5c7b2d5595c443702405bf2d26bff9",
+  "source_commit": "fa91c24b84947179a114abc7921f969011fe90bd",
+  "source_tree": "b4507932aff69027c1323ae9e49660f3632ddd7c",
+  "test_source_commit": "1fa7d8f86a3da9ec1dfd87e8097d9899e25d3fbb",
+  "test_source_tree": "37a36f6e4c3a868c34432c954581ab50acd86ae2",
+  "binary_path": "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+  "binary_bytes": 67151064,
+  "binary_sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5",
+  "public_ci_binary": false,
+  "qualification": {
+    "passed": true,
+    "binary_unchanged": true,
+    "receipt_original": "/work/qemu-pmic-aop-b1eed-01/qualification003/result.json",
+    "receipt_sha256": "b9978792a918ac56fa4db8610b61ad5e50cb231d3da8fee0273b3e40e6e3838f",
+    "groups": 80,
+    "source_model_files_changed_after_compilation": false,
+    "actual_suite_results": [
+      {
+        "path": "qualification003/pmic/result.json",
+        "groups": 11,
+        "sha256": "38e7a5765bcef9927fad9560b01e0550857a36d00fd75f73b726fccc81179c5b"
+      },
+      {
+        "path": "attempt002/t/aop-image/result.json",
+        "groups": 13,
+        "sha256": "ed09a84ec55be2749cf71caf5e91e3c8f72ff1ca345add8fa79a5c960852dae0"
+      },
+      {
+        "path": "attempt002/t/aop-old/result.json",
+        "groups": 30,
+        "sha256": "18a7c73a637f915b8543b5077e40404aa731870c71f9c9ba765960528919465d"
+      },
+      {
+        "path": "attempt002/t/spmi-old/result.json",
+        "groups": 26,
+        "sha256": "cda997654b9ffa8230f69ce7a8d18440ec9e5aa48ef083da8a5f1f481fea5ed1"
+      }
+    ]
+  }
+}

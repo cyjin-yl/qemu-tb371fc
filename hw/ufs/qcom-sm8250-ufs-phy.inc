@@ -127,6 +127,7 @@ static const QcomUfsPhyRegister qcom_ufs_phy_registers[] = {
     { 0xc74, false }, /* QPHY_V4_PCS_UFS_TX_HSGEAR_CAPABILITY */
     { 0xcb4, false }, /* QPHY_V4_PCS_UFS_RX_HSGEAR_CAPABILITY */
     { 0xd24, true }, /* QPHY_V4_PCS_UFS_DEBUG_BUS_CLKSEL */
+    { 0xd48, false }, /* QPHY_V4_PCS_UFS_LINECFG_DISABLE */
     { 0xd50, true }, /* QPHY_V4_PCS_UFS_RX_MIN_HIBERN8_TIME */
     { 0xd58, true }, /* QPHY_V4_PCS_UFS_RX_SIGDET_CTRL2 */
     { 0xd60, false }, /* QPHY_V4_PCS_UFS_TX_PWM_GEAR_BAND */
