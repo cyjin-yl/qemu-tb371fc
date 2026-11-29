@@ -67,6 +67,7 @@ static const Property ufs_pci_props[] = {
     DEFINE_PROP_UINT8("nutrs", UfsPciState, ufs.params.nutrs, 32),
     DEFINE_PROP_UINT8("nutmrs", UfsPciState, ufs.params.nutmrs, 8),
     DEFINE_PROP_BOOL("mcq", UfsPciState, ufs.params.mcq, false),
+    DEFINE_PROP_BOOL("crypto", UfsPciState, ufs.params.crypto, false),
     DEFINE_PROP_UINT8("mcq-maxq", UfsPciState, ufs.params.mcq_maxq, 2),
     DEFINE_PROP_UINT32("wb-max-size", UfsPciState, ufs.params.wb_max_size,
                        0x400),
@@ -74,10 +75,24 @@ static const Property ufs_pci_props[] = {
                        0x100),
 };
 
+static void ufs_pci_init(Object *obj)
+{
+    UfsPciState *s = UFS_PCI(obj);
+
+    object_property_add_uint32_ptr(obj, "x-crypto-active-requests",
+                                    &s->ufs.crypto.active_requests,
+                                    OBJ_PROP_FLAG_READ);
+}
+
 static const VMStateDescription ufs_pci_vmstate = {
     .name = "ufs",
     .unmigratable = 1,
 };
+
+static void ufs_pci_reset(DeviceState *dev)
+{
+    ufs_reset_controller(&UFS_PCI(dev)->ufs);
+}
 
 static void ufs_pci_class_init(ObjectClass *oc, const void *data)
 {
@@ -94,6 +109,7 @@ static void ufs_pci_class_init(ObjectClass *oc, const void *data)
     dc->desc = "Universal Flash Storage";
     device_class_set_props(dc, ufs_pci_props);
     dc->vmsd = &ufs_pci_vmstate;
+    device_class_set_legacy_reset(dc, ufs_pci_reset);
 }
 
 static const TypeInfo ufs_pci_info = {
@@ -101,6 +117,7 @@ static const TypeInfo ufs_pci_info = {
     .parent = TYPE_PCI_DEVICE,
     .class_init = ufs_pci_class_init,
     .instance_size = sizeof(UfsPciState),
+    .instance_init = ufs_pci_init,
     .interfaces = (const InterfaceInfo[]){ { INTERFACE_PCIE_DEVICE }, {} },
 };
 

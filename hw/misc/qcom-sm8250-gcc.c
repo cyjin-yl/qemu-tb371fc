@@ -16,6 +16,7 @@
 #include "qapi/error.h"
 #include "qapi/visitor.h"
 #include "system/qtest.h"
+#include "qemu/error-report.h"
 #include "qemu/log.h"
 #include "qemu/module.h"
 
@@ -246,7 +247,7 @@ static uint64_t gcc_rate(QcomSm8250GccState *s, int id,
 }
 
 /*
- * These two Kona branches have no CCF parent/rate dependency. Their driver
+ * The generated Kona category has no CCF parent/rate dependency. Its driver
  * polls the gate status independently of its (unavailable) numeric rate.
  * With no modeled fabric source, assume the digital gate can open. This
  * does not create a Clock frequency or model fabric activity/bandwidth.
@@ -257,7 +258,9 @@ static bool gcc_branch_off(QcomSm8250GccState *s, unsigned id,
 {
     const GccClockDesc *d = &gcc_clocks[id];
 
-    if ((d->reg == GPU_MEMNOC_GFX_CBCR || d->reg == GPU_SNOC_DVM_GFX_CBCR) &&
+    if ((s->parentless_gate_reference || d->reg == GPU_MEMNOC_GFX_CBCR ||
+         d->reg == GPU_SNOC_DVM_GFX_CBCR) &&
+        gcc_parentless[id] && d->external >= 0 && d->parent == -4 &&
         !clock_has_source(s->external[d->external])) {
         return !gcc_branch_requested(s, id);
     }
@@ -623,12 +626,33 @@ static void gcc_reset(DeviceState *dev)
     gcc_update(s);
 }
 
+static int gcc_pre_save(void *opaque)
+{
+    QcomSm8250GccState *s = opaque;
+
+    s->migrated_parentless_profile = s->parentless_gate_reference;
+    return 0;
+}
+
+static int gcc_pre_load(void *opaque)
+{
+    QcomSm8250GccState *s = opaque;
+
+    s->migrated_parentless_profile = 0;
+    return 0;
+}
+
 static int gcc_post_load(void *opaque, int version)
 {
     QcomSm8250GccState *s = opaque;
     size_t i;
     unsigned reg_index = 0;
 
+    if (s->migrated_parentless_profile != s->parentless_gate_reference) {
+        error_report(TYPE_QCOM_SM8250_GCC
+                     ": parentless gate profile differs in migration");
+        return -EINVAL;
+    }
     /* Reject corrupt or reserved state on incoming migration. */
     for (i = 0; i < GCC_REGISTER_WORDS; i++) {
         if (reg_index < ARRAY_SIZE(gcc_registers) &&
@@ -688,6 +712,22 @@ static int gcc_post_load(void *opaque, int version)
     return 0;
 }
 
+static bool gcc_parentless_needed(void *opaque)
+{
+    return QCOM_SM8250_GCC(opaque)->parentless_gate_reference;
+}
+
+static const VMStateDescription vmstate_gcc_parentless = {
+    .name = TYPE_QCOM_SM8250_GCC "/parentless-gate-reference",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = gcc_parentless_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(migrated_parentless_profile, QcomSm8250GccState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_gcc = {
     .name = TYPE_QCOM_SM8250_GCC,
     /*
@@ -697,6 +737,8 @@ static const VMStateDescription vmstate_gcc = {
      */
     .version_id = 3,
     .minimum_version_id = 3,
+    .pre_save = gcc_pre_save,
+    .pre_load = gcc_pre_load,
     .post_load = gcc_post_load,
     .fields = (const VMStateField[]) {
         VMSTATE_UINT32_ARRAY(regs, QcomSm8250GccState, GCC_REGISTER_WORDS),
@@ -720,6 +762,10 @@ static const VMStateDescription vmstate_gcc = {
         VMSTATE_ARRAY_CLOCK(external, QcomSm8250GccState,
                              GCC_EXTERNAL_PARENTS),
         VMSTATE_END_OF_LIST()
+    },
+    .subsections = (const VMStateDescription * const []) {
+        &vmstate_gcc_parentless,
+        NULL
     },
 };
 
@@ -814,6 +860,8 @@ static void gcc_finalize(Object *obj)
 static const Property gcc_properties[] = {
     DEFINE_PROP_BOOL("boot-configured", QcomSm8250GccState,
                      boot_configured, false),
+    DEFINE_PROP_BOOL("parentless-gate-reference", QcomSm8250GccState,
+                     parentless_gate_reference, false),
 };
 
 static void gcc_class_init(ObjectClass *klass, const void *data)

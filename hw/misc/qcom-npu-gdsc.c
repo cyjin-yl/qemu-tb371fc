@@ -60,6 +60,7 @@ struct QcomNpuGdscState {
     qemu_irq state_known[QCOM_NPU_GDSC_DOMAINS];
     bool enabled_reference;
     bool unknown_feedback_pending;
+    bool no_parent_supply_reference;
     bool ready;
 
     /* 36 immutable wire bytes precede all runtime and per-domain state. */
@@ -445,7 +446,13 @@ static void npu_realize(DeviceState *dev, Error **errp)
     QcomNpuGdscState *s = QCOM_NPU_GDSC(dev);
 
     s->enabled_profile = s->enabled_reference ?
-                         (s->unknown_feedback_pending ? 2 : 1) : 0;
+                         (s->unknown_feedback_pending ? 2 : 1) |
+                         (s->no_parent_supply_reference ? 4 : 0) : 0;
+    if (s->no_parent_supply_reference) {
+        /* Explicit reference for the DT node with no parent supply. */
+        s->parent_known = true;
+        s->parent_on = true;
+    }
     s->ready = true;
     npu_reset_enter(OBJECT(s), RESET_TYPE_COLD);
     npu_publish(s);
@@ -534,6 +541,8 @@ static const Property npu_properties[] = {
                      enabled_reference, false),
     DEFINE_PROP_BOOL("unknown-feedback-pending", QcomNpuGdscState,
                      unknown_feedback_pending, false),
+    DEFINE_PROP_BOOL("no-parent-supply-reference", QcomNpuGdscState,
+                     no_parent_supply_reference, false),
 };
 
 static void npu_class_init(ObjectClass *klass, const void *data)

@@ -175,7 +175,8 @@ def phy_preclock_controls(r, rows):
     for off in by_offset:
         if off in controls or off == 0xd80:
             continue
-        value = 0 if off == 0xc08 else 1 if off == 0xc00 else 0x80 | ((off // 4) & 0x7f)
+        value = (0 if off == 0xc08 else 1 if off == 0xc00 else
+                 2 if off == 0xd48 else 0x80 | ((off // 4) & 0x7f))
         r.w(PHY + off, value)
         assert r.r(PHY + off) == value, (hex(off), value)
         before[hex(off)] = value
@@ -210,7 +211,8 @@ def phy_preclock_controls(r, rows):
         r.w(PHY + off, (expected[hex(off)] ^ 0xff) | 0x100)
     assert values(controls) == expected  # The byte-wide write limit still applies.
 
-    attempted = {key: value ^ 0xff for key, value in before.items()}
+    attempted = {key: value ^ (2 if key == "0xd48" else 0xff)
+                 for key, value in before.items()}
     for key, value in attempted.items():
         r.w(PHY + int(key, 16), value)
     r.step(50000)
@@ -291,6 +293,18 @@ def main():
             assert r.r(PHY+off)==value
         check("phy_symbols_propagate",r.monitor("qom-get",{
             "path":"/machine/ufs/tx-lane0","property":"qtest-clock-period"})>0)
+        r.w(PHY+0xd48,2)
+        check("rx_linecfg_disable_retained",r.r(PHY+0xd48)==2)
+        r.w(PHY+0xd48,3)
+        check("rx_linecfg_reserved_bit_rejected",r.r(PHY+0xd48)==2)
+        r.w(PHY+0xd48,0)
+        check("rx_linecfg_reenabled",r.r(PHY+0xd48)==0)
+        for attr,mask in ((0x9004,0x1ff),(0xa00b,0x3ff)):
+            check(f"unipro_clock_{attr:x}_reset",r.uic(1,attr)==(0,0))
+            check(f"unipro_clock_{attr:x}_rmw",
+                  r.uic(2,attr,mask)[0]==0 and r.uic(1,attr)==(0,mask))
+            check(f"unipro_clock_{attr:x}_reserved_rejected",
+                  r.uic(2,attr,mask+1)[0]==2 and r.uic(1,attr)==(0,mask))
         check("tx_fsm_hibern8",r.uic(1,0x41)==(0,1))
         check("link_without_symbol_clocks_fails",r.uic(0x16)[0]!=0)
         for off in (0x7701c,0x77020,0x770b8):r.w(GCC+off,1)

@@ -4,11 +4,14 @@
  *
  * Uses QEMU's upstream UFS transport/SCSI implementation. Register contracts
  * come from Linux v6.12.114 ufs-qcom, ufshci/unipro and phy-qcom-qmp-ufs.
- * This does not implement analog calibration, ICE, RPMB or vendor firmware.
+ * Optional ICE uses a real AES-XTS engine and a digital reference interface.
+ * This does not implement analog calibration, RPMB or OEM secure firmware.
  * Version defaults are reference configurations, not tablet register dumps.
  */
 #include "qemu/osdep.h"
 #include "qapi/error.h"
+#include "crypto/cipher.h"
+#include "hw/core/smccc-provider.h"
 #include "qemu/log.h"
 #include "qemu/module.h"
 #include "qemu/timer.h"
@@ -22,12 +25,14 @@
 #include "system/address-spaces.h"
 #include "system/block-backend.h"
 #include "ufs.h"
+#include "crypto.h"
 
 #define PHY_RX0_INTERFACE_MODE 0x734
 #define PHY_RX1_INTERFACE_MODE 0xb34
 #define PHY_START       0xc00
 #define PHY_POWER       0xc04
 #define PHY_RESET       0xc08
+#define PHY_LINECFG     0xd48
 #define PHY_READY       0xd80
 #define V_CFG1          0xdc
 #define V_HW_VERSION    0xe4
@@ -62,13 +67,13 @@ typedef struct QcomUfsDmeValue {
 struct QcomSm8250UfsState {
     SysBusDevice parent_obj;
     UfsHc ufs;
-    MemoryRegion hci, phy;
+    MemoryRegion hci, phy, ice;
     MemoryRegion *dma_memory;
     AddressSpace dma_as;
     Clock *core_clk, *iface_clk, *unipro_clk, *ref_clk, *phy_aux_clk;
-    Clock *aggre_clk, *qref_clk, *sync_clk[3];
+    Clock *aggre_clk, *qref_clk, *sync_clk[3], *ice_clk;
     Clock *symbol_clk[3];
-    QEMUTimer *phy_timer, *uic_timer, *ahit_timer;
+    QEMUTimer *phy_timer, *uic_timer, *ahit_timer, *ice_timer;
     qemu_irq irq;
     uint32_t vendor[QCOM_SM8250_UFS_HCI_SIZE / 4];
     uint32_t phy_regs[PHY_WORDS];
@@ -80,10 +85,13 @@ struct QcomSm8250UfsState {
     bool power_on, reset_held, device_reset_held;
     bool phy_ready, initialized, uic_busy;
     bool auto_hibern8, auto_hibern8_active;
+    bool scm_raw_key_reference, ice_loaded;
+    uint32_t ice_adv_ctrl, ice_irq_mask, ice_bist;
     uint8_t migration_config[32];
 };
 
 static void qcom_ufs_update_phy(QcomSm8250UfsState *s);
+static void qcom_ufs_update_ice(QcomSm8250UfsState *s);
 static void qcom_ufs_update_ahit(QcomSm8250UfsState *s);
 
 /*
@@ -116,6 +124,8 @@ static bool qcom_ufs_host_running(QcomSm8250UfsState *s)
            clock_get_hz(s->core_clk) && clock_get_hz(s->unipro_clk) &&
            clock_get_hz(s->aggre_clk);
 }
+
+#include "qcom-sm8250-ufs-ice.inc"
 
 static bool qcom_ufs_link_running(QcomSm8250UfsState *s)
 {
@@ -285,6 +295,7 @@ static void qcom_ufs_clock_changed(void *opaque, ClockEvent event)
 {
     QcomSm8250UfsState *s = opaque;
 
+    qcom_ufs_update_ice(s);
     qcom_ufs_update_phy(s);
     qcom_ufs_update_ahit(s);
 }
@@ -309,6 +320,13 @@ static bool qcom_ufs_phy_preclock_control(hwaddr offset)
      */
     return offset == PHY_RX0_INTERFACE_MODE ||
            offset == PHY_RX1_INTERFACE_MODE || offset == PHY_POWER;
+}
+
+static bool qcom_ufs_phy_value_valid(hwaddr offset, uint32_t value)
+{
+    /* QMP v4 LINECFG_DISABLE exposes RX LineCfg disable at bit 1. */
+    return value <= 0xff &&
+           (offset != PHY_LINECFG || !(value & ~BIT(1)));
 }
 
 static MemTxResult qcom_ufs_phy_read(void *opaque, hwaddr offset,
@@ -343,7 +361,8 @@ static MemTxResult qcom_ufs_phy_write(void *opaque, hwaddr offset,
          (!clock_get_hz(s->ref_clk) || !clock_get_hz(s->phy_aux_clk)))) {
         return MEMTX_ERROR;
     }
-    if (!qcom_ufs_phy_reg(offset) || offset == PHY_READY || value > 0xff) {
+    if (!qcom_ufs_phy_reg(offset) || offset == PHY_READY ||
+        !qcom_ufs_phy_value_valid(offset, value)) {
         qemu_log_mask(LOG_UNIMP, "sm8250-ufs: unsupported PHY write 0x%"
                       HWADDR_PRIx " = 0x%" PRIx64 "\n", offset, value);
         return MEMTX_ERROR;
@@ -389,6 +408,8 @@ static bool qcom_ufs_dme_writable(uint16_t id)
     case 0xd043: /* DME_LocalAFC0ReqTimeOutVal */
     case 0xd002: /* DME_VS_CORE_CLK_CTRL */
     case 0x9000: /* PA_VS_CONFIG_REG1 */
+    case 0x9004: /* PA_VS_CLK_CFG_REG */
+    case 0xa00b: /* DL_VS_CLK_CFG */
     case 0x9007: /* PA_VS_CORE_CLK_40NS_CYCLES */
         return true;
     default:
@@ -461,6 +482,26 @@ static bool qcom_ufs_valid_power_mode(uint32_t value)
            (rx == 1 || rx == 2 || rx == 4 || rx == 5);
 }
 
+static bool qcom_ufs_dme_value_valid(uint16_t id, uint32_t value)
+{
+    switch (id) {
+    case 0x1560: case 0x1580:
+        return value >= 1 && value <= 2;
+    case 0x1568: case 0x1583:
+        return value >= 1 && value <= 4;
+    case 0x156a:
+        return value == 1 || value == 2;
+    case 0x1571:
+        return qcom_ufs_valid_power_mode(value);
+    case 0x9004:
+        return !(value & ~0x1ffU);
+    case 0xa00b:
+        return !(value & ~0x3ffU);
+    default:
+        return true;
+    }
+}
+
 static int qcom_ufs_dme_access(QcomSm8250UfsState *s, bool write, bool peer,
                                uint16_t id, uint16_t selector, uint32_t *value)
 {
@@ -482,12 +523,7 @@ static int qcom_ufs_dme_access(QcomSm8250UfsState *s, bool write, bool peer,
     if (write && !qcom_ufs_dme_writable(id)) {
         return UFS_UIC_CMD_RESULT_READ_ONLY_ATTR;
     }
-    if (write && (((id == 0x1560 || id == 0x1580) &&
-                   (!*value || *value > 2)) ||
-                  ((id == 0x1568 || id == 0x1583) &&
-                   (!*value || *value > 4)) ||
-                  (id == 0x156a && *value != 1 && *value != 2) ||
-                  (id == 0x1571 && !qcom_ufs_valid_power_mode(*value)))) {
+    if (write && !qcom_ufs_dme_value_valid(id, *value)) {
         return UFS_UIC_CMD_RESULT_INVALID_ATTR_VALUE;
     }
     for (i = 0; i < DME_VALUES; i++) {
@@ -667,7 +703,9 @@ static MemTxResult qcom_ufs_hci_read(void *opaque, hwaddr offset,
     if (!qcom_ufs_host_accessible(s)) {
         return MEMTX_ERROR;
     }
-    if (offset < 0xc0) {
+    if (offset < 0xc0 || (s->ufs.params.crypto &&
+        (offset == A_CCAP || offset == A_CRYPTOCAP ||
+         ufs_is_crypto_cfg_reg(&s->ufs, offset, size)))) {
         *value = ufs_mmio_read(&s->ufs, offset, size);
         return MEMTX_OK;
     }
@@ -695,6 +733,13 @@ static MemTxResult qcom_ufs_hci_write(void *opaque, hwaddr offset,
 
     if (!qcom_ufs_host_accessible(s)) {
         return MEMTX_ERROR;
+    }
+    if (ufs_is_crypto_cfg_reg(&s->ufs, offset, size)) {
+        if (!qcom_ufs_ice_operational(s)) {
+            return MEMTX_ERROR;
+        }
+        ufs_mmio_write(&s->ufs, offset, value, size);
+        return MEMTX_OK;
     }
     if (offset == A_UICCMD) {
         if (s->uic_busy || !(r->hce & 1) || !qcom_ufs_host_running(s)) {
@@ -754,6 +799,7 @@ static MemTxResult qcom_ufs_hci_write(void *opaque, hwaddr offset,
             qcom_ufs_drop_link(s);
             memset(s->dme, 0, sizeof(s->dme));
         }
+        qcom_ufs_update_ice(s);
         qcom_ufs_update_ahit(s);
         return MEMTX_OK;
     }
@@ -792,6 +838,10 @@ static void qcom_ufs_reset_state(QcomSm8250UfsState *s)
     timer_del(s->phy_timer);
     timer_del(s->uic_timer);
     timer_del(s->ahit_timer);
+    timer_del(s->ice_timer);
+    s->ice_adv_ctrl = 0;
+    s->ice_irq_mask = QCOM_UFS_ICE_IRQ_MASK;
+    s->ice_bist = QCOM_UFS_ICE_BIST_BUSY;
     s->uic_busy = false;
     s->phy_ready = false;
     s->link = LINK_DOWN;
@@ -807,6 +857,7 @@ static void qcom_ufs_reset_state(QcomSm8250UfsState *s)
         ufs_reset_controller(&s->ufs);
     }
     qcom_ufs_symbols(s);
+    qcom_ufs_update_ice(s);
 }
 
 static void qcom_ufs_reset(DeviceState *dev)
@@ -862,6 +913,10 @@ static void qcom_ufs_realize(DeviceState *dev, Error **errp)
 {
     QcomSm8250UfsState *s = QCOM_SM8250_UFS(dev);
 
+    if (s->scm_raw_key_reference && !s->ufs.params.crypto) {
+        error_setg(errp, "SCM raw-key reference requires UFS crypto reference");
+        return;
+    }
     if (!s->symbol_hz || s->symbol_hz > 1000000000 ||
         ((s->hw_version >> 28) != 3 && (s->hw_version >> 28) != 4) ||
         (s->hci_version != 0x210 && s->hci_version != 0x300)) {
@@ -876,6 +931,12 @@ static void qcom_ufs_realize(DeviceState *dev, Error **errp)
     if (!ufs_realize(&s->ufs, dev, &s->dma_as, errp)) {
         address_space_destroy(&s->dma_as);
         return;
+    }
+    if (s->ufs.params.crypto) {
+        /* Keep the complete array clear of Qualcomm vendor/debug windows. */
+        s->ufs.crypto.config_base = QCOM_UFS_CRYPTO_BASE;
+        s->ufs.crypto.num_slots = QCOM_UFS_CRYPTO_SLOTS;
+        ufs_crypto_init_capabilities(&s->ufs);
     }
     s->ufs.reg.ver = s->hci_version;
     s->ufs.reg.cap = FIELD_DP32(s->ufs.reg.cap, CAP, AUTOH8, s->auto_hibern8);
@@ -902,6 +963,7 @@ static void qcom_ufs_unrealize(DeviceState *dev)
     timer_del(s->phy_timer);
     timer_del(s->uic_timer);
     timer_del(s->ahit_timer);
+    timer_del(s->ice_timer);
     ufs_unrealize(&s->ufs);
     address_space_destroy(&s->dma_as);
 }
@@ -920,6 +982,9 @@ static void qcom_ufs_init(Object *obj)
                           "sm8250-ufs-phy", QCOM_SM8250_UFS_PHY_SIZE);
     sysbus_init_mmio(SYS_BUS_DEVICE(dev), &s->hci);
     sysbus_init_mmio(SYS_BUS_DEVICE(dev), &s->phy);
+    memory_region_init_io(&s->ice, obj, &qcom_ufs_ice_ops, s,
+                          "sm8250-ufs-ice", QCOM_SM8250_UFS_ICE_SIZE);
+    sysbus_init_mmio(SYS_BUS_DEVICE(dev), &s->ice);
     sysbus_init_irq(SYS_BUS_DEVICE(dev), &s->irq);
     s->ufs.irq = qemu_allocate_irq(qcom_ufs_core_irq, s, 0);
     object_property_add_str(obj, "link-state", qcom_ufs_get_link_state, NULL);
@@ -937,6 +1002,8 @@ static void qcom_ufs_init(Object *obj)
         qcom_ufs_clock_changed, s, ClockUpdate);
     s->phy_aux_clk = qdev_init_clock_in(dev, "phy-aux-clk",
         qcom_ufs_clock_changed, s, ClockUpdate);
+    s->ice_clk = qdev_init_clock_in(dev, "ice-core-clk",
+        qcom_ufs_clock_changed, s, ClockUpdate);
     s->aggre_clk = qdev_init_clock_in(dev, "aggre-clk",
         qcom_ufs_clock_changed, s, ClockUpdate);
     s->qref_clk = qdev_init_clock_in(dev, "qref-clk",
@@ -949,6 +1016,8 @@ static void qcom_ufs_init(Object *obj)
     s->phy_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, qcom_ufs_phy_ready, s);
     s->uic_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, qcom_ufs_uic_complete, s);
     s->ahit_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, qcom_ufs_auto_enter, s);
+    s->ice_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL,
+                                  qcom_ufs_ice_bist_complete, s);
 }
 
 static void qcom_ufs_finalize(Object *obj)
@@ -958,11 +1027,16 @@ static void qcom_ufs_finalize(Object *obj)
     timer_free(s->phy_timer);
     timer_free(s->uic_timer);
     timer_free(s->ahit_timer);
+    timer_free(s->ice_timer);
     qemu_free_irq(s->ufs.irq);
 }
 
 static const Property qcom_ufs_properties[] = {
     DEFINE_PROP_BOOL("auto-hibern8", QcomSm8250UfsState, auto_hibern8, true),
+    DEFINE_PROP_BOOL("crypto-reference", QcomSm8250UfsState,
+                     ufs.params.crypto, false),
+    DEFINE_PROP_BOOL("scm-raw-key-reference", QcomSm8250UfsState,
+                     scm_raw_key_reference, false),
     DEFINE_PROP_STRING("serial", QcomSm8250UfsState, ufs.params.serial),
     DEFINE_PROP_UINT8("nutrs", QcomSm8250UfsState, ufs.params.nutrs, 32),
     DEFINE_PROP_UINT8("nutmrs", QcomSm8250UfsState, ufs.params.nutmrs, 8),
@@ -986,7 +1060,9 @@ static const Property qcom_ufs_properties[] = {
 static void qcom_ufs_class_init(ObjectClass *oc, const void *data)
 {
     DeviceClass *dc = DEVICE_CLASS(oc);
+    SmcccProviderClass *sc = SMCCC_PROVIDER_CLASS(oc);
 
+    sc->call = qcom_ufs_scm_call;
     dc->desc = "SM8250 UFS host wrapper and QMP v4 PHY digital model";
     dc->realize = qcom_ufs_realize;
     dc->unrealize = qcom_ufs_unrealize;
@@ -1003,6 +1079,10 @@ static const TypeInfo qcom_ufs_info = {
     .instance_init = qcom_ufs_init,
     .instance_finalize = qcom_ufs_finalize,
     .class_init = qcom_ufs_class_init,
+    .interfaces = (const InterfaceInfo[]) {
+        { TYPE_SMCCC_PROVIDER },
+        { }
+    },
 };
 
 static void qcom_ufs_register_types(void)

@@ -365,6 +365,23 @@ static bool npucc_branch_requested(QcomSm8250NpuccState *s, unsigned b)
     return (s->regs[R_BRANCH + b] & 1) || s->remote_vote[b];
 }
 
+static void npucc_fabric_source(void *opaque, int n, int level)
+{
+    QcomSm8250NpuccState *s = opaque;
+
+    s->fabric_source_available[n] = !!level;
+}
+
+static void npucc_fabric_known(void *opaque, int n, int level)
+{
+    QCOM_SM8250_NPUCC(opaque)->fabric_domain_known = !!level;
+}
+
+static void npucc_fabric_power(void *opaque, int n, int level)
+{
+    QCOM_SM8250_NPUCC(opaque)->fabric_domain_on = !!level;
+}
+
 static void npucc_rates(QcomSm8250NpuccState *s, uint64_t *rates)
 {
     bool demand[NPUCC_RCGS];
@@ -600,8 +617,28 @@ static MemTxResult npucc_read(void *opaque, hwaddr address, uint64_t *value,
             *value |= CLOCK_OFF;
         }
     } else if (id >= R_BRANCH && id < R_BCR) {
+        unsigned b = id - R_BRANCH;
+        bool off;
+
         npucc_rates(s, rates);
-        if (!rates[C_BRANCH + id - R_BRANCH]) {
+        /* Kona declares no parent for noc_ahb. Rate and gate are distinct. */
+        if (s->fabric_reference && branches[b].parent == INPUT(I_NOC_AHB) &&
+            !clock_has_source(s->input[I_NOC_AHB])) {
+            off = !npucc_branch_requested(s, b);
+        } else if (s->fabric_reference &&
+                   (branches[b].parent == INPUT(I_GCC_AXI) ||
+                    branches[b].parent == INPUT(I_GCC_DMA)) &&
+                   !clock_has_source(s->input[-branches[b].parent - 1])) {
+            unsigned source = branches[b].parent == INPUT(I_GCC_DMA);
+
+            /* Explicit digital source, not a fabricated numeric Clock rate. */
+            off = !(s->fabric_source_available[source] &&
+                    s->fabric_domain_known && s->fabric_domain_on &&
+                    npucc_branch_requested(s, b));
+        } else {
+            off = !rates[C_BRANCH + b];
+        }
+        if (off) {
             *value |= CLOCK_OFF;
         }
     }
@@ -756,6 +793,7 @@ static int npucc_pre_load(void *opaque)
     QcomSm8250NpuccState *s = opaque;
 
     s->ready = false;
+    s->fabric_loaded = false;
     timer_del(s->timer);
     return 0;
 }
@@ -765,6 +803,9 @@ static int npucc_post_load(void *opaque, int version_id)
     QcomSm8250NpuccState *s = opaque;
     unsigned i;
 
+    if (s->fabric_loaded != s->fabric_reference) {
+        return -EINVAL;
+    }
     for (i = 0; i < NPUCC_REGISTERS; i++) {
         if ((s->regs[i] & ~registers[i].write_mask) ||
             (!s->enabled_reference && s->regs[i])) {
@@ -823,6 +864,32 @@ static int npucc_post_load(void *opaque, int version_id)
     return 0;
 }
 
+static bool npucc_fabric_needed(void *opaque)
+{
+    return QCOM_SM8250_NPUCC(opaque)->fabric_reference;
+}
+
+static int npucc_fabric_loaded(void *opaque, int version_id)
+{
+    QCOM_SM8250_NPUCC(opaque)->fabric_loaded = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_npucc_fabric = {
+    .name = TYPE_QCOM_SM8250_NPUCC "/fabric-reference",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = npucc_fabric_needed,
+    .post_load = npucc_fabric_loaded,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(fabric_topology, QcomSm8250NpuccState),
+        VMSTATE_BOOL_ARRAY(fabric_source_available, QcomSm8250NpuccState, 2),
+        VMSTATE_BOOL(fabric_domain_known, QcomSm8250NpuccState),
+        VMSTATE_BOOL(fabric_domain_on, QcomSm8250NpuccState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_npucc = {
     .name = TYPE_QCOM_SM8250_NPUCC,
     .version_id = 1,
@@ -848,6 +915,10 @@ static const VMStateDescription vmstate_npucc = {
         VMSTATE_BOOL_ARRAY(remote_vote, QcomSm8250NpuccState, NPUCC_BRANCHES),
         VMSTATE_ARRAY_CLOCK(input, QcomSm8250NpuccState, NPUCC_INPUTS),
         VMSTATE_END_OF_LIST()
+    },
+    .subsections = (const VMStateDescription * const []) {
+        &vmstate_npucc_fabric,
+        NULL
     },
 };
 
@@ -928,7 +999,10 @@ static void npucc_realize(DeviceState *dev, Error **errp)
 {
     QcomSm8250NpuccState *s = QCOM_SM8250_NPUCC(dev);
 
-    s->reference_profile = s->enabled_reference ? 1 : 0;
+    s->reference_profile = s->enabled_reference ?
+                           (s->fabric_reference ? 3 : 1) : 0;
+    /* APPS fabric availability + NPU domain qualification, revision 1. */
+    s->fabric_topology = 1;
     s->ready = true;
     s->last_xo_hz = clock_get_hz(s->input[I_XO]);
 }
@@ -943,6 +1017,12 @@ static void npucc_init(Object *obj)
     static const char *const active[] = { "active-l", "active-alpha" };
     unsigned i, j;
 
+    qdev_init_gpio_in_named(dev, npucc_fabric_source,
+                            "fabric-source-available", 2);
+    qdev_init_gpio_in_named(dev, npucc_fabric_known,
+                            "fabric-domain-known", 1);
+    qdev_init_gpio_in_named(dev, npucc_fabric_power,
+                            "fabric-domain-on", 1);
     QEMU_BUILD_BUG_ON(R_CRC + 4 != NPUCC_REGISTERS);
     QEMU_BUILD_BUG_ON(C_BRANCH + NPUCC_BRANCHES != NPUCC_OUTPUTS);
     for (i = 0; i < NPUCC_WINDOWS; i++) {
@@ -1028,6 +1108,8 @@ static void npucc_finalize(Object *obj)
 static const Property npucc_properties[] = {
     DEFINE_PROP_BOOL("enabled-reference", QcomSm8250NpuccState,
                      enabled_reference, false),
+    DEFINE_PROP_BOOL("fabric-reference", QcomSm8250NpuccState,
+                     fabric_reference, false),
 };
 
 static void npucc_class_init(ObjectClass *klass, const void *data)

@@ -1219,7 +1219,7 @@ def plan(args, runtime):
         device("dcc-capture", "test_dcc.py",
                output="--out", result="file", count=17)
         device("spmi-pmic-arb", "test_spmi_pmic_arb.py",
-               output="--out", result="file", count=25)
+               output="--out", result="file", count=26)
         device("spmi-pdc-gic-route", "test_spmi_pdc_route.py",
                output="--out", result="file", count=8,
                expected={"all_passed": True, "expected_checks": 8,

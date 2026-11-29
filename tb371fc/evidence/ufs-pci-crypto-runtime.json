@@ -1,0 +1,275 @@
+{
+  "schema_version": 1,
+  "scope": "Shared UFS core and PCI transport on generic ARM virt; no full TB371FC attestation",
+  "private_inputs_used": false,
+  "qemu_sha256": "cdeae61f0150ab081baaaed02f13bfe4214f245c7f140fb48345ab763b9a01c7",
+  "qos_test_sha256": "225ee5406a2668651b2ef9a8ae33b98fd2beda4d3b843223ffca3085276b4dbc",
+  "runner_sha256": "5138195d0eff6aeb6fa69c70be3e2a95622a110f2a9fbb4869093d19f0ede71c",
+  "receipt_sha256": "902a005ea34c0b498b8fbfa699d672bb27e196c4307417d3aca8f4dc0d290cea",
+  "completed_utc": "2026-11-28T23:26:10.983066+00:00",
+  "elapsed_seconds": 33.09,
+  "passed": true,
+  "checks_passed": 41,
+  "expected_tests": [
+    "crypto-backend-errors-legacy",
+    "crypto-backend-errors-mcq",
+    "crypto-concurrent-legacy",
+    "crypto-concurrent-mcq",
+    "crypto-fragmented-prdt-legacy",
+    "crypto-fragmented-prdt-mcq",
+    "crypto-hce",
+    "crypto-hce-disabled",
+    "crypto-keyslots",
+    "crypto-malicious-input",
+    "crypto-read-write-legacy",
+    "crypto-read-write-mcq",
+    "crypto-rekey-inflight",
+    "crypto-request-disabled",
+    "crypto-request-legacy",
+    "crypto-request-mcq",
+    "crypto-reset",
+    "crypto-resource-limit",
+    "crypto-unencrypted-legacy",
+    "crypto-unencrypted-mcq",
+    "hid",
+    "init",
+    "legacy-crypto-rejected",
+    "legacy-read-write",
+    "long-prdt",
+    "mcq-cq-wraparound",
+    "mcq-crypto-rejected",
+    "mcq-read-write",
+    "no-prdt",
+    "query-attribute",
+    "query-desciptor",
+    "query-flag",
+    "reg-read",
+    "reg-read-crypto",
+    "reg-read-mcq",
+    "reg-read-mcq-crypto",
+    "short-prdt",
+    "sync-cache",
+    "utrd-helpers",
+    "wb-init",
+    "wb-read-write"
+  ],
+  "checks": [
+    {
+      "name": "reg-read",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "reg-read-mcq",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "reg-read-crypto",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "reg-read-mcq-crypto",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "utrd-helpers",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-keyslots",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-hce-disabled",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-hce",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-reset",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "init",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-request-disabled",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-request-legacy",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-request-mcq",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-read-write-legacy",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-read-write-mcq",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-fragmented-prdt-legacy",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-fragmented-prdt-mcq",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-backend-errors-legacy",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-backend-errors-mcq",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-concurrent-legacy",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-concurrent-mcq",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-resource-limit",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-rekey-inflight",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-malicious-input",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-unencrypted-legacy",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "crypto-unencrypted-mcq",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "legacy-read-write",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "mcq-read-write",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "legacy-crypto-rejected",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "mcq-crypto-rejected",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "no-prdt",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "sync-cache",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "long-prdt",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "short-prdt",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "mcq-cq-wraparound",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "query-flag",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "query-attribute",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "query-desciptor",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "wb-init",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "wb-read-write",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "hid",
+      "passed": true,
+      "exit_code": 0
+    }
+  ],
+  "qemu_unchanged": true,
+  "qos_test_unchanged": true,
+  "fixture_correction": {
+    "historical_passed": 40,
+    "expected": 41,
+    "reason": "The no-PRDT preamble assumed power-on unit attention remained after fDeviceInit. The corrected fixture verifies no-data TUR GOOD, absent-PRDT mismatch, and recovery.",
+    "device_model_changed": false
+  },
+  "limitations": [
+    "This generic ARM virt PCI candidate is distinct from the native TB371FC candidate.",
+    "Public synthetic backing images; no production decryption or OEM wrapped-key claim."
+  ]
+}

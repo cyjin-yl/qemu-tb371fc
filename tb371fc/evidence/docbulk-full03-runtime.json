@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "scope": "Frozen full03 public-kernel and component runtime evidence; captured Android remains a separate failing diagnostic",
+  "candidate": "full03",
+  "qemu_sha256": "8b7e2fdfcbad3f27b8c473db2e73e3b2b5e42bdf3c5141998e7e05d64f1f5789",
+  "source_tree_sha1": "dc01e27f57eb3e92627e8a448033639ae79d868d",
+  "build_receipt_sha256": "d4b0937e47001a7b5bcb95327412ea4eb1e0bbc779df20b00bf9a68e4177e769",
+  "integrated_machine_smoke_passed": true,
+  "private_paths_excluded": true,
+  "kernel": {
+    "source_version": "6.12.114",
+    "source_url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.114.tar.xz",
+    "source_tar_sha256": "7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3",
+    "patches_applied_by_script": [],
+    "effective_config_sha256": "96f9a9fd58f5db5f829b7c1106299cfe2208c7a1a70fc60b3adcb7938b80090c",
+    "image_sha256": "c513268fb0727d289fdfc0f02637c53cf5f976cc836ea9c586763f5f584bce40"
+  },
+  "linux": {
+    "passed": true,
+    "passed_gates": 5,
+    "expected_gates": 5,
+    "qemu_unchanged": true,
+    "result_sha256": "41f15aaa4c17d8487f006c4bc01dfc7f6a2e26af7f77ce4b5f2e1080c4c7928c",
+    "completed_utc": "2026-11-29T00:16:34.835556+00:00",
+    "gates": [
+      {
+        "name": "linux-console-userspace",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 8,
+        "elapsed_seconds": 19.785
+      },
+      {
+        "name": "linux-console-empty-ufs",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 8,
+        "elapsed_seconds": 10.435
+      },
+      {
+        "name": "linux-ufs-smmu",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 19,
+        "elapsed_seconds": 6.843
+      },
+      {
+        "name": "linux-ufs-rpmh",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 23,
+        "elapsed_seconds": 9.522
+      },
+      {
+        "name": "linux-ufs-runtime-pm",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 40,
+        "elapsed_seconds": 9.949
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "psci",
+      "passed": true,
+      "checks": 6,
+      "all_checks_passed": true,
+      "result_sha256": "73bd9c2f1e8d24103cf6d76f22c638925441d2866068d514662d1074a7fe3cb7",
+      "qemu_sha256": "8b7e2fdfcbad3f27b8c473db2e73e3b2b5e42bdf3c5141998e7e05d64f1f5789"
+    },
+    {
+      "name": "usb-pmic",
+      "passed": true,
+      "checks": 40,
+      "all_checks_passed": true,
+      "result_sha256": "17583601ed86082098a2e37c5e0c98c8943cf02c62ddc2633e79e5fc3df428fb",
+      "qemu_sha256": "8b7e2fdfcbad3f27b8c473db2e73e3b2b5e42bdf3c5141998e7e05d64f1f5789",
+      "test_sha256": "a4e7656a5c485f92e54f373e08d16f6a11605eafff920ff2591d7ddc8b043c5c"
+    },
+    {
+      "name": "spmi",
+      "passed": true,
+      "checks": 26,
+      "all_checks_passed": true,
+      "result_sha256": "fb1ff46488877f3ead91caf3f4ea7177bb66420722fb9e29cc4ea9b73a6b48b8",
+      "qemu_sha256": "8b7e2fdfcbad3f27b8c473db2e73e3b2b5e42bdf3c5141998e7e05d64f1f5789",
+      "test_sha256": "7962f5416f24425e2f6d26b0f63da1332b5c60c399489b0618292206776f2538"
+    },
+    {
+      "name": "ufs-scm",
+      "passed": true,
+      "checks": 58,
+      "all_checks_passed": true,
+      "result_sha256": "452a4e1b4caf4729550e8308dd57266486f7d239b4dc5f36b041c4b1af07452b",
+      "qemu_sha256": "8b7e2fdfcbad3f27b8c473db2e73e3b2b5e42bdf3c5141998e7e05d64f1f5789",
+      "test_sha256": "41acfdb4b5f1b88947d5407f7ba5c35564fc5adbb5773e1169f8c66a346b2a70"
+    },
+    {
+      "name": "eud",
+      "passed": true,
+      "checks": 80,
+      "all_checks_passed": true,
+      "result_sha256": "e6649371da87f3041f8f0dbeb3f927902af3f63583a2803df9c118a478a9d51a",
+      "qemu_sha256": "8b7e2fdfcbad3f27b8c473db2e73e3b2b5e42bdf3c5141998e7e05d64f1f5789",
+      "actual_smc_calls": 38,
+      "test_sha256": "5ccf39b638c7e1f061c7bf5e29c42ce5a29bdcaf15b928bbc4052c300d2d259e",
+      "qemu_unchanged": true
+    },
+    {
+      "name": "aoss-stats",
+      "passed": true,
+      "checks": 29,
+      "all_checks_passed": true,
+      "result_sha256": "e4b2c9f33e545e8d6e3406f1bf0821c6f85fc1c50175bb10656940808945b6b0",
+      "qemu_sha256": "8b7e2fdfcbad3f27b8c473db2e73e3b2b5e42bdf3c5141998e7e05d64f1f5789",
+      "qemu_unchanged": true
+    }
+  ],
+  "qualification": "Each suite is tied to this frozen binary. Captured-device Android observation remains kernel-failure at GCC/UFS branch flags; neither these component results nor clean Linux userspace establish Android userspace."
+}

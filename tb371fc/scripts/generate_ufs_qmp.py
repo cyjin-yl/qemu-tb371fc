@@ -55,7 +55,7 @@ def generate(source, output, receipt):
             entries.setdefault(address, {"offset":address, "name":name,
                 "required":False, "documented_driver_values":[], "tables":[]})
     for suffix in ("PHY_START", "POWER_DOWN_CONTROL", "SW_RESET", "READY_STATUS",
-                   "PLL_CNTL", "TIMER_20US_CORECLK_STEPS_MSB",
+                   "LINECFG_DISABLE", "PLL_CNTL", "TIMER_20US_CORECLK_STEPS_MSB",
                    "TIMER_20US_CORECLK_STEPS_LSB", "TX_PWM_GEAR_BAND",
                    "TX_HS_GEAR_BAND", "TX_HSGEAR_CAPABILITY",
                    "RX_HSGEAR_CAPABILITY"):

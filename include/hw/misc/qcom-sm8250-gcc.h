@@ -42,6 +42,8 @@ struct QcomSm8250GccState {
     bool remote_vote[GCC_CLOCKS];
     bool hw_request[GCC_CLOCKS];
     bool boot_configured;
+    bool parentless_gate_reference;
+    uint32_t migrated_parentless_profile;
     bool ready;
     bool updating;
 };

@@ -335,6 +335,24 @@ def main():
     clocks.sort(key=lambda d: d['id'])
     if len(clocks) != 200 or len({d['id'] for d in clocks}) != 200:
         raise ValueError('expected all 200 clocks after Kona mux supplement')
+    # A CCF branch with no declared parent has a gate-state contract even
+    # when its fabric rate is unavailable. Derive this category from the
+    # pinned vendor declarations, never from an inferred missing QEMU wire.
+    parentless = []
+    for d in clocks:
+        if d['kind'] != 'BRANCH':
+            continue
+        body, line = vendor[d['name']]
+        if re.search(r'\.(?:parent_names|parent_hws|parent_data|num_parents)\b', body):
+            continue
+        if (number(body, 'enable_reg'), bit(body, 'enable_mask')) != (
+                d['enable_reg'], d['enable_mask']):
+            raise ValueError('parentless branch control differs: ' + d['name'])
+        d['parentless_gate'] = True
+        d['parentless_source_line'] = line
+        parentless.append(d)
+    if len(parentless) != 81:
+        raise ValueError('unexpected pinned parentless branch category')
     resets = []
     body = required(r'static const struct qcom_reset_map gcc_sm8250_resets\[\] = \{([\s\S]*?)\n\};', source).group(1)
     for name, reg, more in re.findall(r'\[(\w+)\]\s*=\s*\{\s*(0x[0-9a-f]+)([^}]*)\}', body):
@@ -512,6 +530,10 @@ def main():
                 f'        0x{d["reg"]:x}, 0x{d["enable_reg"]:x}, 0x{d["enable_mask"]:x}, {d["parent"]},',
                 f'        {d["mnd_width"]}, {d["hid_width"]}, 0x{d["hwcg_reg"]:x}, 0x{d["hwcg_mask"]:x},',
                 f'        {{ {pm} }}, {d["external"]} }},']
+    out += ['};', '/* No CCF parent declared by the pinned Kona driver. */',
+            'static const bool gcc_parentless[GCC_CLOCKS] = {']
+    for d in parentless:
+        out.append(f'    [{d["id"]}] = true, /* {d["name"]}; Kona line {d["parentless_source_line"]} */')
     out += ['};', 'static const GccResetDesc gcc_resets[GCC_RESETS] = {']
     for d in sorted(resets, key=lambda d:d['id']):
         out.append(f'    [{d["id"]}] = {{ 0x{d["reg"]:x}, 0x{d["mask"]:x} }}, /* {d["name"]} */')
