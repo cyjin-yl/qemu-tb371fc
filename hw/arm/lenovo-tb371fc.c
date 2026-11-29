@@ -1772,10 +1772,11 @@ static void tb371fc_create_dpu_linear(TB371FCMachineState *s,
     if (object_property_get_bool(OBJECT(dev), "enabled-reference", &error_fatal)) {
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, QCOM_DPU_LINEAR_BASE);
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, QCOM_DPU_LINEAR_BASE + 0x1000);
+        /* Disabled DPU must not publish zero over another child-0 producer.
+         * Linux routes enabled DPU child 0 through MDSS, then GIC SPI 83. */
+        sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
+            qdev_get_gpio_in_named(s->mdss_ubwc, "child-irq", 0));
     }
-    /* Linux msm_mdss.c routes DPU child 0 through MDSS, then GIC SPI 83. */
-    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
-        qdev_get_gpio_in_named(s->mdss_ubwc, "child-irq", 0));
 }
 #endif
 
