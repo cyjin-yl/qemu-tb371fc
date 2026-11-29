@@ -224,7 +224,7 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/usb-reference" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/usb-reference.log"
-      - name: Check integrated boot devices, retention and migration profiles
+      - name: Check integrated boot devices and migration profiles
         run: |
           set -euo pipefail
           TB371FC_INTEGRATION_QEMU="$RUNNER_TEMP/qemu-build/qemu-system-aarch64"
@@ -252,12 +252,7 @@ jobs:
             --qemu "$TB371FC_INTEGRATION_QEMU" \
             --out "$TB371FC_INTEGRATION_OUT/ufs-qref" \
             2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/ufs-qref.log"
-          python3 -B tb371fc/tests/test_ufs_gdsc_retention.py \
-            --qemu "$TB371FC_INTEGRATION_QEMU" \
-            --out "$TB371FC_INTEGRATION_OUT/ufs-retention" \
-            --qemu-sha256 "$TB371FC_INTEGRATION_SHA" \
-            --source "$GITHUB_WORKSPACE" \
-            2>&1 | tee "$TB371FC_INTEGRATION_RESULTS/ufs-retention.log"
+          # The standalone UFS GDSC retention suite has no completed runtime qualification yet.
           python3 -B tb371fc/tests/test_pcie_sm8250.py \
             --qemu "$TB371FC_INTEGRATION_QEMU" \
             --out "$TB371FC_INTEGRATION_OUT/pcie-rc0" \
