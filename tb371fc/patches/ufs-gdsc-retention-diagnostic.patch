@@ -1,0 +1,461 @@
+--- a/hw/misc/qcom-sm8250-gcc.c
++++ b/hw/misc/qcom-sm8250-gcc.c
+@@ -38,6 +38,7 @@
+ #define GPU_SNOC_DVM_GFX_CBCR 0x71018
+ #define GDSC_COLLAPSE     BIT(0)
+ #define GDSC_HW_CONTROL   BIT(1)
++#define GDSC_RETAIN_FF    BIT(11)
+ #define GDSC_ON           BIT(31)
+ 
+ /* Ordering delays, in virtual ns; not measured silicon timing. */
+@@ -387,6 +388,13 @@
+         if (*deadline >= 0) {
+             next = MIN(next, *deadline);
+         }
++        /*
++         * RETAIN_FF is independent of PWR_ON. Publish it first, including
++         * after migration, so a collapse cannot reach a consumer with an
++         * obsolete retention level. Register masks restrict which GDSCs
++         * implement the bit; unsupported domains always drive it low.
++         */
++        qemu_set_irq(s->retain_regs_out[i], !!(value & GDSC_RETAIN_FF));
+         qemu_set_irq(s->power_out[i], s->power_on[i]);
+     }
+     for (i = 0; i < GCC_RESETS; i++) {
+@@ -814,6 +822,8 @@
+     sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->iomem);
+     qdev_init_gpio_out_named(dev, s->reset_out, "reset", GCC_RESETS);
+     qdev_init_gpio_out_named(dev, s->power_out, "power", GCC_POWER_DOMAINS);
++    qdev_init_gpio_out_named(dev, s->retain_regs_out, "retain-regs",
++                            GCC_POWER_DOMAINS);
+     qdev_init_gpio_in_named(dev, gcc_remote_vote, "remote-vote", GCC_CLOCKS);
+     qdev_init_gpio_in_named(dev, gcc_hw_request, "hw-request", GCC_CLOCKS);
+     s->xo = qdev_init_clock_in(dev, "xo", gcc_clock_changed, s, ClockUpdate);
+--- a/include/hw/misc/qcom-sm8250-gcc.h
++++ b/include/hw/misc/qcom-sm8250-gcc.h
+@@ -27,6 +27,7 @@
+     Clock *clocks[GCC_CLOCKS];
+     qemu_irq reset_out[GCC_RESETS];
+     qemu_irq power_out[GCC_POWER_DOMAINS];
++    qemu_irq retain_regs_out[GCC_POWER_DOMAINS];
+     QEMUTimer *timer;
+     uint32_t regs[GCC_REGISTER_WORDS];
+     uint32_t active_cfg[GCC_CLOCKS];
+--- a/hw/arm/lenovo-tb371fc.c
++++ b/hw/arm/lenovo-tb371fc.c
+@@ -2681,6 +2681,8 @@
+     }
+     qdev_connect_gpio_out_named(gcc, "reset", 33,
+                                 qdev_get_gpio_in_named(s->ufs, "reset", 0));
++    qdev_connect_gpio_out_named(gcc, "retain-regs", 4,
++                                qdev_get_gpio_in_named(s->ufs, "retain-regs", 0));
+     qdev_connect_gpio_out_named(gcc, "power", 4,
+                                 qdev_get_gpio_in_named(s->ufs, "power", 0));
+     for (i = 0; i < ARRAY_SIZE(requests); i++) {
+--- a/hw/ufs/qcom-sm8250-ufs.c
++++ b/hw/ufs/qcom-sm8250-ufs.c
+@@ -83,7 +83,7 @@
+     uint32_t hw_version, hci_version, symbol_hz;
+     uint32_t uic_cmd, uic_args[3];
+     QcomUfsLink link;
+-    bool power_on, reset_held, device_reset_held;
++    bool power_on, reset_held, device_reset_held, retain_regs;
+     bool phy_ready, initialized, uic_busy;
+     bool auto_hibern8, auto_hibern8_active;
+     bool scm_raw_key_reference, ice_loaded;
+@@ -105,7 +105,7 @@
+     QcomSm8250UfsState *s = opaque;
+ 
+     qcom_ufs_update_ahit(s);
+-    qemu_set_irq(s->irq, level);
++    qemu_set_irq(s->irq, level && s->power_on && !s->reset_held);
+ }
+ 
+ static void qcom_ufs_irq(QcomSm8250UfsState *s)
+@@ -926,9 +926,43 @@
+ 
+     s->power_on = level;
+     if (!level && s->initialized) {
++        /*
++         * The vendor gdsc regulator sets RETAIN_FF for qcom,retain-regs.
++         * Hibern8 clock gating then collapses vdd-hba and restores it without
++         * reinitializing HCE or the request lists. Preserve the register
++         * file and PHY calibration, while actual power/clock checks prevent
++         * MMIO access, UIC commands and new DMA during the collapse.
++         *
++         * Retention of in-flight UIC/storage operations is not implemented.
++         * An invalid busy collapse cancels them through the existing block
++         * reset path; it must never complete a powered-off request.
++         */
++        if (!s->retain_regs || s->uic_busy || !qcom_ufs_queues_idle(s)) {
++            if (s->retain_regs) {
++                qemu_log_mask(LOG_GUEST_ERROR,
++                              "sm8250-ufs: busy retained collapse resets "
++                              "controller; in-flight retention unsupported\n");
++            }
++            qcom_ufs_reset_state(s);
++        }
++    }
++    qcom_ufs_update_phy(s);
++    qcom_ufs_update_ice(s);
++    qcom_ufs_update_ahit(s);
++    if (s->initialized) {
++        qcom_ufs_irq(s);
++    }
++}
++
++static void qcom_ufs_retain_regs_input(void *opaque, int n, int level)
++{
++    QcomSm8250UfsState *s = opaque;
++
++    s->retain_regs = level;
++    /* Removing retention while the rail is off loses the saved state. */
++    if (!level && !s->power_on && s->initialized) {
+         qcom_ufs_reset_state(s);
+     }
+-    qcom_ufs_update_phy(s);
+ }
+ 
+ static void qcom_ufs_device_reset_input(void *opaque, int n, int level)
+@@ -1034,6 +1068,7 @@
+     object_property_add_str(obj, "link-state", qcom_ufs_get_link_state, NULL);
+     qdev_init_gpio_in_named(dev, qcom_ufs_reset_input, "reset", 1);
+     qdev_init_gpio_in_named(dev, qcom_ufs_power_input, "power", 1);
++    qdev_init_gpio_in_named(dev, qcom_ufs_retain_regs_input, "retain-regs", 1);
+     qdev_init_gpio_in_named(dev, qcom_ufs_device_reset_input,
+                             "device-reset", 1);
+     s->core_clk = qdev_init_clock_in(dev, "core-clk",
+--- a/hw/ufs/qcom-sm8250-ufs-migration.inc
++++ b/hw/ufs/qcom-sm8250-ufs-migration.inc
+@@ -176,6 +176,21 @@
+             error_setg(errp, "SM8250 UFS migration: invalid input clock ratio");
+             return false;
+         }
++    }
++
++    if (((!s->power_on && !s->retain_regs) || s->reset_held) &&
++        (u->reg.hce || u->reg.hcs || u->reg.ie || u->reg.utrlba ||
++         u->reg.utrlbau || u->reg.utrlrsr || u->reg.utmrlba ||
++         u->reg.utmrlbau || u->reg.utmrlrsr || s->link != LINK_DOWN)) {
++        error_setg(errp, "SM8250 UFS migration: inconsistent retained power "
++                   "state");
++        return false;
++    }
++    if (!s->power_on && (s->uic_busy || s->phy_ready ||
++                        timer_pending(s->phy_timer) ||
++                        timer_pending(s->ahit_timer))) {
++        error_setg(errp, "SM8250 UFS migration: activity while power is off");
++        return false;
+     }
+ 
+     if (s->link > LINK_HIBERN8 || s->link < LINK_DOWN ||
+@@ -289,6 +304,7 @@
+         return false;
+     }
+     s->initialized = false;
++    s->retain_regs = false;
+     s->auto_hibern8_active = false;
+     s->ice_loaded = false;
+     s->ufs.crypto.general_enable = false;
+@@ -561,6 +577,27 @@
+     },
+ };
+ 
++static bool qcom_ufs_retention_needed(void *opaque)
++{
++    return QCOM_SM8250_UFS(opaque)->retain_regs;
++}
++
++/*
++ * Preserve the v1 prefix and old streams with retention disabled. An older
++ * receiver rejects the new subsection instead of accepting retained HCE and
++ * then destroying it on its next low power-level callback.
++ */
++static const VMStateDescription vmstate_qcom_ufs_retention = {
++    .name = TYPE_QCOM_SM8250_UFS "/register-retention",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .needed = qcom_ufs_retention_needed,
++    .fields = (const VMStateField[]) {
++        VMSTATE_BOOL(retain_regs, QcomSm8250UfsState),
++        VMSTATE_END_OF_LIST()
++    },
++};
++
+ static const VMStateDescription vmstate_qcom_ufs = {
+     .name = TYPE_QCOM_SM8250_UFS,
+     .version_id = 1,
+@@ -605,6 +642,7 @@
+     .subsections = (const VMStateDescription * const[]) {
+         &vmstate_qcom_ufs_ahit,
+         &vmstate_qcom_ufs_ice,
++        &vmstate_qcom_ufs_retention,
+         NULL
+     },
+ };
+--- /dev/null
++++ b/tb371fc/tests/test_ufs_retention.py
+@@ -0,0 +1,263 @@
++#!/usr/bin/env python3
++# SPDX-License-Identifier: GPL-2.0-only
++"""Exercise the UFS consumer of GDSCR RETAIN_FF with real MMIO and SCSI DMA.
++
++One 128 MiB QTest VM at a time, a new synthetic disk, no native guest or LUNs.
++The legacy helpers supply QMP/QTest, nonidentity SMMU setup, and SCSI requests.
++"""
++import argparse
++from datetime import datetime, timezone
++import json
++from pathlib import Path
++import struct
++import sys
++import traceback
++
++sys.dont_write_bytecode = True
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--qemu", required=True, type=Path)
++    parser.add_argument("--out", required=True, type=Path)
++    parser.add_argument("--helpers", type=Path, default=Path(__file__).parent)
++    args = parser.parse_args()
++    args.qemu, args.out = args.qemu.resolve(), args.out.resolve()
++    sys.path.insert(0, str(args.helpers.resolve()))
++    from test_ufs_migration import UFSRig, setup, io, PATTERN_A
++    from test_ufs_sm8250 import GCC, HCI, PHY, UTRL, CMD, DATA, sha
++    from test_geni_migration import wait_migration
++
++    if not __debug__:
++        raise SystemExit("Assertions are required; do not use -O.")
++    args.out.mkdir(parents=True, exist_ok=False)
++    disk = args.out / "synthetic.raw"
++    with disk.open("xb") as stream:
++        stream.truncate(64 * 1024 * 1024)
++    checks, processes = [], []
++    report = {
++        "kind": "ufs-gdsc-register-retention",
++        "started_utc": datetime.now(timezone.utc).isoformat(),
++        "passed": False,
++        "qemu_sha256": sha(args.qemu),
++        "test_sha256": sha(__file__),
++        "helpers_sha256": {name: sha(args.helpers / name) for name in (
++            "test_ufs_migration.py", "test_ufs_sm8250.py",
++            "test_geni_migration.py")},
++        "guest_executed": False,
++        "physical_luns_opened": False,
++        "checks": checks,
++        "processes": processes,
++    }
++    gdsc = GCC + 0x77004
++    branches = (0x77018, 0x77010, 0x770cc, 0x7705c, 0x7709c, 0x8c000)
++    offsets = (0x20, 0x24, 0x30, 0x34, 0x50, 0x54, 0x60,
++               0x70, 0x74, 0x80, 0xdc)
++    live = None
++
++    def check(name, detail=None):
++        checks.append({"name": name, "passed": True, "detail": detail})
++
++    def start(name, incoming=False):
++        nonlocal live
++        assert live is None
++        out = args.out / name
++        out.mkdir()
++        live = UFSRig(args.qemu, out, disk=disk, incoming=incoming,
++                      autostart=False)
++        processes.append({"name": name, "argv": live.cmd})
++        return live
++
++    def close():
++        nonlocal live
++        if live is not None:
++            live.close()
++            processes[-1].update(exit_code=live.p.returncode,
++                                  stderr_sha256=sha(live.d / "qemu.stderr"))
++            live = None
++
++    def regs(r):
++        return {hex(off): r.r(HCI + off) for off in offsets}
++
++    def link(r):
++        return r.monitor("qom-get", {"path": "/machine/ufs",
++                                     "property": "link-state"})
++
++    def prepare(r, retain=True):
++        setup(r)
++        r.w(gdsc, 0x800 if retain else 0)
++        r.w(HCI + 0xdc, r.r(HCI + 0xdc) | (1 << 26))
++        assert r.uic(2, 0x1571, 0x11)[0] == 0
++        io(r, 7, PATTERN_A)
++        assert io(r, 7) == PATTERN_A
++        assert r.uic(0x17)[0] == 0
++        assert link(r) == "hibern8"
++
++    def collapse(r, value=0x801):
++        # The documented PHY controls and clocks go off before vdd-hba.
++        r.w(PHY + 0xc08, 1)
++        r.w(PHY + 0xc00, 0)
++        r.w(PHY + 0xc04, 0)
++        for off in reversed(branches):
++            r.w(GCC + off, 0)
++        r.w(gdsc, value)
++        r.step(30000)
++        assert r.r(gdsc) == value
++
++    def restore(r, value=0x800):
++        r.w(gdsc, value)
++        r.step(30000)
++        assert r.r(gdsc) == value | (1 << 31)
++        for off in branches:
++            r.w(GCC + off, 1)
++        r.w(PHY + 0xc04, 1)
++        r.w(PHY + 0xc08, 0)
++        r.w(PHY + 0xc00, 1)
++        r.step(50000)
++
++    def assert_cold(r):
++        state = regs(r)
++        assert all(value == 0 for value in state.values()), state
++        assert link(r) == "down"
++        assert r.r(PHY + 0xd80) == 0
++        return state
++
++    try:
++        r = start("source")
++        # Change RETAIN_FF and SW_COLLAPSE in one write. No fixed-on profile.
++        prepare(r, retain=False)
++        # Leave a completed, acknowledged-by-hardware UIC result pending at
++        # the interrupt output. Power isolation must mask, not erase it.
++        r.w(HCI + 0x94, 0x1561 << 16)
++        r.w(HCI + 0x98, 0)
++        r.w(HCI + 0x90, 1)
++        r.wait(lambda: bool(r.r(HCI + 0x20) & (1 << 10)), "UIC completion")
++        assert r.irq.get(0, False)
++        before = regs(r)
++        assert before["0x34"] == 1 and before["0x50"] != 0
++        assert before["0x30"] & 8
++        collapse(r, 0x801)
++        assert link(r) == "hibern8"
++        assert not r.irq.get(0, False)
++        check("retention-and-collapse-write-isolates-pending-irq")
++
++        # QTest drops MemTxResult, so prove denied requests by their lack of
++        # register changes, DMA, and completion when power is restored.
++        sentinels = {UTRL: b"\xa5" * 32, CMD: b"\x5a" * 64,
++                     DATA: b"\xc3" * 64}
++        for address, payload in sentinels.items():
++            r.write(address, payload)
++        for off, value in ((0x34, 0), (0x24, 0), (0x50, 0x12340000),
++                           (0x58, 1), (0x90, 0x18)):
++            r.w(HCI + off, value)
++        r.step(100000)
++        assert not r.irq.get(0, False)
++        assert all(r.read(address, len(data)) == data
++                   for address, data in sentinels.items())
++        assert r.r(HCI + 0x34) == 0  # inaccessible, not evidence of stored HCE
++        restore(r)
++        assert r.r(PHY + 0xd80) == 1
++        after = regs(r)
++        assert after == before, (before, after)
++        assert r.irq.get(0, False)
++        assert r.r(HCI + 0x58) == 0
++        check("retained-hci-and-phy-survive-without-powered-off-dma",
++              {"before": before, "after": after})
++        r.w(HCI + 0x20, 0xffffffff)
++        assert not r.irq.get(0, False)
++        assert r.uic(0x18)[0] == 0 and link(r) == "active"
++        assert io(r, 7) == PATTERN_A
++        io(r, 8, PATTERN_A[::-1])
++        assert io(r, 8) == PATTERN_A[::-1]
++        check("real-hibern8-exit-and-translated-read-write-after-retention")
++
++        prepare(r)
++        collapse(r, 1)  # clear retention and collapse in the same write
++        restore(r, 0)
++        check("cold-collapse-clears-hce-and-queues", assert_cold(r))
++
++        prepare(r)
++        r.w(GCC + 0x77000, 1)  # GCC_UFS_PHY_BCR is independent of RETAIN_FF
++        r.w(GCC + 0x77000, 0)
++        assert r.r(gdsc) == 0x80000800
++        check("explicit-block-reset-overrides-retention", assert_cold(r))
++
++        prepare(r)
++        r.w(HCI + 0x34, 0)
++        assert r.r(HCI + 0x34) == 0 and r.r(HCI + 0x30) == 0
++        assert link(r) == "down"
++        check("explicit-hce-disable-overrides-retention")
++
++        prepare(r)
++        collapse(r)
++        r.w(gdsc, 1)  # removing retention while already collapsed loses state
++        restore(r, 0)
++        check("retention-removal-while-off-loses-state", assert_cold(r))
++
++        prepare(r)
++        before = regs(r)
++        collapse(r)
++        migration = args.out / "retained.migration"
++        r.monitor("migrate", {"uri": "file:" + str(migration)})
++        outgoing = wait_migration(r)
++        assert r.monitor("query-status")["status"] == "postmigrate"
++        clock_ns = r.clock_ns
++        close()
++
++        r = start("receiver", incoming=True)
++        r.monitor("migrate-incoming", {"uri": "file:" + str(migration)})
++        incoming = wait_migration(r)
++        assert not r.monitor("query-status")["running"]
++        # This is QTest virtual-clock advancement, with no guest image/CPU.
++        r.monitor("cont")
++        r.clock_ns = int(r.command(f"clock_set {clock_ns}")[0], 0)
++        r.monitor("stop")
++        assert r.r(gdsc) == 0x801 and link(r) == "hibern8"
++        assert not r.irq.get(0, False)
++        restore(r)
++        assert regs(r) == before
++        assert r.uic(0x18)[0] == 0 and link(r) == "active"
++        assert io(r, 7) == PATTERN_A and io(r, 8) == PATTERN_A[::-1]
++        check("retained-power-off-migration-restores-then-exits-hibern8",
++              {"outgoing": outgoing, "incoming": incoming,
++               "stream_sha256": sha(migration)})
++        close()
++
++        # Keep the powered-off nonzero HCI and falsify only the retention
++        # input carried in its new subsection. It must fail before resume.
++        raw = bytearray(migration.read_bytes())
++        name = b"qcom-sm8250-ufs/register-retention"
++        header = bytes([5, len(name)]) + name + struct.pack(">I", 1)
++        assert raw.count(header) == 1
++        index = raw.index(header) + len(header)
++        assert raw[index] == 1
++        raw[index] = 0
++        invalid = args.out / "retention-cleared.migration"
++        invalid.write_bytes(raw)
++        r = start("invalid-receiver", incoming=True)
++        error = None
++        try:
++            r.monitor("migrate-incoming", {"uri": "file:" + str(invalid)})
++        except (OSError, ValueError, AssertionError) as exc:
++            error = str(exc)
++        assert r.p.wait(timeout=15) == 1
++        diagnostic = (r.d / "qemu.stderr").read_text(errors="replace")
++        assert "inconsistent retained power state" in diagnostic, diagnostic
++        check("powered-off-live-hci-without-retention-is-rejected",
++              {"error": error, "stream_sha256": sha(invalid)})
++        close()
++        assert len(checks) == 9
++        report["passed"] = True
++    except BaseException:
++        report["error"] = traceback.format_exc()
++        raise
++    finally:
++        close()
++        report["binary_unchanged"] = sha(args.qemu) == report["qemu_sha256"]
++        report["finished_utc"] = datetime.now(timezone.utc).isoformat()
++        (args.out / "result.json").write_text(json.dumps(report, indent=2) + "\n")
++        print(json.dumps(report, indent=2), flush=True)
++
++
++if __name__ == "__main__":
++    main()

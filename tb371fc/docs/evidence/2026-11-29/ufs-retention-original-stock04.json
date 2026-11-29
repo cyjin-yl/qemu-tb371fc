@@ -1,0 +1,271 @@
+{
+  "schema": "tb371fc-ufs-retention-original-stock04-v1",
+  "scope": "Qualified diagnostic retention delta and one original-kernel six-LUN boot; no Android userspace claim",
+  "patch": {
+    "path": "tb371fc/patches/ufs-gdsc-retention-diagnostic.patch",
+    "sha256": "30036890db0e1714a0a3e0f976a509bdb44de970203bc4c06721684c608f52b6",
+    "applied_to_this_public_branch": false,
+    "isolated_apply_reverse_byte_identity_verified": true,
+    "source": [
+      {
+        "path": "hw/misc/qcom-sm8250-gcc.c",
+        "before": "/work/qemu-sdhci-11e00/build04/source/hw/misc/qcom-sm8250-gcc.c",
+        "before_sha256": "0fca731f72a91c2a4a052fd8844e73180f2046e0eb113f279f6dad53d8457c45",
+        "after_sha256": "0d419644c46fbdfc013df6910978fbbf08c52cc8b05bbdec32e81b04d7c9158a"
+      },
+      {
+        "path": "include/hw/misc/qcom-sm8250-gcc.h",
+        "before": "/work/qemu-sdhci-11e00/build04/source/include/hw/misc/qcom-sm8250-gcc.h",
+        "before_sha256": "e7b2447f4a9902156fc1b999f7d672311101da1a8627d93fe559c6ea69e1ee83",
+        "after_sha256": "ca9a869c6a715f8a8912317e75e304e985494e0353484a0adc73e40fd0472c99"
+      },
+      {
+        "path": "hw/arm/lenovo-tb371fc.c",
+        "before": "/work/qemu-sdhci-11e00/build04/source/hw/arm/lenovo-tb371fc.c",
+        "before_sha256": "38f6b9a845397e54560d396dc80698a08fcda46fa33b23228886862701b35210",
+        "after_sha256": "7963844f0d52f10061a5ed51305745f46de94b296086ee187f31ed4977ea23a3"
+      },
+      {
+        "path": "hw/ufs/qcom-sm8250-ufs.c",
+        "before": "/work/qemu-usb-npu-integration-1248/full05/source/hw/ufs/qcom-sm8250-ufs.c",
+        "before_sha256": "9d4766a933f1bf13494ca975b9362eb0a0fa115b453ec45a8dc073a6292ecad6",
+        "after_sha256": "885e111e526f7d755b41e20389b1c68830db338744c41a728f6997de22d0abe9"
+      },
+      {
+        "path": "hw/ufs/qcom-sm8250-ufs-migration.inc",
+        "before": "/work/qemu-usb-npu-integration-1248/full05/source/hw/ufs/qcom-sm8250-ufs-migration.inc",
+        "before_sha256": "e2884278d32e00d014d9eb103866d00e9d5d96bf2648b730a696bebc9d949e80",
+        "after_sha256": "f31acfb9136f90f4953672921ff83f1962c9ce05d00d8f51add4f5b148b76a4a"
+      }
+    ],
+    "fixture_sha256": "d93a143b82e2665d715b9931c614731b938236c39e9930460a84b991e850b2d0"
+  },
+  "base_qemu_sha256": "1cc2fe653ae14535b75465b5de5e933fb43d8ee016216422043da89ccde6e79f",
+  "qemu_sha256": "5da632223457712160e056beae603d6e6e3675a486c2cf389db1fbd37eecae4c",
+  "build_receipt_sha256": "69887722a85fbe04d4b4300d44de9613c662187b671e5691a045fea9136e15c5",
+  "source_snapshot_sha256": {
+    "hw/arm/tb371fc-dsu-pmu.h": "952217908a719fda8478d14b50889305e9fc8ba7ddbe51d25542ae1ee8f6d85d",
+    "hw/arm/lenovo-tb371fc.c": "7963844f0d52f10061a5ed51305745f46de94b296086ee187f31ed4977ea23a3",
+    "hw/i2c/mm8013.c": "c7e4c307cad00cede24df07903f1f27b21b56efc1e97badc1fbe2cc6ae7fa4be",
+    "hw/i2c/trace.h": "61c6ce340337e95f0e75409f40048de6f3c9a2a01422538c07b83f12a8d4b453",
+    "hw/i2c/core.c": "3c2c40835d3c17d3df7c15d8711588f08a95e5d739152d4673c6aa6c5d90e020",
+    "hw/usb/quirks.h": "d46858a3fb160c2042e8ef46349be9898018efcb44710da02c7029cf3cb9e3ce",
+    "hw/usb/quirks-pl2303-ids.h": "254b188ad787e33b54a17debd46a2aa865a05a54d40f303815db520fc027ef84",
+    "hw/usb/u2f.h": "03d83d03fcf4a839da8617b18e49ba9325adce38288e278bce8a7595534d2ecb",
+    "hw/usb/hcd-xhci-pci.h": "b73e9fbd9093f981b2041d93d30ead54e45205ba4481cacba4f272fb3b4f09d6",
+    "hw/usb/hcd-uhci.h": "6b0da74c52dadf2c815a99c83cd6e4dd092133b7aa55afd6e5a9a8292c938db6",
+    "hw/usb/quirks-ftdi-ids.h": "737f24889b7edb03403c727db237e5f1112cd9f822a714e3049ce355edd52d78",
+    "hw/usb/hcd-xhci.h": "8f2392ac81930899adbe19e657e1daf3a095bcaad4cc6e9a0f8b27915c2b35a1",
+    "hw/usb/ccid.h": "02982710ba1fbfae66074444edf65018ba55496fd3fa54725bc0dc1dd379e22e",
+    "hw/usb/hcd-ehci.h": "6bd7797be6cd3abb06070bcc4e8f72a023a03c26451f76b2c3a97edf45749398",
+    "hw/usb/hcd-dwc2.h": "42430374e422dc4bda8dbbdfbfc1bf063be024a3d13bb74ec8ab601f0aca13e3",
+    "hw/usb/hcd-ohci.h": "7299f882e43fd25c2d9686b87fae19ee899d9f318821cccd4e63ac809ba0841b",
+    "hw/usb/qcom-sm8250-usb.c": "45ec172685497af242374223e5d6d2d56be39345208efde5e22e18e3b346ba1e",
+    "hw/usb/trace.h": "b73ece0977792405e6fdf5432f0bcf58276a801cd36571e97d4d2fa2161575f1",
+    "hw/usb/hcd-xhci-sysbus.h": "0fea3ca737cb80ac57f1633afb1ee136f7bd57ac90b1bc6ad7edaf81d586506e",
+    "hw/usb/desc.h": "20883d78b18e86c843276f85cb9436737f3f03822f36d7b501fc71706bbb294a",
+    "hw/usb/canokey.h": "54739ce7a9b901611b6decda35a319020b6717c94818037860ed8f6e3cec79a6",
+    "hw/usb/qcom-sm8250-usb-phy-data.inc": "50c5c6d87fe6b4a2588333e02d2af49461559ea950fe67f75fd99403a5aea786",
+    "hw/misc/qcom-sm8250-geni-i2c.c": "54a49d0b735a95c9de4f33a2c3f106565f949d82ddeeecc4875f1229ac46fe07",
+    "hw/misc/qcom-sm8250-spss-utils.c": "799d7aa841766881a3216abfc68c7724b8d212baedd6f499209dfa5527ee9fc6",
+    "hw/misc/qcom-sm8250-geni-i2c-data.inc": "83e1ef1ce5a317f981f42c5f069085d3dec7be47eb9d445176a8f9b8442116c3",
+    "hw/misc/qcom-sm8250-gcc.c": "0d419644c46fbdfc013df6910978fbbf08c52cc8b05bbdec32e81b04d7c9158a",
+    "hw/misc/qcom-sm8250-gcc-data.inc": "d624fe856cc9b70ab2ff1067f0b637a81875b7cfd500f600a092558f4545cbb9",
+    "hw/ufs/qcom-sm8250-ufs-ice.inc": "e0f8b85305d03f221603b6de602d90573faeb24cbfc6653faf1986a9009b4bb3",
+    "hw/ufs/ufs.h": "82e968d7f025931dac71d4ca30f98cbb321e15b92e3975ee7f20a46acfe8a1eb",
+    "hw/ufs/qcom-sm8250-ufs-phy.inc": "17c614222d06960402156800ed327988be04e1f268c08bfe298df85520f1115a",
+    "hw/ufs/qcom-sm8250-ufs.c": "885e111e526f7d755b41e20389b1c68830db338744c41a728f6997de22d0abe9",
+    "hw/ufs/qcom-sm8250-ufs-migration.inc": "f31acfb9136f90f4953672921ff83f1962c9ce05d00d8f51add4f5b148b76a4a",
+    "hw/ufs/crypto.h": "4f1ce65751c9406bdc7a3c322426bb68d0931b5f3cc7a8bca380c5038cc78e73",
+    "include/block/ufs.h": "bb51d0175e9744bf07d39afea2d289bae796565e76ca9308e6e22a84ee45616a",
+    "include/hw/core/smccc-provider.h": "b689398d2a43e547b947efca722a73a63349a34eb69f60c5465179bf9bac0f29",
+    "include/hw/i2c/mm8013.h": "7a15f11f5b5aef9cb057e233ad34b06db0a941d7e263fa88559cd2e333f88d60",
+    "include/hw/i2c/i2c.h": "437e9caabc79780365df732bc0e9927a63fdd58a95b3698b85e6577680127e27",
+    "include/hw/misc/qcom-sm8250-spss-utils.h": "19d7340432e5c24a67e3ca98dfd0df908c7b4297d9600b85fa5afaec62c1c1fc",
+    "include/hw/misc/qcom-sm8250-gcc.h": "ca9a869c6a715f8a8912317e75e304e985494e0353484a0adc73e40fd0472c99",
+    "include/hw/misc/qcom-sm8250-geni-i2c.h": "e8f9c770560e53edad827bf1c96995737b9a9e73a39d98c22e92dee89455e9c5",
+    "include/hw/ufs/qcom-sm8250-ufs.h": "5e2b40e1de6f723a50045e7d1946e46d7f1e3a90e3b622779e8d087244f4771d",
+    "include/hw/sd/qcom-sm8250-sdhci.h": "f1b861653fb5f228e121b97064a2793eb8abcc0ad628ad22852413bd545193ef"
+  },
+  "gates": [
+    {
+      "name": "ufs-retention",
+      "passed": true,
+      "check_count": 9,
+      "test_sha256": "d93a143b82e2665d715b9931c614731b938236c39e9930460a84b991e850b2d0",
+      "result_sha256": "6fe7eec64136d5fd8eb81d9ec8b7d581ffa8b95152ab7fdfe4c7372cb170db5f"
+    },
+    {
+      "name": "ufs",
+      "passed": true,
+      "check_count": 65,
+      "test_sha256": "60f7ffb4095936352d40ff33ab530803e6b45849baae992e611cf189820a9c1c",
+      "result_sha256": "f4cef57c479b078c194ec05004ef9b715e1b9fb80d184e888e557306f7af2f14"
+    },
+    {
+      "name": "ufs-migration",
+      "passed": true,
+      "check_count": 21,
+      "test_sha256": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+      "result_sha256": "5596dfb4d8aac8ccb7d9828ac0d5b067513616ed33d79049466553a59a10006a"
+    },
+    {
+      "name": "gcc-registers",
+      "passed": true,
+      "check_count": 19,
+      "test_sha256": "f87baaeb28b444f6fcb84092a57e5fcee18e10c34a63dbed138127772ea113d5",
+      "result_sha256": "8f6e807d6c0210fbb4a7dcef1b8e28328ea32d2329e7dc6416d568e23b95d59b"
+    },
+    {
+      "name": "gcc-migration",
+      "passed": true,
+      "check_count": 5,
+      "test_sha256": "f87baaeb28b444f6fcb84092a57e5fcee18e10c34a63dbed138127772ea113d5",
+      "result_sha256": "9beed778fad84ee33e563802c9622e5c8f75aeab853714bf399494f119f8b94b"
+    }
+  ],
+  "total_checks": 119,
+  "qualification_flags": {
+    "qualification_passed": true,
+    "snapshot_unchanged": true,
+    "reviewed_source_unchanged": true,
+    "test_snapshot_unchanged": true,
+    "binary_unchanged_after_gates": true
+  },
+  "preserved_initial_fixture_failure": {
+    "receipt_sha256": "fd08032addace2e84f481c6c53adfef5a29b1231eae98ec2d60ec3b58951d524",
+    "reason": "Missing unchanged ufs-qmp-registers.json in isolated test context; zero model checks executed",
+    "model_or_test_changed": false,
+    "restored_data_sha256": "274142ee69586bd1ffa07c2a7dc24e4a378db9871886c508423484bfdb045939"
+  },
+  "original_run": {
+    "scope": "/work/qemu-usb-npu-integration-1248/runtime-output/stock-sdhci-11e00/followup04",
+    "receipts": {
+      "prepare.json": "3e77716b1ce6f73d68ff4a0f9c5265f2417069cabbc08baf83db60e79bf36527",
+      "configuration.json": "c3f28e8eb9a544470a8ae8ac44627c1e79844a6cf7d44e8a370113f221288590",
+      "argv.json": "1e1c1f71a7efb192f12767c5675f24cf84c27ad6bda067e5698f23cdf7bbd2d9",
+      "runner-result.json": "22a1d934cdbe1e36683876aead8320baa2d14d610502693f9bb732b40e6cc55a",
+      "native001/result.json": "c1490c131646702ff50597b22bdf62e7c52b7ecaa9ea004184e4f6bc96ccaa94",
+      "native001/printk-0014/kernel-printk.log": "187f407bc0474f726672f02c148569de0e8838bc692a64341009533862216024",
+      "native001/qemu.log": "3813477010462f65fe9cd7036cc615dc4f1c6d4557bb5ddcc8a6e72440afe493"
+    },
+    "observation": {
+      "stages": {
+        "kernel_entry": {
+          "source": "printk-0000/kernel-printk.log",
+          "line": 1,
+          "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+          "guest_time_seconds": 0.0
+        },
+        "ramdisk_unpack": {
+          "source": "printk-0008/kernel-printk.log",
+          "line": 608,
+          "text": "[    6.905824] Trying to unpack rootfs image as initramfs...",
+          "guest_time_seconds": 6.905824
+        }
+      },
+      "android_userspace_observed": false,
+      "android_boot_completed_observed": false,
+      "first_kernel_failure": {
+        "source": "printk-0013/kernel-printk.log",
+        "line": 2590,
+        "text": "[   11.705968] Internal error: synchronous external abort: 96000010 [#1] PREEMPT SMP",
+        "guest_time_seconds": 11.705968
+      },
+      "kernel_failures": [
+        {
+          "source": "printk-0013/kernel-printk.log",
+          "line": 2590,
+          "text": "[   11.705968] Internal error: synchronous external abort: 96000010 [#1] PREEMPT SMP",
+          "guest_time_seconds": 11.705968
+        },
+        {
+          "source": "printk-0013/kernel-printk.log",
+          "line": 2638,
+          "text": "[   11.710268] Kernel panic - not syncing: Attempted to kill init! exitcode=0x0000000b",
+          "guest_time_seconds": 11.710268
+        }
+      ],
+      "hardware_diagnostics": [
+        {
+          "source": "printk-0013/kernel-printk.log",
+          "line": 2590,
+          "text": "[   11.705968] Internal error: synchronous external abort: 96000010 [#1] PREEMPT SMP",
+          "guest_time_seconds": 11.705968
+        },
+        {
+          "source": "qemu.log",
+          "line": 62429,
+          "text": "Invalid read at addr 0x880068, size 4, region '(null)', reason: rejected"
+        }
+      ],
+      "interactive_display_verified": false
+    },
+    "outcome": "kernel-failure",
+    "qemu_returncode": 0,
+    "runner_returncode": 2,
+    "resource_interrupted": null,
+    "observer_seconds": 20.45,
+    "binary_unchanged": true,
+    "all_sealed_identities_unchanged": true,
+    "base_files_opened_read_only": true,
+    "core_inputs_unchanged": {
+      "kernel": true,
+      "initrd": true,
+      "dtb": true,
+      "bootargs": true
+    },
+    "original_lun_stat_unchanged": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "fresh_qcow2_overlays": true,
+    "full_original_luns_rehashed": false,
+    "remaining_guest_processes": [],
+    "selected_printk": [
+      "[    9.634760] mm8013_probe success!",
+      "[    9.767318] mmc0: SDHCI controller on 8804000.sdhci [8804000.sdhci] using 32-bit ADMA in legacy mode",
+      "[   11.428531] msm-dwc3 a600000.ssusb: DWC3 exited from low power mode",
+      "[   11.443619] msm-dwc3 a600000.ssusb: DWC3 in low power mode",
+      "[   11.488038] spss_utils [spss_probe]: Initialization completed ok, firmware_name [nospss].",
+      "[   11.705968] Internal error: synchronous external abort: 96000010 [#1] PREEMPT SMP",
+      "[   11.706669] pc : get_se_proto+0x4/0x10",
+      "[   11.706697] lr : spi_geni_prepare_transfer_hardware+0x1c4/0x608",
+      "[   11.710268] Kernel panic - not syncing: Attempted to kill init! exitcode=0x0000000b"
+    ],
+    "ufs_disk_status_lines": [
+      "[    8.783487] sd 0:0:0:2: [sdc] Write Protect is off",
+      "[    8.826774] sd 0:0:0:3: [sdd] Write Protect is off",
+      "[    8.833244] sd 0:0:0:4: [sde] Write Protect is off",
+      "[    8.839170] sd 0:0:0:1: [sdb] Write Protect is off",
+      "[    8.855670] sd 0:0:0:5: [sdf] Write Protect is off",
+      "[    8.859130] sd 0:0:0:0: [sda] Write Protect is off"
+    ],
+    "ufs_runtime_failure_observed": false,
+    "kernel_panic_observed": true,
+    "android_userspace_observed": false
+  },
+  "next_boundary": {
+    "device": "GENI SPI engine at 0x00880000",
+    "fault_pa": "0x00880068",
+    "register": "GENI_FW_REVISION_RO",
+    "pc": "get_se_proto+0x4",
+    "lr": "spi_geni_prepare_transfer_hardware+0x1c4",
+    "call_path": [
+      "nvt_ts_probe",
+      "nvt_write_addr",
+      "CTP_SPI_WRITE",
+      "spi_sync",
+      "__spi_pump_messages",
+      "spi_geni_prepare_transfer_hardware"
+    ],
+    "pid": 1,
+    "guest_failure_seconds": 11.705968,
+    "guest_panic_seconds": 11.710268
+  },
+  "canonical_integration": "Separate canonical branch has its own retained-GDSC provider consistency implementation. Do not overlay this diagnostic patch on that implementation. Missing SPI hardware is independent follow-up work."
+}
