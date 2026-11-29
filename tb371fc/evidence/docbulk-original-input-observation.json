@@ -2015,6 +2015,429 @@
       "frontier": "With the same original core inputs and explicit reference profiles, full17 reaches Android second-stage init. The previously waiting msm_11ad_proxy modprobe exits 0 at guest 81.330679s; the subsequent audio module loader also exits 0. Service-start markers include logd, servicemanager, hwservicemanager, vndservicemanager, vold and keystore2. The run then stops on its first synchronous external abort at 127.837321s in spcom_local_powerup+0x34/0x110. QEMU records a rejected 4-byte read at unmapped physical address 0x0188103c, and the guest panics at 127.866255s. Normal QMP shutdown/exit 0 is observer cleanup, not a boot pass.",
       "wakeup_runtime_evidence": "tb371fc/evidence/psci-wakeup-runtime.json",
       "scope_qualification": "Boot-stage timestamps and service-start log lines are observations, not service health, interactive UI or boot-completion checks. Captured ramdisk bytes, including its existing Magisk wrapper, are unchanged. No new full-LUN hash or snapshot-consistency claim is made."
+    },
+    {
+      "candidate": "full18",
+      "attempt": 1,
+      "native_run": "native-full029",
+      "qemu_sha256": "54d3e97ed010f942ff0deb9e751e6f1f036a46b847148c5309130e01b320044c",
+      "source_tree_sha1": "95c399f0255558f671cce9b9db49c1631deb8791",
+      "started_utc": "2026-11-29T06:59:46.649872+00:00",
+      "finished_utc": "2026-11-29T07:01:30.024673+00:00",
+      "executed": true,
+      "outcome": "runner-error",
+      "observation_seconds": 73.632,
+      "requested_observation_seconds": 600,
+      "stop_reason": "runner-error",
+      "stop_on_first_kernel_failure": true,
+      "first_kernel_failure": null,
+      "kernel_failures": [],
+      "hardware_diagnostics": [],
+      "stages": {
+        "kernel_entry": {
+          "source": "printk-0000/kernel-printk.log",
+          "line": 1,
+          "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+          "guest_time_seconds": 0.0
+        },
+        "ramdisk_unpack": {
+          "source": "printk-0005/kernel-printk.log",
+          "line": 608,
+          "text": "[    4.622095] Trying to unpack rootfs image as initramfs...",
+          "guest_time_seconds": 4.622095
+        },
+        "init_handoff": {
+          "source": "printk-0009/kernel-printk.log",
+          "line": 2856,
+          "text": "[    9.024233] Run /init as init process",
+          "guest_time_seconds": 9.024233
+        },
+        "android_first_stage_init": {
+          "source": "printk-0010/kernel-printk.log",
+          "line": 2901,
+          "text": "[    9.833242] init: init first stage started!",
+          "guest_time_seconds": 9.833242
+        }
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "snapshot_consistent": false,
+      "factory_provenance_verified": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "android_userspace_observed": true,
+      "android_boot_completed_observed": false,
+      "interactive_display_verified": false,
+      "stock_android_boot_passed": false,
+      "runner_returncode": 1,
+      "qemu_returncode": 0,
+      "qmp_shutdown_normal": false,
+      "qmp_drain": {
+        "terminal": "reset",
+        "errno": 104,
+        "error": null,
+        "prior_command_error": {
+          "command": "stop",
+          "type": "TimeoutError",
+          "message": "QMP stop response timed out",
+          "errno": null
+        },
+        "transport_error": "[Errno 104] Connection reset by peer",
+        "closed": true,
+        "residual_bytes": 0,
+        "message_count": 1128
+      },
+      "qmp_tail_events": [
+        {
+          "timestamp": {
+            "seconds": 1795935660,
+            "microseconds": 175328
+          },
+          "event": "RESUME"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795935661,
+            "microseconds": 178147
+          },
+          "event": "STOP"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795935661,
+            "microseconds": 454893
+          },
+          "event": "RESUME"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795935662,
+            "microseconds": 457735
+          },
+          "event": "STOP"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795935671,
+            "microseconds": 100493
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-signal"
+          }
+        }
+      ],
+      "observation_receipt_sha256": "8e768f26b06a21043f3e81bed91eb444f376cd83cda0ca80dda32b47d2292201",
+      "command_receipt_sha256": "d1c3ee695249f76dcf1a65fa9fba0723a3f663c4fc259190a764b16c7f53da79",
+      "input_binding_sha256": "b693260fb24e8579389c92aca84b3267b2589aacc9f9fdb413e1ca1d9e5031fa",
+      "run_configuration_sha256": "e48be8095108cec11cfbd297d0091a5e13835f7d06767e1d81fde04eaa36ac15",
+      "kernel_log_sha256": "51815c8b6b9138ad6552b7015793c99cc019aa60dbe602aca766f98f27d51e3d",
+      "final_kernel_log": "printk-0047/kernel-printk.log",
+      "printk_snapshots": 48,
+      "additional_machine_settings": [
+        "psci-cpuidle-reference=on",
+        "eud-reference=on",
+        "aoss-stats-reference=on",
+        "pcie-reference=on",
+        "ufs-qref-handoff=on",
+        "ufs-smmu-handoff=on",
+        "sdcc2-reference=on",
+        "spss-emulation-reference=absent",
+        "geni-spi-reference=on",
+        "ufs-embedded-ref-clock=on",
+        "mm8013-reference=on",
+        "spcom-reference=on"
+      ],
+      "raw_key_reference_enabled": false,
+      "mm8013_raw_samples": "",
+      "diagnostic_wrapper": {
+        "version": 7,
+        "sha256": "ad88184837824a6b67c5c56f273185630b9ba553fe32d8425d4d2372384671af",
+        "guest_memory_written": false,
+        "reads_at_existing_paused_snapshots_only": true,
+        "original_strict_observer_unchanged": true,
+        "original_strict_observer_sha256": "9be3dbca2e89293d665987cf03d641d3d4a99ee40a4b43525ee45c3f229c900c"
+      },
+      "timing_qualification": "Boot-stage times are guest kernel timestamps. observation_seconds is the observer bounded elapsed measure, not uninterrupted guest execution.",
+      "input_provenance_qualification": "Producer lacks an internal all-six-hash completion timestamp; this is a qualified boot diagnostic, not a fresh full-LUN verification.",
+      "component_runtime_evidence": "tb371fc/evidence/spcom-mailbox-runtime.json",
+      "scope_qualification": "This is an unchanged captured-input diagnostic with explicit digital reference profiles, not a fresh full-LUN verification, physical SPU/firmware validation, service-health check or complete Android boot.",
+      "error": "TimeoutError: QMP stop response timed out",
+      "host_terminated_qemu": true,
+      "qmp_drain_error": "[Errno 104] Connection reset by peer",
+      "frontier": "Android first-stage init was observed. The observer then failed with a QMP stop response timeout, terminated its owned QEMU process and recorded non-normal QMP shutdown. The last captured printk ring is printk-0047; no second-stage init or kernel failure was recorded before this interruption. Process exit 0 does not turn this runner-error attempt into a normal cleanup or boot pass. This attempt did not validate the later SPCOM path.",
+      "observer_failure_qualification": "The retained QMP event tail contains STOP followed by a host-signal SHUTDOWN. A response deadline failure is not evidence of a PSCI deadlock or guest hang. The cause of response delay remains undetermined; the same frozen inputs/observer are used for a separate attempt."
+    },
+    {
+      "candidate": "full18",
+      "attempt": 2,
+      "native_run": "native-full030",
+      "qemu_sha256": "54d3e97ed010f942ff0deb9e751e6f1f036a46b847148c5309130e01b320044c",
+      "source_tree_sha1": "95c399f0255558f671cce9b9db49c1631deb8791",
+      "started_utc": "2026-11-29T07:15:39.598120+00:00",
+      "finished_utc": "2026-11-29T07:20:16.609753+00:00",
+      "executed": true,
+      "outcome": "kernel-failure",
+      "observation_seconds": 186.671,
+      "requested_observation_seconds": 600,
+      "stop_reason": "kernel-failure",
+      "stop_on_first_kernel_failure": true,
+      "first_kernel_failure": {
+        "source": "printk-0127/kernel-printk.log",
+        "line": 6613,
+        "text": "[  127.201897] Internal error: synchronous external abort: 96000050 [#1] PREEMPT SMP",
+        "guest_time_seconds": 127.201897
+      },
+      "kernel_failures": [
+        {
+          "source": "printk-0127/kernel-printk.log",
+          "line": 6613,
+          "text": "[  127.201897] Internal error: synchronous external abort: 96000050 [#1] PREEMPT SMP",
+          "guest_time_seconds": 127.201897
+        },
+        {
+          "source": "printk-0127/kernel-printk.log",
+          "line": 6656,
+          "text": "[  127.216395] Kernel panic - not syncing: Fatal exception",
+          "guest_time_seconds": 127.216395
+        }
+      ],
+      "hardware_diagnostics": [
+        {
+          "source": "printk-0127/kernel-printk.log",
+          "line": 6613,
+          "text": "[  127.201897] Internal error: synchronous external abort: 96000050 [#1] PREEMPT SMP",
+          "guest_time_seconds": 127.201897
+        },
+        {
+          "source": "qemu.log",
+          "line": 3806746,
+          "text": "Invalid write at addr 0x1885008, size 8, region '(null)', reason: rejected"
+        }
+      ],
+      "stages": {
+        "kernel_entry": {
+          "source": "printk-0000/kernel-printk.log",
+          "line": 1,
+          "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+          "guest_time_seconds": 0.0
+        },
+        "ramdisk_unpack": {
+          "source": "printk-0004/kernel-printk.log",
+          "line": 609,
+          "text": "[    3.663571] Trying to unpack rootfs image as initramfs...",
+          "guest_time_seconds": 3.663571
+        },
+        "init_handoff": {
+          "source": "printk-0009/kernel-printk.log",
+          "line": 2867,
+          "text": "[    8.268636] Run /init as init process",
+          "guest_time_seconds": 8.268636
+        },
+        "android_first_stage_init": {
+          "source": "printk-0010/kernel-printk.log",
+          "line": 2910,
+          "text": "[    9.299458] init: init first stage started!",
+          "guest_time_seconds": 9.299458
+        },
+        "android_second_stage_init": {
+          "source": "printk-0064/kernel-printk.log",
+          "line": 4036,
+          "text": "[   63.783300] init: init second stage started!",
+          "guest_time_seconds": 63.7833
+        },
+        "android_filesystem_mount": {
+          "source": "printk-0113/kernel-printk.log",
+          "line": 6265,
+          "text": "[  112.958555] init: [libfs_mgr] umount_retry(): unmount(/mnt/vendor/persist) succeeded",
+          "guest_time_seconds": 112.958555
+        }
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "snapshot_consistent": false,
+      "factory_provenance_verified": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "android_userspace_observed": true,
+      "android_boot_completed_observed": false,
+      "interactive_display_verified": false,
+      "stock_android_boot_passed": false,
+      "runner_returncode": 1,
+      "qemu_returncode": 0,
+      "qmp_shutdown_normal": true,
+      "qmp_drain": {
+        "terminal": "reset",
+        "errno": 104,
+        "error": null,
+        "prior_command_error": null,
+        "transport_error": "[Errno 104] Connection reset by peer",
+        "closed": true,
+        "residual_bytes": 0,
+        "message_count": 2842
+      },
+      "qmp_tail_events": [
+        {
+          "timestamp": {
+            "seconds": 1795936732,
+            "microseconds": 892556
+          },
+          "event": "RESUME"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795936733,
+            "microseconds": 895569
+          },
+          "event": "STOP"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795936734,
+            "microseconds": 388857
+          },
+          "event": "RESUME"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795936735,
+            "microseconds": 409564
+          },
+          "event": "STOP"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795936736,
+            "microseconds": 354472
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-qmp-quit"
+          }
+        }
+      ],
+      "observation_receipt_sha256": "90c8233903c4e9224f124e59bf6c90284c8e3b4c291e63bacc238412e40ff0d2",
+      "command_receipt_sha256": "1256350da531db986473eb9934dd8bc37b81b699a1d67a9a1dc33d489e8d75dc",
+      "input_binding_sha256": "b693260fb24e8579389c92aca84b3267b2589aacc9f9fdb413e1ca1d9e5031fa",
+      "run_configuration_sha256": "e48be8095108cec11cfbd297d0091a5e13835f7d06767e1d81fde04eaa36ac15",
+      "kernel_log_sha256": "ef10c193700c4ad921e3d6e4e35ec4ea2c29d63c2f0942519eea899b7effa9e1",
+      "final_kernel_log": "printk-0128/kernel-printk.log",
+      "printk_snapshots": 129,
+      "additional_machine_settings": [
+        "psci-cpuidle-reference=on",
+        "eud-reference=on",
+        "aoss-stats-reference=on",
+        "pcie-reference=on",
+        "ufs-qref-handoff=on",
+        "ufs-smmu-handoff=on",
+        "sdcc2-reference=on",
+        "spss-emulation-reference=absent",
+        "geni-spi-reference=on",
+        "ufs-embedded-ref-clock=on",
+        "mm8013-reference=on",
+        "spcom-reference=on"
+      ],
+      "raw_key_reference_enabled": false,
+      "mm8013_raw_samples": "",
+      "diagnostic_wrapper": {
+        "version": 7,
+        "sha256": "ad88184837824a6b67c5c56f273185630b9ba553fe32d8425d4d2372384671af",
+        "guest_memory_written": false,
+        "reads_at_existing_paused_snapshots_only": true,
+        "original_strict_observer_unchanged": true,
+        "original_strict_observer_sha256": "9be3dbca2e89293d665987cf03d641d3d4a99ee40a4b43525ee45c3f229c900c"
+      },
+      "timing_qualification": "Boot-stage times are guest kernel timestamps. observation_seconds is the observer bounded elapsed measure, not uninterrupted guest execution.",
+      "input_provenance_qualification": "Producer lacks an internal all-six-hash completion timestamp; this is a qualified boot diagnostic, not a fresh full-LUN verification.",
+      "component_runtime_evidence": "tb371fc/evidence/spcom-mailbox-runtime.json",
+      "scope_qualification": "This is an unchanged captured-input diagnostic with explicit digital reference profiles, not a fresh full-LUN verification, physical SPU/firmware validation, service-health check or complete Android boot.",
+      "qmp_quit": {
+        "request_id": 2584,
+        "message_start": 2840,
+        "acknowledged": true,
+        "response": {
+          "return": {},
+          "id": 2584
+        },
+        "messages": [
+          {
+            "timestamp": {
+              "seconds": 1795936736,
+              "microseconds": 354472
+            },
+            "event": "SHUTDOWN",
+            "data": {
+              "guest": false,
+              "reason": "host-qmp-quit"
+            }
+          },
+          {
+            "return": {},
+            "id": 2584
+          }
+        ]
+      },
+      "selected_evidence_sha256": "4eec58e4ab55d4513f45f5508a48a50f0601595c94af07ffa057e6b1ff13afae",
+      "selected_markers": [
+        {
+          "line": 6607,
+          "text": "[  126.743517] SW_INIT_DONE - 2nd phase loading [spss] completed ok"
+        },
+        {
+          "line": 6608,
+          "text": "[  126.745722] PBL_DONE - 1st phase loading [spss] completed ok"
+        },
+        {
+          "line": 6613,
+          "text": "[  127.201897] Internal error: synchronous external abort: 96000050 [#1] PREEMPT SMP"
+        },
+        {
+          "line": 6615,
+          "text": "[  127.207485] Process spdaemon (pid: 608, stack limit = 0x00000000d64f6621)"
+        },
+        {
+          "line": 6616,
+          "text": "[  127.207534] CPU: 6 PID: 608 Comm: spdaemon Tainted: G S      W  O      4.19.157-perf+ #1"
+        },
+        {
+          "line": 6619,
+          "text": "[  127.207621] pc : qcom_glink_spss_register+0x308/0x3b0"
+        },
+        {
+          "line": 6620,
+          "text": "[  127.207705] lr : qcom_glink_spss_register+0x2f0/0x3b0"
+        },
+        {
+          "line": 6654,
+          "text": "[  127.210661] Code: b13ffc1f 54000502 aa1303e0 aa1803e1 (f9000316) "
+        },
+        {
+          "line": 6656,
+          "text": "[  127.216395] Kernel panic - not syncing: Fatal exception"
+        }
+      ],
+      "frontier": "Android second-stage init started at guest 63.783300s. The original guest software mailbox store and PIL handler produced SW_INIT_DONE at 126.743517s and PBL_DONE at 126.745722s. At 127.201897s the first synchronous external abort occurred in qcom_glink_spss_register+0x308/0x3b0 in spdaemon. QEMU recorded a rejected eight-byte write at unmapped physical address 0x01885008; panic followed at 127.216395s. The strict observer stopped on that first kernel failure. Its subsequent acknowledged QMP quit and process exit 0 describe cleanup, not a boot pass.",
+      "software_mailbox_log_qualification": "SW_INIT_DONE/PBL_DONE are original driver log lines following its software-generated SET and PIL acknowledgement. They do not prove SPU firmware execution, authentication, remote RPMSG service or readiness. This candidate provides only the documented digital mailbox profile."
     }
   ],
   "qualification": "Producer lacks an internal all-six-hash completion timestamp; this is a qualified boot diagnostic, not a fresh full-LUN verification.",

@@ -68,8 +68,8 @@ The Lenovo community 4.19 candidate source at commit
 `9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1` was also checked:
 
 - [gcc-kona.c](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/clk/qcom/gcc-kona.c)
-  agrees on the console RCG `0x1e4d0`, branch `0x1e4cc`, and vote register
-  `0x52010` bit 8. Its `lucid_vco` table provides the model's accepted
+  agrees on the wrapper 1 SE4 RCG `0x184d0`, branch `0x184cc`, and vote register
+  `0x52008` bit 26. Its `lucid_vco` table provides the model's accepted
   249.6 MHz to 2 GHz digital configuration range. Its SHA-256 is
   `ed208678508c983d0989f1f135fac898c5a9a91c14af1fa42cd7ea2f24cd14cd`.
 - [clk-rpmh.c](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/clk/qcom/clk-rpmh.c)
@@ -196,9 +196,9 @@ python3 tb371fc/tests/test_gcc_usb_mux.py \
 The mux gate requires 15 groups covering independent nonzero PHY inputs, the shared test input,
 XO and undefined selection, loss/change of a selected source, local/remote
 branch votes, reserved-bit rejection, reset, and the absence of test controls
-in a paused TCG process. It transfers real v3 state between processes and
+in a paused TCG process. It transfers real v4 state between processes and
 checks input/selector/vote restoration and subsequent clock changes. A
-separate snapshot with only its GCC header advertised as version 2 must be
+separate snapshot with only its GCC header advertised as version 3 must be
 rejected before fields are decoded. It does not execute an older QEMU binary
 or prove native USB functionality.
 
@@ -358,8 +358,8 @@ record the following read-only observations:
   from a successful digital clock transition.
 
 The machine exposes a configurable `bootstrap-fabric-hz` value, currently
-**100 MHz**, solely to supply wrapper 2's M/S AHB parent inputs for the direct
-Linux entry configuration. That number is a declared bootstrap assumption; it
+**100 MHz**, supplying the console wrapper 1's M/S AHB parent inputs for the
+direct Linux entry configuration. That number is a declared bootstrap assumption; it
 was not measured on the tablet. Other unknown external branch parents remain
 unconnected. Apart from the two GPU fabric gate-status cases above, their
 branches remain stopped even if software sets enable.
@@ -468,29 +468,36 @@ are explicit model defaults, **not captured silicon power-on values**.
 
 The TB371FC machine's `gcc-boot-configured` property defaults to **true** for
 its declared direct-Linux firmware handoff. This initializes GPLL0 to 600 MHz,
-its documented even divider to 300 MHz, and wrapper 2 SE4 to 7.3728 MHz with
+its documented even divider to 300 MHz, and wrapper 1 SE4 to 7.3728 MHz with
 M=384, N=15625 and HID=1. It enables the UART, M_AHB and S_AHB HLOS votes.
 This is derived from the driver's clock table and the existing console setup;
 it is not a copy of a captured stock bootloader register image.
 
 The machine connects the UART to the actual GCC outputs
-`gcc_qupv3_wrap2_s4_clk`, `gcc_qupv3_wrap_2_m_ahb_clk`, and
-`gcc_qupv3_wrap_2_s_ahb_clk`, and reset output 26 to the GENI reset input.
+`gcc_qupv3_wrap1_s4_clk`, `gcc_qupv3_wrap_1_m_ahb_clk`, and
+`gcc_qupv3_wrap_1_s_ahb_clk`, and reset output 25 to the GENI reset input.
 [GENI clock/reset behavior](geni-uart.md#clock-and-reset-inputs) explains what
 those connections do. Other downstream device connections must be assessed
 individually.
 
 ## Migration and verification
 
-**The GCC stream now requires VMState version 3. Versions 1 and 2 are rejected.**
+**The GCC stream requires VMState v4/min4. Versions 1, 2 and 3 are rejected.**
 The earlier CPUSS supplement changed the serialized external-clock array
-from 84 entries to 83 and required v2. The USB mux supplement preserves all
-83 slots and names, but adds a separately serialized shared test Clock input,
-so it requires v3/min3. The minimum version is checked before decoding any
-GCC fields. The CPUSS and mux gates respectively test explicit v1 and v2
-header rejection against actual v3 snapshots. Historical v1/v2 receipts
-remain evidence for their original binaries; they do not establish
-cross-version compatibility.
+from 84 entries to 83 and required v2. The USB mux supplement retained those
+83 slots and names but added a shared test Clock input, requiring v3.
+Version 4 keeps the v3 payload layout and deliberately breaks compatibility
+with the old WRAP2 console wiring and firmware clock seed. Clock periods and
+GCC register validation do not identify the provider/consumer topology. This
+version gate covers the default board with PSCI reference disabled; it does
+not depend on a PSCI profile mismatch.
+
+The minimum version is checked before decoding any GCC fields. The CPUSS and
+mux gates reuse their existing cases to test explicit v1 and v3 header
+rejection against actual v4 snapshots. No old binary is executed by these
+header-relabeling negative cases. Earlier v3 statements and historical
+receipts describe their original device supplements and binaries; they do
+not establish compatibility with the current WRAP1 board.
 
 VMState retains programming, active divider/PLL state, votes, power state and
 pending transition deadlines. Incoming state is validated and output clocks and

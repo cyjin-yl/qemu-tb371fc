@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Original-DT enabled I2C instances; no slave device is instantiated. */
+/* Original nine I2C instances plus explicitly selected native-reference SE4. */
 /* Facts SHA-256: ef6f3919d1eb65d90a3362742026564acff1ffba553eb09355097217dd9f436f */
 static const QcomGeniI2CInstance geni_i2c_instances[] = {
     { .id = 1, .base = UINT64_C(0x00984000), .spi = 602, .wrapper = 0,
@@ -56,6 +56,17 @@ static const QcomGeniI2CInstance geni_i2c_instances[] = {
       .s_ahb_clock = "gcc_qupv3_wrap_2_s_ahb_clk",
       .se_clock_index = 129, .m_ahb_clock_index = 135,
       .s_ahb_clock_index = 136, .reset_index = 26 },
+    /*
+     * Published e2d335f native wiring: both DTs declare SE4/SPI605; stock
+     * disables it and R7 enables it. Append without reordering legacy state.
+     * WRAP0_S4 halt 0x174cc, vote 0x52008 bit 14 (provider indices below).
+     */
+    { .id = 4, .base = UINT64_C(0x00990000), .spi = 605, .wrapper = 0,
+      .se_clock = "gcc_qupv3_wrap0_s4_clk",
+      .m_ahb_clock = "gcc_qupv3_wrap_0_m_ahb_clk",
+      .s_ahb_clock = "gcc_qupv3_wrap_0_s_ahb_clk",
+      .se_clock_index = 95, .m_ahb_clock_index = 131,
+      .s_ahb_clock_index = 132, .reset_index = 24 },
 };
 
 unsigned qcom_geni_i2c_instance_count(void)

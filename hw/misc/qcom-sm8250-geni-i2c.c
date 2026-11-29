@@ -166,6 +166,7 @@ struct QcomGeniI2CState {
     Clock *m_ahb;
     Clock *s_ahb;
     bool data_reference, data_loaded;
+    bool native_se4_topology;
     I2CBus *bus;
     MemoryRegion *dma_mr;
     AddressSpace dma_as;
@@ -919,11 +920,21 @@ static void geni_i2c_vm_change(void *opaque, bool running, RunState state)
     geni_i2c_update_irq(s);
 }
 
+static uint32_t geni_i2c_profile_identity(QcomGeniI2CState *s)
+{
+    /* Preserve the existing MM8013 GI22 data ABI, independent of topology. */
+    if (s->data_reference) {
+        return DATA_PROFILE_ID;
+    }
+    return s->native_se4_topology ? QCOM_GENI_I2C_NATIVE_SE4_PROFILE_ID :
+                                    QCOM_GENI_I2C_PROFILE_ID;
+}
+
 static QcomGeniI2CProfile geni_i2c_expected_profile(QcomGeniI2CState *s)
 {
     QcomGeniI2CProfile p = {
         .enabled = s->enabled,
-        .identity = s->data_reference ? DATA_PROFILE_ID : QCOM_GENI_I2C_PROFILE_ID,
+        .identity = geni_i2c_profile_identity(s),
         .instance = s->instance_id,
         .base = s->instance->base,
         .size = QCOM_GENI_I2C_WINDOW_BYTES,
@@ -1259,7 +1270,7 @@ static void geni_i2c_get_uint(Object *obj, Visitor *v, const char *name,
     uint64_t value;
 
     switch ((uintptr_t)opaque) {
-    case GET_IDENTITY: value = s->data_reference ? DATA_PROFILE_ID : QCOM_GENI_I2C_PROFILE_ID; break;
+    case GET_IDENTITY: value = geni_i2c_profile_identity(s); break;
     case GET_INSTANCE: value = s->instance_id; break;
     case GET_BASE: value = instance ? instance->base : 0; break;
     case GET_SIZE: value = QCOM_GENI_I2C_WINDOW_BYTES; break;
@@ -1317,7 +1328,9 @@ static char *geni_i2c_profile_name(Object *obj, Error **errp)
     QcomGeniI2CState *s = QCOM_SM8250_GENI_I2C(obj);
 
     return g_strdup(s->data_reference ? "data-bus-v1" :
-                    s->enabled ? "empty-bus-v1" : "disabled");
+                    !s->enabled ? "disabled" :
+                    s->native_se4_topology ? "empty-bus-native-se4-v1" :
+                                            "empty-bus-v1");
 }
 
 static char *geni_i2c_registers_hex(Object *obj, Error **errp)
@@ -1391,6 +1404,8 @@ static void geni_i2c_add_pure_properties(Object *obj)
 }
 
 static const Property geni_i2c_properties[] = {
+    DEFINE_PROP_BOOL("native-se4-topology", QcomGeniI2CState,
+                     native_se4_topology, false),
     DEFINE_PROP_BOOL("data-reference", QcomGeniI2CState, data_reference, false),
     DEFINE_PROP_LINK("dma-memory", QcomGeniI2CState, dma_mr,
                      TYPE_MEMORY_REGION, MemoryRegion *),
@@ -1415,6 +1430,12 @@ static void geni_i2c_realize(DeviceState *dev, Error **errp)
         !clock_has_source(s->s_ahb)) {
         error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
                    ": explicit SE, M-AHB and S-AHB clock inputs are required");
+        return;
+    }
+    if ((s->native_se4_topology && !s->enabled) ||
+        (s->instance_id == 4 && !s->native_se4_topology)) {
+        error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
+                   ": native SE4 topology requires enabled explicit selection");
         return;
     }
     if (s->data_reference) {

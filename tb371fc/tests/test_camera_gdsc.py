@@ -1062,9 +1062,9 @@ def inspect_actual_stream(path, snapshot, provider, scenario, gcc_value):
                 all_bytes_match_literal_source_scenario=True, scenario=scenario,
                 serialized_sleep_requests=list(actual_rpmh[-4:]),
                 wait_reference_subsection_present=False)
-    gcc = unique_section(data, "qcom-sm8250-gcc", 3, GCC_VMSTATE_BYTES)
+    gcc = unique_section(data, "qcom-sm8250-gcc", 4, GCC_VMSTATE_BYTES)
     offset = gcc["payload_offset"]
-    # GCC's fixed v3 first field is regs[], serialized as BE32. This checks
+    # GCC's fixed v4 first field is regs[], serialized as BE32. This checks
     # real retained bits independently of the target's MMIO implementation.
     slots = {f"0x{reg:x}": struct.unpack_from(">I", data, offset + reg)[0]
              for reg in (0xb004, 0xb008, 0xb00c)}
@@ -1506,7 +1506,7 @@ def main():
         "mapped_bytes": 48, "gpio_output_count": 12, "parent_resource_index": 3,
         "reference_identity": IDENTITY, "hardware_mode_domain_mask": 3,
         "modeled_timer_count": 0, "modeled_clock_count": 0,
-        "gcc_vmstate_version": 3, "gcc_camera_ahb_clock_id": 10,
+        "gcc_vmstate_version": 4, "gcc_camera_ahb_clock_id": 10,
         "gcc_camera_ahb_write_mask": GCC_RETENTION_MASK,
         "actual_dt_sha256": DT_SHA256, "fixed_gdsc_driver_sha256": DRIVER_SHA256,
         "reference_command_db_sha256": PROFILE["command_db_sha256"],

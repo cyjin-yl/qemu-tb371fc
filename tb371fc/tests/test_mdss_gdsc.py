@@ -604,7 +604,7 @@ def inspect_stream(path, snapshot, scenario, gcc_value):
         section.update(all_bytes_match_literal_source_scenario=True,
                        payload_sha256=hashlib.sha256(actual).hexdigest())
         sections["rpmh"] = section
-    section = unique_section(raw, "qcom-sm8250-gcc", 3, GCC_VMSTATE_BYTES)
+    section = unique_section(raw, "qcom-sm8250-gcc", 4, GCC_VMSTATE_BYTES)
     regs = {hex(offset): struct.unpack_from(">I", raw, section["payload_offset"] + offset)[0]
             for offset in (0xb004, 0xb008, 0xb00c)}
     assert regs == {"0xb004": 0, "0xb008": 0, "0xb00c": gcc_value}, regs
@@ -884,7 +884,7 @@ def main():
         "mapped_bytes": 4, "gpio_output_count": 2, "parent_resource_index": 3,
         "reference_identity": IDENTITY, "camera_vmstate_version": 1,
         "camera_vmstate_payload_bytes": 194, "modeled_timer_count": 0,
-        "modeled_clock_count": 0, "gcc_vmstate_version": 3,
+        "modeled_clock_count": 0, "gcc_vmstate_version": 4,
         "gcc_display_ahb_clock_id": 23, "gcc_display_ahb_write_mask": RETENTION_MASK,
         "actual_dt_sha256": DT_SHA256, "fixed_gdsc_driver_sha256": DRIVER_SHA256,
         "reference_command_db_sha256": PROFILE["command_db_sha256"],

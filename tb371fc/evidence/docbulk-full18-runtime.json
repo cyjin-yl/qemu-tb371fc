@@ -1,0 +1,1603 @@
+{
+  "schema": "tb371fc-docbulk-full18-runtime-v1",
+  "scope": "Frozen full18 build, normal SPCOM guest and legacy mask regressions, and separately bounded original-input observations",
+  "candidate": {
+    "name": "full18",
+    "qemu_sha256": "54d3e97ed010f942ff0deb9e751e6f1f036a46b847148c5309130e01b320044c",
+    "source_tree_sha1": "95c399f0255558f671cce9b9db49c1631deb8791"
+  },
+  "component_regressions_passed": true,
+  "stock_android_boot_passed": false,
+  "native_observation_outcomes": {
+    "native-full029": "runner-error",
+    "native-full030": "kernel-failure"
+  },
+  "build": {
+    "passed": true,
+    "receipt_sha256": "d0b43241eb4771a7d29a915d201e62fee7dad661ef11e6dd0f4bc505b916440a",
+    "completed_utc": "2026-11-29T06:56:35.993359+00:00",
+    "source_snapshot_sha256": "433eae89886a672bddcb910f5dda72694d4ee0e9d88818e5e0fc57405b9ed740",
+    "compile": {
+      "phase": "ninja",
+      "argv": [
+        "ninja",
+        "-j",
+        "4",
+        "qemu-system-aarch64"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 124.77653688297141
+    },
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false,
+    "source_checkpoint": {
+      "passed": true,
+      "finished_utc": "2026-11-29T06:47:58.850491+00:00",
+      "base_tree_sha1": "ea41023731010c40cc827ec39a6c511c12d1762e",
+      "files": [
+        {
+          "path": "hw/misc/qcom-sm8250-spss-irq-mask.c",
+          "before_sha256": "9b8e0b32fa58b703726932f587db175e9ca511edacb46c7b3e86b667e83edc0f",
+          "after_sha256": "31eda9e447879f1335d875d3f51760787973fef5048af342c8cde8c7fbda68b8"
+        },
+        {
+          "path": "include/hw/misc/qcom-sm8250-spss-irq-mask.h",
+          "before_sha256": "b0ca534318fffeb35accd9d808a660048c4d9e46b1cdb682e140a406a0cd58f9",
+          "after_sha256": "2238a598cff4d5a82c48e0d74eef4ca746dd54d3415fda08d1bdf745ae32dc2d"
+        },
+        {
+          "path": "hw/arm/lenovo-tb371fc.c",
+          "before_sha256": "901e8ea89823f468cb2be6ab41d0ff8a877f76fad194a4fba5962b0da3a260ac",
+          "after_sha256": "c8887b277ed5616ea42e23363b8cd59b167697bfb633dd6966f8b0aaef42e431"
+        }
+      ],
+      "patch_sha256": "3d06cda8e7b8a6b1b06eec7bd3b53916296cb0e94c4b2d57814e940fb10d415c",
+      "root_index_unchanged": true,
+      "compiled": false,
+      "scope": "Opt-in nine exact RMB leaves, actual guest SET/mask/clear IRQ, no remote firmware producer",
+      "receipt_sha256": "8a9ec6ca762ed8510fa13df6b2d4e7d5a07a8f73985d29fe6dcbf7fea15f93e8"
+    },
+    "documentation_checkpoint": {
+      "passed": true,
+      "finished_utc": "2026-11-29T06:51:20.569469+00:00",
+      "files": [
+        {
+          "path": "tb371fc/docs/spcom-mailbox.md",
+          "sha256": "98950da09e99c602036ead88e6b4098f4b4bd7dcb1a7d36f445500d2ac50f05b"
+        },
+        {
+          "path": "tb371fc/docs/spcom-mailbox-registers.json",
+          "sha256": "45dd7fd2705cee1fdd70cfc218efcab4557967ef13993d9f9a1c26e26a7c2fe8"
+        },
+        {
+          "path": "tb371fc/docs/spss-irq-mask-sm8250.md",
+          "before_sha256": "680ea9eee250781bc6955a1792ab57f44c79c2fb271b52f502938e54b9bc50ee",
+          "sha256": "9251e74ed7b8c85356fedaf612dc41054f99df0640a1ccdcce76d680a21fb3f2"
+        }
+      ],
+      "model_changed": false,
+      "root_index_unchanged": true,
+      "receipt_sha256": "871cfc9341a025b536dde3f0e369698ceee15105d22dce6595a25325eafa3974"
+    },
+    "noncompiled_runtime_documentation_overlay": {
+      "path": "tb371fc/docs/spcom-mailbox.md",
+      "before_sha256": "98950da09e99c602036ead88e6b4098f4b4bd7dcb1a7d36f445500d2ac50f05b",
+      "after_sha256": "b1d7b48efbe85acdfce9aae848cbc775710b5ecb399020046d1ba17ac3cd15c2",
+      "scope": "Noncompiled runtime documentation overlay after source73/doc74 build; production model and fixture bytes unchanged",
+      "legacy_check_count": 13,
+      "legacy_process_count": 16,
+      "legacy_socket_terminals": {
+        "peer-reset-after-quit-and-reap": 15,
+        "eof": 1
+      },
+      "receipt_sha256": "03592874de4410ee62e4bbc6ae98e73c8868b0e6c1c9a934f083049a51a90368"
+    },
+    "compiled_snapshot_delta_from_full17_build": {
+      "hw/arm/lenovo-tb371fc.c": "c8887b277ed5616ea42e23363b8cd59b167697bfb633dd6966f8b0aaef42e431",
+      "hw/misc/qcom-sm8250-spss-irq-mask.c": "31eda9e447879f1335d875d3f51760787973fef5048af342c8cde8c7fbda68b8",
+      "include/hw/misc/qcom-sm8250-spss-irq-mask.h": "2238a598cff4d5a82c48e0d74eef4ca746dd54d3415fda08d1bdf745ae32dc2d",
+      "tb371fc/docs/psci-wakeup.md": "af92a14264e8c98b88ebee5f0c22cc1f7ffe060934d4bb7dc4332c3c649db17a",
+      "tb371fc/docs/spcom-mailbox-registers.json": "45dd7fd2705cee1fdd70cfc218efcab4557967ef13993d9f9a1c26e26a7c2fe8",
+      "tb371fc/docs/spcom-mailbox.md": "98950da09e99c602036ead88e6b4098f4b4bd7dcb1a7d36f445500d2ac50f05b",
+      "tb371fc/docs/spss-irq-mask-sm8250.md": "9251e74ed7b8c85356fedaf612dc41054f99df0640a1ccdcce76d680a21fb3f2",
+      "tb371fc/evidence/psci-cpuidle-full17-runtime.json": "5d9c0f1bc05253d004d4a3bfd54c38dae06e796ff64f867c5220408f6d866a5c",
+      "tb371fc/tests/test_psci_cpuidle.py": "9803a71c35dee5647efae67b92d3e43cdd298cc16038e5494d70bb2e8bbdf4cc"
+    },
+    "snapshot_scope": "SPCOM nine-word guest-driven mailbox; plus completed full17 test/documentation overlays",
+    "snapshot_qualification": "The private compiled snapshot includes the three SPCOM model changes and documentation/test overlays already completed for full17. These hashes describe compilation inputs, not the subsequent public Git tree or later runtime documentation. The independent SPCOM guest fixture was compiled and executed separately against this frozen binary.",
+    "retained_precompile_failure": {
+      "attempt": "full-build75",
+      "passed": false,
+      "binary_frozen": false,
+      "source_tree_sha1": null,
+      "phase": "snapshot-index",
+      "returncode": 1,
+      "completed_utc": "2026-11-29T06:52:31.378786+00:00",
+      "receipt_sha256": "9ac89f986dc07520f8a59e83856b09f937a82ebbed62577dc63ce02aae79b4b6",
+      "qualification": "The source-index preparation command failed before Ninja; this is not a compiler or guest failure. The original failed receipt is retained.",
+      "controller_correction": "The subsequent private snapshot controller adds --sparse to git add for the same nine explicitly named files, including new public evidence outside the sparse checkout. It changes no sparse rules, root index or source73/doc74 contents."
+    },
+    "integrated_machine_smoke": {
+      "passed": true,
+      "receipt_sha256": "7841158aa5d3dd4c816c28855de662caa849a0e9db174b7e2190a89b2aa39748",
+      "status": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "qemu_returncode": 0,
+      "kernel_or_original_luns_used": false,
+      "spcom_mailbox_enabled": true,
+      "spcom_register_count": 9,
+      "spcom_irq_count": 1,
+      "spcom_mask_known": false,
+      "gic_wakeup_reference": true,
+      "cpu_wake_inputs": {
+        "0": true,
+        "1": true,
+        "2": true,
+        "3": true,
+        "4": true,
+        "5": true,
+        "6": true,
+        "7": true
+      },
+      "qualification": "A paused integrated machine/QOM wiring smoke; no guest kernel or original LUN boot was executed in this smoke."
+    }
+  },
+  "regressions": {
+    "spcom_normal_guest": {
+      "evidence": "tb371fc/evidence/spcom-mailbox-runtime.json",
+      "evidence_sha256": "8182cfe47737853a84a4892cf21a7b5b3972480bc3bb289e0ede8b6a76917e48",
+      "raw_result_sha256": "72f819a566ba69ce08201dd256e7e2541d949006d07185849b7add08da7e40b0",
+      "passed": true,
+      "check_count": 8,
+      "normal_process_count": 4,
+      "unmodified_checkpoint_count": 1,
+      "qualification": "Executed normal AArch64 guest and actual GIC INTID384; host access limited to mailbox RAM."
+    },
+    "legacy_mask_normal_subset": {
+      "schema": "tb371fc-spss-mask-normal-full18-v1",
+      "passed": true,
+      "raw_result_sha256": "7eb1e5a6166e3a9eab4194c0c88dc1aa879e5fe086bedaa7c35783f31062b461",
+      "scope": "Existing 8 ordinary cases, default-off, paused TCG, and 3 unmodified mask checkpoint roundtrips; no modified streams or rejection receivers.",
+      "check_count": 13,
+      "duration_seconds": 16.243925869988743,
+      "finished_utc": "2026-11-29T07:06:59.434307+00:00",
+      "guest_cpu_executed": false,
+      "binary_unchanged": true,
+      "inputs_unchanged": true,
+      "source_tree_sha1": "95c399f0255558f671cce9b9db49c1631deb8791",
+      "qemu_sha256": "54d3e97ed010f942ff0deb9e751e6f1f036a46b847148c5309130e01b320044c",
+      "suite_inputs_sha256": {
+        "tb371fc/tests/test_geni_uart.py": "4ab5857e40f3d320656677812abb86d2683c310764d35baa7a32b4aa53572fbd",
+        "tb371fc/tests/test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8",
+        "tb371fc/tests/test_gcc_sm8250.py": "b0dbf9e1f79c724d42fff49051df9e34ab95bbc4b62ce74f773a0f8bf12db4ff",
+        "tb371fc/tests/test_rpmh_sm8250.py": "aa8250a4799da7e6db8cd871d3115d6c3b747baa99cd6aee0c99e3bca1c24baf",
+        "tb371fc/tests/test_rpmh_display.py": "eedc4d025763a91e89e0f4fea038054aa16763c4ceb8d303037d3e4d636b5557",
+        "tb371fc/tests/test_gpucc_sm8250.py": "3fde64d74406729714b4d5c86d21f745a918baf12475858217971c6bcce23967",
+        "tb371fc/tests/test_camera_gdsc.py": "78b3bf59d4a43c44b186b7c277ef44e51716d740077806909ebe8437b475138d",
+        "tb371fc/tests/test_spss_irq_mask_sm8250.py": "c0a74b8ad19b621ebb748bcb388e5f02248c212912c1f19d9de0cbb8d546e180"
+      },
+      "checks": [
+        {
+          "name": "cold_identity_unknown_and_pure_getters",
+          "passed": true,
+          "actual_pure_getters": 18,
+          "mask_zero_is_unknown": true,
+          "exact_qom_types": {
+            "enabled-profile": "uint64",
+            "reference-identity": "uint64",
+            "physical-base": "uint64",
+            "window-bytes": "uint64",
+            "mask-value": "uint64",
+            "vmstate-bytes": "uint64",
+            "register-count": "uint64",
+            "irq-output-count": "uint64",
+            "clock-input-count": "uint64",
+            "clock-output-count": "uint64",
+            "timer-count": "uint64",
+            "programmed": "bool",
+            "mask-known": "bool",
+            "readback-supported": "bool",
+            "ready-modeled": "bool",
+            "firmware-modeled": "bool",
+            "pas-modeled": "bool",
+            "enabled-reference": "bool"
+          }
+        },
+        {
+          "name": "literal_original_probe_mask",
+          "passed": true,
+          "physical_address": 25694248,
+          "actual_guest_word": 4244635647,
+          "original_bit_positions": [
+            24,
+            25
+          ],
+          "modeled_remote_events": 0
+        },
+        {
+          "name": "full_u32_writes_replace_entire_mask",
+          "passed": true,
+          "full_u32_patterns": [
+            4294967295,
+            0,
+            2147483648,
+            1,
+            50331648,
+            4244635647,
+            1431655765,
+            2863311530,
+            16909060,
+            67305985
+          ],
+          "replacement_not_or_accumulation": true
+        },
+        {
+          "name": "zero_programming_provenance_and_reset",
+          "passed": true,
+          "programmed_zero_distinct": true,
+          "reset_clears_value_and_provenance": true,
+          "hardware_reset_value_claimed": false
+        },
+        {
+          "name": "every_guest_read_is_rejected",
+          "passed": true,
+          "rejected_read_probes": [
+            {
+              "command": "readb 0x1881028",
+              "callback_offset": 0,
+              "callback_size": 1,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected read offset=0x0 size 1 (readback-unimplemented)",
+              "state_unchanged": true
+            },
+            {
+              "command": "readb 0x1881029",
+              "callback_offset": 1,
+              "callback_size": 1,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected read offset=0x1 size 1 (readback-unimplemented)",
+              "state_unchanged": true
+            },
+            {
+              "command": "readb 0x188102a",
+              "callback_offset": 2,
+              "callback_size": 1,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected read offset=0x2 size 1 (readback-unimplemented)",
+              "state_unchanged": true
+            },
+            {
+              "command": "readb 0x188102b",
+              "callback_offset": 3,
+              "callback_size": 1,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected read offset=0x3 size 1 (readback-unimplemented)",
+              "state_unchanged": true
+            },
+            {
+              "command": "readw 0x1881028",
+              "callback_offset": 0,
+              "callback_size": 2,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected read offset=0x0 size 2 (readback-unimplemented)",
+              "state_unchanged": true
+            },
+            {
+              "command": "readw 0x1881029",
+              "callback_offset": 1,
+              "callback_size": 2,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected read offset=0x1 size 2 (readback-unimplemented)",
+              "state_unchanged": true
+            },
+            {
+              "command": "readw 0x188102a",
+              "callback_offset": 2,
+              "callback_size": 2,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected read offset=0x2 size 2 (readback-unimplemented)",
+              "state_unchanged": true
+            },
+            {
+              "command": "readl 0x1881028",
+              "callback_offset": 0,
+              "callback_size": 4,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected read offset=0x0 size 4 (readback-unimplemented)",
+              "state_unchanged": true
+            }
+          ],
+          "read_error_numeric_value_used_as_oracle": false
+        },
+        {
+          "name": "invalid_width_and_alignment_never_program",
+          "passed": true,
+          "rejected_scalar_probes": [
+            {
+              "command": "writeb 0x1881028 0xff",
+              "callback_offset": 0,
+              "callback_size": 1,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected write offset=0x0 size 1 (disabled-or-invalid-access)",
+              "state_unchanged": true
+            },
+            {
+              "command": "writeb 0x188102b 0xff",
+              "callback_offset": 3,
+              "callback_size": 1,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected write offset=0x3 size 1 (disabled-or-invalid-access)",
+              "state_unchanged": true
+            },
+            {
+              "command": "writew 0x1881028 0xffff",
+              "callback_offset": 0,
+              "callback_size": 2,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected write offset=0x0 size 2 (disabled-or-invalid-access)",
+              "state_unchanged": true
+            },
+            {
+              "command": "writew 0x1881029 0xffff",
+              "callback_offset": 1,
+              "callback_size": 2,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected write offset=0x1 size 2 (disabled-or-invalid-access)",
+              "state_unchanged": true
+            },
+            {
+              "command": "writew 0x188102a 0xffff",
+              "callback_offset": 2,
+              "callback_size": 2,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected write offset=0x2 size 2 (disabled-or-invalid-access)",
+              "state_unchanged": true
+            },
+            {
+              "command": "writel 0x1881029 0xffffffff",
+              "callback_offset": 1,
+              "callback_size": 4,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected write offset=0x1 size 4 (disabled-or-invalid-access)",
+              "state_unchanged": true
+            },
+            {
+              "command": "writeq 0x1881028 0xffffffffffffffff",
+              "callback_offset": 0,
+              "callback_size": 8,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected write offset=0x0 size 8 (disabled-or-invalid-access)",
+              "state_unchanged": true
+            },
+            {
+              "command": "readq 0x1881028",
+              "callback_offset": 0,
+              "callback_size": 8,
+              "specific_diagnostic": "qcom-sm8250-spss-irq-mask: rejected read offset=0x0 size 8 (readback-unimplemented)",
+              "state_unchanged": true
+            }
+          ],
+          "typed_eight_byte_callback_rejected_without_hole": true,
+          "buffered_write_command": "write 0x1881028 5 0x04030201ff",
+          "buffered_write_prefix_value": 16909060,
+          "buffered_write_hole_address": 25694252,
+          "buffered_write_hole_size": 1,
+          "buffered_write_valid_prefix_committed": true,
+          "whole_buffer_atomicity_claimed": false
+        },
+        {
+          "name": "exact_single_leaf_and_surrounding_holes",
+          "passed": true,
+          "exact_leaves": 1,
+          "mapped_bytes": 4,
+          "true_holes": [
+            25694236,
+            25694244,
+            25694252,
+            25694268,
+            25698316,
+            25698320,
+            25698324
+          ],
+          "neighboring_source_resources_not_added": true
+        },
+        {
+          "name": "runtime_observers_are_readonly_and_time_has_no_effect",
+          "passed": true,
+          "readonly_properties_checked": [
+            "enabled-profile",
+            "reference-identity",
+            "physical-base",
+            "window-bytes",
+            "mask-value",
+            "vmstate-bytes",
+            "register-count",
+            "irq-output-count",
+            "clock-input-count",
+            "clock-output-count",
+            "timer-count",
+            "programmed",
+            "mask-known",
+            "readback-supported",
+            "ready-modeled",
+            "firmware-modeled",
+            "pas-modeled",
+            "enabled-reference"
+          ],
+          "timer_or_event_progress_invented": false
+        },
+        {
+          "name": "default_off_rejects_control_without_programming",
+          "passed": true,
+          "default_profile_used": true,
+          "zero_and_nonzero_writes_rejected": true,
+          "programmed": false,
+          "mask_known": false
+        },
+        {
+          "name": "paused_tcg_exposes_no_mutating_fixture_or_guest_execution",
+          "passed": true,
+          "fixture_override_absent": true,
+          "guest_cpu_executed": false
+        },
+        {
+          "name": "checkpoint_unknown",
+          "passed": true,
+          "stream_modified": false,
+          "source_status": "completed",
+          "target_status": "completed",
+          "file": "spss-mask-unknown.migration",
+          "bytes": 2367675,
+          "sha256": "691a43d920af1b3e74ec7c7adeb5b419fbd29cdf72cdc03ac7b06ecba37f75d6",
+          "payload_bytes": 25,
+          "first_observation": {
+            "snapshot": {
+              "enabled-profile": 1,
+              "reference-identity": 1397771569,
+              "physical-base": 25694248,
+              "window-bytes": 4,
+              "mask-value": 0,
+              "vmstate-bytes": 25,
+              "register-count": 1,
+              "irq-output-count": 0,
+              "clock-input-count": 0,
+              "clock-output-count": 0,
+              "timer-count": 0,
+              "programmed": false,
+              "mask-known": false,
+              "readback-supported": false,
+              "ready-modeled": false,
+              "firmware-modeled": false,
+              "pas-modeled": false,
+              "enabled-reference": true
+            },
+            "query_migrate": {
+              "status": "completed"
+            },
+            "device_mmio_count_before_incoming": 1,
+            "device_mmio_count_after_first_observation": 1,
+            "qmp_cont_count_before_incoming": 0,
+            "qmp_cont_count_after_first_observation": 0,
+            "qom_get_count_before_first_observation": 18,
+            "qom_get_count_after_first_observation": 36,
+            "first_observation_qom_get_count": 18,
+            "device_mmio_since_incoming": false,
+            "qmp_cont_since_incoming": false,
+            "guest_cpu_executed": false,
+            "shared_log_timestamp_claimed": false,
+            "ram_witness": 1397771520
+          },
+          "post_restore_replace_reset_known_zero": true
+        },
+        {
+          "name": "checkpoint_driver",
+          "passed": true,
+          "stream_modified": false,
+          "source_status": "completed",
+          "target_status": "completed",
+          "file": "spss-mask-driver.migration",
+          "bytes": 2367675,
+          "sha256": "e2c5c9e5f9b7879ff29b947aa1a0ae260d1e3f4c83ebe5ad217908e3fe98ee28",
+          "payload_bytes": 25,
+          "first_observation": {
+            "snapshot": {
+              "enabled-profile": 1,
+              "reference-identity": 1397771569,
+              "physical-base": 25694248,
+              "window-bytes": 4,
+              "mask-value": 4244635647,
+              "vmstate-bytes": 25,
+              "register-count": 1,
+              "irq-output-count": 0,
+              "clock-input-count": 0,
+              "clock-output-count": 0,
+              "timer-count": 0,
+              "programmed": true,
+              "mask-known": true,
+              "readback-supported": false,
+              "ready-modeled": false,
+              "firmware-modeled": false,
+              "pas-modeled": false,
+              "enabled-reference": true
+            },
+            "query_migrate": {
+              "status": "completed"
+            },
+            "device_mmio_count_before_incoming": 1,
+            "device_mmio_count_after_first_observation": 1,
+            "qmp_cont_count_before_incoming": 0,
+            "qmp_cont_count_after_first_observation": 0,
+            "qom_get_count_before_first_observation": 18,
+            "qom_get_count_after_first_observation": 36,
+            "first_observation_qom_get_count": 18,
+            "device_mmio_since_incoming": false,
+            "qmp_cont_since_incoming": false,
+            "guest_cpu_executed": false,
+            "shared_log_timestamp_claimed": false,
+            "ram_witness": 1397771521
+          },
+          "post_restore_replace_reset_known_zero": true
+        },
+        {
+          "name": "checkpoint_known_zero",
+          "passed": true,
+          "stream_modified": false,
+          "source_status": "completed",
+          "target_status": "completed",
+          "file": "spss-mask-known-zero.migration",
+          "bytes": 2367675,
+          "sha256": "1a8b8629143ce03042508de6e7eee49d8482a9ef398ac88ecbd15a4ec29056f3",
+          "payload_bytes": 25,
+          "first_observation": {
+            "snapshot": {
+              "enabled-profile": 1,
+              "reference-identity": 1397771569,
+              "physical-base": 25694248,
+              "window-bytes": 4,
+              "mask-value": 0,
+              "vmstate-bytes": 25,
+              "register-count": 1,
+              "irq-output-count": 0,
+              "clock-input-count": 0,
+              "clock-output-count": 0,
+              "timer-count": 0,
+              "programmed": true,
+              "mask-known": true,
+              "readback-supported": false,
+              "ready-modeled": false,
+              "firmware-modeled": false,
+              "pas-modeled": false,
+              "enabled-reference": true
+            },
+            "query_migrate": {
+              "status": "completed"
+            },
+            "device_mmio_count_before_incoming": 1,
+            "device_mmio_count_after_first_observation": 1,
+            "qmp_cont_count_before_incoming": 0,
+            "qmp_cont_count_after_first_observation": 0,
+            "qom_get_count_before_first_observation": 18,
+            "qom_get_count_after_first_observation": 36,
+            "first_observation_qom_get_count": 18,
+            "device_mmio_since_incoming": false,
+            "qmp_cont_since_incoming": false,
+            "guest_cpu_executed": false,
+            "shared_log_timestamp_claimed": false,
+            "ram_witness": 1397771522
+          },
+          "post_restore_replace_reset_known_zero": true
+        }
+      ],
+      "unmodified_migrations": [
+        {
+          "name": "checkpoint_unknown",
+          "passed": true,
+          "stream_modified": false,
+          "source_status": "completed",
+          "target_status": "completed",
+          "file": "spss-mask-unknown.migration",
+          "bytes": 2367675,
+          "sha256": "691a43d920af1b3e74ec7c7adeb5b419fbd29cdf72cdc03ac7b06ecba37f75d6",
+          "payload_bytes": 25,
+          "first_observation": {
+            "snapshot": {
+              "enabled-profile": 1,
+              "reference-identity": 1397771569,
+              "physical-base": 25694248,
+              "window-bytes": 4,
+              "mask-value": 0,
+              "vmstate-bytes": 25,
+              "register-count": 1,
+              "irq-output-count": 0,
+              "clock-input-count": 0,
+              "clock-output-count": 0,
+              "timer-count": 0,
+              "programmed": false,
+              "mask-known": false,
+              "readback-supported": false,
+              "ready-modeled": false,
+              "firmware-modeled": false,
+              "pas-modeled": false,
+              "enabled-reference": true
+            },
+            "query_migrate": {
+              "status": "completed"
+            },
+            "device_mmio_count_before_incoming": 1,
+            "device_mmio_count_after_first_observation": 1,
+            "qmp_cont_count_before_incoming": 0,
+            "qmp_cont_count_after_first_observation": 0,
+            "qom_get_count_before_first_observation": 18,
+            "qom_get_count_after_first_observation": 36,
+            "first_observation_qom_get_count": 18,
+            "device_mmio_since_incoming": false,
+            "qmp_cont_since_incoming": false,
+            "guest_cpu_executed": false,
+            "shared_log_timestamp_claimed": false,
+            "ram_witness": 1397771520
+          },
+          "post_restore_replace_reset_known_zero": true
+        },
+        {
+          "name": "checkpoint_driver",
+          "passed": true,
+          "stream_modified": false,
+          "source_status": "completed",
+          "target_status": "completed",
+          "file": "spss-mask-driver.migration",
+          "bytes": 2367675,
+          "sha256": "e2c5c9e5f9b7879ff29b947aa1a0ae260d1e3f4c83ebe5ad217908e3fe98ee28",
+          "payload_bytes": 25,
+          "first_observation": {
+            "snapshot": {
+              "enabled-profile": 1,
+              "reference-identity": 1397771569,
+              "physical-base": 25694248,
+              "window-bytes": 4,
+              "mask-value": 4244635647,
+              "vmstate-bytes": 25,
+              "register-count": 1,
+              "irq-output-count": 0,
+              "clock-input-count": 0,
+              "clock-output-count": 0,
+              "timer-count": 0,
+              "programmed": true,
+              "mask-known": true,
+              "readback-supported": false,
+              "ready-modeled": false,
+              "firmware-modeled": false,
+              "pas-modeled": false,
+              "enabled-reference": true
+            },
+            "query_migrate": {
+              "status": "completed"
+            },
+            "device_mmio_count_before_incoming": 1,
+            "device_mmio_count_after_first_observation": 1,
+            "qmp_cont_count_before_incoming": 0,
+            "qmp_cont_count_after_first_observation": 0,
+            "qom_get_count_before_first_observation": 18,
+            "qom_get_count_after_first_observation": 36,
+            "first_observation_qom_get_count": 18,
+            "device_mmio_since_incoming": false,
+            "qmp_cont_since_incoming": false,
+            "guest_cpu_executed": false,
+            "shared_log_timestamp_claimed": false,
+            "ram_witness": 1397771521
+          },
+          "post_restore_replace_reset_known_zero": true
+        },
+        {
+          "name": "checkpoint_known_zero",
+          "passed": true,
+          "stream_modified": false,
+          "source_status": "completed",
+          "target_status": "completed",
+          "file": "spss-mask-known-zero.migration",
+          "bytes": 2367675,
+          "sha256": "1a8b8629143ce03042508de6e7eee49d8482a9ef398ac88ecbd15a4ec29056f3",
+          "payload_bytes": 25,
+          "first_observation": {
+            "snapshot": {
+              "enabled-profile": 1,
+              "reference-identity": 1397771569,
+              "physical-base": 25694248,
+              "window-bytes": 4,
+              "mask-value": 0,
+              "vmstate-bytes": 25,
+              "register-count": 1,
+              "irq-output-count": 0,
+              "clock-input-count": 0,
+              "clock-output-count": 0,
+              "timer-count": 0,
+              "programmed": true,
+              "mask-known": true,
+              "readback-supported": false,
+              "ready-modeled": false,
+              "firmware-modeled": false,
+              "pas-modeled": false,
+              "enabled-reference": true
+            },
+            "query_migrate": {
+              "status": "completed"
+            },
+            "device_mmio_count_before_incoming": 1,
+            "device_mmio_count_after_first_observation": 1,
+            "qmp_cont_count_before_incoming": 0,
+            "qmp_cont_count_after_first_observation": 0,
+            "qom_get_count_before_first_observation": 18,
+            "qom_get_count_after_first_observation": 36,
+            "first_observation_qom_get_count": 18,
+            "device_mmio_since_incoming": false,
+            "qmp_cont_since_incoming": false,
+            "guest_cpu_executed": false,
+            "shared_log_timestamp_claimed": false,
+            "ram_witness": 1397771522
+          },
+          "post_restore_replace_reset_known_zero": true
+        }
+      ],
+      "children": [
+        {
+          "directory": "ordinary-00-cold_identity_unknown_and_pure_getters",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "peer-reset-after-quit-and-reap",
+          "qmp_eof": false,
+          "qmp_connection_closed": true
+        },
+        {
+          "directory": "ordinary-01-literal_original_probe_mask",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "peer-reset-after-quit-and-reap",
+          "qmp_eof": false,
+          "qmp_connection_closed": true
+        },
+        {
+          "directory": "ordinary-02-full_u32_writes_replace_entire_mask",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "peer-reset-after-quit-and-reap",
+          "qmp_eof": false,
+          "qmp_connection_closed": true
+        },
+        {
+          "directory": "ordinary-03-zero_programming_provenance_and_reset",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "peer-reset-after-quit-and-reap",
+          "qmp_eof": false,
+          "qmp_connection_closed": true
+        },
+        {
+          "directory": "ordinary-04-every_guest_read_is_rejected",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "peer-reset-after-quit-and-reap",
+          "qmp_eof": false,
+          "qmp_connection_closed": true
+        },
+        {
+          "directory": "ordinary-05-invalid_width_and_alignment_never_program",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "peer-reset-after-quit-and-reap",
+          "qmp_eof": false,
+          "qmp_connection_closed": true
+        },
+        {
+          "directory": "ordinary-06-exact_single_leaf_and_surrounding_holes",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "peer-reset-after-quit-and-reap",
+          "qmp_eof": false,
+          "qmp_connection_closed": true
+        },
+        {
+          "directory": "ordinary-07-runtime_observers_are_readonly_and_time_has_no_effect",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "peer-reset-after-quit-and-reap",
+          "qmp_eof": false,
+          "qmp_connection_closed": true
+        },
+        {
+          "directory": "default-off",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "peer-reset-after-quit-and-reap",
+          "qmp_eof": false,
+          "qmp_connection_closed": true
+        },
+        {
+          "directory": "paused-tcg",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "peer-reset-after-quit-and-reap",
+          "qmp_eof": false,
+          "qmp_connection_closed": true
+        },
+        {
+          "directory": "checkpoint-unknown-source",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "peer-reset-after-quit-and-reap",
+          "qmp_eof": false,
+          "qmp_connection_closed": true
+        },
+        {
+          "directory": "checkpoint-unknown-receiver",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "peer-reset-after-quit-and-reap",
+          "qmp_eof": false,
+          "qmp_connection_closed": true
+        },
+        {
+          "directory": "checkpoint-driver-source",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "eof",
+          "qmp_eof": true,
+          "qmp_connection_closed": true
+        },
+        {
+          "directory": "checkpoint-driver-receiver",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "peer-reset-after-quit-and-reap",
+          "qmp_eof": false,
+          "qmp_connection_closed": true
+        },
+        {
+          "directory": "checkpoint-known-zero-source",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "peer-reset-after-quit-and-reap",
+          "qmp_eof": false,
+          "qmp_connection_closed": true
+        },
+        {
+          "directory": "checkpoint-known-zero-receiver",
+          "force_used": false,
+          "quit_acknowledged": true,
+          "returncode": 0,
+          "qmp_terminal": "peer-reset-after-quit-and-reap",
+          "qmp_eof": false,
+          "qmp_connection_closed": true
+        }
+      ],
+      "child_count": 16,
+      "qmp_terminal_counts": {
+        "peer-reset-after-quit-and-reap": 15,
+        "eof": 1
+      },
+      "retained_first_attempt": {
+        "attempt": "spss-full18-78",
+        "passed": false,
+        "raw_result_sha256": "5afd577f220f9743e9f0dc9bdee26cf986e8c1ae2f305a70f4e98106c8edaf28",
+        "finished_utc": "2026-11-29T07:05:20.217471+00:00",
+        "duration_seconds": 10.29281572002219,
+        "completed_check_count": 1,
+        "checks": [
+          {
+            "name": "cold_identity_unknown_and_pure_getters",
+            "passed": true,
+            "actual_pure_getters": 18,
+            "mask_zero_is_unknown": true,
+            "exact_qom_types": {
+              "enabled-profile": "uint64",
+              "reference-identity": "uint64",
+              "physical-base": "uint64",
+              "window-bytes": "uint64",
+              "mask-value": "uint64",
+              "vmstate-bytes": "uint64",
+              "register-count": "uint64",
+              "irq-output-count": "uint64",
+              "clock-input-count": "uint64",
+              "clock-output-count": "uint64",
+              "timer-count": "uint64",
+              "programmed": "bool",
+              "mask-known": "bool",
+              "readback-supported": "bool",
+              "ready-modeled": "bool",
+              "firmware-modeled": "bool",
+              "pas-modeled": "bool",
+              "enabled-reference": "bool"
+            }
+          }
+        ],
+        "error": "[Errno 104] Connection reset by peer",
+        "binary_unchanged": true,
+        "inputs_unchanged": true,
+        "qualification": "The new wrapper stopped on its QMP socket read with ECONNRESET after its first check. That attempt remains failed. The later wrapper records peer reset after acknowledged quit/reap separately from EOF; the frozen model, binary and existing suite were unchanged."
+      },
+      "qualification": {
+        "existing_ordinary_default_and_paused_checks": 10,
+        "unmodified_checkpoint_roundtrips": 3,
+        "main_payload_bytes": 25,
+        "mailbox_profile_exercised_by_this_legacy_subset": false,
+        "modified_streams_or_rejection_receivers_run": false,
+        "all_children_reported_eof": false,
+        "all_children_returned_zero_and_acknowledged_quit_without_force": true
+      }
+    }
+  },
+  "preceding_public_ci": {
+    "candidate": "full17",
+    "run_id": 46235822244,
+    "url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46235822244",
+    "head_sha": "eeeb290c1af18e75dda2d6174e048a3f5f66aa68",
+    "tree_sha1": "d31602df3e201b44991a386cde38f017dd8cf13b",
+    "branch": "ci/tb371fc-full17-0a68",
+    "status": "completed",
+    "conclusion": "success",
+    "run_created_utc": "2026-11-29T06:58:00Z",
+    "run_updated_utc": "2026-11-29T07:23:52Z",
+    "workflow_sha256": "3c8cae9fc1272fea0e11aeac1990d0e14eb8eec187cc954d99a83f97fed43286",
+    "jobs": [
+      {
+        "id": 141261512760,
+        "name": "cortex-a77-architecture",
+        "status": "completed",
+        "conclusion": "success",
+        "started_utc": "2026-11-29T06:58:04Z",
+        "completed_utc": "2026-11-29T07:02:34Z",
+        "url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46235822244/job/141261512760"
+      },
+      {
+        "id": 141261512959,
+        "name": "board-components-and-linux",
+        "status": "completed",
+        "conclusion": "success",
+        "started_utc": "2026-11-29T06:58:05Z",
+        "completed_utc": "2026-11-29T07:23:51Z",
+        "url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46235822244/job/141261512959"
+      }
+    ],
+    "board_qemu_sha256": "2bfa67240868386abb0f361dc163ff2c93dd4c7e320747bfed48f1f2a43795bf",
+    "verified_gate_results": {
+      "a77": {
+        "guest_checks": 852,
+        "variant_count": 9,
+        "rejected_configurations": 2,
+        "shared_pci_ufs_checks": 41,
+        "passed": true
+      },
+      "old_psci": {
+        "checks": 6,
+        "passed": true
+      },
+      "real_sgi_wake": {
+        "cases": 4,
+        "cpu_off_passed": true,
+        "feature_off_passed": true,
+        "normal_process_count": 2,
+        "passed": true,
+        "scope": "Completion and the successful workflow's explicit result assertions were verified."
+      },
+      "mm8013_normal": {
+        "checks": 20,
+        "normal_process_count": 3,
+        "unmodified_checkpoint_count": 2,
+        "malformed_streams_tested": false,
+        "passed": true
+      },
+      "ice_debug": {
+        "checks": 27,
+        "passed": true
+      },
+      "ufs_embedded_ref_clock": {
+        "checks": 82,
+        "passed": true
+      },
+      "public_components": {
+        "passed": 111,
+        "expected": 111,
+        "all_passed": true,
+        "elapsed_seconds": 937.426
+      },
+      "linux": {
+        "passed": 5,
+        "expected": 5,
+        "all_passed": true,
+        "names": [
+          "linux-console-userspace",
+          "linux-console-empty-ufs",
+          "linux-ufs-smmu",
+          "linux-ufs-rpmh",
+          "linux-ufs-runtime-pm"
+        ]
+      },
+      "linux_quiescent_checkpoint": {
+        "passed": true,
+        "source_checks": 21,
+        "target_checks": 18,
+        "total_checks": 39,
+        "inputs_unchanged": true,
+        "stream_unchanged_across_load": true,
+        "source_exited_before_target_started": true,
+        "finished_utc": "2026-11-29T07:23:22.934125+00:00"
+      },
+      "linux_runtime_suspended_checkpoint": {
+        "passed": true,
+        "source_checks": 34,
+        "target_checks": 27,
+        "total_checks": 61,
+        "inputs_unchanged": true,
+        "stream_unchanged_across_load": true,
+        "source_exited_before_target_started": true,
+        "finished_utc": "2026-11-29T07:23:29.068200+00:00"
+      }
+    },
+    "qualification": "This successful CI ran at full17's exact head. Its independently rebuilt public binary is distinct from the locally executed full18 binary. It is not full18 CI, Android boot completion, display validation or physical-device verification."
+  },
+  "full18_public_ci_result_available_at_assembly": false,
+  "native_observations": [
+    {
+      "candidate": "full18",
+      "attempt": 1,
+      "native_run": "native-full029",
+      "qemu_sha256": "54d3e97ed010f942ff0deb9e751e6f1f036a46b847148c5309130e01b320044c",
+      "source_tree_sha1": "95c399f0255558f671cce9b9db49c1631deb8791",
+      "started_utc": "2026-11-29T06:59:46.649872+00:00",
+      "finished_utc": "2026-11-29T07:01:30.024673+00:00",
+      "executed": true,
+      "outcome": "runner-error",
+      "observation_seconds": 73.632,
+      "requested_observation_seconds": 600,
+      "stop_reason": "runner-error",
+      "stop_on_first_kernel_failure": true,
+      "first_kernel_failure": null,
+      "kernel_failures": [],
+      "hardware_diagnostics": [],
+      "stages": {
+        "kernel_entry": {
+          "source": "printk-0000/kernel-printk.log",
+          "line": 1,
+          "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+          "guest_time_seconds": 0.0
+        },
+        "ramdisk_unpack": {
+          "source": "printk-0005/kernel-printk.log",
+          "line": 608,
+          "text": "[    4.622095] Trying to unpack rootfs image as initramfs...",
+          "guest_time_seconds": 4.622095
+        },
+        "init_handoff": {
+          "source": "printk-0009/kernel-printk.log",
+          "line": 2856,
+          "text": "[    9.024233] Run /init as init process",
+          "guest_time_seconds": 9.024233
+        },
+        "android_first_stage_init": {
+          "source": "printk-0010/kernel-printk.log",
+          "line": 2901,
+          "text": "[    9.833242] init: init first stage started!",
+          "guest_time_seconds": 9.833242
+        }
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "snapshot_consistent": false,
+      "factory_provenance_verified": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "android_userspace_observed": true,
+      "android_boot_completed_observed": false,
+      "interactive_display_verified": false,
+      "stock_android_boot_passed": false,
+      "runner_returncode": 1,
+      "qemu_returncode": 0,
+      "qmp_shutdown_normal": false,
+      "qmp_drain": {
+        "terminal": "reset",
+        "errno": 104,
+        "error": null,
+        "prior_command_error": {
+          "command": "stop",
+          "type": "TimeoutError",
+          "message": "QMP stop response timed out",
+          "errno": null
+        },
+        "transport_error": "[Errno 104] Connection reset by peer",
+        "closed": true,
+        "residual_bytes": 0,
+        "message_count": 1128
+      },
+      "qmp_tail_events": [
+        {
+          "timestamp": {
+            "seconds": 1795935660,
+            "microseconds": 175328
+          },
+          "event": "RESUME"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795935661,
+            "microseconds": 178147
+          },
+          "event": "STOP"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795935661,
+            "microseconds": 454893
+          },
+          "event": "RESUME"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795935662,
+            "microseconds": 457735
+          },
+          "event": "STOP"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795935671,
+            "microseconds": 100493
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-signal"
+          }
+        }
+      ],
+      "observation_receipt_sha256": "8e768f26b06a21043f3e81bed91eb444f376cd83cda0ca80dda32b47d2292201",
+      "command_receipt_sha256": "d1c3ee695249f76dcf1a65fa9fba0723a3f663c4fc259190a764b16c7f53da79",
+      "input_binding_sha256": "b693260fb24e8579389c92aca84b3267b2589aacc9f9fdb413e1ca1d9e5031fa",
+      "run_configuration_sha256": "e48be8095108cec11cfbd297d0091a5e13835f7d06767e1d81fde04eaa36ac15",
+      "kernel_log_sha256": "51815c8b6b9138ad6552b7015793c99cc019aa60dbe602aca766f98f27d51e3d",
+      "final_kernel_log": "printk-0047/kernel-printk.log",
+      "printk_snapshots": 48,
+      "additional_machine_settings": [
+        "psci-cpuidle-reference=on",
+        "eud-reference=on",
+        "aoss-stats-reference=on",
+        "pcie-reference=on",
+        "ufs-qref-handoff=on",
+        "ufs-smmu-handoff=on",
+        "sdcc2-reference=on",
+        "spss-emulation-reference=absent",
+        "geni-spi-reference=on",
+        "ufs-embedded-ref-clock=on",
+        "mm8013-reference=on",
+        "spcom-reference=on"
+      ],
+      "raw_key_reference_enabled": false,
+      "mm8013_raw_samples": "",
+      "diagnostic_wrapper": {
+        "version": 7,
+        "sha256": "ad88184837824a6b67c5c56f273185630b9ba553fe32d8425d4d2372384671af",
+        "guest_memory_written": false,
+        "reads_at_existing_paused_snapshots_only": true,
+        "original_strict_observer_unchanged": true,
+        "original_strict_observer_sha256": "9be3dbca2e89293d665987cf03d641d3d4a99ee40a4b43525ee45c3f229c900c"
+      },
+      "timing_qualification": "Boot-stage times are guest kernel timestamps. observation_seconds is the observer bounded elapsed measure, not uninterrupted guest execution.",
+      "input_provenance_qualification": "Producer lacks an internal all-six-hash completion timestamp; this is a qualified boot diagnostic, not a fresh full-LUN verification.",
+      "component_runtime_evidence": "tb371fc/evidence/spcom-mailbox-runtime.json",
+      "scope_qualification": "This is an unchanged captured-input diagnostic with explicit digital reference profiles, not a fresh full-LUN verification, physical SPU/firmware validation, service-health check or complete Android boot.",
+      "error": "TimeoutError: QMP stop response timed out",
+      "host_terminated_qemu": true,
+      "qmp_drain_error": "[Errno 104] Connection reset by peer",
+      "frontier": "Android first-stage init was observed. The observer then failed with a QMP stop response timeout, terminated its owned QEMU process and recorded non-normal QMP shutdown. The last captured printk ring is printk-0047; no second-stage init or kernel failure was recorded before this interruption. Process exit 0 does not turn this runner-error attempt into a normal cleanup or boot pass. This attempt did not validate the later SPCOM path.",
+      "observer_failure_qualification": "The retained QMP event tail contains STOP followed by a host-signal SHUTDOWN. A response deadline failure is not evidence of a PSCI deadlock or guest hang. The cause of response delay remains undetermined; the same frozen inputs/observer are used for a separate attempt."
+    },
+    {
+      "candidate": "full18",
+      "attempt": 2,
+      "native_run": "native-full030",
+      "qemu_sha256": "54d3e97ed010f942ff0deb9e751e6f1f036a46b847148c5309130e01b320044c",
+      "source_tree_sha1": "95c399f0255558f671cce9b9db49c1631deb8791",
+      "started_utc": "2026-11-29T07:15:39.598120+00:00",
+      "finished_utc": "2026-11-29T07:20:16.609753+00:00",
+      "executed": true,
+      "outcome": "kernel-failure",
+      "observation_seconds": 186.671,
+      "requested_observation_seconds": 600,
+      "stop_reason": "kernel-failure",
+      "stop_on_first_kernel_failure": true,
+      "first_kernel_failure": {
+        "source": "printk-0127/kernel-printk.log",
+        "line": 6613,
+        "text": "[  127.201897] Internal error: synchronous external abort: 96000050 [#1] PREEMPT SMP",
+        "guest_time_seconds": 127.201897
+      },
+      "kernel_failures": [
+        {
+          "source": "printk-0127/kernel-printk.log",
+          "line": 6613,
+          "text": "[  127.201897] Internal error: synchronous external abort: 96000050 [#1] PREEMPT SMP",
+          "guest_time_seconds": 127.201897
+        },
+        {
+          "source": "printk-0127/kernel-printk.log",
+          "line": 6656,
+          "text": "[  127.216395] Kernel panic - not syncing: Fatal exception",
+          "guest_time_seconds": 127.216395
+        }
+      ],
+      "hardware_diagnostics": [
+        {
+          "source": "printk-0127/kernel-printk.log",
+          "line": 6613,
+          "text": "[  127.201897] Internal error: synchronous external abort: 96000050 [#1] PREEMPT SMP",
+          "guest_time_seconds": 127.201897
+        },
+        {
+          "source": "qemu.log",
+          "line": 3806746,
+          "text": "Invalid write at addr 0x1885008, size 8, region '(null)', reason: rejected"
+        }
+      ],
+      "stages": {
+        "kernel_entry": {
+          "source": "printk-0000/kernel-printk.log",
+          "line": 1,
+          "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+          "guest_time_seconds": 0.0
+        },
+        "ramdisk_unpack": {
+          "source": "printk-0004/kernel-printk.log",
+          "line": 609,
+          "text": "[    3.663571] Trying to unpack rootfs image as initramfs...",
+          "guest_time_seconds": 3.663571
+        },
+        "init_handoff": {
+          "source": "printk-0009/kernel-printk.log",
+          "line": 2867,
+          "text": "[    8.268636] Run /init as init process",
+          "guest_time_seconds": 8.268636
+        },
+        "android_first_stage_init": {
+          "source": "printk-0010/kernel-printk.log",
+          "line": 2910,
+          "text": "[    9.299458] init: init first stage started!",
+          "guest_time_seconds": 9.299458
+        },
+        "android_second_stage_init": {
+          "source": "printk-0064/kernel-printk.log",
+          "line": 4036,
+          "text": "[   63.783300] init: init second stage started!",
+          "guest_time_seconds": 63.7833
+        },
+        "android_filesystem_mount": {
+          "source": "printk-0113/kernel-printk.log",
+          "line": 6265,
+          "text": "[  112.958555] init: [libfs_mgr] umount_retry(): unmount(/mnt/vendor/persist) succeeded",
+          "guest_time_seconds": 112.958555
+        }
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "snapshot_consistent": false,
+      "factory_provenance_verified": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "android_userspace_observed": true,
+      "android_boot_completed_observed": false,
+      "interactive_display_verified": false,
+      "stock_android_boot_passed": false,
+      "runner_returncode": 1,
+      "qemu_returncode": 0,
+      "qmp_shutdown_normal": true,
+      "qmp_drain": {
+        "terminal": "reset",
+        "errno": 104,
+        "error": null,
+        "prior_command_error": null,
+        "transport_error": "[Errno 104] Connection reset by peer",
+        "closed": true,
+        "residual_bytes": 0,
+        "message_count": 2842
+      },
+      "qmp_tail_events": [
+        {
+          "timestamp": {
+            "seconds": 1795936732,
+            "microseconds": 892556
+          },
+          "event": "RESUME"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795936733,
+            "microseconds": 895569
+          },
+          "event": "STOP"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795936734,
+            "microseconds": 388857
+          },
+          "event": "RESUME"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795936735,
+            "microseconds": 409564
+          },
+          "event": "STOP"
+        },
+        {
+          "timestamp": {
+            "seconds": 1795936736,
+            "microseconds": 354472
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-qmp-quit"
+          }
+        }
+      ],
+      "observation_receipt_sha256": "90c8233903c4e9224f124e59bf6c90284c8e3b4c291e63bacc238412e40ff0d2",
+      "command_receipt_sha256": "1256350da531db986473eb9934dd8bc37b81b699a1d67a9a1dc33d489e8d75dc",
+      "input_binding_sha256": "b693260fb24e8579389c92aca84b3267b2589aacc9f9fdb413e1ca1d9e5031fa",
+      "run_configuration_sha256": "e48be8095108cec11cfbd297d0091a5e13835f7d06767e1d81fde04eaa36ac15",
+      "kernel_log_sha256": "ef10c193700c4ad921e3d6e4e35ec4ea2c29d63c2f0942519eea899b7effa9e1",
+      "final_kernel_log": "printk-0128/kernel-printk.log",
+      "printk_snapshots": 129,
+      "additional_machine_settings": [
+        "psci-cpuidle-reference=on",
+        "eud-reference=on",
+        "aoss-stats-reference=on",
+        "pcie-reference=on",
+        "ufs-qref-handoff=on",
+        "ufs-smmu-handoff=on",
+        "sdcc2-reference=on",
+        "spss-emulation-reference=absent",
+        "geni-spi-reference=on",
+        "ufs-embedded-ref-clock=on",
+        "mm8013-reference=on",
+        "spcom-reference=on"
+      ],
+      "raw_key_reference_enabled": false,
+      "mm8013_raw_samples": "",
+      "diagnostic_wrapper": {
+        "version": 7,
+        "sha256": "ad88184837824a6b67c5c56f273185630b9ba553fe32d8425d4d2372384671af",
+        "guest_memory_written": false,
+        "reads_at_existing_paused_snapshots_only": true,
+        "original_strict_observer_unchanged": true,
+        "original_strict_observer_sha256": "9be3dbca2e89293d665987cf03d641d3d4a99ee40a4b43525ee45c3f229c900c"
+      },
+      "timing_qualification": "Boot-stage times are guest kernel timestamps. observation_seconds is the observer bounded elapsed measure, not uninterrupted guest execution.",
+      "input_provenance_qualification": "Producer lacks an internal all-six-hash completion timestamp; this is a qualified boot diagnostic, not a fresh full-LUN verification.",
+      "component_runtime_evidence": "tb371fc/evidence/spcom-mailbox-runtime.json",
+      "scope_qualification": "This is an unchanged captured-input diagnostic with explicit digital reference profiles, not a fresh full-LUN verification, physical SPU/firmware validation, service-health check or complete Android boot.",
+      "qmp_quit": {
+        "request_id": 2584,
+        "message_start": 2840,
+        "acknowledged": true,
+        "response": {
+          "return": {},
+          "id": 2584
+        },
+        "messages": [
+          {
+            "timestamp": {
+              "seconds": 1795936736,
+              "microseconds": 354472
+            },
+            "event": "SHUTDOWN",
+            "data": {
+              "guest": false,
+              "reason": "host-qmp-quit"
+            }
+          },
+          {
+            "return": {},
+            "id": 2584
+          }
+        ]
+      },
+      "selected_evidence_sha256": "4eec58e4ab55d4513f45f5508a48a50f0601595c94af07ffa057e6b1ff13afae",
+      "selected_markers": [
+        {
+          "line": 6607,
+          "text": "[  126.743517] SW_INIT_DONE - 2nd phase loading [spss] completed ok"
+        },
+        {
+          "line": 6608,
+          "text": "[  126.745722] PBL_DONE - 1st phase loading [spss] completed ok"
+        },
+        {
+          "line": 6613,
+          "text": "[  127.201897] Internal error: synchronous external abort: 96000050 [#1] PREEMPT SMP"
+        },
+        {
+          "line": 6615,
+          "text": "[  127.207485] Process spdaemon (pid: 608, stack limit = 0x00000000d64f6621)"
+        },
+        {
+          "line": 6616,
+          "text": "[  127.207534] CPU: 6 PID: 608 Comm: spdaemon Tainted: G S      W  O      4.19.157-perf+ #1"
+        },
+        {
+          "line": 6619,
+          "text": "[  127.207621] pc : qcom_glink_spss_register+0x308/0x3b0"
+        },
+        {
+          "line": 6620,
+          "text": "[  127.207705] lr : qcom_glink_spss_register+0x2f0/0x3b0"
+        },
+        {
+          "line": 6654,
+          "text": "[  127.210661] Code: b13ffc1f 54000502 aa1303e0 aa1803e1 (f9000316) "
+        },
+        {
+          "line": 6656,
+          "text": "[  127.216395] Kernel panic - not syncing: Fatal exception"
+        }
+      ],
+      "frontier": "Android second-stage init started at guest 63.783300s. The original guest software mailbox store and PIL handler produced SW_INIT_DONE at 126.743517s and PBL_DONE at 126.745722s. At 127.201897s the first synchronous external abort occurred in qcom_glink_spss_register+0x308/0x3b0 in spdaemon. QEMU recorded a rejected eight-byte write at unmapped physical address 0x01885008; panic followed at 127.216395s. The strict observer stopped on that first kernel failure. Its subsequent acknowledged QMP quit and process exit 0 describe cleanup, not a boot pass.",
+      "software_mailbox_log_qualification": "SW_INIT_DONE/PBL_DONE are original driver log lines following its software-generated SET and PIL acknowledgement. They do not prove SPU firmware execution, authentication, remote RPMSG service or readiness. This candidate provides only the documented digital mailbox profile."
+    }
+  ],
+  "qualification": {
+    "independent_check_counts_are_not_a_full_board_total": true,
+    "source_bound_digital_reference_not_a_physical_spu": true,
+    "secure_firmware_execution_or_pas_authentication_verified": false,
+    "remote_rpmsg_functionality_verified": false,
+    "new_malformed_migration_runtime_claimed": false,
+    "raw_key_encrypted_userdata_supported": false,
+    "physical_battery_samples_used_in_native_runs": false,
+    "full_board_completed": false,
+    "android_boot_completed_observed": false,
+    "interactive_display_verified": false,
+    "private_paths_and_raw_bootargs_excluded": true,
+    "preceding_ci_does_not_certify_full18": true,
+    "runner_failure_is_not_a_guest_hang_diagnosis": true
+  },
+  "public_ci_observed_utc": "2026-11-29T07:31:28Z",
+  "public_ci_observation_sha256": "7ca24fcd3017ec3dd420f9b272ca36db5c73ce2ec68c5657ab4ded6b0aa5ef12",
+  "full18_public_ci_source_candidate": {
+    "run_id": 46237401334,
+    "url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46237401334",
+    "head_sha": "22973a96e67b944b4dd622ec5eb610df86f0c28d",
+    "tree_sha1": "1cb8cff16154622bcc1e913cdb6d0fcbcd3972d4",
+    "branch": "ci/tb371fc-full18-0a68",
+    "status": "in_progress",
+    "conclusion": null,
+    "run_created_utc": "2026-11-29T07:18:40Z",
+    "jobs": [
+      {
+        "id": 141266368535,
+        "name": "board-components-and-linux",
+        "status": "in_progress",
+        "conclusion": null,
+        "started_utc": "2026-11-29T07:18:44Z",
+        "completed_utc": null,
+        "successful_step_count": 41,
+        "active_step": [
+          {
+            "number": 42,
+            "name": "Run every public component gate sequentially",
+            "started_utc": "2026-11-29T07:26:05Z"
+          }
+        ]
+      },
+      {
+        "id": 141266368720,
+        "name": "cortex-a77-architecture",
+        "status": "completed",
+        "conclusion": "success",
+        "started_utc": "2026-11-29T07:18:44Z",
+        "completed_utc": "2026-11-29T07:23:09Z",
+        "successful_step_count": 10,
+        "active_step": []
+      }
+    ],
+    "source_manifest_sha256": "39af80cba67b85b1f7695bcb0e38794918f24b29e38696581410beddb5391035",
+    "frozen_file_count": 13,
+    "qualification": "The running full18 workflow is attached only to this source/test/workflow candidate commit. A later evidence-only child is not the run head; it must retain the exact source/test/workflow blobs. The full18 overall result is still pending at this observation."
+  },
+  "frozen_ci_source_manifest": [
+    {
+      "path": ".github/workflows/tb371fc.yml",
+      "bytes": 34864,
+      "sha256": "d47a6a45d24825de0be840e333febf622619ef17d8d533a61e435982c7fbc144",
+      "git_blob_sha1": "ba61962e8a1d2c4620f42258d8be183ca2767ae4"
+    },
+    {
+      "path": "hw/arm/lenovo-tb371fc.c",
+      "bytes": 178727,
+      "sha256": "c8887b277ed5616ea42e23363b8cd59b167697bfb633dd6966f8b0aaef42e431",
+      "git_blob_sha1": "b8cafc97d0aff96a51e7293cea8ffccaf2acd656"
+    },
+    {
+      "path": "hw/misc/qcom-sm8250-spss-irq-mask.c",
+      "bytes": 18354,
+      "sha256": "31eda9e447879f1335d875d3f51760787973fef5048af342c8cde8c7fbda68b8",
+      "git_blob_sha1": "ee79efe955f0595d6ae08bfeeb7b56d362caa1d0"
+    },
+    {
+      "path": "include/hw/misc/qcom-sm8250-spss-irq-mask.h",
+      "bytes": 959,
+      "sha256": "2238a598cff4d5a82c48e0d74eef4ca746dd54d3415fda08d1bdf745ae32dc2d",
+      "git_blob_sha1": "3803f73145452473be1f42238450901751bf5f4d"
+    },
+    {
+      "path": "tb371fc/docs/spcom-mailbox-registers.json",
+      "bytes": 3409,
+      "sha256": "45dd7fd2705cee1fdd70cfc218efcab4557967ef13993d9f9a1c26e26a7c2fe8",
+      "git_blob_sha1": "82fd3da71c8fbe4e5a490f6ac60940d580155f0e"
+    },
+    {
+      "path": "tb371fc/docs/spcom-mailbox.md",
+      "bytes": 8612,
+      "sha256": "b1d7b48efbe85acdfce9aae848cbc775710b5ecb399020046d1ba17ac3cd15c2",
+      "git_blob_sha1": "861ce4587d774acda72121b39fbcddfa857aa846"
+    },
+    {
+      "path": "tb371fc/docs/spss-irq-mask-sm8250.md",
+      "bytes": 11544,
+      "sha256": "9251e74ed7b8c85356fedaf612dc41054f99df0640a1ccdcce76d680a21fb3f2",
+      "git_blob_sha1": "413ad7d0a23230e8040afad7d143c837c7998cfe"
+    },
+    {
+      "path": "tb371fc/evidence/spcom-mailbox-runtime.json",
+      "bytes": 137388,
+      "sha256": "8182cfe47737853a84a4892cf21a7b5b3972480bc3bb289e0ede8b6a76917e48",
+      "git_blob_sha1": "5db18a71a7a3a739169a5a2e280111f2b0eefa94"
+    },
+    {
+      "path": "tb371fc/tests/spcom-mailbox/contract.json",
+      "bytes": 4961,
+      "sha256": "6623e2948f158af8fa69fa89e32eb8d3ac1ac26c6fa4a5700c9a190629dc3e89",
+      "git_blob_sha1": "76e02e3b3a1794048868de76b511f7c575841414"
+    },
+    {
+      "path": "tb371fc/tests/spcom-mailbox/link.ld",
+      "bytes": 397,
+      "sha256": "2e2a2f09a6fbebafa588d878abcfe4c653c6bde93e34025203fd09a43aaa2ccf",
+      "git_blob_sha1": "c50ef69296e7b1071c8c5bdedbde49dbe7934fe9"
+    },
+    {
+      "path": "tb371fc/tests/spcom-mailbox/probe.c",
+      "bytes": 5532,
+      "sha256": "a86827d9264f5691375d75e5c965c2be09ffb55ebd2bb3bcdb425b73e746e2ae",
+      "git_blob_sha1": "1b6269c84ffc0b81998ff95facaca7fa1ccfc16e"
+    },
+    {
+      "path": "tb371fc/tests/spcom-mailbox/start.S",
+      "bytes": 2583,
+      "sha256": "c990e196bc2980de296c830997a86716cc4d64dd561f5e9445fafa731b1f798a",
+      "git_blob_sha1": "389f37ea4d72511f971f77a92a58716fd81d7f58"
+    },
+    {
+      "path": "tb371fc/tests/test_spcom_mailbox.py",
+      "bytes": 17304,
+      "sha256": "4bdc384a09a8fa660201d406c8ad64767d5ab503baeba1be2c198bb8c568cd16",
+      "git_blob_sha1": "11f196ee5e4c50f0ae7669b2abc8473466261b66"
+    }
+  ],
+  "publication_boundary": "These two final aggregate/history files are prepared as evidence-only additions after the 13-file source candidate. The running workflow is attached to 22973a96e67b944b4dd622ec5eb610df86f0c28d, not to a later metadata child. No final child identity or completed full18 CI result is claimed here."
+}

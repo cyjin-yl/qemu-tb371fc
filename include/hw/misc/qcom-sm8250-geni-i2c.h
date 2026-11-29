@@ -13,20 +13,23 @@
 OBJECT_DECLARE_SIMPLE_TYPE(QcomGeniI2CState, QCOM_SM8250_GENI_I2C)
 
 #define QCOM_GENI_I2C_WINDOW_BYTES UINT32_C(0x4000)
-#define QCOM_GENI_I2C_INSTANCE_COUNT 9
+#define QCOM_GENI_I2C_LEGACY_INSTANCE_COUNT 9
+#define QCOM_GENI_I2C_INSTANCE_COUNT 10
 #define QCOM_GENI_I2C_FIFO_WORDS 16
 #define QCOM_GENI_I2C_FIFO_BITS 32
 #define QCOM_GENI_I2C_REGISTER_COUNT 37
 #define QCOM_GENI_I2C_PROFILE_BYTES 64
 #define QCOM_GENI_I2C_VMSTATE_BYTES 305
 #define QCOM_GENI_I2C_PROFILE_ID UINT32_C(0x47493231)
+#define QCOM_GENI_I2C_NATIVE_SE4_PROFILE_ID UINT32_C(0x47493233)
 #define QCOM_GENI_I2C_FW_REVISION UINT32_C(0x00000300)
 #define QCOM_GENI_I2C_HW_PARAM UINT32_C(0x20100000)
 #define QCOM_GENI_I2C_IOS_IDLE UINT32_C(3)
 
 /*
- * Only original-DT enabled instances are in the frozen table. Clock indices
- * are the current QEMU GCC table indices, not the vendor DT binding numbers.
+ * The original nine instances retain their order. Native-reference SE4 is
+ * appended and is instantiated only with an explicit board option. Clock
+ * indices are QEMU GCC indices, not the vendor DT binding numbers.
  * The shared reset indices come from the public GCC provider, not from a
  * nonexistent resets property on the original I2C nodes.
  */
