@@ -1,0 +1,38 @@
+{
+  "schema": "tb371fc-usb-combo-preemph-reference-v1",
+  "source_pin": {
+    "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+    "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/include/dt-bindings/phy/qcom,kona-qmp-usb3.h",
+    "sha256": "e5728312490a0800ddcd1ecc8e31eb563d3a406cacbad3be014c25b6569292cc",
+    "registers": {
+      "USB3_DP_QSERDES_TXA_PRE_EMPH": "0x1308",
+      "USB3_DP_QSERDES_TXB_PRE_EMPH": "0x1708"
+    }
+  },
+  "patch_sha256": "ed11f6236f111134df3c9f0f9fbcc370e7f08ac518d43dab5c467826ccd7f3c3",
+  "full08_source_base_sha256": "37378fa064b92eb11a2dcc582cddeec942b31bbfa697a48af051b7c0fb18b732",
+  "qualified_source_sha256": "45ec172685497af242374223e5d6d2d56be39345208efde5e22e18e3b346ba1e",
+  "test_sha256": "d5216d378e6c0ac8d7bded92c2fce8426ea0acb23c4ce5bb98048eb7522d4ec9",
+  "diagnostic_binary_sha256": "1cc2fe653ae14535b75465b5de5e933fb43d8ee016216422043da89ccde6e79f",
+  "compiled_qtest": {
+    "passed": true,
+    "checks": 46,
+    "result_sha256": "2d91269338afafa4469795e590c1b5fd1174e5eb3be8e9a0808c0c06786acba9",
+    "guest_cpu_executed": false
+  },
+  "canonical_apply_check": {
+    "passed": true,
+    "source_sha256": "dded8a36b412d52814090d1a9612ee52d6ccbd4ae204ceea388bea94aca2d784",
+    "test_sha256": "66a08f5effc6977ec1a9441b2d4627d1caa5b274d20b9048440b632ca9e26741",
+    "canonical_files_modified": false
+  },
+  "original_fault": {
+    "run": "stock02",
+    "physical_address": "0x088e9308",
+    "function": "msm_ssphy_qmp_init+0x4a0",
+    "printk_sha256": "d63344bd843407ff1e7657452107d28d5e25eeb9c23c4eccd9d1d15e60a5d991",
+    "panic_observed": false,
+    "stop_reason": "runner requested QMP quit on workqueue Oops"
+  },
+  "scope": "Add exactly two sparse combo PHY registers; preserve unrelated PHY, EUD, DCFG, and secondary UNI behavior."
+}
