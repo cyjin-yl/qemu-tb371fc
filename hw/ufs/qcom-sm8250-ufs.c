@@ -87,8 +87,10 @@ struct QcomSm8250UfsState {
     uint32_t retention_policy;
     bool phy_ready, initialized, uic_busy;
     bool auto_hibern8, auto_hibern8_active;
-    bool scm_raw_key_reference, ice_loaded;
+    bool embedded_ref_clock;
+    bool scm_raw_key_reference, ice_loaded, ice_debug_loaded;
     uint32_t ice_adv_ctrl, ice_irq_mask, ice_bist;
+    uint32_t ice_test_bus_ctrl;
     uint8_t migration_config[32];
 };
 
@@ -230,7 +232,7 @@ static bool qcom_ufs_phy_can_start(QcomSm8250UfsState *s)
     if (!s->initialized || !s->power_on || s->reset_held ||
         (s->vendor[V_CFG1 / 4] & UFS_PHY_RESET) ||
         !clock_get_hz(s->ref_clk) || !clock_get_hz(s->phy_aux_clk) ||
-        !clock_get_hz(s->qref_clk) ||
+        (!s->embedded_ref_clock && !clock_get_hz(s->qref_clk)) ||
         !(s->phy_regs[PHY_POWER / 4] & 1) ||
         (s->phy_regs[PHY_RESET / 4] & 1) ||
         !(s->phy_regs[PHY_START / 4] & 1)) {
@@ -926,6 +928,7 @@ static void qcom_ufs_reset_state(QcomSm8250UfsState *s)
     s->ice_adv_ctrl = 0;
     s->ice_irq_mask = QCOM_UFS_ICE_IRQ_MASK;
     s->ice_bist = QCOM_UFS_ICE_BIST_BUSY;
+    s->ice_test_bus_ctrl = 0;
     s->uic_busy = false;
     s->phy_ready = false;
     s->link = LINK_DOWN;
@@ -1146,6 +1149,11 @@ static void qcom_ufs_finalize(Object *obj)
 
 static const Property qcom_ufs_properties[] = {
     DEFINE_PROP_BOOL("auto-hibern8", QcomSm8250UfsState, auto_hibern8, true),
+    /* Explicit 2019 Kona embedded topology; the default retains the
+     * upstream three-clock contract. No GCC gate or output is overridden.
+     */
+    DEFINE_PROP_BOOL("embedded-ref-clock", QcomSm8250UfsState,
+                     embedded_ref_clock, false),
     DEFINE_PROP_BOOL("crypto-reference", QcomSm8250UfsState,
                      ufs.params.crypto, false),
     DEFINE_PROP_BOOL("scm-raw-key-reference", QcomSm8250UfsState,

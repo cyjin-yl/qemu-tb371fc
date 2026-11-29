@@ -1,0 +1,1081 @@
+{
+  "schema_version": 1,
+  "title": "Explicit Kona embedded UFS reference-clock topology runtime evidence",
+  "assessment": "All 95 focused checks passed on frozen full14, with a real 13-check full13 negative control. The two-clock profile is explicit and disabled by default. Component execution does not establish physical clock topology or Android boot completion.",
+  "build": {
+    "receipt_sha256": "880a28f0cc31474d70e4375e5758939610240815162a75b93e68b06692e8d6b6",
+    "completed_utc": "2026-11-29T04:44:54.823403+00:00",
+    "source_tree_sha1": "03604f3062930c69c0e88846459bfc0c8c543716",
+    "source_snapshot_sha256": "63d6bf59366ac8cb3b11f8f4802ad37d420a0dd543f6d7cdfb72c6191b3d421e",
+    "qemu_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+    "integrated_machine_smoke_passed": true,
+    "passed": true,
+    "foreign_object_overlay": false,
+    "normal_ninja_dependency_build": true,
+    "source_files_sha256": {
+      "hw/ufs/qcom-sm8250-ufs.c": "75c8a0b5e60d04ccb633714f4f254e8de70c53b54ade90e1215e3eb4569cd087",
+      "hw/ufs/qcom-sm8250-ufs-migration.inc": "b21540a58ddf934b4fe9f4c7f2918b81be259179c20d83013c874787f5082684",
+      "hw/arm/lenovo-tb371fc.c": "aca099bef6a8c436bb6320ab04761f1957e6d34bcc734ee8529c531ce5e1ac8a"
+    }
+  },
+  "fixture": {
+    "path": "tb371fc/tests/test_ufs_embedded_ref_clock.py",
+    "sha256": "aba015ae355764bcb312824e02ecfd44577e3eaf08fd9fb4ef4c5ba3a49efdc6",
+    "provenance": "Independent test overlay completed after the immutable full14 source snapshot."
+  },
+  "accepted_component_result": {
+    "qemu_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+    "test_sha256": "aba015ae355764bcb312824e02ecfd44577e3eaf08fd9fb4ef4c5ba3a49efdc6",
+    "helper_sha256": {
+      "test_ufs_idle_retention.py": "83fd02b39a6b68762b276e0bb6f36eb1a0b07f186c111c433be131c8637e07fe",
+      "test_ufs_sm8250.py": "a1c6fb5d1320e5b5c1bd59803c59601fdab84f7096f9e7f09db3b41640110a0c",
+      "test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+      "test_gpucc_sm8250.py": "3fde64d74406729714b4d5c86d21f745a918baf12475858217971c6bcce23967",
+      "test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8"
+    },
+    "table_sha256": "969124c4642f2ddcdfd0c70895cd9961ef08ebdcab241047372158bdd95f5866",
+    "passed": true,
+    "check_count": 95,
+    "elapsed_seconds": 31.87903669703519,
+    "qemu_unchanged": true,
+    "test_unchanged": true,
+    "private_media_used": false,
+    "forced_ready_used": false,
+    "raw_receipt_sha256": "d24625422feedb7ffc50b00fa33a6196962b9406bb938e5236866d2d0b63852f",
+    "checks": [
+      {
+        "name": "default_three_clock_profile_requires_real_QREF",
+        "passed": true
+      },
+      {
+        "name": "default_profile_does_not_fabricate_link_startup_without_QREF",
+        "passed": true
+      },
+      {
+        "name": "default_QREF_enable_does_not_complete_before_10us",
+        "passed": true
+      },
+      {
+        "name": "default_QREF_enable_completes_real_PHY_timer_at_10us",
+        "passed": true
+      },
+      {
+        "name": "default_late_QREF_gate_close_reproduces_failed_H8_exit",
+        "passed": true
+      },
+      {
+        "name": "default_QREF_recovery_does_not_complete_before_10us",
+        "passed": true
+      },
+      {
+        "name": "default_QREF_recovery_completes_real_PHY_timer_at_10us",
+        "passed": true
+      },
+      {
+        "name": "default_real_QREF_reenable_recovers_same_controller",
+        "passed": true
+      },
+      {
+        "name": "strict-same-profile-target_restores_before_MMIO_or_resume",
+        "passed": true
+      },
+      {
+        "name": "strict_migration_preserves_remaining_8999ns_of_PHY_delay",
+        "passed": true
+      },
+      {
+        "name": "strict_migration_PHY_completes_before_UIC",
+        "passed": true
+      },
+      {
+        "name": "strict_migration_UIC_does_not_complete_early",
+        "passed": true
+      },
+      {
+        "name": "strict_migration_original_11us_exit_and_DMA_complete",
+        "passed": true
+      },
+      {
+        "name": "explicit_machine_profile_reaches_UFS_device",
+        "passed": true
+      },
+      {
+        "name": "topology_is_immutable_after_realize",
+        "passed": true
+      },
+      {
+        "name": "embedded_two_clock_start_does_not_complete_before_10us",
+        "passed": true
+      },
+      {
+        "name": "embedded_two_clock_start_completes_real_PHY_timer_at_10us",
+        "passed": true
+      },
+      {
+        "name": "embedded_topology_runs_DMA_without_inventing_a_QREF_vote",
+        "passed": true
+      },
+      {
+        "name": "embedded_profile_keeps_real_QREF_gate_state_separate_from_PHY_topology",
+        "passed": true
+      },
+      {
+        "name": "embedded-clock-only_preserves_remaining_8999ns_of_PHY_delay",
+        "passed": true
+      },
+      {
+        "name": "embedded-clock-only_PHY_completes_before_UIC",
+        "passed": true
+      },
+      {
+        "name": "embedded-clock-only_UIC_does_not_complete_early",
+        "passed": true
+      },
+      {
+        "name": "embedded-clock-only_original_11us_exit_and_DMA_complete",
+        "passed": true
+      },
+      {
+        "name": "embedded-clock-only_preserves_HCE_lists_and_real_closed_QREF_gate",
+        "passed": true
+      },
+      {
+        "name": "embedded-retained_preserves_remaining_8999ns_of_PHY_delay",
+        "passed": true
+      },
+      {
+        "name": "embedded-retained_PHY_completes_before_UIC",
+        "passed": true
+      },
+      {
+        "name": "embedded-retained_UIC_does_not_complete_early",
+        "passed": true
+      },
+      {
+        "name": "embedded-retained_original_11us_exit_and_DMA_complete",
+        "passed": true
+      },
+      {
+        "name": "embedded-retained_preserves_HCE_lists_and_real_closed_QREF_gate",
+        "passed": true
+      },
+      {
+        "name": "embedded_profile_still_requires_XO",
+        "passed": true
+      },
+      {
+        "name": "restored_XO_does_not_complete_before_10us",
+        "passed": true
+      },
+      {
+        "name": "restored_XO_completes_real_PHY_timer_at_10us",
+        "passed": true
+      },
+      {
+        "name": "restored_XO_recovers_without_QREF_or_forced_state",
+        "passed": true
+      },
+      {
+        "name": "embedded_profile_still_requires_AUX",
+        "passed": true
+      },
+      {
+        "name": "restored_AUX_does_not_complete_before_10us",
+        "passed": true
+      },
+      {
+        "name": "restored_AUX_completes_real_PHY_timer_at_10us",
+        "passed": true
+      },
+      {
+        "name": "restored_AUX_recovers_without_QREF_or_forced_state",
+        "passed": true
+      },
+      {
+        "name": "embedded_profile_still_requires_PHY-power",
+        "passed": true
+      },
+      {
+        "name": "restored_PHY-power_does_not_complete_before_10us",
+        "passed": true
+      },
+      {
+        "name": "restored_PHY-power_completes_real_PHY_timer_at_10us",
+        "passed": true
+      },
+      {
+        "name": "restored_PHY-power_recovers_without_QREF_or_forced_state",
+        "passed": true
+      },
+      {
+        "name": "embedded_profile_still_requires_PCS-reset",
+        "passed": true
+      },
+      {
+        "name": "restored_PCS-reset_does_not_complete_before_10us",
+        "passed": true
+      },
+      {
+        "name": "restored_PCS-reset_completes_real_PHY_timer_at_10us",
+        "passed": true
+      },
+      {
+        "name": "restored_PCS-reset_recovers_without_QREF_or_forced_state",
+        "passed": true
+      },
+      {
+        "name": "embedded_profile_still_requires_CFG1-reset",
+        "passed": true
+      },
+      {
+        "name": "restored_CFG1-reset_does_not_complete_before_10us",
+        "passed": true
+      },
+      {
+        "name": "restored_CFG1-reset_completes_real_PHY_timer_at_10us",
+        "passed": true
+      },
+      {
+        "name": "restored_CFG1-reset_recovers_without_QREF_or_forced_state",
+        "passed": true
+      },
+      {
+        "name": "embedded_profile_still_requires_START",
+        "passed": true
+      },
+      {
+        "name": "restored_START_does_not_complete_before_10us",
+        "passed": true
+      },
+      {
+        "name": "restored_START_completes_real_PHY_timer_at_10us",
+        "passed": true
+      },
+      {
+        "name": "restored_START_recovers_without_QREF_or_forced_state",
+        "passed": true
+      },
+      {
+        "name": "embedded_profile_still_requires_missing-calibration",
+        "passed": true
+      },
+      {
+        "name": "restored_missing-calibration_does_not_complete_before_10us",
+        "passed": true
+      },
+      {
+        "name": "restored_missing-calibration_completes_real_PHY_timer_at_10us",
+        "passed": true
+      },
+      {
+        "name": "restored_missing-calibration_recovers_without_QREF_or_forced_state",
+        "passed": true
+      },
+      {
+        "name": "embedded_BCR_clears_real_controller_and_calibration",
+        "passed": true
+      },
+      {
+        "name": "embedded_BCR_cannot_bypass_lost_calibration",
+        "passed": true
+      },
+      {
+        "name": "embedded_nonretained-power_clears_real_controller_and_calibration",
+        "passed": true
+      },
+      {
+        "name": "embedded_nonretained-power_cannot_bypass_lost_calibration",
+        "passed": true
+      },
+      {
+        "name": "embedded_CFG1_reset_remains_destructive_to_H8",
+        "passed": true
+      },
+      {
+        "name": "embedded_CFG1_requires_new_link_startup",
+        "passed": true
+      },
+      {
+        "name": "embedded_profile_does_not_admit_DMA_without_active_ready_link",
+        "passed": true
+      },
+      {
+        "name": "real_PHY_requalification_restores_normal_DMA_admission",
+        "passed": true
+      },
+      {
+        "name": "explicit_topology_has_distinct_configuration_identity",
+        "passed": true
+      },
+      {
+        "name": "reject-strict-into-embedded_rejects_exact_configuration_before_resume",
+        "passed": true
+      },
+      {
+        "name": "reject-embedded-into-explicit-off_rejects_exact_configuration_before_resume",
+        "passed": true
+      },
+      {
+        "name": "reject-embedded-into-default_rejects_exact_configuration_before_resume",
+        "passed": true
+      },
+      {
+        "name": "embedded-same-profile-target_restores_before_MMIO_or_resume",
+        "passed": true
+      },
+      {
+        "name": "embedded_pending_migration_preserves_remaining_8999ns_of_PHY_delay",
+        "passed": true
+      },
+      {
+        "name": "embedded_pending_migration_PHY_completes_before_UIC",
+        "passed": true
+      },
+      {
+        "name": "embedded_pending_migration_UIC_does_not_complete_early",
+        "passed": true
+      },
+      {
+        "name": "embedded_pending_migration_original_11us_exit_and_DMA_complete",
+        "passed": true
+      },
+      {
+        "name": "embedded_migration_keeps_QREF_really_off",
+        "passed": true
+      },
+      {
+        "name": "embedded-retained-target_restores_before_MMIO_or_resume",
+        "passed": true
+      },
+      {
+        "name": "embedded_retained_off_migration_does_not_make_clocks_live",
+        "passed": true
+      },
+      {
+        "name": "embedded_retained_migration_preserves_remaining_8999ns_of_PHY_delay",
+        "passed": true
+      },
+      {
+        "name": "embedded_retained_migration_PHY_completes_before_UIC",
+        "passed": true
+      },
+      {
+        "name": "embedded_retained_migration_UIC_does_not_complete_early",
+        "passed": true
+      },
+      {
+        "name": "embedded_retained_migration_original_11us_exit_and_DMA_complete",
+        "passed": true
+      },
+      {
+        "name": "embedded_retained_migration_preserves_original_HCI_and_gate_state",
+        "passed": true
+      },
+      {
+        "name": "default_v1_prefix_and_digest_match_actual_old_binary_stream",
+        "passed": true
+      },
+      {
+        "name": "actual-old-stream-into-default_restores_before_MMIO_or_resume",
+        "passed": true
+      },
+      {
+        "name": "old_stream_migration_preserves_remaining_8999ns_of_PHY_delay",
+        "passed": true
+      },
+      {
+        "name": "old_stream_migration_PHY_completes_before_UIC",
+        "passed": true
+      },
+      {
+        "name": "old_stream_migration_UIC_does_not_complete_early",
+        "passed": true
+      },
+      {
+        "name": "old_stream_migration_original_11us_exit_and_DMA_complete",
+        "passed": true
+      },
+      {
+        "name": "reject-actual-old-stream-into-embedded_rejects_exact_configuration_before_resume",
+        "passed": true
+      },
+      {
+        "name": "new-default-into-old-binary_restores_before_MMIO_or_resume",
+        "passed": true
+      },
+      {
+        "name": "reverse_old_compatibility_preserves_remaining_8999ns_of_PHY_delay",
+        "passed": true
+      },
+      {
+        "name": "reverse_old_compatibility_PHY_completes_before_UIC",
+        "passed": true
+      },
+      {
+        "name": "reverse_old_compatibility_UIC_does_not_complete_early",
+        "passed": true
+      },
+      {
+        "name": "reverse_old_compatibility_original_11us_exit_and_DMA_complete",
+        "passed": true
+      },
+      {
+        "name": "reject-embedded-into-old-binary_rejects_exact_configuration_before_resume",
+        "passed": true
+      }
+    ],
+    "streams": [
+      {
+        "name": "strict-pending",
+        "kind": "pending-exit-at-1000ns",
+        "profile": false,
+        "qemu_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+        "stream_sha256": "1bf16bfc74543b734561567cbd74e0896c545b42b4a8833ffe92fc26ca52b3ec",
+        "disk_sha256": "3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351",
+        "before": {
+          "link": "hibern8",
+          "periods": {
+            "ref-clk": 223696213333,
+            "core-clk": 223696213333,
+            "iface-clk": 42949672960,
+            "unipro-clk": 223696213333,
+            "aggre-clk": 223696213333,
+            "phy-aux-clk": 223696213333,
+            "qref-clk": 223696213333,
+            "tx-lane0": 0,
+            "rx-lane0": 0,
+            "rx-lane1": 0
+          },
+          "clock_ns": 282000
+        },
+        "prefix": {
+          "body_offset": 2176212,
+          "version": 1,
+          "identity_u32": [
+            1073741824,
+            768,
+            150000000
+          ],
+          "configuration_digest": "c2a3ad4cded9804233a8e60f92446ee6a5c180f45261148962c5dec11eff3b19"
+        }
+      },
+      {
+        "name": "embedded-pending",
+        "kind": "pending-exit-at-1000ns",
+        "profile": true,
+        "qemu_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+        "stream_sha256": "785994cbe4c521f94dc0c5c060b947ee4a2c3113de201ca54e86b75043cbb30b",
+        "disk_sha256": "3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351",
+        "before": {
+          "link": "hibern8",
+          "periods": {
+            "ref-clk": 223696213333,
+            "core-clk": 223696213333,
+            "iface-clk": 42949672960,
+            "unipro-clk": 223696213333,
+            "aggre-clk": 223696213333,
+            "phy-aux-clk": 223696213333,
+            "qref-clk": 0,
+            "tx-lane0": 0,
+            "rx-lane0": 0,
+            "rx-lane1": 0
+          },
+          "clock_ns": 161000
+        },
+        "prefix": {
+          "body_offset": 2176212,
+          "version": 1,
+          "identity_u32": [
+            1073741824,
+            768,
+            150000000
+          ],
+          "configuration_digest": "10cc970bffc61ccef8235d463b7191a06e45a18c02df81c4391c3298f35cdaae"
+        }
+      },
+      {
+        "name": "embedded-retained-off",
+        "kind": "retained-power-off",
+        "profile": true,
+        "qemu_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+        "stream_sha256": "5ad761281e68346cc05c3a484ff6875d7cc0d0f8e237fdbae8891b9dc62c41a3",
+        "disk_sha256": "3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351",
+        "before": {
+          "link": "hibern8",
+          "periods": {
+            "ref-clk": 223696213333,
+            "core-clk": 0,
+            "iface-clk": 0,
+            "unipro-clk": 0,
+            "aggre-clk": 0,
+            "phy-aux-clk": 0,
+            "qref-clk": 0,
+            "tx-lane0": 0,
+            "rx-lane0": 0,
+            "rx-lane1": 0
+          },
+          "clock_ns": 163000
+        },
+        "prefix": {
+          "body_offset": 2176212,
+          "version": 1,
+          "identity_u32": [
+            1073741824,
+            768,
+            150000000
+          ],
+          "configuration_digest": "10cc970bffc61ccef8235d463b7191a06e45a18c02df81c4391c3298f35cdaae"
+        }
+      }
+    ],
+    "migrations": [
+      {
+        "name": "strict-same-profile-target",
+        "source_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+        "destination_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+        "profile": null,
+        "stream_sha256": "1bf16bfc74543b734561567cbd74e0896c545b42b4a8833ffe92fc26ca52b3ec",
+        "stream_modified": false,
+        "actual_before_MMIO_or_resume": {
+          "link": "hibern8",
+          "periods": {
+            "ref-clk": 223696213333,
+            "core-clk": 223696213333,
+            "iface-clk": 42949672960,
+            "unipro-clk": 223696213333,
+            "aggre-clk": 223696213333,
+            "phy-aux-clk": 223696213333,
+            "qref-clk": 223696213333,
+            "tx-lane0": 0,
+            "rx-lane0": 0,
+            "rx-lane1": 0
+          },
+          "clock_ns": 282000
+        }
+      },
+      {
+        "name": "embedded-same-profile-target",
+        "source_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+        "destination_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+        "profile": true,
+        "stream_sha256": "785994cbe4c521f94dc0c5c060b947ee4a2c3113de201ca54e86b75043cbb30b",
+        "stream_modified": false,
+        "actual_before_MMIO_or_resume": {
+          "link": "hibern8",
+          "periods": {
+            "ref-clk": 223696213333,
+            "core-clk": 223696213333,
+            "iface-clk": 42949672960,
+            "unipro-clk": 223696213333,
+            "aggre-clk": 223696213333,
+            "phy-aux-clk": 223696213333,
+            "qref-clk": 0,
+            "tx-lane0": 0,
+            "rx-lane0": 0,
+            "rx-lane1": 0
+          },
+          "clock_ns": 161000
+        }
+      },
+      {
+        "name": "embedded-retained-target",
+        "source_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+        "destination_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+        "profile": true,
+        "stream_sha256": "5ad761281e68346cc05c3a484ff6875d7cc0d0f8e237fdbae8891b9dc62c41a3",
+        "stream_modified": false,
+        "actual_before_MMIO_or_resume": {
+          "link": "hibern8",
+          "periods": {
+            "ref-clk": 223696213333,
+            "core-clk": 0,
+            "iface-clk": 0,
+            "unipro-clk": 0,
+            "aggre-clk": 0,
+            "phy-aux-clk": 0,
+            "qref-clk": 0,
+            "tx-lane0": 0,
+            "rx-lane0": 0,
+            "rx-lane1": 0
+          },
+          "clock_ns": 163000
+        }
+      },
+      {
+        "name": "actual-old-stream-into-default",
+        "source_sha256": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+        "destination_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+        "profile": null,
+        "stream_sha256": "e25c885649c647bf9824f88c6f23a141c50162a7f816951fe4a1a88c42cde979",
+        "stream_modified": false,
+        "actual_before_MMIO_or_resume": {
+          "link": "hibern8",
+          "periods": {
+            "ref-clk": 223696213333,
+            "core-clk": 223696213333,
+            "iface-clk": 42949672960,
+            "unipro-clk": 223696213333,
+            "aggre-clk": 223696213333,
+            "phy-aux-clk": 223696213333,
+            "qref-clk": 223696213333,
+            "tx-lane0": 0,
+            "rx-lane0": 0,
+            "rx-lane1": 0
+          },
+          "clock_ns": 282000
+        }
+      },
+      {
+        "name": "new-default-into-old-binary",
+        "source_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+        "destination_sha256": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+        "profile": null,
+        "stream_sha256": "1bf16bfc74543b734561567cbd74e0896c545b42b4a8833ffe92fc26ca52b3ec",
+        "stream_modified": false,
+        "actual_before_MMIO_or_resume": {
+          "link": "hibern8",
+          "periods": {
+            "ref-clk": 223696213333,
+            "core-clk": 223696213333,
+            "iface-clk": 42949672960,
+            "unipro-clk": 223696213333,
+            "aggre-clk": 223696213333,
+            "phy-aux-clk": 223696213333,
+            "qref-clk": 223696213333,
+            "tx-lane0": 0,
+            "rx-lane0": 0,
+            "rx-lane1": 0
+          },
+          "clock_ns": 282000
+        }
+      }
+    ],
+    "rejected_migrations": [
+      {
+        "name": "reject-strict-into-embedded",
+        "destination_profile": true,
+        "destination_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+        "exit_code": 1,
+        "diagnostic": "SM8250 UFS migration: configuration mismatch",
+        "stream_sha256": "1bf16bfc74543b734561567cbd74e0896c545b42b4a8833ffe92fc26ca52b3ec",
+        "media_unchanged": true,
+        "resumed": false
+      },
+      {
+        "name": "reject-embedded-into-explicit-off",
+        "destination_profile": false,
+        "destination_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+        "exit_code": 1,
+        "diagnostic": "SM8250 UFS migration: configuration mismatch",
+        "stream_sha256": "785994cbe4c521f94dc0c5c060b947ee4a2c3113de201ca54e86b75043cbb30b",
+        "media_unchanged": true,
+        "resumed": false
+      },
+      {
+        "name": "reject-embedded-into-default",
+        "destination_profile": null,
+        "destination_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+        "exit_code": 1,
+        "diagnostic": "SM8250 UFS migration: configuration mismatch",
+        "stream_sha256": "785994cbe4c521f94dc0c5c060b947ee4a2c3113de201ca54e86b75043cbb30b",
+        "media_unchanged": true,
+        "resumed": false
+      },
+      {
+        "name": "reject-actual-old-stream-into-embedded",
+        "destination_profile": true,
+        "destination_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+        "exit_code": 1,
+        "diagnostic": "SM8250 UFS migration: configuration mismatch",
+        "stream_sha256": "e25c885649c647bf9824f88c6f23a141c50162a7f816951fe4a1a88c42cde979",
+        "media_unchanged": true,
+        "resumed": false
+      },
+      {
+        "name": "reject-embedded-into-old-binary",
+        "destination_profile": null,
+        "destination_sha256": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+        "exit_code": 1,
+        "diagnostic": "SM8250 UFS migration: configuration mismatch",
+        "stream_sha256": "785994cbe4c521f94dc0c5c060b947ee4a2c3113de201ca54e86b75043cbb30b",
+        "media_unchanged": true,
+        "resumed": false
+      }
+    ],
+    "process_summary": {
+      "0": 21,
+      "1": 5
+    },
+    "memtx_status_observed": false
+  },
+  "original_three_clock_negative_control": {
+    "build": {
+      "receipt_sha256": "6aae03a1b6f4ac4432c5a6b38f90203049b560280a5bca80c755a83d714768c1",
+      "completed_utc": "2026-11-29T04:38:14.571527+00:00",
+      "source_tree_sha1": "19dc6bb7a87e78332c2bf05666577b1f4fa5e327",
+      "source_snapshot_sha256": "133fd9c0a8abc5b99b5b1e5e702c3d47a49d58dbed578bbef83618d619df63fd",
+      "qemu_sha256": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+      "integrated_machine_smoke_passed": true,
+      "passed": true,
+      "foreign_object_overlay": false,
+      "normal_ninja_dependency_build": true
+    },
+    "interpretation": "The old binary receives no new property. Complete pinned vendor programming with real XO/AUX and QREF off cannot start the PHY. After successful real QREF enable and H8 entry, a software QREF gate close causes DME_FAILURE 0x0a with UCCS but no UHXS. Reenabling the gate recovers the same controller. Its actual pending stream is used by the accepted compatibility checks.",
+    "result": {
+      "qemu_sha256": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+      "test_sha256": "aff4b427ae12c6750c7f80b7ecbe5a8d737074cd565206c48cf5321d0db0830b",
+      "helper_sha256": {
+        "test_ufs_idle_retention.py": "83fd02b39a6b68762b276e0bb6f36eb1a0b07f186c111c433be131c8637e07fe",
+        "test_ufs_sm8250.py": "a1c6fb5d1320e5b5c1bd59803c59601fdab84f7096f9e7f09db3b41640110a0c",
+        "test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+        "test_gpucc_sm8250.py": "3fde64d74406729714b4d5c86d21f745a918baf12475858217971c6bcce23967",
+        "test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8"
+      },
+      "table_sha256": "969124c4642f2ddcdfd0c70895cd9961ef08ebdcab241047372158bdd95f5866",
+      "passed": true,
+      "check_count": 13,
+      "elapsed_seconds": 3.6959725280175917,
+      "qemu_unchanged": true,
+      "test_unchanged": true,
+      "private_media_used": false,
+      "forced_ready_used": false,
+      "raw_receipt_sha256": "809e4f283438fc2e749d5cd2bc5bd29fe025cc4b21e8c1d8b135b6130d6461c5",
+      "checks": [
+        {
+          "name": "default_three_clock_profile_requires_real_QREF",
+          "passed": true
+        },
+        {
+          "name": "default_profile_does_not_fabricate_link_startup_without_QREF",
+          "passed": true
+        },
+        {
+          "name": "default_QREF_enable_does_not_complete_before_10us",
+          "passed": true
+        },
+        {
+          "name": "default_QREF_enable_completes_real_PHY_timer_at_10us",
+          "passed": true
+        },
+        {
+          "name": "default_late_QREF_gate_close_reproduces_failed_H8_exit",
+          "passed": true
+        },
+        {
+          "name": "default_QREF_recovery_does_not_complete_before_10us",
+          "passed": true
+        },
+        {
+          "name": "default_QREF_recovery_completes_real_PHY_timer_at_10us",
+          "passed": true
+        },
+        {
+          "name": "default_real_QREF_reenable_recovers_same_controller",
+          "passed": true
+        },
+        {
+          "name": "strict-same-profile-target_restores_before_MMIO_or_resume",
+          "passed": true
+        },
+        {
+          "name": "strict_migration_preserves_remaining_8999ns_of_PHY_delay",
+          "passed": true
+        },
+        {
+          "name": "strict_migration_PHY_completes_before_UIC",
+          "passed": true
+        },
+        {
+          "name": "strict_migration_UIC_does_not_complete_early",
+          "passed": true
+        },
+        {
+          "name": "strict_migration_original_11us_exit_and_DMA_complete",
+          "passed": true
+        }
+      ],
+      "streams": [
+        {
+          "name": "strict-pending",
+          "kind": "pending-exit-at-1000ns",
+          "profile": false,
+          "qemu_sha256": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+          "stream_sha256": "e25c885649c647bf9824f88c6f23a141c50162a7f816951fe4a1a88c42cde979",
+          "disk_sha256": "3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351",
+          "before": {
+            "link": "hibern8",
+            "periods": {
+              "ref-clk": 223696213333,
+              "core-clk": 223696213333,
+              "iface-clk": 42949672960,
+              "unipro-clk": 223696213333,
+              "aggre-clk": 223696213333,
+              "phy-aux-clk": 223696213333,
+              "qref-clk": 223696213333,
+              "tx-lane0": 0,
+              "rx-lane0": 0,
+              "rx-lane1": 0
+            },
+            "clock_ns": 282000
+          },
+          "prefix": {
+            "body_offset": 2176212,
+            "version": 1,
+            "identity_u32": [
+              1073741824,
+              768,
+              150000000
+            ],
+            "configuration_digest": "c2a3ad4cded9804233a8e60f92446ee6a5c180f45261148962c5dec11eff3b19"
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "name": "strict-same-profile-target",
+          "source_sha256": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+          "destination_sha256": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+          "profile": null,
+          "stream_sha256": "e25c885649c647bf9824f88c6f23a141c50162a7f816951fe4a1a88c42cde979",
+          "stream_modified": false,
+          "actual_before_MMIO_or_resume": {
+            "link": "hibern8",
+            "periods": {
+              "ref-clk": 223696213333,
+              "core-clk": 223696213333,
+              "iface-clk": 42949672960,
+              "unipro-clk": 223696213333,
+              "aggre-clk": 223696213333,
+              "phy-aux-clk": 223696213333,
+              "qref-clk": 223696213333,
+              "tx-lane0": 0,
+              "rx-lane0": 0,
+              "rx-lane1": 0
+            },
+            "clock_ns": 282000
+          }
+        }
+      ],
+      "rejected_migrations": [],
+      "process_summary": {
+        "0": 2
+      },
+      "memtx_status_observed": false
+    }
+  },
+  "exercised_contract": {
+    "identity": {
+      "machine_property": "ufs-embedded-ref-clock",
+      "device_property": "/machine/ufs embedded-ref-clock",
+      "default": false,
+      "immutable_after_realize": true
+    },
+    "clock_topology": "On removes only the separate QREF input from PHY readiness qualification. The GCC QREF gate and output remain at the guest-programmed value, including zero; no external or firmware vote is introduced.",
+    "programming": {
+      "source_blob": "4d4fd5ce5c0c6936aebbe2b0239fa5efd9cf5a17",
+      "ordered_table_names": [
+        "phy_cal_table_rate_A",
+        "phy_cal_table_2nd_lane",
+        "phy_cal_table_rate_B"
+      ],
+      "writes": 122,
+      "PHY_READY_physical_address": "0x01d87d80"
+    },
+    "remaining_prerequisites": [
+      "XO disabled/restored through a real DRV2 RPMh TCS vote",
+      "GCC PHY AUX branch",
+      "PHY_POWER",
+      "PCS SW_RESET",
+      "host CFG1 PHY reset",
+      "PHY_START",
+      "complete required calibration-address coverage"
+    ],
+    "finite_timing": "READY stays absent through 9999 ns and arrives at 10000 ns; a qualified overlapping H8 exit completes only after its additional 1000 ns. Saved pending streams preserve the remaining delay.",
+    "destructive_boundaries": [
+      "GCC BCR",
+      "nonretained GDSC power loss",
+      "CFG1 reset from Hibern8"
+    ],
+    "transfer_guard": "A doorbell issued without a ready active link leaves UTRD/UPIU sentinel bytes unchanged and produces no transfer completion; normal requalification recovers NOP DMA.",
+    "cycles": [
+      {
+        "name": "embedded-clock-only",
+        "before": {
+          "0x24": 466943,
+          "0x34": 1,
+          "0x50": 2147549184,
+          "0x54": 0,
+          "0x60": 1,
+          "0x70": 2147581952,
+          "0x74": 0,
+          "0x80": 1,
+          "0xdc": 256,
+          "0xe0": 129
+        },
+        "after": {
+          "configuration": {
+            "0x24": 466943,
+            "0x34": 1,
+            "0x50": 2147549184,
+            "0x54": 0,
+            "0x60": 1,
+            "0x70": 2147581952,
+            "0x74": 0,
+            "0x80": 1,
+            "0xdc": 256,
+            "0xe0": 129
+          },
+          "hcs": 271,
+          "is": 1,
+          "link": "active",
+          "hci_version": 768,
+          "phy_ready": 1,
+          "phy_reset": 0,
+          "phy_sample": 15,
+          "gdsc": 2147485696,
+          "periods": {
+            "ref-clk": 223696213333,
+            "core-clk": 223696213333,
+            "iface-clk": 42949672960,
+            "unipro-clk": 223696213333,
+            "aggre-clk": 223696213333,
+            "phy-aux-clk": 223696213333,
+            "qref-clk": 0,
+            "tx-lane0": 28633115306,
+            "rx-lane0": 28633115306,
+            "rx-lane1": 28633115306
+          }
+        },
+        "HCE_lists_or_calibration_rewritten": false
+      },
+      {
+        "name": "embedded-retained",
+        "before": {
+          "0x24": 466943,
+          "0x34": 1,
+          "0x50": 2147549184,
+          "0x54": 0,
+          "0x60": 1,
+          "0x70": 2147581952,
+          "0x74": 0,
+          "0x80": 1,
+          "0xdc": 256,
+          "0xe0": 129
+        },
+        "after": {
+          "configuration": {
+            "0x24": 466943,
+            "0x34": 1,
+            "0x50": 2147549184,
+            "0x54": 0,
+            "0x60": 1,
+            "0x70": 2147581952,
+            "0x74": 0,
+            "0x80": 1,
+            "0xdc": 256,
+            "0xe0": 129
+          },
+          "hcs": 271,
+          "is": 1,
+          "link": "active",
+          "hci_version": 768,
+          "phy_ready": 1,
+          "phy_reset": 0,
+          "phy_sample": 15,
+          "gdsc": 2147485696,
+          "periods": {
+            "ref-clk": 223696213333,
+            "core-clk": 223696213333,
+            "iface-clk": 42949672960,
+            "unipro-clk": 223696213333,
+            "aggre-clk": 223696213333,
+            "phy-aux-clk": 223696213333,
+            "qref-clk": 0,
+            "tx-lane0": 28633115306,
+            "rx-lane0": 28633115306,
+            "rx-lane1": 28633115306
+          }
+        },
+        "HCE_lists_or_calibration_rewritten": false
+      }
+    ],
+    "migration": {
+      "same_profile_completed": 5,
+      "configuration_rejections": 5,
+      "old_to_new_default": true,
+      "new_default_to_old": true,
+      "default_v1_prefix_and_digest_unchanged": true,
+      "new_subsection_added": false,
+      "on_profile_digest_domain": "EMBEDREF and topology version 1",
+      "mismatch_diagnostic": "SM8250 UFS migration: configuration mismatch",
+      "all_rejections_before_RESUME": true
+    }
+  },
+  "preserved_fixture_failures": [
+    {
+      "case": "negative001",
+      "raw_receipt_sha256": "b4e828553416e5eb355ae50d6add766012e912f1f4a92ec948d3458d6e401115",
+      "fixture_sha256": "1acaad21f81d166ba25c5e84ae60cfc451087ac4993ceebe3e1d9f2b00a515ca",
+      "passed": false,
+      "checks_recorded": 2,
+      "cause": "The fixture initially misread compressed ARG2 a notation as numeric 0x2a. The actual QTest read and UFS command-result definition are DME_FAILURE=0x0a. Only the fixture assertion was corrected."
+    },
+    {
+      "case": "positive001",
+      "raw_receipt_sha256": "052af7663717fb5efa7e5f819a69de7099a95c54cafdee1d7b448c29564fdeaa",
+      "fixture_sha256": "aff4b427ae12c6750c7f80b7ecbe5a8d737074cd565206c48cf5321d0db0830b",
+      "passed": false,
+      "checks_recorded": 19,
+      "cause": "The reused branch-gating helper expected every observed period to be zero. This fixture additionally observes the separately voted XO input, which correctly stays running. The helper assertion was scoped to the branches actually gated."
+    }
+  ],
+  "sources": [
+    {
+      "repository": "tem423/android_kernel_lenovo_tb371fc",
+      "commit": "6060f288b05327288647ee5436a202bbc98dba63",
+      "path": "qcom/kona.dtsi",
+      "after_blob": "8d5bf431ad31e0be81edb9feb04ce6abfa3e6e1b",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/commit/6060f288b05327288647ee5436a202bbc98dba63",
+      "contract": "Qualcomm explicitly removed embedded-PHY ref_clk / GCC_UFS_1X_CLKREF_EN in 2019, stating that Kona embedded UFS does not need a separate CLKREF_EN."
+    },
+    {
+      "repository": "tem423/android_kernel_lenovo_tb371fc",
+      "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+      "path": "arch/arm64/boot/dts/vendor/qcom/kona.dtsi",
+      "blob": "938d949ede903fc0bed8e1560d0c5c46c9145f97",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona.dtsi",
+      "contract": "Fixed vendor PHY declares RPMH_CXO_CLK and GCC_UFS_PHY_PHY_AUX_CLK. A separate ICE node declares the QREF gate as bus_clk; declaration alone is not a runtime vote."
+    },
+    {
+      "repository": "tem423/android_kernel_lenovo_tb371fc",
+      "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+      "path": "drivers/phy/qualcomm/phy-qcom-ufs.c",
+      "blob": "a15d37504b5a58871fa88e622596082f08bc61bb",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/phy/qualcomm/phy-qcom-ufs.c",
+      "contract": "The separate ref_clk gate is optional; the driver enables it only when a handle exists."
+    },
+    {
+      "repository": "tem423/android_kernel_lenovo_tb371fc",
+      "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+      "path": "drivers/phy/qualcomm/phy-qcom-ufs-qmp-v4.h",
+      "blob": "4d4fd5ce5c0c6936aebbe2b0239fa5efd9cf5a17",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/phy/qualcomm/phy-qcom-ufs-qmp-v4.h",
+      "contract": "Exact ordered vendor G4/HS-B programming used by the fixture."
+    },
+    {
+      "repository": "torvalds/linux",
+      "commit": "55ee02b10bdd9577b6eabe98ebb383ec4e0674a7",
+      "path": "arch/arm64/boot/dts/qcom/sm8250.dtsi",
+      "after_blob": "f3c70b87efad32da1caf612010e932402d82bb94",
+      "url": "https://github.com/torvalds/linux/commit/55ee02b10bdd9577b6eabe98ebb383ec4e0674a7",
+      "contract": "Conflicting 2024 upstream statement requires ref, ref_aux and qref. The default model retains this three-input requirement; the opt-in result does not resolve the physical-hardware disagreement."
+    }
+  ],
+  "boundaries": [
+    "All data transfers use newly created synthetic media; no physical device, private LUN, guest DT, original ramdisk or original boot arguments are changed.",
+    "No forced PHY readiness, invented firmware vote, external-vote assertion or physical analog calibration is used.",
+    "No new ICE clock dependency or crypto admission change is part of this topology profile.",
+    "QTest does not expose MemTxResult. Clock-inaccessible READY reads are not treated as observations; the fixture instead checks clock outputs, link state and post-restoration behavior.",
+    "Actual component and migration results are recorded independently of Linux, Android, public CI and physical-device results."
+  ]
+}

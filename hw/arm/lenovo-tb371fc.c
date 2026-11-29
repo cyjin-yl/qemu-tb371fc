@@ -269,6 +269,7 @@ struct TB371FCMachineState {
     Clock *xo, *sleep, *fabric;
     bool gcc_boot_configured;
     bool ufs_qref_handoff;
+    bool ufs_embedded_ref_clock;
     bool ufs_smmu_handoff;
     uint64_t bootstrap_fabric_hz;
     MemoryRegion qup_version;
@@ -2678,6 +2679,7 @@ static void tb371fc_realize_ufs(TB371FCMachineState *s)
     unsigned i;
 
     qdev_prop_set_bit(s->ufs, "crypto-reference", s->ufs_crypto_reference);
+    qdev_prop_set_bit(s->ufs, "embedded-ref-clock", s->ufs_embedded_ref_clock);
     qdev_prop_set_bit(s->ufs, "scm-raw-key-reference",
                       s->ufs_scm_raw_key_reference);
     qdev_prop_set_string(s->ufs, "serial", "QEMU-TB371FC-TEST");
@@ -3028,6 +3030,10 @@ static void tb371fc_init(MachineState *ms)
         exit(1);
     }
 
+    if (s->ufs_embedded_ref_clock && !s->enable_ufs) {
+        error_report("ufs-embedded-ref-clock requires ufs-enabled");
+        exit(EXIT_FAILURE);
+    }
     if ((s->ufs_crypto_reference && !s->enable_ufs) ||
         (s->ufs_scm_raw_key_reference && !s->ufs_crypto_reference)) {
         error_report("UFS crypto reference requires ufs-enabled; "
@@ -3282,6 +3288,24 @@ static void tb371fc_set_ufs_qref_handoff(Object *obj, bool value, Error **errp)
         return;
     }
     s->ufs_qref_handoff = value;
+}
+
+static bool tb371fc_get_ufs_embedded_ref_clock(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->ufs_embedded_ref_clock;
+}
+
+static void tb371fc_set_ufs_embedded_ref_clock(Object *obj, bool value,
+                                             Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp,
+                   "ufs-embedded-ref-clock is fixed after machine creation");
+        return;
+    }
+    s->ufs_embedded_ref_clock = value;
 }
 
 static void tb371fc_get_fabric_hz(Object *obj, Visitor *v, const char *name,
@@ -3920,6 +3944,7 @@ static void tb371fc_instance_init(Object *obj)
     s->prng_virtual = false;
     s->gcc_boot_configured = true;
     s->ufs_qref_handoff = false;
+    s->ufs_embedded_ref_clock = false;
     s->ufs_smmu_handoff = false;
     s->enable_ufs = true;
     s->bootstrap_fabric_hz = 100000000;
@@ -4139,6 +4164,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "ufs-qref-handoff",
         "Explicit inferred firmware handoff: initially enable UFS qref gate; "
         "later gate writes and source qualification remain effective");
+    object_class_property_add_bool(oc, "ufs-embedded-ref-clock",
+        tb371fc_get_ufs_embedded_ref_clock, tb371fc_set_ufs_embedded_ref_clock);
+    object_class_property_set_description(oc, "ufs-embedded-ref-clock",
+        "Opt-in pinned Kona embedded PHY topology using XO and PHY AUX; "
+        "default keeps the upstream three-clock requirement (default off)");
     object_class_property_add_bool(oc, "gcc-boot-configured",
                                     tb371fc_get_gcc_boot,
                                     tb371fc_set_gcc_boot);

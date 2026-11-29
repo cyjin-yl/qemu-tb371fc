@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "title": "Frozen full14: explicit embedded UFS topology and Android second-stage init",
+  "assessment": "The opt-in embedded UFS clock contract passed 95 focused checks, including real old/new default-profile migrations. The default three-clock contract passed its separate 13-check full13 control. Actual CI-form invocations passed 82 current-binary clock checks and 27 ICE checks on full14. The unchanged captured Android inputs reached second-stage init and foundational services within the bounded observation; no complete-boot or display claim is made.",
+  "build": {
+    "qemu_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+    "source_tree_sha1": "03604f3062930c69c0e88846459bfc0c8c543716",
+    "completed_utc": "2026-11-29T04:44:54.823403+00:00",
+    "build_receipt_sha256": "880a28f0cc31474d70e4375e5758939610240815162a75b93e68b06692e8d6b6",
+    "source_snapshot_sha256": "63d6bf59366ac8cb3b11f8f4802ad37d420a0dd543f6d7cdfb72c6191b3d421e",
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false,
+    "compile": {
+      "argv": [
+        "ninja",
+        "-j",
+        "2",
+        "qemu-system-aarch64"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 85.72763050301
+    },
+    "smoke": {
+      "receipt_sha256": "8afcfa42d4465754ff5e19d45164e154300e290df297485f2d2c9d84ebe68ba2",
+      "passed": true,
+      "required_types": {
+        "qcom-eud": true,
+        "qcom-aoss-stats": true,
+        "qcom-sm8250-usb": true,
+        "qcom-sm8250-ufs": true,
+        "qcom-sm8250-pcie": true,
+        "qcom-sm8250-sdhci": true,
+        "qcom-sm8250-spss-utils": true,
+        "qcom-sm8250-geni-spi": true
+      },
+      "smccc_provider": "/machine",
+      "embedded_ref_clock": true,
+      "qemu_returncode": 0
+    },
+    "qualification": "The build receipt records runtime suites as pending at build time. The independently completed runtime receipts below supersede that historical pending state without rewriting the build receipt."
+  },
+  "changes": [
+    "Immutable, default-off ufs-embedded-ref-clock board profile follows the pinned vendor's documented embedded Kona PHY contract.",
+    "Real XO and PHY AUX, power, calibration, reset, START and finite timing prerequisites remain required; the GCC qref output is not forced.",
+    "Default-profile digest and version-1 wire remain compatible; either topology mismatch fails before resume."
+  ],
+  "runtime": [
+    {
+      "evidence": "tb371fc/evidence/ufs-embedded-ref-clock-runtime.json",
+      "evidence_sha256": "3be5c11ea459a908a5b9e25fd3a9d2ecbd388f1c7cdab780bce86c4f0a0c178d",
+      "checks_passed": 95,
+      "raw_receipt_sha256": "d24625422feedb7ffc50b00fa33a6196962b9406bb938e5236866d2d0b63852f",
+      "old_binary_control_checks_passed": 13,
+      "old_binary_control_receipt_sha256": "809e4f283438fc2e749d5cd2bc5bd29fe025cc4b21e8c1d8b135b6130d6461c5"
+    }
+  ],
+  "ci_form_local_validation": {
+    "receipt_sha256": "1df3b8d85439a55c7ca7dab83defc25bafee24e2fdd3edab631fd04def51782f",
+    "finished_utc": "2026-11-29T05:03:34.383947+00:00",
+    "passed": true,
+    "results": [
+      {
+        "suite": "embedded",
+        "returncode": 0,
+        "passed": true,
+        "checks": 82,
+        "elapsed_seconds": 28.754160247044638,
+        "raw_sha256": "3ccd5e24a468bba58500282366f306227ea6332176391820a03d8d754a04d16d",
+        "fixture_sha256": "aba015ae355764bcb312824e02ecfd44577e3eaf08fd9fb4ef4c5ba3a49efdc6",
+        "qemu_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4"
+      },
+      {
+        "suite": "ice",
+        "returncode": 0,
+        "passed": true,
+        "checks": 27,
+        "elapsed_seconds": 11.453879186999984,
+        "raw_sha256": "14978d27ad6d1517f32ab1dfbb6416f969a7ea094f0ba59ecfe52b243c7d956b",
+        "fixture_sha256": "2e15ef1683a2a3205a1cad720368bee09216c4c8bf63282250a62ab6c894c970",
+        "qemu_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4"
+      }
+    ],
+    "qualification": "These are local executions of the exact public-CI argument shape. They are not a claim that a future GitHub workflow run has passed. The 82-check invocation omits the 13 checks requiring a genuine old binary, which remain independently attested above."
+  },
+  "native": {
+    "candidate": "full14",
+    "attempt": 1,
+    "native_run": "native-full024",
+    "qemu_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+    "source_tree_sha1": "03604f3062930c69c0e88846459bfc0c8c543716",
+    "started_utc": "2026-11-29T04:50:40.142191+00:00",
+    "finished_utc": "2026-11-29T04:53:44.187304+00:00",
+    "executed": true,
+    "outcome": "android-userspace-incomplete",
+    "observation_seconds": 120.601,
+    "stop_reason": "time-bound",
+    "stop_on_first_kernel_failure": true,
+    "first_kernel_failure": null,
+    "stages": {
+      "kernel_entry": {
+        "source": "printk-0000/kernel-printk.log",
+        "line": 1,
+        "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+        "guest_time_seconds": 0
+      },
+      "ramdisk_unpack": {
+        "source": "printk-0005/kernel-printk.log",
+        "line": 608,
+        "text": "[    4.277814] Trying to unpack rootfs image as initramfs...",
+        "guest_time_seconds": 4.277814
+      },
+      "init_handoff": {
+        "source": "printk-0009/kernel-printk.log",
+        "line": 2785,
+        "text": "[    8.422424] Run /init as init process",
+        "guest_time_seconds": 8.422424
+      },
+      "android_first_stage_init": {
+        "source": "printk-0009/kernel-printk.log",
+        "line": 2788,
+        "text": "[    9.075830] init: init first stage started!",
+        "guest_time_seconds": 9.07583
+      },
+      "android_second_stage_init": {
+        "source": "printk-0056/kernel-printk.log",
+        "line": 2968,
+        "text": "[   56.051054] init: init second stage started!",
+        "guest_time_seconds": 56.051054
+      }
+    },
+    "core_input_sha256": {
+      "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+      "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+      "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+      "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+    },
+    "original_luns_attached": 6,
+    "historical_complete_hash_receipt_verified": true,
+    "raw_hash_recomputed_this_attempt": false,
+    "post_hash_immutability_certified": false,
+    "snapshot_consistent": false,
+    "factory_provenance_verified": false,
+    "base_files_opened_read_only": true,
+    "bound_inputs_unchanged": true,
+    "qemu_unchanged": true,
+    "android_userspace_observed": true,
+    "android_boot_completed_observed": false,
+    "interactive_display_verified": false,
+    "stock_android_boot_passed": false,
+    "qemu_returncode": 0,
+    "qmp_shutdown_normal": true,
+    "observation_receipt_sha256": "5e4552797d19d50af05282df3b3e3807b78b1b8c6843b1021dfe0b0c63c915f0",
+    "kernel_log_sha256": "2985a84230d89fa90045033e7ec902901eec1b32e8ef20219d13a2c371167145",
+    "additional_machine_settings": [
+      "psci-cpuidle-reference=on",
+      "eud-reference=on",
+      "aoss-stats-reference=on",
+      "pcie-reference=on",
+      "ufs-qref-handoff=on",
+      "ufs-smmu-handoff=on",
+      "sdcc2-reference=on",
+      "spss-emulation-reference=absent",
+      "geni-spi-reference=on",
+      "ufs-embedded-ref-clock=on"
+    ],
+    "raw_key_reference_enabled": false,
+    "frontier": "The explicit embedded-UFS topology reached Android second-stage init, ueventd coldboot and foundational Android services. The 120.601-second bounded observation ended by normal host QMP quit without an observed kernel failure. Android boot completion and display remain unverified.",
+    "selected_markers": [
+      "[    5.970569] mm8013_probe start!",
+      "[    6.062936] mm8013 1-0055: failed to access",
+      "[    6.072300] mm8013: probe of 1-0055 failed with error -107",
+      "[    8.422424] Run /init as init process",
+      "[    8.901405] magiskinit: First Stage Init",
+      "[    9.075830] init: init first stage started!",
+      "[   15.533377] magiskinit: Second Stage Init",
+      "[   56.051054] init: init second stage started!",
+      "[   60.116091] init: starting service 'ueventd'...",
+      "[   60.284863] init: ... started service 'ueventd' has pid 526",
+      "[   60.338651] init: starting service 'apexd-bootstrap'...",
+      "[   60.482449] init: ... started service 'apexd-bootstrap' has pid 527",
+      "[   60.861995] ueventd: ueventd started!",
+      "[   64.382424] init: Service 'apexd-bootstrap' (pid 527) exited with status 0 waiting took 4.003000 seconds",
+      "[   74.409905] init: starting service 'boringssl_self_test32_vendor'...",
+      "[   74.666477] init: ... started service 'boringssl_self_test32_vendor' has pid 557",
+      "[   76.342375] init: Service 'boringssl_self_test32_vendor' (pid 557) exited with status 0 waiting took 1.841000 seconds",
+      "[   76.400707] init: starting service 'boringssl_self_test64_vendor'...",
+      "[   76.481474] init: ... started service 'boringssl_self_test64_vendor' has pid 558",
+      "[   76.994191] init: Service 'boringssl_self_test64_vendor' (pid 558) exited with status 0 waiting took 0.575000 seconds",
+      "[   82.199066] ueventd: Coldboot took 21.026 seconds",
+      "[   82.850479] init: starting service 'logd'...",
+      "[   82.951142] init: ... started service 'logd' has pid 568",
+      "[   82.972530] init: starting service 'servicemanager'...",
+      "[   83.059591] init: ... started service 'servicemanager' has pid 569",
+      "[   83.066405] init: starting service 'hwservicemanager'...",
+      "[   83.154240] init: ... started service 'hwservicemanager' has pid 570",
+      "[   83.166814] init: starting service 'vndservicemanager'...",
+      "[   83.548230] init: ... started service 'vndservicemanager' has pid 571",
+      "[   83.584511] init: starting service 'boringssl_self_test32'...",
+      "[   84.027942] init: ... started service 'boringssl_self_test32' has pid 572",
+      "[   86.475379] init: Service 'boringssl_self_test32' (pid 572) exited with status 0 waiting took 2.844000 seconds",
+      "[   86.509596] init: starting service 'boringssl_self_test64'...",
+      "[   86.616031] init: ... started service 'boringssl_self_test64' has pid 577",
+      "[   87.034829] init: Service 'boringssl_self_test64' (pid 577) exited with status 0 waiting took 0.511000 seconds",
+      "[   87.338262] init: starting service 'vendor.keymaster-4-1'...",
+      "[   87.426863] init: ... started service 'vendor.keymaster-4-1' has pid 580"
+    ],
+    "last_printk_marker": "[   87.429134] init: processing action (init) from (/vendor/etc/init/qseecomd.rc:5)",
+    "diagnostic_wrapper": {
+      "version": 5,
+      "guest_memory_written": false,
+      "reads_at_existing_paused_snapshots_only": true,
+      "original_strict_observer_unchanged": true,
+      "original_strict_observer_sha256": "9be3dbca2e89293d665987cf03d641d3d4a99ee40a4b43525ee45c3f229c900c"
+    },
+    "unresolved_battery_boundary": "MM8013 still failed to probe with -107. This successful bounded run does not establish that the independent intermittent battery-driver fault seen in runs 022 and 023 is repaired.",
+    "timing_qualification": "Boot-stage timestamps are guest kernel timestamps. observation_seconds is the observer's bounded elapsed measure, not 120 seconds of uninterrupted guest execution."
+  },
+  "public_ci": {
+    "status": "not_yet_run_for_this_publication",
+    "prior_full12_run_url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46226403754",
+    "prior_run_applies_to_commit": "90a2678b0aea5945868c6d11a3cb73cff85b2c5c",
+    "qualification": "Read the linked run's own conclusion; results from the previous public head are not reassigned to full14."
+  },
+  "boundaries": [
+    "The two-clock option represents a source-backed reference topology, not a physical clock measurement; the conflicting upstream three-clock description is preserved as the default.",
+    "MM8013 probe failure is still present and is not claimed fixed by this checkpoint.",
+    "Original kernel, ramdisk, DT and boot arguments were freshly hashed unchanged; LUN backing files were opened read-only with private overlays.",
+    "Six-LUN provenance uses prior full hashes plus current file identities. A fresh full-LUN rehash, post-hash immutability, atomic capture consistency and pristine factory provenance are not certified.",
+    "The ramdisk contains Magisk. Android second-stage init and launched services establish userspace progress, not boot-completed state, UI or complete device equivalence."
+  ]
+}
+

@@ -179,6 +179,14 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/ufs-ice-reference" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-ice-reference.log"
+      - name: Check bounded ICE dump registers, test-bus state and strict migrations
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_ice_debug.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ufs-ice-debug" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-ice-debug.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 27 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/ufs-ice-debug/result.json"
       - name: Execute real TCG UFS SCM calls and raw-key reference checks
         run: |
           set -euo pipefail
@@ -265,6 +273,16 @@ jobs:
             --out "$RUNNER_TEMP/tb371fc-results/ufs-idle-retention" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-idle-retention.log"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 89 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/ufs-idle-retention/result.json"
+      # 82 current-binary checks. The separately archived 95-check local run
+      # additionally exercised 13 checks with the genuine frozen full13 binary.
+      - name: Check explicit embedded UFS clocks and immutable profile migrations
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_embedded_ref_clock.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ufs-embedded-ref-clock" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-embedded-ref-clock.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 82 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/ufs-embedded-ref-clock/result.json"
       - name: Check actual CPU SPMI deadline polling and atomic failures
         run: |
           set -euo pipefail
@@ -401,6 +419,10 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/rpmh-bcm-alc/**/*.migration
             !${{ runner.temp }}/tb371fc-results/ufs-idle-retention/**/*.migration
             !${{ runner.temp }}/tb371fc-results/ufs-idle-retention/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/ufs-ice-debug/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/ufs-ice-debug/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/ufs-embedded-ref-clock/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/ufs-embedded-ref-clock/**/*.migration
             !${{ runner.temp }}/tb371fc-results/ufs-configuration/**/*.raw
             !${{ runner.temp }}/tb371fc-results/ufs-configuration/**/*.migration
             !${{ runner.temp }}/tb371fc-results/ufs-utrl-clear/**/*.raw
@@ -499,3 +521,4 @@ jobs:
             'A separate 41-case PCI UFS regression covers the shared controller core, legacy and MCQ crypto rejection without skips.' \
             'These architectural checks do not validate silicon cache capacities, cache timing, DSU behavior or performance.' \
             >> "$GITHUB_STEP_SUMMARY"
+

@@ -935,7 +935,7 @@
           "source": "printk-0000/kernel-printk.log",
           "line": 1,
           "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
-          "guest_time_seconds": 0.0
+          "guest_time_seconds": 0
         },
         "ramdisk_unpack": {
           "source": "printk-0005/kernel-printk.log",
@@ -995,7 +995,7 @@
           "source": "printk-0000/kernel-printk.log",
           "line": 1,
           "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
-          "guest_time_seconds": 0.0
+          "guest_time_seconds": 0
         },
         "ramdisk_unpack": {
           "source": "printk-0006/kernel-printk.log",
@@ -1056,7 +1056,7 @@
           "source": "printk-0000/kernel-printk.log",
           "line": 1,
           "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
-          "guest_time_seconds": 0.0
+          "guest_time_seconds": 0
         },
         "ramdisk_unpack": {
           "source": "printk-0005/kernel-printk.log",
@@ -1141,7 +1141,7 @@
           "source": "printk-0000/kernel-printk.log",
           "line": 1,
           "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
-          "guest_time_seconds": 0.0
+          "guest_time_seconds": 0
         },
         "ramdisk_unpack": {
           "source": "printk-0005/kernel-printk.log",
@@ -1239,7 +1239,7 @@
           "source": "printk-0000/kernel-printk.log",
           "line": 1,
           "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
-          "guest_time_seconds": 0.0
+          "guest_time_seconds": 0
         },
         "ramdisk_unpack": {
           "source": "printk-0007/kernel-printk.log",
@@ -1284,6 +1284,223 @@
         "original_strict_observer_unchanged": true
       },
       "diagnostic_qualification": "GCC reads use corrected base 0x00100000. PCS offset 0xc1c is an inactive diagnostic word, not PCS_READY; its zero is not evidence of readiness. The correct ready offset is 0xd80. This attempt stops before the late qref-off condition."
+    },
+    {
+      "candidate": "full13",
+      "attempt": 1,
+      "native_run": "native-full023",
+      "qemu_sha256": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+      "source_tree_sha1": "19dc6bb7a87e78332c2bf05666577b1f4fa5e327",
+      "started_utc": "2026-11-29T04:39:26.083199+00:00",
+      "finished_utc": "2026-11-29T04:39:46.252037+00:00",
+      "executed": true,
+      "outcome": "kernel-failure",
+      "observation_seconds": 12.908,
+      "stop_reason": "kernel-failure",
+      "stop_on_first_kernel_failure": true,
+      "first_kernel_failure": {
+        "source": "printk-0008/kernel-printk.log",
+        "line": 2351,
+        "text": "[    7.170089] Unable to handle kernel NULL pointer dereference at virtual address 0000000000000000",
+        "guest_time_seconds": 7.170089
+      },
+      "stages": {
+        "kernel_entry": {
+          "source": "printk-0000/kernel-printk.log",
+          "line": 1,
+          "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+          "guest_time_seconds": 0
+        },
+        "ramdisk_unpack": {
+          "source": "printk-0004/kernel-printk.log",
+          "line": 610,
+          "text": "[    4.002061] Trying to unpack rootfs image as initramfs...",
+          "guest_time_seconds": 4.002061
+        }
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "snapshot_consistent": false,
+      "factory_provenance_verified": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "android_userspace_observed": false,
+      "android_boot_completed_observed": false,
+      "interactive_display_verified": false,
+      "stock_android_boot_passed": false,
+      "qemu_returncode": 0,
+      "qmp_shutdown_normal": true,
+      "observation_receipt_sha256": "97d6d4e2600602c174410bc8364aafb459031c71b1d1a261ae13601fb62c67b3",
+      "kernel_log_sha256": "6b18cbbfc52c9f5385a3e91ed3c1b05be314f84c80a3037ceb3db36f5448fc4a",
+      "additional_machine_settings": [
+        "psci-cpuidle-reference=on",
+        "eud-reference=on",
+        "aoss-stats-reference=on",
+        "pcie-reference=on",
+        "ufs-qref-handoff=on",
+        "ufs-smmu-handoff=on",
+        "sdcc2-reference=on",
+        "spss-emulation-reference=absent",
+        "geni-spi-reference=on"
+      ],
+      "raw_key_reference_enabled": false,
+      "frontier": "The independent MM8013/I2C battery callback failure occurs before Android init. The new ICE diagnostic component contract was not exercised by this native failure.",
+      "first_fault_function": "i2c_smbus_write_word_data+0x40",
+      "driver_path": [
+        "hq_batt_id_get",
+        "smb5_batt_get_prop",
+        "power_supply_changed_work"
+      ],
+      "selected_markers": [
+        "[    5.690599] mm8013_probe start!",
+        "[    5.721930] mm8013 1-0055: failed to access",
+        "[    5.742009] mm8013: probe of 1-0055 failed with error -107",
+        "[    7.171521] Workqueue: events power_supply_changed_work",
+        "[    7.171564] pc : i2c_smbus_write_word_data+0x40/0xb0",
+        "[    7.171580] lr : hq_batt_id_get+0x34/0xf0"
+      ]
+    },
+    {
+      "candidate": "full14",
+      "attempt": 1,
+      "native_run": "native-full024",
+      "qemu_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+      "source_tree_sha1": "03604f3062930c69c0e88846459bfc0c8c543716",
+      "started_utc": "2026-11-29T04:50:40.142191+00:00",
+      "finished_utc": "2026-11-29T04:53:44.187304+00:00",
+      "executed": true,
+      "outcome": "android-userspace-incomplete",
+      "observation_seconds": 120.601,
+      "stop_reason": "time-bound",
+      "stop_on_first_kernel_failure": true,
+      "first_kernel_failure": null,
+      "stages": {
+        "kernel_entry": {
+          "source": "printk-0000/kernel-printk.log",
+          "line": 1,
+          "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+          "guest_time_seconds": 0
+        },
+        "ramdisk_unpack": {
+          "source": "printk-0005/kernel-printk.log",
+          "line": 608,
+          "text": "[    4.277814] Trying to unpack rootfs image as initramfs...",
+          "guest_time_seconds": 4.277814
+        },
+        "init_handoff": {
+          "source": "printk-0009/kernel-printk.log",
+          "line": 2785,
+          "text": "[    8.422424] Run /init as init process",
+          "guest_time_seconds": 8.422424
+        },
+        "android_first_stage_init": {
+          "source": "printk-0009/kernel-printk.log",
+          "line": 2788,
+          "text": "[    9.075830] init: init first stage started!",
+          "guest_time_seconds": 9.07583
+        },
+        "android_second_stage_init": {
+          "source": "printk-0056/kernel-printk.log",
+          "line": 2968,
+          "text": "[   56.051054] init: init second stage started!",
+          "guest_time_seconds": 56.051054
+        }
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "snapshot_consistent": false,
+      "factory_provenance_verified": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "android_userspace_observed": true,
+      "android_boot_completed_observed": false,
+      "interactive_display_verified": false,
+      "stock_android_boot_passed": false,
+      "qemu_returncode": 0,
+      "qmp_shutdown_normal": true,
+      "observation_receipt_sha256": "5e4552797d19d50af05282df3b3e3807b78b1b8c6843b1021dfe0b0c63c915f0",
+      "kernel_log_sha256": "2985a84230d89fa90045033e7ec902901eec1b32e8ef20219d13a2c371167145",
+      "additional_machine_settings": [
+        "psci-cpuidle-reference=on",
+        "eud-reference=on",
+        "aoss-stats-reference=on",
+        "pcie-reference=on",
+        "ufs-qref-handoff=on",
+        "ufs-smmu-handoff=on",
+        "sdcc2-reference=on",
+        "spss-emulation-reference=absent",
+        "geni-spi-reference=on",
+        "ufs-embedded-ref-clock=on"
+      ],
+      "raw_key_reference_enabled": false,
+      "frontier": "The explicit embedded-UFS topology reached Android second-stage init, ueventd coldboot and foundational Android services. The 120.601-second bounded observation ended by normal host QMP quit without an observed kernel failure. Android boot completion and display remain unverified.",
+      "selected_markers": [
+        "[    5.970569] mm8013_probe start!",
+        "[    6.062936] mm8013 1-0055: failed to access",
+        "[    6.072300] mm8013: probe of 1-0055 failed with error -107",
+        "[    8.422424] Run /init as init process",
+        "[    8.901405] magiskinit: First Stage Init",
+        "[    9.075830] init: init first stage started!",
+        "[   15.533377] magiskinit: Second Stage Init",
+        "[   56.051054] init: init second stage started!",
+        "[   60.116091] init: starting service 'ueventd'...",
+        "[   60.284863] init: ... started service 'ueventd' has pid 526",
+        "[   60.338651] init: starting service 'apexd-bootstrap'...",
+        "[   60.482449] init: ... started service 'apexd-bootstrap' has pid 527",
+        "[   60.861995] ueventd: ueventd started!",
+        "[   64.382424] init: Service 'apexd-bootstrap' (pid 527) exited with status 0 waiting took 4.003000 seconds",
+        "[   74.409905] init: starting service 'boringssl_self_test32_vendor'...",
+        "[   74.666477] init: ... started service 'boringssl_self_test32_vendor' has pid 557",
+        "[   76.342375] init: Service 'boringssl_self_test32_vendor' (pid 557) exited with status 0 waiting took 1.841000 seconds",
+        "[   76.400707] init: starting service 'boringssl_self_test64_vendor'...",
+        "[   76.481474] init: ... started service 'boringssl_self_test64_vendor' has pid 558",
+        "[   76.994191] init: Service 'boringssl_self_test64_vendor' (pid 558) exited with status 0 waiting took 0.575000 seconds",
+        "[   82.199066] ueventd: Coldboot took 21.026 seconds",
+        "[   82.850479] init: starting service 'logd'...",
+        "[   82.951142] init: ... started service 'logd' has pid 568",
+        "[   82.972530] init: starting service 'servicemanager'...",
+        "[   83.059591] init: ... started service 'servicemanager' has pid 569",
+        "[   83.066405] init: starting service 'hwservicemanager'...",
+        "[   83.154240] init: ... started service 'hwservicemanager' has pid 570",
+        "[   83.166814] init: starting service 'vndservicemanager'...",
+        "[   83.548230] init: ... started service 'vndservicemanager' has pid 571",
+        "[   83.584511] init: starting service 'boringssl_self_test32'...",
+        "[   84.027942] init: ... started service 'boringssl_self_test32' has pid 572",
+        "[   86.475379] init: Service 'boringssl_self_test32' (pid 572) exited with status 0 waiting took 2.844000 seconds",
+        "[   86.509596] init: starting service 'boringssl_self_test64'...",
+        "[   86.616031] init: ... started service 'boringssl_self_test64' has pid 577",
+        "[   87.034829] init: Service 'boringssl_self_test64' (pid 577) exited with status 0 waiting took 0.511000 seconds",
+        "[   87.338262] init: starting service 'vendor.keymaster-4-1'...",
+        "[   87.426863] init: ... started service 'vendor.keymaster-4-1' has pid 580"
+      ],
+      "last_printk_marker": "[   87.429134] init: processing action (init) from (/vendor/etc/init/qseecomd.rc:5)",
+      "diagnostic_wrapper": {
+        "version": 5,
+        "guest_memory_written": false,
+        "reads_at_existing_paused_snapshots_only": true,
+        "original_strict_observer_unchanged": true,
+        "original_strict_observer_sha256": "9be3dbca2e89293d665987cf03d641d3d4a99ee40a4b43525ee45c3f229c900c"
+      },
+      "unresolved_battery_boundary": "MM8013 still failed to probe with -107. This successful bounded run does not establish that the independent intermittent battery-driver fault seen in runs 022 and 023 is repaired.",
+      "timing_qualification": "Boot-stage timestamps are guest kernel timestamps. observation_seconds is the observer's bounded elapsed measure, not 120 seconds of uninterrupted guest execution."
     }
   ],
   "qualification": "Producer lacks an internal all-six-hash completion timestamp; this is a qualified boot diagnostic, not a fresh full-LUN verification.",
@@ -1291,3 +1508,4 @@
   "factory_provenance_verified": false,
   "ramdisk_init_wrapper": "Magisk wrapper present in captured ramdisk; input bytes retained unchanged"
 }
+
