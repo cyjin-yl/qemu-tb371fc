@@ -201,6 +201,10 @@ def main():
 
     def initialize(r):
         setup(r)
+        # HUPCF permits valid response/UTRD DMA while a context fault is
+        # pending. It does not bypass translation or the faulting data page.
+        # Without it, the deliberately bad PRDT also blocks completion DMA.
+        r.w(CB, r.r(CB) | (1 << 8))
         for pa in range(DATA, DATA + 0x9000, 4096):
             r.qwrite(TABLE + 0x2000 + ((pa - 0x80000000) >> 12) * 8, pa | PTE_RW)
 
@@ -278,10 +282,13 @@ def main():
         check("interrupt-status-w1c-lowers-irq", not r.irq.get(0, False))
         key = secrets.token_bytes(32)
         # A request payload fault must not partially program the key.
+        media_before_fault = backend.read_bytes()
         r.data_iova = 0x50000
         ocs, _, _ = out(r, [frame(1, key=key)])
         check("unmapped-input-dma-fails-before-key-program", ocs == 1
-              and r.qread(CB + 0x60) == 0x50000)
+              and bool(r.r(CB + 0x58) & (1 << 1))
+              and r.qread(CB + 0x60) == 0x50000
+              and backend.read_bytes() == media_before_fault)
         r.data_iova = None
         r.w(CB + 0x58, 0xffffffff)
         response = transact(r, [frame(2, nonce=nonce)])[0]
@@ -325,10 +332,13 @@ def main():
         nonce = secrets.token_bytes(16)
         ocs, response, _ = out(r, [frame(2, nonce=nonce)])
         assert ocs == 0 and response[7] == 0
+        media_before_fault = backend.read_bytes()
         r.data_iova = 0x60000
         ocs, _, data = read(r)
         check("read-only-output-dma-fails", ocs == 1 and data == b"\xcc" * 512
-              and r.qread(CB + 0x60) == 0x60000)
+              and bool(r.r(CB + 0x58) & (1 << 3))
+              and r.qread(CB + 0x60) == 0x60000
+              and backend.read_bytes() == media_before_fault)
         r.data_iova = None
         r.w(CB + 0x58, 0xffffffff)
         ocs, response, data = read(r)
