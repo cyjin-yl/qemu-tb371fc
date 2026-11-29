@@ -1,0 +1,816 @@
+{
+  "checks": [
+    {
+      "cleanup": {
+        "actually_waited_and_reaped": true,
+        "close_error": null,
+        "created_by_this_fixture": true,
+        "exit_code": 0,
+        "normal_cleanup_uses_sigterm": true,
+        "original_close": "test_camera_gdsc.CameraRig.close",
+        "passed": true,
+        "pid": 313591,
+        "signals": [
+          {
+            "pid": 313591,
+            "signal": "SIGTERM"
+          }
+        ],
+        "signals_to_preexisting_processes": false,
+        "socket_directory_removed": true,
+        "wait_calls": [
+          {
+            "exit_code": 0,
+            "timeout": 5
+          },
+          {
+            "exit_code": 0,
+            "timeout": 5
+          }
+        ]
+      },
+      "constructor_options": {
+        "rpmh": true
+      },
+      "details": {
+        "camera_siblings_observed": 6,
+        "parent_output_intercepted": false
+      },
+      "evidence": {
+        "cleanup.json": {
+          "bytes": 537,
+          "sha256": "7ec003387da3ca13ae14e849a07a2d337b239f9db369a86cb5cd174a25dbe353"
+        },
+        "command.json": {
+          "bytes": 639,
+          "sha256": "26af0276b48f0c91fc35bda6cbf3aad7e6b02983357ffcd8e661a9e7f1e15962"
+        },
+        "qemu.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qmp.jsonl": {
+          "bytes": 15627,
+          "sha256": "2c48259e011651831ff8ac8ecd8e54f16c130cf332cc1c9d51d0b8b234e73e6e"
+        },
+        "qtest.jsonl": {
+          "bytes": 7198,
+          "sha256": "062c2c7e1105182a623bb1c3c2add4f377beb910b8f276e3ffcfb74372676218"
+        }
+      },
+      "fixture": "ordinary-00-real_mmcx_fanout_keeps_camera_and_mdss_as_siblings",
+      "function": "real_mmcx_fanout_keeps_camera_and_mdss_as_siblings",
+      "function_passed": true,
+      "machine": "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off",
+      "migration_commands": [],
+      "module": "test_mdss_gdsc",
+      "passed": true,
+      "rig": "MdssRig"
+    },
+    {
+      "cleanup": {
+        "actually_waited_and_reaped": true,
+        "close_error": null,
+        "created_by_this_fixture": true,
+        "exit_code": 0,
+        "normal_cleanup_uses_sigterm": true,
+        "original_close": "test_camera_gdsc.CameraRig.close",
+        "passed": true,
+        "pid": 313602,
+        "signals": [
+          {
+            "pid": 313602,
+            "signal": "SIGTERM"
+          }
+        ],
+        "signals_to_preexisting_processes": false,
+        "socket_directory_removed": true,
+        "wait_calls": [
+          {
+            "exit_code": 0,
+            "timeout": 5
+          },
+          {
+            "exit_code": 0,
+            "timeout": 5
+          }
+        ]
+      },
+      "constructor_options": {
+        "rpmh": false
+      },
+      "details": {},
+      "evidence": {
+        "cleanup.json": {
+          "bytes": 537,
+          "sha256": "757e09faea0d4788857081fc58c06f6ab86199044cfbee8cc2783c99c7f76348"
+        },
+        "command.json": {
+          "bytes": 633,
+          "sha256": "235fda92d336c06c4528295440e7b87af623695837b42a3706bc33c3804d0c7d"
+        },
+        "qemu.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qmp.jsonl": {
+          "bytes": 8444,
+          "sha256": "ae8098fc28559c2db4cf54d6c44b5e8fc733938406866618d8f6956c0108c3a3"
+        },
+        "qtest.jsonl": {
+          "bytes": 1597,
+          "sha256": "d765162b74f5fa9d370fa7da8402d1c397341b0b359c0e93c15699ab49ad5446"
+        }
+      },
+      "fixture": "ordinary-01-reset_preserves_external_inputs_and_collapses_only_control",
+      "function": "reset_preserves_external_inputs_and_collapses_only_control",
+      "function_passed": true,
+      "machine": "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off",
+      "migration_commands": [],
+      "module": "test_mdss_gdsc",
+      "passed": true,
+      "rig": "MdssRig"
+    },
+    {
+      "cleanup": {
+        "actually_waited_and_reaped": true,
+        "close_error": null,
+        "created_by_this_fixture": true,
+        "exit_code": 0,
+        "normal_cleanup_uses_sigterm": true,
+        "original_close": "test_camera_gdsc.CameraRig.close",
+        "passed": true,
+        "pid": 313613,
+        "signals": [
+          {
+            "pid": 313613,
+            "signal": "SIGTERM"
+          }
+        ],
+        "signals_to_preexisting_processes": false,
+        "socket_directory_removed": true,
+        "wait_calls": [
+          {
+            "exit_code": 0,
+            "timeout": 5
+          },
+          {
+            "exit_code": 0,
+            "timeout": 5
+          }
+        ]
+      },
+      "constructor_options": {
+        "rpmh": true
+      },
+      "details": {
+        "critical_xo_parent_invented": false,
+        "real_xo_resource": "xo.lvl"
+      },
+      "evidence": {
+        "cleanup.json": {
+          "bytes": 537,
+          "sha256": "21464353920fae7d8afae6606ed8870b1d9a9395d49452f5f836883d12e594f5"
+        },
+        "command.json": {
+          "bytes": 638,
+          "sha256": "75058f5a61fd5b092f81c2a3fc85cd3f28f71e1ddae1b6cbaff6cfad26187c0e"
+        },
+        "qemu.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qmp.jsonl": {
+          "bytes": 6357,
+          "sha256": "6b3d2b5a09a3dabfed9411efbd86d443de324cca1cc3cc74ea69c37d3f271e14"
+        },
+        "qtest.jsonl": {
+          "bytes": 7061,
+          "sha256": "b79724e9f39da25581e275fa76c8b7c3edc059382fc800c1ca6b0dc5997979d5"
+        }
+      },
+      "fixture": "ordinary-02-real_rpmh_xo_votes_change_only_the_connected_carrier",
+      "function": "real_rpmh_xo_votes_change_only_the_connected_carrier",
+      "function_passed": true,
+      "machine": "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off",
+      "migration_commands": [],
+      "module": "test_dispcc_sm8250",
+      "passed": true,
+      "rig": "DispRig"
+    },
+    {
+      "cleanup": {
+        "actually_waited_and_reaped": true,
+        "close_error": null,
+        "created_by_this_fixture": true,
+        "exit_code": 0,
+        "normal_cleanup_uses_sigterm": true,
+        "original_close": "test_camera_gdsc.CameraRig.close",
+        "passed": true,
+        "pid": 313624,
+        "signals": [
+          {
+            "pid": 313624,
+            "signal": "SIGTERM"
+          }
+        ],
+        "signals_to_preexisting_processes": false,
+        "socket_directory_removed": true,
+        "wait_calls": [
+          {
+            "exit_code": 0,
+            "timeout": 5
+          },
+          {
+            "exit_code": 0,
+            "timeout": 5
+          }
+        ]
+      },
+      "constructor_options": {},
+      "details": {},
+      "evidence": {
+        "cleanup.json": {
+          "bytes": 537,
+          "sha256": "3d9f9faeee529dcab289fa8776430da5688c3c3ed1aa53f86c2935d50a744ceb"
+        },
+        "command.json": {
+          "bytes": 632,
+          "sha256": "d7a1d0900d8f7933d6454f3138dd403aae9654dded376c41dd902d475392f839"
+        },
+        "qemu.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qmp.jsonl": {
+          "bytes": 13802,
+          "sha256": "afbb1ca9446379c30ad6ecdaf22c1428a16ba0fc6c7e650776fb24a338531296"
+        },
+        "qtest.jsonl": {
+          "bytes": 4493,
+          "sha256": "cf5b267b7b1300b1e50cd9a53be53d784c7b252c61aa6f890ff813c1a95eae60"
+        }
+      },
+      "fixture": "ordinary-03-two_reset_lines_follow_bindings_without_resetting_mdss_or_plls",
+      "function": "two_reset_lines_follow_bindings_without_resetting_mdss_or_plls",
+      "function_passed": true,
+      "machine": "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off",
+      "migration_commands": [],
+      "module": "test_dispcc_sm8250",
+      "passed": true,
+      "rig": "DispRig"
+    },
+    {
+      "cleanup": {
+        "actually_waited_and_reaped": true,
+        "close_error": null,
+        "created_by_this_fixture": true,
+        "exit_code": 0,
+        "normal_cleanup_uses_sigterm": true,
+        "original_close": "test_camera_gdsc.CameraRig.close",
+        "passed": true,
+        "pid": 313635,
+        "signals": [
+          {
+            "pid": 313635,
+            "signal": "SIGTERM"
+          }
+        ],
+        "signals_to_preexisting_processes": false,
+        "socket_directory_removed": true,
+        "wait_calls": [
+          {
+            "exit_code": 0,
+            "timeout": 5
+          },
+          {
+            "exit_code": 0,
+            "timeout": 5
+          }
+        ]
+      },
+      "constructor_options": {
+        "rpmh": false
+      },
+      "details": {},
+      "evidence": {
+        "cleanup.json": {
+          "bytes": 537,
+          "sha256": "e5f894f230dbdb49ddeaa06406979f37184d6c6f655b6bbd5d72c5732544f822"
+        },
+        "command.json": {
+          "bytes": 690,
+          "sha256": "f1b7f6cc20fc124f48e39b820cdca0fbdc60f2774049d2c63f473c7d1211bcbe"
+        },
+        "qemu.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qmp.jsonl": {
+          "bytes": 394952,
+          "sha256": "38a0569f40cb842c0895bb843f18ce477f4f66f73b2788c84a60f025850550a5"
+        },
+        "qtest.jsonl": {
+          "bytes": 43448,
+          "sha256": "d5f04d814e876d578e37ff8c5c9737ab53b0e1452dc0fe082f935f8b755e9ced"
+        }
+      },
+      "fixture": "ordinary-04-power_loss_clears_qualification_but_retains_raw_words",
+      "function": "power_loss_clears_qualification_but_retains_raw_words",
+      "function_passed": true,
+      "machine": "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off",
+      "migration_commands": [],
+      "module": "test_dsi_pll_7nm",
+      "passed": true,
+      "rig": "DsiRig"
+    },
+    {
+      "cleanup": {
+        "actually_waited_and_reaped": true,
+        "close_error": null,
+        "created_by_this_fixture": true,
+        "exit_code": 0,
+        "normal_cleanup_uses_sigterm": true,
+        "original_close": "test_camera_gdsc.CameraRig.close",
+        "passed": true,
+        "pid": 313646,
+        "signals": [
+          {
+            "pid": 313646,
+            "signal": "SIGTERM"
+          }
+        ],
+        "signals_to_preexisting_processes": false,
+        "socket_directory_removed": true,
+        "wait_calls": [
+          {
+            "exit_code": 0,
+            "timeout": 5
+          },
+          {
+            "exit_code": 0,
+            "timeout": 5
+          }
+        ]
+      },
+      "constructor_options": {
+        "rpmh": false
+      },
+      "details": {},
+      "evidence": {
+        "cleanup.json": {
+          "bytes": 537,
+          "sha256": "5992fcd5e8ead752774426c0f26864ae7780076f202881c3a35309ce66ad8838"
+        },
+        "command.json": {
+          "bytes": 690,
+          "sha256": "506d9f8ccaeda2ad9f22beb674e4e430e1a476388989145b1d36a2dbf15429b0"
+        },
+        "qemu.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qmp.jsonl": {
+          "bytes": 6220,
+          "sha256": "2e8a76852435a8cc6fa4280655966ef11f6da2b2801ff19dcf84dfa67adb797b"
+        },
+        "qtest.jsonl": {
+          "bytes": 28717,
+          "sha256": "d5647c944dcda393bd18ddba1e564eddfb4b6e5c8b497606ea1825721423a488"
+        }
+      },
+      "fixture": "ordinary-05-four_real_dispcc_carriers_and_high_pixel_rate",
+      "function": "four_real_dispcc_carriers_and_high_pixel_rate",
+      "function_passed": true,
+      "machine": "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off",
+      "migration_commands": [],
+      "module": "test_dsi_pll_7nm",
+      "passed": true,
+      "rig": "DsiRig"
+    },
+    {
+      "cleanup": {
+        "actually_waited_and_reaped": true,
+        "close_error": null,
+        "created_by_this_fixture": true,
+        "exit_code": 0,
+        "normal_cleanup_uses_sigterm": true,
+        "original_close": "test_camera_gdsc.CameraRig.close",
+        "passed": true,
+        "pid": 313657,
+        "signals": [
+          {
+            "pid": 313657,
+            "signal": "SIGTERM"
+          }
+        ],
+        "signals_to_preexisting_processes": false,
+        "socket_directory_removed": true,
+        "wait_calls": [
+          {
+            "exit_code": 0,
+            "timeout": 5
+          },
+          {
+            "exit_code": 0,
+            "timeout": 5
+          }
+        ]
+      },
+      "constructor_options": {
+        "rpmh": false
+      },
+      "details": {},
+      "evidence": {
+        "cleanup.json": {
+          "bytes": 537,
+          "sha256": "7f01b50db72f359b47011fab78b54458792001394ec4fd63d5ec8752f45588ef"
+        },
+        "command.json": {
+          "bytes": 690,
+          "sha256": "dc583fe41b664263bba69cd5106a11bd4d0fa0a2701d826a0ccae70335011b7e"
+        },
+        "qemu.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qmp.jsonl": {
+          "bytes": 253672,
+          "sha256": "a587abbad4b2ddbbe2bf3b16b92c591fc699f5add43ae98d05906182877673ba"
+        },
+        "qtest.jsonl": {
+          "bytes": 27502,
+          "sha256": "c1a32d4344267a07fcedbdccb86f53482ea57c7b63a99dac0ac562d1cd166eae"
+        }
+      },
+      "fixture": "ordinary-06-system_reset_cancels_work_and_replays_supplier_collapse",
+      "function": "system_reset_cancels_work_and_replays_supplier_collapse",
+      "function_passed": true,
+      "machine": "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off",
+      "migration_commands": [],
+      "module": "test_dsi_pll_7nm",
+      "passed": true,
+      "rig": "DsiRig"
+    },
+    {
+      "cleanup": {
+        "actually_waited_and_reaped": true,
+        "close_error": null,
+        "created_by_this_fixture": true,
+        "exit_code": 0,
+        "normal_cleanup_uses_sigterm": true,
+        "original_close": "test_camera_gdsc.CameraRig.close",
+        "passed": true,
+        "pid": 313668,
+        "signals": [
+          {
+            "pid": 313668,
+            "signal": "SIGTERM"
+          }
+        ],
+        "signals_to_preexisting_processes": false,
+        "socket_directory_removed": true,
+        "wait_calls": [
+          {
+            "exit_code": 0,
+            "timeout": 5
+          },
+          {
+            "exit_code": 0,
+            "timeout": 5
+          }
+        ]
+      },
+      "constructor_options": {
+        "rpmh": false
+      },
+      "details": {},
+      "evidence": {
+        "cleanup.json": {
+          "bytes": 537,
+          "sha256": "e84cbf2a7afeacaa4e2c88ad1689669a22d044c639ed96f4a5b0f7ea4f4d7d77"
+        },
+        "command.json": {
+          "bytes": 687,
+          "sha256": "f60d9277532f03ab5849bb003e6efbe84c9eabca3e71365555cf982aa85c90f1"
+        },
+        "qemu.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qmp.jsonl": {
+          "bytes": 118050,
+          "sha256": "3d0e7cb5bfadef1bfbdf45a79562e1b30230ebcdf263070ca081e7c48d9ce5fb"
+        },
+        "qtest.jsonl": {
+          "bytes": 12378,
+          "sha256": "6b51198cc87de8fad3eafd5c6e5553f66a3d32a3fff6e38e46c5151aa0e53402"
+        }
+      },
+      "fixture": "ordinary-07-mdss_power_loss_clears_written_but_retains_raw",
+      "function": "mdss_power_loss_clears_written_but_retains_raw",
+      "function_passed": true,
+      "machine": "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off",
+      "migration_commands": [],
+      "module": "test_dp_pll_7nm",
+      "passed": true,
+      "rig": "DpRig"
+    },
+    {
+      "cleanup": {
+        "actually_waited_and_reaped": true,
+        "close_error": null,
+        "created_by_this_fixture": true,
+        "exit_code": 0,
+        "normal_cleanup_uses_sigterm": true,
+        "original_close": "test_camera_gdsc.CameraRig.close",
+        "passed": true,
+        "pid": 313679,
+        "signals": [
+          {
+            "pid": 313679,
+            "signal": "SIGTERM"
+          }
+        ],
+        "signals_to_preexisting_processes": false,
+        "socket_directory_removed": true,
+        "wait_calls": [
+          {
+            "exit_code": 0,
+            "timeout": 5
+          },
+          {
+            "exit_code": 0,
+            "timeout": 5
+          }
+        ]
+      },
+      "constructor_options": {
+        "rpmh": false
+      },
+      "details": {},
+      "evidence": {
+        "cleanup.json": {
+          "bytes": 537,
+          "sha256": "952cd6f85a8dcb4c94a1a9d713213de175f9904842447b5597219116dadf3ef2"
+        },
+        "command.json": {
+          "bytes": 687,
+          "sha256": "2d97dd98b25e08b8ae1e1a3d795bd7f36e48b6fe5ebdc30a9630c55a5258448f"
+        },
+        "qemu.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qmp.jsonl": {
+          "bytes": 34701,
+          "sha256": "fbd34276b32583407e23d3af7524744c8b04d152db05a4c650db41039e2977d1"
+        },
+        "qtest.jsonl": {
+          "bytes": 6346,
+          "sha256": "3b75179241d5bdbe663315ec1b39b255157fa522fc746583511112cdb448b2c5"
+        }
+      },
+      "fixture": "ordinary-08-two_real_dispcc_carriers_use_source_names_and_selectors",
+      "function": "two_real_dispcc_carriers_use_source_names_and_selectors",
+      "function_passed": true,
+      "machine": "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off",
+      "migration_commands": [],
+      "module": "test_dp_pll_7nm",
+      "passed": true,
+      "rig": "DpRig"
+    },
+    {
+      "cleanup": {
+        "actually_waited_and_reaped": true,
+        "close_error": null,
+        "created_by_this_fixture": true,
+        "exit_code": 0,
+        "normal_cleanup_uses_sigterm": true,
+        "original_close": "test_camera_gdsc.CameraRig.close",
+        "passed": true,
+        "pid": 313690,
+        "signals": [
+          {
+            "pid": 313690,
+            "signal": "SIGTERM"
+          }
+        ],
+        "signals_to_preexisting_processes": false,
+        "socket_directory_removed": true,
+        "wait_calls": [
+          {
+            "exit_code": 0,
+            "timeout": 5
+          },
+          {
+            "exit_code": 0,
+            "timeout": 5
+          }
+        ]
+      },
+      "constructor_options": {
+        "rpmh": false
+      },
+      "details": {},
+      "evidence": {
+        "cleanup.json": {
+          "bytes": 537,
+          "sha256": "56feb8246ca54195062cbef4315dcb77e716a432f11fea9c2abcc6f5bc2cd144"
+        },
+        "command.json": {
+          "bytes": 687,
+          "sha256": "bd90b055d3bb2005a3bf5227f0479c59ef0e9c6585d10ac2a3a05290ce876a03"
+        },
+        "qemu.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qmp.jsonl": {
+          "bytes": 41713,
+          "sha256": "44879cef22125f41c735597f7654144b4f91decf95b33ee32f49cfe42ecc3bd5"
+        },
+        "qtest.jsonl": {
+          "bytes": 5102,
+          "sha256": "7508d073758d7e1b958df3235e6dd15c28508e25b4300875ae058b5ac2a7426a"
+        }
+      },
+      "fixture": "ordinary-09-system_reset_cancels_transaction_and_replays_mdss_collapse",
+      "function": "system_reset_cancels_transaction_and_replays_mdss_collapse",
+      "function_passed": true,
+      "machine": "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off",
+      "migration_commands": [],
+      "module": "test_dp_pll_7nm",
+      "passed": true,
+      "rig": "DpRig"
+    }
+  ],
+  "data_after": {
+    "/work/qemu-mdss-b1eed-01/source/tb371fc/fixtures/rpmh-reference.json": {
+      "bytes": 35161,
+      "sha256": "3643c21533d446ae42e0f84f71a1b8604cba0da500baf539b10d5c9aa578ddfc"
+    }
+  },
+  "data_before": {
+    "/work/qemu-mdss-b1eed-01/source/tb371fc/fixtures/rpmh-reference.json": {
+      "bytes": 35161,
+      "sha256": "3643c21533d446ae42e0f84f71a1b8604cba0da500baf539b10d5c9aa578ddfc"
+    }
+  },
+  "duration_seconds": 14.291125,
+  "expected_cases": 10,
+  "guest_cpu_executed": false,
+  "inputs_unchanged": true,
+  "malformed_stream_tests_run": false,
+  "migration_tests_run": false,
+  "modules_after": {
+    "test_camera_gdsc": {
+      "bytes": 76459,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_camera_gdsc.py",
+      "sha256": "e3b6464d48fd6358bb04ef2988d454b87ac9a8e52e6cee3074c0f50ac295428f"
+    },
+    "test_dispcc_sm8250": {
+      "bytes": 82933,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_dispcc_sm8250.py",
+      "sha256": "c626ec6135958a43b81bca435bf8ddb1532dc4323f07dee1c9afb6e682d9217e"
+    },
+    "test_dp_pll_7nm": {
+      "bytes": 61809,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_dp_pll_7nm.py",
+      "sha256": "1a04d27e40f81360a23c53dfa075f3baf80573912ba2e68d8aef859d0e482f14"
+    },
+    "test_dsi_pll_7nm": {
+      "bytes": 70160,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_dsi_pll_7nm.py",
+      "sha256": "73c81336b97229657a19958068490102118def404a2afa4d97743ee26ffac36e"
+    },
+    "test_gcc_sm8250": {
+      "bytes": 25670,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_gcc_sm8250.py",
+      "sha256": "f87baaeb28b444f6fcb84092a57e5fcee18e10c34a63dbed138127772ea113d5"
+    },
+    "test_geni_migration": {
+      "bytes": 6760,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_geni_migration.py",
+      "sha256": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8"
+    },
+    "test_geni_uart": {
+      "bytes": 15851,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_geni_uart.py",
+      "sha256": "4ab5857e40f3d320656677812abb86d2683c310764d35baa7a32b4aa53572fbd"
+    },
+    "test_gpucc_sm8250": {
+      "bytes": 45349,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_gpucc_sm8250.py",
+      "sha256": "3fde64d74406729714b4d5c86d21f745a918baf12475858217971c6bcce23967"
+    },
+    "test_mdss_gdsc": {
+      "bytes": 45974,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_mdss_gdsc.py",
+      "sha256": "4b887a03462f666cceb8adbc4bf92edefc9bfaa6239099defd21b2c863292f16"
+    },
+    "test_rpmh_display": {
+      "bytes": 19616,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_rpmh_display.py",
+      "sha256": "eedc4d025763a91e89e0f4fea038054aa16763c4ceb8d303037d3e4d636b5557"
+    },
+    "test_rpmh_sm8250": {
+      "bytes": 27170,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_rpmh_sm8250.py",
+      "sha256": "aa8250a4799da7e6db8cd871d3115d6c3b747baa99cd6aee0c99e3bca1c24baf"
+    }
+  },
+  "modules_before": {
+    "test_camera_gdsc": {
+      "bytes": 76459,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_camera_gdsc.py",
+      "sha256": "e3b6464d48fd6358bb04ef2988d454b87ac9a8e52e6cee3074c0f50ac295428f"
+    },
+    "test_dispcc_sm8250": {
+      "bytes": 82933,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_dispcc_sm8250.py",
+      "sha256": "c626ec6135958a43b81bca435bf8ddb1532dc4323f07dee1c9afb6e682d9217e"
+    },
+    "test_dp_pll_7nm": {
+      "bytes": 61809,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_dp_pll_7nm.py",
+      "sha256": "1a04d27e40f81360a23c53dfa075f3baf80573912ba2e68d8aef859d0e482f14"
+    },
+    "test_dsi_pll_7nm": {
+      "bytes": 70160,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_dsi_pll_7nm.py",
+      "sha256": "73c81336b97229657a19958068490102118def404a2afa4d97743ee26ffac36e"
+    },
+    "test_gcc_sm8250": {
+      "bytes": 25670,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_gcc_sm8250.py",
+      "sha256": "f87baaeb28b444f6fcb84092a57e5fcee18e10c34a63dbed138127772ea113d5"
+    },
+    "test_geni_migration": {
+      "bytes": 6760,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_geni_migration.py",
+      "sha256": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8"
+    },
+    "test_geni_uart": {
+      "bytes": 15851,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_geni_uart.py",
+      "sha256": "4ab5857e40f3d320656677812abb86d2683c310764d35baa7a32b4aa53572fbd"
+    },
+    "test_gpucc_sm8250": {
+      "bytes": 45349,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_gpucc_sm8250.py",
+      "sha256": "3fde64d74406729714b4d5c86d21f745a918baf12475858217971c6bcce23967"
+    },
+    "test_mdss_gdsc": {
+      "bytes": 45974,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_mdss_gdsc.py",
+      "sha256": "4b887a03462f666cceb8adbc4bf92edefc9bfaa6239099defd21b2c863292f16"
+    },
+    "test_rpmh_display": {
+      "bytes": 19616,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_rpmh_display.py",
+      "sha256": "eedc4d025763a91e89e0f4fea038054aa16763c4ceb8d303037d3e4d636b5557"
+    },
+    "test_rpmh_sm8250": {
+      "bytes": 27170,
+      "path": "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_rpmh_sm8250.py",
+      "sha256": "aa8250a4799da7e6db8cd871d3115d6c3b747baa99cd6aee0c99e3bca1c24baf"
+    }
+  },
+  "original_expected_checks_after": {
+    "test_dispcc_sm8250": 42,
+    "test_dp_pll_7nm": 36,
+    "test_dsi_pll_7nm": 36,
+    "test_mdss_gdsc": 20
+  },
+  "original_expected_checks_before": {
+    "test_dispcc_sm8250": 42,
+    "test_dp_pll_7nm": 36,
+    "test_dsi_pll_7nm": 36,
+    "test_mdss_gdsc": 20
+  },
+  "original_expected_checks_modified": false,
+  "original_suite_main_called": false,
+  "out": "/work/qemu-mdss-b1eed-01/attempt001/t/display-provider-regression",
+  "passed": true,
+  "qemu": "/work/qemu-mdss-b1eed-01/build001/qemu-system-aarch64",
+  "qemu_after": {
+    "bytes": 67190912,
+    "sha256": "8f6a4cde346e9c58a4ce329ee0bd412c048c0877d03fd2f31d6e27c32cc3f384"
+  },
+  "qemu_before": {
+    "bytes": 67190912,
+    "sha256": "8f6a4cde346e9c58a4ce329ee0bd412c048c0877d03fd2f31d6e27c32cc3f384"
+  },
+  "runner_after": {
+    "bytes": 14058,
+    "sha256": "c24787f6880e857c338fe3338257325ff796f7e1486430782fed6c13cc781561"
+  },
+  "runner_before": {
+    "bytes": 14058,
+    "sha256": "c24787f6880e857c338fe3338257325ff796f7e1486430782fed6c13cc781561"
+  },
+  "schema": "tb371fc-provider-regression001",
+  "scope": "ordinary-subset",
+  "source": "/work/qemu-mdss-b1eed-01/source"
+}

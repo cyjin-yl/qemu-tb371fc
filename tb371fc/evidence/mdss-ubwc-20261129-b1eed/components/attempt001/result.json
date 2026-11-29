@@ -1,0 +1,399 @@
+{
+  "schema": "tb371fc-mdss-build-v1",
+  "status": "passed",
+  "started_epoch": 1795938201.1530445,
+  "steps": [
+    {
+      "name": "build",
+      "argv": [
+        "sh",
+        "/work/qemu-mdss-b1eed-01/source/tb371fc/scripts/build.sh"
+      ],
+      "started_epoch": 1795938209.872674,
+      "pid": 305946,
+      "returncode": 0,
+      "reaped": true,
+      "ended_epoch": 1795938764.8450112
+    },
+    {
+      "name": "version",
+      "argv": [
+        "/work/qemu-mdss-b1eed-01/build001/qemu-system-aarch64",
+        "--version"
+      ],
+      "started_epoch": 1795938765.987189,
+      "pid": 312293,
+      "returncode": 0,
+      "reaped": true,
+      "ended_epoch": 1795938766.0763974
+    },
+    {
+      "name": "machines",
+      "argv": [
+        "/work/qemu-mdss-b1eed-01/build001/qemu-system-aarch64",
+        "-machine",
+        "help"
+      ],
+      "started_epoch": 1795938766.0766726,
+      "pid": 312295,
+      "returncode": 0,
+      "reaped": true,
+      "ended_epoch": 1795938766.0839405
+    },
+    {
+      "name": "pmic",
+      "argv": [
+        "python3",
+        "-B",
+        "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_pm8150_io.py",
+        "--qemu",
+        "/work/qemu-mdss-b1eed-01/build001/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-mdss-b1eed-01/attempt001/t/pmic"
+      ],
+      "started_epoch": 1795938766.0938497,
+      "pid": 312297,
+      "returncode": 0,
+      "reaped": true,
+      "ended_epoch": 1795938793.798998,
+      "report": {
+        "path": "/work/qemu-mdss-b1eed-01/attempt001/t/pmic/result.json",
+        "bytes": 3065,
+        "sha256": "a6f1db94d36267275aebdd550d83ec05903ca445631dd4b050cdb4434d6c9855"
+      },
+      "expected_groups": 11,
+      "actual_groups": 11,
+      "qualified": true
+    },
+    {
+      "name": "aop-image",
+      "argv": [
+        "python3",
+        "-B",
+        "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_aop_load_state.py",
+        "--qemu",
+        "/work/qemu-mdss-b1eed-01/build001/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-mdss-b1eed-01/attempt001/t/aop-image"
+      ],
+      "started_epoch": 1795938793.8061128,
+      "pid": 312480,
+      "returncode": 0,
+      "reaped": true,
+      "ended_epoch": 1795938819.3582606,
+      "report": {
+        "path": "/work/qemu-mdss-b1eed-01/attempt001/t/aop-image/result.json",
+        "bytes": 5903,
+        "sha256": "c36481460256442390018d1d74da6e473488c23ac0aad1686cf56873c237e4cd"
+      },
+      "expected_groups": 13,
+      "actual_groups": 13,
+      "qualified": true
+    },
+    {
+      "name": "aop-old",
+      "argv": [
+        "python3",
+        "-B",
+        "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_aop_reference.py",
+        "--qemu",
+        "/work/qemu-mdss-b1eed-01/build001/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-mdss-b1eed-01/attempt001/t/aop-old"
+      ],
+      "started_epoch": 1795938819.3591936,
+      "pid": 312695,
+      "returncode": 0,
+      "reaped": true,
+      "ended_epoch": 1795938853.64438,
+      "report": {
+        "path": "/work/qemu-mdss-b1eed-01/attempt001/t/aop-old/result.json",
+        "bytes": 11266,
+        "sha256": "e7fc634ff4d44d1d1439497dcda4b669bf84d15687257a52379cfd2a556fa892"
+      },
+      "expected_groups": 30,
+      "actual_groups": 30,
+      "qualified": true
+    },
+    {
+      "name": "spmi-old",
+      "argv": [
+        "python3",
+        "-B",
+        "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_spmi_pmic_arb.py",
+        "--qemu",
+        "/work/qemu-mdss-b1eed-01/build001/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-mdss-b1eed-01/attempt001/t/spmi-old"
+      ],
+      "started_epoch": 1795938853.65764,
+      "pid": 313132,
+      "returncode": 0,
+      "reaped": true,
+      "ended_epoch": 1795938877.328884,
+      "report": {
+        "path": "/work/qemu-mdss-b1eed-01/attempt001/t/spmi-old/result.json",
+        "bytes": 3145,
+        "sha256": "318fda7b336b85c3df99d80079f4e0feb33fbaeb661daeace72d869361dca693"
+      },
+      "expected_groups": 26,
+      "actual_groups": 26,
+      "qualified": true
+    },
+    {
+      "name": "mdss-ubwc",
+      "argv": [
+        "python3",
+        "-B",
+        "/work/qemu-mdss-b1eed-01/source/tb371fc/tests/test_mdss_ubwc.py",
+        "--qemu",
+        "/work/qemu-mdss-b1eed-01/build001/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-mdss-b1eed-01/attempt001/t/mdss-ubwc"
+      ],
+      "started_epoch": 1795938877.3440015,
+      "pid": 313432,
+      "returncode": 0,
+      "reaped": true,
+      "ended_epoch": 1795938893.9130847,
+      "report": {
+        "path": "/work/qemu-mdss-b1eed-01/attempt001/t/mdss-ubwc/result.json",
+        "bytes": 29241,
+        "sha256": "0571a0692975feee882090412aa248ea39a22ea6aa6017b550c62e4dd28873d4"
+      },
+      "expected_groups": 12,
+      "actual_groups": 12,
+      "qualified": true
+    },
+    {
+      "name": "display-provider-regression",
+      "argv": [
+        "python3",
+        "-B",
+        "/work/qemu-mdss-b1eed-01/provider-regression001.py",
+        "--qemu",
+        "/work/qemu-mdss-b1eed-01/build001/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-mdss-b1eed-01/attempt001/t/display-provider-regression",
+        "--source",
+        "/work/qemu-mdss-b1eed-01/source"
+      ],
+      "started_epoch": 1795938893.9144192,
+      "pid": 313590,
+      "returncode": 0,
+      "reaped": true,
+      "ended_epoch": 1795938910.22065,
+      "report": {
+        "path": "/work/qemu-mdss-b1eed-01/attempt001/t/display-provider-regression/result.json",
+        "bytes": 26802,
+        "sha256": "6dae36d091dcfdcbd0f8c286e614680d0c1be221390a07f0cddaa0da884f868d"
+      },
+      "expected_groups": 10,
+      "actual_groups": 10,
+      "qualified": true
+    }
+  ],
+  "full_linux_guest_started": false,
+  "source": {
+    "commit": "3d0d50201f2e84f3e94c0badeec2afa0d1cd3bb9",
+    "tree": "34b20a263098adc183259de0ff734b749b793d02",
+    "copy_base_commit": "fa91c24b84947179a114abc7921f969011fe90bd",
+    "overlaid_paths": [
+      ".github/workflows/tb371fc.yml",
+      "hw/arm/lenovo-tb371fc.c",
+      "hw/misc/meson.build",
+      "hw/misc/qcom-pm8150-io.c",
+      "hw/misc/qcom-sm8250-mdss-ubwc.c",
+      "include/hw/misc/qcom-sm8250-mdss-ubwc.h",
+      "tb371fc/docs/mdss-ubwc-reference.md",
+      "tb371fc/tests/test_mdss_ubwc.py",
+      "tb371fc/tests/test_pm8150_io.py"
+    ],
+    "complete_git_manifest": true
+  },
+  "tests_expected": [
+    {
+      "name": "pmic",
+      "script": "test_pm8150_io.py",
+      "expected_groups": 11
+    },
+    {
+      "name": "aop-image",
+      "script": "test_aop_load_state.py",
+      "expected_groups": 13
+    },
+    {
+      "name": "aop-old",
+      "script": "test_aop_reference.py",
+      "expected_groups": 30
+    },
+    {
+      "name": "spmi-old",
+      "script": "test_spmi_pmic_arb.py",
+      "expected_groups": 26
+    },
+    {
+      "name": "mdss-ubwc",
+      "script": "test_mdss_ubwc.py",
+      "expected_groups": 12
+    },
+    {
+      "name": "display-provider-regression",
+      "script": "provider-regression001.py",
+      "expected_groups": 10,
+      "external": true,
+      "extra_args": [
+        "--source",
+        "/work/qemu-mdss-b1eed-01/source"
+      ]
+    }
+  ],
+  "controller": {
+    "path": "/work/qemu-mdss-b1eed-01/controller001.py",
+    "bytes": 7564,
+    "sha256": "88ccfd7603b97cb41306790605407572f0fe9db8bfdd1b68ce9cc253718f1591"
+  },
+  "payload": {
+    "path": "/work/qemu-mdss-b1eed-01/source-payload.json",
+    "bytes": 2393721,
+    "sha256": "db55caaee9ff36defed8a0950bb61612db66f547ec232769bf62e2a5cf28c387"
+  },
+  "external_controllers": [
+    {
+      "path": "/work/qemu-mdss-b1eed-01/provider-regression001.py",
+      "bytes": 14058,
+      "sha256": "c24787f6880e857c338fe3338257325ff796f7e1486430782fed6c13cc781561"
+    }
+  ],
+  "protected_inputs": [
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+      "bytes": 67151064,
+      "sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/qualification003/result.json",
+      "bytes": 12461,
+      "sha256": "b9978792a918ac56fa4db8610b61ad5e50cb231d3da8fee0273b3e40e6e3838f"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/attempt002/result.json",
+      "bytes": 7854,
+      "sha256": "98b50f5f4a38135040a85d29aa07693d5851ec54c4f0eb79509927dde8631f62"
+    },
+    {
+      "path": "/work/qemu-pmic-aop-b1eed-01/source-identity.json",
+      "bytes": 1303,
+      "sha256": "8ab21ced880c3def778d05ccbd706393e3991b0a7f80f011df3d2d859615610d"
+    }
+  ],
+  "source_manifest": {
+    "path": "/work/qemu-mdss-b1eed-01/source-manifest.json",
+    "bytes": 2348934,
+    "sha256": "3107e7e1969d22591c3430b3913e78293eaacc0c305cc6164828a80087ee98af"
+  },
+  "source_blob_count": 14729,
+  "source_submodule_entries": [
+    {
+      "path": "roms/QemuMacDrivers",
+      "mode": "160000",
+      "type": "commit",
+      "oid": "90c488d5f4a407342247b9ea869df1c2d9c8e266"
+    },
+    {
+      "path": "roms/SLOF",
+      "mode": "160000",
+      "type": "commit",
+      "oid": "47457c9078a217150aa1634f2657e6804fbde467"
+    },
+    {
+      "path": "roms/edk2",
+      "mode": "160000",
+      "type": "commit",
+      "oid": "4dfdca63a93497203f197ec98ba20e2327e4afe4"
+    },
+    {
+      "path": "roms/ipxe",
+      "mode": "160000",
+      "type": "commit",
+      "oid": "4bd064de239dab2426b31c9789a1f4d78087dc63"
+    },
+    {
+      "path": "roms/openbios",
+      "mode": "160000",
+      "type": "commit",
+      "oid": "e5ac46dd24e6216c36aa80462af25457e7029440"
+    },
+    {
+      "path": "roms/opensbi",
+      "mode": "160000",
+      "type": "commit",
+      "oid": "74434f255873d74e56cc50aa762d1caf24c099f8"
+    },
+    {
+      "path": "roms/qboot",
+      "mode": "160000",
+      "type": "commit",
+      "oid": "8ca302e86d685fa05b16e2b208888243da319941"
+    },
+    {
+      "path": "roms/qemu-palcode",
+      "mode": "160000",
+      "type": "commit",
+      "oid": "99d9b4dcf27d7fbcbadab71bdc88ef6531baf6bf"
+    },
+    {
+      "path": "roms/seabios",
+      "mode": "160000",
+      "type": "commit",
+      "oid": "b52ca86e094d19b58e2304417787e96b940e39c6"
+    },
+    {
+      "path": "roms/seabios-hppa",
+      "mode": "160000",
+      "type": "commit",
+      "oid": "6d6a72c218f6bf6b0e0b6a8bd26c5c67ba3ad2e0"
+    },
+    {
+      "path": "roms/skiboot",
+      "mode": "160000",
+      "type": "commit",
+      "oid": "785a5e3070a86e18521e62fe202b87209de30fa2"
+    },
+    {
+      "path": "roms/u-boot",
+      "mode": "160000",
+      "type": "commit",
+      "oid": "840658b093976390e9537724f802281c9c8439f5"
+    },
+    {
+      "path": "roms/u-boot-sam460ex",
+      "mode": "160000",
+      "type": "commit",
+      "oid": "1e5f4a1607cc6713d27ffe48dd9de84e69cfc1c2"
+    },
+    {
+      "path": "roms/vbootrom",
+      "mode": "160000",
+      "type": "commit",
+      "oid": "1c8e9510b22c5b0fd7d7753f08042a4bcbd2939d"
+    },
+    {
+      "path": "tests/lcitool/libvirt-ci",
+      "mode": "160000",
+      "type": "commit",
+      "oid": "5176e136ab11e275eb9f57c3d5c80e77af6507cb"
+    }
+  ],
+  "source_copy_policy": "only complete target Git manifest; every blob checked before copy; no inherited untracked files",
+  "binary": {
+    "path": "/work/qemu-mdss-b1eed-01/build001/qemu-system-aarch64",
+    "bytes": 67190912,
+    "sha256": "8f6a4cde346e9c58a4ce329ee0bd412c048c0877d03fd2f31d6e27c32cc3f384"
+  },
+  "source_blobs_unchanged": true,
+  "binary_unchanged": true,
+  "protected_inputs_unchanged": true,
+  "qualified_groups": 102,
+  "ended_epoch": 1795938914.9661589
+}
