@@ -1,0 +1,330 @@
+{
+  "schema_version": 1,
+  "suite": "AOP reference QDSS vote peer",
+  "machine": "tb371fc,ufs-enabled=off,aop-profile=reference-qdss-vote",
+  "expected_checks": 30,
+  "qemu_sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5",
+  "test_sha256": "447cc07b5ae45d5b1e669757961d60a7f01928c48c8ad9a6bd60916030ecbc1d",
+  "expected_completed_migrations": 6,
+  "expected_rejected_migrations": 2,
+  "scope": "Real QTest/IPCC/GIC, logical GPIO votes and process migration; no physical frequency or AOP firmware claim",
+  "guest_cpu_executed": false,
+  "ipcc_output_intercepted": false,
+  "checks": [
+    {
+      "name": "initialized_reference_descriptor",
+      "passed": true,
+      "reference_geometry": {
+        "rx": 256,
+        "tx": 512,
+        "mailbox_bytes": 256
+      }
+    },
+    {
+      "name": "link_requires_actual_ack_and_doorbell",
+      "passed": true
+    },
+    {
+      "name": "channel_requires_both_sides_ack",
+      "passed": true
+    },
+    {
+      "name": "premature_packet_is_not_handshake_completion",
+      "passed": true
+    },
+    {
+      "name": "wrong_ipcc_route_cannot_activate_peer",
+      "passed": true
+    },
+    {
+      "name": "payload_and_length_require_a_new_doorbell",
+      "passed": true
+    },
+    {
+      "name": "vendor_96_byte_qdss_vote_drives_output",
+      "passed": true,
+      "actual_gpio_output_observed": "qdss-vote",
+      "padding_byte": 165
+    },
+    {
+      "name": "sixty_four_byte_frames_keep_votes_independent",
+      "passed": true,
+      "actual_gpio_output_observed": "qdss-ao-vote",
+      "both_votes_independently_changed": true
+    },
+    {
+      "name": "duplicate_doorbells_do_not_replay",
+      "passed": true,
+      "doorbells_before_consumption": 5,
+      "doorbells_after_consumption": 5
+    },
+    {
+      "name": "unsupported_services_are_not_consumed",
+      "passed": true,
+      "rejected_commands": 4
+    },
+    {
+      "name": "unsupported_levels_are_not_consumed",
+      "passed": true,
+      "rejected_values": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        -1,
+        4294967296
+      ]
+    },
+    {
+      "name": "malformed_and_extra_commands_are_not_consumed",
+      "passed": true,
+      "rejected_commands": 6
+    },
+    {
+      "name": "invalid_length_and_missing_nul_are_not_consumed",
+      "passed": true,
+      "invalid_lengths_or_no_nul": 6
+    },
+    {
+      "name": "modified_descriptor_and_bounds_are_not_trusted",
+      "passed": true,
+      "rejected_descriptor_alterations": 11
+    },
+    {
+      "name": "fabricated_ack_bytes_cannot_create_connected_phase",
+      "passed": true
+    },
+    {
+      "name": "close_preserves_votes_and_refuses_staged_message",
+      "passed": true
+    },
+    {
+      "name": "masked_completion_uses_real_ipcc_and_gic",
+      "passed": true,
+      "gic_intid": 261,
+      "ipcc_output_intercepted": false
+    },
+    {
+      "name": "stale_irq_cannot_ack_an_unknown_packet",
+      "passed": true
+    },
+    {
+      "name": "reset_cancels_work_and_reinitializes_only_reference_ranges",
+      "passed": true
+    },
+    {
+      "name": "ipcc_full_retry_never_replays_service",
+      "passed": true,
+      "filled_ipcc_entries": 4096,
+      "actual_service_executions": 1
+    },
+    {
+      "name": "migrate_idle_votes_and_outputs",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 5000,
+      "target_virtual_ns_before_migration": 5000,
+      "votes_and_actual_gpio_restored": true,
+      "post_migration_off_request_consumed": true
+    },
+    {
+      "name": "migrate_pending_message_exactly_once",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 3999,
+      "target_virtual_ns_before_migration": 3999,
+      "remaining_virtual_ns": 1,
+      "service_execution_count": 1
+    },
+    {
+      "name": "migrate_pending_link_handshake",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 500,
+      "target_virtual_ns_before_migration": 500,
+      "pending_link_completed_then_channel_opened": true
+    },
+    {
+      "name": "migrate_unknown_packet_remains_unconsumed",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 4000,
+      "target_virtual_ns_before_migration": 4000,
+      "unknown_packet_retained": true,
+      "guest_cleanup_was_not_counted_as_peer_completion": true
+    },
+    {
+      "name": "migrate_masked_reply_preserves_real_ipcc_pending",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 4000,
+      "target_virtual_ns_before_migration": 4000,
+      "masked_ipcc_latch_restored": true,
+      "gic_intid": 261,
+      "ipcc_output_intercepted": false
+    },
+    {
+      "name": "migrate_pending_full_ipcc_notification",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 54000,
+      "target_virtual_ns_before_migration": 54000,
+      "notification_retry_restored": true,
+      "remaining_virtual_ns": 50000,
+      "service_execution_count": 1
+    },
+    {
+      "name": "reject_none_to_reference_migration",
+      "passed": true,
+      "source_profile": "tb371fc,ufs-enabled=off,aop-profile=none",
+      "target_profile": "tb371fc,ufs-enabled=off,aop-profile=reference-qdss-vote",
+      "expected_rejection": true,
+      "destination_exit": 1,
+      "source_migration": {
+        "status": "failed",
+        "error-desc": "Failed to flush QEMUFile: Unable to write to socket: Broken pipe"
+      },
+      "destination_stderr": "qemu-system-aarch64: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-aop-msgram': 1 != 0\n",
+      "profile_equality_marker_rejected": true,
+      "expected_profile_comparison": "device 'qcom-aop-msgram': 1 != 0"
+    },
+    {
+      "name": "reject_reference_to_none_migration",
+      "passed": true,
+      "source_profile": "tb371fc,ufs-enabled=off,aop-profile=reference-qdss-vote",
+      "target_profile": "tb371fc,ufs-enabled=off,aop-profile=none",
+      "expected_rejection": true,
+      "destination_exit": 1,
+      "source_migration": {
+        "status": "failed",
+        "error-desc": "Failed to flush QEMUFile: Unable to write to socket: Broken pipe"
+      },
+      "destination_stderr": "qemu-system-aarch64: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-aop-msgram': 0 != 1\n",
+      "profile_equality_marker_rejected": true,
+      "expected_profile_comparison": "device 'qcom-aop-msgram': 0 != 1"
+    },
+    {
+      "name": "default_and_explicit_none_keep_raw_sram",
+      "passed": true,
+      "default_and_explicit_none_tested": true,
+      "raw_sram_reset_retention": true
+    },
+    {
+      "name": "invalid_profile_is_rejected",
+      "passed": true,
+      "returncode": 1
+    }
+  ],
+  "migrations": [
+    {
+      "name": "migrate_idle_votes_and_outputs",
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 5000,
+      "target_virtual_ns_before_migration": 5000,
+      "votes_and_actual_gpio_restored": true,
+      "post_migration_off_request_consumed": true
+    },
+    {
+      "name": "migrate_pending_message_exactly_once",
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 3999,
+      "target_virtual_ns_before_migration": 3999,
+      "remaining_virtual_ns": 1,
+      "service_execution_count": 1
+    },
+    {
+      "name": "migrate_pending_link_handshake",
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 500,
+      "target_virtual_ns_before_migration": 500,
+      "pending_link_completed_then_channel_opened": true
+    },
+    {
+      "name": "migrate_unknown_packet_remains_unconsumed",
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 4000,
+      "target_virtual_ns_before_migration": 4000,
+      "unknown_packet_retained": true,
+      "guest_cleanup_was_not_counted_as_peer_completion": true
+    },
+    {
+      "name": "migrate_masked_reply_preserves_real_ipcc_pending",
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 4000,
+      "target_virtual_ns_before_migration": 4000,
+      "masked_ipcc_latch_restored": true,
+      "gic_intid": 261,
+      "ipcc_output_intercepted": false
+    },
+    {
+      "name": "migrate_pending_full_ipcc_notification",
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 54000,
+      "target_virtual_ns_before_migration": 54000,
+      "notification_retry_restored": true,
+      "remaining_virtual_ns": 50000,
+      "service_execution_count": 1
+    }
+  ],
+  "rejected_migrations": [
+    {
+      "name": "reject_none_to_reference_migration",
+      "source_profile": "tb371fc,ufs-enabled=off,aop-profile=none",
+      "target_profile": "tb371fc,ufs-enabled=off,aop-profile=reference-qdss-vote",
+      "expected_rejection": true,
+      "destination_exit": 1,
+      "source_migration": {
+        "status": "failed",
+        "error-desc": "Failed to flush QEMUFile: Unable to write to socket: Broken pipe"
+      },
+      "destination_stderr": "qemu-system-aarch64: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-aop-msgram': 1 != 0\n",
+      "profile_equality_marker_rejected": true,
+      "expected_profile_comparison": "device 'qcom-aop-msgram': 1 != 0"
+    },
+    {
+      "name": "reject_reference_to_none_migration",
+      "source_profile": "tb371fc,ufs-enabled=off,aop-profile=reference-qdss-vote",
+      "target_profile": "tb371fc,ufs-enabled=off,aop-profile=none",
+      "expected_rejection": true,
+      "destination_exit": 1,
+      "source_migration": {
+        "status": "failed",
+        "error-desc": "Failed to flush QEMUFile: Unable to write to socket: Broken pipe"
+      },
+      "destination_stderr": "qemu-system-aarch64: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-aop-msgram': 0 != 1\n",
+      "profile_equality_marker_rejected": true,
+      "expected_profile_comparison": "device 'qcom-aop-msgram': 0 != 1"
+    }
+  ],
+  "passed": true,
+  "all_passed": true,
+  "elapsed_seconds": 30.647,
+  "completed_migrations": 6,
+  "rejected_migration_attempts": 2
+}

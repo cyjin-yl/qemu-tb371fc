@@ -1,0 +1,82 @@
+{
+  "schema": "tb371fc-pmic-aop-build-scope-summary-v1",
+  "derived_summary": true,
+  "compiled_commit": "fa91c24b84947179a114abc7921f969011fe90bd",
+  "compiled_tree": "b4507932aff69027c1323ae9e49660f3632ddd7c",
+  "test_commit": "1fa7d8f86a3da9ec1dfd87e8097d9899e25d3fbb",
+  "test_tree": "37a36f6e4c3a868c34432c954581ab50acd86ae2",
+  "source_archive": {
+    "bytes": 202598400,
+    "sha256": "f8ca5ea39daee61c9e5c2f6855d8164610147666a48a03c7b40e91b2a18abc55",
+    "producer_reaped": true,
+    "consumer_reaped": true
+  },
+  "source_export_receipt_sha256": "8e4d5188fb50619ea249152535dbb89e94660079d5dda7b79e54615f5040e49d",
+  "binary": {
+    "path": "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+    "bytes": 67151064,
+    "sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5"
+  },
+  "overall_attempt002_status": "failed",
+  "build_step": {
+    "name": "build",
+    "argv": [
+      "sh",
+      "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/scripts/build.sh"
+    ],
+    "started": 1795934884.9171197,
+    "pid": 295310,
+    "returncode": 0,
+    "reaped": true,
+    "ended": 1795935315.9229867
+  },
+  "version_step": {
+    "name": "version",
+    "argv": [
+      "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+      "--version"
+    ],
+    "started": 1795935316.0397956,
+    "pid": 301724,
+    "returncode": 0,
+    "reaped": true,
+    "ended": 1795935316.0770369
+  },
+  "machine_help_step": {
+    "name": "machines",
+    "argv": [
+      "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+      "-machine",
+      "help"
+    ],
+    "started": 1795935316.077377,
+    "pid": 301726,
+    "returncode": 0,
+    "reaped": true,
+    "ended": 1795935316.0841057
+  },
+  "model_sources_changed_after_build": false,
+  "test_only_followup": [
+    "tb371fc/tests/test_pm8150_io.py"
+  ],
+  "local_qualified_groups": 80,
+  "public_ci_verified_by_this_package": false,
+  "full_linux_guest_started": false,
+  "retained_failures": [
+    {
+      "attempt": "001",
+      "receipt": "attempt001-result.json",
+      "reason": "Missing Python ensurepip/venv before configuration; build environment repaired."
+    },
+    {
+      "attempt": "002",
+      "receipt": "attempt002-result.json",
+      "pmic_result": "attempt002-pmic-result.json",
+      "failed_groups": [
+        "usb_and_io_profiles_have_disjoint_stable_apids",
+        "missing_io_profile_rejects_migration"
+      ],
+      "reason": "Child USB global was overwritten by board setup; migration rejection wording expected an obsolete message."
+    }
+  ]
+}
