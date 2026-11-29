@@ -79,6 +79,12 @@ class DpuRig(Rig):
             self.process = subprocess.Popen(command, stdin=subprocess.DEVNULL,
                                              stdout=self.logs['qemu.stdout'],
                                              stderr=self.logs['qemu.stderr'])
+            # Read the actual QEMU process, not the docker/host wrapper.
+            stat = Path(f'/proc/{self.process.pid}/stat').read_text()
+            nice = int(stat[stat.rfind(')') + 2:].split()[16])
+            put_json(self.directory / 'child.json', {'pid': self.process.pid,
+                     'nice': nice, 'created_by_this_fixture': True,
+                     'signals_to_preexisting_processes': False})
             self.peers['qmp'] = self.connect('m', 'qmp')
             greeting = json.loads(self.peers['qmp'].receive())
             self.record({'qmp_receive': greeting})
@@ -120,7 +126,10 @@ class DpuRig(Rig):
 
     def clocks(self, step=True):
         for command, _branch in CLOCKS:
-            self.put(CC + command + 4, 0x100001)
+            # Pixel RCGs have no HW_CLK_CTRL bit; AHB/MDP do.
+            config = 0x100001 if command in (0x22bc, 0x20c8) else 1
+            self.put(CC + command + 4, config)
+            assert self.get(CC + command + 4) == config
             self.put(CC + command, 3)
         if step:
             self.step(1000)
@@ -266,14 +275,16 @@ def component(r, checks):
     assert after['frames-rendered'] == before['frames-rendered']
     assert after['underruns'] == before['underruns'] + 1
     assert after['dma-faults'] > before['dma-faults']
-    assert r.get(CB + 0x58) != 0  # actual SMMU context fault status
+    assert r.get(CB + 0x58) & (1 << 1)  # real translation fault, not AArch64 bit
+    assert r.get(CB + 0x60, 'q') == BAD
     assert r.r(0x1014) & 0x14000000 == 0x14000000
     assert r.dump('fault-keeps-last-complete-frame') == expected2
     checks.append('unmapped-iova-real-smmu-fault-underrun-no-partial-frame')
     # A real context fault is sticky with HUPCF=0. Acknowledge FSR before
     # expecting the same stream to resume successful DMA.
     r.put(CB + 0x58, 0xffffffff)
-    assert r.get(CB + 0x58) == 0
+    # FSR read-only bit 10 mirrors the configured CBA2R.RW64 context.
+    assert r.get(CB + 0x58) == 0x400
     r.w(0x25014, IOVA)
     r.w(0x25018, IOVA)
     r.w(0x2018, 1 << 11)

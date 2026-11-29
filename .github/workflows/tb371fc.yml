@@ -510,6 +510,7 @@ jobs:
             ${{ runner.temp }}/tb371fc-results/
             !${{ runner.temp }}/tb371fc-results/mdss-rsc/**/*.migration
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.mig
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.qcow2
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.raw
             !${{ runner.temp }}/tb371fc-results/pm8150-rtc-time/**/*.mig

@@ -376,13 +376,28 @@ def profile_rejection(args, out, name, source_kind, target_kind):
             pass
         assert target.wait_exit(10) == 1
         log = target.stderr()
-        expected = "handoff_profile" if {source_kind, target_kind} == {
-            "awake", "unknown"} else "reference_identity"
-        assert expected in log and "failed to load" in log, log
+        if {source_kind, target_kind} == {"awake", "unknown"}:
+            expected = "handoff_profile"
+            device = "qcom-sm8250-mdss-rsc"
+            target_value = int(target_kind == "awake")
+            source_value = int(source_kind == "awake")
+        else:
+            expected = "reference_identity"
+            device = "qcom-mdss-gdsc"
+            target_value = 0x4D445331 if target_kind in ("off", "legacy") else 0x4D445332
+            source_value = 0x4D445331 if source_kind in ("off", "legacy") else 0x4D445332
+        # VMSTATE_UINT32_EQUAL identifies the owning section and the hexadecimal
+        # target/source values. It does not print the field name.
+        assert target_value != source_value
+        diagnostic = (f"error while loading state for instance 0x0 of device '{device}': "
+                      f"{target_value:x} != {source_value:x}\n")
+        assert "load of migration failed:" in log and diagnostic in log, log
         assert sha(stream) == digest
         return {"source": source_kind, "target": target_kind,
                 "stream_sha256": digest, "payload_modified": False,
-                "expected_failed_field": expected, "exit_code": 1}
+                "expected_failed_field": expected, "expected_failed_device": device,
+                "expected_target_value": target_value, "expected_source_value": source_value,
+                "migration_diagnostic": diagnostic.strip(), "exit_code": 1}
     finally:
         target.close()
 
