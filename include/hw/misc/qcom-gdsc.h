@@ -12,17 +12,19 @@ enum {
     QCOM_GDSC_HW_STATUS,
     QCOM_GDSC_DOMAIN_CONTROL,
     QCOM_GDSC_SW_RESET,
+    QCOM_GDSC_CONFIG_STATUS,
     QCOM_GDSC_NUM_REGIONS,
 };
 
 #define QCOM_GDSC_REGISTER_SIZE 4
 
 /*
- * Four independent optional register windows; map only captured addresses.
- * CONTROL: RW bits 0, 1, 11, 12..15; read-only digital power-on at bit 31.
+ * Five independent optional register windows; map only sourced addresses.
+ * CONTROL: RW bits 0, 1, 11, 12..23; read-only digital power-on at bit 31.
  * HW_STATUS: read-only bit 31, the same digital state as CONTROL.
  * DOMAIN_CONTROL: RW clamp bit 0 and reset bit 4.
  * SW_RESET: RW reset bit 0.
+ * CONFIG_STATUS: read-only power-up/down complete at bits 16/15.
  *
  * "hw-enable" and "external-vote" are one-bit reference GPIO inputs.
  * "parent-known" / "parent-on" carry modeled upstream availability.

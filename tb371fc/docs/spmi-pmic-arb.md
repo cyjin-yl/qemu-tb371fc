@@ -64,10 +64,10 @@ map entries are zero, so both upstream and vendor drivers skip them.
 
 | Reference APID | PPID | SID / peripheral | Write EE | IRQ owner | Implemented data |
 | ---: | ---: | --- | ---: | --- | --- |
-| 0 | 0x001 | 0 / 0x01 | 0 | none | PM8150 identity subset |
-| 1 | 0x201 | 2 / 0x01 | 0 | none | PM8150B type/subtype |
-| 2 | 0x401 | 4 / 0x01 | 0 | none | PM8150L type/subtype |
-| 3 | 0xa01 | 10 / 0x01 | 0 | none | PM8009 type/subtype |
+| 0 | 0x001 | 0 / 0x01 | 0 | none | PM8150 reference identity |
+| 1 | 0x201 | 2 / 0x01 | 0 | none | PM8150B reference identity |
+| 2 | 0x401 | 4 / 0x01 | 0 | none | PM8150L reference identity |
+| 3 | 0xa01 | 10 / 0x01 | 0 | none | PM8009 reference identity |
 | 4 | 0xffe | 15 / 0xfe | 0 | EE0 | opt-in synthetic IRQ peripheral |
 | 5 | 0xffd | 15 / 0xfd | 1 | EE1 | opt-in synthetic IRQ peripheral |
 
@@ -83,11 +83,31 @@ All four primary identity endpoints expose PMIC_TYPE at address 0x104 as
 The subtype values are inferred by combining captured DT names with the
 primary Linux definitions. They are not native register captures.
 
-The firmware-derived PM8150 revision 3.0 supplies reference bytes 0x102=0
-and 0x103=3 at SID0. REV1, REV2, fabrication IDs and the other PMICs'
-revision bytes remain unknown and fail access. No revision zero is invented
-for them. The unresolved pmxprairie SID8/9 pair is not aliased to PMK8002.
-The secondary SID identity/peripheral banks are not populated.
+Linux 6.12.114 `pmic_spmi_load_revid()` reads TYPE, SUBTYPE, REV2, REV3
+and REV4 in that order. A failed REV2 read at 0x101 aborts the base PMIC
+probe with `-EIO` and prevents its secondary SID from obtaining revision
+information. The reference map therefore implements these exact five
+identity bytes for each of its four base PMIC endpoints:
+
+| SID | REV2 / 0x101 | Minor / 0x102 | Major / 0x103 | Revision provenance |
+| ---: | ---: | ---: | ---: | --- |
+| 0 | 0 | 0 | 3 | Existing firmware-derived 3.0; synthetic REV2 |
+| 2 | 0 | 0 | 1 | Synthetic reference 1.0 |
+| 4 | 0 | 0 | 1 | Synthetic reference 1.0 |
+| 10 | 0 | 0 | 1 | Synthetic reference 1.0 |
+
+These fixed values describe the explicitly selected virtual reference;
+they do not establish the physical PMIC revisions. The primary driver's
+PM8941/PM8226 major-version correction and PM8110 minor-version correction
+do not apply to these four subtypes. This identity completion permits the
+driver's revision-read sequence; it does not implement the PMIC child
+devices or their revision-dependent hardware behavior.
+
+REV1 at 0x100, fabrication IDs and every other unimplemented identity byte
+still fail access. Identity writes also fail without changing any byte.
+The unresolved pmxprairie SID8/9 pair is not aliased to PMK8002. The
+secondary SID identity/peripheral banks are not populated. The board still
+defaults to `spmi-profile=off`.
 
 This boundary matters to guest behavior: a revid driver that asks for an
 unknown byte receives an ordinary failed SPMI transaction, and may decline
@@ -185,9 +205,15 @@ data remain immutable.
 VMState preserves all channel state, command-time write snapshots, absolute
 virtual deadlines, input levels, interrupt configuration and both latch
 layers. Loading requires the same execution environment, synthetic-endpoint
-profile and transaction delay. The positive migration test transfers a
+profile and transaction delay. The existing `profile_key` identity now
+uses base 0x50010000 for the completed revision map. Its existing
+`VMSTATE_UINT32_EQUAL` check rejects migration to or from the earlier
+0x50000000 partial map without changing the stream structure. This key is
+independent of the unchanged guest-visible arbiter VERSION 0x50000000.
+The positive migration test transfers a
 raised IRQ and an incomplete enable-clear transaction, and checks that it
-finishes only at the remaining deadline after resume.
+finishes only at the remaining deadline after resume. It also reads all
+four complete reference identities before and after migration.
 
 ## Validation
 
@@ -197,17 +223,19 @@ QEMU memory regions and peripheral state, and uses actual QEMU migration.
 It does not substitute a fake guest kernel or make a Linux driver success
 claim.
 
-The script currently defines 25 checks covering geometry/identity provenance,
+The script currently defines 26 checks covering geometry/identity provenance,
+the Linux single-byte revision-read sequence for all four base APIDs,
 byte packing, data snapshots, ownership, strict errors, atomic failure,
 malformed MMIO, IRQ configuration/ACK/masking/polarity/level handling,
 reset, the opt-in boundary, EE1 isolation and in-flight migration.
-The [actual 25/25 receipt](../evidence/verified-20261123-0820/public-47/39-spmi-pmic-arb/fixtures/data/result.json)
+The historical [actual 25/25 receipt](../evidence/verified-20261123-0820/public-47/39-spmi-pmic-arb/fixtures/data/result.json)
 records successful execution against frozen QEMU SHA-256
 `87f52240ff55e0b60a87e9a0dc57b76dff75e653f3dbe1d5dbdc64b2b7d9ac89`.
 The [unified acceptance record](../evidence/verified-20261123-0820/final-verification.json)
-also records the complete 47-gate run. These results cover the explicit
-reference configuration described above; they do not establish a native
-VERSION, APID table or complete PMIC implementation.
+also records the complete 47-gate run. Those receipts predate the completed
+revision map and do not verify the current 26-check suite. Neither the old
+nor the current scope establishes a native VERSION, APID table or complete
+PMIC implementation.
 
 Run inside the development container, against a frozen binary:
 
