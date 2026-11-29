@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /*
- * SM8250 GENI I2C empty-bus reference controller.
+ * SM8250 GENI I2C empty-bus and optional FIFO reference controller.
  * This interface describes a virtual policy, not captured firmware or slaves.
  */
 #ifndef HW_MISC_QCOM_SM8250_GENI_I2C_H
@@ -20,6 +20,10 @@ OBJECT_DECLARE_SIMPLE_TYPE(QcomGeniI2CState, QCOM_SM8250_GENI_I2C)
 #define QCOM_GENI_I2C_PROFILE_BYTES 64
 #define QCOM_GENI_I2C_VMSTATE_BYTES 305
 #define QCOM_GENI_I2C_PROFILE_ID UINT32_C(0x47493231)
+/* Explicit native ten-controller topology; not a silicon identity. */
+#define QCOM_GENI_I2C_NATIVE_SE4_PROFILE_ID UINT32_C(0x47493431)
+#define QCOM_GENI_I2C_FIFO_PROFILE_ID UINT32_C(0x47494631)
+#define QCOM_GENI_I2C_NATIVE_SE4_FIFO_PROFILE_ID UINT32_C(0x47494632)
 #define QCOM_GENI_I2C_FW_REVISION UINT32_C(0x00000300)
 #define QCOM_GENI_I2C_HW_PARAM UINT32_C(0x20100000)
 #define QCOM_GENI_I2C_IOS_IDLE UINT32_C(3)
@@ -47,5 +51,7 @@ typedef struct QcomGeniI2CInstance {
 unsigned qcom_geni_i2c_instance_count(void);
 const QcomGeniI2CInstance *qcom_geni_i2c_instance_at(unsigned index);
 const QcomGeniI2CInstance *qcom_geni_i2c_instance_by_id(uint32_t id);
+/* Appended only by the explicit native SE4 machine option. */
+const QcomGeniI2CInstance *qcom_geni_i2c_native_se4_instance(void);
 
 #endif

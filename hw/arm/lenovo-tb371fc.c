@@ -48,6 +48,7 @@
 #include "hw/intc/qcom-pdc.h"
 #include "hw/misc/qcom-sm8250-gcc.h"
 #include "hw/misc/qcom-sm8250-geni-i2c.h"
+#include "hw/i2c/mm8013.h"
 #include "hw/misc/qcom-sm8250-gpucc.h"
 #include "hw/misc/qcom-sm8250-npucc.h"
 #include "hw/misc/qcom-sm8250-camcc.h"
@@ -199,6 +200,8 @@ struct TB371FCMachineState {
     QcomGeniUartState uart_hs;
     DeviceState *geni_i2c[QCOM_GENI_I2C_INSTANCE_COUNT];
     bool geni_i2c_enabled;
+    bool mm8013_reference;
+    uint32_t mm8013_profile;
     QcomSm8250GccState gcc;
     DeviceState *ufs;
     DeviceState *sdhci2;
@@ -1553,8 +1556,24 @@ static void tb371fc_create_noc_qos(TB371FCMachineState *s)
 }
 
 
+static const VMStateDescription vmstate_tb371fc_mm8013_config = {
+    .name = "tb371fc/mm8013-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(mm8013_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
 {
+    if (s->mm8013_reference && !s->geni_i2c_enabled) {
+        error_report("mm8013-reference requires geni-i2c-enabled=on");
+        exit(EXIT_FAILURE);
+    }
+    s->mm8013_profile = s->mm8013_reference;
+    vmstate_register(NULL, 0, &vmstate_tb371fc_mm8013_config, s);
     for (unsigned i = 0; i < qcom_geni_i2c_instance_count(); i++) {
         const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
         DeviceState *dev = qdev_new(TYPE_QCOM_SM8250_GENI_I2C);
@@ -1565,6 +1584,8 @@ static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
         dev->id = g_strdup(name);
         qdev_prop_set_uint32(dev, "instance-id", inst->id);
         qdev_prop_set_bit(dev, "enabled-reference", s->geni_i2c_enabled);
+        qdev_prop_set_bit(dev, "fifo-reference",
+                          s->mm8013_reference && inst->id == 3);
     }
 }
 
@@ -1624,6 +1645,15 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, inst->base);
         sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
                             qdev_get_gpio_in(s->gic, inst->spi));
+        if (s->mm8013_reference && inst->id == 3) {
+            I2CBus *bus = I2C_BUS(qdev_get_child_bus(dev, "i2c"));
+            I2CSlave *slave = i2c_slave_new(TYPE_MM8013_REFERENCE,
+                                           MM8013_I2C_ADDRESS);
+
+            /* Original DT: /soc/i2c@98c000/mitsumi,mm8013@55. */
+            object_property_add_child(OBJECT(s), "mm8013", OBJECT(slave));
+            i2c_slave_realize_and_unref(slave, bus, &error_fatal);
+        }
     }
     if (s->geni_i2c_enabled) {
         /* Wrapper 0 and 2 also retain HS and console UART, respectively. */
@@ -2885,6 +2915,22 @@ static void tb371fc_set_dsu_pmu_cycle_only(Object *obj, bool value, Error **errp
     s->dsu_pmu_cycle_only = value;
 }
 
+static bool tb371fc_get_mm8013_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->mm8013_reference;
+}
+
+static void tb371fc_set_mm8013_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "mm8013-reference is fixed after machine creation");
+        return;
+    }
+    s->mm8013_reference = value;
+}
+
 static bool tb371fc_get_geni_i2c_enabled(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->geni_i2c_enabled;
@@ -3155,6 +3201,7 @@ static void tb371fc_instance_init(Object *obj)
     s->spmi_profile = g_strdup("off");
     s->spmi_debug_fuse_enabled = false;
     s->geni_i2c_enabled = false;
+    s->mm8013_reference = false;
     s->spmi_debug_fuse_word = NULL;
     s->qfprom_gpu_enabled = false;
     s->qfprom_gpu_speed_bin_byte = NULL;
@@ -3276,12 +3323,17 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "dsu-pmu-cycle-only",
         "Opt in to a shared virtual 1 GHz DSU cycle counter with no "
         "programmable events (default off); not a physical DSU PMU");
+    object_class_property_add_bool(oc, "mm8013-reference",
+        tb371fc_get_mm8013_reference, tb371fc_set_mm8013_reference);
+    object_class_property_set_description(oc, "mm8013-reference",
+        "Attach a synthetic MM8013 battery at SE3/0x55 using FIFO I2C "
+        "(default off); no physical battery measurements or analog model");
     object_class_property_add_bool(oc, "geni-i2c-enabled",
         tb371fc_get_geni_i2c_enabled, tb371fc_set_geni_i2c_enabled);
     object_class_property_set_description(oc, "geni-i2c-enabled",
         "Enable the nine original-DT I2C controller instances with the "
-        "virtual empty-bus policy (default off); address NACK, no slaves "
-        "or successful payload/DMA traffic");
+        "empty-bus policy (default off), except explicitly enabled "
+        "slave reference profiles; no DMA payload");
     object_class_property_add_bool(oc, "spmi-debug-fuse-enabled",
         tb371fc_get_spmi_debug_fuse_enabled, tb371fc_set_spmi_debug_fuse_enabled);
     object_class_property_set_description(oc, "spmi-debug-fuse-enabled",

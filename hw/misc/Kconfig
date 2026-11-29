@@ -346,6 +346,7 @@ config QCOM_SM8250_QFPROM_GPU
 
 config QCOM_SM8250_GENI_I2C
     bool
+    select I2C
 
 config QCOM_CAMERA_GDSC
     bool

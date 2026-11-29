@@ -1,0 +1,107 @@
+{
+  "schema": "tb371fc-mm8013-qualification-v1",
+  "qemu_sha256": "1cc2fe653ae14535b75465b5de5e933fb43d8ee016216422043da89ccde6e79f",
+  "test_sha256": "ab7660deba34aaf7bd2d80ab10f4a57f4f7d69acfa40362c286477e05acd3f68",
+  "result_sha256": "2efaaa81322ac50baf8267bc75a50c93cc99d11d139bb40777e3ca20867d8bb1",
+  "passed": true,
+  "fixtures": [
+    {
+      "name": "default-absent",
+      "passed": true,
+      "checks": [
+        "default-off-address-nack"
+      ]
+    },
+    {
+      "name": "reference-101",
+      "passed": true,
+      "checks": [
+        "control-response-only-after-complete-valid-word-stop",
+        "probe-control-0008-stop-4ms-repeated-start-read-0101",
+        "all-original-image-consumer-registers-readable",
+        "voltage-full-le16-boundaries-and-nonsymmetric-byte-order",
+        "partial-word-stop-discards-write",
+        "fourth-byte-nack-does-not-commit-complete-prefix",
+        "partial-word-repeated-start-rejected-and-discarded",
+        "complete-staged-word-process-call-rejected-without-commit",
+        "cancel-discards-complete-staged-word-before-stop",
+        "stop-clears-command-selection",
+        "normal-master-nack-stop-clears-read-state",
+        "unsupported-and-byte-swapped-control-nack-preserves-response",
+        "write-to-readonly-register-nack-no-mutation",
+        "unknown-register-nack-and-next-transfer-recovers",
+        "unattached-address-nack-no-alias",
+        "held-bus-address-change-nack-no-alias"
+      ]
+    },
+    {
+      "name": "idle-migration-target",
+      "passed": true,
+      "checks": [
+        "idle-controller-and-slave-state-restored"
+      ]
+    }
+  ],
+  "migration": {
+    "busy_rejections": [
+      {
+        "after_cancel_value": 4200,
+        "file": "active-tx-rejected.mig",
+        "mode": "active-tx",
+        "query_migrate": {
+          "error-desc": "pre-save failed: qcom-sm8250-geni-i2c",
+          "status": "failed"
+        }
+      },
+      {
+        "after_cancel_value": 4200,
+        "file": "stop-stretch-held-rejected.mig",
+        "mode": "stop-stretch-held",
+        "query_migrate": {
+          "error-desc": "pre-save failed: qcom-sm8250-geni-i2c",
+          "status": "failed"
+        }
+      }
+    ],
+    "idle": {
+      "bytes": 2362087,
+      "expected_charge_voltage": 22136,
+      "expected_control_response": 257,
+      "file": "/work/qemu-sdhci-11e00/build04/mm8013/idle-reference.mig",
+      "query_migrate": {
+        "downtime": 25,
+        "ram": {
+          "dirty-pages-rate": 0,
+          "dirty-sync-count": 2,
+          "dirty-sync-missed-zero-copy": 0,
+          "downtime-bytes": 303245,
+          "duplicate": 32774,
+          "mbps": 555.7851764705882,
+          "multifd-bytes": 0,
+          "normal": 2,
+          "normal-bytes": 8192,
+          "page-size": 4096,
+          "pages-per-second": 0,
+          "postcopy-bytes": 0,
+          "postcopy-requests": 0,
+          "precopy-bytes": 0,
+          "remaining": 0,
+          "total": 134250496,
+          "transferred": 2362087
+        },
+        "setup-time": 0,
+        "status": "completed",
+        "total-time": 34
+      },
+      "sha256": "14a2a30d3fe106d0894d6e69ff2c352f4f719b83100a5b511baff717c41efe22"
+    }
+  },
+  "guest_cpu_executed": false,
+  "physical_battery_values_claimed": false,
+  "geni_default_groups": 11,
+  "usb_groups": 46,
+  "build_source_cache_audit": {
+    "path": "/work/qemu-sdhci-11e00/build04/test-source-cache-audit.json",
+    "sha256": "3bcc4b7e5ad67826067929fbbe06bd34798e7e01c2e1d3d62b73061ff0e1b3fe"
+  }
+}

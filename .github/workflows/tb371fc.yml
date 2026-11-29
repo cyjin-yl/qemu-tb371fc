@@ -88,6 +88,13 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/spss-utils-reference" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/spss-utils-reference.log"
+      - name: Check opt-in MM8013 through GENI FIFO, IRQ and SMBus word transactions
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_mm8013_boundaries.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/mm8013-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/mm8013-reference.log"
       - name: Check CoreSight TMC probe, ETF RAM, lock, flush and checkpoints
         run: |
           set -euo pipefail
@@ -227,6 +234,8 @@ jobs:
           if-no-files-found: warn
           path: |
             ${{ runner.temp }}/tb371fc-results/
+            !${{ runner.temp }}/tb371fc-results/mm8013-reference/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/mm8013-reference/*.migration
             !${{ runner.temp }}/tb371fc-results/spss-utils-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/spss-utils-reference/*.migration
             !${{ runner.temp }}/tb371fc-results/psci-cpuidle/streams/*.mig
