@@ -2,12 +2,14 @@
 
 The latest frozen development QEMU boots the Linux development image from a
 real UFS-backed root filesystem and produces three complete userspace responses
-over **61.68 guest seconds**. This result uses coherent05, source commit
-`6e9c2b87cdd81a85f15584c257230148c02f81b5`, binary SHA-256
-`aa38dd949c97e76a41bc84e70ba755283e723aced3163391bd801fe680ed7f7e`.
+over **61.59 guest seconds**. This result uses coherent06,
+source commit `38d75bb99e1be8f2a7f0c809881dfc67c0eb933d`, binary SHA-256
+`b9a67d8be85aaac728a6dccccd67ed36b4cea419783e45282ceb1530141816b3`.
 
-The [exact coherent05 evidence](evidence/2026-11-29/coherent05/README.md) binds
-the build, test closure, input identities, three responses and normal cleanup.
+The [exact coherent06 evidence](evidence/2026-11-29/coherent06/README.md) binds
+the four-file implementation delta, 185 targeted checks, input identities,
+three strict responses and normal cleanup. Earlier coherent05/Linux15 evidence
+remains preserved separately.
 The full captured Android kernel and all six original LUNs are a separate
 normal observation; that run still fails in vendor driver initialization.
 
@@ -19,7 +21,7 @@ mounts `/dev/sda` as an EXT4 read/write root, and switches to root systemd.
 The read-only acceptance service verifies PID 1 in `init_t`, enforcing
 SELinux, module signature enforcement, seven active service/target units,
 177 runtime files and 80 module files. Its responses occur at guest uptimes
-76.22, 107.09 and 137.90 seconds. The final collector preserves raw byte spans,
+133.17, 163.94 and 194.76 seconds. The final collector preserves raw byte spans,
 hashes and the small number of timestamped journal insertions it removes.
 
 The final normal entry lets the early bootconsole hand off to `ttyMSM0`.
@@ -38,8 +40,8 @@ The maintained proof source and Linux evidence are in
 ## Source integration and device changes
 
 The branch preserves real merge parents for upstream PSCI/GIC/GENI work and
-the PMIC/GDSC/QUP changes through
-`8d3db2a3845344155e9a576267a154469be1a90e`. The CPU and GIC layout received a
+the PMIC/GDSC/QUP and elapsed-deadline/USB changes through
+`6af27223cc5c7b2d5595c443702405bf2d26bff9`. The CPU and GIC layout received a
 fresh complete build before subsequent single-device incremental builds.
 Older binaries and receipts remain immutable.
 
@@ -64,6 +66,13 @@ groups. Fixed source/header evidence and actual production instructions bind
 the offsets and masks. Tuning cannot substitute for real reference-model PLL,
 clock, reset, power or virtual-time requirements.
 
+Coherent06 adds the upstream LLCC, GPU CX and SPMI already-due operation
+synchronization and the USB debug/FIFO/LTSSM/Gen1 rules. It retains the narrow
+six-bit TX tuning checks. Only those four implementation files differ from
+coherent05; the other compiler inputs preserve their preceding identities.
+The CPU polling payload performs 1,795 real guest operations with two expected
+timeout controls, without host clock stepping or forced completion.
+
 ## Qualification is tied to each exact binary
 
 These rows are separate executions, not a sum of unique tests or a claim that
@@ -75,6 +84,7 @@ every prior suite was repeated on the latest binary.
 | [Coherent03](evidence/2026-11-29/coherent03/README.md) | 620 checks; TCG cpuidle 12 checks and three wake/provider modes | Captured six-LUN run crossed the earlier Hibern8 failure and stopped at USB primary GDSCR |
 | [Coherent04](evidence/2026-11-29/coherent04/README.md) | GCC 19, GCC migration 5, USB/PMIC 45 | Captured run reached primary PHY tuning; Linux14's damaged serial proof was rejected |
 | [Coherent05](evidence/2026-11-29/coherent05/README.md) | USB/PMIC 46, including both primary TX lanes and their normal round trip | Linux15 complete proof over 61.68 guest seconds; captured run still has vendor initialization failures |
+| [Coherent06](evidence/2026-11-29/coherent06/README.md) | 185 targeted checks: CPU 7, LLCC 32, GPU CX 26, SPMI 26, USB/PMIC 46, USB debug 48 | Linux16 complete proof over 61.59 guest seconds; captured six-LUN boundary preserved |
 
 The current-version migration checks retain explicit profile equality and
 invalid-state rejection. Older whole-machine streams are not qualified:
@@ -97,6 +107,11 @@ changes preserve all verdict, identity, per-check and uniqueness validation.
 These 132 device checks are additional exact-binary local executions, not a
 claim that the full GitHub workflow has already passed on the new commit.
 
+After merging upstream 6af, the host contract suite again passed 54/54 and
+the exact coherent06 binary passed its 185 targeted checks. Full workflow
+qualification remains tied to the actual final-head GitHub run, not these
+local results.
+
 ## Captured six-LUN boundary and remaining work
 
 The original kernel, captured ramdisk, full DT and original arguments are
@@ -115,6 +130,15 @@ The public pinned driver source does not establish the actual private HQ
 client lifecycle, so no universal I2C ACK or synthetic battery identity is
 introduced to hide it. A later independent SPSS read at `0x780234` is still
 unmapped. Android userspace has not been verified.
+
+Coherent06 independently repeats the normal captured-kernel observation. Its
+six LUNs enumerate at 7.815287–8.098417 seconds and all six partition tables
+are read. Its first fatal at 10.819163 seconds reaches the same private battery
+consumer but faults in `i2c_smbus_write_word_data+0x28` with invalid client
+pointer `0x00afa658c1ffffff`. This is not relabeled as the earlier NULL-adapter
+snapshot. Both primary USB TX groups read their stored values, and the later
+SPSS `0x780234` fault remains. The failed Android verdict, normal QMP quit,
+unchanged inputs and both exact traces are retained in the coherent06 evidence.
 
 The standalone UFS GDSC retention suite has not been executed. Its source and
 test are present, but its corner-case runtime qualification remains pending

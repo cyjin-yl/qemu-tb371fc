@@ -1,0 +1,121 @@
+{
+  "files": {
+    "binary-binding.json": {
+      "bytes": 2021,
+      "sha256": "494810f76da558bd8a724f839c382f73e9e356dc7d469455a709816a36f4a934",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/binary-binding.json"
+    },
+    "bootargs-diagnostic.json": {
+      "bytes": 1550,
+      "sha256": "5deb4ce7c6a43a096efefc4c6d5e86a2446ff699695aa30479d836d71f2b8ebc",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/bootargs-diagnostic.json"
+    },
+    "collect-native-userspace.py": {
+      "bytes": 8322,
+      "sha256": "a23800e81c3365e852844debee19635b8687dfef571d932eed66351ace30386d",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/collect-native-userspace.py"
+    },
+    "collector-execution.json": {
+      "bytes": 1408,
+      "sha256": "3a045eccf27639b0c0303736363a4d60c543a3e3f69070698a1ac29ec3c80169",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/collector-execution.json"
+    },
+    "collector.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/collector.stderr"
+    },
+    "collector.stdout": {
+      "bytes": 465,
+      "sha256": "b808d8f7d6b5ec0a412ea07363f490435855e545b12665ad9384845320674dd0",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/collector.stdout"
+    },
+    "diagnostic-stop-request.json": {
+      "bytes": 323,
+      "sha256": "c0a913fb93f1611fd7142731deb2af32a132a03cbf4dc54632705b15fc63c8cd",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/board-run-01/diagnostic-stop-request.json"
+    },
+    "host-controller-result.json": {
+      "bytes": 899,
+      "sha256": "3a0af753a625e24e5f5f7aa16ca7187cbe84ec931133226c6d3a72a87016c3c8",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/host-controller-result.json"
+    },
+    "host-controller-start.json": {
+      "bytes": 824,
+      "sha256": "699b90e49254f58be5dd843776701b24c4d73a710fe27644fcd2e54c2c1cb18c",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/host-controller-start.json"
+    },
+    "host-launch.json": {
+      "bytes": 874,
+      "sha256": "a6f39b493d5c427067272ae5450e7262575d9da7045cd4e9e7a0315363405088",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/host-launch.json"
+    },
+    "host-runtime-creation.json": {
+      "bytes": 1773,
+      "sha256": "bab033b3fa4f43e24d983cf99fd41e02f5b6979a7d192becd07e31c433c68371",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/host-runtime-creation.json"
+    },
+    "input-identities.json": {
+      "bytes": 5218,
+      "sha256": "9dc763d5e62d0d2406ce8537a9c72242e3ff21b55950007c5c971d3d4d04f26b",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/input-identities.json"
+    },
+    "native-userspace-result.json": {
+      "bytes": 12818,
+      "sha256": "dfc3886097e7c2764823b246f9fe01cd62fbce7d71fc845f3114782caeb8e316",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/native-userspace-result.json"
+    },
+    "pre-stop-observation.json": {
+      "bytes": 931,
+      "sha256": "5258aa89c09dcb292dd90eb0c5dc17e642ee16d86e7f9246e458f3ffa640bf0b",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/pre-stop-observation.json"
+    },
+    "preparation.json": {
+      "bytes": 4970,
+      "sha256": "25d8378adf8765f63fb51cdd29baa28584d5bf7435a04a2e9a63036c652a985a",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/preparation.json"
+    },
+    "qemu-build-result.json": {
+      "bytes": 15582,
+      "sha256": "94271d2f3cd5fd9f9e096884b21776b956417af97fe4ec59177bab0cac7063cb",
+      "source_path": "/work/qemu-canonical06-1248-20261129-01/build-result.json"
+    },
+    "qemu-copy-result.json": {
+      "bytes": 2665,
+      "sha256": "0f802e6c9601b3b80541afeaa34e12bdd09a64513f779c14cdd5e02ab6247048",
+      "source_path": "/work/qemu-canonical06-1248-20261129-01/copy-result.json"
+    },
+    "qemu-normal-regression-result.json": {
+      "bytes": 68594,
+      "sha256": "4de30ff60b753fca40a64642586e118f0a56edbff3756f01a3bc0242867ed4ab",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/qemu-normal-regression-result.json"
+    },
+    "qemu-source-identities.json": {
+      "bytes": 49035,
+      "sha256": "4ae484a3f418d13cec193d0f8a2193b1d671fbf819a412e76770ef1ff50d02fc",
+      "source_path": "/work/qemu-canonical06-1248-20261129-01/source-identities.json"
+    },
+    "run.py": {
+      "bytes": 9568,
+      "sha256": "6645f7218a3d9d356c7e6e7bc26da97fa0b4b967c4610486b027b43252f85043",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/run.py"
+    },
+    "runtime-environment.json": {
+      "bytes": 5278,
+      "sha256": "f0469cd095c27b75a9ad4e0d11979a838178bb8dcd7590bb1670b9ba68ba4c9c",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/runtime-environment.json"
+    },
+    "runtime-final.json": {
+      "bytes": 5443,
+      "sha256": "45b83ca2d1dd59bfbbca30457441ba81c98c12b953c942639c81f2c60481a25f",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/runtime-final.json"
+    },
+    "runtime-source.json": {
+      "bytes": 1837,
+      "sha256": "e9b812ca57ed2b5dc60a25f4ba57921f6dc1a785972ab5cb3899fca765478a51",
+      "source_path": "/work/r7-native-psci-init-1248-20261129-16/runtime-source.json"
+    }
+  },
+  "schema": "tb371fc-linux16-copied-source-identities-v1",
+  "source_container": "tb371fc-linux-runtime-1248"
+}

@@ -1,0 +1,102 @@
+{
+  "base": "8d3db2a3845344155e9a576267a154469be1a90e",
+  "ours": "044df4d40c243d44229ae8028570b300d1fb26e2",
+  "current_ours_compiled_source_equal": "e6f8b092755e0d793dc09961080887fd71bd9652",
+  "upstream": "6af27223cc5c7b2d5595c443702405bf2d26bff9",
+  "files": [
+    {
+      "path": "hw/arm/Kconfig",
+      "ours_sha256": "e5a7db353ed557622ce0208fe360501b42f74708ec71b711fab9ccc0a5e21a69",
+      "after_sha256": "e5a7db353ed557622ce0208fe360501b42f74708ec71b711fab9ccc0a5e21a69",
+      "upstream_sha256": "fd12ba13af561b3c7de9a5b8a0f75d1e10f57099342bf552a5db5033b7930813",
+      "bytes": 15835,
+      "choice": "exact tested ours; upstream implementation already contained",
+      "changed_from_ours": false
+    },
+    {
+      "path": "hw/arm/lenovo-tb371fc.c",
+      "ours_sha256": "2f124817e5ec74f4d6baeb9647db93536425230316bb7ca5c1840dbbc87df4ba",
+      "after_sha256": "2f124817e5ec74f4d6baeb9647db93536425230316bb7ca5c1840dbbc87df4ba",
+      "upstream_sha256": "922336746ea0c200640a5cd20a28be615fd410e2dfffb9bbb49687b2170d8b16",
+      "bytes": 177018,
+      "choice": "exact tested ours; upstream implementation already contained",
+      "changed_from_ours": false
+    },
+    {
+      "path": "hw/misc/meson.build",
+      "ours_sha256": "1994befeb3bb77b28ac2266f583fe82a0556efcfb4cd1d4d7188378e311cbc38",
+      "after_sha256": "1994befeb3bb77b28ac2266f583fe82a0556efcfb4cd1d4d7188378e311cbc38",
+      "upstream_sha256": "d6b017a25d6f3eaf67e6376ee248363c12d9da2fc369a95833d579072d95fc12",
+      "bytes": 11963,
+      "choice": "exact tested ours; upstream implementation already contained",
+      "changed_from_ours": false
+    },
+    {
+      "path": "hw/misc/qcom-sm8250-gcc-data.inc",
+      "ours_sha256": "82b0710d8fb59ad76fbece18f7acf98356f99b335e9f6bc434ff3abf208091cb",
+      "after_sha256": "82b0710d8fb59ad76fbece18f7acf98356f99b335e9f6bc434ff3abf208091cb",
+      "upstream_sha256": "65f525745f628b89176083ddb6183bd1e4bc807b4f61c563ebce5d74bfd2c9de",
+      "bytes": 68294,
+      "choice": "exact tested ours; upstream implementation already contained",
+      "changed_from_ours": false
+    },
+    {
+      "path": "hw/misc/qcom-sm8250-gcc.c",
+      "ours_sha256": "21dff9c91863a0d47fd287ebd98b5cb5b0b559dc41991305e1528a79372e5505",
+      "after_sha256": "21dff9c91863a0d47fd287ebd98b5cb5b0b559dc41991305e1528a79372e5505",
+      "upstream_sha256": "16f8c10d0cb950751b257fd42dac1a27a9de2e06b20e9acf3c6d2ed12a09da00",
+      "bytes": 36303,
+      "choice": "exact tested ours; upstream implementation already contained",
+      "changed_from_ours": false
+    },
+    {
+      "path": "hw/misc/qcom-spmi-pmic-arb.c",
+      "ours_sha256": "da7b02beef4742f009b1c0886c4433c063011a162d3d5f488fce4cdbfe04b3c1",
+      "after_sha256": "8107a8c2ff5a60f872dc8cfe924767346f44fc8233b7f18364da0b50a073f466",
+      "upstream_sha256": "8107a8c2ff5a60f872dc8cfe924767346f44fc8233b7f18364da0b50a073f466",
+      "bytes": 30041,
+      "choice": "exact upstream including due-transaction synchronization",
+      "changed_from_ours": true
+    },
+    {
+      "path": "hw/usb/meson.build",
+      "ours_sha256": "dc25ee19041d1e3f1594d538f01662971d41839145446644feed3e5463d54085",
+      "after_sha256": "dc25ee19041d1e3f1594d538f01662971d41839145446644feed3e5463d54085",
+      "upstream_sha256": "049f8123c1271db67160054558441aaa3e49935d36775d7832aa0386d3c7a1aa",
+      "bytes": 3937,
+      "choice": "exact tested ours; upstream implementation already contained",
+      "changed_from_ours": false
+    },
+    {
+      "path": "hw/usb/qcom-sm8250-usb.c",
+      "ours_sha256": "aa2e9031719e821fc77a9d423875c3bc040f80e2fefcd054991010b64370ce66",
+      "after_sha256": "816394fbfdd17eaab5defa362095bef4091ae8b9a7d6e6198d5a54b698248537",
+      "upstream_sha256": "6e0f0cfa06aa12829f067d11172a978ebb4758654c725a9d9cdad4bef9e7297b",
+      "bytes": 53208,
+      "choice": "upstream with only our six-bit tuning classifier and write/migration rejection",
+      "changed_from_ours": true
+    },
+    {
+      "path": "include/hw/misc/qcom-sm8250-gcc.h",
+      "ours_sha256": "4b68c077a080cab636cdba0822ebcc0c5e365a7c2555cfc1033db207aafd924a",
+      "after_sha256": "4b68c077a080cab636cdba0822ebcc0c5e365a7c2555cfc1033db207aafd924a",
+      "upstream_sha256": "bf587a99cd7081255834fc0b476140bf3af200f3f1d718931cbcfe677a3a8d51",
+      "bytes": 1763,
+      "choice": "exact tested ours; upstream implementation already contained",
+      "changed_from_ours": false
+    }
+  ],
+  "patch_sha256": "affc114f17f12df3edf919b87693be5bcc6d131932473b725bd3156aa44216ec",
+  "scope": "Independent source resolution. LLCC/CX are separately reviewed unchanged upstream. No active source edit or guest.",
+  "usb_upstream_debug_functions_byte_preserved": true,
+  "usb_old_ours_gen2_acceptance_not_carried": true,
+  "gcc_four_nonregister_arrays_normalized_equal": true,
+  "gcc_registers": {
+    "count": 462,
+    "same_addresses": true,
+    "same_ro": true,
+    "lost_upstream_rw_bits": false,
+    "preserved_extra_cbcr_masks": 141
+  },
+  "kconfig_automatic_duplicate_usb_select_removed": true
+}

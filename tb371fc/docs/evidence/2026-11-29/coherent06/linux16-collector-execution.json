@@ -1,0 +1,37 @@
+{
+  "argv": [
+    "python3",
+    "/work/r7-native-psci-init-1248-20261129-16/collect-native-userspace.py"
+  ],
+  "finished_utc": "2026-11-29T06:56:59.796078+00:00",
+  "python_optimization_disabled": true,
+  "result": {
+    "bytes": 12818,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/native-userspace-result.json",
+    "sha256": "dfc3886097e7c2764823b246f9fe01cd62fbce7d71fc845f3114782caeb8e316"
+  },
+  "returncode": 0,
+  "runtime_container": "tb371fc-linux-runtime-1248",
+  "schema": "tb371fc-strict-userspace-collector-execution-v1",
+  "source_after": {
+    "bytes": 8322,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/collect-native-userspace.py",
+    "sha256": "a23800e81c3365e852844debee19635b8687dfef571d932eed66351ace30386d"
+  },
+  "source_before": {
+    "bytes": 8322,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/collect-native-userspace.py",
+    "sha256": "a23800e81c3365e852844debee19635b8687dfef571d932eed66351ace30386d"
+  },
+  "started_utc": "2026-11-29T06:56:59.555214+00:00",
+  "stderr": {
+    "bytes": 0,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/collector.stderr",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stdout": {
+    "bytes": 465,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/collector.stdout",
+    "sha256": "b808d8f7d6b5ec0a412ea07363f490435855e545b12665ad9384845320674dd0"
+  }
+}
