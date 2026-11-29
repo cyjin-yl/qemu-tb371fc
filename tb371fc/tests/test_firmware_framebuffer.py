@@ -4,10 +4,13 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import socket
+import struct
 import subprocess
 import tempfile
 import time
+import zlib
 
 WIDTH, HEIGHT, STRIDE = 2944, 1840, 11776
 BASE = 0x9c000000
@@ -22,7 +25,13 @@ class Guest:
     def __init__(self, qemu, out, enabled=True, probe=None, incoming=False):
         self.out = out
         out.mkdir()
-        self.temp = tempfile.TemporaryDirectory(prefix='tfb-')
+        # Each temporary PPM is discarded after a lossless PNG is saved.
+        # Avoid repeated multi-megabyte disk writes on a shared build host.
+        shared = Path('/dev/shm')
+        temp_root = (str(shared) if shared.is_dir() and
+                     shutil.disk_usage(shared).free > WIDTH * HEIGHT * 6
+                     else None)
+        self.temp = tempfile.TemporaryDirectory(prefix='tfb-', dir=temp_root)
         self.qmp_path = Path(self.temp.name) / 'q'
         self.qt_path = Path(self.temp.name) / 't'
         self.log = (out / 'qemu.stderr').open('wb')
@@ -107,7 +116,7 @@ class Guest:
         self.qt(f'writel {BASE + y * STRIDE + x * 4:#x} {color:#x}')
 
     def dump(self, name):
-        path = self.out / name
+        path = Path(self.temp.name) / name
         self.qmp('screendump', {'filename': str(path), 'format': 'ppm'})
         with path.open('rb') as f:
             assert f.readline().strip() == b'P6'
@@ -118,6 +127,8 @@ class Guest:
             assert f.readline().strip() == b'255'
             pixels = f.read()
         assert len(pixels) == WIDTH * HEIGHT * 3
+        path.unlink()
+        (self.out / (Path(name).stem + '.png')).write_bytes(png(pixels))
         return pixels
 
     def close(self):
@@ -132,6 +143,18 @@ class Guest:
 def pixel(image, x, y):
     start = (y * WIDTH + x) * 3
     return tuple(image[start:start + 3])
+
+
+def png(pixels):
+    """Losslessly store the RGB bytes actually returned by QMP screendump."""
+    def chunk(kind, data):
+        return (struct.pack('>I', len(data)) + kind + data +
+                struct.pack('>I', zlib.crc32(kind + data)))
+    rows = b''.join(b'\0' + pixels[y * WIDTH * 3:(y + 1) * WIDTH * 3]
+                    for y in range(HEIGHT))
+    return (b'\x89PNG\r\n\x1a\n' +
+            chunk(b'IHDR', struct.pack('>IIBBBBB', WIDTH, HEIGHT, 8, 2, 0, 0, 0)) +
+            chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b''))
 
 
 def wait_migration(g):

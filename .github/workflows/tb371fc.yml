@@ -67,6 +67,27 @@ jobs:
           sha256sum "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             > "$RUNNER_TEMP/tb371fc-results/qemu.sha256"
           git rev-parse HEAD > "$RUNNER_TEMP/tb371fc-results/source-commit.txt"
+      - name: Check firmware framebuffer scanout, guest stores and RAM migration
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_firmware_framebuffer.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/firmware-framebuffer" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/firmware-framebuffer.log"
+      - name: Check PM8150 RTC clock selection, battery state and alarm migration
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_pm8150_rtc_time.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/pm8150-rtc-time" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/pm8150-rtc-time.log"
+      - name: Check NT36532 SPI reports, input interrupts and migration
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_nt36532_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/nt36532-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/nt36532-reference.log"
       - name: Check FDT padding, PSCI topology and supplied memory metadata
         run: |
           set -euo pipefail
@@ -396,6 +417,8 @@ jobs:
           if-no-files-found: warn
           path: |
             ${{ runner.temp }}/tb371fc-results/
+            !${{ runner.temp }}/tb371fc-results/pm8150-rtc-time/**/*.mig
+            !${{ runner.temp }}/tb371fc-results/nt36532-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/psci-cpuidle/streams/*.mig
             !${{ runner.temp }}/tb371fc-results/eud-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/aoss-stats-reference/**/*.migration

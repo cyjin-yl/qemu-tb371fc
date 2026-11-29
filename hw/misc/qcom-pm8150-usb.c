@@ -184,6 +184,34 @@ static void rtc_alarm(void *opaque)
     pmic_irq_raw(s, P_ALARM, s->irq[P_ALARM].raw | 2);
 }
 
+static bool rtc_alarm_due(QcomPM8150USBState *s, int64_t now)
+{
+    return s->alarm_deadline >= 0 && s->alarm_deadline <= now &&
+           (s->regs[P_RTC][0x46] & s->regs[P_ALARM][0x46] & 0x80) &&
+           !(s->irq[P_ALARM].raw & 2);
+}
+
+static void rtc_resume_alarm(QcomPM8150USBState *s, bool same_clock_origin)
+{
+    int64_t now = qemu_clock_get_ns(s->rtc_clock_type);
+
+    /* A pending comparison that expired during reset/migration is due now,
+     * not on the next 32-bit rollover. A migrated host monotonic clock has
+     * a new origin; its counter phase is rebased instead of using that date.
+     */
+    if ((s->irq[P_ALARM].raw & 2) ||
+        (same_clock_origin && rtc_alarm_due(s, now))) {
+        /* Replay the output after the parent arbiter has finished restoring
+         * its latch and mask. Reasserting an already-set raw bit makes no
+         * new edge; it only republishes the saved peripheral latch.
+         */
+        s->alarm_deadline = (s->irq[P_ALARM].raw & 2) ? -1 : now;
+        timer_mod_ns(s->rtc_timer, now);
+    } else {
+        rtc_schedule_alarm(s);
+    }
+}
+
 /* Sparse register permissions, from the pinned SMB5 register header.
  * Configuration bytes are retained; measured analog quantities are absent.
  */
@@ -745,7 +773,9 @@ static void pmic_reset(Object *obj, ResetType type)
         s->regs[P_RTC][0x46] = s->rtc_use_qemu_time ? 0x80 : 0;
     }
     s->rtc_initialized = true;
-    s->alarm_deadline = -1;
+    if (!retain_rtc) {
+        s->alarm_deadline = -1;
+    }
     s->pd_deadline = -1;
     s->apsd_deadline = -1;
     s->aicl_deadline = -1;
@@ -767,7 +797,7 @@ static void pmic_reset(Object *obj, ResetType type)
     for (unsigned i = 0; i < QCOM_PM8150_USB_PERIPHERALS; i++) {
         pmic_irq_update(s, i);
     }
-    rtc_schedule_alarm(s);
+    rtc_resume_alarm(s, true);
 }
 
 static int pmic_pre_save(void *opaque)
@@ -778,9 +808,17 @@ static int pmic_pre_save(void *opaque)
     rtc_sync(s);
     s->rtc_base_vmstate_ns = s->rtc_base_ns;
     if (s->rtc_clock_type == QEMU_CLOCK_REALTIME) {
+        int64_t now = qemu_clock_get_ns(QEMU_CLOCK_REALTIME);
+
+        /* Preserve a comparison that is due but not yet dispatched. The
+         * destination has a different monotonic clock origin.
+         */
+        if (rtc_alarm_due(s, now)) {
+            timer_del(s->rtc_timer);
+            rtc_alarm(s);
+        }
         /* Host monotonic origins need not agree on the destination. */
-        s->rtc_base_vmstate_ns += qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) -
-                                 qemu_clock_get_ns(QEMU_CLOCK_REALTIME);
+        s->rtc_base_vmstate_ns += qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) - now;
     }
     return 0;
 }
@@ -847,7 +885,7 @@ static int pmic_post_load(void *opaque, int version_id)
     qemu_set_irq(s->usb_state[0], s->pins & 1);
     qemu_set_irq(s->usb_state[1], (s->pins & 6) == 6 &&
                  !(s->regs[P_TYPEC][0x44] & 1));
-    rtc_schedule_alarm(s);
+    rtc_resume_alarm(s, s->rtc_clock_type != QEMU_CLOCK_REALTIME);
     pmic_schedule(s);
     return 0;
 }

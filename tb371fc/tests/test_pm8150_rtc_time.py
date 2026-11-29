@@ -150,6 +150,41 @@ def invalid_base(args, date, extra=None, diagnostic="unsigned 32-bit seconds"):
     assert result.returncode == 1 and diagnostic in result.stderr, result.stderr
 
 
+def expired_host_alarm_migration(args, directory):
+    rigs = []
+    try:
+        source = USBRig(options(args, clock="host"), directory / "source")
+        rigs.append(source)
+        now = source.rb(RTC, 0x48, 4)
+        source.configure_irq(irq_type=2, high=2, mask=2, apid=ALARM)
+        source.wb(ALARM, 0x40, now + 2, 4)
+        source.wb(ALARM, 0x46, 0x80)
+        assert source.rb(ALARM, 0x10) == 0
+        source.monitor("stop")
+        image = directory / "pending.mig"
+        source.monitor("migrate", file_channels(image))
+        assert wait_migration(source)["status"] == "completed"
+        # The saved alarm is pending; destination restore happens after it is due.
+        assert source.rb(ALARM, 0x10) == 0, "fixture migrated after the alarm"
+        time.sleep(2.1)
+        target = USBRig(options(args, clock="host"),
+                        directory / "destination", incoming=True)
+        rigs.append(target)
+        target.monitor("migrate-incoming", file_channels(image))
+        assert wait_migration(target)["status"] == "completed"
+        target.monitor("cont")
+        target.wait_for(lambda: target.rb(ALARM, 0x10) == 2,
+                        "restored overdue RTC alarm")
+        target.irq_level(True)
+        target.wb(ALARM, 0x46, 0)
+        target.wb(ALARM, 0x48, 1)
+        target.ack(mask=2, apid=ALARM)
+        target.irq_level(False)
+    finally:
+        for rig in rigs:
+            rig.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qemu", type=Path, required=True)
@@ -181,6 +216,7 @@ def main():
         print(json.dumps(item), flush=True)
     for name, run in (
         ("migration_pending_alarm_reset_and_clock_identity", lambda: migration(args, args.out / "migration")),
+        ("expired_host_alarm_survives_migration", lambda: expired_host_alarm_migration(args, args.out / "expired-host")),
         ("reject_before_epoch", lambda: invalid_base(args, "1960-01-01")),
         ("reject_after_counter_range", lambda: invalid_base(args, "2107-01-01")),
         ("reject_conflicting_epoch", lambda: invalid_base(args, DATE,
