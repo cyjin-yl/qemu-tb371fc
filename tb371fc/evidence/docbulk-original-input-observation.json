@@ -916,6 +916,374 @@
         "Both full09 native failures are retained; no successful-retry substitution is made.",
         "Captured ramdisk contains a pre-existing Magisk init wrapper."
       ]
+    },
+    {
+      "candidate": "full10",
+      "attempt": 1,
+      "native_run": "native-full018",
+      "qemu_sha256": "e34d9b67f7771775d52f5227dbff0562bafaec91a06e5c334d8d193ae38e5fbd",
+      "source_tree_sha1": "49ce9a04fd565ef25278c70179f341accac924ee",
+      "started_utc": "2026-11-29T04:02:32.831115+00:00",
+      "finished_utc": "2026-11-29T04:05:21.271398+00:00",
+      "executed": true,
+      "outcome": "time-bound",
+      "observation_seconds": 120.932,
+      "stop_on_first_kernel_failure": true,
+      "first_kernel_failure": null,
+      "stages": {
+        "kernel_entry": {
+          "source": "printk-0000/kernel-printk.log",
+          "line": 1,
+          "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+          "guest_time_seconds": 0.0
+        },
+        "ramdisk_unpack": {
+          "source": "printk-0005/kernel-printk.log",
+          "line": 608,
+          "text": "[    4.325687] Trying to unpack rootfs image as initramfs...",
+          "guest_time_seconds": 4.325687
+        }
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "snapshot_consistent": false,
+      "factory_provenance_verified": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "android_userspace_observed": false,
+      "android_boot_completed_observed": false,
+      "interactive_display_verified": false,
+      "stock_android_boot_passed": false,
+      "observation_receipt_sha256": "5eca6eeb1163c4f50e1fd37558fe8c0218668d2daa597e623a230daeb1632a72",
+      "kernel_log_sha256": "d9c49272b8b413be8409638100f616fc48aad6612db5ecd3fe27afc26acd175f",
+      "frontier": "All six LUNs and their partitions enumerate, but the SMB5 C4 masked write times out in SPMI. USB PHY/PD dependency retries continue through the 120-second observation; late init and Android userspace are not observed.",
+      "first_charger_error": {
+        "guest_time_seconds": 7.216911,
+        "register": "DCDC_ENG_SDCDC_CFG5",
+        "error": -110
+      }
+    },
+    {
+      "candidate": "full10",
+      "attempt": 2,
+      "native_run": "native-full019",
+      "qemu_sha256": "e34d9b67f7771775d52f5227dbff0562bafaec91a06e5c334d8d193ae38e5fbd",
+      "source_tree_sha1": "49ce9a04fd565ef25278c70179f341accac924ee",
+      "started_utc": "2026-11-29T04:09:59.139960+00:00",
+      "finished_utc": "2026-11-29T04:10:29.950007+00:00",
+      "executed": true,
+      "outcome": "kernel-failure",
+      "observation_seconds": 15.432,
+      "stop_on_first_kernel_failure": true,
+      "first_kernel_failure": {
+        "source": "printk-0010/kernel-printk.log",
+        "line": 2313,
+        "text": "[    9.368271] Unable to handle kernel paging request at virtual address ffa9f89999f8a54f",
+        "guest_time_seconds": 9.368271
+      },
+      "stages": {
+        "kernel_entry": {
+          "source": "printk-0000/kernel-printk.log",
+          "line": 1,
+          "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+          "guest_time_seconds": 0.0
+        },
+        "ramdisk_unpack": {
+          "source": "printk-0006/kernel-printk.log",
+          "line": 608,
+          "text": "[    5.699351] Trying to unpack rootfs image as initramfs...",
+          "guest_time_seconds": 5.699351
+        }
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "snapshot_consistent": false,
+      "factory_provenance_verified": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "android_userspace_observed": false,
+      "android_boot_completed_observed": false,
+      "interactive_display_verified": false,
+      "stock_android_boot_passed": false,
+      "observation_receipt_sha256": "c48dc97d23dcc35dbb6b5e6ada48452cad8ce5386846b4dc2b84cf3591d30ad4",
+      "kernel_log_sha256": "b70a8ca2325714f8d8f412ad2144c6b45b3d085072458864b6b98619dd17d940",
+      "frontier": "GPU CX power polling times out, GMU IOMMU attachment fails, and the guest's subsequent cleanup reaches an invalid pointer in arm_smmu_destroy_domain_context. This failure is distinct from the SPMI timeout and is not claimed fixed by full12.",
+      "first_fault_function": "arm_smmu_destroy_domain_context+0x3c",
+      "diagnostic_wrapper": {
+        "version": 1,
+        "guest_memory_written": false,
+        "additional_task_reads_executed": false
+      }
+    },
+    {
+      "candidate": "full12",
+      "attempt": 1,
+      "native_run": "native-full020",
+      "qemu_sha256": "8cc79de0a5fc2e2271098a0a240f9d7e1ba4bbe690dd50158abd8430e34f6410",
+      "source_tree_sha1": "b7e1535c874e840fd409a76cede9aeee9d017a89",
+      "started_utc": "2026-11-29T04:21:59.892326+00:00",
+      "finished_utc": "2026-11-29T04:22:24.192952+00:00",
+      "executed": true,
+      "outcome": "kernel-failure",
+      "observation_seconds": 15.113,
+      "stop_on_first_kernel_failure": true,
+      "first_kernel_failure": {
+        "source": "printk-0010/kernel-printk.log",
+        "line": 3198,
+        "text": "[    9.524313] Internal error: synchronous external abort: 96000210 [#1] PREEMPT SMP",
+        "guest_time_seconds": 9.524313
+      },
+      "stages": {
+        "kernel_entry": {
+          "source": "printk-0000/kernel-printk.log",
+          "line": 1,
+          "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+          "guest_time_seconds": 0.0
+        },
+        "ramdisk_unpack": {
+          "source": "printk-0005/kernel-printk.log",
+          "line": 608,
+          "text": "[    4.174226] Trying to unpack rootfs image as initramfs...",
+          "guest_time_seconds": 4.174226
+        },
+        "init_handoff": {
+          "source": "printk-0008/kernel-printk.log",
+          "line": 2778,
+          "text": "[    7.973023] Run /init as init process",
+          "guest_time_seconds": 7.973023
+        },
+        "android_first_stage_init": {
+          "source": "printk-0009/kernel-printk.log",
+          "line": 2781,
+          "text": "[    8.768637] init: init first stage started!",
+          "guest_time_seconds": 8.768637
+        }
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "snapshot_consistent": false,
+      "factory_provenance_verified": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "android_userspace_observed": true,
+      "android_boot_completed_observed": false,
+      "interactive_display_verified": false,
+      "stock_android_boot_passed": false,
+      "observation_receipt_sha256": "09c2e27fc6c539dc4c287827747549bcb0d2c1c5bf3f840fac84ad431dbd7134",
+      "kernel_log_sha256": "f5edd2751ae780887818163df89b183770a177880d49801a61ef24d5bdd6a446",
+      "frontier": "SMB5 probes, late bus handoff completes, and Android first-stage init runs. A later UFS Hibern8 exit fails; the original driver's ICE debug dump then reaches an unsupported register read and takes a synchronous external abort.",
+      "first_fault_function": "crypto_qti_debug+0x40",
+      "ufs_failure": {
+        "uic_command": "0x18",
+        "hce": "0x3",
+        "hcs": "0x10f",
+        "is": "0x400",
+        "uic_argument2": "0xa",
+        "interpretation": "HCI state is retained. DME_FAILURE precedes the secondary ICE diagnostic access abort."
+      },
+      "diagnostic_wrapper": {
+        "version": 2,
+        "guest_memory_written": false,
+        "reads_at_existing_paused_snapshots_only": true,
+        "original_strict_observer_unchanged": true
+      },
+      "charger_probe_guest_seconds": 6.873714,
+      "late_bus_handoff_guest_seconds": 7.653785,
+      "first_ufs_error_guest_seconds": 9.442415
+    },
+    {
+      "candidate": "full12",
+      "attempt": 2,
+      "native_run": "native-full021",
+      "qemu_sha256": "8cc79de0a5fc2e2271098a0a240f9d7e1ba4bbe690dd50158abd8430e34f6410",
+      "source_tree_sha1": "b7e1535c874e840fd409a76cede9aeee9d017a89",
+      "started_utc": "2026-11-29T04:27:51.684925+00:00",
+      "finished_utc": "2026-11-29T04:28:16.728027+00:00",
+      "executed": true,
+      "outcome": "kernel-failure",
+      "observation_seconds": 16.958,
+      "stop_on_first_kernel_failure": true,
+      "first_kernel_failure": {
+        "source": "printk-0011/kernel-printk.log",
+        "line": 3203,
+        "text": "[   10.550242] Internal error: synchronous external abort: 96000210 [#1] PREEMPT SMP",
+        "guest_time_seconds": 10.550242
+      },
+      "stages": {
+        "kernel_entry": {
+          "source": "printk-0000/kernel-printk.log",
+          "line": 1,
+          "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+          "guest_time_seconds": 0.0
+        },
+        "ramdisk_unpack": {
+          "source": "printk-0005/kernel-printk.log",
+          "line": 608,
+          "text": "[    4.470411] Trying to unpack rootfs image as initramfs...",
+          "guest_time_seconds": 4.470411
+        },
+        "init_handoff": {
+          "source": "printk-0010/kernel-printk.log",
+          "line": 2783,
+          "text": "[    8.883845] Run /init as init process",
+          "guest_time_seconds": 8.883845
+        },
+        "android_first_stage_init": {
+          "source": "printk-0010/kernel-printk.log",
+          "line": 2810,
+          "text": "[    9.743891] init: init first stage started!",
+          "guest_time_seconds": 9.743891
+        }
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "snapshot_consistent": false,
+      "factory_provenance_verified": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "android_userspace_observed": true,
+      "android_boot_completed_observed": false,
+      "interactive_display_verified": false,
+      "stock_android_boot_passed": false,
+      "observation_receipt_sha256": "e92996cfe6f298c652f75c58a962b838b159187ab6397b15802047568cdbdab1",
+      "kernel_log_sha256": "be25e387006cf7296704e97e1769f2ebe4c955d1ba3c1a2f8882f68aea988a62",
+      "frontier": "SMB5 probes, late bus handoff completes, and Android first-stage init runs. A later UFS Hibern8 exit fails; the original driver's ICE debug dump then reaches an unsupported register read and takes a synchronous external abort.",
+      "first_fault_function": "crypto_qti_debug+0x40",
+      "ufs_failure": {
+        "uic_command": "0x18",
+        "hce": "0x3",
+        "hcs": "0x10f",
+        "is": "0x400",
+        "uic_argument2": "0xa",
+        "interpretation": "HCI state is retained. DME_FAILURE precedes the secondary ICE diagnostic access abort."
+      },
+      "diagnostic_wrapper": {
+        "version": 3,
+        "guest_memory_written": false,
+        "reads_at_existing_paused_snapshots_only": true,
+        "original_strict_observer_unchanged": true
+      },
+      "valid_fatal_qtree": {
+        "sha256": "b58ead1794dcd1d066036c9c0cf739ee18701476b82e070307f55ae17a01c5c9",
+        "qref_hz": 0,
+        "xo_ref_hz": 19200000,
+        "phy_aux_hz": 19200000,
+        "core_hz": 300000000,
+        "iface_hz": 100000000,
+        "unipro_hz": 300000000,
+        "ice_core_hz": 300000000,
+        "aggre_hz": 300000000,
+        "tx_symbol_hz": 0,
+        "rx0_symbol_hz": 0,
+        "rx1_symbol_hz": 0,
+        "link_state": "hibern8"
+      },
+      "discarded_diagnostic_reads": "The v3 wrapper used an incorrect GCC base 0x01000000. Those unmapped read results are invalid diagnostic evidence. The independently captured live qtree is valid; no guest writes were made."
+    },
+    {
+      "candidate": "full12",
+      "attempt": 3,
+      "native_run": "native-full022",
+      "qemu_sha256": "8cc79de0a5fc2e2271098a0a240f9d7e1ba4bbe690dd50158abd8430e34f6410",
+      "source_tree_sha1": "b7e1535c874e840fd409a76cede9aeee9d017a89",
+      "started_utc": "2026-11-29T04:33:12.814399+00:00",
+      "finished_utc": "2026-11-29T04:33:36.153148+00:00",
+      "executed": true,
+      "outcome": "kernel-failure",
+      "observation_seconds": 15.393,
+      "stop_on_first_kernel_failure": true,
+      "first_kernel_failure": {
+        "source": "printk-0010/kernel-printk.log",
+        "line": 2362,
+        "text": "[    9.174777] Unable to handle kernel paging request at virtual address 00df9a58c2000017",
+        "guest_time_seconds": 9.174777
+      },
+      "stages": {
+        "kernel_entry": {
+          "source": "printk-0000/kernel-printk.log",
+          "line": 1,
+          "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+          "guest_time_seconds": 0.0
+        },
+        "ramdisk_unpack": {
+          "source": "printk-0007/kernel-printk.log",
+          "line": 608,
+          "text": "[    5.932141] Trying to unpack rootfs image as initramfs...",
+          "guest_time_seconds": 5.932141
+        }
+      },
+      "core_input_sha256": {
+        "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+        "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+        "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+        "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+      },
+      "original_luns_attached": 6,
+      "historical_complete_hash_receipt_verified": true,
+      "raw_hash_recomputed_this_attempt": false,
+      "post_hash_immutability_certified": false,
+      "snapshot_consistent": false,
+      "factory_provenance_verified": false,
+      "base_files_opened_read_only": true,
+      "bound_inputs_unchanged": true,
+      "qemu_unchanged": true,
+      "android_userspace_observed": false,
+      "android_boot_completed_observed": false,
+      "interactive_display_verified": false,
+      "stock_android_boot_passed": false,
+      "observation_receipt_sha256": "0af1e215c20584d6d7852684591577545feb605897423c38f18702ee10e37213",
+      "kernel_log_sha256": "d41df785685699d3eaadf405d8fa648c248266e0439d64664dbf8618afc0b29e",
+      "frontier": "An independent battery callback failure occurs before late init: the MM8013 probe previously failed with I2C -107, then power_supply_changed_work reaches hq_batt_id_get and an invalid I2C client pointer.",
+      "first_fault_function": "i2c_smbus_write_word_data+0x28",
+      "driver_path": [
+        "hq_batt_id_get",
+        "smb5_batt_get_prop",
+        "power_supply_changed_work"
+      ],
+      "gpu_timeout_observed": false,
+      "diagnostic_wrapper": {
+        "version": 4,
+        "guest_memory_written": false,
+        "reads_at_existing_paused_snapshots_only": true,
+        "original_strict_observer_unchanged": true
+      },
+      "diagnostic_qualification": "GCC reads use corrected base 0x00100000. PCS offset 0xc1c is an inactive diagnostic word, not PCS_READY; its zero is not evidence of readiness. The correct ready offset is 0xd80. This attempt stops before the late qref-off condition."
     }
   ],
   "qualification": "Producer lacks an internal all-six-hash completion timestamp; this is a qualified boot diagnostic, not a fresh full-LUN verification.",

@@ -38,6 +38,7 @@
 #define GPU_SNOC_DVM_GFX_CBCR 0x71018
 #define GDSC_COLLAPSE     BIT(0)
 #define GDSC_HW_CONTROL   BIT(1)
+#define GDSC_RETAIN_FF    BIT(11)
 #define GDSC_ON           BIT(31)
 
 /* Ordering delays, in virtual ns; not measured silicon timing. */
@@ -371,6 +372,11 @@ static void gcc_update_once(QcomSm8250GccState *s)
         uint32_t value = REG(s, gcc_power[i].reg);
         bool wanted = !(value & GDSC_COLLAPSE);
         int64_t *deadline = &s->power_deadline[i];
+
+        /* Publish the retention request before a power edge, including
+         * reset/post_load. It is derived from the existing GDSCR wire state.
+         */
+        qemu_set_irq(s->power_retain_out[i], !!(value & GDSC_RETAIN_FF));
         if (wanted == s->power_on[i] || !clock_get_hz(s->xo) ||
             (value & GDSC_HW_CONTROL)) {
             *deadline = -1;
@@ -880,6 +886,8 @@ static void gcc_init(Object *obj)
     sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->iomem);
     qdev_init_gpio_out_named(dev, s->reset_out, "reset", GCC_RESETS);
     qdev_init_gpio_out_named(dev, s->power_out, "power", GCC_POWER_DOMAINS);
+    qdev_init_gpio_out_named(dev, s->power_retain_out, "power-retain",
+                            GCC_POWER_DOMAINS);
     qdev_init_gpio_out_named(dev, s->branch_open_out, "branch-open", GCC_CLOCKS);
     qdev_init_gpio_in_named(dev, gcc_remote_vote, "remote-vote", GCC_CLOCKS);
     qdev_init_gpio_in_named(dev, gcc_hw_request, "hw-request", GCC_CLOCKS);

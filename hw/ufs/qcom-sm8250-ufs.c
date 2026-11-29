@@ -83,6 +83,8 @@ struct QcomSm8250UfsState {
     uint32_t uic_cmd, uic_args[3];
     QcomUfsLink link;
     bool power_on, reset_held, device_reset_held;
+    bool retention_enabled, retention_active, retention_loaded;
+    uint32_t retention_policy;
     bool phy_ready, initialized, uic_busy;
     bool auto_hibern8, auto_hibern8_active;
     bool scm_raw_key_reference, ice_loaded;
@@ -104,7 +106,7 @@ static void qcom_ufs_core_irq(void *opaque, int n, int level)
     QcomSm8250UfsState *s = opaque;
 
     qcom_ufs_update_ahit(s);
-    qemu_set_irq(s->irq, level);
+    qemu_set_irq(s->irq, level && s->power_on && !s->reset_held);
 }
 
 static void qcom_ufs_irq(QcomSm8250UfsState *s)
@@ -161,6 +163,17 @@ static bool qcom_ufs_queues_idle(QcomSm8250UfsState *s)
         }
     }
     return true;
+}
+
+static bool qcom_ufs_retention_eligible(QcomSm8250UfsState *s)
+{
+    /* Fixed vendor idle gating retains the GDSC's FFs, not an active link
+     * or an in-flight request. HCE/BCR/device reset remain destructive.
+     */
+    return s->retention_enabled && !s->reset_held &&
+           !s->device_reset_held && (s->ufs.reg.hce & 1) &&
+           s->link == LINK_HIBERN8 && !s->uic_busy &&
+           qcom_ufs_queues_idle(s);
 }
 
 static bool qcom_ufs_ahit_idle(QcomSm8250UfsState *s)
@@ -255,6 +268,7 @@ static void qcom_ufs_drop_link(QcomSm8250UfsState *s)
     s->link = LINK_DOWN;
     s->ufs.link_hibern8 = false;
     s->auto_hibern8_active = false;
+    s->retention_active = false;
     s->ufs.reg.hcs &= ~(R_HCS_DP_MASK | R_HCS_UTRLRDY_MASK |
                          R_HCS_UTMRLRDY_MASK);
 }
@@ -280,10 +294,15 @@ static void qcom_ufs_update_phy(QcomSm8250UfsState *s)
         if (s->phy_ready) {
             s->phy_ready = false;
             qcom_ufs_symbols(s);
-            /* Linux powers the PHY off while retaining a Hibern8 link. */
-            if (s->link != LINK_HIBERN8) {
-                qcom_ufs_drop_link(s);
-            }
+        }
+        /* Linux QMP power-off asserts PCS SW_RESET as part of ordinary
+         * Hibern8 analog gating, then reprograms the PHY before exiting H8.
+         * It must not discard the saved UniPro state. The separate CFG1
+         * host PHY reset remains destructive to an established link.
+         */
+        if (s->link != LINK_HIBERN8 ||
+            (s->vendor[V_CFG1 / 4] & UFS_PHY_RESET)) {
+            qcom_ufs_drop_link(s);
         }
     } else if (!s->phy_ready && !timer_pending(s->phy_timer)) {
         timer_mod(s->phy_timer,
@@ -329,6 +348,30 @@ static bool qcom_ufs_phy_value_valid(hwaddr offset, uint32_t value)
            (offset != PHY_LINECFG || !(value & ~BIT(1)));
 }
 
+static bool qcom_ufs_phy_diagnostic_register(hwaddr offset)
+{
+    /* Exact byte ranges consumed by the pinned QMP-v4 debug dump. Unmodeled
+     * analog/debug words are inactive diagnostics, not writable calibration
+     * leaves or evidence of a physical measurement.
+     */
+    static const struct {
+        uint16_t base, size;
+    } ranges[] = {
+        { 0x000, 0x1c0 }, /* QSERDES COM */
+        { 0xc00, 0x200 }, /* PCS */
+        { 0x600, 0x200 }, { 0xa00, 0x200 }, /* RX0/RX1 */
+        { 0x400, 0x16c }, { 0x800, 0x16c }, /* TX0/TX1 */
+    };
+
+    for (unsigned i = 0; i < ARRAY_SIZE(ranges); i++) {
+        if (offset >= ranges[i].base &&
+            offset < ranges[i].base + ranges[i].size) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static MemTxResult qcom_ufs_phy_read(void *opaque, hwaddr offset,
                                    uint64_t *value, unsigned size,
                                    MemTxAttrs attrs)
@@ -342,6 +385,12 @@ static MemTxResult qcom_ufs_phy_read(void *opaque, hwaddr offset,
         return MEMTX_ERROR;
     }
     if (!qcom_ufs_phy_reg(offset)) {
+        if (qcom_ufs_phy_diagnostic_register(offset)) {
+            qemu_log_mask(LOG_UNIMP, "sm8250-ufs: inactive PHY diagnostic read "
+                          "0x%" HWADDR_PRIx " (analog/debug sampling not "
+                          "modeled)\n", offset);
+            return MEMTX_OK;
+        }
         qemu_log_mask(LOG_UNIMP, "sm8250-ufs: unknown PHY read 0x%"
                       HWADDR_PRIx "\n", offset);
         return MEMTX_ERROR;
@@ -588,6 +637,22 @@ static void qcom_ufs_uic_complete(void *opaque)
     uint32_t value = s->uic_args[2];
     uint32_t result = UFS_UIC_CMD_RESULT_DME_FAILURE;
 
+    /* An admitted Hibern8 exit can overlap the finite PHY wake interval.
+     * Wait only for a genuinely pending, fully qualified readiness event;
+     * missing clocks, reset or calibration still produce the normal error.
+     */
+    if (s->uic_cmd == UFS_UIC_CMD_DME_HIBER_EXIT &&
+        qcom_ufs_host_running(s) && (r->hce & 1) &&
+        s->link == LINK_HIBERN8 && !s->phy_ready &&
+        qcom_ufs_phy_can_start(s) && timer_pending(s->phy_timer)) {
+        int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+        int64_t when = MAX(now, timer_expire_time_ns(s->phy_timer));
+
+        if (when <= INT64_MAX - UIC_COMPLETE_NS) {
+            timer_mod_ns(s->uic_timer, when + UIC_COMPLETE_NS);
+            return;
+        }
+    }
     s->uic_busy = false;
     if (!qcom_ufs_host_running(s) || !(r->hce & 1)) {
         goto complete;
@@ -865,6 +930,7 @@ static void qcom_ufs_reset_state(QcomSm8250UfsState *s)
     s->phy_ready = false;
     s->link = LINK_DOWN;
     s->auto_hibern8_active = false;
+    s->retention_active = false;
     memset(s->vendor, 0, sizeof(s->vendor));
     memset(s->phy_regs, 0, sizeof(s->phy_regs));
     memset(s->phy_written, 0, sizeof(s->phy_written));
@@ -901,9 +967,35 @@ static void qcom_ufs_power_input(void *opaque, int n, int level)
 
     s->power_on = level;
     if (!level && s->initialized) {
+        if (qcom_ufs_retention_eligible(s)) {
+            s->retention_active = true;
+            timer_del(s->phy_timer);
+            timer_del(s->uic_timer);
+            timer_del(s->ahit_timer);
+            timer_del(s->ice_timer);
+            s->phy_ready = false;
+            qcom_ufs_symbols(s);
+        } else {
+            qcom_ufs_reset_state(s);
+        }
+    } else if (level) {
+        s->retention_active = false;
+    }
+    qcom_ufs_update_ice(s);
+    qcom_ufs_update_phy(s);
+    qcom_ufs_update_ahit(s);
+    qcom_ufs_irq(s);
+}
+
+static void qcom_ufs_retention_input(void *opaque, int n, int level)
+{
+    QcomSm8250UfsState *s = opaque;
+
+    s->retention_enabled = level;
+    if (!level && s->retention_active && s->initialized) {
+        /* Losing retention while collapsed cannot be undone by power-on. */
         qcom_ufs_reset_state(s);
     }
-    qcom_ufs_update_phy(s);
 }
 
 static void qcom_ufs_device_reset_input(void *opaque, int n, int level)
@@ -1009,6 +1101,8 @@ static void qcom_ufs_init(Object *obj)
     object_property_add_str(obj, "link-state", qcom_ufs_get_link_state, NULL);
     qdev_init_gpio_in_named(dev, qcom_ufs_reset_input, "reset", 1);
     qdev_init_gpio_in_named(dev, qcom_ufs_power_input, "power", 1);
+    qdev_init_gpio_in_named(dev, qcom_ufs_retention_input, "retention", 1);
+    s->retention_policy = 1;
     qdev_init_gpio_in_named(dev, qcom_ufs_device_reset_input,
                             "device-reset", 1);
     s->core_clk = qdev_init_clock_in(dev, "core-clk",

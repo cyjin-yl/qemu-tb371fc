@@ -257,6 +257,22 @@ jobs:
             --out "$RUNNER_TEMP/tb371fc-results/rpmh-bcm-alc" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/rpmh-bcm-alc.log"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 61 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/rpmh-bcm-alc/result.json"
+      - name: Check UFS idle retention, full PCS resume and real migration
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_idle_retention.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ufs-idle-retention" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-idle-retention.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 89 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/ufs-idle-retention/result.json"
+      - name: Check actual CPU SPMI deadline polling and atomic failures
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_spmi_cpu_poll.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/spmi-cpu-poll" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/spmi-cpu-poll.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 15 and all(c["passed"] for c in r["checks"]); assert r["transaction_count"] == 134 and r["CPU_timeout_count"] == 0' "$RUNNER_TEMP/tb371fc-results/spmi-cpu-poll/result.json"
       - name: Check UFS configuration descriptors from canonical LUN topology
         run: |
           set -euo pipefail
@@ -383,6 +399,8 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/geni-spi-sm8250/**/*.raw
             !${{ runner.temp }}/tb371fc-results/geni-spi-sm8250/**/*.migration
             !${{ runner.temp }}/tb371fc-results/rpmh-bcm-alc/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/ufs-idle-retention/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/ufs-idle-retention/**/*.raw
             !${{ runner.temp }}/tb371fc-results/ufs-configuration/**/*.raw
             !${{ runner.temp }}/tb371fc-results/ufs-configuration/**/*.migration
             !${{ runner.temp }}/tb371fc-results/ufs-utrl-clear/**/*.raw

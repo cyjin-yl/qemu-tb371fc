@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "scope": "Full08 shared UFS core compatibility: independently configured ARM virt PCI companion and host crypto/SG C units. This is not a TB371FC native boot result.",
+  "source_tree_sha1": "47a622788598d921e49b1c0f15f592a9464392cc",
+  "native_tb371fc_qemu_sha256": "e52e6c33e00ae983b9471e9e21d4d3735545c7cd1ef05e038acc1cf03ba1b315",
+  "native_binary_reconfigured_or_replaced": false,
+  "private_device_inputs_used": false,
+  "pci": {
+    "passed": true,
+    "checks": 41,
+    "test_names": [
+      "crypto-backend-errors-legacy",
+      "crypto-backend-errors-mcq",
+      "crypto-concurrent-legacy",
+      "crypto-concurrent-mcq",
+      "crypto-fragmented-prdt-legacy",
+      "crypto-fragmented-prdt-mcq",
+      "crypto-hce",
+      "crypto-hce-disabled",
+      "crypto-keyslots",
+      "crypto-malicious-input",
+      "crypto-read-write-legacy",
+      "crypto-read-write-mcq",
+      "crypto-rekey-inflight",
+      "crypto-request-disabled",
+      "crypto-request-legacy",
+      "crypto-request-mcq",
+      "crypto-reset",
+      "crypto-resource-limit",
+      "crypto-unencrypted-legacy",
+      "crypto-unencrypted-mcq",
+      "hid",
+      "init",
+      "legacy-crypto-rejected",
+      "legacy-read-write",
+      "long-prdt",
+      "mcq-cq-wraparound",
+      "mcq-crypto-rejected",
+      "mcq-read-write",
+      "no-prdt",
+      "query-attribute",
+      "query-desciptor",
+      "query-flag",
+      "reg-read",
+      "reg-read-crypto",
+      "reg-read-mcq",
+      "reg-read-mcq-crypto",
+      "short-prdt",
+      "sync-cache",
+      "utrd-helpers",
+      "wb-init",
+      "wb-read-write"
+    ],
+    "qemu_sha256": "69abb39692e295228a96449efb56c985d78bc43ea8ff5f6437f488057b21662f",
+    "qos_test_sha256": "1792b5ee3fbd48749ae4622ddb65f189ac52dbdf7f2fb143a611a933a20be3cc",
+    "runner_sha256": "5138195d0eff6aeb6fa69c70be3e2a95622a110f2a9fbb4869093d19f0ede71c",
+    "configuration": [
+      "--target-list=aarch64-softmmu",
+      "--with-devices-aarch64=a77-test",
+      "--without-default-devices",
+      "--without-default-features",
+      "--enable-system",
+      "--enable-tcg",
+      "--enable-fdt",
+      "--enable-gcrypt",
+      "--disable-docs",
+      "--disable-tools",
+      "--disable-guest-agent"
+    ],
+    "normal_configure_returncode": 0,
+    "normal_ninja_returncode": 0,
+    "runtime_elapsed_seconds": 39.379,
+    "controller_receipt_sha256": "587cb4681bd3d6b6b25c82989e941e8af792a545887cc20271b93f626b25f680",
+    "runtime_receipt_sha256": "ea05c0be750cc77e801ea771b59cb8d82962923c4206d9682746085a85d46b9d",
+    "qemu_unchanged": true,
+    "qos_test_unchanged": true,
+    "tracked_ufs_inputs_unchanged": true
+  },
+  "host_units": {
+    "passed": true,
+    "checks": [
+      {
+        "name": "test-ufs-crypto",
+        "returncode": 0,
+        "expected_checks": 6,
+        "actual_checks": 6,
+        "binary_sha256": "5ff266c96cc10e3b6daf061f1fd2dcabd797293b48394e86b3a3ff9a6041dafe",
+        "passed": true
+      },
+      {
+        "name": "test-ufs-sg",
+        "returncode": 0,
+        "expected_checks": 8,
+        "actual_checks": 8,
+        "binary_sha256": "332a4bffe04a5efc5cd6d0bb01972691ec8ecd43c563db9f44aa1eaf94cdf9dd",
+        "passed": true
+      }
+    ],
+    "receipt_sha256": "3b5578d7f494b0c94497eb313e0846597250a28b964c3ac1774f9956977eb5f3",
+    "source_unchanged": true,
+    "native_qemu_unchanged": true
+  },
+  "harness_corrections": [
+    {
+      "attempt": "Initial build controller",
+      "result": "Normal configure and build succeeded; a guard expected a numeric CONFIG_GCRYPT macro although Meson defines it without a value. No PCI guest checks ran."
+    },
+    {
+      "attempt": "First runner discovery",
+      "result": "Frozen binary suffix was interpreted as part of the qtest architecture, so zero tests were listed. Running identical bytes with basename qemu-system-aarch64 discovered and passed all 41 tests."
+    }
+  ],
+  "qualifications": [
+    "The PCI companion uses the a77-test device configuration with ARM virt and gcrypt. Its binary differs from the native TB371FC candidate.",
+    "The generic UFS core includes the configuration-descriptor and UTRLCLR changes present in full08.",
+    "All earlier failed controller receipts are retained; they are not counted as model or guest-test passes.",
+    "No Android userspace or physical-device behavior is established by these regressions."
+  ]
+}

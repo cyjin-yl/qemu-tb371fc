@@ -2696,6 +2696,8 @@ static void tb371fc_realize_ufs(TB371FCMachineState *s)
     }
     qdev_connect_gpio_out_named(gcc, "reset", 33,
                                 qdev_get_gpio_in_named(s->ufs, "reset", 0));
+    qdev_connect_gpio_out_named(gcc, "power-retain", 4,
+                                qdev_get_gpio_in_named(s->ufs, "retention", 0));
     qdev_connect_gpio_out_named(gcc, "power", 4,
                                 qdev_get_gpio_in_named(s->ufs, "power", 0));
     for (i = 0; i < ARRAY_SIZE(requests); i++) {
