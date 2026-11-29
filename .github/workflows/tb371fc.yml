@@ -249,6 +249,14 @@ jobs:
             --out "$RUNNER_TEMP/tb371fc-results/spcom-mailbox" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/spcom-mailbox.log"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 8 and all(c["passed"] for c in r["checks"]); assert len(r["processes"]) == 4 and len(r["snapshots"]) == 1; assert not r["model_state_oracle"] and not r["host_peripheral_writes"] and not r["host_irq_injection"]' "$RUNNER_TEMP/tb371fc-results/spcom-mailbox/result.json"
+      - name: Check guest SPSS GLINK stores, reset and checkpoint state
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_spss_glink.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/spss-glink" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/spss-glink.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 8 and all(c["passed"] for c in r["checks"]); assert len(r["processes"]) == 4; assert len(r["serialization_checks"]) == 3 and all(s["passed"] and s["qemu_produced"] and not s["contents_modified"] for s in r["serialization_checks"]); assert not r["qom_used"] and not r["model_state_oracle"] and not r["host_peripheral_writes"] and not r["host_irq_injection"]' "$RUNNER_TEMP/tb371fc-results/spss-glink/result.json"
       - name: Check UFS SMMU firmware handoff and real translated DMA
         run: |
           set -euo pipefail
@@ -435,6 +443,7 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/spss-utils-reference/**/*.raw
             !${{ runner.temp }}/tb371fc-results/spss-utils-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/spcom-mailbox/*.mig
+            !${{ runner.temp }}/tb371fc-results/spss-glink/*.mig
             !${{ runner.temp }}/tb371fc-results/ufs-smmu-handoff/**/*.raw
             !${{ runner.temp }}/tb371fc-results/ufs-smmu-handoff/**/*.migration
             !${{ runner.temp }}/tb371fc-results/usb-debug-reference/**/*.raw
