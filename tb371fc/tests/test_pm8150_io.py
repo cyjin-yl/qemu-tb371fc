@@ -221,11 +221,15 @@ def profile_off_and_foreign_owner(args, directory):
 
 def usb_and_io_profiles_have_disjoint_stable_apids(args, directory):
     a = copy.copy(args)
-    a.extra_qemu_args = [*args.extra_qemu_args, "-global",
-                         "qcom-spmi-pmic-arb.usb-reference=on"]
+    # Board creation sets the SPMI USB property from this machine option.
+    # A child -global is overwritten by the machine's default false value.
+    a.machine += ",usb-reference=on"
     r = None
     try:
         r = SpmiRig(a, directory)
+        for prop in ("usb-reference", "io-reference"):
+            assert r.monitor("qom-get", {"path": "/machine/spmi",
+                                         "property": prop}) is True
         usb_ppids = [0x060, 0x061, 0x210, 0x211, 0x212, 0x213, 0x214,
                      0x215, 0x216, 0x217, 0x231, 0x237, 0x031, 0x431, 0x275]
         for apid, ppid in enumerate(usb_ppids, 6):
@@ -286,29 +290,67 @@ def migration_preserves_pending_debounce_and_gpio(args, directory):
             target.close()
 
 
-def missing_io_profile_rejects_migration(args, directory):
+def reject_io_profile_migration(args, directory, source_enabled):
     source = target = None
     for name in ("s", "d"):
         (directory / name).mkdir()
-    a = copy.copy(args)
-    a.extra_qemu_args = []
+    sa, ta = copy.copy(args), copy.copy(args)
+    disabled = ta if source_enabled else sa
+    disabled.extra_qemu_args = ["-d", "unimp,guest_errors"]
     try:
-        source = SpmiRig(args, directory / "s")
-        target = SpmiRig(a, directory / "d", incoming=True)
+        source = SpmiRig(sa, directory / "s")
+        target = SpmiRig(ta, directory / "d", incoming=True)
+        for rig, enabled in ((source, source_enabled), (target, not source_enabled)):
+            assert rig.process.poll() is None
+            assert rig.monitor("qom-get", {"path": "/machine/spmi",
+                                           "property": "io-reference"}) is enabled
         source.monitor("stop")
         uri = "unix:" + str(directory / "migrate")
         target.monitor("migrate-incoming", {"uri": uri})
         source.monitor("migrate", {"uri": uri})
         target.wait_for(lambda: target.process.poll() is not None,
-                        "destination rejects missing PMIC I/O model", timeout=15)
-        assert target.process.returncode != 0
+                        "destination rejects mismatched PMIC I/O model", timeout=15)
+        assert target.process.returncode not in (None, 0)
         log = target.log_path.read_text(errors="replace")
-        assert "Unknown savevm section" in log and "qcom-pm8150-io-reference" in log, log
+        assert "load of migration failed: Invalid argument:" in log, log
+        if source_enabled:
+            # savevm.c rejects the actual child section absent at the target.
+            marker = "Unknown section or instance 'qcom-pm8150-io-reference' 0."
+        else:
+            # An extra destination child cannot bypass parent mode equality.
+            marker = "device 'qcom-spmi-pmic-arb': 50010400 != 50010000"
+            assert "error while loading state" in log, log
+        assert marker in log, log
+        outgoing = {}
+
+        def source_terminal():
+            outgoing.clear()
+            outgoing.update(source.monitor("query-migrate"))
+            return outgoing.get("status") in ("failed", "completed")
+
+        # The destination's strict load failure is decisive. A source can
+        # finish writing its stream before seeing the destination close it.
+        source.wait_for(source_terminal, "outgoing migration terminates", timeout=15)
+        return {"source_io_reference": source_enabled,
+                "destination_io_reference": not source_enabled,
+                "destination_exit": target.process.returncode,
+                "destination_stderr": log, "expected_rejection": marker,
+                "incoming_migration_rejected": True,
+                "source_migration": dict(outgoing)}
     finally:
         if source:
             source.close()
         if target:
             target.close()
+
+
+def missing_io_profile_rejects_migration(args, directory):
+    results = []
+    for name, enabled in (("on-off", True), ("off-on", False)):
+        case = directory / name
+        case.mkdir()
+        results.append(reject_io_profile_migration(args, case, enabled))
+    return {"rejected_migration_directions": results}
 
 
 def main():
@@ -343,11 +385,11 @@ def main():
                         usb_and_io_profiles_have_disjoint_stable_apids,
                         migration_preserves_pending_debounce_and_gpio,
                         missing_io_profile_rejects_migration):
-                test(a, directory)
+                details = test(a, directory) or {}
             else:
                 r = SpmiRig(a, directory)
-                test(r)
-            checks.append({"name": test.__name__, "passed": True})
+                details = test(r) or {}
+            checks.append({"name": test.__name__, "passed": True, **details})
         except Exception:
             checks.append({"name": test.__name__, "passed": False,
                            "error": traceback.format_exc()})
