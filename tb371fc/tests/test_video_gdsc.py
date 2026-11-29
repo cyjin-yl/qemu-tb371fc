@@ -49,8 +49,8 @@ GCC, RAM = 0x100000, 0x80010000
 VIDEO_AHB, CAMERA_AHB, DISP_AHB = GCC + 0xb004, GCC + 0xb008, GCC + 0xb00c
 NPU_CFG_AHB = GCC + 0x4d004
 RPMH, RPMH_BASE = "/machine/rpmh", 0x18200000
-COLLAPSE, HW_MODE, RETAIN, WAIT, POWER = 1, 2, 1 << 11, 15 << 12, 1 << 31
-WRITE_MASK, IDENTITY, VMSTATE_BYTES = 0xf803, 0x56444731, 142
+COLLAPSE, HW_MODE, RETAIN, WAIT, POWER = 1, 2, 1 << 11, 0xfff << 12, 1 << 31
+WRITE_MASK, IDENTITY, VMSTATE_BYTES = 0xfff803, 0x56444731, 142
 RETENTION_MASK, EXPECTED_CHECKS = 0x6001, 22
 DEFAULT_MACHINE = (
     "tb371fc,gcc-boot-configured=off,ufs-enabled=off,"
@@ -304,7 +304,8 @@ def literal_four_domain_probe_is_readable_when_collapsed(r):
         assert r.read_domain(i) == COLLAPSE
         r.write_domain(i, r.read_domain(i) & ~(HW_MODE | 4))
         r.write_domain(i, control)
-        r.write_domain(i, r.read_domain(i) & ~(HW_MODE | 4))
+        r.write_domain(i, (r.read_domain(i) & ~0x00fff006) | 0x00282000)
+        controls[i] = RETAIN | COLLAPSE | 0x00282000
     check_state(r, oracle(controls))
     requested = [control & ~COLLAPSE for control in controls]
     write_controls(r, requested)
@@ -365,7 +366,7 @@ def reserved_bits_reject_atomically_without_changing_siblings(r):
     before = r.pure_snapshot()
     siblings = (r.camera_snapshot(), r.mdss_snapshot(), r.npu_snapshot())
     for domain, control in enumerate(controls):
-        for bit in (2, 3, 10, 16, 30):
+        for bit in (2, 3, 10, 24, 30):
             r.reject(domain, "unsupported-bits", write=True, value=control | (1 << bit))
             assert r.pure_snapshot() == before
             assert (r.camera_snapshot(), r.mdss_snapshot(), r.npu_snapshot()) == siblings
@@ -465,7 +466,7 @@ def access_shapes_and_unowned_videocc_holes_are_exact(r):
 
 def four_domain_controls_and_hardware_inputs_are_isolated(r):
     r.parent(True, True)
-    controls = [0x1800, 0x2801, 0x3803, 0x4802]
+    controls = [0x281800, 0x282801, 0x283803, 0x284802]
     known, requests = [True, False, True, False], [False, True, True, True]
     hardware_inputs(r, known, requests)
     write_controls(r, controls)
@@ -822,7 +823,7 @@ def migration_checks(args, out, report):
     try:
         state = new("state-source", rpmh=True)
         state.run_one("mmcx.lvl", 1)
-        controls = [0x1800, 0x2801, 0x3803, 0x4802]
+        controls = [0x281800, 0x282801, 0x283803, 0x284802]
         known, requests = [True, False, True, False], [False, True, True, True]
         hardware_inputs(state, known, requests)
         write_controls(state, controls)
@@ -982,7 +983,7 @@ def migration_checks(args, out, report):
         for name, relative, width, old, xor, diagnostic in (
                 ("mvs0_address", 94, 8, ADDRESSES[2], 4,
                  f"{ADDRESSES[2]:x} != {ADDRESSES[2] ^ 4:x}"),
-                ("mvs0c_undeclared_hw_control", 58, 4, 0x1800, HW_MODE,
+                ("mvs0c_undeclared_hw_control", 58, 4, 0x281800, HW_MODE,
                  TYPE + ": invalid migrated video domain 0")):
             absolute = section["payload_offset"] + relative
             assert int.from_bytes(original[absolute:absolute + width], "big") == old

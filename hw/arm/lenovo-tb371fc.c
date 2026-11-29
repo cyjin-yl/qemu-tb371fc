@@ -1179,6 +1179,7 @@ static void tb371fc_create_gpu_gx_gdsc(TB371FCMachineState *s)
     object_property_add_child(OBJECT(s), "gpu-gx-gdsc", OBJECT(gdsc));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(gdsc), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(gdsc), QCOM_GDSC_CONTROL, 0x03d9100c);
+    sysbus_mmio_map(SYS_BUS_DEVICE(gdsc), QCOM_GDSC_CONFIG_STATUS, 0x03d91010);
     sysbus_mmio_map(SYS_BUS_DEVICE(gdsc), QCOM_GDSC_DOMAIN_CONTROL, 0x03d91508);
     sysbus_mmio_map(SYS_BUS_DEVICE(gdsc), QCOM_GDSC_SW_RESET, 0x03d91008);
     if (s->rpmh) {

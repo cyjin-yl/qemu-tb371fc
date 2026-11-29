@@ -22,10 +22,14 @@
 #define GDSCR_COLLAPSE       BIT(0)
 #define GDSCR_HW_CONTROL     BIT(1)
 #define GDSCR_RETAIN_FF      BIT(11)
+/* Wait fields are latched requests, not a measured transition delay. */
 #define GDSCR_CLK_DIS_WAIT   (0xfU << 12)
+#define GDSCR_EN_FEW_WAIT    (0xfU << 16)
+#define GDSCR_EN_REST_WAIT   (0xfU << 20)
 #define GDSCR_POWER_ON       BIT(31)
 #define GDSCR_WRITE_MASK     (GDSCR_COLLAPSE | GDSCR_HW_CONTROL | \
-                             GDSCR_RETAIN_FF | GDSCR_CLK_DIS_WAIT)
+                             GDSCR_RETAIN_FF | GDSCR_CLK_DIS_WAIT | \
+                             GDSCR_EN_FEW_WAIT | GDSCR_EN_REST_WAIT)
 #define DT_RETAIN_REGS       BIT(0)
 #define DT_HW_MODE_DECLARED  BIT(1)
 #define REFERENCE_IDENTITY  UINT32_C(0x4e504731) /* "NPG1" */

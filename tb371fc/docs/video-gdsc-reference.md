@@ -97,9 +97,11 @@ or as a successful default register bank.
 | HW_CONTROL | 1 | Selects a separately supplied hardware request; allowed only for mvs0/mvs1 |
 | RETAIN_FF | 11 | Stores the software request without claiming retained contents |
 | CLK_DIS_WAIT | 12..15 | Stores the field without asserting physical latency |
+| EN_FEW_WAIT | 16..19 | Stores the field without inferring latency |
+| EN_REST_WAIT | 20..23 | Stores the field without inferring latency |
 | POWER_ON | 31 | Derived read-only feedback; ordinary RMW may carry the bit through |
 
-The common writable mask is `0xf803`. DT flags separately reject HW_CONTROL
+The common writable mask is `0xfff803`. DT flags separately reject HW_CONTROL
 on mvs0c and mvs1c. Unsupported bits, including SW_OVERRIDE, return a
 transaction error without changing the old word. The fixed probe's initial
 read, clear-HW_CONTROL/clear-SW_OVERRIDE and write-back sequence preserves
@@ -169,7 +171,7 @@ The section `qcom-video-gdsc` is version 1/minimum 1 and contains exactly
 | 16 | 4 | Total mapped bytes 16 |
 | 20 | 4 | Parent resource index 3, mmcx |
 | 24 | 4 | Cold control 1 |
-| 28 | 4 | Common writable mask `0xf803` |
+| 28 | 4 | Common writable mask `0xfff803` |
 | 32 | 4 | Power status mask `0x80000000` |
 | 36..37 | 2 | Parent-known and parent-on |
 | `38 + 26*i` | 4 | Domain ID `i` |
@@ -216,3 +218,13 @@ aborted at CAMCC PLL0 MODE physical `0x0ad00000`; the
 [CAMCC increment](camcc-sm8250.md) records that next boundary separately.
 These component checks and POWER_ON feedback do not establish video
 processing or completed Android boot.
+
+## Linux 6.12 initialization fields
+
+The [shared initialization contract](gdsc-linux-init.md) describes the source-backed
+three-field wait configuration and the compiled MMIO regression sequences. The
+fields are stored and migrated without changing the reference power predicate,
+provider knowledge, reset policy, or latency. The serialized static write mask
+is now `0x00fff803`; existing `VMSTATE_UINT32_EQUAL` checks reject a stream from
+the prior mask instead of silently normalizing its contract. No migration wire
+field is added.

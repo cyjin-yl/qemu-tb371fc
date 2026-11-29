@@ -22,10 +22,17 @@
 #define GDSCR_COLLAPSE       BIT(0)
 #define GDSCR_HW_CONTROL     BIT(1)
 #define GDSCR_RETAIN_FF      BIT(11)
+/* Wait fields are latched requests, not a measured transition delay. */
 #define GDSCR_CLK_DIS_WAIT   (0xfU << 12)
+#define GDSCR_EN_FEW_WAIT    (0xfU << 16)
+#define GDSCR_EN_REST_WAIT   (0xfU << 20)
 #define GDSCR_POWER_ON       BIT(31)
+#define CFG_GDSCR_OFFSET     4
+#define CFG_POWER_UP_COMPLETE   BIT(16)
+#define CFG_POWER_DOWN_COMPLETE BIT(15)
 #define GDSCR_WRITE_MASK     (GDSCR_COLLAPSE | GDSCR_HW_CONTROL | \
-                             GDSCR_RETAIN_FF | GDSCR_CLK_DIS_WAIT)
+                             GDSCR_RETAIN_FF | GDSCR_CLK_DIS_WAIT | \
+                             GDSCR_EN_FEW_WAIT | GDSCR_EN_REST_WAIT)
 #define DT_RETAIN_REGS       BIT(0)
 #define DT_HW_MODE_DECLARED  BIT(1)
 #define REFERENCE_IDENTITY  UINT32_C(0x43474431) /* "CGD1" */
@@ -188,14 +195,20 @@ static MemTxResult camera_read(void *opaque, hwaddr offset, uint64_t *value,
     if (!s->enabled_reference) {
         return camera_reject(w, offset, size, false, 0, "reference-disabled");
     }
-    if (offset || size != QCOM_CAMERA_GDSC_REGISTER_BYTES) {
+    if ((offset != 0 && offset != CFG_GDSCR_OFFSET) ||
+        size != QCOM_CAMERA_GDSC_REGISTER_BYTES) {
         return camera_reject(w, offset, size, false, 0, "access-shape");
     }
     if (!power_known(s, d)) {
         return camera_reject(w, offset, size, false, 0,
                              "power-feedback-unknown");
     }
-    *value = d->control | (powered(s, d) ? GDSCR_POWER_ON : 0);
+    if (offset == CFG_GDSCR_OFFSET) {
+        *value = powered(s, d) ? CFG_POWER_UP_COMPLETE :
+                                CFG_POWER_DOWN_COMPLETE;
+    } else {
+        *value = d->control | (powered(s, d) ? GDSCR_POWER_ON : 0);
+    }
     return MEMTX_OK;
 }
 
@@ -208,6 +221,11 @@ static MemTxResult camera_write(void *opaque, hwaddr offset, uint64_t value,
 
     if (!s->enabled_reference) {
         return camera_reject(w, offset, size, true, value, "reference-disabled");
+    }
+    if (offset == CFG_GDSCR_OFFSET &&
+        size == QCOM_CAMERA_GDSC_REGISTER_BYTES) {
+        return camera_reject(w, offset, size, true, value,
+                             "read-only-config-status");
     }
     if (offset || size != QCOM_CAMERA_GDSC_REGISTER_BYTES) {
         return camera_reject(w, offset, size, true, value, "access-shape");
@@ -450,7 +468,7 @@ static void camera_init(Object *obj)
     s->reference_identity = REFERENCE_IDENTITY;
     s->domain_count = QCOM_CAMERA_GDSC_DOMAINS;
     s->register_bytes = QCOM_CAMERA_GDSC_REGISTER_BYTES;
-    s->mapped_bytes = QCOM_CAMERA_GDSC_DOMAINS * QCOM_CAMERA_GDSC_REGISTER_BYTES;
+    s->mapped_bytes = QCOM_CAMERA_GDSC_DOMAINS * QCOM_CAMERA_GDSC_WINDOW_BYTES;
     s->parent_resource_index = MMCX_RESOURCE_INDEX;
     s->cold_control = GDSCR_COLLAPSE;
     s->control_write_mask = GDSCR_WRITE_MASK;
@@ -469,7 +487,7 @@ static void camera_init(Object *obj)
         s->window[i].state = s;
         s->window[i].domain = i;
         memory_region_init_io(&s->mmio[i], obj, &camera_ops, &s->window[i],
-                              name, QCOM_CAMERA_GDSC_REGISTER_BYTES);
+                              name, QCOM_CAMERA_GDSC_WINDOW_BYTES);
         sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->mmio[i]);
         for (field = 0; field < D_FIELDS; field++) {
             g_autofree char *prop = g_strdup_printf("domain%u.%s", i,
