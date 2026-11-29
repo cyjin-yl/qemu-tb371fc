@@ -193,6 +193,13 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/pm8150-io" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/pm8150-io.log"
+      - name: Check opt-in MDSS UBWC configuration, suppliers, IRQ and migration
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_mdss_ubwc.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/mdss-ubwc" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/mdss-ubwc.log"
       - name: Build the pinned unpatched Linux input
         run: |
           set -euo pipefail

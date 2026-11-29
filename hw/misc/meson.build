@@ -200,6 +200,7 @@ system_ss.add(when: 'CONFIG_QCOM_SM8250_QFPROM_GPU', if_true: files('qcom-sm8250
 system_ss.add(when: 'CONFIG_QCOM_GDSC', if_true: files('qcom-gdsc.c'))
 system_ss.add(when: 'CONFIG_QCOM_CAMERA_GDSC', if_true: files('qcom-camera-gdsc.c'))
 system_ss.add(when: 'CONFIG_QCOM_MDSS_GDSC', if_true: files('qcom-mdss-gdsc.c'))
+system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-sm8250-mdss-ubwc.c'))
 system_ss.add(when: 'CONFIG_QCOM_NPU_GDSC', if_true: files('qcom-npu-gdsc.c'))
 system_ss.add(when: 'CONFIG_QCOM_VIDEO_GDSC', if_true: files('qcom-video-gdsc.c'))
 system_ss.add(when: 'CONFIG_QCOM_NOC_QOS', if_true: files('qcom-noc-qos.c'))
