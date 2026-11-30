@@ -1,0 +1,225 @@
+{
+  "schema": "tb371fc-native08-public-evidence-manifest-v1",
+  "files": {
+    "README.md": {
+      "bytes": 8865,
+      "sha256": "216fa83e0988f44fab4855ae7b8ebb40e69e6163aaf8be11c0a326669ddd9334"
+    },
+    "qualification.json": {
+      "bytes": 12782,
+      "sha256": "ba7b34c62257ca28391e9c2fe939a655657bd038873d00c0b990784b4c569070"
+    },
+    "raw/collection-manifest.json": {
+      "bytes": 2799,
+      "sha256": "451fcd5e7cb7554f1898c632ae214de67bd7cda2550db623d7257e9f1820fff3"
+    },
+    "raw/ct/collection.json": {
+      "bytes": 2659,
+      "sha256": "1bd48034aeab5fc98e53d77cb630a8f590315c9ad87e5727122a48e5e1e36138"
+    },
+    "raw/ct/docker.stdout": {
+      "bytes": 4574,
+      "sha256": "d3a469ed110126ce4e391ec38f1687458ac21b513ffbfc4c15b48c465448939a"
+    },
+    "raw/ct/launch-plan.json": {
+      "bytes": 6296,
+      "sha256": "242464ae0a3faffc3e0b5c2eea07118d2a4d62e61937d74752819b96902a5e83"
+    },
+    "raw/ct/launcher-result.json": {
+      "bytes": 10524,
+      "sha256": "2c2608d27f65f3958d55462461536e07faac16b3dae0d49da04a3203b37eef4f"
+    },
+    "raw/ct/result.json": {
+      "bytes": 30520,
+      "sha256": "d8ff8e555d3dbb7b10c6de49cad938ba6918685ce6dc5353004eac38eed4734b"
+    },
+    "raw/ct/runtime/qemu.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw/ct/runtime/qemu.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw/ct/runtime/serial.log": {
+      "bytes": 293215,
+      "sha256": "4db07b2034d2796d92b4733a35fd99c0f98f3e7676c4577a21bdbfc6d66a3bec"
+    },
+    "raw/ct/sealed-plan.json": {
+      "bytes": 21601,
+      "sha256": "cfaac6eb966017ed37ef0d78aedc1a6ac4b41950df010ae7f6ed5999adba8a89"
+    },
+    "raw/host/controller.py": {
+      "bytes": 3155,
+      "sha256": "eca085de5434f4401935ccbf45440f49b185febef8d976aebaac9cab43fc9426"
+    },
+    "raw/host/controller.stdout": {
+      "bytes": 4740,
+      "sha256": "d5e0f03bf8da6d38a6556ce5dd756bdec0af00be1975ec3660622647e55c57a7"
+    },
+    "raw/host/host-result.json": {
+      "bytes": 1168,
+      "sha256": "62ceb194d7d79a36e285134d5cc14bff6aa86a08dbf2131e4d799a02ad25cbef"
+    },
+    "raw/host/launch-attempt.json": {
+      "bytes": 899,
+      "sha256": "16d84e1ac65699c2fcac4059496d0bc9d405ddd4bb569328a14d727a0b7eb81f"
+    },
+    "raw/host/manifest.json": {
+      "bytes": 13337,
+      "sha256": "6a736eff50a647aae01ecbc79a31ef689b73e5987a3fc10812a6d495be036502"
+    },
+    "raw/host/stage-release.json": {
+      "bytes": 924,
+      "sha256": "5b6dd051e3d5fe9bea216b6cfe228a640d3761903cb7a4676bd6bb0e4d433add"
+    },
+    "raw/host/stage-result.json": {
+      "bytes": 5530,
+      "sha256": "37e2a22a759e33742f7ff165310904c55ab84c33d50ffcef3b650ef7cc15441c"
+    },
+    "raw/host/tmux-final-state.json": {
+      "bytes": 98,
+      "sha256": "9679b4dae81b448de761948a24f31561f633fb62e0027a00f0f2367f74031503"
+    },
+    "raw/host/tmux-final.txt": {
+      "bytes": 5016,
+      "sha256": "7cb7fcb289b44cec84dc329d6a48cd56815b81a02567f26caceb07c29a2d61d1"
+    },
+    "raw/host/tmux-launch.json": {
+      "bytes": 2109,
+      "sha256": "6b32884936a8493b9f45fe462df705dac913c5d244f8850f22d20c19e477d6ae"
+    },
+    "sealed-v3/README.md": {
+      "bytes": 6480,
+      "sha256": "c1e038322506b8872971a198800a04ed706871e19e349f6044de7eb88420a403"
+    },
+    "sealed-v3/controller-versus-native07.patch": {
+      "bytes": 2048,
+      "sha256": "4f05b7d3a111568ff7662bed4273509c678594c84e9414cb7f7877c8de484c62"
+    },
+    "sealed-v3/controller.py": {
+      "bytes": 3155,
+      "sha256": "eca085de5434f4401935ccbf45440f49b185febef8d976aebaac9cab43fc9426"
+    },
+    "sealed-v3/launch-native08.py": {
+      "bytes": 17397,
+      "sha256": "d6eeed92fe982168db7dbd2b9988fbd9de12795784800d13f6c0ad8425c4877c"
+    },
+    "sealed-v3/launcher-versus-native07.patch": {
+      "bytes": 16340,
+      "sha256": "e78cd12fb9fd3a702bcef77e4088be33e37c03b1c49fb129a12b970d64473320"
+    },
+    "sealed-v3/manifest.json": {
+      "bytes": 13337,
+      "sha256": "6a736eff50a647aae01ecbc79a31ef689b73e5987a3fc10812a6d495be036502"
+    },
+    "sealed-v3/native08-plan.json": {
+      "bytes": 19373,
+      "sha256": "a1b75d7b5ee7fb1732e24f268c527bad7e5cad6ea90450d108fc4fc8088ff5af"
+    },
+    "sealed-v3/native08_contract.py": {
+      "bytes": 11660,
+      "sha256": "19cb915eae89d285f80f8198db0cec037480e9588a8da34a5bfdcb97f1c5d13f"
+    },
+    "sealed-v3/observe.py": {
+      "bytes": 22476,
+      "sha256": "1f82c8270b44ab6b867c68bd3bb1113ff9d1084b87dc4f4e2a8bdf648c61fa70"
+    },
+    "sealed-v3/observer-versus-native07.patch": {
+      "bytes": 2719,
+      "sha256": "a9c373f1ca500efedc7c868b45f237917060fcadab06764c57b69cff7177f1d5"
+    },
+    "sealed-v3/preparation-comparison.json": {
+      "bytes": 7632,
+      "sha256": "356583706608b42e56b86b700379ef34618d9809c2cc3419ea1d7a3e0d4dc63b"
+    },
+    "sealed-v3/reference/build15-result.json": {
+      "bytes": 8039,
+      "sha256": "e2acf8ff0800d8c0df367ecf1843fea4d5a4a15054037e5590ad276ae69c1595"
+    },
+    "sealed-v3/reference/frozen-build15.json": {
+      "bytes": 533,
+      "sha256": "584e6c8fa8db54a28a421965a05e6bbf2530e9f727052d6fb25bac5a1308dc5d"
+    },
+    "sealed-v3/reference/legacy-reset-b14-runner.json": {
+      "bytes": 4023,
+      "sha256": "c0d6e754924550876bc8b6b84b1b2aeb5c5c7fb0535495232154cba48047c674"
+    },
+    "sealed-v3/reference/legacy-reset-runner.json": {
+      "bytes": 5385,
+      "sha256": "12bf8044dc41a768940ea28a1056f4dfbf4f768cea1a0872e6595442fd4f3274"
+    },
+    "sealed-v3/reference/native03-docker-argv.json": {
+      "bytes": 1545,
+      "sha256": "2fcf7c0cb6ff478d5700e91da1146f417a61a71ba78fd664c27db8f8c57c0a74"
+    },
+    "sealed-v3/reference/native03-docker-command.sh": {
+      "bytes": 1375,
+      "sha256": "dbb6162ee71de6017770c3f5512fa3397316b3dd2d184d3b0d10c953452d6a30"
+    },
+    "sealed-v3/reference/native03-input-preflight.json": {
+      "bytes": 8333,
+      "sha256": "8772866cf85fb853f14feb4872aebc289d912ed45b91ccc9e917470455e4af2f"
+    },
+    "sealed-v3/reference/native03-plan.json": {
+      "bytes": 11668,
+      "sha256": "26b2720b781db33ba49e6473a5e40a401e98d180dcfe4b046e45f4e4b18a980d"
+    },
+    "sealed-v3/reference/native03-result.json": {
+      "bytes": 58255,
+      "sha256": "4648a1c4aa48a865af10e389163cf6c48908e6f337f722c6fecd493cc7cd6deb"
+    },
+    "sealed-v3/reference/native03-sealed-plan.json": {
+      "bytes": 25585,
+      "sha256": "366651cbbf5f4c5eff6f7e2ad306efbe23eaced4ba6f486c31eb8ead1ddd3cd9"
+    },
+    "sealed-v3/reference/native07-controller.py": {
+      "bytes": 3079,
+      "sha256": "fb0b66b76b4183ff5e832a321894de95abec8595c1b62e84ee480189994089b1"
+    },
+    "sealed-v3/reference/native07-launch.py": {
+      "bytes": 18008,
+      "sha256": "5ce885f0b17bf88d0e1c3633ce869e933c0a3ade7f88a32db6aba9aee617d194"
+    },
+    "sealed-v3/reference/native07-observe.py": {
+      "bytes": 22279,
+      "sha256": "bac537089d1134113ba4d276d0890942bbdfcaea702720d66865cfab1620d052"
+    },
+    "sealed-v3/reference/native07-plan.json": {
+      "bytes": 17418,
+      "sha256": "69009196aecdf3be1d208bf035ab446161aaed92c33dfc4894c1a29be03760d2"
+    },
+    "sealed-v3/reference/pr45-native-display.config": {
+      "bytes": 391,
+      "sha256": "70f4f0c6f580a470e2ac44cd27d6b6a35fc10ac9b030f4bf5d9bd5c32f5203ef"
+    },
+    "sealed-v3/reference/pr47-README.md": {
+      "bytes": 7579,
+      "sha256": "953aa5338b5a0bdc4e18823dfa3ea8e0bf5c4a7e72ebb0f6d2d2f3342969a978"
+    },
+    "sealed-v3/reference/pr47-build-result.json": {
+      "bytes": 36127,
+      "sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b"
+    },
+    "sealed-v3/reference/pr47-media-result.json": {
+      "bytes": 13236,
+      "sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713"
+    },
+    "sealed-v3/reference/pr47-native03-summary.json": {
+      "bytes": 11846,
+      "sha256": "a7a53c8fc60415b2bfb2f4ca38f4d723b6d5fe82c673a75076ccd82903bdb0e4"
+    },
+    "sealed-v3/v3-versus-v2.patch": {
+      "bytes": 6469,
+      "sha256": "cf513b5fe728ffca15d3b8c80a06dae1014da1d5f77556ba2f4f9e551e7841be"
+    },
+    "serial-observations.json": {
+      "bytes": 5080,
+      "sha256": "fa83587363578153c0ad7cdbaf03943e53cff4721723d157d800bcd72ea1decf"
+    }
+  },
+  "file_count": 54,
+  "raw_archive_sha256": "9190eee722fc3ccf3dc251b28ecbc80f925c40a5ce2a16063364616b918b662f",
+  "raw_files_modified": false,
+  "sealed_v3_files_modified": false
+}

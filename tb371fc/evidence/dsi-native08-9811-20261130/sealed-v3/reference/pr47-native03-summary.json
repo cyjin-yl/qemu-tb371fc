@@ -1,0 +1,354 @@
+{
+  "actually_waited_and_reaped": true,
+  "binary_sha256": "ddd50c108721ab7d3879cefc83a488cfc8f184f2dedcaaa470d217b511526b61",
+  "cont_acknowledged": 1,
+  "cont_requested": 1,
+  "display_frame_verified": false,
+  "exit_code": 0,
+  "final_qom": {
+    "/machine/dsi-host0": {
+      "busy": false,
+      "cancellations": 0,
+      "dma-faults": 0,
+      "enabled-reference": true,
+      "failures": 0,
+      "last-error": "",
+      "packets": 0,
+      "payload-bytes": 0,
+      "phy-ready": false,
+      "successful-dma-bytes": 0,
+      "transactions": 0,
+      "transport-bound": false
+    },
+    "/machine/dsi-host1": {
+      "busy": false,
+      "cancellations": 0,
+      "dma-faults": 0,
+      "enabled-reference": true,
+      "failures": 0,
+      "last-error": "",
+      "packets": 0,
+      "payload-bytes": 0,
+      "phy-ready": false,
+      "successful-dma-bytes": 0,
+      "transactions": 0,
+      "transport-bound": false
+    },
+    "/machine/geni-i2c-se11": {
+      "bus-held": false,
+      "command-active": false,
+      "dma-read-bytes": 0,
+      "dma-write-bytes": 0,
+      "irq-level": false,
+      "rx-payload-bytes": 0,
+      "rx-progress": 0,
+      "tx-payload-bytes": 12,
+      "tx-progress": 2
+    },
+    "/machine/geni-i2c-se5": {
+      "bus-held": false,
+      "command-active": false,
+      "dma-read-bytes": 0,
+      "dma-write-bytes": 0,
+      "irq-level": false,
+      "rx-payload-bytes": 0,
+      "rx-progress": 0,
+      "tx-payload-bytes": 12,
+      "tx-progress": 2
+    },
+    "/machine/ktz8866-se11": {
+      "analog-output-modeled": false,
+      "backlight-enable-bit": true,
+      "brightness-lsb": 0,
+      "brightness-msb": 16,
+      "enable-register": 127,
+      "hwen-high": true,
+      "i2c-ready": true,
+      "latched-brightness-code": 128,
+      "ready-at-ns": 119957162292,
+      "register-writes": 6,
+      "rx-bytes": 0,
+      "sink-enable-mask": 63,
+      "software-resets": 0,
+      "tx-bytes": 12,
+      "vin-present": true
+    },
+    "/machine/ktz8866-se5": {
+      "analog-output-modeled": false,
+      "backlight-enable-bit": true,
+      "brightness-lsb": 0,
+      "brightness-msb": 16,
+      "enable-register": 127,
+      "hwen-high": true,
+      "i2c-ready": true,
+      "latched-brightness-code": 128,
+      "ready-at-ns": 119957162202,
+      "register-writes": 6,
+      "rx-bytes": 0,
+      "sink-enable-mask": 63,
+      "software-resets": 0,
+      "tx-bytes": 12,
+      "vin-present": true
+    }
+  },
+  "final_snapshot_error_count": 0,
+  "forced_cleanup": false,
+  "frontier": "FSA4480 at 19-0042 returns ENODEV; Type-C/DP/AUX dependencies remain deferred; both DSI hosts have zero packets and phy-ready=false.",
+  "guest_observation_wall_seconds": 240.4449635949568,
+  "host_irq_injection": false,
+  "host_mmio_writes": false,
+  "inputs": {
+    "dtb": {
+      "bytes": 126965,
+      "metadata_matches_media_receipt": true,
+      "path": "/tank/hot/tb371fc-build-20261123/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+      "stat": {
+        "bytes": 126965,
+        "ctime_ns": 1795930675277548500,
+        "device": 53,
+        "inode": 4440803,
+        "mtime_ns": 1795930675277548500
+      }
+    },
+    "initrd": {
+      "bytes": 32535916,
+      "metadata_matches_media_receipt": true,
+      "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/initramfs-native-display.img",
+      "sha256": "ab1aa6e7747531cd4fdb12c37eb18b64d91fdeb7c72f48440ccb2f364d9e42ff",
+      "stat": {
+        "bytes": 32535916,
+        "ctime_ns": 1796008303691637800,
+        "device": 53,
+        "inode": 4750277,
+        "mtime_ns": 1796008303691637800
+      }
+    },
+    "kernel": {
+      "bytes": 41236488,
+      "metadata_matches_media_receipt": true,
+      "path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+      "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859",
+      "stat": {
+        "bytes": 41236488,
+        "ctime_ns": 1796007103784815400,
+        "device": 53,
+        "inode": 4744703,
+        "mtime_ns": 1796007103784815400
+      }
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "metadata_matches_media_receipt": true,
+      "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/fedora45-native-display.ext4",
+      "sha256": "367d2feee318e908dd45d7a6465fd66e12c4a905618ff4eee0194b38b3c83b11",
+      "stat": {
+        "bytes": 4294967296,
+        "ctime_ns": 1796008322540690200,
+        "device": 53,
+        "inode": 4752210,
+        "mtime_ns": 1796008322540690200
+      }
+    }
+  },
+  "inputs_metadata_unchanged": true,
+  "kernel_append": "console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait selinux=1 enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug",
+  "media_receipt": {
+    "bytes": 13236,
+    "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/media-result.json",
+    "sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713",
+    "stat": {
+      "bytes": 13236,
+      "ctime_ns": 1796008332962272000,
+      "device": 53,
+      "inode": 4752853,
+      "mtime_ns": 1796008332962272000
+    }
+  },
+  "milestones": {
+    "dsi_driver_seen": {
+      "line": "[   14.221578] msm_dsi ae96000.dsi: supply refgen not found, using dummy regulator",
+      "wall_since_cont": 22.71475396200549
+    },
+    "early_suppliers_complete": {
+      "line": "[   11.473912] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=10.847506 kmod_exit=0 enforcing=1",
+      "wall_since_cont": 22.20706042496022
+    },
+    "fsa_driver_seen": {
+      "line": "[    4.012223] calling  fsa4480_driver_init+0x0/0x40 @ 1",
+      "wall_since_cont": 22.179488327004947
+    },
+    "ktz_driver_seen": {
+      "line": "[  111.084210] calling  init_module+0x0/0xfd0 [tb371fc_ktz8866] @ 497",
+      "wall_since_cont": 119.37606757495087
+    },
+    "linux_banner": {
+      "line": "[    0.000000] Linux version 6.12.114-tb371fc-research7-rpmh-clock (root@tb371fc-ssd-builder) (Debian clang version 19.1.7 (3+b1), Debian LLD 19.1.7) #1 SMP PREEMPT Mon Nov 30 02:49:59 UTC 2026",
+      "wall_since_cont": 21.596770928998012
+    },
+    "login_prompt": {
+      "line": "tb371fc-research7-vm login:",
+      "wall_since_cont": 142.07362525496865
+    },
+    "multi_user_target": {
+      "line": "[  OK  ] Reached target multi-user.target - Multi-User System.",
+      "wall_since_cont": 139.56367155298358
+    },
+    "nb7_driver_seen": {
+      "line": "[    4.012472] calling  nb7vpq904m_driver_init+0x0/0x40 @ 1",
+      "wall_since_cont": 22.179548710002564
+    },
+    "panel_probe_success": {
+      "line": "[  115.590845] probe of ae94000.dsi.0 returned 0 after 4317906 usecs",
+      "wall_since_cont": 123.95186016598018
+    },
+    "systemd_seen": {
+      "line": "[   14.295046] systemd[1]: Successfully loaded SELinux policy in 2.648357s.",
+      "wall_since_cont": 22.716122248966713
+    },
+    "typec_driver_seen": {
+      "line": "[    4.011248] calling  qcom_pmic_typec_driver_init+0x0/0x40 @ 1",
+      "wall_since_cont": 22.17938253097236
+    }
+  },
+  "observation_completed": true,
+  "observer_wall_seconds": 245.6615653160261,
+  "qom_set": false,
+  "raw_result": {
+    "bytes": 58255,
+    "path": "/work/continue-91bf/native03/result.json",
+    "sha256": "4648a1c4aa48a865af10e389163cf6c48908e6f337f722c6fecd493cc7cd6deb"
+  },
+  "readonly_hmp": {
+    "gpio54_cfg_out": {
+      "command": "xp /2wx 0x0f536000",
+      "text": "0f536000: 0x00000201 0x00000003\r\n"
+    }
+  },
+  "schema": "tb371fc-native-display-observation-summary-v1",
+  "serial": {
+    "bytes": 292204,
+    "lines": 4151,
+    "path": "/work/continue-91bf/native03/runtime/serial.log",
+    "sha256": "5351fb6e28ed981111e98c69d1430f06394a0125340388032b4e1d6c78a1c6cc"
+  },
+  "serial_evidence": {
+    "dp_defer": {
+      "examples": [
+        {
+          "line_number": 2677,
+          "text": "[   11.069107] probe of aux_bridge.aux_bridge.0 returned 517 after 1606 usecs"
+        },
+        {
+          "line_number": 2715,
+          "text": "[   11.242745] probe of aux_bridge.aux_bridge.0 returned 517 after 121 usecs"
+        }
+      ],
+      "match_count": 34
+    },
+    "fsa": {
+      "examples": [
+        {
+          "line_number": 2749,
+          "text": "[   12.335452] fsa4480 19-0042: error -ENODEV: FSA4480 not found"
+        },
+        {
+          "line_number": 2750,
+          "text": "[   12.336421] probe of 19-0042 returned 19 after 1030292 usecs"
+        }
+      ],
+      "match_count": 2
+    },
+    "nb7": {
+      "examples": [
+        {
+          "line_number": 2722,
+          "text": "[   11.297175] probe of 15-001c returned 0 after 5999 usecs"
+        }
+      ],
+      "match_count": 1
+    },
+    "panel": {
+      "examples": [
+        {
+          "line_number": 4042,
+          "text": "[  115.590845] probe of ae94000.dsi.0 returned 0 after 4317906 usecs"
+        }
+      ],
+      "match_count": 1
+    },
+    "supplier_module_init": {
+      "examples": [
+        {
+          "line_number": 2603,
+          "text": "[   10.886972] initcall init_module+0x0/0xfd0 [qcom_rpmh_regulator] returned 0 after 2577 usecs"
+        },
+        {
+          "line_number": 2666,
+          "text": "[   10.963998] initcall init_module+0x0/0xfd0 [icc_bcm_voter] returned 0 after 13771 usecs"
+        },
+        {
+          "line_number": 2704,
+          "text": "[   11.101400] initcall init_module+0x0/0xfd0 [qnoc_sm8250] returned 0 after 76235 usecs"
+        },
+        {
+          "line_number": 2712,
+          "text": "[   11.238331] initcall init_module+0x0/0xfd0 [dispcc_sm8250] returned 0 after 51692 usecs"
+        }
+      ],
+      "match_count": 4
+    },
+    "suppliers": {
+      "examples": [
+        {
+          "line_number": 2601,
+          "text": "[   10.757805] TB371FC_EARLY_SUPPLIERS_V1 BEGIN uptime=10.122521 enforcing=1"
+        },
+        {
+          "line_number": 2748,
+          "text": "[   11.473912] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=10.847506 kmod_exit=0 enforcing=1"
+        }
+      ],
+      "match_count": 2
+    },
+    "typec_defer": {
+      "examples": [
+        {
+          "line_number": 2672,
+          "text": "[   11.020119] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 86104 usecs"
+        },
+        {
+          "line_number": 2705,
+          "text": "[   11.121135] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 27254 usecs"
+        }
+      ],
+      "match_count": 13
+    }
+  },
+  "serial_match_counts": {
+    "fatal": 0,
+    "signature_rejection": 0,
+    "unknown_symbol": 0
+  },
+  "serial_match_patterns": {
+    "fatal": "Kernel panic|Oops:|BUG:|synchronous external abort|asynchronous SError|Internal error:",
+    "signature_rejection": "module verification failed|Required key not available|Key was rejected by service|Loading of .*module.* is rejected|unsigned module loading is restricted|module.*signature.*(?:failed|rejected)",
+    "unknown_symbol": "Unknown symbol"
+  },
+  "source_commit": "739b2ec474a4300897dee7ac8018a0702a23036b",
+  "started_utc": "2026-11-30T03:21:11.127260+00:00",
+  "stop_reason": "observation-deadline",
+  "validation_scope": {
+    "initramfs_module_count": 24,
+    "nb7_probe_is_endpoint_identity_proof": false,
+    "offline_signature_checked_module_count": 84,
+    "panel_probe_is_display_frame_proof": false,
+    "runtime_acceptance_observed": "early supplier kmod command completed with exit 0 under enforcing=1 and module.sig_enforce=1; does not claim all 84 modules were loaded",
+    "runtime_logged_module_initializers": [
+      "qcom_rpmh_regulator",
+      "icc_bcm_voter",
+      "qnoc_sm8250",
+      "dispcc_sm8250"
+    ]
+  }
+}

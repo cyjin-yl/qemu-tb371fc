@@ -108,7 +108,7 @@ unchanged. CI runs the focused test immediately after that existing host step,
 using the same binary. Its result, per-process cleanup records and log are under
 the existing `tb371fc-results/` artifact directory.
 
-Prepared command for later authorized component validation:
+Component validation entry:
 
 ```sh
 python3 -B tb371fc/tests/test_dsi_host_legacy_reset.py \
@@ -116,7 +116,33 @@ python3 -B tb371fc/tests/test_dsi_host_legacy_reset.py \
   --out /new/private/component-output
 ```
 
-**Status of this candidate:** source review and static checks only. The focused
-QEMU regression has not been executed. No native Linux outcome, performance
-change, panel success, original firmware execution, or resolution of native05c
-is claimed.
+## Completed B15 validation
+
+The frozen B15 binary built from
+`5aed42114869f2fc63906529ad12ba9572e37ba2` passed both profiles, both banks and
+both rounds of this fixture. Its SHA256 is
+`e9193a31b5722ac392327697a5629ec11e1cb54dce8e79aabe42ad27e051c106`.
+Both processes acknowledged QMP quit, returned zero and were reaped normally.
+The same fixture against the genuine frozen B14 binary failed at its first
+legacy RESET readback assertion, with `AssertionError: (0, True)`. That raw
+fixture result remains `passed=false` and exit 1. The qualification wrapper
+accepts this specific behavioral failure as the negative control; a startup
+failure or an unknown-property error would not satisfy that control.
+
+The [complete source-bound qualification](../evidence/dsi-qualification15-9811-20261130/README.md)
+also passed the unchanged 26-check ASan/UBSan core, 27 compiled host checks,
+genuine B10 comparison, three reset checks, 36 PLL checks, nine GLINK checks
+and 20 KTZ8866 checks. All seven invocations completed with their expected
+exit status and unchanged source, fixture, build and binary identities.
+
+The [matched native06/native07 comparison](../evidence/dsi-native67-9811-20261130/README.md)
+failed to reach serial userspace milestones with both the archived original
+QEMU and B14 on the older media. It does not attribute that missing progress
+to SW_RESET, and this component result does not establish a native boot fix,
+panel frame, performance improvement or original-firmware outcome.
+
+A separate [native08 run](../evidence/dsi-native08-9811-20261130/README.md)
+subsequently passed multi-user/login acceptance on B15 with the newer paired
+Linux media. It preserves the original reset-policy regression's scope:
+multiple media inputs changed together, so the successful boot is not proof
+that SW_RESET caused or resolved the earlier old-media stop.

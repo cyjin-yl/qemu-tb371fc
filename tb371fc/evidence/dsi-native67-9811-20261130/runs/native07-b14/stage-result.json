@@ -1,0 +1,43 @@
+{
+  "schema": "native07-stage-receipt-v1",
+  "started_epoch": 1796010873.0854466,
+  "passed": true,
+  "manifest_sha256": "12dcbb660243608b22d308b88b493831e0ed93ab35880beb1292e9a8260b8554",
+  "guest_started": false,
+  "native06_cleanup_confirmed": true,
+  "controller": {
+    "path": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native07-b14-controller.py",
+    "bytes": 3079,
+    "sha256": "fb0b66b76b4183ff5e832a321894de95abec8595c1b62e84ee480189994089b1"
+  },
+  "ct_returncode": 0,
+  "ct_stderr": "",
+  "ct": {
+    "passed": true,
+    "prior_normal_cleanup_verified": true,
+    "ct_output": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-07",
+    "files": {
+      "launch-native05.py": {
+        "bytes": 18008,
+        "sha256": "5ce885f0b17bf88d0e1c3633ce869e933c0a3ade7f88a32db6aba9aee617d194"
+      },
+      "observe.py": {
+        "bytes": 22279,
+        "sha256": "bac537089d1134113ba4d276d0890942bbdfcaea702720d66865cfab1620d052"
+      },
+      "native05-plan.json": {
+        "bytes": 17418,
+        "sha256": "69009196aecdf3be1d208bf035ab446161aaed92c33dfc4894c1a29be03760d2"
+      },
+      "pr97-native-argv.json": {
+        "bytes": 3588,
+        "sha256": "4811a01c9683954fa4a968be3925476559ce274b92130dfd15b7f9a6a5a2cb71"
+      },
+      "pr97-native-linux.json": {
+        "bytes": 5720,
+        "sha256": "f92cee0a8f8b913e1fe3be57effec016743845b6779e37c2d81ef6e25ccb0823"
+      }
+    }
+  },
+  "finished_epoch": 1796010874.133659
+}

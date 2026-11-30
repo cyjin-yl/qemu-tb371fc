@@ -44,8 +44,9 @@ response or userspace completion. Those claims require their own run receipts.
 
 ## Board interfaces and suppliers
 
-Each `qcom-sm8250-dsi-host` has immutable `bank`, `enabled-reference` and
-`reference-hw-version` properties, plus an explicit `dma` MemoryRegion link.
+Each `qcom-sm8250-dsi-host` has immutable `bank`, `enabled-reference`,
+`reference-hw-version` and `legacy-sw-reset-reference` properties, plus an
+explicit `dma` MemoryRegion link.
 The board names the objects `/machine/dsi-host0` and `/machine/dsi-host1`.
 
 | Input/output | Board connection |
@@ -199,3 +200,21 @@ binds these 26 core and 27 QEMU results to production commit
 `14c60678194de01cafa6a30575656f935bc8bea7`, including the real B10 comparison.
 It also records the retained legacy reset/PLL suites and the SPSS GLINK
 regression separately, with their actual cleanup semantics.
+
+The [B15 qualification](../evidence/dsi-qualification15-9811-20261130/README.md)
+repeats those checks on the combined KTZ8866 production tree and adds the
+[legacy software-reset compatibility policy](dsi-host-legacy-reset.md), a
+behavioral negative control against frozen B14, and all 20 KTZ8866 checks.
+The strict machine profile retains its BUS/local-clock reset conditions;
+global-only host enablement keeps the earlier reset eligibility without
+inventing a fabric carrier. Both enabled profiles keep their migration guards.
+The matched [old-media native comparison](../evidence/dsi-native67-9811-20261130/README.md)
+records two failed serial acceptances separately from component success.
+
+The separate [native08 acceptance](../evidence/dsi-native08-9811-20261130/README.md)
+reached Fedora multi-user and serial login using B15 and the new PR47 paired
+media, with a complete 240-second observation and normal cleanup. That native
+command line selects the legacy host/PLL profiles. Its packet/DMA counters
+remain zero and the PHYs are not ready, so userspace acceptance does not
+establish strict-profile PHY lock or a displayed frame. Changing the media
+also prevents attributing the improvement solely to the reset-policy fix.
