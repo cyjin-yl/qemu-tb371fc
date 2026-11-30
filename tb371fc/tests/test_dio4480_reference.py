@@ -135,13 +135,18 @@ def write(r, payload, **kwargs):
 
 def drain(r, count, *, complete=True):
     status = r.read(SE, RX_STATUS)
-    assert status & 0xffffff == (count + 3) // 4, hex(status)
+    words = (count + 3) // 4 if complete else count // 4
+    assert status & 0xffffff == words, hex(status)
     assert bool(status & (1 << 31)) is (complete and count != 0), hex(status)
     data = b''.join(r.read(SE, RX_FIFO).to_bytes(4, 'little')
-                    for _ in range((count + 3) // 4))
-    assert data[count:] == bytes(len(data) - count)
+                    for _ in range(words))
+    if complete:
+        assert data[count:] == bytes(len(data) - count)
     assert r.read(SE, RX_STATUS) == 0
-    clear(r)
+    if complete:
+        clear(r)
+    # Without successful RX_LAST, a short pending tail is not FIFO-visible.
+    # Leave failure status and any hidden tail for the caller's real cleanup.
     return data[:count]
 
 
@@ -230,7 +235,9 @@ def run(args, out, report):
         path = out / (name + '.mig')
         record = dict(path=str(path), clock_ns=r.clock_ns, endpoint=state(r),
                       tx_progress=r.qom(SE, 'tx-progress'),
-                      rx_progress=r.qom(SE, 'rx-progress'))
+                      rx_progress=r.qom(SE, 'rx-progress'),
+                      main_status=r.read(SE, M_STATUS),
+                      rx_fifo_status=r.read(SE, RX_STATUS))
         r.monitor('stop')
         r.monitor('migrate', file_channels(path))
         record['migration'] = r.migrate_wait()
@@ -246,6 +253,8 @@ def run(args, out, report):
         assert state(r) == record['endpoint']
         assert r.qom(SE, 'tx-progress') == record['tx_progress']
         assert r.qom(SE, 'rx-progress') == record['rx_progress']
+        assert r.read(SE, M_STATUS) == record['main_status']
+        assert r.read(SE, RX_STATUS) == record['rx_fifo_status']
         r.start_qtest()
 
     r = fixture('source')
@@ -287,11 +296,50 @@ def run(args, out, report):
         assert endpoint(r, 'register-pointer') == 6
         assert read(r, 4, 2) == b'\xe0\x60'
         before = endpoint(r, 'rx-bytes')
-        assert read(r, 5, 2, failure=FAILURE | GP0, accepted=1) == b'\x60'
+        payload_before = r.qom(SE, 'rx-payload-bytes')
+        assert read(r, 5, 2, failure=FAILURE | GP0, accepted=1) == b''
         assert endpoint(r, 'rx-bytes') == before + 1
+        assert r.qom(SE, 'rx-payload-bytes') == payload_before + 1
         assert endpoint(r, 'rx-aborts') == 1
-        # read() verified GP0 without NACK before its W1C acknowledgement.
-        check('rx-hole-aborts-after-real-prefix-without-slave-data-nack-or-done')
+        original_main = r.read(SE, M_STATUS)
+        assert original_main & (FAILURE | GP0) == FAILURE | GP0
+        assert not original_main & (DONE | NACK_GP | ILLEGAL | (1 << 27))
+        assert r.read(SE, RX_STATUS) == 0
+        r.check_irq(True)
+        error_state = save(r, 'aborted-hidden-rx-tail')
+        r.close()
+        r = fixture('error-target', incoming=True)
+        load(r, error_state)
+        r.intercept(SE)
+        assert r.qom(SE, 'irq-level')
+        assert r.qom(SE, 'rx-progress') == 1
+        assert endpoint(r, 'rx-bytes') == before + 1
+        assert r.qom(SE, 'rx-payload-bytes') == payload_before + 1
+        assert r.read(SE, M_STATUS) == original_main
+        assert r.read(SE, RX_STATUS) == 0
+        clear(r)  # W1C does not discard the incomplete FIFO word.
+        r.check_irq(False)
+        r.write(SE, M_CMD, command_value(2, ADDRESS))
+        blocked = r.read(SE, M_STATUS)
+        assert blocked & (FAILURE | ILLEGAL) == FAILURE | ILLEGAL
+        assert not blocked & (DONE | GP0 | NACK_GP)
+        assert not r.qom(SE, 'command-active')
+        assert endpoint(r, 'rx-bytes') == before + 1
+        assert r.qom(SE, 'rx-payload-bytes') == payload_before + 1
+        r.check_irq(True)
+        r.write(SE, M_CTRL, 4)  # Real sequencer CANCEL discards the pending tail.
+        canceled = r.read(SE, M_STATUS)
+        assert canceled & CANCEL and not canceled & DONE
+        assert r.qom(SE, 'rx-progress') == 1
+        assert endpoint(r, 'rx-bytes') == before + 1
+        assert r.qom(SE, 'rx-payload-bytes') == payload_before + 1
+        assert r.read(SE, RX_STATUS) == 0
+        clear(r)
+        r.check_irq(False)
+        assert read(r, 5) == b'\x60'
+        check('rx-hole-hidden-tail-migration-and-real-cancel-recovery',
+              original_main=original_main, blocked_main=blocked,
+              canceled_main=canceled, accepted_bytes=1, visible_fifo_words=0)
 
         values = bytes(range(0x20, 0x29))
         write(r, b'\x08' + values)

@@ -78,9 +78,11 @@ regions, including `04..05` and `08..10`; a hole aborts only when that next
 byte is requested. The receive callback qualifies each byte before QEMU's
 I2C `recv`, which has no error return. A failed qualification produces
 `CMD_FAILURE | GP_IRQ_0`, not a claimed physical slave data NACK. Previously
-received FIFO bytes remain observable, but no transaction completion is
-reported. A fresh pointer is required after POR because the initial pointer
-value is not specified by the source.
+received complete FIFO words remain observable. An incomplete short tail is
+retained without RX_LAST and is not exposed as a readable word; it prevents
+another command until a real sequencer CANCEL/ABORT/reset clears the FIFO.
+No transaction completion is reported. A fresh pointer is required after POR
+because the initial pointer value is not specified by the source.
 
 The final master-NACK pointer position is not established by the public
 source. This reference retains the last delivered register address; it
@@ -167,7 +169,11 @@ prefix retention, unknown addresses, unsupported controls, power/ENN behavior,
 clock-timed FIFO consumption, wrapper/system reset, SID `63` nonidentity DMA
 with read/write faults and canaries, and real idle/held/partial migration.
 A separate migration case preserves the interrupted power-cycle state before
-any FIFO byte is supplied. Default-off and incompatible incoming profiles
+any FIFO byte is supplied. The failed FIFO-read case also migrates its accepted
+one-byte hidden tail and pending error IRQ, then verifies that W1C alone does
+not permit a new command. Real CANCEL clears the tail without rolling back
+accepted-byte counters, after which a fresh read succeeds.
+Default-off and incompatible incoming profiles
 are checked. The public functional workflow requires this compiled-device
 fixture alongside the existing KTZ test.
 
