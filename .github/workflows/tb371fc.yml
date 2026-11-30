@@ -88,6 +88,12 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/dsi-host-reset" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dsi-host-reset.log"
+      - name: Check DP admission cleanup with deterministic child races
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dp_startup_cleanup.py \
+            --out "$RUNNER_TEMP/tb371fc-results/dp-startup-cleanup" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dp-startup-cleanup.log"
       - name: Check DP host real suppliers, no-peer control and migration guards
         run: |
           set -euo pipefail

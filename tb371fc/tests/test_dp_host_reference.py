@@ -90,6 +90,11 @@ class DpRig(Rig):
             put_json(self.directory / "child.json",
                      {"pid": self.process.pid, "created_by_this_fixture": True,
                       "signals_to_preexisting_processes": False})
+            if startup_failure:
+                # Realize rejection may precede QMP setup. Wait for the owned
+                # child instead of racing a protocol handshake against exit.
+                self.wait_exit(15)
+                return
             self.peers["qmp"] = self.connect("m", "qmp")
             greeting = json.loads(self.peers["qmp"].receive())
             self.record({"qmp_receive": greeting})
@@ -407,19 +412,18 @@ def incoming_rejected(args, out, stream, name="incoming-rejected"):
 
 
 def startup_rejected(args, out, name, **kwargs):
+    rig = DpRig(args, out / name, startup_failure=True, **kwargs)
     try:
-        rig = DpRig(args, out / name, startup_failure=True, **kwargs)
-    except (AssertionError, RuntimeError, OSError, EOFError, TimeoutError):
-        pass
-    else:
+        assert rig.process.returncode == 1, rig.process.returncode
+        assert not rig.peers, rig.peers
+        assert all(value == 0 for value in rig.count.values()), rig.count
+        stderr = rig.stderr()
+        if not kwargs.get("mdss", True):
+            assert "DP host needs an enabled domain" in stderr, stderr
+        else:
+            assert "DP host requires enabled reference suppliers" in stderr, stderr
+    finally:
         rig.close()
-        raise AssertionError("invalid provider configuration unexpectedly started")
-    directory = out / name
-    stderr = (directory / "qemu.stderr").read_text(errors="replace")
-    if not kwargs.get("mdss", True):
-        assert "DP host needs an enabled domain" in stderr, stderr
-    else:
-        assert "DP host requires enabled reference suppliers" in stderr, stderr
 
 
 def main():

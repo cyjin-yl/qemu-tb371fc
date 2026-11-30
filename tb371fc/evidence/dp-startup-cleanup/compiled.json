@@ -1,0 +1,356 @@
+{
+  "admission_rejections": [
+    {
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "exit_code": 1,
+      "fixture": "disabled-irq-parent",
+      "protocols_never_connected": {
+        "qmp": true,
+        "qtest": true
+      },
+      "stderr": "qemu-system-aarch64-73476350: DP host requires enabled reference suppliers\n",
+      "stderr_identity": {
+        "bytes": 75,
+        "complete_after_actual_wait": true,
+        "sha256": "e7db24d1dcfef04dc4641436ca3b8d1a8985e2dcb81f8e81d9d9c6a4819780b1"
+      },
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 15
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "exit_code": 1,
+      "fixture": "disabled-mdss-parent",
+      "protocols_never_connected": {
+        "qmp": true,
+        "qtest": true
+      },
+      "stderr": "qemu-system-aarch64-73476350: qcom-mdss-gdsc: DP host needs an enabled domain and a unique consumer\n",
+      "stderr_identity": {
+        "bytes": 100,
+        "complete_after_actual_wait": true,
+        "sha256": "5bb7abd5451266c8d69ccf4068e0dc4bc87051ccaa0488b59514d9e3ff60f8df"
+      },
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 15
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    }
+  ],
+  "all_input_hashes_and_metadata_unchanged": true,
+  "argv": [
+    "python3",
+    "-B",
+    "/work/continue-91bf/qtest-cleanup-race-repo/tb371fc/tests/test_dp_host_reference.py",
+    "--qemu",
+    "/work/continue-91bf/artifacts/qemu-system-aarch64-73476350",
+    "--out",
+    "/work/continue-91bf/dp-startup-fix-qtest-01",
+    "--qemu-img",
+    "/usr/bin/qemu-img",
+    "--legacy-qemu",
+    "/work/continue-91bf/artifacts/qemu-system-aarch64-73ead413"
+  ],
+  "binary": {
+    "bytes": 70644344,
+    "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-73476350",
+    "sha256": "f2625fdfbca1b3262c800191420610fdfd79712779c46f48d9e1308f60dfa903"
+  },
+  "check_count": 21,
+  "checks": [
+    "real-power-knowledge-off-and-two-clock-access-boundaries",
+    "literal-linux-runtime-resume-with-pll-disabled",
+    "hpd-enable-reftimer-and-time-create-no-peer-event",
+    "status-mask-and-ack-writes-do-not-invent-completions",
+    "manual-controller-reset-retains-reference-configuration",
+    "manual-aux-reset-preserves-explicit-reference-subset",
+    "unsupported-aux-data-and-go-never-complete",
+    "unsupported-fields-fail-without-partial-control-mutation",
+    "unknown-host-leaves-and-unmapped-link-stream-windows",
+    "real-clock-and-power-loss-cannot-create-a-completion",
+    "literal-host-suspend-and-hpd-disable-remain-disconnected",
+    "system-reset-and-fresh-provider-init-without-stale-state",
+    "enabled-outgoing-migration-rejected-by-blocker",
+    "enabled-host-rejects-disabled-mdss-power-provider",
+    "enabled-host-rejects-disabled-mdss-irq-parent",
+    "default-off-has-no-mapping-and-creates-snapshot-and-stream",
+    "enabled-savevm-rejected",
+    "enabled-loadvm-disabled-snapshot-rejected",
+    "disabled-source-to-enabled-destination-rejected-without-dp-section",
+    "default-off-current-stream-restores-successfully",
+    "all-owned-qemu-processes-reaped-without-forced-cleanup"
+  ],
+  "fixed_fixture": {
+    "bytes": 22208,
+    "path": "/work/continue-91bf/qtest-cleanup-race-repo/tb371fc/tests/test_dp_host_reference.py",
+    "sha256": "2f0a21fa5218d9036597194487ad46d3ce99595bb5dabe70d0dcb644b2f18853"
+  },
+  "genuine_pre_dp_binary": {
+    "bytes": 70581032,
+    "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-73ead413",
+    "sha256": "adda7c30b38b3858dd798c717488ebf277d7a26fa4137dfdbc0d12751c64cf88"
+  },
+  "genuine_pre_dp_identity_source": {
+    "bytes": 24556,
+    "path": "/work/continue-91bf/dp-qtest-01/result.json",
+    "sha256": "7c00613587b3f3f3906f929257ed5cc3c5a107aa52c3f8562dd57694de8f1dfa"
+  },
+  "guest_cpu_executed": false,
+  "input_count": 11,
+  "input_identities": {
+    "/usr/bin/qemu-img": {
+      "bytes": 2534080,
+      "sha256": "77a92b0ca43516403064a4d0939f91c38b9ab2447b32e8f66709dcf29432d626"
+    },
+    "/work/continue-91bf/artifacts/qemu-system-aarch64-73476350": {
+      "bytes": 70644344,
+      "sha256": "f2625fdfbca1b3262c800191420610fdfd79712779c46f48d9e1308f60dfa903"
+    },
+    "/work/continue-91bf/artifacts/qemu-system-aarch64-73ead413": {
+      "bytes": 70581032,
+      "sha256": "adda7c30b38b3858dd798c717488ebf277d7a26fa4137dfdbc0d12751c64cf88"
+    },
+    "/work/continue-91bf/build-qfprom-word-result.json": {
+      "bytes": 6144,
+      "sha256": "e4bb9422a1d6a86b7889792e8bfb548b87ae2b83788b6b702f214e741c684d2d"
+    },
+    "/work/continue-91bf/dp-qtest-01/result.json": {
+      "bytes": 24556,
+      "sha256": "7c00613587b3f3f3906f929257ed5cc3c5a107aa52c3f8562dd57694de8f1dfa"
+    },
+    "/work/continue-91bf/dp-startup-cleanup-tests01-wrapper.json": {
+      "bytes": 3311,
+      "sha256": "85e641166fc645f8fd90fadaf57970bc6536100dd8853de78033614d33e3b823"
+    },
+    "/work/continue-91bf/dp-startup-cleanup-tests01/result.json": {
+      "bytes": 3797,
+      "sha256": "3f9af3ad3660f4562a4a489d4fa0a28a886d19158296a81d5d7970f47c704109"
+    },
+    "/work/continue-91bf/native-qfprom-word-binary-archive.json": {
+      "bytes": 852,
+      "sha256": "757ba44617878cbda16385476e5d5406df5e152097b1dce54d68fed08200be47"
+    },
+    "/work/continue-91bf/qtest-cleanup-race-repo/tb371fc/tests/qce_bam_test_transport.py": {
+      "bytes": 16600,
+      "sha256": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c"
+    },
+    "/work/continue-91bf/qtest-cleanup-race-repo/tb371fc/tests/test_dp_host_reference.py": {
+      "bytes": 22208,
+      "sha256": "2f0a21fa5218d9036597194487ad46d3ce99595bb5dabe70d0dcb644b2f18853"
+    },
+    "/work/continue-91bf/qtest-cleanup-race-repo/tb371fc/tests/test_dp_startup_cleanup.py": {
+      "bytes": 12834,
+      "sha256": "5bed1e5e66ee5953e6846ca12e84f9b6beb4adeee5dc35521865c1720eb3d57d"
+    }
+  },
+  "legacy_comparisons": [
+    "genuine-pre-dp-stream-rejected-by-independent-provider-guard",
+    "disabled-current-to-genuine-old-to-current-roundtrip"
+  ],
+  "native_boot_or_display_proven": false,
+  "outer_process": {
+    "automatic_retries": 0,
+    "child_reaped": true,
+    "exit_code": 0,
+    "finished_utc": "2026-11-30T07:38:32.277666+00:00",
+    "forced_cleanup": false,
+    "started_utc": "2026-11-30T07:38:07.446470+00:00"
+  },
+  "passed": true,
+  "physical_hpd_or_aux_completion_proven": false,
+  "processes": [
+    {
+      "actually_waited_and_reaped": true,
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "component",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "current-receives-legacy-return",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "disabled-current-receiver",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "disabled-irq-parent",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "disabled-mdss-parent",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "disabled-source",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "genuine-old-incoming-rejected",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "genuine-old-receiver",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "genuine-old-source",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "incoming-rejected",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "snapshot-rejections",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false
+    }
+  ],
+  "production_source": "7347635032bdffeea0dbb203276657e116440005",
+  "qemu_process_count": 11,
+  "raw_result": {
+    "bytes": 24852,
+    "path": "/work/continue-91bf/dp-startup-fix-qtest-01/result.json",
+    "sha256": "c7813aa958961c40b4cd7476c756fb3d1e3c266505e5ad2b480b558e5d801f11"
+  },
+  "raw_wrapper": {
+    "bytes": 10396,
+    "path": "/work/continue-91bf/dp-startup-fix-qtest-wrapper01-result.json",
+    "sha256": "dddc58436813b0942638010392cb0fc083607d7a22dbfa3eaef3e1d34e6f10cf"
+  },
+  "runtime_seconds": 20.43061811698135,
+  "schema": "tb371fc-dp-startup-cleanup-compiled-proof-v1",
+  "scope": "Compiled device/protocol fixture only. No new native Linux run, physical-device claim or production rebuild.",
+  "test_base": "f701ca6fe228f02ca8c9f5b28056e0036ebc02f3"
+}

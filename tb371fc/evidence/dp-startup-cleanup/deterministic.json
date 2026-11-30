@@ -1,0 +1,121 @@
+{
+  "automatic_retries": 0,
+  "cases": [
+    {
+      "actually_waited_and_reaped": true,
+      "case": "mdss",
+      "code": 1,
+      "expected_admission_rejection": false,
+      "forced_cleanup_is_rejected_control": false,
+      "protocol_calls": 0,
+      "requested_first_wait_seconds": 15,
+      "timeout_deadline_compressed": false
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "case": "missing-diagnostic",
+      "code": 1,
+      "expected_admission_rejection": true,
+      "forced_cleanup_is_rejected_control": false,
+      "protocol_calls": 0,
+      "requested_first_wait_seconds": 15,
+      "timeout_deadline_compressed": false
+    },
+    {
+      "actual_broken_pipe": true,
+      "barrier_actual_wait_exit": 0,
+      "case": "stale-poll-exit-0",
+      "no_forced_cleanup": true,
+      "real_poll_sample": null,
+      "rig_actual_wait_exit": 0,
+      "strict_cleanup_rejected": true
+    },
+    {
+      "actual_broken_pipe": true,
+      "barrier_actual_wait_exit": 1,
+      "case": "stale-poll-exit-1",
+      "no_forced_cleanup": true,
+      "real_poll_sample": null,
+      "rig_actual_wait_exit": 1,
+      "strict_cleanup_rejected": true
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "case": "supplier",
+      "code": 1,
+      "expected_admission_rejection": false,
+      "forced_cleanup_is_rejected_control": false,
+      "protocol_calls": 0,
+      "requested_first_wait_seconds": 15,
+      "timeout_deadline_compressed": false
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "case": "timeout",
+      "code": -15,
+      "expected_admission_rejection": true,
+      "forced_cleanup_is_rejected_control": true,
+      "protocol_calls": 0,
+      "requested_first_wait_seconds": 15,
+      "timeout_deadline_compressed": true
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "case": "wrong-diagnostic",
+      "code": 1,
+      "expected_admission_rejection": true,
+      "forced_cleanup_is_rejected_control": false,
+      "protocol_calls": 0,
+      "requested_first_wait_seconds": 15,
+      "timeout_deadline_compressed": false
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "case": "wrong-exit",
+      "code": 0,
+      "expected_admission_rejection": true,
+      "forced_cleanup_is_rejected_control": false,
+      "protocol_calls": 0,
+      "requested_first_wait_seconds": 15,
+      "timeout_deadline_compressed": false
+    }
+  ],
+  "controlled_owned_python_children": true,
+  "errors": 0,
+  "failures": 0,
+  "guest_executed": false,
+  "interpretation": [
+    "The mdss and supplier cases accept the expected admission rejection only after a real owned-child wait, correct exit and diagnostic, and zero protocol calls.",
+    "Wrong exit, wrong or missing diagnostic, and timeout must raise. The timeout child deliberately requires owned-child termination; forced cleanup remains an explicitly rejected control.",
+    "Both stale-poll controls use a pipe barrier, an actual child exit and a closed socketpair. The unchanged shared verifier rejects the real BrokenPipe for both exit 1 and normal exit 0.",
+    "expected_admission_rejection in raw case rows denotes an expected exception from fixture validation, not a successfully qualified QEMU admission failure."
+  ],
+  "outer_process": {
+    "child_reaped": true,
+    "exit_code": 0,
+    "finished_utc": "2026-11-30T07:34:38.518981+00:00",
+    "forced_outer_cleanup": false,
+    "started_utc": "2026-11-30T07:34:29.034684+00:00"
+  },
+  "passed": true,
+  "qemu_executed": false,
+  "raw_result": {
+    "bytes": 3797,
+    "path": "/work/continue-91bf/dp-startup-cleanup-tests01/result.json",
+    "sha256": "3f9af3ad3660f4562a4a489d4fa0a28a886d19158296a81d5d7970f47c704109"
+  },
+  "raw_wrapper": {
+    "bytes": 3311,
+    "path": "/work/continue-91bf/dp-startup-cleanup-tests01-wrapper.json",
+    "sha256": "85e641166fc645f8fd90fadaf57970bc6536100dd8853de78033614d33e3b823"
+  },
+  "runtime_seconds": 0.7425569969927892,
+  "schema": "tb371fc-dp-startup-cleanup-deterministic-proof-v1",
+  "source_hash_and_metadata_unchanged": true,
+  "source_hashes": {
+    "tb371fc/tests/qce_bam_test_transport.py": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c",
+    "tb371fc/tests/test_dp_host_reference.py": "2f0a21fa5218d9036597194487ad46d3ce99595bb5dabe70d0dcb644b2f18853",
+    "tb371fc/tests/test_dp_startup_cleanup.py": "5bed1e5e66ee5953e6846ca12e84f9b6beb4adeee5dc35521865c1720eb3d57d"
+  },
+  "tests_run": 8
+}
