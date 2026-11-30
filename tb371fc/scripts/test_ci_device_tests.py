@@ -188,6 +188,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(cases["ufs-register-dma"].expected_count, 65)
         self.assertEqual(cases["tbu-reference-ecats"].expected_count, 17)
         self.assertEqual(cases["smmuv500-reference"].expected_count, 36)
+        self.assertEqual(cases["ufs-register-dma"].expected_count, 65)
         self.assertIn("gpu-cx-gdsc", cases)
         self.assertIn("gpu-gx-gdsc", cases)
         self.assertNotIn("gpu-gdsc", cases)

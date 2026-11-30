@@ -178,3 +178,7 @@ old whole-machine migration qualification is inferred from fault injection.
 The standalone acceptance above belongs to its stated frozen owner binary.
 The combined tree requires a new compile and new runtime reports; the older
 binary's report is not inherited by this integration.
+
+### Executed acceptance
+
+The frozen binary SHA256 3bb399285414ade2445a85e44445bf255ab05d2291c1f94ed52fadec5cf3100a passed **81/81 checks** in 7.220 seconds. Binary, model/header/table and test hashes remained unchanged. Pending and ready migrations completed at both ends; the original pending deadline, same-deadline power-loss feedback, signed clock limit, both profile mismatches and invalid incoming state all passed. [Public runtime evidence](../evidence/pcie-reference-runtime.json) preserves all checks, 99 PHY write/read pairs and hashes. This controlled suite does not itself execute Android.

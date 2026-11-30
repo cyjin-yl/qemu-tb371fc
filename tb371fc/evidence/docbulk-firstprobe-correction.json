@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "scope": "Correction of the old v6 candidate first-probe interpretation",
+  "run": {
+    "name": "native-provider-firstprobe002",
+    "purpose": "same-candidate diagnostic capture",
+    "new_implementation": false,
+    "candidate_label": "v6",
+    "qemu_sha256": "18733bdb2a5b15cb1e0a2add5159b4b346809105619f731fecb1688666d064ab",
+    "qemu_unchanged": true,
+    "started_utc": "2026-11-28T21:11:33.932161+00:00",
+    "elapsed_seconds": 11.289,
+    "executed": true,
+    "outcome": "kernel-failure",
+    "stop_reason": "kernel-failure",
+    "qemu_returncode": 0,
+    "qmp_shutdown_normal": true
+  },
+  "provenance_sha256": {
+    "original_result": "d7b8d2c712f60e94cb49fcb35e09f0991e53b382eddd65239499da17fd8c5159",
+    "input_manifest": "1a4e7fbdb34062ee815a445a065d6b7b3edffb1ea7a9e9ae38d5b9737fa2680f",
+    "runner": "68aaafbc81ffefba4dcd17890f752e7debffc2cb9cbaa69e09e1c3533e209f45",
+    "printk_symbols": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+    "qemu_diagnostic_log": "eed166e4f2d82cf378ccf7b3801d36b3e0e8cd4f7f8fde56c3b4e8c64c59953e",
+    "early_fault_printk_log": "93292a8764859bbe9f7d261bee08ab9f90890cc7da6c08f52ecd203770e11278"
+  },
+  "correction": {
+    "invalidated_interpretation": "A late printk-ring capture without the early messages was interpreted as absence of an earlier kernel fault.",
+    "corrected_finding": "Early capture of the unchanged v6 candidate contains two synchronous external aborts, in USB resume and CNSS/PCIe regulator enable.",
+    "sampling_limit": "A later ring snapshot can omit earlier messages; absence in that snapshot cannot establish that no fault occurred.",
+    "same_run_snapshot_detail": "Snapshots printk-0006 and printk-0007 in this diagnostic run contain both faults and have identical log hashes.",
+    "candidate_progress": "This diagnostic run added no model implementation and does not demonstrate boot progress beyond the old v6 candidate."
+  },
+  "observed": {
+    "printk_snapshots_captured": 8,
+    "fault_log_snapshot": "printk-0006",
+    "fault_log_bytes": 115033,
+    "distinct_external_abort_count_in_fault_log": 2,
+    "matching_gcc_rejected_writes": [
+      {
+        "line": 30028,
+        "text": "qcom-sm8250-gcc: unsupported write 0x00000800 at 0x10004"
+      },
+      {
+        "line": 30050,
+        "text": "qcom-sm8250-gcc: unsupported write 0x00000800 at 0x6b004"
+      }
+    ],
+    "faults": [
+      {
+        "subsystem": "USB",
+        "guest_time_seconds": 5.512332,
+        "kernel_log_line": 1215,
+        "error": "[    5.512332] Internal error: synchronous external abort: 96000250 [#1] PREEMPT SMP",
+        "pc": "regmap_mmio_write32le+0xc/0x18",
+        "call_trace": [
+          "regmap_mmio_write32le+0xc/0x18",
+          "_regmap_bus_reg_write+0x14/0x20",
+          "_regmap_write+0x1b4/0x200",
+          "regmap_write+0x50/0x78",
+          "gdsc_enable+0x450/0x560",
+          "_regulator_do_enable+0x258/0x448",
+          "regulator_enable+0x164/0x1c0",
+          "dwc3_msm_resume+0x128/0x950",
+          "dwc3_otg_sm_work+0x128/0x548",
+          "process_one_work+0x278/0x440",
+          "worker_thread+0x260/0x4a8",
+          "kthread+0x140/0x150",
+          "ret_from_fork+0x10/0x18"
+        ],
+        "write_value_observed_in_x2_and_x20": "0x800",
+        "correlated_gcc_offset": "0x10004"
+      },
+      {
+        "subsystem": "CNSS/PCIe",
+        "guest_time_seconds": 5.515832,
+        "kernel_log_line": 1271,
+        "error": "[    5.515832] Internal error: synchronous external abort: 96000250 [#2] PREEMPT SMP",
+        "pc": "regmap_mmio_write32le+0xc/0x18",
+        "call_trace": [
+          "regmap_mmio_write32le+0xc/0x18",
+          "_regmap_bus_reg_write+0x14/0x20",
+          "_regmap_write+0x1b4/0x200",
+          "regmap_write+0x50/0x78",
+          "gdsc_enable+0x450/0x560",
+          "_regulator_do_enable+0x258/0x448",
+          "regulator_enable+0x164/0x1c0",
+          "msm_pcie_enable+0x204/0x2758",
+          "msm_pcie_enumerate+0x10c/0xb80",
+          "cnss_pci_init+0x5c/0x238",
+          "cnss_bus_init+0x24/0x78",
+          "cnss_probe+0x2a0/0xa38",
+          "platform_drv_probe+0x7c/0xb8",
+          "really_probe+0x43c/0x4c8",
+          "driver_probe_device+0x60/0xf8",
+          "__driver_attach+0xe8/0x128",
+          "bus_for_each_dev+0x78/0xc0",
+          "driver_attach+0x20/0x28",
+          "driver_attach_async+0xc/0x18",
+          "async_run_entry_fn+0x40/0x100",
+          "process_one_work+0x278/0x440",
+          "worker_thread+0x260/0x4a8",
+          "kthread+0x140/0x150",
+          "ret_from_fork+0x10/0x18"
+        ],
+        "write_value_observed_in_x2_and_x20": "0x800",
+        "correlated_gcc_offset": "0x6b004"
+      }
+    ],
+    "additional_ufs_error": "[    5.259897] ufshcd_crypto_qti_init_crypto: Error initiating crypto capabilities, err -19",
+    "android_userspace_observed": false,
+    "android_boot_completed_observed": false,
+    "interactive_display_verified": false
+  },
+  "source_correlated_diagnosis": {
+    "classification": "source-correlated diagnosis",
+    "finding": "The rejected 0x800 writes are the GDSC retain-FF BIT(11) enable operation, correlated with the gdsc_enable register-write stacks preceding the USB and CNSS aborts.",
+    "direct_log_evidence": "The logs directly establish the rejected write values and offsets, the two aborts, and the call stacks. The retain-FF bit meaning comes from the pinned source.",
+    "source": {
+      "repository": "https://github.com/tem423/android_kernel_lenovo_tb371fc",
+      "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+      "path": "drivers/clk/qcom/gdsc-regulator.c",
+      "git_blob_sha1": "ee8b6a2cde8994d3f767071e0855fddd8f4a73fd",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/clk/qcom/gdsc-regulator.c",
+      "retain_ff_enable_mask": "BIT(11)",
+      "definition_line": 32,
+      "enable_logic_lines": [
+        344,
+        345
+      ]
+    }
+  },
+  "boundary": "This correction is limited to the old v6 diagnostic run. It makes no claim about a later full01 native boot."
+}

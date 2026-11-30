@@ -1,0 +1,850 @@
+{
+  "schema_version": 1,
+  "title": "UFS idle retention, source-correct PCS gating and migration runtime evidence",
+  "assessment": "All 89 focused checks passed on full11. This artifact attests component execution and synthetic UFS DMA; clean-Linux and original-Android boot results are separate gates.",
+  "build": {
+    "receipt_sha256": "29f9f8e9d71144bcb477ae6b9059adbb2568dc8d2662f1505602d8705fdd10f1",
+    "source_tree_sha1": "eb27a37fcfb9e19cf008bf66de5f962445ad3adb",
+    "qemu_sha256": "40643f73aa50cfc5a20acfa2749b03c8d78c11055db517a3bafdebe565b69e03",
+    "integrated_machine_smoke_passed": true,
+    "passed": true,
+    "foreign_object_overlay": false,
+    "normal_ninja_dependency_build": true,
+    "source_snapshot_sha256": "9d2514acca79c85e403e0a6d0c60c720b5bd7713f8ceaaccb8e9de192f1b2413",
+    "source_files_sha256": {
+      "hw/arm/lenovo-tb371fc.c": "23052917c1de4c1fded82430f7b3a5d17255a9a4c111d023f8d82927b3d1c8ca",
+      "hw/misc/qcom-sm8250-gcc-data.inc": "2bb0b1acd5801aeb4e4bda93db92420e15640e8ec9e2da77127de1a5c2482946",
+      "hw/misc/qcom-sm8250-gcc.c": "dd71dae949c96ad9dc423089842474ac46d0add9a7e21fd1b7e6d3b73fde1491",
+      "hw/ufs/qcom-sm8250-ufs-migration.inc": "5003ac25d011e89a20145eb7879210f27f87bcafd4957bc1012d3e8128efcaf1",
+      "hw/ufs/qcom-sm8250-ufs.c": "ac791201229bde664119038bb3823c3f070908f8e52d40307bc2155593e9d1eb",
+      "include/hw/misc/qcom-sm8250-gcc.h": "39b16bb45733775187107111a44cdaca1faff92bd69b55feda8490c278b8035d",
+      "tb371fc/docs/ufs-qmp-registers.json": "274142ee69586bd1ffa07c2a7dc24e4a378db9871886c508423484bfdb045939"
+    }
+  },
+  "accepted_component_result": {
+    "raw_receipt_sha256": "95b448477ccde8a37970d4bf5611eeb9c26942aeedd38865feb90783d164d2d0",
+    "qemu_sha256": "40643f73aa50cfc5a20acfa2749b03c8d78c11055db517a3bafdebe565b69e03",
+    "test_sha256": "83fd02b39a6b68762b276e0bb6f36eb1a0b07f186c111c433be131c8637e07fe",
+    "helper_sha256": {
+      "test_ufs_sm8250.py": "a1c6fb5d1320e5b5c1bd59803c59601fdab84f7096f9e7f09db3b41640110a0c",
+      "test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+      "test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8",
+      "test_gpucc_sm8250.py": "3fde64d74406729714b4d5c86d21f745a918baf12475858217971c6bcce23967"
+    },
+    "phy_contract_sha256": "274142ee69586bd1ffa07c2a7dc24e4a378db9871886c508423484bfdb045939",
+    "passed": true,
+    "check_count": 89,
+    "elapsed_seconds": 29.20828269101912,
+    "qemu_unchanged": true,
+    "test_unchanged": true,
+    "private_media_used": false,
+    "forced_ready_used": false,
+    "memtx_status_observed": false,
+    "checks": [
+      {
+        "name": "clock-only_stopped_real_clocks_preserve_hibern8",
+        "passed": true
+      },
+      {
+        "name": "clock-only_resume_observation_has_accessible_live_HCI",
+        "passed": true
+      },
+      {
+        "name": "clock-only_configuration_and_protocol_state_survive_without_reinit",
+        "passed": true
+      },
+      {
+        "name": "clock-only_hibern8_exit_uses_retained_controller",
+        "passed": true
+      },
+      {
+        "name": "clock-only_DME_programming_survives",
+        "passed": true
+      },
+      {
+        "name": "clock-only_real_NOP_DMA_uses_retained_request_list",
+        "passed": true
+      },
+      {
+        "name": "retained-cycle_stopped_real_clocks_preserve_hibern8",
+        "passed": true
+      },
+      {
+        "name": "retained-cycle_resume_observation_has_accessible_live_HCI",
+        "passed": true
+      },
+      {
+        "name": "retained-cycle_configuration_and_protocol_state_survive_without_reinit",
+        "passed": true
+      },
+      {
+        "name": "retained_pending_IRQ_restores_after_power_on",
+        "passed": true
+      },
+      {
+        "name": "restored_pending_IRQ_remains_W1C",
+        "passed": true
+      },
+      {
+        "name": "retained-cycle_hibern8_exit_uses_retained_controller",
+        "passed": true
+      },
+      {
+        "name": "retained-cycle_DME_programming_survives",
+        "passed": true
+      },
+      {
+        "name": "retained-cycle_real_NOP_DMA_uses_retained_request_list",
+        "passed": true
+      },
+      {
+        "name": "early_exit_does_not_fake_immediate_UIC_completion",
+        "passed": true
+      },
+      {
+        "name": "qualified_PHY_ready_precedes_deferred_exit",
+        "passed": true
+      },
+      {
+        "name": "deferred_UIC_waits_its_final_1000_ns",
+        "passed": true
+      },
+      {
+        "name": "early_exit_completes_at_real_10us_PHY_plus_1us_UIC_deadline",
+        "passed": true
+      },
+      {
+        "name": "early_exit_keeps_request_lists_and_real_DMA",
+        "passed": true
+      },
+      {
+        "name": "missing_qref_fails_finitely_without_fictitious_PHY_event",
+        "passed": true
+      },
+      {
+        "name": "missing_clock_cannot_self_heal_by_elapsed_time",
+        "passed": true
+      },
+      {
+        "name": "actual_clock_restoration_allows_new_exit_and_DMA",
+        "passed": true
+      },
+      {
+        "name": "no-retain-ff_does_not_restore_an_enabled_controller",
+        "passed": true
+      },
+      {
+        "name": "no-retain-ff_requires_real_PHY_reinitialization",
+        "passed": true
+      },
+      {
+        "name": "no-retain-ff_cannot_resume_by_only_issuing_hibern8_exit",
+        "passed": true
+      },
+      {
+        "name": "active-link_does_not_restore_an_enabled_controller",
+        "passed": true
+      },
+      {
+        "name": "active-link_requires_real_PHY_reinitialization",
+        "passed": true
+      },
+      {
+        "name": "active-link_cannot_resume_by_only_issuing_hibern8_exit",
+        "passed": true
+      },
+      {
+        "name": "HCE-zero_does_not_restore_an_enabled_controller",
+        "passed": true
+      },
+      {
+        "name": "HCE-zero_requires_real_PHY_reinitialization",
+        "passed": true
+      },
+      {
+        "name": "HCE-zero_cannot_resume_by_only_issuing_hibern8_exit",
+        "passed": true
+      },
+      {
+        "name": "BCR-held_does_not_restore_an_enabled_controller",
+        "passed": true
+      },
+      {
+        "name": "BCR-held_requires_real_PHY_reinitialization",
+        "passed": true
+      },
+      {
+        "name": "BCR-held_cannot_resume_by_only_issuing_hibern8_exit",
+        "passed": true
+      },
+      {
+        "name": "device-reset_does_not_restore_an_enabled_controller",
+        "passed": true
+      },
+      {
+        "name": "device-reset_cannot_resume_by_only_issuing_hibern8_exit",
+        "passed": true
+      },
+      {
+        "name": "clear-ff-while-off_does_not_restore_an_enabled_controller",
+        "passed": true
+      },
+      {
+        "name": "clear-ff-while-off_requires_real_PHY_reinitialization",
+        "passed": true
+      },
+      {
+        "name": "clear-ff-while-off_cannot_resume_by_only_issuing_hibern8_exit",
+        "passed": true
+      },
+      {
+        "name": "actual_UIC_busy_at_power_fall_cold_resets_and_cancels_old_timer",
+        "passed": true
+      },
+      {
+        "name": "PHY-software-reset_drops_protocol_without_fabricating_HCI_reset",
+        "passed": true
+      },
+      {
+        "name": "PHY-software-reset_cannot_resume_by_only_issuing_hibern8_exit",
+        "passed": true
+      },
+      {
+        "name": "PHY-software-reset_normal_link_startup_recovers_existing_request_list",
+        "passed": true
+      },
+      {
+        "name": "CFG1-PHY-reset_drops_protocol_without_fabricating_HCI_reset",
+        "passed": true
+      },
+      {
+        "name": "CFG1-PHY-reset_cannot_resume_by_only_issuing_hibern8_exit",
+        "passed": true
+      },
+      {
+        "name": "CFG1-PHY-reset_normal_link_startup_recovers_existing_request_list",
+        "passed": true
+      },
+      {
+        "name": "upstream-clock-only_PCS_reset_withdraws_PHY_ready_and_symbols_but_keeps_H8",
+        "passed": true
+      },
+      {
+        "name": "upstream-clock-only_ordered_power_off_and_real_clock_gates_preserve_H8",
+        "passed": true
+      },
+      {
+        "name": "upstream-clock-only_source_tables_rewritten_while_PCS_reset_prevents_ready",
+        "passed": true
+      },
+      {
+        "name": "upstream-clock-only_restart_does_not_fabricate_early_PHY_ready",
+        "passed": true
+      },
+      {
+        "name": "upstream-clock-only_restart_obeys_real_10us_PHY_readiness",
+        "passed": true
+      },
+      {
+        "name": "upstream-clock-only_normal_H8_exit_succeeds_after_clock_and_PHY_requalification",
+        "passed": true
+      },
+      {
+        "name": "upstream-clock-only_retained_HCE_lists_DME_and_real_NOP_DMA_remain_usable",
+        "passed": true
+      },
+      {
+        "name": "upstream-retained-collapse_PCS_reset_withdraws_PHY_ready_and_symbols_but_keeps_H8",
+        "passed": true
+      },
+      {
+        "name": "upstream-retained-collapse_ordered_power_off_and_real_clock_gates_preserve_H8",
+        "passed": true
+      },
+      {
+        "name": "upstream_PCS_reset_H8_can_enter_FF_retention",
+        "passed": true
+      },
+      {
+        "name": "upstream-retained-collapse_source_tables_rewritten_while_PCS_reset_prevents_ready",
+        "passed": true
+      },
+      {
+        "name": "upstream-retained-collapse_restart_does_not_fabricate_early_PHY_ready",
+        "passed": true
+      },
+      {
+        "name": "upstream-retained-collapse_restart_obeys_real_10us_PHY_readiness",
+        "passed": true
+      },
+      {
+        "name": "upstream-retained-collapse_normal_H8_exit_succeeds_after_clock_and_PHY_requalification",
+        "passed": true
+      },
+      {
+        "name": "upstream-retained-collapse_retained_HCE_lists_DME_and_real_NOP_DMA_remain_usable",
+        "passed": true
+      },
+      {
+        "name": "upstream-reset-migration_PCS_reset_withdraws_PHY_ready_and_symbols_but_keeps_H8",
+        "passed": true
+      },
+      {
+        "name": "upstream_PCS_reset_stream_keeps_ordinary_powered_wire_identity",
+        "passed": true
+      },
+      {
+        "name": "upstream_PCS_reset_actual_migration_retains_H8_without_PHY_ready",
+        "passed": true
+      },
+      {
+        "name": "upstream-reset-migration_ordered_power_off_and_real_clock_gates_preserve_H8",
+        "passed": true
+      },
+      {
+        "name": "upstream-reset-migration_source_tables_rewritten_while_PCS_reset_prevents_ready",
+        "passed": true
+      },
+      {
+        "name": "upstream-reset-migration_restart_does_not_fabricate_early_PHY_ready",
+        "passed": true
+      },
+      {
+        "name": "upstream-reset-migration_restart_obeys_real_10us_PHY_readiness",
+        "passed": true
+      },
+      {
+        "name": "upstream-reset-migration_normal_H8_exit_succeeds_after_clock_and_PHY_requalification",
+        "passed": true
+      },
+      {
+        "name": "upstream-reset-migration_retained_HCE_lists_DME_and_real_NOP_DMA_remain_usable",
+        "passed": true
+      },
+      {
+        "name": "all_six_vendor_dump_windows_read_678_words_without_invented_state",
+        "passed": true
+      },
+      {
+        "name": "diagnostic_only_words_do_not_become_writable_registers",
+        "passed": true
+      },
+      {
+        "name": "addresses_outside_dump_windows_remain_unknown",
+        "passed": true
+      },
+      {
+        "name": "diagnostic_and_rejected_accesses_do_not_change_live_controller",
+        "passed": true
+      },
+      {
+        "name": "retained_off_actual_stream_emits_only_5_byte_retention_subsection",
+        "passed": true
+      },
+      {
+        "name": "retained_off_stream_restores_powerless_H8_before_any_HCI_access",
+        "passed": true
+      },
+      {
+        "name": "retained_off_migration_recovers_configuration_PHY_and_pending_IRQ",
+        "passed": true
+      },
+      {
+        "name": "retained_off_migration_continues_real_UIC_and_DMA",
+        "passed": true
+      },
+      {
+        "name": "retained_migration_leaves_synthetic_media_unchanged",
+        "passed": true
+      },
+      {
+        "name": "deferred_exit_migration_preserves_remaining_PHY_delay",
+        "passed": true
+      },
+      {
+        "name": "deferred_exit_migration_restores_real_PHY_timer_before_UIC",
+        "passed": true
+      },
+      {
+        "name": "deferred_exit_migration_does_not_complete_UIC_early",
+        "passed": true
+      },
+      {
+        "name": "deferred_exit_migration_completes_original_11us_deadline_and_DMA",
+        "passed": true
+      },
+      {
+        "name": "migration_rejects_missing-subsection",
+        "passed": true
+      },
+      {
+        "name": "migration_rejects_duplicate-subsection",
+        "passed": true
+      },
+      {
+        "name": "migration_rejects_false-active",
+        "passed": true
+      },
+      {
+        "name": "migration_rejects_bad-policy",
+        "passed": true
+      },
+      {
+        "name": "migration_rejects_injected-into-cold-enabled-power",
+        "passed": true
+      },
+      {
+        "name": "original_retained_stream_remains_unchanged_after_mutations",
+        "passed": true
+      }
+    ],
+    "streams": [
+      {
+        "name": "upstream-PCS-reset",
+        "stream_sha256": "54959397e0c67ec474ff00db351539d30de58ae7a7318714ebf6d0ba7d409c77",
+        "source_status": "completed",
+        "clock_ns": 200000,
+        "sections": {
+          "body_offset": 2156753,
+          "subsection": null,
+          "sha256": "54959397e0c67ec474ff00db351539d30de58ae7a7318714ebf6d0ba7d409c77"
+        },
+        "disk_sha256": "3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351"
+      },
+      {
+        "name": "retained-off",
+        "stream_sha256": "031b25b7681d025db057b8f3aab0e541435e99fc94ae9e1c6b73dcd3b14b1a55",
+        "source_status": "completed",
+        "clock_ns": 204000,
+        "sections": {
+          "body_offset": 2156753,
+          "legacy_fields_bytes": 21766,
+          "subsection": {
+            "header_offset": 2178519,
+            "payload_offset": 2178555,
+            "payload_bytes": 5,
+            "policy": 1,
+            "active": true
+          },
+          "footer_offset": 2178560,
+          "sha256": "031b25b7681d025db057b8f3aab0e541435e99fc94ae9e1c6b73dcd3b14b1a55",
+          "bytes": 2409965
+        },
+        "disk_sha256": "3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351"
+      },
+      {
+        "name": "deferred-exit",
+        "stream_sha256": "e292a424ea481d63d264dd3bb7e9fd29182f72b605b3229ec32da3328569e452",
+        "source_status": "completed",
+        "clock_ns": 227000,
+        "sections": {
+          "body_offset": 2156753,
+          "subsection": null,
+          "sha256": "e292a424ea481d63d264dd3bb7e9fd29182f72b605b3229ec32da3328569e452"
+        },
+        "disk_sha256": "3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351"
+      },
+      {
+        "name": "cold-source",
+        "stream_sha256": "b69ff8a647e26fef3e869d7cb6a649f301a73e7e82dd0eec973eba19f2f3867f",
+        "source_status": "completed",
+        "clock_ns": 30000,
+        "sections": {
+          "body_offset": 2148563,
+          "legacy_fields_bytes": 21766,
+          "subsection": null,
+          "footer_offset": 2170329,
+          "sha256": "b69ff8a647e26fef3e869d7cb6a649f301a73e7e82dd0eec973eba19f2f3867f",
+          "bytes": 2401537
+        },
+        "disk_sha256": "3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351"
+      }
+    ],
+    "migrations": [
+      {
+        "name": "upstream-reset-migration-target",
+        "stream_sha256": "54959397e0c67ec474ff00db351539d30de58ae7a7318714ebf6d0ba7d409c77",
+        "target_status": "completed",
+        "source_clock_ns": 200000,
+        "target_clock_ns": 200000,
+        "stream_modified": false
+      },
+      {
+        "name": "retained-migration-target",
+        "stream_sha256": "031b25b7681d025db057b8f3aab0e541435e99fc94ae9e1c6b73dcd3b14b1a55",
+        "target_status": "completed",
+        "source_clock_ns": 204000,
+        "target_clock_ns": 204000,
+        "stream_modified": false
+      },
+      {
+        "name": "deferred-migration-target",
+        "stream_sha256": "e292a424ea481d63d264dd3bb7e9fd29182f72b605b3229ec32da3328569e452",
+        "target_status": "completed",
+        "source_clock_ns": 227000,
+        "target_clock_ns": 227000,
+        "stream_modified": false
+      }
+    ],
+    "rejected_migrations": [
+      {
+        "name": "missing-subsection",
+        "stream_sha256": "98bc5613dc495b8259bbf3acabef5966e89fad85765715c33f849c72d2e15d32",
+        "original_sha256": "031b25b7681d025db057b8f3aab0e541435e99fc94ae9e1c6b73dcd3b14b1a55",
+        "expected_diagnostic": "inconsistent idle retention state",
+        "destination_exit": 1,
+        "resumed": false
+      },
+      {
+        "name": "duplicate-subsection",
+        "stream_sha256": "0970b3c8c0709e156a7b4b072fd8b3dee8b96240b07ad0472bb046ae3b5b0c67",
+        "original_sha256": "031b25b7681d025db057b8f3aab0e541435e99fc94ae9e1c6b73dcd3b14b1a55",
+        "expected_diagnostic": "invalid idle retention subsection",
+        "destination_exit": 1,
+        "resumed": false
+      },
+      {
+        "name": "false-active",
+        "stream_sha256": "87553d01bd7546fe3bdf29920163ba05d46dfc099d7589940cf8ca3955b646ef",
+        "original_sha256": "031b25b7681d025db057b8f3aab0e541435e99fc94ae9e1c6b73dcd3b14b1a55",
+        "expected_diagnostic": "invalid idle retention subsection",
+        "destination_exit": 1,
+        "resumed": false
+      },
+      {
+        "name": "bad-policy",
+        "stream_sha256": "5fd836585cc530364ba247f6ee0238b96068e1c51e9fa3df2efa541cc645739a",
+        "original_sha256": "031b25b7681d025db057b8f3aab0e541435e99fc94ae9e1c6b73dcd3b14b1a55",
+        "expected_diagnostic": "uint32 equality mismatch",
+        "destination_exit": 1,
+        "resumed": false
+      },
+      {
+        "name": "injected-into-cold-enabled-power",
+        "stream_sha256": "1bde5fb67a5483ca0a802706736d9f01d1ab5f43a0f01c2acc809967da85803e",
+        "original_sha256": "b69ff8a647e26fef3e869d7cb6a649f301a73e7e82dd0eec973eba19f2f3867f",
+        "expected_diagnostic": "inconsistent idle retention state",
+        "destination_exit": 1,
+        "resumed": false
+      }
+    ],
+    "process_summary": {
+      "0": 22,
+      "1": 5
+    },
+    "diagnostics": [
+      {
+        "word_count": 678,
+        "modeled_words": 134,
+        "inactive_words": 544,
+        "windows": [
+          {
+            "name": "COM",
+            "first": 0,
+            "end_exclusive": 448
+          },
+          {
+            "name": "PCS",
+            "first": 3072,
+            "end_exclusive": 3584
+          },
+          {
+            "name": "RX0",
+            "first": 1536,
+            "end_exclusive": 2048
+          },
+          {
+            "name": "RX1",
+            "first": 2560,
+            "end_exclusive": 3072
+          },
+          {
+            "name": "TX0",
+            "first": 1024,
+            "end_exclusive": 1388
+          },
+          {
+            "name": "TX1",
+            "first": 2048,
+            "end_exclusive": 2412
+          }
+        ]
+      }
+    ]
+  },
+  "fixture": {
+    "path": "tb371fc/tests/test_ufs_idle_retention.py",
+    "sha256": "83fd02b39a6b68762b276e0bb6f36eb1a0b07f186c111c433be131c8637e07fe",
+    "provenance": "Independent completed test overlay; excluded from the immutable binary build snapshot.",
+    "source_receipt_sha256": "fc39bee8452afc59a18ef9a51da6d2695ed127101e0ea9e05e07e9894410de2d"
+  },
+  "exercised_contract": {
+    "idle_retention": "Real GCC software collapse with RETAIN_FF, idle HIBERN8 and no reset/busy activity preserves HCI lists, DME and PHY programming, withdraws clocks/READY/IRQ and resumes without HCE/list reinitialization.",
+    "destructive_boundaries": [
+      "no RETAIN_FF",
+      "ACTIVE link at power loss",
+      "HCE=0",
+      "GCC BCR",
+      "device reset",
+      "retention removed while off",
+      "UIC busy at power fall",
+      "PCS reset from ACTIVE",
+      "CFG1 PHY reset"
+    ],
+    "upstream_power_off": [
+      "PCS SW_RESET=1",
+      "START=0",
+      "POWER=0",
+      "real GCC clock gates off"
+    ],
+    "upstream_power_on": [
+      "real GCC clocks on",
+      "POWER=1",
+      "158 ordered writes from fixed SM8250 dual-lane G4/HS-B tables covering 116 words and all 111 required registers",
+      "PCS SW_RESET=0",
+      "START=1",
+      "READY remains 0 through 9999 ns, becomes 1 at 10000 ns",
+      "symbol clocks on",
+      "normal H8 exit",
+      "retained-list NOP DMA"
+    ],
+    "upstream_cycles": [
+      "upstream-clock-only",
+      "upstream-retained-collapse",
+      "upstream-reset-migration"
+    ],
+    "migration": "Actual powered HIBERN8 + PCS_RESET stream, retained power-off stream and deferred H8-exit stream are migrated and continued. Five malformed retention streams are rejected without RESUME.",
+    "diagnostics": "All six fixed vendor dump windows are read (678 words); modeled words retain their values and explicitly inactive diagnostic leaves return zero. Unknown writes and out-of-window accesses do not change controller state."
+  },
+  "original_loss_negative_control": {
+    "raw_receipt_sha256": "133ab65577154afd5b395f67eff15073e5d1f039699113735d18b0672d9a4c09",
+    "qemu_sha256": "c6089c9858a84e602c5d790daf2e20791034a8fb7886595a8aa01e30f2ee0d8e",
+    "test_sha256": "f3798e2d3eee29818f03093b3ddb8d018a15517f7a7412cf4fd107d62fca3a41",
+    "passed": true,
+    "check_count": 10,
+    "interpretation": "Expected old full09 failure reproduced: clock gating alone preserves HCI; the same sequence plus retain-FF GDSC collapse loses HCE/HCS/lists/calibration and H8 exit cannot complete.",
+    "checks": [
+      {
+        "name": "clock-only_stopped_real_clocks_preserve_hibern8",
+        "passed": true
+      },
+      {
+        "name": "clock-only_resume_observation_has_accessible_live_HCI",
+        "passed": true
+      },
+      {
+        "name": "clock-only_configuration_and_protocol_state_survive_without_reinit",
+        "passed": true
+      },
+      {
+        "name": "clock-only_hibern8_exit_uses_retained_controller",
+        "passed": true
+      },
+      {
+        "name": "clock-only_DME_programming_survives",
+        "passed": true
+      },
+      {
+        "name": "clock-only_real_NOP_DMA_uses_retained_request_list",
+        "passed": true
+      },
+      {
+        "name": "retained-cycle_stopped_real_clocks_preserve_hibern8",
+        "passed": true
+      },
+      {
+        "name": "retained-cycle_resume_observation_has_accessible_live_HCI",
+        "passed": true
+      },
+      {
+        "name": "old_binary_retained_GDSC_collapse_reproduces_full_controller_loss",
+        "passed": true
+      },
+      {
+        "name": "old_binary_exit_request_cannot_complete_without_HCE",
+        "passed": true
+      }
+    ],
+    "cycles": [
+      {
+        "name": "clock-only",
+        "before": {
+          "configuration": {
+            "0x24": 466943,
+            "0x34": 1,
+            "0x50": 2147549184,
+            "0x54": 0,
+            "0x60": 1,
+            "0x70": 2147581952,
+            "0x74": 0,
+            "0x80": 1,
+            "0xdc": 256,
+            "0xe0": 129
+          },
+          "hcs": 271,
+          "is": 0,
+          "link": "hibern8",
+          "hci_version": 768,
+          "phy_ready": 1,
+          "phy_reset": 0,
+          "phy_sample": 15,
+          "gdsc": 2147485696,
+          "periods": {
+            "core-clk": 223696213333,
+            "iface-clk": 42949672960,
+            "unipro-clk": 223696213333,
+            "aggre-clk": 223696213333,
+            "phy-aux-clk": 223696213333,
+            "qref-clk": 223696213333,
+            "tx-lane0": 28633115306,
+            "rx-lane0": 28633115306,
+            "rx-lane1": 28633115306
+          }
+        },
+        "after": {
+          "configuration": {
+            "0x24": 466943,
+            "0x34": 1,
+            "0x50": 2147549184,
+            "0x54": 0,
+            "0x60": 1,
+            "0x70": 2147581952,
+            "0x74": 0,
+            "0x80": 1,
+            "0xdc": 256,
+            "0xe0": 129
+          },
+          "hcs": 271,
+          "is": 0,
+          "link": "hibern8",
+          "hci_version": 768,
+          "phy_ready": 1,
+          "phy_reset": 0,
+          "phy_sample": 15,
+          "gdsc": 2147485696,
+          "periods": {
+            "core-clk": 223696213333,
+            "iface-clk": 42949672960,
+            "unipro-clk": 223696213333,
+            "aggre-clk": 223696213333,
+            "phy-aux-clk": 223696213333,
+            "qref-clk": 223696213333,
+            "tx-lane0": 28633115306,
+            "rx-lane0": 28633115306,
+            "rx-lane1": 28633115306
+          }
+        },
+        "HCE_lists_or_calibration_rewritten_on_resume": false
+      },
+      {
+        "name": "retained-cycle",
+        "before": {
+          "configuration": {
+            "0x24": 1088,
+            "0x34": 1,
+            "0x50": 2147549184,
+            "0x54": 0,
+            "0x60": 1,
+            "0x70": 2147581952,
+            "0x74": 0,
+            "0x80": 1,
+            "0xdc": 256,
+            "0xe0": 129
+          },
+          "hcs": 271,
+          "is": 1088,
+          "link": "hibern8",
+          "hci_version": 768,
+          "phy_ready": 1,
+          "phy_reset": 0,
+          "phy_sample": 15,
+          "gdsc": 2147485696,
+          "periods": {
+            "core-clk": 223696213333,
+            "iface-clk": 42949672960,
+            "unipro-clk": 223696213333,
+            "aggre-clk": 223696213333,
+            "phy-aux-clk": 223696213333,
+            "qref-clk": 223696213333,
+            "tx-lane0": 28633115306,
+            "rx-lane0": 28633115306,
+            "rx-lane1": 28633115306
+          }
+        },
+        "after": {
+          "configuration": {
+            "0x24": 0,
+            "0x34": 0,
+            "0x50": 0,
+            "0x54": 0,
+            "0x60": 0,
+            "0x70": 0,
+            "0x74": 0,
+            "0x80": 0,
+            "0xdc": 0,
+            "0xe0": 0
+          },
+          "hcs": 0,
+          "is": 0,
+          "link": "down",
+          "hci_version": 768,
+          "phy_ready": 0,
+          "phy_reset": 1,
+          "phy_sample": 0,
+          "gdsc": 2147485696,
+          "periods": {
+            "core-clk": 223696213333,
+            "iface-clk": 42949672960,
+            "unipro-clk": 223696213333,
+            "aggre-clk": 223696213333,
+            "phy-aux-clk": 223696213333,
+            "qref-clk": 223696213333,
+            "tx-lane0": 0,
+            "rx-lane0": 0,
+            "rx-lane1": 0
+          }
+        },
+        "HCE_lists_or_calibration_rewritten_on_resume": false
+      }
+    ]
+  },
+  "full10_history": {
+    "evidence": "ufs-idle-retention-full10-runtime.json",
+    "component_checks_passed": 65,
+    "linux_gates_passed": 0,
+    "linux_gates_total": 5,
+    "focused_upstream_negative_receipt_sha256": "9f8e0d746935e22a3cb24831e0c6316c47b4cd486cb7934b942af683c0296990"
+  },
+  "sources": [
+    {
+      "repository": "tem423/android_kernel_lenovo_tb371fc",
+      "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+      "path": "drivers/scsi/ufs/ufshcd.c",
+      "blob": "e57ad7dee2cc369e6ef221bd7919f126566e4c57",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/scsi/ufs/ufshcd.c",
+      "contract": "Idle HIBERN8 supply collapse and ungate resume without HCE reinitialization; HCE=0 remains controller reset."
+    },
+    {
+      "repository": "tem423/android_kernel_lenovo_tb371fc",
+      "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+      "path": "drivers/clk/qcom/gdsc-regulator.c",
+      "blob": "ee8b6a2cde8994d3f767071e0855fddd8f4a73fd",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/clk/qcom/gdsc-regulator.c",
+      "contract": "retain-regs drives GDSCR RETAIN_FF bit 11; software collapse preserves that bit. This is distinct from CBCR memory/peripheral retention."
+    },
+    {
+      "repository": "gregkh/linux",
+      "ref": "v6.12.114",
+      "path": "drivers/phy/qualcomm/phy-qcom-qmp-ufs.c",
+      "blob": "ca943ce4c8a9ea46725680c41b9217c0d51e00d8",
+      "url": "https://github.com/gregkh/linux/blob/v6.12.114/drivers/phy/qualcomm/phy-qcom-qmp-ufs.c",
+      "contract": "SM8250 PCS power_off asserts SW_RESET then clears START and POWER; power_on rewrites tables, deasserts PCS reset, starts and polls READY. Its external ufs_reset handle is absent, so this does not assert CFG1."
+    }
+  ],
+  "boundaries": [
+    "No forced PHY readiness or fabricated hardware calibration.",
+    "No physical device, original image, device key or private media used.",
+    "QTest does not expose MemTxResult; diagnostic rejection is evidenced by state preservation and explicit unknown-access diagnostics.",
+    "Linux/Android boot completion is not inferred from this component result."
+  ]
+}

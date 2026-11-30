@@ -156,6 +156,7 @@
   },
   "profiles": [
     "default-off",
+    "SPCOM-only with GLINK disabled",
     "GLINK-only with explicit absent-SPU input",
     "SPCOM+GLINK with explicit absent-SPU input"
   ],
@@ -199,8 +200,8 @@
     "qsee_trigger": "level-high",
     "architectural_readback": false,
     "qom_calls": 0,
-    "normal_children": 4,
-    "guest_and_serialization_checks": 8,
+    "normal_children": 5,
+    "guest_and_serialization_checks": 9,
     "normal_output_streams": 3,
     "serialized_values_are_remote_acceptance": false,
     "gic_priority_mask": {
@@ -210,7 +211,8 @@
       "reason": "ICC_PMR_EL1 unimplemented priority bits are RAZ/WI; 0xf0 is exactly representable with every architectural 4-8 bit implementation and permits priority 0x80",
       "source": "Arm IHI0069H section 12.2.19 ICC_PMR_EL1, page 12-268",
       "url": "https://documentation-service.arm.com/static/620531b00ca305732a3a5c10"
-    }
+    },
+    "independent_profile_check": "SPCOM-only preserves its mailbox status while CPU reads and writes to all three disabled GLINK leaves take external aborts"
   },
   "reference_limits": [
     "No SPU firmware, peer, READY, RX packet, VERSION_ACK, TX tail consumption, or inbound loopback",

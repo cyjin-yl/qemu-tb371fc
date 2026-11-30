@@ -10,7 +10,7 @@ import struct
 import subprocess
 from pathlib import Path
 from inventory_dtb import decode_reg, integer, parse_dtb, u32s
-from validate_machine import QMP, ValidationError
+from validate_machine import QMP, ValidationError, inspect_tb371fc_cpus
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -104,7 +104,9 @@ def main():
             status = qmp.command("query-status")
             cpus = qmp.command("query-cpus-fast")
             check("paused-normal-tcg", not status["running"], status)
-            check("eight-cpus", len(cpus) == 8, len(cpus))
+            applications, auxiliary = inspect_tb371fc_cpus(qmp, cpus)
+            check("eight-application-cpus-and-private-gmu", True,
+                  {"applications": applications, "auxiliary": auxiliary})
             rawroms = qmp.command("human-monitor-command", {"command-line": "info roms"})
             (a.work_dir/"roms.txt").write_text(rawroms)
             entries = rom_entries(rawroms)
@@ -120,6 +122,23 @@ def main():
                                     "filename": str(guestdt)})
             raw = guestdt.read_bytes()
             guestnodes, guestres = reservations(raw)
+            cpu_nodes = []
+            for path, props in guestnodes.items():
+                if (props.get("device_type") == b"cpu\x00" or
+                        (path.startswith("/cpus/cpu@") and path.count("/") == 2)):
+                    reg = props.get("reg", b"")
+                    cpu_nodes.append({
+                        "path": path, "device_type": props.get("device_type") == b"cpu\x00",
+                        "mpidr": integer(u32s(reg)) if len(reg) in (4, 8) else None,
+                        "psci": props.get("enable-method") == b"psci\x00",
+                        "compatible": props.get("compatible", b"").rstrip(b"\x00").decode(),
+                    })
+            check("dt-has-only-eight-application-cpus",
+                  len(cpu_nodes) == 8 and
+                  {n["mpidr"] for n in cpu_nodes} == {i << 8 for i in range(8)} and
+                  all(n["device_type"] and n["psci"] and
+                      n["path"].startswith("/cpus/cpu@") and n["path"].count("/") == 2 and
+                      "cortex-m3" not in n["compatible"] for n in cpu_nodes), cpu_nodes)
             if a.dtb:
                 supplied = parse_dtb(a.dtb.read_bytes())
                 memory_nodes = [

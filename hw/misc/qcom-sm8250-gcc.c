@@ -372,6 +372,7 @@ static void gcc_update_once(QcomSm8250GccState *s)
         uint32_t value = REG(s, gcc_power[i].reg);
         bool wanted = !(value & GDSC_COLLAPSE);
         int64_t *deadline = &s->power_deadline[i];
+
         if (wanted == s->power_on[i] || !clock_get_hz(s->xo) ||
             (value & GDSC_HW_CONTROL)) {
             *deadline = -1;

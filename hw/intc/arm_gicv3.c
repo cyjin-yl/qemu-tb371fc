@@ -18,6 +18,7 @@
 #include "qemu/osdep.h"
 #include "qapi/error.h"
 #include "qemu/module.h"
+#include "hw/core/irq.h"
 #include "hw/intc/arm_gicv3.h"
 #include "hw/core/irq.h"
 #include "gicv3_internal.h"
@@ -171,7 +172,7 @@ static bool gicv3_wake_pending(GICv3CPUState *cs)
 void gicv3_update_wake_request(GICv3CPUState *cs)
 {
     /* Unconnected machines retain the existing interrupt and stream policy. */
-    if (!cs->parent_wake_request) {
+    if (!cs->gic->wakeup_reference || !cs->parent_wake_request) {
         return;
     }
     if (!(cs->gicr_waker & GICR_WAKER_ProcessorSleep)) {
@@ -459,6 +460,10 @@ static void arm_gicv3_post_load(GICv3State *s)
     gicv3_full_update_noirqset(s);
     /* Repopulate the cache of GICv3CPUState pointers for target CPUs */
     gicv3_cache_all_target_cpustates(s);
+    if (s->wakeup_reference) {
+        /* Re-evaluate routed SPIs using the restored target cache. */
+        gicv3_full_update_noirqset(s);
+    }
     for (i = 0; i < s->num_cpu; i++) {
         gicv3_update_wake_request(&s->cpu[i]);
     }

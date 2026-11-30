@@ -1,0 +1,13 @@
+{
+  "source_commit": "97a1ee494e356b5f78284ab29cc2c46265a7a1a5",
+  "qemu_sha256": "2ee5ec214b6011fed2c42db12041b9af8feaf129317cee02d04123297d42f5db",
+  "passed": true,
+  "checks": 9,
+  "processes": 5,
+  "normal_streams": 3,
+  "all_normal_exit": true,
+  "host_peripheral_writes": false,
+  "host_irq_injection": false,
+  "qom_used": false,
+  "result_sha256": "dbc6ae5d36737ddf81e9667ecf09ee5206a545e5a9c70fb43ad30c50ea8f3a13"
+}

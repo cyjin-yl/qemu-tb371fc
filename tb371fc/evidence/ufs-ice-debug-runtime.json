@@ -1,0 +1,1078 @@
+{
+  "schema_version": 1,
+  "title": "Source-bounded QCOM ICE diagnostic MMIO and migration runtime evidence",
+  "assessment": "All 27 dedicated diagnostic checks passed on full13. The existing 26 ICE engine checks separately passed on the same immutable binary. This artifact does not attest an original Android diagnostic dump or resolve the primary UFS wake failure.",
+  "build": {
+    "receipt_sha256": "6aae03a1b6f4ac4432c5a6b38f90203049b560280a5bca80c755a83d714768c1",
+    "source_tree_sha1": "19dc6bb7a87e78332c2bf05666577b1f4fa5e327",
+    "source_snapshot_sha256": "133fd9c0a8abc5b99b5b1e5e702c3d47a49d58dbed578bbef83618d619df63fd",
+    "qemu_sha256": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+    "integrated_machine_smoke_passed": true,
+    "passed": true,
+    "foreign_object_overlay": false,
+    "normal_ninja_dependency_build": true,
+    "source_files_sha256": {
+      "hw/ufs/qcom-sm8250-ufs-ice.inc": "8cdd04803c4ed7d434324ed2f9e3499f64f61dc6fa75581dbc4177fe599ec6b1",
+      "hw/ufs/qcom-sm8250-ufs-migration.inc": "50a17c8715cf7870810e795b2efa61535f0a892ea1845428e43bac1d94178631",
+      "hw/ufs/qcom-sm8250-ufs.c": "4b83729e6fd95f09814b268422092b470d214bcd7a52a39dba144cbe63d9d67f"
+    }
+  },
+  "fixture": {
+    "path": "tb371fc/tests/test_ufs_ice_debug.py",
+    "sha256": "2e15ef1683a2a3205a1cad720368bee09216c4c8bf63282250a62ab6c894c970",
+    "role": "Independent completed test overlay; no model or CI changes by the fixture owner."
+  },
+  "accepted_component_result": {
+    "raw_receipt_sha256": "177e8c1b5d54a66ab86f2b032e79410d6cca3402e6b4da99bffb83e46f1a1e22",
+    "schema_version": 1,
+    "suite": "ICE bounded diagnostic MMIO and migration",
+    "scope": "Exercise source-bounded ICE diagnostics through actual QEMU MMIO.\n\nOnly the fixed vendor dump words and legal test-bus selectors are accepted.\nInactive analog/debug observations are explicit zero; functional IRQ mask,\nadvanced control and the finite software BIST retain their real model state.\nNo device key, physical debug producer or Android boot success is claimed.\n",
+    "qemu_sha256": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+    "test_sha256": "2e15ef1683a2a3205a1cad720368bee09216c4c8bf63282250a62ab6c894c970",
+    "helper_sha256": {
+      "test_ufs_idle_retention.py": "83fd02b39a6b68762b276e0bb6f36eb1a0b07f186c111c433be131c8637e07fe",
+      "test_ufs_sm8250.py": "a1c6fb5d1320e5b5c1bd59803c59601fdab84f7096f9e7f09db3b41640110a0c",
+      "test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+      "test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8",
+      "test_gpucc_sm8250.py": "3fde64d74406729714b4d5c86d21f745a918baf12475858217971c6bcce23967"
+    },
+    "vendor_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+    "sources": [
+      {
+        "path": "drivers/soc/qcom/crypto-qti-common.c",
+        "blob": "51a4a9beb10c1c1e8e9ab7b8d0fe87cef098b49b",
+        "functions": [
+          "crypto_qti_debug",
+          "ice_dump_test_bus"
+        ]
+      },
+      {
+        "path": "drivers/soc/qcom/crypto-qti-ice-regs.h",
+        "blob": "38e5c3543c016aad6f8554b0ede02fd8669990f9"
+      }
+    ],
+    "private_inputs_used": false,
+    "device_keys_used": false,
+    "forced_ready_used": false,
+    "checks": [
+      {
+        "name": "all_49_source_dump_words_are_supported_with_explicit_reference_values",
+        "passed": true,
+        "detail": {
+          "ICE_REGS_CONTROL": {
+            "offset": 0,
+            "value": 0
+          },
+          "ICE_REGS_RESET": {
+            "offset": 4,
+            "value": 0
+          },
+          "ICE_REGS_VERSION": {
+            "offset": 8,
+            "value": 50462720
+          },
+          "ICE_REGS_FUSE_SETTING": {
+            "offset": 16,
+            "value": 0
+          },
+          "ICE_REGS_PARAMETERS_1": {
+            "offset": 20,
+            "value": 0
+          },
+          "ICE_REGS_PARAMETERS_2": {
+            "offset": 24,
+            "value": 0
+          },
+          "ICE_REGS_PARAMETERS_3": {
+            "offset": 28,
+            "value": 0
+          },
+          "ICE_REGS_PARAMETERS_4": {
+            "offset": 32,
+            "value": 0
+          },
+          "ICE_REGS_PARAMETERS_5": {
+            "offset": 36,
+            "value": 0
+          },
+          "ICE_REGS_NON_SEC_IRQ_STTS": {
+            "offset": 64,
+            "value": 0
+          },
+          "ICE_REGS_NON_SEC_IRQ_MASK": {
+            "offset": 68,
+            "value": 68
+          },
+          "ICE_REGS_NON_SEC_IRQ_CLR": {
+            "offset": 72,
+            "value": 0
+          },
+          "ICE_INVALID_CCFG_ERR_STTS": {
+            "offset": 48,
+            "value": 0
+          },
+          "ICE_REGS_BIST_STATUS": {
+            "offset": 112,
+            "value": 4026531840
+          },
+          "ICE_REGS_BYPASS_STATUS": {
+            "offset": 116,
+            "value": 0
+          },
+          "ICE_REGS_ADVANCED_CONTROL": {
+            "offset": 4096,
+            "value": 0
+          },
+          "ICE_REGS_ENDIAN_SWAP": {
+            "offset": 4100,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_ERROR_SYNDROME1": {
+            "offset": 80,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_ERROR_SYNDROME2": {
+            "offset": 84,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_ERROR_SYNDROME1": {
+            "offset": 88,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_ERROR_SYNDROME2": {
+            "offset": 92,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_COUNTERS1": {
+            "offset": 4352,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_COUNTERS2": {
+            "offset": 4356,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_COUNTERS3": {
+            "offset": 4360,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_COUNTERS4": {
+            "offset": 4364,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_COUNTERS1": {
+            "offset": 4608,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_COUNTERS2": {
+            "offset": 4612,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_COUNTERS3": {
+            "offset": 4616,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_COUNTERS4": {
+            "offset": 4620,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_COUNTERS5_MSB": {
+            "offset": 4368,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_COUNTERS5_LSB": {
+            "offset": 4372,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_COUNTERS6_MSB": {
+            "offset": 4376,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_COUNTERS6_LSB": {
+            "offset": 4380,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_COUNTERS7_MSB": {
+            "offset": 4384,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_COUNTERS7_LSB": {
+            "offset": 4388,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_COUNTERS8_MSB": {
+            "offset": 4392,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_COUNTERS8_LSB": {
+            "offset": 4396,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_COUNTERS9_MSB": {
+            "offset": 4400,
+            "value": 0
+          },
+          "ICE_REGS_STREAM1_COUNTERS9_LSB": {
+            "offset": 4404,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_COUNTERS5_MSB": {
+            "offset": 4624,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_COUNTERS5_LSB": {
+            "offset": 4628,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_COUNTERS6_MSB": {
+            "offset": 4632,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_COUNTERS6_LSB": {
+            "offset": 4636,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_COUNTERS7_MSB": {
+            "offset": 4640,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_COUNTERS7_LSB": {
+            "offset": 4644,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_COUNTERS8_MSB": {
+            "offset": 4648,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_COUNTERS8_LSB": {
+            "offset": 4652,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_COUNTERS9_MSB": {
+            "offset": 4656,
+            "value": 0
+          },
+          "ICE_REGS_STREAM2_COUNTERS9_LSB": {
+            "offset": 4660,
+            "value": 0
+          }
+        }
+      },
+      {
+        "name": "diagnostic_reads_preserve_real_IRQ_mask_ADV_and_unqualified_BIST",
+        "passed": true
+      },
+      {
+        "name": "all_31_vendor_bus_and_stream_selectors_keep_real_state",
+        "passed": true,
+        "detail": [
+          {
+            "selector": 1,
+            "readback": 1,
+            "data": 0
+          },
+          {
+            "selector": 268435457,
+            "readback": 268435457,
+            "data": 0
+          },
+          {
+            "selector": 536870913,
+            "readback": 536870913,
+            "data": 0
+          },
+          {
+            "selector": 805306369,
+            "readback": 805306369,
+            "data": 0
+          },
+          {
+            "selector": 1073741825,
+            "readback": 1073741825,
+            "data": 0
+          },
+          {
+            "selector": 1342177281,
+            "readback": 1342177281,
+            "data": 0
+          },
+          {
+            "selector": 1610612737,
+            "readback": 1610612737,
+            "data": 0
+          },
+          {
+            "selector": 1879048193,
+            "readback": 1879048193,
+            "data": 0
+          },
+          {
+            "selector": 2147483649,
+            "readback": 2147483649,
+            "data": 0
+          },
+          {
+            "selector": 2415919105,
+            "readback": 2415919105,
+            "data": 0
+          },
+          {
+            "selector": 2684354561,
+            "readback": 2684354561,
+            "data": 0
+          },
+          {
+            "selector": 2952790017,
+            "readback": 2952790017,
+            "data": 0
+          },
+          {
+            "selector": 3221225473,
+            "readback": 3221225473,
+            "data": 0
+          },
+          {
+            "selector": 3758096385,
+            "readback": 3758096385,
+            "data": 0
+          },
+          {
+            "selector": 4026531841,
+            "readback": 4026531841,
+            "data": 0
+          },
+          {
+            "selector": 3489660929,
+            "readback": 3489660929,
+            "data": 0
+          },
+          {
+            "selector": 3489726465,
+            "readback": 3489726465,
+            "data": 0
+          },
+          {
+            "selector": 3489792001,
+            "readback": 3489792001,
+            "data": 0
+          },
+          {
+            "selector": 3489857537,
+            "readback": 3489857537,
+            "data": 0
+          },
+          {
+            "selector": 3489923073,
+            "readback": 3489923073,
+            "data": 0
+          },
+          {
+            "selector": 3489988609,
+            "readback": 3489988609,
+            "data": 0
+          },
+          {
+            "selector": 3490054145,
+            "readback": 3490054145,
+            "data": 0
+          },
+          {
+            "selector": 3490119681,
+            "readback": 3490119681,
+            "data": 0
+          },
+          {
+            "selector": 3490185217,
+            "readback": 3490185217,
+            "data": 0
+          },
+          {
+            "selector": 3490250753,
+            "readback": 3490250753,
+            "data": 0
+          },
+          {
+            "selector": 3490316289,
+            "readback": 3490316289,
+            "data": 0
+          },
+          {
+            "selector": 3490381825,
+            "readback": 3490381825,
+            "data": 0
+          },
+          {
+            "selector": 3490447361,
+            "readback": 3490447361,
+            "data": 0
+          },
+          {
+            "selector": 3490512897,
+            "readback": 3490512897,
+            "data": 0
+          },
+          {
+            "selector": 3490578433,
+            "readback": 3490578433,
+            "data": 0
+          },
+          {
+            "selector": 3490643969,
+            "readback": 3490643969,
+            "data": 0
+          }
+        ]
+      },
+      {
+        "name": "zero_selector_disables_the_debug_mux_without_fabricated_data",
+        "passed": true
+      },
+      {
+        "name": "reserved_bits_disabled_nonzero_and_wrong_stream_selectors_are_rejected",
+        "passed": true,
+        "detail": {
+          "values": [
+            2,
+            268435456,
+            3489660928,
+            268500993,
+            3490709505,
+            16777217,
+            4026597377,
+            4294967295
+          ]
+        }
+      },
+      {
+        "name": "all_read_only_dump_words_and_test_data_resist_writes",
+        "passed": true
+      },
+      {
+        "name": "neighbouring_unknown_words_remain_sparse_and_do_not_mutate_state",
+        "passed": true,
+        "detail": {
+          "offsets": [
+            12,
+            40,
+            52,
+            60,
+            76,
+            96,
+            4104,
+            4108,
+            4120,
+            4348,
+            4408,
+            4604,
+            4664
+          ]
+        }
+      },
+      {
+        "name": "byte_halfword_and_unaligned_word_requests_preserve_selector_and_live_state",
+        "passed": true,
+        "detail": [
+          {
+            "operation": "b",
+            "offset": 4112,
+            "read_value": 0
+          },
+          {
+            "operation": "w",
+            "offset": 4112,
+            "read_value": 0
+          },
+          {
+            "operation": "l",
+            "offset": 4113,
+            "read_value": 0
+          }
+        ]
+      },
+      {
+        "name": "diagnostics_do_not_complete_BIST_before_its_deadline",
+        "passed": true
+      },
+      {
+        "name": "completed_real_software_BIST_is_visible_in_the_full_dump",
+        "passed": true
+      },
+      {
+        "name": "HCE_zero_preserves_the_separate_ICE_debug_and_ADV_domain",
+        "passed": true
+      },
+      {
+        "name": "GCC_BCR_clears_ICE_debug_selector",
+        "passed": true
+      },
+      {
+        "name": "cold_power_loss_clears_ICE_debug_selector",
+        "passed": true
+      },
+      {
+        "name": "machine_reset_clears_selector_and_keeps_uninstrumented_data_zero",
+        "passed": true
+      },
+      {
+        "name": "nonzero_selector_uses_exact_optional_four_byte_subsection",
+        "passed": true
+      },
+      {
+        "name": "retained_off_migration_restores_selector_and_real_ICE_state",
+        "passed": true
+      },
+      {
+        "name": "restored_debug_selector_does_not_block_real_H8_exit_and_NOP_DMA",
+        "passed": true
+      },
+      {
+        "name": "zero_selector_keeps_the_existing_wire_without_debug_subsection",
+        "passed": true
+      },
+      {
+        "name": "ordinary_stream_restores_the_zero_debug_selector",
+        "passed": true
+      },
+      {
+        "name": "diagnostic_migration_does_not_modify_synthetic_media",
+        "passed": true
+      },
+      {
+        "name": "default_crypto_off_keeps_explicit_unavailable_identity_and_no_debug_mux",
+        "passed": true,
+        "detail": {
+          "selector": 0,
+          "version": 4278190080,
+          "fuse": 1,
+          "bist": 4026531840,
+          "HCI_CAP_CS": false
+        }
+      },
+      {
+        "name": "migration_rejects_zero-debug-payload",
+        "passed": true,
+        "detail": {
+          "destination_exit": 1,
+          "stream_sha256": "462aa3c3bdeb5bf08d871f31703111b721fbc054a51ce107aacf11ee671759c3"
+        }
+      },
+      {
+        "name": "migration_rejects_reserved-selector-bit",
+        "passed": true,
+        "detail": {
+          "destination_exit": 1,
+          "stream_sha256": "bf58e94bd513cf028f98134b56e2381db797dc236c2916660ed6350da639bb66"
+        }
+      },
+      {
+        "name": "migration_rejects_stream-on-wrong-bus",
+        "passed": true,
+        "detail": {
+          "destination_exit": 1,
+          "stream_sha256": "682c9c5cac2517882001f157489e81e205fbc26b51e25d25974e885494c9347d"
+        }
+      },
+      {
+        "name": "migration_rejects_duplicate-debug",
+        "passed": true,
+        "detail": {
+          "destination_exit": 1,
+          "stream_sha256": "da2e4cbd8a26a10e45d284fdaa694a11ae37ba452ae4955438e570c5330453e7"
+        }
+      },
+      {
+        "name": "migration_rejects_debug-on-crypto-off",
+        "passed": true,
+        "detail": {
+          "destination_exit": 1,
+          "stream_sha256": "f780768f0b9a0c17da81c6eb610ea23cfefe0cccb0ca653598d58c8f4693e84b"
+        }
+      },
+      {
+        "name": "original_selected_stream_remains_unchanged_after_rejection_tests",
+        "passed": true
+      }
+    ],
+    "processes": [
+      {
+        "name": "diagnostics",
+        "returncode": 0,
+        "expected_returncode": 0,
+        "stderr_sha256": "7f81db37ddf8f1cabc806792381cf595a7d785b5a24d6905b65e7e153b276480"
+      },
+      {
+        "name": "retained-source",
+        "returncode": 0,
+        "expected_returncode": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "retained-target",
+        "returncode": 0,
+        "expected_returncode": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "zero-target",
+        "returncode": 0,
+        "expected_returncode": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "crypto-off-source",
+        "returncode": 0,
+        "expected_returncode": 0,
+        "stderr_sha256": "ca8d10046f0664f53849d36833cbe440bc46921405b6db35fc7c05446e7b44b8"
+      },
+      {
+        "name": "reject-zero-debug-payload",
+        "returncode": 1,
+        "expected_returncode": 1,
+        "stderr_sha256": "40b55de1e7e618976273e09a6dc250115061ad9c623de948b94201d1150b146b"
+      },
+      {
+        "name": "reject-reserved-selector-bit",
+        "returncode": 1,
+        "expected_returncode": 1,
+        "stderr_sha256": "40b55de1e7e618976273e09a6dc250115061ad9c623de948b94201d1150b146b"
+      },
+      {
+        "name": "reject-stream-on-wrong-bus",
+        "returncode": 1,
+        "expected_returncode": 1,
+        "stderr_sha256": "40b55de1e7e618976273e09a6dc250115061ad9c623de948b94201d1150b146b"
+      },
+      {
+        "name": "reject-duplicate-debug",
+        "returncode": 1,
+        "expected_returncode": 1,
+        "stderr_sha256": "40b55de1e7e618976273e09a6dc250115061ad9c623de948b94201d1150b146b"
+      },
+      {
+        "name": "reject-debug-on-crypto-off",
+        "returncode": 1,
+        "expected_returncode": 1,
+        "stderr_sha256": "40b55de1e7e618976273e09a6dc250115061ad9c623de948b94201d1150b146b"
+      }
+    ],
+    "streams": [
+      {
+        "name": "retained-debug",
+        "source_status": "completed",
+        "stream_sha256": "e429af9614f0838e83f4437a568dcd19083de6a1e7b70a90aee673376257b062",
+        "clock_ns": 273000,
+        "link": "hibern8",
+        "periods": {
+          "core-clk": 0,
+          "iface-clk": 0,
+          "unipro-clk": 0,
+          "aggre-clk": 0,
+          "phy-aux-clk": 0,
+          "qref-clk": 0,
+          "tx-lane0": 0,
+          "rx-lane0": 0,
+          "rx-lane1": 0
+        },
+        "wire": {
+          "body_offset": 2156753,
+          "footer_offset": 2178658,
+          "subsection": {
+            "header_offset": 2178623,
+            "payload_offset": 2178654,
+            "payload_bytes": 4,
+            "selector": 3490643969
+          },
+          "sha256": "e429af9614f0838e83f4437a568dcd19083de6a1e7b70a90aee673376257b062",
+          "bytes": 2410638
+        },
+        "disk_sha256": "3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351",
+        "crypto": true
+      },
+      {
+        "name": "zero-selector",
+        "source_status": "completed",
+        "stream_sha256": "5faa95c04e1415f232059556f17c7c1cd7ea69d8b64690e6e3ca321089a942f0",
+        "clock_ns": 326000,
+        "link": "active",
+        "periods": {
+          "core-clk": 223696213333,
+          "iface-clk": 42949672960,
+          "unipro-clk": 223696213333,
+          "aggre-clk": 223696213333,
+          "phy-aux-clk": 223696213333,
+          "qref-clk": 223696213333,
+          "tx-lane0": 28633115306,
+          "rx-lane0": 28633115306,
+          "rx-lane1": 28633115306
+        },
+        "wire": {
+          "body_offset": 2156753,
+          "footer_offset": 2178582,
+          "subsection": null,
+          "sha256": "5faa95c04e1415f232059556f17c7c1cd7ea69d8b64690e6e3ca321089a942f0",
+          "bytes": 2410235
+        },
+        "disk_sha256": "3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351",
+        "crypto": true
+      },
+      {
+        "name": "crypto-off",
+        "source_status": "completed",
+        "stream_sha256": "bdd686fd720170052a2f0b587f653455a7280afe2d6429f8ff362044ad1fa96f",
+        "clock_ns": 180000,
+        "link": "active",
+        "periods": {
+          "core-clk": 223696213333,
+          "iface-clk": 42949672960,
+          "unipro-clk": 223696213333,
+          "aggre-clk": 223696213333,
+          "phy-aux-clk": 223696213333,
+          "qref-clk": 223696213333,
+          "tx-lane0": 28633115306,
+          "rx-lane0": 28633115306,
+          "rx-lane1": 28633115306
+        },
+        "wire": {
+          "body_offset": 2156753,
+          "footer_offset": 2178519,
+          "subsection": null,
+          "sha256": "bdd686fd720170052a2f0b587f653455a7280afe2d6429f8ff362044ad1fa96f",
+          "bytes": 2409727
+        },
+        "disk_sha256": "3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351",
+        "crypto": false
+      }
+    ],
+    "migrations": [
+      {
+        "name": "retained-target",
+        "target_status": "completed",
+        "stream_sha256": "e429af9614f0838e83f4437a568dcd19083de6a1e7b70a90aee673376257b062",
+        "stream_modified": false
+      },
+      {
+        "name": "zero-target",
+        "target_status": "completed",
+        "stream_sha256": "5faa95c04e1415f232059556f17c7c1cd7ea69d8b64690e6e3ca321089a942f0",
+        "stream_modified": false
+      }
+    ],
+    "rejections": [
+      {
+        "name": "zero-debug-payload",
+        "stream_sha256": "462aa3c3bdeb5bf08d871f31703111b721fbc054a51ce107aacf11ee671759c3",
+        "destination_exit": 1,
+        "resumed": false
+      },
+      {
+        "name": "reserved-selector-bit",
+        "stream_sha256": "bf58e94bd513cf028f98134b56e2381db797dc236c2916660ed6350da639bb66",
+        "destination_exit": 1,
+        "resumed": false
+      },
+      {
+        "name": "stream-on-wrong-bus",
+        "stream_sha256": "682c9c5cac2517882001f157489e81e205fbc26b51e25d25974e885494c9347d",
+        "destination_exit": 1,
+        "resumed": false
+      },
+      {
+        "name": "duplicate-debug",
+        "stream_sha256": "da2e4cbd8a26a10e45d284fdaa694a11ae37ba452ae4955438e570c5330453e7",
+        "destination_exit": 1,
+        "resumed": false
+      },
+      {
+        "name": "debug-on-crypto-off",
+        "stream_sha256": "f780768f0b9a0c17da81c6eb610ea23cfefe0cccb0ca653598d58c8f4693e84b",
+        "destination_exit": 1,
+        "resumed": false
+      }
+    ],
+    "passed": true,
+    "memtx_result_observed": false,
+    "whole_8_byte_request_rejection_claimed": false,
+    "qemu_unchanged": true,
+    "test_unchanged": true,
+    "check_count": 27,
+    "elapsed_seconds": 10.866659439983778
+  },
+  "contract": {
+    "fixed_vendor_dump_words": 49,
+    "active_test_bus_selectors": 31,
+    "additional_reset_selector": 0,
+    "selector_rules": [
+      "0 disables selection",
+      "(bus << 28) | 1 for bus 0..15 except 13",
+      "0xd0000001 | (stream << 16) for stream 0..15"
+    ],
+    "inactive_observations": "Only documented diagnostic words without a connected producer read zero. No analog calibration, physical stream counters, key material or debug producer is invented.",
+    "functional_observations": [
+      "version 0x03020000 and enabled reference fuse 0",
+      "actual IRQ mask changes",
+      "actual ADV control changes",
+      "busy BIST remains busy without ICE clock",
+      "real software AES-XTS BIST completes at its 50000 ns deadline"
+    ],
+    "lifecycle": [
+      "HCE=0 preserves the separate selector/ADV domain",
+      "GCC BCR, cold power loss and machine reset clear the selector",
+      "qualified retained-off HIBERN8 preserves selection and other ICE configuration"
+    ],
+    "migration": {
+      "subsection": "qcom-sm8250-ufs/ice-debug",
+      "version": 1,
+      "payload_bytes": 4,
+      "wire": "big-endian uint32 selector",
+      "emitted_when": "selector != 0",
+      "rejected": [
+        "zero selector in present subsection",
+        "reserved selector bits",
+        "stream selection on a non-stream bus",
+        "duplicate subsection",
+        "subsection injected into crypto-off profile"
+      ]
+    },
+    "disabled_profile": {
+      "source_path": "hw/arm/lenovo-tb371fc.c",
+      "functions": [
+        "tb371fc_ice_read",
+        "tb371fc_ice_write"
+      ],
+      "version": "0xff000000",
+      "fuse": 1,
+      "bist": "0xf0000000",
+      "HCI_CAP_CS": false,
+      "meaning": "Explicit unavailable legacy profile, not a zero-filled aperture or a measured fuse value."
+    }
+  },
+  "old_binary_reproduction": {
+    "raw_receipt_sha256": "c1b76d24150aeae8a636aa1216aa1555f1b9ea99fedcf19c6837b28ef2675080",
+    "qemu_sha256": "8cc79de0a5fc2e2271098a0a240f9d7e1ba4bbe690dd50158abd8430e34f6410",
+    "test_sha256": "402bbe6b868a23b5241123b299acbd24c09ddf4842debded2a5ad6c5f8d9686c",
+    "passed": false,
+    "check_count": 1,
+    "elapsed_seconds": 1.283470956957899,
+    "expected_old_binary_failure": true,
+    "failed_check": "all_49_source_dump_words_are_supported_with_explicit_reference_values",
+    "unsupported_dump_words": 43,
+    "unsupported_read_offsets": [
+      0,
+      4,
+      20,
+      24,
+      28,
+      32,
+      36,
+      48,
+      72,
+      80,
+      84,
+      88,
+      92,
+      116,
+      4100,
+      4352,
+      4356,
+      4360,
+      4364,
+      4368,
+      4372,
+      4376,
+      4380,
+      4384,
+      4388,
+      4392,
+      4396,
+      4400,
+      4404,
+      4608,
+      4612,
+      4616,
+      4620,
+      4624,
+      4628,
+      4632,
+      4636,
+      4640,
+      4644,
+      4648,
+      4652,
+      4656,
+      4660
+    ],
+    "stderr_sha256": "6dfbfd0ff0312a4471c00f890f35fe9d9ee69abf1ecec39822efc307c88610fa",
+    "generic_examples": [
+      "sm8250-ufs-ice: unsupported read 0x0",
+      "sm8250-ufs-ice: unsupported read 0x4",
+      "sm8250-ufs-ice: unsupported read 0x14",
+      "sm8250-ufs-ice: unsupported read 0x18"
+    ],
+    "interpretation": "Full12 returns unsupported-access diagnostics for 43 of the 49 source dump words, including offset 0. QTest discards MemTxResult, so zero read data alone is not treated as successful support."
+  },
+  "preserved_first_full13_attempt": {
+    "raw_receipt_sha256": "16e25455a50e0c3129d93b80767c582fe4a8f5f1a868d895dc7e7cb5acb53306",
+    "qemu_sha256": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+    "test_sha256": "402bbe6b868a23b5241123b299acbd24c09ddf4842debded2a5ad6c5f8d9686c",
+    "passed": false,
+    "check_count": 21,
+    "elapsed_seconds": 5.740014999988489,
+    "passed_checks": 20,
+    "failed_check": "default_crypto_off_cannot_enable_or_expose_the_ICE_debug_mux",
+    "raw_off_qtest_trace_sha256": "d9ea34fd74ccfee3c1858c630b7cb91715878c9be27599c5740cc9eca83fe0b1",
+    "cause": "The fixture incorrectly expected crypto-off VERSION to be zero. The existing board fallback explicitly reports major 255, unavailable fuse and busy BIST. Only that expectation was corrected; the model and binary were unchanged."
+  },
+  "existing_engine_regression": {
+    "owner": "independent model/build reviewer",
+    "wrapper_receipt_sha256": "a8a2815a7c95c642e51a704e9ca546eddf3abcdc271e9dcb537cbd37428b7632",
+    "raw_receipt_sha256": "f9d0f88e9e7b74ca7d4a5f246cc6bec5eb3fd6cbe4d450471384a8ba1db03259",
+    "schema_version": 1,
+    "qemu_sha256": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+    "test_sha256": "31b72a6ee3ca04104396ff5cf066f603636201bdd55505494bf7680b3fc30709",
+    "private_inputs_used": false,
+    "passed": true,
+    "qemu_unchanged": true,
+    "check_count": 26,
+    "checks": [
+      {
+        "name": "sixteen-slot-geometry",
+        "passed": true
+      },
+      {
+        "name": "real-aes-xts-capability",
+        "passed": true
+      },
+      {
+        "name": "virtual-version-and-fuse",
+        "passed": true
+      },
+      {
+        "name": "unready-engine-rejects-key-programming",
+        "passed": true
+      },
+      {
+        "name": "missing-clock-prevents-bist-success",
+        "passed": true
+      },
+      {
+        "name": "reserved-advance-control-rejected",
+        "passed": true
+      },
+      {
+        "name": "bist-starts-pending",
+        "passed": true
+      },
+      {
+        "name": "actual-xts-self-test-completes",
+        "passed": true
+      },
+      {
+        "name": "highest-slot-committed",
+        "passed": true
+      },
+      {
+        "name": "key-registers-do-not-read-back",
+        "passed": true
+      },
+      {
+        "name": "vendor-window-does-not-alias-crypto",
+        "passed": true
+      },
+      {
+        "name": "known-ciphertext-dun-0",
+        "passed": true
+      },
+      {
+        "name": "translated-decrypt-dun-0",
+        "passed": true
+      },
+      {
+        "name": "known-ciphertext-dun-123456789abcdef",
+        "passed": true
+      },
+      {
+        "name": "translated-decrypt-dun-123456789abcdef",
+        "passed": true
+      },
+      {
+        "name": "gating-retains-key-and-completed-bist",
+        "passed": true
+      },
+      {
+        "name": "gated-engine-rejects-without-media-write",
+        "passed": true
+      },
+      {
+        "name": "restored-clock-reuses-retained-key",
+        "passed": true
+      },
+      {
+        "name": "disabled-cge-rejects-without-media-write",
+        "passed": true
+      },
+      {
+        "name": "active-key-migration-rejected",
+        "passed": true
+      },
+      {
+        "name": "staged-key-migration-rejected",
+        "passed": true
+      },
+      {
+        "name": "empty-key-slots-migrate",
+        "passed": true
+      },
+      {
+        "name": "empty-key-slots-load",
+        "passed": true
+      },
+      {
+        "name": "ice-digital-state-restored",
+        "passed": true
+      },
+      {
+        "name": "restored-engine-can-program",
+        "passed": true
+      },
+      {
+        "name": "system-reset-wipes-key-and-ice-state",
+        "passed": true
+      }
+    ],
+    "input_sha256": {
+      "qemu-system-aarch64-full13": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+      "tb371fc/tests/test_ufs_ice_reference.py": "31b72a6ee3ca04104396ff5cf066f603636201bdd55505494bf7680b3fc30709",
+      "tb371fc/tests/test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+      "tb371fc/tests/test_ufs_sm8250.py": "a1c6fb5d1320e5b5c1bd59803c59601fdab84f7096f9e7f09db3b41640110a0c"
+    },
+    "all_inputs_unchanged": true,
+    "returncode": 0,
+    "elapsed_seconds": 4.5198832679889165,
+    "repeated_by_this_fixture": false
+  },
+  "provenance": {
+    "vendor_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+    "sources": [
+      {
+        "path": "drivers/soc/qcom/crypto-qti-common.c",
+        "blob": "51a4a9beb10c1c1e8e9ab7b8d0fe87cef098b49b",
+        "functions": [
+          "crypto_qti_debug",
+          "ice_dump_test_bus"
+        ],
+        "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/soc/qcom/crypto-qti-common.c"
+      },
+      {
+        "path": "drivers/soc/qcom/crypto-qti-ice-regs.h",
+        "blob": "38e5c3543c016aad6f8554b0ede02fd8669990f9",
+        "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/soc/qcom/crypto-qti-ice-regs.h"
+      }
+    ]
+  },
+  "boundaries": [
+    "No original kernel, DT, private media or device key was used by this fixture.",
+    "All stateful access tests use real board MMIO and real file migration. Retained migration is continued through H8 exit and NOP DMA.",
+    "QTest does not expose MemTxResult; validation includes explicit diagnostics, rejected writes leaving state unchanged and actual incoming process failures.",
+    "Byte, halfword and unaligned word requests are checked. An 8-byte QTest buffer can split into legal 4-byte operations; whole-buffer rejection is not claimed.",
+    "The underlying native UFS wake failure and Android progress must be assessed from separate native receipts."
+  ]
+}

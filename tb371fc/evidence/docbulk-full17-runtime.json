@@ -1,0 +1,1095 @@
+{
+  "schema": "tb371fc-docbulk-full17-runtime-v1",
+  "scope": "Frozen full17 build, executed component regressions and qualified original-input Android observation",
+  "outcome": "component-regressions-passed-android-kernel-failure",
+  "component_regressions_passed": true,
+  "stock_android_boot_passed": false,
+  "candidate": {
+    "name": "full17",
+    "qemu_sha256": "8efddd05861a5b548f3fab4b6322d88df4b8148d6d0a2061099a0f00da360e4b",
+    "source_tree_sha1": "ea41023731010c40cc827ec39a6c511c12d1762e"
+  },
+  "build": {
+    "passed": true,
+    "receipt_sha256": "013bf988956b2b465d63e5ec5f565df1dcacda789fbe7083827344f9942f74c0",
+    "completed_utc": "2026-11-29T06:32:49.262775+00:00",
+    "source_snapshot_sha256": "c3a63e4757b990634284aa664de3977df92d4fe612a2ca8bd6e67dac3b9d91bd",
+    "compile": {
+      "phase": "ninja",
+      "argv": [
+        "ninja",
+        "-j",
+        "4",
+        "qemu-system-aarch64"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 183.11811618105276
+    },
+    "integrated_machine_smoke_passed": true,
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false,
+    "compiled_delta_sha256": {
+      "hw/arm/lenovo-tb371fc.c": "901e8ea89823f468cb2be6ab41d0ff8a877f76fad194a4fba5962b0da3a260ac",
+      "hw/intc/arm_gicv3.c": "ff12f472b76b4dc88b09cda3564da4b94e436d4a7869934a8b5504f4e8e83f20",
+      "hw/intc/arm_gicv3_common.c": "6b6d38b12714540dc5341b4a4a776486b65127aeed193e5e586470c9588a64be",
+      "hw/intc/arm_gicv3_cpuif.c": "f03eb9faa69e40be3a2aaa080f15104b265f75206c2c85aa4e9ad35a48bec6f1",
+      "hw/intc/arm_gicv3_redist.c": "efcf985435294a98820566f3013345de54073fb4e6094f1351668802f96a0e67",
+      "hw/intc/gicv3_internal.h": "3d43099f8bd92771e4f0315c78473faa149b15545cdb66d82044e57dd9884780",
+      "include/hw/intc/arm_gicv3_common.h": "0cab5554742385db513f934bdecd47b16c724c53d3ce2bbe66cd2febdba15d37",
+      "target/arm/cpu.c": "223e4855139f5da44db30909ba37912618727c28f83d62028a6db71f007daedf",
+      "target/arm/cpu.h": "b0a6b18ec49b978b6a4be31ba9428ff6c24ca5ef3fcea2093803c5ecdde5c16c",
+      "target/arm/machine.c": "97f1f8d64fcc85e96492189c3846f773348e3d08615db103fdae054d7f5739b3",
+      "target/arm/tcg/psci.c": "9a8bf42c40a5e889975efe82f004f21d1301c61e58d37262e542d7ad082c9a15",
+      "tb371fc/docs/psci-cpuidle.md": "64ada4d8ac8e100b410a4eea7488987ec0f0d8fcae9f28cccde1a45a9c8158ed",
+      "tb371fc/docs/psci-wakeup.md": "360357d24517976787aca10adb4ec5f37a3f37a99c1672d5be3d5f17ee47fa7d",
+      "tb371fc/tests/psci-wakeup/contract.json": "e44565beb8f29f43f99816c77cb92a5dd02b23da2580c7a9f348a869f4ab08fb",
+      "tb371fc/tests/psci-wakeup/link.ld": "5cd303ac872e917bf8eccb18846bd27aab678055e7866015ccae03acfb8e96e7",
+      "tb371fc/tests/psci-wakeup/probe.c": "53b4d6a5e4f93a3dd8fc23e89988028bbb8e9783e74516613596e111b35faff2",
+      "tb371fc/tests/psci-wakeup/start.S": "f010de1b85ff4b84a4abfa63390ff7f550d6f99f69ed8b36c0fbfb64be41db0f",
+      "tb371fc/tests/test_psci_wakeup.py": "c069214b46bf6a649e9ab733e810f85326c3f21968f7e292b61634b3ff3dd429"
+    },
+    "manifest_qualification": "These hashes identify the actual compiled source snapshot. Later documentation and the legacy PSCI diagnostic assertion are publication/test-only updates; the frozen model and binary did not change.",
+    "failed_build66_retained": {
+      "passed": false,
+      "binary_frozen": false,
+      "source_tree_sha1": "c8cec05dec100b76eca66b6cf46925e0af102ef9",
+      "completed_utc": "2026-11-29T06:28:11.629634+00:00",
+      "receipt_sha256": "ffe4726a9769c973cdcd6ca5ac056b8f4f908e938c9c51812f56cf875cbdf032",
+      "failure_phase": "ninja",
+      "returncode": 1,
+      "reason": "The initial normal dependency build failed compilation. Two missing explicit API declarations were corrected through includes; no foreign object overlay or runtime-model change was used to bypass the build."
+    },
+    "include_corrections": [
+      {
+        "checkpoint": "psci-wakeup67",
+        "receipt_sha256": "9760144844b4f48ed2fc62772493c5f10408f8f5ff35eae5e4a1753b4c637f65",
+        "passed": true,
+        "scope": "Explicit declaration for the new firmware retained-standby cpu_loop_exit call; no semantic or migration change",
+        "path": "target/arm/tcg/psci.c",
+        "before_sha256": "a14fe167b6ef7c7ae0d15e075ad0ac9fa9843c181378b9d9a57bc3096016d50f",
+        "after_sha256": "9a8bf42c40a5e889975efe82f004f21d1301c61e58d37262e542d7ad082c9a15",
+        "private_build66_source_changed": false,
+        "finished_utc": "2026-11-29T06:27:20.689349+00:00"
+      },
+      {
+        "checkpoint": "psci-wakeup68",
+        "receipt_sha256": "1ab92f9ddb270c9e970413b52f2037ea0586e6b6b3f632b67b6575cbd886969e",
+        "passed": true,
+        "scope": "Explicit qemu_set_irq declaration required by actual build66 compiler error; no semantic change",
+        "path": "hw/intc/arm_gicv3.c",
+        "before_sha256": "7cdfa651f5865eab3d49489f800ba70468f66d9138fed8701c986b5fc4e6a765",
+        "after_sha256": "ff12f472b76b4dc88b09cda3564da4b94e436d4a7869934a8b5504f4e8e83f20",
+        "finished_utc": "2026-11-29T06:29:12.866057+00:00"
+      }
+    ]
+  },
+  "regressions": {
+    "psci_sgi_wakeup": {
+      "evidence": "tb371fc/evidence/psci-wakeup-runtime.json",
+      "passed": true,
+      "case_count": 4,
+      "cpu_off_control_passed": true,
+      "feature_off_control_passed": true,
+      "cleanup_process_count": 2,
+      "raw_result_sha256": "038c906adaa5eaaf13862a6839d88198c41afc2facd76231d2b2ecc78c31a724"
+    },
+    "legacy_psci_cpuidle": {
+      "evidence": "tb371fc/evidence/psci-cpuidle-full17-runtime.json",
+      "evidence_sha256": "5d9c0f1bc05253d004d4a3bfd54c38dae06e796ff64f867c5220408f6d866a5c",
+      "details": {
+        "schema": "tb371fc-psci-cpuidle-full17-runtime-v1",
+        "passed": true,
+        "scope": "Existing executed-guest PSCI timer, reset and ordinary checkpoint regression",
+        "candidate": {
+          "label": "full17",
+          "sha256": "8efddd05861a5b548f3fab4b6322d88df4b8148d6d0a2061099a0f00da360e4b",
+          "source_tree_sha1": "ea41023731010c40cc827ec39a6c511c12d1762e",
+          "build_receipt_sha256": "013bf988956b2b465d63e5ec5f565df1dcacda789fbe7083827344f9942f74c0",
+          "source_snapshot_sha256": "c3a63e4757b990634284aa664de3977df92d4fe612a2ca8bd6e67dac3b9d91bd",
+          "normal_ninja_dependency_build": true,
+          "foreign_object_overlay": false,
+          "ninja_elapsed_seconds": 183.11811618105276,
+          "integrated_machine_smoke_passed": true
+        },
+        "runtime": {
+          "receipt_sha256": "74ecb5876dbcd63e856d61d149124fd2ef57947860b60c21e3f1b0d537bb4adf",
+          "raw_result_sha256": "715f383571c8b7b4a41715031196f7d483620d576222e652adff9998c6c3281d",
+          "elapsed_seconds": 16.532611053960864,
+          "returncode": 0,
+          "inputs_unchanged": true,
+          "checks": [
+            {
+              "name": "default-original-format-and-real-timer-standby-unchanged",
+              "passed": true
+            },
+            {
+              "name": "eight-cpu-features-pc-only-mode-and-immutable-selection",
+              "passed": true
+            },
+            {
+              "name": "exact-states-u32-abi-and-actual-timer-gic-wakeup",
+              "passed": true
+            },
+            {
+              "name": "reset-preserves-static-policy-and-restarts-eight-cpus",
+              "passed": true
+            },
+            {
+              "name": "halted-standby-migrates-and-wakes-at-retained-caller",
+              "passed": true
+            },
+            {
+              "name": "migration-profile-mismatch-rejected-both-directions",
+              "passed": true
+            }
+          ],
+          "processes": [
+            {
+              "fixture": "off",
+              "exit_code": 0,
+              "expected_exit_code": 0,
+              "actually_waited_and_reaped": true,
+              "quit_acknowledged": true,
+              "forced_kill": false,
+              "forced_terminate": false,
+              "channels_eof": true,
+              "continuations": 1
+            },
+            {
+              "fixture": "off-to-on",
+              "exit_code": 1,
+              "expected_exit_code": 1,
+              "actually_waited_and_reaped": true,
+              "quit_acknowledged": false,
+              "forced_kill": false,
+              "forced_terminate": false,
+              "channels_eof": true,
+              "continuations": 0
+            },
+            {
+              "fixture": "on-to-off",
+              "exit_code": 1,
+              "expected_exit_code": 1,
+              "actually_waited_and_reaped": true,
+              "quit_acknowledged": false,
+              "forced_kill": false,
+              "forced_terminate": false,
+              "channels_eof": true,
+              "continuations": 0
+            },
+            {
+              "fixture": "source",
+              "exit_code": 0,
+              "expected_exit_code": 0,
+              "actually_waited_and_reaped": true,
+              "quit_acknowledged": true,
+              "forced_kill": false,
+              "forced_terminate": false,
+              "channels_eof": true,
+              "continuations": 2
+            },
+            {
+              "fixture": "target",
+              "exit_code": 0,
+              "expected_exit_code": 0,
+              "actually_waited_and_reaped": true,
+              "quit_acknowledged": true,
+              "forced_kill": false,
+              "forced_terminate": false,
+              "channels_eof": true,
+              "continuations": 1
+            }
+          ]
+        },
+        "fixture": {
+          "path": "tb371fc/tests/test_psci_cpuidle.py",
+          "before_sha256": "0d08ba04bfa47af35d99e86a15a0f9396d17af5f53be1a8120a39efc0ecaabd0",
+          "after_sha256": "9803a71c35dee5647efae67b92d3e43cdd298cc16038e5494d70bb2e8bbdf4cc",
+          "patch_sha256": "627bca741a184526df87c6d0e9b547a723be444203cd3c4fef1d1b088e87e8b1",
+          "change": "Only accept exact GIC WakeRequest configuration rejection diagnostics alongside the original board section; still require receiver exit 1 and no continuation.",
+          "model_sources_changed": false
+        },
+        "retained_first_attempt": {
+          "receipt_sha256": "bc6829e7d5b65d433778bab34ac21377286e58ac217046a11da3605f3dd56e3e",
+          "passed": false,
+          "passed_checks_before_assertion": 5,
+          "reason": "Correct on-to-off rejection reached arm_gicv3/wakeup-reference before the older board section; the fixture diagnostic assertion was outdated."
+        },
+        "independent_normal_sgi_suite": {
+          "receipt_sha256": "038c906adaa5eaaf13862a6839d88198c41afc2facd76231d2b2ecc78c31a724",
+          "passed": true,
+          "case_count": 4,
+          "probe_sha256": "d814f86c4789032f82a5c588cfffff75287fe46608d203ceb70a9ff54ad9b777",
+          "same_candidate": true,
+          "controls": [
+            "CPU_OFF stays off under SGI and starts only via CPU_ON",
+            "feature-off retains previous behavior"
+          ]
+        },
+        "qualifications": {
+          "physical_power_residency_verified": false,
+          "firmware_context_loss_verified": false,
+          "android_boot_completion_claimed_by_this_evidence": false,
+          "mttcg_stress_test_claimed": false,
+          "normal_checkpoint_streams_only": true
+        }
+      }
+    },
+    "mm8013_normal_transactions": {
+      "check_count": 20,
+      "checks": [
+        {
+          "name": "explicit-data-profile",
+          "passed": true
+        },
+        {
+          "name": "control-0008-returns-unknown-0000",
+          "passed": true
+        },
+        {
+          "name": "configured-word-06",
+          "passed": true,
+          "word": 3000
+        },
+        {
+          "name": "configured-word-08",
+          "passed": true,
+          "word": 4000
+        },
+        {
+          "name": "configured-word-14",
+          "passed": true,
+          "word": 65526
+        },
+        {
+          "name": "configured-word-2c",
+          "passed": true,
+          "word": 80
+        },
+        {
+          "name": "configured-word-30",
+          "passed": true,
+          "word": 4430
+        },
+        {
+          "name": "pointer-survives-stop",
+          "passed": true
+        },
+        {
+          "name": "combined-write-read-little-endian",
+          "passed": true
+        },
+        {
+          "name": "charge-voltage-complete-word-commit",
+          "passed": true,
+          "word": 4640
+        },
+        {
+          "iova": 65536,
+          "name": "translated-dma-tx-complete-word",
+          "passed": true,
+          "physical": 2147549184,
+          "sid": 1443
+        },
+        {
+          "iova": 131072,
+          "name": "translated-dma-rx-word-and-unchanged-tail",
+          "passed": true,
+          "physical": 2147614720,
+          "sid": 1443
+        },
+        {
+          "name": "save-normal-active-read",
+          "passed": true
+        },
+        {
+          "name": "resume-normal-active-read-without-duplicate-byte",
+          "passed": true
+        },
+        {
+          "name": "mutable-charge-word-survives-checkpoint",
+          "passed": true
+        },
+        {
+          "name": "selected-control-survives-checkpoint",
+          "passed": true
+        },
+        {
+          "name": "save-normal-idle-state",
+          "passed": true
+        },
+        {
+          "name": "resume-idle-state-and-perform-fresh-words",
+          "passed": true
+        },
+        {
+          "name": "both-streams-unchanged-through-loads",
+          "passed": true
+        },
+        {
+          "name": "all-owned-processes-quit-and-reaped",
+          "passed": true,
+          "processes": 3
+        }
+      ],
+      "cleanup": [
+        {
+          "actually_waited_and_reaped": true,
+          "counters": {
+            "cont": 1,
+            "device_mmio": 104,
+            "gcc_mmio": 0,
+            "memory": 104,
+            "qom_get": 17,
+            "qom_set": 0,
+            "qtest": 121,
+            "ram": 0
+          },
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "fixture": "active-target",
+          "forced_kill": false,
+          "forced_terminate": false,
+          "irq_events": [
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            }
+          ],
+          "quit_acknowledged": true,
+          "quit_error": null,
+          "quit_not_applicable": null,
+          "quit_sent": true,
+          "signals_to_preexisting_processes": false,
+          "stdio": {
+            "qemu.stderr": {
+              "bytes": 0,
+              "complete_after_actual_wait": true,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "qemu.stdout": {
+              "bytes": 0,
+              "complete_after_actual_wait": true,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "unexpected_qtest_drain_lines": [],
+          "wait_calls": [
+            {
+              "called": "Popen.wait",
+              "returned_exit_code": 0,
+              "timeout_seconds": 10
+            }
+          ],
+          "channels": {
+            "qmp": {
+              "channel": "qmp",
+              "drain_bytes": 0,
+              "error": null,
+              "terminal": "eof",
+              "total_received_bytes": 2365
+            },
+            "qtest": {
+              "channel": "qtest",
+              "drain_bytes": 0,
+              "error": null,
+              "terminal": "eof",
+              "total_received_bytes": 1594
+            }
+          }
+        },
+        {
+          "actually_waited_and_reaped": true,
+          "counters": {
+            "cont": 1,
+            "device_mmio": 76,
+            "gcc_mmio": 0,
+            "memory": 76,
+            "qom_get": 9,
+            "qom_set": 0,
+            "qtest": 87,
+            "ram": 0
+          },
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "fixture": "idle-target",
+          "forced_kill": false,
+          "forced_terminate": false,
+          "irq_events": [
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            }
+          ],
+          "quit_acknowledged": true,
+          "quit_error": null,
+          "quit_not_applicable": null,
+          "quit_sent": true,
+          "signals_to_preexisting_processes": false,
+          "stdio": {
+            "qemu.stderr": {
+              "bytes": 0,
+              "complete_after_actual_wait": true,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "qemu.stdout": {
+              "bytes": 0,
+              "complete_after_actual_wait": true,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "unexpected_qtest_drain_lines": [],
+          "wait_calls": [
+            {
+              "called": "Popen.wait",
+              "returned_exit_code": 0,
+              "timeout_seconds": 10
+            }
+          ],
+          "channels": {
+            "qmp": {
+              "channel": "qmp",
+              "drain_bytes": 0,
+              "error": null,
+              "terminal": "eof",
+              "total_received_bytes": 900
+            },
+            "qtest": {
+              "channel": "qtest",
+              "drain_bytes": 0,
+              "error": null,
+              "terminal": "eof",
+              "total_received_bytes": 1115
+            }
+          }
+        },
+        {
+          "actually_waited_and_reaped": true,
+          "counters": {
+            "cont": 1,
+            "device_mmio": 662,
+            "gcc_mmio": 3,
+            "memory": 683,
+            "qom_get": 71,
+            "qom_set": 0,
+            "qtest": 756,
+            "ram": 8
+          },
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "fixture": "source",
+          "forced_kill": false,
+          "forced_terminate": false,
+          "irq_events": [
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            },
+            {
+              "action": "lower",
+              "number": 0
+            },
+            {
+              "action": "raise",
+              "number": 0
+            }
+          ],
+          "quit_acknowledged": true,
+          "quit_error": null,
+          "quit_not_applicable": null,
+          "quit_sent": true,
+          "signals_to_preexisting_processes": false,
+          "stdio": {
+            "qemu.stderr": {
+              "bytes": 0,
+              "complete_after_actual_wait": true,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "qemu.stdout": {
+              "bytes": 0,
+              "complete_after_actual_wait": true,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "unexpected_qtest_drain_lines": [],
+          "wait_calls": [
+            {
+              "called": "Popen.wait",
+              "returned_exit_code": 0,
+              "timeout_seconds": 10
+            }
+          ],
+          "channels": {
+            "qmp": {
+              "channel": "qmp",
+              "drain_bytes": 0,
+              "error": null,
+              "terminal": "eof",
+              "total_received_bytes": 3730
+            },
+            "qtest": {
+              "channel": "qtest",
+              "drain_bytes": 0,
+              "error": null,
+              "terminal": "eof",
+              "total_received_bytes": 9080
+            }
+          }
+        }
+      ],
+      "elapsed_seconds": 3.632859,
+      "finished_utc": "2026-11-29T06:35:03.756463+00:00",
+      "guest_cpu_executed": false,
+      "input_hashes_unchanged": true,
+      "machine": "tb371fc,ufs-enabled=off,gcc-boot-configured=off,mm8013-reference=on",
+      "malformed_streams_tested": false,
+      "passed": true,
+      "physical_samples_claimed": false,
+      "qemu_sha256": "8efddd05861a5b548f3fab4b6322d88df4b8148d6d0a2061099a0f00da360e4b",
+      "schema": "tb371fc-mm8013-normal-transactions-v1",
+      "sources_sha256": {
+        "geni_i2c_test_contract.py": "6854fe6bb58ae212070bc3b62d7d3998d5c015c635f1e29f9a67bc391cbd2509",
+        "geni_i2c_test_transport.py": "776fd48faa5a22c79830ea270e97df2d76f95f80250beb61ca9cbdaa1192348f",
+        "qce_bam_test_transport.py": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c",
+        "test_geni_i2c_sm8250.py": "8c4608e685b9db7c1fb5adda4fddad878a9a7b20fed136b8fcebdbc1a1b316a4",
+        "test_mm8013_normal.py": "d0a9c049450cea571f50b846be4d5e94931c56748168d440738583d473538360"
+      },
+      "started_utc": "2026-11-29T06:35:00.123588+00:00",
+      "streams": [
+        {
+          "bytes": 2386999,
+          "clock_ns": 2400000,
+          "file": "active-read.mig",
+          "migration": {
+            "downtime": 34,
+            "ram": {
+              "dirty-pages-rate": 0,
+              "dirty-sync-count": 2,
+              "dirty-sync-missed-zero-copy": 0,
+              "downtime-bytes": 323720,
+              "duplicate": 32769,
+              "mbps": 374.4312156862745,
+              "multifd-bytes": 0,
+              "normal": 7,
+              "normal-bytes": 28672,
+              "page-size": 4096,
+              "pages-per-second": 0,
+              "postcopy-bytes": 0,
+              "postcopy-requests": 0,
+              "precopy-bytes": 0,
+              "remaining": 0,
+              "total": 134250496,
+              "transferred": 2386999
+            },
+            "setup-time": 2,
+            "status": "completed",
+            "total-time": 53
+          },
+          "sha256": "3ce5902636809132d8368fa03291aab4741ead574b1e4b0563871e1553e0b1b5",
+          "stream_modified": false
+        },
+        {
+          "bytes": 2386999,
+          "clock_ns": 2900000,
+          "file": "idle.mig",
+          "migration": {
+            "downtime": 24,
+            "ram": {
+              "dirty-pages-rate": 0,
+              "dirty-sync-count": 2,
+              "dirty-sync-missed-zero-copy": 0,
+              "downtime-bytes": 323720,
+              "duplicate": 32769,
+              "mbps": 545.5997714285714,
+              "multifd-bytes": 0,
+              "normal": 7,
+              "normal-bytes": 28672,
+              "page-size": 4096,
+              "pages-per-second": 0,
+              "postcopy-bytes": 0,
+              "postcopy-requests": 0,
+              "precopy-bytes": 0,
+              "remaining": 0,
+              "total": 134250496,
+              "transferred": 2386999
+            },
+            "setup-time": 2,
+            "status": "completed",
+            "total-time": 37
+          },
+          "sha256": "feed3adeea5a0316a1e9c564df571a2117af1783639e2f0275590758d2fce930",
+          "stream_modified": false
+        }
+      ],
+      "synthetic_test_samples": "06=0bb8;08=0fa0;14=fff6;2c=0050;30=114e",
+      "raw_result_sha256": "e2efeea130b071b51729d007c465940f36b51802fbaa1060bfc4d3156264d0e6",
+      "cleanup_process_count": 3,
+      "unmodified_stream_count": 2,
+      "command_returncode": 0,
+      "sources_unchanged": true,
+      "qemu_unchanged": true
+    }
+  },
+  "preceding_full16_public_ci": {
+    "head": "9b04c7d36f0c9c8979dd7116b9d60761abdca240",
+    "id": 46231287024,
+    "status": "completed",
+    "conclusion": "success",
+    "updated_at": "2026-11-29T06:23:02Z",
+    "url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46231287024",
+    "board_job": 141247438238,
+    "a77_job": 141247438401,
+    "board_binary_sha256": "e780813aba20b7c67a40c9371a370850eeb665d67e57c8e5a440dc6a4fe7092b",
+    "checks": {
+      "public_components": 111,
+      "mm8013_normal": 20,
+      "ice_debug": 27,
+      "embedded_clock": 82,
+      "linux_gates": 5,
+      "linux_quiescent_checkpoint": 39,
+      "linux_runtime_suspended_checkpoint": 61,
+      "a77_guest": 852,
+      "a77_config_rejections": 2,
+      "shared_pci_ufs": 41
+    },
+    "qualification": "Only the preceding public full16 head. Root fetched final run and both job logs; independent reviewer verified detailed counts."
+  },
+  "full17_public_ci_result_available_at_assembly": false,
+  "native028": {
+    "original_luns_attached": 6,
+    "historical_complete_hash_receipt_verified": true,
+    "raw_hash_recomputed_this_attempt": false,
+    "post_hash_immutability_certified": false,
+    "snapshot_consistent": false,
+    "factory_provenance_verified": false,
+    "base_files_opened_read_only": true,
+    "additional_machine_settings": [
+      "psci-cpuidle-reference=on",
+      "eud-reference=on",
+      "aoss-stats-reference=on",
+      "pcie-reference=on",
+      "ufs-qref-handoff=on",
+      "ufs-smmu-handoff=on",
+      "sdcc2-reference=on",
+      "spss-emulation-reference=absent",
+      "geni-spi-reference=on",
+      "ufs-embedded-ref-clock=on",
+      "mm8013-reference=on"
+    ],
+    "raw_key_reference_enabled": false,
+    "unresolved_battery_boundary": "The original probe failure branch was avoided by a successful source-qualified I2C transaction, with no guest patch or invented battery identity. Missing measurement words still NACK; SOC register 0x2c reports -107. This does not claim a complete physical battery simulation or prove all possible driver lifetimes.",
+    "timing_qualification": "Boot-stage times are guest kernel timestamps. observation_seconds is the observer bounded elapsed measure, not uninterrupted guest execution.",
+    "candidate": "full17",
+    "attempt": 1,
+    "native_run": "native-full028",
+    "qemu_sha256": "8efddd05861a5b548f3fab4b6322d88df4b8148d6d0a2061099a0f00da360e4b",
+    "source_tree_sha1": "ea41023731010c40cc827ec39a6c511c12d1762e",
+    "started_utc": "2026-11-29T06:34:40.837600+00:00",
+    "finished_utc": "2026-11-29T06:39:13.151826+00:00",
+    "executed": true,
+    "outcome": "kernel-failure",
+    "observation_seconds": 192.756,
+    "stop_reason": "kernel-failure",
+    "stop_on_first_kernel_failure": true,
+    "first_kernel_failure": {
+      "source": "printk-0128/kernel-printk.log",
+      "line": 6611,
+      "text": "[  127.837321] Internal error: synchronous external abort: 96000010 [#1] PREEMPT SMP",
+      "guest_time_seconds": 127.837321
+    },
+    "kernel_failures": [
+      {
+        "source": "printk-0128/kernel-printk.log",
+        "line": 6611,
+        "text": "[  127.837321] Internal error: synchronous external abort: 96000010 [#1] PREEMPT SMP",
+        "guest_time_seconds": 127.837321
+      },
+      {
+        "source": "printk-0128/kernel-printk.log",
+        "line": 6649,
+        "text": "[  127.866255] Kernel panic - not syncing: Fatal exception",
+        "guest_time_seconds": 127.866255
+      }
+    ],
+    "hardware_diagnostics": [
+      {
+        "source": "printk-0128/kernel-printk.log",
+        "line": 6611,
+        "text": "[  127.837321] Internal error: synchronous external abort: 96000010 [#1] PREEMPT SMP",
+        "guest_time_seconds": 127.837321
+      },
+      {
+        "source": "qemu.log",
+        "line": 3766118,
+        "text": "Invalid read at addr 0x188103C, size 4, region '(null)', reason: rejected"
+      },
+      {
+        "source": "qemu.log",
+        "line": 3766119,
+        "text": "Invalid read at addr 0x3C, size 4, region '(null)', reason: rejected"
+      }
+    ],
+    "stages": {
+      "kernel_entry": {
+        "source": "printk-0000/kernel-printk.log",
+        "line": 1,
+        "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+        "guest_time_seconds": 0
+      },
+      "ramdisk_unpack": {
+        "source": "printk-0005/kernel-printk.log",
+        "line": 608,
+        "text": "[    4.806258] Trying to unpack rootfs image as initramfs...",
+        "guest_time_seconds": 4.806258
+      },
+      "init_handoff": {
+        "source": "printk-0010/kernel-printk.log",
+        "line": 2870,
+        "text": "[    9.847443] Run /init as init process",
+        "guest_time_seconds": 9.847443
+      },
+      "android_first_stage_init": {
+        "source": "printk-0011/kernel-printk.log",
+        "line": 2915,
+        "text": "[   10.740628] init: init first stage started!",
+        "guest_time_seconds": 10.740628
+      },
+      "android_second_stage_init": {
+        "source": "printk-0061/kernel-printk.log",
+        "line": 4004,
+        "text": "[   60.291129] init: init second stage started!",
+        "guest_time_seconds": 60.291129
+      },
+      "android_filesystem_mount": {
+        "source": "printk-0114/kernel-printk.log",
+        "line": 6275,
+        "text": "[  113.898446] init: [libfs_mgr] umount_retry(): unmount(/mnt/vendor/persist) succeeded",
+        "guest_time_seconds": 113.898446
+      }
+    },
+    "core_input_sha256": {
+      "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+      "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+      "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+      "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+    },
+    "bound_inputs_unchanged": true,
+    "qemu_unchanged": true,
+    "android_userspace_observed": true,
+    "android_boot_completed_observed": false,
+    "interactive_display_verified": false,
+    "stock_android_boot_passed": false,
+    "qemu_returncode": 0,
+    "qmp_shutdown_normal": true,
+    "observation_receipt_sha256": "8662835c21757adf4d5d7491959eaf09948bb033ebbf23d1a249f58e1e5301ec",
+    "kernel_log_sha256": "31cd43ae13c456d3105b79a4ec52ed5a34faa0de763e900dd0c01e8d5a85d57d",
+    "final_kernel_log": "printk-0129/kernel-printk.log",
+    "printk_snapshots": 130,
+    "selected_markers": [
+      "[    6.869326] mm8013_probe start!",
+      "[    6.904599] mm8013_probe success!",
+      "[    9.847443] Run /init as init process",
+      "[   10.740628] init: init first stage started!",
+      "[   60.291129] init: init second stage started!",
+      "[   81.330679] init: Service 'exec 1 (/vendor/bin/modprobe -a -d /vendor/lib/modules msm_11ad_proxy)' (pid 538) exited with status 0 waiting took 2.155000 seconds",
+      "[   86.047683] init: Service 'exec 2 (/vendor/bin/modprobe -a -d /vendor/lib/modules audio_q6_pdr audio_q6_notifier audio_snd_event audio_apr audio_adsp_loader audio_q6 audio_native audio_usf audio_pinctrl_wcd audio_pinctrl_lpi audio_swr audio_platform audio_hdmi audio_stub audio_wcd_core audio_wsa881x audio_bolero_cdc audio_wsa_macro audio_va_macro audio_rx_macro audio_tx_macro audio_wcd938x audio_wcd938x_slave audio_machine_kona audio_tfa98xx)' (pid 539) exited with status 0 waiting took 4.640000 seconds",
+      "[   95.658294] ueventd: Coldboot took 29.484 seconds",
+      "[   96.519392] init: starting service 'logd'...",
+      "[   96.648793] init: starting service 'servicemanager'...",
+      "[   96.842194] init: starting service 'hwservicemanager'...",
+      "[   97.247741] init: starting service 'vndservicemanager'...",
+      "[  110.363236] init: starting service 'vold'...",
+      "[  123.228269] init: starting service 'keystore2'...",
+      "[  127.837321] Internal error: synchronous external abort: 96000010 [#1] PREEMPT SMP",
+      "[  127.844159] pc : spcom_local_powerup+0x34/0x110",
+      "[  127.844449] lr : spcom_local_powerup+0x2c/0x110",
+      "[  127.847170]  spcom_local_powerup+0x34/0x110",
+      "[  127.866255] Kernel panic - not syncing: Fatal exception"
+    ],
+    "last_printk_marker": "[  127.895958]  secondary_start_kernel+0x144/0x150",
+    "last_init_marker": "[  126.947118] init: Command 'exec -- /system/bin/fsverity_init --load-verified-keys' action=late-fs (/system/etc/init/hw/init.rc:676) took 487ms and succeeded",
+    "mm8013_probe_success_observed": true,
+    "mm8013_raw_samples": "",
+    "mm8013_missing_soc_word_errors_in_final_ring": 1080,
+    "frontier": "With the same original core inputs and explicit reference profiles, full17 reaches Android second-stage init. The previously waiting msm_11ad_proxy modprobe exits 0 at guest 81.330679s; the subsequent audio module loader also exits 0. Service-start markers include logd, servicemanager, hwservicemanager, vndservicemanager, vold and keystore2. The run then stops on its first synchronous external abort at 127.837321s in spcom_local_powerup+0x34/0x110. QEMU records a rejected 4-byte read at unmapped physical address 0x0188103c, and the guest panics at 127.866255s. Normal QMP shutdown/exit 0 is observer cleanup, not a boot pass.",
+    "wakeup_runtime_evidence": "tb371fc/evidence/psci-wakeup-runtime.json",
+    "scope_qualification": "Boot-stage timestamps and service-start log lines are observations, not service health, interactive UI or boot-completion checks. Captured ramdisk bytes, including its existing Magisk wrapper, are unchanged. No new full-LUN hash or snapshot-consistency claim is made."
+  },
+  "qualification": {
+    "raw_key_encrypted_userdata_supported": false,
+    "physical_battery_samples_used_in_native028": false,
+    "new_malformed_migration_runtime_claimed": false,
+    "full_board_completed": false,
+    "android_boot_completed_observed": false,
+    "interactive_display_verified": false,
+    "physical_power_or_firmware_context_loss_verified": false,
+    "private_paths_and_raw_bootargs_excluded": true,
+    "normal_qmp_exit_does_not_override_guest_kernel_failure": true,
+    "preceding_ci_does_not_certify_full17": true,
+    "counts_are_separate_suites_not_a_new_full_board_total": true
+  }
+}

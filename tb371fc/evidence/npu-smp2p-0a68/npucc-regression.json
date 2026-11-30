@@ -1,0 +1,303 @@
+{
+  "schema": "tb371fc-npucc-sm8250-v1",
+  "passed": true,
+  "expected_checks": 37,
+  "checks": [
+    {
+      "name": "cold_reference_has_no_running_or_invented_clock",
+      "passed": true
+    },
+    {
+      "name": "actual_vendor_three_bank_configure_vector_remains_in_standby",
+      "passed": true
+    },
+    {
+      "name": "physically_separate_pll_banks_do_not_alias",
+      "passed": true
+    },
+    {
+      "name": "three_staggered_pll_lock_deadlines_are_independent",
+      "passed": true
+    },
+    {
+      "name": "every_pll_requires_both_output_gates_and_rejects_unknown_selection",
+      "passed": true
+    },
+    {
+      "name": "pll0_lock_and_even_output_do_not_depend_on_crc_programming",
+      "passed": true
+    },
+    {
+      "name": "crc_reference_vector_controls_only_the_divide_two_path",
+      "passed": true
+    },
+    {
+      "name": "postdivider_zero_means_divide_one_and_unknown_encodings_are_atomic",
+      "passed": true
+    },
+    {
+      "name": "v2_nominal_two_ghz_accepts_only_the_ceil_q16_endpoint",
+      "passed": true
+    },
+    {
+      "name": "unsupported_analog_recipe_stops_only_the_affected_pll",
+      "passed": true
+    },
+    {
+      "name": "three_captured_pll_latches_keep_old_outputs_until_ack_and_relock",
+      "passed": true
+    },
+    {
+      "name": "standby_reset_and_cancel_are_local_to_each_pll",
+      "passed": true
+    },
+    {
+      "name": "late_dispatch_uses_original_latch_deadlines_for_all_three_plls",
+      "passed": true
+    },
+    {
+      "name": "six_independent_rcgs_capture_shadow_and_latch_at_one_microsecond",
+      "passed": true
+    },
+    {
+      "name": "source_maps_route_pll_postdivider_crc_and_dsp_outputs",
+      "passed": true
+    },
+    {
+      "name": "hm_rcgs_are_separate_and_hm1_branches_follow_the_pinned_hm0_parent",
+      "passed": true
+    },
+    {
+      "name": "six_hid_fields_cover_bypass_integer_and_fractional_division",
+      "passed": true
+    },
+    {
+      "name": "undefined_source_codes_and_nonzero_mnd_modes_do_not_commit",
+      "passed": true
+    },
+    {
+      "name": "legal_unknown_input_can_latch_without_creating_a_frequency",
+      "passed": true
+    },
+    {
+      "name": "real_gcc_parent_clocks_propagate_through_board_links",
+      "passed": true
+    },
+    {
+      "name": "all_33_branches_have_independent_local_and_remote_requests",
+      "passed": true
+    },
+    {
+      "name": "unknown_external_branch_parents_remain_zero_and_shared_inputs_fan_out",
+      "passed": true
+    },
+    {
+      "name": "shared_ares_and_cbcr_bits_preserve_each_other_without_invented_gating",
+      "passed": true
+    },
+    {
+      "name": "seven_reset_outputs_follow_binding_order_and_shared_word_masks",
+      "passed": true
+    },
+    {
+      "name": "reserved_registers_masks_and_narrow_accesses_are_atomic",
+      "passed": true
+    },
+    {
+      "name": "read_only_feedback_cannot_be_forged_or_erased",
+      "passed": true
+    },
+    {
+      "name": "system_reset_cancels_all_pending_work_and_retains_external_requests",
+      "passed": true
+    },
+    {
+      "name": "qtest_fixture_types_and_connected_sources_are_protected",
+      "passed": true
+    },
+    {
+      "name": "default_profile_rejects_all_defined_mmio_and_stays_uninitialized",
+      "passed": true
+    },
+    {
+      "name": "normal_tcg_exposes_no_fixture_setters",
+      "passed": true,
+      "accel": "tcg",
+      "guest_cpu_executed": false,
+      "paused_before_and_after": true,
+      "fixture_properties_absent": true
+    },
+    {
+      "name": "three_physical_banks_keep_26_windows_and_independent_gdsc_owner",
+      "passed": true
+    },
+    {
+      "name": "v1_three_pending_plls_inputs_clock_gpio_and_ram_restore_before_mmio",
+      "passed": true,
+      "device_mmio_before_observation": false
+    },
+    {
+      "name": "v1_three_distinct_lock_deadlines_fire_without_mmio_repair",
+      "passed": true,
+      "remaining_ns": [
+        2000,
+        3000,
+        4000
+      ],
+      "device_mmio_before_deadline_checks": false
+    },
+    {
+      "name": "v1_nine_independent_captured_requests_restore_before_mmio",
+      "passed": true,
+      "device_mmio_before_observation": false
+    },
+    {
+      "name": "v1_nine_captured_deadlines_and_new_input_changes_resume_without_mmio_repair",
+      "passed": true,
+      "remaining_ns": 600,
+      "device_mmio_before_deadline_checks": false
+    },
+    {
+      "name": "reference_to_default_profile_is_rejected",
+      "passed": true
+    },
+    {
+      "name": "default_to_reference_profile_is_rejected",
+      "passed": true
+    }
+  ],
+  "migrations": [
+    {
+      "name": "v1_three_lock_deadlines_inputs_vote_gpio_and_ram_roundtrip",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "source": {
+        "status": "completed",
+        "setup-time": 3,
+        "downtime": 25,
+        "total-time": 37,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 307340,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 552.7374117647059,
+          "transferred": 2349134,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32773,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 12288,
+          "normal": 3
+        }
+      },
+      "destination": {
+        "status": "completed"
+      },
+      "snapshot_sha256": "9eff4f2d42c7468559d7d1b375eea458465bdebef85cf3d144e5ad10bda7b168",
+      "snapshot_bytes": 2349134
+    },
+    {
+      "name": "v1_three_pll_latches_six_rcg_requests_and_shadows_roundtrip",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "source": {
+        "status": "completed",
+        "setup-time": 2,
+        "downtime": 24,
+        "total-time": 35,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 307340,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 569.4870303030302,
+          "transferred": 2349134,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32773,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 12288,
+          "normal": 3
+        }
+      },
+      "destination": {
+        "status": "completed"
+      },
+      "snapshot_sha256": "6e405373178189623b5b6af95f8aa32d920f8ddce7d16e95c77122df00063176",
+      "snapshot_bytes": 2349134
+    }
+  ],
+  "rejected_migrations": [
+    {
+      "name": "reference_to_default_profile_is_rejected",
+      "passed": true,
+      "source_status": "completed",
+      "destination_exit": 1,
+      "source_reference": true,
+      "target_reference": false,
+      "request_sent": true,
+      "command_error": null,
+      "device": "qcom-sm8250-npucc",
+      "profile_mismatch": "0 != 1",
+      "actual_source_stream": true,
+      "stream_relabelled": false
+    },
+    {
+      "name": "default_to_reference_profile_is_rejected",
+      "passed": true,
+      "source_status": "completed",
+      "destination_exit": 1,
+      "source_reference": false,
+      "target_reference": true,
+      "request_sent": true,
+      "command_error": null,
+      "device": "qcom-sm8250-npucc",
+      "profile_mismatch": "1 != 0",
+      "actual_source_stream": true,
+      "stream_relabelled": false
+    }
+  ],
+  "expected_completed_migrations": 2,
+  "expected_rejected_migrations": 2,
+  "vmstate_version": 1,
+  "qemu_sha256": "232d5048d60001c31d6993842ef7074a9d24936eccd8b7cd997f5b7769b6f932",
+  "script_sha256": "d15ea06732cb68e3926a880a046b9c38ab56bc104755a149e37b0535aa60e181",
+  "register_count": 95,
+  "sparse_window_count": 26,
+  "branch_count": 33,
+  "reset_count": 7,
+  "input_clock_count": 12,
+  "pll_count": 3,
+  "rcg_count": 6,
+  "output_clock_count": 45,
+  "guest_cpu_executed": false,
+  "native_kernel_probe_observed": false,
+  "npu_execution_observed": false,
+  "android_boot_passed": false,
+  "scope": "Actual compiled-device QTest/QMP transactions, real Clock periods, and migration of an explicit digital reference profile",
+  "source_commit": "94304e12a3509eac7b3716bf574ce0b1fcaacbae",
+  "source_sha256": {
+    "npucc-kona.c": "6c5e241d61d685e0bb14bcfcebd689d36d23d0c803a4bf621105bae03d1ade60",
+    "qcom,npucc-kona.h": "6b5b44c191c3dc131be3abfe746f5a321bde60e006a7ca6fc8527e897b8d987a",
+    "clk-alpha-pll.c": "cdfb050d522069590b780819e5ca3c291c7886e63c38330f61726457606e2fac"
+  },
+  "quantized_v2_endpoint_hz": {
+    "pll0": 2000000097,
+    "crc_div": 1000000048
+  },
+  "binary_unchanged": true,
+  "duration_seconds": 39.77
+}

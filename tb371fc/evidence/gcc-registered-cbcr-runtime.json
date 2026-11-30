@@ -1,0 +1,218 @@
+{
+  "schema": "tb371fc-gcc-registered-cbcr-runtime-v1",
+  "scope": "Actual compiled QEMU MMIO/Clock/GPIO and migration contracts; original-device boot is reported separately.",
+  "candidate": {
+    "name": "full05",
+    "sha256": "3bb399285414ade2445a85e44445bf255ab05d2291c1f94ed52fadec5cf3100a",
+    "source_tree_sha1": "cbd7522a44f0cc441b3da89ad49130d9242f8cc9",
+    "source_snapshot_sha256": "803295a0f63430247899e1b29c5550e1930bce1e7ff735857121885a5cc5d577",
+    "build_method": "normal Ninja dependency rebuild in the existing private complete configured build; no foreign object overlays",
+    "build_exit": 0,
+    "build_elapsed_seconds": 163.24226167000597,
+    "all_reference_profiles_qmp_type_and_normal_quit_smoke": true,
+    "unchanged_after_runtime": true
+  },
+  "source_contract": {
+    "registered_logical_branches": 155,
+    "supported_logical_branches": 151,
+    "existing_cbcr_addresses": 141,
+    "field_bits": {
+      "periph_off": 12,
+      "retain_periph": 13,
+      "retain_mem": 14
+    },
+    "excluded_branches": [
+      {
+        "name": "gcc_gpu_gpll0_clk_src",
+        "ops": "clk_branch2_ops",
+        "source_line": 2000,
+        "binding": "GCC_GPU_GPLL0_CLK_SRC",
+        "reason": "no-explicit-cbcr"
+      },
+      {
+        "name": "gcc_gpu_gpll0_div_clk_src",
+        "ops": "clk_branch2_ops",
+        "source_line": 2017,
+        "binding": "GCC_GPU_GPLL0_DIV_CLK_SRC",
+        "reason": "no-explicit-cbcr"
+      },
+      {
+        "name": "gcc_npu_gpll0_clk_src",
+        "ops": "clk_branch2_ops",
+        "source_line": 2141,
+        "binding": "GCC_NPU_GPLL0_CLK_SRC",
+        "reason": "no-explicit-cbcr"
+      },
+      {
+        "name": "gcc_npu_gpll0_div_clk_src",
+        "ops": "clk_branch2_ops",
+        "source_line": 2158,
+        "binding": "GCC_NPU_GPLL0_DIV_CLK_SRC",
+        "reason": "no-explicit-cbcr"
+      }
+    ],
+    "new_mmio_addresses": 0,
+    "clock_descriptors": 200,
+    "external_parent_inputs": 83,
+    "existing_register_addresses": 462,
+    "reset_lines": 45,
+    "power_domains": 11,
+    "clock_reset_domain_metadata_and_status_masks_preserved": true,
+    "usb_consumers": [
+      {
+        "instance": 0,
+        "name": "core_clk",
+        "binding": "GCC_USB30_PRIM_MASTER_CLK",
+        "register_offset": 61456,
+        "resume_set_mask": 24576,
+        "suspend_clear_mask": 24576,
+        "suspend_condition": "not in host mode and no active VBUS"
+      },
+      {
+        "instance": 1,
+        "name": "core_clk",
+        "binding": "GCC_USB30_SEC_MASTER_CLK",
+        "register_offset": 65552,
+        "resume_set_mask": 24576,
+        "suspend_clear_mask": 24576,
+        "suspend_condition": "not in host mode and no active VBUS"
+      }
+    ]
+  },
+  "generation": {
+    "passed": true,
+    "source_pins_verified": true,
+    "inputs": [
+      {
+        "url": "https://raw.githubusercontent.com/gregkh/linux/v6.12.114/drivers/clk/qcom/gcc-sm8250.c",
+        "sha256": "b3b3865de3a297f906d5562a720d8d304538cef3c8d3703dee026cfd6dba06c8",
+        "expected_sha256": "b3b3865de3a297f906d5562a720d8d304538cef3c8d3703dee026cfd6dba06c8",
+        "bytes": 96749
+      },
+      {
+        "url": "https://raw.githubusercontent.com/gregkh/linux/v6.12.114/include/dt-bindings/clock/qcom,gcc-sm8250.h",
+        "sha256": "34682c01e5b21bb13db125afa3504c73606c294c23cfb3a96f6ea52cdffd2ff7",
+        "expected_sha256": "34682c01e5b21bb13db125afa3504c73606c294c23cfb3a96f6ea52cdffd2ff7",
+        "bytes": 10041
+      },
+      {
+        "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8250/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gcc-kona.c",
+        "sha256": "ed208678508c983d0989f1f135fac898c5a9a91c14af1fa42cd7ea2f24cd14cd",
+        "expected_sha256": "ed208678508c983d0989f1f135fac898c5a9a91c14af1fa42cd7ea2f24cd14cd",
+        "bytes": 115577
+      },
+      {
+        "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8250/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/clk-branch.c",
+        "sha256": "375830dc9cd0ecbc12ea018eee1d260d8ba724dc52f1ac8b3589a07bc75d08aa",
+        "expected_sha256": "375830dc9cd0ecbc12ea018eee1d260d8ba724dc52f1ac8b3589a07bc75d08aa",
+        "bytes": 10657
+      },
+      {
+        "url": "https://raw.githubusercontent.com/OnePlusOSS/android_kernel_oneplus_sm8250/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gdsc-regulator.c",
+        "sha256": "41acd7aa326c656db5b9dbe57c5fe05f1783abf8a299aaf9f8d4c58b9ecea3d2",
+        "expected_sha256": "41acd7aa326c656db5b9dbe57c5fe05f1783abf8a299aaf9f8d4c58b9ecea3d2",
+        "bytes": 24838
+      },
+      {
+        "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/scsi/ufs/ufs-qcom.c",
+        "sha256": "5914361ac55598d1e2ffb6105bbe161d93536aba7144310cc67cb94d400ac739",
+        "expected_sha256": "5914361ac55598d1e2ffb6105bbe161d93536aba7144310cc67cb94d400ac739",
+        "bytes": 80854
+      },
+      {
+        "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona.dtsi",
+        "sha256": "165d219cd6f0d9cebe9b75af145e508fd9b1ca78138d8517cdbc19217fa6bd8e",
+        "expected_sha256": "165d219cd6f0d9cebe9b75af145e508fd9b1ca78138d8517cdbc19217fa6bd8e",
+        "bytes": 133579
+      },
+      {
+        "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/usb/dwc3/dwc3-msm.c",
+        "sha256": "4bb1b6325e760bb18a40e9bd6645b8c82a4f40c45947b574bf1eb7635b5c148b",
+        "expected_sha256": "4bb1b6325e760bb18a40e9bd6645b8c82a4f40c45947b574bf1eb7635b5c148b",
+        "bytes": 144034
+      },
+      {
+        "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona-usb.dtsi",
+        "sha256": "d89473bae977e911fdbd1f7a8b57508d0af0318068df253e526ddb71e17d5c18",
+        "expected_sha256": "d89473bae977e911fdbd1f7a8b57508d0af0318068df253e526ddb71e17d5c18",
+        "bytes": 22523
+      }
+    ],
+    "outputs": [
+      {
+        "name": "hw/misc/qcom-sm8250-gcc-data.inc",
+        "passed": true,
+        "generated_sha256": "8d5636d40abffc1b22ae1a19ed415f69ebded3cb888c613ee69ccfc60efba741",
+        "committed_sha256": "8d5636d40abffc1b22ae1a19ed415f69ebded3cb888c613ee69ccfc60efba741"
+      },
+      {
+        "name": "tb371fc/docs/gcc-sm8250-registers.json",
+        "passed": true,
+        "generated_sha256": "34412d3e05ce54599130285586dae95334e8031315c072b2ca3d38df54a2ccdf",
+        "committed_sha256": "34412d3e05ce54599130285586dae95334e8031315c072b2ca3d38df54a2ccdf"
+      }
+    ]
+  },
+  "runtime": {
+    "passed": true,
+    "aggregate_checks": 148,
+    "suites": [
+      {
+        "name": "gcc-registers",
+        "passed": true,
+        "checks": 19,
+        "exit": 0,
+        "elapsed_seconds": 19.783325771975797,
+        "test_sha256": "c9a58a835de027f3d1c342ce315aa362c69e664cc61b3ed9d7ab29a91dafcee6",
+        "test_unchanged": true
+      },
+      {
+        "name": "gcc-migration",
+        "passed": true,
+        "checks": 5,
+        "exit": 0,
+        "elapsed_seconds": 2.5095817830297165,
+        "test_sha256": "c9a58a835de027f3d1c342ce315aa362c69e664cc61b3ed9d7ab29a91dafcee6",
+        "test_unchanged": true
+      },
+      {
+        "name": "usb-reference",
+        "passed": true,
+        "checks": 40,
+        "exit": 0,
+        "elapsed_seconds": 38.23860899696592,
+        "test_sha256": "a4e7656a5c485f92e54f373e08d16f6a11605eafff920ff2591d7ddc8b043c5c",
+        "test_unchanged": true
+      },
+      {
+        "name": "ufs-ice-reference",
+        "passed": true,
+        "checks": 26,
+        "exit": 0,
+        "elapsed_seconds": 4.089761823997833,
+        "test_sha256": "31b72a6ee3ca04104396ff5cf066f603636201bdd55505494bf7680b3fc30709",
+        "test_unchanged": true
+      },
+      {
+        "name": "ufs-scm-reference",
+        "passed": true,
+        "checks": 58,
+        "exit": 0,
+        "elapsed_seconds": 5.504627899033949,
+        "test_sha256": "41acfdb4b5f1b88947d5407f7ba5c35564fc5adbb5773e1169f8c66a346b2a70",
+        "test_unchanged": true
+      }
+    ],
+    "cbcr_addresses_exercised_within_gcc_suite": 141,
+    "all_cbcr_nonzero_fields_transferred_in_actual_process_migration": true,
+    "derived_branch_gpio_stopped_source_and_unknown_rate_cases": true
+  },
+  "qualifications": [
+    "Retention fields record digital software requests; no retained SRAM or analog retention is inferred.",
+    "The branch-open GPIO reports the existing digital qualification and does not supply an unknown frequency.",
+    "ufs-qref-handoff is an explicit default-off inferred firmware handoff policy, not a measured device reset value.",
+    "The source snapshot contains the pre-followup GDSC negative fixtures; their source-bound expectation corrections are separate test-only work.",
+    "These component tests do not by themselves establish native Android userspace or physical hardware equivalence."
+  ],
+  "completed_utc": "2026-11-29T01:37:09.570015+00:00"
+}

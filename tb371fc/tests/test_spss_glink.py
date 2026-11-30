@@ -34,7 +34,7 @@ assert len(FIELDS) == 64
 
 
 class GlinkRig(Rig):
-    def __init__(self, args, directory, *, enabled=False, combined=False, incoming=False):
+    def __init__(self, args, directory, *, enabled=False, spcom=False, incoming=False):
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=False)
         self.sockets = Path(tempfile.mkdtemp(prefix='glk-'))
@@ -56,8 +56,7 @@ class GlinkRig(Rig):
         machine = 'tb371fc,ufs-enabled=off'
         if enabled:
             machine += ',spss-glink-reference=on,spss-emulation-reference=absent'
-        if combined:
-            assert enabled
+        if spcom:
             machine += ',spcom-reference=on'
         command = [str(Path(args.qemu).resolve()), '-M', machine,
                    '-accel', 'tcg,thread=single', '-m', '128M', '-smp', '8', '-S',
@@ -295,6 +294,21 @@ def main():
             off.close()
         check('default-off-does-not-map-glink-control-leaves')
 
+        # The integrated GPU branch previously created a second GLINK owner
+        # whenever SPCOM was selected. Exercise CPU faults with the mailbox
+        # enabled to prove it no longer enables those independent GLINK leaves.
+        mailbox = GlinkRig(args, out / 'spcom-only', spcom=True)
+        try:
+            mailbox.start()
+            read(mailbox, 0x0188101c, expected=0)
+            for addr, value, width in ((ADDRESS, CFG_PA, 8), (SIZE, CFG_BYTES, 4), (SEND, 1, 4)):
+                write(mailbox, addr, value, width, fault=True)
+                read(mailbox, addr, width, fault=True)
+            quiet(mailbox)
+        finally:
+            mailbox.close()
+        check('spcom-only-keeps-independent-glink-leaves-unmapped')
+
         single = GlinkRig(args, out / 'glink-only', enabled=True)
         try:
             single.start()
@@ -306,7 +320,7 @@ def main():
         finally:
             single.close()
 
-        source = GlinkRig(args, out / 'combined-source', enabled=True, combined=True)
+        source = GlinkRig(args, out / 'combined-source', enabled=True, spcom=True)
         try:
             source.start()
             read(source, 0x0188101c, expected=0)  # Existing SPCOM aperture is intact.
@@ -320,7 +334,7 @@ def main():
         finally:
             source.close()
 
-        target = GlinkRig(args, out / 'restored', enabled=True, combined=True, incoming=True)
+        target = GlinkRig(args, out / 'restored', enabled=True, spcom=True, incoming=True)
         try:
             target.monitor('migrate-incoming', file_channels(stream))
             assert target.migrate_wait()['status'] == 'completed'
@@ -348,7 +362,7 @@ def main():
               serialization_only=True, guest_readback_claimed=False,
               remote_acceptance_claimed=False)
         report['processes'] = verify_cleanup(out)
-        assert len(report['processes']) == 4
+        assert len(report['processes']) == 5
         assert all(p['counters']['qom_get'] == p['counters']['qom_set'] == 0
                    and p['counters']['device_mmio'] == 0 for p in report['processes'])
         assert sha(args.qemu) == report['qemu_sha256']

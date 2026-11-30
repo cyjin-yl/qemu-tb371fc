@@ -17,7 +17,7 @@ active. Mode 1 returns NOT_SUPPORTED; other modes return INVALID_PARAMETERS.
 This is needed by Linux's PSCI domain provider, which requests PC mode even
 when OSI is absent. No OSI transitions or coordination state are invented.
 
-Accepted suspend requests use QEMU's existing WFI path. The core retains its
+Accepted suspend requests use a retained standby wait. The core retains its
 state and resumes after the call on a wakeup, returning SUCCESS. It never
 jumps to the requested resume entry or powers down a CPU or cluster.
 Arm DEN0022D.b sections 5.4.5 and 5.4.6 permit a platform-coordinated request
@@ -60,12 +60,18 @@ https://documentation-service.arm.com/static/61c0ad872183326f21772069
 
 The machine freezes the selection before CPU realization and always carries
 a migration profile identity: disabled is 0, the corrected enabled contract
-is 2. The earlier enabled identity 1 is incompatible. The GIC saves its
+is 3. Earlier enabled identities 1 and 2 are incompatible: the integrated
+contract includes both the sticky GIC latch and the CPU retained-wait marker.
+The GIC saves its
 per-CPU sticky latch in an optional subsection, present only when the wake
 output is connected. Incoming streams with a missing/unexpected subsection,
 or a true latch with ProcessorSleep clear, are rejected. After load, route
 caches are rebuilt before the GIC drives the CPU's derived input again.
-Ordinary CPU WFI state is migrated by the existing CPU machinery.
+A separate enabled-policy CPU subsection records whether the CPU is in
+retained PSCI standby. Incoming retained-wait state must belong to an on,
+halted CPU. The CPU's wake-input level is reconstructed from the GIC-owned
+latch, and is never migrated as a second independent truth. Disabled policy
+identity 0 adds no CPU or GIC wake subsection.
 
 The R7 ARM64 `cpu_suspend()` finisher maps a direct SUCCESS return to
 `-EOPNOTSUPP`. Consequently this profile can establish DT state parsing,
@@ -82,5 +88,5 @@ EL2 timer wake through HYP PPI 10, a guest-generated cross-CPU SGI, and
 negative individual-enable, Distributor-enable and active-pending cases.
 It checks default-off behavior, reset, sleeping and sticky-latch process
 migration, both profile mismatch directions, and deliberately corrupted
-wire-field fixtures for the old identity and a contradictory latch.
+wire-field fixtures for both older identities and a contradictory latch.
 No physical device or private Android input is used.

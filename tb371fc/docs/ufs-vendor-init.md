@@ -117,5 +117,30 @@ fixture. The output includes candidate, test, helper and migration hashes.
 python3 tb371fc/tests/test_ufs_g4_adaptation.py --qemu /path/to/qemu-system-aarch64 --out /path/to/new-output
 ```
 
-Runtime success is recorded separately after executing this test against the
-rebuilt candidate.
+## Recorded result on full04
+
+The frozen full04 candidate completed all 121 checks and 114 explicitly
+recorded UIC commands in 2.739 seconds. The source and receiver both reported
+completed migration. Local adaptation 0x91 and peer adaptation 0x123400a5
+remained distinct; the reference capability and G4 mode survived migration.
+DME_RESET and HCE disable/enable cleared both programmed values, and peer
+access required a new link. The full 32-bit value 0xffffffff round-tripped
+without truncation. Invalid selectors, read-only SETs and unknown attributes
+remained rejected.
+
+Candidate SHA-256:
+`47e43bb92b40d11f55cf55c4d40bbc6f633cc55c00029241b6b20245c6e1be88`
+
+Wrapper SHA-256:
+`8b7fef28b52d467080264438c19a0d87a5d1bb3e52f6cc1bf06c50a57d7723a2`
+
+Test SHA-256:
+`cef3633fab23de9a8bd9f126cbea4971d7f30140b5e6eb1fa3de20d69e249bfb`
+
+Runtime result SHA-256:
+`4793243d004644d81cc00ceec6987fcb44adcad0ec68f98ef8869e7d30a29bbe`
+
+The controller verified that the binary, wrapper and test were unchanged
+across this run. These are digital reference and synthetic-media results;
+this test does not establish native Android progress or physical G4 PHY
+calibration.

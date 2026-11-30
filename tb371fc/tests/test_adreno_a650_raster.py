@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Original SQE draw handler -> native VS/FS -> SMMU render target.
+
+Optional diagnostic requiring externally supplied SQE firmware. Its bootstrap
+installs the original CP_DRAW_INDX_OFFSET handler without completing secure
+firmware startup. This is not Android display or host GPU acceleration
+acceptance. The JSON input contains native test data, never OEM firmware.
+
+Known implementation frontier at introduction: the original handler writes
+REG_WRITE_ADDR 0x309e0b; its upper control bits are not yet implemented. This
+test requires complete native output and fails at that frontier, never xfails.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import struct
+import sys
+import time
+import traceback
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_eud_reference import EudRig
+from test_ufs_scm_reference import prepare
+
+GPU, SMMU, TABLES, MEMORY = 0x03d00000, 0x03da0000, 0x81000000, 0x82000000
+CODEVA, RINGVA, SHADOWVA = 0x1000, 0x10000, 0x20000
+
+
+def run_case(qemu, sqe, fixture, out, readonly, native_program=None):
+    out.mkdir(parents=True, exist_ok=False)
+    scope = ("authored AFUC -> native VS/FS -> SMMU" if native_program is not None
+             else "original CP_DRAW -> native VS/FS -> SMMU")
+    result = {"passed": False, "readonly": readonly, "checks": [],
+              "scope": "diagnostic " + scope}
+    r = None
+
+    def check(name, condition, detail=None):
+        result["checks"].append({"name": name, "passed": bool(condition),
+                                 "detail": detail})
+        assert condition, (name, detail)
+
+    def prop(name):
+        return r.monitor("qom-get", {"path": "/machine/adreno-a650",
+                                     "property": name})
+
+    def regw(reg, value):
+        r.w(GPU + reg * 4, value)
+
+    def regr(reg):
+        return r.r(GPU + reg * 4)
+
+    try:
+        payload, _ = prepare(out)
+        vm = out / "vm"
+        vm.mkdir()
+        r = EudRig(qemu, vm, payload, enabled=False)
+        result["command"] = r.cmd
+        r.command("irq_intercept_out /machine/adreno-a650 sysbus-irq")
+        values = r.smc([0x42000c1b, 4, 0xffff0002, 0xffffffff,
+                        0xffffffff, 0xffffffff, 0, 0])
+        check("SMC-binds-real-CB2", values[0] == 0)
+        regions = fixture["regions"]
+        target = next(x for x in regions if x["name"] == "render_target")
+        pages, permissions = {}, {}
+
+        def map_range(va, size, permission):
+            for page in range(va & ~0xfff, (va + size + 0xfff) & ~0xfff, 0x1000):
+                if page in pages:
+                    assert permissions[page] == permission
+                    continue
+                pa = MEMORY + len(pages) * 0x1000
+                assert pa < 0x88000000
+                pages[page], permissions[page] = pa, permission
+                r.write(pa, bytes(0x1000))
+
+        def write_va(va, data):
+            offset = 0
+            while offset < len(data):
+                address = va + offset
+                within = address & 0xfff
+                count = min(0x1000 - within, len(data) - offset)
+                r.write(pages[address & ~0xfff] + within,
+                        data[offset:offset + count])
+                offset += count
+
+        def read_va(va, size):
+            output = bytearray()
+            while len(output) < size:
+                address = va + len(output)
+                within = address & 0xfff
+                count = min(0x1000 - within, size - len(output))
+                output.extend(r.read(pages[address & ~0xfff] + within, count))
+            return bytes(output)
+
+        map_range(CODEVA, 0x8000, 0x743)
+        map_range(RINGVA, 0x8000, 0x743)
+        map_range(SHADOWVA, 0x1000, 0x743)
+        for region in regions:
+            va = int(region["gpu_va_hex"], 16)
+            writable = "W" in region["required_permissions"] and not readonly
+            map_range(va, region["size"], 0x743 if writable else 0x7c3)
+            data = bytes.fromhex(region["initial_hex"])
+            assert len(data) == region["size"]
+            write_va(va, data)
+
+        # Actual three-level AArch64 4 KiB page tables, including >4 GiB IOVAs.
+        tables = {(): (TABLES, bytearray(0x1000))}
+        for page, pa in sorted(pages.items()):
+            indices = ((page >> 30) & 511, (page >> 21) & 511,
+                       (page >> 12) & 511)
+            for depth in range(2):
+                key = indices[:depth + 1]
+                if key not in tables:
+                    child = TABLES + len(tables) * 0x1000
+                    tables[key] = (child, bytearray(0x1000))
+                    struct.pack_into("<Q", tables[indices[:depth]][1],
+                                     indices[depth] * 8, child | 3)
+            struct.pack_into("<Q", tables[indices[:2]][1], indices[2] * 8,
+                             pa | permissions[page])
+        for pa, data in tables.values():
+            r.write(pa, data)
+        cb = SMMU + 0xa000
+        r.w(SMMU + 0x1008, 1 << 16)
+        r.w(SMMU + 0x1808, 1)
+        r.w(cb + 0x10, 5 | (7 << 15))
+        r.w(cb + 0x30, 25 | (1 << 8) | (1 << 10) | (3 << 12))
+        r.write(cb + 0x20, struct.pack("<Q", TABLES))
+        r.w(cb + 0x38, 0xff)
+        r.w(cb, 1 | 2 | (1 << 5) | (1 << 6))
+        r.w(SMMU + 0x800, 0x80000000)
+        r.w(SMMU + 0xc00, 2)
+        r.w(SMMU, 0x200436)
+
+        if native_program is None:
+            raw = sqe.read_bytes()
+            result["sqe_sha256"] = hashlib.sha256(raw).hexdigest()
+            assert len(raw) > 32 and len(raw) % 4 == 0
+            words = list(struct.unpack("<%dI" % (len(raw) // 4 - 1), raw[4:]))
+            value = words[1]
+            table = (((value << 8) | (value >> 24)) & 0xffffffff) >> 6
+            opcode = fixture["cp_packet"]["opcode"]
+            assert table % 4 == 0 and table // 4 + opcode < len(words)
+            pc = words[table // 4 + opcode]
+            check("original-draw-handler", 0 <= pc < len(words), hex(pc))
+            bootstrap = [0x88020000 | opcode, 0xa8020060,
+                         0x88020000 | pc, 0xa8020061, 0xd8000000, 0x981f0806]
+            words[:len(bootstrap)] = bootstrap
+            write_va(CODEVA, struct.pack("<%dI" % len(words), *words))
+        else:
+            assert native_program and len(native_program) % 4 == 0
+            assert len(native_program) <= 0x8000
+            result["authored_afuc_sha256"] = hashlib.sha256(native_program).hexdigest()
+            write_va(CODEVA, native_program)
+        skip = set(fixture["cp_packet"]["argument_registers_dword"])
+        for reg, value in fixture["registers_dword"]:
+            if reg not in skip:
+                regw(reg, value)
+
+        def parity(value):
+            return (value.bit_count() & 1) ^ 1
+
+        packet = []
+        if native_program is None:
+            arguments = fixture["cp_packet"]["payload"]
+            header = (0x70000000 | (opcode << 16) | (parity(opcode) << 23) |
+                      len(arguments) | (parity(len(arguments)) << 15))
+            packet = [header] + arguments
+            write_va(RINGVA, struct.pack("<%dI" % len(packet), *packet))
+        for reg, value in ((0x800, RINGVA), (0x801, 0), (0x802, 0x20c),
+                           (0x804, SHADOWVA), (0x805, 0), (0x844, 0x6e),
+                           (0x830, CODEVA), (0x831, 0), (0x38, 1 << 9),
+                           (0x807, len(packet)), (0x808, 1)):
+            regw(reg, value)
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            r.step(1000000)
+            if regr(0x823) or prop("raster-draws"):
+                break
+        else:
+            raise TimeoutError("native draw did not execute")
+        r.step(1000000)
+        actual = read_va(int(target["gpu_va_hex"], 16), target["size"])
+        (out / "render-target.bin").write_bytes(actual)
+        result["render_target_sha256"] = hashlib.sha256(actual).hexdigest()
+        result["observed"] = {
+            "counters": {name: prop(name) for name in (
+                "firmware-steps", "firmware-pc", "firmware-instruction",
+                "raster-draws", "raster-fragments", "raster-instructions",
+                "raster-color-bytes", "raster-faults", "dma-faults")},
+            "cp_interrupt": regr(0x823), "rbbm_interrupt": regr(0x201),
+            "rbbm_busy": regr(0x210), "ring_rptr": regr(0x806),
+            "shadow_rptr": struct.unpack("<I", read_va(SHADOWVA, 4))[0],
+        }
+        if readonly:
+            check("SMMU-rejects-RB-color-write", bool(regr(0x823) & (1 << 5)),
+                  hex(regr(0x823)))
+            check("fault-preserves-entire-target",
+                  actual == bytes.fromhex(target["initial_hex"]))
+            check("failed-draw-never-completes",
+                  prop("raster-draws") == 0 and prop("raster-faults") == 1)
+            check("failed-first-byte-writes-no-pixels",
+                  prop("raster-color-bytes") == 0)
+        else:
+            expected = fixture["expected"]
+            check("native-VS-FS-produce-exact-RGBA-and-padding",
+                  actual == bytes.fromhex(expected["full_render_target_hex"]),
+                  result["render_target_sha256"])
+            check("native-draw-completes-only-after-shaders-and-stores",
+                  prop("raster-draws") == 1 and
+                  prop("raster-fragments") == expected["fragments_completed"] and
+                  prop("raster-instructions") == expected["ir3_instructions"],
+                  {name: prop(name) for name in
+                   ("raster-draws", "raster-fragments", "raster-instructions")})
+            check("real-color-write-byte-count",
+                  prop("raster-color-bytes") == expected["color_bytes_written"])
+            check("draw-does-not-invent-fence",
+                  regr(0x201) == 0 and not r.irq.get(0, False))
+            check("native-program-returns-to-WAITIN" if native_program is not None
+                  else "original-handler-returns-to-WAITIN",
+                  regr(0x806) == len(packet) and regr(0x823) == 0 and
+                  regr(0x210) == 0)
+        result["passed"] = True
+    except Exception:
+        result["error"] = traceback.format_exc()
+    finally:
+        if r is not None:
+            r.close()
+        (out / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+        print(json.dumps(result, indent=2))
+    return result["passed"]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--qemu", type=Path, required=True)
+    parser.add_argument("--sqe", type=Path, required=True)
+    parser.add_argument("--fixture", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--mode", choices=("both", "readwrite", "readonly"),
+                        default="both")
+    args = parser.parse_args()
+    args.qemu = args.qemu.resolve(strict=True)
+    args.sqe = args.sqe.resolve(strict=True)
+    fixture = json.loads(args.fixture.read_text())
+    args.out.mkdir(parents=True, exist_ok=False)
+    modes = ("readwrite", "readonly") if args.mode == "both" else (args.mode,)
+    for mode in modes:
+        if not run_case(args.qemu, args.sqe, fixture, args.out / mode,
+                        mode == "readonly"):
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -156,10 +156,13 @@ static bool arm_cpu_has_work(CPUState *cs)
     }
 
     /*
-     * A board power-controller request wakes retained-context standby even
-     * with the GIC CPU interface disabled. It does not inject an exception.
+     * The opt-in platform standby policy can retain the PE while its GIC
+     * CPU interface is quiescent. WakeRequest is independent of IRQ/FIQ and
+     * must never turn CPU_OFF into CPU_ON. The GPIO writer can be a different
+     * vCPU, so both sides use atomic accesses.
      */
     if (cpu->tb371fc_psci_cpuidle_reference &&
+        qatomic_read(&cpu->tb371fc_psci_retained_wait) &&
         qatomic_read(&cpu->tb371fc_psci_wake_request)) {
         return true;
     }
@@ -351,6 +354,12 @@ static void arm_cpu_reset_hold(Object *obj, ResetType type)
         acc->parent_phases.hold(obj, type);
     }
 
+    qatomic_set(&cpu->tb371fc_psci_retained_wait, false);
+    /*
+     * Do not clear tb371fc_psci_wake_request on a PE-only reset: the
+     * Redistributor owns this wire and may remain powered. GIC reset drives
+     * it low, and GIC post_load reconstructs it from architectural state.
+     */
     memset(env, 0, offsetof(CPUARMState, end_reset_fields));
 
     g_hash_table_foreach(cpu->cp_regs, cp_reg_reset, cpu);
@@ -900,6 +909,7 @@ bool arm_cpu_exec_halt(CPUState *cs)
         if (cpu->wfxt_timer) {
             timer_del(cpu->wfxt_timer);
         }
+        qatomic_set(&cpu->tb371fc_psci_retained_wait, false);
         /* clear the halt reason */
         cpu->env.halt_reason = NOT_HALTED;
     }

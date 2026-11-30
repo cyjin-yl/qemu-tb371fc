@@ -23,6 +23,7 @@ import time
 from boot_smoke import cpio_entry, sha256
 from boot_qmp import QMP, connect, has_guest_shutdown
 from boot_verdict import CHECKS, validate_counter_probe
+from validate_machine import inspect_tb371fc_cpus
 
 MAGIC = 0x3153455243464254
 RECORD_SIZE = 3120
@@ -281,9 +282,9 @@ def main():
         qmp = QMP(connect(qmp_path, process, min(deadline, time.monotonic()+5)))
         qmp.command("qmp_capabilities")
         report["qemu_cpus"] = qmp.command("query-cpus-fast")
-        if len(report["qemu_cpus"]) != 8:
-            raise ValueError("machine does not expose eight CPUs")
-        for cpu in report["qemu_cpus"]:
+        applications, auxiliary = inspect_tb371fc_cpus(qmp, report["qemu_cpus"])
+        report["application_cpus"], report["auxiliary_cpus"] = applications, [auxiliary]
+        for cpu in applications:
             cpu["midr"] = qmp.command(
                 "qom-get", {"path": cpu["qom-path"], "property": "midr"})
         gdb = GDB(connect(gdb_path, process, min(deadline, time.monotonic()+5)))

@@ -39,7 +39,7 @@ class EudRig(TcgRig):
     """Reuse the proven real-SMC mailbox and QMP/QTest protocol, without media."""
 
     def __init__(self, qemu, directory, payload, *, enabled=True,
-                 crypto=False, usb=False, incoming=False):
+                 crypto=False, usb=False, incoming=False, extra_args=()):
         self.d = directory
         self.irq, self.events, self.connections = {}, [], []
         self.crypto_slot, self.dun, self.call_count = None, 0, 0
@@ -62,6 +62,7 @@ class EudRig(TcgRig):
         ]
         if incoming:
             self.cmd += ["-incoming", "defer"]
+        self.cmd += list(extra_args)
         self.p = subprocess.Popen(self.cmd, stdin=subprocess.DEVNULL,
                                   stdout=subprocess.DEVNULL, stderr=self.log)
         try:

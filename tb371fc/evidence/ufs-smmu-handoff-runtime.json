@@ -1,0 +1,532 @@
+{
+  "schema_version": 1,
+  "scope": "Real UFS DMA across an explicit SMMUv2 firmware handoff.\n\nThe profile is inferred from the downstream handoff contract, not a captured\nbootloader register image. Synthetic storage only; no native-boot claim.\n",
+  "started_utc": "2026-11-29T02:15:57.899335+00:00",
+  "qemu_sha256": "f9c07e78d9f8a953df870ec0c04eda1c1ecd88a1c608773935ae734da8744ee4",
+  "test_sha256": "4e17c0c8a90598b749730f10b35aa8b8151cc6d0f8e61ef012e150341bc7edca",
+  "table_sha256": "969124c4642f2ddcdfd0c70895cd9961ef08ebdcab241047372158bdd95f5866",
+  "helper_sha256": {
+    "test_ufs_sm8250.py": "a1c6fb5d1320e5b5c1bd59803c59601fdab84f7096f9e7f09db3b41640110a0c",
+    "test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+    "test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8"
+  },
+  "physical_register_capture_claimed": false,
+  "private_inputs_used": false,
+  "android_userspace_observed": false,
+  "checks": [
+    {
+      "name": "default-off-no-firmware-stream",
+      "passed": true,
+      "detail": {
+        "0x15000000": 257,
+        "0x150009fc": 0,
+        "0x15000dfc": 131072,
+        "0x1500117c": 0,
+        "0x1500197c": 0,
+        "0x150df000": 0
+      }
+    },
+    {
+      "name": "off-profile-actual-save-completed",
+      "passed": true
+    },
+    {
+      "name": "default-clean-exit",
+      "passed": true,
+      "detail": {
+        "expected": 0,
+        "actual": 0
+      }
+    },
+    {
+      "name": "default-denial-real-phy-and-uic-link",
+      "passed": true
+    },
+    {
+      "name": "default-usfcfg-blocks-actual-ufs-dma",
+      "passed": true,
+      "detail": {
+        "ocs": 15,
+        "response": "0000000000000000000000000000000000000000000000000000000000000000",
+        "doorbell": 2147483648,
+        "gfsr": 2147483650,
+        "gfsynr1": 224
+      }
+    },
+    {
+      "name": "default-denial-clean-exit",
+      "passed": true,
+      "detail": {
+        "expected": 0,
+        "actual": 0
+      }
+    },
+    {
+      "name": "handoff-exact-single-stream-and-disabled-stage1",
+      "passed": true,
+      "detail": {
+        "0x15000000": 257,
+        "0x150009fc": 2214592736,
+        "0x15000dfc": 95,
+        "0x1500117c": 65536,
+        "0x1500197c": 1,
+        "0x150df000": 0
+      }
+    },
+    {
+      "name": "handoff-seeds-only-one-smr",
+      "passed": true,
+      "detail": [
+        127
+      ]
+    },
+    {
+      "name": "downstream-handoff-reset-preserves-stream",
+      "passed": true,
+      "detail": [
+        [
+          127,
+          2214592736,
+          95
+        ]
+      ]
+    },
+    {
+      "name": "handoff-real-phy-and-uic-link",
+      "passed": true
+    },
+    {
+      "name": "handoff-real-slot31-nop-response",
+      "passed": true,
+      "detail": {
+        "ocs": 0,
+        "response": "2000001f00000000000000000000000000000000000000000000000000000000",
+        "doorbell": 0,
+        "gfsr": 0,
+        "gfsynr1": 0
+      }
+    },
+    {
+      "name": "handoff-real-scsi-write-read",
+      "passed": true
+    },
+    {
+      "name": "handoff-real-host-media-write",
+      "passed": true
+    },
+    {
+      "name": "unmatched-stream-still-faults",
+      "passed": true
+    },
+    {
+      "name": "guest-reconfiguration-controls-real-translated-dma",
+      "passed": true
+    },
+    {
+      "name": "mask-matches-translated-sid-0xe0",
+      "passed": true
+    },
+    {
+      "name": "mask-matches-translated-sid-0x4e0",
+      "passed": true
+    },
+    {
+      "name": "on-reconfigured-actual-save-completed",
+      "passed": true
+    },
+    {
+      "name": "handoff-clean-exit",
+      "passed": true,
+      "detail": {
+        "expected": 0,
+        "actual": 0
+      }
+    },
+    {
+      "name": "on-receiver-actual-load-completed",
+      "passed": true
+    },
+    {
+      "name": "on-receiver-receiver-paused",
+      "passed": true
+    },
+    {
+      "name": "on-receiver-qtest-clock-restored",
+      "passed": true
+    },
+    {
+      "name": "migration-restores-guest-state-not-reset-seed",
+      "passed": true,
+      "detail": {
+        "0x15000000": 7478,
+        "0x150009fc": 0,
+        "0x15000dfc": 95,
+        "0x1500117c": 65536,
+        "0x1500197c": 1,
+        "0x150df000": 0
+      }
+    },
+    {
+      "name": "post-migration-real-translated-scsi",
+      "passed": true
+    },
+    {
+      "name": "guest-can-remove-handoff-and-block-dma",
+      "passed": true,
+      "detail": {
+        "ocs": 15,
+        "response": "0000000000000000000000000000000000000000000000000000000000000000",
+        "doorbell": 2147483648,
+        "gfsr": 2147483650,
+        "gfsynr1": 224
+      }
+    },
+    {
+      "name": "system-reset-reapplies-explicit-handoff",
+      "passed": true,
+      "detail": {
+        "0x15000000": 257,
+        "0x150009fc": 2214592736,
+        "0x15000dfc": 95,
+        "0x1500117c": 65536,
+        "0x1500197c": 1,
+        "0x150df000": 0
+      }
+    },
+    {
+      "name": "on-receiver-clean-exit",
+      "passed": true,
+      "detail": {
+        "expected": 0,
+        "actual": 0
+      }
+    },
+    {
+      "name": "on-to-off-specific-profile-rejection",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "qmp_error": null
+      }
+    },
+    {
+      "name": "on-to-off-never-resumed",
+      "passed": true
+    },
+    {
+      "name": "on-to-off-disk-unchanged",
+      "passed": true
+    },
+    {
+      "name": "on-to-off-clean-exit",
+      "passed": true,
+      "detail": {
+        "expected": 1,
+        "actual": 1
+      }
+    },
+    {
+      "name": "off-to-on-specific-profile-rejection",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "qmp_error": null
+      }
+    },
+    {
+      "name": "off-to-on-never-resumed",
+      "passed": true
+    },
+    {
+      "name": "off-to-on-disk-unchanged",
+      "passed": true
+    },
+    {
+      "name": "off-to-on-clean-exit",
+      "passed": true,
+      "detail": {
+        "expected": 1,
+        "actual": 1
+      }
+    },
+    {
+      "name": "actual-handoff-subsection-unique",
+      "passed": true
+    },
+    {
+      "name": "actual-handoff-subsection-binds-four-values",
+      "passed": true
+    },
+    {
+      "name": "changed-sid-specific-profile-rejection",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "qmp_error": null
+      }
+    },
+    {
+      "name": "changed-sid-never-resumed",
+      "passed": true
+    },
+    {
+      "name": "changed-sid-disk-unchanged",
+      "passed": true
+    },
+    {
+      "name": "changed-sid-clean-exit",
+      "passed": true,
+      "detail": {
+        "expected": 1,
+        "actual": 1
+      }
+    },
+    {
+      "name": "changed-mask-specific-profile-rejection",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "qmp_error": null
+      }
+    },
+    {
+      "name": "changed-mask-never-resumed",
+      "passed": true
+    },
+    {
+      "name": "changed-mask-disk-unchanged",
+      "passed": true
+    },
+    {
+      "name": "changed-mask-clean-exit",
+      "passed": true,
+      "detail": {
+        "expected": 1,
+        "actual": 1
+      }
+    },
+    {
+      "name": "changed-index-specific-profile-rejection",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "qmp_error": null
+      }
+    },
+    {
+      "name": "changed-index-never-resumed",
+      "passed": true
+    },
+    {
+      "name": "changed-index-disk-unchanged",
+      "passed": true
+    },
+    {
+      "name": "changed-index-clean-exit",
+      "passed": true,
+      "detail": {
+        "expected": 1,
+        "actual": 1
+      }
+    },
+    {
+      "name": "changed-context-specific-profile-rejection",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "qmp_error": null
+      }
+    },
+    {
+      "name": "changed-context-never-resumed",
+      "passed": true
+    },
+    {
+      "name": "changed-context-disk-unchanged",
+      "passed": true
+    },
+    {
+      "name": "changed-context-clean-exit",
+      "passed": true,
+      "detail": {
+        "expected": 1,
+        "actual": 1
+      }
+    },
+    {
+      "name": "disabled-with-mask-realize-rejected",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "stderr": "qemu-system-aarch64-full06: arm-smmuv2: disabled boot stream requires zero mask/index/context\n"
+      }
+    },
+    {
+      "name": "sid-out-of-range-realize-rejected",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "stderr": "qemu-system-aarch64-full06: arm-smmuv2: invalid boot stream handoff geometry\n"
+      }
+    },
+    {
+      "name": "mask-out-of-range-realize-rejected",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "stderr": "qemu-system-aarch64-full06: arm-smmuv2: invalid boot stream handoff geometry\n"
+      }
+    },
+    {
+      "name": "sid-mask-overlap-realize-rejected",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "stderr": "qemu-system-aarch64-full06: arm-smmuv2: invalid boot stream handoff geometry\n"
+      }
+    },
+    {
+      "name": "stream-index-out-of-range-realize-rejected",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "stderr": "qemu-system-aarch64-full06: arm-smmuv2: invalid boot stream handoff geometry\n"
+      }
+    },
+    {
+      "name": "context-out-of-range-realize-rejected",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "stderr": "qemu-system-aarch64-full06: arm-smmuv2: invalid boot stream handoff geometry\n"
+      }
+    }
+  ],
+  "migrations": [
+    {
+      "name": "off-profile",
+      "status": {
+        "status": "completed",
+        "setup-time": 2,
+        "downtime": 33,
+        "total-time": 45,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 307340,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 446.74883720930234,
+          "transferred": 2401275,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32773,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 12288,
+          "normal": 3
+        }
+      },
+      "stream_sha256": "a60fb871eec04c09620f41c04ed0e2f05365509255b85d4bd99aee61b04c960b"
+    },
+    {
+      "name": "on-reconfigured",
+      "status": {
+        "status": "completed",
+        "setup-time": 2,
+        "downtime": 25,
+        "total-time": 36,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 331910,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 570.8395294117647,
+          "transferred": 2426068,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32767,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 36864,
+          "normal": 9
+        }
+      },
+      "stream_sha256": "58a54dd74677fc142f5afb3bc60d20adbe22c349d20b5d7ff23b0f134667cc57"
+    }
+  ],
+  "rejections": [
+    {
+      "name": "on-to-off",
+      "stream_sha256": "58a54dd74677fc142f5afb3bc60d20adbe22c349d20b5d7ff23b0f134667cc57",
+      "disk_sha256": "81313c339e924af904b7034f6e858af29f46258d86aac112544bfebca8ce7f47",
+      "events": []
+    },
+    {
+      "name": "off-to-on",
+      "stream_sha256": "a60fb871eec04c09620f41c04ed0e2f05365509255b85d4bd99aee61b04c960b",
+      "disk_sha256": "3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351",
+      "events": []
+    },
+    {
+      "name": "changed-sid",
+      "stream_sha256": "d0ff7ab736a0f5b27d3960dae54e59c2adbe57e39831833dba781036b596470e",
+      "disk_sha256": "81313c339e924af904b7034f6e858af29f46258d86aac112544bfebca8ce7f47",
+      "events": []
+    },
+    {
+      "name": "changed-mask",
+      "stream_sha256": "d7deb0780b81107804c593e22e91e788b5a0b350dc12efc23b77a2c3e7a528ff",
+      "disk_sha256": "81313c339e924af904b7034f6e858af29f46258d86aac112544bfebca8ce7f47",
+      "events": []
+    },
+    {
+      "name": "changed-index",
+      "stream_sha256": "5ebf6dc7db3e0708eda66862afb467035c2071b85ed1a18951aa80d1ad57e26d",
+      "disk_sha256": "81313c339e924af904b7034f6e858af29f46258d86aac112544bfebca8ce7f47",
+      "events": []
+    },
+    {
+      "name": "changed-context",
+      "stream_sha256": "4bcab18fa7c3430d5c173326f846a3d50546d05100f4706a69ccfc5e6f568c3c",
+      "disk_sha256": "81313c339e924af904b7034f6e858af29f46258d86aac112544bfebca8ce7f47",
+      "events": []
+    }
+  ],
+  "passed": true,
+  "qemu_unchanged": true,
+  "test_unchanged": true,
+  "elapsed_seconds": 10.330921614018735,
+  "completed_utc": "2026-11-29T02:16:08.831147+00:00",
+  "candidate": "full06",
+  "source_tree_sha1": "51a884225eb2367954ce8435ad024faa893fb0f6",
+  "build_receipt_sha256": "9d2ae311d913036f2eb34576f6d1a80f68154f1d88c95a4078a3719042627ab4",
+  "runtime_receipt_sha256": "c52380b867101cd94a89290c3171ad28970b400d4f66d37c29562c709528d2c2",
+  "command_receipt_sha256": "83831023ff452fd82b3b05ec251b6c9ec3096f5ec781151ce4a0aac6086282b2",
+  "returncode": 0,
+  "check_count": 59,
+  "source_sha256": {
+    "hw/arm/arm-smmuv2.c": "b66523e54ff7575ed33b76e5ac5709718c3437ff82cf467e4b795e8f8466fac0",
+    "hw/arm/lenovo-tb371fc.c": "bccc6341adab334f0bac47ca352dc3e4c7f35262e77654a7bae8f8c9f7cd30a1",
+    "include/hw/arm/arm-smmuv2.h": "89e7fcae19bfb684d23995e9cc3f1b85e8f19b38b9c82e0d01e3fd839ae68eae"
+  },
+  "test_only_overlay": {
+    "snapshot_test_sha256": "90475124f6606726e261673889ce8d73ea376e4225797eacb41aae68fcba2340",
+    "executed_test_sha256": "4e17c0c8a90598b749730f10b35aa8b8151cc6d0f8e61ef012e150341bc7edca",
+    "reason": "Actual QTest rejects clock_step 0; use a normal one-nanosecond advance to capture the externally owned clock before quiescent migration. No model or assertion relaxation.",
+    "previous_attempt": {
+      "passed": false,
+      "completed_checks": 1,
+      "error": "AssertionError: ('clock_step 0', 'FAIL could not advance time')",
+      "runtime_receipt_sha256": "b891762136b2e98f645c9962bd2a3dff880310a590002371d6e7003d34a07f0b"
+    },
+    "model_and_binary_changed_for_fixture_correction": false
+  }
+}

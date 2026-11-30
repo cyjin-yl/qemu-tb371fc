@@ -1,0 +1,138 @@
+{
+  "schema": "tb371fc-psci-cpuidle-full17-runtime-v1",
+  "passed": true,
+  "scope": "Existing executed-guest PSCI timer, reset and ordinary checkpoint regression",
+  "candidate": {
+    "label": "full17",
+    "sha256": "8efddd05861a5b548f3fab4b6322d88df4b8148d6d0a2061099a0f00da360e4b",
+    "source_tree_sha1": "ea41023731010c40cc827ec39a6c511c12d1762e",
+    "build_receipt_sha256": "013bf988956b2b465d63e5ec5f565df1dcacda789fbe7083827344f9942f74c0",
+    "source_snapshot_sha256": "c3a63e4757b990634284aa664de3977df92d4fe612a2ca8bd6e67dac3b9d91bd",
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false,
+    "ninja_elapsed_seconds": 183.11811618105276,
+    "integrated_machine_smoke_passed": true
+  },
+  "runtime": {
+    "receipt_sha256": "74ecb5876dbcd63e856d61d149124fd2ef57947860b60c21e3f1b0d537bb4adf",
+    "raw_result_sha256": "715f383571c8b7b4a41715031196f7d483620d576222e652adff9998c6c3281d",
+    "elapsed_seconds": 16.532611053960864,
+    "returncode": 0,
+    "inputs_unchanged": true,
+    "checks": [
+      {
+        "name": "default-original-format-and-real-timer-standby-unchanged",
+        "passed": true
+      },
+      {
+        "name": "eight-cpu-features-pc-only-mode-and-immutable-selection",
+        "passed": true
+      },
+      {
+        "name": "exact-states-u32-abi-and-actual-timer-gic-wakeup",
+        "passed": true
+      },
+      {
+        "name": "reset-preserves-static-policy-and-restarts-eight-cpus",
+        "passed": true
+      },
+      {
+        "name": "halted-standby-migrates-and-wakes-at-retained-caller",
+        "passed": true
+      },
+      {
+        "name": "migration-profile-mismatch-rejected-both-directions",
+        "passed": true
+      }
+    ],
+    "processes": [
+      {
+        "fixture": "off",
+        "exit_code": 0,
+        "expected_exit_code": 0,
+        "actually_waited_and_reaped": true,
+        "quit_acknowledged": true,
+        "forced_kill": false,
+        "forced_terminate": false,
+        "channels_eof": true,
+        "continuations": 1
+      },
+      {
+        "fixture": "off-to-on",
+        "exit_code": 1,
+        "expected_exit_code": 1,
+        "actually_waited_and_reaped": true,
+        "quit_acknowledged": false,
+        "forced_kill": false,
+        "forced_terminate": false,
+        "channels_eof": true,
+        "continuations": 0
+      },
+      {
+        "fixture": "on-to-off",
+        "exit_code": 1,
+        "expected_exit_code": 1,
+        "actually_waited_and_reaped": true,
+        "quit_acknowledged": false,
+        "forced_kill": false,
+        "forced_terminate": false,
+        "channels_eof": true,
+        "continuations": 0
+      },
+      {
+        "fixture": "source",
+        "exit_code": 0,
+        "expected_exit_code": 0,
+        "actually_waited_and_reaped": true,
+        "quit_acknowledged": true,
+        "forced_kill": false,
+        "forced_terminate": false,
+        "channels_eof": true,
+        "continuations": 2
+      },
+      {
+        "fixture": "target",
+        "exit_code": 0,
+        "expected_exit_code": 0,
+        "actually_waited_and_reaped": true,
+        "quit_acknowledged": true,
+        "forced_kill": false,
+        "forced_terminate": false,
+        "channels_eof": true,
+        "continuations": 1
+      }
+    ]
+  },
+  "fixture": {
+    "path": "tb371fc/tests/test_psci_cpuidle.py",
+    "before_sha256": "0d08ba04bfa47af35d99e86a15a0f9396d17af5f53be1a8120a39efc0ecaabd0",
+    "after_sha256": "9803a71c35dee5647efae67b92d3e43cdd298cc16038e5494d70bb2e8bbdf4cc",
+    "patch_sha256": "627bca741a184526df87c6d0e9b547a723be444203cd3c4fef1d1b088e87e8b1",
+    "change": "Only accept exact GIC WakeRequest configuration rejection diagnostics alongside the original board section; still require receiver exit 1 and no continuation.",
+    "model_sources_changed": false
+  },
+  "retained_first_attempt": {
+    "receipt_sha256": "bc6829e7d5b65d433778bab34ac21377286e58ac217046a11da3605f3dd56e3e",
+    "passed": false,
+    "passed_checks_before_assertion": 5,
+    "reason": "Correct on-to-off rejection reached arm_gicv3/wakeup-reference before the older board section; the fixture diagnostic assertion was outdated."
+  },
+  "independent_normal_sgi_suite": {
+    "receipt_sha256": "038c906adaa5eaaf13862a6839d88198c41afc2facd76231d2b2ecc78c31a724",
+    "passed": true,
+    "case_count": 4,
+    "probe_sha256": "d814f86c4789032f82a5c588cfffff75287fe46608d203ceb70a9ff54ad9b777",
+    "same_candidate": true,
+    "controls": [
+      "CPU_OFF stays off under SGI and starts only via CPU_ON",
+      "feature-off retains previous behavior"
+    ]
+  },
+  "qualifications": {
+    "physical_power_residency_verified": false,
+    "firmware_context_loss_verified": false,
+    "android_boot_completion_claimed_by_this_evidence": false,
+    "mttcg_stress_test_claimed": false,
+    "normal_checkpoint_streams_only": true
+  }
+}

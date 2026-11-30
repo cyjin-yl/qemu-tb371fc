@@ -19,6 +19,7 @@
 #include "hw/core/irq.h"
 #include "trace.h"
 #include "ufs.h"
+#include "rpmb-native.h"
 #include "crypto.h"
 
 /* The QEMU-UFS device follows spec version 4.1 */
@@ -389,6 +390,46 @@ static void ufs_process_db(UfsHc *u, uint32_t val)
     }
 
     qemu_bh_schedule(u->doorbell_bh);
+}
+
+/*
+ * UTRLCLR is write-zero-to-clear. Clearing a legacy slot is host-side
+ * cancellation, not a completed UPIU: do not write a response/OCS, set CNR,
+ * or raise a transfer-completion interrupt.
+ */
+static void ufs_clear_utrl(UfsHc *u, uint32_t value)
+{
+    uint32_t slots = u->reg.utrldbr & ~value;
+
+    /*
+     * Synchronous SCSI cancellation can poll AIO and run another request's
+     * BH. Withdraw every selected doorbell first. Both legacy BHs check it,
+     * so a selected READY slot cannot start and a selected COMPLETE slot
+     * cannot send a response while an earlier slot is being cancelled.
+     */
+    u->reg.utrldbr &= ~slots;
+    for (unsigned slot = 0; slot < u->params.nutrs; slot++) {
+        uint32_t mask = UINT32_C(1) << slot;
+        UfsRequest *req;
+
+        if (!(slots & mask)) {
+            continue;
+        }
+        req = &u->req_list[slot];
+        /*
+         * Keep the old request state until synchronous SCSI cancellation has
+         * finished. ufs_clear_req() first detaches req->sreq, so the cancel
+         * callback only drops its reference and cannot enqueue completion.
+         * It also releases the SG list and zeroizes per-request crypto state.
+         */
+        ufs_clear_req(req);
+        req->state = UFS_REQUEST_IDLE;
+    }
+    /*
+     * A queued doorbell/complete BH skips these now-IDLE slots. Do not cancel
+     * a shared BH: unrelated requests must retain their normal progress.
+     * MCQ queues and existing CNR/IS notifications are independent.
+     */
 }
 
 /*
@@ -867,6 +908,7 @@ static void ufs_hce_reset(UfsHc *u)
         memset(u->mcq_op_reg, 0, sizeof(u->mcq_op_reg));
     }
 
+    ufs_rpmb_reset(u);
     u->resetting = false;
 
     /* 5. De-assert IRQ */
@@ -1173,7 +1215,7 @@ static void ufs_write_reg(UfsHc *u, hwaddr offset, uint32_t data, unsigned size)
         u->reg.utmrlrsr = data;
         break;
     case A_UTRLCLR:
-        trace_ufs_err_unsupport_register_offset(offset);
+        ufs_clear_utrl(u, data);
         break;
     default:
         trace_ufs_err_invalid_register_offset(offset);
@@ -2351,7 +2393,19 @@ static QueryRespCode ufs_read_unit_desc(UfsRequest *req)
     }
 
     if (lun == UFS_UPIU_RPMB_WLUN) {
-        memcpy(&req->rsp_upiu.qr.data, &rpmb_unit_desc, rpmb_unit_desc.length);
+        RpmbUnitDescriptor desc = rpmb_unit_desc;
+
+        if (u->rpmb) {
+            desc.lu_enable = 1;
+            desc.lu_queue_depth = 1;
+            desc.memory_type = 0x0f;
+            desc.rpmb_region_enable = 1;
+            desc.logical_block_size = 8;
+            desc.logical_block_count = cpu_to_be64(UFS_RPMB_BLOCKS);
+            desc.rpmb_region_size[0] = 1; /* 128 KiB. */
+            desc.phy_mem_resource_count = cpu_to_be64(UFS_RPMB_BLOCKS);
+        }
+        memcpy(&req->rsp_upiu.qr.data, &desc, desc.length);
     } else if (u->lus[lun] == NULL) {
         memcpy(&req->rsp_upiu.qr.data, &disabled_desc,
                sizeof(disabled_desc));
@@ -2360,6 +2414,80 @@ static QueryRespCode ufs_read_unit_desc(UfsRequest *req)
                sizeof(u->lus[lun]->unit_desc));
     }
 
+    return UFS_QUERY_RESULT_SUCCESS;
+}
+
+static QueryRespCode ufs_read_configuration_desc(UfsRequest *req)
+{
+    UfsHc *u = req->hc;
+    const DeviceDescriptor *dev = &u->device_desc;
+    uint8_t index = req->req_upiu.qr.index;
+    ConfigurationDescriptor desc = {
+        .length = sizeof(ConfigurationDescriptor),
+        .descriptor_idn = UFS_QUERY_DESC_IDN_CONFIGURATION,
+    };
+    uint64_t allocation_size = ufs_unit_to_byte(u, 1);
+    unsigned int i;
+
+    if (index >= DIV_ROUND_UP(UFS_MAX_LUS, UFS_CONFIG_LUS)) {
+        trace_ufs_err_query_invalid_index(req->req_upiu.qr.opcode, index);
+        return UFS_QUERY_RESULT_INVALID_INDEX;
+    }
+
+    /*
+     * Only index zero carries device configuration. Bytes 3..21 are reserved
+     * in the continuation indices. Descriptor writes remain unsupported, so
+     * bConfDescContinue (a write-sequence control) is always zero.
+     */
+    if (index == 0) {
+        desc.boot_enable = dev->boot_enable;
+        desc.descr_access_en = dev->descr_access_en;
+        desc.init_power_mode = dev->init_power_mode;
+        desc.high_priority_lun = dev->high_priority_lun;
+        desc.secure_removal_type = dev->secure_removal_type;
+        desc.init_active_icc_level = dev->init_active_icc_level;
+        desc.periodic_rtc_update = dev->periodic_rtc_update;
+        desc.write_booster_buffer_preserve_user_space_en =
+            dev->write_booster_buffer_preserve_user_space_en;
+        desc.write_booster_buffer_type = dev->write_booster_buffer_type;
+        desc.num_shared_write_booster_buffer_alloc_units =
+            dev->num_shared_write_booster_buffer_alloc_units;
+    }
+
+    for (i = 0; i < UFS_CONFIG_LUS; i++) {
+        unsigned int lun = index * UFS_CONFIG_LUS + i;
+        const UnitDescriptor *unit;
+        UnitConfigurationDescriptor *config = &desc.unit[i];
+        uint64_t bytes, allocation_units;
+
+        if (lun >= UFS_MAX_LUS || !u->lus[lun]) {
+            continue;
+        }
+        unit = &u->lus[lun]->unit_desc;
+        bytes = be64_to_cpu(unit->logical_block_count) <<
+            unit->logical_block_size;
+        /*
+         * Round a partial allocation unit up without changing logical
+         * capacity. Refuse an unrepresentable count rather than truncate it.
+         */
+        allocation_units = DIV_ROUND_UP(bytes, allocation_size);
+        if (allocation_units > UINT32_MAX) {
+            return UFS_QUERY_RESULT_GENERAL_FAILURE;
+        }
+        config->lu_enable = unit->lu_enable;
+        config->boot_lun_id = unit->boot_lun_id;
+        config->lu_write_protect = unit->lu_write_protect;
+        config->memory_type = unit->memory_type;
+        config->num_alloc_units = cpu_to_be32(allocation_units);
+        config->data_reliability = unit->data_reliability;
+        config->logical_block_size = unit->logical_block_size;
+        config->provisioning_type = unit->provisioning_type;
+        config->context_capabilities = unit->context_capabilities;
+        config->lu_num_write_booster_buffer_alloc_units =
+            unit->lu_num_write_booster_buffer_alloc_units;
+    }
+
+    memcpy(req->rsp_upiu.qr.data, &desc, sizeof(desc));
     return UFS_QUERY_RESULT_SUCCESS;
 }
 
@@ -2465,6 +2593,9 @@ static QueryRespCode ufs_read_desc(UfsRequest *req)
     case UFS_QUERY_DESC_IDN_DEVICE:
         memcpy(&req->rsp_upiu.qr.data, &u->device_desc, sizeof(u->device_desc));
         status = UFS_QUERY_RESULT_SUCCESS;
+        break;
+    case UFS_QUERY_DESC_IDN_CONFIGURATION:
+        status = ufs_read_configuration_desc(req);
         break;
     case UFS_QUERY_DESC_IDN_UNIT:
         status = ufs_read_unit_desc(req);
@@ -2673,7 +2804,8 @@ static void ufs_process_req(void *opaque)
     for (slot = 0; slot < u->params.nutrs; slot++) {
         req = &u->req_list[slot];
 
-        if (req->state != UFS_REQUEST_READY) {
+        if (req->state != UFS_REQUEST_READY ||
+            !(u->reg.utrldbr & (UINT32_C(1) << slot))) {
             continue;
         }
         trace_ufs_process_req(slot);
@@ -2772,7 +2904,8 @@ static void ufs_sendback_req(void *opaque)
     for (slot = 0; slot < u->params.nutrs; slot++) {
         req = &u->req_list[slot];
 
-        if (req->state != UFS_REQUEST_COMPLETE) {
+        if (req->state != UFS_REQUEST_COMPLETE ||
+            !(u->reg.utrldbr & (UINT32_C(1) << slot))) {
             continue;
         }
 
@@ -2791,8 +2924,8 @@ static void ufs_sendback_req(void *opaque)
             u->reg.is = FIELD_DP32(u->reg.is, IS, UTRCS, 1);
         }
 
-        u->reg.utrldbr &= ~(1 << slot);
-        u->reg.utrlcnr |= (1 << slot);
+        u->reg.utrldbr &= ~(UINT32_C(1) << slot);
+        u->reg.utrlcnr |= (UINT32_C(1) << slot);
 
         trace_ufs_sendback_req(req->slot);
 
@@ -3232,8 +3365,8 @@ static void ufs_init_hc(UfsHc *u)
     u->device_desc.product_name = 0x01;
     u->device_desc.serial_number = 0x02;
     u->device_desc.oem_id = 0x03;
-    u->device_desc.ud_0_base_offset = 0x16;
-    u->device_desc.ud_config_p_length = 0x1A;
+    u->device_desc.ud_0_base_offset = offsetof(ConfigurationDescriptor, unit);
+    u->device_desc.ud_config_p_length = sizeof(UnitConfigurationDescriptor);
     u->device_desc.device_rtt_cap = 0x02;
     u->device_desc.ufs_features_support = UFS_DEV_HIGH_TEMP_NOTIF |
         UFS_DEV_LOW_TEMP_NOTIF;
@@ -3309,11 +3442,19 @@ bool ufs_realize(UfsHc *u, DeviceState *dev, AddressSpace *dma_as, Error **errp)
         return false;
     }
 
+    if (!ufs_rpmb_realize(u, errp)) {
+        ufs_crypto_unrealize(u);
+        return false;
+    }
+
     qbus_init(&u->bus, sizeof(UfsBus), TYPE_UFS_BUS, dev, dev->id);
     u->bus.hc = u;
 
     ufs_init_state(u);
     ufs_init_hc(u);
+    if (u->rpmb) {
+        u->device_desc.security_lu = 1;
+    }
     memory_region_init_io(&u->iomem, OBJECT(dev), &ufs_mmio_ops, u, "ufs",
                           u->reg_size);
 
@@ -3351,6 +3492,7 @@ void ufs_unrealize(UfsHc *u)
     }
 
     ufs_crypto_unrealize(u);
+    ufs_rpmb_unrealize(u);
 }
 
 static bool ufs_bus_check_address(BusState *qbus, DeviceState *qdev,

@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "candidate": "full06",
+  "qemu_sha256": "f9c07e78d9f8a953df870ec0c04eda1c1ecd88a1c608773935ae734da8744ee4",
+  "source_tree_sha1": "51a884225eb2367954ce8435ad024faa893fb0f6",
+  "build_receipt_sha256": "9d2ae311d913036f2eb34576f6d1a80f68154f1d88c95a4078a3719042627ab4",
+  "integrated_machine_smoke_passed": true,
+  "compiled_source_identity": "The immutable source_tree_sha1 identifies the QEMU model build. Runtime test-only overlays are bound separately by their hashes.",
+  "gcc_usb_ice_scm": {
+    "passed": true,
+    "runtime_receipt_sha256": "82021fb607a5c729941dd2ae92dc3feb1651061a575094eb3ebea42f26a1d6ec",
+    "check_count": 148,
+    "evidence": "tb371fc/evidence/gcc-usb-full06-runtime.json",
+    "checks": [
+      {
+        "name": "gcc-registers",
+        "returncode": 0,
+        "elapsed_seconds": 21.175652179983445,
+        "script_sha256": "b0dbf9e1f79c724d42fff49051df9e34ab95bbc4b62ce74f773a0f8bf12db4ff",
+        "script_unchanged": true,
+        "passed": true,
+        "check_count": 19,
+        "expected_count": 19
+      },
+      {
+        "name": "gcc-migration",
+        "returncode": 0,
+        "elapsed_seconds": 2.4426025549764745,
+        "script_sha256": "b0dbf9e1f79c724d42fff49051df9e34ab95bbc4b62ce74f773a0f8bf12db4ff",
+        "script_unchanged": true,
+        "passed": true,
+        "check_count": 5,
+        "expected_count": 5
+      },
+      {
+        "name": "usb-reference",
+        "returncode": 0,
+        "elapsed_seconds": 44.20720610697754,
+        "script_sha256": "5fb61b1f9033419ab8e91a46584e94cf9d3213c41db12c9f491001f6985a8406",
+        "script_unchanged": true,
+        "passed": true,
+        "check_count": 40,
+        "expected_count": 40
+      },
+      {
+        "name": "ufs-ice-reference",
+        "returncode": 0,
+        "elapsed_seconds": 4.113317014009226,
+        "script_sha256": "31b72a6ee3ca04104396ff5cf066f603636201bdd55505494bf7680b3fc30709",
+        "script_unchanged": true,
+        "passed": true,
+        "check_count": 26,
+        "expected_count": 26
+      },
+      {
+        "name": "ufs-scm-reference",
+        "returncode": 0,
+        "elapsed_seconds": 7.027385376975872,
+        "script_sha256": "41acfdb4b5f1b88947d5407f7ba5c35564fc5adbb5773e1169f8c66a346b2a70",
+        "script_unchanged": true,
+        "passed": true,
+        "check_count": 58,
+        "expected_count": 58
+      }
+    ]
+  },
+  "reference_suites": [
+    {
+      "name": "ufs-smmu-handoff",
+      "passed": true,
+      "check_count": 59,
+      "evidence": "tb371fc/evidence/ufs-smmu-handoff-runtime.json",
+      "runtime_receipt_sha256": "c52380b867101cd94a89290c3171ad28970b400d4f66d37c29562c709528d2c2",
+      "test_sha256": "4e17c0c8a90598b749730f10b35aa8b8151cc6d0f8e61ef012e150341bc7edca"
+    },
+    {
+      "name": "sdcc2-reference",
+      "passed": true,
+      "check_count": 83,
+      "evidence": "tb371fc/evidence/sdhci-reference-runtime.json",
+      "runtime_receipt_sha256": "3b16ae48cc0598fd32bba1fedf28bc3efc8f89848c5b8ae51375eafecdd2d7de",
+      "test_sha256": "46dffa4782f4b873719f855cb291b8a16b1e29cde1dba62bcb5ddb6654f509fb"
+    },
+    {
+      "name": "spss-utils-reference",
+      "passed": true,
+      "check_count": 28,
+      "evidence": "tb371fc/evidence/spss-utils-reference-runtime.json",
+      "runtime_receipt_sha256": "3522dd9a58de3b6b6f4866224a5ae8d291d4120430fba13bd466fa16e46301ed",
+      "test_sha256": "eb80a3b7e79c0d97d2a1d93cfe2113e2bae2c84ef9ed91051b6ac30826b8679b"
+    }
+  ],
+  "clean_linux": {
+    "passed": true,
+    "gate_count": 5,
+    "check_count": 98,
+    "runtime_receipt_sha256": "e0f42449d1acd150f3f1e382257f4da2e5603c53e34dd42f226f4a6206ac2ee6",
+    "kernel_sha256": "c513268fb0727d289fdfc0f02637c53cf5f976cc836ea9c586763f5f584bce40",
+    "kernel_version": "6.12.114",
+    "kernel_patches_applied": [],
+    "runner_sha256": "c1445e25537cc3c6e4d16114128d6b7011bbdf35eff05c78fc0c185ef7c3cb57",
+    "qemu_unchanged": true,
+    "runtime_checkout_commit": "f8fae28e55ce44a264593337aee103ec7c197593",
+    "runtime_checkout_dirty": true,
+    "gates": [
+      {
+        "name": "linux-console-userspace",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 8
+        },
+        "elapsed_seconds": 32.864,
+        "log_sha256": {
+          "stdout.log": "05802b66e8dcf92a9b8976a9213dbdd295237e6694b01760640bba490eef8466",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "linux-console-empty-ufs",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 8
+        },
+        "elapsed_seconds": 7.86,
+        "log_sha256": {
+          "stdout.log": "d3f08b2883363b9e7440a82a77bd3a62accfadbb5f07eaea5f3f67b7199316e6",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "linux-ufs-smmu",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 19
+        },
+        "elapsed_seconds": 5.61,
+        "log_sha256": {
+          "stdout.log": "be3615e726088ccccad321e092e08b9f6a1f74fc8338c538b450d818a03d9a2c",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "linux-ufs-rpmh",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 23
+        },
+        "elapsed_seconds": 4.58,
+        "log_sha256": {
+          "stdout.log": "a0c61e8f703af62ed74a0f6d0f23d85651ed155d2949181ffb60c6dbc480b9d7",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "linux-ufs-runtime-pm",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 40,
+          "verified_lengths": {
+            "host_observations": 3
+          }
+        },
+        "elapsed_seconds": 12.005,
+        "log_sha256": {
+          "stdout.log": "f97da558fc2d189e539fe6669ae2ed2b11d9fcb24ef5409aa33dc22503008f26",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    ]
+  },
+  "total_local_checks": 416,
+  "passed": true,
+  "android_userspace_observed": false,
+  "android_boot_completed_observed": false,
+  "public_ci_all_green_claimed": false,
+  "private_paths_excluded": true,
+  "original_input_observation": "tb371fc/evidence/docbulk-original-input-observation.json",
+  "continued_failure_survey": "tb371fc/evidence/docbulk-full06-survey.json"
+}

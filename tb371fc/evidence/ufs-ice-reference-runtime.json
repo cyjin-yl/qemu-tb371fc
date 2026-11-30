@@ -1,0 +1,315 @@
+{
+  "schema_version": 1,
+  "scope": "Controlled UFS ICE/AES-XTS and explicitly enabled raw-key SCM reference model verification",
+  "candidate": {
+    "name": "full01",
+    "qemu_sha256": "879fd60839c316fd46613a667866792b2d1ff36dc4a96ec40231c654d2410824",
+    "source_tree_sha1": "5e381165e9b5cb99d14289e6880e1cd95f44cdd2",
+    "link_passed": true,
+    "binary_unchanged_during_scm_test": true
+  },
+  "original_receipts_sha256": {
+    "full01-link": "7990586a811ee7e058ede0eccb86fb6d30d19c26e6f3cf4fa3bb25d5424a114f",
+    "full01-source-snapshot": "38c6771883a2161e1e332f734975972fe1286f70c4cfdfea9099b794c10af068",
+    "ice-runtime": "ee6b8f682ec61e5580b09e7b47ef99086dc14e9644ebd1eebb8d66e46a83e05f",
+    "scm-tcg-runtime": "d5fd8de286d981a9ec269af3eeca2c02650f612796c03e04df75b68c97ea184e",
+    "unit-runtime": "422bfc031669a72c7af71b31bbef644ae617a11145a98baa2eb9fb6a5ab3d2a3",
+    "unit-source-compile": "278fcca07560a3758a30254f6e2bff97fa4cfaddb20f051f4520017a07f1aa24",
+    "gcrypt-backend-build": "789910bc607b16338cce649f2a14128422762cfa42436139de4cec1cd95815eb"
+  },
+  "source_sha256": {
+    "hw/arm/lenovo-tb371fc.c": "84c4aa05392409c9897d47f6960dd7bd41656fb2623e0a4145acc9734dc4a591",
+    "hw/core/smccc-provider.c": "13d049b044774730395223d15386e67e389d2f2e1f08b0e5d30da9092220c4ad",
+    "include/hw/core/smccc-provider.h": "b689398d2a43e547b947efca722a73a63349a34eb69f60c5465179bf9bac0f29",
+    "target/arm/tcg/psci.c": "31e3a3e7d69b459f4a81c93a0efa460fe420724ce4f6fa9a22fe78e7dbd4b8c5",
+    "hw/ufs/crypto.c": "baef20b5edfce8970e06396a241fa7dde0c49f0f81f1acf99a87e4c72897a6dc",
+    "hw/ufs/crypto.h": "46761e5c10a7eada6870ce2a7ea6b9021821ad1e57b875e5189b4c2f6c76b4d7",
+    "hw/ufs/sg.c": "263fa1c19fa9b403bbd2bc9825d9418aeccd6a5d5519ae9dca801beb03be4749",
+    "hw/ufs/transform.c": "982da9aebd42a56afbb294ea9516bf23dc461d41a386a8fd45685dcea92c6925",
+    "hw/ufs/transfer.c": "480e39089dad27d88e316de08b048092ae0e2c5ee7ab791b5cd66e8632619216",
+    "hw/ufs/lu.c": "9aaf7e7af9f5534692db571935faf1440d19e6b10f746c4d466d6773123c0d4a",
+    "hw/ufs/ufs.c": "9454674f28aaabfa8f37898feaf0f00c07afe1956c64e56d4d0ca0e40125996d",
+    "hw/ufs/ufs.h": "db1c650a565d624e3f2e3471c3806eb303d3d48856433d5305c44d57ee5770e0",
+    "include/block/ufs.h": "856a02709f162d5ea692feebdfae53a15b1188d1667ecda9e0983fdbf1468f0c",
+    "hw/ufs/qcom-sm8250-ufs.c": "9e1168a5821bf1d28f9ff44db768215e10475728ac7637c9c7c88a812eb217f9",
+    "hw/ufs/qcom-sm8250-ufs-ice.inc": "e0f8b85305d03f221603b6de602d90573faeb24cbfc6653faf1986a9009b4bb3",
+    "hw/ufs/qcom-sm8250-ufs-migration.inc": "e2884278d32e00d014d9eb103866d00e9d5d96bf2648b730a696bebc9d949e80",
+    "hw/ufs/qcom-sm8250-ufs-phy.inc": "17c614222d06960402156800ed327988be04e1f268c08bfe298df85520f1115a",
+    "include/hw/ufs/qcom-sm8250-ufs.h": "5e2b40e1de6f723a50045e7d1946e46d7f1e3a90e3b622779e8d087244f4771d"
+  },
+  "test_source_sha256": {
+    "tb371fc/tests/test_ufs_ice_reference.py": "31b72a6ee3ca04104396ff5cf066f603636201bdd55505494bf7680b3fc30709",
+    "tb371fc/tests/test_ufs_scm_reference.py": "41acfdb4b5f1b88947d5407f7ba5c35564fc5adbb5773e1169f8c66a346b2a70",
+    "tb371fc/tests/test_ufs_sm8250.py": "c0ff4d9786515222c0e50294ebe3a97da72b77a29728bb3aa545e296cd6ea336",
+    "tb371fc/tests/test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+    "tests/unit/test-ufs-crypto.c": "41cfa8e6c3aa07f4d7a911d5421c982e3d1043340922408b59abf6fbb438fd8a",
+    "tests/unit/test-ufs-sg.c": "9f87395d7a7d8e2cc963bfe884a3690714769c7cf0925574661d7bbb3dac64dc"
+  },
+  "crypto_backend": {
+    "name": "libgcrypt",
+    "version": "1.11.0",
+    "build_passed": true,
+    "qemu_utility_archive_sha256": "d5a48d46521500adda8d2f5163c36c4b20f987a1592c37737da9d1d42fb55512",
+    "source_sha256": {
+      "crypto/cipher.c": "3058dbbb6ea82ca3e2c73f0528bf979ea0ded7586fbddf185c614ada997ddda0",
+      "crypto/init.c": "87d3143d4d13469782babfcdd352f1935a2624fc6eaab0576dfadde3f0517b22"
+    }
+  },
+  "ice_runtime": {
+    "passed": true,
+    "checks_passed": 26,
+    "started_utc": "2026-11-28T23:09:42.163462+00:00",
+    "completed_utc": "2026-11-28T23:09:45.127217+00:00",
+    "checks": [
+      "sixteen-slot-geometry",
+      "real-aes-xts-capability",
+      "virtual-version-and-fuse",
+      "unready-engine-rejects-key-programming",
+      "missing-clock-prevents-bist-success",
+      "reserved-advance-control-rejected",
+      "bist-starts-pending",
+      "actual-xts-self-test-completes",
+      "highest-slot-committed",
+      "key-registers-do-not-read-back",
+      "vendor-window-does-not-alias-crypto",
+      "known-ciphertext-dun-0",
+      "translated-decrypt-dun-0",
+      "known-ciphertext-dun-123456789abcdef",
+      "translated-decrypt-dun-123456789abcdef",
+      "gating-retains-key-and-completed-bist",
+      "gated-engine-rejects-without-media-write",
+      "restored-clock-reuses-retained-key",
+      "disabled-cge-rejects-without-media-write",
+      "active-key-migration-rejected",
+      "staged-key-migration-rejected",
+      "empty-key-slots-migrate",
+      "empty-key-slots-load",
+      "ice-digital-state-restored",
+      "restored-engine-can-program",
+      "system-reset-wipes-key-and-ice-state"
+    ],
+    "known_ciphertext_results": [
+      {
+        "check": "known-ciphertext-dun-0",
+        "sha256": "75a14617e54dd48e5c5c311c22d0816e4741377746396d9405c859b2d7a437c8"
+      },
+      {
+        "check": "known-ciphertext-dun-123456789abcdef",
+        "sha256": "27ad27905bd16a4d21970b53d36dd8cb8bda54e408e3e44fbf3c44c7abef9bb8"
+      }
+    ],
+    "migration_results": {
+      "active_key_slots": "rejected",
+      "staged_key_configuration": "rejected",
+      "empty_key_slots_save": "completed",
+      "empty_key_slots_load": "completed",
+      "ice_digital_state_restored": true
+    },
+    "clock_and_reset_results": {
+      "clock_gate_preserves_key_and_completed_bist": true,
+      "clock_gate_rejects_encrypted_io_without_media_write": true,
+      "disabled_cge_rejects_encrypted_io_without_media_write": true,
+      "restored_clock_reuses_retained_key": true,
+      "system_reset_wipes_key_and_ice_state": true
+    }
+  },
+  "scm_tcg_runtime": {
+    "passed": true,
+    "checks_passed": 58,
+    "actual_smc_calls": 42,
+    "guest_exception_level": 2,
+    "started_utc": "2026-11-28T23:10:54.838280+00:00",
+    "completed_utc": "2026-11-28T23:11:01.542169+00:00",
+    "checks": [
+      "default-psci-version",
+      "default-scm-unavailable",
+      "default-actual-smc-in-tcg",
+      "default-clean-exit",
+      "info-bootstrap-c2000601",
+      "info-bootstrap-82000601",
+      "info-bootstrap-42000601",
+      "info-bootstrap-2000601",
+      "raw-default-off-info-2001005",
+      "raw-default-off-info-42001005",
+      "raw-default-off-info-2001006",
+      "raw-default-off-info-42001006",
+      "raw-default-off-program",
+      "raw-default-off-evict",
+      "crypto-only-psci-version",
+      "crypto-only-actual-smc-in-tcg",
+      "crypto-only-clean-exit",
+      "raw-opt-in-info-2001005",
+      "raw-opt-in-info-42001005",
+      "raw-opt-in-info-2001006",
+      "raw-opt-in-info-42001006",
+      "unsupported-function-info-82001005",
+      "unsupported-function-info-c2001005",
+      "unsupported-function-info-82001006",
+      "unsupported-function-info-c2001006",
+      "unsupported-function-info-2001007",
+      "unsupported-function-info-42001007",
+      "unsupported-function-info-200ff01",
+      "atomic-es-call-unavailable",
+      "unready-ice-returns-busy-in-x0",
+      "ice-reference-version",
+      "hce-crypto-enabled",
+      "raw-smc64-six-argument-program",
+      "slot2-ciphertext-known-answer",
+      "slot2-decryption-recovers-synthetic-plaintext",
+      "invalid-key-mmio-pa-error-in-x0",
+      "overflowing-key-pa-error-in-x0",
+      "invalid-extra-mmio-pa-error-in-x0",
+      "overflowing-extra-pa-error-in-x0",
+      "invalid-slot-error-in-x0",
+      "unsupported-dus-error-in-x0",
+      "invalid-cipher-error-in-x0",
+      "invalid-storage-error-in-x0",
+      "invalid-key-length-error-in-x0",
+      "invalid-arginfo-error-in-x0",
+      "rejected-programs-preserve-existing-key",
+      "raw-smc32-extra-argument-program",
+      "slot3-ciphertext-known-answer",
+      "slot3-decryption-recovers-synthetic-plaintext",
+      "raw-profile-psci-version",
+      "psci-features-still-implemented",
+      "evict-slot2",
+      "evicted-slot2-rejects-encrypted-dma",
+      "evict-slot3",
+      "evicted-slot3-rejects-encrypted-dma",
+      "raw-reference-actual-smc-in-tcg",
+      "raw-reference-clean-exit",
+      "candidate-unchanged"
+    ],
+    "payload": {
+      "assembly_sha256": "edf0615763c14bcb650c03c1e0e7ba26a8dbe7a512b224fe9272362156861688",
+      "object_sha256": "b381d1d1c72c67f9dfb3e00c1260d14416ea5f07900610ea82671ff65b60504c",
+      "binary_sha256": "a81869777ea15d96f4bb97d87e3fd702166e13e9b87cd229c2b36dece0d9e6b9",
+      "binary_bytes": 80,
+      "disassembly_sha256": "985ce77862e0a9916f45e1e2c96f3fecaadb2225c3eaf62daead4ec465b7ef97",
+      "relocations": "There are no relocations in this file."
+    },
+    "profiles": [
+      {
+        "name": "default",
+        "exit_code": 0,
+        "tcg_log_sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35",
+        "smc_instruction_observed": true
+      },
+      {
+        "name": "crypto-only",
+        "exit_code": 0,
+        "tcg_log_sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35",
+        "smc_instruction_observed": true
+      },
+      {
+        "name": "raw-reference",
+        "exit_code": 0,
+        "tcg_log_sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35",
+        "smc_instruction_observed": true
+      }
+    ],
+    "known_ciphertext_results": [
+      {
+        "check": "slot2-ciphertext-known-answer",
+        "sha256": "75a14617e54dd48e5c5c311c22d0816e4741377746396d9405c859b2d7a437c8",
+        "dus": 4096,
+        "dun": 0
+      },
+      {
+        "check": "slot3-ciphertext-known-answer",
+        "sha256": "75a14617e54dd48e5c5c311c22d0816e4741377746396d9405c859b2d7a437c8",
+        "dus": 4096,
+        "dun": 0
+      }
+    ],
+    "main_results": {
+      "crypto_and_raw_scm_opt_ins_default_off": true,
+      "crypto_only_does_not_advertise_or_accept_raw_scm": true,
+      "four_info_bootstrap_function_forms": true,
+      "atomic_es_functions_unavailable": true,
+      "psci_version_and_features_preserved": true,
+      "six_argument_smc64_and_smc32_extra_argument_dma": true,
+      "wire_big_endian_key_words_verified_by_known_ciphertext": true,
+      "invalid_program_cases": 10,
+      "invalid_program_return": {
+        "x0_signed": -2,
+        "x1": 0
+      },
+      "unready_ice_return": {
+        "x0_signed": -12,
+        "x1": 0
+      },
+      "failed_programs_preserve_existing_key": true,
+      "evicted_slots_reject_encrypted_dma": [
+        {
+          "check": "evicted-slot2-rejects-encrypted-dma",
+          "ocs": 9,
+          "destination_unchanged": true
+        },
+        {
+          "check": "evicted-slot3-rejects-encrypted-dma",
+          "ocs": 9,
+          "destination_unchanged": true
+        }
+      ]
+    }
+  },
+  "unit_runtime": {
+    "passed": true,
+    "checks_passed": 14,
+    "compiled_source_sha256": {
+      "hw/ufs/crypto.c": "baef20b5edfce8970e06396a241fa7dde0c49f0f81f1acf99a87e4c72897a6dc",
+      "hw/ufs/sg.c": "263fa1c19fa9b403bbd2bc9825d9418aeccd6a5d5519ae9dca801beb03be4749",
+      "hw/ufs/transform.c": "982da9aebd42a56afbb294ea9516bf23dc461d41a386a8fd45685dcea92c6925",
+      "hw/ufs/transfer.c": "480e39089dad27d88e316de08b048092ae0e2c5ee7ab791b5cd66e8632619216",
+      "tests/unit/test-ufs-crypto.c": "41cfa8e6c3aa07f4d7a911d5421c982e3d1043340922408b59abf6fbb438fd8a",
+      "tests/unit/test-ufs-sg.c": "9f87395d7a7d8e2cc963bfe884a3690714769c7cf0925574661d7bbb3dac64dc"
+    },
+    "suites": [
+      {
+        "name": "test-ufs-crypto",
+        "passed": true,
+        "exit_code": 0,
+        "checks_passed": 6,
+        "checks": [
+          "/ufs/crypto/known-answers",
+          "/ufs/crypto/multi-unit-wrap",
+          "/ufs/crypto/variations",
+          "/ufs/crypto/errors",
+          "/ufs/crypto/raw-slots",
+          "/ufs/crypto/staged-migration-state"
+        ],
+        "test_binary_sha256": "919cc836531f5a03805f5ce1c61a3146e9344c1976f691760fa34e59f797c584",
+        "elapsed_seconds": 0.03861286997562274
+      },
+      {
+        "name": "test-ufs-sg",
+        "passed": true,
+        "exit_code": 0,
+        "checks_passed": 8,
+        "checks": [
+          "/ufs/sg/single-prd",
+          "/ufs/sg/boundaries",
+          "/ufs/sg/repeated-chunks",
+          "/ufs/sg/ranges",
+          "/ufs/sg/dma-failure",
+          "/ufs/crypto/bounded-transfer",
+          "/ufs/crypto/transfer-errors",
+          "/ufs/crypto/resource-bound"
+        ],
+        "test_binary_sha256": "34b38ff3a6a1798b347c5f130f974cca2654590fe6fd7758d2cc91eee9fe76e8",
+        "elapsed_seconds": 0.0050002349889837205
+      }
+    ]
+  },
+  "boundaries": {
+    "synthetic_test_keys_and_data": true,
+    "private_inputs_used": false,
+    "original_android_executed_by_these_tests": false,
+    "oem_wrapped_keys_tested": false,
+    "raw_scm_requires_separate_explicit_opt_in": true,
+    "stock_android_boot_success_demonstrated": false,
+    "pci_ufs_41_test_runtime_claimed": false,
+    "note": "These results cover controlled model interfaces and data paths. They do not establish acceptance of OEM wrapped-key envelopes or a successful stock Android boot."
+  }
+}

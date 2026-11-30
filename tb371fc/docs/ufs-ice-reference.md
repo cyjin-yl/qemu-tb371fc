@@ -101,7 +101,9 @@ AES-XTS known-answer encryption and decryption test.
 New encrypted requests require HCE.HCE, HCE.CGE and an operational ICE engine.
 Gating the ICE clock prevents admission while retaining slots and a completed
 self-test. Removing required advanced-control bits returns BIST to pending.
-Power/reset clears keys and ICE controls.
+Cold or non-retained power loss and block reset clear keys and ICE controls;
+[qualified idle retention](ufs-idle-retention.md) preserves them while blocking
+new encrypted-I/O admission.
 
 The board connects core_clk_ice to GCC clock 164 in the model's mainline
 binding; the original vendor binding uses a different numeric index.
