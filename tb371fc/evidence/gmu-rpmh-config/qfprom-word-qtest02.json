@@ -1,0 +1,4862 @@
+{
+  "access_rejections": [
+    {
+      "command": "readb 0x784190",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x0 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x784191",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x1 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x784192",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x2 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x784193",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x3 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x784194",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x4 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x784195",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x5 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x784196",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x6 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x784197",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x7 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x784198",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x8 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x784199",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x9 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x78419a",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0xa size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x78419b",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0xb size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x78419c",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0xc size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x78419d",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0xd size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x78419e",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0xe size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x78419f",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0xf size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841a0",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x10 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841a1",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x11 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841a2",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x12 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841a3",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x13 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841a4",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x14 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841a5",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x15 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841a6",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x16 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841a7",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x17 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841a8",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x18 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841a9",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x19 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841aa",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x1a size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841ab",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x1b size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841ac",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x1c size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841ad",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x1d size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841ae",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x1e size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readb 0x7841af",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x1f size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "writeb 0x784190 0x10",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x0 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writeb 0x784197 0x10",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x7 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writeb 0x784198 0x10",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x8 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writeb 0x784199 0x10",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x9 size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writeb 0x78419b 0x10",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0xb size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writeb 0x78419c 0x10",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0xc size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writeb 0x7841af 0x10",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x1f size=1",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "readw 0x784190",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x0 size=2",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readw 0x784197",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x7 size=2",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readw 0x784198",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x8 size=2",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readw 0x784199",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x9 size=2",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readw 0x78419a",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0xa size=2",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readw 0x7841ae",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x1e size=2",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readl 0x784190",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x0 size=4",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readl 0x784194",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x4 size=4",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readl 0x784197",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x7 size=4",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readl 0x784199",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x9 size=4",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readl 0x78419c",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0xc size=4",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readl 0x7841ac",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x1c size=4",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readq 0x784190",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x0 size=8",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readq 0x784194",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x4 size=8",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readq 0x784197",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x7 size=8",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readq 0x784198",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x8 size=8",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readq 0x784199",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x9 size=8",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "readq 0x7841a8",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected read cell=speed-bin-word offset=0x18 size=8",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "command": "writew 0x784190 0x3210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x0 size=2",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writew 0x784197 0x3210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x7 size=2",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writew 0x784198 0x3210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x8 size=2",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writew 0x784199 0x3210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x9 size=2",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writew 0x78419a 0x3210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0xa size=2",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writew 0x7841ae 0x3210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x1e size=2",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writel 0x784190 0x76543210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x0 size=4",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writel 0x784194 0x76543210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x4 size=4",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writel 0x784197 0x76543210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x7 size=4",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writel 0x784198 0x76543210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x8 size=4",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writel 0x784199 0x76543210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x9 size=4",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writel 0x78419c 0x76543210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0xc size=4",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writel 0x7841ac 0x76543210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x1c size=4",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writeq 0x784190 0xfedcba9876543210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x0 size=8",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writeq 0x784194 0xfedcba9876543210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x4 size=8",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writeq 0x784197 0xfedcba9876543210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x7 size=8",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writeq 0x784198 0xfedcba9876543210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x8 size=8",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writeq 0x784199 0xfedcba9876543210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x9 size=8",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    },
+    {
+      "command": "writeq 0x7841a8 0xfedcba9876543210",
+      "counter_delta": "one word-mode rejection",
+      "diagnostic": "qcom-sm8250-qfprom-gpu: rejected write cell=speed-bin-word offset=0x18 size=8",
+      "error_bytes_used_as_identity": false,
+      "qtest_ok_is_memtx_result": false,
+      "reply": []
+    }
+  ],
+  "admission_rejections": [
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: speed-bin-word requires enabled=on",
+      "exit": 1,
+      "name": "disabled-word",
+      "protocols_not_opened": true
+    },
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: mainline mode requires explicit speed-bin-word=0xhhhhhhhh (eight lowercase hex digits); no value is bound by default",
+      "exit": 1,
+      "name": "empty-word",
+      "protocols_not_opened": true
+    },
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: mainline mode requires explicit speed-bin-word=0xhhhhhhhh (eight lowercase hex digits); no value is bound by default",
+      "exit": 1,
+      "name": "short-word",
+      "protocols_not_opened": true
+    },
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: mainline mode requires explicit speed-bin-word=0xhhhhhhhh (eight lowercase hex digits); no value is bound by default",
+      "exit": 1,
+      "name": "overflow-word",
+      "protocols_not_opened": true
+    },
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: mainline mode requires explicit speed-bin-word=0xhhhhhhhh (eight lowercase hex digits); no value is bound by default",
+      "exit": 1,
+      "name": "missing-prefix",
+      "protocols_not_opened": true
+    },
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: mainline mode requires explicit speed-bin-word=0xhhhhhhhh (eight lowercase hex digits); no value is bound by default",
+      "exit": 1,
+      "name": "uppercase-prefix",
+      "protocols_not_opened": true
+    },
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: mainline mode requires explicit speed-bin-word=0xhhhhhhhh (eight lowercase hex digits); no value is bound by default",
+      "exit": 1,
+      "name": "uppercase-digit",
+      "protocols_not_opened": true
+    },
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: mainline mode requires explicit speed-bin-word=0xhhhhhhhh (eight lowercase hex digits); no value is bound by default",
+      "exit": 1,
+      "name": "invalid-digit",
+      "protocols_not_opened": true
+    },
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: mainline mode requires explicit speed-bin-word=0xhhhhhhhh (eight lowercase hex digits); no value is bound by default",
+      "exit": 1,
+      "name": "negative-word",
+      "protocols_not_opened": true
+    },
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: mainline mode requires explicit speed-bin-word=0xhhhhhhhh (eight lowercase hex digits); no value is bound by default",
+      "exit": 1,
+      "name": "leading-space",
+      "protocols_not_opened": true
+    },
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: mainline mode requires explicit speed-bin-word=0xhhhhhhhh (eight lowercase hex digits); no value is bound by default",
+      "exit": 1,
+      "name": "trailing-space",
+      "protocols_not_opened": true
+    },
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: mainline mode requires explicit speed-bin-word=0xhhhhhhhh (eight lowercase hex digits); no value is bound by default",
+      "exit": 1,
+      "name": "unbound-word",
+      "protocols_not_opened": true
+    },
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: mainline mode requires explicit speed-bin-word=0xhhhhhhhh (eight lowercase hex digits); no value is bound by default",
+      "exit": 1,
+      "name": "decimal-word",
+      "protocols_not_opened": true
+    },
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: speed-bin-word is mutually exclusive with speed-bin-byte and isense-slope-word",
+      "exit": 1,
+      "name": "word-plus-byte",
+      "protocols_not_opened": true
+    },
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: speed-bin-word is mutually exclusive with speed-bin-byte and isense-slope-word",
+      "exit": 1,
+      "name": "word-plus-slope",
+      "protocols_not_opened": true
+    },
+    {
+      "diagnostic": "qcom-sm8250-qfprom-gpu: speed-bin-word is mutually exclusive with speed-bin-byte and isense-slope-word",
+      "exit": 1,
+      "name": "word-plus-both",
+      "protocols_not_opened": true
+    }
+  ],
+  "automatic_retries": 0,
+  "binary_after": {
+    "bytes": 70687664,
+    "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-f7c481a7",
+    "sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2",
+    "stat": {
+      "ctime_ns": 1796029752337004108,
+      "device": 60,
+      "inode": 21942359,
+      "mtime_ns": 1796029752304002736
+    }
+  },
+  "binary_before": {
+    "bytes": 70687664,
+    "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-f7c481a7",
+    "sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2",
+    "stat": {
+      "ctime_ns": 1796029752337004108,
+      "device": 60,
+      "inode": 21942359,
+      "mtime_ns": 1796029752304002736
+    }
+  },
+  "check_count": 35,
+  "checks": [
+    "complete-word-read-and-count",
+    "invalid-width-offset-and-write-rejections",
+    "slope-and-neighbors-unmapped",
+    "all-properties-immutable",
+    "reset-preserves-identity-clears-counters",
+    "outgoing-word-migration-blocked",
+    "second-complete-word",
+    "explicit-complete-zero",
+    "explicit-complete-all-ones",
+    "disabled-word",
+    "empty-word",
+    "short-word",
+    "overflow-word",
+    "missing-prefix",
+    "uppercase-prefix",
+    "uppercase-digit",
+    "invalid-digit",
+    "negative-word",
+    "leading-space",
+    "trailing-space",
+    "unbound-word",
+    "decimal-word",
+    "word-plus-byte",
+    "word-plus-slope",
+    "word-plus-both",
+    "only-migratable-rejected",
+    "default-off-v1-source",
+    "legacy-byte-v1-source",
+    "default-off-v1-restored",
+    "default-off-source-to-word-rejected",
+    "legacy-byte-v1-restored",
+    "legacy-byte-source-to-word-rejected",
+    "word-savevm-rejected",
+    "word-loadvm-v1-rejected",
+    "all-owned-processes-reaped-without-forced-cleanup"
+  ],
+  "default-off_restore": {
+    "exported": null,
+    "genuine_pre_word_qom_properties": null,
+    "loaded": {
+      "first_postload": {
+        "counters_after": {
+          "cont": 0,
+          "device_mmio": 0,
+          "memory": 0,
+          "qom_get": 12,
+          "qom_set": 0,
+          "qtest": 0,
+          "ram": 0
+        },
+        "counters_before": {
+          "cont": 0,
+          "device_mmio": 0,
+          "memory": 0,
+          "qom_get": 6,
+          "qom_set": 0,
+          "qtest": 0,
+          "ram": 0
+        },
+        "first": {
+          "bound-isense-slope-word": "UNBOUND",
+          "bound-speed-bin-byte": "UNBOUND",
+          "enabled": false
+        },
+        "first_getters": 3,
+        "no_memory_or_cont": true,
+        "repeated": {
+          "bound-isense-slope-word": "UNBOUND",
+          "bound-speed-bin-byte": "UNBOUND",
+          "enabled": false
+        },
+        "repeated_getters": 3
+      },
+      "mapping": {
+        "active_leaves": [],
+        "decode_guard_bytes": 0,
+        "readable_bytes": 0
+      },
+      "postload_reads": [
+        {
+          "command": "readb 0x78419b",
+          "core_diagnostic": [
+            [
+              "read",
+              7881115,
+              1,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "protocol_reply": [
+            "0x0000000000000000"
+          ],
+          "qtest_ok_is_memtx_result": false,
+          "read_error_bytes_used_as_identity": false,
+          "state_unchanged": true
+        },
+        {
+          "command": "readb 0x7845c8",
+          "core_diagnostic": [
+            [
+              "read",
+              7882184,
+              1,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "protocol_reply": [
+            "0x0000000000000000"
+          ],
+          "qtest_ok_is_memtx_result": false,
+          "read_error_bytes_used_as_identity": false,
+          "state_unchanged": true
+        }
+      ],
+      "preload": {
+        "counters_after": {
+          "cont": 0,
+          "device_mmio": 0,
+          "memory": 0,
+          "qom_get": 6,
+          "qom_set": 0,
+          "qtest": 0,
+          "ram": 0
+        },
+        "counters_before": {
+          "cont": 0,
+          "device_mmio": 0,
+          "memory": 0,
+          "qom_get": 0,
+          "qom_set": 0,
+          "qtest": 0,
+          "ram": 0
+        },
+        "first": {
+          "bound-isense-slope-word": "UNBOUND",
+          "bound-speed-bin-byte": "UNBOUND",
+          "enabled": false
+        },
+        "first_getters": 3,
+        "no_memory_or_cont": true,
+        "repeated": {
+          "bound-isense-slope-word": "UNBOUND",
+          "bound-speed-bin-byte": "UNBOUND",
+          "enabled": false
+        },
+        "repeated_getters": 3
+      },
+      "query_migrate": {
+        "status": "completed"
+      },
+      "query_status": {
+        "running": false,
+        "status": "prelaunch"
+      },
+      "reset_preserved_configuration": true,
+      "reset_reads": [
+        {
+          "command": "readb 0x78419b",
+          "core_diagnostic": [
+            [
+              "read",
+              7881115,
+              1,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "protocol_reply": [
+            "0x0000000000000000"
+          ],
+          "qtest_ok_is_memtx_result": false,
+          "read_error_bytes_used_as_identity": false,
+          "state_unchanged": true
+        },
+        {
+          "command": "readb 0x7845c8",
+          "core_diagnostic": [
+            [
+              "read",
+              7882184,
+              1,
+              "(null)",
+              "rejected"
+            ]
+          ],
+          "protocol_reply": [
+            "0x0000000000000000"
+          ],
+          "qtest_ok_is_memtx_result": false,
+          "read_error_bytes_used_as_identity": false,
+          "state_unchanged": true
+        }
+      ],
+      "whole_machine_ram_not_loaded_claimed": false
+    }
+  },
+  "default-off_source": {
+    "bytes": 3719800,
+    "file": "default-off-source.mig",
+    "new_word_property_remains_immutable": [
+      {
+        "error": {
+          "class": "GenericError",
+          "desc": "Attempt to set property 'speed-bin-word' on anonymous device (type 'qcom-sm8250-qfprom-gpu') after it was realized"
+        },
+        "path": "/machine/qfprom-gpu",
+        "property": "speed-bin-word"
+      },
+      {
+        "error": {
+          "class": "GenericError",
+          "desc": "qfprom-gpu-speed-bin-word is fixed after machine creation"
+        },
+        "path": "/machine",
+        "property": "qfprom-gpu-speed-bin-word"
+      }
+    ],
+    "query_migrate": {
+      "downtime": 255,
+      "ram": {
+        "dirty-pages-rate": 0,
+        "dirty-sync-count": 2,
+        "dirty-sync-missed-zero-copy": 0,
+        "downtime-bytes": 1187474,
+        "duplicate": 131129,
+        "mbps": 95.07476038338659,
+        "multifd-bytes": 0,
+        "normal": 7,
+        "normal-bytes": 7168,
+        "page-size": 1024,
+        "pages-per-second": 0,
+        "postcopy-bytes": 0,
+        "postcopy-requests": 0,
+        "precopy-bytes": 0,
+        "remaining": 0,
+        "total": 134283264,
+        "transferred": 3719800
+      },
+      "setup-time": 5,
+      "status": "completed",
+      "total-time": 318
+    },
+    "query_status": {
+      "running": false,
+      "status": "postmigrate"
+    },
+    "section": {
+      "all_nine_bytes_verified": true,
+      "fields": [
+        {
+          "bytes": 4,
+          "name": "profile",
+          "offset": 0
+        },
+        {
+          "bytes": 1,
+          "name": "speed_bin",
+          "offset": 4
+        },
+        {
+          "bytes": 4,
+          "name": "isense_slope",
+          "offset": 5
+        }
+      ],
+      "instance_id": 0,
+      "mutable_bytes": 0,
+      "payload_bytes": 9,
+      "payload_hex": "514746000000000000",
+      "payload_offset": 1256559,
+      "payload_sha256": "96122c8fe85d55eac8284933e8a2857c3910c76df31a4f54ae1f1b207d8f08e2",
+      "section_name": "qcom-sm8250-qfprom-gpu",
+      "section_type": 4,
+      "version": 1,
+      "whole_machine_payload_oracle_claimed": false
+    },
+    "sha256": "5619178cab51d0f4fe007bd277fe1ac7fa475e92cfdf9e7d7f909abca94c2c79",
+    "snapshot": {
+      "bound-isense-slope-word": "UNBOUND",
+      "bound-speed-bin-byte": "UNBOUND",
+      "enabled": false
+    },
+    "word_diagnostics_remain_zero": true
+  },
+  "default-off_word_rejection": {
+    "channel_error": null,
+    "diagnostic": "qcom-sm8250-qfprom-gpu: mainline word migration and snapshots are unsupported",
+    "initial_configuration": {
+      "accepted-word-reads": 0,
+      "bound-isense-slope-word": "UNBOUND",
+      "bound-speed-bin-byte": "UNBOUND",
+      "bound-speed-bin-word": "0x89abcdef",
+      "enabled": true,
+      "mainline-word-mode": true,
+      "rejected-word-reads": 0,
+      "rejected-word-writes": 0
+    },
+    "qmp_response": {
+      "id": 18,
+      "return": {}
+    },
+    "source_file": {
+      "bytes": 3719800,
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/word/raw/default-off-source.mig",
+      "sha256": "5619178cab51d0f4fe007bd277fe1ac7fa475e92cfdf9e7d7f909abca94c2c79",
+      "stat": {
+        "ctime_ns": 1796030787981648901,
+        "device": 60,
+        "inode": 21949066,
+        "mtime_ns": 1796030787981648901
+      }
+    },
+    "source_stream_modified": false,
+    "unrelated_guest_ram_unchanged_claimed": false
+  },
+  "expected_access_rejections": 76,
+  "expected_check_count": 35,
+  "expected_qemu_process_count": 34,
+  "first_read": {
+    "address": 7881112,
+    "after": {
+      "accepted-word-reads": 1,
+      "bound-isense-slope-word": "UNBOUND",
+      "bound-speed-bin-byte": "UNBOUND",
+      "bound-speed-bin-word": "0x89abcdef",
+      "enabled": true,
+      "mainline-word-mode": true,
+      "rejected-word-reads": 0,
+      "rejected-word-writes": 0
+    },
+    "decoded_speed_bin": 4,
+    "value": 2309737967,
+    "width": 4
+  },
+  "genuine_legacy_binary_tested": true,
+  "gpu_functionality_or_calibration_proven": false,
+  "guest_cpu_executed": false,
+  "helper_sha256": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c",
+  "immutable_properties": [
+    {
+      "error": {
+        "class": "GenericError",
+        "desc": "Attempt to set property 'enabled' on anonymous device (type 'qcom-sm8250-qfprom-gpu') after it was realized"
+      },
+      "path": "/machine/qfprom-gpu",
+      "property": "enabled"
+    },
+    {
+      "error": {
+        "class": "GenericError",
+        "desc": "Attempt to set property 'speed-bin-word' on anonymous device (type 'qcom-sm8250-qfprom-gpu') after it was realized"
+      },
+      "path": "/machine/qfprom-gpu",
+      "property": "speed-bin-word"
+    },
+    {
+      "error": {
+        "class": "GenericError",
+        "desc": "Attempt to set property 'speed-bin-byte' on anonymous device (type 'qcom-sm8250-qfprom-gpu') after it was realized"
+      },
+      "path": "/machine/qfprom-gpu",
+      "property": "speed-bin-byte"
+    },
+    {
+      "error": {
+        "class": "GenericError",
+        "desc": "Attempt to set property 'isense-slope-word' on anonymous device (type 'qcom-sm8250-qfprom-gpu') after it was realized"
+      },
+      "path": "/machine/qfprom-gpu",
+      "property": "isense-slope-word"
+    },
+    {
+      "error": {
+        "class": "GenericError",
+        "desc": "Property 'qcom-sm8250-qfprom-gpu.mainline-word-mode' is not writable"
+      },
+      "path": "/machine/qfprom-gpu",
+      "property": "mainline-word-mode"
+    },
+    {
+      "error": {
+        "class": "GenericError",
+        "desc": "Property 'qcom-sm8250-qfprom-gpu.bound-speed-bin-word' is not writable"
+      },
+      "path": "/machine/qfprom-gpu",
+      "property": "bound-speed-bin-word"
+    },
+    {
+      "error": {
+        "class": "GenericError",
+        "desc": "Property 'qcom-sm8250-qfprom-gpu.bound-speed-bin-byte' is not writable"
+      },
+      "path": "/machine/qfprom-gpu",
+      "property": "bound-speed-bin-byte"
+    },
+    {
+      "error": {
+        "class": "GenericError",
+        "desc": "Property 'qcom-sm8250-qfprom-gpu.bound-isense-slope-word' is not writable"
+      },
+      "path": "/machine/qfprom-gpu",
+      "property": "bound-isense-slope-word"
+    },
+    {
+      "error": {
+        "class": "GenericError",
+        "desc": "Property 'qcom-sm8250-qfprom-gpu.accepted-word-reads' is not writable"
+      },
+      "path": "/machine/qfprom-gpu",
+      "property": "accepted-word-reads"
+    },
+    {
+      "error": {
+        "class": "GenericError",
+        "desc": "Property 'qcom-sm8250-qfprom-gpu.rejected-word-reads' is not writable"
+      },
+      "path": "/machine/qfprom-gpu",
+      "property": "rejected-word-reads"
+    },
+    {
+      "error": {
+        "class": "GenericError",
+        "desc": "Property 'qcom-sm8250-qfprom-gpu.rejected-word-writes' is not writable"
+      },
+      "path": "/machine/qfprom-gpu",
+      "property": "rejected-word-writes"
+    },
+    {
+      "error": {
+        "class": "GenericError",
+        "desc": "qfprom-gpu-enabled is fixed after machine creation"
+      },
+      "path": "/machine",
+      "property": "qfprom-gpu-enabled"
+    },
+    {
+      "error": {
+        "class": "GenericError",
+        "desc": "qfprom-gpu-speed-bin-word is fixed after machine creation"
+      },
+      "path": "/machine",
+      "property": "qfprom-gpu-speed-bin-word"
+    },
+    {
+      "error": {
+        "class": "GenericError",
+        "desc": "qfprom-gpu-speed-bin-byte is fixed after machine creation"
+      },
+      "path": "/machine",
+      "property": "qfprom-gpu-speed-bin-byte"
+    },
+    {
+      "error": {
+        "class": "GenericError",
+        "desc": "qfprom-gpu-isense-slope-word is fixed after machine creation"
+      },
+      "path": "/machine",
+      "property": "qfprom-gpu-isense-slope-word"
+    }
+  ],
+  "legacy-byte_restore": {
+    "exported": null,
+    "genuine_pre_word_qom_properties": null,
+    "loaded": {
+      "first_postload": {
+        "counters_after": {
+          "cont": 0,
+          "device_mmio": 0,
+          "memory": 0,
+          "qom_get": 12,
+          "qom_set": 0,
+          "qtest": 0,
+          "ram": 0
+        },
+        "counters_before": {
+          "cont": 0,
+          "device_mmio": 0,
+          "memory": 0,
+          "qom_get": 6,
+          "qom_set": 0,
+          "qtest": 0,
+          "ram": 0
+        },
+        "first": {
+          "bound-isense-slope-word": "0x91c35a2d",
+          "bound-speed-bin-byte": "0xa5",
+          "enabled": true
+        },
+        "first_getters": 3,
+        "no_memory_or_cont": true,
+        "repeated": {
+          "bound-isense-slope-word": "0x91c35a2d",
+          "bound-speed-bin-byte": "0xa5",
+          "enabled": true
+        },
+        "repeated_getters": 3
+      },
+      "mapping": {
+        "active_leaves": [
+          [
+            7881104,
+            7881135,
+            "qcom-sm8250-qfprom-gpu.speed-bin-guard"
+          ],
+          [
+            7882176,
+            7882207,
+            "qcom-sm8250-qfprom-gpu.isense-slope-guard"
+          ]
+        ],
+        "decode_guard_bytes": 64,
+        "readable_bytes": 5
+      },
+      "postload_reads": {
+        "decoded_speed_bin": 5,
+        "isense_slope_bytes_le": [
+          45,
+          90,
+          195,
+          145
+        ],
+        "no_rejection_diagnostic": true,
+        "physical_identity_claimed": false,
+        "raw_isense_slope_word": 2445498925,
+        "raw_speed_bin_byte": 165,
+        "reads": [
+          {
+            "command": "readb 0x78419b",
+            "value": 165
+          },
+          {
+            "command": "readb 0x7845c8",
+            "value": 45
+          },
+          {
+            "command": "readb 0x7845c9",
+            "value": 90
+          },
+          {
+            "command": "readb 0x7845ca",
+            "value": 195
+          },
+          {
+            "command": "readb 0x7845cb",
+            "value": 145
+          }
+        ]
+      },
+      "preload": {
+        "counters_after": {
+          "cont": 0,
+          "device_mmio": 0,
+          "memory": 0,
+          "qom_get": 6,
+          "qom_set": 0,
+          "qtest": 0,
+          "ram": 0
+        },
+        "counters_before": {
+          "cont": 0,
+          "device_mmio": 0,
+          "memory": 0,
+          "qom_get": 0,
+          "qom_set": 0,
+          "qtest": 0,
+          "ram": 0
+        },
+        "first": {
+          "bound-isense-slope-word": "0x91c35a2d",
+          "bound-speed-bin-byte": "0xa5",
+          "enabled": true
+        },
+        "first_getters": 3,
+        "no_memory_or_cont": true,
+        "repeated": {
+          "bound-isense-slope-word": "0x91c35a2d",
+          "bound-speed-bin-byte": "0xa5",
+          "enabled": true
+        },
+        "repeated_getters": 3
+      },
+      "query_migrate": {
+        "status": "completed"
+      },
+      "query_status": {
+        "running": false,
+        "status": "prelaunch"
+      },
+      "reset_preserved_configuration": true,
+      "reset_reads": {
+        "decoded_speed_bin": 5,
+        "isense_slope_bytes_le": [
+          45,
+          90,
+          195,
+          145
+        ],
+        "no_rejection_diagnostic": true,
+        "physical_identity_claimed": false,
+        "raw_isense_slope_word": 2445498925,
+        "raw_speed_bin_byte": 165,
+        "reads": [
+          {
+            "command": "readb 0x78419b",
+            "value": 165
+          },
+          {
+            "command": "readb 0x7845c8",
+            "value": 45
+          },
+          {
+            "command": "readb 0x7845c9",
+            "value": 90
+          },
+          {
+            "command": "readb 0x7845ca",
+            "value": 195
+          },
+          {
+            "command": "readb 0x7845cb",
+            "value": 145
+          }
+        ]
+      },
+      "whole_machine_ram_not_loaded_claimed": false
+    }
+  },
+  "legacy-byte_source": {
+    "bytes": 3719800,
+    "file": "legacy-byte-source.mig",
+    "new_word_property_remains_immutable": [
+      {
+        "error": {
+          "class": "GenericError",
+          "desc": "Attempt to set property 'speed-bin-word' on anonymous device (type 'qcom-sm8250-qfprom-gpu') after it was realized"
+        },
+        "path": "/machine/qfprom-gpu",
+        "property": "speed-bin-word"
+      },
+      {
+        "error": {
+          "class": "GenericError",
+          "desc": "qfprom-gpu-speed-bin-word is fixed after machine creation"
+        },
+        "path": "/machine",
+        "property": "qfprom-gpu-speed-bin-word"
+      }
+    ],
+    "query_migrate": {
+      "downtime": 43,
+      "ram": {
+        "dirty-pages-rate": 0,
+        "dirty-sync-count": 2,
+        "dirty-sync-missed-zero-copy": 0,
+        "downtime-bytes": 1187474,
+        "duplicate": 131129,
+        "mbps": 381.5179487179487,
+        "multifd-bytes": 0,
+        "normal": 7,
+        "normal-bytes": 7168,
+        "page-size": 1024,
+        "pages-per-second": 0,
+        "postcopy-bytes": 0,
+        "postcopy-requests": 0,
+        "precopy-bytes": 0,
+        "remaining": 0,
+        "total": 134283264,
+        "transferred": 3719800
+      },
+      "setup-time": 3,
+      "status": "completed",
+      "total-time": 81
+    },
+    "query_status": {
+      "running": false,
+      "status": "postmigrate"
+    },
+    "section": {
+      "all_nine_bytes_verified": true,
+      "fields": [
+        {
+          "bytes": 4,
+          "name": "profile",
+          "offset": 0
+        },
+        {
+          "bytes": 1,
+          "name": "speed_bin",
+          "offset": 4
+        },
+        {
+          "bytes": 4,
+          "name": "isense_slope",
+          "offset": 5
+        }
+      ],
+      "instance_id": 0,
+      "mutable_bytes": 0,
+      "payload_bytes": 9,
+      "payload_hex": "51474601a591c35a2d",
+      "payload_offset": 1256559,
+      "payload_sha256": "5b4590f5fc1cae1af92ff98c6f7faee077b251b100e153b32045f83106858796",
+      "section_name": "qcom-sm8250-qfprom-gpu",
+      "section_type": 4,
+      "version": 1,
+      "whole_machine_payload_oracle_claimed": false
+    },
+    "sha256": "deca1efe3fb3f362a7706d5b1f4d7d2c6ded11435e6119e9dbdea8a29c509b25",
+    "snapshot": {
+      "bound-isense-slope-word": "0x91c35a2d",
+      "bound-speed-bin-byte": "0xa5",
+      "enabled": true
+    },
+    "word_diagnostics_remain_zero": true
+  },
+  "legacy-byte_word_rejection": {
+    "channel_error": null,
+    "diagnostic": "qcom-sm8250-qfprom-gpu: mainline word migration and snapshots are unsupported",
+    "initial_configuration": {
+      "accepted-word-reads": 0,
+      "bound-isense-slope-word": "UNBOUND",
+      "bound-speed-bin-byte": "UNBOUND",
+      "bound-speed-bin-word": "0x89abcdef",
+      "enabled": true,
+      "mainline-word-mode": true,
+      "rejected-word-reads": 0,
+      "rejected-word-writes": 0
+    },
+    "qmp_response": {
+      "id": 18,
+      "return": {}
+    },
+    "source_file": {
+      "bytes": 3719800,
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/word/raw/legacy-byte-source.mig",
+      "sha256": "deca1efe3fb3f362a7706d5b1f4d7d2c6ded11435e6119e9dbdea8a29c509b25",
+      "stat": {
+        "ctime_ns": 1796030790066737530,
+        "device": 60,
+        "inode": 21947244,
+        "mtime_ns": 1796030790066737530
+      }
+    },
+    "source_stream_modified": false,
+    "unrelated_guest_ram_unchanged_claimed": false
+  },
+  "legacy_binary_after": {
+    "bytes": 70632760,
+    "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-d860f432",
+    "sha256": "1b12c5b0490d68abaee34d2aba4f3ea9adc3f79298bdbf09cebdc9385345d5bb",
+    "stat": {
+      "ctime_ns": 1796017532860794446,
+      "device": 60,
+      "inode": 21722722,
+      "mtime_ns": 1796017532826792604
+    }
+  },
+  "legacy_binary_before": {
+    "bytes": 70632760,
+    "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-d860f432",
+    "sha256": "1b12c5b0490d68abaee34d2aba4f3ea9adc3f79298bdbf09cebdc9385345d5bb",
+    "stat": {
+      "ctime_ns": 1796017532860794446,
+      "device": 60,
+      "inode": 21722722,
+      "mtime_ns": 1796017532826792604
+    }
+  },
+  "legacy_comparison_count": 2,
+  "legacy_comparisons": [
+    {
+      "current_to_old_and_export": {
+        "exported": {
+          "bytes": 3719800,
+          "file": "default-off-genuine-old-return.mig",
+          "query_migrate": {
+            "downtime": 36,
+            "ram": {
+              "dirty-pages-rate": 0,
+              "dirty-sync-count": 2,
+              "dirty-sync-missed-zero-copy": 0,
+              "downtime-bytes": 1187474,
+              "duplicate": 131129,
+              "mbps": 407.64931506849314,
+              "multifd-bytes": 0,
+              "normal": 7,
+              "normal-bytes": 7168,
+              "page-size": 1024,
+              "pages-per-second": 0,
+              "postcopy-bytes": 0,
+              "postcopy-requests": 0,
+              "precopy-bytes": 0,
+              "remaining": 0,
+              "total": 134283264,
+              "transferred": 3719800
+            },
+            "setup-time": 11,
+            "status": "completed",
+            "total-time": 84
+          },
+          "query_status": {
+            "running": false,
+            "status": "postmigrate"
+          },
+          "section": {
+            "all_nine_bytes_verified": true,
+            "fields": [
+              {
+                "bytes": 4,
+                "name": "profile",
+                "offset": 0
+              },
+              {
+                "bytes": 1,
+                "name": "speed_bin",
+                "offset": 4
+              },
+              {
+                "bytes": 4,
+                "name": "isense_slope",
+                "offset": 5
+              }
+            ],
+            "instance_id": 0,
+            "mutable_bytes": 0,
+            "payload_bytes": 9,
+            "payload_hex": "514746000000000000",
+            "payload_offset": 1256559,
+            "payload_sha256": "96122c8fe85d55eac8284933e8a2857c3910c76df31a4f54ae1f1b207d8f08e2",
+            "section_name": "qcom-sm8250-qfprom-gpu",
+            "section_type": 4,
+            "version": 1,
+            "whole_machine_payload_oracle_claimed": false
+          },
+          "sha256": "5619178cab51d0f4fe007bd277fe1ac7fa475e92cfdf9e7d7f909abca94c2c79",
+          "snapshot": {
+            "bound-isense-slope-word": "UNBOUND",
+            "bound-speed-bin-byte": "UNBOUND",
+            "enabled": false
+          }
+        },
+        "genuine_pre_word_qom_properties": [
+          "bound-isense-slope-word",
+          "bound-speed-bin-byte",
+          "enabled",
+          "hotpluggable",
+          "hotplugged",
+          "isense-slope-word",
+          "parent_bus",
+          "qcom-sm8250-qfprom-gpu.isense-slope-guard[0]",
+          "qcom-sm8250-qfprom-gpu.speed-bin-guard[0]",
+          "realized",
+          "speed-bin-byte",
+          "type"
+        ],
+        "loaded": {
+          "first_postload": {
+            "counters_after": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 12,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "counters_before": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 6,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "first": {
+              "bound-isense-slope-word": "UNBOUND",
+              "bound-speed-bin-byte": "UNBOUND",
+              "enabled": false
+            },
+            "first_getters": 3,
+            "no_memory_or_cont": true,
+            "repeated": {
+              "bound-isense-slope-word": "UNBOUND",
+              "bound-speed-bin-byte": "UNBOUND",
+              "enabled": false
+            },
+            "repeated_getters": 3
+          },
+          "mapping": {
+            "active_leaves": [],
+            "decode_guard_bytes": 0,
+            "readable_bytes": 0
+          },
+          "postload_reads": [
+            {
+              "command": "readb 0x78419b",
+              "core_diagnostic": [
+                [
+                  "read",
+                  7881115,
+                  1,
+                  "(null)",
+                  "rejected"
+                ]
+              ],
+              "protocol_reply": [
+                "0x0000000000000000"
+              ],
+              "qtest_ok_is_memtx_result": false,
+              "read_error_bytes_used_as_identity": false,
+              "state_unchanged": true
+            },
+            {
+              "command": "readb 0x7845c8",
+              "core_diagnostic": [
+                [
+                  "read",
+                  7882184,
+                  1,
+                  "(null)",
+                  "rejected"
+                ]
+              ],
+              "protocol_reply": [
+                "0x0000000000000000"
+              ],
+              "qtest_ok_is_memtx_result": false,
+              "read_error_bytes_used_as_identity": false,
+              "state_unchanged": true
+            }
+          ],
+          "preload": {
+            "counters_after": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 6,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "counters_before": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 0,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "first": {
+              "bound-isense-slope-word": "UNBOUND",
+              "bound-speed-bin-byte": "UNBOUND",
+              "enabled": false
+            },
+            "first_getters": 3,
+            "no_memory_or_cont": true,
+            "repeated": {
+              "bound-isense-slope-word": "UNBOUND",
+              "bound-speed-bin-byte": "UNBOUND",
+              "enabled": false
+            },
+            "repeated_getters": 3
+          },
+          "query_migrate": {
+            "status": "completed"
+          },
+          "query_status": {
+            "running": false,
+            "status": "prelaunch"
+          },
+          "reset_preserved_configuration": true,
+          "reset_reads": [
+            {
+              "command": "readb 0x78419b",
+              "core_diagnostic": [
+                [
+                  "read",
+                  7881115,
+                  1,
+                  "(null)",
+                  "rejected"
+                ]
+              ],
+              "protocol_reply": [
+                "0x0000000000000000"
+              ],
+              "qtest_ok_is_memtx_result": false,
+              "read_error_bytes_used_as_identity": false,
+              "state_unchanged": true
+            },
+            {
+              "command": "readb 0x7845c8",
+              "core_diagnostic": [
+                [
+                  "read",
+                  7882184,
+                  1,
+                  "(null)",
+                  "rejected"
+                ]
+              ],
+              "protocol_reply": [
+                "0x0000000000000000"
+              ],
+              "qtest_ok_is_memtx_result": false,
+              "read_error_bytes_used_as_identity": false,
+              "state_unchanged": true
+            }
+          ],
+          "whole_machine_ram_not_loaded_claimed": false
+        }
+      },
+      "genuine_old_to_current": {
+        "exported": null,
+        "genuine_pre_word_qom_properties": null,
+        "loaded": {
+          "first_postload": {
+            "counters_after": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 12,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "counters_before": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 6,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "first": {
+              "bound-isense-slope-word": "UNBOUND",
+              "bound-speed-bin-byte": "UNBOUND",
+              "enabled": false
+            },
+            "first_getters": 3,
+            "no_memory_or_cont": true,
+            "repeated": {
+              "bound-isense-slope-word": "UNBOUND",
+              "bound-speed-bin-byte": "UNBOUND",
+              "enabled": false
+            },
+            "repeated_getters": 3
+          },
+          "mapping": {
+            "active_leaves": [],
+            "decode_guard_bytes": 0,
+            "readable_bytes": 0
+          },
+          "postload_reads": [
+            {
+              "command": "readb 0x78419b",
+              "core_diagnostic": [
+                [
+                  "read",
+                  7881115,
+                  1,
+                  "(null)",
+                  "rejected"
+                ]
+              ],
+              "protocol_reply": [
+                "0x0000000000000000"
+              ],
+              "qtest_ok_is_memtx_result": false,
+              "read_error_bytes_used_as_identity": false,
+              "state_unchanged": true
+            },
+            {
+              "command": "readb 0x7845c8",
+              "core_diagnostic": [
+                [
+                  "read",
+                  7882184,
+                  1,
+                  "(null)",
+                  "rejected"
+                ]
+              ],
+              "protocol_reply": [
+                "0x0000000000000000"
+              ],
+              "qtest_ok_is_memtx_result": false,
+              "read_error_bytes_used_as_identity": false,
+              "state_unchanged": true
+            }
+          ],
+          "preload": {
+            "counters_after": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 6,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "counters_before": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 0,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "first": {
+              "bound-isense-slope-word": "UNBOUND",
+              "bound-speed-bin-byte": "UNBOUND",
+              "enabled": false
+            },
+            "first_getters": 3,
+            "no_memory_or_cont": true,
+            "repeated": {
+              "bound-isense-slope-word": "UNBOUND",
+              "bound-speed-bin-byte": "UNBOUND",
+              "enabled": false
+            },
+            "repeated_getters": 3
+          },
+          "query_migrate": {
+            "status": "completed"
+          },
+          "query_status": {
+            "running": false,
+            "status": "prelaunch"
+          },
+          "reset_preserved_configuration": true,
+          "reset_reads": [
+            {
+              "command": "readb 0x78419b",
+              "core_diagnostic": [
+                [
+                  "read",
+                  7881115,
+                  1,
+                  "(null)",
+                  "rejected"
+                ]
+              ],
+              "protocol_reply": [
+                "0x0000000000000000"
+              ],
+              "qtest_ok_is_memtx_result": false,
+              "read_error_bytes_used_as_identity": false,
+              "state_unchanged": true
+            },
+            {
+              "command": "readb 0x7845c8",
+              "core_diagnostic": [
+                [
+                  "read",
+                  7882184,
+                  1,
+                  "(null)",
+                  "rejected"
+                ]
+              ],
+              "protocol_reply": [
+                "0x0000000000000000"
+              ],
+              "qtest_ok_is_memtx_result": false,
+              "read_error_bytes_used_as_identity": false,
+              "state_unchanged": true
+            }
+          ],
+          "whole_machine_ram_not_loaded_claimed": false
+        }
+      },
+      "genuine_old_to_word_rejected": {
+        "channel_error": null,
+        "diagnostic": "qcom-sm8250-qfprom-gpu: mainline word migration and snapshots are unsupported",
+        "initial_configuration": {
+          "accepted-word-reads": 0,
+          "bound-isense-slope-word": "UNBOUND",
+          "bound-speed-bin-byte": "UNBOUND",
+          "bound-speed-bin-word": "0x89abcdef",
+          "enabled": true,
+          "mainline-word-mode": true,
+          "rejected-word-reads": 0,
+          "rejected-word-writes": 0
+        },
+        "qmp_response": {
+          "id": 18,
+          "return": {}
+        },
+        "source_file": {
+          "bytes": 3719800,
+          "path": "/work/continue-91bf/gmu-rpmh-validation-02/word/raw/default-off-genuine-old-return.mig",
+          "sha256": "5619178cab51d0f4fe007bd277fe1ac7fa475e92cfdf9e7d7f909abca94c2c79",
+          "stat": {
+            "ctime_ns": 1796030797400049243,
+            "device": 60,
+            "inode": 21948013,
+            "mtime_ns": 1796030797400049243
+          }
+        },
+        "source_stream_modified": false,
+        "unrelated_guest_ram_unchanged_claimed": false
+      },
+      "mode": "default-off"
+    },
+    {
+      "current_to_old_and_export": {
+        "exported": {
+          "bytes": 3719800,
+          "file": "legacy-byte-genuine-old-return.mig",
+          "query_migrate": {
+            "downtime": 51,
+            "ram": {
+              "dirty-pages-rate": 0,
+              "dirty-sync-count": 2,
+              "dirty-sync-missed-zero-copy": 0,
+              "downtime-bytes": 1187474,
+              "duplicate": 131129,
+              "mbps": 306.7876288659794,
+              "multifd-bytes": 0,
+              "normal": 7,
+              "normal-bytes": 7168,
+              "page-size": 1024,
+              "pages-per-second": 0,
+              "postcopy-bytes": 0,
+              "postcopy-requests": 0,
+              "precopy-bytes": 0,
+              "remaining": 0,
+              "total": 134283264,
+              "transferred": 3719800
+            },
+            "setup-time": 3,
+            "status": "completed",
+            "total-time": 100
+          },
+          "query_status": {
+            "running": false,
+            "status": "postmigrate"
+          },
+          "section": {
+            "all_nine_bytes_verified": true,
+            "fields": [
+              {
+                "bytes": 4,
+                "name": "profile",
+                "offset": 0
+              },
+              {
+                "bytes": 1,
+                "name": "speed_bin",
+                "offset": 4
+              },
+              {
+                "bytes": 4,
+                "name": "isense_slope",
+                "offset": 5
+              }
+            ],
+            "instance_id": 0,
+            "mutable_bytes": 0,
+            "payload_bytes": 9,
+            "payload_hex": "51474601a591c35a2d",
+            "payload_offset": 1256559,
+            "payload_sha256": "5b4590f5fc1cae1af92ff98c6f7faee077b251b100e153b32045f83106858796",
+            "section_name": "qcom-sm8250-qfprom-gpu",
+            "section_type": 4,
+            "version": 1,
+            "whole_machine_payload_oracle_claimed": false
+          },
+          "sha256": "deca1efe3fb3f362a7706d5b1f4d7d2c6ded11435e6119e9dbdea8a29c509b25",
+          "snapshot": {
+            "bound-isense-slope-word": "0x91c35a2d",
+            "bound-speed-bin-byte": "0xa5",
+            "enabled": true
+          }
+        },
+        "genuine_pre_word_qom_properties": [
+          "bound-isense-slope-word",
+          "bound-speed-bin-byte",
+          "enabled",
+          "hotpluggable",
+          "hotplugged",
+          "isense-slope-word",
+          "parent_bus",
+          "qcom-sm8250-qfprom-gpu.isense-slope-guard[0]",
+          "qcom-sm8250-qfprom-gpu.speed-bin-guard[0]",
+          "realized",
+          "speed-bin-byte",
+          "type"
+        ],
+        "loaded": {
+          "first_postload": {
+            "counters_after": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 12,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "counters_before": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 6,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "first": {
+              "bound-isense-slope-word": "0x91c35a2d",
+              "bound-speed-bin-byte": "0xa5",
+              "enabled": true
+            },
+            "first_getters": 3,
+            "no_memory_or_cont": true,
+            "repeated": {
+              "bound-isense-slope-word": "0x91c35a2d",
+              "bound-speed-bin-byte": "0xa5",
+              "enabled": true
+            },
+            "repeated_getters": 3
+          },
+          "mapping": {
+            "active_leaves": [
+              [
+                7881104,
+                7881135,
+                "qcom-sm8250-qfprom-gpu.speed-bin-guard"
+              ],
+              [
+                7882176,
+                7882207,
+                "qcom-sm8250-qfprom-gpu.isense-slope-guard"
+              ]
+            ],
+            "decode_guard_bytes": 64,
+            "readable_bytes": 5
+          },
+          "postload_reads": {
+            "decoded_speed_bin": 5,
+            "isense_slope_bytes_le": [
+              45,
+              90,
+              195,
+              145
+            ],
+            "no_rejection_diagnostic": true,
+            "physical_identity_claimed": false,
+            "raw_isense_slope_word": 2445498925,
+            "raw_speed_bin_byte": 165,
+            "reads": [
+              {
+                "command": "readb 0x78419b",
+                "value": 165
+              },
+              {
+                "command": "readb 0x7845c8",
+                "value": 45
+              },
+              {
+                "command": "readb 0x7845c9",
+                "value": 90
+              },
+              {
+                "command": "readb 0x7845ca",
+                "value": 195
+              },
+              {
+                "command": "readb 0x7845cb",
+                "value": 145
+              }
+            ]
+          },
+          "preload": {
+            "counters_after": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 6,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "counters_before": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 0,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "first": {
+              "bound-isense-slope-word": "0x91c35a2d",
+              "bound-speed-bin-byte": "0xa5",
+              "enabled": true
+            },
+            "first_getters": 3,
+            "no_memory_or_cont": true,
+            "repeated": {
+              "bound-isense-slope-word": "0x91c35a2d",
+              "bound-speed-bin-byte": "0xa5",
+              "enabled": true
+            },
+            "repeated_getters": 3
+          },
+          "query_migrate": {
+            "status": "completed"
+          },
+          "query_status": {
+            "running": false,
+            "status": "prelaunch"
+          },
+          "reset_preserved_configuration": true,
+          "reset_reads": {
+            "decoded_speed_bin": 5,
+            "isense_slope_bytes_le": [
+              45,
+              90,
+              195,
+              145
+            ],
+            "no_rejection_diagnostic": true,
+            "physical_identity_claimed": false,
+            "raw_isense_slope_word": 2445498925,
+            "raw_speed_bin_byte": 165,
+            "reads": [
+              {
+                "command": "readb 0x78419b",
+                "value": 165
+              },
+              {
+                "command": "readb 0x7845c8",
+                "value": 45
+              },
+              {
+                "command": "readb 0x7845c9",
+                "value": 90
+              },
+              {
+                "command": "readb 0x7845ca",
+                "value": 195
+              },
+              {
+                "command": "readb 0x7845cb",
+                "value": 145
+              }
+            ]
+          },
+          "whole_machine_ram_not_loaded_claimed": false
+        }
+      },
+      "genuine_old_to_current": {
+        "exported": null,
+        "genuine_pre_word_qom_properties": null,
+        "loaded": {
+          "first_postload": {
+            "counters_after": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 12,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "counters_before": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 6,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "first": {
+              "bound-isense-slope-word": "0x91c35a2d",
+              "bound-speed-bin-byte": "0xa5",
+              "enabled": true
+            },
+            "first_getters": 3,
+            "no_memory_or_cont": true,
+            "repeated": {
+              "bound-isense-slope-word": "0x91c35a2d",
+              "bound-speed-bin-byte": "0xa5",
+              "enabled": true
+            },
+            "repeated_getters": 3
+          },
+          "mapping": {
+            "active_leaves": [
+              [
+                7881104,
+                7881135,
+                "qcom-sm8250-qfprom-gpu.speed-bin-guard"
+              ],
+              [
+                7882176,
+                7882207,
+                "qcom-sm8250-qfprom-gpu.isense-slope-guard"
+              ]
+            ],
+            "decode_guard_bytes": 64,
+            "readable_bytes": 5
+          },
+          "postload_reads": {
+            "decoded_speed_bin": 5,
+            "isense_slope_bytes_le": [
+              45,
+              90,
+              195,
+              145
+            ],
+            "no_rejection_diagnostic": true,
+            "physical_identity_claimed": false,
+            "raw_isense_slope_word": 2445498925,
+            "raw_speed_bin_byte": 165,
+            "reads": [
+              {
+                "command": "readb 0x78419b",
+                "value": 165
+              },
+              {
+                "command": "readb 0x7845c8",
+                "value": 45
+              },
+              {
+                "command": "readb 0x7845c9",
+                "value": 90
+              },
+              {
+                "command": "readb 0x7845ca",
+                "value": 195
+              },
+              {
+                "command": "readb 0x7845cb",
+                "value": 145
+              }
+            ]
+          },
+          "preload": {
+            "counters_after": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 6,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "counters_before": {
+              "cont": 0,
+              "device_mmio": 0,
+              "memory": 0,
+              "qom_get": 0,
+              "qom_set": 0,
+              "qtest": 0,
+              "ram": 0
+            },
+            "first": {
+              "bound-isense-slope-word": "0x91c35a2d",
+              "bound-speed-bin-byte": "0xa5",
+              "enabled": true
+            },
+            "first_getters": 3,
+            "no_memory_or_cont": true,
+            "repeated": {
+              "bound-isense-slope-word": "0x91c35a2d",
+              "bound-speed-bin-byte": "0xa5",
+              "enabled": true
+            },
+            "repeated_getters": 3
+          },
+          "query_migrate": {
+            "status": "completed"
+          },
+          "query_status": {
+            "running": false,
+            "status": "prelaunch"
+          },
+          "reset_preserved_configuration": true,
+          "reset_reads": {
+            "decoded_speed_bin": 5,
+            "isense_slope_bytes_le": [
+              45,
+              90,
+              195,
+              145
+            ],
+            "no_rejection_diagnostic": true,
+            "physical_identity_claimed": false,
+            "raw_isense_slope_word": 2445498925,
+            "raw_speed_bin_byte": 165,
+            "reads": [
+              {
+                "command": "readb 0x78419b",
+                "value": 165
+              },
+              {
+                "command": "readb 0x7845c8",
+                "value": 45
+              },
+              {
+                "command": "readb 0x7845c9",
+                "value": 90
+              },
+              {
+                "command": "readb 0x7845ca",
+                "value": 195
+              },
+              {
+                "command": "readb 0x7845cb",
+                "value": 145
+              }
+            ]
+          },
+          "whole_machine_ram_not_loaded_claimed": false
+        }
+      },
+      "genuine_old_to_word_rejected": {
+        "channel_error": null,
+        "diagnostic": "qcom-sm8250-qfprom-gpu: mainline word migration and snapshots are unsupported",
+        "initial_configuration": {
+          "accepted-word-reads": 0,
+          "bound-isense-slope-word": "UNBOUND",
+          "bound-speed-bin-byte": "UNBOUND",
+          "bound-speed-bin-word": "0x89abcdef",
+          "enabled": true,
+          "mainline-word-mode": true,
+          "rejected-word-reads": 0,
+          "rejected-word-writes": 0
+        },
+        "qmp_response": {
+          "id": 18,
+          "return": {}
+        },
+        "source_file": {
+          "bytes": 3719800,
+          "path": "/work/continue-91bf/gmu-rpmh-validation-02/word/raw/legacy-byte-genuine-old-return.mig",
+          "sha256": "deca1efe3fb3f362a7706d5b1f4d7d2c6ded11435e6119e9dbdea8a29c509b25",
+          "stat": {
+            "ctime_ns": 1796030800806194025,
+            "device": 60,
+            "inode": 21948898,
+            "mtime_ns": 1796030800806194025
+          }
+        },
+        "source_stream_modified": false,
+        "unrelated_guest_ram_unchanged_claimed": false
+      },
+      "mode": "legacy-byte"
+    }
+  ],
+  "loadvm_rejection": {
+    "hmp_response": "Error: error while loading state for instance 0x0 of device 'qcom-sm8250-qfprom-gpu': pre load hook failed for: 'qcom-sm8250-qfprom-gpu', version_id: 1, minimum version_id: 1: qcom-sm8250-qfprom-gpu: mainline word migration and snapshots are unsupported\r\n",
+    "unrelated_ram_unchanged_claimed": false
+  },
+  "mapping": [
+    [
+      7881104,
+      7881135,
+      "qcom-sm8250-qfprom-gpu.speed-bin-guard"
+    ]
+  ],
+  "native_kernel_executed": false,
+  "native_value_selected": false,
+  "only_migratable": {
+    "diagnostic": "qcom-sm8250-qfprom-gpu: mainline word migration and snapshots are unsupported",
+    "exit": 1,
+    "name": "only-migratable-rejected",
+    "protocols_not_opened": true
+  },
+  "outgoing_rejection": {
+    "error": {
+      "class": "GenericError",
+      "desc": "qcom-sm8250-qfprom-gpu: mainline word migration and snapshots are unsupported"
+    },
+    "id": 1644
+  },
+  "passed": true,
+  "physical_fuse_capture": false,
+  "preserved_read_after_rejections": {
+    "address": 7881112,
+    "after": {
+      "accepted-word-reads": 2,
+      "bound-isense-slope-word": "UNBOUND",
+      "bound-speed-bin-byte": "UNBOUND",
+      "bound-speed-bin-word": "0x89abcdef",
+      "enabled": true,
+      "mainline-word-mode": true,
+      "rejected-word-reads": 50,
+      "rejected-word-writes": 26
+    },
+    "decoded_speed_bin": 4,
+    "value": 2309737967,
+    "width": 4
+  },
+  "processes": [
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 79,
+        "memory": 84,
+        "qom_get": 1632,
+        "qom_set": 15,
+        "qtest": 84,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 187119
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 1354
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "component",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395370,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 6190,
+          "complete_after_actual_wait": true,
+          "sha256": "5ec01ea3e3d643833481b73d16c7c55bec9f815ab427d69bf16cbbcda8046144"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "decimal-word",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395550,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 171,
+          "complete_after_actual_wait": true,
+          "sha256": "b1f1ae5894003beeb05e12c80cf3a2b2a2f9f7661f6ebb80cf2e341148ea44aa"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 2,
+        "memory": 4,
+        "qom_get": 45,
+        "qom_set": 0,
+        "qtest": 4,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 139068
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 88
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "default-off-genuine-old",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395707,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 292,
+          "complete_after_actual_wait": true,
+          "sha256": "cbea8a56f0284e0c953164b0a15ae68606d8a378f5ca02ebd6a4c15138d80fd4"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 2,
+        "memory": 4,
+        "qom_get": 47,
+        "qom_set": 0,
+        "qtest": 4,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 136390
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 88
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "default-off-old-to-current",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395720,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 292,
+          "complete_after_actual_wait": true,
+          "sha256": "cbea8a56f0284e0c953164b0a15ae68606d8a378f5ca02ebd6a4c15138d80fd4"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 16,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 620
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "default-off-old-to-word",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395732,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 321,
+          "complete_after_actual_wait": true,
+          "sha256": "35fb891b7b388cda4123e8973168458bed8042894632e57afcc0e4810f6445f1"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 30
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 2,
+        "memory": 4,
+        "qom_get": 47,
+        "qom_set": 0,
+        "qtest": 4,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 136389
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 88
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "default-off-receiver",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395637,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 292,
+          "complete_after_actual_wait": true,
+          "sha256": "cbea8a56f0284e0c953164b0a15ae68606d8a378f5ca02ebd6a4c15138d80fd4"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 2,
+        "memory": 2,
+        "qom_get": 110,
+        "qom_set": 2,
+        "qtest": 2,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 73618
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 44
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "default-off-source",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395608,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 146,
+          "complete_after_actual_wait": true,
+          "sha256": "1b6dfc49342fc7f371451b2f3f15c128daeecb1ab96b6d7ada185fd5d844d296"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 16,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 620
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "default-off-word-incoming",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395649,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 321,
+          "complete_after_actual_wait": true,
+          "sha256": "35fb891b7b388cda4123e8973168458bed8042894632e57afcc0e4810f6445f1"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 30
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "disabled-word",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395418,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 89,
+          "complete_after_actual_wait": true,
+          "sha256": "646d9a240682bc8aa9b5152bedf7ff47e219077205291c068aa44a60968a507b"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "empty-word",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395429,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 171,
+          "complete_after_actual_wait": true,
+          "sha256": "b1f1ae5894003beeb05e12c80cf3a2b2a2f9f7661f6ebb80cf2e341148ea44aa"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 1,
+        "memory": 1,
+        "qom_get": 32,
+        "qom_set": 0,
+        "qtest": 1,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 1224
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 22
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "explicit-complete-all-ones",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395406,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 1,
+        "memory": 1,
+        "qom_get": 32,
+        "qom_set": 0,
+        "qtest": 1,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 1224
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 22
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "explicit-complete-zero",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395394,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "invalid-digit",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395495,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 171,
+          "complete_after_actual_wait": true,
+          "sha256": "b1f1ae5894003beeb05e12c80cf3a2b2a2f9f7661f6ebb80cf2e341148ea44aa"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "leading-space",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395517,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 171,
+          "complete_after_actual_wait": true,
+          "sha256": "b1f1ae5894003beeb05e12c80cf3a2b2a2f9f7661f6ebb80cf2e341148ea44aa"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 2,
+        "memory": 10,
+        "qom_get": 21,
+        "qom_set": 0,
+        "qtest": 10,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 139233
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 220
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "legacy-byte-genuine-old",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395744,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 2,
+        "memory": 10,
+        "qom_get": 23,
+        "qom_set": 0,
+        "qtest": 10,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 136046
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 220
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "legacy-byte-old-to-current",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395757,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 16,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 620
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "legacy-byte-old-to-word",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395769,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 321,
+          "complete_after_actual_wait": true,
+          "sha256": "35fb891b7b388cda4123e8973168458bed8042894632e57afcc0e4810f6445f1"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 30
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 2,
+        "memory": 10,
+        "qom_get": 23,
+        "qom_set": 0,
+        "qtest": 10,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 136002
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 220
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "legacy-byte-receiver",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395661,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 1,
+        "memory": 5,
+        "qom_get": 78,
+        "qom_set": 2,
+        "qtest": 5,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 72258
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 110
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "legacy-byte-source",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395624,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 16,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 620
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "legacy-byte-word-incoming",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395673,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 321,
+          "complete_after_actual_wait": true,
+          "sha256": "35fb891b7b388cda4123e8973168458bed8042894632e57afcc0e4810f6445f1"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 30
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "missing-prefix",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395462,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 171,
+          "complete_after_actual_wait": true,
+          "sha256": "b1f1ae5894003beeb05e12c80cf3a2b2a2f9f7661f6ebb80cf2e341148ea44aa"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "negative-word",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395506,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 171,
+          "complete_after_actual_wait": true,
+          "sha256": "b1f1ae5894003beeb05e12c80cf3a2b2a2f9f7661f6ebb80cf2e341148ea44aa"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "only-migratable-rejected",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395594,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 163,
+          "complete_after_actual_wait": true,
+          "sha256": "113616826ae81c3357fdf8a23614e526a519ab97069023fd1656880edafa9cbd"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "overflow-word",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395451,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 171,
+          "complete_after_actual_wait": true,
+          "sha256": "b1f1ae5894003beeb05e12c80cf3a2b2a2f9f7661f6ebb80cf2e341148ea44aa"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 1,
+        "memory": 1,
+        "qom_get": 32,
+        "qom_set": 0,
+        "qtest": 1,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 1224
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 22
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "second-complete-word",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395382,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "short-word",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395440,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 171,
+          "complete_after_actual_wait": true,
+          "sha256": "b1f1ae5894003beeb05e12c80cf3a2b2a2f9f7661f6ebb80cf2e341148ea44aa"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 32,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 1621
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "snapshot-rejections",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395691,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "trailing-space",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395528,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 171,
+          "complete_after_actual_wait": true,
+          "sha256": "b1f1ae5894003beeb05e12c80cf3a2b2a2f9f7661f6ebb80cf2e341148ea44aa"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "unbound-word",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395539,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 171,
+          "complete_after_actual_wait": true,
+          "sha256": "b1f1ae5894003beeb05e12c80cf3a2b2a2f9f7661f6ebb80cf2e341148ea44aa"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "uppercase-digit",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395484,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 171,
+          "complete_after_actual_wait": true,
+          "sha256": "b1f1ae5894003beeb05e12c80cf3a2b2a2f9f7661f6ebb80cf2e341148ea44aa"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "uppercase-prefix",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395473,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 171,
+          "complete_after_actual_wait": true,
+          "sha256": "b1f1ae5894003beeb05e12c80cf3a2b2a2f9f7661f6ebb80cf2e341148ea44aa"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "word-plus-both",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395583,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 133,
+          "complete_after_actual_wait": true,
+          "sha256": "b92cd1cf3ad03eb93d5bf926e37b796030a52e1650fa40e119dc5385b91bed62"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "word-plus-byte",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395561,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 133,
+          "complete_after_actual_wait": true,
+          "sha256": "b92cd1cf3ad03eb93d5bf926e37b796030a52e1650fa40e119dc5385b91bed62"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "word-plus-slope",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395572,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 133,
+          "complete_after_actual_wait": true,
+          "sha256": "b92cd1cf3ad03eb93d5bf926e37b796030a52e1650fa40e119dc5385b91bed62"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    }
+  ],
+  "qtest_ok_is_memtx_result": false,
+  "reset_read": {
+    "address": 7881112,
+    "after": {
+      "accepted-word-reads": 1,
+      "bound-isense-slope-word": "UNBOUND",
+      "bound-speed-bin-byte": "UNBOUND",
+      "bound-speed-bin-word": "0x89abcdef",
+      "enabled": true,
+      "mainline-word-mode": true,
+      "rejected-word-reads": 0,
+      "rejected-word-writes": 0
+    },
+    "decoded_speed_bin": 4,
+    "value": 2309737967,
+    "width": 4
+  },
+  "retained_fixture_sha256": "72398647440424d1d8ea826c44c2ba8d20c0e0e3c773b6fff70e70712ca8a5be",
+  "runtime_seconds": 26.83099588000914,
+  "savevm_rejection": "Error: qcom-sm8250-qfprom-gpu: mainline word migration and snapshots are unsupported\r\n",
+  "schema": "tb371fc-qfprom-mainline-word-compiled-v1",
+  "snapshot_image_create": {
+    "child_reaped": true,
+    "exit": 0
+  },
+  "synthetic_complete_words": [
+    "0x89abcdef",
+    "0x76543210",
+    "0x00000000",
+    "0xffffffff"
+  ],
+  "test_after": {
+    "bytes": 29325,
+    "path": "/work/continue-91bf/qfprom-word-repo/tb371fc/tests/test_qfprom_gpu_word.py",
+    "sha256": "a32386b518a6813638d7c2064209b20bb01817d30eb8d1a5825a49b66d823ce2",
+    "stat": {
+      "ctime_ns": 1796021414393487103,
+      "device": 60,
+      "inode": 21831981,
+      "mtime_ns": 1796021414393487103
+    }
+  },
+  "test_before": {
+    "bytes": 29325,
+    "path": "/work/continue-91bf/qfprom-word-repo/tb371fc/tests/test_qfprom_gpu_word.py",
+    "sha256": "a32386b518a6813638d7c2064209b20bb01817d30eb8d1a5825a49b66d823ce2",
+    "stat": {
+      "ctime_ns": 1796021414393487103,
+      "device": 60,
+      "inode": 21831981,
+      "mtime_ns": 1796021414393487103
+    }
+  },
+  "test_oracle_reads_device_implementation": false,
+  "unmapped": [
+    {
+      "address": 7881103,
+      "core_diagnostic": [
+        [
+          "read",
+          7881103,
+          1,
+          "(null)",
+          "rejected"
+        ]
+      ],
+      "device_counters_unchanged": true,
+      "error_bytes_used_as_identity": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "address": 7881136,
+      "core_diagnostic": [
+        [
+          "read",
+          7881136,
+          1,
+          "(null)",
+          "rejected"
+        ]
+      ],
+      "device_counters_unchanged": true,
+      "error_bytes_used_as_identity": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "address": 7881472,
+      "core_diagnostic": [
+        [
+          "read",
+          7881472,
+          1,
+          "(null)",
+          "rejected"
+        ]
+      ],
+      "device_counters_unchanged": true,
+      "error_bytes_used_as_identity": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "address": 7882184,
+      "core_diagnostic": [
+        [
+          "read",
+          7882184,
+          1,
+          "(null)",
+          "rejected"
+        ]
+      ],
+      "device_counters_unchanged": true,
+      "error_bytes_used_as_identity": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    },
+    {
+      "address": 7882187,
+      "core_diagnostic": [
+        [
+          "read",
+          7882187,
+          1,
+          "(null)",
+          "rejected"
+        ]
+      ],
+      "device_counters_unchanged": true,
+      "error_bytes_used_as_identity": false,
+      "reply": [
+        "0x0000000000000000"
+      ]
+    }
+  ]
+}

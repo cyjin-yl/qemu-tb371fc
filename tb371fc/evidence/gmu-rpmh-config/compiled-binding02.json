@@ -1,0 +1,38 @@
+{
+  "archive": {
+    "bytes": 70687664,
+    "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-f7c481a7",
+    "sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2",
+    "stat": {
+      "ctime_ns": 1796029752337004108,
+      "dev": 60,
+      "ino": 21942359,
+      "mode": 365,
+      "mtime_ns": 1796029752304002736,
+      "size": 70687664
+    }
+  },
+  "binary_hash_provenance": "Actual build03 receipt fullhash; preparation checks fresh exact stat. Execution independently fullhashes the archive and every pinned input.",
+  "build_receipt": {
+    "bytes": 22896,
+    "path": "/work/continue-91bf/gmu-rpmh-build03/result.json",
+    "sha256": "b05fe404ea09a1b69537df731d1371623718f8d4456bdba55af11b4955c7885a"
+  },
+  "complete": true,
+  "expected": {
+    "gmu_checks": 24,
+    "gmu_legacy_comparisons": 2,
+    "gmu_processes": 12,
+    "legacy_checks": 39,
+    "legacy_processes": 39,
+    "word_checks": 35,
+    "word_legacy_comparisons": 2,
+    "word_processes": 34
+  },
+  "preparation_only": true,
+  "qemu_validation_started": false,
+  "schema": "tb371fc-gmu-rpmh-validation-binding-v1",
+  "source_commit": "f7c481a7f1a1a0896e56f7b3bd03866422b8ad5a",
+  "source_tree": "834f48033c075aadd3c81afbe8a10c8a2ca75f17",
+  "wrapper_sha256": "cd3d148387f1d30d41d81f7899036552cd350beff331b41c91fa6b7253115d92"
+}

@@ -1,0 +1,14 @@
+--- fixture01/test_gmu_rpmh_config.py
++++ fixture02/test_gmu_rpmh_config.py
+@@ -278,9 +278,9 @@
+     (r.directory / "active-memory-map.txt").write_text(text)
+     # GMU already aliases the physical RSCC range into its private address
+     # space. Only the AP system FlatView establishes these two physical owners.
+-    views = re.split(r"(?m)^FlatView #[0-9]+\n", text)
++    views = re.split(r"(?m)^FlatView #[0-9]+\r?\n", text)
+     system = [view for view in views
+-              if re.search(r'(?m)^ AS "memory", root: system$', view)]
++              if re.search(r'(?m)^ AS "memory", root: system\r?$', view)]
+     assert len(system) == 1, "Exactly one AP system FlatView is required"
+     leaves = {(int(a, 16), int(b, 16), name) for a, b, name in re.findall(
+         r"([0-9a-fA-F]+)-([0-9a-fA-F]+) .*: (rscc-config|pdc-config)(?:\s|$)",

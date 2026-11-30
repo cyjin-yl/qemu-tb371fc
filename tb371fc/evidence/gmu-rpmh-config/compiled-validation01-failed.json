@@ -1,0 +1,188 @@
+{
+  "automatic_retries": 0,
+  "error": "Traceback (most recent call last):\n  File \"/work/continue-91bf/gmu-rpmh-config-fixture/execute_compiled.py\", line 458, in main\n    execution = run_owned(name, argv, stage, env, LIMITS, end, emit)\n  File \"/work/continue-91bf/gmu-rpmh-config-fixture/execute_compiled.py\", line 278, in run_owned\n    raise RuntimeError(f\"{name}: exit {row['exit_code']}\")\nRuntimeError: gmu-config: exit 1\n",
+  "finished_utc": "2026-11-30T09:20:06.769659+00:00",
+  "forced_cleanup": false,
+  "input_before": {
+    "binary": {
+      "bytes": 70687664,
+      "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-f7c481a7",
+      "sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2",
+      "stat": {
+        "ctime_ns": 1796029752337004108,
+        "dev": 60,
+        "ino": 21942359,
+        "mode": 365,
+        "mtime_ns": 1796029752304002736,
+        "size": 70687664
+      }
+    },
+    "binding": {
+      "bytes": 1331,
+      "path": "/work/continue-91bf/gmu-rpmh-config-fixture/binding.build03.json",
+      "sha256": "500f33c7d0908e894da0f5f2ee114ed98eca6e0996e5764f99b4af56112027cf",
+      "stat": {
+        "ctime_ns": 1796029978130389754,
+        "dev": 60,
+        "ino": 21944852,
+        "mode": 420,
+        "mtime_ns": 1796029978130389754,
+        "size": 1331
+      }
+    },
+    "build_receipt": {
+      "bytes": 22896,
+      "path": "/work/continue-91bf/gmu-rpmh-build03/result.json",
+      "sha256": "b05fe404ea09a1b69537df731d1371623718f8d4456bdba55af11b4955c7885a",
+      "stat": {
+        "ctime_ns": 1796029752462009304,
+        "dev": 60,
+        "ino": 21942360,
+        "mode": 420,
+        "mtime_ns": 1796029752462009304,
+        "size": 22896
+      }
+    },
+    "gmu_fixture": {
+      "bytes": 38451,
+      "path": "/work/continue-91bf/gmu-rpmh-config-fixture/test_gmu_rpmh_config.py",
+      "sha256": "30de336b5cdc3c0f53aba26ac1a9f7b88e6e8621723c5e2d9a1a2175aa4ead55",
+      "stat": {
+        "ctime_ns": 1796028852517693729,
+        "dev": 60,
+        "ino": 21933238,
+        "mode": 420,
+        "mtime_ns": 1796028852517693729,
+        "size": 38451
+      }
+    },
+    "gmu_helper": {
+      "bytes": 16600,
+      "path": "/work/continue-91bf/gmu-rpmh-config-repo/tb371fc/tests/qce_bam_test_transport.py",
+      "sha256": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c",
+      "stat": {
+        "ctime_ns": 1796027628384430340,
+        "dev": 60,
+        "ino": 21905686,
+        "mode": 493,
+        "mtime_ns": 1796027628384430340,
+        "size": 16600
+      }
+    },
+    "legacy_fixture": {
+      "bytes": 33989,
+      "path": "/work/continue-91bf/qfprom-word-repo/tb371fc/tests/test_qfprom_gpu.py",
+      "sha256": "72398647440424d1d8ea826c44c2ba8d20c0e0e3c773b6fff70e70712ca8a5be",
+      "stat": {
+        "ctime_ns": 1796019916982580640,
+        "dev": 60,
+        "ino": 21744672,
+        "mode": 420,
+        "mtime_ns": 1796019916982580640,
+        "size": 33989
+      }
+    },
+    "old_gmu_binary": {
+      "bytes": 70644344,
+      "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-73476350",
+      "sha256": "f2625fdfbca1b3262c800191420610fdfd79712779c46f48d9e1308f60dfa903",
+      "stat": {
+        "ctime_ns": 1796020992547688586,
+        "dev": 60,
+        "ino": 21770470,
+        "mode": 365,
+        "mtime_ns": 1796020992461683938,
+        "size": 70644344
+      }
+    },
+    "old_word_binary": {
+      "bytes": 70632760,
+      "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-d860f432",
+      "sha256": "1b12c5b0490d68abaee34d2aba4f3ea9adc3f79298bdbf09cebdc9385345d5bb",
+      "stat": {
+        "ctime_ns": 1796017532860794446,
+        "dev": 60,
+        "ino": 21722722,
+        "mode": 365,
+        "mtime_ns": 1796017532826792604,
+        "size": 70632760
+      }
+    },
+    "qemu_img": {
+      "bytes": 2534080,
+      "path": "/usr/bin/qemu-img",
+      "sha256": "77a92b0ca43516403064a4d0939f91c38b9ab2447b32e8f66709dcf29432d626",
+      "stat": {
+        "ctime_ns": 1795525039181019576,
+        "dev": 153,
+        "ino": 19042021,
+        "mode": 493,
+        "mtime_ns": 1788026140000000000,
+        "size": 2534080
+      }
+    },
+    "word_fixture": {
+      "bytes": 29325,
+      "path": "/work/continue-91bf/qfprom-word-repo/tb371fc/tests/test_qfprom_gpu_word.py",
+      "sha256": "a32386b518a6813638d7c2064209b20bb01817d30eb8d1a5825a49b66d823ce2",
+      "stat": {
+        "ctime_ns": 1796021414393487103,
+        "dev": 60,
+        "ino": 21831981,
+        "mode": 420,
+        "mtime_ns": 1796021414393487103,
+        "size": 29325
+      }
+    },
+    "word_helper": {
+      "bytes": 16600,
+      "path": "/work/continue-91bf/qfprom-word-repo/tb371fc/tests/qce_bam_test_transport.py",
+      "sha256": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c",
+      "stat": {
+        "ctime_ns": 1796019911518291284,
+        "dev": 60,
+        "ino": 21749592,
+        "mode": 493,
+        "mtime_ns": 1796019911518291284,
+        "size": 16600
+      }
+    },
+    "wrapper": {
+      "bytes": 24024,
+      "path": "/work/continue-91bf/gmu-rpmh-config-fixture/execute_compiled.py",
+      "sha256": "25a0378c8059200e2f94e290b34d3c1419a973b2c610bf23908500b2f6245c7f",
+      "stat": {
+        "ctime_ns": 1796029976414318421,
+        "dev": 60,
+        "ino": 21942639,
+        "mode": 420,
+        "mtime_ns": 1796029976414318421,
+        "size": 24024
+      }
+    }
+  },
+  "limits": {
+    "file_count": 8192,
+    "kill_grace_seconds": 5,
+    "log_bytes": 67108864,
+    "minimum_free_bytes": 536870912,
+    "one_log_bytes": 33554432,
+    "output_bytes": 1073741824,
+    "result_bytes": 4194304,
+    "stage_seconds": 600,
+    "start_free_bytes": 2147483648,
+    "term_grace_seconds": 5,
+    "total_seconds": 1800
+  },
+  "native_guest_executed": false,
+  "passed": false,
+  "schema": "tb371fc-gmu-rpmh-validation-execution-v1",
+  "source_commit": "f7c481a7f1a1a0896e56f7b3bd03866422b8ad5a",
+  "source_tree": "834f48033c075aadd3c81afbe8a10c8a2ca75f17",
+  "stages": [],
+  "started_utc": "2026-11-30T09:20:02.568466+00:00",
+  "subreaper": {
+    "previous_subreaper": false,
+    "subreaper_enabled": true
+  }
+}

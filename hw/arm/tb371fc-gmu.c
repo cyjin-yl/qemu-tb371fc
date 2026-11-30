@@ -22,6 +22,7 @@
 #include "hw/core/qdev-properties.h"
 #include "hw/core/qdev-clock.h"
 #include "migration/vmstate.h"
+#include "migration/blocker.h"
 #include "qapi/error.h"
 #include "qemu/atomic.h"
 #include "qemu/host-utils.h"
@@ -138,6 +139,9 @@ struct TB371FCGMUState {
     bool held_reset;
     bool gpu_busy;
     uint8_t cx_irq_setup;
+    /* Board-only configuration; never part of the legacy v2 wire payload. */
+    bool rpmh_config_reference;
+    Error *rpmh_migration_blocker;
 };
 
 static uint32_t *gmu_reg(TB371FCGMUState *s, uint32_t reg)
@@ -700,11 +704,40 @@ static int gmu_post_load(void *opaque, int version)
     return 0;
 }
 
+static bool gmu_migration_allowed(void *opaque, Error **errp)
+{
+    TB371FCGMUState *s = opaque;
+
+    if (s->rpmh_config_reference) {
+        error_setg(errp, TYPE_TB371FC_GMU
+                   ": gmu-rpmh-config-reference has no migration "
+                   "or snapshot contract");
+        return false;
+    }
+    return true;
+}
+
+void tb371fc_gmu_set_rpmh_config_reference(DeviceState *dev, bool enabled)
+{
+    TB371FCGMUState *s = TB371FC_GMU(dev);
+
+    assert(!dev->realized);
+    s->rpmh_config_reference = enabled;
+}
+
+static bool gmu_rpmh_config_reference(Object *obj, Error **errp)
+{
+    return TB371FC_GMU(obj)->rpmh_config_reference;
+}
+
 static const VMStateDescription vmstate_gmu = {
     .name = TYPE_TB371FC_GMU,
     /* Version 1 had no CX interrupt configuration state. */
     .version_id = 2,
     .minimum_version_id = 2,
+    /* Existing section: old streams also pass through this incoming guard. */
+    .pre_save_errp = gmu_migration_allowed,
+    .pre_load_errp = gmu_migration_allowed,
     .post_load = gmu_post_load,
     .fields = (const VMStateField[]) {
         VMSTATE_UINT32_ARRAY(regs, TB371FCGMUState, GMU_REG_COUNT),
@@ -751,6 +784,12 @@ static void gmu_realize(DeviceState *dev, Error **errp)
     if (!s->smmu || !object_dynamic_cast(OBJECT(s->smmu), TYPE_ARM_SMMUV2)) {
         error_setg(errp, "tb371fc-gmu requires the GPU Arm SMMUv2 link");
         return;
+    }
+    if (s->rpmh_config_reference) {
+        gmu_migration_allowed(s, &s->rpmh_migration_blocker);
+        if (migrate_add_blocker(&s->rpmh_migration_blocker, errp) < 0) {
+            return;
+        }
     }
     kernel_mr = arm_smmuv2_get_dma_mr(s->smmu, 5);
     user_mr = arm_smmuv2_get_dma_mr(s->smmu, 4);
@@ -839,6 +878,8 @@ static void gmu_init(Object *obj)
     clock_set_hz(s->cpuclk, 200000000);
     clock_set_hz(s->refclk, GMU_XO_HZ);
     s->watchdog = timer_new_ns(QEMU_CLOCK_VIRTUAL, gmu_watchdog_expired, s);
+    object_property_add_bool(obj, "rpmh-config-reference",
+                             gmu_rpmh_config_reference, NULL);
     object_property_add_uint64_ptr(obj, "reset-releases", &s->reset_releases,
                                    OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "firmware-status-writes",
@@ -851,10 +892,23 @@ static void gmu_init(Object *obj)
                                    OBJ_PROP_FLAG_READ);
 }
 
+static void gmu_unrealize(DeviceState *dev)
+{
+    TB371FCGMUState *s = TB371FC_GMU(dev);
+
+    if (s->rpmh_migration_blocker) {
+        migrate_del_blocker(&s->rpmh_migration_blocker);
+    }
+}
+
 static void gmu_finalize(Object *obj)
 {
     TB371FCGMUState *s = TB371FC_GMU(obj);
 
+    /* Also release a blocker if realization failed after registration. */
+    if (s->rpmh_migration_blocker) {
+        migrate_del_blocker(&s->rpmh_migration_blocker);
+    }
     timer_free(s->watchdog);
 }
 
@@ -868,6 +922,7 @@ static void gmu_class_init(ObjectClass *oc, const void *data)
     DeviceClass *dc = DEVICE_CLASS(oc);
 
     dc->realize = gmu_realize;
+    dc->unrealize = gmu_unrealize;
     dc->vmsd = &vmstate_gmu;
     dc->desc = "Native A650 Cortex-M3 Graphics Management Unit";
     device_class_set_legacy_reset(dc, gmu_reset);
