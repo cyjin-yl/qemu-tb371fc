@@ -189,7 +189,13 @@ optional additional comparison.
 One AArch64 TCG guest authors the command bytes and all host programming,
 waits for completion, observes MDSS/GIC pending state and acknowledges the
 host IRQ. QTest supplies external fixtures and page tables, never the packet,
-host command writes, readiness or interrupts for that proof. Every created
-QEMU process has explicit cleanup receipts. Test intent and successful
+host command writes, readiness or interrupts for that proof. Every QEMU
+process created by this 27-case entry has explicit cleanup receipts. Test intent and successful
 execution remain separate: only a completed result with pinned source and
 binary identities qualifies the QEMU runtime cases.
+
+The completed [B14 integration qualification](../evidence/dsi-integration-9811-20261130/README.md)
+binds these 26 core and 27 QEMU results to production commit
+`14c60678194de01cafa6a30575656f935bc8bea7`, including the real B10 comparison.
+It also records the retained legacy reset/PLL suites and the SPSS GLINK
+regression separately, with their actual cleanup semantics.

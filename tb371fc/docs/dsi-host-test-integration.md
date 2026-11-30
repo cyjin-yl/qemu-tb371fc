@@ -92,5 +92,20 @@ results. The local execution environment rejected LeakSanitizer under ptrace;
 that failed run is preserved. A separate local run with
 `ASAN_OPTIONS=detect_leaks=0` checked ASan/UBSan with all 26 checks and empty
 stderr, without claiming leak detection. That local option is not set by the
-test or carried into CI. A final integrated build must provide its own
-ASan/UBSan, 27-case QEMU and three-case reset receipts.
+test or carried into CI.
+
+The integrated B14 build now has its own completed
+[qualification receipts](../evidence/dsi-integration-9811-20261130/README.md).
+Production commit `14c60678194de01cafa6a30575656f935bc8bea7` passed the
+26-check core with ASan and UBSan, the 27 QEMU checks, one genuine B10 stream
+comparison, all three legacy reset checks, all 36 legacy PLL checks, and all
+nine SPSS GLINK checks. The actual CT run left `ASAN_OPTIONS`, `LSAN_OPTIONS`
+and `UBSAN_OPTIONS` unset; compiler and core stderr were empty. Build, binary,
+fixture and freeze identities were unchanged across the complete run.
+
+The host and GLINK entries provide explicit QMP quit/reap receipts. The
+retained reset and PLL fixtures use their original `CameraRig.close`
+terminate/wait behavior; their success is not described as QMP-only cleanup.
+Process-priority sampling observed 55 QEMU instances at nice 10 / IO 2:7,
+with no remaining observed identity. It is not a complete event trace: the
+PLL fixture recorded 40 command instances, of which 39 were sampled.

@@ -1,0 +1,17 @@
+{
+  "command": [
+    "aarch64-linux-gnu-gcc",
+    "-nostdlib",
+    "-static",
+    "-no-pie",
+    "-Wl,--build-id=none",
+    "-Wl,-Ttext=0x80200000",
+    "-Wl,-e,_start",
+    "/work/c9di14a/source/tb371fc/tests/fixtures/dsi-host-command.S",
+    "-o",
+    "/work/c9di14a/host/dsi-command.elf"
+  ],
+  "exit_code": 0,
+  "stderr": "",
+  "stdout": ""
+}

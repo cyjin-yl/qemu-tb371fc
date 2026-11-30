@@ -1,0 +1,20 @@
+{
+  "schema": "tb371fc-native05-launcher-v1",
+  "started_epoch": 1796008180.652108,
+  "passed": false,
+  "container_name": "tb371fc-r7-native-display-9811-05",
+  "launch_token": "1796008180652108696",
+  "container_launch_attempted": false,
+  "guest_started_by_this_launcher": false,
+  "forced_container_stop": false,
+  "forced_docker_client_terminate": false,
+  "forced_docker_client_kill": false,
+  "errors": [
+    "Container cleanup verification: RuntimeError: Docker inspection failed: error: no such object: tb371fc-r7-native-display-9811-05"
+  ],
+  "physical_tablet_tested": false,
+  "error": "RuntimeError: Docker inspection failed: error: no such object: tb371fc-r7-native-display-9811-05",
+  "traceback": "Traceback (most recent call last):\n  File \"/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05/launch-native05.py\", line 170, in main\n    require(inspect_container() is None, 'named container already exists; no takeover')\n            ~~~~~~~~~~~~~~~~~^^\n  File \"/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05/launch-native05.py\", line 67, in inspect_container\n    raise RuntimeError('Docker inspection failed: ' + result.stderr.strip())\nRuntimeError: Docker inspection failed: error: no such object: tb371fc-r7-native-display-9811-05\n",
+  "container_absent_after_cleanup": false,
+  "finished_epoch": 1796008180.951923
+}
