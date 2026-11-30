@@ -1,9 +1,10 @@
 # Native A650 execution
 
-For the latest measured geometry comparisons, IR3/SQE corrections, GPU RSC
-service and original GMU startup boundary, see
-[native A650 physical alignment](gpu-physical-alignment.md). The earlier
-binary checkpoints below retain their historical validation scope.
+For the latest original-handler draws, 26/26 physical comparisons and
+measured color conversion, see [native A650 progress on 2026-11-30](gpu-native-progress-20261130.md).
+The [2026-11-29 alignment record](gpu-physical-alignment.md) retains the
+earlier IR3/SDS corrections, GPU RSC service and original GMU startup boundary.
+Earlier binary checkpoints below retain their historical validation scope.
 
 This implementation executes guest A650 SQE/AFUC and IR3 instructions. GPU
 memory transactions use the board's SMMUv2 translation and permissions. It
@@ -37,15 +38,17 @@ precomputed output for the Adreno command stream.
   identifier, HLSQ/PC sequence and actual work completion. Ring exhaustion
   does not generate a fabricated interrupt or timestamp. A DMA fault retains
   any bytes already committed, faults the command and prevents completion.
-- GMU firmware executes on a real Cortex-M3 with ITCM/DTCM, its SMMU streams,
+- GMU firmware executes on QEMU's Cortex-M3 CPU model with ITCM/DTCM, its SMMU streams,
   interrupt registers and watchdog. Firmware-ready and HFI replies are not
   synthesized. Cache maintenance completes against QEMU's coherent memory
   model; there is no independent dirty-line cache in this implementation.
 - A bounded native raster pipeline fetches VFD vertices and VS/FS IR3 programs,
   executes those programs, rasterizes triangle lists, and writes the RB color
   target through the same GPU DMA interface. Its device submission requires
-  the matching native DRAW event sequence. An authored SQE diagnostic has
-  completed this path; the original SQE draw handler still stops earlier.
+  the matching native DRAW event sequence. Both the authored AFUC diagnostic
+  and the captured original CP_DRAW_INDX_OFFSET handler complete this bounded
+  path through an explicit diagnostic bootstrap; authenticated secure startup
+  remains unsupported.
 - The native DPU SSPP source reader decodes linear RGBA/XRGB, crop, stride,
   component order and X/Y flips from the vendor register format. It is a
   tested source-fetch module, not yet a connected DPU/DSI display device.
@@ -56,7 +59,7 @@ Register and instruction contracts were checked against Mesa 25.1.9 and
 the [TB371FC vendor kernel at a fixed revision](https://github.com/tem423/android_kernel_lenovo_tb371fc/tree/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1).
 Private firmware files remain external test inputs.
 
-## Integrated compute and current build
+## Historical integrated compute and build checkpoints
 
 The integrated binary built from local source checkpoint `c1041fb5ec4ac69a19d202c420e45827706d7359`
 has SHA-256 `29d2ce727aa9d2c34ef28ffa65cf9c852861e436a51121f7d3a0f1ee8338ff8d`.
@@ -88,7 +91,7 @@ It adds the raster wiring, portable draw reproduction, SSPP core and GMU
 initialization updates. A successful build does not make the draw test pass.
 Checkpoint `03677b0ff11d0ab7b4a3228f4ba0e41a54fd6573` additionally records the
 authored AFUC diagnostic and an updated comment, with no device logic change.
-The current integrated checkpoint is `d5fde416fb5176f724bbcd6bb55618246cf2e6ad`,
+The historical integrated checkpoint recorded here is `d5fde416fb5176f724bbcd6bb55618246cf2e6ad`,
 binary SHA-256 `03f6e77dad36dfcdcb956b7f8839b8fcc77126696851564f266eb3d4c1d6630a`.
 It includes the optional physical-GPU compute executor, the original driver's
 A650 power inputs in the GMU harness, and the GMU memory-ordering operations
@@ -129,7 +132,7 @@ bootstrap; it never calls the helper protocol directly. Correct output,
 physical-device identity, completed GPU blocks, SMMU fault address and all
 guard bytes must agree.
 
-All four cases passed on the current integrated binary with an actual Intel
+All four cases passed on that historical `03f6e77d` binary with an actual Intel
 Arc A380 (`8086:56a5`, Vulkan physical-device type 2). Each case completed two
 GPU blocks containing seven native ALU instructions, with no backend failure.
 The identical shader first loads its operands from guest RAM; the two input
@@ -160,8 +163,9 @@ padding, write-only targets, denied/unmapped input, and retention of a real
 partial color write before a fault. The initial subset is single-instance,
 automatic-index triangle lists, float4 vertices, one POSITION output, no
 varyings, and linear single-sample RGBA8. Textures, UBWC, MSAA, depth, blending,
-clipping/perspective division and ambiguous rounding ties remain explicit
-unsupported cases. Edge ownership now follows measured A650 single-sample
+clipping/perspective division remain explicit unsupported cases. RGBA8
+conversion follows the [measured finite-input mapping](adreno-a650-unorm8.md),
+including conversion boundaries. Edge ownership follows measured A650 single-sample
 coverage, including clockwise/counterclockwise and shared-edge cases; see
 [the physical comparison](adreno-physical-review.md).
 
@@ -181,16 +185,17 @@ python3 tb371fc/tests/test_adreno_a650_raster_afuc.py \
   --qemu /path/to/qemu-system-aarch64 --out /path/to/new-afuc-results
 ```
 
-This is a native model integration check, not an original-driver acceptance
-test. The authored program intentionally exercises the implemented protocol;
-it cannot establish the missing semantics in the original handler below.
+This is a native model integration check. The original-handler diagnostic
+provides a separate execution path through captured SQE instructions.
 
-The integrated original CP_DRAW_INDX_OFFSET diagnostic does **not** pass.
-It uses GPU addresses above 4 GiB and actual SID 0 / CB2 page tables, but
-stops at original SQE PC `0x267`, instruction `0xa8020025`, attempting a write
-through raw REG_WRITE_ADDR `0x00309e0b`. The target remains unchanged and no
-draw completes. Its reproduction requires complete output and exits with an
-error at this frontier; it is not marked as an expected pass:
+As of 2026-11-30, the integrated original CP_DRAW_INDX_OFFSET diagnostic
+passes, including two consecutive draws and read-only-target faults. It uses
+GPU addresses above 4 GiB and actual SID 0 / CB2 page tables. The former
+failure at SQE PC `0x267`, raw descriptor `0x00309e0b`, is resolved by the
+tagged register-stream and front-end descriptor implementation. All 26
+preserved physical cases also pass through this handler. Its diagnostic
+bootstrap installs the original handler without authenticating secure
+startup; this is not whole-driver startup acceptance:
 
 ```sh
 python3 tb371fc/tests/test_adreno_a650_raster.py \
@@ -199,12 +204,13 @@ python3 tb371fc/tests/test_adreno_a650_raster.py \
   --out /path/to/new-draw-results
 ```
 
-The high control field is not an ordinary register address and cannot simply
-be discarded. The same firmware repeatedly writes CP_MEM_POOL_DBG_DATA and
-VPC_SO_PROG through addresses containing bit 20; ordinary address increment
-would target unrelated registers. Mesa's control-register description leaves
-these flags unspecified. Their complete port/transaction semantics remain
-unimplemented; a single-context test does not resolve that uncertainty.
+The high control field is interpreted explicitly: mode 0 is consecutive
+access, mode 1 holds a fixed register port, and the supported mode 3 draw
+stream assembles and publishes the three native parameters before execution.
+Unknown mode 2, reserved bits, other tagged ports and incomplete transactions
+still fault. [The register-stream report](a650-sqe-register-streams.md)
+contains the independent firmware examples, LABEL sequencing and negative
+tests. Full preemption and concurrent clusters remain unsupported.
 
 ## Actual GMU firmware progress
 

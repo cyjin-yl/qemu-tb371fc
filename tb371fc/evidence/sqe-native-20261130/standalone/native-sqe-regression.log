@@ -1,0 +1,16 @@
+CAPTURED_FIRMWARE version=0x16dd093 steps=188 boundary_PC=0x3c: SETSECURE requires actual secure/ZAP execution (mode 2)
+CP_MEM_WRITE address=0x200000 dwords=1 deny=0 passed
+CP_MEM_WRITE address=0x200000 dwords=2 deny=0 passed
+CP_MEM_WRITE address=0x200000 dwords=3 deny=0 passed
+CP_MEM_WRITE address=0x200000 dwords=4 deny=0 passed
+CP_MEM_WRITE address=0x200000 dwords=5 deny=0 passed
+CP_MEM_WRITE address=0xfffffffc dwords=3 deny=0 passed
+CP_MEM_WRITE address=0x100020000 dwords=3 deny=0 passed
+CP_MEM_WRITE address=0x200000 dwords=3 deny=1 passed
+PKT4 writes, malformed PM4 rejection and fetch permission fault passed
+native preincrement, branch delay and private-pipeline protection passed
+captured CP_SET_DRAW_STATE: native banked RAM, 64-bit bases and partial input passed
+native SDS queue: group cursors, 64-bit carry, DMA denial and underflow passed
+peeked RB/IB/SDS words retain their source across level/group switches
+SDS WAITIN, successful prefetch prefix, and address-wrap rejection passed
+PASS: native SQE instruction tests; secure boot and rendering NOT complete

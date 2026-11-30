@@ -85,6 +85,7 @@ enum {
     CP_IB2_REM_SIZE = 0x092d,
     CP_ALWAYS_ON_COUNTER_LO = 0x0980,
     CP_ALWAYS_ON_COUNTER_HI = 0x0981,
+    PC_DRAW_INITIATOR = 0x9e0b,
     PC_DRAW_CMD = 0x9840,
     PC_DISPATCH_CMD = 0x9841,
     PC_EVENT_CMD = 0x9842,
@@ -148,6 +149,17 @@ struct QcomAdrenoA650State {
     uint8_t event_type;
     uint8_t event_code;
     uint64_t cache_events;
+    /*
+     * One in-flight front-end descriptor is sufficient for the supported
+     * synchronous pipeline. Its three words remain separate from ordinary
+     * register writes until PC_DRAW_CMD consumes the complete descriptor.
+     * A second outstanding draw or any other tagged port is unsupported.
+     */
+    uint32_t frontend_draw[3];
+    uint32_t frontend_draw_words;
+    uint32_t frontend_sequence;
+    bool frontend_draw_published;
+    uint64_t frontend_issued, frontend_skipped, context_rollovers;
     AdrenoSPResult sp_result;
     char *sp_backend;
     char *vulkan_socket;
@@ -583,16 +595,28 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
             return adreno_unknown(s, reg, true, value);
         }
         s->regs[reg] = value;
+        if (reg == PC_DRAW_CMD && s->frontend_draw_words) {
+            if (s->frontend_draw_words != 3 || !s->frontend_draw_published) {
+                return adreno_unknown(s, reg, true, value);
+            }
+            for (unsigned i = 0; i < 3; i++) {
+                s->regs[PC_DRAW_INITIATOR + i] = s->frontend_draw[i];
+            }
+        }
         if (reg == PC_DISPATCH_CMD ? adreno_sp_dispatch(s) :
                                     adreno_raster_dispatch(s)) {
             return -1;
+        }
+        if (reg == PC_DRAW_CMD) {
+            s->frontend_draw_words = 0;
+            s->frontend_draw_published = false;
         }
         s->pipeline_phase = PIPELINE_COMPLETE;
         return 0;
     case HLSQ_EVENT_CMD:
         if (s->event_type == 1 && s->pipeline_phase == PIPELINE_STARTED &&
             value == ((uint32_t)s->event_state_id << 16 | (value & 0x7f)) &&
-            adreno_cache_event(value & 0x7f)) {
+            (adreno_cache_event(value & 0x7f) || (value & 0x7f) == 0x3f)) {
             s->event_code = value & 0x7f;
             s->pipeline_phase = PIPELINE_HLSQ;
         } else if (s->pipeline_phase == PIPELINE_COMPLETE &&
@@ -607,15 +631,24 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
         if (s->event_type == 1 && s->pipeline_phase == PIPELINE_HLSQ &&
             value == ((uint32_t)s->event_state_id << 16 | s->event_code) &&
             !s->faulted && !s->dma_faulted) {
-            /*
-             * This model's accepted SYS memory operations are synchronous and
-             * coherent. There are no dirty CCU lines or pending raster writes:
-             * unsupported work already faulted. Complete only this matching
-             * cache transaction; EVENT_CMD here has neither TS_WRITE nor a
-             * pending-counter decrement, so it emits no timestamp or fence.
-             */
-            smp_mb();
-            s->cache_events++;
+            if (s->event_code == 0x3f) {
+                /*
+                 * LABEL rolls the register context (Mesa's FD_LABEL
+                 * instrlen workaround), not a cache flush. Supported work
+                 * executes synchronously, so both context views contain the
+                 * same preceding writes after this ordered event. Do not
+                 * alter configuration or consume a pending draw descriptor.
+                 */
+                /* The matched CONTEXT_DONE/END below performs the roll. */
+            } else {
+                /*
+                 * Supported SYS-memory work is synchronous/coherent: there
+                 * are no dirty CCU lines or pending raster writes. Neither
+                 * this event nor LABEL has TS_WRITE/counter-decrement bits.
+                 */
+                smp_mb();
+                s->cache_events++;
+            }
             s->pipeline_phase = PIPELINE_COMPLETE;
         } else if (s->pipeline_phase == PIPELINE_HLSQ_DONE &&
                    value == ((uint32_t)s->event_state_id << 16 | 5)) {
@@ -629,6 +662,9 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
         if (s->pipeline_phase != PIPELINE_PC_DONE ||
             value != s->event_state_id) {
             return adreno_unknown(s, reg, true, value);
+        }
+        if (s->event_type == 1 && s->event_code == 0x3f) {
+            s->context_rollovers++;
         }
         s->pipeline_phase = PIPELINE_IDLE;
         s->regs[reg] = value;
@@ -740,6 +776,51 @@ static int adreno_gpu_write(void *opaque, uint32_t reg, uint32_t value)
         return -1;
     }
     return 0;
+}
+
+static int adreno_gpu_frontend_write(void *opaque, uint32_t reg, uint32_t value)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    if (s->faulted || s->dma_faulted || s->frontend_draw_words >= 3 ||
+        reg != PC_DRAW_INITIATOR + s->frontend_draw_words) {
+        return adreno_unknown(s, reg, true, value);
+    }
+    s->frontend_draw[s->frontend_draw_words++] = value;
+    s->sp_state_used = true;
+    return 0;
+}
+
+static int adreno_gpu_draw_control(void *opaque, uint32_t value)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    if (s->faulted || s->dma_faulted) {
+        return -1;
+    }
+    /*
+     * The firmware's preemption save/restore is an inverse pair: it saves
+     * successive draw-sequence deltas, then restores each delta D as 0x30
+     * followed by D-1 skipped entries, in <=255-entry batches (N<<8)|0x20.
+     * Publishing is separate from executing or completing the queued draw.
+     */
+    if (value == 0x30 && s->frontend_draw_words == 3 &&
+        !s->frontend_draw_published && s->pipeline_phase == PIPELINE_IDLE) {
+        s->frontend_sequence++;
+        s->frontend_issued++;
+        s->frontend_draw_published = true;
+        return 0;
+    }
+    if ((value & ~0xff00u) == 0x20) {
+        unsigned count = (value >> 8) & 0xff;
+        count = count ? count : 1;
+        s->frontend_sequence += count;
+        s->frontend_skipped += count;
+        s->sp_state_used = true;
+        return 0;
+    }
+    /* Preemption reset (0x40), malformed batches and partial draws fault. */
+    return adreno_unknown(s, 0x05c, true, value);
 }
 
 static int adreno_gpu_user_write(void *opaque, uint32_t reg, uint32_t value)
@@ -1041,6 +1122,8 @@ static const QcomAdrenoSqeOps adreno_sqe_ops = {
     .mem_write32 = adreno_memory_write,
     .gpu_read32 = adreno_gpu_read,
     .gpu_write32 = adreno_gpu_write,
+    .gpu_frontend_write32 = adreno_gpu_frontend_write,
+    .gpu_draw_control32 = adreno_gpu_draw_control,
     .gpu_user_write32 = adreno_gpu_user_write,
     .fifo_read32 = adreno_fifo_read,
     .pipe_write32 = adreno_pipe_write,
@@ -1070,6 +1153,7 @@ static void adreno_run(void *opaque)
         return;
     case QCOM_ADRENO_SQE_WAIT_INPUT:
         adreno_busy(s, s->pipeline_phase != PIPELINE_IDLE ||
+                       s->frontend_draw_words ||
                        s->regs[CP_RB_RPTR] != s->regs[CP_RB_WPTR]);
         /* The producer's next WPTR write wakes the actual input front end. */
         return;
@@ -1119,6 +1203,10 @@ static void adreno_reset(DeviceState *dev)
     s->pipeline_phase = PIPELINE_IDLE;
     s->event_state_id = 0;
     s->event_type = s->event_code = 0;
+    s->frontend_draw_words = 0;
+    s->frontend_sequence = 0;
+    s->frontend_draw_published = false;
+    memset(s->frontend_draw, 0, sizeof(s->frontend_draw));
     g_clear_pointer(&s->sp_shader, g_free);
     s->sp_shader_bytes = 0;
     /* A CP reset must not masquerade as a shader-register/local-RAM wipe. */
@@ -1237,6 +1325,16 @@ static void adreno_init(Object *obj)
                                    OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "cache-events", &s->cache_events,
                                    OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "context-rollovers",
+                                   &s->context_rollovers, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "frontend-issued-draws",
+                                   &s->frontend_issued, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "frontend-skipped-draws",
+                                   &s->frontend_skipped, OBJ_PROP_FLAG_READ);
+    object_property_add_uint32_ptr(obj, "frontend-sequence",
+                                   &s->frontend_sequence, OBJ_PROP_FLAG_READ);
+    object_property_add_uint32_ptr(obj, "frontend-draw-words",
+                                   &s->frontend_draw_words, OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "sp-dispatches", &s->sp_dispatches,
                                    OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "sp-invocations", &s->sp_invocations,

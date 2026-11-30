@@ -327,9 +327,10 @@ static void strict_geometry_and_limits(void)
     free(f);
 
     f = fixture();
-    u32(f->palette + 4, f32(.5f)); /* 127.5: unverified hardware tie rule. */
-    draw(f, ADRENO_RASTER_COLOR_CONVERSION_FAULT, &r);
-    CHECK(!f->writes);
+    u32(f->palette + 4, f32(.5f)); /* Physical ES3 highp capture: 128. */
+    draw(f, ADRENO_RASTER_COMPLETE, &r);
+    const uint8_t half_green[] = { 255, 128, 0, 255 };
+    check_pixels(f, 0, half_green);
     free(f);
 
     f = fixture();
@@ -434,6 +435,39 @@ static void physical_boundary_coverage(void)
     passed++;
 }
 
+static void physical_unorm8_conversion(void)
+{
+    static const struct {
+        uint32_t words[4];
+        uint8_t rgba[4];
+    } captures[] = {
+#include "fixtures/adreno-a650-unorm8-captures.inc"
+    };
+    for (unsigned n = 0; n < sizeof(captures) / sizeof(captures[0]); n++) {
+        Fixture *f = fixture();
+        AdrenoRasterResult r;
+        for (unsigned i = 0; i < 4; i++) {
+            u32(f->palette + i * 4, captures[n].words[i]);
+        }
+        draw(f, ADRENO_RASTER_COMPLETE, &r);
+        check_pixels(f, 0, captures[n].rgba);
+        CHECK(r.fragments_completed == 4 && r.color_bytes_written == 16);
+        CHECK(f->writes == 4);
+        free(f);
+    }
+    /* The finite conversion extension must keep non-finite values fail-closed. */
+    const uint32_t nonfinite[] = { 0x7f800000, 0xff800000, 0x7fc00001 };
+    for (unsigned i = 0; i < sizeof(nonfinite) / sizeof(nonfinite[0]); i++) {
+        Fixture *f = fixture();
+        AdrenoRasterResult r;
+        u32(f->palette + 4, nonfinite[i]);
+        draw(f, ADRENO_RASTER_COLOR_CONVERSION_FAULT, &r);
+        CHECK(!f->writes && !r.color_bytes_written);
+        free(f);
+    }
+    passed++;
+}
+
 int main(void)
 {
     native_pixels_and_program_changes();
@@ -441,6 +475,7 @@ int main(void)
     unsupported_pipeline_and_shader();
     strict_geometry_and_limits();
     physical_boundary_coverage();
+    physical_unorm8_conversion();
     printf("A650 native raster: %u groups passed; guest float4 vertices, VS/FS IR3, "
            "actual RGBA8 DMA pixels and partial faults; bounded subset, no display claim\n", passed);
     return 0;

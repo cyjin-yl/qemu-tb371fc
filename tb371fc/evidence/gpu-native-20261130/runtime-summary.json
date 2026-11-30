@@ -1,0 +1,290 @@
+{
+  "schema_version": 1,
+  "completed": true,
+  "passed": true,
+  "full_gpu_startup_passed": false,
+  "qemu": "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+  "qemu_sha256": "435ec988e62aab84144b4119a188dd678bd04156fc47ab859122370b56bd7ae9",
+  "build_receipt": "/work/dbd0-gpu-20261130/build002/build.json",
+  "tests": [
+    {
+      "name": "lm-mmio",
+      "argv": [
+        "python3",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/test_gmu_lm_config.py",
+        "--qemu",
+        "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+        "--qemu-sha256",
+        "435ec988e62aab84144b4119a188dd678bd04156fc47ab859122370b56bd7ae9",
+        "--firmware",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_gmu.bin",
+        "--out",
+        "/work/dbd0-r1130b/lm-mmio"
+      ],
+      "test_sha256": "596228c2019905cf36e37d3d1bfd5f853f149a30874b2ee07fe25229b7d0403f",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 1.679
+    },
+    {
+      "name": "lm-migration",
+      "argv": [
+        "python3",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/test_gmu_lm_migration.py",
+        "--qemu",
+        "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+        "--qemu-sha256",
+        "435ec988e62aab84144b4119a188dd678bd04156fc47ab859122370b56bd7ae9",
+        "--legacy-qemu",
+        "/work/native-adreno-cf805-20261129/qemu-system-aarch64-native010",
+        "--legacy-qemu-sha256",
+        "6b58e49c9996193bafd087f0d412e26c5531c45d6a9e57f85b218ddde46071f6",
+        "--out",
+        "/work/dbd0-r1130b/lm-migration"
+      ],
+      "test_sha256": "d5bc54f89d1ff709f40fefd2762fa2a50f9a5acdb48a9400e4d032d66ed023e0",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 7.055
+    },
+    {
+      "name": "gmu-default-frontier",
+      "argv": [
+        "python3",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/test_gmu_core_fw_start.py",
+        "--qemu",
+        "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+        "--qemu-sha256",
+        "435ec988e62aab84144b4119a188dd678bd04156fc47ab859122370b56bd7ae9",
+        "--firmware",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_gmu.bin",
+        "--hfi",
+        "/work/native-gmu-cf805-20261129/hfi-startup-commands.bin",
+        "--cmd-db",
+        "/work/aop-stable-vrm-0a68/stable-vrm.bin",
+        "--timeout",
+        "45",
+        "--out",
+        "/work/dbd0-r1130b/gmu-default"
+      ],
+      "test_sha256": "02ee7505d88b52feead11c42da437c7903caf57324ce32ac88eaf597dfdf15f1",
+      "passed": true,
+      "expected_returncode": 1,
+      "returncode": 1,
+      "frontier_checks": {
+        "no_startup_success": true,
+        "seven_real_acks": true,
+        "guest_fault": true,
+        "not_runner_error_or_timeout": true,
+        "exact_unsupported_read": true,
+        "fault_address": true,
+        "architectural_bus_fault": true,
+        "no_injected_lm_state": true
+      },
+      "firmware_startup_passed": false,
+      "seconds": 1.022
+    },
+    {
+      "name": "gmu-conditional-frontier",
+      "argv": [
+        "python3",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/test_gmu_core_fw_start.py",
+        "--qemu",
+        "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+        "--qemu-sha256",
+        "435ec988e62aab84144b4119a188dd678bd04156fc47ab859122370b56bd7ae9",
+        "--firmware",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_gmu.bin",
+        "--hfi",
+        "/work/native-gmu-cf805-20261129/hfi-startup-commands.bin",
+        "--cmd-db",
+        "/work/aop-stable-vrm-0a68/stable-vrm.bin",
+        "--timeout",
+        "45",
+        "--out",
+        "/work/dbd0-r1130b/gmu-conditional",
+        "--lm-config-initial-state",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/results/gmu-lm-config-20261130/fixture/lm-unconfigured-diagnostic.bin",
+        "--lm-config-initial-state-sha256",
+        "5b786102982eaf11f4ca28f1e83c3ccc6b7ae5e3cf0d3d47cfa3c8161569380e"
+      ],
+      "test_sha256": "02ee7505d88b52feead11c42da437c7903caf57324ce32ac88eaf597dfdf15f1",
+      "passed": true,
+      "expected_returncode": 1,
+      "returncode": 1,
+      "frontier_checks": {
+        "no_startup_success": true,
+        "seven_real_acks": true,
+        "guest_fault": true,
+        "not_runner_error_or_timeout": true,
+        "exact_unsupported_read": true,
+        "fault_address": true,
+        "architectural_bus_fault": true,
+        "explicit_conditional_input": true,
+        "six_original_firmware_stores": true
+      },
+      "firmware_startup_passed": false,
+      "seconds": 0.517
+    },
+    {
+      "name": "gpu-rsc",
+      "argv": [
+        "python3",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/test_rpmh_gpu.py",
+        "--qemu",
+        "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+        "--legacy-qemu",
+        "/work/native-adreno-cf805-20261129/qemu-system-aarch64-native010",
+        "--work-dir",
+        "/work/dbd0-r1130b/gpu-rsc"
+      ],
+      "test_sha256": "b7ae758f854aa01ea33b55ea537b7464711d6019abce0df79e40c314178b588a",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 13.326
+    },
+    {
+      "name": "unorm8-evidence",
+      "argv": [
+        "python3",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/test_adreno_a650_unorm8.py",
+        "--out",
+        "/work/dbd0-r1130b/unorm8-analysis.json"
+      ],
+      "test_sha256": "78544e7e38760d3af7eb76bbc94a1ec06fd9861b62f04b851a378359f9d6a6f8",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 0.734
+    },
+    {
+      "name": "original-physical26",
+      "argv": [
+        "python3",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/test_adreno_a650_physical.py",
+        "--qemu",
+        "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--out",
+        "/work/dbd0-r1130b/original26",
+        "--timeout-per-case",
+        "30"
+      ],
+      "test_sha256": "d4d185a361fd99a0a7fb5e22b14775071db2d6691bbb048ace171014def2ae63",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 25.857
+    },
+    {
+      "name": "original-double",
+      "argv": [
+        "python3",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/fixtures/adreno-a650-triangle.json",
+        "--out",
+        "/work/dbd0-r1130b/double",
+        "--draws",
+        "2"
+      ],
+      "test_sha256": "4b544cf4a1a1602fd815025c851ce1b098f1993e797d6a82ded25d88259f12b1",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 1.777
+    },
+    {
+      "name": "original-label-double",
+      "argv": [
+        "python3",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/fixtures/adreno-a650-triangle.json",
+        "--out",
+        "/work/dbd0-r1130b/label-double",
+        "--draws",
+        "2",
+        "--label-tracking"
+      ],
+      "test_sha256": "4b544cf4a1a1602fd815025c851ce1b098f1993e797d6a82ded25d88259f12b1",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 1.829
+    },
+    {
+      "name": "authored-physical26",
+      "argv": [
+        "python3",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/test_adreno_a650_physical.py",
+        "--qemu",
+        "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+        "--out",
+        "/work/dbd0-r1130b/authored26",
+        "--timeout-per-case",
+        "30"
+      ],
+      "test_sha256": "d4d185a361fd99a0a7fb5e22b14775071db2d6691bbb048ace171014def2ae63",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 30.244
+    },
+    {
+      "name": "authored-readonly",
+      "argv": [
+        "python3",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/test_adreno_a650_raster_afuc.py",
+        "--qemu",
+        "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+        "--fixture",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/fixtures/adreno-a650-triangle.json",
+        "--out",
+        "/work/dbd0-r1130b/authored-ro",
+        "--mode",
+        "readonly"
+      ],
+      "test_sha256": "80fe52ef4b352f3546ffa0178a87cd7d9c91d75c758128b2918852a66a11d215",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 1.071
+    },
+    {
+      "name": "original-compute",
+      "argv": [
+        "python3",
+        "/work/dbd0-gpu-20261130/repo/tb371fc/tests/test_adreno_a650_native.py",
+        "--qemu",
+        "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--out",
+        "/work/dbd0-r1130b/compute"
+      ],
+      "test_sha256": "a09a029762c626a133bccb78cdd2f2fb7b7291abca9e31c4877ae58ef38d9900",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 1.872
+    }
+  ],
+  "scope": "component regression and explicit original-firmware fault-frontier checks; not full Android GPU startup",
+  "dependency_sha256": {
+    "/work/qemu-native-adreno-cf805-001/tb371fc/tests/test_rpmh_display.py": "eedc4d025763a91e89e0f4fea038054aa16763c4ceb8d303037d3e4d636b5557",
+    "/work/qemu-native-adreno-cf805-001/tb371fc/tests/test_rpmh_sm8250.py": "aa8250a4799da7e6db8cd871d3115d6c3b747baa99cd6aee0c99e3bca1c24baf"
+  }
+}

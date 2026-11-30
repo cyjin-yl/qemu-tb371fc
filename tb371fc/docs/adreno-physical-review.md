@@ -1,5 +1,10 @@
 # A650 physical raster comparison
 
+The **2026-11-30 continuation** reaches 26/26 matches through both authored
+AFUC and the original CP_DRAW handler. See [the integrated results](gpu-native-progress-20261130.md)
+and [the explicit-highp color investigation](adreno-a650-unorm8.md). The
+original captures and their limitations below remain part of the evidence.
+
 The saved references are actual `glReadPixels` captures from the TB371FC's
 Adreno 650. The native diagnostic executes the existing authored AFUC
 program, native VFD/VS/FS instructions, and SMMU color writes. It changes only
@@ -16,8 +21,9 @@ textures, depth, blending, MSAA, UBWC, physical display, or acceleration.
 
 Use a QEMU binary built with the TB371FC machine and the repository's Python
 test helpers. The SMC mailbox helper also requires AArch64 GNU binutils
-(`aarch64-linux-gnu-as`, `objcopy`, `objdump`, and `readelf`). The runner does
-not need OEM firmware or access to a physical device.
+(`aarch64-linux-gnu-as`, `objcopy`, `objdump`, and `readelf`). The default
+authored-AFUC mode needs neither OEM firmware nor access to a physical device.
+The original-handler mode requires the external captured image via `--sqe`.
 
 ```sh
 python3 tb371fc/tests/test_adreno_a650_physical.py \
@@ -112,7 +118,13 @@ requirement that an interior shared-edge sample belong to exactly one of
 two triangles is specified by
 [OpenGL ES 3.2, Appendix B, corollary 8](https://registry.khronos.org/OpenGL/specs/es/3.2/es_spec_3.2.pdf).
 
-## Color precision remains unresolved
+## Original color-precision uncertainty and its follow-up
+
+The original ES 1.00 capture alone could not isolate the precision boundary.
+The later ES 3.00 highp MRT experiment preserves input bits in float and
+integer attachments, inspects the driver shader binary, and measures every
+RGBA8 transition neighborhood. The following explains why that additional
+experiment was necessary.
 
 The captured fragment source is:
 
@@ -134,7 +146,7 @@ register width. The capture did not include compiled IR3.
 This does not prove the driver exports float16. In particular, the adjacent
 float32 inputs around 0.7 produce different captured bytes; a uniform f32 to
 f16 conversion would collapse those inputs. It establishes a specific
-unresolved compiler/output/format-conversion boundary.
+then-unresolved compiler/output/format-conversion boundary.
 
 | Case | Input float32 words, RGBA order | Captured RGBA8 |
 | --- | --- | --- |
@@ -158,12 +170,12 @@ unique implementation's tie rule. Mesa's
 also explicitly works around conversion differences between its 2D and 3D
 hardware paths; its software clear rounding is not an RB specification.
 
-The edge change therefore leaves the raster color conversion unchanged.
-These five color cases remain ordinary byte comparisons, including any
-case that happens to match; failures stay failures. Isolating the format
-conversion requires additional evidence such as a physical program with
-explicit highp output and inspected machine code, or execution of the same
-native shader on both sides. No such evidence is claimed here.
+The 2026-11-29 edge change left color conversion unchanged. The subsequent
+explicit-highp program, inspected machine code and complete transition
+neighborhoods establish the [observable finite RGBA8 mapping](adreno-a650-unorm8.md)
+now implemented by the raster model. All five original color cases pass.
+Their saved expected bytes remain unchanged, and future differences continue
+to fail the suite.
 
 Runner integrity checks are separate from GPU acceptance:
 

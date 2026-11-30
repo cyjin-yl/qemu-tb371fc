@@ -7,9 +7,11 @@ installs the original CP_DRAW_INDX_OFFSET handler without completing secure
 firmware startup. This is not Android display or host GPU acceleration
 acceptance. The JSON input contains native test data, never OEM firmware.
 
-Known implementation frontier at introduction: the original handler writes
-REG_WRITE_ADDR 0x309e0b; its upper control bits are not yet implemented. This
-test requires complete native output and fails at that frontier, never xfails.
+Consecutive draws exercise the tagged front-end descriptor and publication.
+Optional label tracking initializes scratch control 0x16b=1 in the diagnostic
+bootstrap to cover the original handler's LABEL branch. The triangle's
+opaque color stores are idempotent, so the final image remains identical while
+shader, fragment and byte counters increase for every actual draw.
 """
 import argparse
 import hashlib
@@ -28,12 +30,16 @@ GPU, SMMU, TABLES, MEMORY = 0x03d00000, 0x03da0000, 0x81000000, 0x82000000
 CODEVA, RINGVA, SHADOWVA = 0x1000, 0x10000, 0x20000
 
 
-def run_case(qemu, sqe, fixture, out, readonly, native_program=None):
+def run_case(qemu, sqe, fixture, out, readonly, native_program=None, draws=1,
+             label_tracking=False):
+    assert draws > 0 and (native_program is None or (draws == 1 and not label_tracking))
     out.mkdir(parents=True, exist_ok=False)
     scope = ("authored AFUC -> native VS/FS -> SMMU" if native_program is not None
              else "original CP_DRAW -> native VS/FS -> SMMU")
     result = {"passed": False, "readonly": readonly, "checks": [],
-              "scope": "diagnostic " + scope}
+              "scope": "diagnostic " + scope, "requested_draws": draws,
+              "bootstrap_initialized_control": {"0x16b": "0x00000001"}
+              if label_tracking else {}}
     r = None
 
     def check(name, condition, detail=None):
@@ -146,8 +152,16 @@ def run_case(qemu, sqe, fixture, out, readonly, native_program=None):
             check("original-draw-handler", 0 <= pc < len(words), hex(pc))
             bootstrap = [0x88020000 | opcode, 0xa8020060,
                          0x88020000 | pc, 0xa8020061, 0xd8000000, 0x981f0806]
+            if label_tracking:
+                # Native CWRITE initializes the tracked-register condition;
+                # no original handler instruction is changed. This is branch
+                # coverage, not evidence that stock secure startup configured it.
+                bootstrap[-2:-2] = [0x88020001, 0xa802016b]
             words[:len(bootstrap)] = bootstrap
-            write_va(CODEVA, struct.pack("<%dI" % len(words), *words))
+            program = struct.pack("<%dI" % len(words), *words)
+            result["diagnostic_bootstrap_dwords"] = [hex(x) for x in bootstrap]
+            result["diagnostic_sqe_sha256"] = hashlib.sha256(program).hexdigest()
+            write_va(CODEVA, program)
         else:
             assert native_program and len(native_program) % 4 == 0
             assert len(native_program) <= 0x8000
@@ -166,7 +180,7 @@ def run_case(qemu, sqe, fixture, out, readonly, native_program=None):
             arguments = fixture["cp_packet"]["payload"]
             header = (0x70000000 | (opcode << 16) | (parity(opcode) << 23) |
                       len(arguments) | (parity(len(arguments)) << 15))
-            packet = [header] + arguments
+            packet = ([header] + arguments) * draws
             write_va(RINGVA, struct.pack("<%dI" % len(packet), *packet))
         for reg, value in ((0x800, RINGVA), (0x801, 0), (0x802, 0x20c),
                            (0x804, SHADOWVA), (0x805, 0), (0x844, 0x6e),
@@ -176,7 +190,7 @@ def run_case(qemu, sqe, fixture, out, readonly, native_program=None):
         deadline = time.monotonic() + 8
         while time.monotonic() < deadline:
             r.step(1000000)
-            if regr(0x823) or prop("raster-draws"):
+            if regr(0x823) or prop("raster-draws") >= draws:
                 break
         else:
             raise TimeoutError("native draw did not execute")
@@ -188,7 +202,10 @@ def run_case(qemu, sqe, fixture, out, readonly, native_program=None):
             "counters": {name: prop(name) for name in (
                 "firmware-steps", "firmware-pc", "firmware-instruction",
                 "raster-draws", "raster-fragments", "raster-instructions",
-                "raster-color-bytes", "raster-faults", "dma-faults")},
+                "raster-color-bytes", "raster-faults", "dma-faults",
+                "frontend-issued-draws", "frontend-skipped-draws",
+                "frontend-sequence", "frontend-draw-words",
+                "context-rollovers", "cache-events")},
             "cp_interrupt": regr(0x823), "rbbm_interrupt": regr(0x201),
             "rbbm_busy": regr(0x210), "ring_rptr": regr(0x806),
             "shadow_rptr": struct.unpack("<I", read_va(SHADOWVA, 4))[0],
@@ -208,15 +225,23 @@ def run_case(qemu, sqe, fixture, out, readonly, native_program=None):
                   actual == bytes.fromhex(expected["full_render_target_hex"]),
                   result["render_target_sha256"])
             check("native-draw-completes-only-after-shaders-and-stores",
-                  prop("raster-draws") == 1 and
-                  prop("raster-fragments") == expected["fragments_completed"] and
-                  prop("raster-instructions") == expected["ir3_instructions"],
+                  prop("raster-draws") == draws and
+                  prop("raster-fragments") == expected["fragments_completed"] * draws and
+                  prop("raster-instructions") == expected["ir3_instructions"] * draws,
                   {name: prop(name) for name in
                    ("raster-draws", "raster-fragments", "raster-instructions")})
             check("real-color-write-byte-count",
-                  prop("raster-color-bytes") == expected["color_bytes_written"])
+                  prop("raster-color-bytes") == expected["color_bytes_written"] * draws)
             check("draw-does-not-invent-fence",
                   regr(0x201) == 0 and not r.irq.get(0, False))
+            if native_program is None:
+                check("original-front-end-draws-published-and-consumed",
+                      prop("frontend-issued-draws") == draws and
+                      prop("frontend-draw-words") == 0 and
+                      prop("frontend-sequence") == draws)
+                check("original-LABEL-rollovers-are-not-cache-flushes",
+                      prop("context-rollovers") == (draws - 1 if label_tracking else 0) and
+                      prop("cache-events") == 0)
             check("native-program-returns-to-WAITIN" if native_program is not None
                   else "original-handler-returns-to-WAITIN",
                   regr(0x806) == len(packet) and regr(0x823) == 0 and
@@ -240,7 +265,10 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--mode", choices=("both", "readwrite", "readonly"),
                         default="both")
+    parser.add_argument("--draws", type=int, default=1)
+    parser.add_argument("--label-tracking", action="store_true")
     args = parser.parse_args()
+    assert 1 <= args.draws <= 64
     args.qemu = args.qemu.resolve(strict=True)
     args.sqe = args.sqe.resolve(strict=True)
     fixture = json.loads(args.fixture.read_text())
@@ -248,7 +276,8 @@ def main():
     modes = ("readwrite", "readonly") if args.mode == "both" else (args.mode,)
     for mode in modes:
         if not run_case(args.qemu, args.sqe, fixture, args.out / mode,
-                        mode == "readonly"):
+                        mode == "readonly", draws=args.draws,
+                        label_tracking=args.label_tracking):
             return 1
     return 0
 

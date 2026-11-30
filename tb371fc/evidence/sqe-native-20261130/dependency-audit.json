@@ -1,0 +1,46 @@
+{
+  "build_directory": "/work/native-adreno-cf805-20261129/build",
+  "header_suffix": "include/hw/arm/qcom-adreno-sqe.h",
+  "link_target": "qemu-system-aarch64",
+  "commands": [
+    [
+      "ninja",
+      "-C",
+      "/work/native-adreno-cf805-20261129/build",
+      "-t",
+      "query",
+      "qemu-system-aarch64"
+    ],
+    [
+      "ninja",
+      "-C",
+      "/work/native-adreno-cf805-20261129/build",
+      "-t",
+      "deps"
+    ]
+  ],
+  "dependency_records": 1158,
+  "linked_object_count": 587,
+  "dependents": [
+    {
+      "object": "libsystem_arm.a.p/hw_arm_qcom-adreno-a650.c.o",
+      "header_path": "/work/qemu-native-adreno-cf805-001/include/hw/arm/qcom-adreno-sqe.h",
+      "linked": true
+    },
+    {
+      "object": "libsystem_arm.a.p/hw_arm_qcom-adreno-sqe.c.o",
+      "header_path": "/work/qemu-native-adreno-cf805-001/include/hw/arm/qcom-adreno-sqe.h",
+      "linked": true
+    }
+  ],
+  "linked_dependents": [
+    "libsystem_arm.a.p/hw_arm_qcom-adreno-a650.c.o",
+    "libsystem_arm.a.p/hw_arm_qcom-adreno-sqe.c.o"
+  ],
+  "expected_linked_dependents": [
+    "libsystem_arm.a.p/hw_arm_qcom-adreno-a650.c.o",
+    "libsystem_arm.a.p/hw_arm_qcom-adreno-sqe.c.o"
+  ],
+  "only_expected_linked_dependents": true,
+  "returncode": 0
+}

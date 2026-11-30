@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Compare native A650 authored-AFUC execution with saved physical GLES pixels.
+"""Compare native A650 execution with saved physical GLES pixels.
 
 The default corpus has 26 cases. --geometry-only selects fixed-orange cases
 from their actual input bytes (currently 21). Every selected case runs in a
 separate QEMU process. Differences, native faults and timeouts fail the suite
 but do not suppress subsequent cases. No physical device is accessed here.
+By default an authored AFUC program exercises the native rendering pipeline.
+--sqe selects the original CP_DRAW_INDX_OFFSET handler in an externally
+supplied, hash-verified firmware image. Its diagnostic bootstrap installs the
+handler without authenticating ZAP or completing stock firmware startup.
 
 Physical driver-compiled GLSL and the hand-authored native IR3 are distinct
-programs. Color cases remain diagnostics, not isolated RB conversion proofs;
-GLSL ES 1.00 gl_FragColor has mediump precision. Their differences are never
-turned into expected passes. See ../docs/adreno-physical-review.md.
+programs. The preserved corpus used GLSL ES 1.00; a separate ES 3.00 explicit
+highp MRT capture checks RGBA8 conversion against unchanged float32 values.
+Differences are never turned into expected passes. See
+../docs/gpu-physical-alignment.md for the evidence and remaining scope limits.
 """
 import argparse
 from datetime import datetime, timezone
@@ -19,6 +24,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import signal
 import struct
 import subprocess
@@ -35,13 +41,25 @@ DEFAULT_MANIFESTS = tuple(HERE / 'fixtures' / name for name in (
     'adreno-a650-physical-quantization.json',
 ))
 ORANGE = struct.pack('<4f', 1.0, 0.25, 0.0, 1.0)
+CAPTURED_SQE_SHA256 = 'b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487'
 SCOPE = {
     'native': 'authored AFUC -> hand-authored native VS/FS IR3 -> SMMU color writes',
     'physical': 'saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8',
     'geometry': 'same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding',
-    'color': 'GLSL ES 1.00 gl_FragColor is mediump; native fixture exports f32; compiled physical IR3 was not captured',
+    'color': 'preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs',
     'limits': 'no original CP_DRAW/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance',
 }
+
+
+def execution_scope(sqe):
+    if sqe is None:
+        return dict(SCOPE)
+    return {
+        **SCOPE,
+        'native': 'original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes',
+        'bootstrap': 'diagnostic packet-table bootstrap; original draw-handler instructions are unchanged',
+        'limits': 'no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance',
+    }
 
 
 def write_json(path, value):
@@ -161,14 +179,16 @@ def compare_target(fixture, actual):
     return result
 
 
-def run_entry(entry, qemu, directory, timeout):
+def run_entry(entry, qemu, directory, timeout, sqe=None, sqe_sha256=None):
     directory.mkdir(parents=True, exist_ok=False)
     result = {k: v for k, v in entry.items() if k != 'fixture'}
     result.update({'passed': False, 'output_directory': str(directory),
-                   'scope': SCOPE})
+                   'scope': execution_scope(sqe)})
     try:
         if 'preparation_error' in entry:
             raise ValueError(entry['preparation_error'])
+        if sqe is not None and hash_file(sqe) != sqe_sha256:
+            raise ValueError('SQE firmware changed after suite input verification')
         fixture = entry['fixture']
         fixture_path = directory / 'fixture.json'
         write_json(fixture_path, fixture)
@@ -177,9 +197,13 @@ def run_entry(entry, qemu, directory, timeout):
         (directory / 'physical-reference.rgba8').write_bytes(reference)
         # A relative --out keeps UNIX socket names short even when the user
         # chooses a long output path. Each child has its own working directory.
-        command = [sys.executable, str(HERE / 'test_adreno_a650_raster_afuc.py'),
+        harness = ('test_adreno_a650_raster.py' if sqe is not None else
+                   'test_adreno_a650_raster_afuc.py')
+        command = [sys.executable, str(HERE / harness),
                    '--qemu', str(qemu), '--fixture', str(fixture_path),
                    '--out', 'native', '--mode', 'readwrite']
+        if sqe is not None:
+            command += ['--sqe', str(sqe)]
         result['command'] = command
         result['process'] = invoke_native(command, directory, timeout)
         native_dir = directory / 'native' / 'readwrite'
@@ -189,6 +213,11 @@ def run_entry(entry, qemu, directory, timeout):
             result['native_passed'] = native.get('passed') is True
             result['native_checks'] = native.get('checks', [])
             result['observed'] = native.get('observed')
+            if sqe is not None:
+                result['native_sqe_sha256'] = native.get('sqe_sha256')
+                result['native_firmware_matches'] = (
+                    native.get('sqe_sha256') == sqe_sha256)
+                result['native_passed'] &= result['native_firmware_matches']
             if 'error' in native:
                 result['native_error'] = native['error']
         else:
@@ -229,6 +258,10 @@ def update_summary(summary, results, complete):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--qemu', type=Path, required=True)
+    parser.add_argument('--sqe', type=Path,
+                        help='run the original CP_DRAW handler from this firmware instead of authored AFUC')
+    parser.add_argument('--sqe-sha256',
+                        help='explicit expected firmware hash; default is the preserved TB371FC A650 capture')
     parser.add_argument('--base', type=Path,
                         default=HERE / 'fixtures' / 'adreno-a650-triangle.json')
     parser.add_argument('--cases-json', type=Path, action='append',
@@ -242,14 +275,35 @@ def main(argv=None):
     qemu = args.qemu.resolve(strict=True)
     if not qemu.is_file() or not os.access(qemu, os.X_OK):
         parser.error('--qemu must name an executable file')
+    sqe, firmware = None, None
+    if args.sqe_sha256 is not None and args.sqe is None:
+        parser.error('--sqe-sha256 requires --sqe')
+    if args.sqe is not None:
+        expected = args.sqe_sha256 or CAPTURED_SQE_SHA256
+        if not re.fullmatch(r'[0-9a-fA-F]{64}', expected):
+            parser.error('--sqe-sha256 must contain exactly 64 hexadecimal digits')
+        try:
+            sqe = args.sqe.resolve(strict=True)
+            actual = hash_file(sqe)
+        except OSError as exc:
+            parser.error(f'cannot read --sqe: {exc}')
+        if actual != expected.lower():
+            parser.error(f'SQE firmware SHA256 mismatch: expected {expected.lower()}, got {actual}')
+        firmware = {'path': str(sqe), 'sha256': actual,
+                    'expected_sha256': expected.lower(),
+                    'hash_source': 'explicit --sqe-sha256' if args.sqe_sha256 else
+                                   'preserved TB371FC A650 firmware capture'}
+    scope = execution_scope(sqe)
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     entries, excluded, sources, errors = prepare_cases(
         args.base, args.cases_json or DEFAULT_MANIFESTS, args.geometry_only)
     summary = {
-        'schema': 'adreno-a650-native-physical-comparison-v1',
+        'schema': 'adreno-a650-native-physical-comparison-v2',
         'started_utc': datetime.now(timezone.utc).isoformat(),
-        'scope': SCOPE, 'geometry_only': args.geometry_only,
+        'scope': scope, 'geometry_only': args.geometry_only,
+        'execution_path': 'original_cp_draw_handler' if sqe is not None else 'authored_afuc',
+        'sqe_firmware': firmware,
         'qemu': str(qemu), 'qemu_sha256': hash_file(qemu),
         'runner_sha256': hash_file(Path(__file__)),
         'afuc_harness_sha256': hash_file(HERE / 'test_adreno_a650_raster_afuc.py'),
@@ -266,7 +320,8 @@ def main(argv=None):
     write_json(out / 'summary.json', summary)
     for index, entry in enumerate(entries):
         directory = out / 'cases' / f'{index:03d}-{entry["case_id"]}'
-        result = run_entry(entry, qemu, directory, args.timeout_per_case)
+        result = run_entry(entry, qemu, directory, args.timeout_per_case, sqe,
+                           firmware['sha256'] if firmware else None)
         results.append(result)
         update_summary(summary, results, False)
         write_json(out / 'summary.json', summary)
@@ -279,7 +334,7 @@ def main(argv=None):
     write_json(out / 'summary.json', summary)
     print(json.dumps({'passed': summary['passed'], 'counts': summary['counts'],
                       'manifest_errors': len(errors), 'summary': str(out / 'summary.json'),
-                      'scope': SCOPE}, indent=2))
+                      'scope': scope}, indent=2))
     return 0 if summary['passed'] else 1
 
 

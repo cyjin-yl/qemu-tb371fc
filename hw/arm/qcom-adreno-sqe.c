@@ -26,12 +26,15 @@ enum {
     C_MEM_BASE = 0x018, C_MEM_SIZE = 0x01a,
     C_REG_WRITE_ADDR = 0x024, C_REG_WRITE = 0x025,
     C_REG_READ_SIZE = 0x026, C_REG_READ_ADDR = 0x027,
+    REG_ADDRESS_MASK = 0x3ffff, REG_FIXED = 0x100000,
+    REG_FRONTEND = 0x300000, REG_MODE_MASK = 0x300000,
     C_WFI_INCR = 0x030, C_QUERY_INCR = 0x031, C_FLUSH_INCR = 0x032,
     C_WFI_COUNT = 0x038, C_QUERY_COUNT = 0x039, C_FLUSH_COUNT = 0x03a,
     C_DS_SELECT = 0x041, C_SDS_BASE = 0x042, C_SDS_SIZE = 0x044,
     C_DS_BASE = 0x045, C_DS_HEADER = 0x047,
     C_DS_ACTIVE = 0x049, C_DS_SET_HEADER = 0x04a,
     C_IB_LEVEL = 0x054, C_LOAD_STORE_HI = 0x058,
+    C_DRAW_CONTROL = 0x05c,
     C_PACKET_ADDR = 0x060, C_PACKET_DATA = 0x061,
     P_NRT_ADDR = 0xa0, P_NRT_DATA = 0xa2,
 };
@@ -285,6 +288,7 @@ static bool control_supported(unsigned reg)
     case C_WFI_INCR: case C_QUERY_INCR: case C_FLUSH_INCR:
     case C_WFI_COUNT: case C_QUERY_COUNT: case C_FLUSH_COUNT:
     case C_IB_LEVEL: case C_LOAD_STORE_HI:
+    case C_DRAW_CONTROL:
     case 0x05d: /* Performance counter configuration, not count results. */
     case C_PACKET_ADDR: case C_PACKET_DATA:
     case 0x062: case 0x063: /* ZAP_SHADER_ADDR lo/hi. */
@@ -302,7 +306,7 @@ static uint32_t control_read(QcomAdrenoSqe *s, unsigned reg)
         fault(s, "control register read out of range: 0x%x", reg);
         return 0;
     }
-    if (!control_supported(reg)) {
+    if (!control_supported(reg) || reg == C_DRAW_CONTROL) {
         fault(s, "unimplemented hardware control read 0x%x", reg);
         return 0;
     }
@@ -336,12 +340,43 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
         s->control[C_PACKET_ADDR] = index + 1;
     } else if (reg == C_REG_WRITE) {
         uint32_t address = s->control[C_REG_WRITE_ADDR];
-        gpu_write(s, address, value);
+        uint32_t mode = address & REG_MODE_MASK;
+        uint32_t target = address & REG_ADDRESS_MASK;
+
+        /*
+         * The control descriptor is not a GPU register address. A650's
+         * preemption routines repeatedly access CP_MEM_POOL_DBG_DATA and
+         * VPC_SO_PROG with mode 1; normal draws send a consecutive three-word
+         * front-end stream with mode 3. Keep that stream distinct from direct
+         * MMIO: the device must implement its queue and reject unknown ports.
+         * The 18-bit address remains intact, including CP SMMU apertures.
+         */
+        if ((address & ~(REG_MODE_MASK | REG_ADDRESS_MASK)) ||
+            mode == 0x200000) {
+            fault(s, "unsupported register write descriptor 0x%x", address);
+            return;
+        }
+        if (mode == REG_FRONTEND) {
+            if (!s->ops.gpu_frontend_write32 ||
+                s->ops.gpu_frontend_write32(s->opaque, target, value)) {
+                fault(s, "front-end register write fault at DWORD 0x%x",
+                      target);
+            }
+        } else {
+            gpu_write(s, target, value);
+        }
         if (s->faulted) {
             return;
         }
-        /* Preserve address/privilege bits; never truncate SMMU apertures. */
-        s->control[C_REG_WRITE_ADDR] = address + 1;
+        if (mode != REG_FIXED) {
+            s->control[C_REG_WRITE_ADDR] = address + 1;
+        }
+    } else if (reg == C_DRAW_CONTROL) {
+        if (!s->ops.gpu_draw_control32 ||
+            s->ops.gpu_draw_control32(s->opaque, value)) {
+            fault(s, "front-end draw-control fault: 0x%x", value);
+            return;
+        }
     } else if (reg >= C_WFI_INCR && reg <= C_FLUSH_INCR) {
         unsigned counter = C_WFI_COUNT + reg - C_WFI_INCR;
         if (s->control[counter] == UINT32_MAX) {
@@ -432,10 +467,18 @@ static uint32_t gpr_read(QcomAdrenoSqe *s, unsigned reg, bool peek)
         }
         return value;
     case G_USRADDR:
-        value = gpu_read(s, s->control[C_REG_READ_ADDR]);
+        address = s->control[C_REG_READ_ADDR];
+        if (address & ~(REG_FIXED | REG_ADDRESS_MASK)) {
+            fault(s, "unsupported register read descriptor 0x%x",
+                  (uint32_t)address);
+            return 0;
+        }
+        value = gpu_read(s, address & REG_ADDRESS_MASK);
         if (!peek && !s->faulted && s->control[C_REG_READ_SIZE]) {
             s->control[C_REG_READ_SIZE]--;
-            s->control[C_REG_READ_ADDR]++;
+            if (!(address & REG_FIXED)) {
+                s->control[C_REG_READ_ADDR]++;
+            }
         }
         return value;
     case G_DATA:

@@ -485,10 +485,19 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y)
         } else if (value >= 1) {
             pixel[i] = 255;
         } else {
-            double scaled = value * 255;
-            if (scaled - floor(scaled) == 0.5) {
-                return fail(run, ADRENO_RASTER_COLOR_CONVERSION_FAULT);
-            }
+            /*
+             * Measured A650 F32 -> RGBA8 mapping: the normalized step is
+             * 0x010101 / 2^24 (three copies of an 8-bit code), with half
+             * steps selecting the higher code.  This is an observable
+             * conversion model, not a claim about the silicon arithmetic.
+             *
+             * The physical ES3 highp/MRT capture checks all 255 transition
+             * neighborhoods and preserves the same F32 bits at float and
+             * integer outputs.  Its FS contains only F32 vector moves.
+             * See tb371fc/docs/adreno-a650-unorm8.md.  Using 1/255 instead
+             * selects the wrong code for captured adjacent-F32 inputs.
+             */
+            double scaled = value / 0x1.0101p-8;
             pixel[i] = (uint8_t)floor(scaled + 0.5);
         }
     }

@@ -55,6 +55,9 @@ struct GMUHarnessState {
     DeviceState *gmu;
     DeviceState *smmu;
     char *rpmh_cmd_db;
+    char *lm_config_initial_state;
+    uint32_t lm_config[6];
+    bool lm_config_loaded;
     QEMUTimer *start;
     QEMUTimer *poll;
     uint8_t *firmware;
@@ -238,6 +241,59 @@ static void load_firmware(GMUHarnessState *s)
                                       s->firmware + offset, size);
         }
         offset += size;
+    }
+}
+
+/* Explicit diagnostic input; never infer silicon reset values here. */
+static void load_lm_config_initial_state(GMUHarnessState *s)
+{
+    g_autofree char *data = NULL;
+    gsize size = 0;
+    GError *error = NULL;
+    unsigned int i;
+
+    if (!s->lm_config_initial_state || !*s->lm_config_initial_state) {
+        return;
+    }
+    if (!g_file_get_contents(s->lm_config_initial_state, &data, &size, &error)) {
+        error_report("gmu-harness: LM initial state: %s", error->message);
+        g_error_free(error);
+        exit(EXIT_FAILURE);
+    }
+    if (size != sizeof(s->lm_config)) {
+        error_report("gmu-harness: LM initial state requires six LE words");
+        exit(EXIT_FAILURE);
+    }
+    for (i = 0; i < ARRAY_SIZE(s->lm_config); i++) {
+        s->lm_config[i] = ldl_le_p(data + 4 * i);
+    }
+    if ((s->lm_config[0] & 1) || (s->lm_config[1] & 1) || s->lm_config[2]) {
+        error_report("gmu-harness: LM initial state requires disabled "
+                     "configuration and zero third word");
+        exit(EXIT_FAILURE);
+    }
+    s->lm_config_loaded = true;
+}
+
+static void configure_lm_initial_state(GMUHarnessState *s)
+{
+    unsigned int i;
+
+    if (!s->lm_config_loaded) {
+        return;
+    }
+    error_report("gmu-harness: explicit diagnostic LM configuration input; "
+                 "not a hardware reset-value observation");
+    for (i = 0; i < ARRAY_SIZE(s->lm_config); i++) {
+        MemTxResult result;
+
+        address_space_stl_le(&address_space_memory,
+                             GPU_BASE + 4 * (0x1f966 + i), s->lm_config[i],
+                             MEMTXATTRS_UNSPECIFIED, &result);
+        if (result != MEMTX_OK) {
+            error_report("gmu-harness: rejected LM initial word %u", i);
+            exit(EXIT_FAILURE);
+        }
     }
 }
 
@@ -480,6 +536,7 @@ static void harness_start(void *opaque)
     load_firmware(s);
     configure_hfi(s);
     configure_smmu(s);
+    configure_lm_initial_state(s);
     /* a6xx_gmu_fw_start(): A650 v2 sets veto_fal10 before releasing CM3. */
     gmu_write_reg(0x1f8f0, 1);
     gmu_write_reg(0x1f9cc, 1);          /* TCM retention */
@@ -547,6 +604,7 @@ static void harness_init(MachineState *machine)
         exit(EXIT_FAILURE);
     }
     load_hfi_commands(s);
+    load_lm_config_initial_state(s);
     memory_region_add_subregion(get_system_memory(), DRAM_BASE, machine->ram);
     if (s->rpmh_cmd_db && *s->rpmh_cmd_db) {
         DeviceState *rpmh = qdev_new(TYPE_QCOM_SM8250_RPMH);
@@ -608,9 +666,30 @@ static void harness_set_rpmh_cmd_db(Object *obj, const char *value, Error **errp
     s->rpmh_cmd_db = g_strdup(value);
 }
 
+static char *harness_get_lm_initial_state(Object *obj, Error **errp)
+{
+    const char *path = GMU_HARNESS(obj)->lm_config_initial_state;
+
+    return g_strdup(path ? path : "");
+}
+
+static void harness_set_lm_initial_state(Object *obj, const char *value,
+                                         Error **errp)
+{
+    GMUHarnessState *s = GMU_HARNESS(obj);
+
+    if (s->gmu) {
+        error_setg(errp, "lm-config-initial-state is fixed after creation");
+        return;
+    }
+    g_free(s->lm_config_initial_state);
+    s->lm_config_initial_state = g_strdup(value);
+}
+
 static void harness_finalize(Object *obj)
 {
     g_free(GMU_HARNESS(obj)->rpmh_cmd_db);
+    g_free(GMU_HARNESS(obj)->lm_config_initial_state);
 }
 
 static void harness_class_init(ObjectClass *oc, const void *data)
@@ -628,6 +707,11 @@ static void harness_class_init(ObjectClass *oc, const void *data)
     mc->no_floppy = 1;
     mc->no_cdrom = 1;
     mc->no_parallel = 1;
+    object_class_property_add_str(oc, "lm-config-initial-state",
+                                  harness_get_lm_initial_state,
+                                  harness_set_lm_initial_state);
+    object_class_property_set_description(oc, "lm-config-initial-state",
+        "Explicit six-word LE disabled LM diagnostic state (not reset data)");
     object_class_property_add_str(oc, "rpmh-cmd-db", harness_get_rpmh_cmd_db,
                                   harness_set_rpmh_cmd_db);
     object_class_property_set_description(oc, "rpmh-cmd-db",

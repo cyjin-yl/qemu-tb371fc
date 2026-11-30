@@ -1,5 +1,11 @@
 # Native A650 alignment with physical behavior
 
+For the **2026-11-30 continuation**, including 26/26 physical comparisons
+through the original draw handler, measured RGBA8 conversion and continuous
+draw/LABEL execution, see [the current progress report](gpu-native-progress-20261130.md).
+The results below preserve the **2026-11-29 checkpoint**; its four color
+failures and original draw frontier are superseded by that continuation.
+
 This continuation of PR #90 corrects native instruction, command-source and
 coverage behavior, adds the GPU RSC request path, and preserves measured
 TB371FC pixels as reproducible comparisons. It does not establish complete
@@ -179,7 +185,8 @@ verification. Its exit status is nonzero at the recorded incomplete startup.
 [The register investigation](gmu-core-start-frontier.md) records the faulting
 load at PC 0x79ee and verifies the driver's chip-ID encoding.
 
-The next work requires the meaning of this GMU access, the original draw
+At the 2026-11-29 checkpoint, the next work required the meaning of this
+GMU access, the original draw
 handler's REG_WRITE_ADDR=0x00309e0b control flags, and evidence isolating
 physical shader-output precision from format conversion. Authenticated
 SQE/ZAP startup, complete graphics and display scanout also remain required

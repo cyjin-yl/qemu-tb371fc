@@ -3,6 +3,7 @@
 """Unit checks for corpus integrity and fail-closed orchestration, not GPU acceptance."""
 import contextlib
 import copy
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -118,6 +119,65 @@ class PhysicalRunnerTests(unittest.TestCase):
         comparison = runner.compare_target(fixture, raw[:-1])
         self.assertFalse(comparison['visible_match'])
         self.assertFalse(comparison['full_target_match'])
+
+    def test_unverified_original_firmware_never_launches_qemu(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            sqe, out = directory / 'firmware.bin', directory / 'comparison'
+            sqe.write_bytes(b'not the captured A650 firmware')
+            with patch.object(runner, 'invoke_native') as invoke, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as caught:
+                    runner.main(['--qemu', sys.executable, '--sqe', str(sqe),
+                                 '--out', str(out)])
+            self.assertEqual(caught.exception.code, 2)
+            invoke.assert_not_called()
+            self.assertFalse(out.exists())
+
+    def test_original_path_checks_child_firmware_identity_and_continues(self):
+        # This tests orchestration with a mock child, not GPU execution.
+        manifest = json.loads(runner.DEFAULT_MANIFESTS[0].read_text())
+        manifest['cases'] = manifest['cases'][:2]
+        calls = []
+        fake_firmware = b'explicit test firmware identity only'
+        expected_hash = hashlib.sha256(fake_firmware).hexdigest()
+
+        def fake_invoke(command, directory, timeout):
+            self.assertEqual(Path(command[1]).name, 'test_adreno_a650_raster.py')
+            self.assertIn('--sqe', command)
+            fixture = json.loads((directory / 'fixture.json').read_text())
+            native_dir = directory / 'native' / 'readwrite'
+            native_dir.mkdir(parents=True)
+            (native_dir / 'render-target.bin').write_bytes(bytes.fromhex(
+                fixture['expected']['full_render_target_hex']))
+            child_hash = '0' * 64 if not calls else expected_hash
+            calls.append(command)
+            runner.write_json(native_dir / 'result.json', {
+                'passed': True, 'checks': [], 'sqe_sha256': child_hash})
+            return {'returncode': 0, 'timed_out': False, 'elapsed_seconds': 0}
+
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            sqe = directory / 'firmware.bin'
+            sqe.write_bytes(fake_firmware)
+            source, out = directory / 'two.json', directory / 'comparison'
+            runner.write_json(source, manifest)
+            with patch.object(runner, 'invoke_native', side_effect=fake_invoke), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                code = runner.main([
+                    '--qemu', sys.executable, '--sqe', str(sqe),
+                    '--sqe-sha256', expected_hash, '--cases-json', str(source),
+                    '--base', str(self.base), '--out', str(out)])
+            summary = json.loads((out / 'summary.json').read_text())
+        self.assertEqual(code, 1)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(summary['execution_path'], 'original_cp_draw_handler')
+        self.assertEqual(summary['sqe_firmware']['sha256'], expected_hash)
+        self.assertTrue(summary['complete'])
+        self.assertFalse(summary['cases'][0]['passed'])
+        self.assertFalse(summary['cases'][0]['native_firmware_matches'])
+        self.assertTrue(summary['cases'][0]['comparison']['full_target_match'])
+        self.assertTrue(summary['cases'][1]['passed'])
 
     def test_timeout_is_an_actual_subprocess_failure(self):
         with tempfile.TemporaryDirectory() as temporary:

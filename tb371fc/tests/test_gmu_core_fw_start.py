@@ -89,6 +89,12 @@ def summarize(stderr, trace, expected):
                 r"unsupported CM3 (read|write) reg=(0x[0-9a-f]+) "
                 r"host=(0x[0-9a-f]+) value=(0x[0-9a-f]+) pc=(0x[0-9a-f]+)", trace)
         ],
+        "lm_configuration_writes": [
+            {"register": reg, "value": value, "instruction_pc": pc}
+            for reg, value, pc in re.findall(
+                r"disabled LM configuration reg=(0x[0-9a-f]+) "
+                r"value=(0x[0-9a-f]+) pc=(0x[0-9a-f]+)", trace)
+        ],
         "old_fault_address_recurred": "0x440e0d30" in fault_addresses,
         "harness_timeout": "timeout phase=" in stderr,
         "last_harness_lines": stderr.splitlines()[-16:],
@@ -138,7 +144,7 @@ def child_limits():
     resource.setrlimit(resource.RLIMIT_FSIZE, (32 * 1024**2, 32 * 1024**2))
 
 
-def snapshot(qmp):
+def snapshot(qmp, capture_lm_state=False):
     qmp.call("stop")
     result = {}
     for name, command in [
@@ -148,6 +154,9 @@ def snapshot(qmp):
         ("hfi_message_queue", "xp /64wx 0x600020e0"),
     ]:
         result[name] = qmp.call("human-monitor-command", {"command-line": command})
+    if capture_lm_state:
+        result["lm_configuration"] = qmp.call(
+            "human-monitor-command", {"command-line": "xp /6wx 0x1807e598"})
     pc = re.search(r"R15=([0-9a-fA-F]+)", result["registers"])
     result["current_pc"] = f"0x{int(pc[1],16):08x}" if pc else None
     values = []
@@ -176,6 +185,10 @@ def main():
     parser.add_argument("--firmware", required=True)
     parser.add_argument("--hfi", required=True)
     parser.add_argument("--cmd-db", required=True)
+    parser.add_argument("--lm-config-initial-state",
+                        help="explicit six-word LE disabled LM diagnostic input")
+    parser.add_argument("--lm-config-initial-state-sha256", type=sha256_argument,
+                        help="required hash when an LM diagnostic input is supplied")
     for key in ("firmware", "hfi", "cmd_db"):
         parser.add_argument("--" + key.replace("_", "-") + "-sha256",
                             default=HASHES[key], type=sha256_argument,
@@ -194,6 +207,27 @@ def main():
             parser.error(f"{key} SHA256 mismatch: {actual}")
         inputs[key] = {"path": str(path), "sha256": actual,
                        "expected_sha256": expected, "bytes": path.stat().st_size}
+    if bool(args.lm_config_initial_state) != bool(args.lm_config_initial_state_sha256):
+        parser.error("LM diagnostic input and its SHA256 must be supplied together")
+    if args.lm_config_initial_state:
+        path = Path(args.lm_config_initial_state).resolve(strict=True)
+        if "," in str(path):
+            parser.error("LM diagnostic input path contains a QEMU option separator")
+        actual = digest(path)
+        if actual != args.lm_config_initial_state_sha256:
+            parser.error(f"LM diagnostic input SHA256 mismatch: {actual}")
+        raw = path.read_bytes()
+        if len(raw) != 24:
+            parser.error("LM diagnostic input must contain six LE words")
+        words = struct.unpack("<6I", raw)
+        if words[0] & 1 or words[1] & 1 or words[2]:
+            parser.error("LM diagnostic input must describe disabled configuration")
+        inputs["lm_config_initial_state"] = {
+            "path": str(path), "sha256": actual, "bytes": len(raw),
+            "words": [f"0x{x:08x}" for x in words],
+            "provenance": "caller-supplied conditional diagnostic initial state",
+            "silicon_reset_values_observed": False,
+        }
     expected = request_headers(Path(inputs["hfi"]["path"]).read_bytes())
     out = Path(args.out).resolve()
     if len(str(out / "qmp.sock").encode()) >= 104:
@@ -201,6 +235,8 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     machine = ("tb371fc-gmu-harness,hfi-commands=" + inputs["hfi"]["path"] +
                ",rpmh-cmd-db=" + inputs["cmd_db"]["path"])
+    if "lm_config_initial_state" in inputs:
+        machine += ",lm-config-initial-state=" + inputs["lm_config_initial_state"]["path"]
     command = [inputs["qemu"]["path"], "-M", machine, "-accel", "tcg,thread=single",
                "-m", "64M", "-kernel", inputs["firmware"]["path"], "-display", "none",
                "-serial", "none", "-monitor", "none", "-no-reboot", "-no-shutdown",
@@ -220,7 +256,8 @@ def main():
         "baseline": {"run": "firmware-run-012-exception",
                      "fault_address": "0x440e0d30", "cfsr": "0x00008200",
                      "current_handler_pc": "0x00000506", "core_fw_start_acked": False},
-        "diagnostics": "-no-shutdown preserves state after harness shutdown; no guest writes",
+        "diagnostics": "-no-shutdown preserves state after harness shutdown; QMP never writes",
+        "conditional_initial_state": "lm_config_initial_state" in inputs,
         "success": False,
     }
     (out / "manifest.json").write_text(json.dumps(result, indent=2) + "\n")
@@ -269,7 +306,7 @@ def main():
                     break
                 time.sleep(0.03)
             if proc.poll() is None:
-                result["snapshot"] = snapshot(qmp)
+                result["snapshot"] = snapshot(qmp, "lm_config_initial_state" in inputs)
                 qmp.call("quit")
                 proc.wait(timeout=2)
     except Exception as error:
