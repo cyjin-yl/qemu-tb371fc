@@ -1,0 +1,221 @@
+{
+  "schema": "tb371fc-dsi-host-component-qualification-v1",
+  "run": "dsi-host12b",
+  "passed": true,
+  "production": {
+    "source_commit": "96409f160d771ab4e6502f6df1942d3c80c5f539",
+    "source_tree": "04d06357849b03c9f0696151568600370e5ca6e3",
+    "binary_path": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build12",
+    "binary_bytes": 70511376,
+    "binary_sha256": "3b6d32a3dde07f385ccd5a9d7ba06ec819406335f049f4037c5f4e042d750fa4",
+    "build_receipt": {
+      "file": "build12-result.json",
+      "sha256": "30d701d9cb56b8c48eaad57563f3f4cac619f67323b9ac5c5b0f26b8cbb8b1e0"
+    },
+    "frozen_receipt": {
+      "file": "frozen-build12.json",
+      "sha256": "d32d7e9122fdcf0d3536d454ccc501998b1e77271979722dfcf8852e01bc1b96"
+    }
+  },
+  "test": {
+    "entry": "tb371fc/tests/test_dsi_host.py",
+    "entry_sha256": "16bf49a488ab9d3d5fb11df22e6971c4a1b58749c3cc19a99ec2348338a794e2",
+    "production_source_commit_is_not_a_test_commit": true,
+    "source_hashes": {
+      "tb371fc/tests/test_dsi_host.py": "16bf49a488ab9d3d5fb11df22e6971c4a1b58749c3cc19a99ec2348338a794e2",
+      "tb371fc/tests/fixtures/dsi-host-core-test.c": "a0e884289da63d46fd07d37f581f7a63c848453ac913d66b89f8506ca7b3dd65",
+      "tb371fc/tests/fixtures/dsi-host-command.S": "b37e000047111697aacbb01f940b882708b56932766e88a62ab66946ee7df11b",
+      "tb371fc/tests/dsi_phy_reference_test_helpers.py": "f96bc229cc397b0abd2ef216c713ec3955e23c2a6b6306ee1097583c023be796"
+    },
+    "result": {
+      "file": "host12b-result.json",
+      "sha256": "c29c4ae21da09ce3135e6269a27476b11251a0e060ecbfe05a156f164ea9833c"
+    },
+    "controller": {
+      "file": "host12b-controller.stdout",
+      "sha256": "8cd9f21405b6b5b6a02cfb14fac31c4201d9ee7c091eb86c405ef42750e2af3c"
+    },
+    "core_checks": 19,
+    "qemu_checks": 27,
+    "genuine_legacy_comparisons": 1,
+    "legacy_binary_sha256": "e6e8b44fcb2b926df7ccf7b801dbe3187ccc06ec2bb413dcc67e60dc80d99729",
+    "legacy_comparison_scope": "An unmodified genuine B10 stream is rejected by an enabled B12 target before device load; no disk snapshot experiment."
+  },
+  "execution": {
+    "controller_exit_code": 0,
+    "controller_elapsed_seconds": 20.23760175704956,
+    "controller_nice": 10,
+    "controller_ionice": "best-effort: prio 7",
+    "binary_unchanged": true,
+    "test_sources_unchanged": true
+  },
+  "cleanup": {
+    "children": 9,
+    "qmp_quit_acknowledged_exit0": 7,
+    "expected_incoming_rejection_exit1": 2,
+    "all_actually_waited_and_reaped": true,
+    "forced_terminate_or_kill": false,
+    "signals_to_preexisting_processes": false,
+    "children_records": [
+      {
+        "fixture": "component",
+        "pid": 338209,
+        "exit_code": 0,
+        "quit_acknowledged": true,
+        "nice": 10
+      },
+      {
+        "fixture": "default-receiver",
+        "pid": 338270,
+        "exit_code": 0,
+        "quit_acknowledged": true,
+        "nice": 10
+      },
+      {
+        "fixture": "disabled-source",
+        "pid": 338233,
+        "exit_code": 0,
+        "quit_acknowledged": true,
+        "nice": 10
+      },
+      {
+        "fixture": "enabled-rejections",
+        "pid": 338246,
+        "exit_code": 0,
+        "quit_acknowledged": true,
+        "nice": 10
+      },
+      {
+        "fixture": "genuine-old-source",
+        "pid": 338291,
+        "exit_code": 0,
+        "quit_acknowledged": true,
+        "nice": 10
+      },
+      {
+        "fixture": "incoming-rejected",
+        "pid": 338258,
+        "exit_code": 1,
+        "quit_acknowledged": false,
+        "nice": 10
+      },
+      {
+        "fixture": "old-incoming-rejected",
+        "pid": 338304,
+        "exit_code": 1,
+        "quit_acknowledged": false,
+        "nice": 10
+      },
+      {
+        "fixture": "phy-revision20",
+        "pid": 338221,
+        "exit_code": 0,
+        "quit_acknowledged": true,
+        "nice": 10
+      },
+      {
+        "fixture": "tcg",
+        "pid": 338287,
+        "exit_code": 0,
+        "quit_acknowledged": true,
+        "nice": 10
+      }
+    ]
+  },
+  "tcg": {
+    "elf_sha256": "6d70fb89c9f71ee38e6498d117051ffa8d9703f3afb20beafb1d3fcdab4ed888",
+    "guest_source_sha256": "b37e000047111697aacbb01f940b882708b56932766e88a62ab66946ee7df11b",
+    "host_command_mmio_writes": 0,
+    "host_irq_injection": false,
+    "host_packet_memory_writes": 0,
+    "mailbox": [
+      3574650128,
+      1,
+      0,
+      3,
+      16,
+      524288,
+      0
+    ],
+    "packet_sha256": "6c05c43ce3b0391d42a03b121ae137a346e3481f4540d5a1ad23ff122f7a42a5",
+    "phy_ready_injection": false
+  },
+  "boundaries": {
+    "os_boot_attested": false,
+    "panel_attested": false,
+    "frames_attested": 0,
+    "physical_dsi_minor_measured": false,
+    "reference_hw_version": "0x20040000",
+    "dma_sid": "0x820 (explicit reference choice)",
+    "no_bta_endpoint": "BTA times out without response data, ACK, BTA_DONE or DMA_DONE.",
+    "video": "No attached video producer; no generated panel frame or VIDEO_DONE.",
+    "disk_snapshot_runtime_experiment_performed": false,
+    "load_snapshot_early_guard_validation": "Source/build review only in this round."
+  },
+  "prior_failed_runs_preserved": [
+    {
+      "run": "dsi-host11a",
+      "passed": false,
+      "completed_qemu_checks": 0,
+      "core_checks_passed": 19,
+      "source_commit": "a4d0ab7c4f652929344fc1fb2a76c7ed58a7bff8",
+      "binary_sha256": "76aa4003f8dec7d0a7d9201e24181c4f2cccc1a1ede0749fb9e0d4bead5869f3",
+      "test_sha256": "cbd079533dbce2c6617c6b97ffafe19247e09c1c3c7ae004b3a183ad6e7e6b8a",
+      "reason": "Device initialization aborted in qdev_get_gpio_in_named: array index 4/5 was used instead of compact MDSS GPIO input index 1/2.",
+      "resolution": "B12 board-only correction to 1+bank; hardware summary bits remain 4/5.",
+      "child_exit_code": -6,
+      "child_reaped": true,
+      "forced_cleanup": false,
+      "receipts": [
+        {
+          "file": "host11a-result.json",
+          "sha256": "ea0f0c47ed13069c611d63447768d7ccde8026ede742f29b67f202e87dbf660e"
+        },
+        {
+          "file": "host11a-controller.stdout",
+          "sha256": "694a0a9964f9f0f82ea784b1fadc6c1b65047aca0cdc757fa91e2497eb46c8e9"
+        },
+        {
+          "file": "host11a-qemu.stderr",
+          "sha256": "9803fc64d2470ed7cc8260cf4b8e1c35d437b4af758cfea6ba4f1fb03cb064ba"
+        },
+        {
+          "file": "host11a-cleanup.json",
+          "sha256": "9f464385ef5a302e9ac14a1899077c5948c4cf0b55ed3c90b9cb7fe7e7b38969"
+        }
+      ]
+    },
+    {
+      "run": "dsi-host12a",
+      "passed": false,
+      "completed_qemu_checks": 1,
+      "core_checks_passed": 19,
+      "source_commit": "96409f160d771ab4e6502f6df1942d3c80c5f539",
+      "binary_sha256": "3b6d32a3dde07f385ccd5a9d7ba06ec819406335f049f4037c5f4e042d750fa4",
+      "test_sha256": "cbd079533dbce2c6617c6b97ffafe19247e09c1c3c7ae004b3a183ad6e7e6b8a",
+      "reason": "The fixture omitted the real MDP clock supplier; MDSS UBWC offset 0x144 rejected write and read with clock-off.",
+      "resolution": "Test-only 75080d978e2469815cd4cbe09b0854234ca9c24f2f908cbab6ebf5d43010541a adds RCG 0x20c8/branch 0x200c and config 0x100001. B12 production unchanged.",
+      "child_exit_code": 0,
+      "child_reaped": true,
+      "forced_cleanup": false,
+      "receipts": [
+        {
+          "file": "host12a-result.json",
+          "sha256": "02f67b77b59eabd0eee74ee6a2fa46f73c304d0521bdfdd6e62a3c2ef69ab969"
+        },
+        {
+          "file": "host12a-controller.stdout",
+          "sha256": "e913c4cf91fe9111d9755a567288592959db82719a439aead5abdfba5ff0af29"
+        },
+        {
+          "file": "host12a-qemu.stderr",
+          "sha256": "a491ef5395706bfc005ae5020fb0fcc00df55707827daa6ccbcd67321e273f04"
+        },
+        {
+          "file": "host12a-cleanup.json",
+          "sha256": "f8b9559ab241a997d96976cfd4693395af53e3c4d46a39d5c95fc699a8fc8182"
+        }
+      ]
+    }
+  ]
+}

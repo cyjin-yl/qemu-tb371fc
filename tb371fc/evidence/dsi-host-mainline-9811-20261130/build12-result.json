@@ -1,0 +1,77 @@
+{
+  "started_epoch": 1796002277.9291282,
+  "prior_build": "build11",
+  "prior_source_commit": "a4d0ab7c4f652929344fc1fb2a76c7ed58a7bff8",
+  "nice": 10,
+  "ionice": "best-effort: prio 7",
+  "steps": [
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        "hw/arm/lenovo-tb371fc.c"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "add",
+        "--",
+        "hw/arm/lenovo-tb371fc.c"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "commit",
+        "-m",
+        "hw/arm: connect DSI IRQs through compact MDSS GPIO indices"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "meson",
+        "configure",
+        "/work/qemu-completeness-9811-r3/build11",
+        "-Dpkgversion=tb371fc-completeness-96409f160d771ab4e6502f6df1942d3c80c5f539"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "ninja",
+        "-j4",
+        "qemu-system-aarch64"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "source_commit": "96409f160d771ab4e6502f6df1942d3c80c5f539",
+  "source_tree": "04d06357849b03c9f0696151568600370e5ca6e3",
+  "source_sha256": {
+    "hw/arm/lenovo-tb371fc.c": "1be0855bbe177085317e51acf98e517eee31870e942ff551c41a2f22740896e2",
+    "hw/display/meson.build": "e63919cbe4bfa1b2b9d20e54b0377b36b170c9234e2516867a3c233807861a6a",
+    "hw/misc/qcom-sm8250-dsi-pll.c": "4f83f3e9b22e4cb6bf17ac32feac37d50c5f876c344e2fca75511925d245e883",
+    "include/hw/misc/qcom-sm8250-dsi-pll.h": "ec5f3109622a692bc62c94e4a2156c6f140585f85e7fb8cfba993fe59d300cb9",
+    "migration/savevm.c": "0f98c5cd4b23c7cfdf6d96564d8f398b930fb9bb6fb5212fcc79148b70ea1a4d",
+    "hw/misc/qcom-sm8250-dsi-phy-data.inc": "f9dd36a1f2b00bef1e0b346997a92b20197a94ec81da05be5e2c6f55faa212b7",
+    "hw/misc/qcom-sm8250-dsi-phy.inc": "35cae8f6977ee943e28bf27567c2aa2f0262f61a1a19e5d841c773448890dc04",
+    "hw/display/qcom-sm8250-dsi-host-core.c": "a45130f2baf811a7816054cda5509692086373e4ddd03da163a758aca87242c4",
+    "hw/display/qcom-sm8250-dsi-host.c": "e672129eeea7b73939e838902691fc64b974b80d8f875af83a26e759a4d0a2cd",
+    "include/hw/display/qcom-sm8250-dsi-host.h": "70e39a69127517e4629b32e72abb3107c1215cfda0318ceb58c6406c04d2ba36",
+    "tb371fc/tests/dsi_phy_reference_test_helpers.py": "f96bc229cc397b0abd2ef216c713ec3955e23c2a6b6306ee1097583c023be796"
+  },
+  "binary": {
+    "path": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build12",
+    "size": 70511376,
+    "sha256": "3b6d32a3dde07f385ccd5a9d7ba06ec819406335f049f4037c5f4e042d750fa4"
+  },
+  "source_unchanged": true,
+  "passed": true,
+  "finished_epoch": 1796002851.0675335
+}

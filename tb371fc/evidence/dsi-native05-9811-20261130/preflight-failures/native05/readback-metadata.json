@@ -1,0 +1,34 @@
+{
+  "ct_exit_code": 0,
+  "ct_stderr": "",
+  "staged_files": {
+    "launch-native05.py": {
+      "bytes": 17874,
+      "sha256": "6546d95d3075b0ebdb65c50e2ace874c4d06c3b2c2d2f7459e2eb415318da6d5"
+    },
+    "observe.py": {
+      "bytes": 18022,
+      "sha256": "4b3d7f9d0bba9d12a6a8cd2b72d5e32ec80989874bd86374a3c0686590481b04"
+    },
+    "native05-plan.json": {
+      "bytes": 17205,
+      "sha256": "98d8967f627be5a7c8aefbf3820ab743e4863fbf548eba410d478473153dfdad"
+    },
+    "pr97-native-argv.json": {
+      "bytes": 3588,
+      "sha256": "4811a01c9683954fa4a968be3925476559ce274b92130dfd15b7f9a6a5a2cb71"
+    },
+    "pr97-native-linux.json": {
+      "bytes": 5720,
+      "sha256": "f92cee0a8f8b913e1fe3be57effec016743845b6779e37c2d81ef6e25ccb0823"
+    }
+  },
+  "runtime_result_exists": false,
+  "launch_plan_exists": false,
+  "container_launch_attempted": false,
+  "guest_started_by_this_launcher": false,
+  "pct_client_reaped": true,
+  "pct_exit_code": 1,
+  "failure_scope": "Docker absence stderr capitalization at the first preflight inspect; no Docker run or QEMU Popen was reached.",
+  "cleanup_claim": "The original container_absent_after_cleanup=false denotes an inspection-parser error; it is preserved and is not evidence of a running guest."
+}

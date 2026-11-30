@@ -1,0 +1,60 @@
+{
+  "checked_utc": "2026-11-30T01:03:39.437950+00:00",
+  "inputs": {
+    "kernel": {
+      "path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-psci-domain-cf805-01/artifacts/Image",
+      "stat": {
+        "bytes": 41103368,
+        "mtime_ns": 1795908411786392398,
+        "ctime_ns": 1795908411786392398,
+        "device": 53,
+        "inode": 4001138
+      },
+      "sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965",
+      "fresh_full_hash": true
+    },
+    "initrd": {
+      "path": "/tank/hot/tb371fc-build-20261123/r7-early-display-b1eed-05/initrd-diagnostic84-005/initramfs-early-suppliers.img",
+      "stat": {
+        "bytes": 32434857,
+        "mtime_ns": 1795935472771245086,
+        "ctime_ns": 1795935472771245086,
+        "device": 53,
+        "inode": 4479001
+      },
+      "sha256": "ddca5ac944634cebbdfb26e740893d8c6f52b5b2f332e5dd935b2f5576067ab5",
+      "fresh_full_hash": true
+    },
+    "dtb": {
+      "path": "/tank/hot/tb371fc-build-20261123/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+      "stat": {
+        "bytes": 126965,
+        "mtime_ns": 1795930675277548563,
+        "ctime_ns": 1795930675277548563,
+        "device": 53,
+        "inode": 4440803
+      },
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+      "fresh_full_hash": true
+    },
+    "rootfs": {
+      "path": "/tank/hot/tb371fc-build-20261123/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4",
+      "stat": {
+        "bytes": 4294967296,
+        "mtime_ns": 1795925925775631765,
+        "ctime_ns": 1795925925775631765,
+        "device": 53,
+        "inode": 4436060
+      },
+      "historical_sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21",
+      "fresh_full_hash": false,
+      "historical_source": {
+        "plan": "/work/cc12a4bd-rsc-native-005/plan.json",
+        "receipt": "/work/cc12a4bd-rsc-native-005/hash-result.json",
+        "receipt_sha256": "5b7ef030fd18b885ac773fbf85f9ad8ee17397279c19e9a3b178911babe33367",
+        "fresh_rootfs_content_hash": false
+      }
+    }
+  },
+  "rootfs_fresh_full_hash": false
+}

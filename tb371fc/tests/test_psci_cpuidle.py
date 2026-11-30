@@ -235,10 +235,11 @@ def reset(r):
     r.start()
 
 
-def mutate_stream(source, destination, *, contradiction=False, old_identity=1):
+def mutate_stream(source, destination, *, contradiction=False, duplicate=False,
+                  old_identity=1):
     """Mutate only a recorded wire field; retain the original process stream."""
     data = bytearray(source.read_bytes())
-    if contradiction:
+    if contradiction or duplicate:
         name = b'arm_gicv3_cpu/wake-request'
         marker = bytes((5, len(name))) + name + struct.pack('>I', 1)
         offsets, position = [], 0
@@ -248,7 +249,13 @@ def mutate_stream(source, destination, *, contradiction=False, old_identity=1):
         assert len(offsets) == 8, offsets
         offset = offsets[0] + len(marker)
         assert data[offset] == 0
-        data[offset] = 1  # WakeRequest true with the saved ProcessorSleep false.
+        if duplicate:
+            # Repeat the exact optional subsection, including its latch byte.
+            # The receiver must reject it, even though both values agree.
+            record = bytes(data[offsets[0]:offset + 1])
+            data[offset + 1:offset + 1] = record
+        else:
+            data[offset] = 1  # Latch true with saved ProcessorSleep false.
     else:
         name = b'tb371fc-psci-cpuidle-config'
         marker = name + struct.pack('>III', 0, 1, 3)
@@ -424,6 +431,9 @@ def main():
                 out / 'streams/awake.mig', out / 'streams/contradictory.mig',
                 contradiction=True))
             report['migrations'].append(mutate_stream(
+                out / 'streams/awake.mig', out / 'streams/duplicate-wake.mig',
+                duplicate=True))
+            report['migrations'].append(mutate_stream(
                 out / 'streams/on.mig', out / 'streams/old-profile.mig'))
             report['migrations'].append(mutate_stream(
                 out / 'streams/on.mig', out / 'streams/old-retained-profile.mig',
@@ -431,6 +441,7 @@ def main():
             for name, enabled, stream in (
                     ('on-to-off', False, 'on.mig'), ('off-to-on', True, 'off.mig'),
                     ('contradictory', True, 'contradictory.mig'),
+                    ('duplicate-wake', True, 'duplicate-wake.mig'),
                     ('old-profile', True, 'old-profile.mig'),
                     ('old-retained-profile', True, 'old-retained-profile.mig')):
                 mismatch = PsciRig(args, out / name, enabled=enabled, incoming=True)
@@ -441,12 +452,15 @@ def main():
                     errors = mismatch.stderr()
                     if name == 'contradictory':
                         assert 'inconsistent incoming WakeRequest state' in errors, errors
+                    elif name == 'duplicate-wake':
+                        assert 'duplicate incoming WakeRequest state' in errors, errors
                     elif name in ('old-profile', 'old-retained-profile'):
                         assert 'tb371fc-psci-cpuidle-config' in errors, errors
                     else:
                         reasons = (
                             'tb371fc-psci-cpuidle-config',
                             'inconsistent incoming WakeRequest state',
+                            'unexpected or duplicate incoming WakeRequest state',
                             "Loading VM subsection 'arm_gicv3/wakeup-reference' "
                             "in 'arm_gicv3' failed: 0 != 2",
                             'Incoming GIC WakeRequest profile mismatch',
@@ -458,7 +472,7 @@ def main():
                     mismatch.close()
             check('migration-profile-mismatch-old-identity-and-contradictory-latch-rejected')
         report['processes'] = verify_cleanup(out)
-        assert len(report['processes']) == (1 if args.baseline_only else 9)
+        assert len(report['processes']) == (1 if args.baseline_only else 10)
         assert sha(args.qemu) == report['qemu_sha256']
         report['passed'] = True
     except BaseException as error:

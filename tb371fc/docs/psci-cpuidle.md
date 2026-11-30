@@ -88,5 +88,7 @@ EL2 timer wake through HYP PPI 10, a guest-generated cross-CPU SGI, and
 negative individual-enable, Distributor-enable and active-pending cases.
 It checks default-off behavior, reset, sleeping and sticky-latch process
 migration, both profile mismatch directions, and deliberately corrupted
-wire-field fixtures for both older identities and a contradictory latch.
+wire-field fixtures for both older identities, a contradictory latch, and
+a duplicated wake subsection. Duplicate sections are rejected even if both
+serialized latch values agree.
 No physical device or private Android input is used.

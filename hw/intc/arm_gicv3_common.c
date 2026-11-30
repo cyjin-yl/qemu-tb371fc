@@ -215,6 +215,10 @@ static int gicv3_cpu_wake_request_loaded(void *opaque, int version_id)
 {
     GICv3CPUState *cs = opaque;
 
+    if (!cs->parent_wake_request || cs->wake_request_seen) {
+        error_report("GICv3: unexpected or duplicate incoming WakeRequest state");
+        return -EINVAL;
+    }
     cs->wake_request_seen = true;
     return 0;
 }

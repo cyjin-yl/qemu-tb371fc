@@ -1,0 +1,693 @@
+{
+  "schema": "tb371fc-native05-pr97-linux-observation-v1",
+  "started_utc": "2026-11-30T03:18:34.771444+00:00",
+  "public_evidence_commit": "80804ea5b979c6af7ac77c94dd65d0b90cf31816",
+  "production": {
+    "build": 14,
+    "source_commit": "14c60678194de01cafa6a30575656f935bc8bea7",
+    "source_tree": "a2a77b04962b55f65f77d7081e4dacfa3ac8c46e",
+    "qemu": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build14",
+    "sha256": "8581807bf459ecefcd832bec076f907bc6c265bb96b5b0db38597099bbf5f52c",
+    "size": 70504920,
+    "build_receipt": "/work/qemu-completeness-9811-r3/build14-result.json",
+    "build_receipt_sha256": "8c9c15fcbb51d4fa6fee9dc40633b7e58cfe697b584e6c9fcde033f9201d82c2",
+    "frozen_receipt": "/work/qemu-completeness-9811-r3/frozen-build14.json",
+    "frozen_receipt_sha256": "91f5e3b1e4daa41e61cf7fb16addee8d3b9451d9864ace6b4e5b8e878323704a"
+  },
+  "argv": [
+    "/qemu/qemu-system-aarch64",
+    "-M",
+    "tb371fc,kernel-load-base=0xa0000000,rpmh-profile=reference,rpmh-boot-configured=on,aop-profile=reference-qdss-vote,smem-profile=reference-empty,hyp-timer-ppi=10,spmi-profile=reference,geni-i2c-enabled=on,geni-i2c-native-se4=on,prng-virtual=on,stm-legacy-devarch-reference=on,psci-cpuidle-reference=on,usb-reference=on,sde-rsc-init-reference=off",
+    "-global",
+    "qcom-tcsr-mutex.boot-unlocked-reference=on",
+    "-accel",
+    "tcg,thread=multi",
+    "-m",
+    "8G",
+    "-smp",
+    "8",
+    "-display",
+    "none",
+    "-monitor",
+    "none",
+    "-nic",
+    "none",
+    "-serial",
+    "file:/out/runtime/serial.log",
+    "-no-reboot",
+    "-S",
+    "-qmp",
+    "unix:/out/tmp/native05/m,server=on,wait=off",
+    "-kernel",
+    "/inputs/Image",
+    "-initrd",
+    "/inputs/initrd.img",
+    "-dtb",
+    "/inputs/board.dtb",
+    "-append",
+    "console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait selinux=1 enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug",
+    "-drive",
+    "file=/inputs/rootfs.ext4,if=none,format=raw,id=stage2-root,snapshot=on",
+    "-device",
+    "ufs-lu,bus=ufs0,drive=stage2-root,lun=0",
+    "-d",
+    "guest_errors,unimp",
+    "-D",
+    "/out/runtime/mmio.log",
+    "-global",
+    "qcom-pdc.reference-version=0x20000",
+    "-global",
+    "qcom-refgen.boot-disabled-reference=on",
+    "-global",
+    "qcom-gpu-cx-gdsc.boot-collapsed-reference=on",
+    "-global",
+    "qcom-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-gpucc.enabled-reference=on",
+    "-global",
+    "qcom-noc-qos.enabled-reference=on",
+    "-global",
+    "qcom-smmuv500.enabled-reference=on",
+    "-global",
+    "qcom-smmuv500.reference-hw-version=0x02000000",
+    "-global",
+    "qcom-tsens24xx.enabled-reference=on",
+    "-global",
+    "qcom-tsens24xx.reference-boot-enable-mask=0xffff",
+    "-global",
+    "qcom-tsens24xx.reference-temperature-millicelsius=25000",
+    "-global",
+    "qcom-cpufreq-hw-epss.enabled-reference=on",
+    "-global",
+    "qcom-cpufreq-hw-epss.reference-boot-perf-index=0",
+    "-global",
+    "qcom-sm8250-rpmh.reference-wait-mask-reserved=on",
+    "-global",
+    "qcom-mdss-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-video-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dispcc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-videocc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dsi-pll.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dp-pll.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-llcc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-rpm-stats-offset.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-ddr-stats-offset.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-geni-hs.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-qce-bam.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-mdss-ubwc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-mdss-rsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-mdss-rsc.boot-handoff-awake=on",
+    "-global",
+    "qcom-sm8250-dispcc.lucid-status-reference=on",
+    "-global",
+    "qcom-sm8250-dsi-host.enabled-reference=on"
+  ],
+  "input_preflight": {
+    "inputs": {
+      "kernel": {
+        "path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-psci-domain-cf805-01/artifacts/Image",
+        "stat": {
+          "bytes": 41103368,
+          "mtime_ns": 1795908411786392398,
+          "ctime_ns": 1795908411786392398,
+          "device": 53,
+          "inode": 4001138
+        },
+        "fresh_full_hash": true,
+        "sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965"
+      },
+      "initrd": {
+        "path": "/tank/hot/tb371fc-build-20261123/r7-early-display-b1eed-05/initrd-diagnostic84-005/initramfs-early-suppliers.img",
+        "stat": {
+          "bytes": 32434857,
+          "mtime_ns": 1795935472771245086,
+          "ctime_ns": 1795935472771245086,
+          "device": 53,
+          "inode": 4479001
+        },
+        "fresh_full_hash": true,
+        "sha256": "ddca5ac944634cebbdfb26e740893d8c6f52b5b2f332e5dd935b2f5576067ab5"
+      },
+      "dtb": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+        "stat": {
+          "bytes": 126965,
+          "mtime_ns": 1795930675277548563,
+          "ctime_ns": 1795930675277548563,
+          "device": 53,
+          "inode": 4440803
+        },
+        "fresh_full_hash": true,
+        "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+      },
+      "rootfs": {
+        "path": "/tank/hot/tb371fc-build-20261123/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4",
+        "stat": {
+          "bytes": 4294967296,
+          "mtime_ns": 1795925925775631765,
+          "ctime_ns": 1795925925775631765,
+          "device": 53,
+          "inode": 4436060
+        },
+        "fresh_full_hash": false,
+        "historical_sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21"
+      }
+    },
+    "rootfs_fresh_full_hash": false,
+    "checked_epoch": 1796008701.4954634
+  },
+  "rootfs_hash_is_historical": true,
+  "guest_inputs_parsed": false,
+  "cont_requested": 1,
+  "cont_acknowledged": 1,
+  "stop_reason": "observation-deadline",
+  "milestones": {
+    "linux_banner": {
+      "line": "[    0.000000] Linux version 6.12.114-tb371fc-research7-rpmh-clock (root@tb371fc-ssd-builder) (Debian clang version 19.1.7 (3+b1), Debian LLD 19.1.7) #1 SMP PREEMPT Sat Nov 28 23:24:59 UTC 2026",
+      "wall_since_cont": 21.588781527010724
+    },
+    "early_suppliers_complete": {
+      "line": "[   12.053998] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=11.627699 kmod_exit=0 enforcing=1",
+      "wall_since_cont": 22.663369067013264
+    },
+    "dsi_driver_seen": {
+      "line": "[   14.318749] msm_dsi ae96000.dsi: supply refgen not found, using dummy regulator",
+      "wall_since_cont": 23.168572712980676
+    },
+    "systemd_seen": {
+      "line": "[   15.601202] systemd[1]: Successfully loaded SELinux policy in 3.343745s.",
+      "wall_since_cont": 24.171179194003344
+    }
+  },
+  "errors": [],
+  "forced_cleanup": false,
+  "terminate_sent": false,
+  "kill_sent": false,
+  "host_mmio_writes": false,
+  "host_irq_injection": false,
+  "qom_set": false,
+  "display_frame_verified": false,
+  "guest_boot_success_inferred_from_exit": false,
+  "strict_80_module_verifier": {
+    "requested": false,
+    "evaluated": false,
+    "passed": false,
+    "reason": "Exact PR97 argv does not request the paired 80-module native verifier."
+  },
+  "cgroup": {
+    "memory.max": "10737418240",
+    "memory.swap.max": "0",
+    "cpu.max": "200000 100000",
+    "pids.max": "128"
+  },
+  "input_readonly_mounts": {
+    "kernel": true,
+    "initrd": true,
+    "dtb": true,
+    "rootfs": true
+  },
+  "owned_pid": 8,
+  "qemu_scheduling": {
+    "pid": 8,
+    "nice": 10,
+    "ionice_returncode": 0,
+    "ionice": "best-effort: prio 7",
+    "ionice_stderr": ""
+  },
+  "cpu_inventory": [
+    {
+      "thread-id": 13,
+      "qom-type": "cortex-a55-arm-cpu",
+      "props": {
+        "core-id": 0,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu0",
+      "cpu-index": 0,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 14,
+      "qom-type": "cortex-a55-arm-cpu",
+      "props": {
+        "core-id": 1,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu1",
+      "cpu-index": 1,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 15,
+      "qom-type": "cortex-a55-arm-cpu",
+      "props": {
+        "core-id": 2,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu2",
+      "cpu-index": 2,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 16,
+      "qom-type": "cortex-a55-arm-cpu",
+      "props": {
+        "core-id": 3,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu3",
+      "cpu-index": 3,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 17,
+      "qom-type": "cortex-a77-arm-cpu",
+      "props": {
+        "core-id": 4,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu4",
+      "cpu-index": 4,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 18,
+      "qom-type": "cortex-a77-arm-cpu",
+      "props": {
+        "core-id": 5,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu5",
+      "cpu-index": 5,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 19,
+      "qom-type": "cortex-a77-arm-cpu",
+      "props": {
+        "core-id": 6,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu6",
+      "cpu-index": 6,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 20,
+      "qom-type": "cortex-a77-arm-cpu",
+      "props": {
+        "core-id": 7,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu7",
+      "cpu-index": 7,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 21,
+      "qom-type": "cortex-m3-arm-cpu",
+      "props": {},
+      "qom-path": "/machine/gmu/armv7m/cpu",
+      "cpu-index": 8,
+      "target": "aarch64"
+    }
+  ],
+  "block_devices": [
+    {
+      "device": "stage2-root",
+      "locked": false,
+      "removable": false,
+      "inserted": {
+        "iops_rd": 0,
+        "detect_zeroes": "off",
+        "active": true,
+        "image": {
+          "backing-image": {
+            "limits": {
+              "request-alignment": 1,
+              "min-mem-alignment": 1,
+              "opt-mem-alignment": 4096,
+              "max-iov": 1024
+            },
+            "virtual-size": 4294967296,
+            "filename": "/inputs/rootfs.ext4",
+            "format": "raw",
+            "actual-size": 719999488,
+            "dirty-flag": false
+          },
+          "limits": {
+            "write-zeroes-alignment": 65536,
+            "request-alignment": 1,
+            "min-mem-alignment": 1,
+            "discard-alignment": 65536,
+            "opt-mem-alignment": 4096,
+            "max-iov": 1024
+          },
+          "virtual-size": 4294967296,
+          "filename": "json:{\"backing\": {\"driver\": \"raw\", \"file\": {\"driver\": \"file\", \"filename\": \"/inputs/rootfs.ext4\"}}, \"driver\": \"qcow2\", \"file\": {\"driver\": \"file\", \"filename\": \"/out/tmp/native05/vl.MB0AZ3\"}}",
+          "cluster-size": 65536,
+          "format": "qcow2",
+          "actual-size": 12800,
+          "format-specific": {
+            "type": "qcow2",
+            "data": {
+              "compat": "1.1",
+              "compression-type": "zlib",
+              "lazy-refcounts": false,
+              "refcount-bits": 16,
+              "corrupt": false,
+              "extended-l2": false
+            }
+          },
+          "dirty-flag": false
+        },
+        "iops_wr": 0,
+        "ro": false,
+        "children": [
+          {
+            "node-name": "#block191",
+            "child": "backing"
+          },
+          {
+            "node-name": "#block581",
+            "child": "file"
+          }
+        ],
+        "node-name": "#block664",
+        "backing_file_depth": 1,
+        "drv": "qcow2",
+        "iops": 0,
+        "bps_wr": 0,
+        "write_threshold": 0,
+        "backing_file": "/inputs/rootfs.ext4",
+        "encrypted": false,
+        "bps": 0,
+        "bps_rd": 0,
+        "cache": {
+          "no-flush": true,
+          "direct": false,
+          "writeback": true
+        },
+        "file": "json:{\"backing\": {\"driver\": \"raw\", \"file\": {\"driver\": \"file\", \"filename\": \"/inputs/rootfs.ext4\"}}, \"driver\": \"qcow2\", \"file\": {\"driver\": \"file\", \"filename\": \"/out/tmp/native05/vl.MB0AZ3\"}}"
+      },
+      "qdev": "/machine/peripheral-anon/device[0]/scsi.0/ufs-scsi",
+      "type": "unknown"
+    }
+  ],
+  "initial_qom": {
+    "started_monotonic": 460343.016451102,
+    "atomic": false,
+    "qom": {
+      "/machine/dsi-host0": {
+        "enabled-reference": true,
+        "phase": 0,
+        "phy-ready": 0,
+        "power-known": 1,
+        "power-on": 0,
+        "completed-transfers": 0,
+        "successful-dma-bytes": 0,
+        "dma-faults": 0,
+        "bta-timeouts": 0,
+        "packets-transmitted": 0,
+        "wire-bytes-transmitted": 0,
+        "last-error": ""
+      },
+      "/machine/dsi-host1": {
+        "enabled-reference": true,
+        "phase": 0,
+        "phy-ready": 0,
+        "power-known": 1,
+        "power-on": 0,
+        "completed-transfers": 0,
+        "successful-dma-bytes": 0,
+        "dma-faults": 0,
+        "bta-timeouts": 0,
+        "packets-transmitted": 0,
+        "wire-bytes-transmitted": 0,
+        "last-error": ""
+      },
+      "/machine/dsi-pll": {
+        "enabled-reference": true,
+        "power-known": true,
+        "power-on": false,
+        "last-xo-period": 223696213333,
+        "bank0-pll-locked": false,
+        "bank0-digital-ready": false,
+        "bank0-config-complete": false,
+        "bank0-recipe-valid": false,
+        "bank0-configured-vco-hz": 0,
+        "bank0-active-vco-hz": 0,
+        "bank1-pll-locked": false,
+        "bank1-digital-ready": false,
+        "bank1-config-complete": false,
+        "bank1-recipe-valid": false,
+        "bank1-configured-vco-hz": 0,
+        "bank1-active-vco-hz": 0
+      },
+      "/machine/mdss-gdsc": {
+        "parent-known": true,
+        "parent-on": false,
+        "domain0.state-known": true,
+        "domain0.powered": false
+      },
+      "/machine/mdss-ubwc": {
+        "register-accessible": false,
+        "configuration-matches-sm8250": false,
+        "irq-level": false,
+        "child-level-bits": 0
+      }
+    },
+    "errors": [],
+    "finished_monotonic": 460343.050513928
+  },
+  "log_bytes_at_stop": 220596,
+  "stop_requested_wall_since_cont": 240.4626870659995,
+  "stopped_status": {
+    "status": "paused",
+    "running": false
+  },
+  "final_qom": {
+    "started_monotonic": 460584.028374984,
+    "atomic": false,
+    "qom": {
+      "/machine/dsi-host0": {
+        "enabled-reference": true,
+        "phase": 0,
+        "phy-ready": 0,
+        "power-known": 1,
+        "power-on": 1,
+        "completed-transfers": 0,
+        "successful-dma-bytes": 0,
+        "dma-faults": 0,
+        "bta-timeouts": 0,
+        "packets-transmitted": 0,
+        "wire-bytes-transmitted": 0,
+        "last-error": ""
+      },
+      "/machine/dsi-host1": {
+        "enabled-reference": true,
+        "phase": 0,
+        "phy-ready": 0,
+        "power-known": 1,
+        "power-on": 1,
+        "completed-transfers": 0,
+        "successful-dma-bytes": 0,
+        "dma-faults": 0,
+        "bta-timeouts": 0,
+        "packets-transmitted": 0,
+        "wire-bytes-transmitted": 0,
+        "last-error": ""
+      },
+      "/machine/dsi-pll": {
+        "enabled-reference": true,
+        "power-known": true,
+        "power-on": true,
+        "last-xo-period": 223696213333,
+        "bank0-pll-locked": false,
+        "bank0-digital-ready": false,
+        "bank0-config-complete": false,
+        "bank0-recipe-valid": false,
+        "bank0-configured-vco-hz": 0,
+        "bank0-active-vco-hz": 0,
+        "bank1-pll-locked": false,
+        "bank1-digital-ready": false,
+        "bank1-config-complete": false,
+        "bank1-recipe-valid": false,
+        "bank1-configured-vco-hz": 0,
+        "bank1-active-vco-hz": 0
+      },
+      "/machine/mdss-gdsc": {
+        "parent-known": true,
+        "parent-on": true,
+        "domain0.state-known": true,
+        "domain0.powered": true
+      },
+      "/machine/mdss-ubwc": {
+        "register-accessible": true,
+        "configuration-matches-sm8250": true,
+        "irq-level": false,
+        "child-level-bits": 0
+      }
+    },
+    "errors": [],
+    "finished_monotonic": 460584.066183551
+  },
+  "quit_acknowledged": true,
+  "exit_code": 0,
+  "actually_waited_and_reaped": true,
+  "guest_observation_wall_seconds": 240.97733952698763,
+  "observer_wall_seconds": 245.50421658199048,
+  "serial_tail": [
+    "[   14.358740] ---[ end trace 0000000000000000 ]---",
+    "[   14.362226] ------------[ cut here ]------------",
+    "[   14.362527] dsi1_phy_pll_out_dsiclk: Zero divisor and CLK_DIVIDER_ALLOW_ZERO not set",
+    "[   14.363060] WARNING: CPU: 7 PID: 12 at drivers/clk/clk-divider.c:141 clk_divider_recalc_rate+0xdc/0x138",
+    "[   14.363562] Modules linked in: dispcc_sm8250 qnoc_sm8250 icc_rpmh interconnect_qcom icc_bcm_voter qcom_rpmh_regulator",
+    "[   14.364177] CPU: 7 UID: 0 PID: 12 Comm: kworker/u32:0 Tainted: G        W          6.12.114-tb371fc-research7-rpmh-clock #1",
+    "[   14.364674] Tainted: [W]=WARN",
+    "[   14.364981] Hardware name: Lenovo TB371FC (Linux 6.12 display and input integration) (DT)",
+    "[   14.365381] Workqueue: events_unbound deferred_probe_work_func",
+    "[   14.365684] pstate: 60400009 (nZCv daif +PAN -UAO -TCO -DIT -SSBS BTYPE=--)",
+    "[   14.366026] pc : clk_divider_recalc_rate+0xdc/0x138",
+    "[   14.366312] lr : clk_divider_recalc_rate+0xd8/0x138",
+    "[   14.366648] sp : ffff80008389b420",
+    "[   14.366894] x29: ffff80008389b430 x28: 0000000000000000 x27: 0000000000000008",
+    "[   14.367374] x26: ffff80008389b520 x25: 0000000000000028 x24: ffff8000837a9000",
+    "[   14.367818] x23: ffff8000837a9000 x22: ffff0000809d8e00 x21: ffff000080a35f80",
+    "[   14.368227] x20: ffff000080a2dec0 x19: ffff0000809d9e00 x18: 00000000ffffffff",
+    "[   14.368630] x17: 4f52455a5f574f4c x16: 4c415f5245444956 x15: 0720072007200720",
+    "[   14.369130] x14: 0000000000000004 x13: ffff0001f7980000 x12: 0000000000000003",
+    "[   14.369591] x11: 0000000000000003 x10: 00000000ffff7fff x9 : 8d68dd107339e100",
+    "[   14.370019] x8 : 8d68dd107339e100 x7 : 0720072007200720 x6 : 0720072007200720",
+    "[   14.370441] x5 : ffff0000800125e0 x4 : 0000000000000000 x3 : ffff80008389b150",
+    "[   14.370849] x2 : 0000000000000c1a x1 : 0000000000000000 x0 : 0000000000000048",
+    "[   14.371299] Call trace:",
+    "[   14.371485]  clk_divider_recalc_rate+0xdc/0x138",
+    "[   14.371744]  __clk_register+0x648/0xa60",
+    "[   14.371963]  clk_hw_register+0x40/0x60",
+    "[   14.372188]  __clk_hw_register_divider+0x120/0x198",
+    "[   14.372477]  __devm_clk_hw_register_divider+0xb0/0x110",
+    "[   14.372801]  dsi_pll_7nm_init+0x568/0x588",
+    "[   14.373055]  dsi_phy_driver_probe+0x2f0/0x350",
+    "[   14.373364]  platform_probe+0x94/0xd8",
+    "[   14.373603]  really_probe+0x14c/0x400",
+    "[   14.373864]  __driver_probe_device+0x134/0x1b8",
+    "[   14.374101]  driver_probe_device+0x48/0x240",
+    "[   14.374364]  __device_attach_driver+0x148/0x1f0",
+    "[   14.374644]  bus_for_each_drv+0x100/0x160",
+    "[   14.374895]  __device_attach+0x104/0x1c0",
+    "[   14.375144]  device_initial_probe+0x20/0x38",
+    "[   14.375396]  bus_probe_device+0xa0/0x118",
+    "[   14.375663]  device_add+0x2d0/0x4b0",
+    "[   14.375891]  of_platform_device_create_pdata+0xd4/0x188",
+    "[   14.376183]  of_platform_bus_create+0x280/0x4c0",
+    "[   14.376479]  of_platform_populate+0x98/0x148",
+    "[   14.376736]  mdss_probe+0x318/0x3f8",
+    "[   14.376993]  platform_probe+0x94/0xd8",
+    "[   14.377287]  really_probe+0x14c/0x400",
+    "[   14.377515]  __driver_probe_device+0x134/0x1b8",
+    "[   14.377770]  driver_probe_device+0x48/0x240",
+    "[   14.378004]  __device_attach_driver+0x148/0x1f0",
+    "[   14.378258]  bus_for_each_drv+0x100/0x160",
+    "[   14.378485]  __device_attach+0x104/0x1c0",
+    "[   14.378718]  device_initial_probe+0x20/0x38",
+    "[   14.378974]  bus_probe_device+0xa0/0x118",
+    "[   14.379231]  deferred_probe_work_func+0xb4/0x118",
+    "[   14.379493]  process_scheduled_works+0x20c/0x430",
+    "[   14.379792]  worker_thread+0x2a8/0x3e0",
+    "[   14.380018]  kthread+0x110/0x1a8",
+    "[   14.380234]  ret_from_fork+0x10/0x20",
+    "[   14.380462] ---[ end trace 0000000000000000 ]---",
+    "[   14.382136] probe of ae96400.phy returned 0 after 47937 usecs",
+    "[   14.383838] probe of ae00000.display-subsystem returned 0 after 289847 usecs",
+    "[   14.399898] DSI PLL(0) lock failed, status=0x00000000",
+    "[   14.400317] PLL(0) lock failed",
+    "[   14.400876] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 7: -110",
+    "[   15.361751] SELinux:  Converting 62 SID table entries...",
+    "[   15.427837] SELinux:  policy capability network_peer_controls=1",
+    "[   15.428236] SELinux:  policy capability open_perms=1",
+    "[   15.428512] SELinux:  policy capability extended_socket_class=1",
+    "[   15.428898] SELinux:  policy capability always_check_network=0",
+    "[   15.429194] SELinux:  policy capability cgroup_seclabel=1",
+    "[   15.429502] SELinux:  policy capability nnp_nosuid_transition=1",
+    "[   15.429718] SELinux:  policy capability genfs_seclabel_symlinks=1",
+    "[   15.429979] SELinux:  policy capability ioctl_skip_cloexec=0",
+    "[   15.430195] SELinux:  policy capability userspace_initial_context=0",
+    "[   15.570066] audit: type=1403 audit(15.141:3): auid=4294967295 ses=4294967295 lsm=selinux res=1",
+    "[   15.601202] systemd[1]: Successfully loaded SELinux policy in 3.343745s.",
+    "[   15.632000] systemd[1]: System time advanced to built-in epoch: Sat 2026-10-17 00:00:00 UTC",
+    "[   16.297996] probe of 13-0060 returned 6 after 2206932 usecs",
+    "[  159.903415] random: crng init done"
+  ],
+  "mmio_tail": "qcom-sm8250-gcc: GPU/NPU active-request routing retained; consumers are not modelled\nqcom-sm8250-gcc: GPU/NPU active-request routing retained; consumers are not modelled\n",
+  "stderr_tail": "",
+  "input_post_stat": {
+    "kernel": {
+      "stat": {
+        "bytes": 41103368,
+        "mtime_ns": 1795908411786392398,
+        "ctime_ns": 1795908411786392398,
+        "device": 53,
+        "inode": 4001138
+      },
+      "metadata_unchanged": true
+    },
+    "initrd": {
+      "stat": {
+        "bytes": 32434857,
+        "mtime_ns": 1795935472771245086,
+        "ctime_ns": 1795935472771245086,
+        "device": 53,
+        "inode": 4479001
+      },
+      "metadata_unchanged": true
+    },
+    "dtb": {
+      "stat": {
+        "bytes": 126965,
+        "mtime_ns": 1795930675277548563,
+        "ctime_ns": 1795930675277548563,
+        "device": 53,
+        "inode": 4440803
+      },
+      "metadata_unchanged": true
+    },
+    "rootfs": {
+      "stat": {
+        "bytes": 4294967296,
+        "mtime_ns": 1795925925775631765,
+        "ctime_ns": 1795925925775631765,
+        "device": 53,
+        "inode": 4436060
+      },
+      "metadata_unchanged": true
+    }
+  },
+  "inputs_metadata_unchanged": true,
+  "binary_unchanged": true,
+  "normal_qmp_cleanup": true,
+  "serial_boot_success": false,
+  "observation_completed": true,
+  "passed": false
+}

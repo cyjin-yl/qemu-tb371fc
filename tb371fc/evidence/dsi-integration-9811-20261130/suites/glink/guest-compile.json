@@ -1,0 +1,23 @@
+[
+  "aarch64-linux-gnu-gcc",
+  "-O2",
+  "-Wall",
+  "-Wextra",
+  "-Werror",
+  "-ffreestanding",
+  "-fno-builtin",
+  "-fno-stack-protector",
+  "-fno-pie",
+  "-mstrict-align",
+  "-mgeneral-regs-only",
+  "-march=armv8.2-a",
+  "-nostdlib",
+  "-static",
+  "-Wl,--build-id=none",
+  "-T",
+  "/work/c9di14a/source/tb371fc/tests/spss-glink/link.ld",
+  "/work/c9di14a/source/tb371fc/tests/spss-glink/start.S",
+  "/work/c9di14a/source/tb371fc/tests/spss-glink/probe.c",
+  "-o",
+  "/work/c9di14a/glink/probe.elf"
+]

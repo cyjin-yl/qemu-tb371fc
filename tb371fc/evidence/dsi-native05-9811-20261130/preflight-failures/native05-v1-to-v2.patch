@@ -1,0 +1,46 @@
+--- draft/controller.py
++++ draft-v2/controller.py
+@@ -9,7 +9,7 @@
+ import time
+ 
+ STATE = Path('/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3')
+-LAUNCHER = '/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05/launch-native05.py'
++LAUNCHER = '/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05b/launch-native05.py'
+ 
+ 
+ def main():
+@@ -17,8 +17,8 @@
+     for name in ('plan-sha256', 'runner-sha256', 'launcher-sha256'):
+         parser.add_argument('--' + name, required=True)
+     args = parser.parse_args()
+-    out = STATE / 'native05-build14.stdout'
+-    receipt = STATE / 'native05-build14-controller-result.json'
++    out = STATE / 'native05b-build14.stdout'
++    receipt = STATE / 'native05b-build14-controller-result.json'
+     if not STATE.is_dir() or out.exists() or receipt.exists():
+         raise RuntimeError('Use the prepared unique native05 controller output; no overwrite')
+     command = ['sudo', '-n', '/usr/sbin/pct', 'exec', '102', '--',
+--- draft/launch-native05.py
++++ draft-v2/launch-native05.py
+@@ -14,8 +14,8 @@
+ 
+ LINUX_WORK = Path('/tank/hot/tb371fc-build-20261123')
+ QEMU_WORK = Path('/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data')
+-OUT = LINUX_WORK / 'r7-native-display-9811-05'
+-NAME = 'tb371fc-r7-native-display-9811-05'
++OUT = LINUX_WORK / 'r7-native-display-9811-05b'
++NAME = 'tb371fc-r7-native-display-9811-05b'
+ IMAGE = 'sha256:fb12f4c02e029303b49c18dd617ee965b9506ec85a0da93f023fe0ee97970f0f'
+ PUBLIC_COMMIT = '80804ea5b979c6af7ac77c94dd65d0b90cf31816'
+ SOURCE = '14c60678194de01cafa6a30575656f935bc8bea7'
+@@ -62,7 +62,9 @@
+         require(len(values) == 1 and values[0]['Name'] == '/' + NAME,
+                 'unexpected exact-container inspection')
+         return values[0]
+-    if 'No such object:' in result.stderr or 'No such container:' in result.stderr:
++    missing = result.stderr.casefold()
++    if result.returncode == 1 and (('no such object: ' + NAME) in missing or
++                                   ('no such container: ' + NAME) in missing):
+         return None
+     raise RuntimeError('Docker inspection failed: ' + result.stderr.strip())
+ 

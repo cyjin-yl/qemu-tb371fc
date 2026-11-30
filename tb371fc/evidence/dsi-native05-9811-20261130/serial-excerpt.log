@@ -1,0 +1,40 @@
+[    0.000000] Linux version 6.12.114-tb371fc-research7-rpmh-clock (root@tb371fc-ssd-builder) (Debian clang version 19.1.7 (3+b1), Debian LLD 19.1.7) #1 SMP PREEMPT Sat Nov 28 23:24:59 UTC 2026
+[    3.388660] probe of ae00000.display-subsystem returned -517 after 157 usecs
+[    5.009563] probe of ae00000.display-subsystem returned -517 after 40 usecs
+[    5.039252] probe of ae00000.display-subsystem returned -517 after 60 usecs
+[   11.732010] probe of ae00000.display-subsystem returned -517 after 25 usecs
+[   11.767602] probe of ae00000.display-subsystem returned -517 after 16 usecs
+[   11.826646] probe of ae00000.display-subsystem returned -517 after 18 usecs
+[   11.868886] probe of ae00000.display-subsystem returned -517 after 206 usecs
+[   11.881262] probe of ae00000.display-subsystem returned -517 after 19 usecs
+[   11.908684] probe of ae00000.display-subsystem returned -517 after 17 usecs
+[   11.920317] probe of ae00000.display-subsystem returned -517 after 18 usecs
+[   12.053998] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=11.627699 kmod_exit=0 enforcing=1
+[   14.103156] i2c_hid_of 13-0060: supply vdd not found, using dummy regulator
+[   14.106530] i2c_hid_of 13-0060: supply vddl not found, using dummy regulator
+[   14.165440] probe of ae94000.dsi returned 517 after 765 usecs
+[   14.179234] dsi0_pll_bit_clk: Zero divisor and CLK_DIVIDER_ALLOW_ZERO not set
+[   14.221649] dsi0_phy_pll_out_dsiclk: Zero divisor and CLK_DIVIDER_ALLOW_ZERO not set
+[   14.240293] probe of ae94400.phy returned 0 after 68992 usecs
+[   14.275650] DSI PLL(0) lock failed, status=0x00000000
+[   14.276142] PLL(0) lock failed
+[   14.326904] probe of ae96000.dsi returned 517 after 64653 usecs
+[   14.339705] dsi1_pll_bit_clk: Zero divisor and CLK_DIVIDER_ALLOW_ZERO not set
+[   14.362527] dsi1_phy_pll_out_dsiclk: Zero divisor and CLK_DIVIDER_ALLOW_ZERO not set
+[   14.382136] probe of ae96400.phy returned 0 after 47937 usecs
+[   14.383838] probe of ae00000.display-subsystem returned 0 after 289847 usecs
+[   14.399898] DSI PLL(0) lock failed, status=0x00000000
+[   14.400317] PLL(0) lock failed
+[   14.400876] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 7: -110
+[   15.428512] SELinux:  policy capability extended_socket_class=1
+[   15.428898] SELinux:  policy capability always_check_network=0
+[   15.429194] SELinux:  policy capability cgroup_seclabel=1
+[   15.429502] SELinux:  policy capability nnp_nosuid_transition=1
+[   15.429718] SELinux:  policy capability genfs_seclabel_symlinks=1
+[   15.429979] SELinux:  policy capability ioctl_skip_cloexec=0
+[   15.430195] SELinux:  policy capability userspace_initial_context=0
+[   15.570066] audit: type=1403 audit(15.141:3): auid=4294967295 ses=4294967295 lsm=selinux res=1
+[   15.601202] systemd[1]: Successfully loaded SELinux policy in 3.343745s.
+[   15.632000] systemd[1]: System time advanced to built-in epoch: Sat 2026-10-17 00:00:00 UTC
+[   16.297996] probe of 13-0060 returned 6 after 2206932 usecs
+[  159.903415] random: crng init done
