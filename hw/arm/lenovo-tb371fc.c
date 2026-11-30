@@ -84,7 +84,6 @@
 #include "hw/misc/qcom-ipcc.h"
 #include "hw/misc/qcom-qsee-irq.h"
 #include "hw/misc/qcom-sm8250-spss-irq-mask.h"
-#include "hw/misc/qcom-sm8250-spss-glink.h"
 #include "hw/misc/qcom-sm8250-spss-utils.h"
 #include "hw/misc/qcom-sm8250-rpm-stats-offset.h"
 #include "hw/misc/qcom-sm8250-ddr-stats-offset.h"
@@ -239,6 +238,7 @@ struct TB371FCMachineState {
     bool spss_absent_reference;
     uint32_t spss_profile;
     bool spcom_reference;
+    bool spss_glink_reference;
     DeviceState *dsi_pll;
     DeviceState *dp_pll;
     DeviceState *mdss_ubwc;
@@ -2620,6 +2620,7 @@ static void tb371fc_create_boot_resources(TB371FCMachineState *s)
         qdev_prop_set_bit(spss_mask, "enabled-reference", true);
         qdev_prop_set_bit(spss_mask, "mailbox-reference", true);
     }
+    qdev_prop_set_bit(spss_mask, "glink-reference", s->spss_glink_reference);
     sysbus_realize_and_unref(SYS_BUS_DEVICE(spss_mask), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(spss_mask), 0, 0x01881028);
     if (s->spcom_reference) {
@@ -2631,14 +2632,12 @@ static void tb371fc_create_boot_resources(TB371FCMachineState *s)
                            qdev_get_gpio_in(s->gic, 352));
     }
 
-    if (s->spcom_reference) {
-        DeviceState *glink = qdev_new(TYPE_QCOM_SM8250_SPSS_GLINK);
-
-        object_property_add_child(OBJECT(s), "spss-glink", OBJECT(glink));
-        sysbus_realize_and_unref(SYS_BUS_DEVICE(glink), &error_fatal);
-        sysbus_mmio_map(SYS_BUS_DEVICE(glink), 0, QCOM_SPSS_GLINK_ADDR_BASE);
-        sysbus_mmio_map(SYS_BUS_DEVICE(glink), 1, QCOM_SPSS_GLINK_SIZE_BASE);
-        sysbus_mmio_map(SYS_BUS_DEVICE(glink), 2, QCOM_SPSS_GLINK_TX_BASE);
+    if (s->spss_glink_reference) {
+        for (unsigned i = 0; i < QCOM_SPSS_GLINK_REGISTERS; i++) {
+            sysbus_mmio_map(SYS_BUS_DEVICE(spss_mask),
+                           qcom_sm8250_spss_glink_region(spss_mask, i),
+                           qcom_sm8250_spss_glink_base(i));
+        }
     }
 
     /* Exact reference offset word; no statistics payload or other AOP words. */
@@ -4322,6 +4321,23 @@ static void tb371fc_set_spcom_reference(Object *obj, bool value, Error **errp)
     s->spcom_reference = value;
 }
 
+static bool tb371fc_get_spss_glink_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->spss_glink_reference;
+}
+
+static void tb371fc_set_spss_glink_reference(Object *obj, bool value,
+                                           Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "spss-glink-reference is fixed after creation");
+        return;
+    }
+    s->spss_glink_reference = value;
+}
+
 static bool tb371fc_get_eud_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->eud_reference;
@@ -4382,6 +4398,7 @@ static void tb371fc_instance_init(Object *obj)
     s->nt36532_reference = false;
     s->spss_absent_reference = false;
     s->spcom_reference = false;
+    s->spss_glink_reference = false;
     s->aoss_stats_reference = false;
     s->counter_exact = true;
     s->hyp_timer_ppi = TB371FC_PPI_HYP_TIMER;
@@ -4466,6 +4483,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "spcom-reference",
         "Opt-in source-bound SPSS RMB mailbox latches; guest SET-driven IRQ, "
         "no secure firmware or remote RPMSG peer");
+    object_class_property_add_bool(oc, "spss-glink-reference",
+        tb371fc_get_spss_glink_reference, tb371fc_set_spss_glink_reference);
+    object_class_property_set_description(oc, "spss-glink-reference",
+        "Opt-in source-bound SPSS GLINK descriptor/doorbell stores; "
+        "guest-owned shared RAM, no remote peer or inbound notification");
     object_class_property_add_bool(oc, "pcie-reference",
         tb371fc_get_pcie_reference, tb371fc_set_pcie_reference);
     object_class_property_set_description(oc, "pcie-reference",
