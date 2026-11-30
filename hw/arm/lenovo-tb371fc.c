@@ -273,6 +273,7 @@ struct TB371FCMachineState {
     char *spmi_debug_fuse_word;
     bool qfprom_gpu_enabled;
     char *qfprom_gpu_speed_bin_byte;
+    char *qfprom_gpu_speed_bin_word;
     char *qfprom_gpu_isense_slope_word;
     char *smem_profile;
     bool npu_smp2p_reference;
@@ -3004,6 +3005,9 @@ static void tb371fc_create_qfprom_gpu(TB371FCMachineState *s)
     if (s->qfprom_gpu_speed_bin_byte) {
         qdev_prop_set_string(dev, "speed-bin-byte", s->qfprom_gpu_speed_bin_byte);
     }
+    if (s->qfprom_gpu_speed_bin_word) {
+        qdev_prop_set_string(dev, "speed-bin-word", s->qfprom_gpu_speed_bin_word);
+    }
     if (s->qfprom_gpu_isense_slope_word) {
         qdev_prop_set_string(dev, "isense-slope-word",
                              s->qfprom_gpu_isense_slope_word);
@@ -4239,6 +4243,26 @@ static void tb371fc_set_qfprom_gpu_speed_bin_byte(Object *obj, const char *value
     s->qfprom_gpu_speed_bin_byte = g_strdup(value);
 }
 
+static char *tb371fc_get_qfprom_gpu_speed_bin_word(Object *obj, Error **errp)
+{
+    const char *value = TB371FC_MACHINE(obj)->qfprom_gpu_speed_bin_word;
+
+    return g_strdup(value ? value : "");
+}
+
+static void tb371fc_set_qfprom_gpu_speed_bin_word(Object *obj, const char *value,
+                                                Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "qfprom-gpu-speed-bin-word is fixed after machine creation");
+        return;
+    }
+    g_free(s->qfprom_gpu_speed_bin_word);
+    s->qfprom_gpu_speed_bin_word = g_strdup(value);
+}
+
 static char *tb371fc_get_qfprom_gpu_isense_slope_word(Object *obj, Error **errp)
 {
     const char *value = TB371FC_MACHINE(obj)->qfprom_gpu_isense_slope_word;
@@ -4585,6 +4609,7 @@ static void tb371fc_instance_init(Object *obj)
     s->spmi_debug_fuse_word = NULL;
     s->qfprom_gpu_enabled = false;
     s->qfprom_gpu_speed_bin_byte = NULL;
+    s->qfprom_gpu_speed_bin_word = NULL;
     s->qfprom_gpu_isense_slope_word = NULL;
     s->smem_profile = g_strdup("off");
     s->aop_profile = g_strdup("none");
@@ -4624,6 +4649,7 @@ static void tb371fc_instance_finalize(Object *obj)
     g_free(s->spmi_profile);
     g_free(s->spmi_debug_fuse_word);
     g_free(s->qfprom_gpu_speed_bin_byte);
+    g_free(s->qfprom_gpu_speed_bin_word);
     g_free(s->qfprom_gpu_isense_slope_word);
     g_free(s->smem_profile);
     g_free(s->aop_profile);
@@ -4787,14 +4813,21 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_add_bool(oc, "qfprom-gpu-enabled",
         tb371fc_get_qfprom_gpu_enabled, tb371fc_set_qfprom_gpu_enabled);
     object_class_property_set_description(oc, "qfprom-gpu-enabled",
-        "Enable two read-only GPU nvmem cells (default off); requires explicit "
-        "raw speed-bin byte and isense-slope word, no physical fuse claim");
+        "Enable explicit GPU nvmem profile (default off): legacy speed byte and "
+        "slope word, or a complete mainline speed word; no physical fuse claim");
     object_class_property_add_str(oc, "qfprom-gpu-speed-bin-byte",
         tb371fc_get_qfprom_gpu_speed_bin_byte,
         tb371fc_set_qfprom_gpu_speed_bin_byte);
     object_class_property_set_description(oc, "qfprom-gpu-speed-bin-byte",
         "Immutable raw byte at 0x78419b as 0xhh; guest extracts bits 5..7; "
         "no value is bound by default");
+    object_class_property_add_str(oc, "qfprom-gpu-speed-bin-word",
+        tb371fc_get_qfprom_gpu_speed_bin_word,
+        tb371fc_set_qfprom_gpu_speed_bin_word);
+    object_class_property_set_description(oc, "qfprom-gpu-speed-bin-word",
+        "Complete immutable mainline word at 0x784198 as 0xhhhhhhhh; "
+        "mutually exclusive with legacy byte/slope values; no default, "
+        "physical capture or migration support");
     object_class_property_add_str(oc, "qfprom-gpu-isense-slope-word",
         tb371fc_get_qfprom_gpu_isense_slope_word,
         tb371fc_set_qfprom_gpu_isense_slope_word);
