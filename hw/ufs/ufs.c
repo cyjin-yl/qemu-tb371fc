@@ -19,6 +19,7 @@
 #include "hw/core/irq.h"
 #include "trace.h"
 #include "ufs.h"
+#include "rpmb-native.h"
 #include "crypto.h"
 
 /* The QEMU-UFS device follows spec version 4.1 */
@@ -907,6 +908,7 @@ static void ufs_hce_reset(UfsHc *u)
         memset(u->mcq_op_reg, 0, sizeof(u->mcq_op_reg));
     }
 
+    ufs_rpmb_reset(u);
     u->resetting = false;
 
     /* 5. De-assert IRQ */
@@ -2391,7 +2393,19 @@ static QueryRespCode ufs_read_unit_desc(UfsRequest *req)
     }
 
     if (lun == UFS_UPIU_RPMB_WLUN) {
-        memcpy(&req->rsp_upiu.qr.data, &rpmb_unit_desc, rpmb_unit_desc.length);
+        RpmbUnitDescriptor desc = rpmb_unit_desc;
+
+        if (u->rpmb) {
+            desc.lu_enable = 1;
+            desc.lu_queue_depth = 1;
+            desc.memory_type = 0x0f;
+            desc.rpmb_region_enable = 1;
+            desc.logical_block_size = 8;
+            desc.logical_block_count = cpu_to_be64(UFS_RPMB_BLOCKS);
+            desc.rpmb_region_size[0] = 1; /* 128 KiB. */
+            desc.phy_mem_resource_count = cpu_to_be64(UFS_RPMB_BLOCKS);
+        }
+        memcpy(&req->rsp_upiu.qr.data, &desc, desc.length);
     } else if (u->lus[lun] == NULL) {
         memcpy(&req->rsp_upiu.qr.data, &disabled_desc,
                sizeof(disabled_desc));
@@ -3428,11 +3442,19 @@ bool ufs_realize(UfsHc *u, DeviceState *dev, AddressSpace *dma_as, Error **errp)
         return false;
     }
 
+    if (!ufs_rpmb_realize(u, errp)) {
+        ufs_crypto_unrealize(u);
+        return false;
+    }
+
     qbus_init(&u->bus, sizeof(UfsBus), TYPE_UFS_BUS, dev, dev->id);
     u->bus.hc = u;
 
     ufs_init_state(u);
     ufs_init_hc(u);
+    if (u->rpmb) {
+        u->device_desc.security_lu = 1;
+    }
     memory_region_init_io(&u->iomem, OBJECT(dev), &ufs_mmio_ops, u, "ufs",
                           u->reg_size);
 
@@ -3470,6 +3492,7 @@ void ufs_unrealize(UfsHc *u)
     }
 
     ufs_crypto_unrealize(u);
+    ufs_rpmb_unrealize(u);
 }
 
 static bool ufs_bus_check_address(BusState *qbus, DeviceState *qdev,

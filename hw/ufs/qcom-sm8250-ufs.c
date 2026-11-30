@@ -5,7 +5,8 @@
  * Uses QEMU's upstream UFS transport/SCSI implementation. Register contracts
  * come from Linux v6.12.114 ufs-qcom, ufshci/unipro and phy-qcom-qmp-ufs.
  * Optional ICE uses a real AES-XTS engine and a digital reference interface.
- * This does not implement analog calibration, RPMB or OEM secure firmware.
+ * Optional RPMB uses independent persistent media and real authenticated frames.
+ * This does not implement analog calibration or OEM secure firmware.
  * Version defaults are reference configurations, not tablet register dumps.
  */
 #include "qemu/osdep.h"
@@ -25,6 +26,7 @@
 #include "system/address-spaces.h"
 #include "system/block-backend.h"
 #include "ufs.h"
+#include "rpmb-native.h"
 #include "crypto.h"
 
 #define PHY_RX0_INTERFACE_MODE 0x734
@@ -1159,6 +1161,7 @@ static const Property qcom_ufs_properties[] = {
     DEFINE_PROP_BOOL("scm-raw-key-reference", QcomSm8250UfsState,
                      scm_raw_key_reference, false),
     DEFINE_PROP_STRING("serial", QcomSm8250UfsState, ufs.params.serial),
+    DEFINE_PROP_STRING("rpmb-file", QcomSm8250UfsState, ufs.params.rpmb_file),
     DEFINE_PROP_UINT8("nutrs", QcomSm8250UfsState, ufs.params.nutrs, 32),
     DEFINE_PROP_UINT8("nutmrs", QcomSm8250UfsState, ufs.params.nutmrs, 8),
     DEFINE_PROP_UINT32("wb-max-size", QcomSm8250UfsState,

@@ -1,0 +1,10 @@
+{
+  "source": "97a1ee494e356b5f78284ab29cc2c46265a7a1a5",
+  "started": 1796000781.3036778,
+  "exit_code": 0,
+  "finished": 1796001359.6974583,
+  "source_unchanged": true,
+  "binary": "/work/continue-91bf/build/qemu-system-aarch64",
+  "sha256": "2ee5ec214b6011fed2c42db12041b9af8feaf129317cee02d04123297d42f5db",
+  "bytes": 70488808
+}

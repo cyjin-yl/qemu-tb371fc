@@ -33,7 +33,7 @@ jobs:
             python3 python3-venv python3-distlib ninja-build meson pkg-config \
             libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev device-tree-compiler \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libc6-dev-arm64-cross \
-            curl xz-utils bc bison flex libssl-dev libelf-dev util-linux
+            curl xz-utils bc bison flex libssl-dev libelf-dev util-linux qemu-utils
       - name: Validate original Android input preservation and bounded orchestration
         run: |
           set -euo pipefail
@@ -46,6 +46,13 @@ jobs:
           python3 tb371fc/tests/test_extend_ufs_virtual_supplies.py
           python3 tb371fc/tests/test_replay_aop_vrm.py
           python3 tb371fc/tests/test_boot_ufs_migration_wait.py
+      - name: Check DSI host production core with sanitizers
+        env:
+          DSI_HOST_SANITIZERS: address,undefined
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dsi_host.py \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dsi-host-core.log"
       - name: Build the dedicated machine and C QTests
         run: |
           set -euo pipefail
@@ -67,6 +74,82 @@ jobs:
           sha256sum "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             > "$RUNNER_TEMP/tb371fc-results/qemu.sha256"
           git rev-parse HEAD > "$RUNNER_TEMP/tb371fc-results/source-commit.txt"
+      - name: Check DSI host PHY reset wiring and canceled PLL deadlines
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dsi_host_reset.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/dsi-host-reset" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dsi-host-reset.log"
+      - name: Check authenticated RPMB frames and durable backend failures
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_rpmb_core.py \
+            --out "$RUNNER_TEMP/ufs-rpmb-core" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-rpmb-core.log"
+      - name: Check RPMB commands, translated DMA, IRQ, persistence and rollback rejection
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_ufs_rpmb.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --qemu-img /usr/bin/qemu-img \
+            --out "$RUNNER_TEMP/ufs-rpmb-qemu" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-rpmb-qemu.log"
+      - name: Check SPSS GLINK guest ownership, profile isolation and checkpoints
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_spss_glink.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/spss-glink" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/spss-glink.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 9 and all(c["passed"] for c in r["checks"]); assert len(r["processes"]) == 5 and len(r["serialization_checks"]) == 3; assert not r["model_state_oracle"] and not r["qom_used"] and not r["host_peripheral_writes"] and not r["host_irq_injection"]' "$RUNNER_TEMP/tb371fc-results/spss-glink/result.json"
+      - name: Execute authored SQE raster and IR3 with real SMMU access checks
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_adreno_a650_raster_afuc.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/adreno-raster-afuc" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-raster-afuc.log"
+      - name: Check MDSS RSC power requests, feedback and original profile isolation
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_mdss_rsc.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/mdss-rsc" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/mdss-rsc.log"
+      - name: Check Lucid PLL calibration STATUS, timing and capability migration
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dispcc_lucid_status.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/dispcc-lucid-status" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dispcc-lucid-status.log"
+      - name: Upload the passed RSC and Lucid component build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tb371fc-reset-lucid-${{ github.sha }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/qemu-build/qemu-system-aarch64
+            ${{ runner.temp }}/tb371fc-results/source-commit.txt
+            ${{ runner.temp }}/tb371fc-results/qemu.sha256
+            ${{ runner.temp }}/tb371fc-results/mdss-rsc/result.json
+            ${{ runner.temp }}/tb371fc-results/dispcc-lucid-status/result.json
+      - name: Check DPU CTL latches, parallel source rectangles and dual mixers
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dpu_linear_core.py \
+            --out "$RUNNER_TEMP/tb371fc-results/dpu-linear-core" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dpu-linear-core.log"
+      - name: Execute clocked DPU scanout, guest drawing, SMMU faults and real IRQs
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dpu_linear.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --qemu-img /usr/bin/qemu-img \
+            --out "$RUNNER_TEMP/tb371fc-results/dpu-linear" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dpu-linear.log"
       - name: Check firmware framebuffer scanout, guest stores and RAM migration
         run: |
           set -euo pipefail
@@ -382,6 +465,13 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/usb-reference" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/usb-reference.log"
+      - name: Check opt-in MDSS UBWC configuration, suppliers, IRQ and migration
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_mdss_ubwc.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/mdss-ubwc" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/mdss-ubwc.log"
       - name: Build the pinned unpatched Linux input
         run: |
           set -euo pipefail
@@ -423,6 +513,26 @@ jobs:
             --kernel "$RUNNER_TEMP/clean-linux/artifacts/Image" \
             --out "$RUNNER_TEMP/tb371fc-results/linux-ufs-pm-migration" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/linux-ufs-pm-migration.log"
+      - name: Collect RPMB verdicts and device logs without backend media
+        if: always()
+        run: |
+          python3 - "$RUNNER_TEMP" <<'PY'
+          from pathlib import Path
+          import shutil
+          import sys
+          root = Path(sys.argv[1])
+          for name in ('ufs-rpmb-core', 'ufs-rpmb-qemu'):
+              src = root / name
+              dst = root / 'tb371fc-results' / name
+              paths = [src / 'result.json']
+              if name == 'ufs-rpmb-qemu':
+                  paths.extend(src.rglob('qemu.stderr'))
+              for path in paths:
+                  if path.is_file():
+                      target = dst / path.relative_to(src)
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      shutil.copy2(path, target)
+          PY
       - name: Upload receipts, logs and public runnable inputs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -432,6 +542,12 @@ jobs:
           if-no-files-found: warn
           path: |
             ${{ runner.temp }}/tb371fc-results/
+            !${{ runner.temp }}/tb371fc-results/dispcc-lucid-status/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/mdss-rsc/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.mig
+            !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.qcow2
+            !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.raw
             !${{ runner.temp }}/tb371fc-results/pm8150-rtc-time/**/*.mig
             !${{ runner.temp }}/tb371fc-results/nt36532-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/geni-i2c-native-se4/*.migration
@@ -466,6 +582,7 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/spss-utils-reference/**/*.raw
             !${{ runner.temp }}/tb371fc-results/spss-utils-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/spcom-mailbox/*.mig
+            !${{ runner.temp }}/tb371fc-results/spss-glink/*.mig
             !${{ runner.temp }}/tb371fc-results/ufs-smmu-handoff/**/*.raw
             !${{ runner.temp }}/tb371fc-results/ufs-smmu-handoff/**/*.migration
             !${{ runner.temp }}/tb371fc-results/usb-debug-reference/**/*.raw
@@ -501,7 +618,7 @@ jobs:
             'The UFS checkpoint gates resume the same PID 1, nonce and boot ID in a new process, then perform direct block I/O; only quiescent UFS queues are supported.' \
             'The runtime-suspended mode adds 22 guest checks and preserves the open fd, Hibern8 and gated clocks before ordinary read wake; neither mode establishes system suspend or in-flight request serialization.' \
             'Additional component gates require crypto rejection, Auto-Hibern8, retained RPMh wake requests and opt-in TBU HALT/ECATS with process checkpoint rejection tests.' \
-            'No private production Image or AOP input is used. Stock Android, full native-DT boot, analog behavior, Adreno and complete-device equivalence are not attested.' \
+            'Additional gates measure authored SQE/IR3 drawing, authenticated RPMB, RSC and linear DPU contracts. Private production images, stock Android graphics, original secure GPU bootstrap, DSC/DSI panel transport, analog behavior and complete-device equivalence are not attested by this workflow.' \
             >> "$GITHUB_STEP_SUMMARY"
 
   cortex-a77-architecture:

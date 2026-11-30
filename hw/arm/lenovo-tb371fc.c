@@ -32,6 +32,9 @@
 #include "qom/object.h"
 #include "hw/arm/boot.h"
 #include "hw/arm/arm-smmuv2.h"
+#include "hw/arm/qcom-adreno-smmu.h"
+#include "hw/arm/qcom-adreno-a650.h"
+#include "hw/arm/tb371fc-gmu.h"
 #include "hw/arm/qcom-smmuv500.h"
 #include "hw/arm/qcom-sm8250-tbu.h"
 #include "hw/arm/machines-qom.h"
@@ -55,6 +58,10 @@
 #include "hw/misc/qcom-npu-smp2p.h"
 #include "hw/misc/qcom-sm8250-camcc.h"
 #include "hw/misc/qcom-sm8250-dispcc.h"
+#include "hw/display/qcom-dpu-linear.h"
+#include "hw/display/qcom-sm8250-dsi-host.h"
+#include "hw/misc/qcom-sm8250-mdss-ubwc.h"
+#include "hw/misc/qcom-sm8250-mdss-rsc.h"
 #include "hw/misc/qcom-sm8250-videocc.h"
 #include "hw/misc/qcom-sm8250-dsi-pll.h"
 #include "hw/misc/qcom-sm8250-dp-pll.h"
@@ -232,10 +239,20 @@ struct TB371FCMachineState {
     bool spss_absent_reference;
     uint32_t spss_profile;
     bool spcom_reference;
+    bool spss_glink_reference;
     DeviceState *dsi_pll;
+    DeviceState *dsi_host[2];
     DeviceState *dp_pll;
+    DeviceState *mdss_ubwc;
+    DeviceState *mdss_rsc;
+#ifdef CONFIG_PIXMAN
+    DeviceState *dpu_linear;
+#endif
     DeviceState *llcc;
     DeviceState *apps_smmu, *kgsl_smmu, *mmio_timer, *rpmh, *watchdog;
+    DeviceState *adreno_smmu;
+    DeviceState *adreno;
+    DeviceState *gmu;
     DeviceState *tlmm;
     DeviceState *pdc;
     DeviceState *eud;
@@ -1040,6 +1057,10 @@ static CpuInstanceProperties tb371fc_cpu_index_to_props(MachineState *ms,
 {
     const CPUArchIdList *cpus = tb371fc_possible_cpu_arch_ids(ms);
 
+    if (index == TB371FC_CPUS) {
+        /* The embedded M3 is not an application CPU or hotplug slot. */
+        return (CpuInstanceProperties) { 0 };
+    }
     assert(index < cpus->len);
     return cpus->cpus[index].props;
 }
@@ -1344,10 +1365,16 @@ static DeviceState *tb371fc_create_mdss_and_video_gdsc(TB371FCMachineState *s,
     return mdss;
 }
 
-static void tb371fc_connect_display_pll_power(TB371FCMachineState *s,
-                                              DeviceState *mdss)
+static void tb371fc_connect_display_power(TB371FCMachineState *s,
+                                           DeviceState *mdss)
 {
-    DeviceState *consumers[] = { s->dsi_pll, s->dp_pll };
+    DeviceState *consumers[] = {
+        s->dsi_pll, s->dp_pll, s->mdss_ubwc, s->mdss_rsc,
+        s->dsi_host[0], s->dsi_host[1],
+#ifdef CONFIG_PIXMAN
+        s->dpu_linear,
+#endif
+    };
     static const char *const fanout_names[] = {
         "mdss-pll-known-fanout", "mdss-pll-power-fanout",
     };
@@ -1361,8 +1388,8 @@ static void tb371fc_connect_display_pll_power(TB371FCMachineState *s,
                                             "domain0.powered", &error_fatal);
 
     /*
-     * DSI and DP share the existing MDSS owner. Each supplier output has one
-     * stateless fanout; attaching DP must not replace the DSI connection.
+     * DSI, DP, UBWC, RSC and DPU feedback share the existing MDSS owner. Each
+     * supplier output has one stateless fanout; retain both PLL connections.
      */
     for (unsigned signal = 0; signal < ARRAY_SIZE(inputs); signal++) {
         DeviceState *splitter = qdev_new(TYPE_SPLIT_IRQ);
@@ -1593,6 +1620,58 @@ static void tb371fc_create_dsi_pll(TB371FCMachineState *s)
     }
 }
 
+static void tb371fc_create_dsi_hosts(TB371FCMachineState *s,
+                                     DeviceState *mdss, DeviceState *dispcc)
+{
+    static const char *const inputs[] = { "iface", "byte", "pixel", "esc" };
+    static const char *const outputs[2][4] = {
+        { "disp_cc_mdss_ahb_clk", "disp_cc_mdss_byte0_clk",
+          "disp_cc_mdss_pclk0_clk", "disp_cc_mdss_esc0_clk" },
+        { "disp_cc_mdss_ahb_clk", "disp_cc_mdss_byte1_clk",
+          "disp_cc_mdss_pclk1_clk", "disp_cc_mdss_esc1_clk" },
+    };
+    static const hwaddr bases[] = { QCOM_DSI_HOST_BASE0, QCOM_DSI_HOST_BASE1 };
+
+    for (unsigned host = 0; host < ARRAY_SIZE(bases); host++) {
+        DeviceState *dev = qdev_new(TYPE_QCOM_SM8250_DSI_HOST);
+        g_autofree char *name = g_strdup_printf("dsi-host%u", host);
+        bool enabled;
+
+        s->dsi_host[host] = dev;
+        object_property_add_child(OBJECT(s), name, OBJECT(dev));
+        enabled = object_property_get_bool(OBJECT(dev), "enabled-reference",
+                                            &error_fatal);
+        if (enabled) {
+            /* SM8250 MDSS shares SID 0x820, including DSI command DMA. */
+            object_property_set_link(OBJECT(dev), "dma",
+                OBJECT(arm_smmuv2_get_dma_mr(s->apps_smmu, QCOM_DSI_HOST_SID)),
+                &error_fatal);
+        }
+        object_property_set_link(OBJECT(dev), "mdss-provider", OBJECT(mdss),
+                                  &error_fatal);
+        object_property_set_link(OBJECT(dev), "irq-parent",
+                                  OBJECT(s->mdss_ubwc), &error_fatal);
+        for (unsigned i = 0; i < ARRAY_SIZE(inputs); i++) {
+            qdev_connect_clock_in(dev, inputs[i],
+                                   qdev_get_clock_out(dispcc, outputs[host][i]));
+        }
+        if (enabled) {
+            qcom_mdss_gdsc_bind_dsi_reference(mdss, host, &error_fatal);
+        }
+        sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+        if (enabled) {
+            sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, bases[host]);
+            /* MDSS hardware bits 4/5 are aggregator input indices 1/2. */
+            sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
+                qdev_get_gpio_in_named(s->mdss_ubwc, "child-irq", host + 1));
+            qdev_connect_gpio_out_named(dev, "phy-reset", 0,
+                qdev_get_gpio_in_named(s->dsi_pll, "host-reset", host));
+        }
+        /* PHY lane readiness and a TX transport require real implementations.
+         * Do not infer either from a version read or a digital PLL clock. */
+    }
+}
+
 static void tb371fc_create_dp_pll(TB371FCMachineState *s, DeviceState *mdss)
 {
     DeviceState *pll = qdev_new(TYPE_QCOM_SM8250_DP_PLL);
@@ -1625,7 +1704,7 @@ static void tb371fc_create_llcc(TB371FCMachineState *s)
     }
 }
 
-static void tb371fc_create_dispcc(TB371FCMachineState *s)
+static DeviceState *tb371fc_create_dispcc(TB371FCMachineState *s)
 {
     DeviceState *dispcc = qdev_new(TYPE_QCOM_SM8250_DISPCC);
     static const char *const dsi_clocks[] = {
@@ -1659,7 +1738,110 @@ static void tb371fc_create_dispcc(TB371FCMachineState *s)
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dispcc), &error_fatal);
     /* 39 exact leaves; the existing MDSS GDSCR at +0x3000 remains separate. */
     sysbus_mmio_map(SYS_BUS_DEVICE(dispcc), 0, DISPCC_PHYSICAL_BASE);
+    return dispcc;
 }
+
+static void tb371fc_create_mdss_ubwc(TB371FCMachineState *s,
+                                   DeviceState *mdss, DeviceState *dispcc)
+{
+    DeviceState *dev = qdev_new(TYPE_QCOM_SM8250_MDSS_UBWC);
+
+    s->mdss_ubwc = dev;
+    object_property_add_child(OBJECT(s), "mdss-ubwc", OBJECT(dev));
+    object_property_set_link(OBJECT(dev), "mdss-provider", OBJECT(mdss),
+                              &error_fatal);
+    qdev_connect_clock_in(dev, "iface",
+        qdev_get_clock_out(dispcc, "disp_cc_mdss_ahb_clk"));
+    qdev_connect_clock_in(dev, "core",
+        qdev_get_clock_out(dispcc, "disp_cc_mdss_mdp_clk"));
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    /* Four exact MDSS words; the optional DPU owns separate inner windows. */
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, MDSS_UBWC_PHYSICAL_BASE);
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
+        qdev_get_gpio_in(s->gic, MDSS_UBWC_PARENT_SPI));
+    /* Child 0 is connected only to the programmed DPU video producer below. */
+}
+
+static void tb371fc_create_mdss_rsc(TB371FCMachineState *s,
+                                   DeviceState *mdss, DeviceState *dispcc)
+{
+    DeviceState *dev = qdev_new(TYPE_QCOM_SM8250_MDSS_RSC);
+
+    s->mdss_rsc = dev;
+    object_property_add_child(OBJECT(s), "mdss-rsc", OBJECT(dev));
+    object_property_set_link(OBJECT(dev), "dispcc-provider", OBJECT(dispcc),
+                              &error_fatal);
+    object_property_set_link(OBJECT(dev), "mdss-provider", OBJECT(mdss),
+                              &error_fatal);
+    qdev_connect_clock_in(dev, "iface",
+        qdev_get_clock_out(dispcc, "disp_cc_mdss_rscc_ahb_clk"));
+    qdev_connect_clock_in(dev, "gdsc",
+        qdev_get_clock_out(dispcc, "disp_cc_mdss_non_gdsc_ahb_clk"));
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    if (object_property_get_bool(OBJECT(dev), "enabled-reference",
+                                 &error_fatal)) {
+        if (s->sde_rsc_init_reference) {
+            error_report("tb371fc: mdss-rsc enabled-reference and "
+                         "sde-rsc-init-reference are mutually exclusive");
+            exit(1);
+        }
+        /* DISP_CC_MDSS_RSCC_BCR: DISPCC reset output 1, +0x4000 bit 0. */
+        qdev_connect_gpio_out_named(dispcc, "reset", 1,
+            qdev_get_gpio_in_named(dev, "reset", 0));
+        qemu_set_irq(qdev_get_gpio_in_named(dev, "reset", 0),
+            object_property_get_uint(OBJECT(dispcc), "reg.4000",
+                                     &error_fatal) & 1);
+        /* Default-off must not shadow the older initialization-only owner. */
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, MDSS_RSC_DRV_BASE);
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, MDSS_RSC_WRAPPER_BASE);
+        qdev_connect_gpio_out_named(dev, "hw-request", 0,
+            qdev_get_gpio_in_named(mdss, "hw-request", 0));
+        qdev_connect_gpio_out_named(dev, "hw-request-known", 0,
+            qdev_get_gpio_in_named(mdss, "hw-request-known", 0));
+        /* A declared firmware handoff is a request, never forced feedback. */
+        qemu_set_irq(qdev_get_gpio_in_named(mdss, "hw-request", 0),
+            object_property_get_bool(OBJECT(dev), "request-on", &error_fatal));
+        qemu_set_irq(qdev_get_gpio_in_named(mdss, "hw-request-known", 0),
+            object_property_get_bool(OBJECT(dev), "request-known",
+                                      &error_fatal));
+    }
+}
+
+#ifdef CONFIG_PIXMAN
+static void tb371fc_create_dpu_linear(TB371FCMachineState *s,
+                                      DeviceState *mdss, DeviceState *dispcc)
+{
+    DeviceState *dev = qdev_new(QCOM_DPU_LINEAR_TYPE);
+    static const char *const inputs[] = { "iface", "core", "pixel0", "pixel1" };
+    static const char *const outputs[] = {
+        "disp_cc_mdss_ahb_clk", "disp_cc_mdss_mdp_clk",
+        "disp_cc_mdss_pclk0_clk", "disp_cc_mdss_pclk1_clk",
+    };
+
+    s->dpu_linear = dev;
+    dev->id = g_strdup("dpu-linear");
+    object_property_add_child(OBJECT(s), "dpu-linear", OBJECT(dev));
+    object_property_set_link(OBJECT(dev), "dma",
+        OBJECT(arm_smmuv2_get_dma_mr(s->apps_smmu, QCOM_DPU_LINEAR_SID)),
+        &error_fatal);
+    object_property_set_link(OBJECT(dev), "mdss-provider", OBJECT(mdss),
+                              &error_fatal);
+    object_property_set_link(OBJECT(dev), "irq-parent", OBJECT(s->mdss_ubwc),
+                              &error_fatal);
+    for (unsigned i = 0; i < ARRAY_SIZE(inputs); i++) {
+        qdev_connect_clock_in(dev, inputs[i], qdev_get_clock_out(dispcc, outputs[i]));
+    }
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    if (object_property_get_bool(OBJECT(dev), "enabled-reference", &error_fatal)) {
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, QCOM_DPU_LINEAR_BASE);
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, QCOM_DPU_LINEAR_BASE + 0x1000);
+        /* Disabled DPU must not publish zero over another child-0 producer.
+         * Linux routes enabled DPU child 0 through MDSS, then GIC SPI 83. */
+        sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
+            qdev_get_gpio_in_named(s->mdss_ubwc, "child-irq", 0));
+    }
+}
+#endif
 
 static void tb371fc_create_videocc(TB371FCMachineState *s)
 {
@@ -2180,6 +2362,44 @@ static void tb371fc_create_smmus(TB371FCMachineState *s)
     }
     tb371fc_create_smmuv500(s);
     tb371fc_create_gpu_smmuv500(s);
+
+    s->adreno_smmu = qdev_new(TYPE_QCOM_ADRENO_SMMU);
+    object_property_add_child(OBJECT(s), "adreno-smmu", OBJECT(s->adreno_smmu));
+    object_property_set_link(OBJECT(s->adreno_smmu), "smmu",
+                             OBJECT(s->kgsl_smmu), &error_fatal);
+    qdev_realize_and_unref(s->adreno_smmu, NULL, &error_fatal);
+}
+
+static void tb371fc_create_adreno(TB371FCMachineState *s)
+{
+    DeviceState *dev = qdev_new(TYPE_QCOM_ADRENO_A650);
+
+    s->adreno = dev;
+    object_property_add_child(OBJECT(s), "adreno-a650", OBJECT(dev));
+    object_property_set_link(OBJECT(dev), "smmu", OBJECT(s->kgsl_smmu),
+                             &error_fatal);
+    object_property_set_link(OBJECT(dev), "cp-aperture", OBJECT(s->adreno_smmu),
+                             &error_fatal);
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, QCOM_ADRENO_A650_BASE);
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, qdev_get_gpio_in(s->gic, 300));
+}
+
+static void tb371fc_create_gmu(TB371FCMachineState *s)
+{
+    DeviceState *dev = qdev_new(TYPE_TB371FC_GMU);
+
+    s->gmu = dev;
+    object_property_add_child(OBJECT(s), "gmu", OBJECT(dev));
+    object_property_set_link(OBJECT(dev), "smmu", OBJECT(s->kgsl_smmu),
+                             &error_fatal);
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    /* Its sparse holes must preserve the existing GPUCC/GDSC registers. */
+    sysbus_mmio_map_overlap(SYS_BUS_DEVICE(dev), 0, TB371FC_GMU_HOST_BASE, 1);
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, qdev_get_gpio_in(s->gic, 304));
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(s->gic, 305));
+    qdev_connect_gpio_out_named(s->adreno, "busy", 0,
+                                qdev_get_gpio_in_named(dev, "gpu-busy", 0));
 }
 
 static void tb371fc_create_tbu(TB371FCMachineState *s)
@@ -2455,6 +2675,7 @@ static void tb371fc_create_boot_resources(TB371FCMachineState *s)
         qdev_prop_set_bit(spss_mask, "enabled-reference", true);
         qdev_prop_set_bit(spss_mask, "mailbox-reference", true);
     }
+    qdev_prop_set_bit(spss_mask, "glink-reference", s->spss_glink_reference);
     sysbus_realize_and_unref(SYS_BUS_DEVICE(spss_mask), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(spss_mask), 0, 0x01881028);
     if (s->spcom_reference) {
@@ -2464,6 +2685,14 @@ static void tb371fc_create_boot_resources(TB371FCMachineState *s)
         }
         sysbus_connect_irq(SYS_BUS_DEVICE(spss_mask), 0,
                            qdev_get_gpio_in(s->gic, 352));
+    }
+
+    if (s->spss_glink_reference) {
+        for (unsigned i = 0; i < QCOM_SPSS_GLINK_REGISTERS; i++) {
+            sysbus_mmio_map(SYS_BUS_DEVICE(spss_mask),
+                           qcom_sm8250_spss_glink_region(spss_mask, i),
+                           qcom_sm8250_spss_glink_base(i));
+        }
     }
 
     /* Exact reference offset word; no statistics payload or other AOP words. */
@@ -2634,6 +2863,12 @@ static bool tb371fc_smccc_call(Object *obj, uint64_t args[8], bool aarch64)
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
     SmcccProviderClass *klass;
 
+    if (s->adreno_smmu) {
+        klass = SMCCC_PROVIDER_GET_CLASS(s->adreno_smmu);
+        if (klass->call && klass->call(OBJECT(s->adreno_smmu), args, aarch64)) {
+            return true;
+        }
+    }
     if (s->eud) {
         klass = SMCCC_PROVIDER_GET_CLASS(s->eud);
         if (klass->call && klass->call(OBJECT(s->eud), args, aarch64)) {
@@ -2651,7 +2886,7 @@ static bool tb371fc_smccc_call(Object *obj, uint64_t args[8], bool aarch64)
 
 static void tb371fc_connect_smccc(TB371FCMachineState *s)
 {
-    if (!s->eud && !(s->ufs && s->ufs_crypto_reference)) {
+    if (!s->adreno_smmu && !s->eud && !(s->ufs && s->ufs_crypto_reference)) {
         return;
     }
     for (unsigned i = 0; i < TB371FC_CPUS; i++) {
@@ -3153,6 +3388,7 @@ static void tb371fc_create_firmware_framebuffer(TB371FCMachineState *s)
 #ifdef CONFIG_PIXMAN
     DeviceState *dev = qdev_new(TYPE_TB371FC_FIRMWARE_FB);
 
+    dev->id = g_strdup("firmware-framebuffer");
     object_property_add_child(OBJECT(s), "firmware-framebuffer-display",
                               OBJECT(dev));
     object_property_set_link(OBJECT(dev), "ram", OBJECT(MACHINE(s)->ram),
@@ -3187,6 +3423,7 @@ static void tb371fc_init(MachineState *ms)
     TB371FCMachineState *s = TB371FC_MACHINE(ms);
     MemoryRegion *sysmem = get_system_memory();
     DeviceState *mdss;
+    DeviceState *dispcc;
     SysBusDevice *uart;
     uint64_t load_base;
 
@@ -3255,6 +3492,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_coresight_tpdms(s);
     tb371fc_create_coresight_etms(s);
     tb371fc_create_smmus(s);
+    tb371fc_create_adreno(s);
     tb371fc_create_tbu(s);
     tb371fc_prepare_usb(s);
     tb371fc_prepare_pcie(s);
@@ -3291,8 +3529,14 @@ static void tb371fc_init(MachineState *ms)
      */
     tb371fc_create_dsi_pll(s);
     tb371fc_create_dp_pll(s, mdss);
-    tb371fc_connect_display_pll_power(s, mdss);
-    tb371fc_create_dispcc(s);
+    dispcc = tb371fc_create_dispcc(s);
+    tb371fc_create_mdss_ubwc(s, mdss, dispcc);
+    tb371fc_create_mdss_rsc(s, mdss, dispcc);
+    tb371fc_create_dsi_hosts(s, mdss, dispcc);
+#ifdef CONFIG_PIXMAN
+    tb371fc_create_dpu_linear(s, mdss, dispcc);
+#endif
+    tb371fc_connect_display_power(s, mdss);
     tb371fc_create_llcc(s);
     tb371fc_realize_usb(s);
     tb371fc_realize_pcie(s);
@@ -3378,6 +3622,8 @@ static void tb371fc_init(MachineState *ms)
     s->bootinfo.modify_dtb_memory = tb371fc_fixup_memory;
     tb371fc_create_fdt(s);
     arm_load_kernel(s->cpu[0], ms, &s->bootinfo);
+    /* The embedded M3 must not inherit the A-profile boot/reset hooks. */
+    tb371fc_create_gmu(s);
 }
 
 static bool tb371fc_get_ufs(Object *obj, Error **errp)
@@ -4131,6 +4377,23 @@ static void tb371fc_set_spcom_reference(Object *obj, bool value, Error **errp)
     s->spcom_reference = value;
 }
 
+static bool tb371fc_get_spss_glink_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->spss_glink_reference;
+}
+
+static void tb371fc_set_spss_glink_reference(Object *obj, bool value,
+                                           Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "spss-glink-reference is fixed after creation");
+        return;
+    }
+    s->spss_glink_reference = value;
+}
+
 static bool tb371fc_get_eud_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->eud_reference;
@@ -4191,6 +4454,7 @@ static void tb371fc_instance_init(Object *obj)
     s->nt36532_reference = false;
     s->spss_absent_reference = false;
     s->spcom_reference = false;
+    s->spss_glink_reference = false;
     s->aoss_stats_reference = false;
     s->counter_exact = true;
     s->hyp_timer_ppi = TB371FC_PPI_HYP_TIMER;
@@ -4233,9 +4497,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     mc->default_cpus = TB371FC_CPUS;
     mc->min_cpus = TB371FC_CPUS;
     mc->max_cpus = TB371FC_CPUS;
+    mc->auxiliary_cpu_count = 1;
     mc->default_ram_size = TB371FC_RAM_MAX;
     mc->default_ram_id = "tb371fc.ram";
-    mc->minimum_page_bits = 12;
+    /* The embedded Cortex-M3 requires 1 KiB internal TCG pages. */
+    mc->minimum_page_bits = 10;
     object_class_property_add_bool(oc, "firmware-framebuffer",
         tb371fc_get_firmware_framebuffer, tb371fc_set_firmware_framebuffer);
     object_class_property_set_description(oc, "firmware-framebuffer",
@@ -4273,6 +4539,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "spcom-reference",
         "Opt-in source-bound SPSS RMB mailbox latches; guest SET-driven IRQ, "
         "no secure firmware or remote RPMSG peer");
+    object_class_property_add_bool(oc, "spss-glink-reference",
+        tb371fc_get_spss_glink_reference, tb371fc_set_spss_glink_reference);
+    object_class_property_set_description(oc, "spss-glink-reference",
+        "Opt-in source-bound SPSS GLINK descriptor/doorbell stores; "
+        "guest-owned shared RAM, no remote peer or inbound notification");
     object_class_property_add_bool(oc, "pcie-reference",
         tb371fc_get_pcie_reference, tb371fc_set_pcie_reference);
     object_class_property_set_description(oc, "pcie-reference",

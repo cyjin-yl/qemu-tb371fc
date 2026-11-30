@@ -1,0 +1,308 @@
+# Native A650 execution
+
+This implementation executes guest A650 SQE/AFUC and IR3 instructions. GPU
+memory transactions use the board's SMMUv2 translation and permissions. It
+does not substitute virtio-gpu, VirGL, a software Android graphics HAL, or
+precomputed output for the Adreno command stream.
+
+## Implemented path
+
+- The native CP consumes ring words, updates the real read pointer and its
+  DMA shadow, decodes PM4 through guest SQE firmware, and applies CP_PROTECT
+  to user register writes. Register addresses retain their complete DWORD
+  address, including the privileged CP context-bank aperture.
+- The CP aperture SCM operation binds the requested SMMU context bank. It
+  does not alias arbitrary RAM or expose other context banks. Command and
+  shader memory accesses perform actual SMMU transactions.
+- SQE execution includes ALU operations, carry, branch delay slots, repeated
+  instructions, calls, indirect buffers, packet parity, native memory
+  commands and banked draw-state header/address RAM. Unimplemented hardware
+  controls fault instead of becoming ordinary zero-filled registers.
+- HLSQ/SP compute derives its program, workgroup shape and register mapping
+  from native GPU registers. It executes supported IR3 arithmetic, branches,
+  shared-memory stores, barriers, and global-memory LDG/STG forms. Register
+  and local-memory storage persists between workgroups. Completion requires
+  each invocation to execute END.
+- The optional Vulkan compute executor translates supported native IR3
+  integer ALU prefixes into SPIR-V and submits them to a selected physical
+  host GPU. Native memory and control instructions retain the existing
+  IR3/SMMU path. Selecting this executor does not replace the guest driver,
+  introduce another virtual GPU, or permit a software fallback.
+- Native dispatch and cache events require the matching event type, state
+  identifier, HLSQ/PC sequence and actual work completion. Ring exhaustion
+  does not generate a fabricated interrupt or timestamp. A DMA fault retains
+  any bytes already committed, faults the command and prevents completion.
+- GMU firmware executes on a real Cortex-M3 with ITCM/DTCM, its SMMU streams,
+  interrupt registers and watchdog. Firmware-ready and HFI replies are not
+  synthesized. Cache maintenance completes against QEMU's coherent memory
+  model; there is no independent dirty-line cache in this implementation.
+- A bounded native raster pipeline fetches VFD vertices and VS/FS IR3 programs,
+  executes those programs, rasterizes triangle lists, and writes the RB color
+  target through the same GPU DMA interface. Its device submission requires
+  the matching native DRAW event sequence. An authored SQE diagnostic has
+  completed this path; the original SQE draw handler still stops earlier.
+- The native DPU SSPP source reader decodes linear RGBA/XRGB, crop, stride,
+  component order and X/Y flips from the vendor register format. It is a
+  tested source-fetch module, not yet a connected DPU/DSI display device.
+- The board retains eight application processors. The auxiliary Cortex-M3
+  has a separate CPU index, and MTTCG capacity includes that auxiliary CPU.
+
+Register and instruction contracts were checked against Mesa 25.1.9 and
+the [TB371FC vendor kernel at a fixed revision](https://github.com/tem423/android_kernel_lenovo_tb371fc/tree/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1).
+Private firmware files remain external test inputs.
+
+## Integrated compute and current build
+
+The integrated binary built from local source checkpoint `c1041fb5ec4ac69a19d202c420e45827706d7359`
+has SHA-256 `29d2ce727aa9d2c34ef28ffa65cf9c852861e436a51121f7d3a0f1ee8338ff8d`.
+That local checkpoint identifies the tested source snapshot; the public
+branch carries the same source delta on the real PR #76 ancestry.
+
+An isolated board fixture installs the captured original CP_EXEC_CS handler
+and invokes it through the native CP. Five native MOV instructions produce
+the address and three distinct nonzero words; STG.S32 and END then write
+`4433221188776655ccbbaa99` through SID 0 / context bank 2 at byte offset five
+in a guarded guest page. Both guards remain intact, all seven instructions
+execute, one invocation completes, and the CP returns to WAITIN without
+manufacturing an IRQ or fence. The same program with a read-only output PTE
+produces a real CP AHB fault (`0x20`), leaves the output unchanged, and records
+zero completed dispatches. Both cases passed on that integrated binary.
+
+The portable reproduction is:
+
+```sh
+python3 tb371fc/tests/test_adreno_a650_native.py \
+  --qemu /path/to/qemu-system-aarch64 --sqe /path/to/private/a650_sqe.fw \
+  --out /path/to/new-compute-results
+```
+
+It requires an AArch64 cross assembler and external firmware. The integrated
+raster checkpoint is `67599453b6f46940ba93615a34392cd280d82e3c`, binary SHA-256
+`6ce2c596e64558c4f0b638eb90efbad2e231b3989ed8526ed287a55232e0cb9c`.
+It adds the raster wiring, portable draw reproduction, SSPP core and GMU
+initialization updates. A successful build does not make the draw test pass.
+Checkpoint `03677b0ff11d0ab7b4a3228f4ba0e41a54fd6573` additionally records the
+authored AFUC diagnostic and an updated comment, with no device logic change.
+The current integrated checkpoint is `d5fde416fb5176f724bbcd6bb55618246cf2e6ad`,
+binary SHA-256 `03f6e77dad36dfcdcb956b7f8839b8fcc77126696851564f266eb3d4c1d6630a`.
+It includes the optional physical-GPU compute executor, the original driver's
+A650 power inputs in the GMU harness, and the GMU memory-ordering operations
+needed for the actual firmware/HFI result below.
+
+This fixture deliberately isolates the command path from secure bootstrap.
+It is not evidence that the full original SQE startup, Android graphics or
+the physical GPU has passed. Separately, the original SQE startup executes
+its initialization instructions and stops explicitly at unsupported
+SETSECURE mode 2.
+
+## Native IR3 on a physical host GPU
+
+The default `sp-backend=cpu` retains the native instruction interpreter.
+`sp-backend=vulkan` selects a bounded hybrid executor for compute: one
+invocation per workgroup, full-width 32-bit MOV/COV, ADD.U/ADD.S and XOR.B.
+Its emitted shader loads runtime register inputs and performs the arithmetic
+on the selected physical GPU. Only written GPRs are committed after a real
+Vulkan fence and a shader-to-host visibility barrier. Unsupported ALU forms,
+unconfirmed GPU submissions and transport failures do not fall back to CPU
+arithmetic. Native LDG/STG retain actual SMMU checks and partial writes;
+raster VS/FS still run in the native CPU interpreter.
+
+Worker compilation, private-socket setup, device selection and failure
+semantics are described in [the backend README](../../contrib/adreno/README.md).
+The portable integrated diagnostic is:
+
+```sh
+python3 tb371fc/tests/test_adreno_a650_vulkan.py \
+  --qemu /path/to/qemu-system-aarch64 --sqe /path/to/private/a650_sqe.fw \
+  --socket /private/task/adreno.sock --out /path/to/new-vulkan-results
+```
+
+It uses the same native shader with two guest input pages, then repeats it
+with a read-only output page and a store crossing into a read-only page.
+The test invokes the original CP_EXEC_CS handler through the diagnostic
+bootstrap; it never calls the helper protocol directly. Correct output,
+physical-device identity, completed GPU blocks, SMMU fault address and all
+guard bytes must agree.
+
+All four cases passed on the current integrated binary with an actual Intel
+Arc A380 (`8086:56a5`, Vulkan physical-device type 2). Each case completed two
+GPU blocks containing seven native ALU instructions, with no backend failure.
+The identical shader first loads its operands from guest RAM; the two input
+pairs produce different ADD/XOR results on the GPU:
+
+| Case | Guest input words | Output bytes / fault | Committed bytes | Completed dispatches |
+| --- | --- | --- | ---: | ---: |
+| Read/write A | `fffffff0`, `00000030` | `20000000c0ffffff` | 8 | 1 |
+| Read/write B | `11223344`, `55667788` | `ccaa8866cc444444` | 8 | 1 |
+| Read-only output | Same as A | Unchanged; SMMU permission fault at `0x21ffe` | 0 | 0 |
+| Cross-page store | Same as A | Prefix `2000`; permission fault at `0x22000` | 2 | 0 |
+
+All 8 KiB of output and guard storage match in every case. Successful runs
+execute all ten native instructions through END and return the CP to WAITIN;
+the denied stores stop after eight completed instructions. The worker binary
+SHA-256 is `e3a8a9269802df02104bff97b5426412b6f8c5fa8f80389871d01116b195a1d8`.
+The compiler also passed five focused groups and four Vulkan 1.1 SPIR-V
+validation cases; the default CPU SP executor passed its seven regression
+groups. These results establish actual physical-host-GPU execution for this
+subset. They do not establish faster execution or Android graphics acceleration.
+
+## Raster execution and the original draw frontier
+
+The standalone raster tests execute actual vertex and fragment programs.
+Changing a native VS ADD moves the covered pixels; changing a guest palette
+read by native FS LDG changes their color. The tests check exact pixels and
+padding, write-only targets, denied/unmapped input, and retention of a real
+partial color write before a fault. The initial subset is single-instance,
+automatic-index triangle lists, float4 vertices, one POSITION output, no
+varyings, and linear single-sample RGBA8. Textures, UBWC, MSAA, depth, blending,
+clipping/perspective division, on-edge ownership and ambiguous rounding ties
+remain explicit unsupported cases.
+
+The integrated authored-AFUC test also passes on this binary. A program
+assembled and disassembled with upstream Mesa uses ordinary native register
+writes and the real EVENT/START/HLSQ/PC/DONE sequence. It runs 24 SQE steps
+and 26 VS/FS IR3 instructions, writes 16 bytes for four covered pixels through
+actual SID 0 / CB2 mappings above 4 GiB, and matches the complete 512-byte
+target including row padding. The target SHA-256 is
+`59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508`.
+The same program with a read-only target faults on its first store, preserves
+all 512 bytes, and completes no draw. There is no device bypass entry point,
+invented fence, original-firmware modification or OEM firmware in this test:
+
+```sh
+python3 tb371fc/tests/test_adreno_a650_raster_afuc.py \
+  --qemu /path/to/qemu-system-aarch64 --out /path/to/new-afuc-results
+```
+
+This is a native model integration check, not an original-driver acceptance
+test. The authored program intentionally exercises the implemented protocol;
+it cannot establish the missing semantics in the original handler below.
+
+The integrated original CP_DRAW_INDX_OFFSET diagnostic does **not** pass.
+It uses GPU addresses above 4 GiB and actual SID 0 / CB2 page tables, but
+stops at original SQE PC `0x267`, instruction `0xa8020025`, attempting a write
+through raw REG_WRITE_ADDR `0x00309e0b`. The target remains unchanged and no
+draw completes. Its reproduction requires complete output and exits with an
+error at this frontier; it is not marked as an expected pass:
+
+```sh
+python3 tb371fc/tests/test_adreno_a650_raster.py \
+  --qemu /path/to/qemu-system-aarch64 --sqe /path/to/private/a650_sqe.fw \
+  --fixture tb371fc/tests/fixtures/adreno-a650-triangle.json \
+  --out /path/to/new-draw-results
+```
+
+The high control field is not an ordinary register address and cannot simply
+be discarded. The same firmware repeatedly writes CP_MEM_POOL_DBG_DATA and
+VPC_SO_PROG through addresses containing bit 20; ordinary address increment
+would target unrelated registers. Mesa's control-register description leaves
+these flags unspecified. Their complete port/transaction semantics remain
+unimplemented; a single-context test does not resolve that uncertainty.
+
+## Actual GMU firmware progress
+
+The unchanged original GMU firmware executes its DCache/ICache maintenance,
+the captured CX interrupt-route initialization, and external instructions
+through SID 5 SMMU translation beyond the 16 KiB ITCM. On the current binary
+it writes `HFI_CTRL_STATUS=1`, writes ready `0x100` at CM3 PC `0x8cb2`, and
+answers the host's real HFI FW_VER request with
+`[00010401 00100201 00000000 20010008]`. The reply contains a successful status
+and firmware version `0x20010008`. The isolated run exits successfully after
+this round trip; its trace has no unsupported MMIO operation or SMMU fault.
+
+```sh
+/path/to/qemu-system-aarch64 -M tb371fc-gmu-harness \
+  -accel tcg,thread=single -m 64M -kernel /path/to/private/a650_gmu.bin \
+  -display none -serial none -monitor none -no-reboot
+```
+
+This proves firmware boot and one HFI transaction. It does not exercise the
+subsequent PERF_TBL, BW_VOTE_TBL and CORE_FW_START sequence or Android's GPU
+driver. The firmware image SHA-256 is
+`df79fa8482fcc7587bb239b9c9e2b24bce4729893b990fe3f82b30da8175b01c`.
+
+The model starts with the GPU AHB bus powered and unfenced, an explicit
+initial condition rather than an asserted physical reset value. ALLOW-mode
+requests perform real ordering; unsupported nonzero fence modes fault
+without changing control/status. The firmware's InvalidateReadBuffer command
+orders the coherent RAM model before queue loads; it does not edit queue
+indices, ready bits, interrupts or reply contents.
+
+An earlier ResourceMgrInit assertion exposed omitted AP startup inputs in the
+diagnostic harness. Supplying the original A650 driver's IFPC/RPMh/FAL inputs
+removed that assertion without changing the firmware or device implementation.
+
+The internal CX IRQ configuration currently supports the exact observed
+initialization sequence, not arbitrary routing values. Register `0x1f811`
+has no established public definition: the model accepts only the observed
+zero initialization while the watchdog is disabled, rejects unsupported
+readback, and does not pretend this write resets an active counter. Unknown
+operations still fault. No ready, pending interrupt or HFI response is
+injected to make the firmware continue.
+
+The standalone cores can be rebuilt from the repository, in a build
+environment allowed by the workspace instructions:
+
+```sh
+cc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined \
+  -Iinclude hw/display/qcom-adreno-ir3.c \
+  tb371fc/tests/test_adreno_ir3.c -lm -o /tmp/test-adreno-ir3
+/tmp/test-adreno-ir3
+
+cc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined \
+  -Iinclude hw/display/qcom-adreno-ir3.c hw/display/qcom-adreno-sp.c \
+  tb371fc/tests/test_adreno_sp.c -lm -o /tmp/test-adreno-sp
+/tmp/test-adreno-sp
+
+cc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined \
+  -DQCOM_ADRENO_SQE_STANDALONE -Iinclude hw/arm/qcom-adreno-sqe.c \
+  tb371fc/tests/test_adreno_sqe_native.c -o /tmp/test-adreno-sqe
+/tmp/test-adreno-sqe /path/to/private/a650_sqe.fw
+
+cc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined \
+  -Iinclude hw/display/qcom-adreno-ir3.c hw/display/qcom-adreno-sp.c \
+  hw/display/qcom-adreno-raster.c tb371fc/tests/test_adreno_raster.c \
+  -lm -o /tmp/test-adreno-raster
+/tmp/test-adreno-raster
+```
+
+## Remaining boundaries
+
+Authenticated PAS/ZAP loading and SETSECURE transitions, several internal
+SQE controls, complete shader/texture/raster operations, and DPU/DSC/DSI
+scanout remain incomplete. The SMMUv2 API currently checks read/write
+permissions; separate shader execute/XN enforcement is not claimed.
+The default interpreter runs on the host CPU. The optional physical-GPU
+executor covers the bounded integer compute subset above; complete shader,
+graphics and display acceleration remain unimplemented.
+
+The 600-second six-LUN Android diagnostic reaches first- and second-stage
+init without an observed kernel panic, but does not reach boot completion or
+a rendered frame. At 5.824 seconds, QSEE feature query SMC `0x42000603`
+returns unsupported; QSEE probe fails and `/dev/qseecom` is never created.
+Init later times out waiting for that node, and the original Keymaster
+service repeatedly aborts. Static analysis of its original ELF finds the
+matching failure path when both Keymaster secure-app loads fail. The run did
+not capture the abort PC/backtrace, so that exact assertion is not claimed
+as dynamically confirmed. This board has EL3 disabled and no original TEE
+execution backend; a fabricated version response cannot implement those
+secure services.
+
+The captured TZ ELF itself is present (entry `0x14680000`); missing firmware
+bytes are not the identified TEE bootstrap problem. Its XBL handoff contains
+runtime image-verification records and callback/table pointers. Those records
+are not stored as initialized data in the disk images, and TZ rejects null
+handoff pointers. The existing capture contains no arbitrary-RAM handoff
+snapshot or independently trusted fuse/root parameters. Internal image/hash
+consistency is insufficient to invent authenticated boot records; see
+[Qualcomm's secure-boot contract](https://www.qualcomm.com/content/dam/qcomm-martech/dm-assets/documents/secure-boot-and-image-authentication-version_final.pdf).
+No synthetic verified-image records or replacement QSEE success replies are
+used by this implementation.
+
+The six base LUNs were unchanged; diagnostics used fresh writable overlays.
+Existing board reference properties retain their documented scope and are
+not physical-peripheral validation. The GPU DVFS governor failure disables
+automatic scaling but is not, by itself, fatal to KGSL probe.
+
+No Android rendered frame, completed physical display path, real-device
+pass, or full graphics-acceleration result is claimed by these tests.

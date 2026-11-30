@@ -732,6 +732,7 @@ config LENOVO_TB371FC
     bool
     select TB371FC_FIRMWARE_FB if PIXMAN
     depends on TCG && AARCH64
+    select ARM_V7M
     select QCOM_SM8250_USB
     select QCOM_EUD
     select QCOM_AOSS_STATS
@@ -751,6 +752,7 @@ config LENOVO_TB371FC
     select QCOM_SM8250_GPUCC
     select QCOM_SM8250_NPUCC
     select QCOM_SM8250_CAMCC
+    select QCOM_DPU_LINEAR if PIXMAN
     select QCOM_SM8250_DISPCC
     select QCOM_SM8250_VIDEOCC
     select QCOM_SM8250_DSI_PLL

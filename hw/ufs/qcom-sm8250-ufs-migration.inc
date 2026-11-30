@@ -301,7 +301,8 @@ static bool qcom_ufs_pre_save(void *opaque, Error **errp)
 {
     QcomSm8250UfsState *s = opaque;
 
-    return qcom_ufs_quiescent(s, errp) &&
+    return ufs_rpmb_migration_allowed(&s->ufs, errp) &&
+           qcom_ufs_quiescent(s, errp) &&
            qcom_ufs_migration_valid(s, errp) &&
            qcom_ufs_migration_config(s, errp);
 }
@@ -310,6 +311,10 @@ static bool qcom_ufs_pre_load(void *opaque, Error **errp)
 {
     QcomSm8250UfsState *s = opaque;
 
+    /* Also reject old snapshots lacking any RPMB section on this target. */
+    if (!ufs_rpmb_migration_allowed(&s->ufs, errp)) {
+        return false;
+    }
     if (ufs_crypto_has_slot_state(&s->ufs)) {
         error_setg(errp, "SM8250 UFS migration target has crypto slot state");
         return false;

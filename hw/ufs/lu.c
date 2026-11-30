@@ -20,6 +20,7 @@
 #include "migration/qemu-file.h"
 #include "trace.h"
 #include "ufs.h"
+#include "rpmb-native.h"
 #include "crypto.h"
 
 #define SCSI_COMMAND_FAIL (-1)
@@ -544,6 +545,25 @@ static UfsReqResult ufs_emulate_scsi_cmd(UfsLu *lu, UfsRequest *req)
         len = scsi_build_sense_buf(outbuf, sizeof(outbuf), SENSE_CODE(NO_SENSE),
                                    true);
         scsi_status = GOOD;
+        break;
+    case UFS_RPMB_SECURITY_IN:
+    case UFS_RPMB_SECURITY_OUT:
+        if (lun == UFS_UPIU_RPMB_WLUN && req->hc->rpmb) {
+            uint32_t transferred = 0;
+            UfsReqResult ret = ufs_rpmb_security(req, &scsi_status, sense_buf,
+                                                &transferred);
+
+            if (ret != UFS_REQUEST_SUCCESS) {
+                return ret;
+            }
+            uint32_t sense_len = scsi_status == GOOD ? 0 : sizeof(sense_buf);
+
+            ufs_build_scsi_response_upiu(req, sense_buf, sense_len,
+                                         transferred, scsi_status);
+            return UFS_REQUEST_SUCCESS;
+        }
+        scsi_build_sense(sense_buf, SENSE_CODE(INVALID_OPCODE));
+        scsi_status = CHECK_CONDITION;
         break;
     case START_STOP:
         /* TODO: Revisit it when Power Management is implemented */

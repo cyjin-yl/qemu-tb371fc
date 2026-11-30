@@ -49,6 +49,12 @@ def live_memory_cases(qemu, out):
     kernel.write_bytes(header)
     initrd = live / "initrd"
     initrd.write_bytes(b"public handoff fixture\n")
+    cpu_dts = "\n".join(f'''        cpu@{i << 8:x} {{
+            device_type = "cpu";
+            compatible = "arm,{'cortex-a55' if i < 4 else 'cortex-a77'}";
+            reg = <0 {i << 8}>;
+            enable-method = "psci";
+        }};''' for i in range(8))
     results = {}
     for label, node, ddr in (("stock-name", "memory", 8),
                              ("unit-name", "memory@80000000", 5),
@@ -58,6 +64,11 @@ def live_memory_cases(qemu, out):
 / {{
     #address-cells = <2>;
     #size-cells = <2>;
+    cpus {{
+        #address-cells = <2>;
+        #size-cells = <0>;
+{cpu_dts}
+    }};
     {node} {{
         device_type = "memory";
         reg = <0 0x80000000 0 0x100000>;
@@ -138,6 +149,7 @@ def main():
             "target/arm/kvm-consts.h", "tb371fc/tests/boot_fdt_handoff_test.c",
             "tb371fc/tests/test_boot_fdt_handoff.py",
             "tb371fc/scripts/validate_boot_layout.py",
+            "tb371fc/scripts/validate_machine.py",
         ]
         raw = {name: (ROOT / name).read_bytes() for name in files}
         receipt["source_sha256"] = {
