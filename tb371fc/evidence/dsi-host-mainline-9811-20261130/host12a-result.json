@@ -1,0 +1,19 @@
+{
+  "checks": [
+    "cold-host-does-not-invent-dma-or-completion"
+  ],
+  "core": {
+    "checks": 19,
+    "passed": true
+  },
+  "error": "Traceback (most recent call last):\n  File \"/work/qemu-completeness-9811-r3/repo/tb371fc/tests/test_dsi_host.py\", line 550, in main\n    report['component'] = component(r, checks)\n                          ~~~~~~~~~^^^^^^^^^^^\n  File \"/work/qemu-completeness-9811-r3/repo/tb371fc/tests/test_dsi_host.py\", line 198, in component\n    r.configure_mdss()\n    ~~~~~~~~~~~~~~~~^^\n  File \"/work/qemu-completeness-9811-r3/repo/tb371fc/tests/test_dpu_linear.py\", line 149, in configure_mdss\n    assert self.r(off) == value\n           ^^^^^^^^^^^^^^^^^^^^\nAssertionError\n",
+  "frames_attested": 0,
+  "legacy_comparisons": [],
+  "legacy_qemu_sha256": "e6e8b44fcb2b926df7ccf7b801dbe3187ccc06ec2bb413dcc67e60dc80d99729",
+  "os_boot_attested": false,
+  "panel_attested": false,
+  "passed": false,
+  "physical_hw_version_measured": false,
+  "qemu_sha256": "3b6d32a3dde07f385ccd5a9d7ba06ec819406335f049f4037c5f4e042d750fa4",
+  "test_sha256": "cbd079533dbce2c6617c6b97ffafe19247e09c1c3c7ae004b3a183ad6e7e6b8a"
+}

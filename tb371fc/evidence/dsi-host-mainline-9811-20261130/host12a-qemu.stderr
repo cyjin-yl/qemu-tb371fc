@@ -1,0 +1,2 @@
+qcom-sm8250-mdss-ubwc: rejected write offset=0x144 size=4 value=0x103e reason=clock-off
+qcom-sm8250-mdss-ubwc: rejected read offset=0x144 size=4 value=0x0 reason=clock-off

@@ -121,6 +121,13 @@ jobs:
             ${{ runner.temp }}/tb371fc-results/qemu.sha256
             ${{ runner.temp }}/tb371fc-results/mdss-rsc/result.json
             ${{ runner.temp }}/tb371fc-results/dispcc-lucid-status/result.json
+      - name: Execute dual DSI command DMA, mainline PHY lifecycle and guest IRQ proof
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dsi_host.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/dsi-host" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dsi-host.log"
       - name: Check DPU CTL latches, parallel source rectangles and dual mixers
         run: |
           set -euo pipefail
@@ -533,6 +540,7 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.mig
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.qcow2
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.raw
+            !${{ runner.temp }}/tb371fc-results/dsi-host/**/*.mig
             !${{ runner.temp }}/tb371fc-results/pm8150-rtc-time/**/*.mig
             !${{ runner.temp }}/tb371fc-results/nt36532-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/geni-i2c-native-se4/*.migration
@@ -678,4 +686,3 @@ jobs:
             'A separate 41-case PCI UFS regression covers the shared controller core, legacy and MCQ crypto rejection without skips.' \
             'These architectural checks do not validate silicon cache capacities, cache timing, DSU behavior or performance.' \
             >> "$GITHUB_STEP_SUMMARY"
-

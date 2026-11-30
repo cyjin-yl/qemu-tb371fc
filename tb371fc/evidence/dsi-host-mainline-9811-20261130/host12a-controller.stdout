@@ -1,0 +1,16 @@
+RUN ["python3", "-B", "tb371fc/tests/test_dsi_host.py", "--qemu", "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build12", "--out", "/work/qemu-completeness-9811-r3/dsi-host12a", "--cc", "aarch64-linux-gnu-gcc", "--host-cc", "cc", "--legacy-qemu", "/work/qemu-completeness-9811/qemu-system-aarch64-build10"]
+Traceback (most recent call last):
+  File "/work/qemu-completeness-9811-r3/repo/tb371fc/tests/test_dsi_host.py", line 607, in <module>
+    main()
+    ~~~~^^
+  File "/work/qemu-completeness-9811-r3/repo/tb371fc/tests/test_dsi_host.py", line 550, in main
+    report['component'] = component(r, checks)
+                          ~~~~~~~~~^^^^^^^^^^^
+  File "/work/qemu-completeness-9811-r3/repo/tb371fc/tests/test_dsi_host.py", line 198, in component
+    r.configure_mdss()
+    ~~~~~~~~~~~~~~~~^^
+  File "/work/qemu-completeness-9811-r3/repo/tb371fc/tests/test_dpu_linear.py", line 149, in configure_mdss
+    assert self.r(off) == value
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError
+{"started_epoch": 1796002892.4514053, "qemu_sha256": "3b6d32a3dde07f385ccd5a9d7ba06ec819406335f049f4037c5f4e042d750fa4", "source_commit": "96409f160d771ab4e6502f6df1942d3c80c5f539", "source_tree": "04d06357849b03c9f0696151568600370e5ca6e3", "test_sources": {"tb371fc/tests/test_dsi_host.py": "cbd079533dbce2c6617c6b97ffafe19247e09c1c3c7ae004b3a183ad6e7e6b8a", "tb371fc/tests/fixtures/dsi-host-core-test.c": "a0e884289da63d46fd07d37f581f7a63c848453ac913d66b89f8506ca7b3dd65", "tb371fc/tests/fixtures/dsi-host-command.S": "b37e000047111697aacbb01f940b882708b56932766e88a62ab66946ee7df11b", "tb371fc/tests/dsi_phy_reference_test_helpers.py": "f96bc229cc397b0abd2ef216c713ec3955e23c2a6b6306ee1097583c023be796"}, "nice": 10, "ionice": "best-effort: prio 7", "scope": "authored/public DSI model, no original OS or secure EL3 input; no disk snapshot reproduction", "exit_code": 1, "binary_unchanged": true, "sources_unchanged": true, "finished_epoch": 1796002905.0950923}
