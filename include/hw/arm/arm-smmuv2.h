@@ -16,6 +16,10 @@ OBJECT_DECLARE_SIMPLE_TYPE(ArmSMMUv2State, ARM_SMMUV2)
  * MMIO 0: architectural registers. IRQ 0: global fault, 1: configuration fault,
  * IRQ 2+n: context-bank n. Properties: mmio-size, num-context-banks, num-smrs,
  * memory (MemoryRegion link, defaults to system memory).
+ * Optional boot-stream-id/mask/index and boot-context-bank properties bind a
+ * firmware initial-state reference. ID UINT32_MAX disables it by default.
+ * When enabled, reset seeds one TRANS stream to an AArch64 stage-1 context
+ * with SCTLR.M clear. Ordinary guest register changes remain authoritative.
  */
 AddressSpace *arm_smmuv2_get_dma_as(DeviceState *dev, uint16_t sid);
 MemoryRegion *arm_smmuv2_get_dma_mr(DeviceState *dev, uint16_t sid);

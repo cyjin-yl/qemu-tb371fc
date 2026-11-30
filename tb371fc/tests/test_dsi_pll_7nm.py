@@ -155,7 +155,7 @@ def programming(request, cphy=False, ssc=0):
 
 class DsiRig(CameraRig):
     def __init__(self, args, directory, *, reference=True, incoming=False,
-                 accel="qtest", mdss=True, dispcc=True, rpmh=False):
+                 accel="qtest", mdss=True, dispcc=True, rpmh=False, host=False):
         self.args = copy.copy(args)
         self.args.qom_path, self.args.base = RPMH, RPMH_BASE
         self.directory = Path(directory)
@@ -180,6 +180,9 @@ class DsiRig(CameraRig):
                    f"unix:{self.socket_directory}/m,server=on,wait=off",
                    "-global", f"qcom-mdss-gdsc.enabled-reference={'on' if mdss else 'off'}",
                    "-global", f"qcom-sm8250-dispcc.enabled-reference={'on' if dispcc else 'off'}"]
+        if host:
+            command += ["-global", "qcom-sm8250-mdss-ubwc.enabled-reference=on",
+                        "-global", "qcom-sm8250-dsi-host.enabled-reference=on"]
         if reference is not None:
             command += ["-global", f"{TYPE}.enabled-reference={'on' if reference else 'off'}"]
         if accel == "qtest":

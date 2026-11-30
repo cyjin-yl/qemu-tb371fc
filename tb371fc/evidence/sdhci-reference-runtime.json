@@ -1,0 +1,490 @@
+{
+  "vendor_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+  "started_utc": "2026-11-29T02:18:04.297125+00:00",
+  "qemu_sha256": "f9c07e78d9f8a953df870ec0c04eda1c1ecd88a1c608773935ae734da8744ee4",
+  "test_sha256": "46dffa4782f4b873719f855cb291b8a16b1e29cde1dba62bcb5ddb6654f509fb",
+  "source_sha256": {
+    "hw/sd/qcom-sm8250-sdhci.c": "e8d6e858e6408b0d9c7a0d7cf0a32741ce199b88c729bd350b0d69f28e85787c",
+    "include/hw/sd/qcom-sm8250-sdhci.h": "bbb027aa0266fd8f52eccf5f3cfe025383a8c48c30aa7b78e56fa8fec888356d"
+  },
+  "helper_sha256": {
+    "test_ufs_sm8250.py": "a1c6fb5d1320e5b5c1bd59803c59601fdab84f7096f9e7f09db3b41640110a0c",
+    "test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+    "test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8"
+  },
+  "sd_card_attached": false,
+  "private_inputs_used": false,
+  "physical_silicon_revision_claimed": false,
+  "dll_lock_or_analog_calibration_claimed": false,
+  "checks": [
+    {
+      "name": "default-off-has-no-sdcc2-device",
+      "passed": true
+    },
+    {
+      "name": "default-off-stream-completes",
+      "passed": true
+    },
+    {
+      "name": "default-off-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "parentless-iface-gate-and-real-core-rate-are-distinct",
+      "passed": true
+    },
+    {
+      "name": "gated-write-preserved-vendor-por",
+      "passed": true
+    },
+    {
+      "name": "no-card-in-standard-state-and-active-high-tlmm",
+      "passed": true
+    },
+    {
+      "name": "explicit-reference-revision-and-standard-v3",
+      "passed": true
+    },
+    {
+      "name": "standard-inherited-capabilities",
+      "passed": true
+    },
+    {
+      "name": "vendor-probe-programs-adma-pad-and-fifo-fields",
+      "passed": true
+    },
+    {
+      "name": "capabilities-override-updates-standard-register",
+      "passed": true
+    },
+    {
+      "name": "probe-clears-old-pending-without-fabricating-power-success",
+      "passed": true
+    },
+    {
+      "name": "standard-reset-preserves-msm-probe-configuration",
+      "passed": true
+    },
+    {
+      "name": "internal-clock-stable-requires-running-gcc-core",
+      "passed": true
+    },
+    {
+      "name": "real-generic-command-reports-no-card-response-timeout",
+      "passed": true
+    },
+    {
+      "name": "no-card-command-cannot-return-data-or-start-dma",
+      "passed": true
+    },
+    {
+      "name": "standard-w1c-clears-hc-irq",
+      "passed": true
+    },
+    {
+      "name": "bus-on-is-a-pending-request-not-an-ack",
+      "passed": true
+    },
+    {
+      "name": "power-mask-hides-irq-without-dropping-request",
+      "passed": true
+    },
+    {
+      "name": "power-unmask-redrives-latched-request",
+      "passed": true
+    },
+    {
+      "name": "byte-w1c-clears-power-irq",
+      "passed": true
+    },
+    {
+      "name": "guest-bus-fail-does-not-insert-media",
+      "passed": true
+    },
+    {
+      "name": "failed-bus-on-followed-by-bus-off-generates-new-irq",
+      "passed": true
+    },
+    {
+      "name": "guest-off-ack-completes-with-no-card",
+      "passed": true
+    },
+    {
+      "name": "hostctl2-voltage-low-change-requests-power-irq",
+      "passed": true
+    },
+    {
+      "name": "hostctl2-voltage-high-change-requests-power-irq",
+      "passed": true
+    },
+    {
+      "name": "io-failure-ack-is-guest-state-not-hardware-success",
+      "passed": true
+    },
+    {
+      "name": "unchanged-io-high-does-not-generate-an-irq",
+      "passed": true
+    },
+    {
+      "name": "tuning-selection-cannot-manufacture-a-tuned-clock",
+      "passed": true
+    },
+    {
+      "name": "all-five-public-hsr-words-retain-digital-configuration",
+      "passed": true
+    },
+    {
+      "name": "elapsed-time-does-not-manufacture-dll-or-ddr-lock",
+      "passed": true
+    },
+    {
+      "name": "absent-activity-or-debug-word-308",
+      "passed": true
+    },
+    {
+      "name": "absent-activity-or-debug-word-324",
+      "passed": true
+    },
+    {
+      "name": "absent-activity-or-debug-word-328",
+      "passed": true
+    },
+    {
+      "name": "absent-activity-or-debug-word-358",
+      "passed": true
+    },
+    {
+      "name": "absent-activity-or-debug-word-35c",
+      "passed": true
+    },
+    {
+      "name": "v5-switchable-io-feature-is-explicit",
+      "passed": true
+    },
+    {
+      "name": "unknown-reserved-ro-and-unaligned-writes-preserve-state",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-204",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-208",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-20c",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-21c",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-245",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-201",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-900",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-80",
+      "passed": true
+    },
+    {
+      "name": "core-gate-loss-clears-clock-stable",
+      "passed": true
+    },
+    {
+      "name": "core-off-command-cannot-run",
+      "passed": true
+    },
+    {
+      "name": "vendor-configuration-retained-with-core-stopped",
+      "passed": true
+    },
+    {
+      "name": "connected-but-stopped-core-source-cannot-assert-stable",
+      "passed": true
+    },
+    {
+      "name": "real-core-source-restoration-restores-requested-clock",
+      "passed": true
+    },
+    {
+      "name": "ahb-gate-denies-write-and-preserves-register",
+      "passed": true
+    },
+    {
+      "name": "standard-reset-all-generates-requested-bus-off",
+      "passed": true
+    },
+    {
+      "name": "standard-reset-all-preserves-vendor-hsr",
+      "passed": true
+    },
+    {
+      "name": "vendor-digital-reset-strobe-clears-host-and-self-clears",
+      "passed": true
+    },
+    {
+      "name": "vendor-reset-preserves-dll-config-with-no-calibration",
+      "passed": true
+    },
+    {
+      "name": "gcc-reset-restores-vendor-por-and-clears-power-state",
+      "passed": true
+    },
+    {
+      "name": "gcc-reset-clears-dll-configuration",
+      "passed": true
+    },
+    {
+      "name": "migration-source-has-two-real-latched-irqs",
+      "passed": true
+    },
+    {
+      "name": "vendor-probe-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "pending-power-and-hc-both-migrations-complete-paused",
+      "passed": true
+    },
+    {
+      "name": "migration-preserves-guest-request-and-hostctl2",
+      "passed": true
+    },
+    {
+      "name": "migration-redrives-hc-and-power-irqs",
+      "passed": true
+    },
+    {
+      "name": "migration-preserves-all-hsr-without-analog-lock",
+      "passed": true
+    },
+    {
+      "name": "migrated-irqs-remain-independently-clearable",
+      "passed": true
+    },
+    {
+      "name": "pending-power-and-hc-receiver-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "retained-core-off-both-migrations-complete-paused",
+      "passed": true
+    },
+    {
+      "name": "migration-retains-configuration-with-clock-stopped",
+      "passed": true
+    },
+    {
+      "name": "migrated-clock-can-restart-without-inserting-a-card",
+      "passed": true
+    },
+    {
+      "name": "retained-core-off-receiver-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "off-receiver-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "tb371fc/sdcc2-reference-config"
+      }
+    },
+    {
+      "name": "off-receiver-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "on-receiver-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "tb371fc/sdcc2-reference-config"
+      }
+    },
+    {
+      "name": "on-receiver-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "forged-dll-lock-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "qcom-sm8250-sdhci"
+      }
+    },
+    {
+      "name": "forged-dll-lock-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "stale-held-reset-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "qcom-sm8250-sdhci"
+      }
+    },
+    {
+      "name": "stale-held-reset-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "oversized-block-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "qcom-sm8250-sdhci"
+      }
+    },
+    {
+      "name": "oversized-block-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "fifo-past-end-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "qcom-sm8250-sdhci"
+      }
+    },
+    {
+      "name": "fifo-past-end-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "unsupported-pending-insert-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "qcom-sm8250-sdhci"
+      }
+    },
+    {
+      "name": "unsupported-pending-insert-expected-exit",
+      "passed": true,
+      "detail": 1
+    }
+  ],
+  "processes": [
+    {
+      "name": "default-off",
+      "exit_code": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "vendor-probe",
+      "exit_code": 0,
+      "stderr_sha256": "c437f74bdbea1544aeb45068c6b31a55197ca10c8afb237d499ef0d3580ee7dd"
+    },
+    {
+      "name": "pending-power-and-hc-receiver",
+      "exit_code": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "retained-core-off-receiver",
+      "exit_code": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "off-receiver",
+      "exit_code": 1,
+      "stderr_sha256": "2e12e4b86f8ca2257dfce547e5a28eebaf2615dde0f67e21bebe78bb2eb91633"
+    },
+    {
+      "name": "on-receiver",
+      "exit_code": 1,
+      "stderr_sha256": "0a374fc92e4bcd448c580c9ae4fc72da93c4c43c6a1489f56b1cfcbd604b89dd"
+    },
+    {
+      "name": "forged-dll-lock",
+      "exit_code": 1,
+      "stderr_sha256": "de566c2ae0fbde5bd14203786757d99725fae188c86ebabe719bc3002b2cc05b"
+    },
+    {
+      "name": "stale-held-reset",
+      "exit_code": 1,
+      "stderr_sha256": "de566c2ae0fbde5bd14203786757d99725fae188c86ebabe719bc3002b2cc05b"
+    },
+    {
+      "name": "oversized-block",
+      "exit_code": 1,
+      "stderr_sha256": "de566c2ae0fbde5bd14203786757d99725fae188c86ebabe719bc3002b2cc05b"
+    },
+    {
+      "name": "fifo-past-end",
+      "exit_code": 1,
+      "stderr_sha256": "de566c2ae0fbde5bd14203786757d99725fae188c86ebabe719bc3002b2cc05b"
+    },
+    {
+      "name": "unsupported-pending-insert",
+      "exit_code": 1,
+      "stderr_sha256": "de566c2ae0fbde5bd14203786757d99725fae188c86ebabe719bc3002b2cc05b"
+    }
+  ],
+  "passed": true,
+  "qemu_unchanged": true,
+  "test_unchanged": true,
+  "sources_unchanged": true,
+  "elapsed_seconds": 9.676938340999186,
+  "schema_version": 1,
+  "suite": "SM8250 SDCC2 v5 no-card reference runtime",
+  "check_count": 83,
+  "candidate": "full06",
+  "candidate_source_tree": "51a884225eb2367954ce8435ad024faa893fb0f6",
+  "raw_result_sha256": "3b16ae48cc0598fd32bba1fedf28bc3efc8f89848c5b8ae51375eafecdd2d7de",
+  "original_android_executed": false,
+  "fixed_source_blobs": {
+    "drivers/mmc/host/sdhci-msm.c": "eda46ed2429a449ac52bbe6d1a20f3a3eca95429",
+    "drivers/mmc/host/sdhci-msm.h": "d48df26097152e7826a3b68846d865fe44445143",
+    "drivers/mmc/host/sdhci.c": "81b65020690732b35f8a2a9dc5070856cb8915f6",
+    "arch/arm64/boot/dts/vendor/qcom/kona.dtsi": "938d949ede903fc0bed8e1560d0c5c46c9145f97"
+  },
+  "migrations": [
+    {
+      "name": "pending-power-and-hc",
+      "source_status": "completed",
+      "receiver_status": "completed",
+      "stream_sha256": "a12f657704610c3b1907f9fed3c0e7569fc05d26416b19996ce207c3cb5c6086",
+      "stream_bytes": 2370679
+    },
+    {
+      "name": "retained-core-off",
+      "source_status": "completed",
+      "receiver_status": "completed",
+      "stream_sha256": "19819b49c2f61f71927d9a74bf0a234c5dfd6ffcef6759fcedf68947111188e8",
+      "stream_bytes": 2370679
+    }
+  ],
+  "previous_attempt": {
+    "passed": false,
+    "test_sha256": "edd6fa00ed94d923b6c75a78f4b44f72475cd9e5d56efa0e7a7674cf5fdfedba",
+    "raw_result_sha256": "701a75a0a845cf00c63a2bd23e8d8b5621c7bf37c88b31332a37d17193a443ab",
+    "cause": "The fixture reused the default-off stream variable as a register-loop offset; QMP correctly rejected file:604. Renaming it and checking the stream type/path fixed the fixture. The model and candidate binary were unchanged."
+  },
+  "native_boundary": "Controlled QTest and incoming-state checks only. Subsequent unmodified Android boot is a separate observation."
+}

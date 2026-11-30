@@ -1,0 +1,1394 @@
+{
+  "candidate_base": "167c7be88f28438ddd0c270bd2b5ac6c1c581cdb",
+  "qemu": {
+    "passed": true,
+    "qemu_sha256": "f83af6d21b686a107f4efcbebbeb58766a25155cd9e94b1c0f7364f3d3972129",
+    "checks": [
+      {
+        "id": "identity-separate",
+        "passed": true,
+        "seconds": 2.5761539029772393
+      },
+      {
+        "id": "vertex_transform-separate",
+        "passed": true,
+        "seconds": 0.7831798249972053
+      },
+      {
+        "id": "varying_inputs-separate",
+        "passed": true,
+        "seconds": 0.7518736770143732
+      },
+      {
+        "id": "fragment_uniforms-separate",
+        "passed": true,
+        "seconds": 0.7335763600422069
+      },
+      {
+        "id": "combined_reflection-separate",
+        "passed": true,
+        "seconds": 0.7946751400013454
+      },
+      {
+        "id": "perspective_w-separate",
+        "passed": true,
+        "seconds": 0.8046951330034062
+      },
+      {
+        "id": "identity-merged",
+        "passed": true,
+        "seconds": 0.7137916979845613
+      },
+      {
+        "id": "vertex_transform-merged",
+        "passed": true,
+        "seconds": 0.7704934229841456
+      },
+      {
+        "id": "varying_inputs-merged",
+        "passed": true,
+        "seconds": 0.7983828490250744
+      },
+      {
+        "id": "fragment_uniforms-merged",
+        "passed": true,
+        "seconds": 0.8877191259525716
+      },
+      {
+        "id": "combined_reflection-merged",
+        "passed": true,
+        "seconds": 0.8598982040421106
+      },
+      {
+        "id": "perspective_w-merged",
+        "passed": true,
+        "seconds": 0.821830356027931
+      },
+      {
+        "id": "identity-separate-readonly",
+        "passed": true
+      },
+      {
+        "id": "perspective_w-merged-readonly",
+        "passed": true
+      }
+    ],
+    "programming": "host QTest MMIO and guest RAM; CPU used only for SCM context-bank binding",
+    "firmware": "original SQE LOAD_STATE6 and DRAW handlers, diagnostic bootstrap",
+    "coverage": "MRT0 RGBA8 DMA; not full Android, secure startup or other MRT DMA",
+    "cases": [
+      {
+        "id": "identity-separate",
+        "readonly": false,
+        "passed": true,
+        "render_target_sha256": "e78b95b1b0f51fb647aae76411e875ffab9db3ec9fcc3df70c34b9bc6bc36489",
+        "observed": {
+          "counters": {
+            "firmware-steps": 168,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 28,
+            "raster-instructions": 593,
+            "raster-color-bytes": 112,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 52,
+          "shadow_rptr": 52
+        },
+        "checks": [
+          {
+            "name": "SMC-binds-real-CB2",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-draw-handler",
+            "passed": true,
+            "detail": "0x1e9"
+          },
+          {
+            "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+            "passed": true,
+            "detail": "e78b95b1b0f51fb647aae76411e875ffab9db3ec9fcc3df70c34b9bc6bc36489"
+          },
+          {
+            "name": "native-draw-completes-only-after-shaders-and-stores",
+            "passed": true,
+            "detail": {
+              "raster-draws": 1,
+              "raster-fragments": 28,
+              "raster-instructions": 593
+            }
+          },
+          {
+            "name": "real-color-write-byte-count",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "draw-does-not-invent-fence",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-front-end-draws-published-and-consumed",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-LABEL-rollovers-are-not-cache-flushes",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-handler-returns-to-WAITIN",
+            "passed": true,
+            "detail": null
+          }
+        ]
+      },
+      {
+        "id": "vertex_transform-separate",
+        "readonly": false,
+        "passed": true,
+        "render_target_sha256": "0fc0009698eb0a9702ad3a41ed54f70ca80f143f942c0c4f260f7d8c11fd8fbc",
+        "observed": {
+          "counters": {
+            "firmware-steps": 168,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 6,
+            "raster-instructions": 153,
+            "raster-color-bytes": 24,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 52,
+          "shadow_rptr": 52
+        },
+        "checks": [
+          {
+            "name": "SMC-binds-real-CB2",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-draw-handler",
+            "passed": true,
+            "detail": "0x1e9"
+          },
+          {
+            "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+            "passed": true,
+            "detail": "0fc0009698eb0a9702ad3a41ed54f70ca80f143f942c0c4f260f7d8c11fd8fbc"
+          },
+          {
+            "name": "native-draw-completes-only-after-shaders-and-stores",
+            "passed": true,
+            "detail": {
+              "raster-draws": 1,
+              "raster-fragments": 6,
+              "raster-instructions": 153
+            }
+          },
+          {
+            "name": "real-color-write-byte-count",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "draw-does-not-invent-fence",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-front-end-draws-published-and-consumed",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-LABEL-rollovers-are-not-cache-flushes",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-handler-returns-to-WAITIN",
+            "passed": true,
+            "detail": null
+          }
+        ]
+      },
+      {
+        "id": "varying_inputs-separate",
+        "readonly": false,
+        "passed": true,
+        "render_target_sha256": "ef3688041ec9b4fdb8bcd41ac52ca6e2b9f7c81906fb14216cc66772477309fc",
+        "observed": {
+          "counters": {
+            "firmware-steps": 168,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 28,
+            "raster-instructions": 593,
+            "raster-color-bytes": 112,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 52,
+          "shadow_rptr": 52
+        },
+        "checks": [
+          {
+            "name": "SMC-binds-real-CB2",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-draw-handler",
+            "passed": true,
+            "detail": "0x1e9"
+          },
+          {
+            "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+            "passed": true,
+            "detail": "ef3688041ec9b4fdb8bcd41ac52ca6e2b9f7c81906fb14216cc66772477309fc"
+          },
+          {
+            "name": "native-draw-completes-only-after-shaders-and-stores",
+            "passed": true,
+            "detail": {
+              "raster-draws": 1,
+              "raster-fragments": 28,
+              "raster-instructions": 593
+            }
+          },
+          {
+            "name": "real-color-write-byte-count",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "draw-does-not-invent-fence",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-front-end-draws-published-and-consumed",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-LABEL-rollovers-are-not-cache-flushes",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-handler-returns-to-WAITIN",
+            "passed": true,
+            "detail": null
+          }
+        ]
+      },
+      {
+        "id": "fragment_uniforms-separate",
+        "readonly": false,
+        "passed": true,
+        "render_target_sha256": "90aea0b6d362e93fb38403cec50667282494fe9544ac4003ea21d8c64b371ade",
+        "observed": {
+          "counters": {
+            "firmware-steps": 168,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 28,
+            "raster-instructions": 593,
+            "raster-color-bytes": 112,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 52,
+          "shadow_rptr": 52
+        },
+        "checks": [
+          {
+            "name": "SMC-binds-real-CB2",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-draw-handler",
+            "passed": true,
+            "detail": "0x1e9"
+          },
+          {
+            "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+            "passed": true,
+            "detail": "90aea0b6d362e93fb38403cec50667282494fe9544ac4003ea21d8c64b371ade"
+          },
+          {
+            "name": "native-draw-completes-only-after-shaders-and-stores",
+            "passed": true,
+            "detail": {
+              "raster-draws": 1,
+              "raster-fragments": 28,
+              "raster-instructions": 593
+            }
+          },
+          {
+            "name": "real-color-write-byte-count",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "draw-does-not-invent-fence",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-front-end-draws-published-and-consumed",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-LABEL-rollovers-are-not-cache-flushes",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-handler-returns-to-WAITIN",
+            "passed": true,
+            "detail": null
+          }
+        ]
+      },
+      {
+        "id": "combined_reflection-separate",
+        "readonly": false,
+        "passed": true,
+        "render_target_sha256": "47f0d6c1f834fc67107cb8fc220c7b3d3acaa7ef31558b4c7b8ae533d2ed9af2",
+        "observed": {
+          "counters": {
+            "firmware-steps": 168,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 10,
+            "raster-instructions": 233,
+            "raster-color-bytes": 40,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 52,
+          "shadow_rptr": 52
+        },
+        "checks": [
+          {
+            "name": "SMC-binds-real-CB2",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-draw-handler",
+            "passed": true,
+            "detail": "0x1e9"
+          },
+          {
+            "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+            "passed": true,
+            "detail": "47f0d6c1f834fc67107cb8fc220c7b3d3acaa7ef31558b4c7b8ae533d2ed9af2"
+          },
+          {
+            "name": "native-draw-completes-only-after-shaders-and-stores",
+            "passed": true,
+            "detail": {
+              "raster-draws": 1,
+              "raster-fragments": 10,
+              "raster-instructions": 233
+            }
+          },
+          {
+            "name": "real-color-write-byte-count",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "draw-does-not-invent-fence",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-front-end-draws-published-and-consumed",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-LABEL-rollovers-are-not-cache-flushes",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-handler-returns-to-WAITIN",
+            "passed": true,
+            "detail": null
+          }
+        ]
+      },
+      {
+        "id": "perspective_w-separate",
+        "readonly": false,
+        "passed": true,
+        "render_target_sha256": "5af34e78aaecf956eda8266855bfff06c47e81f5fc37680ecc82d3b80b7b04a1",
+        "observed": {
+          "counters": {
+            "firmware-steps": 168,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 28,
+            "raster-instructions": 593,
+            "raster-color-bytes": 112,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 52,
+          "shadow_rptr": 52
+        },
+        "checks": [
+          {
+            "name": "SMC-binds-real-CB2",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-draw-handler",
+            "passed": true,
+            "detail": "0x1e9"
+          },
+          {
+            "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+            "passed": true,
+            "detail": "5af34e78aaecf956eda8266855bfff06c47e81f5fc37680ecc82d3b80b7b04a1"
+          },
+          {
+            "name": "native-draw-completes-only-after-shaders-and-stores",
+            "passed": true,
+            "detail": {
+              "raster-draws": 1,
+              "raster-fragments": 28,
+              "raster-instructions": 593
+            }
+          },
+          {
+            "name": "real-color-write-byte-count",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "draw-does-not-invent-fence",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-front-end-draws-published-and-consumed",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-LABEL-rollovers-are-not-cache-flushes",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-handler-returns-to-WAITIN",
+            "passed": true,
+            "detail": null
+          }
+        ]
+      },
+      {
+        "id": "identity-merged",
+        "readonly": false,
+        "passed": true,
+        "render_target_sha256": "e78b95b1b0f51fb647aae76411e875ffab9db3ec9fcc3df70c34b9bc6bc36489",
+        "observed": {
+          "counters": {
+            "firmware-steps": 168,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 28,
+            "raster-instructions": 593,
+            "raster-color-bytes": 112,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 52,
+          "shadow_rptr": 52
+        },
+        "checks": [
+          {
+            "name": "SMC-binds-real-CB2",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-draw-handler",
+            "passed": true,
+            "detail": "0x1e9"
+          },
+          {
+            "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+            "passed": true,
+            "detail": "e78b95b1b0f51fb647aae76411e875ffab9db3ec9fcc3df70c34b9bc6bc36489"
+          },
+          {
+            "name": "native-draw-completes-only-after-shaders-and-stores",
+            "passed": true,
+            "detail": {
+              "raster-draws": 1,
+              "raster-fragments": 28,
+              "raster-instructions": 593
+            }
+          },
+          {
+            "name": "real-color-write-byte-count",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "draw-does-not-invent-fence",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-front-end-draws-published-and-consumed",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-LABEL-rollovers-are-not-cache-flushes",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-handler-returns-to-WAITIN",
+            "passed": true,
+            "detail": null
+          }
+        ]
+      },
+      {
+        "id": "vertex_transform-merged",
+        "readonly": false,
+        "passed": true,
+        "render_target_sha256": "0fc0009698eb0a9702ad3a41ed54f70ca80f143f942c0c4f260f7d8c11fd8fbc",
+        "observed": {
+          "counters": {
+            "firmware-steps": 168,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 6,
+            "raster-instructions": 153,
+            "raster-color-bytes": 24,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 52,
+          "shadow_rptr": 52
+        },
+        "checks": [
+          {
+            "name": "SMC-binds-real-CB2",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-draw-handler",
+            "passed": true,
+            "detail": "0x1e9"
+          },
+          {
+            "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+            "passed": true,
+            "detail": "0fc0009698eb0a9702ad3a41ed54f70ca80f143f942c0c4f260f7d8c11fd8fbc"
+          },
+          {
+            "name": "native-draw-completes-only-after-shaders-and-stores",
+            "passed": true,
+            "detail": {
+              "raster-draws": 1,
+              "raster-fragments": 6,
+              "raster-instructions": 153
+            }
+          },
+          {
+            "name": "real-color-write-byte-count",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "draw-does-not-invent-fence",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-front-end-draws-published-and-consumed",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-LABEL-rollovers-are-not-cache-flushes",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-handler-returns-to-WAITIN",
+            "passed": true,
+            "detail": null
+          }
+        ]
+      },
+      {
+        "id": "varying_inputs-merged",
+        "readonly": false,
+        "passed": true,
+        "render_target_sha256": "ef3688041ec9b4fdb8bcd41ac52ca6e2b9f7c81906fb14216cc66772477309fc",
+        "observed": {
+          "counters": {
+            "firmware-steps": 168,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 28,
+            "raster-instructions": 593,
+            "raster-color-bytes": 112,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 52,
+          "shadow_rptr": 52
+        },
+        "checks": [
+          {
+            "name": "SMC-binds-real-CB2",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-draw-handler",
+            "passed": true,
+            "detail": "0x1e9"
+          },
+          {
+            "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+            "passed": true,
+            "detail": "ef3688041ec9b4fdb8bcd41ac52ca6e2b9f7c81906fb14216cc66772477309fc"
+          },
+          {
+            "name": "native-draw-completes-only-after-shaders-and-stores",
+            "passed": true,
+            "detail": {
+              "raster-draws": 1,
+              "raster-fragments": 28,
+              "raster-instructions": 593
+            }
+          },
+          {
+            "name": "real-color-write-byte-count",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "draw-does-not-invent-fence",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-front-end-draws-published-and-consumed",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-LABEL-rollovers-are-not-cache-flushes",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-handler-returns-to-WAITIN",
+            "passed": true,
+            "detail": null
+          }
+        ]
+      },
+      {
+        "id": "fragment_uniforms-merged",
+        "readonly": false,
+        "passed": true,
+        "render_target_sha256": "90aea0b6d362e93fb38403cec50667282494fe9544ac4003ea21d8c64b371ade",
+        "observed": {
+          "counters": {
+            "firmware-steps": 168,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 28,
+            "raster-instructions": 593,
+            "raster-color-bytes": 112,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 52,
+          "shadow_rptr": 52
+        },
+        "checks": [
+          {
+            "name": "SMC-binds-real-CB2",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-draw-handler",
+            "passed": true,
+            "detail": "0x1e9"
+          },
+          {
+            "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+            "passed": true,
+            "detail": "90aea0b6d362e93fb38403cec50667282494fe9544ac4003ea21d8c64b371ade"
+          },
+          {
+            "name": "native-draw-completes-only-after-shaders-and-stores",
+            "passed": true,
+            "detail": {
+              "raster-draws": 1,
+              "raster-fragments": 28,
+              "raster-instructions": 593
+            }
+          },
+          {
+            "name": "real-color-write-byte-count",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "draw-does-not-invent-fence",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-front-end-draws-published-and-consumed",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-LABEL-rollovers-are-not-cache-flushes",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-handler-returns-to-WAITIN",
+            "passed": true,
+            "detail": null
+          }
+        ]
+      },
+      {
+        "id": "combined_reflection-merged",
+        "readonly": false,
+        "passed": true,
+        "render_target_sha256": "47f0d6c1f834fc67107cb8fc220c7b3d3acaa7ef31558b4c7b8ae533d2ed9af2",
+        "observed": {
+          "counters": {
+            "firmware-steps": 168,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 10,
+            "raster-instructions": 233,
+            "raster-color-bytes": 40,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 52,
+          "shadow_rptr": 52
+        },
+        "checks": [
+          {
+            "name": "SMC-binds-real-CB2",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-draw-handler",
+            "passed": true,
+            "detail": "0x1e9"
+          },
+          {
+            "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+            "passed": true,
+            "detail": "47f0d6c1f834fc67107cb8fc220c7b3d3acaa7ef31558b4c7b8ae533d2ed9af2"
+          },
+          {
+            "name": "native-draw-completes-only-after-shaders-and-stores",
+            "passed": true,
+            "detail": {
+              "raster-draws": 1,
+              "raster-fragments": 10,
+              "raster-instructions": 233
+            }
+          },
+          {
+            "name": "real-color-write-byte-count",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "draw-does-not-invent-fence",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-front-end-draws-published-and-consumed",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-LABEL-rollovers-are-not-cache-flushes",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-handler-returns-to-WAITIN",
+            "passed": true,
+            "detail": null
+          }
+        ]
+      },
+      {
+        "id": "perspective_w-merged",
+        "readonly": false,
+        "passed": true,
+        "render_target_sha256": "5af34e78aaecf956eda8266855bfff06c47e81f5fc37680ecc82d3b80b7b04a1",
+        "observed": {
+          "counters": {
+            "firmware-steps": 168,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 28,
+            "raster-instructions": 593,
+            "raster-color-bytes": 112,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 52,
+          "shadow_rptr": 52
+        },
+        "checks": [
+          {
+            "name": "SMC-binds-real-CB2",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-draw-handler",
+            "passed": true,
+            "detail": "0x1e9"
+          },
+          {
+            "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+            "passed": true,
+            "detail": "5af34e78aaecf956eda8266855bfff06c47e81f5fc37680ecc82d3b80b7b04a1"
+          },
+          {
+            "name": "native-draw-completes-only-after-shaders-and-stores",
+            "passed": true,
+            "detail": {
+              "raster-draws": 1,
+              "raster-fragments": 28,
+              "raster-instructions": 593
+            }
+          },
+          {
+            "name": "real-color-write-byte-count",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "draw-does-not-invent-fence",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-front-end-draws-published-and-consumed",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-LABEL-rollovers-are-not-cache-flushes",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-handler-returns-to-WAITIN",
+            "passed": true,
+            "detail": null
+          }
+        ]
+      },
+      {
+        "id": "identity-separate-readonly",
+        "readonly": true,
+        "passed": true,
+        "render_target_sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827",
+        "observed": {
+          "counters": {
+            "firmware-steps": 141,
+            "firmware-pc": 635,
+            "firmware-instruction": 712966399,
+            "raster-draws": 0,
+            "raster-fragments": 0,
+            "raster-instructions": 53,
+            "raster-color-bytes": 0,
+            "raster-faults": 1,
+            "dma-faults": 1,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 3,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 32,
+          "rbbm_interrupt": 512,
+          "rbbm_busy": 8388612,
+          "ring_rptr": 52,
+          "shadow_rptr": 52
+        },
+        "checks": [
+          {
+            "name": "SMC-binds-real-CB2",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-draw-handler",
+            "passed": true,
+            "detail": "0x1e9"
+          },
+          {
+            "name": "SMMU-rejects-RB-color-write",
+            "passed": true,
+            "detail": "0x20"
+          },
+          {
+            "name": "fault-preserves-entire-target",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "failed-draw-never-completes",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "failed-first-byte-writes-no-pixels",
+            "passed": true,
+            "detail": null
+          }
+        ]
+      },
+      {
+        "id": "perspective_w-merged-readonly",
+        "readonly": true,
+        "passed": true,
+        "render_target_sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827",
+        "observed": {
+          "counters": {
+            "firmware-steps": 141,
+            "firmware-pc": 635,
+            "firmware-instruction": 712966399,
+            "raster-draws": 0,
+            "raster-fragments": 0,
+            "raster-instructions": 53,
+            "raster-color-bytes": 0,
+            "raster-faults": 1,
+            "dma-faults": 1,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 3,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 32,
+          "rbbm_interrupt": 512,
+          "rbbm_busy": 8388612,
+          "ring_rptr": 52,
+          "shadow_rptr": 52
+        },
+        "checks": [
+          {
+            "name": "SMC-binds-real-CB2",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "original-draw-handler",
+            "passed": true,
+            "detail": "0x1e9"
+          },
+          {
+            "name": "SMMU-rejects-RB-color-write",
+            "passed": true,
+            "detail": "0x20"
+          },
+          {
+            "name": "fault-preserves-entire-target",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "failed-draw-never-completes",
+            "passed": true,
+            "detail": null
+          },
+          {
+            "name": "failed-first-byte-writes-no-pixels",
+            "passed": true,
+            "detail": null
+          }
+        ]
+      }
+    ]
+  },
+  "core": {
+    "passed": true,
+    "results": [
+      {
+        "test": "joint",
+        "build": 0,
+        "run": 0,
+        "source_sha256": "313530adbfa5021897ebc1cbd6a244c912992de2ede66ec5bda4c15bd76a3c2d",
+        "log": "/work/aa89-qemu-native-20261130/final-core-joint.log"
+      },
+      {
+        "test": "scalar",
+        "build": 0,
+        "run": 0,
+        "source_sha256": "0937fd8b7e79f66a446812cf6b2f726a368528a01f94029008b151084499726a",
+        "log": "/work/aa89-qemu-native-20261130/final-core-scalar.log"
+      },
+      {
+        "test": "register-limits",
+        "build": 0,
+        "run": 0,
+        "source_sha256": "196f71de9aa8293bb8c9378da462c20eeb493f9cecfd4a738f45118c38c4ae10",
+        "log": "/work/aa89-qemu-native-20261130/final-core-register-limits.log"
+      },
+      {
+        "test": "old-captured",
+        "build": 0,
+        "run": 0,
+        "source_sha256": "cb43fca07977d4e8f77bf5ee05ff97a33dbdd278c81232f50823d8a0178802be",
+        "log": "/work/aa89-qemu-native-20261130/final-core-old-captured.log"
+      }
+    ]
+  },
+  "raster": {
+    "passed": true,
+    "build": 0,
+    "run": 0,
+    "command": [
+      "cc",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fsanitize=undefined",
+      "-fno-sanitize-recover=all",
+      "-I/work/aa89-qemu-native-20261130/repo/include",
+      "-I/work/dbd0-vsfs-20261130/repo/tb371fc/tests",
+      "/work/aa89-qemu-native-20261130/repo/hw/display/qcom-adreno-ir3.c",
+      "/work/aa89-qemu-native-20261130/repo/hw/display/qcom-adreno-raster.c",
+      "/work/aa89-qemu-native-20261130/repo/tb371fc/tests/test_adreno_raster_joint.c",
+      "-lm",
+      "-o",
+      "/work/aa89-qemu-native-20261130/raster-joint001"
+    ],
+    "raster_sha256": "980de84ce98cf316447a691422b1b75d272734076716f03d58da8c50fc96178c",
+    "source_note": "Standalone raster suite used the preceding source before the reviewed valid-slot-only copy cleanup; the complete QEMU MMIO suite below uses the final source hash listed under build."
+  },
+  "float_model": {
+    "limit_absolute": 9.5367431640625e-7,
+    "observed_maximum_absolute": 5.960464477539063e-8,
+    "unequal_words_perspective_w_per_register_mode": 12,
+    "RGBA8_exact": true
+  },
+  "dependencies": {
+    "purpose": "Read-only snapshot of existing owner integration dependencies, not authored or independently approved by aa89",
+    "source_root": "/work/dbd0-vsfs-20261130/repo",
+    "source_head_checkpoint": "ab48a94",
+    "published_base": "167c7be88f28438ddd0c270bd2b5ac6c1c581cdb",
+    "prior_build_receipt": "/work/dbd0-vsfs-20261130/build004/build.json",
+    "files": {
+      "hw/arm/qcom-adreno-a650.c": "d12622a0717cb9d2093da2f287e3a93b40a24387677dd28b949ba7b1d98386e1",
+      "hw/display/qcom-adreno-sp.c": "62680f190cc1440a0d180253c6e72d646c685a127a4a097e3cb69f46182fdbc8",
+      "hw/display/qcom-adreno-vulkan.c": "03458a677ec588f4160b2cd882cca273174cbd3be3f45b896f590e99b7778152",
+      "include/hw/arm/qcom-adreno-sqe.h": "9238c7635f48a321486038eaf09f64b4a2356d4ee907270305aa8e598a9f528f",
+      "include/hw/arm/qcom-adreno-a650.h": "123213922d1422fd0dbfcdba6fea2a18cc2c9cda4b68335654c33f2039b18960",
+      "include/hw/display/qcom-adreno-vulkan-protocol.h": "239f9be6805c9d9828742aeee616f15258e5a6f920104e9160c6496100c3807f",
+      "include/hw/display/qcom-adreno-ir3-spirv.h": "a4ef8d93292ca3c48d38fbce6a9dbe2d04a3af9b813b5350c481edbad9749a5a"
+    }
+  },
+  "build": {
+    "completed": true,
+    "passed": true,
+    "source_sha256": {
+      "hw/arm/qcom-adreno-a650.c": "d12622a0717cb9d2093da2f287e3a93b40a24387677dd28b949ba7b1d98386e1",
+      "hw/display/qcom-adreno-ir3.c": "27fa957b2f41ab247ef7d6b777292fd8bbde7cf424e9bbc345551fca73da06ef",
+      "hw/display/qcom-adreno-sp.c": "62680f190cc1440a0d180253c6e72d646c685a127a4a097e3cb69f46182fdbc8",
+      "hw/display/qcom-adreno-raster.c": "04358ebfae316f8ccacff8a4076f4e3b8b83b7c3c5282b3621b4a7ffa745c317",
+      "hw/display/qcom-adreno-vulkan.c": "03458a677ec588f4160b2cd882cca273174cbd3be3f45b896f590e99b7778152"
+    },
+    "headers_sha256": {
+      "include/hw/arm/qcom-adreno-a650.h": "123213922d1422fd0dbfcdba6fea2a18cc2c9cda4b68335654c33f2039b18960",
+      "include/hw/arm/qcom-adreno-sqe.h": "9238c7635f48a321486038eaf09f64b4a2356d4ee907270305aa8e598a9f528f",
+      "include/hw/display/qcom-adreno-ir3-spirv.h": "a4ef8d93292ca3c48d38fbce6a9dbe2d04a3af9b813b5350c481edbad9749a5a",
+      "include/hw/display/qcom-adreno-ir3.h": "aa7cd82829932390df32aa6d94f9620224fcf19a65c577aad72d7c446f040a44",
+      "include/hw/display/qcom-adreno-raster.h": "c861b8889e7a7ae6513daa634b4da0b3a4c567c35193554e5ba6e25635b33474",
+      "include/hw/display/qcom-adreno-sp.h": "c58298b5b7e2f19e69a04d983f5a5bfb145aaeb27db5a43181decbe55f7c19c3",
+      "include/hw/display/qcom-adreno-vulkan-protocol.h": "239f9be6805c9d9828742aeee616f15258e5a6f920104e9160c6496100c3807f"
+    },
+    "source_objects_unchanged": true,
+    "binary_sha256": "f83af6d21b686a107f4efcbebbeb58766a25155cd9e94b1c0f7364f3d3972129",
+    "link_input_count": 587
+  },
+  "abi_regression": {
+    "passed": true,
+    "results": [
+      {
+        "name": "original-compute",
+        "command": [
+          "python3",
+          "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_native.py",
+          "--qemu",
+          "/work/aa89-qemu-native-20261130/build002/qemu-system-aarch64",
+          "--sqe",
+          "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+          "--out",
+          "/work/aa89-qemu-native-20261130/regression001/compute"
+        ],
+        "exit_code": 0,
+        "seconds": 13.119400456023868
+      },
+      {
+        "name": "original-label-double",
+        "command": [
+          "python3",
+          "/work/aa89-qemu-native-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+          "--qemu",
+          "/work/aa89-qemu-native-20261130/build002/qemu-system-aarch64",
+          "--sqe",
+          "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+          "--fixture",
+          "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/fixtures/adreno-a650-triangle.json",
+          "--out",
+          "/work/aa89-qemu-native-20261130/regression001/label-double",
+          "--draws",
+          "2",
+          "--label-tracking"
+        ],
+        "exit_code": 0,
+        "seconds": 2.6308942980249412
+      }
+    ]
+  },
+  "published_dependency_commit": "3a52fe54930a1d43d0289acf7d4205535ad55df4",
+  "published_bary_commit": "4b275bf462064d08525cb135a8a438d5add145da",
+  "review_base": "f303d9f6643d4cdd5e7a617c1e938a26905fa029",
+  "publication_alignment": {
+    "upstream_dependency_commit": "63ae197fbc02f070bf914dab8314bfb761727c09",
+    "integrated_base_commit": "f303d9f6643d4cdd5e7a617c1e938a26905fa029",
+    "previous_candidate_head": "9dc377a18a03900da899fda1f3256161a01f74bf",
+    "method": "normal merge commit; retain owner history and inherit published base tree",
+    "functional_dependencies": [
+      {
+        "path": "hw/display/qcom-adreno-ir3.c",
+        "sha": "806d02080cc6aa1eeca81927a6dc3104b51d1f71",
+        "exact": true,
+        "trimEqual": true,
+        "bytes": 42694
+      },
+      {
+        "path": "include/hw/display/qcom-adreno-ir3.h",
+        "sha": "3ef332092360273906a96d07f6579efb6df6197f",
+        "exact": true,
+        "trimEqual": true,
+        "bytes": 5787
+      },
+      {
+        "path": "include/hw/display/qcom-adreno-sp.h",
+        "sha": "953aba3cbd90ea0e49891626ccaecfc6251765b6",
+        "exact": false,
+        "trimEqual": true,
+        "bytes": 6535
+      },
+      {
+        "path": "hw/display/qcom-adreno-raster.c",
+        "sha": "95c48b49669d224a0e1f1682b7232f34e598225c",
+        "exact": true,
+        "trimEqual": true,
+        "bytes": 31397
+      },
+      {
+        "path": "hw/arm/qcom-adreno-a650.c",
+        "sha": "eaf9e9f4148c4a5f4a53b98d4f83ac9ed6659031",
+        "exact": true,
+        "trimEqual": true,
+        "bytes": 54843
+      },
+      {
+        "path": "tb371fc/tests/test_adreno_raster.c",
+        "sha": "602d4cae8cba5278fd8ec9def15614af89dc611a",
+        "exact": true,
+        "trimEqual": true,
+        "bytes": 18838
+      },
+      {
+        "path": "tb371fc/tests/test_adreno_a650_raster.py",
+        "sha": "01193037d3a7669ec876d90fb07c9df5b6d866c5",
+        "exact": true,
+        "trimEqual": true,
+        "bytes": 16052
+      },
+      {
+        "path": "tb371fc/tests/test_adreno_ir3_register_limits.c",
+        "sha": "cd16449bd57ed74d8eaffbe9b2fdfc496abcdf2c",
+        "exact": true,
+        "trimEqual": true,
+        "bytes": 8626
+      }
+    ],
+    "legacy_fixtures_byte_identical": true,
+    "raster_header_declarations_identical": true,
+    "source_code_or_ABI_change": false,
+    "validated_binary_sha256": "f83af6d21b686a107f4efcbebbeb58766a25155cd9e94b1c0f7364f3d3972129",
+    "additional_runtime_runs": 0,
+    "reason": "No functional source or ABI change; existing actual binary and MMIO results remain applicable"
+  }
+}

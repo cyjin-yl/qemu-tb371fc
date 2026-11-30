@@ -1,0 +1,1 @@
+{"passed":true,"native_invocations":16,"vs_vertices_per_register_mode":3,"fs_cases_per_register_mode":5,"register_modes":2,"negative_cases":4,"scope":"captured native scalar-core replay; no new hardware run"}

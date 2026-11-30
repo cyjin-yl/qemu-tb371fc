@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "scope": "Full09 file-backed named ALC BCM and actual component/migration validation. Two unchanged-input native runs expose a separate UFS idle-ungate failure before late init.",
+  "candidate": {
+    "label": "full09",
+    "qemu_sha256": "c6089c9858a84e602c5d790daf2e20791034a8fb7886595a8aa01e30f2ee0d8e",
+    "source_tree_sha1": "e00444e4c6c425bc4a94a597d7868ffd9c32ff8e",
+    "build_receipt_sha256": "7b9fdc2e5ee1e3836e820d4f9c868a36794e1537b3953682d1621c70d8b71840",
+    "source_snapshot_sha256": "f24cd504a78e808bb21196c80c971f0fb0ce6609eefc31b19761129f4ac50cfa",
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false
+  },
+  "build": {
+    "returncode": 0,
+    "elapsed_seconds": 122.30881713295821,
+    "integrated_machine_smoke_passed": true
+  },
+  "same_binary_component_checks": {
+    "passed": true,
+    "total": 61,
+    "suites": [
+      {
+        "name": "RPMh ALC batch, per-voter commit and migration",
+        "checks": 61,
+        "evidence": "rpmh-bcm-alc-runtime.json",
+        "raw_receipt_sha256": "b2a7566f9d1be1c69ca89539796adf44684c14a039a166680a658838b798569a",
+        "test_sha256": "bfe463ef4a60f75ec6fe49e88bad888a508112cc1d729b91ebf1a45ed2597be9"
+      }
+    ]
+  },
+  "old_binary_negative_control": {
+    "binary_sha256": "e52e6c33e00ae983b9471e9e21d4d3735545c7cd1ef05e038acc1cf03ba1b315",
+    "raw_receipt_sha256": "abccaf3f1b47c12a4b9ac6b5d04e10e80cb391ad3abb4966e2f8ed18a51dd16c",
+    "passed": true,
+    "ALC_stalled_and_ACV_unissued": true
+  },
+  "actual_old_binary_compatibility": {
+    "passed": true,
+    "source_qemu_sha256": "e52e6c33e00ae983b9471e9e21d4d3735545c7cd1ef05e038acc1cf03ba1b315",
+    "target_qemu_sha256": "c6089c9858a84e602c5d790daf2e20791034a8fb7886595a8aa01e30f2ee0d8e",
+    "stream_sha256": "2653c741f7ff270f22b6397838b73081a0c40e0c89f6405694381d51ec839d52",
+    "real_old_binary_stream_unmodified": true,
+    "main_version": 3,
+    "main_payload_bytes": 19424,
+    "ALC_subsection_absent": true,
+    "before_at_999_ns": 0,
+    "after_at_1000_ns": 13,
+    "remaining_delay_preserved_ns": 600
+  },
+  "native_observations": [
+    {
+      "attempt": 1,
+      "observation_receipt_sha256": "42067df6d13db8389cec8ea79a3c471cfaabf7f6917f60ee6dcdcfaa69658361",
+      "outcome": "kernel-failure",
+      "first_kernel_failure": {
+        "source": "printk-0008/kernel-printk.log",
+        "line": 1511,
+        "text": "[    7.310302] Internal error: synchronous external abort: 96000210 [#1] PREEMPT SMP",
+        "guest_time_seconds": 7.310302
+      },
+      "evidence": "docbulk-original-input-observation.json",
+      "ALC_late_init_reached": false,
+      "android_userspace_observed": false,
+      "unchanged_captured_inputs": true,
+      "original_luns": 6
+    },
+    {
+      "attempt": 2,
+      "observation_receipt_sha256": "12a4f66bd478f37b59523b5ff1b533edb25f8e7ec8bee24a80cd9bdee70c1210",
+      "outcome": "kernel-failure",
+      "first_kernel_failure": {
+        "source": "printk-0009/kernel-printk.log",
+        "line": 1211,
+        "text": "[    8.406550] Internal error: synchronous external abort: 96000210 [#1] PREEMPT SMP",
+        "guest_time_seconds": 8.40655
+      },
+      "evidence": "docbulk-original-input-observation.json",
+      "ALC_late_init_reached": false,
+      "android_userspace_observed": false,
+      "unchanged_captured_inputs": true,
+      "original_luns": 6
+    }
+  ],
+  "scope_qualifications": [
+    "The main RPMh migration payload retains 98 legacy rows and the synthetic reference database is unchanged; the optional ALC subsection is exactly 88 bytes.",
+    "Full09's new test is a separately hashed overlay, explicitly excluded while the compiled source snapshot was frozen.",
+    "The optional genuine old-binary migration result is separate from the normal 61-check count.",
+    "Full08 wrapper checks, full07 broader local checks and full06 public CI are retained as their original candidate-specific results.",
+    "No full09 public CI result or successful Android userspace execution is claimed in this checkpoint.",
+    "The upcoming UFS idle retention repair is excluded from this full09 model publication."
+  ]
+}

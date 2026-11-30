@@ -1,0 +1,52 @@
+--- native07/native07-observe.py
++++ native08/observe.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Bounded Linux-only PR97-argv observation; no model writes or boot shortcuts."""
++"""Bounded Linux-only PR47-native03-argv observation; no model writes or boot shortcuts."""
+ import datetime
+ import fcntl
+ import hashlib
+@@ -16,7 +16,7 @@
+ BASE = Path(__file__).resolve().parent
+ OUT = BASE / "runtime"
+ RESULT = BASE / "result.json"
+-PUBLIC_COMMIT = "80804ea5b979c6af7ac77c94dd65d0b90cf31816"
++PUBLIC_COMMIT = "5a45398b8871a52ef03ff6e43a1fbdfb98163d30"
+ FATAL = re.compile(r"Kernel panic|Oops:|(?:synchronous )?external abort|Unable to handle kernel", re.I)
+ MILESTONES = {
+     "linux_banner": r"\bLinux version ",
+@@ -233,12 +233,14 @@
+         signal.signal(sig, interrupted)
+     OUT.mkdir()
+     report = {
+-        "schema": "tb371fc-native05-pr97-linux-observation-v1",
++        "schema": "tb371fc-native08-pr47-linux-observation-v1",
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+         "public_evidence_commit": PUBLIC_COMMIT,
+         "production": plan["production"], "argv": plan["argv"],
+         "input_preflight": plan["input_preflight"],
+         "rootfs_hash_is_historical": True, "guest_inputs_parsed": False,
++        "input_hash_provenance": plan["input_hash_provenance"],
++        "root_payload_rehashed_by_this_run": False,
+         "cont_requested": 0, "cont_acknowledged": 0,
+         "stop_reason": None, "milestones": {}, "errors": [],
+         "diagnostic": {"requested": False, "errors": []},
+@@ -246,7 +248,7 @@
+         "host_mmio_writes": False, "host_irq_injection": False, "qom_set": False,
+         "display_frame_verified": False, "guest_boot_success_inferred_from_exit": False,
+         "strict_80_module_verifier": {"requested": False, "evaluated": False,
+-            "passed": False, "reason": "Exact PR97 argv does not request the paired 80-module native verifier."},
++            "passed": False, "reason": "Exact PR47 argv uses its separately paired 84-built/24-initramfs-module media; no 80-module verifier is requested."},
+     }
+     child = qmp = transcript = None
+     handles, serial_tail = [], deque(maxlen=80)
+@@ -305,7 +307,7 @@
+                   for line in Path("/proc/self/mountinfo").read_text().splitlines()}
+         assert "ro" in mounts["/"]
+         assert "ro" in mounts[plan["binary_runtime_path"]]
+-        assert "ro" in mounts["/opt/qemu-libs"] and "rw" in mounts["/out"]
++        assert "ro" in mounts["/usr/lib/x86_64-linux-gnu/libpixman-1.so.0"] and "rw" in mounts["/out"]
+         report["input_readonly_mounts"] = {}
+         for name, item in plan["inputs"].items():
+             path = item["runtime_path"]

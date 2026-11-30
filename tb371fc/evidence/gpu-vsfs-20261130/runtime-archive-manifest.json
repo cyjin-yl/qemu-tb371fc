@@ -1,0 +1,1261 @@
+{
+  "archive": "device-runtime.tar.gz",
+  "sha256": "8e1d34480e694020cfef4e8d00ac3472d4e0413f13b7c91294e8423dfc607765",
+  "members": [
+    {
+      "member": "driver-runtime/00-fractional_color/fixture.json",
+      "bytes": 15120,
+      "sha256": "bfb983c3c25289e6ac7edd29a9d4e0d2337a8b75084fb22a3885c774fd2de0e1"
+    },
+    {
+      "member": "driver-runtime/00-fractional_color/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "90c6ecca561abcb28c928241b0334fbfa0b288e2cd004a58ab9f9b4d59998d0a"
+    },
+    {
+      "member": "driver-runtime/00-fractional_color/native/readwrite/result.json",
+      "bytes": 4232,
+      "sha256": "0acc173779e7f89292e97ed69383454672e89ed7c1d82d5d6337bd109d87471a"
+    },
+    {
+      "member": "driver-runtime/00-fractional_color/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "driver-runtime/01-half_color/fixture.json",
+      "bytes": 15109,
+      "sha256": "61ad55263c023de9698b05e34aec3a4503db9ef3320d087c61cb73db920d736f"
+    },
+    {
+      "member": "driver-runtime/01-half_color/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "9b2d0347e687a987523eff9a35f2f572d2bb9396e723031d24fd3f15998b8552"
+    },
+    {
+      "member": "driver-runtime/01-half_color/native/readwrite/result.json",
+      "bytes": 4232,
+      "sha256": "639e1938f18d226eca0916e995e3242cb26305740d1f9b55b6c92dd1b587e0dd"
+    },
+    {
+      "member": "driver-runtime/01-half_color/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "driver-runtime/02-quant_base/fixture.json",
+      "bytes": 15106,
+      "sha256": "b7ea101d743d36b5ba625a14b84437cd6b97c98b0eb8eabf61a08271ad4245cb"
+    },
+    {
+      "member": "driver-runtime/02-quant_base/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "2f0ab6d5f0274ec14af7a61d953fc69ea641d9a7953caab56f0e8b8cb9e13d29"
+    },
+    {
+      "member": "driver-runtime/02-quant_base/native/readwrite/result.json",
+      "bytes": 4232,
+      "sha256": "6032d536a7f0c1eb7386fd1247dd7355b7c31069f7f364ccdd148ae68af1a08b"
+    },
+    {
+      "member": "driver-runtime/02-quant_base/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "driver-runtime/03-quant_prev_ulp/fixture.json",
+      "bytes": 15114,
+      "sha256": "ee89c89f7ede73ed5fa978411c9d1079c94b1b1def430e2ad87cfc7044770c82"
+    },
+    {
+      "member": "driver-runtime/03-quant_prev_ulp/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "c8f99b5f13cad8da6437ebea1b0577a99e8065cacc03cfb6524ba2d9ed2ec03c"
+    },
+    {
+      "member": "driver-runtime/03-quant_prev_ulp/native/readwrite/result.json",
+      "bytes": 4232,
+      "sha256": "19be7168536d972171eac21f74e86854437eeb3a712d182cc5e4d8070a44a766"
+    },
+    {
+      "member": "driver-runtime/03-quant_prev_ulp/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "driver-runtime/04-quant_next_ulp/fixture.json",
+      "bytes": 15114,
+      "sha256": "63cc8622b1955f7a026551d845e492cac74905adb9d8ad05abdedcc7b02b1d7f"
+    },
+    {
+      "member": "driver-runtime/04-quant_next_ulp/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "2f0ab6d5f0274ec14af7a61d953fc69ea641d9a7953caab56f0e8b8cb9e13d29"
+    },
+    {
+      "member": "driver-runtime/04-quant_next_ulp/native/readwrite/result.json",
+      "bytes": 4232,
+      "sha256": "32d556321f1a355cb5e3699727dd0d231530b38fda7b73d7ee66fecf738fa85b"
+    },
+    {
+      "member": "driver-runtime/04-quant_next_ulp/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "driver-runtime/05-zero-vfd-step-register/fixture.json",
+      "bytes": 15120,
+      "sha256": "1ad7648c82029e05ab4f62417338548a1d53de61445d0e7abb6e9193544e8a04"
+    },
+    {
+      "member": "driver-runtime/05-zero-vfd-step-register/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "90c6ecca561abcb28c928241b0334fbfa0b288e2cd004a58ab9f9b4d59998d0a"
+    },
+    {
+      "member": "driver-runtime/05-zero-vfd-step-register/native/readwrite/result.json",
+      "bytes": 4232,
+      "sha256": "0acc173779e7f89292e97ed69383454672e89ed7c1d82d5d6337bd109d87471a"
+    },
+    {
+      "member": "driver-runtime/05-zero-vfd-step-register/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "driver-runtime/06-two-draws-retain-loaded-constants/fixture.json",
+      "bytes": 15120,
+      "sha256": "bfb983c3c25289e6ac7edd29a9d4e0d2337a8b75084fb22a3885c774fd2de0e1"
+    },
+    {
+      "member": "driver-runtime/06-two-draws-retain-loaded-constants/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "90c6ecca561abcb28c928241b0334fbfa0b288e2cd004a58ab9f9b4d59998d0a"
+    },
+    {
+      "member": "driver-runtime/06-two-draws-retain-loaded-constants/native/readwrite/result.json",
+      "bytes": 4234,
+      "sha256": "3debd43d0da344beaf14e6886064dc84e5b6867d03444b1eada1b1e82afe2852"
+    },
+    {
+      "member": "driver-runtime/06-two-draws-retain-loaded-constants/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "driver-runtime/07-indirect-stage-constants/fixture.json",
+      "bytes": 15466,
+      "sha256": "187296357654f11810c0cb562982896bb297aefe7d6a8c86deff29c000e31b05"
+    },
+    {
+      "member": "driver-runtime/07-indirect-stage-constants/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "90c6ecca561abcb28c928241b0334fbfa0b288e2cd004a58ab9f9b4d59998d0a"
+    },
+    {
+      "member": "driver-runtime/07-indirect-stage-constants/native/readwrite/result.json",
+      "bytes": 4012,
+      "sha256": "873cbe4cd5c07937e7d4ebb828ac89cfd40df5c8b6770237204a884eb90865dd"
+    },
+    {
+      "member": "driver-runtime/07-indirect-stage-constants/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "driver-runtime/08-nonzero-destination-retains-first-vector/fixture.json",
+      "bytes": 14950,
+      "sha256": "add02f46ba6d577d5db5cbf07aa5c317de0db8801f7722f472facb232f2ef897"
+    },
+    {
+      "member": "driver-runtime/08-nonzero-destination-retains-first-vector/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "90c6ecca561abcb28c928241b0334fbfa0b288e2cd004a58ab9f9b4d59998d0a"
+    },
+    {
+      "member": "driver-runtime/08-nonzero-destination-retains-first-vector/native/readwrite/result.json",
+      "bytes": 4062,
+      "sha256": "a1bfece2f0cf6fcf6ef277fe37acfd6c8354faea7932c31cf2c9e95f4d78c618"
+    },
+    {
+      "member": "driver-runtime/08-nonzero-destination-retains-first-vector/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "driver-runtime/09-underdeclared-fs-registers/fixture.json",
+      "bytes": 15277,
+      "sha256": "dc98ecf4856fdcbf3928b51707c92ff367582aef8ccc8a8436ba3affd930e6d5"
+    },
+    {
+      "member": "driver-runtime/09-underdeclared-fs-registers/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+    },
+    {
+      "member": "driver-runtime/09-underdeclared-fs-registers/native/readwrite/result.json",
+      "bytes": 4153,
+      "sha256": "60225515462161861294f696dfefa46c698c72f5f964bcba67103208f117332e"
+    },
+    {
+      "member": "driver-runtime/09-underdeclared-fs-registers/native/readwrite/vm/tcg.log",
+      "bytes": 564,
+      "sha256": "4ae34f5c5ac5061cb36300e1993567277e142d5c87d9df778f511046945bc473"
+    },
+    {
+      "member": "driver-runtime/10-uninitialized-vs-constant-hole/fixture.json",
+      "bytes": 15205,
+      "sha256": "3268978c16a677d75234d1efbe899d945c1d5852f27d5df0e829a97fc0d5d736"
+    },
+    {
+      "member": "driver-runtime/10-uninitialized-vs-constant-hole/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+    },
+    {
+      "member": "driver-runtime/10-uninitialized-vs-constant-hole/native/readwrite/result.json",
+      "bytes": 4080,
+      "sha256": "2473d2e7bf292409b95d19762e5527ae98745a6c3270e86efd95e7c3f3f54ee0"
+    },
+    {
+      "member": "driver-runtime/10-uninitialized-vs-constant-hole/native/readwrite/vm/tcg.log",
+      "bytes": 564,
+      "sha256": "637bf21883649bff91c1f5d7d9061c157fa63f9fe6a999c71f6e5453a19f5195"
+    },
+    {
+      "member": "driver-runtime/11-fs-constant-outside-allocation/fixture.json",
+      "bytes": 15277,
+      "sha256": "87515c8937653b3bb5662d6c2c81dc57760af067b5a618d5738005701b563ccc"
+    },
+    {
+      "member": "driver-runtime/11-fs-constant-outside-allocation/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+    },
+    {
+      "member": "driver-runtime/11-fs-constant-outside-allocation/native/readwrite/result.json",
+      "bytes": 4153,
+      "sha256": "01f1117b3909c8d53779755cd77b6e43b157b1c6fe05bb8a02d27ce7807f58a0"
+    },
+    {
+      "member": "driver-runtime/11-fs-constant-outside-allocation/native/readwrite/vm/tcg.log",
+      "bytes": 564,
+      "sha256": "5a461dd4970339e2999a507c092f420dd5d84235c7d82ba0d708d85896eb2c95"
+    },
+    {
+      "member": "driver-runtime/12-partial-direct-load-never-completes-draw/fixture.json",
+      "bytes": 15205,
+      "sha256": "4ad6b79a8af73de799136754c8cc9a046646d78077c93c5455c1c5b4533159b8"
+    },
+    {
+      "member": "driver-runtime/12-partial-direct-load-never-completes-draw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+    },
+    {
+      "member": "driver-runtime/12-partial-direct-load-never-completes-draw/native/readwrite/result.json",
+      "bytes": 4002,
+      "sha256": "06a7c231b316ee58a5f99e52cd57cc7982f426d538339bb5a68685a6d1520ade"
+    },
+    {
+      "member": "driver-runtime/12-partial-direct-load-never-completes-draw/native/readwrite/vm/tcg.log",
+      "bytes": 458,
+      "sha256": "6909501fcd01551eebd405a6ce6b4e7e2a68df8bd2b93b0a371c6a5e97edf5f0"
+    },
+    {
+      "member": "driver-runtime/13-direct-load-overrun-stops-at-data-port/fixture.json",
+      "bytes": 15275,
+      "sha256": "3cd7da63ff050764d2a9dfb8b96c2f4cff472d91121814d51cd92d05d2ba08f2"
+    },
+    {
+      "member": "driver-runtime/13-direct-load-overrun-stops-at-data-port/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+    },
+    {
+      "member": "driver-runtime/13-direct-load-overrun-stops-at-data-port/native/readwrite/result.json",
+      "bytes": 4072,
+      "sha256": "4842f62d2b0cb2180f029dea8991f7360eb026c3a6dcd0fe24f1366dc570222a"
+    },
+    {
+      "member": "driver-runtime/13-direct-load-overrun-stops-at-data-port/native/readwrite/vm/tcg.log",
+      "bytes": 516,
+      "sha256": "017578dbcc47cc8d6cafed073c6f63b423055223f9181862bc682fd9885b223a"
+    },
+    {
+      "member": "driver-runtime/14-wrong-stage-rejected-at-geom-port/fixture.json",
+      "bytes": 15276,
+      "sha256": "3f06f44a5e64b229d753fab08b2ff01feab1d6fe6d87ad129ff215daca1ff38c"
+    },
+    {
+      "member": "driver-runtime/14-wrong-stage-rejected-at-geom-port/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+    },
+    {
+      "member": "driver-runtime/14-wrong-stage-rejected-at-geom-port/native/readwrite/result.json",
+      "bytes": 4071,
+      "sha256": "e75602dfa586ca76d0e3c73d4962858118e89c0b00465e9437de89373c923595"
+    },
+    {
+      "member": "driver-runtime/14-wrong-stage-rejected-at-geom-port/native/readwrite/vm/tcg.log",
+      "bytes": 516,
+      "sha256": "9eb734887f4b740f0a52efc607d6d6eebd7bf83299324b061719d6a02ada5a11"
+    },
+    {
+      "member": "driver-runtime/15-indirect-unmapped-source-fault/fixture.json",
+      "bytes": 15340,
+      "sha256": "608d04e8b601e73659968a3d3287bbbb6973c7a193bb3aa0d18ebb45e58a9db4"
+    },
+    {
+      "member": "driver-runtime/15-indirect-unmapped-source-fault/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+    },
+    {
+      "member": "driver-runtime/15-indirect-unmapped-source-fault/native/readwrite/result.json",
+      "bytes": 3854,
+      "sha256": "3db7bfb86056dba26f928502086672cc6f140aef6e5d8d4c4ea4ee7c70026b28"
+    },
+    {
+      "member": "driver-runtime/15-indirect-unmapped-source-fault/native/readwrite/vm/tcg.log",
+      "bytes": 457,
+      "sha256": "a2ad7c6b9cbc6cea5e4764c5e742b0a5da6458f927570b896615abfe219b7e63"
+    },
+    {
+      "member": "driver-runtime/16-indirect-page-fault-after-four-words/fixture.json",
+      "bytes": 15527,
+      "sha256": "a0634b79288076bd6655e34eed485a4a7ff2ea7db67e140c45355f199acd4f05"
+    },
+    {
+      "member": "driver-runtime/16-indirect-page-fault-after-four-words/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+    },
+    {
+      "member": "driver-runtime/16-indirect-page-fault-after-four-words/native/readwrite/result.json",
+      "bytes": 3854,
+      "sha256": "7da928a7b9a07233a8fbcfaa45b29b9d2baaa0b4cd186331c919e7c816e9606c"
+    },
+    {
+      "member": "driver-runtime/16-indirect-page-fault-after-four-words/native/readwrite/vm/tcg.log",
+      "bytes": 457,
+      "sha256": "a2ad7c6b9cbc6cea5e4764c5e742b0a5da6458f927570b896615abfe219b7e63"
+    },
+    {
+      "member": "driver-runtime/17-unsupported-indirect-granularity/fixture.json",
+      "bytes": 15621,
+      "sha256": "134eab46ea29026772f8aedbacbb10450f4a8f6dd2a0bdeb21a8c9eb370337a2"
+    },
+    {
+      "member": "driver-runtime/17-unsupported-indirect-granularity/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+    },
+    {
+      "member": "driver-runtime/17-unsupported-indirect-granularity/native/readwrite/result.json",
+      "bytes": 3850,
+      "sha256": "455d3cd91b7a026a5e1843e16634262ac31069d515991a8448fe049deb37d56f"
+    },
+    {
+      "member": "driver-runtime/17-unsupported-indirect-granularity/native/readwrite/vm/tcg.log",
+      "bytes": 516,
+      "sha256": "0f538dd11539b959f5e79e231346f602bb6169d8dcae779e1d05fb7fedaf5065"
+    },
+    {
+      "member": "driver-runtime/18-render-target-write-permission/fixture.json",
+      "bytes": 15120,
+      "sha256": "bfb983c3c25289e6ac7edd29a9d4e0d2337a8b75084fb22a3885c774fd2de0e1"
+    },
+    {
+      "member": "driver-runtime/18-render-target-write-permission/native/readonly/render-target.bin",
+      "bytes": 512,
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+    },
+    {
+      "member": "driver-runtime/18-render-target-write-permission/native/readonly/result.json",
+      "bytes": 3693,
+      "sha256": "d29102b3688e6badd40d58d3f19c0f551bf47e587a026f7531c3383cb2fc5e31"
+    },
+    {
+      "member": "driver-runtime/18-render-target-write-permission/native/readonly/vm/tcg.log",
+      "bytes": 575,
+      "sha256": "bf6096f3717fc6a676b2077f680e79234c12a362a0fdd4582f9280eaaa1313e7"
+    },
+    {
+      "member": "driver-runtime/summary.json",
+      "bytes": 51096,
+      "sha256": "a08009e850bee95ed2352c739764fbb6550dc7112c0214964ec754d372d309c3"
+    },
+    {
+      "member": "physical26/cases/000-baseline/fixture.json",
+      "bytes": 13640,
+      "sha256": "316efbd2390026d4338183d972204fd35e97c8020be1ce5fe56cec56cac506fa"
+    },
+    {
+      "member": "physical26/cases/000-baseline/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508"
+    },
+    {
+      "member": "physical26/cases/000-baseline/native/readwrite/result.json",
+      "bytes": 3078,
+      "sha256": "8881ee9de48949ff209f3964255d9d8a3eb064294368b26c8a2ee350567fa31b"
+    },
+    {
+      "member": "physical26/cases/000-baseline/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/000-baseline/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "ab837d5d460507d1c10b66f0f7e006a7f76cf292814fd7cfe14cc44e03b4abc9"
+    },
+    {
+      "member": "physical26/cases/000-baseline/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "ab837d5d460507d1c10b66f0f7e006a7f76cf292814fd7cfe14cc44e03b4abc9"
+    },
+    {
+      "member": "physical26/cases/001-clockwise/fixture.json",
+      "bytes": 13642,
+      "sha256": "eda8504160e5451b255146f88480cd3a5e8230f72f6113681059266529593148"
+    },
+    {
+      "member": "physical26/cases/001-clockwise/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508"
+    },
+    {
+      "member": "physical26/cases/001-clockwise/native/readwrite/result.json",
+      "bytes": 3078,
+      "sha256": "8881ee9de48949ff209f3964255d9d8a3eb064294368b26c8a2ee350567fa31b"
+    },
+    {
+      "member": "physical26/cases/001-clockwise/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/001-clockwise/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "ab837d5d460507d1c10b66f0f7e006a7f76cf292814fd7cfe14cc44e03b4abc9"
+    },
+    {
+      "member": "physical26/cases/001-clockwise/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "ab837d5d460507d1c10b66f0f7e006a7f76cf292814fd7cfe14cc44e03b4abc9"
+    },
+    {
+      "member": "physical26/cases/002-translated/fixture.json",
+      "bytes": 13644,
+      "sha256": "d42e25111b0a2e812f254fbb96542c29b30596f197d023c8b11200e3f78f9c07"
+    },
+    {
+      "member": "physical26/cases/002-translated/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "94b075e4843472d4f778c8e0baf56fd17c7be1cac5c4f735f97a32a499bebfbf"
+    },
+    {
+      "member": "physical26/cases/002-translated/native/readwrite/result.json",
+      "bytes": 3078,
+      "sha256": "ef8dde3c297b3b69671d0e5f4c9150805a54bdbbe3ce0791b39d34057c1b8f36"
+    },
+    {
+      "member": "physical26/cases/002-translated/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/002-translated/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "d69403b465282d5b17befc4bf2185fb997188a91453a39f4d7cd915a1e500c6c"
+    },
+    {
+      "member": "physical26/cases/002-translated/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "d69403b465282d5b17befc4bf2185fb997188a91453a39f4d7cd915a1e500c6c"
+    },
+    {
+      "member": "physical26/cases/003-window_boundary/fixture.json",
+      "bytes": 20698,
+      "sha256": "1d65cbfc5b492b929afdb4ab2cf48ce83a9da5e1118cf01949be1493a4aee340"
+    },
+    {
+      "member": "physical26/cases/003-window_boundary/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "0f99c0b0992b99f68911b22eb82e81f0a323fcc4d1a30b3fb7670ec07fe11a9c"
+    },
+    {
+      "member": "physical26/cases/003-window_boundary/native/readwrite/result.json",
+      "bytes": 3083,
+      "sha256": "6d21fc04d50d8f14d7cc72135a70857b3a1230082de641bc7579bd82f8e2bf36"
+    },
+    {
+      "member": "physical26/cases/003-window_boundary/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/003-window_boundary/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "684fd0d63d8dc0af90c5090cf79236f0ae7724e454245ab26de0f3d36bfc5551"
+    },
+    {
+      "member": "physical26/cases/003-window_boundary/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "684fd0d63d8dc0af90c5090cf79236f0ae7724e454245ab26de0f3d36bfc5551"
+    },
+    {
+      "member": "physical26/cases/004-fractional_geometry/fixture.json",
+      "bytes": 17486,
+      "sha256": "e8b9496cb37550be2d3814925009dd6cf1efa004ddd6d9720f58bf71ede1673a"
+    },
+    {
+      "member": "physical26/cases/004-fractional_geometry/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "193cc8220bddb80c071ae27c81899fa8ab9affa8ec79a8d1210fcf9e9b427086"
+    },
+    {
+      "member": "physical26/cases/004-fractional_geometry/native/readwrite/result.json",
+      "bytes": 3082,
+      "sha256": "50785fbe9c057a59b12690d57c2be103e54aebf473c2b9e9244faec757405cce"
+    },
+    {
+      "member": "physical26/cases/004-fractional_geometry/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/004-fractional_geometry/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "07e1daaa81b3ddd5eebe53d0c3d070d729f8f3348adf28c0df4f2e3f59c44a76"
+    },
+    {
+      "member": "physical26/cases/004-fractional_geometry/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "07e1daaa81b3ddd5eebe53d0c3d070d729f8f3348adf28c0df4f2e3f59c44a76"
+    },
+    {
+      "member": "physical26/cases/005-fractional_color/fixture.json",
+      "bytes": 13672,
+      "sha256": "08a014b9817d9c8ec49e1be5f87e628044db0aa4aacb2781b8313b2ec7fd84cd"
+    },
+    {
+      "member": "physical26/cases/005-fractional_color/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "059424c96f187028e99c6c171b7602b5dfb2c91bdbceb3a483f9b72cba58099f"
+    },
+    {
+      "member": "physical26/cases/005-fractional_color/native/readwrite/result.json",
+      "bytes": 3078,
+      "sha256": "c2e886608cb7aa154382adde42a1c976215ae2d661546e42894099adde88b11b"
+    },
+    {
+      "member": "physical26/cases/005-fractional_color/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/005-fractional_color/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "e0b9a3bf4d0991c4318bcd53f2f2bde38bf1f851412023d3b22970f52d76658d"
+    },
+    {
+      "member": "physical26/cases/005-fractional_color/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "e0b9a3bf4d0991c4318bcd53f2f2bde38bf1f851412023d3b22970f52d76658d"
+    },
+    {
+      "member": "physical26/cases/006-diag_desc_0_ccw/fixture.json",
+      "bytes": 18619,
+      "sha256": "576a6d5b1ba7d6901e30a0d0c58ce552374153039a46ebd9dd4ea3252e571d56"
+    },
+    {
+      "member": "physical26/cases/006-diag_desc_0_ccw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "bfbc54fd9ca97fb8bc94bf6828e9b1c288e921929255b09e0d60d0a7a7cf6b66"
+    },
+    {
+      "member": "physical26/cases/006-diag_desc_0_ccw/native/readwrite/result.json",
+      "bytes": 3082,
+      "sha256": "5d14b2c2a4d8de1ec359ddaef8acc633f39236800b559bb1eb62c795b7ce2397"
+    },
+    {
+      "member": "physical26/cases/006-diag_desc_0_ccw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/006-diag_desc_0_ccw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "13286cbb7305455f5036bd67ed4c52840922cfbf04e418abb891c8da5a974b97"
+    },
+    {
+      "member": "physical26/cases/006-diag_desc_0_ccw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "13286cbb7305455f5036bd67ed4c52840922cfbf04e418abb891c8da5a974b97"
+    },
+    {
+      "member": "physical26/cases/007-diag_desc_0_cw/fixture.json",
+      "bytes": 18617,
+      "sha256": "22d0d5a9f19d8d9e765d128cdc5d1883ae43db35d1a754561f81bd740073634f"
+    },
+    {
+      "member": "physical26/cases/007-diag_desc_0_cw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "bfbc54fd9ca97fb8bc94bf6828e9b1c288e921929255b09e0d60d0a7a7cf6b66"
+    },
+    {
+      "member": "physical26/cases/007-diag_desc_0_cw/native/readwrite/result.json",
+      "bytes": 3082,
+      "sha256": "5d14b2c2a4d8de1ec359ddaef8acc633f39236800b559bb1eb62c795b7ce2397"
+    },
+    {
+      "member": "physical26/cases/007-diag_desc_0_cw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/007-diag_desc_0_cw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "13286cbb7305455f5036bd67ed4c52840922cfbf04e418abb891c8da5a974b97"
+    },
+    {
+      "member": "physical26/cases/007-diag_desc_0_cw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "13286cbb7305455f5036bd67ed4c52840922cfbf04e418abb891c8da5a974b97"
+    },
+    {
+      "member": "physical26/cases/008-diag_desc_1_ccw/fixture.json",
+      "bytes": 16867,
+      "sha256": "cb1c4d806841f2b1fa7fff4f046048e79041d8bdbf437d87c95b3b251949cc66"
+    },
+    {
+      "member": "physical26/cases/008-diag_desc_1_ccw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "492aa145e2acb3d1f57a840d4b032b371757856cd3a862763f94cc8388d15013"
+    },
+    {
+      "member": "physical26/cases/008-diag_desc_1_ccw/native/readwrite/result.json",
+      "bytes": 3080,
+      "sha256": "cd02263479d5c25c1172a48d6d1771d044f66fe437e044dc225d9739eeb69bcc"
+    },
+    {
+      "member": "physical26/cases/008-diag_desc_1_ccw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/008-diag_desc_1_ccw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "ea96664873dc5bd7991dda34f4fde7c84f3e02ffaa8ddb87368c9e9860115417"
+    },
+    {
+      "member": "physical26/cases/008-diag_desc_1_ccw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "ea96664873dc5bd7991dda34f4fde7c84f3e02ffaa8ddb87368c9e9860115417"
+    },
+    {
+      "member": "physical26/cases/009-diag_desc_1_cw/fixture.json",
+      "bytes": 16865,
+      "sha256": "5e1117f28e63234c17d0f2a9f7584ea66267ddbcc047922644280306d535c09d"
+    },
+    {
+      "member": "physical26/cases/009-diag_desc_1_cw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "492aa145e2acb3d1f57a840d4b032b371757856cd3a862763f94cc8388d15013"
+    },
+    {
+      "member": "physical26/cases/009-diag_desc_1_cw/native/readwrite/result.json",
+      "bytes": 3080,
+      "sha256": "cd02263479d5c25c1172a48d6d1771d044f66fe437e044dc225d9739eeb69bcc"
+    },
+    {
+      "member": "physical26/cases/009-diag_desc_1_cw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/009-diag_desc_1_cw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "ea96664873dc5bd7991dda34f4fde7c84f3e02ffaa8ddb87368c9e9860115417"
+    },
+    {
+      "member": "physical26/cases/009-diag_desc_1_cw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "ea96664873dc5bd7991dda34f4fde7c84f3e02ffaa8ddb87368c9e9860115417"
+    },
+    {
+      "member": "physical26/cases/010-diag_asc_0_ccw/fixture.json",
+      "bytes": 18617,
+      "sha256": "9799266906ba737e6d48c110fefd1d54174bc6ac9370c359503bc798fdeaa90c"
+    },
+    {
+      "member": "physical26/cases/010-diag_asc_0_ccw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "045e4c830a7ccf6eb7470f92bbfd3f63c0f92e2a0c63e0b24d47d9ba671a5ca0"
+    },
+    {
+      "member": "physical26/cases/010-diag_asc_0_ccw/native/readwrite/result.json",
+      "bytes": 3082,
+      "sha256": "dfdc098beb2a569fe6a4e62531ea860783659973db520e4c1a629796409e8d14"
+    },
+    {
+      "member": "physical26/cases/010-diag_asc_0_ccw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/010-diag_asc_0_ccw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "0b95af7d8cc3988e8aa1c0d3debb626231a41cc6969a7667b836c04559caaed6"
+    },
+    {
+      "member": "physical26/cases/010-diag_asc_0_ccw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "0b95af7d8cc3988e8aa1c0d3debb626231a41cc6969a7667b836c04559caaed6"
+    },
+    {
+      "member": "physical26/cases/011-diag_asc_0_cw/fixture.json",
+      "bytes": 18615,
+      "sha256": "a0ae433316708523d037cabea0322e40611b4e4ec8d7a1bbfb81529993729758"
+    },
+    {
+      "member": "physical26/cases/011-diag_asc_0_cw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "045e4c830a7ccf6eb7470f92bbfd3f63c0f92e2a0c63e0b24d47d9ba671a5ca0"
+    },
+    {
+      "member": "physical26/cases/011-diag_asc_0_cw/native/readwrite/result.json",
+      "bytes": 3082,
+      "sha256": "dfdc098beb2a569fe6a4e62531ea860783659973db520e4c1a629796409e8d14"
+    },
+    {
+      "member": "physical26/cases/011-diag_asc_0_cw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/011-diag_asc_0_cw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "0b95af7d8cc3988e8aa1c0d3debb626231a41cc6969a7667b836c04559caaed6"
+    },
+    {
+      "member": "physical26/cases/011-diag_asc_0_cw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "0b95af7d8cc3988e8aa1c0d3debb626231a41cc6969a7667b836c04559caaed6"
+    },
+    {
+      "member": "physical26/cases/012-diag_asc_1_ccw/fixture.json",
+      "bytes": 16865,
+      "sha256": "745c2a490ebd63eb89d0b6ef0dd36e5a487307b704cc01349b6eb1e6e33c9ac3"
+    },
+    {
+      "member": "physical26/cases/012-diag_asc_1_ccw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "1719360e6bfa83f1bac74f90a404cb25a0c9d714c41e80f40a3e287ca28023ed"
+    },
+    {
+      "member": "physical26/cases/012-diag_asc_1_ccw/native/readwrite/result.json",
+      "bytes": 3080,
+      "sha256": "ff6ef5965cec2ab5239dc50f71155468dce0ca9621a737da2a564ef69cf7ac63"
+    },
+    {
+      "member": "physical26/cases/012-diag_asc_1_ccw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/012-diag_asc_1_ccw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "8c47020e64d7023ce0e39767be1f8e04b3ee575a0e351e569b2f4d13c2c26934"
+    },
+    {
+      "member": "physical26/cases/012-diag_asc_1_ccw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "8c47020e64d7023ce0e39767be1f8e04b3ee575a0e351e569b2f4d13c2c26934"
+    },
+    {
+      "member": "physical26/cases/013-diag_asc_1_cw/fixture.json",
+      "bytes": 16863,
+      "sha256": "994fcc0eee0bf6207024c01f6629645c150ed6882be051d61d7ee1d964f8b9f1"
+    },
+    {
+      "member": "physical26/cases/013-diag_asc_1_cw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "1719360e6bfa83f1bac74f90a404cb25a0c9d714c41e80f40a3e287ca28023ed"
+    },
+    {
+      "member": "physical26/cases/013-diag_asc_1_cw/native/readwrite/result.json",
+      "bytes": 3080,
+      "sha256": "ff6ef5965cec2ab5239dc50f71155468dce0ca9621a737da2a564ef69cf7ac63"
+    },
+    {
+      "member": "physical26/cases/013-diag_asc_1_cw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/013-diag_asc_1_cw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "8c47020e64d7023ce0e39767be1f8e04b3ee575a0e351e569b2f4d13c2c26934"
+    },
+    {
+      "member": "physical26/cases/013-diag_asc_1_cw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "8c47020e64d7023ce0e39767be1f8e04b3ee575a0e351e569b2f4d13c2c26934"
+    },
+    {
+      "member": "physical26/cases/014-horizontal_0_ccw/fixture.json",
+      "bytes": 14220,
+      "sha256": "90d3ce9972a9d449efc811fa03913f6c4aff25894a885bdd0724cfc1eeca760f"
+    },
+    {
+      "member": "physical26/cases/014-horizontal_0_ccw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "e57ad04ac7f08cb9b0d1dbcc6e66f4196af77fad07f889be598266fde7e8f4a1"
+    },
+    {
+      "member": "physical26/cases/014-horizontal_0_ccw/native/readwrite/result.json",
+      "bytes": 3078,
+      "sha256": "d8b55ab981352875f7b8c1d535738c9b21c4670fa71603faed093ec886998bbc"
+    },
+    {
+      "member": "physical26/cases/014-horizontal_0_ccw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/014-horizontal_0_ccw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "ec186e3f67ad804c0d732d140884d928c65c946e20434f193068cc1aff8d0694"
+    },
+    {
+      "member": "physical26/cases/014-horizontal_0_ccw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "ec186e3f67ad804c0d732d140884d928c65c946e20434f193068cc1aff8d0694"
+    },
+    {
+      "member": "physical26/cases/015-horizontal_0_cw/fixture.json",
+      "bytes": 14218,
+      "sha256": "90f8a21d9f97a76b536fe8900495f5baf3b24fa7fb8b01d71d99689dee3b5cf5"
+    },
+    {
+      "member": "physical26/cases/015-horizontal_0_cw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "e57ad04ac7f08cb9b0d1dbcc6e66f4196af77fad07f889be598266fde7e8f4a1"
+    },
+    {
+      "member": "physical26/cases/015-horizontal_0_cw/native/readwrite/result.json",
+      "bytes": 3078,
+      "sha256": "d8b55ab981352875f7b8c1d535738c9b21c4670fa71603faed093ec886998bbc"
+    },
+    {
+      "member": "physical26/cases/015-horizontal_0_cw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/015-horizontal_0_cw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "ec186e3f67ad804c0d732d140884d928c65c946e20434f193068cc1aff8d0694"
+    },
+    {
+      "member": "physical26/cases/015-horizontal_0_cw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "ec186e3f67ad804c0d732d140884d928c65c946e20434f193068cc1aff8d0694"
+    },
+    {
+      "member": "physical26/cases/016-horizontal_1_ccw/fixture.json",
+      "bytes": 15988,
+      "sha256": "174436f76c6487f0faa915a489d143af768eb85b77d149900cf908819ecd3e8f"
+    },
+    {
+      "member": "physical26/cases/016-horizontal_1_ccw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "106d446bb484b865e0c20a25a841e868e69a11f7fd28c191f5a42433e88e3537"
+    },
+    {
+      "member": "physical26/cases/016-horizontal_1_ccw/native/readwrite/result.json",
+      "bytes": 3080,
+      "sha256": "4fecd2252c3c0554a1fec38b66b70d1fb3724afd23adb002c6473285183c7650"
+    },
+    {
+      "member": "physical26/cases/016-horizontal_1_ccw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/016-horizontal_1_ccw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "bf4fda1ea134a46a3fd27da18f0b1ae07013928f777f8f3fbad4ba4a99c9ec23"
+    },
+    {
+      "member": "physical26/cases/016-horizontal_1_ccw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "bf4fda1ea134a46a3fd27da18f0b1ae07013928f777f8f3fbad4ba4a99c9ec23"
+    },
+    {
+      "member": "physical26/cases/017-horizontal_1_cw/fixture.json",
+      "bytes": 15986,
+      "sha256": "002b863718018ec2aca4812c7f55d14d469ad7c378ad7e220bd2eb7eccf5ca78"
+    },
+    {
+      "member": "physical26/cases/017-horizontal_1_cw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "106d446bb484b865e0c20a25a841e868e69a11f7fd28c191f5a42433e88e3537"
+    },
+    {
+      "member": "physical26/cases/017-horizontal_1_cw/native/readwrite/result.json",
+      "bytes": 3080,
+      "sha256": "4fecd2252c3c0554a1fec38b66b70d1fb3724afd23adb002c6473285183c7650"
+    },
+    {
+      "member": "physical26/cases/017-horizontal_1_cw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/017-horizontal_1_cw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "bf4fda1ea134a46a3fd27da18f0b1ae07013928f777f8f3fbad4ba4a99c9ec23"
+    },
+    {
+      "member": "physical26/cases/017-horizontal_1_cw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "bf4fda1ea134a46a3fd27da18f0b1ae07013928f777f8f3fbad4ba4a99c9ec23"
+    },
+    {
+      "member": "physical26/cases/018-vertical_0_ccw/fixture.json",
+      "bytes": 15093,
+      "sha256": "b538c2348b2b4ecb17e8b65542117b08273b2805d44522a170fe30544cb64c58"
+    },
+    {
+      "member": "physical26/cases/018-vertical_0_ccw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "4b5d57b3d96e9afeb6f8c561c99111f911dd1c0e3820393f4478c5f164d1fe0c"
+    },
+    {
+      "member": "physical26/cases/018-vertical_0_ccw/native/readwrite/result.json",
+      "bytes": 3078,
+      "sha256": "71aa8d1c00c676fb4e07482fb7f438e8f6d82f4560480c97240064a55c210656"
+    },
+    {
+      "member": "physical26/cases/018-vertical_0_ccw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/018-vertical_0_ccw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "4506c496d7c1cad1537d2f3e9899493ea2c8c2ad2f505439de40aecaa19749ff"
+    },
+    {
+      "member": "physical26/cases/018-vertical_0_ccw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "4506c496d7c1cad1537d2f3e9899493ea2c8c2ad2f505439de40aecaa19749ff"
+    },
+    {
+      "member": "physical26/cases/019-vertical_0_cw/fixture.json",
+      "bytes": 15091,
+      "sha256": "f4e7979426fee38f2640e6abf63fe3a129b91d32d118a28b00de6375567c475b"
+    },
+    {
+      "member": "physical26/cases/019-vertical_0_cw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "4b5d57b3d96e9afeb6f8c561c99111f911dd1c0e3820393f4478c5f164d1fe0c"
+    },
+    {
+      "member": "physical26/cases/019-vertical_0_cw/native/readwrite/result.json",
+      "bytes": 3078,
+      "sha256": "71aa8d1c00c676fb4e07482fb7f438e8f6d82f4560480c97240064a55c210656"
+    },
+    {
+      "member": "physical26/cases/019-vertical_0_cw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/019-vertical_0_cw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "4506c496d7c1cad1537d2f3e9899493ea2c8c2ad2f505439de40aecaa19749ff"
+    },
+    {
+      "member": "physical26/cases/019-vertical_0_cw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "4506c496d7c1cad1537d2f3e9899493ea2c8c2ad2f505439de40aecaa19749ff"
+    },
+    {
+      "member": "physical26/cases/020-vertical_1_ccw/fixture.json",
+      "bytes": 15100,
+      "sha256": "5f9abeb2fd19e6f0ddb6cbba5e0f1740b5aae7a1fee93ad3f1e8e01174467b18"
+    },
+    {
+      "member": "physical26/cases/020-vertical_1_ccw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "dcec6984ec9718b58dec22ae17dbef5174b52e1e3fc0c007756441681cc0e3a7"
+    },
+    {
+      "member": "physical26/cases/020-vertical_1_ccw/native/readwrite/result.json",
+      "bytes": 3078,
+      "sha256": "d1f203aa8f766efb055c8e4a8bfc625239c674cb85a815ac51859ef344edfcca"
+    },
+    {
+      "member": "physical26/cases/020-vertical_1_ccw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/020-vertical_1_ccw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "25b2e5d8307d525a2508d8ab7c66fda8cc6ca96832bb021ff70dba86d46751ce"
+    },
+    {
+      "member": "physical26/cases/020-vertical_1_ccw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "25b2e5d8307d525a2508d8ab7c66fda8cc6ca96832bb021ff70dba86d46751ce"
+    },
+    {
+      "member": "physical26/cases/021-vertical_1_cw/fixture.json",
+      "bytes": 15098,
+      "sha256": "3e87c377ce89a5c7bd6c62e87198329b4a2fb7422f1345a1034e0bd85df32391"
+    },
+    {
+      "member": "physical26/cases/021-vertical_1_cw/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "dcec6984ec9718b58dec22ae17dbef5174b52e1e3fc0c007756441681cc0e3a7"
+    },
+    {
+      "member": "physical26/cases/021-vertical_1_cw/native/readwrite/result.json",
+      "bytes": 3078,
+      "sha256": "d1f203aa8f766efb055c8e4a8bfc625239c674cb85a815ac51859ef344edfcca"
+    },
+    {
+      "member": "physical26/cases/021-vertical_1_cw/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/021-vertical_1_cw/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "25b2e5d8307d525a2508d8ab7c66fda8cc6ca96832bb021ff70dba86d46751ce"
+    },
+    {
+      "member": "physical26/cases/021-vertical_1_cw/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "25b2e5d8307d525a2508d8ab7c66fda8cc6ca96832bb021ff70dba86d46751ce"
+    },
+    {
+      "member": "physical26/cases/022-half_color/fixture.json",
+      "bytes": 13646,
+      "sha256": "d1c2b3aac9246f15ceb4ba061cf7efabaeb60e185512045571cb271195e29906"
+    },
+    {
+      "member": "physical26/cases/022-half_color/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "a004f33fbcfe956c9da2d27e0f2a9bb34e45116211f598bc8b5216d2a59eaf7b"
+    },
+    {
+      "member": "physical26/cases/022-half_color/native/readwrite/result.json",
+      "bytes": 3078,
+      "sha256": "b9eab55323dbe5b381e92185ffb2c29afd2528bf59d9027c55706fd61baeb0f3"
+    },
+    {
+      "member": "physical26/cases/022-half_color/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/022-half_color/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "6787c03ec13b511a187d8b21146474cf159e71303518c4dc6063b4112627eea2"
+    },
+    {
+      "member": "physical26/cases/022-half_color/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "6787c03ec13b511a187d8b21146474cf159e71303518c4dc6063b4112627eea2"
+    },
+    {
+      "member": "physical26/cases/023-quant_base/fixture.json",
+      "bytes": 13622,
+      "sha256": "2381c7633946cb906f05b4eec1a0c357df85d55ffca5a7e8821742e0499ee677"
+    },
+    {
+      "member": "physical26/cases/023-quant_base/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "a88f24224c998a0e0564991eb019b53886ed109a9c2b3a19270a3ee51a2bf488"
+    },
+    {
+      "member": "physical26/cases/023-quant_base/native/readwrite/result.json",
+      "bytes": 3078,
+      "sha256": "d2b78b3cd6c6c4dc14752c23ec81d8e660f5b16d315bd21b53da2dfc3b14c6b4"
+    },
+    {
+      "member": "physical26/cases/023-quant_base/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/023-quant_base/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "560c12e5d5a07bf7294138d7127c35b9b56b9c478ca402031ed916d3bbd8483d"
+    },
+    {
+      "member": "physical26/cases/023-quant_base/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "560c12e5d5a07bf7294138d7127c35b9b56b9c478ca402031ed916d3bbd8483d"
+    },
+    {
+      "member": "physical26/cases/024-quant_prev_ulp/fixture.json",
+      "bytes": 13630,
+      "sha256": "0089dee09c92691dbea176490101ae19c7257a00e8db74489206ebd2f6821541"
+    },
+    {
+      "member": "physical26/cases/024-quant_prev_ulp/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "12c3c83f204ecc44d8b9f43a8deefc1eed68f6466c9788dd04adaf2425641442"
+    },
+    {
+      "member": "physical26/cases/024-quant_prev_ulp/native/readwrite/result.json",
+      "bytes": 3078,
+      "sha256": "b19084d4f2bb811ce9f2cf9b27cccfe6bc3313a2cbad5d210fb2d38c98cfa2cf"
+    },
+    {
+      "member": "physical26/cases/024-quant_prev_ulp/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/024-quant_prev_ulp/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "fce8cc339b1a7cd6fd5244dc2c47247520b9e897686e0af9d6d4ec7f72d7c9a2"
+    },
+    {
+      "member": "physical26/cases/024-quant_prev_ulp/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "fce8cc339b1a7cd6fd5244dc2c47247520b9e897686e0af9d6d4ec7f72d7c9a2"
+    },
+    {
+      "member": "physical26/cases/025-quant_next_ulp/fixture.json",
+      "bytes": 13630,
+      "sha256": "5c796aace916be8032082e746d8dd17a7ec98a4ef92296d56a155138e0ab5120"
+    },
+    {
+      "member": "physical26/cases/025-quant_next_ulp/native/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "a88f24224c998a0e0564991eb019b53886ed109a9c2b3a19270a3ee51a2bf488"
+    },
+    {
+      "member": "physical26/cases/025-quant_next_ulp/native/readwrite/result.json",
+      "bytes": 3078,
+      "sha256": "d2b78b3cd6c6c4dc14752c23ec81d8e660f5b16d315bd21b53da2dfc3b14c6b4"
+    },
+    {
+      "member": "physical26/cases/025-quant_next_ulp/native/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "physical26/cases/025-quant_next_ulp/native-visible.rgba8",
+      "bytes": 256,
+      "sha256": "560c12e5d5a07bf7294138d7127c35b9b56b9c478ca402031ed916d3bbd8483d"
+    },
+    {
+      "member": "physical26/cases/025-quant_next_ulp/physical-reference.rgba8",
+      "bytes": 256,
+      "sha256": "560c12e5d5a07bf7294138d7127c35b9b56b9c478ca402031ed916d3bbd8483d"
+    },
+    {
+      "member": "physical26/summary.json",
+      "bytes": 140603,
+      "sha256": "6a8f4176d9b80c166767f1b190f61d5f30cd831f7b4fdeda8485fb856d419709"
+    },
+    {
+      "member": "regression/authored-ro/readonly/render-target.bin",
+      "bytes": 512,
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+    },
+    {
+      "member": "regression/authored-ro/readonly/result.json",
+      "bytes": 2268,
+      "sha256": "2a544de6bbcf3240934f0117b350c318d8dd33f164b2388d43c6d46c5b61e4ee"
+    },
+    {
+      "member": "regression/authored-ro/readonly/vm/tcg.log",
+      "bytes": 571,
+      "sha256": "4e5e916c0379b8d4e25950bfe27193503d831591628a63ab81bfbe92028ebbb9"
+    },
+    {
+      "member": "regression/compute/readonly/result.json",
+      "bytes": 1064,
+      "sha256": "37ad03ad9ceec6efd8e458aa3304d5b6f222cb4da42557aabf03517acf127431"
+    },
+    {
+      "member": "regression/compute/readonly/vm/tcg.log",
+      "bytes": 577,
+      "sha256": "bc09583d4c5c0d854c961beff75cabeeeab354ee5e84d37704f1528c1f8dff71"
+    },
+    {
+      "member": "regression/compute/readwrite/result.json",
+      "bytes": 1291,
+      "sha256": "03fb1e27a8f9c4cc23efd08655679b7db563433c28b2f70c515a4c82520552d1"
+    },
+    {
+      "member": "regression/compute/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "regression/label-double/readonly/render-target.bin",
+      "bytes": 512,
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+    },
+    {
+      "member": "regression/label-double/readonly/result.json",
+      "bytes": 2704,
+      "sha256": "d8302a7fb9500b209ac2ee4e55102b4269fcbf5d56a4a08f7a8919eb904a0598"
+    },
+    {
+      "member": "regression/label-double/readonly/vm/tcg.log",
+      "bytes": 575,
+      "sha256": "72ac651a9cec260d2ae711c2cf31a5d607b5057aefc0ae43ccd44c9c51873519"
+    },
+    {
+      "member": "regression/label-double/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508"
+    },
+    {
+      "member": "regression/label-double/readwrite/result.json",
+      "bytes": 3239,
+      "sha256": "75294af35561a3699059fb67aaf1f1cdcc383bd164bd69214457a7025ff4c0d7"
+    },
+    {
+      "member": "regression/label-double/readwrite/vm/tcg.log",
+      "bytes": 369,
+      "sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35"
+    },
+    {
+      "member": "regression/summary.json",
+      "bytes": 1940,
+      "sha256": "1d68175dfc1ee32a7c88644a6ad2397152208c8121baea594c14d764c866a539"
+    },
+    {
+      "member": "before-constant-port/readwrite/render-target.bin",
+      "bytes": 512,
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+    },
+    {
+      "member": "before-constant-port/readwrite/result.json",
+      "bytes": 3411,
+      "sha256": "a236ecbc9b67a1484b3de99edf9d8030d4d4b6fe9a6b73d0bdb374e80b7f1b15"
+    },
+    {
+      "member": "before-constant-port/readwrite/vm/tcg.log",
+      "bytes": 516,
+      "sha256": "a614cb510aed6370f8fc8245032ff454c55935ffd22506544241a04514411ae5"
+    }
+  ]
+}

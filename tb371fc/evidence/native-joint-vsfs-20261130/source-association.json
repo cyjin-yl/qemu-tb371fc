@@ -1,0 +1,20 @@
+{
+  "schema": "tb371fc-native-joint-source-association-v1",
+  "repository": "cyjin-yl/qemu-tb371fc",
+  "source_commit": "1b1100449a5d44bf2ea97b21d8a2d05904d7e56a",
+  "fixture_path": "tb371fc/tests/fixtures/adreno-a650-joint-capture.json",
+  "fixture_git_blob": "a159b4051f5a418c1360fda03a9eacb71b71c684",
+  "source_path": "tb371fc/tests/native-a650-joint/vsfs_native.c",
+  "source_git_blob": "dcdcbd76dde396244a18ad1a304386333160945c",
+  "source_sha256": "4156f26920ae9082823f1364679a5e2a4450d7145127b6e1a49ea876794fb16e",
+  "independently_hashed_source_bytes": 17218,
+  "source_digest_matches_fixture": true,
+  "native_capture_binary_sha256": "86ce5e855acd3ae7360499198a6b5a444d9141d87d33c4da12bfda53fabface8",
+  "capture_binary_digest_matches_fixture": true,
+  "reference_source_sha256": "6b4cc5cde8e3a812338d887f1aae78673bc679a6a05c66210243a8a71ca2d5dc",
+  "reference_digest_matches_fixture": true,
+  "full_historical_build_receipt_found_in_checked_directory": false,
+  "compiled_binary_reproduced": false,
+  "additional_physical_execution": false,
+  "capture_archive_modified": false
+}

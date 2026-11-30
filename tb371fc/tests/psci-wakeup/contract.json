@@ -1,0 +1,53 @@
+{
+  "schema": "tb371fc-psci-sgi-wakeup-contract-v1",
+  "sources": [
+    {
+      "url": "https://documentation-service.arm.com/static/60feb9bf3d73a34b640e1b67",
+      "sections": ["DEN0022D.b 5.4.5", "DEN0022D.b 5.4.9", "DEN0022D.b 5.5"]
+    },
+    {
+      "url": "https://documentation-service.arm.com/static/6012f0024ccc190e5e68124f",
+      "sections": ["IHI0069F 10.1", "IHI0069F 4.7", "IHI0069F 11.2 ICC_SGI1R_EL1/ICC_IAR1_EL1/ICC_EOIR1_EL1"]
+    },
+    {
+      "path": "tb371fc/docs/psci-cpuidle.md",
+      "role": "Public board policy selecting the two extended states and retained standby downgrade"
+    }
+  ],
+  "sender_cpu": 0,
+  "target_cpu": 7,
+  "target_mpidr": "0x700",
+  "sgi_intid": 1,
+  "cases": [
+    {"state": "0x40000004", "fid": "0xc4000001", "timing": "after-entry"},
+    {"state": "0x40000004", "fid": "0xc4000001", "timing": "already-pending"},
+    {"state": "0x4100c244", "fid": "0x84000001", "timing": "after-entry"},
+    {"state": "0x4100c244", "fid": "0x84000001", "timing": "already-pending"}
+  ],
+  "feature_off_negative": {
+    "state": "0x00000000",
+    "fid": "0xc4000001",
+    "timing": "after-entry",
+    "expected": "With the reference profile disabled and the GIC CPU interface quiesced, a real SGI remains pending and does not cause the new board wake path to resume original-format standby."
+  },
+  "expected": {
+    "suspend_return": 0,
+    "callee_saved_registers_and_sp_unchanged": true,
+    "group_enable_after_return_before_guest_restore": 0,
+    "waker_sleep_and_children_bits_before_guest_restore": 6,
+    "sgi_still_pending_before_guest_restore": true,
+    "iar_after_guest_restores_interface": 1,
+    "sgi_pending_and_active_after_guest_eoi": false,
+    "cpu_off_stays_off_after_sgi": true,
+    "explicit_cpu_on_restarts_off_cpu": true
+  },
+  "scope": {
+    "standby_wakeup_and_retention": true,
+    "physical_powerdown_or_platform_equivalence": false,
+    "guest_modification_of_captured_android": false,
+    "migration": false,
+    "model_internal_fields_used_as_oracle": false,
+    "host_mmio_writes_or_irq_injection": false,
+    "cpu_off_sgi_note": "The emulator CPU_OFF policy keeps the core off until CPU_ON. PSCI does not promise normal interrupt service after CPU_OFF."
+  }
+}

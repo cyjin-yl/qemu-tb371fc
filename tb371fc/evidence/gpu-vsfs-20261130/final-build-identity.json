@@ -1,0 +1,14 @@
+{
+  "reason": "remove extra blank EOF lines from three source/header files before publication",
+  "all_five_rebuilt_objects_byte_identical": {
+    "hw/arm/qcom-adreno-a650.c": true,
+    "hw/display/qcom-adreno-ir3.c": true,
+    "hw/display/qcom-adreno-sp.c": true,
+    "hw/display/qcom-adreno-raster.c": true,
+    "hw/display/qcom-adreno-vulkan.c": true
+  },
+  "build003_sha256": "2f43824ed7861b5553883b52ecbdb8d1c22a60c3b13fd8ae0ff53c49a73ed8ba",
+  "build004_sha256": "2f43824ed7861b5553883b52ecbdb8d1c22a60c3b13fd8ae0ff53c49a73ed8ba",
+  "entire_qemu_binary_byte_identical": true,
+  "runtime_results_apply_to_identical_binary": true
+}

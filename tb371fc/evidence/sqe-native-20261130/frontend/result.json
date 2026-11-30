@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "name": "fixed-port-preserves-neighbours",
+      "passed": true
+    },
+    {
+      "name": "published-draw-awaits-execution",
+      "passed": true
+    },
+    {
+      "name": "out-of-order-triplet",
+      "passed": true
+    },
+    {
+      "name": "partial-draw-cannot-publish",
+      "passed": true
+    },
+    {
+      "name": "unpublished-draw-cannot-execute",
+      "passed": true
+    },
+    {
+      "name": "unknown-mode-does-not-alias",
+      "passed": true
+    },
+    {
+      "name": "skipped-sequence-batches",
+      "passed": true
+    },
+    {
+      "name": "unsupported-preempt-reset",
+      "passed": true
+    }
+  ]
+}

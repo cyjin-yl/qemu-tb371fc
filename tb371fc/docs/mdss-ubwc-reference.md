@@ -118,7 +118,14 @@ ready/completion boolean cannot override those checks.
 against `0x103e`, `2`, `1`; it is not hardware or display readiness. Other QOM
 observations are pure and cannot repair a pending transaction.
 
-## Executed verification and the observed power boundary
+## Historical executed verification and the observed power boundary
+
+The following observations describe the frozen UBWC-only candidate named
+below. The combined tree additionally contains the DPU, DSI/DPHY and MDSS RSC
+models. Its runtime qualification is separate; the earlier unmapped-window
+and missing-producer statements are historical boundaries, not a claim that
+those devices remain absent from the current source.
+
 
 The fresh build of commit `3d0d50201f2e84f3e94c0badeec2afa0d1cd3bb9`
 (tree `34b20a263098adc183259de0ff734b749b793d02`) passed 102 recorded groups:

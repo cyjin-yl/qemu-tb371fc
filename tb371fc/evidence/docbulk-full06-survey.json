@@ -1,0 +1,139 @@
+{
+  "qemu_sha256": "f9c07e78d9f8a953df870ec0c04eda1c1ecd88a1c608773935ae734da8744ee4",
+  "source_tree_sha1": "51a884225eb2367954ce8435ad024faa893fb0f6",
+  "started_utc": "2026-11-29T02:17:28.564981+00:00",
+  "finished_utc": "2026-11-29T02:17:49.492544+00:00",
+  "executed": true,
+  "outcome": "kernel-failure",
+  "bound_inputs_unchanged": true,
+  "qemu_unchanged": true,
+  "elapsed_seconds": 12.625,
+  "base_files_opened_read_only": true,
+  "stop_on_kernel_failure": false,
+  "candidate": "full06",
+  "first_kernel_failure": {
+    "source": "printk-0005/kernel-printk.log",
+    "line": 959,
+    "text": "[    5.044359] Internal error: synchronous external abort: 96000210 [#1] PREEMPT SMP",
+    "guest_time_seconds": 5.044359
+  },
+  "core_input_sha256": {
+    "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+    "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+    "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+    "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+  },
+  "original_luns_attached": 6,
+  "historical_complete_hash_receipt_verified": true,
+  "raw_hash_recomputed_this_attempt": false,
+  "post_hash_immutability_certified": false,
+  "factory_provenance_verified": false,
+  "snapshot_consistent": false,
+  "android_userspace_observed": false,
+  "android_boot_completed_observed": false,
+  "stock_android_boot_passed": false,
+  "observation_receipt_sha256": "64142dbfae30f44d4c292002870e78a26f289572ec234fea0d882799d31a007d",
+  "kernel_log_sha256": "8dc45f38dd2f6fbd57d37b51d025f32f8b3783f747486e505d80489bce455857",
+  "ramdisk_init_wrapper": "Magisk init already present in the captured ramdisk; unchanged captured-device inputs, not a pristine-factory claim.",
+  "storage_progress": {
+    "ordinary_luns_enumerated": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "ordinary_lun_evidence": [
+      "[    4.967878] scsi 0:0:0:0: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+      "[    4.974668] scsi 0:0:0:1: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+      "[    4.980235] scsi 0:0:0:2: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+      "[    5.001433] scsi 0:0:0:3: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+      "[    5.009686] scsi 0:0:0:4: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+      "[    5.065238] scsi 0:0:0:5: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+    ],
+    "g4_two_lane_evidence": [
+      "[    4.780160] ufshcd-qcom 1d84000.ufshc: ufshcd_print_pwr_info:[RX, TX]: gear=[4, 4], lane[2, 2], pwr[FAST MODE, FAST MODE], rate = 1"
+    ],
+    "configuration_descriptor_query_supported": false
+  },
+  "reference_profile_note": "Explicit firmware/device reference profiles; these are not physical register captures.",
+  "schema_version": 1,
+  "scope": "Continued diagnostic survey after a known kernel fault; all kernel failures remain failures.",
+  "strict_observation": "tb371fc/evidence/docbulk-original-input-observation.json",
+  "kernel_failures": [
+    {
+      "source": "printk-0005/kernel-printk.log",
+      "line": 959,
+      "text": "[    5.044359] Internal error: synchronous external abort: 96000210 [#1] PREEMPT SMP",
+      "guest_time_seconds": 5.044359
+    },
+    {
+      "source": "printk-0007/kernel-printk.log",
+      "line": 2473,
+      "text": "[    6.938954] Internal error: synchronous external abort: 96000210 [#2] PREEMPT SMP",
+      "guest_time_seconds": 6.938954
+    },
+    {
+      "source": "printk-0007/kernel-printk.log",
+      "line": 2644,
+      "text": "[    7.083960] Internal error: synchronous external abort: 96000010 [#3] PREEMPT SMP",
+      "guest_time_seconds": 7.08396
+    },
+    {
+      "source": "printk-0007/kernel-printk.log",
+      "line": 2694,
+      "text": "[    7.086042] Kernel panic - not syncing: Attempted to kill init! exitcode=0x0000000b",
+      "guest_time_seconds": 7.086042
+    }
+  ],
+  "hardware_diagnostics": [
+    {
+      "source": "printk-0005/kernel-printk.log",
+      "line": 959,
+      "text": "[    5.044359] Internal error: synchronous external abort: 96000210 [#1] PREEMPT SMP",
+      "guest_time_seconds": 5.044359
+    },
+    {
+      "source": "printk-0007/kernel-printk.log",
+      "line": 2473,
+      "text": "[    6.938954] Internal error: synchronous external abort: 96000210 [#2] PREEMPT SMP",
+      "guest_time_seconds": 6.938954
+    },
+    {
+      "source": "printk-0007/kernel-printk.log",
+      "line": 2644,
+      "text": "[    7.083960] Internal error: synchronous external abort: 96000010 [#3] PREEMPT SMP",
+      "guest_time_seconds": 7.08396
+    },
+    {
+      "source": "qemu.log",
+      "line": 30823,
+      "text": "qcom-sm8250-usb: port1 unsupported read region0 +0xc164 size4"
+    },
+    {
+      "source": "qemu.log",
+      "line": 49265,
+      "text": "qcom-sm8250-usb: port0 unsupported read region0 +0xc164 size4"
+    },
+    {
+      "source": "qemu.log",
+      "line": 51034,
+      "text": "Invalid read at addr 0x880068, size 4, region '(null)', reason: rejected"
+    }
+  ],
+  "spss_initialization_evidence": [
+    "[    6.968127] spss_utils [spss_probe]: Initialization completed ok, firmware_name [nospss]."
+  ],
+  "fatal_pid1_fault": {
+    "address": "0x00880068",
+    "bytes": 4,
+    "function": "get_se_proto+0x4/0x10",
+    "caller": "spi_geni_prepare_transfer_hardware+0x1c4/0x608",
+    "probe": "nvt_ts_probe+0x484/0x1588",
+    "controller": "GENI SPI SE0",
+    "guest_time_seconds": 7.08396
+  },
+  "android_boot_passed": false,
+  "private_paths_and_bootargs_excluded": true
+}

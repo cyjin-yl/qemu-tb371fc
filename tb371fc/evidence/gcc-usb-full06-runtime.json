@@ -1,0 +1,107 @@
+{
+  "schema": "tb371fc-full06-gcc-usb-runtime-v1",
+  "recorded_utc": "2026-11-29T02:18:32.668112+00:00",
+  "qemu_sha256": "f9c07e78d9f8a953df870ec0c04eda1c1ecd88a1c608773935ae734da8744ee4",
+  "source_tree_sha1": "51a884225eb2367954ce8435ad024faa893fb0f6",
+  "build": {
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false,
+    "all_options_machine_initialization_passed": true,
+    "elapsed_seconds": 320.68067786999745
+  },
+  "groups": [
+    {
+      "name": "gcc-registers",
+      "check_count": 19,
+      "passed": true,
+      "returncode": 0,
+      "elapsed_seconds": 21.175652179983445,
+      "script_sha256": "b0dbf9e1f79c724d42fff49051df9e34ab95bbc4b62ce74f773a0f8bf12db4ff",
+      "script_unchanged": true
+    },
+    {
+      "name": "gcc-migration",
+      "check_count": 5,
+      "passed": true,
+      "returncode": 0,
+      "elapsed_seconds": 2.4426025549764745,
+      "script_sha256": "b0dbf9e1f79c724d42fff49051df9e34ab95bbc4b62ce74f773a0f8bf12db4ff",
+      "script_unchanged": true
+    },
+    {
+      "name": "usb-reference",
+      "check_count": 40,
+      "passed": true,
+      "returncode": 0,
+      "elapsed_seconds": 44.20720610697754,
+      "script_sha256": "5fb61b1f9033419ab8e91a46584e94cf9d3213c41db12c9f491001f6985a8406",
+      "script_unchanged": true
+    },
+    {
+      "name": "ufs-ice-reference",
+      "check_count": 26,
+      "passed": true,
+      "returncode": 0,
+      "elapsed_seconds": 4.113317014009226,
+      "script_sha256": "31b72a6ee3ca04104396ff5cf066f603636201bdd55505494bf7680b3fc30709",
+      "script_unchanged": true
+    },
+    {
+      "name": "ufs-scm-reference",
+      "check_count": 58,
+      "passed": true,
+      "returncode": 0,
+      "elapsed_seconds": 7.027385376975872,
+      "script_sha256": "41acfdb4b5f1b88947d5407f7ba5c35564fc5adbb5773e1169f8c66a346b2a70",
+      "script_unchanged": true
+    }
+  ],
+  "total_checks": 148,
+  "passed": true,
+  "binary_unchanged": true,
+  "gcc_generated_data": {
+    "pinned_source_count": 9,
+    "source_pins_verified": true,
+    "outputs": [
+      {
+        "name": "hw/misc/qcom-sm8250-gcc-data.inc",
+        "passed": true,
+        "generated_sha256": "2bb0b1acd5801aeb4e4bda93db92420e15640e8ec9e2da77127de1a5c2482946",
+        "committed_sha256": "2bb0b1acd5801aeb4e4bda93db92420e15640e8ec9e2da77127de1a5c2482946"
+      },
+      {
+        "name": "tb371fc/docs/gcc-sm8250-registers.json",
+        "passed": true,
+        "generated_sha256": "6623b8a9d73e1a33f398dc2eb904c1111b4c56726190b0e97f93fa3043f0f62e",
+        "committed_sha256": "6623b8a9d73e1a33f398dc2eb904c1111b4c56726190b0e97f93fa3043f0f62e"
+      }
+    ]
+  },
+  "gcc_retention_scope": {
+    "existing_domains": 11,
+    "explicit_dt_retain_domains": 6,
+    "new_control_words": [
+      "0x6004",
+      "0xf004",
+      "0x8d004"
+    ],
+    "added_bit": 11,
+    "clocks": 200,
+    "external_parents": 83,
+    "registers": 462,
+    "resets": 45,
+    "registered_cbcr_addresses": 141
+  },
+  "usb_scope": {
+    "tx_tuning_registers": 9,
+    "combo_lanes": 2,
+    "uni_lanes": 1,
+    "readback_reset_and_real_file_migration": true,
+    "pcs_readiness_contract_unchanged": true
+  },
+  "qualifications": [
+    "Digital control/reference protocols; no physical analog retention or USB signal quality attested",
+    "No kernel executes in the USB/GCC QTest groups; SCM group executes its actual controlled TCG payload",
+    "These component passes do not establish Android boot or override the separate original-input observations"
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "schema": "adreno-a650-native-physical-fixtures-v1",
+  "base_fixture_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+  "original_base_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+  "base_template_upgrade": {
+    "id": "a650-triangle-fs-allocation-schedule-v1",
+    "historical_fixture": "adreno-a650-triangle-167c7be.json",
+    "historical_commit": "167c7be88f28438ddd0c270bd2b5ac6c1c581cdb",
+    "original_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+    "current_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+    "validation": "historical SHA256 plus byte-exact constrained derivation",
+    "physical_oracle_unchanged": true
+  },
+  "cases_sha256": "c8df35191ac547bc6692fec812ff717f0d2e204dc412b7e50a5858220016c272",
+  "cases": [
+    {
+      "case_id": "baseline",
+      "fixture": "baseline.json",
+      "fixture_sha256": "316efbd2390026d4338183d972204fd35e97c8020be1ce5fe56cec56cac506fa",
+      "fragments": 4,
+      "visible_sha256": "ab837d5d460507d1c10b66f0f7e006a7f76cf292814fd7cfe14cc44e03b4abc9"
+    },
+    {
+      "case_id": "clockwise",
+      "fixture": "clockwise.json",
+      "fixture_sha256": "eda8504160e5451b255146f88480cd3a5e8230f72f6113681059266529593148",
+      "fragments": 4,
+      "visible_sha256": "ab837d5d460507d1c10b66f0f7e006a7f76cf292814fd7cfe14cc44e03b4abc9"
+    },
+    {
+      "case_id": "translated",
+      "fixture": "translated.json",
+      "fixture_sha256": "d42e25111b0a2e812f254fbb96542c29b30596f197d023c8b11200e3f78f9c07",
+      "fragments": 4,
+      "visible_sha256": "d69403b465282d5b17befc4bf2185fb997188a91453a39f4d7cd915a1e500c6c"
+    },
+    {
+      "case_id": "window_boundary",
+      "fixture": "window_boundary.json",
+      "fixture_sha256": "1d65cbfc5b492b929afdb4ab2cf48ce83a9da5e1118cf01949be1493a4aee340",
+      "fragments": 28,
+      "visible_sha256": "684fd0d63d8dc0af90c5090cf79236f0ae7724e454245ab26de0f3d36bfc5551"
+    },
+    {
+      "case_id": "fractional_geometry",
+      "fixture": "fractional_geometry.json",
+      "fixture_sha256": "e8b9496cb37550be2d3814925009dd6cf1efa004ddd6d9720f58bf71ede1673a",
+      "fragments": 17,
+      "visible_sha256": "07e1daaa81b3ddd5eebe53d0c3d070d729f8f3348adf28c0df4f2e3f59c44a76"
+    },
+    {
+      "case_id": "fractional_color",
+      "fixture": "fractional_color.json",
+      "fixture_sha256": "08a014b9817d9c8ec49e1be5f87e628044db0aa4aacb2781b8313b2ec7fd84cd",
+      "fragments": 4,
+      "visible_sha256": "e0b9a3bf4d0991c4318bcd53f2f2bde38bf1f851412023d3b22970f52d76658d"
+    }
+  ]
+}

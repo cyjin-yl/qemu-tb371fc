@@ -1,0 +1,81 @@
+{
+  "dsi_irq_injected": false,
+  "error": "Traceback (most recent call last):\n  File \"/work/c9di15a/source/tb371fc/tests/test_dsi_host_legacy_reset.py\", line 132, in main\n    report['profiles'].append(exercise(args, legacy))\n                              ~~~~~~~~^^^^^^^^^^^^^^\n  File \"/work/c9di15a/source/tb371fc/tests/test_dsi_host_legacy_reset.py\", line 69, in exercise\n    reset_attempt(r, bank, legacy)\n    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/work/c9di15a/source/tb371fc/tests/test_dsi_host_legacy_reset.py\", line 30, in reset_attempt\n    assert r.hread(bank, RESET) == int(accepted), (bank, accepted)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: (0, True)\n",
+  "frames_attested": 0,
+  "guest_cpu_executed": false,
+  "helper_sha256": "95584b7a1167c1ca420c3a9478b40e6c2c9037d7fd3206871c1a6f5aed95e102",
+  "migration_executed": false,
+  "passed": false,
+  "phy_ready_injected": false,
+  "processes": [
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 1,
+        "device_mmio": 0,
+        "host_mmio_writes": 4,
+        "memory": 37,
+        "packet_ram_writes": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 40,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 468
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 163
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "legacy-globals",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 367549,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 73,
+          "complete_after_actual_wait": true,
+          "sha256": "4982ffc0e796834b47a32c7cb78960a1cba053b59f1d833c2be5ff3953a35964"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    }
+  ],
+  "profiles": [],
+  "qemu_sha256": "8581807bf459ecefcd832bec076f907bc6c265bb96b5b0db38597099bbf5f52c",
+  "schema": "tb371fc-dsi-legacy-reset-policy-v1",
+  "snapshot_executed": false,
+  "test_sha256": "9a9958f3857f4095eafdbfce80c64685f5d4331a2651280b165b5e0fbaf661e1"
+}

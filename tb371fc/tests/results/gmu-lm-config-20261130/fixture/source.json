@@ -1,0 +1,52 @@
+{
+  "kind": "explicit caller-supplied diagnostic initial state",
+  "silicon_reset_values_observed": false,
+  "firmware_recognizes_sentinels": true,
+  "recognition_does_not_establish_hardware_reset": true,
+  "generation": "struct.pack(\"<6I\", 0, 0, 0, 0xffffffff, 0xffffffff, 0xffffffff)",
+  "bytes": 24,
+  "sha256": "5b786102982eaf11f4ca28f1e83c3ccc6b7ae5e3cf0d3d47cfa3c8161569380e",
+  "base_commit": "3142cebdd40c6b53e89eb9d26d572f73eeb764e1",
+  "external_inputs": {
+    "firmware": {
+      "path": "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_gmu.bin",
+      "sha256": "df79fa8482fcc7587bb239b9c9e2b24bce4729893b990fe3f82b30da8175b01c",
+      "expected_sha256": "df79fa8482fcc7587bb239b9c9e2b24bce4729893b990fe3f82b30da8175b01c",
+      "bytes": 41548
+    },
+    "hfi": {
+      "path": "/work/native-gmu-cf805-20261129/hfi-startup-commands.bin",
+      "sha256": "6e30089f8ad228a5f67fe21687644c1d30914dd82b6af08df879d2a445e3a6ae",
+      "expected_sha256": "6e30089f8ad228a5f67fe21687644c1d30914dd82b6af08df879d2a445e3a6ae",
+      "bytes": 1000
+    },
+    "cmd_db": {
+      "path": "/work/aop-stable-vrm-0a68/stable-vrm.bin",
+      "sha256": "636e1a3fb11c28cec128241f128aabf196bb78c6de60f1ad18501e1ad7da180a",
+      "expected_sha256": "636e1a3fb11c28cec128241f128aabf196bb78c6de60f1ad18501e1ad7da180a",
+      "bytes": 131072
+    },
+    "qemu": {
+      "path": "/work/gmu1130/qemu-system-aarch64-lm002",
+      "sha256": "62b0c367cb28907753b250ac9310997658082c9961ea05734981700d0ea5beaf",
+      "expected_sha256": "62b0c367cb28907753b250ac9310997658082c9961ea05734981700d0ea5beaf",
+      "bytes": 69966992
+    },
+    "lm_config_initial_state": {
+      "path": "/work/gmu1130/lm-unconfigured-diagnostic.bin",
+      "sha256": "5b786102982eaf11f4ca28f1e83c3ccc6b7ae5e3cf0d3d47cfa3c8161569380e",
+      "bytes": 24,
+      "words": [
+        "0x00000000",
+        "0x00000000",
+        "0x00000000",
+        "0xffffffff",
+        "0xffffffff",
+        "0xffffffff"
+      ],
+      "provenance": "caller-supplied conditional diagnostic initial state",
+      "silicon_reset_values_observed": false
+    }
+  },
+  "cmd_db_qualification": "conditional reconstruction from original AOP allocator; not captured live command-db RAM"
+}

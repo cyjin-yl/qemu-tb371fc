@@ -1,0 +1,240 @@
+{
+  "schema": "adreno-a650-independent-frontend-review-v1",
+  "scope": "Only three discriminating authored-AFUC combinations against the integrated QEMU; no production source edits and no additional hardware claims.",
+  "summary": {
+    "passed": true,
+    "cases": [
+      {
+        "name": "draw-control-read-fails-closed",
+        "passed": true
+      },
+      {
+        "name": "reserved-descriptor-preserves-prefix",
+        "passed": true
+      },
+      {
+        "name": "label-keeps-published-draw-pending",
+        "passed": true
+      }
+    ],
+    "qemu_sha256": "b3f3d9a65d2a7c0e939adc51676e4d8c3ff7ab933858e74c44cc188e4e554e16",
+    "script_sha256": "74995d8811e1770e8df9d44b09eb7c18cbdf65e38c0e9959f796db23819c6f5f"
+  },
+  "raw_cases": [
+    {
+      "result_sha256": "0506bffc2615df373df0ae22ab982ef99c10eaee5a571761b1be21fce2a03af1",
+      "result": {
+        "name": "draw-control-read-fails-closed",
+        "passed": true,
+        "scope": "authored native AFUC front-end ordering/error checks",
+        "command": [
+          "/work/dbd0-gpu-20261130/build001/qemu-system-aarch64",
+          "-M",
+          "tb371fc,eud-reference=off",
+          "-accel",
+          "tcg,thread=single",
+          "-m",
+          "128M",
+          "-smp",
+          "8",
+          "-S",
+          "-display",
+          "none",
+          "-serial",
+          "null",
+          "-monitor",
+          "none",
+          "-qtest",
+          "unix:/work/gcr1130/draw-control-read-fails-closed/vm/qtest,server=on,wait=off",
+          "-qtest-log",
+          "/dev/null",
+          "-qmp",
+          "unix:/work/gcr1130/draw-control-read-fails-closed/vm/qmp,server=on,wait=off",
+          "-device",
+          "loader,file=/work/gcr1130/draw-control-read-fails-closed/smc-mailbox.bin,addr=0x80200000,cpu-num=0,force-raw=on",
+          "-d",
+          "in_asm,unimp,guest_errors",
+          "-D",
+          "/work/gcr1130/draw-control-read-fails-closed/vm/tcg.log"
+        ],
+        "observed": {
+          "frontend-draw-words": 0,
+          "frontend-issued-draws": 0,
+          "frontend-skipped-draws": 1,
+          "frontend-sequence": 1,
+          "firmware-steps": 4,
+          "firmware-pc": 3,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 0,
+          "raster-color-bytes": 0,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "sp-dispatches": 0,
+          "context-rollovers": 0
+        },
+        "registers": {
+          "0x9e0b": 57345,
+          "0x9e0c": 57346,
+          "0x9e0d": 57347
+        },
+        "cp_interrupt": 2,
+        "rbbm_interrupt": 512,
+        "rbbm_busy": 8388612
+      },
+      "qemu_diagnostic_logs": [
+        {
+          "path": "vm/qemu.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "result_sha256": "ff9ce0115672e2e4fd63baa34ba312b5c3ca2f4fbcc19a540f263a88a2e7da75",
+      "result": {
+        "name": "reserved-descriptor-preserves-prefix",
+        "passed": true,
+        "scope": "authored native AFUC front-end ordering/error checks",
+        "command": [
+          "/work/dbd0-gpu-20261130/build001/qemu-system-aarch64",
+          "-M",
+          "tb371fc,eud-reference=off",
+          "-accel",
+          "tcg,thread=single",
+          "-m",
+          "128M",
+          "-smp",
+          "8",
+          "-S",
+          "-display",
+          "none",
+          "-serial",
+          "null",
+          "-monitor",
+          "none",
+          "-qtest",
+          "unix:/work/gcr1130/reserved-descriptor-preserves-prefix/vm/qtest,server=on,wait=off",
+          "-qtest-log",
+          "/dev/null",
+          "-qmp",
+          "unix:/work/gcr1130/reserved-descriptor-preserves-prefix/vm/qmp,server=on,wait=off",
+          "-device",
+          "loader,file=/work/gcr1130/reserved-descriptor-preserves-prefix/smc-mailbox.bin,addr=0x80200000,cpu-num=0,force-raw=on",
+          "-d",
+          "in_asm,unimp,guest_errors",
+          "-D",
+          "/work/gcr1130/reserved-descriptor-preserves-prefix/vm/tcg.log"
+        ],
+        "observed": {
+          "frontend-draw-words": 0,
+          "frontend-issued-draws": 0,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 0,
+          "firmware-steps": 12,
+          "firmware-pc": 11,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 0,
+          "raster-color-bytes": 0,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "sp-dispatches": 0,
+          "context-rollovers": 0
+        },
+        "registers": {
+          "0x883": 48879,
+          "0x884": 43690,
+          "0x885": 48059
+        },
+        "cp_interrupt": 2,
+        "rbbm_interrupt": 512,
+        "rbbm_busy": 8388612
+      },
+      "qemu_diagnostic_logs": [
+        {
+          "path": "vm/qemu.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "result_sha256": "2b003fb444c3dab9ade4afe8b2d445639be5ede24002cf714b01526b36e8b760",
+      "result": {
+        "name": "label-keeps-published-draw-pending",
+        "passed": true,
+        "scope": "authored native AFUC front-end ordering/error checks",
+        "command": [
+          "/work/dbd0-gpu-20261130/build001/qemu-system-aarch64",
+          "-M",
+          "tb371fc,eud-reference=off",
+          "-accel",
+          "tcg,thread=single",
+          "-m",
+          "128M",
+          "-smp",
+          "8",
+          "-S",
+          "-display",
+          "none",
+          "-serial",
+          "null",
+          "-monitor",
+          "none",
+          "-qtest",
+          "unix:/work/gcr1130/label-keeps-published-draw-pending/vm/qtest,server=on,wait=off",
+          "-qtest-log",
+          "/dev/null",
+          "-qmp",
+          "unix:/work/gcr1130/label-keeps-published-draw-pending/vm/qmp,server=on,wait=off",
+          "-device",
+          "loader,file=/work/gcr1130/label-keeps-published-draw-pending/smc-mailbox.bin,addr=0x80200000,cpu-num=0,force-raw=on",
+          "-d",
+          "in_asm,unimp,guest_errors",
+          "-D",
+          "/work/gcr1130/label-keeps-published-draw-pending/vm/tcg.log"
+        ],
+        "observed": {
+          "frontend-draw-words": 3,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "firmware-steps": 54,
+          "firmware-pc": 54,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 0,
+          "raster-color-bytes": 0,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "sp-dispatches": 0,
+          "context-rollovers": 1
+        },
+        "registers": {
+          "0x9e0b": 57345,
+          "0x9e0c": 57346,
+          "0x9e0d": 57347
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 8388612
+      },
+      "qemu_diagnostic_logs": [
+        {
+          "path": "vm/qemu.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      ]
+    }
+  ],
+  "source_review_findings": [
+    "No confirmed false completion, failure-prefix loss, reserved-bit alias or new migration-state loss found within the reviewed changes.",
+    "Mode-3 callback failure leaves REG_WRITE_ADDR unadvanced and previously staged words intact.",
+    "PC_DRAW_CMD requires complete/published staged descriptor; WAIT_INPUT keeps pending words busy.",
+    "Draw-control skips and LABEL set sp_state_used, so the existing pre-save refusal covers new state.",
+    "No assumption that skip accounting must require an idle pipeline; retained descriptor state is not completion."
+  ],
+  "reproduce": "PYTHONPATH=/work/qemu-native-adreno-cf805-001/tb371fc/tests python3 tb371fc/tests/test_adreno_a650_frontend_review.py --qemu /work/dbd0-gpu-20261130/build001/qemu-system-aarch64 --out /work/gcr1130-repeat"
+}

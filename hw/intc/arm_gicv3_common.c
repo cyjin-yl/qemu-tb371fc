@@ -27,6 +27,7 @@
 #include "qemu/error-report.h"
 #include "hw/core/cpu.h"
 #include "hw/core/irq.h"
+#include "hw/intc/arm_gicv3.h"
 #include "hw/intc/arm_gicv3_common.h"
 #include "hw/core/qdev-properties.h"
 #include "migration/vmstate.h"
@@ -88,6 +89,10 @@ static int gicv3_post_load(void *opaque, int version_id)
     GICv3State *s = (GICv3State *)opaque;
     ARMGICv3CommonClass *c = ARM_GICV3_COMMON_GET_CLASS(s);
 
+    if (s->wakeup_reference != s->wakeup_received) {
+        error_report("Incoming GIC WakeRequest profile mismatch");
+        return -EINVAL;
+    }
     gicv3_gicd_no_migration_shift_bug_post_load(s);
 
     for (int i = 0; i < s->num_cpu; i++) {
@@ -210,6 +215,10 @@ static int gicv3_cpu_wake_request_loaded(void *opaque, int version_id)
 {
     GICv3CPUState *cs = opaque;
 
+    if (!cs->parent_wake_request || cs->wake_request_seen) {
+        error_report("GICv3: unexpected or duplicate incoming WakeRequest state");
+        return -EINVAL;
+    }
     cs->wake_request_seen = true;
     return 0;
 }
@@ -268,6 +277,8 @@ static int gicv3_pre_load(void *opaque)
 {
     GICv3State *cs = opaque;
 
+    cs->wakeup_received = false;
+
    /*
     * The gicd_no_migration_shift_bug flag is used for migration compatibility
     * for old version QEMU which may have the GICD bmp shift bug under KVM mode.
@@ -320,6 +331,35 @@ const VMStateDescription vmstate_gicv3_gicd_nmi = {
     }
 };
 
+static bool gicv3_wakeup_needed(void *opaque)
+{
+    return ((GICv3State *)opaque)->wakeup_reference;
+}
+
+static int gicv3_wakeup_loaded(void *opaque, int version_id)
+{
+    GICv3State *s = opaque;
+
+    if (!s->wakeup_reference || s->wakeup_received) {
+        error_report("Incoming GIC WakeRequest profile mismatch");
+        return -EINVAL;
+    }
+    s->wakeup_received = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_gicv3_wakeup = {
+    .name = "arm_gicv3/wakeup-reference",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = gicv3_wakeup_needed,
+    .post_load = gicv3_wakeup_loaded,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(wakeup_profile, GICv3State),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_gicv3 = {
     .name = "arm_gicv3",
     .version_id = 1,
@@ -350,6 +390,7 @@ static const VMStateDescription vmstate_gicv3 = {
         &vmstate_gicv3_gicd_no_migration_shift_bug,
         &vmstate_gicv3_gicd_nmi,
         &vmstate_gicv3_hvf,
+        &vmstate_gicv3_wakeup,
         NULL
     }
 };
@@ -420,6 +461,13 @@ static void arm_gicv3_common_realize(DeviceState *dev, Error **errp)
 {
     GICv3State *s = ARM_GICV3_COMMON(dev);
     int i, rdist_capacity, cpuidx;
+
+    if (s->wakeup_reference &&
+        !object_dynamic_cast(OBJECT(s), TYPE_ARM_GICV3)) {
+        error_setg(errp, "wakeup-reference requires the emulated GICv3");
+        return;
+    }
+    s->wakeup_profile = s->wakeup_reference ? 2 : 0;
 
     /*
      * This GIC device supports only revisions 3 and 4. The GICv1/v2
@@ -655,6 +703,7 @@ static const Property arm_gicv3_common_properties[] = {
     DEFINE_PROP_UINT32("num-irq", GICv3State, num_irq, 32),
     DEFINE_PROP_UINT32("revision", GICv3State, revision, 3),
     DEFINE_PROP_BOOL("has-lpi", GICv3State, lpi_enable, 0),
+    DEFINE_PROP_BOOL("wakeup-reference", GICv3State, wakeup_reference, false),
     DEFINE_PROP_BOOL("has-nmi", GICv3State, nmi_support, 0),
     DEFINE_PROP_BOOL("has-security-extensions", GICv3State, security_extn, 0),
     DEFINE_PROP_UINT32("maintenance-interrupt-id", GICv3State, maint_irq, 0),

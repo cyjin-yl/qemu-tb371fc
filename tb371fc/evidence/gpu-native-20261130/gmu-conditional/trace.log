@@ -1,0 +1,166 @@
+Loaded reset SP 0x0 PC 0x0 from vector table
+Loaded reset SP 0x0 PC 0x0 from vector table
+tb371fc-gmu: disabled LM configuration reg=0x1f966 value=0x00000000 pc=0x00000000
+tb371fc-gmu: disabled LM configuration reg=0x1f967 value=0x00000000 pc=0x00000000
+tb371fc-gmu: disabled LM configuration reg=0x1f968 value=0x00000000 pc=0x00000000
+tb371fc-gmu: disabled LM configuration reg=0x1f969 value=0xffffffff pc=0x00000000
+tb371fc-gmu: disabled LM configuration reg=0x1f96a value=0xffffffff pc=0x00000000
+tb371fc-gmu: disabled LM configuration reg=0x1f96b value=0xffffffff pc=0x00000000
+Loaded reset SP 0x10007f80 PC 0x11 from vector table
+tb371fc-gmu: CM3 reset released pc=0x00000010 sp=0x10007f80
+tb371fc-gmu: coherent cache command reg=0x1f405 value=0x3 completed count=1 pc=0x00001eb8
+tb371fc-gmu: coherent cache command reg=0x1f404 value=0x3 completed count=2 pc=0x00001f1c
+tb371fc-gmu: firmware status reg=0x1f980 value=0x00000000 pc=0x00002748
+tb371fc-gmu: A650 CX interrupt routing configured pc=0x00001e34
+tb371fc-gmu: coherent cache command reg=0x1f402 value=0x1 completed count=3 pc=0x0000199e
+tb371fc-gmu: coherent cache command reg=0x1f402 value=0x5 completed count=4 pc=0x0000199e
+tb371fc-gmu: coherent cache command reg=0x1f402 value=0x9 completed count=5 pc=0x0000199e
+tb371fc-gmu: coherent cache command reg=0x1f402 value=0xd completed count=6 pc=0x0000199e
+tb371fc-gmu: coherent cache command reg=0x1f402 value=0x11 completed count=7 pc=0x0000199e
+tb371fc-gmu: coherent cache command reg=0x1f402 value=0x15 completed count=8 pc=0x0000199e
+tb371fc-gmu: coherent cache command reg=0x1f402 value=0x35 completed count=16 pc=0x0000199e
+tb371fc-gmu: coherent cache command reg=0x1f402 value=0x75 completed count=32 pc=0x0000199e
+tb371fc-gmu: coherent cache command reg=0x1f402 value=0xf5 completed count=64 pc=0x0000199e
+tb371fc-gmu: firmware status reg=0x1f980 value=0x00000001 pc=0x000064d2
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 14
+...loading from element 14 of non-secure vector table at 0x238
+...loaded new PC 0x509
+Taking exception 8 [QEMU v7M exception exit] on CPU 0
+Exception return: magic PC fffffffd previous exception 14
+M profile return from interrupt with misaligned PC is UNPREDICTABLE on v7M
+...successful exception return
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 14
+...loading from element 14 of non-secure vector table at 0x238
+...loaded new PC 0x509
+Taking exception 8 [QEMU v7M exception exit] on CPU 0
+Exception return: magic PC fffffffd previous exception 14
+...successful exception return
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 14
+...loading from element 14 of non-secure vector table at 0x238
+...loaded new PC 0x509
+Taking exception 8 [QEMU v7M exception exit] on CPU 0
+Exception return: magic PC fffffffd previous exception 14
+...successful exception return
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 14
+...loading from element 14 of non-secure vector table at 0x238
+...loaded new PC 0x509
+Taking exception 8 [QEMU v7M exception exit] on CPU 0
+Exception return: magic PC fffffffd previous exception 14
+M profile return from interrupt with misaligned PC is UNPREDICTABLE on v7M
+...successful exception return
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 14
+...loading from element 14 of non-secure vector table at 0x238
+...loaded new PC 0x509
+Taking exception 8 [QEMU v7M exception exit] on CPU 0
+Exception return: magic PC fffffffd previous exception 14
+...successful exception return
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 14
+...loading from element 14 of non-secure vector table at 0x238
+...loaded new PC 0x509
+Taking exception 8 [QEMU v7M exception exit] on CPU 0
+Exception return: magic PC fffffffd previous exception 14
+...successful exception return
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 14
+...loading from element 14 of non-secure vector table at 0x238
+...loaded new PC 0x509
+Taking exception 8 [QEMU v7M exception exit] on CPU 0
+Exception return: magic PC fffffffd previous exception 14
+...successful exception return
+tb371fc-gmu: firmware status reg=0x1f81c value=0x00000100 pc=0x00008cb2
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 14
+...loading from element 14 of non-secure vector table at 0x238
+...loaded new PC 0x509
+Taking exception 8 [QEMU v7M exception exit] on CPU 0
+Exception return: magic PC fffffffd previous exception 14
+M profile return from interrupt with misaligned PC is UNPREDICTABLE on v7M
+...successful exception return
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 52
+...loading from element 52 of non-secure vector table at 0x2d0
+...loaded new PC 0x2a91
+tb371fc-gmu: coherent read-buffer invalidation pc=0x00001f82
+tb371fc-gmu: coherent read-buffer invalidation pc=0x00001f82
+Taking exception 8 [QEMU v7M exception exit] on CPU 0
+Exception return: magic PC fffffffd previous exception 52
+...successful exception return
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 52
+...loading from element 52 of non-secure vector table at 0x2d0
+...loaded new PC 0x2a91
+tb371fc-gmu: coherent read-buffer invalidation pc=0x00001f82
+tb371fc-gmu: coherent read-buffer invalidation pc=0x00001f82
+Taking exception 8 [QEMU v7M exception exit] on CPU 0
+Exception return: magic PC fffffffd previous exception 52
+...successful exception return
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 52
+...loading from element 52 of non-secure vector table at 0x2d0
+...loaded new PC 0x2a91
+tb371fc-gmu: coherent read-buffer invalidation pc=0x00001f82
+tb371fc-gmu: coherent read-buffer invalidation pc=0x00001f82
+Taking exception 8 [QEMU v7M exception exit] on CPU 0
+Exception return: magic PC fffffffd previous exception 52
+...successful exception return
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 52
+...loading from element 52 of non-secure vector table at 0x2d0
+...loaded new PC 0x2a91
+tb371fc-gmu: coherent read-buffer invalidation pc=0x00001f82
+tb371fc-gmu: coherent read-buffer invalidation pc=0x00001f82
+Taking exception 8 [QEMU v7M exception exit] on CPU 0
+Exception return: magic PC fffffffd previous exception 52
+...successful exception return
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 52
+...loading from element 52 of non-secure vector table at 0x2d0
+...loaded new PC 0x2a91
+tb371fc-gmu: coherent read-buffer invalidation pc=0x00001f82
+tb371fc-gmu: coherent read-buffer invalidation pc=0x00001f82
+Taking exception 8 [QEMU v7M exception exit] on CPU 0
+Exception return: magic PC fffffffd previous exception 52
+...successful exception return
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 52
+...loading from element 52 of non-secure vector table at 0x2d0
+...loaded new PC 0x2a91
+tb371fc-gmu: coherent read-buffer invalidation pc=0x00001f82
+tb371fc-gmu: coherent read-buffer invalidation pc=0x00001f82
+Taking exception 8 [QEMU v7M exception exit] on CPU 0
+Exception return: magic PC fffffffd previous exception 52
+...successful exception return
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 52
+...loading from element 52 of non-secure vector table at 0x2d0
+...loaded new PC 0x2a91
+tb371fc-gmu: coherent read-buffer invalidation pc=0x00001f82
+tb371fc-gmu: coherent read-buffer invalidation pc=0x00001f82
+Taking exception 8 [QEMU v7M exception exit] on CPU 0
+Exception return: magic PC fffffffd previous exception 52
+...successful exception return
+Taking exception 5 [IRQ] on CPU 0
+...taking pending nonsecure exception 52
+...loading from element 52 of non-secure vector table at 0x2d0
+...loaded new PC 0x2a91
+tb371fc-gmu: coherent read-buffer invalidation pc=0x00001f82
+tb371fc-gmu: disabled LM configuration reg=0x1f966 value=0x0001000c pc=0x00007a02
+tb371fc-gmu: disabled LM configuration reg=0x1f967 value=0x000c1606 pc=0x00007a1a
+tb371fc-gmu: disabled LM configuration reg=0x1f968 value=0x00000000 pc=0x00007a26
+tb371fc-gmu: disabled LM configuration reg=0x1f969 value=0x07060706 pc=0x00007a40
+tb371fc-gmu: disabled LM configuration reg=0x1f96a value=0x07a108a7 pc=0x00007a5a
+tb371fc-gmu: disabled LM configuration reg=0x1f96b value=0xffffffff pc=0x00007a6c
+tb371fc-gmu: unsupported CM3 read reg=0x1f8d0 host=0x3d7e340 value=0x0 pc=0x00006b7a
+Taking exception 4 [Data Abort] on CPU 0
+...at fault address 0x1807e340
+...with CFSR.PRECISERR and BFAR 0x1807e340
+...taking pending nonsecure exception 5
+...loading from element 5 of non-secure vector table at 0x214
+...loaded new PC 0x4a1
+NVIC: Bad read offset 0xf00

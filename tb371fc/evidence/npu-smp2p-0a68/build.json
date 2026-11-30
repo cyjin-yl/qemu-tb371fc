@@ -1,0 +1,70 @@
+{
+  "schema": "tb371fc-npu-incremental-build-v1",
+  "base_commit": "f8fae28e55ce44a264593337aee103ec7c197593",
+  "objects": [
+    {
+      "source": "hw/misc/qcom-ipcc.c",
+      "source_sha256": "47a9dd3d3430b74791499d765b4b777aea287e92db7b1ee4187d6891430afca8",
+      "object": "/work/qemu-npu-smp2p-0a68/objects01/qcom-ipcc.c.o",
+      "object_sha256": "865d4e6167b79418d7a9b959e4c13e9bd8d8e8deaebe60a6e7aa5002d735ee0d",
+      "seconds": 71.3474376470549
+    },
+    {
+      "source": "hw/misc/qcom-smem-handoff.c",
+      "source_sha256": "4c078131c40143c477724d224339afc52274d65f62c7d38bf4792ff13ceb4ea3",
+      "object": "/work/qemu-npu-smp2p-0a68/objects01/qcom-smem-handoff.c.o",
+      "object_sha256": "a8760c0b5a5dc4485cd1afd3438ea3c5079da986ee1d5f1aa77d748a2d884e93",
+      "seconds": 122.4922138749971
+    },
+    {
+      "source": "hw/misc/qcom-sm8250-gcc.c",
+      "source_sha256": "7f62ff6a6ba80f7297b19a72580a11c420d75a9fe3c791dcdb4ed056888467df",
+      "object": "/work/qemu-npu-smp2p-0a68/objects02/qcom-sm8250-gcc.c.o",
+      "object_sha256": "54908fa2975f005eb3b35f55a3d6243181efaa8b31c2bf0b503d52fbc435d0e4",
+      "seconds": 107.76375916099641
+    },
+    {
+      "source": "hw/misc/qcom-npu-smp2p.c",
+      "source_sha256": "a45a07c764efc6d100b7469c76c37cf87c04562ba113770c354851b131d11d9e",
+      "object": "/work/qemu-npu-smp2p-0a68/objects02/qcom-npu-smp2p.c.o",
+      "object_sha256": "302ae5b18756f35320f24031d7ce45b1850f08c630d8aa4dd9cf9c1c5581b0c9",
+      "seconds": 43.477903069986496
+    },
+    {
+      "source": "hw/misc/qcom-npu-gdsc.c",
+      "source_sha256": "827d66f41ed7efe7810ada3d065f5f3855614c60b6dc9c86b07d2153e32ef020",
+      "object": "/work/qemu-npu-smp2p-0a68/objects02/qcom-npu-gdsc.c.o",
+      "object_sha256": "9d82bf363b668de7e7fbf93708fafdf590eb97daa18e7c8a081650226d9659ac",
+      "seconds": 7.226767782995012
+    },
+    {
+      "source": "hw/misc/qcom-sm8250-npucc.c",
+      "source_sha256": "2ca71e915c73c02b353468e72c60b3a79a6fdf250a663b1a72edbd6d1406c863",
+      "object": "/work/qemu-npu-smp2p-0a68/objects02/qcom-sm8250-npucc.c.o",
+      "object_sha256": "75aa5684199fd4fb9420d83bbd1adb79890ea8b66d9d06f30bbc398a26fd4c60",
+      "seconds": 0.569813009002246
+    },
+    {
+      "source": "hw/arm/lenovo-tb371fc.c",
+      "source_sha256": "e783b6719ce17dfe710829d64fe297e29c94f3c094f4de5ae8a3ed7c2702568e",
+      "object": "/work/qemu-npu-smp2p-0a68/objects03/lenovo-tb371fc.c.o",
+      "object_sha256": "77ef2cc115b006013756f47944399f8d8e812d6b8109598750a22a66fea721b0",
+      "seconds": 35.29882272903342
+    }
+  ],
+  "gcc_data_sha256": "b7dcbaff6c4fb0da76f921fedca027e7e526e97f1834e5aae3c83acde68eacd1",
+  "gcc_header_sha256": "e7b2447f4a9902156fc1b999f7d672311101da1a8627d93fe559c6ea69e1ee83",
+  "generator_sha256": "38cf7cbffff837e753e49ecfa9fc4c5ab4b5380b8af5bba9cad9a1b5f39d03e5",
+  "base_link_receipt": "/work/qemu-docbulk-gpu-0a68/link-result06.json",
+  "base_link_receipt_sha256": "15bdc0dc2a4005364ba73ca47628046cecaf3f20d14783716c1a547b6c85a407",
+  "input_count": 536,
+  "changed_inputs": [],
+  "link_returncode": 0,
+  "link_seconds": 182.51576578896493,
+  "qemu_sha256": "232d5048d60001c31d6993842ef7074a9d24936eccd8b7cd997f5b7769b6f932",
+  "full_clean_build": false,
+  "guest_cpu_executed": false,
+  "npu_firmware_executed": false,
+  "physical_frequency_or_alias_measured": false,
+  "scope": "Incremental six-object override of recorded GPU-v6 link inputs, plus one newly added peer object; source and object hashes checked before commit. Full integration and native boot are separate gates."
+}

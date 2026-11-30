@@ -1,0 +1,731 @@
+{
+  "schema": "tb371fc-native08-pr47-linux-observation-v1",
+  "started_utc": "2026-11-30T04:36:12.741172+00:00",
+  "public_evidence_commit": "5a45398b8871a52ef03ff6e43a1fbdfb98163d30",
+  "production": {
+    "build": 15,
+    "source_commit": "5aed42114869f2fc63906529ad12ba9572e37ba2",
+    "source_tree": "c78eefc42b027bf80697524f07f309de89df3388",
+    "qemu": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build15",
+    "sha256": "e9193a31b5722ac392327697a5629ec11e1cb54dce8e79aabe42ad27e051c106",
+    "size": 70560592,
+    "build_receipt": "/work/qemu-completeness-9811-r3/build15-result.json",
+    "build_receipt_sha256": "e2acf8ff0800d8c0df367ecf1843fea4d5a4a15054037e5590ad276ae69c1595",
+    "frozen_receipt": "/work/qemu-completeness-9811-r3/frozen-build15.json",
+    "frozen_receipt_sha256": "584e6c8fa8db54a28a421965a05e6bbf2530e9f727052d6fb25bac5a1308dc5d"
+  },
+  "argv": [
+    "/qemu/qemu-system-aarch64",
+    "-M",
+    "tb371fc,kernel-load-base=0xa0000000,rpmh-profile=reference,rpmh-boot-configured=on,aop-profile=reference-qdss-vote,smem-profile=reference-empty,hyp-timer-ppi=10,spmi-profile=reference,geni-i2c-enabled=on,geni-i2c-native-se4=on,prng-virtual=on,stm-legacy-devarch-reference=on,psci-cpuidle-reference=on,usb-reference=on,sde-rsc-init-reference=off,ktz8866-reference=on",
+    "-global",
+    "qcom-tcsr-mutex.boot-unlocked-reference=on",
+    "-accel",
+    "tcg,thread=multi",
+    "-m",
+    "8G",
+    "-smp",
+    "8",
+    "-display",
+    "none",
+    "-monitor",
+    "none",
+    "-nic",
+    "none",
+    "-serial",
+    "file:/out/runtime/serial.log",
+    "-no-reboot",
+    "-S",
+    "-qmp",
+    "unix:/tmp/qemu-native-9811-08/m,server=on,wait=off",
+    "-kernel",
+    "/inputs/Image",
+    "-initrd",
+    "/inputs/initrd.img",
+    "-dtb",
+    "/inputs/board.dtb",
+    "-append",
+    "console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait selinux=1 enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug",
+    "-drive",
+    "file=/inputs/rootfs.ext4,if=none,format=raw,id=stage2-root,snapshot=on",
+    "-device",
+    "ufs-lu,bus=ufs0,drive=stage2-root,lun=0",
+    "-d",
+    "guest_errors,unimp",
+    "-D",
+    "/out/runtime/mmio.log",
+    "-global",
+    "qcom-pdc.reference-version=0x20000",
+    "-global",
+    "qcom-refgen.boot-disabled-reference=on",
+    "-global",
+    "qcom-gpu-cx-gdsc.boot-collapsed-reference=on",
+    "-global",
+    "qcom-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-gpucc.enabled-reference=on",
+    "-global",
+    "qcom-noc-qos.enabled-reference=on",
+    "-global",
+    "qcom-smmuv500.enabled-reference=on",
+    "-global",
+    "qcom-smmuv500.reference-hw-version=0x02000000",
+    "-global",
+    "qcom-tsens24xx.enabled-reference=on",
+    "-global",
+    "qcom-tsens24xx.reference-boot-enable-mask=0xffff",
+    "-global",
+    "qcom-tsens24xx.reference-temperature-millicelsius=25000",
+    "-global",
+    "qcom-cpufreq-hw-epss.enabled-reference=on",
+    "-global",
+    "qcom-cpufreq-hw-epss.reference-boot-perf-index=0",
+    "-global",
+    "qcom-sm8250-rpmh.reference-wait-mask-reserved=on",
+    "-global",
+    "qcom-mdss-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-video-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dispcc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-videocc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dsi-pll.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dp-pll.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-llcc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-rpm-stats-offset.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-ddr-stats-offset.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-geni-hs.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-qce-bam.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-mdss-ubwc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-mdss-rsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-mdss-rsc.boot-handoff-awake=on",
+    "-global",
+    "qcom-sm8250-dispcc.lucid-status-reference=on",
+    "-global",
+    "qcom-sm8250-dsi-host.enabled-reference=on"
+  ],
+  "input_preflight": {
+    "inputs": {
+      "kernel": {
+        "path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+        "stat": {
+          "bytes": 41236488,
+          "mtime_ns": 1796007103784815349,
+          "ctime_ns": 1796007103784815349,
+          "device": 53,
+          "inode": 4744703
+        },
+        "fresh_full_hash": true,
+        "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859"
+      },
+      "initrd": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/initramfs-native-display.img",
+        "stat": {
+          "bytes": 32535916,
+          "mtime_ns": 1796008303691637776,
+          "ctime_ns": 1796008303691637776,
+          "device": 53,
+          "inode": 4750277
+        },
+        "fresh_full_hash": true,
+        "sha256": "ab1aa6e7747531cd4fdb12c37eb18b64d91fdeb7c72f48440ccb2f364d9e42ff"
+      },
+      "dtb": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+        "stat": {
+          "bytes": 126965,
+          "mtime_ns": 1795930675277548563,
+          "ctime_ns": 1795930675277548563,
+          "device": 53,
+          "inode": 4440803
+        },
+        "fresh_full_hash": true,
+        "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+      },
+      "rootfs": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/fedora45-native-display.ext4",
+        "stat": {
+          "bytes": 4294967296,
+          "mtime_ns": 1796008322540690102,
+          "ctime_ns": 1796008322540690102,
+          "device": 53,
+          "inode": 4752210
+        },
+        "fresh_full_hash": false,
+        "construction_receipt_sha256": "367d2feee318e908dd45d7a6465fd66e12c4a905618ff4eee0194b38b3c83b11",
+        "content_hash_source": "PR47 media-result.json; no new root payload read"
+      }
+    },
+    "rootfs_fresh_full_hash": false,
+    "media_receipt_sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713",
+    "checked_epoch": 1796013356.475281
+  },
+  "rootfs_hash_is_historical": true,
+  "guest_inputs_parsed": false,
+  "input_hash_provenance": {
+    "kind": "current-native-display-media-construction",
+    "media_receipt": {
+      "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/media-result.json",
+      "bytes": 13236,
+      "sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713",
+      "stat": {
+        "device": 53,
+        "inode": 4752853,
+        "bytes": 13236,
+        "mtime_ns": 1796008332962271931,
+        "ctime_ns": 1796008332962271931
+      }
+    },
+    "media_started_utc": "2026-11-30T03:11:32.213685+00:00",
+    "media_finished_utc": "2026-11-30T03:12:12.962638+00:00",
+    "reviewed_recipe_sha256": "53354a2ceb186308c4ae4596f90e6ab8a47e6d8621c2916ba57bc1ea6ec90efa",
+    "reviewed_whitelist_sha256": "05ba45b3633167f7f02b760587123cb6550a472ab79801effe12cd48b59d0352",
+    "kernel_build_sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b",
+    "bootstrap_build_sha256": "7e77943cf5593954552b0c694b1e6cb6197634bbe15c11d74aecc96aa8ad0bb5",
+    "preflight_full_input_hashes": false,
+    "note": "Input digests come from this completed media construction. Preflight hashes only small metadata/source files and compares fresh input stats; it does not read input payloads."
+  },
+  "root_payload_rehashed_by_this_run": false,
+  "cont_requested": 1,
+  "cont_acknowledged": 1,
+  "stop_reason": "observation-deadline",
+  "milestones": {
+    "linux_banner": {
+      "line": "[    0.000000] Linux version 6.12.114-tb371fc-research7-rpmh-clock (root@tb371fc-ssd-builder) (Debian clang version 19.1.7 (3+b1), Debian LLD 19.1.7) #1 SMP PREEMPT Mon Nov 30 02:49:59 UTC 2026",
+      "wall_since_cont": 23.173917442036327
+    },
+    "early_suppliers_complete": {
+      "line": "[   12.011955] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=11.379095 kmod_exit=0 enforcing=1",
+      "wall_since_cont": 23.72278314799769
+    },
+    "dsi_driver_seen": {
+      "line": "[   15.358289] msm_dsi ae96000.dsi: supply refgen not found, using dummy regulator",
+      "wall_since_cont": 24.228618712048046
+    },
+    "systemd_seen": {
+      "line": "[   15.618108] systemd[1]: Successfully loaded SELinux policy in 3.261644s.",
+      "wall_since_cont": 24.2304726280272
+    },
+    "multi_user_target": {
+      "line": "[  OK  ] Reached target multi-user.target - Multi-User System.",
+      "wall_since_cont": 147.90217102802126
+    },
+    "login_prompt": {
+      "line": "tb371fc-research7-vm login:",
+      "wall_since_cont": 150.41972818301292
+    }
+  },
+  "errors": [],
+  "diagnostic": {
+    "requested": false,
+    "errors": []
+  },
+  "forced_cleanup": false,
+  "terminate_sent": false,
+  "kill_sent": false,
+  "host_mmio_writes": false,
+  "host_irq_injection": false,
+  "qom_set": false,
+  "display_frame_verified": false,
+  "guest_boot_success_inferred_from_exit": false,
+  "strict_80_module_verifier": {
+    "requested": false,
+    "evaluated": false,
+    "passed": false,
+    "reason": "Exact PR47 argv uses its separately paired 84-built/24-initramfs-module media; no 80-module verifier is requested."
+  },
+  "cgroup": {
+    "memory.max": "10737418240",
+    "memory.swap.max": "0",
+    "cpu.max": "200000 100000",
+    "pids.max": "128"
+  },
+  "input_readonly_mounts": {
+    "kernel": true,
+    "initrd": true,
+    "dtb": true,
+    "rootfs": true
+  },
+  "owned_pid": 7,
+  "qemu_scheduling": {
+    "pid": 7,
+    "nice": 10,
+    "ionice_returncode": 0,
+    "ionice": "best-effort: prio 7",
+    "ionice_stderr": ""
+  },
+  "cpu_inventory": [
+    {
+      "thread-id": 12,
+      "qom-type": "cortex-a55-arm-cpu",
+      "props": {
+        "core-id": 0,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu0",
+      "cpu-index": 0,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 13,
+      "qom-type": "cortex-a55-arm-cpu",
+      "props": {
+        "core-id": 1,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu1",
+      "cpu-index": 1,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 14,
+      "qom-type": "cortex-a55-arm-cpu",
+      "props": {
+        "core-id": 2,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu2",
+      "cpu-index": 2,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 15,
+      "qom-type": "cortex-a55-arm-cpu",
+      "props": {
+        "core-id": 3,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu3",
+      "cpu-index": 3,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 16,
+      "qom-type": "cortex-a77-arm-cpu",
+      "props": {
+        "core-id": 4,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu4",
+      "cpu-index": 4,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 17,
+      "qom-type": "cortex-a77-arm-cpu",
+      "props": {
+        "core-id": 5,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu5",
+      "cpu-index": 5,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 18,
+      "qom-type": "cortex-a77-arm-cpu",
+      "props": {
+        "core-id": 6,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu6",
+      "cpu-index": 6,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 19,
+      "qom-type": "cortex-a77-arm-cpu",
+      "props": {
+        "core-id": 7,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/cpu7",
+      "cpu-index": 7,
+      "target": "aarch64"
+    },
+    {
+      "thread-id": 20,
+      "qom-type": "cortex-m3-arm-cpu",
+      "props": {},
+      "qom-path": "/machine/gmu/armv7m/cpu",
+      "cpu-index": 8,
+      "target": "aarch64"
+    }
+  ],
+  "block_devices": [
+    {
+      "device": "stage2-root",
+      "locked": false,
+      "removable": false,
+      "inserted": {
+        "iops_rd": 0,
+        "detect_zeroes": "off",
+        "active": true,
+        "image": {
+          "backing-image": {
+            "limits": {
+              "request-alignment": 1,
+              "min-mem-alignment": 1,
+              "opt-mem-alignment": 4096,
+              "max-iov": 1024
+            },
+            "virtual-size": 4294967296,
+            "filename": "/inputs/rootfs.ext4",
+            "format": "raw",
+            "actual-size": 718889472,
+            "dirty-flag": false
+          },
+          "limits": {
+            "write-zeroes-alignment": 65536,
+            "request-alignment": 1,
+            "min-mem-alignment": 1,
+            "discard-alignment": 65536,
+            "opt-mem-alignment": 4096,
+            "max-iov": 1024
+          },
+          "virtual-size": 4294967296,
+          "filename": "json:{\"backing\": {\"driver\": \"raw\", \"file\": {\"driver\": \"file\", \"filename\": \"/inputs/rootfs.ext4\"}}, \"driver\": \"qcow2\", \"file\": {\"driver\": \"file\", \"filename\": \"/tmp/qemu-native-9811-08/vl.SD5MZ3\"}}",
+          "cluster-size": 65536,
+          "format": "qcow2",
+          "actual-size": 200704,
+          "format-specific": {
+            "type": "qcow2",
+            "data": {
+              "compat": "1.1",
+              "compression-type": "zlib",
+              "lazy-refcounts": false,
+              "refcount-bits": 16,
+              "corrupt": false,
+              "extended-l2": false
+            }
+          },
+          "dirty-flag": false
+        },
+        "iops_wr": 0,
+        "ro": false,
+        "children": [
+          {
+            "node-name": "#block136",
+            "child": "backing"
+          },
+          {
+            "node-name": "#block543",
+            "child": "file"
+          }
+        ],
+        "node-name": "#block630",
+        "backing_file_depth": 1,
+        "drv": "qcow2",
+        "iops": 0,
+        "bps_wr": 0,
+        "write_threshold": 0,
+        "backing_file": "/inputs/rootfs.ext4",
+        "encrypted": false,
+        "bps": 0,
+        "bps_rd": 0,
+        "cache": {
+          "no-flush": true,
+          "direct": false,
+          "writeback": true
+        },
+        "file": "json:{\"backing\": {\"driver\": \"raw\", \"file\": {\"driver\": \"file\", \"filename\": \"/inputs/rootfs.ext4\"}}, \"driver\": \"qcow2\", \"file\": {\"driver\": \"file\", \"filename\": \"/tmp/qemu-native-9811-08/vl.SD5MZ3\"}}"
+      },
+      "qdev": "/machine/peripheral-anon/device[0]/scsi.0/ufs-scsi",
+      "type": "unknown"
+    }
+  ],
+  "initial_qom": {
+    "started_monotonic": 465001.409385499,
+    "atomic": false,
+    "qom": {
+      "/machine/dsi-host0": {
+        "enabled-reference": true,
+        "phase": 0,
+        "phy-ready": 0,
+        "power-known": 1,
+        "power-on": 0,
+        "completed-transfers": 0,
+        "successful-dma-bytes": 0,
+        "dma-faults": 0,
+        "bta-timeouts": 0,
+        "packets-transmitted": 0,
+        "wire-bytes-transmitted": 0,
+        "last-error": ""
+      },
+      "/machine/dsi-host1": {
+        "enabled-reference": true,
+        "phase": 0,
+        "phy-ready": 0,
+        "power-known": 1,
+        "power-on": 0,
+        "completed-transfers": 0,
+        "successful-dma-bytes": 0,
+        "dma-faults": 0,
+        "bta-timeouts": 0,
+        "packets-transmitted": 0,
+        "wire-bytes-transmitted": 0,
+        "last-error": ""
+      },
+      "/machine/dsi-pll": {
+        "enabled-reference": true,
+        "power-known": true,
+        "power-on": false,
+        "last-xo-period": 223696213333,
+        "bank0-pll-locked": false,
+        "bank0-digital-ready": false,
+        "bank0-config-complete": false,
+        "bank0-recipe-valid": false,
+        "bank0-configured-vco-hz": 0,
+        "bank0-active-vco-hz": 0,
+        "bank1-pll-locked": false,
+        "bank1-digital-ready": false,
+        "bank1-config-complete": false,
+        "bank1-recipe-valid": false,
+        "bank1-configured-vco-hz": 0,
+        "bank1-active-vco-hz": 0
+      },
+      "/machine/mdss-gdsc": {
+        "parent-known": true,
+        "parent-on": false,
+        "domain0.state-known": true,
+        "domain0.powered": false
+      },
+      "/machine/mdss-ubwc": {
+        "register-accessible": false,
+        "configuration-matches-sm8250": false,
+        "irq-level": false,
+        "child-level-bits": 0
+      }
+    },
+    "errors": [],
+    "finished_monotonic": 465001.446359131
+  },
+  "log_bytes_at_stop": 293580,
+  "stop_requested_wall_since_cont": 240.24761776800733,
+  "stopped_status": {
+    "status": "paused",
+    "running": false
+  },
+  "final_qom": {
+    "started_monotonic": 465241.78807411,
+    "atomic": false,
+    "qom": {
+      "/machine/dsi-host0": {
+        "enabled-reference": true,
+        "phase": 0,
+        "phy-ready": 0,
+        "power-known": 1,
+        "power-on": 1,
+        "completed-transfers": 0,
+        "successful-dma-bytes": 0,
+        "dma-faults": 0,
+        "bta-timeouts": 0,
+        "packets-transmitted": 0,
+        "wire-bytes-transmitted": 0,
+        "last-error": ""
+      },
+      "/machine/dsi-host1": {
+        "enabled-reference": true,
+        "phase": 0,
+        "phy-ready": 0,
+        "power-known": 1,
+        "power-on": 1,
+        "completed-transfers": 0,
+        "successful-dma-bytes": 0,
+        "dma-faults": 0,
+        "bta-timeouts": 0,
+        "packets-transmitted": 0,
+        "wire-bytes-transmitted": 0,
+        "last-error": ""
+      },
+      "/machine/dsi-pll": {
+        "enabled-reference": true,
+        "power-known": true,
+        "power-on": true,
+        "last-xo-period": 223696213333,
+        "bank0-pll-locked": false,
+        "bank0-digital-ready": false,
+        "bank0-config-complete": false,
+        "bank0-recipe-valid": false,
+        "bank0-configured-vco-hz": 0,
+        "bank0-active-vco-hz": 0,
+        "bank1-pll-locked": false,
+        "bank1-digital-ready": false,
+        "bank1-config-complete": false,
+        "bank1-recipe-valid": false,
+        "bank1-configured-vco-hz": 0,
+        "bank1-active-vco-hz": 0
+      },
+      "/machine/mdss-gdsc": {
+        "parent-known": true,
+        "parent-on": true,
+        "domain0.state-known": true,
+        "domain0.powered": true
+      },
+      "/machine/mdss-ubwc": {
+        "register-accessible": true,
+        "configuration-matches-sm8250": true,
+        "irq-level": false,
+        "child-level-bits": 0
+      }
+    },
+    "errors": [],
+    "finished_monotonic": 465241.837228609
+  },
+  "quit_acknowledged": true,
+  "exit_code": 0,
+  "actually_waited_and_reaped": true,
+  "guest_observation_wall_seconds": 240.3410146490205,
+  "observer_wall_seconds": 245.02776854403783,
+  "serial_tail": [
+    "[  122.695045] probe of aux_bridge.aux_bridge.0 returned 517 after 472041 usecs",
+    "[  OK  ] Finished authselect-apply-changes.service - Apply authselect changes.",
+    "[  123.193506] audit: type=1130 audit(1792195307.523:42): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=authselect-apply-changes comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  123.514647] probe of 33c0000.pinctrl returned 517 after 692391 usecs",
+    "[  OK  ] Finished dracut-shutdown.service - Restore /run/initramfs on shutdown.",
+    "[  123.715759] audit: type=1130 audit(1792195308.043:43): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=dracut-shutdown comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  123.808408] calling  init_module+0x0/0xfd0 [pm8941_pwrkey] @ 458",
+    "[  123.908963] probe of aux_bridge.aux_bridge.1 returned 517 after 202299 usecs",
+    "[  124.096325] spmi spmi-0: failed to xlate sid = 0x0, periph = 0x8, irq = 0 rc = -19",
+    "[  124.214845] probe of gpio-keys returned 517 after 856 usecs",
+    "[  124.314953] pm8941-pwrkey c440000.spmi:pmic@0:pon@800:pwrkey: error -ENXIO: IRQ index 0 not found",
+    "[  124.316563] probe of c440000.spmi:pmic@0:pon@800:pwrkey returned 6 after 222952 usecs",
+    "[  124.616152] probe of ae90000.displayport-controller returned 517 after 98375 usecs",
+    "[  124.693368] spmi spmi-0: failed to xlate sid = 0x0, periph = 0x8, irq = 1 rc = -19",
+    "[  124.824547] probe of 3370000.codec returned 517 after 2316 usecs",
+    "[  124.999895] pm8941-pwrkey c440000.spmi:pmic@0:pon@800:resin: error -ENXIO: IRQ index 0 not found",
+    "[  125.421146] probe of c440000.spmi:pmic@0:pon@800:resin returned 6 after 728642 usecs",
+    "[  125.602960] initcall init_module+0x0/0xfd0 [pm8941_pwrkey] returned 0 after 1513851 usecs",
+    "[    **] (3 of 4) Job systemd-logind.service/start running (57s / 1min 32s)",
+    "\u001bM",
+    "[     *] (4 of 4) Job rtkit-daemon.service/start running (58s / 1min 32s)",
+    "[  126.748936] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 1554496 usecs",
+    "\u001bM",
+    "[    **] (4 of 4) Job rtkit-daemon.service/start running (58s / 1min 32s)",
+    "\u001bM",
+    "[   ***] (4 of 4) Job rtkit-daemon.service/start running (59s / 1min 32s)",
+    "\u001bM",
+    "[  OK  ] Started rtkit-daemon.service - RealtimeKit Scheduling Policy Service.",
+    "[  127.935295] audit: type=1130 audit(1792195312.263:44): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=rtkit-daemon comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Started systemd-homed.service - Home Area Manager.",
+    "[  128.697436] audit: type=1130 audit(1792195313.023:45): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-homed comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Finished systemd-homed-activate.service - Home Area Activation.",
+    "[  129.088239] audit: type=1130 audit(1792195313.331:46): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-homed-activate comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.",
+    "[  130.104787] audit: type=1131 audit(1792195314.435:47): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-vconsole-setup comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "Stopping systemd-vconsole-setup.service - Virtual Console Setup...",
+    "Starting systemd-vconsole-setup.service - Virtual Console Setup...",
+    "[  OK  ] Started systemd-logind.service - User Login Management.",
+    "[  130.936492] audit: type=1130 audit(1792195315.267:48): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-logind comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Created slice system-systemd\\x2dba\u2026 - Slice /system/systemd-backlight.",
+    "Starting systemd-backlight@backlig\u2026acklight:tb371fc-panel-backlight...",
+    "[  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.",
+    "[  133.200305] audit: type=1130 audit(1792195317.531:49): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-vconsole-setup comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  133.288711] audit: type=1131 audit(1792195317.531:50): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-vconsole-setup comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "Starting systemd-vconsole-setup.service - Virtual Console Setup...",
+    "[  133.903745] audit: type=1334 audit(1792195318.231:51): prog-id=61 op=LOAD",
+    "[  133.936749] audit: type=1334 audit(1792195318.267:52): prog-id=62 op=LOAD",
+    "[  134.088466] audit: type=1334 audit(1792195318.367:53): prog-id=63 op=LOAD",
+    "Starting systemd-hostnamed.service - Hostname Service...",
+    "[  OK  ] Finished systemd-backlight@backlig\u2026 backlight:tb371fc-panel-backlight.",
+    "[  134.626396] audit: type=1130 audit(1792195318.955:54): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-backlight@backlight:tb371fc-panel-backlight comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Finished systemd-vconsole-setup.service - Virtual Console Setup.",
+    "[  135.740002] audit: type=1130 audit(1792195320.067:55): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-vconsole-setup comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Started systemd-hostnamed.service - Hostname Service.",
+    "[  136.009400] audit: type=1130 audit(1792195320.335:56): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-hostnamed comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "Starting NetworkManager-dispatcher\u2026anager Script Dispatcher Service...",
+    "[  OK  ] Started NetworkManager.service - Network Manager.",
+    "[  137.397197] audit: type=1130 audit(1792195321.727:57): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Reached target network.target - Network.",
+    "Starting NetworkManager-wait-onlin\u2026ce - Network Manager Wait Online...",
+    "Starting systemd-user-sessions.service - Permit User Sessions...",
+    "[  OK  ] Started NetworkManager-dispatcher.\u2026 Manager Script Dispatcher Service.",
+    "[  137.905320] audit: type=1130 audit(1792195322.235:58): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager-dispatcher comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Finished systemd-user-sessions.service - Permit User Sessions.",
+    "[  138.695859] audit: type=1130 audit(1792195323.023:59): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-user-sessions comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Started serial-getty@ttyMSM0.service - Serial Getty on ttyMSM0.",
+    "[  138.909351] audit: type=1130 audit(1792195323.239:60): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=serial-getty@ttyMSM0 comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Reached target getty.target - Login Prompts.",
+    "[  OK  ] Reached target multi-user.target - Multi-User System.",
+    "[  OK  ] Reached target graphical.target - Graphical Interface.",
+    "[  OK  ] Finished NetworkManager-wait-onlin\u2026vice - Network Manager Wait Online.",
+    "[  139.302359] audit: type=1130 audit(1792195323.631:61): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager-wait-online comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Reached target network-online.target - Network is Online.",
+    "\u001b]104\u001b\\\u001b7\u001b8\u001b]104\u001b\\\u001b7\u001b8\u001b]3008;start=52ed0f4e478f4250b2a80c4fafb02d11;user=root;hostname=tb371fc-research7-vm;machineid=6da4798048844f0787c7a952c90f010b;bootid=bc619f1bac1341bcb4b1782d436f7b6e;pid=610;pidfdid=910;comm=(agetty);servicename=serial-getty@ttyMSM0.service;invocationid=854a4b0d55ce4cbd8105337a289c7a15;type=service\u001b\\\u001bP+q6E616D65\u001b\\",
+    "Fedora Linux 45 (Container Image)",
+    "Kernel 6.12.114-tb371fc-research7-rpmh-clock on aarch64 (ttyMSM0)",
+    "tb371fc-research7-vm login:",
+    "tb371fc-research7-vm login: [  147.632178] audit: type=1131 audit(1792195331.959:62): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager-dispatcher comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  166.289090] audit: type=1131 audit(1792195350.619:63): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-hostnamed comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  166.636616] audit: type=1334 audit(1792195350.967:64): prog-id=61 op=UNLOAD"
+  ],
+  "mmio_tail": "qcom-sm8250-gcc: GPU/NPU active-request routing retained; consumers are not modelled\nqcom-sm8250-gcc: GPU/NPU active-request routing retained; consumers are not modelled\nqcom-aop-qmp-reference: request not consumed (reason=5, phase=3)\nqcom-aop-qmp-reference: request not consumed (reason=5, phase=3)\nqcom-aop-qmp-reference: request not consumed (reason=5, phase=3)\n",
+  "stderr_tail": "",
+  "input_post_stat": {
+    "kernel": {
+      "stat": {
+        "bytes": 41236488,
+        "mtime_ns": 1796007103784815349,
+        "ctime_ns": 1796007103784815349,
+        "device": 53,
+        "inode": 4744703
+      },
+      "metadata_unchanged": true
+    },
+    "initrd": {
+      "stat": {
+        "bytes": 32535916,
+        "mtime_ns": 1796008303691637776,
+        "ctime_ns": 1796008303691637776,
+        "device": 53,
+        "inode": 4750277
+      },
+      "metadata_unchanged": true
+    },
+    "dtb": {
+      "stat": {
+        "bytes": 126965,
+        "mtime_ns": 1795930675277548563,
+        "ctime_ns": 1795930675277548563,
+        "device": 53,
+        "inode": 4440803
+      },
+      "metadata_unchanged": true
+    },
+    "rootfs": {
+      "stat": {
+        "bytes": 4294967296,
+        "mtime_ns": 1796008322540690102,
+        "ctime_ns": 1796008322540690102,
+        "device": 53,
+        "inode": 4752210
+      },
+      "metadata_unchanged": true
+    }
+  },
+  "inputs_metadata_unchanged": true,
+  "binary_unchanged": true,
+  "normal_qmp_cleanup": true,
+  "serial_boot_success": true,
+  "observation_completed": true,
+  "passed": true
+}

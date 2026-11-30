@@ -1,0 +1,35 @@
+{
+  "workflow_run": 46351654547,
+  "artifact_id": 15346203403,
+  "artifact_zip_sha256": "70dafce7fe13f54e5760202a10d31958df14690faaf486e68f78f92cccab92d6",
+  "pull_request_head": "1b1100449a5d44bf2ea97b21d8a2d05904d7e56a",
+  "checkout_commit": "0edc2b0a1e9a04450b36589ba4d9ec2937681901",
+  "checkout_tree_equals_pr_head": true,
+  "binary_sha256": "db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7",
+  "binary_bytes": 68956152,
+  "elf_machine": "x86_64",
+  "receipts": {
+    "tb371fc-results/mdss-rsc/result.json": {
+      "passed": true,
+      "checks": 21,
+      "hashes": {
+        "qemu_sha256": "db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7",
+        "test_sha256": "d5c56a0cf3b70512df8fa645f9e4ef5fa3c2af3c04337ccc73e82730e2399aeb"
+      }
+    },
+    "tb371fc-results/dispcc-lucid-status/result.json": {
+      "passed": true,
+      "checks": 12,
+      "hashes": {
+        "qemu_sha256": "db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7"
+      }
+    }
+  },
+  "platform_verification": {
+    "container": "qemu-tb371fc-dev",
+    "missing_ldd_libraries": false,
+    "version": "QEMU emulator version 11.1.3",
+    "version_exit_code": 0,
+    "observed_binary_sha256": "db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7"
+  }
+}

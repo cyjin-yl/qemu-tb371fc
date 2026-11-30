@@ -5,7 +5,8 @@
  * Uses QEMU's upstream UFS transport/SCSI implementation. Register contracts
  * come from Linux v6.12.114 ufs-qcom, ufshci/unipro and phy-qcom-qmp-ufs.
  * Optional ICE uses a real AES-XTS engine and a digital reference interface.
- * This does not implement analog calibration, RPMB or OEM secure firmware.
+ * Optional RPMB uses independent persistent media and real authenticated frames.
+ * This does not implement analog calibration or OEM secure firmware.
  * Version defaults are reference configurations, not tablet register dumps.
  */
 #include "qemu/osdep.h"
@@ -25,6 +26,7 @@
 #include "system/address-spaces.h"
 #include "system/block-backend.h"
 #include "ufs.h"
+#include "rpmb-native.h"
 #include "crypto.h"
 
 #define PHY_RX0_INTERFACE_MODE 0x734
@@ -88,10 +90,13 @@ struct QcomSm8250UfsState {
     bool provider_power_on;
     bool gdsc_retain_ff;
     uint8_t migrated_gdsc_retain_ff;
+    bool gdsc_retention_loaded;
     bool phy_ready, initialized, uic_busy;
     bool auto_hibern8, auto_hibern8_active;
-    bool scm_raw_key_reference, ice_loaded;
+    bool embedded_ref_clock;
+    bool scm_raw_key_reference, ice_loaded, ice_debug_loaded;
     uint32_t ice_adv_ctrl, ice_irq_mask, ice_bist;
+    uint32_t ice_test_bus_ctrl;
     uint8_t migration_config[32];
 };
 
@@ -333,10 +338,15 @@ static void qcom_ufs_update_phy(QcomSm8250UfsState *s)
         if (s->phy_ready) {
             s->phy_ready = false;
             qcom_ufs_symbols(s);
-            /* Linux powers the PHY off while retaining a Hibern8 link. */
-            if (s->link != LINK_HIBERN8) {
-                qcom_ufs_drop_link(s);
-            }
+        }
+        /* Linux QMP power-off asserts PCS SW_RESET as part of ordinary
+         * Hibern8 analog gating, then reprograms the PHY before exiting H8.
+         * It must not discard the saved UniPro state. The separate CFG1
+         * host PHY reset remains destructive to an established link.
+         */
+        if (s->link != LINK_HIBERN8 ||
+            (s->vendor[V_CFG1 / 4] & UFS_PHY_RESET)) {
+            qcom_ufs_drop_link(s);
         }
     } else if (!s->phy_ready && !timer_pending(s->phy_timer)) {
         timer_mod(s->phy_timer,
@@ -387,6 +397,30 @@ static bool qcom_ufs_phy_value_valid(hwaddr offset, uint32_t value)
            (offset != PHY_LINECFG || !(value & ~BIT(1)));
 }
 
+static bool qcom_ufs_phy_diagnostic_register(hwaddr offset)
+{
+    /* Exact byte ranges consumed by the pinned QMP-v4 debug dump. Unmodeled
+     * analog/debug words are inactive diagnostics, not writable calibration
+     * leaves or evidence of a physical measurement.
+     */
+    static const struct {
+        uint16_t base, size;
+    } ranges[] = {
+        { 0x000, 0x1c0 }, /* QSERDES COM */
+        { 0xc00, 0x200 }, /* PCS */
+        { 0x600, 0x200 }, { 0xa00, 0x200 }, /* RX0/RX1 */
+        { 0x400, 0x16c }, { 0x800, 0x16c }, /* TX0/TX1 */
+    };
+
+    for (unsigned i = 0; i < ARRAY_SIZE(ranges); i++) {
+        if (offset >= ranges[i].base &&
+            offset < ranges[i].base + ranges[i].size) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static MemTxResult qcom_ufs_phy_read(void *opaque, hwaddr offset,
                                    uint64_t *value, unsigned size,
                                    MemTxAttrs attrs)
@@ -400,6 +434,12 @@ static MemTxResult qcom_ufs_phy_read(void *opaque, hwaddr offset,
         return MEMTX_ERROR;
     }
     if (!qcom_ufs_phy_reg(offset)) {
+        if (qcom_ufs_phy_diagnostic_register(offset)) {
+            qemu_log_mask(LOG_UNIMP, "sm8250-ufs: inactive PHY diagnostic read "
+                          "0x%" HWADDR_PRIx " (analog/debug sampling not "
+                          "modeled)\n", offset);
+            return MEMTX_OK;
+        }
         qemu_log_mask(LOG_UNIMP, "sm8250-ufs: unknown PHY read 0x%"
                       HWADDR_PRIx "\n", offset);
         return MEMTX_ERROR;
@@ -650,6 +690,22 @@ static void qcom_ufs_uic_complete(void *opaque)
     uint32_t value = s->uic_args[2];
     uint32_t result = UFS_UIC_CMD_RESULT_DME_FAILURE;
 
+    /* An admitted Hibern8 exit can overlap the finite PHY wake interval.
+     * Wait only for a genuinely pending, fully qualified readiness event;
+     * missing clocks, reset or calibration still produce the normal error.
+     */
+    if (s->uic_cmd == UFS_UIC_CMD_DME_HIBER_EXIT &&
+        qcom_ufs_host_running(s) && (r->hce & 1) &&
+        s->link == LINK_HIBERN8 && !s->phy_ready &&
+        qcom_ufs_phy_can_start(s) && timer_pending(s->phy_timer)) {
+        int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+        int64_t when = MAX(now, timer_expire_time_ns(s->phy_timer));
+
+        if (when <= INT64_MAX - UIC_COMPLETE_NS) {
+            timer_mod_ns(s->uic_timer, when + UIC_COMPLETE_NS);
+            return;
+        }
+    }
     s->uic_busy = false;
     if (!qcom_ufs_host_running(s) || !(r->hce & 1)) {
         goto complete;
@@ -923,6 +979,7 @@ static void qcom_ufs_reset_state(QcomSm8250UfsState *s)
     s->ice_adv_ctrl = 0;
     s->ice_irq_mask = QCOM_UFS_ICE_IRQ_MASK;
     s->ice_bist = QCOM_UFS_ICE_BIST_BUSY;
+    s->ice_test_bus_ctrl = 0;
     s->uic_busy = false;
     s->phy_ready = false;
     s->link = LINK_DOWN;
@@ -1140,11 +1197,19 @@ static void qcom_ufs_finalize(Object *obj)
 
 static const Property qcom_ufs_properties[] = {
     DEFINE_PROP_BOOL("auto-hibern8", QcomSm8250UfsState, auto_hibern8, true),
+    /* Preserve the explicit embedded profile's construction/migration identity.
+     * PCS readiness uses real XO/AUX inputs in either profile; external HS
+     * reference still requires the live qref gate or the real CFG1 output.
+     * This legacy selector never supplies a clock or forces PHY/link state.
+     */
+    DEFINE_PROP_BOOL("embedded-ref-clock", QcomSm8250UfsState,
+                     embedded_ref_clock, false),
     DEFINE_PROP_BOOL("crypto-reference", QcomSm8250UfsState,
                      ufs.params.crypto, false),
     DEFINE_PROP_BOOL("scm-raw-key-reference", QcomSm8250UfsState,
                      scm_raw_key_reference, false),
     DEFINE_PROP_STRING("serial", QcomSm8250UfsState, ufs.params.serial),
+    DEFINE_PROP_STRING("rpmb-file", QcomSm8250UfsState, ufs.params.rpmb_file),
     DEFINE_PROP_UINT8("nutrs", QcomSm8250UfsState, ufs.params.nutrs, 32),
     DEFINE_PROP_UINT8("nutmrs", QcomSm8250UfsState, ufs.params.nutmrs, 8),
     DEFINE_PROP_UINT32("wb-max-size", QcomSm8250UfsState,

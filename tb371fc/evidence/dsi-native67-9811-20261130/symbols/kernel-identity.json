@@ -1,0 +1,85 @@
+{
+  "schema": "tb371fc-native67-linux-symbol-identity-v1",
+  "scope": "Existing public Linux build artifacts only. Preparation for symbolizing recorded AP PC/LR values; no guest memory or stack read.",
+  "ct102_build_directory": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-psci-domain-cf805-01",
+  "builder_container": "tb371fc-build-ssd-20261123",
+  "container_build_directory": "/work/r7-rpmh-clock-psci-domain-cf805-01",
+  "build_receipt": {
+    "path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-psci-domain-cf805-01/build-result.json",
+    "sha256": "3c1a915e1a14b6cbf53a127c6a67b706a112c6b35540f30eb7fb8fe12cc881d0",
+    "passed": true,
+    "scope": "fresh R7 ARM64 construction and offline module qualification",
+    "finished_utc": "2026-11-28T23:28:08.239884+00:00",
+    "kernel_release": "6.12.114-tb371fc-research7-rpmh-clock",
+    "module_count": 84,
+    "candidate_source_delta": ["arch/arm64/mm/mmu.c"],
+    "retained_source_delta": ["drivers/gpu/drm/panel/panel-novatek-nt36523.c"]
+  },
+  "files": {
+    "artifacts/Image": {
+      "bytes": 41103368,
+      "sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965",
+      "actual_hash_verified": true,
+      "same_digest_as_native06_and_native07_input_plan": true
+    },
+    "artifacts/System.map": {
+      "bytes": 5670069,
+      "sha256": "865ab4274a35095fc01ca0245bda8f2995634a10046de0546539af0038ef971b",
+      "actual_hash_verified": true,
+      "listed_in_same_build_receipt": true
+    },
+    "artifacts/kernel.config": {
+      "bytes": 223490,
+      "sha256": "cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f",
+      "actual_hash_verified": true,
+      "listed_in_same_build_receipt": true
+    },
+    "out/vmlinux": {
+      "bytes": 423721616,
+      "sha256": "eb834cbdf4fd9518282d3100d1045215375ff58cc199988547a310a02ac0a0e5",
+      "actual_hash_verified": true,
+      "listed_in_same_build_receipt": true,
+      "elf_class": 64,
+      "elf_endianness": "little",
+      "elf_machine": "EM_AARCH64 (183)",
+      "elf_type": "ET_DYN (3)",
+      "elf_entry": "0xffff800080000000"
+    }
+  },
+  "config_evidence": [
+    "CONFIG_KALLSYMS=y",
+    "CONFIG_ARM64_4K_PAGES=y",
+    "CONFIG_ARM64_VA_BITS_48=y",
+    "CONFIG_ARM64_VA_BITS=48",
+    "CONFIG_ARM64_PA_BITS=48",
+    "CONFIG_RELOCATABLE=y",
+    "# CONFIG_RANDOMIZE_BASE is not set",
+    "CONFIG_DEBUG_INFO=y",
+    "CONFIG_DEBUG_INFO_DWARF4=y",
+    "CONFIG_DEBUG_INFO_COMPRESSED_NONE=y",
+    "CONFIG_FRAME_POINTER=y"
+  ],
+  "symbol_anchors": {
+    "_text": "0xffff800080000000",
+    "_stext": "0xffff800080010000",
+    "simpledrm_probe": "0xffff800080ac24a8",
+    "deferred_probe_work_func": "0xffff800080ad1b38",
+    "_etext": "0xffff8000813b0000",
+    "__init_begin": "0xffff800082360000",
+    "__init_end": "0xffff8000824e0000",
+    "init_task": "0xffff8000824fb400",
+    "_end": "0xffff8000837e0000"
+  },
+  "address_interpretation": {
+    "kernel_virtual_randomization": "Disabled by the exact matching kernel configuration",
+    "kernel_virtual_slide": "0x0",
+    "physical_load_base_is_not_a_virtual_pc_slide": true,
+    "userspace_or_module_addresses_must_not_be_forced_into_core_kernel_symbols": true,
+    "register_values_received": false,
+    "addresses_symbolized": [],
+    "no_guest_memory_or_stack_access": true,
+    "no_guest_started": true
+  },
+  "available_existing_symbolizer": "/usr/bin/llvm-addr2line-19 inside tb371fc-build-ssd-20261123",
+  "verification_note": "Read exact known build/artifacts directories only; streamed SHA256 verification of Image, System.map, config, and vmlinux. No broad source or filesystem scan. Old 932b Image symbols are not used."
+}

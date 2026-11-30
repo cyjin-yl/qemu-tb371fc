@@ -1,0 +1,8 @@
+{
+  "path": "/work/qemu-native-adreno-cf805-001/migration/savevm.c",
+  "sha256": "98a9287762f05cdfd84f74377f85bf12da5086765cf26f9e054fa713e71a40a6",
+  "reset_lines": [
+    3519
+  ],
+  "conclusion": "Ordinary snapshot load resets devices first; target stale constant state was a withdrawn review hypothesis, not a reproduced bug."
+}

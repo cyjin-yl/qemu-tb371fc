@@ -1,0 +1,1546 @@
+/*
+ * Native Adreno A650 command processor front end.
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * Register addresses and packet semantics follow the captured KGSL 4.19
+ * driver and Mesa's A6xx register descriptions. The SQE runs guest firmware;
+ * this device performs actual ring and memory transactions through the GPU
+ * SMMU. It is not a completed graphics pipeline: unsupported pipeline work
+ * and secure transfers fault, without emitting a completion or timestamp.
+ */
+#include "qemu/osdep.h"
+#include "qapi/error.h"
+#include "qemu/bswap.h"
+#include "qemu/bitops.h"
+#include "qemu/atomic.h"
+#include "qemu/error-report.h"
+#include "qemu/log.h"
+#include "qemu/module.h"
+#include "qemu/timer.h"
+#include "migration/vmstate.h"
+#include "hw/core/irq.h"
+#include "hw/core/qdev-properties.h"
+#include "hw/arm/arm-smmuv2.h"
+#include "hw/arm/qcom-adreno-a650.h"
+#include "hw/arm/qcom-adreno-smmu.h"
+#include "hw/arm/qcom-adreno-sqe.h"
+#include "hw/display/qcom-adreno-sp.h"
+#include "hw/display/qcom-adreno-raster.h"
+#include "hw/display/qcom-adreno-vulkan.h"
+#include "system/address-spaces.h"
+
+#define GPU_REG_COUNT (QCOM_ADRENO_A650_SIZE / 4)
+#define SQE_RUN_BUDGET 4096
+#define SQE_RUN_DELAY_NS 1000
+#define A650_PROTECT_COUNT 48
+#define A650_SP_MAX_FIBERS 1024
+#define A650_SP_LOCAL_BYTES 32768
+#define A650_SP_SHADER_BYTES (1024 * 1024)
+/* Model bound covering the HLSQ CONSTLEN field, not a physical SRAM size. */
+#define A650_STAGE_CONSTANT_DWORDS 4096
+
+typedef struct AdrenoStageConstants {
+    uint32_t value[A650_STAGE_CONSTANT_DWORDS];
+    uint8_t valid[A650_STAGE_CONSTANT_DWORDS];
+    uint32_t next, remaining;
+} AdrenoStageConstants;
+
+enum AdrenoPipelinePhase {
+    PIPELINE_IDLE,
+    PIPELINE_ARMED,
+    PIPELINE_STARTED,
+    PIPELINE_HLSQ,
+    PIPELINE_COMPLETE,
+    PIPELINE_HLSQ_DONE,
+    PIPELINE_PC_DONE,
+};
+
+enum {
+    RBBM_INT_0_CMD = 0x0036,
+    RBBM_INT_CLEAR_CMD = 0x0037,
+    RBBM_INT_0_MASK = 0x0038,
+    RBBM_SW_RESET_CMD = 0x0043,
+    RBBM_INT_0_STATUS = 0x0201,
+    RBBM_STATUS = 0x0210,
+    RBBM_STATUS1 = 0x0211,
+    RBBM_STATUS2 = 0x0212,
+    RBBM_STATUS3 = 0x0213,
+    CP_RB_BASE = 0x0800,
+    CP_RB_BASE_HI = 0x0801,
+    CP_RB_CNTL = 0x0802,
+    CP_RB_RPTR_ADDR = 0x0804,
+    CP_RB_RPTR_ADDR_HI = 0x0805,
+    CP_RB_RPTR = 0x0806,
+    CP_RB_WPTR = 0x0807,
+    CP_SQE_CNTL = 0x0808,
+    CP_CP2GMU_STATUS = 0x0812,
+    CP_HW_FAULT = 0x0821,
+    CP_INTERRUPT_STATUS = 0x0823,
+    CP_PROTECT_STATUS = 0x0824,
+    CP_STATUS_1 = 0x0825,
+    CP_SQE_INSTR_BASE = 0x0830,
+    CP_SQE_INSTR_BASE_HI = 0x0831,
+    CP_MISC_CNTL = 0x0840,
+    CP_APRIV_CNTL = 0x0844,
+    CP_PROTECT_CNTL = 0x084f,
+    CP_PROTECT_REG = 0x0850,
+    CP_SCRATCH_REG = 0x0883,
+    CP_IB1_BASE = 0x0928,
+    CP_IB1_BASE_HI = 0x0929,
+    CP_IB1_REM_SIZE = 0x092a,
+    CP_IB2_BASE = 0x092b,
+    CP_IB2_BASE_HI = 0x092c,
+    CP_IB2_REM_SIZE = 0x092d,
+    CP_ALWAYS_ON_COUNTER_LO = 0x0980,
+    CP_ALWAYS_ON_COUNTER_HI = 0x0981,
+    PC_DRAW_INITIATOR = 0x9e0b,
+    PC_DRAW_CMD = 0x9840,
+    PC_DISPATCH_CMD = 0x9841,
+    PC_EVENT_CMD = 0x9842,
+    PC_MARKER = 0x9880,
+    HLSQ_LOAD_STATE_GEOM_CMD = 0xb820,
+    HLSQ_LOAD_STATE_GEOM_ADDR = 0xb821,
+    HLSQ_LOAD_STATE_GEOM_DATA = 0xb823,
+    HLSQ_LOAD_STATE_FRAG_CMD = 0xb9a0,
+    HLSQ_LOAD_STATE_FRAG_ADDR = 0xb9a1,
+    HLSQ_LOAD_STATE_FRAG_DATA = 0xb9a3,
+    HLSQ_DRAW_CMD = 0xbb00,
+    HLSQ_DISPATCH_CMD = 0xbb01,
+    HLSQ_EVENT_CMD = 0xbb02,
+    CP_EVENT_START = 0xd600,
+    CP_EVENT_END = 0xd601,
+};
+
+#define CP_SQE_ENABLE BIT(0)
+#define CP_SQE_HALT BIT(1)
+#define CP_RB_NO_UPDATE BIT(27)
+#define CP_INT_UCODE_ERROR BIT(1)
+#define CP_INT_HW_FAULT BIT(2)
+#define CP_INT_PROTECT_ERROR BIT(4)
+#define CP_INT_AHB_ERROR BIT(5)
+#define RBBM_CP_HW_ERROR BIT(9)
+#define CP_INTERRUPT_CMD_MASK 0xe100
+#define CP_APRIV_ICACHE BIT(0)
+#define CP_APRIV_RBFETCH BIT(1)
+#define CP_APRIV_RBPRIVLEVEL BIT(2)
+#define CP_APRIV_RBRPWB BIT(3)
+
+struct QcomAdrenoA650State {
+    SysBusDevice parent_obj;
+    DeviceState *smmu;
+    DeviceState *aperture;
+    MemoryRegion mmio;
+    AddressSpace *dma_as;
+    QcomAdrenoSqe *sqe;
+    QEMUTimer *run_timer;
+    qemu_irq irq;
+    qemu_irq busy_irq;
+    uint32_t regs[GPU_REG_COUNT];
+    bool started;
+    bool faulted;
+    bool busy;
+    bool base_changed;
+    bool dma_faulted;
+    int64_t counter_epoch_ns;
+    uint64_t ring_words;
+    uint64_t dma_faults;
+    uint64_t unknown_reads;
+    uint64_t unknown_writes;
+    uint64_t firmware_steps;
+    uint64_t firmware_pc;
+    uint64_t firmware_instruction;
+    AdrenoIR3State *sp_fibers;
+    uint8_t *sp_local;
+    uint32_t sp_shared[ADRENO_IR3_SHARED_DWORDS];
+    uint8_t *sp_shader;
+    size_t sp_shader_bytes;
+    uint64_t sp_shader_va;
+    bool sp_state_used;
+    AdrenoStageConstants stage_constants[2];
+    uint8_t pipeline_phase;
+    uint8_t event_state_id;
+    uint8_t event_type;
+    uint8_t event_code;
+    uint64_t cache_events;
+    /*
+     * One in-flight front-end descriptor is sufficient for the supported
+     * synchronous pipeline. Its three words remain separate from ordinary
+     * register writes until PC_DRAW_CMD consumes the complete descriptor.
+     * A second outstanding draw or any other tagged port is unsupported.
+     */
+    uint32_t frontend_draw[3];
+    uint32_t frontend_draw_words;
+    uint32_t frontend_sequence;
+    bool frontend_draw_published;
+    uint64_t frontend_issued, frontend_skipped, context_rollovers;
+    AdrenoSPResult sp_result;
+    char *sp_backend;
+    char *vulkan_socket;
+    bool use_vulkan;
+    AdrenoVulkanClient vulkan;
+    uint64_t sp_dispatches;
+    uint64_t sp_invocations;
+    uint64_t sp_instructions;
+    uint64_t sp_faults;
+    uint64_t sp_global_bytes_read;
+    uint64_t sp_global_bytes_written;
+    AdrenoRasterResult raster_result;
+    uint64_t raster_draws;
+    uint64_t raster_fragments;
+    uint64_t raster_instructions;
+    uint64_t raster_color_bytes;
+    uint64_t raster_faults;
+};
+
+static uint64_t adreno_pair(QcomAdrenoA650State *s, unsigned reg)
+{
+    return s->regs[reg] | ((uint64_t)s->regs[reg + 1] << 32);
+}
+
+static bool adreno_enabled(QcomAdrenoA650State *s)
+{
+    return (s->regs[CP_SQE_CNTL] & (CP_SQE_ENABLE | CP_SQE_HALT)) ==
+           CP_SQE_ENABLE && !(s->regs[RBBM_SW_RESET_CMD] & 1);
+}
+
+static bool adreno_constants_pending(QcomAdrenoA650State *s)
+{
+    return s->stage_constants[0].remaining || s->stage_constants[1].remaining;
+}
+
+static void adreno_update_irq(QcomAdrenoA650State *s)
+{
+    qemu_set_irq(s->irq, !!(s->regs[RBBM_INT_0_STATUS] &
+                           s->regs[RBBM_INT_0_MASK]));
+}
+
+static void adreno_busy(QcomAdrenoA650State *s, bool busy)
+{
+    s->busy = busy;
+    qemu_set_irq(s->busy_irq, busy);
+}
+
+static void adreno_schedule(QcomAdrenoA650State *s)
+{
+    if (adreno_enabled(s) && s->started && !s->faulted) {
+        timer_mod(s->run_timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) +
+                  SQE_RUN_DELAY_NS);
+    }
+}
+
+static void adreno_fault(QcomAdrenoA650State *s, uint32_t status,
+                         const char *reason)
+{
+    s->regs[CP_INTERRUPT_STATUS] |= status;
+    s->regs[RBBM_INT_0_STATUS] |= RBBM_CP_HW_ERROR;
+    s->faulted = true;
+    timer_del(s->run_timer);
+    /* An engine stopped by a fault is not a successfully completed engine. */
+    adreno_busy(s, true);
+    adreno_update_irq(s);
+    qemu_log_mask(LOG_GUEST_ERROR,
+                  "adreno-a650: CP fault pc=0x%x insn=0x%08x: %s\n",
+                  qcom_adreno_sqe_pc(s->sqe),
+                  qcom_adreno_sqe_instruction(s->sqe), reason);
+}
+
+static int adreno_dma_read(QcomAdrenoA650State *s, uint64_t address,
+                           bool privileged, uint32_t *value)
+{
+    uint32_t data = 0;
+    MemTxAttrs attrs = { .secure = false, .user = !privileged };
+    MemTxResult r;
+
+    if (address & 3) {
+        r = MEMTX_ERROR;
+    } else {
+        r = address_space_read(s->dma_as, address, attrs, &data, sizeof(data));
+    }
+    if (r != MEMTX_OK) {
+        s->dma_faults++;
+        s->dma_faulted = true;
+        return -1;
+    }
+    *value = le32_to_cpu(data);
+    return 0;
+}
+
+static int adreno_dma_write(QcomAdrenoA650State *s, uint64_t address,
+                            bool privileged, uint32_t value)
+{
+    uint32_t data = cpu_to_le32(value);
+    MemTxAttrs attrs = { .secure = false, .user = !privileged };
+    MemTxResult r;
+
+    if (address & 3) {
+        r = MEMTX_ERROR;
+    } else {
+        r = address_space_write(s->dma_as, address, attrs, &data, sizeof(data));
+    }
+    if (r != MEMTX_OK) {
+        s->dma_faults++;
+        s->dma_faulted = true;
+        return -1;
+    }
+    return 0;
+}
+
+static bool adreno_rb_privileged(QcomAdrenoA650State *s)
+{
+    /* APRIV's RBPRIVLEVEL applies to commands in the privileged ring, not IBs. */
+    return (s->regs[CP_APRIV_CNTL] & CP_APRIV_RBPRIVLEVEL) &&
+           qcom_adreno_sqe_control(s->sqe, 0x054) == 0;
+}
+
+static int adreno_instruction_read(void *opaque, uint64_t addr, uint32_t *val)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    return adreno_dma_read(s, addr,
+                           s->regs[CP_APRIV_CNTL] & CP_APRIV_ICACHE, val);
+}
+
+static int adreno_memory_read(void *opaque, uint64_t addr, uint32_t *val)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    return adreno_dma_read(s, addr, adreno_rb_privileged(s), val);
+}
+
+static int adreno_memory_write(void *opaque, uint64_t addr, uint32_t val)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    return adreno_dma_write(s, addr, adreno_rb_privileged(s), val);
+}
+
+static bool adreno_ring_mask(QcomAdrenoA650State *s, uint32_t *mask)
+{
+    unsigned log_quadwords = s->regs[CP_RB_CNTL] & 0x3f;
+
+    /* BUFSZ is log2(quadwords); the documented driver uses 12 => 8192 DWORD. */
+    if (log_quadwords > 30) {
+        return false;
+    }
+    *mask = (UINT32_C(1) << (log_quadwords + 1)) - 1;
+    return true;
+}
+
+static int adreno_fifo_read(void *opaque, bool peek, uint32_t *value)
+{
+    QcomAdrenoA650State *s = opaque;
+    uint32_t mask, rptr = s->regs[CP_RB_RPTR];
+    uint64_t base = adreno_pair(s, CP_RB_BASE);
+
+    if (!adreno_ring_mask(s, &mask) || (rptr & ~mask) ||
+        (s->regs[CP_RB_WPTR] & ~mask) || (base & 7) ||
+        base > UINT64_MAX - (uint64_t)rptr * 4) {
+        return -1;
+    }
+    if (rptr == s->regs[CP_RB_WPTR]) {
+        return 0;
+    }
+    if (adreno_dma_read(s, base + (uint64_t)rptr * 4,
+                        s->regs[CP_APRIV_CNTL] & CP_APRIV_RBFETCH, value)) {
+        return -1;
+    }
+    if (!peek) {
+        uint32_t next = (rptr + 1) & mask;
+
+        s->regs[CP_RB_RPTR] = next;
+        s->ring_words++;
+        /*
+         * This is consumed input, not a rendering fence. A650 APRIV relies
+         * on RPTR writeback with the captured RB_CNTL=0x20c (bit31 is clear).
+         * Synchronous fetching needs no delayed writeback queue; publish the
+         * actual pointer after consumption, unless NO_UPDATE forbids it.
+         */
+        if (!(s->regs[CP_RB_CNTL] & CP_RB_NO_UPDATE) &&
+            adreno_dma_write(s, adreno_pair(s, CP_RB_RPTR_ADDR),
+                             s->regs[CP_APRIV_CNTL] & CP_APRIV_RBRPWB, next)) {
+            return -1;
+        }
+    }
+    return 1;
+}
+
+/*
+ * Explicit configuration state, not a catch-all MMIO success path. Engine
+ * commands, completion/status registers and undocumented addresses are not
+ * accepted here. These values are available for subsequent native pipeline
+ * implementations; no draw, cache operation or fence follows from storage.
+ */
+static bool adreno_config_register(uint32_t reg)
+{
+    if ((reg >= CP_PROTECT_REG && reg < CP_PROTECT_REG + A650_PROTECT_COUNT) ||
+        (reg >= CP_SCRATCH_REG && reg < CP_SCRATCH_REG + 8) ||
+        (reg >= 0x08a1 && reg <= 0x08a8) ||
+        (reg >= 0x08d0 && reg <= 0x08dd) ||
+        (reg >= 0x0e05 && reg <= 0x0e0e) ||
+        (reg >= 0xb608 && reg <= 0xb60c) ||
+        (reg >= ADRENO_SP_HLSQ_NDRANGE0 && reg <= ADRENO_SP_HLSQ_GROUP_X + 2)) {
+        return true;
+    }
+    switch (reg) {
+    case 0x0018: /* RBBM_GPR0_CNTL */
+    case 0x001f: /* RBBM_INTERFACE_HANG_INT_CNTL */
+    case 0x0042: /* RBBM_SP_HYST_CNT */
+    case 0x0044: /* RBBM_RAC_THRESHOLD_CNT */
+    case 0x0050: /* RBBM_BLOCK_GX_RETENTION_CNTL */
+    case 0x0500: /* RBBM_PERFCTR_CNTL */
+    case 0x050b: /* RBBM_PERFCTR_GPU_BUSY_MASKED */
+    case CP_MISC_CNTL:
+    case 0x0841: /* CP_CHICKEN_DBG */
+    case 0x0842: /* CP_ADDR_MODE_CNTL */
+    case 0x0843: /* CP_DBG_ECO_CNTL */
+    case CP_APRIV_CNTL:
+    case CP_PROTECT_CNTL:
+    case 0x08c1: /* CP_ROQ_THRESHOLDS_1 */
+    case 0x08c2: /* CP_ROQ_THRESHOLDS_2 */
+    case 0x08c3: /* CP_MEM_POOL_SIZE */
+    case 0x098d: /* CP_AHB_CNTL */
+    case 0x0c01: /* VSC_ADDR_MODE_CNTL */
+    case 0x0e01: /* UCHE_MODE_CNTL */
+    case 0x0e17: /* UCHE_CACHE_WAYS */
+    case 0x0e18: /* UCHE_FILTER_CNTL */
+    case 0x0e19: /* UCHE_CLIENT_PF */
+    case 0x0e3a: /* UCHE_GBIF_GX_CONFIG */
+    case 0x8e08: /* RB_NC_MODE_CNTL */
+    case 0x8e50: /* RB_CONTEXT_SWITCH_GMEM_SAVE_RESTORE */
+    case 0x9e00: /* PC_DBG_ECO_CNTL */
+    case 0xae02: /* SP_NC_MODE_CNTL */
+    case 0xb604: /* TPL1_NC_MODE_CNTL */
+    case ADRENO_SP_CS_CTRL0:
+    case ADRENO_SP_CS_CTRL1:
+    case ADRENO_SP_CS_FIRST_EXEC:
+    case ADRENO_SP_CS_OBJ_START:
+    case ADRENO_SP_CS_OBJ_START + 1:
+    case ADRENO_SP_CS_CONFIG:
+    case ADRENO_SP_CS_INSTRLEN:
+    case ADRENO_SP_HLSQ_CS_CNTL:
+    case HLSQ_LOAD_STATE_GEOM_ADDR:
+    case HLSQ_LOAD_STATE_GEOM_ADDR + 1:
+    case HLSQ_LOAD_STATE_FRAG_ADDR:
+    case HLSQ_LOAD_STATE_FRAG_ADDR + 1:
+    case PC_MARKER:
+        return true;
+    default:
+        return adreno_raster_register_known(reg);
+    }
+}
+
+static int adreno_unknown(QcomAdrenoA650State *s, uint32_t reg,
+                          bool write, uint32_t value)
+{
+    uint64_t *count = write ? &s->unknown_writes : &s->unknown_reads;
+
+    (*count)++;
+    if (*count <= 16 || is_power_of_2(*count)) {
+        qemu_log_mask(LOG_UNIMP,
+                      "adreno-a650: unsupported %s reg=0x%x value=0x%08x\n",
+                      write ? "write" : "read", reg, value);
+    }
+    return -1;
+}
+
+static uint64_t adreno_xo_ticks(QcomAdrenoA650State *s)
+{
+    int64_t elapsed = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) -
+                      s->counter_epoch_ns;
+
+    return muldiv64(MAX(elapsed, 0), 19200000, NANOSECONDS_PER_SECOND);
+}
+
+static int adreno_register_read(QcomAdrenoA650State *s, uint32_t reg,
+                                uint32_t *value)
+{
+    if (reg >= GPU_REG_COUNT) {
+        return -1;
+    }
+    switch (reg) {
+    case RBBM_INT_0_STATUS:
+    case RBBM_INT_0_MASK:
+    case RBBM_SW_RESET_CMD:
+    case CP_RB_BASE:
+    case CP_RB_BASE_HI:
+    case CP_RB_CNTL:
+    case CP_RB_RPTR_ADDR:
+    case CP_RB_RPTR_ADDR_HI:
+    case CP_RB_RPTR:
+    case CP_RB_WPTR:
+    case CP_SQE_CNTL:
+    case CP_SQE_INSTR_BASE:
+    case CP_SQE_INSTR_BASE_HI:
+    case CP_HW_FAULT:
+    case CP_INTERRUPT_STATUS:
+    case CP_PROTECT_STATUS:
+        *value = s->regs[reg];
+        return 0;
+    case RBBM_STATUS:
+        *value = s->busy ? BIT(2) | BIT(23) : 0;
+        return 0;
+    case RBBM_STATUS1:
+    case RBBM_STATUS2:
+        /* Supported shader/raster work runs synchronously; no work is queued. */
+        if (adreno_constants_pending(s)) {
+            /* The busy bit mapping for a stalled HLSQ load is not established. */
+            return adreno_unknown(s, reg, false, 0);
+        }
+        *value = 0;
+        return 0;
+    case RBBM_STATUS3:
+        *value = s->dma_faulted ? BIT(24) : 0;
+        return 0;
+    case CP_IB1_BASE ... CP_IB1_REM_SIZE:
+        *value = qcom_adreno_sqe_control(s->sqe, 0x010 + reg - CP_IB1_BASE);
+        return 0;
+    case CP_IB2_BASE ... CP_IB2_REM_SIZE:
+        *value = qcom_adreno_sqe_control(s->sqe, 0x014 + reg - CP_IB2_BASE);
+        return 0;
+    case CP_ALWAYS_ON_COUNTER_LO:
+        *value = adreno_xo_ticks(s);
+        return 0;
+    case CP_ALWAYS_ON_COUNTER_HI:
+        *value = adreno_xo_ticks(s) >> 32;
+        return 0;
+    default:
+        if (adreno_config_register(reg)) {
+            *value = s->regs[reg];
+            return 0;
+        }
+        return adreno_unknown(s, reg, false, 0);
+    }
+}
+
+static void adreno_reset(DeviceState *dev);
+static int adreno_sp_load_shader(QcomAdrenoA650State *s, uint32_t command);
+static int adreno_load_state(QcomAdrenoA650State *s, uint32_t reg,
+                             uint32_t command);
+static int adreno_load_constant_word(QcomAdrenoA650State *s, uint32_t reg,
+                                     uint32_t value);
+static int adreno_sp_dispatch(QcomAdrenoA650State *s);
+static int adreno_raster_dispatch(QcomAdrenoA650State *s);
+
+static bool adreno_cache_event(uint32_t event)
+{
+    switch (event) {
+    case 0x18: /* PC_CCU_INVALIDATE_DEPTH */
+    case 0x19: /* PC_CCU_INVALIDATE_COLOR */
+    case 0x1c: /* PC_CCU_FLUSH_DEPTH_TS */
+    case 0x1d: /* PC_CCU_FLUSH_COLOR_TS */
+    case 0x04: /* CACHE_FLUSH_TS */
+    case 0x31: /* CACHE_INVALIDATE */
+        return true;
+    default:
+        return false;
+    }
+}
+
+static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
+                                 uint32_t value)
+{
+    uint32_t mask;
+
+    if (reg >= GPU_REG_COUNT) {
+        return -1;
+    }
+    switch (reg) {
+    case RBBM_INT_0_CMD:
+        /* Captured CP_INTERRUPT handler writes exactly these native bits. */
+        if (value & ~CP_INTERRUPT_CMD_MASK) {
+            return adreno_unknown(s, reg, true, value);
+        }
+        s->regs[RBBM_INT_0_STATUS] |= value;
+        adreno_update_irq(s);
+        return 0;
+    case RBBM_INT_CLEAR_CMD:
+        s->regs[RBBM_INT_0_STATUS] &= ~value;
+        adreno_update_irq(s);
+        return 0;
+    case RBBM_INT_0_MASK:
+        s->regs[reg] = value;
+        adreno_update_irq(s);
+        return 0;
+    case RBBM_SW_RESET_CMD:
+        if (value & ~1U) {
+            return adreno_unknown(s, reg, true, value);
+        }
+        if (value & 1) {
+            adreno_reset(DEVICE(s));
+        }
+        s->regs[reg] = value;
+        return 0;
+    case CP_SQE_CNTL:
+        if (value & ~(CP_SQE_ENABLE | CP_SQE_HALT)) {
+            return adreno_unknown(s, reg, true, value);
+        }
+        s->regs[reg] = value;
+        if (!adreno_enabled(s)) {
+            timer_del(s->run_timer);
+            return 0;
+        }
+        if (!s->started || s->base_changed) {
+            qcom_adreno_sqe_start(s->sqe, adreno_pair(s, CP_SQE_INSTR_BASE));
+            s->started = true;
+            s->base_changed = false;
+        }
+        adreno_busy(s, true);
+        adreno_schedule(s);
+        return 0;
+    case CP_SQE_INSTR_BASE:
+    case CP_SQE_INSTR_BASE_HI:
+        if (s->started && adreno_enabled(s)) {
+            return adreno_unknown(s, reg, true, value);
+        }
+        s->regs[reg] = value;
+        s->base_changed = true;
+        return 0;
+    case HLSQ_LOAD_STATE_GEOM_CMD:
+    case HLSQ_LOAD_STATE_FRAG_CMD:
+        return adreno_load_state(s, reg, value);
+    case HLSQ_LOAD_STATE_GEOM_DATA:
+    case HLSQ_LOAD_STATE_FRAG_DATA:
+        return adreno_load_constant_word(s, reg, value);
+    case CP_EVENT_START:
+        if (s->pipeline_phase != PIPELINE_ARMED || (value & ~0xffU)) {
+            return adreno_unknown(s, reg, true, value);
+        }
+        s->event_state_id = value;
+        s->pipeline_phase = PIPELINE_STARTED;
+        s->regs[reg] = value;
+        return 0;
+    case HLSQ_DRAW_CMD:
+    case HLSQ_DISPATCH_CMD:
+        if (s->pipeline_phase != PIPELINE_STARTED ||
+            s->event_type != (reg == HLSQ_DISPATCH_CMD ? 3 : 2) ||
+            value != s->event_state_id) {
+            return adreno_unknown(s, reg, true, value);
+        }
+        s->pipeline_phase = PIPELINE_HLSQ;
+        s->regs[reg] = value;
+        return 0;
+    case PC_DRAW_CMD:
+    case PC_DISPATCH_CMD:
+        if (s->pipeline_phase != PIPELINE_HLSQ ||
+            s->event_type != (reg == PC_DISPATCH_CMD ? 3 : 2) ||
+            value != s->event_state_id) {
+            return adreno_unknown(s, reg, true, value);
+        }
+        s->regs[reg] = value;
+        if (reg == PC_DRAW_CMD && s->frontend_draw_words) {
+            if (s->frontend_draw_words != 3 || !s->frontend_draw_published) {
+                return adreno_unknown(s, reg, true, value);
+            }
+            for (unsigned i = 0; i < 3; i++) {
+                s->regs[PC_DRAW_INITIATOR + i] = s->frontend_draw[i];
+            }
+        }
+        if (reg == PC_DISPATCH_CMD ? adreno_sp_dispatch(s) :
+                                    adreno_raster_dispatch(s)) {
+            return -1;
+        }
+        if (reg == PC_DRAW_CMD) {
+            s->frontend_draw_words = 0;
+            s->frontend_draw_published = false;
+        }
+        s->pipeline_phase = PIPELINE_COMPLETE;
+        return 0;
+    case HLSQ_EVENT_CMD:
+        if (s->event_type == 1 && s->pipeline_phase == PIPELINE_STARTED &&
+            value == ((uint32_t)s->event_state_id << 16 | (value & 0x7f)) &&
+            (adreno_cache_event(value & 0x7f) || (value & 0x7f) == 0x3f)) {
+            s->event_code = value & 0x7f;
+            s->pipeline_phase = PIPELINE_HLSQ;
+        } else if (s->pipeline_phase == PIPELINE_COMPLETE &&
+                   value == ((uint32_t)s->event_state_id << 16 | 5)) {
+            s->pipeline_phase = PIPELINE_HLSQ_DONE;
+        } else {
+            return adreno_unknown(s, reg, true, value);
+        }
+        s->regs[reg] = value;
+        return 0;
+    case PC_EVENT_CMD:
+        if (s->event_type == 1 && s->pipeline_phase == PIPELINE_HLSQ &&
+            value == ((uint32_t)s->event_state_id << 16 | s->event_code) &&
+            !s->faulted && !s->dma_faulted) {
+            if (s->event_code == 0x3f) {
+                /*
+                 * LABEL rolls the register context (Mesa's FD_LABEL
+                 * instrlen workaround), not a cache flush. Supported work
+                 * executes synchronously, so both context views contain the
+                 * same preceding writes after this ordered event. Do not
+                 * alter configuration or consume a pending draw descriptor.
+                 */
+                /* The matched CONTEXT_DONE/END below performs the roll. */
+            } else {
+                /*
+                 * Supported SYS-memory work is synchronous/coherent: there
+                 * are no dirty CCU lines or pending raster writes. Neither
+                 * this event nor LABEL has TS_WRITE/counter-decrement bits.
+                 */
+                smp_mb();
+                s->cache_events++;
+            }
+            s->pipeline_phase = PIPELINE_COMPLETE;
+        } else if (s->pipeline_phase == PIPELINE_HLSQ_DONE &&
+                   value == ((uint32_t)s->event_state_id << 16 | 5)) {
+            s->pipeline_phase = PIPELINE_PC_DONE;
+        } else {
+            return adreno_unknown(s, reg, true, value);
+        }
+        s->regs[reg] = value;
+        return 0;
+    case CP_EVENT_END:
+        if (s->pipeline_phase != PIPELINE_PC_DONE ||
+            value != s->event_state_id) {
+            return adreno_unknown(s, reg, true, value);
+        }
+        if (s->event_type == 1 && s->event_code == 0x3f) {
+            s->context_rollovers++;
+        }
+        s->pipeline_phase = PIPELINE_IDLE;
+        s->regs[reg] = value;
+        return 0;
+    case CP_RB_WPTR:
+        if (!adreno_ring_mask(s, &mask) || (value & ~mask)) {
+            adreno_fault(s, CP_INT_HW_FAULT, "ring write pointer outside BUFSZ");
+            return -1;
+        }
+        s->regs[reg] = value;
+        if (value != s->regs[CP_RB_RPTR]) {
+            adreno_busy(s, true);
+            adreno_schedule(s);
+        }
+        return 0;
+    case CP_RB_RPTR:
+        if (adreno_enabled(s) || !adreno_ring_mask(s, &mask) ||
+            (value & ~mask)) {
+            return adreno_unknown(s, reg, true, value);
+        }
+        s->regs[reg] = value;
+        return 0;
+    case CP_RB_BASE:
+    case CP_RB_BASE_HI:
+    case CP_RB_CNTL:
+    case CP_RB_RPTR_ADDR:
+    case CP_RB_RPTR_ADDR_HI:
+        if (s->started && adreno_enabled(s)) {
+            return adreno_unknown(s, reg, true, value);
+        }
+        s->regs[reg] = value;
+        return 0;
+    default:
+        if (adreno_config_register(reg)) {
+            s->regs[reg] = value;
+            return 0;
+        }
+        return adreno_unknown(s, reg, true, value);
+    }
+}
+
+static int adreno_cp_smmu(QcomAdrenoA650State *s, uint32_t reg,
+                         bool write, uint32_t *value)
+{
+    uint32_t cb;
+    uint64_t data = 0;
+    MemTxResult result;
+
+    /* Global SMMU registers are never exposed through the selected CP bank. */
+    if (reg < 0x2a000 || reg >= 0x2c000) {
+        return -1;
+    }
+    cb = (reg - 0x2a000) >> 10;
+    if (cb != qcom_adreno_smmu_context_bank(s->aperture)) {
+        return -1;
+    }
+    if (write) {
+        result = qcom_adreno_smmu_cp_write(s->aperture, 0,
+                                          (reg & 0x3ff) * 4, 4, *value);
+    } else {
+        result = qcom_adreno_smmu_cp_read(s->aperture, 0,
+                                         (reg & 0x3ff) * 4, 4, &data);
+        if (result == MEMTX_OK) {
+            *value = data;
+        }
+    }
+    return result == MEMTX_OK ? 0 : -1;
+}
+
+static int adreno_gpu_read(void *opaque, uint32_t reg, uint32_t *value)
+{
+    QcomAdrenoA650State *s = opaque;
+    uint32_t data;
+    MemTxAttrs attrs = { .secure = false, .user = false };
+
+    if (reg >= 0x28000 && reg < 0x2c000) {
+        return adreno_cp_smmu(s, reg, false, value);
+    }
+    if (reg < GPU_REG_COUNT) {
+        return adreno_register_read(s, reg, value);
+    }
+    /* Bounded native peripheral fabric: GMU/GPUCC/RSCC, never DRAM. */
+    if (reg >= 0x40000 ||
+        address_space_read(&address_space_memory,
+            QCOM_ADRENO_A650_BASE + (uint64_t)reg * 4,
+            attrs, &data, sizeof(data)) != MEMTX_OK) {
+        return -1;
+    }
+    *value = le32_to_cpu(data);
+    return 0;
+}
+
+static int adreno_gpu_write(void *opaque, uint32_t reg, uint32_t value)
+{
+    QcomAdrenoA650State *s = opaque;
+    uint32_t data = cpu_to_le32(value);
+    MemTxAttrs attrs = { .secure = false, .user = false };
+
+    if (reg >= 0x28000 && reg < 0x2c000) {
+        return adreno_cp_smmu(s, reg, true, &value);
+    }
+    if (reg < GPU_REG_COUNT) {
+        return adreno_register_write(s, reg, value);
+    }
+    if (reg >= 0x40000 ||
+        address_space_write(&address_space_memory,
+            QCOM_ADRENO_A650_BASE + (uint64_t)reg * 4,
+            attrs, &data, sizeof(data)) != MEMTX_OK) {
+        return -1;
+    }
+    return 0;
+}
+
+static int adreno_gpu_frontend_write(void *opaque, uint32_t reg, uint32_t value)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    if (s->faulted || s->dma_faulted || s->frontend_draw_words >= 3 ||
+        reg != PC_DRAW_INITIATOR + s->frontend_draw_words) {
+        return adreno_unknown(s, reg, true, value);
+    }
+    s->frontend_draw[s->frontend_draw_words++] = value;
+    s->sp_state_used = true;
+    return 0;
+}
+
+static int adreno_gpu_draw_control(void *opaque, uint32_t value)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    if (s->faulted || s->dma_faulted) {
+        return -1;
+    }
+    /*
+     * The firmware's preemption save/restore is an inverse pair: it saves
+     * successive draw-sequence deltas, then restores each delta D as 0x30
+     * followed by D-1 skipped entries, in <=255-entry batches (N<<8)|0x20.
+     * Publishing is separate from executing or completing the queued draw.
+     */
+    if (value == 0x30 && s->frontend_draw_words == 3 &&
+        !s->frontend_draw_published && s->pipeline_phase == PIPELINE_IDLE) {
+        s->frontend_sequence++;
+        s->frontend_issued++;
+        s->frontend_draw_published = true;
+        return 0;
+    }
+    if ((value & ~0xff00u) == 0x20) {
+        unsigned count = (value >> 8) & 0xff;
+        count = count ? count : 1;
+        s->frontend_sequence += count;
+        s->frontend_skipped += count;
+        s->sp_state_used = true;
+        return 0;
+    }
+    /* Preemption reset (0x40), malformed batches and partial draws fault. */
+    return adreno_unknown(s, 0x05c, true, value);
+}
+
+static int adreno_gpu_user_write(void *opaque, uint32_t reg, uint32_t value)
+{
+    QcomAdrenoA650State *s = opaque;
+    uint32_t ctl = s->regs[CP_PROTECT_CNTL];
+    unsigned i;
+
+    if (ctl & 1) {
+        for (i = 0; i < A650_PROTECT_COUNT; i++) {
+            uint32_t span = s->regs[CP_PROTECT_REG + i];
+            uint32_t first = span & 0x3ffff;
+            uint32_t last = first + ((span >> 18) & 0x1fff);
+
+            if (i == A650_PROTECT_COUNT - 1 && (ctl & BIT(3))) {
+                last = UINT32_MAX;
+            }
+            /* Bit31 controls read protection; every span blocks user writes. */
+            if (reg >= first && reg <= last) {
+                s->regs[CP_PROTECT_STATUS] = reg & 0x3ffff;
+                if (ctl & BIT(1)) {
+                    adreno_fault(s, CP_INT_PROTECT_ERROR,
+                                  "CP_PROTECT denied an application write");
+                }
+                return -1;
+            }
+        }
+    }
+    return adreno_gpu_write(opaque, reg, value);
+}
+
+
+static bool adreno_sp_read_reg(void *opaque, uint32_t reg, uint32_t *value)
+{
+    return adreno_register_read(opaque, reg, value) == 0;
+}
+
+static bool adreno_sp_read_gpu(void *opaque, uint64_t address, void *data,
+                               size_t bytes, AdrenoSPAccessIntent intent,
+                               uint32_t *checked_permissions)
+{
+    QcomAdrenoA650State *s = opaque;
+    MemTxAttrs attrs = { .secure = false, .user = true };
+
+    *checked_permissions = 0;
+    if ((intent != ADRENO_SP_SHADER_FETCH && intent != ADRENO_SP_DATA_READ) ||
+        address > UINT64_MAX - bytes) {
+        return false;
+    }
+    if (address_space_read(s->dma_as, address, attrs, data, bytes) != MEMTX_OK) {
+        s->dma_faults++;
+        s->dma_faulted = true;
+        return false;
+    }
+    *checked_permissions = ADRENO_SP_CHECKED_READ;
+    /*
+     * LOAD_STATE fills real instruction storage. Revalidate the current DMA
+     * mapping before execution; the SMMU does not yet expose an XN intent.
+     * Self-modified cached programs require a cache protocol not implemented
+     * here. Reject the mismatch instead of executing stale or unchecked code.
+     */
+    if (intent == ADRENO_SP_SHADER_FETCH && s->sp_shader &&
+        address == s->sp_shader_va &&
+        (bytes > s->sp_shader_bytes || memcmp(data, s->sp_shader, bytes))) {
+        qemu_log_mask(LOG_GUEST_ERROR,
+                      "adreno-a650: shader changed after LOAD_STATE\n");
+        return false;
+    }
+    return true;
+}
+
+static bool adreno_sp_write_gpu(void *opaque, uint64_t address,
+                                const void *data, size_t bytes,
+                                AdrenoSPAccessIntent intent,
+                                uint32_t *checked_permissions,
+                                size_t *bytes_completed)
+{
+    QcomAdrenoA650State *s = opaque;
+    MemTxAttrs attrs = { .secure = false, .user = true };
+    const uint8_t *p = data;
+
+    *checked_permissions = 0;
+    *bytes_completed = 0;
+    if (intent != ADRENO_SP_DATA_WRITE || address > UINT64_MAX - bytes) {
+        return false;
+    }
+    /*
+     * IR3 vector stores contain at most sixteen bytes. Byte transactions
+     * retain the exact committed prefix at a mapping/permission boundary,
+     * including unaligned and write-only mappings; no RMW or rollback.
+     */
+    for (size_t i = 0; i < bytes; i++) {
+        if (address_space_write(s->dma_as, address + i, attrs, p + i, 1) !=
+            MEMTX_OK) {
+            s->dma_faults++;
+            s->dma_faulted = true;
+            return false;
+        }
+        *bytes_completed = i + 1;
+        *checked_permissions = ADRENO_SP_CHECKED_WRITE;
+    }
+    return true;
+}
+
+static bool adreno_sp_acquire(void *opaque, const AdrenoSPConfig *config,
+                              const uint32_t group[3],
+                              AdrenoSPGroupStorage *storage)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    if (config->local_invocations > A650_SP_MAX_FIBERS ||
+        config->shared_bytes > A650_SP_LOCAL_BYTES) {
+        return false;
+    }
+    /*
+     * A bounded serial execution unit owns persistent storage. Logical
+     * workgroups are not incorrectly identified with the physical SP cores.
+     * In particular, dispatching six groups proves no whole-GPU security wipe.
+     */
+    s->sp_state_used = true;
+    *storage = (AdrenoSPGroupStorage) {
+        .fibers = s->sp_fibers,
+        .fiber_capacity = A650_SP_MAX_FIBERS,
+        .local_memory = s->sp_local,
+        .local_capacity = A650_SP_LOCAL_BYTES,
+        .shared_registers = s->sp_shared,
+        .shared_register_capacity = ADRENO_IR3_SHARED_DWORDS,
+        /* Constant loads remain unsupported and cannot read invented zeros. */
+        .constants = NULL,
+        .constant_dwords = 0,
+    };
+    return true;
+}
+
+static void adreno_sp_finish(void *opaque, const uint32_t group[3],
+                             const AdrenoSPGroupStorage *storage, bool completed)
+{
+    /* Caller-owned registers and local RAM remain intact on success or fault. */
+}
+
+static bool adreno_shader_constants(void *opaque, unsigned state_block,
+    const uint32_t **values, const uint8_t **valid, size_t *capacity)
+{
+    QcomAdrenoA650State *s = opaque;
+    unsigned stage;
+
+    if (state_block != 8 && state_block != 12) {
+        return false;
+    }
+    stage = state_block == 12;
+    if (s->stage_constants[stage].remaining) {
+        return false;
+    }
+    *values = s->stage_constants[stage].value;
+    *valid = s->stage_constants[stage].valid;
+    *capacity = A650_STAGE_CONSTANT_DWORDS;
+    return true;
+}
+
+static const AdrenoSPOps adreno_sp_ops = {
+    .read_reg = adreno_sp_read_reg,
+    .read_gpu = adreno_sp_read_gpu,
+    .write_gpu = adreno_sp_write_gpu,
+    .acquire_workgroup = adreno_sp_acquire,
+    .finish_workgroup = adreno_sp_finish,
+    .shader_constants = adreno_shader_constants,
+};
+
+static int adreno_load_constant_word(QcomAdrenoA650State *s, uint32_t reg,
+                                     uint32_t value)
+{
+    AdrenoStageConstants *c = &s->stage_constants[
+        reg == HLSQ_LOAD_STATE_FRAG_DATA];
+
+    if (!c->remaining || s->faulted || s->dma_faulted) {
+        return adreno_unknown(s, reg, true, value);
+    }
+    c->value[c->next] = value;
+    c->valid[c->next++] = 1;
+    c->remaining--;
+    return 0;
+}
+
+static int adreno_load_state(QcomAdrenoA650State *s, uint32_t reg,
+                             uint32_t command)
+{
+    unsigned type = (command >> 14) & 3;
+    unsigned source = (command >> 16) & 3;
+    unsigned block = (command >> 18) & 15;
+    unsigned stage = reg == HLSQ_LOAD_STATE_FRAG_CMD;
+    uint32_t first = (command & 0x3fff) * 4;
+    uint32_t count = (command >> 22) * 4;
+    AdrenoStageConstants *c = &s->stage_constants[stage];
+    uint64_t address = adreno_pair(s, reg + 1);
+
+    if (s->faulted || s->dma_faulted || c->remaining) {
+        return adreno_unknown(s, reg, true, command);
+    }
+    if (stage && type == 0) {
+        return adreno_sp_load_shader(s, command);
+    }
+    /* Mesa adreno_pm4.xml: ST6_CONSTANTS, direct/indirect VS or FS vec4s. */
+    if (type != 1 || block != (stage ? 12 : 8) ||
+        (source != 0 && source != 2) || !count ||
+        first >= A650_STAGE_CONSTANT_DWORDS ||
+        count > A650_STAGE_CONSTANT_DWORDS - first ||
+        /* fd6_const.cc's indirect subset uses four-vec4 aligned ranges. */
+        (source == 2 && ((first & 15) || (count & 15) || (address & 15) ||
+                        address > UINT64_MAX - (uint64_t)count * 4))) {
+        return adreno_unknown(s, reg, true, command);
+    }
+    c->next = first;
+    c->remaining = count;
+    s->regs[reg] = command;
+    s->sp_state_used = true;
+    adreno_busy(s, true);
+    if (source == 2) {
+        /* Keep the actually loaded prefix if a later GPU-VA read faults. */
+        while (c->remaining) {
+            uint32_t word;
+            if (adreno_dma_read(s, address, false, &word)) {
+                return -1;
+            }
+            c->value[c->next] = word;
+            c->valid[c->next++] = 1;
+            c->remaining--;
+            address += 4;
+        }
+    }
+    return 0;
+}
+
+static int adreno_sp_load_shader(QcomAdrenoA650State *s, uint32_t command)
+{
+    unsigned offset = command & 0x3fff;
+    unsigned type = (command >> 14) & 3;
+    unsigned source = (command >> 16) & 3;
+    unsigned block = (command >> 18) & 15;
+    size_t bytes = (size_t)(command >> 22) * 128;
+    uint64_t address = adreno_pair(s, HLSQ_LOAD_STATE_FRAG_ADDR);
+    MemTxAttrs attrs = { .secure = false, .user = true };
+    uint8_t *program;
+
+    /* Native CS_SHADER, ST6_SHADER, SS6_INDIRECT, destination instruction 0. */
+    if (offset || type || source != 2 || block != 13 || !bytes ||
+        bytes > A650_SP_SHADER_BYTES || (address & 15) ||
+        address > UINT64_MAX - bytes) {
+        return adreno_unknown(s, HLSQ_LOAD_STATE_FRAG_CMD, true, command);
+    }
+    program = g_try_malloc(bytes);
+    if (!program) {
+        return -1;
+    }
+    if (address_space_read(s->dma_as, address, attrs, program, bytes) != MEMTX_OK) {
+        g_free(program);
+        s->dma_faults++;
+        s->dma_faulted = true;
+        return -1;
+    }
+    g_free(s->sp_shader);
+    s->sp_shader = program;
+    s->sp_shader_bytes = bytes;
+    s->sp_shader_va = address;
+    s->sp_state_used = true;
+    s->regs[HLSQ_LOAD_STATE_FRAG_CMD] = command;
+    return 0;
+}
+
+static AdrenoSPStatus adreno_vulkan_group(void *opaque,
+    const AdrenoSPConfig *config, AdrenoSPGroupStorage *storage,
+    const uint8_t *shader, uint64_t *budget, AdrenoSPResult *result)
+{
+    QcomAdrenoA650State *s = opaque;
+    return adreno_vulkan_execute_group(&s->vulkan, config, storage,
+                                       shader, budget, result);
+}
+
+static int adreno_sp_dispatch(QcomAdrenoA650State *s)
+{
+    static const AdrenoSPLimits limits = ADRENO_SP_DEFAULT_LIMITS;
+    AdrenoSPStatus status;
+    g_autofree char *message = NULL;
+
+    if (s->faulted || s->dma_faulted || adreno_constants_pending(s)) {
+        return -1;
+    }
+    AdrenoSPOps ops = adreno_sp_ops;
+    if (s->use_vulkan) {
+        ops.execute_workgroup = adreno_vulkan_group;
+    }
+    adreno_busy(s, true);
+    status = adreno_sp_compute_dispatch(&ops, s, &limits, &s->sp_result);
+    s->sp_instructions += s->sp_result.instructions;
+    s->sp_global_bytes_read += s->sp_result.global_bytes_read;
+    s->sp_global_bytes_written += s->sp_result.global_bytes_written;
+    if (status != ADRENO_SP_COMPLETE) {
+        s->sp_faults++;
+        if (status == ADRENO_SP_BACKEND_FAULT) {
+            qemu_log_mask(LOG_GUEST_ERROR, "adreno-a650: Vulkan backend: %s\n",
+                          s->vulkan.error);
+        }
+        message = g_strdup_printf("SP %s: reg=0x%x va=0x%" PRIx64
+                                  " pc=0x%" PRIx64 " instruction=0x%" PRIx64,
+                                  adreno_sp_status_name(status),
+                                  s->sp_result.fault_register,
+                                  s->sp_result.fault_address,
+                                  s->sp_result.fault_pc,
+                                  s->sp_result.fault_instruction);
+        adreno_fault(s, s->dma_faulted ? CP_INT_AHB_ERROR : CP_INT_HW_FAULT,
+                      message);
+        return -1;
+    }
+    s->sp_dispatches++;
+    s->sp_invocations += s->sp_result.invocations_completed;
+    /* Compute completion is not an interrupt, rendering fence or secure ACK. */
+    return 0;
+}
+
+
+static int adreno_raster_dispatch(QcomAdrenoA650State *s)
+{
+    static const AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterStatus status;
+    g_autofree char *message = NULL;
+
+    if (s->faulted || s->dma_faulted || adreno_constants_pending(s)) {
+        return -1;
+    }
+    adreno_busy(s, true);
+    status = adreno_raster_draw(&adreno_sp_ops, s, &limits, &s->raster_result);
+    s->raster_instructions += s->raster_result.instructions;
+    s->raster_color_bytes += s->raster_result.color_bytes_written;
+    if (status != ADRENO_RASTER_COMPLETE) {
+        s->raster_faults++;
+        message = g_strdup_printf("raster %s: stage=%u reg=0x%x value=0x%x "
+                                  "va=0x%" PRIx64 " pc=0x%" PRIx64,
+                                  adreno_raster_status_name(status),
+                                  (unsigned)s->raster_result.stage,
+                                  s->raster_result.fault_register,
+                                  s->raster_result.fault_register_value,
+                                  s->raster_result.fault_address,
+                                  s->raster_result.fault_pc);
+        adreno_fault(s, s->dma_faulted ? CP_INT_AHB_ERROR : CP_INT_HW_FAULT,
+                      message);
+        return -1;
+    }
+    s->raster_draws++;
+    s->raster_fragments += s->raster_result.fragments_completed;
+    /* Native raster bytes are not DPU scanout or a display completion. */
+    return 0;
+}
+
+static int adreno_pipe_write(void *opaque, uint32_t reg, uint32_t value)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    /* These forms have no timestamp or cache-flush counter-decrement effect. */
+    if (reg == 0xe7 && (value == 1 || value == 2 || value == 3) &&
+        s->pipeline_phase == PIPELINE_IDLE && !s->faulted && !s->dma_faulted) {
+        s->event_type = value;
+        s->event_code = 0;
+        s->pipeline_phase = PIPELINE_ARMED;
+        s->sp_state_used = true;
+        return 0;
+    }
+    if ((reg == 0x80 || reg == 0x81 || reg == 0x82 || reg == 0x84) &&
+        s->pipeline_phase == PIPELINE_IDLE && !s->faulted && !s->dma_faulted) {
+        return 0;
+    }
+    /* Unsupported events, timestamps or draw states never emit a completion. */
+    return adreno_unknown(s, reg, true, value);
+}
+
+static int adreno_secure_mode(void *opaque, uint32_t mode)
+{
+    /* No authenticated ZAP load/execution is present in this first increment. */
+    return -1;
+}
+
+static const QcomAdrenoSqeOps adreno_sqe_ops = {
+    .instr_read32 = adreno_instruction_read,
+    .mem_read32 = adreno_memory_read,
+    .mem_write32 = adreno_memory_write,
+    .gpu_read32 = adreno_gpu_read,
+    .gpu_write32 = adreno_gpu_write,
+    .gpu_frontend_write32 = adreno_gpu_frontend_write,
+    .gpu_draw_control32 = adreno_gpu_draw_control,
+    .gpu_user_write32 = adreno_gpu_user_write,
+    .fifo_read32 = adreno_fifo_read,
+    .pipe_write32 = adreno_pipe_write,
+    .secure_mode = adreno_secure_mode,
+};
+
+static void adreno_run(void *opaque)
+{
+    QcomAdrenoA650State *s = opaque;
+    QcomAdrenoSqeResult result;
+
+    if (!adreno_enabled(s) || !s->started || s->faulted) {
+        return;
+    }
+    result = qcom_adreno_sqe_run(s->sqe, SQE_RUN_BUDGET);
+    s->firmware_steps = qcom_adreno_sqe_steps(s->sqe);
+    s->firmware_pc = qcom_adreno_sqe_pc(s->sqe);
+    s->firmware_instruction = qcom_adreno_sqe_instruction(s->sqe);
+    switch (result) {
+    case QCOM_ADRENO_SQE_FAULT:
+        adreno_fault(s, s->dma_faulted ? CP_INT_AHB_ERROR : CP_INT_UCODE_ERROR,
+                      qcom_adreno_sqe_fault(s->sqe));
+        return;
+    case QCOM_ADRENO_SQE_RUNNABLE:
+        adreno_busy(s, true);
+        adreno_schedule(s);
+        return;
+    case QCOM_ADRENO_SQE_WAIT_INPUT:
+        adreno_busy(s, s->pipeline_phase != PIPELINE_IDLE ||
+                       s->frontend_draw_words ||
+                       adreno_constants_pending(s) ||
+                       s->regs[CP_RB_RPTR] != s->regs[CP_RB_WPTR]);
+        /* The producer's next WPTR write wakes the actual input front end. */
+        return;
+    case QCOM_ADRENO_SQE_HALTED:
+        return;
+    }
+}
+
+static MemTxResult adreno_mmio_read(void *opaque, hwaddr offset,
+                                   uint64_t *value, unsigned size,
+                                   MemTxAttrs attrs)
+{
+    uint32_t word = 0;
+    int ret = adreno_register_read(opaque, offset / 4, &word);
+
+    *value = word;
+    return ret ? MEMTX_ERROR : MEMTX_OK;
+}
+
+static MemTxResult adreno_mmio_write(void *opaque, hwaddr offset,
+                                    uint64_t value, unsigned size,
+                                    MemTxAttrs attrs)
+{
+    return adreno_register_write(opaque, offset / 4, value) ?
+           MEMTX_ERROR : MEMTX_OK;
+}
+
+static const MemoryRegionOps adreno_mmio_ops = {
+    .read_with_attrs = adreno_mmio_read,
+    .write_with_attrs = adreno_mmio_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+    .valid = { .min_access_size = 4, .max_access_size = 4 },
+    .impl = { .min_access_size = 4, .max_access_size = 4 },
+};
+
+static void adreno_reset(DeviceState *dev)
+{
+    QcomAdrenoA650State *s = QCOM_ADRENO_A650(dev);
+
+    timer_del(s->run_timer);
+    if (s->sqe) {
+        qcom_adreno_sqe_reset(s->sqe);
+    }
+    memset(s->regs, 0, sizeof(s->regs));
+    s->regs[CP_SQE_CNTL] = CP_SQE_ENABLE | CP_SQE_HALT;
+    s->started = s->faulted = s->base_changed = s->dma_faulted = false;
+    s->pipeline_phase = PIPELINE_IDLE;
+    s->event_state_id = 0;
+    s->event_type = s->event_code = 0;
+    s->frontend_draw_words = 0;
+    s->frontend_sequence = 0;
+    s->frontend_draw_published = false;
+    memset(s->frontend_draw, 0, sizeof(s->frontend_draw));
+    g_clear_pointer(&s->sp_shader, g_free);
+    s->sp_shader_bytes = 0;
+    for (unsigned i = 0; i < 2; i++) {
+        s->stage_constants[i].next = s->stage_constants[i].remaining = 0;
+        /* Reset retention is unproven: require explicit loads again. This
+         * invalidates our knowledge, without inventing a zero-filled SRAM. */
+        memset(s->stage_constants[i].valid, 0,
+               sizeof(s->stage_constants[i].valid));
+    }
+    /* A CP reset must not masquerade as a shader-register/local-RAM wipe. */
+    s->counter_epoch_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    s->firmware_pc = s->firmware_instruction = s->firmware_steps = 0;
+    adreno_busy(s, false);
+    adreno_update_irq(s);
+}
+
+static int adreno_pre_save(void *opaque)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    if (s->use_vulkan) {
+        error_report("adreno-a650: external Vulkan session migration is unsupported");
+        return -EINVAL;
+    }
+    if (s->started || s->sp_state_used) {
+        error_report("adreno-a650: active SQE/SP migration requires native "
+                     "state serialization, which is not implemented");
+        return -EINVAL;
+    }
+    return 0;
+}
+
+static int adreno_post_load(void *opaque, int version)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    if (s->started) {
+        return -EINVAL;
+    }
+    qcom_adreno_sqe_reset(s->sqe);
+    adreno_update_irq(s);
+    qemu_set_irq(s->busy_irq, s->busy);
+    return 0;
+}
+
+static const VMStateDescription vmstate_adreno = {
+    .name = TYPE_QCOM_ADRENO_A650,
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .pre_save = adreno_pre_save,
+    .post_load = adreno_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_ARRAY(regs, QcomAdrenoA650State, GPU_REG_COUNT),
+        VMSTATE_BOOL(started, QcomAdrenoA650State),
+        VMSTATE_BOOL(faulted, QcomAdrenoA650State),
+        VMSTATE_BOOL(busy, QcomAdrenoA650State),
+        VMSTATE_BOOL(base_changed, QcomAdrenoA650State),
+        VMSTATE_BOOL(dma_faulted, QcomAdrenoA650State),
+        VMSTATE_INT64(counter_epoch_ns, QcomAdrenoA650State),
+        VMSTATE_UINT64(ring_words, QcomAdrenoA650State),
+        VMSTATE_UINT64(dma_faults, QcomAdrenoA650State),
+        VMSTATE_UINT64(unknown_reads, QcomAdrenoA650State),
+        VMSTATE_UINT64(unknown_writes, QcomAdrenoA650State),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static void adreno_realize(DeviceState *dev, Error **errp)
+{
+    QcomAdrenoA650State *s = QCOM_ADRENO_A650(dev);
+
+    if (!s->smmu || !s->smmu->realized ||
+        !s->aperture || !s->aperture->realized) {
+        error_setg(errp, "adreno-a650 requires realized GPU SMMU and CP aperture");
+        return;
+    }
+    const char *backend = s->sp_backend ? s->sp_backend : "cpu";
+    if (strcmp(backend, "cpu") && strcmp(backend, "vulkan")) {
+        error_setg(errp, "adreno-a650 sp-backend must be cpu or vulkan");
+        return;
+    }
+    s->use_vulkan = !strcmp(backend, "vulkan");
+    adreno_vulkan_client_init(&s->vulkan, s->vulkan_socket);
+    if (s->use_vulkan && !adreno_vulkan_client_probe(&s->vulkan)) {
+        error_setg(errp, "adreno-a650 Vulkan backend unavailable: %s", s->vulkan.error);
+        return;
+    }
+    s->sp_fibers = g_new0(AdrenoIR3State, A650_SP_MAX_FIBERS);
+    s->sp_local = g_malloc0(A650_SP_LOCAL_BYTES);
+    s->dma_as = arm_smmuv2_get_dma_as(s->smmu, 0);
+    s->sqe = qcom_adreno_sqe_new(&adreno_sqe_ops, s);
+    if (!s->sqe) {
+        error_setg(errp, "cannot allocate A650 SQE state");
+    }
+}
+
+static void adreno_init(Object *obj)
+{
+    QcomAdrenoA650State *s = QCOM_ADRENO_A650(obj);
+    SysBusDevice *sbd = SYS_BUS_DEVICE(obj);
+
+    s->sp_backend = g_strdup("cpu");
+    adreno_vulkan_client_init(&s->vulkan, NULL);
+    memory_region_init_io(&s->mmio, obj, &adreno_mmio_ops, s,
+                          "adreno-a650-gx", QCOM_ADRENO_A650_SIZE);
+    sysbus_init_mmio(sbd, &s->mmio);
+    sysbus_init_irq(sbd, &s->irq);
+    qdev_init_gpio_out_named(DEVICE(obj), &s->busy_irq, "busy", 1);
+    s->run_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, adreno_run, s);
+    object_property_add_uint64_ptr(obj, "ring-words", &s->ring_words,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "dma-faults", &s->dma_faults,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "firmware-steps", &s->firmware_steps,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "firmware-pc", &s->firmware_pc,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "firmware-instruction",
+                                   &s->firmware_instruction, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "unknown-reads", &s->unknown_reads,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "unknown-writes", &s->unknown_writes,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "cache-events", &s->cache_events,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "context-rollovers",
+                                   &s->context_rollovers, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "frontend-issued-draws",
+                                   &s->frontend_issued, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "frontend-skipped-draws",
+                                   &s->frontend_skipped, OBJ_PROP_FLAG_READ);
+    object_property_add_uint32_ptr(obj, "frontend-sequence",
+                                   &s->frontend_sequence, OBJ_PROP_FLAG_READ);
+    object_property_add_uint32_ptr(obj, "frontend-draw-words",
+                                   &s->frontend_draw_words, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "sp-dispatches", &s->sp_dispatches,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "sp-invocations", &s->sp_invocations,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "sp-instructions", &s->sp_instructions,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "sp-faults", &s->sp_faults,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "sp-global-bytes-read",
+                                   &s->sp_global_bytes_read, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "sp-global-bytes-written",
+                                   &s->sp_global_bytes_written, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "sp-vulkan-blocks", &s->vulkan.blocks,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "sp-vulkan-instructions",
+                                   &s->vulkan.instructions, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "sp-vulkan-memory-instructions",
+                                   &s->vulkan.memory_instructions, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "sp-vulkan-failures", &s->vulkan.failures,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint32_ptr(obj, "sp-vulkan-vendor", &s->vulkan.vendor_id,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint32_ptr(obj, "sp-vulkan-device", &s->vulkan.device_id,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint32_ptr(obj, "sp-vulkan-device-type", &s->vulkan.device_type,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-draws", &s->raster_draws,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-fragments", &s->raster_fragments,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-instructions",
+                                   &s->raster_instructions, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-color-bytes",
+                                   &s->raster_color_bytes, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-faults", &s->raster_faults,
+                                   OBJ_PROP_FLAG_READ);
+}
+
+static void adreno_finalize(Object *obj)
+{
+    QcomAdrenoA650State *s = QCOM_ADRENO_A650(obj);
+
+    adreno_vulkan_client_close(&s->vulkan);
+    qcom_adreno_sqe_free(s->sqe);
+    g_free(s->sp_fibers);
+    g_free(s->sp_local);
+    g_free(s->sp_shader);
+    timer_free(s->run_timer);
+}
+
+static const Property adreno_props[] = {
+    DEFINE_PROP_STRING("sp-backend", QcomAdrenoA650State, sp_backend),
+    DEFINE_PROP_STRING("vulkan-socket", QcomAdrenoA650State, vulkan_socket),
+    DEFINE_PROP_LINK("smmu", QcomAdrenoA650State, smmu,
+                     TYPE_ARM_SMMUV2, DeviceState *),
+    DEFINE_PROP_LINK("cp-aperture", QcomAdrenoA650State, aperture,
+                     TYPE_QCOM_ADRENO_SMMU, DeviceState *),
+};
+
+static void adreno_class_init(ObjectClass *oc, const void *data)
+{
+    DeviceClass *dc = DEVICE_CLASS(oc);
+
+    dc->realize = adreno_realize;
+    dc->vmsd = &vmstate_adreno;
+    dc->desc = "Native Adreno A650 SQE command processor";
+    device_class_set_legacy_reset(dc, adreno_reset);
+    device_class_set_props(dc, adreno_props);
+}
+
+static const TypeInfo adreno_info = {
+    .name = TYPE_QCOM_ADRENO_A650,
+    .parent = TYPE_SYS_BUS_DEVICE,
+    .instance_size = sizeof(QcomAdrenoA650State),
+    .instance_init = adreno_init,
+    .instance_finalize = adreno_finalize,
+    .class_init = adreno_class_init,
+};
+
+static void adreno_register_types(void)
+{
+    type_register_static(&adreno_info);
+}
+
+type_init(adreno_register_types)

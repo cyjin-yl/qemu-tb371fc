@@ -1,0 +1,446 @@
+{
+  "schema_version": 1,
+  "title": "SPMI real CPU polling, C4 masked writes and bounded completion",
+  "assessment": "The final full12 run passed 15 checks covering 134 actual CPU commands, including three expected failed transactions. The old full11 timer-only implementation timed out twice in the final comparison run, but did not time out in the first run. This is a scheduling-dependent observation, not a deterministic always-failing control.",
+  "build": {
+    "receipt_sha256": "a349f89ff08dd0f4cfe19969c214bd54aa2a810033b806405bf3f8f2557853c2",
+    "source_tree_sha1": "b7e1535c874e840fd409a76cede9aeee9d017a89",
+    "source_snapshot_sha256": "ca153b2dada42750b7b58ed5935ae9df43d64c2e7094fd20076a25956483cd6c",
+    "qemu_sha256": "8cc79de0a5fc2e2271098a0a240f9d7e1ba4bbe690dd50158abd8430e34f6410",
+    "integrated_machine_smoke_passed": true,
+    "passed": true,
+    "foreign_object_overlay": false,
+    "normal_ninja_dependency_build": true,
+    "source_files_sha256": {
+      "hw/misc/qcom-spmi-pmic-arb.c": "8107a8c2ff5a60f872dc8cfe924767346f44fc8233b7f18364da0b50a073f466"
+    }
+  },
+  "test": {
+    "path": "tb371fc/tests/test_spmi_cpu_poll.py",
+    "sha256": "c92f169cae24f45698906b00b4f39495c4ccc419c2e3bfddfd6f270f005a272c",
+    "role": "Independent completed test overlay; no model or CI edits."
+  },
+  "accepted_run": {
+    "raw_receipt_sha256": "9b51c23e68ff88858debee3a13520f25fa6371e5dfb4d4fefaa86611a23b89ea",
+    "schema_version": 1,
+    "suite": "SPMI actual CPU bounded polling",
+    "qemu_sha256": "8cc79de0a5fc2e2271098a0a240f9d7e1ba4bbe690dd50158abd8430e34f6410",
+    "test_sha256": "c92f169cae24f45698906b00b4f39495c4ccc419c2e3bfddfd6f270f005a272c",
+    "helper_sha256": "a1c6fb5d1320e5b5c1bd59803c59601fdab84f7096f9e7f09db3b41640110a0c",
+    "vendor_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+    "sources": [
+      {
+        "path": "drivers/spmi/spmi-pmic-arb.c",
+        "blob": "14c1e38939958af800c8940ba2e35300189b362b",
+        "contract": "pmic_arb_wait_for_done: at most 1000 STATUS reads, udelay(1) after a non-DONE read"
+      },
+      {
+        "path": "drivers/power/supply/qcom/qpnp-smb5.c",
+        "blob": "10d4fd59e32938a8c857490fe83f3f99305554f2",
+        "contract": "SMB5 writes BOOST_MODE_THRESH_3P6_V through smblib_masked_write"
+      },
+      {
+        "path": "drivers/power/supply/qcom/smb5-reg.h",
+        "blob": "39c0dc74731bb8f413e443d9492b073d0a1cd944",
+        "contract": "DCDC base 0x1100, offset C4, mask C0 and 3P6 value C0"
+      }
+    ],
+    "cpu_execution": "MTTCG CPU0, other CPUs retain board reset state",
+    "QTest_clock_advance_used": false,
+    "transaction_delay_changed": false,
+    "private_inputs_used": false,
+    "forced_completion_used": false,
+    "checks": [
+      {
+        "name": "explicit_reference_maps_APID9_to_SID2_DCDC",
+        "passed": true
+      },
+      {
+        "name": "real_CPU_executed_every_transaction_in_order",
+        "passed": true
+      },
+      {
+        "name": "CPU_polling_keeps_interrupts_masked",
+        "passed": true
+      },
+      {
+        "name": "all_commands_complete_within_vendor_poll_budget",
+        "passed": true,
+        "detail": {
+          "timeouts": 0,
+          "skipped_RMW": 0,
+          "poll_count_range": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "name": "CPU_udelay_uses_at_least_one_microsecond_of_real_counter_time",
+        "passed": true
+      },
+      {
+        "name": "completion_is_not_observed_before_the_model_delay_with_counter_quantization",
+        "passed": true
+      },
+      {
+        "name": "DONE_FAILURE_statuses_follow_the_actual_transaction",
+        "passed": true
+      },
+      {
+        "name": "C4_readback_preserves_all_synthetic_low_six_bits",
+        "passed": true
+      },
+      {
+        "name": "CPU_performs_32_source_correct_C0_masked_writes_from_previous_read",
+        "passed": true
+      },
+      {
+        "name": "invalid_span_and_RO_writes_fail_without_partial_read_data",
+        "passed": true
+      },
+      {
+        "name": "failed_writes_leave_identity_and_C4_unchanged",
+        "passed": true
+      },
+      {
+        "name": "unrelated_APID_channels_and_interrupt_latches_stay_unchanged",
+        "passed": true
+      },
+      {
+        "name": "QEMU_exits_normally_after_real_CPU_execution",
+        "passed": true
+      },
+      {
+        "name": "TCG_execution_trace_matches_payload_command_STATUS_and_counters",
+        "passed": true,
+        "detail": {
+          "format": "QEMU OBJD-T instruction bytes",
+          "verified_blocks_or_instructions": 33,
+          "verified_unique_bytes": 284,
+          "mandatory_markers": {
+            "_start": 0,
+            "read_start_counter": 124,
+            "issue_command": 128,
+            "poll_status": 144,
+            "read_end_counter": 216
+          },
+          "udelay_loop_executed": false
+        }
+      },
+      {
+        "name": "frozen_binary_and_test_remain_unchanged",
+        "passed": true
+      }
+    ],
+    "passed": true,
+    "payload": {
+      "assembly_sha256": "bf97a87d0a225dfa726e116d78ecf36983dd9f79729361380e70dc52921d20c7",
+      "object_sha256": "2674de6a3b2dfb2e9d886cba1729a93761168aca35eae047a380893ee0c3178f",
+      "binary_sha256": "39dd968984add94adf07ee84cb0968cdbc98fcd5f0a14cd32f60cd20cf72d8f7",
+      "binary_bytes": 360,
+      "disassembly_sha256": "aa6683a72e49631f262a1c1944fa46e39435adee69b8614f2c0f76c891b205af",
+      "relocations": "There are no relocations in this file.",
+      "instruction_marker_offsets": {
+        "_start": 0,
+        "read_start_counter": 124,
+        "issue_command": 128,
+        "poll_status": 144,
+        "read_end_counter": 216,
+        "delay_one_us": 172
+      }
+    },
+    "transaction_delay_ns": 1000,
+    "transactions_sha256": "35d4bd88a439cb17d6f42e6bcb0a71f9ad8332a6b45c403e987f37f0b375357c",
+    "transaction_count": 134,
+    "CPU_timeout_count": 0,
+    "CPU_skipped_RMW_count": 0,
+    "immediate_busy_observations": 0,
+    "poll_count_range": [
+      1,
+      1
+    ],
+    "isolation": {
+      "before": {
+        "0xe600080": 0,
+        "0xe600088": 0,
+        "0xe600098": 0,
+        "0xe60009c": 0,
+        "0xc610000": 0,
+        "0xc610008": 0,
+        "0xc610010": 0,
+        "0xc610014": 0,
+        "0xc610018": 0,
+        "0xc61001c": 0,
+        "0xe700000": 0,
+        "0xc690100": 0,
+        "0xc690104": 0
+      },
+      "after": {
+        "0xe600080": 0,
+        "0xe600088": 0,
+        "0xe600098": 0,
+        "0xe60009c": 0,
+        "0xc610000": 0,
+        "0xc610008": 0,
+        "0xc610010": 0,
+        "0xc610014": 0,
+        "0xc610018": 0,
+        "0xc61001c": 0,
+        "0xe700000": 0,
+        "0xc690100": 0,
+        "0xc690104": 0
+      },
+      "irq_asserted_after": false
+    },
+    "qemu_returncode": 0,
+    "executed_instruction_evidence": {
+      "format": "QEMU OBJD-T instruction bytes",
+      "verified_blocks_or_instructions": 33,
+      "verified_unique_bytes": 284,
+      "mandatory_markers": {
+        "_start": 0,
+        "read_start_counter": 124,
+        "issue_command": 128,
+        "poll_status": 144,
+        "read_end_counter": 216
+      },
+      "udelay_loop_executed": false
+    },
+    "tcg_trace_sha256": "6f9ea1263b77e3bbd3dbca740e2c5a50613f1d92f1a1491ed1957c8fe92a63cd",
+    "qemu_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "qemu_unchanged": true,
+    "test_unchanged": true,
+    "check_count": 15,
+    "elapsed_seconds": 1.6387482130085118
+  },
+  "old_comparison": {
+    "build": {
+      "receipt_sha256": "29f9f8e9d71144bcb477ae6b9059adbb2568dc8d2662f1505602d8705fdd10f1",
+      "source_tree_sha1": "eb27a37fcfb9e19cf008bf66de5f962445ad3adb",
+      "source_snapshot_sha256": "9d2514acca79c85e403e0a6d0c60c720b5bd7713f8ceaaccb8e9de192f1b2413",
+      "qemu_sha256": "40643f73aa50cfc5a20acfa2749b03c8d78c11055db517a3bafdebe565b69e03",
+      "integrated_machine_smoke_passed": true,
+      "passed": true,
+      "foreign_object_overlay": false,
+      "normal_ninja_dependency_build": true,
+      "source_files_sha256": {
+        "hw/arm/lenovo-tb371fc.c": "23052917c1de4c1fded82430f7b3a5d17255a9a4c111d023f8d82927b3d1c8ca",
+        "hw/misc/qcom-pm8150-usb.c": "043493d9b89fb21054ce8b3efcef98ae2d593d50f246e3832b75259f24fd86e5",
+        "hw/misc/qcom-spmi-pmic-arb.c": "da7b02beef4742f009b1c0886c4433c063011a162d3d5f488fce4cdbfe04b3c1",
+        "include/hw/misc/qcom-pm8150-usb.h": "df370b23f3f40312a2e6ef80660212fadd97c9112660a9c8976543d623354a4e"
+      }
+    },
+    "initial_observation": {
+      "raw_receipt_sha256": "3e490e93ff1086a3c420d1a185a4ea3d96126fef6dd88e814c6ab0abc5e933e6",
+      "qemu_sha256": "40643f73aa50cfc5a20acfa2749b03c8d78c11055db517a3bafdebe565b69e03",
+      "test_sha256": "b5e39490665514175fe1d91a2710add01f473b14100765375b580d14384a23a9",
+      "passed": false,
+      "check_count": 15,
+      "transaction_count": 134,
+      "CPU_timeout_count": 0,
+      "CPU_skipped_RMW_count": 0,
+      "immediate_busy_observations": 128,
+      "poll_count_range": [
+        1,
+        517
+      ],
+      "qemu_returncode": 0,
+      "transactions_sha256": "3036ad2a7d9f6196044d4beec9ef270d17f787ca8f530cd02e831a0ac182a5f9",
+      "tcg_trace_sha256": "7d0773c1335b325e23f337f53c42d9ee506e2068586ed833b5dad7da9556def2",
+      "qemu_unchanged": true,
+      "test_unchanged": true,
+      "elapsed_seconds": 2.09972352697514,
+      "failed_checks": [
+        "TCG_execution_trace_contains_payload_and_counter_polling"
+      ],
+      "payload_binary_sha256": "39dd968984add94adf07ee84cb0968cdbc98fcd5f0a14cd32f60cd20cf72d8f7"
+    },
+    "final_observation": {
+      "raw_receipt_sha256": "1605c35a067c8eddd845e27e303836f0943132eab1de7a85719f068c110bffac",
+      "qemu_sha256": "40643f73aa50cfc5a20acfa2749b03c8d78c11055db517a3bafdebe565b69e03",
+      "test_sha256": "c92f169cae24f45698906b00b4f39495c4ccc419c2e3bfddfd6f270f005a272c",
+      "passed": false,
+      "check_count": 15,
+      "transaction_count": 134,
+      "CPU_timeout_count": 2,
+      "CPU_skipped_RMW_count": 0,
+      "immediate_busy_observations": 133,
+      "poll_count_range": [
+        1,
+        1000
+      ],
+      "qemu_returncode": 0,
+      "transactions_sha256": "3611a9df52e0e0c79fc80d858dedc02d659350ac984ffe46f61da277ce635204",
+      "tcg_trace_sha256": "298f18b81044163c080abb0073535a9baf1b0eac307ccd4df11b32d1b4c73346",
+      "qemu_unchanged": true,
+      "test_unchanged": true,
+      "elapsed_seconds": 2.362155058013741,
+      "failed_checks": [
+        "all_commands_complete_within_vendor_poll_budget",
+        "DONE_FAILURE_statuses_follow_the_actual_transaction"
+      ],
+      "payload_binary_sha256": "39dd968984add94adf07ee84cb0968cdbc98fcd5f0a14cd32f60cd20cf72d8f7"
+    },
+    "final_timed_out_transactions": [
+      {
+        "name": "C4_seed_5",
+        "apid": 9,
+        "offset": 196,
+        "bank": 208207872,
+        "command": 3136,
+        "data": 56,
+        "flags": 1,
+        "mask": 0,
+        "value": 0,
+        "expected_status": 1,
+        "expected_data": null,
+        "status": 0,
+        "rdata0": 0,
+        "rdata1": 0,
+        "polls": 1000,
+        "first_status": 0,
+        "actual_wdata0": 56,
+        "started_counter": 543459,
+        "ended_counter": 577094,
+        "counter_frequency": 19200000,
+        "udelay_counter_ticks": 20,
+        "result_flags": 1,
+        "ordinal": 22,
+        "current_el": 8,
+        "daif": 960,
+        "elapsed_ns": 1751822
+      },
+      {
+        "name": "C4_CPU_masked_write_5",
+        "apid": 9,
+        "offset": 196,
+        "bank": 208207872,
+        "command": 3136,
+        "data": 0,
+        "flags": 3,
+        "mask": 192,
+        "value": 192,
+        "expected_status": 1,
+        "expected_data": null,
+        "status": 0,
+        "rdata0": 0,
+        "rdata1": 0,
+        "polls": 1000,
+        "first_status": 0,
+        "actual_wdata0": 248,
+        "started_counter": 597211,
+        "ended_counter": 628339,
+        "counter_frequency": 19200000,
+        "udelay_counter_ticks": 20,
+        "result_flags": 1,
+        "ordinal": 24,
+        "current_el": 8,
+        "daif": 960,
+        "elapsed_ns": 1621250
+      }
+    ],
+    "deterministic_reproduction_claimed": false,
+    "mechanism": "STATUS can remain zero for all 1000 CPU reads when completion depends on a main-loop timer. The new model settles an already elapsed deadline through the existing transaction validation path. No virtual-clock stepping or forced DONE is used."
+  },
+  "first_attempts_preserved": {
+    "old": {
+      "raw_receipt_sha256": "3e490e93ff1086a3c420d1a185a4ea3d96126fef6dd88e814c6ab0abc5e933e6",
+      "qemu_sha256": "40643f73aa50cfc5a20acfa2749b03c8d78c11055db517a3bafdebe565b69e03",
+      "test_sha256": "b5e39490665514175fe1d91a2710add01f473b14100765375b580d14384a23a9",
+      "passed": false,
+      "check_count": 15,
+      "transaction_count": 134,
+      "CPU_timeout_count": 0,
+      "CPU_skipped_RMW_count": 0,
+      "immediate_busy_observations": 128,
+      "poll_count_range": [
+        1,
+        517
+      ],
+      "qemu_returncode": 0,
+      "transactions_sha256": "3036ad2a7d9f6196044d4beec9ef270d17f787ca8f530cd02e831a0ac182a5f9",
+      "tcg_trace_sha256": "7d0773c1335b325e23f337f53c42d9ee506e2068586ed833b5dad7da9556def2",
+      "qemu_unchanged": true,
+      "test_unchanged": true,
+      "elapsed_seconds": 2.09972352697514,
+      "failed_checks": [
+        "TCG_execution_trace_contains_payload_and_counter_polling"
+      ],
+      "payload_binary_sha256": "39dd968984add94adf07ee84cb0968cdbc98fcd5f0a14cd32f60cd20cf72d8f7"
+    },
+    "new": {
+      "raw_receipt_sha256": "cdfa90d1cc55d5d4949cb2db56910e146465e9ba51f3d424f90485ef08a0778a",
+      "qemu_sha256": "8cc79de0a5fc2e2271098a0a240f9d7e1ba4bbe690dd50158abd8430e34f6410",
+      "test_sha256": "b5e39490665514175fe1d91a2710add01f473b14100765375b580d14384a23a9",
+      "passed": false,
+      "check_count": 15,
+      "transaction_count": 134,
+      "CPU_timeout_count": 0,
+      "CPU_skipped_RMW_count": 0,
+      "immediate_busy_observations": 0,
+      "poll_count_range": [
+        1,
+        1
+      ],
+      "qemu_returncode": 0,
+      "transactions_sha256": "88453b34652032cc9badd75880d2000635077bcbacb5a729192250b8e8f79ebb",
+      "tcg_trace_sha256": "6f9ea1263b77e3bbd3dbca740e2c5a50613f1d92f1a1491ed1957c8fe92a63cd",
+      "qemu_unchanged": true,
+      "test_unchanged": true,
+      "elapsed_seconds": 2.5273372720112093,
+      "failed_checks": [
+        "TCG_execution_trace_contains_payload_and_counter_polling"
+      ],
+      "payload_binary_sha256": "39dd968984add94adf07ee84cb0968cdbc98fcd5f0a14cd32f60cd20cf72d8f7"
+    },
+    "fixture_failure": "The first trace validator required mnemonic text. This build emits QEMU OBJD-T raw instruction bytes. The corrected validator matches executed command, STATUS and counter instruction bytes to the assembled payload.",
+    "payload_machine_code_unchanged_across_all_four_runs": true
+  },
+  "source_derived_mapping": {
+    "ppid": "0x211",
+    "sid": 2,
+    "peripheral_base": "0x1100",
+    "reference_apid": 9,
+    "observer_bank": "0x0e600480",
+    "write_bank": "0x0c690000",
+    "register_offset": "0xc4",
+    "one_byte_read_command": "0x08000c40",
+    "one_byte_write_command": "0x00000c40",
+    "mask": "0xc0",
+    "written_field_value": "0xc0",
+    "field_name": "BOOST_MODE_THRESH_3P6_V",
+    "native_bus_transaction_captured": false,
+    "physical_voltage_emulated": false
+  },
+  "provenance": {
+    "vendor_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+    "sources": [
+      {
+        "path": "drivers/spmi/spmi-pmic-arb.c",
+        "blob": "14c1e38939958af800c8940ba2e35300189b362b",
+        "contract": "pmic_arb_wait_for_done: at most 1000 STATUS reads, udelay(1) after a non-DONE read",
+        "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/spmi/spmi-pmic-arb.c"
+      },
+      {
+        "path": "drivers/power/supply/qcom/qpnp-smb5.c",
+        "blob": "10d4fd59e32938a8c857490fe83f3f99305554f2",
+        "contract": "SMB5 writes BOOST_MODE_THRESH_3P6_V through smblib_masked_write",
+        "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/power/supply/qcom/qpnp-smb5.c"
+      },
+      {
+        "path": "drivers/power/supply/qcom/smb5-reg.h",
+        "blob": "39c0dc74731bb8f413e443d9492b073d0a1cd944",
+        "contract": "DCDC base 0x1100, offset C4, mask C0 and 3P6 value C0",
+        "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/power/supply/qcom/smb5-reg.h"
+      }
+    ]
+  },
+  "limits": [
+    "CPU0 ran under tcg,thread=multi; this fixture does not claim concurrent polling by all eight CPUs.",
+    "No original Android image, private media, device key or physical PMIC input was used.",
+    "The nominal 1000 ns transaction delay was not changed. QTest supplied and read RAM; CPU instructions issued the command and polled STATUS.",
+    "First-poll completion in full12 means its actual deadline had already elapsed; the trace and counter bounds do not claim a fabricated early completion.",
+    "A successful component probe is separate from Linux or Android boot completion."
+  ]
+}

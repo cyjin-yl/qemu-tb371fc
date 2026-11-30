@@ -1,0 +1,13 @@
+test_all_captured_inputs_and_geometry_selection (__main__.PhysicalRunnerTests.test_all_captured_inputs_and_geometry_selection) ... ok
+test_bad_case_is_retained_and_following_case_survives (__main__.PhysicalRunnerTests.test_bad_case_is_retained_and_following_case_survives) ... ok
+test_metadata_cannot_replace_measured_bytes (__main__.PhysicalRunnerTests.test_metadata_cannot_replace_measured_bytes) ... ok
+test_original_path_checks_child_firmware_identity_and_continues (__main__.PhysicalRunnerTests.test_original_path_checks_child_firmware_identity_and_continues) ... ok
+test_padding_corruption_and_truncated_readback_fail (__main__.PhysicalRunnerTests.test_padding_corruption_and_truncated_readback_fail) ... ok
+test_pixel_difference_cannot_be_overridden_by_success_flag (__main__.PhysicalRunnerTests.test_pixel_difference_cannot_be_overridden_by_success_flag) ... ok
+test_timeout_is_an_actual_subprocess_failure (__main__.PhysicalRunnerTests.test_timeout_is_an_actual_subprocess_failure) ... ok
+test_unverified_original_firmware_never_launches_qemu (__main__.PhysicalRunnerTests.test_unverified_original_firmware_never_launches_qemu) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.498s
+
+OK

@@ -1,0 +1,271 @@
+{
+  "schema_version": 1,
+  "scope": "Exercise the explicit UFS qref firmware handoff and pinned vendor PHY tables.\n\nSynthetic media, real QTest clock/PHY/UIC operations and actual file migrations.\nThe handoff is a reference boot policy, not a measured silicon reset value.\n",
+  "started_utc": "2026-11-29T01:38:43.170721+00:00",
+  "completed_utc": "2026-11-29T01:38:48.956344+00:00",
+  "qemu_sha256": "3bb399285414ade2445a85e44445bf255ab05d2291c1f94ed52fadec5cf3100a",
+  "test_sha256": "377f5568f5873bb5585eed69feee3a58b01e89f6d47b5b8015b58e49bd4a934d",
+  "table_sha256": "969124c4642f2ddcdfd0c70895cd9961ef08ebdcab241047372158bdd95f5866",
+  "helper_sha256": {
+    "test_ufs_sm8250.py": "a1c6fb5d1320e5b5c1bd59803c59601fdab84f7096f9e7f09db3b41640110a0c",
+    "test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+    "test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8"
+  },
+  "vendor_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+  "private_inputs_used": false,
+  "physical_reset_value_measured": false,
+  "physical_phy_calibration_claimed": false,
+  "checks": [
+    {
+      "name": "fixed-primary-source-and-five-table-counts",
+      "passed": true
+    },
+    {
+      "name": "pinned-table-accesses-are-aligned-byte-fields",
+      "passed": true
+    },
+    {
+      "name": "default-qref-off",
+      "passed": true
+    },
+    {
+      "name": "default-power-on",
+      "passed": true
+    },
+    {
+      "name": "default-actual-ref-and-aux-running",
+      "passed": true
+    },
+    {
+      "name": "complete-vendor-calibration-still-needs-qref",
+      "passed": true
+    },
+    {
+      "name": "software-qref-enable-is-not-instant-pcs-ready",
+      "passed": true
+    },
+    {
+      "name": "explicit-software-qref-enables-real-phy",
+      "passed": true
+    },
+    {
+      "name": "default-profile-gate-close-stops-phy",
+      "passed": true
+    },
+    {
+      "name": "off-profile-real-save-completed",
+      "passed": true
+    },
+    {
+      "name": "default-clean-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "handoff-enables-only-qref-gate",
+      "passed": true
+    },
+    {
+      "name": "handoff-power-on",
+      "passed": true
+    },
+    {
+      "name": "handoff-actual-ref-and-aux-running",
+      "passed": true
+    },
+    {
+      "name": "handoff-does-not-bypass-calibration-coverage",
+      "passed": true
+    },
+    {
+      "name": "one-independent-required-address-omitted",
+      "passed": true
+    },
+    {
+      "name": "last-calibration-write-is-not-instant-ready",
+      "passed": true
+    },
+    {
+      "name": "pcs-timer-not-complete-before-deadline",
+      "passed": true
+    },
+    {
+      "name": "pcs-ready-on-finite-digital-deadline",
+      "passed": true
+    },
+    {
+      "name": "vendor-phy-allows-real-uic-link-startup",
+      "passed": true
+    },
+    {
+      "name": "handoff-does-not-bypass-aux-clock-loss",
+      "passed": true
+    },
+    {
+      "name": "aux-clock-restoration-restarts-phy",
+      "passed": true
+    },
+    {
+      "name": "software-phy-reset-clears-ready",
+      "passed": true
+    },
+    {
+      "name": "software-phy-reset-release-restarts-phy",
+      "passed": true
+    },
+    {
+      "name": "handoff-remains-software-gateable",
+      "passed": true
+    },
+    {
+      "name": "handoff-software-gated-real-save-completed",
+      "passed": true
+    },
+    {
+      "name": "handoff-clean-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "same-profile-real-load-completed",
+      "passed": true
+    },
+    {
+      "name": "load-preserves-software-off-instead-of-reapplying-handoff",
+      "passed": true
+    },
+    {
+      "name": "migrated-calibration-remains-usable",
+      "passed": true
+    },
+    {
+      "name": "system-reset-restores-explicit-handoff",
+      "passed": true
+    },
+    {
+      "name": "receiver-power-on",
+      "passed": true
+    },
+    {
+      "name": "receiver-actual-ref-and-aux-running",
+      "passed": true
+    },
+    {
+      "name": "system-reset-clears-old-calibration",
+      "passed": true
+    },
+    {
+      "name": "non-g4-rate-b-sequence-has-120-writes-119-addresses",
+      "passed": true
+    },
+    {
+      "name": "all-five-pinned-vendor-tables-supported",
+      "passed": true
+    },
+    {
+      "name": "rate-b-override-retained",
+      "passed": true
+    },
+    {
+      "name": "receiver-clean-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "reject-on-to-off-specific-profile-rejection",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "qmp_error": null
+      }
+    },
+    {
+      "name": "reject-on-to-off-never-resumed",
+      "passed": true
+    },
+    {
+      "name": "reject-on-to-off-media-unchanged",
+      "passed": true
+    },
+    {
+      "name": "reject-on-to-off-clean-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "reject-off-to-on-specific-profile-rejection",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "qmp_error": null
+      }
+    },
+    {
+      "name": "reject-off-to-on-never-resumed",
+      "passed": true
+    },
+    {
+      "name": "reject-off-to-on-media-unchanged",
+      "passed": true
+    },
+    {
+      "name": "reject-off-to-on-clean-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "candidate-unchanged",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "elapsed_seconds": 5.178,
+  "passed_checks": 47,
+  "total_checks": 47,
+  "source_tree_sha1": "cbd7522a44f0cc441b3da89ad49130d9242f8cc9",
+  "full_runtime_receipt_sha256": "f7a8b2ad93d9de4fd686e540f1eeb3989b800d77284f449fd32d7d944d7afc6e",
+  "programming_sequence_summary": [
+    {
+      "instance": "default",
+      "tables": [
+        "phy_cal_table_rate_A",
+        "phy_cal_table_2nd_lane"
+      ],
+      "omitted_offset": null,
+      "actual_writes": 121,
+      "distinct_addresses": 121
+    },
+    {
+      "instance": "handoff",
+      "tables": [
+        "phy_cal_table_rate_A",
+        "phy_cal_table_2nd_lane"
+      ],
+      "omitted_offset": 148,
+      "actual_writes": 120,
+      "distinct_addresses": 120
+    },
+    {
+      "instance": "receiver",
+      "tables": [
+        "phy_cal_table_rate_A_no_g4",
+        "phy_cal_table_2nd_lane_no_g4",
+        "phy_cal_table_rate_B"
+      ],
+      "omitted_offset": null,
+      "actual_writes": 120,
+      "distinct_addresses": 119
+    }
+  ],
+  "private_paths_excluded": true,
+  "migration_streams": [
+    {
+      "name": "off-profile",
+      "stream_sha256": "93c4fc32a603c53cdbbb6b5e5c2d640d6dcf350398d13e3f9e04c237b2a3ce50"
+    },
+    {
+      "name": "handoff-software-gated",
+      "stream_sha256": "651050305106f2475ef1038bbe2d73752c8b0054c073d842e533879619d36a89"
+    }
+  ]
+}

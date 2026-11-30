@@ -1,0 +1,796 @@
+{
+  "schema_version": 1,
+  "scope": "SPMI elapsed-deadline visibility on frozen full12. Two strict unchanged-input boots reach Android first-stage init, with remaining UFS wake and independent battery callback failures retained.",
+  "candidate": {
+    "label": "full12",
+    "source_tree_sha1": "b7e1535c874e840fd409a76cede9aeee9d017a89",
+    "qemu_sha256": "8cc79de0a5fc2e2271098a0a240f9d7e1ba4bbe690dd50158abd8430e34f6410",
+    "build_receipt_sha256": "a349f89ff08dd0f4cfe19969c214bd54aa2a810033b806405bf3f8f2557853c2",
+    "source_snapshot_sha256": "ca153b2dada42750b7b58ed5935ae9df43d64c2e7094fd20076a25956483cd6c",
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false,
+    "integrated_machine_smoke_passed": true
+  },
+  "source_delta_from_full11": {
+    "files": [
+      "hw/misc/qcom-spmi-pmic-arb.c"
+    ],
+    "model_sha256": "8107a8c2ff5a60f872dc8cfe924767346f44fc8233b7f18364da0b50a073f466",
+    "transaction_delay_ns_unchanged": 1000,
+    "virtual_clock_advanced_by_fix": false,
+    "unconditional_DONE_used": false,
+    "semantics": "Before STATUS/RDATA observation or admission of a new CMD, settle an already elapsed pending channel through the existing validated finish path and reschedule the timer. Ownership, bounds, write snapshot, failure and collision semantics remain in force."
+  },
+  "accepted_same_binary_component_results": {
+    "passed": true,
+    "checks": 74,
+    "suites": [
+      {
+        "name": "spmi-pmic-arb",
+        "returncode": 0,
+        "elapsed_seconds": 23.061748365988024,
+        "expected_checks": 26,
+        "actual_checks": 26,
+        "result_sha256": "9a7248be57593ec9dacde7074beffafaa05304a7ffff322e08acefee1e5f535a",
+        "test_sha256": "7962f5416f24425e2f6d26b0f63da1332b5c60c399489b0618292206776f2538",
+        "test_unchanged": true,
+        "reported_passed": true,
+        "checks": [
+          {
+            "name": "reference_geometry_and_sparse_table",
+            "passed": true
+          },
+          {
+            "name": "identity_bytes_have_bounded_provenance",
+            "passed": true
+          },
+          {
+            "name": "linux_pmic_probe_reads_complete_reference_identity",
+            "passed": true
+          },
+          {
+            "name": "unknown_identity_is_failure_without_partial_data",
+            "passed": true
+          },
+          {
+            "name": "read_only_identity_write_fails",
+            "passed": true
+          },
+          {
+            "name": "one_to_eight_byte_read_packing",
+            "passed": true
+          },
+          {
+            "name": "writes_change_real_irq_register_state",
+            "passed": true
+          },
+          {
+            "name": "completion_waits_and_uses_command_time_data",
+            "passed": true
+          },
+          {
+            "name": "concurrent_apid_observers_are_independent",
+            "passed": true
+          },
+          {
+            "name": "unsupported_opcodes_do_not_succeed",
+            "passed": true
+          },
+          {
+            "name": "malformed_command_and_page_boundary_fail",
+            "passed": true
+          },
+          {
+            "name": "missing_apids_never_acknowledge",
+            "passed": true
+          },
+          {
+            "name": "ownership_and_observer_ee_are_enforced",
+            "passed": true
+          },
+          {
+            "name": "invalid_write_span_is_atomic",
+            "passed": true
+          },
+          {
+            "name": "command_collision_reports_drop_without_mutation",
+            "passed": true
+          },
+          {
+            "name": "invalid_mmio_widths_and_read_only_registers",
+            "passed": true
+          },
+          {
+            "name": "linux_unmask_discards_disabled_stale_edge",
+            "passed": true
+          },
+          {
+            "name": "linux_edge_acknowledges_both_latches",
+            "passed": true
+          },
+          {
+            "name": "level_interrupt_reasserts_until_source_deasserts",
+            "passed": true
+          },
+          {
+            "name": "falling_and_both_edge_polarities",
+            "passed": true
+          },
+          {
+            "name": "peripheral_and_arbiter_enable_gates",
+            "passed": true
+          },
+          {
+            "name": "irq_bits_and_w1c_are_independent",
+            "passed": true
+          },
+          {
+            "name": "reset_cancels_pending_and_preserves_physical_input",
+            "passed": true
+          },
+          {
+            "name": "synthetic_endpoints_are_opt_in",
+            "passed": true
+          },
+          {
+            "name": "execution_environment_one_has_separate_ownership",
+            "passed": true
+          },
+          {
+            "name": "migrate_pending_transaction_and_irq",
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "name": "spmi-pdc-gic-route",
+        "returncode": 0,
+        "elapsed_seconds": 2.821612161002122,
+        "expected_checks": 8,
+        "actual_checks": 8,
+        "result_sha256": "d206971d4f645d96e1bdc7b3bb67831fb4990b4715312e47f9b1cd00adea158d",
+        "test_sha256": "0bc08bfb012290f92f28afd4e62aee5985695f9a16c5d9990fa7bf09f08663b4",
+        "test_unchanged": true,
+        "reported_passed": true,
+        "checks": [
+          {
+            "name": "unintercepted-spmi-event-reaches-native-gic-spi-481",
+            "passed": true
+          },
+          {
+            "name": "pdc-mask-and-unmask-preserve-spmi-latch",
+            "passed": true
+          },
+          {
+            "name": "linux-ack-clears-route-without-new-edge",
+            "passed": true
+          },
+          {
+            "name": "new-edge-reaches-only-the-captured-parent-spi",
+            "passed": true
+          },
+          {
+            "name": "actual-qmp-transfer-completed",
+            "passed": true
+          },
+          {
+            "name": "destination-restores-irq-registers-and-ram",
+            "passed": true
+          },
+          {
+            "name": "pending-write-completes-at-remaining-virtual-deadline",
+            "passed": true
+          },
+          {
+            "name": "destination-continues-with-new-events-and-acknowledgement",
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "name": "usb-reference",
+        "returncode": 0,
+        "elapsed_seconds": 38.58772085397504,
+        "expected_checks": 40,
+        "actual_checks": 40,
+        "result_sha256": "f4686d49dc9c3a818b86b746d49cc8c6c132a4227b4150a5987036976d7e86af",
+        "test_sha256": "5fb61b1f9033419ab8e91a46584e94cf9d3213c41db12c9f491001f6985a8406",
+        "test_unchanged": true,
+        "reported_passed": true,
+        "checks": [
+          {
+            "name": "complete_reference_apid_and_revid",
+            "passed": true
+          },
+          {
+            "name": "strict_unknown_spans_do_not_mutate",
+            "passed": true
+          },
+          {
+            "name": "rtc_counter_enable_pause_and_programming",
+            "passed": true
+          },
+          {
+            "name": "rtc_rollover_alarm_irq_and_clear",
+            "passed": true
+          },
+          {
+            "name": "rtc_level_irq_requires_source_clear",
+            "passed": true
+          },
+          {
+            "name": "adc_six_explicit_samples_and_exact_eoc",
+            "passed": true
+          },
+          {
+            "name": "adc_snapshot_missing_sample_and_disable",
+            "passed": true
+          },
+          {
+            "name": "adc_sids_and_calibration_control_are_independent",
+            "passed": true
+          },
+          {
+            "name": "smb5_configuration_status_and_external_pins",
+            "passed": true
+          },
+          {
+            "name": "smb5_no_automatic_bc12_or_aicl_success",
+            "passed": true
+          },
+          {
+            "name": "smb5_watchdog_runs_on_virtual_time_and_cancels_without_vbus",
+            "passed": true
+          },
+          {
+            "name": "pd_all_driver_irq_bits_are_configurable",
+            "passed": true
+          },
+          {
+            "name": "pd_tx_timeout_and_explicit_goodcrc",
+            "passed": true
+          },
+          {
+            "name": "pd_rx_ownership_filter_and_tx_collision",
+            "passed": true
+          },
+          {
+            "name": "pd_signal_hard_reset_and_disable_cancel",
+            "passed": true
+          },
+          {
+            "name": "pbs_pulse_skip_is_an_explicit_digital_input",
+            "passed": true
+          },
+          {
+            "name": "pmic_reset_cancels_requests_and_preserves_external_pins",
+            "passed": true
+          },
+          {
+            "name": "bc12_result_requires_the_selected_fixture_and_vbus",
+            "passed": true
+          },
+          {
+            "name": "packet_inputs_require_explicit_test_profiles",
+            "passed": true
+          },
+          {
+            "name": "dual_controller_capabilities_and_sparse_windows",
+            "passed": true
+          },
+          {
+            "name": "controller_power_and_core_reset_gate_dma",
+            "passed": true
+          },
+          {
+            "name": "primary_phy_requires_recipe_and_real_clock",
+            "passed": true
+          },
+          {
+            "name": "secondary_phy_independent_and_reset_cancels_pending",
+            "passed": true
+          },
+          {
+            "name": "dwc3_reset_generic_and_endpoint_commands_are_finite",
+            "passed": true
+          },
+          {
+            "name": "dwc3_real_out_and_in_buffers_and_event_dma",
+            "passed": true
+          },
+          {
+            "name": "dwc3_ring_wrap_mask_and_ack_bounds",
+            "passed": true
+          },
+          {
+            "name": "dwc3_stall_chain_and_link_trb_ownership",
+            "passed": true
+          },
+          {
+            "name": "dwc3_dma_fault_preserves_owned_trb_and_unrelated_ram",
+            "passed": true
+          },
+          {
+            "name": "dual_ports_use_distinct_real_smmu_streams",
+            "passed": true
+          },
+          {
+            "name": "qscratch_power_event_mask_and_w1c",
+            "passed": true
+          },
+          {
+            "name": "xhci_host_uses_existing_command_and_event_dma_engine",
+            "passed": true
+          },
+          {
+            "name": "pending_pmic_phy_endpoint_and_ram_roundtrip",
+            "passed": true
+          },
+          {
+            "name": "pd_command_without_tx_mode_is_rejected",
+            "passed": true
+          },
+          {
+            "name": "pd_disabled_while_pending_is_rejected",
+            "passed": true
+          },
+          {
+            "name": "pd_zero_length_pending_is_rejected",
+            "passed": true
+          },
+          {
+            "name": "phy_wide_byte_migration_is_rejected",
+            "passed": true
+          },
+          {
+            "name": "phy_wrong_recipe_migration_is_rejected",
+            "passed": true
+          },
+          {
+            "name": "adc_fixture_identity_mismatch_is_rejected",
+            "passed": true
+          },
+          {
+            "name": "usb_enabled_to_disabled_is_rejected",
+            "passed": true
+          },
+          {
+            "name": "usb_disabled_to_enabled_is_rejected",
+            "passed": true
+          }
+        ],
+        "passed": true
+      }
+    ]
+  },
+  "preserved_initial_usb_fixture_failure": {
+    "controller_receipt_sha256": "df4cec2b564d3ea38d620b0888783bb93fee5f8588aef31bdaa4767d2cb65f05",
+    "controller_passed": false,
+    "gate": {
+      "name": "usb-reference",
+      "returncode": 1,
+      "elapsed_seconds": 31.50170356599847,
+      "expected_checks": 40,
+      "actual_checks": 33,
+      "result_sha256": "275c590dd777a0d026c35caf22bf2ec2f867cb346503d671cec7f98fd796816f",
+      "test_sha256": "5fb61b1f9033419ab8e91a46584e94cf9d3213c41db12c9f491001f6985a8406",
+      "test_unchanged": true,
+      "reported_passed": false,
+      "checks": [
+        {
+          "name": "complete_reference_apid_and_revid",
+          "passed": true
+        },
+        {
+          "name": "strict_unknown_spans_do_not_mutate",
+          "passed": true
+        },
+        {
+          "name": "rtc_counter_enable_pause_and_programming",
+          "passed": true
+        },
+        {
+          "name": "rtc_rollover_alarm_irq_and_clear",
+          "passed": true
+        },
+        {
+          "name": "rtc_level_irq_requires_source_clear",
+          "passed": true
+        },
+        {
+          "name": "adc_six_explicit_samples_and_exact_eoc",
+          "passed": true
+        },
+        {
+          "name": "adc_snapshot_missing_sample_and_disable",
+          "passed": true
+        },
+        {
+          "name": "adc_sids_and_calibration_control_are_independent",
+          "passed": true
+        },
+        {
+          "name": "smb5_configuration_status_and_external_pins",
+          "passed": true
+        },
+        {
+          "name": "smb5_no_automatic_bc12_or_aicl_success",
+          "passed": true
+        },
+        {
+          "name": "smb5_watchdog_runs_on_virtual_time_and_cancels_without_vbus",
+          "passed": true
+        },
+        {
+          "name": "pd_all_driver_irq_bits_are_configurable",
+          "passed": true
+        },
+        {
+          "name": "pd_tx_timeout_and_explicit_goodcrc",
+          "passed": true
+        },
+        {
+          "name": "pd_rx_ownership_filter_and_tx_collision",
+          "passed": true
+        },
+        {
+          "name": "pd_signal_hard_reset_and_disable_cancel",
+          "passed": true
+        },
+        {
+          "name": "pbs_pulse_skip_is_an_explicit_digital_input",
+          "passed": true
+        },
+        {
+          "name": "pmic_reset_cancels_requests_and_preserves_external_pins",
+          "passed": true
+        },
+        {
+          "name": "bc12_result_requires_the_selected_fixture_and_vbus",
+          "passed": true
+        },
+        {
+          "name": "packet_inputs_require_explicit_test_profiles",
+          "passed": true
+        },
+        {
+          "name": "dual_controller_capabilities_and_sparse_windows",
+          "passed": true
+        },
+        {
+          "name": "controller_power_and_core_reset_gate_dma",
+          "passed": true
+        },
+        {
+          "name": "primary_phy_requires_recipe_and_real_clock",
+          "passed": true
+        },
+        {
+          "name": "secondary_phy_independent_and_reset_cancels_pending",
+          "passed": true
+        },
+        {
+          "name": "dwc3_reset_generic_and_endpoint_commands_are_finite",
+          "passed": true
+        },
+        {
+          "name": "dwc3_real_out_and_in_buffers_and_event_dma",
+          "passed": true
+        },
+        {
+          "name": "dwc3_ring_wrap_mask_and_ack_bounds",
+          "passed": true
+        },
+        {
+          "name": "dwc3_stall_chain_and_link_trb_ownership",
+          "passed": true
+        },
+        {
+          "name": "dwc3_dma_fault_preserves_owned_trb_and_unrelated_ram",
+          "passed": true
+        },
+        {
+          "name": "dual_ports_use_distinct_real_smmu_streams",
+          "passed": true
+        },
+        {
+          "name": "qscratch_power_event_mask_and_w1c",
+          "passed": true
+        },
+        {
+          "name": "xhci_host_uses_existing_command_and_event_dma_engine",
+          "passed": true
+        },
+        {
+          "name": "pending_pmic_phy_endpoint_and_ram_roundtrip",
+          "passed": true
+        },
+        {
+          "name": "migration_checks",
+          "passed": false
+        }
+      ],
+      "passed": false
+    },
+    "cause": "The destination AF_UNIX path exceeded the socket pathname limit before migrate-incoming. Retried with a shorter output root; binary, test bytes and assertions were unchanged.",
+    "retry_controller_receipt_sha256": "f2051a2eb8746df184d183c7d8aa8062a3232ae439f16dca0b6fa2b811875711",
+    "retry_passed": true
+  },
+  "cpu_polling": {
+    "evidence": "spmi-cpu-poll-runtime.json",
+    "checks": 15,
+    "actual_CPU_transactions": 134,
+    "timeouts": 0,
+    "raw_receipt_sha256": "9b51c23e68ff88858debee3a13520f25fa6371e5dfb4d4fefaa86611a23b89ea",
+    "test_sha256": "c92f169cae24f45698906b00b4f39495c4ccc419c2e3bfddfd6f270f005a272c",
+    "qualification": "The separate same-payload full11 runs had zero and two timeouts respectively. This is a scheduling-sensitive failure, not a deterministic negative control."
+  },
+  "native": {
+    "evidence": "docbulk-original-input-observation.json",
+    "attempts": [
+      {
+        "candidate": "full12",
+        "attempt": 1,
+        "native_run": "native-full020",
+        "qemu_sha256": "8cc79de0a5fc2e2271098a0a240f9d7e1ba4bbe690dd50158abd8430e34f6410",
+        "source_tree_sha1": "b7e1535c874e840fd409a76cede9aeee9d017a89",
+        "started_utc": "2026-11-29T04:21:59.892326+00:00",
+        "finished_utc": "2026-11-29T04:22:24.192952+00:00",
+        "executed": true,
+        "outcome": "kernel-failure",
+        "observation_seconds": 15.113,
+        "stop_on_first_kernel_failure": true,
+        "first_kernel_failure": {
+          "source": "printk-0010/kernel-printk.log",
+          "line": 3198,
+          "text": "[    9.524313] Internal error: synchronous external abort: 96000210 [#1] PREEMPT SMP",
+          "guest_time_seconds": 9.524313
+        },
+        "stages": {
+          "kernel_entry": {
+            "source": "printk-0000/kernel-printk.log",
+            "line": 1,
+            "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+            "guest_time_seconds": 0.0
+          },
+          "ramdisk_unpack": {
+            "source": "printk-0005/kernel-printk.log",
+            "line": 608,
+            "text": "[    4.174226] Trying to unpack rootfs image as initramfs...",
+            "guest_time_seconds": 4.174226
+          },
+          "init_handoff": {
+            "source": "printk-0008/kernel-printk.log",
+            "line": 2778,
+            "text": "[    7.973023] Run /init as init process",
+            "guest_time_seconds": 7.973023
+          },
+          "android_first_stage_init": {
+            "source": "printk-0009/kernel-printk.log",
+            "line": 2781,
+            "text": "[    8.768637] init: init first stage started!",
+            "guest_time_seconds": 8.768637
+          }
+        },
+        "core_input_sha256": {
+          "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+          "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+          "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+          "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+        },
+        "original_luns_attached": 6,
+        "historical_complete_hash_receipt_verified": true,
+        "raw_hash_recomputed_this_attempt": false,
+        "post_hash_immutability_certified": false,
+        "snapshot_consistent": false,
+        "factory_provenance_verified": false,
+        "base_files_opened_read_only": true,
+        "bound_inputs_unchanged": true,
+        "qemu_unchanged": true,
+        "android_userspace_observed": true,
+        "android_boot_completed_observed": false,
+        "interactive_display_verified": false,
+        "stock_android_boot_passed": false,
+        "observation_receipt_sha256": "09c2e27fc6c539dc4c287827747549bcb0d2c1c5bf3f840fac84ad431dbd7134",
+        "kernel_log_sha256": "f5edd2751ae780887818163df89b183770a177880d49801a61ef24d5bdd6a446",
+        "frontier": "SMB5 probes, late bus handoff completes, and Android first-stage init runs. A later UFS Hibern8 exit fails; the original driver's ICE debug dump then reaches an unsupported register read and takes a synchronous external abort.",
+        "first_fault_function": "crypto_qti_debug+0x40",
+        "ufs_failure": {
+          "uic_command": "0x18",
+          "hce": "0x3",
+          "hcs": "0x10f",
+          "is": "0x400",
+          "uic_argument2": "0xa",
+          "interpretation": "HCI state is retained. DME_FAILURE precedes the secondary ICE diagnostic access abort."
+        },
+        "diagnostic_wrapper": {
+          "version": 2,
+          "guest_memory_written": false,
+          "reads_at_existing_paused_snapshots_only": true,
+          "original_strict_observer_unchanged": true
+        },
+        "charger_probe_guest_seconds": 6.873714,
+        "late_bus_handoff_guest_seconds": 7.653785,
+        "first_ufs_error_guest_seconds": 9.442415
+      },
+      {
+        "candidate": "full12",
+        "attempt": 2,
+        "native_run": "native-full021",
+        "qemu_sha256": "8cc79de0a5fc2e2271098a0a240f9d7e1ba4bbe690dd50158abd8430e34f6410",
+        "source_tree_sha1": "b7e1535c874e840fd409a76cede9aeee9d017a89",
+        "started_utc": "2026-11-29T04:27:51.684925+00:00",
+        "finished_utc": "2026-11-29T04:28:16.728027+00:00",
+        "executed": true,
+        "outcome": "kernel-failure",
+        "observation_seconds": 16.958,
+        "stop_on_first_kernel_failure": true,
+        "first_kernel_failure": {
+          "source": "printk-0011/kernel-printk.log",
+          "line": 3203,
+          "text": "[   10.550242] Internal error: synchronous external abort: 96000210 [#1] PREEMPT SMP",
+          "guest_time_seconds": 10.550242
+        },
+        "stages": {
+          "kernel_entry": {
+            "source": "printk-0000/kernel-printk.log",
+            "line": 1,
+            "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+            "guest_time_seconds": 0.0
+          },
+          "ramdisk_unpack": {
+            "source": "printk-0005/kernel-printk.log",
+            "line": 608,
+            "text": "[    4.470411] Trying to unpack rootfs image as initramfs...",
+            "guest_time_seconds": 4.470411
+          },
+          "init_handoff": {
+            "source": "printk-0010/kernel-printk.log",
+            "line": 2783,
+            "text": "[    8.883845] Run /init as init process",
+            "guest_time_seconds": 8.883845
+          },
+          "android_first_stage_init": {
+            "source": "printk-0010/kernel-printk.log",
+            "line": 2810,
+            "text": "[    9.743891] init: init first stage started!",
+            "guest_time_seconds": 9.743891
+          }
+        },
+        "core_input_sha256": {
+          "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+          "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+          "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+          "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+        },
+        "original_luns_attached": 6,
+        "historical_complete_hash_receipt_verified": true,
+        "raw_hash_recomputed_this_attempt": false,
+        "post_hash_immutability_certified": false,
+        "snapshot_consistent": false,
+        "factory_provenance_verified": false,
+        "base_files_opened_read_only": true,
+        "bound_inputs_unchanged": true,
+        "qemu_unchanged": true,
+        "android_userspace_observed": true,
+        "android_boot_completed_observed": false,
+        "interactive_display_verified": false,
+        "stock_android_boot_passed": false,
+        "observation_receipt_sha256": "e92996cfe6f298c652f75c58a962b838b159187ab6397b15802047568cdbdab1",
+        "kernel_log_sha256": "be25e387006cf7296704e97e1769f2ebe4c955d1ba3c1a2f8882f68aea988a62",
+        "frontier": "SMB5 probes, late bus handoff completes, and Android first-stage init runs. A later UFS Hibern8 exit fails; the original driver's ICE debug dump then reaches an unsupported register read and takes a synchronous external abort.",
+        "first_fault_function": "crypto_qti_debug+0x40",
+        "ufs_failure": {
+          "uic_command": "0x18",
+          "hce": "0x3",
+          "hcs": "0x10f",
+          "is": "0x400",
+          "uic_argument2": "0xa",
+          "interpretation": "HCI state is retained. DME_FAILURE precedes the secondary ICE diagnostic access abort."
+        },
+        "diagnostic_wrapper": {
+          "version": 3,
+          "guest_memory_written": false,
+          "reads_at_existing_paused_snapshots_only": true,
+          "original_strict_observer_unchanged": true
+        },
+        "valid_fatal_qtree": {
+          "sha256": "b58ead1794dcd1d066036c9c0cf739ee18701476b82e070307f55ae17a01c5c9",
+          "qref_hz": 0,
+          "xo_ref_hz": 19200000,
+          "phy_aux_hz": 19200000,
+          "core_hz": 300000000,
+          "iface_hz": 100000000,
+          "unipro_hz": 300000000,
+          "ice_core_hz": 300000000,
+          "aggre_hz": 300000000,
+          "tx_symbol_hz": 0,
+          "rx0_symbol_hz": 0,
+          "rx1_symbol_hz": 0,
+          "link_state": "hibern8"
+        },
+        "discarded_diagnostic_reads": "The v3 wrapper used an incorrect GCC base 0x01000000. Those unmapped read results are invalid diagnostic evidence. The independently captured live qtree is valid; no guest writes were made."
+      },
+      {
+        "candidate": "full12",
+        "attempt": 3,
+        "native_run": "native-full022",
+        "qemu_sha256": "8cc79de0a5fc2e2271098a0a240f9d7e1ba4bbe690dd50158abd8430e34f6410",
+        "source_tree_sha1": "b7e1535c874e840fd409a76cede9aeee9d017a89",
+        "started_utc": "2026-11-29T04:33:12.814399+00:00",
+        "finished_utc": "2026-11-29T04:33:36.153148+00:00",
+        "executed": true,
+        "outcome": "kernel-failure",
+        "observation_seconds": 15.393,
+        "stop_on_first_kernel_failure": true,
+        "first_kernel_failure": {
+          "source": "printk-0010/kernel-printk.log",
+          "line": 2362,
+          "text": "[    9.174777] Unable to handle kernel paging request at virtual address 00df9a58c2000017",
+          "guest_time_seconds": 9.174777
+        },
+        "stages": {
+          "kernel_entry": {
+            "source": "printk-0000/kernel-printk.log",
+            "line": 1,
+            "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+            "guest_time_seconds": 0.0
+          },
+          "ramdisk_unpack": {
+            "source": "printk-0007/kernel-printk.log",
+            "line": 608,
+            "text": "[    5.932141] Trying to unpack rootfs image as initramfs...",
+            "guest_time_seconds": 5.932141
+          }
+        },
+        "core_input_sha256": {
+          "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+          "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+          "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+          "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+        },
+        "original_luns_attached": 6,
+        "historical_complete_hash_receipt_verified": true,
+        "raw_hash_recomputed_this_attempt": false,
+        "post_hash_immutability_certified": false,
+        "snapshot_consistent": false,
+        "factory_provenance_verified": false,
+        "base_files_opened_read_only": true,
+        "bound_inputs_unchanged": true,
+        "qemu_unchanged": true,
+        "android_userspace_observed": false,
+        "android_boot_completed_observed": false,
+        "interactive_display_verified": false,
+        "stock_android_boot_passed": false,
+        "observation_receipt_sha256": "0af1e215c20584d6d7852684591577545feb605897423c38f18702ee10e37213",
+        "kernel_log_sha256": "d41df785685699d3eaadf405d8fa648c248266e0439d64664dbf8618afc0b29e",
+        "frontier": "An independent battery callback failure occurs before late init: the MM8013 probe previously failed with I2C -107, then power_supply_changed_work reaches hq_batt_id_get and an invalid I2C client pointer.",
+        "first_fault_function": "i2c_smbus_write_word_data+0x28",
+        "driver_path": [
+          "hq_batt_id_get",
+          "smb5_batt_get_prop",
+          "power_supply_changed_work"
+        ],
+        "gpu_timeout_observed": false,
+        "diagnostic_wrapper": {
+          "version": 4,
+          "guest_memory_written": false,
+          "reads_at_existing_paused_snapshots_only": true,
+          "original_strict_observer_unchanged": true
+        },
+        "diagnostic_qualification": "GCC reads use corrected base 0x00100000. PCS offset 0xc1c is an inactive diagnostic word, not PCS_READY; its zero is not evidence of readiness. The correct ready offset is 0xd80. This attempt stops before the late qref-off condition."
+      }
+    ],
+    "android_first_stage_init_reached_in_attempts": 2,
+    "android_boot_completed_observed": false
+  },
+  "qualifications": [
+    "The existing strict first-kernel-failure observer, captured kernel/initrd/full DT/bootargs and six raw LUN inputs remain unchanged. Writable overlays isolate runtime disk changes.",
+    "The ramdisk contains Magisk init. These are unchanged captured-device inputs, not verified pristine factory images.",
+    "Full11 UFS and Linux results are separately bound to full11 and are not relabeled as full12 executions.",
+    "No full12 public CI result is asserted here. Full09 public CI completed successfully at commit 5df1472d7de7a74695f6e0759841c25f4c5d6168 in run 46221799471.",
+    "The full13 ICE diagnostic extension and full14 embedded-PHY clock profile are excluded from this compiled-source checkpoint."
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "schema": "tb371fc-native67-preparation-manifest-v1",
+  "status": "frozen-local-preparation-not-staged-or-executed",
+  "base_manifest": "/workspace/scratch/9811e121560f/r7-native05-9811/manifest-v3.json",
+  "base_manifest_sha256": "98f662aab0af3d8285cecc0c1abc6e107c63f4d5fdc81e53d93da168049308e8",
+  "common_observer_sha256": "bac537089d1134113ba4d276d0890942bbdfcaea702720d66865cfab1620d052",
+  "common_observer_patch_sha256": "f2adb9864c8eac9cff39867de2958ceeffecefb5be39dec6255daa5410ea465e",
+  "common_observer_review": "Exact read-only AP0..7 info registers, 15-second shared deadline, only after original stop+paused+finalQOM+serialdrain on deadline with neither userspace milestone; diagnostics do not change pass/cleanup.",
+  "input_stat_precision": "Copied/parsed with Python integers from exact PR97 raw preflight; never JS Number.",
+  "input_and_guest_options_identical_across_runs": true,
+  "guest_argv_difference_between_runs": [
+    22
+  ],
+  "observation_seconds": 240,
+  "run_order": [
+    "native06-reference",
+    "native07-b14"
+  ],
+  "root_owns_launch_and_heavy_admission": true,
+  "runs": {
+    "native06-reference": {
+      "directory": "/workspace/scratch/9811e121560f/r7-native67-9811/native06-reference",
+      "files": {
+        "controller.py": {
+          "bytes": 3091,
+          "sha256": "1f5e2a57bd63e2026b7d288870c4017c81a1cb7e6466813929a140f070a94c55"
+        },
+        "launch-native05.py": {
+          "bytes": 18054,
+          "sha256": "c7bdbcd5a510de1bc9ecf9bf5c076252607a25af55b716ae08eb35b2ceda92f8"
+        },
+        "native05-plan.json": {
+          "bytes": 17362,
+          "sha256": "7613cd050dae72dc4645656b13cbaf73f689baab33f6f334db052d35d7ad2c64"
+        },
+        "observe.py": {
+          "bytes": 22279,
+          "sha256": "bac537089d1134113ba4d276d0890942bbdfcaea702720d66865cfab1620d052"
+        },
+        "pr97-native-argv.json": {
+          "bytes": 3588,
+          "sha256": "4811a01c9683954fa4a968be3925476559ce274b92130dfd15b7f9a6a5a2cb71"
+        },
+        "pr97-native-linux.json": {
+          "bytes": 5720,
+          "sha256": "f92cee0a8f8b913e1fe3be57effec016743845b6779e37c2d81ef6e25ccb0823"
+        }
+      },
+      "patch": "native06-from05c.patch",
+      "patch_sha256": "94ffa2f9c05706c078791b7739c1c5ad8d264621997bf6f914a0eae4453c6c82",
+      "production": {
+        "profile": "pr97-native01-reference",
+        "source_commit": "97a1ee494e356b5f78284ab29cc2c46265a7a1a5",
+        "qemu": "/work/continue-91bf/artifacts/qemu-system-aarch64-97a1ee49",
+        "sha256": "2ee5ec214b6011fed2c42db12041b9af8feaf129317cee02d04123297d42f5db",
+        "size": 70488808,
+        "build_receipt": "/work/continue-91bf/build-result.json",
+        "build_receipt_sha256": "1a43254ef141f524c84a2943dcd0ac1f8ddcd42904d2989cf3dd9689c24fb225",
+        "archive_receipt": "/work/continue-91bf/native-binary-archive.json",
+        "archive_receipt_sha256": "ada084b1680f955d3ecfcd69190de9feaaff8df562b1cbdcd2a4fcdac7a538ea"
+      },
+      "ct_output": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-06",
+      "container_name": "tb371fc-r7-native-display-9811-06",
+      "tmpdir": "/tmp/qemu-native-9811-06",
+      "qmp_socket": "/tmp/qemu-native-9811-06/m",
+      "host_controller_path": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native06-reference-controller.py",
+      "host_stdout": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native06-reference.stdout",
+      "host_result": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native06-reference-controller-result.json",
+      "ct_files": [
+        "launch-native05.py",
+        "observe.py",
+        "native05-plan.json",
+        "pr97-native-argv.json",
+        "pr97-native-linux.json"
+      ],
+      "host_controller_argv": [
+        "python3",
+        "-u",
+        "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native06-reference-controller.py",
+        "--plan-sha256",
+        "7613cd050dae72dc4645656b13cbaf73f689baab33f6f334db052d35d7ad2c64",
+        "--runner-sha256",
+        "bac537089d1134113ba4d276d0890942bbdfcaea702720d66865cfab1620d052",
+        "--launcher-sha256",
+        "c7bdbcd5a510de1bc9ecf9bf5c076252607a25af55b716ae08eb35b2ceda92f8"
+      ]
+    },
+    "native07-b14": {
+      "directory": "/workspace/scratch/9811e121560f/r7-native67-9811/native07-b14",
+      "files": {
+        "controller.py": {
+          "bytes": 3079,
+          "sha256": "fb0b66b76b4183ff5e832a321894de95abec8595c1b62e84ee480189994089b1"
+        },
+        "launch-native05.py": {
+          "bytes": 18008,
+          "sha256": "5ce885f0b17bf88d0e1c3633ce869e933c0a3ade7f88a32db6aba9aee617d194"
+        },
+        "native05-plan.json": {
+          "bytes": 17418,
+          "sha256": "69009196aecdf3be1d208bf035ab446161aaed92c33dfc4894c1a29be03760d2"
+        },
+        "observe.py": {
+          "bytes": 22279,
+          "sha256": "bac537089d1134113ba4d276d0890942bbdfcaea702720d66865cfab1620d052"
+        },
+        "pr97-native-argv.json": {
+          "bytes": 3588,
+          "sha256": "4811a01c9683954fa4a968be3925476559ce274b92130dfd15b7f9a6a5a2cb71"
+        },
+        "pr97-native-linux.json": {
+          "bytes": 5720,
+          "sha256": "f92cee0a8f8b913e1fe3be57effec016743845b6779e37c2d81ef6e25ccb0823"
+        }
+      },
+      "patch": "native07-from05c.patch",
+      "patch_sha256": "ad7ba01a0dae4bb1fefc960f87777f3eabdd0b86bdf88cd6aee2a59ded599e2a",
+      "production": {
+        "build": 14,
+        "source_commit": "14c60678194de01cafa6a30575656f935bc8bea7",
+        "source_tree": "a2a77b04962b55f65f77d7081e4dacfa3ac8c46e",
+        "qemu": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build14",
+        "sha256": "8581807bf459ecefcd832bec076f907bc6c265bb96b5b0db38597099bbf5f52c",
+        "size": 70504920,
+        "build_receipt": "/work/qemu-completeness-9811-r3/build14-result.json",
+        "build_receipt_sha256": "8c9c15fcbb51d4fa6fee9dc40633b7e58cfe697b584e6c9fcde033f9201d82c2",
+        "frozen_receipt": "/work/qemu-completeness-9811-r3/frozen-build14.json",
+        "frozen_receipt_sha256": "91f5e3b1e4daa41e61cf7fb16addee8d3b9451d9864ace6b4e5b8e878323704a"
+      },
+      "ct_output": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-07",
+      "container_name": "tb371fc-r7-native-display-9811-07",
+      "tmpdir": "/tmp/qemu-native-9811-07",
+      "qmp_socket": "/tmp/qemu-native-9811-07/m",
+      "host_controller_path": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native07-b14-controller.py",
+      "host_stdout": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native07-b14.stdout",
+      "host_result": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native07-b14-controller-result.json",
+      "ct_files": [
+        "launch-native05.py",
+        "observe.py",
+        "native05-plan.json",
+        "pr97-native-argv.json",
+        "pr97-native-linux.json"
+      ],
+      "host_controller_argv": [
+        "python3",
+        "-u",
+        "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native07-b14-controller.py",
+        "--plan-sha256",
+        "69009196aecdf3be1d208bf035ab446161aaed92c33dfc4894c1a29be03760d2",
+        "--runner-sha256",
+        "bac537089d1134113ba4d276d0890942bbdfcaea702720d66865cfab1620d052",
+        "--launcher-sha256",
+        "5ce885f0b17bf88d0e1c3633ce869e933c0a3ade7f88a32db6aba9aee617d194"
+      ]
+    }
+  },
+  "metadata_files": {
+    "baseline-records/binary-verification.json": {
+      "bytes": 945,
+      "sha256": "f41c9ba4d175fbab5f6135e0f52390f5fb771b316fc3fcd31f38bdc838489c8d"
+    },
+    "baseline-records/build-result.json": {
+      "bytes": 333,
+      "sha256": "1a43254ef141f524c84a2943dcd0ac1f8ddcd42904d2989cf3dd9689c24fb225"
+    },
+    "baseline-records/native-binary-archive.json": {
+      "bytes": 242,
+      "sha256": "ada084b1680f955d3ecfcd69190de9feaaff8df562b1cbdcd2a4fcdac7a538ea"
+    }
+  },
+  "readme_sha256": "7b6b06a6b79494758f138c77298b9959ef4f7633680b20759a059fdfd8592a37"
+}

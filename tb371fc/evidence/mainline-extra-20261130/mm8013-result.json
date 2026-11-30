@@ -1,0 +1,661 @@
+{
+  "check_count": 20,
+  "checks": [
+    {
+      "name": "explicit-data-profile",
+      "passed": true
+    },
+    {
+      "name": "control-0008-returns-unknown-0000",
+      "passed": true
+    },
+    {
+      "name": "configured-word-06",
+      "passed": true,
+      "word": 3000
+    },
+    {
+      "name": "configured-word-08",
+      "passed": true,
+      "word": 4000
+    },
+    {
+      "name": "configured-word-14",
+      "passed": true,
+      "word": 65526
+    },
+    {
+      "name": "configured-word-2c",
+      "passed": true,
+      "word": 80
+    },
+    {
+      "name": "configured-word-30",
+      "passed": true,
+      "word": 4430
+    },
+    {
+      "name": "pointer-survives-stop",
+      "passed": true
+    },
+    {
+      "name": "combined-write-read-little-endian",
+      "passed": true
+    },
+    {
+      "name": "charge-voltage-complete-word-commit",
+      "passed": true,
+      "word": 4640
+    },
+    {
+      "iova": 65536,
+      "name": "translated-dma-tx-complete-word",
+      "passed": true,
+      "physical": 2147549184,
+      "sid": 1443
+    },
+    {
+      "iova": 131072,
+      "name": "translated-dma-rx-word-and-unchanged-tail",
+      "passed": true,
+      "physical": 2147614720,
+      "sid": 1443
+    },
+    {
+      "name": "save-normal-active-read",
+      "passed": true
+    },
+    {
+      "name": "resume-normal-active-read-without-duplicate-byte",
+      "passed": true
+    },
+    {
+      "name": "mutable-charge-word-survives-checkpoint",
+      "passed": true
+    },
+    {
+      "name": "selected-control-survives-checkpoint",
+      "passed": true
+    },
+    {
+      "name": "save-normal-idle-state",
+      "passed": true
+    },
+    {
+      "name": "resume-idle-state-and-perform-fresh-words",
+      "passed": true
+    },
+    {
+      "name": "both-streams-unchanged-through-loads",
+      "passed": true
+    },
+    {
+      "name": "all-owned-processes-quit-and-reaped",
+      "passed": true,
+      "processes": 3
+    }
+  ],
+  "cleanup": [
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 1,
+        "device_mmio": 104,
+        "gcc_mmio": 0,
+        "memory": 104,
+        "qom_get": 17,
+        "qom_set": 0,
+        "qtest": 121,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 3880
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 1594
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "active-target",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        }
+      ],
+      "pid": 373281,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 1,
+        "device_mmio": 76,
+        "gcc_mmio": 0,
+        "memory": 76,
+        "qom_get": 9,
+        "qom_set": 0,
+        "qtest": 87,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 900
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 1115
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "idle-target",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        }
+      ],
+      "pid": 373294,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 1,
+        "device_mmio": 662,
+        "gcc_mmio": 3,
+        "memory": 683,
+        "qom_get": 71,
+        "qom_set": 0,
+        "qtest": 756,
+        "ram": 8
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 4734
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 9080
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "source",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        },
+        {
+          "action": "lower",
+          "number": 0
+        },
+        {
+          "action": "raise",
+          "number": 0
+        }
+      ],
+      "pid": 373268,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    }
+  ],
+  "elapsed_seconds": 3.534859,
+  "finished_utc": "2026-11-30T04:35:18.819389+00:00",
+  "guest_cpu_executed": false,
+  "input_hashes_unchanged": true,
+  "machine": "tb371fc,ufs-enabled=off,gcc-boot-configured=off,mm8013-reference=on",
+  "malformed_streams_tested": false,
+  "passed": true,
+  "physical_samples_claimed": false,
+  "qemu_sha256": "db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7",
+  "schema": "tb371fc-mm8013-normal-transactions-v1",
+  "sources_sha256": {
+    "geni_i2c_test_contract.py": "3c9df91051d44ecce58ee01e2fb9fab511149ea179053cbeba6753f115acb2aa",
+    "geni_i2c_test_transport.py": "776fd48faa5a22c79830ea270e97df2d76f95f80250beb61ca9cbdaa1192348f",
+    "qce_bam_test_transport.py": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c",
+    "test_geni_i2c_sm8250.py": "891b5becc09e9973f86bf7c3b813cd465ef5207f480f78ffcbfc0c3e53fe9817",
+    "test_mm8013_normal.py": "d0a9c049450cea571f50b846be4d5e94931c56748168d440738583d473538360"
+  },
+  "started_utc": "2026-11-30T04:35:15.289229+00:00",
+  "streams": [
+    {
+      "bytes": 3727609,
+      "clock_ns": 2400000,
+      "file": "active-read.mig",
+      "migration": {
+        "downtime": 29,
+        "ram": {
+          "dirty-pages-rate": 0,
+          "dirty-sync-count": 2,
+          "dirty-sync-missed-zero-copy": 0,
+          "downtime-bytes": 1192589,
+          "duplicate": 131124,
+          "mbps": 505.4385084745763,
+          "multifd-bytes": 0,
+          "normal": 12,
+          "normal-bytes": 12288,
+          "page-size": 1024,
+          "pages-per-second": 0,
+          "postcopy-bytes": 0,
+          "postcopy-requests": 0,
+          "precopy-bytes": 0,
+          "remaining": 0,
+          "total": 134283264,
+          "transferred": 3727609
+        },
+        "setup-time": 2,
+        "status": "completed",
+        "total-time": 61
+      },
+      "sha256": "1459ec120002e758cb4c63218ad2ef695956212fe9adef73884a6bd26adb36b5",
+      "stream_modified": false
+    },
+    {
+      "bytes": 3727609,
+      "clock_ns": 2900000,
+      "file": "idle.mig",
+      "migration": {
+        "downtime": 33,
+        "ram": {
+          "dirty-pages-rate": 0,
+          "dirty-sync-count": 2,
+          "dirty-sync-missed-zero-copy": 0,
+          "downtime-bytes": 1192589,
+          "duplicate": 131124,
+          "mbps": 445.0876417910448,
+          "multifd-bytes": 0,
+          "normal": 12,
+          "normal-bytes": 12288,
+          "page-size": 1024,
+          "pages-per-second": 0,
+          "postcopy-bytes": 0,
+          "postcopy-requests": 0,
+          "precopy-bytes": 0,
+          "remaining": 0,
+          "total": 134283264,
+          "transferred": 3727609
+        },
+        "setup-time": 2,
+        "status": "completed",
+        "total-time": 69
+      },
+      "sha256": "d1164ed284a9a1df26162912339bf48788864d69ccaceac71b6a145efb7c736b",
+      "stream_modified": false
+    }
+  ],
+  "synthetic_test_samples": "06=0bb8;08=0fa0;14=fff6;2c=0050;30=114e"
+}

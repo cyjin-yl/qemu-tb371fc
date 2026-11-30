@@ -16,6 +16,48 @@
 #define QCOM_UFS_CRYPTO_BASE       0x1000
 #define QCOM_UFS_CRYPTO_SLOTS      16
 
+/*
+ * crypto_qti_debug()/ice_dump_test_bus() in the pinned vendor common driver
+ * select fifteen top-level buses and sixteen stream-1 sub-buses. No internal
+ * test-bus producer is connected to this digital reference. Keep the selector
+ * real and readable without inventing silicon instrumentation or key data.
+ */
+static bool qcom_ufs_ice_test_bus_valid(uint32_t value)
+{
+    if (value == 0) {
+        return true;
+    }
+    if (!(value & 1) || (value & ~UINT32_C(0xf00f0001))) {
+        return false;
+    }
+    return (value >> 28) == 0xd || !(value & UINT32_C(0x000f0000));
+}
+
+/* Exact diagnostic words consumed by crypto_qti_debug(), not a RAZ window.
+ * Parameters, stream counters and syndromes have no modeled silicon producer.
+ * They are explicitly inactive reference observations, not physical samples or
+ * evidence that a failed UFS/crypto request succeeded. Existing functional
+ * VERSION/FUSE/IRQ/BIST/ADVANCED_CONTROL registers are handled separately.
+ */
+static bool qcom_ufs_ice_inactive_debug_word(hwaddr offset)
+{
+    switch (offset) {
+    case 0x0:       /* CONTROL: no global bypass path in the virtual engine. */
+    case 0x4:       /* RESET: no independently asserted ICE reset control. */
+    case 0x14: case 0x18: case 0x1c: case 0x20: case 0x24:
+    case 0x30:      /* INVALID_CCFG_ERR_STTS */
+    case 0x48:      /* NON_SEC_IRQ_CLR readback, no pending hardware source */
+    case 0x50: case 0x54: case 0x58: case 0x5c:
+    case 0x74:      /* BYPASS_STATUS: no pass-through of rejected crypto I/O */
+    case 0x1004:    /* ENDIAN_SWAP: byte order is implemented by the engine. */
+        return true;
+    default:
+        return !(offset & 3) &&
+            ((offset >= 0x1100 && offset <= 0x1134) ||
+             (offset >= 0x1200 && offset <= 0x1234));
+    }
+}
+
 static void qcom_ufs_ice_wipe(void *data, size_t length)
 {
     volatile uint8_t *p = data;
@@ -159,7 +201,19 @@ static MemTxResult qcom_ufs_ice_read(void *opaque, hwaddr offset,
     case 0x1000:
         *value = s->ice_adv_ctrl;
         break;
+    case 0x1010:
+        *value = s->ice_test_bus_ctrl;
+        break;
+    case 0x1014:
+        /* Selected internal test-bus inputs have no attached producer. */
+        break;
     default:
+        if (qcom_ufs_ice_inactive_debug_word(offset)) {
+            qemu_log_mask(LOG_UNIMP,
+                          "sm8250-ufs-ice: inactive reference debug word 0x%"
+                          HWADDR_PRIx "\n", offset);
+            break;
+        }
         qemu_log_mask(LOG_UNIMP, "sm8250-ufs-ice: unsupported read 0x%"
                       HWADDR_PRIx "\n", offset);
         return MEMTX_ERROR;
@@ -189,6 +243,15 @@ static MemTxResult qcom_ufs_ice_write(void *opaque, hwaddr offset,
         }
         s->ice_adv_ctrl = value;
         qcom_ufs_update_ice(s);
+        break;
+    case 0x1010:
+        if (value > UINT32_MAX || !qcom_ufs_ice_test_bus_valid(value)) {
+            qemu_log_mask(LOG_GUEST_ERROR,
+                          "sm8250-ufs-ice: unsupported test bus control 0x%"
+                          PRIx64 "\n", value);
+            return MEMTX_ERROR;
+        }
+        s->ice_test_bus_ctrl = value;
         break;
     default:
         qemu_log_mask(LOG_UNIMP, "sm8250-ufs-ice: unsupported write 0x%"

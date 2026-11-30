@@ -1,5 +1,7 @@
 hw_display_modules = {}
 
+system_ss.add(when: 'CONFIG_TB371FC_FIRMWARE_FB', if_true: [files('tb371fc-firmware-fb.c'), pixman])
+
 system_ss.add(when: 'CONFIG_DDC', if_true: files('i2c-ddc.c'))
 system_ss.add(when: 'CONFIG_EDID', if_true: files('edid-generate.c', 'edid-region.c'))
 
@@ -143,3 +145,11 @@ endif
 system_ss.add(when: 'CONFIG_OMAP', if_true: files('omap_lcdc.c'))
 
 modules += { 'hw-display': hw_display_modules }
+
+system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-adreno-ir3.c'))
+system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-sm8250-dsi-host-core.c', 'qcom-sm8250-dsi-host.c'))
+system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-adreno-sp.c'))
+system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-adreno-vulkan.c'))
+system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-adreno-raster.c', 'qcom-dpu-sspp.c'))
+
+system_ss.add(when: 'CONFIG_QCOM_DPU_LINEAR', if_true: [files('qcom-dpu-linear-core.c', 'qcom-dpu-linear.c'), pixman])

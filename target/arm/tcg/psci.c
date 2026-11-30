@@ -21,6 +21,7 @@
 #include "helper.h"
 #include "kvm-consts.h"
 #include "qemu/main-loop.h"
+#include "accel/tcg/cpu-loop.h"
 #include "hw/core/smccc-provider.h"
 #include "qapi/error.h"
 #include "system/runstate.h"
@@ -239,6 +240,26 @@ void arm_handle_psci_call(ARMCPU *cpu)
         } else {
             env->regs[0] = 0;
         }
+        if (cpu->tb371fc_psci_cpuidle_reference) {
+            CPUState *cs = CPU(cpu);
+
+            /*
+             * This is firmware standby, not an executed guest WFI (and must
+             * not be trapped by the guest's HCR/SCTLR WFI controls). Publish
+             * the wait before testing work so an already asserted GIC
+             * WakeRequest cannot be lost. A later assertion kicks this vCPU;
+             * cpu_thread_is_idle() and cpu_exec_halt() recheck the level.
+             */
+            qatomic_set(&cpu->tb371fc_psci_retained_wait, true);
+            if (cpu_has_work(cs)) {
+                qatomic_set(&cpu->tb371fc_psci_retained_wait, false);
+                break;
+            }
+            env->halt_reason = HALT_WFI;
+            cs->exception_index = EXCP_HLT;
+            cs->halted = 1;
+            cpu_loop_exit(cs);
+        }
         helper_wfi(env, 4);
         break;
     case QEMU_PSCI_1_0_FN_SET_SUSPEND_MODE:
@@ -318,6 +339,7 @@ err:
     return;
 
 cpu_off:
+    qatomic_set(&cpu->tb371fc_psci_retained_wait, false);
     ret = arm_set_cpu_off(arm_cpu_mp_affinity(cpu));
     /* notreached */
     /* sanity check in case something failed */

@@ -1,0 +1,153 @@
+{
+  "schema": "tb371fc-native08-pr47-launcher-v1",
+  "started_epoch": 1796013353.8839514,
+  "passed": false,
+  "container_name": "tb371fc-r7-native-display-9811-08",
+  "launch_token": "1796013353883952439",
+  "container_launch_attempted": false,
+  "guest_started_by_this_launcher": false,
+  "forced_container_stop": false,
+  "forced_docker_client_terminate": false,
+  "forced_docker_client_kill": false,
+  "errors": [],
+  "physical_tablet_tested": false,
+  "production_before": {
+    "binary": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-completeness-9811-r3/qemu-system-aarch64-build15",
+    "binary_identity": {
+      "bytes": 70560592,
+      "mtime_ns": 1796011865885017325,
+      "ctime_ns": 1796011866746066203,
+      "device": 60,
+      "inode": 21672204
+    },
+    "binary_sha256": "e9193a31b5722ac392327697a5629ec11e1cb54dce8e79aabe42ad27e051c106",
+    "binary_mode": "0o555",
+    "build_receipt_sha256": "e2acf8ff0800d8c0df367ecf1843fea4d5a4a15054037e5590ad276ae69c1595",
+    "frozen_receipt_sha256": "584e6c8fa8db54a28a421965a05e6bbf2530e9f727052d6fb25bac5a1308dc5d",
+    "frozen": {
+      "qemu": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build15",
+      "sha256": "e9193a31b5722ac392327697a5629ec11e1cb54dce8e79aabe42ad27e051c106",
+      "size": 70560592,
+      "source_commit": "5aed42114869f2fc63906529ad12ba9572e37ba2",
+      "source_tree": "c78eefc42b027bf80697524f07f309de89df3388",
+      "source_unchanged": true,
+      "build_receipt": "/work/qemu-completeness-9811-r3/build15-result.json",
+      "build_receipt_sha256": "e2acf8ff0800d8c0df367ecf1843fea4d5a4a15054037e5590ad276ae69c1595",
+      "frozen_epoch": 1796012502.099496
+    }
+  },
+  "input_before": {
+    "inputs": {
+      "kernel": {
+        "path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+        "stat": {
+          "bytes": 41236488,
+          "mtime_ns": 1796007103784815349,
+          "ctime_ns": 1796007103784815349,
+          "device": 53,
+          "inode": 4744703
+        },
+        "fresh_full_hash": true,
+        "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859"
+      },
+      "initrd": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/initramfs-native-display.img",
+        "stat": {
+          "bytes": 32535916,
+          "mtime_ns": 1796008303691637776,
+          "ctime_ns": 1796008303691637776,
+          "device": 53,
+          "inode": 4750277
+        },
+        "fresh_full_hash": true,
+        "sha256": "ab1aa6e7747531cd4fdb12c37eb18b64d91fdeb7c72f48440ccb2f364d9e42ff"
+      },
+      "dtb": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+        "stat": {
+          "bytes": 126965,
+          "mtime_ns": 1795930675277548563,
+          "ctime_ns": 1795930675277548563,
+          "device": 53,
+          "inode": 4440803
+        },
+        "fresh_full_hash": true,
+        "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+      },
+      "rootfs": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/fedora45-native-display.ext4",
+        "stat": {
+          "bytes": 4294967296,
+          "mtime_ns": 1796008322540690102,
+          "ctime_ns": 1796008322540690102,
+          "device": 53,
+          "inode": 4752210
+        },
+        "fresh_full_hash": false,
+        "construction_receipt_sha256": "367d2feee318e908dd45d7a6465fd66e12c4a905618ff4eee0194b38b3c83b11",
+        "content_hash_source": "PR47 media-result.json; no new root payload read"
+      }
+    },
+    "rootfs_fresh_full_hash": false,
+    "media_receipt_sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713",
+    "checked_epoch": 1796013356.475281
+  },
+  "command": [
+    "docker",
+    "run",
+    "--name",
+    "tb371fc-r7-native-display-9811-08",
+    "--label",
+    "tb371fc.owner=/root",
+    "--label",
+    "tb371fc.scope=pr47-native08-linux",
+    "--label",
+    "tb371fc.launch-token=1796013353883952439",
+    "--network",
+    "none",
+    "--read-only",
+    "--cpus",
+    "2",
+    "--memory",
+    "10g",
+    "--memory-swap",
+    "10g",
+    "--pids-limit",
+    "128",
+    "--tmpfs",
+    "/tmp:rw,nosuid,nodev,size=536870912",
+    "--mount",
+    "type=volume,src=qemu-tb371fc-build,dst=/work,readonly",
+    "--mount",
+    "type=bind,src=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-completeness-9811-r3/qemu-system-aarch64-build15,dst=/qemu/qemu-system-aarch64,readonly",
+    "--mount",
+    "type=bind,src=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/cc12a4bd-hosted-pr94-001/runtime-libs/libpixman-1.so.0,dst=/usr/lib/x86_64-linux-gnu/libpixman-1.so.0,readonly",
+    "--mount",
+    "type=bind,src=/tank/hot/tb371fc-build-20261123/r7-native-display-9811-08,dst=/out",
+    "--mount",
+    "type=bind,src=/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-display-91bf-01/artifacts/Image,dst=/inputs/Image,readonly",
+    "--mount",
+    "type=bind,src=/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/initramfs-native-display.img,dst=/inputs/initrd.img,readonly",
+    "--mount",
+    "type=bind,src=/tank/hot/tb371fc-build-20261123/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb,dst=/inputs/board.dtb,readonly",
+    "--mount",
+    "type=bind,src=/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/fedora45-native-display.ext4,dst=/inputs/rootfs.ext4,readonly",
+    "--env",
+    "TMPDIR=/tmp/qemu-native-9811-08",
+    "sha256:fb12f4c02e029303b49c18dd617ee965b9506ec85a0da93f023fe0ee97970f0f",
+    "ionice",
+    "-c2",
+    "-n7",
+    "nice",
+    "-n10",
+    "python3",
+    "-B",
+    "-u",
+    "/out/observe.py"
+  ],
+  "plan_sha256": "a1b75d7b5ee7fb1732e24f268c527bad7e5cad6ea90450d108fc4fc8088ff5af",
+  "runner_sha256": "1f82c8270b44ab6b867c68bd3bb1113ff9d1084b87dc4f4e2a8bdf648c61fa70",
+  "launcher_sha256": "d6eeed92fe982168db7dbd2b9988fbd9de12795784800d13f6c0ad8425c4877c",
+  "contract_sha256": "19cb915eae89d285f80f8198db0cec037480e9588a8da34a5bfdcb97f1c5d13f",
+  "sealed_plan_sha256": "cfaac6eb966017ed37ef0d78aedc1a6ac4b41950df010ae7f6ed5999adba8a89"
+}

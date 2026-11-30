@@ -21,6 +21,22 @@ extern const QcomMdssGdscDomainDesc
 qcom_mdss_gdsc_domains[QCOM_MDSS_GDSC_DOMAINS];
 
 /*
+ * Bind the explicit RSC requester before machine startup. The distinct
+ * immutable wire identity rejects an older stream without that producer.
+ * The default, disconnected-hardware-request profile retains its identity.
+ */
+bool qcom_mdss_gdsc_bind_rsc_reference(DeviceState *dev, Error **errp);
+
+/* Enabled DPU video cannot yet migrate. A local provider guard rejects even
+ * old streams that have no DPU VMState section; default wire bytes are intact. */
+bool qcom_mdss_gdsc_bind_dpu_reference(DeviceState *dev, Error **errp);
+
+/* DSI DMA/link state is not yet migratable. Keep old streams from loading
+ * into an enabled host even when the stream has no DSI VMState section. */
+bool qcom_mdss_gdsc_bind_dsi_reference(DeviceState *dev, unsigned host,
+                                      Error **errp);
+
+/*
  * One four-byte MDSS GDSCR window from the pinned original DT. This independent
  * type does not change the six-camera VMState. The explicit enabled-reference
  * profile starts collapsed; no clock, display engine, retained payload or

@@ -1,0 +1,68 @@
+[
+  {
+    "path": "tb371fc/evidence/sqe-native-20261130/frontend/fixed-port-preserves-neighbours/qemu.log.gz",
+    "uncompressed_sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35",
+    "uncompressed_bytes": 369,
+    "compression": "gzip with mtime=0; no content normalization"
+  },
+  {
+    "path": "tb371fc/evidence/sqe-native-20261130/frontend/out-of-order-triplet/qemu.log.gz",
+    "uncompressed_sha256": "4701ee22755106b07df2b01acfb63885d9d42c2826dd4ff981c4d4a67d412c68",
+    "uncompressed_bytes": 521,
+    "compression": "gzip with mtime=0; no content normalization"
+  },
+  {
+    "path": "tb371fc/evidence/sqe-native-20261130/frontend/partial-draw-cannot-publish/qemu.log.gz",
+    "uncompressed_sha256": "40377f812146f4cba584b775576df2c79ef562c78692c05b2190a80f7ee16b6f",
+    "uncompressed_bytes": 507,
+    "compression": "gzip with mtime=0; no content normalization"
+  },
+  {
+    "path": "tb371fc/evidence/sqe-native-20261130/frontend/published-draw-awaits-execution/qemu.log.gz",
+    "uncompressed_sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35",
+    "uncompressed_bytes": 369,
+    "compression": "gzip with mtime=0; no content normalization"
+  },
+  {
+    "path": "tb371fc/evidence/sqe-native-20261130/frontend/skipped-sequence-batches/qemu.log.gz",
+    "uncompressed_sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35",
+    "uncompressed_bytes": 369,
+    "compression": "gzip with mtime=0; no content normalization"
+  },
+  {
+    "path": "tb371fc/evidence/sqe-native-20261130/frontend/unknown-mode-does-not-alias/qemu.log.gz",
+    "uncompressed_sha256": "ccc1b74f6409002a5c9adeb962e28e574264856ad25dbd8b24097da0d0c69e1d",
+    "uncompressed_bytes": 462,
+    "compression": "gzip with mtime=0; no content normalization"
+  },
+  {
+    "path": "tb371fc/evidence/sqe-native-20261130/frontend/unpublished-draw-cannot-execute/qemu.log.gz",
+    "uncompressed_sha256": "abf407819bd58611083fd698716e908f266f3997bd76c95bf369040f23e30e6c",
+    "uncompressed_bytes": 516,
+    "compression": "gzip with mtime=0; no content normalization"
+  },
+  {
+    "path": "tb371fc/evidence/sqe-native-20261130/frontend/unsupported-preempt-reset/qemu.log.gz",
+    "uncompressed_sha256": "362fd78fac9dab7d5386ca6e17a7a321062d89f421b43e0b71a92daeb2861dd5",
+    "uncompressed_bytes": 507,
+    "compression": "gzip with mtime=0; no content normalization"
+  },
+  {
+    "path": "tb371fc/evidence/sqe-native-20261130/original-double/readonly/qemu.log.gz",
+    "uncompressed_sha256": "72ac651a9cec260d2ae711c2cf31a5d607b5057aefc0ae43ccd44c9c51873519",
+    "uncompressed_bytes": 575,
+    "compression": "gzip with mtime=0; no content normalization"
+  },
+  {
+    "path": "tb371fc/evidence/sqe-native-20261130/original-double/readwrite/qemu.log.gz",
+    "uncompressed_sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35",
+    "uncompressed_bytes": 369,
+    "compression": "gzip with mtime=0; no content normalization"
+  },
+  {
+    "path": "tb371fc/evidence/sqe-native-20261130/original-label/readwrite/qemu.log.gz",
+    "uncompressed_sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35",
+    "uncompressed_bytes": 369,
+    "compression": "gzip with mtime=0; no content normalization"
+  }
+]

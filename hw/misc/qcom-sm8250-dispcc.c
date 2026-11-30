@@ -27,6 +27,8 @@
 #define PLL_UPDATE BIT(22)
 #define PLL_UPDATE_BYPASS BIT(23)
 #define PLL_PCAL_DONE BIT(27)
+#define PLL_STATUS_OFFSET 0x30
+#define PLL_MAINLINE_CONFIG_U1 0x329a699cU
 #define PLL_ACK BIT(29)
 #define PLL_LOCK BIT(31)
 #define RCG_UPDATE BIT(0)
@@ -135,7 +137,9 @@ static bool dispcc_recipe(QcomSm8250DispccState *s, unsigned p)
            !PREG(s, p, R_TEST_U1) && PREG(s, p, R_CAL_L) == 0x44 &&
            PREG(s, p, R_CONFIG) == 0x20485699 &&
            PREG(s, p, R_CONFIG_U) == 0x2261 &&
-           PREG(s, p, R_CONFIG_U1) == 0x029a699c &&
+           (PREG(s, p, R_CONFIG_U1) == 0x029a699c ||
+            (s->lucid_status_reference &&
+             PREG(s, p, R_CONFIG_U1) == PLL_MAINLINE_CONFIG_U1)) &&
            PREG(s, p, R_USER_U) == 0x805 &&
            PREG(s, p, R_USER_U1) == 0;
 }
@@ -585,6 +589,52 @@ static const MemoryRegionOps dispcc_ops = {
     .impl = { .min_access_size = 4, .max_access_size = 4 },
 };
 
+/*
+ * Linux v6.12.114 reads Lucid PCAL_DONE in STATUS; the pinned vendor driver
+ * reads the same bit in MODE. Both views reflect the existing timed calibration
+ * state. These two read-only views have no storage or VMState array entries.
+ */
+static MemTxResult dispcc_pll_status_read(void *opaque, hwaddr address,
+                                        uint64_t *value, unsigned size,
+                                        MemTxAttrs attrs)
+{
+    QcomDispccWindow *w = opaque;
+    QcomSm8250DispccState *s = w->state;
+    unsigned p = w->offset / 0x1000;
+
+    *value = 0;
+    if (!s->lucid_status_reference || address || size != 4) {
+        qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_DISPCC
+                      ": unsupported PLL status read +0x%" HWADDR_PRIx
+                      " size %u\n", w->offset + address, size);
+        return MEMTX_ERROR;
+    }
+    dispcc_update(s);
+    *value = s->pll_calibrated[p] ? PLL_PCAL_DONE : 0;
+    return MEMTX_OK;
+}
+
+static MemTxResult dispcc_pll_status_write(void *opaque, hwaddr address,
+                                         uint64_t value, unsigned size,
+                                         MemTxAttrs attrs)
+{
+    QcomDispccWindow *w = opaque;
+
+    qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_DISPCC
+                  ": read-only PLL status write +0x%" HWADDR_PRIx
+                  " size %u\n", w->offset + address, size);
+    return MEMTX_ERROR;
+}
+
+static const MemoryRegionOps dispcc_pll_status_ops = {
+    .read_with_attrs = dispcc_pll_status_read,
+    .write_with_attrs = dispcc_pll_status_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+    .valid = { .min_access_size = 1, .max_access_size = 8,
+               .unaligned = true },
+    .impl = { .min_access_size = 1, .max_access_size = 8 },
+};
+
 static void dispcc_reset_enter(Object *obj, ResetType type)
 {
     QcomSm8250DispccState *s = QCOM_SM8250_DISPCC(obj);
@@ -624,6 +674,7 @@ static int dispcc_pre_load(void *opaque)
     unsigned i;
 
     s->ready = false;
+    s->lucid_status_seen = false;
     timer_del(s->timer);
     for (i = 0; i < DISPCC_CLOCKS; i++) {
         clock_set(s->clocks[i], 0);
@@ -648,6 +699,11 @@ static bool dispcc_deadline_valid(int64_t deadline, int64_t now,
            (deadline <= now || (uint64_t)(deadline - now) <= maximum_remaining);
 }
 
+static bool dispcc_lucid_status_needed(void *opaque)
+{
+    return QCOM_SM8250_DISPCC(opaque)->lucid_status_reference;
+}
+
 static int dispcc_post_load(void *opaque, int version_id)
 {
     QcomSm8250DispccState *s = opaque;
@@ -656,6 +712,9 @@ static int dispcc_post_load(void *opaque, int version_id)
 
     if (now < 0) {
         return dispcc_bad_state("virtual clock", 0);
+    }
+    if (s->lucid_status_reference != s->lucid_status_seen) {
+        return dispcc_bad_state("Lucid STATUS capability", 0);
     }
     for (i = 0; i < DISPCC_INPUTS; i++) {
         /* Read the incoming Clock ratio; never alter a provider's state. */
@@ -731,6 +790,24 @@ static int dispcc_post_load(void *opaque, int version_id)
     return 0;
 }
 
+static int dispcc_lucid_status_post_load(void *opaque, int version_id)
+{
+    QCOM_SM8250_DISPCC(opaque)->lucid_status_seen = true;
+    return 0;
+}
+
+/* Advertise the register ABI before the guest's first STATUS read. */
+static const VMStateDescription vmstate_dispcc_lucid_status = {
+    .name = TYPE_QCOM_SM8250_DISPCC "/lucid-status-v1",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = dispcc_lucid_status_needed,
+    .post_load = dispcc_lucid_status_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_dispcc = {
     .name = TYPE_QCOM_SM8250_DISPCC,
     .version_id = 1,
@@ -776,6 +853,10 @@ static const VMStateDescription vmstate_dispcc = {
                            DISPCC_REMOTE_VOTES),
         VMSTATE_ARRAY_CLOCK(input, QcomSm8250DispccState, DISPCC_INPUTS),
         VMSTATE_END_OF_LIST()
+    },
+    .subsections = (const VMStateDescription * const []) {
+        &vmstate_dispcc_lucid_status,
+        NULL
     },
 };
 
@@ -902,8 +983,31 @@ static void dispcc_remote_vote(void *opaque, int index, int level)
 static void dispcc_realize(DeviceState *dev, Error **errp)
 {
     QcomSm8250DispccState *s = QCOM_SM8250_DISPCC(dev);
+    unsigned p;
 
+    if (s->lucid_status_reference && !s->enabled_reference) {
+        error_setg(errp, TYPE_QCOM_SM8250_DISPCC
+                   ": lucid-status-reference requires enabled-reference=on");
+        return;
+    }
     s->reference_profile = s->enabled_reference ? 1 : 0;
+    if (s->lucid_status_reference) {
+        s->pll_status_register_count = DISPCC_PLLS;
+        s->pll_status_mapped_bytes = 4 * DISPCC_PLLS;
+        for (p = 0; p < DISPCC_PLLS; p++) {
+            QcomDispccWindow *w = &s->pll_status_windows[p];
+            g_autofree char *name =
+                g_strdup_printf(TYPE_QCOM_SM8250_DISPCC ".status%u", p);
+
+            w->state = s;
+            w->offset = dispcc_registers[dispcc_plls[p].reg[R_MODE]].offset +
+                        PLL_STATUS_OFFSET;
+            memory_region_init_io(&s->pll_status_iomem[p], OBJECT(dev),
+                                  &dispcc_pll_status_ops, w, name, 4);
+            memory_region_add_subregion(&s->container, w->offset,
+                                        &s->pll_status_iomem[p]);
+        }
+    }
     s->ready = true;
     s->last_xo_hz = dispcc_clock_hz(s->input[I_XO]);
 }
@@ -966,6 +1070,8 @@ static void dispcc_init(Object *obj)
     DISPCC_U32_PROPERTY("remote-vote-count", remote_vote_count);
     DISPCC_U32_PROPERTY("window-count", window_count);
     DISPCC_U32_PROPERTY("mapped-bytes", mapped_bytes);
+    DISPCC_U32_PROPERTY("pll-status-register-count", pll_status_register_count);
+    DISPCC_U32_PROPERTY("pll-status-mapped-bytes", pll_status_mapped_bytes);
 #undef DISPCC_U32_PROPERTY
     object_property_add_uint64_ptr(obj, "physical-base", &s->physical_base,
                                    OBJ_PROP_FLAG_READ);
@@ -1089,6 +1195,8 @@ static void dispcc_finalize(Object *obj)
 static const Property dispcc_properties[] = {
     DEFINE_PROP_BOOL("enabled-reference", QcomSm8250DispccState,
                      enabled_reference, false),
+    DEFINE_PROP_BOOL("lucid-status-reference", QcomSm8250DispccState,
+                     lucid_status_reference, false),
 };
 
 static void dispcc_class_init(ObjectClass *klass, const void *data)

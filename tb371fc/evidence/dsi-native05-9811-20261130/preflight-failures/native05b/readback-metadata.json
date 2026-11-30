@@ -1,0 +1,324 @@
+{
+  "checked_epoch": 1796008577.4155054,
+  "comparisons": {
+    "dtb": {
+      "exact_all_five_fields_matches": {
+        "input-preflight.json": [
+          "$.inputs.dtb.stat"
+        ],
+        "result.json": [
+          "$.input_preflight.inputs.dtb.stat",
+          "$.input_post_stat.dtb.stat"
+        ]
+      },
+      "only_plan_timestamps_differ": {
+        "ctime_ns": {
+          "actual": "1795930675277548563",
+          "plan": "1795930675277548500"
+        },
+        "mtime_ns": {
+          "actual": "1795930675277548563",
+          "plan": "1795930675277548500"
+        }
+      }
+    },
+    "initrd": {
+      "exact_all_five_fields_matches": {
+        "input-preflight.json": [
+          "$.inputs.initrd.stat"
+        ],
+        "result.json": [
+          "$.input_preflight.inputs.initrd.stat",
+          "$.input_post_stat.initrd.stat"
+        ]
+      },
+      "only_plan_timestamps_differ": {
+        "ctime_ns": {
+          "actual": "1795935472771245086",
+          "plan": "1795935472771245000"
+        },
+        "mtime_ns": {
+          "actual": "1795935472771245086",
+          "plan": "1795935472771245000"
+        }
+      }
+    },
+    "kernel": {
+      "exact_all_five_fields_matches": {
+        "input-preflight.json": [
+          "$.inputs.kernel.stat"
+        ],
+        "result.json": [
+          "$.input_preflight.inputs.kernel.stat",
+          "$.input_post_stat.kernel.stat"
+        ]
+      },
+      "only_plan_timestamps_differ": {
+        "ctime_ns": {
+          "actual": "1795908411786392398",
+          "plan": "1795908411786392300"
+        },
+        "mtime_ns": {
+          "actual": "1795908411786392398",
+          "plan": "1795908411786392300"
+        }
+      }
+    },
+    "rootfs": {
+      "exact_all_five_fields_matches": {
+        "input-preflight.json": [
+          "$.inputs.rootfs.stat"
+        ],
+        "result.json": [
+          "$.input_preflight.inputs.rootfs.stat",
+          "$.input_post_stat.rootfs.stat"
+        ]
+      },
+      "only_plan_timestamps_differ": {
+        "ctime_ns": {
+          "actual": "1795925925775631765",
+          "plan": "1795925925775632000"
+        },
+        "mtime_ns": {
+          "actual": "1795925925775631765",
+          "plan": "1795925925775632000"
+        }
+      }
+    }
+  },
+  "current": {
+    "dtb": {
+      "is_file": true,
+      "is_symlink": false,
+      "path": "/tank/hot/tb371fc-build-20261123/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+      "plan_stat": {
+        "bytes": "126965",
+        "ctime_ns": "1795930675277548500",
+        "device": "53",
+        "inode": "4440803",
+        "mtime_ns": "1795930675277548500"
+      },
+      "stat": {
+        "bytes": "126965",
+        "ctime_ns": "1795930675277548563",
+        "device": "53",
+        "inode": "4440803",
+        "mtime_ns": "1795930675277548563"
+      }
+    },
+    "initrd": {
+      "is_file": true,
+      "is_symlink": false,
+      "path": "/tank/hot/tb371fc-build-20261123/r7-early-display-b1eed-05/initrd-diagnostic84-005/initramfs-early-suppliers.img",
+      "plan_stat": {
+        "bytes": "32434857",
+        "ctime_ns": "1795935472771245000",
+        "device": "53",
+        "inode": "4479001",
+        "mtime_ns": "1795935472771245000"
+      },
+      "stat": {
+        "bytes": "32434857",
+        "ctime_ns": "1795935472771245086",
+        "device": "53",
+        "inode": "4479001",
+        "mtime_ns": "1795935472771245086"
+      }
+    },
+    "kernel": {
+      "is_file": true,
+      "is_symlink": false,
+      "path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-psci-domain-cf805-01/artifacts/Image",
+      "plan_stat": {
+        "bytes": "41103368",
+        "ctime_ns": "1795908411786392300",
+        "device": "53",
+        "inode": "4001138",
+        "mtime_ns": "1795908411786392300"
+      },
+      "stat": {
+        "bytes": "41103368",
+        "ctime_ns": "1795908411786392398",
+        "device": "53",
+        "inode": "4001138",
+        "mtime_ns": "1795908411786392398"
+      }
+    },
+    "rootfs": {
+      "is_file": true,
+      "is_symlink": false,
+      "path": "/tank/hot/tb371fc-build-20261123/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4",
+      "plan_stat": {
+        "bytes": "4294967296",
+        "ctime_ns": "1795925925775632000",
+        "device": "53",
+        "inode": "4436060",
+        "mtime_ns": "1795925925775632000"
+      },
+      "stat": {
+        "bytes": "4294967296",
+        "ctime_ns": "1795925925775631765",
+        "device": "53",
+        "inode": "4436060",
+        "mtime_ns": "1795925925775631765"
+      }
+    }
+  },
+  "reference_stats": {
+    "input-preflight.json": [
+      {
+        "json_path": "$.inputs.kernel.stat",
+        "values": {
+          "bytes": "41103368",
+          "ctime_ns": "1795908411786392398",
+          "device": "53",
+          "inode": "4001138",
+          "mtime_ns": "1795908411786392398"
+        }
+      },
+      {
+        "json_path": "$.inputs.initrd.stat",
+        "values": {
+          "bytes": "32434857",
+          "ctime_ns": "1795935472771245086",
+          "device": "53",
+          "inode": "4479001",
+          "mtime_ns": "1795935472771245086"
+        }
+      },
+      {
+        "json_path": "$.inputs.dtb.stat",
+        "values": {
+          "bytes": "126965",
+          "ctime_ns": "1795930675277548563",
+          "device": "53",
+          "inode": "4440803",
+          "mtime_ns": "1795930675277548563"
+        }
+      },
+      {
+        "json_path": "$.inputs.rootfs.stat",
+        "values": {
+          "bytes": "4294967296",
+          "ctime_ns": "1795925925775631765",
+          "device": "53",
+          "inode": "4436060",
+          "mtime_ns": "1795925925775631765"
+        }
+      }
+    ],
+    "result.json": [
+      {
+        "json_path": "$.input_preflight.inputs.kernel.stat",
+        "values": {
+          "bytes": "41103368",
+          "ctime_ns": "1795908411786392398",
+          "device": "53",
+          "inode": "4001138",
+          "mtime_ns": "1795908411786392398"
+        }
+      },
+      {
+        "json_path": "$.input_preflight.inputs.initrd.stat",
+        "values": {
+          "bytes": "32434857",
+          "ctime_ns": "1795935472771245086",
+          "device": "53",
+          "inode": "4479001",
+          "mtime_ns": "1795935472771245086"
+        }
+      },
+      {
+        "json_path": "$.input_preflight.inputs.dtb.stat",
+        "values": {
+          "bytes": "126965",
+          "ctime_ns": "1795930675277548563",
+          "device": "53",
+          "inode": "4440803",
+          "mtime_ns": "1795930675277548563"
+        }
+      },
+      {
+        "json_path": "$.input_preflight.inputs.rootfs.stat",
+        "values": {
+          "bytes": "4294967296",
+          "ctime_ns": "1795925925775631765",
+          "device": "53",
+          "inode": "4436060",
+          "mtime_ns": "1795925925775631765"
+        }
+      },
+      {
+        "json_path": "$.input_post_stat.kernel.stat",
+        "values": {
+          "bytes": "41103368",
+          "ctime_ns": "1795908411786392398",
+          "device": "53",
+          "inode": "4001138",
+          "mtime_ns": "1795908411786392398"
+        }
+      },
+      {
+        "json_path": "$.input_post_stat.initrd.stat",
+        "values": {
+          "bytes": "32434857",
+          "ctime_ns": "1795935472771245086",
+          "device": "53",
+          "inode": "4479001",
+          "mtime_ns": "1795935472771245086"
+        }
+      },
+      {
+        "json_path": "$.input_post_stat.dtb.stat",
+        "values": {
+          "bytes": "126965",
+          "ctime_ns": "1795930675277548563",
+          "device": "53",
+          "inode": "4440803",
+          "mtime_ns": "1795930675277548563"
+        }
+      },
+      {
+        "json_path": "$.input_post_stat.rootfs.stat",
+        "values": {
+          "bytes": "4294967296",
+          "ctime_ns": "1795925925775631765",
+          "device": "53",
+          "inode": "4436060",
+          "mtime_ns": "1795925925775631765"
+        }
+      }
+    ]
+  },
+  "runtime_exists": false,
+  "schema": "native05b-input-precision-readback-v1",
+  "source_files": {
+    "input-preflight.json": {
+      "bytes": 2210,
+      "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/native01/input-preflight.json",
+      "sha256": "8f80b6bb6ea79333bf17ec505b3749aad7b36844451cf5f2643dd3d5be953c2d"
+    },
+    "result.json": {
+      "bytes": 42841,
+      "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/native01/result.json",
+      "sha256": "87c7c8ce4583ff0b651dfd2e9c65316cb008bfe0bffb0eadf956aad126652246"
+    }
+  },
+  "raw_receipts": {
+    "launcher-result.json": {
+      "bytes": 3945,
+      "path": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05b/launcher-result.json",
+      "sha256": "933c6ac0be31d7dbc68d40d42ec948343bf88966f3d3b6239928d37bbeca73e1"
+    },
+    "controller-result.json": {
+      "path": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native05b-build14-controller-result.json",
+      "bytes": 1055,
+      "sha256": "73e61e62dd6c769e7277dba9b78da84e382dcc7cd98ea9adf3a932ed8a2d0038"
+    },
+    "controller.stdout": {
+      "path": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native05b-build14.stdout",
+      "bytes": 287,
+      "sha256": "c8847a51a121d5774f693ebb24574a51f07af979ac71a9a7f66b25d4e096101a"
+    }
+  }
+}

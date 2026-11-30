@@ -17,7 +17,7 @@ from geni_i2c_test_contract import INSTANCES, WINDOW_BYTES, device_path, instanc
 
 class I2CRig(Rig):
     def __init__(self, args, directory, *, enabled=None, hs=False,
-                 incoming=False, accel='qtest'):
+                 incoming=False, accel='qtest', extra_globals=()):
         assert enabled in (None, False, True)
         assert type(hs) is bool and accel in ('qtest', 'tcg')
         assert 'geni-i2c-enabled' not in args.machine
@@ -52,6 +52,8 @@ class I2CRig(Rig):
                    '-qmp', f'unix:{self.sockets}/m,server=on,wait=off']
         if hs:
             command += ['-global', 'qcom-sm8250-geni-hs.enabled-reference=on']
+        for global_property in extra_globals:
+            command += ['-global', global_property]
         if accel == 'qtest':
             command += ['-qtest', f'unix:{self.sockets}/t,server=on,wait=off',
                         '-qtest-log', str(self.directory / 'qtest-server.log')]

@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "scope": "Full07 source-backed device dependency group and actual runtime checks; Android still stops in late kernel initialization.",
+  "candidate": {
+    "label": "full07",
+    "qemu_sha256": "cfa34bf0ba7a90ef39cfc09688fea3dbb704b5beca51ba88926bc30c1d4276b5",
+    "source_tree_sha1": "b207a63dc1d707eaffa8a6a64e7bf304bd10d37f",
+    "build_receipt_sha256": "34ea41f8f3d9fda24b116c32e424055f551e25fd57d2b8bb9efce9daa1f88a4d",
+    "source_snapshot_sha256": "39613389178fbd35c93a44106035c03639f901cdd02d0d96369a400f32535fc8",
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false
+  },
+  "build": {
+    "returncode": 0,
+    "elapsed_seconds": 242.21707175200572,
+    "integrated_machine_smoke_passed": true
+  },
+  "local_checks": {
+    "passed": true,
+    "total": 491,
+    "suites": [
+      {
+        "name": "GCC, USB, DWC3 debug, ICE and SCM",
+        "checks": 196,
+        "evidence": "gcc-usb-full07-runtime.json",
+        "raw_receipt_sha256": "5a9e4fea35ca2d9e7a3905cb1bf9d3982887395d3cd0dd285f8fab51332b3864"
+      },
+      {
+        "name": "GENI SPI FIFO and translated DMA",
+        "checks": 78,
+        "evidence": "geni-spi-reference-runtime.json",
+        "raw_receipt_sha256": "82414ea115a6d5a37dc1b023154cf8dab7c8d9b5e51ca74a3749b5f07eeb607d"
+      },
+      {
+        "name": "UFS configuration descriptors",
+        "checks": 84,
+        "evidence": "ufs-configuration-runtime.json",
+        "raw_receipt_sha256": "6dbb68a2143c06fc89078771a2ec3850af46769224b2bbf25378028b77941935"
+      },
+      {
+        "name": "UFS request cancellation",
+        "checks": 35,
+        "evidence": "ufs-utrl-clear-runtime.json",
+        "raw_receipt_sha256": "6614f42fb11ebffabbbb0f70620ceb1f05956ccea9d8df19790ee6ae1eea0ad6"
+      },
+      {
+        "name": "Unpatched Linux 6.12.114",
+        "checks": 98,
+        "evidence": "docbulk-full07-linux-runtime.json",
+        "qualification": "Three original successful gates plus two actual retries; see the explicit missing-fixture and outer-counter reconciliation."
+      }
+    ]
+  },
+  "native_observation": {
+    "evidence": "docbulk-original-input-observation.json",
+    "candidate": "full07",
+    "outcome": "kernel-failure",
+    "first_fault_address": "0x008c0004",
+    "first_fault_function": "geni_se_qupv3_hw_version+0x2c/0x58",
+    "android_userspace_observed": false,
+    "unchanged_captured_inputs": true,
+    "original_luns": 6
+  },
+  "scope_qualifications": [
+    "Full07 local results do not assert full07 public CI success.",
+    "Earlier full06 SDCC2, SPSS and UFS-SMMU receipts remain separate and are not relabeled as new full07 executions.",
+    "No physical display, touch, radio, audio, sensor, secure-world or silicon conformance is claimed.",
+    "No physical tablet write, reboot, flash or interface enable operation was performed for these fixtures."
+  ]
+}

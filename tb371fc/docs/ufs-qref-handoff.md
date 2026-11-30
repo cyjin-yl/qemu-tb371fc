@@ -22,8 +22,13 @@ The calibrated-policy test retains the pinned vendor PHY tables and checks
 reset, clocks, coverage, timing, actual migration, software gateability and
 both policy mismatch directions. Its expectations were adapted to the canonical
 PCS/device-reference separation. The old external 47-check report used different
-UFS semantics and does not certify this version. A newly compiled binary needs
-its own report. The separate UFS reference-migration suite also tests real DMA,
+UFS semantics and does not certify this version. The integrated production tree
+`f49c88f914bcf96533a359f8e843a8fcbecb1012` now has its own **47/47** passing
+QTest replay on verified CI binary SHA-256
+`db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7`;
+[the integration receipt](../evidence/ufs-mainline-integration-20261130.json)
+records its current test identity and every check. The separate UFS
+reference-migration suite also tests real DMA,
 CFG1-only HS, Hibern8 and rejection of an active HS stream lacking device ref.
 
 This is not a measured hardware reset value or a claim about a physical

@@ -1,0 +1,20 @@
+[
+  {
+    "path": "hw/arm/qcom-adreno-a650.c",
+    "compiled_before_sha256": "938bf4aeeba9f8f00259192eb67bd309733c16aca8d35e44a51ff84870afbf5a",
+    "normalized_sha256": "d12622a0717cb9d2093da2f287e3a93b40a24387677dd28b949ba7b1d98386e1",
+    "change": "remove one extra empty line at EOF"
+  },
+  {
+    "path": "include/hw/display/qcom-adreno-raster.h",
+    "compiled_before_sha256": "c861b8889e7a7ae6513daa634b4da0b3a4c567c35193554e5ba6e25635b33474",
+    "normalized_sha256": "e1a87db8649af169bb1bdb420d3dd775af8ae327fb6f6bd55bf94a18934c2427",
+    "change": "remove one extra empty line at EOF"
+  },
+  {
+    "path": "include/hw/display/qcom-adreno-sp.h",
+    "compiled_before_sha256": "c58298b5b7e2f19e69a04d983f5a5bfb145aaeb27db5a43181decbe55f7c19c3",
+    "normalized_sha256": "7e954c6abea9b47b2e4f8235a767ccc0200bb2bb654aabc7028d68e53021e060",
+    "change": "remove one extra empty line at EOF"
+  }
+]

@@ -1,0 +1,363 @@
+{
+  "schema": "a650-native-joint-capture-manifest-v1",
+  "capture_utc": "2026-11-30T02:40:37.216606+00:00",
+  "device_model": "Lenovo TB371FC",
+  "renderer": "Adreno (TM) 650",
+  "driver": "OpenGL ES 3.2 V@0502.39",
+  "capture_uid": 2000,
+  "root_required": false,
+  "native_probe_sha256": "86ce5e855acd3ae7360499198a6b5a444d9141d87d33c4da12bfda53fabface8",
+  "reference_probe_path": "tb371fc/tests/probes/gles_vsfs_joint_probe.py",
+  "reference_probe_commit": "63ae197fbc02f070bf914dab8314bfb761727c09",
+  "reference_source_sha256": "6b4cc5cde8e3a812338d887f1aae78673bc679a6a05c66210243a8a71ca2d5dc",
+  "archive_sha256": "36d3ac413bb4e174b16899ad10bfe116bf963cd5f49d1296df928758ca99224a",
+  "archive_bytes": 13007,
+  "files": [
+    {
+      "path": "capture/binary-combined_reflection-rgba32f.bin",
+      "bytes": 1024,
+      "sha256": "b56a22c199aae5fc857f02e160989106c22672efb7b42417a7089c7f0109db00"
+    },
+    {
+      "path": "capture/binary-combined_reflection-rgba32ui.bin",
+      "bytes": 1024,
+      "sha256": "0d791b37dfc87b3243d81b95e78db9bb223d563e15eb608acb09dd98246fd476"
+    },
+    {
+      "path": "capture/binary-combined_reflection-rgba8.bin",
+      "bytes": 256,
+      "sha256": "448b87577190bf62f7c3e6e297e5060618bcf29fae0599856bcedca468ae2923"
+    },
+    {
+      "path": "capture/binary-combined_reflection-transform-feedback.bin",
+      "bytes": 96,
+      "sha256": "7f5477d398d866d2aee24cc0c12180b973d81cdebf4b31e31ae1c13b01578c36"
+    },
+    {
+      "path": "capture/binary-combined_reflection-vertices.bin",
+      "bytes": 84,
+      "sha256": "0adf45eba35e5f358172b6048573afbbcecf30d73e206fcd688e04bae7a2c1a0"
+    },
+    {
+      "path": "capture/binary-fragment_uniforms-rgba32f.bin",
+      "bytes": 1024,
+      "sha256": "7f9e2a382e79534c5a7c8ac5f556946124afe24a458355e6f73c7446c2d0310d"
+    },
+    {
+      "path": "capture/binary-fragment_uniforms-rgba32ui.bin",
+      "bytes": 1024,
+      "sha256": "3392d422dfc4ec3a704732ef3e8ca855f418251b16169cb1c1cbfce47ed72317"
+    },
+    {
+      "path": "capture/binary-fragment_uniforms-rgba8.bin",
+      "bytes": 256,
+      "sha256": "571f428d3f1cb65d72d503e38bbd00cf16ace084ce9258983bb4665df07a7300"
+    },
+    {
+      "path": "capture/binary-fragment_uniforms-transform-feedback.bin",
+      "bytes": 96,
+      "sha256": "29daa9464cf3f5e06afb3cc4bc17e5704be6aa602adf6c88feea43acda15d582"
+    },
+    {
+      "path": "capture/binary-fragment_uniforms-vertices.bin",
+      "bytes": 84,
+      "sha256": "e1ae68802f6781a7136bb2fccd27d8a1769a10fd7881a5cb279d2bf035d5e9fc"
+    },
+    {
+      "path": "capture/binary-identity-rgba32f.bin",
+      "bytes": 1024,
+      "sha256": "6a2edda9dfcfc361451e22aeb754a1df5d555344cd040938dc38bb7bda2484a2"
+    },
+    {
+      "path": "capture/binary-identity-rgba32ui.bin",
+      "bytes": 1024,
+      "sha256": "c0c1275617ae0cc694644be235a90e55358ca3eedc9f29c642c06e27b7bc7c28"
+    },
+    {
+      "path": "capture/binary-identity-rgba8.bin",
+      "bytes": 256,
+      "sha256": "053a2784ae167f594c36c83071e692a1909382e11330d9f8c78d604c23f8e8c2"
+    },
+    {
+      "path": "capture/binary-identity-transform-feedback.bin",
+      "bytes": 96,
+      "sha256": "29daa9464cf3f5e06afb3cc4bc17e5704be6aa602adf6c88feea43acda15d582"
+    },
+    {
+      "path": "capture/binary-identity-vertices.bin",
+      "bytes": 84,
+      "sha256": "e1ae68802f6781a7136bb2fccd27d8a1769a10fd7881a5cb279d2bf035d5e9fc"
+    },
+    {
+      "path": "capture/binary-perspective_w-rgba32f.bin",
+      "bytes": 1024,
+      "sha256": "37370dd076c9b9b95d11080950be3747e844573b69b3b44f4f9ad39a83e5e3e2"
+    },
+    {
+      "path": "capture/binary-perspective_w-rgba32ui.bin",
+      "bytes": 1024,
+      "sha256": "6168c45df6a7dd3611d234433492f2970b55ca90da5cb5cd7b3c1d5313539a35"
+    },
+    {
+      "path": "capture/binary-perspective_w-rgba8.bin",
+      "bytes": 256,
+      "sha256": "78b2038724e1ebf9878ee5f0ec226358c54064ed28bf9f502df3cbc54b8a0871"
+    },
+    {
+      "path": "capture/binary-perspective_w-transform-feedback.bin",
+      "bytes": 96,
+      "sha256": "f1d0bc295438b7ebfa0d916e9c2e54e3791d27e6324e080df23fffd54507c5da"
+    },
+    {
+      "path": "capture/binary-perspective_w-vertices.bin",
+      "bytes": 84,
+      "sha256": "2619938e97d162d53275943a5bd8fd233f8ba8f25d554c43be67969e40b0de73"
+    },
+    {
+      "path": "capture/binary-varying_inputs-rgba32f.bin",
+      "bytes": 1024,
+      "sha256": "27cd2e140a3272e2d5844cbb7c54d41cd14ed22a96b5b04b0642fde4440af78e"
+    },
+    {
+      "path": "capture/binary-varying_inputs-rgba32ui.bin",
+      "bytes": 1024,
+      "sha256": "f617d2d43c041203955f9f951258869aaac42bf329952290da8a5f5ad177b5ad"
+    },
+    {
+      "path": "capture/binary-varying_inputs-rgba8.bin",
+      "bytes": 256,
+      "sha256": "ade4909efdfd3bf8c69e5b7063a947b0ccde269f65549316eb8ae17ed8405393"
+    },
+    {
+      "path": "capture/binary-varying_inputs-transform-feedback.bin",
+      "bytes": 96,
+      "sha256": "771e9b6559090f1e37996bfc7f933328750472405a122d01f4c4669b0774fea0"
+    },
+    {
+      "path": "capture/binary-varying_inputs-vertices.bin",
+      "bytes": 84,
+      "sha256": "0adf45eba35e5f358172b6048573afbbcecf30d73e206fcd688e04bae7a2c1a0"
+    },
+    {
+      "path": "capture/binary-vertex_transform-rgba32f.bin",
+      "bytes": 1024,
+      "sha256": "883adbc67faacaadbf309cf494337ba0a420a50635d9f5954591e68f271136dd"
+    },
+    {
+      "path": "capture/binary-vertex_transform-rgba32ui.bin",
+      "bytes": 1024,
+      "sha256": "e85bc16d2f2f48ca97ba56654b626d095bfe52d5a85d98a0e15dbdb22269f01f"
+    },
+    {
+      "path": "capture/binary-vertex_transform-rgba8.bin",
+      "bytes": 256,
+      "sha256": "a681dc52b4024042ac0096b0e4ce62597606474b0468b660705b45ccd0ba946b"
+    },
+    {
+      "path": "capture/binary-vertex_transform-transform-feedback.bin",
+      "bytes": 96,
+      "sha256": "ca0e71bf2187a7e430a840be0a887ef17271fc2b65390e60c096149524869f23"
+    },
+    {
+      "path": "capture/binary-vertex_transform-vertices.bin",
+      "bytes": 84,
+      "sha256": "e1ae68802f6781a7136bb2fccd27d8a1769a10fd7881a5cb279d2bf035d5e9fc"
+    },
+    {
+      "path": "capture/fragment.glsl",
+      "bytes": 773,
+      "sha256": "d1ff6ab41607ff47e4951090bd9e1e2c63652f9b0e6b3b989a81ff788b7edd97"
+    },
+    {
+      "path": "capture/gl-version.txt",
+      "bytes": 81,
+      "sha256": "f6b8633f55f6ae965afbd97022c3afeedc69b181713770140862f2225ee3abf8"
+    },
+    {
+      "path": "capture/program.bin",
+      "bytes": 2111,
+      "sha256": "c873172367c4dd345e31ea29029d3fe019dd9a80d1eebe57a5dfbdd0704eb41e"
+    },
+    {
+      "path": "capture/reference-source.sha256",
+      "bytes": 64,
+      "sha256": "96447d87f47b51b67113d00933470469441ba08da383650c48a7ccd44d52f2f1"
+    },
+    {
+      "path": "capture/reloaded-program.bin",
+      "bytes": 17356,
+      "sha256": "213fd5ec0f2795f89ba397ffe29a5cc1be2ff393563b05762cba3dbb5ca0b6d0"
+    },
+    {
+      "path": "capture/renderer.txt",
+      "bytes": 15,
+      "sha256": "df0493320ce3b134b3810ff89fd1947be41451d6a4963c4ae4d14ead4bec37b2"
+    },
+    {
+      "path": "capture/result.json",
+      "bytes": 2847,
+      "sha256": "6b839c17dcbf4d55d4431b110a0395dc14d2665a95fbd9bcc225d8eb5dadd062"
+    },
+    {
+      "path": "capture/source-combined_reflection-rgba32f.bin",
+      "bytes": 1024,
+      "sha256": "b56a22c199aae5fc857f02e160989106c22672efb7b42417a7089c7f0109db00"
+    },
+    {
+      "path": "capture/source-combined_reflection-rgba32ui.bin",
+      "bytes": 1024,
+      "sha256": "0d791b37dfc87b3243d81b95e78db9bb223d563e15eb608acb09dd98246fd476"
+    },
+    {
+      "path": "capture/source-combined_reflection-rgba8.bin",
+      "bytes": 256,
+      "sha256": "448b87577190bf62f7c3e6e297e5060618bcf29fae0599856bcedca468ae2923"
+    },
+    {
+      "path": "capture/source-combined_reflection-transform-feedback.bin",
+      "bytes": 96,
+      "sha256": "7f5477d398d866d2aee24cc0c12180b973d81cdebf4b31e31ae1c13b01578c36"
+    },
+    {
+      "path": "capture/source-combined_reflection-vertices.bin",
+      "bytes": 84,
+      "sha256": "0adf45eba35e5f358172b6048573afbbcecf30d73e206fcd688e04bae7a2c1a0"
+    },
+    {
+      "path": "capture/source-fragment_uniforms-rgba32f.bin",
+      "bytes": 1024,
+      "sha256": "7f9e2a382e79534c5a7c8ac5f556946124afe24a458355e6f73c7446c2d0310d"
+    },
+    {
+      "path": "capture/source-fragment_uniforms-rgba32ui.bin",
+      "bytes": 1024,
+      "sha256": "3392d422dfc4ec3a704732ef3e8ca855f418251b16169cb1c1cbfce47ed72317"
+    },
+    {
+      "path": "capture/source-fragment_uniforms-rgba8.bin",
+      "bytes": 256,
+      "sha256": "571f428d3f1cb65d72d503e38bbd00cf16ace084ce9258983bb4665df07a7300"
+    },
+    {
+      "path": "capture/source-fragment_uniforms-transform-feedback.bin",
+      "bytes": 96,
+      "sha256": "29daa9464cf3f5e06afb3cc4bc17e5704be6aa602adf6c88feea43acda15d582"
+    },
+    {
+      "path": "capture/source-fragment_uniforms-vertices.bin",
+      "bytes": 84,
+      "sha256": "e1ae68802f6781a7136bb2fccd27d8a1769a10fd7881a5cb279d2bf035d5e9fc"
+    },
+    {
+      "path": "capture/source-identity-rgba32f.bin",
+      "bytes": 1024,
+      "sha256": "6a2edda9dfcfc361451e22aeb754a1df5d555344cd040938dc38bb7bda2484a2"
+    },
+    {
+      "path": "capture/source-identity-rgba32ui.bin",
+      "bytes": 1024,
+      "sha256": "c0c1275617ae0cc694644be235a90e55358ca3eedc9f29c642c06e27b7bc7c28"
+    },
+    {
+      "path": "capture/source-identity-rgba8.bin",
+      "bytes": 256,
+      "sha256": "053a2784ae167f594c36c83071e692a1909382e11330d9f8c78d604c23f8e8c2"
+    },
+    {
+      "path": "capture/source-identity-transform-feedback.bin",
+      "bytes": 96,
+      "sha256": "29daa9464cf3f5e06afb3cc4bc17e5704be6aa602adf6c88feea43acda15d582"
+    },
+    {
+      "path": "capture/source-identity-vertices.bin",
+      "bytes": 84,
+      "sha256": "e1ae68802f6781a7136bb2fccd27d8a1769a10fd7881a5cb279d2bf035d5e9fc"
+    },
+    {
+      "path": "capture/source-perspective_w-rgba32f.bin",
+      "bytes": 1024,
+      "sha256": "37370dd076c9b9b95d11080950be3747e844573b69b3b44f4f9ad39a83e5e3e2"
+    },
+    {
+      "path": "capture/source-perspective_w-rgba32ui.bin",
+      "bytes": 1024,
+      "sha256": "6168c45df6a7dd3611d234433492f2970b55ca90da5cb5cd7b3c1d5313539a35"
+    },
+    {
+      "path": "capture/source-perspective_w-rgba8.bin",
+      "bytes": 256,
+      "sha256": "78b2038724e1ebf9878ee5f0ec226358c54064ed28bf9f502df3cbc54b8a0871"
+    },
+    {
+      "path": "capture/source-perspective_w-transform-feedback.bin",
+      "bytes": 96,
+      "sha256": "f1d0bc295438b7ebfa0d916e9c2e54e3791d27e6324e080df23fffd54507c5da"
+    },
+    {
+      "path": "capture/source-perspective_w-vertices.bin",
+      "bytes": 84,
+      "sha256": "2619938e97d162d53275943a5bd8fd233f8ba8f25d554c43be67969e40b0de73"
+    },
+    {
+      "path": "capture/source-varying_inputs-rgba32f.bin",
+      "bytes": 1024,
+      "sha256": "27cd2e140a3272e2d5844cbb7c54d41cd14ed22a96b5b04b0642fde4440af78e"
+    },
+    {
+      "path": "capture/source-varying_inputs-rgba32ui.bin",
+      "bytes": 1024,
+      "sha256": "f617d2d43c041203955f9f951258869aaac42bf329952290da8a5f5ad177b5ad"
+    },
+    {
+      "path": "capture/source-varying_inputs-rgba8.bin",
+      "bytes": 256,
+      "sha256": "ade4909efdfd3bf8c69e5b7063a947b0ccde269f65549316eb8ae17ed8405393"
+    },
+    {
+      "path": "capture/source-varying_inputs-transform-feedback.bin",
+      "bytes": 96,
+      "sha256": "771e9b6559090f1e37996bfc7f933328750472405a122d01f4c4669b0774fea0"
+    },
+    {
+      "path": "capture/source-varying_inputs-vertices.bin",
+      "bytes": 84,
+      "sha256": "0adf45eba35e5f358172b6048573afbbcecf30d73e206fcd688e04bae7a2c1a0"
+    },
+    {
+      "path": "capture/source-vertex_transform-rgba32f.bin",
+      "bytes": 1024,
+      "sha256": "883adbc67faacaadbf309cf494337ba0a420a50635d9f5954591e68f271136dd"
+    },
+    {
+      "path": "capture/source-vertex_transform-rgba32ui.bin",
+      "bytes": 1024,
+      "sha256": "e85bc16d2f2f48ca97ba56654b626d095bfe52d5a85d98a0e15dbdb22269f01f"
+    },
+    {
+      "path": "capture/source-vertex_transform-rgba8.bin",
+      "bytes": 256,
+      "sha256": "a681dc52b4024042ac0096b0e4ce62597606474b0468b660705b45ccd0ba946b"
+    },
+    {
+      "path": "capture/source-vertex_transform-transform-feedback.bin",
+      "bytes": 96,
+      "sha256": "ca0e71bf2187a7e430a840be0a887ef17271fc2b65390e60c096149524869f23"
+    },
+    {
+      "path": "capture/source-vertex_transform-vertices.bin",
+      "bytes": 84,
+      "sha256": "e1ae68802f6781a7136bb2fccd27d8a1769a10fd7881a5cb279d2bf035d5e9fc"
+    },
+    {
+      "path": "capture/vendor.txt",
+      "bytes": 8,
+      "sha256": "36b77757d7b99f879dd70c256da6d3664dbaadf31b38f331a623738ecc1ba07a"
+    },
+    {
+      "path": "capture/vertex.glsl",
+      "bytes": 641,
+      "sha256": "b398206ec1c32f76e130f16a71c62d44b15c702542b8d79b90f98a8dc0d65fd4"
+    }
+  ],
+  "scope": "Existing physical vendor GLES capture from a native C port, independently rechecked using the exact repository Python oracle. No additional physical run during this review and no QEMU acceptance implied."
+}

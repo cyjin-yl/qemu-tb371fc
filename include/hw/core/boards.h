@@ -187,6 +187,9 @@ typedef struct {
  * @deprecation_reason: If set, the machine is marked as deprecated. The
  *    string should provide some clear information about what to use instead.
  * @max_cpus: maximum number of CPUs supported. Default: 1
+ * @auxiliary_cpu_count: fixed internal processors outside the guest SMP
+ *                      topology (for example GPU management controllers).
+ *                      TCG reserves execution contexts for these CPUs.
  * @min_cpus: minimum number of CPUs supported. Default: 1
  * @default_cpus: number of CPUs instantiated if none are specified. Default: 1
  * @is_default:
@@ -285,6 +288,7 @@ struct MachineClass {
     BlockInterfaceType block_default_type;
     int units_per_default_bus;
     int max_cpus;
+    unsigned int auxiliary_cpu_count;
     int min_cpus;
     int default_cpus;
     unsigned int no_serial:1,

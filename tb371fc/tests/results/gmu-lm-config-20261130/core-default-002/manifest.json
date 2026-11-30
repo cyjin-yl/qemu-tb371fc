@@ -1,0 +1,72 @@
+{
+  "started_utc": "2026-11-30T01:05:18.903418+00:00",
+  "command": [
+    "/work/gmu1130/qemu-system-aarch64-lm002",
+    "-M",
+    "tb371fc-gmu-harness,hfi-commands=/work/native-gmu-cf805-20261129/hfi-startup-commands.bin,rpmh-cmd-db=/work/aop-stable-vrm-0a68/stable-vrm.bin",
+    "-accel",
+    "tcg,thread=single",
+    "-m",
+    "64M",
+    "-kernel",
+    "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_gmu.bin",
+    "-display",
+    "none",
+    "-serial",
+    "none",
+    "-monitor",
+    "none",
+    "-no-reboot",
+    "-no-shutdown",
+    "-S",
+    "-qmp",
+    "unix:/work/gmu1130/core-default-002/qmp.sock,server=on,wait=off",
+    "-d",
+    "guest_errors,unimp,int",
+    "-D",
+    "/work/gmu1130/core-default-002/trace.log"
+  ],
+  "inputs": {
+    "firmware": {
+      "path": "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_gmu.bin",
+      "sha256": "df79fa8482fcc7587bb239b9c9e2b24bce4729893b990fe3f82b30da8175b01c",
+      "expected_sha256": "df79fa8482fcc7587bb239b9c9e2b24bce4729893b990fe3f82b30da8175b01c",
+      "bytes": 41548
+    },
+    "hfi": {
+      "path": "/work/native-gmu-cf805-20261129/hfi-startup-commands.bin",
+      "sha256": "6e30089f8ad228a5f67fe21687644c1d30914dd82b6af08df879d2a445e3a6ae",
+      "expected_sha256": "6e30089f8ad228a5f67fe21687644c1d30914dd82b6af08df879d2a445e3a6ae",
+      "bytes": 1000
+    },
+    "cmd_db": {
+      "path": "/work/aop-stable-vrm-0a68/stable-vrm.bin",
+      "sha256": "636e1a3fb11c28cec128241f128aabf196bb78c6de60f1ad18501e1ad7da180a",
+      "expected_sha256": "636e1a3fb11c28cec128241f128aabf196bb78c6de60f1ad18501e1ad7da180a",
+      "bytes": 131072
+    },
+    "qemu": {
+      "path": "/work/gmu1130/qemu-system-aarch64-lm002",
+      "sha256": "62b0c367cb28907753b250ac9310997658082c9961ea05734981700d0ea5beaf",
+      "expected_sha256": "62b0c367cb28907753b250ac9310997658082c9961ea05734981700d0ea5beaf",
+      "bytes": 69966992
+    }
+  },
+  "timeout_seconds": 45,
+  "cmd_db_provenance": {
+    "source": "original-AOP allocator/encoder/insertion conditional reconstruction",
+    "live_command_db_captured": false,
+    "reconstructed_table_complete": false,
+    "known_reconstruction_evidence": "stable-replay.json"
+  },
+  "baseline": {
+    "run": "firmware-run-012-exception",
+    "fault_address": "0x440e0d30",
+    "cfsr": "0x00008200",
+    "current_handler_pc": "0x00000506",
+    "core_fw_start_acked": false
+  },
+  "diagnostics": "-no-shutdown preserves state after harness shutdown; QMP never writes",
+  "conditional_initial_state": false,
+  "success": false
+}
