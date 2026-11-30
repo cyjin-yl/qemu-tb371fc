@@ -1,0 +1,70 @@
+{
+  "upstream_dependency_commit": "63ae197fbc02f070bf914dab8314bfb761727c09",
+  "integrated_base_commit": "f303d9f6643d4cdd5e7a617c1e938a26905fa029",
+  "previous_candidate_head": "9dc377a18a03900da899fda1f3256161a01f74bf",
+  "method": "normal merge commit; retain owner history and inherit published base tree",
+  "functional_dependencies": [
+    {
+      "path": "hw/display/qcom-adreno-ir3.c",
+      "sha": "806d02080cc6aa1eeca81927a6dc3104b51d1f71",
+      "exact": true,
+      "trimEqual": true,
+      "bytes": 42694
+    },
+    {
+      "path": "include/hw/display/qcom-adreno-ir3.h",
+      "sha": "3ef332092360273906a96d07f6579efb6df6197f",
+      "exact": true,
+      "trimEqual": true,
+      "bytes": 5787
+    },
+    {
+      "path": "include/hw/display/qcom-adreno-sp.h",
+      "sha": "953aba3cbd90ea0e49891626ccaecfc6251765b6",
+      "exact": false,
+      "trimEqual": true,
+      "bytes": 6535
+    },
+    {
+      "path": "hw/display/qcom-adreno-raster.c",
+      "sha": "95c48b49669d224a0e1f1682b7232f34e598225c",
+      "exact": true,
+      "trimEqual": true,
+      "bytes": 31397
+    },
+    {
+      "path": "hw/arm/qcom-adreno-a650.c",
+      "sha": "eaf9e9f4148c4a5f4a53b98d4f83ac9ed6659031",
+      "exact": true,
+      "trimEqual": true,
+      "bytes": 54843
+    },
+    {
+      "path": "tb371fc/tests/test_adreno_raster.c",
+      "sha": "602d4cae8cba5278fd8ec9def15614af89dc611a",
+      "exact": true,
+      "trimEqual": true,
+      "bytes": 18838
+    },
+    {
+      "path": "tb371fc/tests/test_adreno_a650_raster.py",
+      "sha": "01193037d3a7669ec876d90fb07c9df5b6d866c5",
+      "exact": true,
+      "trimEqual": true,
+      "bytes": 16052
+    },
+    {
+      "path": "tb371fc/tests/test_adreno_ir3_register_limits.c",
+      "sha": "cd16449bd57ed74d8eaffbe9b2fdfc496abcdf2c",
+      "exact": true,
+      "trimEqual": true,
+      "bytes": 8626
+    }
+  ],
+  "legacy_fixtures_byte_identical": true,
+  "raster_header_declarations_identical": true,
+  "source_code_or_ABI_change": false,
+  "validated_binary_sha256": "f83af6d21b686a107f4efcbebbeb58766a25155cd9e94b1c0f7364f3d3972129",
+  "additional_runtime_runs": 0,
+  "reason": "No functional source or ABI change; existing actual binary and MMIO results remain applicable"
+}

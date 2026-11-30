@@ -62,12 +62,13 @@ bool adreno_raster_register_known(uint32_t reg);
  * It uses read_reg/read_gpu/write_gpu and shader_constants from AdrenoSPOps,
  * not workgroup callbacks. Constants retain per-word initialization state.
  *
- * Initial scope: automatic-index triangle lists, one instance, zero or one float4 VFD,
- * one POSITION output, no varying/sysvalue FS inputs, sysmem linear RGBA8,
- * single sample, no textures/depth/stencil/blend/UBWC. Clip-space W must be 1,
- * Z inside the clip volume, and viewport coordinates on the exact 1/256 grid
- * advertised by the A6xx Mesa implementation. XY clipping is supported only
- * when all resulting intersections also lie exactly on that grid.
+ * Bounded scope: automatic-index triangle lists, one instance, ordinary
+ * F32 x1/x2/x3/x4 VFD attributes and smooth center-perspective VPC inputs.
+ * Sysmem linear RGBA8, single sample; no textures/depth/stencil/blend/UBWC.
+ * Clip-space W is positive, Z is inside the clip volume, and viewport
+ * coordinates lie on the exact 1/256 grid advertised by A6xx Mesa.
+ * Varying triangles must remain inside the XY clip volume. Position-only
+ * XY clipping requires every resulting intersection to lie on that grid.
  * Samples exactly on edges use the ownership rule checked against physical
  * A650 captures in the stated single-sample subset. RGBA8 conversion follows
  * the measured finite-F32 transition rule described in adreno-a650-unorm8.md.
