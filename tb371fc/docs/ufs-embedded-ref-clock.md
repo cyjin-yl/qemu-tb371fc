@@ -88,8 +88,17 @@ control and is not current acceptance.
 with qref genuinely off. It then checks HS admission, Hibern8 exit, real
 CFG1[26] recovery, and active HS loss in both explicit profiles. The previous
 power/reset/calibration, blocked DMA, pending timer and retained-power migration
-checks remain, with the canonical retention format. The combined candidate
-requires a fresh result; historical counts below do not certify new code.
+checks remain, with the canonical retention format.
+
+The integrated production tree `f49c88f914bcf96533a359f8e843a8fcbecb1012`
+(commit `1b1100449a5d44bf2ea97b21d8a2d05904d7e56a`) was exercised using the
+verified CI binary SHA-256
+`db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7`.
+The current embedded suite passed **94/94 checks**, including three successful
+migration receipts and three profile-mismatch rejections. Its shared idle helper
+contains the one powered-retention assertion correction documented in
+[the integration receipt](../evidence/ufs-mainline-integration-20261130.json).
+All C and binary bytes stayed unchanged; historical counts below are separate.
 
 ## Historical full13/full14 validation
 

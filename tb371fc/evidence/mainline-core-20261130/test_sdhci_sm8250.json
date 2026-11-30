@@ -1,0 +1,1136 @@
+{
+  "schema_version": 1,
+  "scope": "Actual SDCC2 QTest: v5 probe, absent-card power IRQ, clocks and migration.\n\nReuses generic SDHCI through the MSM wrapper. No SD card, Android kernel,\nphysical capture, firmware service, analog lock or calibration is supplied.\n",
+  "vendor_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+  "started_utc": "2026-11-30T04:28:14.875293+00:00",
+  "qemu_sha256": "db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7",
+  "test_sha256": "f2ec1608fa42cdc2b22b7bf497f3bb57f97db1ee372178ecb4dcbb1aba2238b2",
+  "source_sha256": {
+    "hw/sd/qcom-sm8250-sdhci.c": "8784fa87ed98cc31ea78dec74f6951b0ff8bf57fe128d2dc1b08b328a279b284",
+    "include/hw/sd/qcom-sm8250-sdhci.h": "bbb027aa0266fd8f52eccf5f3cfe025383a8c48c30aa7b78e56fa8fec888356d",
+    "hw/arm/lenovo-tb371fc.c": "48b42e784e63a21bbed2c2723085d740862b079452cd70779a97ea5ef7c2b8f1",
+    "hw/misc/qcom-sm8250-gcc.c": "2df91eb9c822475005b3520fdd48c29db3bfe692132764041d6ca1385c32d17b",
+    "include/hw/misc/qcom-sm8250-gcc.h": "4b68c077a080cab636cdba0822ebcc0c5e365a7c2555cfc1033db207aafd924a",
+    "hw/sd/sdhci.c": "c7d5ade66c15e6ba732ff86892b20f31d59a3577b13c9236704bd8814a1b84c4"
+  },
+  "helper_sha256": {
+    "test_ufs_sm8250.py": "60f7ffb4095936352d40ff33ab530803e6b45849baae992e611cf189820a9c1c",
+    "test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+    "test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8"
+  },
+  "sd_card_attached": false,
+  "private_inputs_used": false,
+  "physical_silicon_revision_claimed": false,
+  "dll_lock_or_analog_calibration_claimed": false,
+  "checks": [
+    {
+      "name": "default-off-has-no-sdcc2-device",
+      "passed": true
+    },
+    {
+      "name": "default-off-stream-completes",
+      "passed": true
+    },
+    {
+      "name": "default-off-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "default-off-stream-omits-new-profile",
+      "passed": true
+    },
+    {
+      "name": "missing-sdcc2-sections-load-into-default-off",
+      "passed": true
+    },
+    {
+      "name": "default-off-receiver-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "parentless-iface-gate-and-real-core-rate-are-distinct",
+      "passed": true
+    },
+    {
+      "name": "gated-write-preserved-vendor-por",
+      "passed": true
+    },
+    {
+      "name": "no-card-in-standard-state-and-active-high-tlmm",
+      "passed": true
+    },
+    {
+      "name": "explicit-reference-revision-and-standard-v3",
+      "passed": true
+    },
+    {
+      "name": "standard-inherited-capabilities",
+      "passed": true
+    },
+    {
+      "name": "vendor-probe-programs-adma-pad-and-fifo-fields",
+      "passed": true
+    },
+    {
+      "name": "capabilities-override-updates-standard-register",
+      "passed": true
+    },
+    {
+      "name": "probe-clears-old-pending-without-fabricating-power-success",
+      "passed": true
+    },
+    {
+      "name": "standard-reset-preserves-msm-probe-configuration",
+      "passed": true
+    },
+    {
+      "name": "internal-clock-stable-requires-running-gcc-core",
+      "passed": true
+    },
+    {
+      "name": "real-generic-command-reports-no-card-response-timeout",
+      "passed": true
+    },
+    {
+      "name": "no-card-command-cannot-return-data-or-start-dma",
+      "passed": true
+    },
+    {
+      "name": "standard-w1c-clears-hc-irq",
+      "passed": true
+    },
+    {
+      "name": "pio-halfword-absent-data-reports-timeout-not-transfer-complete",
+      "passed": true
+    },
+    {
+      "name": "pio-halfword-no-card-engine-or-dma-progress",
+      "passed": true,
+      "detail": {
+        "command_width": 2,
+        "card_attached": false
+      }
+    },
+    {
+      "name": "sdma-word-absent-data-reports-timeout-not-transfer-complete",
+      "passed": true
+    },
+    {
+      "name": "sdma-word-no-card-engine-or-dma-progress",
+      "passed": true,
+      "detail": {
+        "command_width": 4,
+        "card_attached": false
+      }
+    },
+    {
+      "name": "adma64-byte-low-command-byte-does-not-trigger",
+      "passed": true
+    },
+    {
+      "name": "adma64-byte-absent-data-reports-timeout-not-transfer-complete",
+      "passed": true
+    },
+    {
+      "name": "adma64-byte-no-card-engine-or-dma-progress",
+      "passed": true,
+      "detail": {
+        "command_width": 1,
+        "card_attached": false
+      }
+    },
+    {
+      "name": "no-response-data-command-with-core-off-does-not-timeout-or-transfer",
+      "passed": true
+    },
+    {
+      "name": "clock-restore-does-not-reissue-stored-data-command",
+      "passed": true
+    },
+    {
+      "name": "bus-on-is-a-pending-request-not-an-ack",
+      "passed": true
+    },
+    {
+      "name": "power-mask-hides-irq-without-dropping-request",
+      "passed": true
+    },
+    {
+      "name": "power-unmask-redrives-latched-request",
+      "passed": true
+    },
+    {
+      "name": "byte-w1c-clears-power-irq",
+      "passed": true
+    },
+    {
+      "name": "guest-bus-fail-does-not-insert-media",
+      "passed": true
+    },
+    {
+      "name": "failed-bus-on-followed-by-bus-off-generates-new-irq",
+      "passed": true
+    },
+    {
+      "name": "guest-off-ack-completes-with-no-card",
+      "passed": true
+    },
+    {
+      "name": "hostctl2-voltage-low-change-requests-power-irq",
+      "passed": true
+    },
+    {
+      "name": "hostctl2-voltage-high-change-requests-power-irq",
+      "passed": true
+    },
+    {
+      "name": "io-failure-ack-is-guest-state-not-hardware-success",
+      "passed": true
+    },
+    {
+      "name": "unchanged-io-high-does-not-generate-an-irq",
+      "passed": true
+    },
+    {
+      "name": "tuning-selection-cannot-manufacture-a-tuned-clock",
+      "passed": true
+    },
+    {
+      "name": "all-five-public-hsr-words-retain-digital-configuration",
+      "passed": true
+    },
+    {
+      "name": "elapsed-time-does-not-manufacture-dll-or-ddr-lock",
+      "passed": true
+    },
+    {
+      "name": "absent-activity-or-debug-word-308",
+      "passed": true
+    },
+    {
+      "name": "absent-activity-or-debug-word-324",
+      "passed": true
+    },
+    {
+      "name": "absent-activity-or-debug-word-328",
+      "passed": true
+    },
+    {
+      "name": "absent-activity-or-debug-word-358",
+      "passed": true
+    },
+    {
+      "name": "absent-activity-or-debug-word-35c",
+      "passed": true
+    },
+    {
+      "name": "v5-switchable-io-feature-is-explicit",
+      "passed": true
+    },
+    {
+      "name": "unknown-reserved-ro-and-unaligned-writes-preserve-state",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-204",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-208",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-20c",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-21c",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-245",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-201",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-900",
+      "passed": true
+    },
+    {
+      "name": "strict-write-error-80",
+      "passed": true
+    },
+    {
+      "name": "core-gate-loss-clears-clock-stable",
+      "passed": true
+    },
+    {
+      "name": "core-off-command-cannot-run",
+      "passed": true
+    },
+    {
+      "name": "vendor-configuration-retained-with-core-stopped",
+      "passed": true
+    },
+    {
+      "name": "connected-but-stopped-core-source-cannot-assert-stable",
+      "passed": true
+    },
+    {
+      "name": "real-core-source-restoration-restores-requested-clock",
+      "passed": true
+    },
+    {
+      "name": "ahb-gate-denies-write-and-preserves-register",
+      "passed": true
+    },
+    {
+      "name": "standard-reset-all-generates-requested-bus-off",
+      "passed": true
+    },
+    {
+      "name": "standard-reset-all-preserves-vendor-hsr",
+      "passed": true
+    },
+    {
+      "name": "gcc-reset-restores-vendor-por-and-clears-power-state",
+      "passed": true
+    },
+    {
+      "name": "gcc-reset-clears-dll-configuration",
+      "passed": true
+    },
+    {
+      "name": "migration-source-has-two-real-latched-irqs",
+      "passed": true
+    },
+    {
+      "name": "vendor-probe-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "pending-power-and-hc-both-migrations-complete-paused",
+      "passed": true
+    },
+    {
+      "name": "migration-preserves-guest-request-and-hostctl2",
+      "passed": true
+    },
+    {
+      "name": "migration-redrives-hc-and-power-irqs",
+      "passed": true
+    },
+    {
+      "name": "migration-preserves-all-hsr-without-analog-lock",
+      "passed": true
+    },
+    {
+      "name": "migrated-irqs-remain-independently-clearable",
+      "passed": true
+    },
+    {
+      "name": "pending-power-and-hc-receiver-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "retained-core-off-both-migrations-complete-paused",
+      "passed": true
+    },
+    {
+      "name": "migration-retains-configuration-with-clock-stopped",
+      "passed": true
+    },
+    {
+      "name": "migrated-clock-can-restart-without-inserting-a-card",
+      "passed": true
+    },
+    {
+      "name": "retained-core-off-receiver-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "held-reset-source-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "held-reset-both-migrations-complete-paused",
+      "passed": true
+    },
+    {
+      "name": "held-reset-roundtrip-retains-clean-standard-state",
+      "passed": true
+    },
+    {
+      "name": "held-reset-receiver-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "off-receiver-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "SDCC2 reference profile mismatch"
+      }
+    },
+    {
+      "name": "off-receiver-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "on-receiver-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "SDCC2 reference profile mismatch"
+      }
+    },
+    {
+      "name": "on-receiver-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "forged-dll-lock-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "qcom-sm8250-sdhci"
+      }
+    },
+    {
+      "name": "forged-dll-lock-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "stale-held-reset-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "qcom-sm8250-sdhci"
+      }
+    },
+    {
+      "name": "stale-held-reset-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "no-card-fifo-position-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "qcom-sm8250-sdhci"
+      }
+    },
+    {
+      "name": "no-card-fifo-position-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "no-card-gap-state-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "qcom-sm8250-sdhci"
+      }
+    },
+    {
+      "name": "no-card-gap-state-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "held-reset-block-count-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "qcom-sm8250-sdhci"
+      }
+    },
+    {
+      "name": "held-reset-block-count-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "held-reset-command-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "qcom-sm8250-sdhci"
+      }
+    },
+    {
+      "name": "held-reset-command-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "held-reset-interrupt-enable-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "qcom-sm8250-sdhci"
+      }
+    },
+    {
+      "name": "held-reset-interrupt-enable-expected-exit",
+      "passed": true,
+      "detail": 1
+    }
+  ],
+  "processes": [
+    {
+      "name": "default-off",
+      "pid": 371214,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-ouya8kbt/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-ouya8kbt/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors",
+        "-global",
+        "qcom-sm8250-gcc.parentless-gate-reference=on"
+      ],
+      "exit_code": 0,
+      "reaped": true,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "default-off-receiver",
+      "pid": 371227,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-rs7mhmg7/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-rs7mhmg7/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors",
+        "-global",
+        "qcom-sm8250-gcc.parentless-gate-reference=on",
+        "-incoming",
+        "defer"
+      ],
+      "exit_code": 0,
+      "reaped": true,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "vendor-probe",
+      "pid": 371239,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,sdcc2-reference=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-p1ym0stb/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-p1ym0stb/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors"
+      ],
+      "exit_code": 0,
+      "reaped": true,
+      "stderr_sha256": "c437f74bdbea1544aeb45068c6b31a55197ca10c8afb237d499ef0d3580ee7dd"
+    },
+    {
+      "name": "pending-power-and-hc-receiver",
+      "pid": 371252,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,sdcc2-reference=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-8mqhrsv9/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-8mqhrsv9/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors",
+        "-incoming",
+        "defer"
+      ],
+      "exit_code": 0,
+      "reaped": true,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "retained-core-off-receiver",
+      "pid": 371265,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,sdcc2-reference=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-84u10iey/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-84u10iey/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors",
+        "-incoming",
+        "defer"
+      ],
+      "exit_code": 0,
+      "reaped": true,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "held-reset-source",
+      "pid": 371277,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,sdcc2-reference=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-qh0bjtr6/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-qh0bjtr6/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors"
+      ],
+      "exit_code": 0,
+      "reaped": true,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "held-reset-receiver",
+      "pid": 371297,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,sdcc2-reference=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-u5294r_y/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-u5294r_y/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors",
+        "-incoming",
+        "defer"
+      ],
+      "exit_code": 0,
+      "reaped": true,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "off-receiver",
+      "pid": 371309,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-bpuqx6ek/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-bpuqx6ek/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors",
+        "-global",
+        "qcom-sm8250-gcc.parentless-gate-reference=on",
+        "-incoming",
+        "defer"
+      ],
+      "exit_code": 1,
+      "reaped": true,
+      "stderr_sha256": "eed3422cc39094b9289e7055458881b3b19c65946ba4cd127cece93112845b49"
+    },
+    {
+      "name": "on-receiver",
+      "pid": 371321,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,sdcc2-reference=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-racijzif/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-racijzif/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors",
+        "-incoming",
+        "defer"
+      ],
+      "exit_code": 1,
+      "reaped": true,
+      "stderr_sha256": "eed3422cc39094b9289e7055458881b3b19c65946ba4cd127cece93112845b49"
+    },
+    {
+      "name": "forged-dll-lock",
+      "pid": 371333,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,sdcc2-reference=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-sb1m_k_7/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-sb1m_k_7/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors",
+        "-incoming",
+        "defer"
+      ],
+      "exit_code": 1,
+      "reaped": true,
+      "stderr_sha256": "62a86f87499aad6487ea58123b296bcfe76ea0b7ba11c1977c85927edcd91ec2"
+    },
+    {
+      "name": "stale-held-reset",
+      "pid": 371345,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,sdcc2-reference=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-qmh3nqfv/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-qmh3nqfv/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors",
+        "-incoming",
+        "defer"
+      ],
+      "exit_code": 1,
+      "reaped": true,
+      "stderr_sha256": "62a86f87499aad6487ea58123b296bcfe76ea0b7ba11c1977c85927edcd91ec2"
+    },
+    {
+      "name": "no-card-fifo-position",
+      "pid": 371357,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,sdcc2-reference=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-junk_427/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-junk_427/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors",
+        "-incoming",
+        "defer"
+      ],
+      "exit_code": 1,
+      "reaped": true,
+      "stderr_sha256": "62a86f87499aad6487ea58123b296bcfe76ea0b7ba11c1977c85927edcd91ec2"
+    },
+    {
+      "name": "no-card-gap-state",
+      "pid": 371369,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,sdcc2-reference=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-ydhbgasn/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-ydhbgasn/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors",
+        "-incoming",
+        "defer"
+      ],
+      "exit_code": 1,
+      "reaped": true,
+      "stderr_sha256": "62a86f87499aad6487ea58123b296bcfe76ea0b7ba11c1977c85927edcd91ec2"
+    },
+    {
+      "name": "held-reset-block-count",
+      "pid": 371381,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,sdcc2-reference=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-598m7qoz/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-598m7qoz/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors",
+        "-incoming",
+        "defer"
+      ],
+      "exit_code": 1,
+      "reaped": true,
+      "stderr_sha256": "62a86f87499aad6487ea58123b296bcfe76ea0b7ba11c1977c85927edcd91ec2"
+    },
+    {
+      "name": "held-reset-command",
+      "pid": 371393,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,sdcc2-reference=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-6jswesr1/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-6jswesr1/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors",
+        "-incoming",
+        "defer"
+      ],
+      "exit_code": 1,
+      "reaped": true,
+      "stderr_sha256": "62a86f87499aad6487ea58123b296bcfe76ea0b7ba11c1977c85927edcd91ec2"
+    },
+    {
+      "name": "held-reset-interrupt-enable",
+      "pid": 371405,
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-enabled=off,gcc-boot-configured=off,sdcc2-reference=on",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/tmp/sdcc-cr5co1nc/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/tmp/sdcc-cr5co1nc/qmp,server=on,wait=off",
+        "-S",
+        "-d",
+        "unimp,guest_errors",
+        "-incoming",
+        "defer"
+      ],
+      "exit_code": 1,
+      "reaped": true,
+      "stderr_sha256": "62a86f87499aad6487ea58123b296bcfe76ea0b7ba11c1977c85927edcd91ec2"
+    }
+  ],
+  "migrations": [
+    {
+      "name": "pending-power-and-hc",
+      "source": {
+        "status": "completed",
+        "setup-time": 2,
+        "downtime": 46,
+        "total-time": 82,
+        "ram": {
+          "total": 134283264,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 1189520,
+          "page-size": 1024,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 372.532,
+          "transferred": 3725320,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 131127,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 9216,
+          "normal": 9
+        }
+      },
+      "receiver": {
+        "status": "completed"
+      },
+      "stream_sha256": "16daeb7b6904d1cbca2539e1352f97cf3020629467708db7f7a0d2df1f0d4997",
+      "stream_bytes": 3725320
+    },
+    {
+      "name": "retained-core-off",
+      "source": {
+        "status": "completed",
+        "setup-time": 2,
+        "downtime": 33,
+        "total-time": 67,
+        "ram": {
+          "total": 134283264,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 1189520,
+          "page-size": 1024,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 458.5009230769231,
+          "transferred": 3725320,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 131127,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 9216,
+          "normal": 9
+        }
+      },
+      "receiver": {
+        "status": "completed"
+      },
+      "stream_sha256": "bb48de359d5a759e9dd3d7533aefc15b8cbd7e2982b8ebcb83907ad9e213da99",
+      "stream_bytes": 3725320
+    },
+    {
+      "name": "held-reset",
+      "source": {
+        "status": "completed",
+        "setup-time": 3,
+        "downtime": 44,
+        "total-time": 83,
+        "ram": {
+          "total": 134283264,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 1187474,
+          "page-size": 1024,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 372.3274,
+          "transferred": 3723274,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 131129,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 7168,
+          "normal": 7
+        }
+      },
+      "receiver": {
+        "status": "completed"
+      },
+      "stream_sha256": "1b30f854d30de66c7932dddfb461fae7df0061018ae61a49322bfd7602b42d81",
+      "stream_bytes": 3723274
+    }
+  ],
+  "passed": true,
+  "legacy_qemu_sha256": null,
+  "legacy_missing_section_verified": false,
+  "missing_profile_section_verified": true,
+  "legacy_whole_machine_compatibility_verified": false,
+  "qemu_unchanged": true,
+  "legacy_qemu_unchanged": true,
+  "test_unchanged": true,
+  "sources_unchanged": true,
+  "elapsed_seconds": 16.003876369970385
+}

@@ -74,3 +74,34 @@ USB2 and both SBU orientations, sequential/repeated-START transfers, rejected
 accesses, reset, nonidentity DMA through SID 0x63, and idle/active-write
 migration. The fixture creates and normally reaps only its own QEMU children.
 It does not execute a guest CPU or claim physical hardware output.
+
+## Native Linux comparison and unresolved integration risk
+
+A bounded 240-second comparison used the same frozen build, R7 Image,
+device tree, native-display initramfs and Fedora root filesystem. The guest
+kept 8 GiB and 8 vCPUs; each container used a 2-CPU quota and 2560 MiB cap.
+This cap differs from the older native03 run's 10 GiB limit, but neither
+member of this new pair hit a memory limit or OOM.
+
+With the endpoint enabled, Linux reported `probe of 19-0042 returned 0`.
+The model observed 23 transmitted bytes, one received byte and 11 register
+writes, matching the original probe sequence. The final USB status was 5;
+the invalid MIC slow-zero setting remained explicitly identified.
+
+The enabled run reached systemd's SELinux initialization but did **not**
+reach a login prompt within the window. The disabled control returned the
+original `FSA4480 not found` error, then reached multi-user.target and a
+login prompt. Both runs received QMP quit acknowledgments, exited zero,
+were reaped, and left input metadata unchanged. An exit status of zero
+therefore describes normal observation cleanup, not successful guest boot.
+
+The enabled run's final CPU0–7 PCs map to `cpu_do_idle+0xc`; this observation
+alone does not establish a broken timer or explain the difference. The
+disabled control ended at __arm_smccc_smc+0x8 after reaching login. The
+single pair leaves an unresolved integration risk when the endpoint is
+enabled. GIC pending/enable/wake registers and a direct guest clock were not
+captured in these runs; they should be collected in the next combined
+observation. The component's 11 passing checks do not replace this native
+integration work. Type-C/display-bridge readiness and physical output
+remain unverified. See `native-comparison.json` beside the component
+receipt for frozen input hashes, serial evidence and cleanup results.

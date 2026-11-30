@@ -558,8 +558,11 @@ def upstream_power_cycles(s):
             # This is a real powered state with PCS reset asserted, not an
             # injected retention identity or a fabricated migration payload.
             path, disk, record = save(s, r, "upstream-PCS-reset", retained=False)
-            s.good(record["sections"]["subsection"] is None,
-                   "upstream_PCS_reset_stream_keeps_ordinary_powered_wire_identity")
+            s.good(record["gdsc_retain_ff"] is True and
+                   record["retained_power_off"] is False and
+                   record["sections"]["subsection"]["payload_bytes"] == 1 and
+                   record["sections"]["subsection"]["gdsc_retain_ff"] is True,
+                   "upstream_PCS_reset_stream_preserves_powered_GDSCR_retention_request")
             r = restore(s, path, disk, record, "upstream-reset-migration-target")
             s.good(r.r(PHY + PHY_RESET) == 1 and r.r(PHY + PHY_READY) == 0 and
                    r.link() == "hibern8" and r.config() == before["configuration"],

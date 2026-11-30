@@ -47,9 +47,20 @@ select retention; that alone does not claim that a collapse retained a link.
 
 The finite-failure clock control stops actual PHY AUX, which cancels the PCS
 readiness event. The separate embedded-profile suite checks HS reference loss.
-Internal PCS/PWM readiness no longer depends on the external qref gate. A fresh
-combined-candidate result is required; the archived counts below describe
-historical binaries and remain unchanged.
+Internal PCS/PWM readiness no longer depends on the external qref gate.
+
+The integrated production tree `f49c88f914bcf96533a359f8e843a8fcbecb1012`
+passed **90/90 current checks**, three actual migration receipts and all five
+malformed-stream rejections on verified CI binary SHA-256
+`db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7`.
+The first attempt stopped at check 63 because an overlooked old assertion
+expected no subsection in a powered PCS-reset state whose GDSCR[11] was set.
+The one-byte canonical request was correctly present. The test now checks the
+actual request, powered phase and exact one-byte payload; C and binary bytes
+were not changed, no check was removed, and the failed receipt was preserved.
+See [the integration receipt](../evidence/ufs-mainline-integration-20261130.json)
+for both test identities, every accepted check and raw-result hashes. The
+archived counts below describe historical binaries and remain unchanged.
 
 ## Historical runtime validation
 

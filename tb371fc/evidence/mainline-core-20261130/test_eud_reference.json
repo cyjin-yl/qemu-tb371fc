@@ -1,0 +1,1509 @@
+{
+  "schema_version": 1,
+  "scope": "Verify EUD control MMIO, explicit host events and actual TCG secure IO.\n\nThe test uses an 80-byte synthetic AArch64 mailbox payload, not Android or\nsecure firmware. Host GPIO events are explicit fixture inputs; no USB host,\nenumeration, authentication or UART transport success is simulated.\n",
+  "started_utc": "2026-11-30T04:28:32.203763+00:00",
+  "private_inputs_used": false,
+  "original_android_executed": false,
+  "usb_transport_implemented_or_claimed": false,
+  "test_sha256": "6fd5898f506ac652cf6cc582e4f398d8ac8379e636058c08b626e27ac98092b0",
+  "helper_sha256": {
+    "test_ufs_scm_reference.py": "41acfdb4b5f1b88947d5407f7ba5c35564fc5adbb5773e1169f8c66a346b2a70",
+    "test_ufs_sm8250.py": "60f7ffb4095936352d40ff33ab530803e6b45849baae992e611cf189820a9c1c",
+    "test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f"
+  },
+  "checks": [
+    {
+      "name": "profile-off-secure-io-unavailable",
+      "passed": true,
+      "detail": {
+        "name": "profile-off-secure-io-unavailable",
+        "x0_x3": [
+          "0xffffffffffffffff",
+          "0x1",
+          "0x88e2000",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 1
+      }
+    },
+    {
+      "name": "usb-only-mode-view-reports-disabled",
+      "passed": true
+    },
+    {
+      "name": "usb-only-mode-view-rejects-ns-enable-write",
+      "passed": true
+    },
+    {
+      "name": "off-actual-smc-in-tcg",
+      "passed": true,
+      "detail": {
+        "pc": "0x80200020",
+        "representation": "addressed-OBJD-T"
+      }
+    },
+    {
+      "name": "off-expected-process-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "eud-only-info-bootstrap-c2000601",
+      "passed": true,
+      "detail": {
+        "name": "eud-only-info-bootstrap-c2000601",
+        "x0_x3": [
+          "0x0",
+          "0x1",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 1
+      }
+    },
+    {
+      "name": "eud-only-info-bootstrap-82000601",
+      "passed": true,
+      "detail": {
+        "name": "eud-only-info-bootstrap-82000601",
+        "x0_x3": [
+          "0x0",
+          "0x1",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 2
+      }
+    },
+    {
+      "name": "eud-only-info-bootstrap-42000601",
+      "passed": true,
+      "detail": {
+        "name": "eud-only-info-bootstrap-42000601",
+        "x0_x3": [
+          "0x0",
+          "0x1",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 3
+      }
+    },
+    {
+      "name": "eud-only-info-bootstrap-2000601",
+      "passed": true,
+      "detail": {
+        "name": "eud-only-info-bootstrap-2000601",
+        "x0_x3": [
+          "0x0",
+          "0x1",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 4
+      }
+    },
+    {
+      "name": "eud-only-mode-default-disabled",
+      "passed": true,
+      "detail": {
+        "name": "eud-only-mode-default-disabled",
+        "x0_x3": [
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 5
+      }
+    },
+    {
+      "name": "no-host-default-controls-and-irq-inactive",
+      "passed": true
+    },
+    {
+      "name": "default-actual-smc-in-tcg",
+      "passed": true,
+      "detail": {
+        "pc": "0x80200020",
+        "representation": "addressed-OBJD-T"
+      }
+    },
+    {
+      "name": "default-expected-process-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "router-preserves-ufs-raw-availability",
+      "passed": true,
+      "detail": {
+        "name": "router-preserves-ufs-raw-availability",
+        "x0_x3": [
+          "0x0",
+          "0x1",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 1
+      }
+    },
+    {
+      "name": "router-preserves-ufs-evict-availability",
+      "passed": true,
+      "detail": {
+        "name": "router-preserves-ufs-evict-availability",
+        "x0_x3": [
+          "0x0",
+          "0x1",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 2
+      }
+    },
+    {
+      "name": "router-psci-version-unchanged",
+      "passed": true,
+      "detail": {
+        "name": "router-psci-version-unchanged",
+        "x0_x3": [
+          "0x10001",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 3
+      }
+    },
+    {
+      "name": "eud-atomic-io-available-82000501",
+      "passed": true,
+      "detail": {
+        "name": "eud-atomic-io-available-82000501",
+        "x0_x3": [
+          "0x0",
+          "0x1",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 4
+      }
+    },
+    {
+      "name": "eud-atomic-io-available-c2000501",
+      "passed": true,
+      "detail": {
+        "name": "eud-atomic-io-available-c2000501",
+        "x0_x3": [
+          "0x0",
+          "0x1",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 5
+      }
+    },
+    {
+      "name": "eud-atomic-io-available-82000502",
+      "passed": true,
+      "detail": {
+        "name": "eud-atomic-io-available-82000502",
+        "x0_x3": [
+          "0x0",
+          "0x1",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 6
+      }
+    },
+    {
+      "name": "eud-atomic-io-available-c2000502",
+      "passed": true,
+      "detail": {
+        "name": "eud-atomic-io-available-c2000502",
+        "x0_x3": [
+          "0x0",
+          "0x1",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 7
+      }
+    },
+    {
+      "name": "non-atomic-io-not-advertised",
+      "passed": true,
+      "detail": {
+        "name": "non-atomic-io-not-advertised",
+        "x0_x3": [
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 8
+      }
+    },
+    {
+      "name": "non-atomic-io-not-handled",
+      "passed": true,
+      "detail": {
+        "name": "non-atomic-io-not-handled",
+        "x0_x3": [
+          "0xffffffffffffffff",
+          "0x1",
+          "0x88e2000",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 9
+      }
+    },
+    {
+      "name": "mode-reset-read32",
+      "passed": true,
+      "detail": {
+        "name": "mode-reset-read32",
+        "x0_x3": [
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 10
+      }
+    },
+    {
+      "name": "mode-reset-read64",
+      "passed": true,
+      "detail": {
+        "name": "mode-reset-read64",
+        "x0_x3": [
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 11
+      }
+    },
+    {
+      "name": "native-enable-mmio-path-retains-controls-without-host-event",
+      "passed": true
+    },
+    {
+      "name": "secure-enable64",
+      "passed": true,
+      "detail": {
+        "name": "secure-enable64",
+        "x0_x3": [
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 12
+      }
+    },
+    {
+      "name": "secure-enable-readback32",
+      "passed": true,
+      "detail": {
+        "name": "secure-enable-readback32",
+        "x0_x3": [
+          "0x0",
+          "0x1",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 13
+      }
+    },
+    {
+      "name": "phy-read-only-view-shares-secure-enabled-state",
+      "passed": true
+    },
+    {
+      "name": "secure-disable32",
+      "passed": true,
+      "detail": {
+        "name": "secure-disable32",
+        "x0_x3": [
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 14
+      }
+    },
+    {
+      "name": "secure-disable-readback64",
+      "passed": true,
+      "detail": {
+        "name": "secure-disable-readback64",
+        "x0_x3": [
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 15
+      }
+    },
+    {
+      "name": "phy-read-only-view-shares-secure-disabled-state",
+      "passed": true
+    },
+    {
+      "name": "secure-reenable32",
+      "passed": true,
+      "detail": {
+        "name": "secure-reenable32",
+        "x0_x3": [
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 16
+      }
+    },
+    {
+      "name": "bad-read-arginfo",
+      "passed": true,
+      "detail": {
+        "name": "bad-read-arginfo",
+        "x0_x3": [
+          "0xfffffffffffffffe",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 17
+      }
+    },
+    {
+      "name": "bad-write-arginfo",
+      "passed": true,
+      "detail": {
+        "name": "bad-write-arginfo",
+        "x0_x3": [
+          "0xfffffffffffffffe",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 18
+      }
+    },
+    {
+      "name": "bad-argument-type",
+      "passed": true,
+      "detail": {
+        "name": "bad-argument-type",
+        "x0_x3": [
+          "0xfffffffffffffffe",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 19
+      }
+    },
+    {
+      "name": "unaligned-mode-address",
+      "passed": true,
+      "detail": {
+        "name": "unaligned-mode-address",
+        "x0_x3": [
+          "0xfffffffffffffffe",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 20
+      }
+    },
+    {
+      "name": "unimplemented-mode-word",
+      "passed": true,
+      "detail": {
+        "name": "unimplemented-mode-word",
+        "x0_x3": [
+          "0xfffffffffffffffe",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 21
+      }
+    },
+    {
+      "name": "reserved-mode-bit",
+      "passed": true,
+      "detail": {
+        "name": "reserved-mode-bit",
+        "x0_x3": [
+          "0xfffffffffffffffe",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 22
+      }
+    },
+    {
+      "name": "wide-value-not-truncated",
+      "passed": true,
+      "detail": {
+        "name": "wide-value-not-truncated",
+        "x0_x3": [
+          "0xfffffffffffffffe",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 23
+      }
+    },
+    {
+      "name": "smc32-wide-value-not-aliased",
+      "passed": true,
+      "detail": {
+        "name": "smc32-wide-value-not-aliased",
+        "x0_x3": [
+          "0xfffffffffffffffe",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 24
+      }
+    },
+    {
+      "name": "invalid-writes-preserve-mode",
+      "passed": true,
+      "detail": {
+        "name": "invalid-writes-preserve-mode",
+        "x0_x3": [
+          "0x0",
+          "0x1",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 25
+      }
+    },
+    {
+      "name": "address-outside-owned-bank-unhandled",
+      "passed": true,
+      "detail": {
+        "name": "address-outside-owned-bank-unhandled",
+        "x0_x3": [
+          "0xffffffffffffffff",
+          "0x2",
+          "0x88e3000",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 26
+      }
+    },
+    {
+      "name": "high-address-not-truncated-to-mode",
+      "passed": true,
+      "detail": {
+        "name": "high-address-not-truncated-to-mode",
+        "x0_x3": [
+          "0xffffffffffffffff",
+          "0x2",
+          "0x1088e2000",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 27
+      }
+    },
+    {
+      "name": "ns-mode-mmio-cannot-bypass-secure-io",
+      "passed": true,
+      "detail": {
+        "name": "ns-mode-mmio-cannot-bypass-secure-io",
+        "x0_x3": [
+          "0x0",
+          "0x1",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 28
+      }
+    },
+    {
+      "name": "host-signals-reflected-without-implicit-irq",
+      "passed": true
+    },
+    {
+      "name": "vbus-event-latched-and-level-irq-raised",
+      "passed": true
+    },
+    {
+      "name": "mask-removes-irq-without-losing-pending",
+      "passed": true
+    },
+    {
+      "name": "unmask-restores-pending-level",
+      "passed": true
+    },
+    {
+      "name": "vbus-clear-held-suppresses-relatch",
+      "passed": true
+    },
+    {
+      "name": "detach-event-rearms-after-clear-pulse",
+      "passed": true
+    },
+    {
+      "name": "charger-event-latched",
+      "passed": true
+    },
+    {
+      "name": "charger-ack-clears-only-charger",
+      "passed": true
+    },
+    {
+      "name": "safe-mode-event-latched",
+      "passed": true
+    },
+    {
+      "name": "first-attach-pet-clears-safe-event",
+      "passed": true
+    },
+    {
+      "name": "same-attach-value-is-not-a-new-pet",
+      "passed": true
+    },
+    {
+      "name": "detach-attach-pet-clears-safe-event",
+      "passed": true
+    },
+    {
+      "name": "simultaneous-events-preserved",
+      "passed": true
+    },
+    {
+      "name": "vbus-ack-retains-charger-pending",
+      "passed": true
+    },
+    {
+      "name": "csr-disable-gates-irq-not-pending",
+      "passed": true
+    },
+    {
+      "name": "secure-disable-gates-irq",
+      "passed": true,
+      "detail": {
+        "name": "secure-disable-gates-irq",
+        "x0_x3": [
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 29
+      }
+    },
+    {
+      "name": "secure-gate-keeps-pending",
+      "passed": true
+    },
+    {
+      "name": "secure-reenable-restores-irq",
+      "passed": true,
+      "detail": {
+        "name": "secure-reenable-restores-irq",
+        "x0_x3": [
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 30
+      }
+    },
+    {
+      "name": "secure-reenable-asserts-existing-pending",
+      "passed": true
+    },
+    {
+      "name": "gcc-clock-stop-retracts-irq-and-preserves-shared-mode",
+      "passed": true
+    },
+    {
+      "name": "gcc-clock-restores-pending-without-losing-control-state",
+      "passed": true
+    },
+    {
+      "name": "uart-commands-do-not-invent-rx-tx-ready",
+      "passed": true
+    },
+    {
+      "name": "invalid-control-writes-preserve-all-state",
+      "passed": true
+    },
+    {
+      "name": "migration-source-has-real-pending-irq",
+      "passed": true
+    },
+    {
+      "name": "pending-state-save-completes",
+      "passed": true,
+      "detail": {
+        "status": "completed",
+        "setup-time": 3,
+        "downtime": 43,
+        "total-time": 74,
+        "ram": {
+          "total": 134283264,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 1191566,
+          "page-size": 1024,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 451.92642253521126,
+          "transferred": 4010847,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 131125,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 11264,
+          "normal": 11
+        }
+      }
+    },
+    {
+      "name": "source-actual-smc-in-tcg",
+      "passed": true,
+      "detail": {
+        "pc": "0x80200020",
+        "representation": "addressed-OBJD-T"
+      }
+    },
+    {
+      "name": "source-expected-process-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "pending-state-load-completes",
+      "passed": true,
+      "detail": {
+        "status": "completed"
+      }
+    },
+    {
+      "name": "pending-irq-controls-and-inputs-restored",
+      "passed": true
+    },
+    {
+      "name": "migrated-secure-mode-readback",
+      "passed": true,
+      "detail": {
+        "name": "migrated-secure-mode-readback",
+        "x0_x3": [
+          "0x0",
+          "0x1",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 31
+      }
+    },
+    {
+      "name": "restored-pending-event-can-be-acknowledged",
+      "passed": true
+    },
+    {
+      "name": "reset-clears-eud-gcc-local-enable",
+      "passed": true
+    },
+    {
+      "name": "system-reset-clears-control-pending-and-irq",
+      "passed": true
+    },
+    {
+      "name": "system-reset-clears-secure-mode",
+      "passed": true,
+      "detail": {
+        "name": "system-reset-clears-secure-mode",
+        "x0_x3": [
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x0"
+        ],
+        "current_el": 2,
+        "guest_call_count": 1
+      }
+    },
+    {
+      "name": "receiver-actual-smc-in-tcg",
+      "passed": true,
+      "detail": {
+        "pc": "0x80200020",
+        "representation": "addressed-OBJD-T"
+      }
+    },
+    {
+      "name": "receiver-expected-process-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "off-profile-receiver-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "diagnostic": "qemu-system-aarch64: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'tb371fc/eud-reference-config': 0 != 1\n"
+      }
+    },
+    {
+      "name": "off-receiver-expected-process-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "candidate-unchanged",
+      "passed": true
+    }
+  ],
+  "calls": [
+    {
+      "name": "profile-off-secure-io-unavailable",
+      "x0_x3": [
+        "0xffffffffffffffff",
+        "0x1",
+        "0x88e2000",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 1
+    },
+    {
+      "name": "eud-only-info-bootstrap-c2000601",
+      "x0_x3": [
+        "0x0",
+        "0x1",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 1
+    },
+    {
+      "name": "eud-only-info-bootstrap-82000601",
+      "x0_x3": [
+        "0x0",
+        "0x1",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 2
+    },
+    {
+      "name": "eud-only-info-bootstrap-42000601",
+      "x0_x3": [
+        "0x0",
+        "0x1",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 3
+    },
+    {
+      "name": "eud-only-info-bootstrap-2000601",
+      "x0_x3": [
+        "0x0",
+        "0x1",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 4
+    },
+    {
+      "name": "eud-only-mode-default-disabled",
+      "x0_x3": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 5
+    },
+    {
+      "name": "router-preserves-ufs-raw-availability",
+      "x0_x3": [
+        "0x0",
+        "0x1",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 1
+    },
+    {
+      "name": "router-preserves-ufs-evict-availability",
+      "x0_x3": [
+        "0x0",
+        "0x1",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 2
+    },
+    {
+      "name": "router-psci-version-unchanged",
+      "x0_x3": [
+        "0x10001",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 3
+    },
+    {
+      "name": "eud-atomic-io-available-82000501",
+      "x0_x3": [
+        "0x0",
+        "0x1",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 4
+    },
+    {
+      "name": "eud-atomic-io-available-c2000501",
+      "x0_x3": [
+        "0x0",
+        "0x1",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 5
+    },
+    {
+      "name": "eud-atomic-io-available-82000502",
+      "x0_x3": [
+        "0x0",
+        "0x1",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 6
+    },
+    {
+      "name": "eud-atomic-io-available-c2000502",
+      "x0_x3": [
+        "0x0",
+        "0x1",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 7
+    },
+    {
+      "name": "non-atomic-io-not-advertised",
+      "x0_x3": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 8
+    },
+    {
+      "name": "non-atomic-io-not-handled",
+      "x0_x3": [
+        "0xffffffffffffffff",
+        "0x1",
+        "0x88e2000",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 9
+    },
+    {
+      "name": "mode-reset-read32",
+      "x0_x3": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 10
+    },
+    {
+      "name": "mode-reset-read64",
+      "x0_x3": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 11
+    },
+    {
+      "name": "secure-enable64",
+      "x0_x3": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 12
+    },
+    {
+      "name": "secure-enable-readback32",
+      "x0_x3": [
+        "0x0",
+        "0x1",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 13
+    },
+    {
+      "name": "secure-disable32",
+      "x0_x3": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 14
+    },
+    {
+      "name": "secure-disable-readback64",
+      "x0_x3": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 15
+    },
+    {
+      "name": "secure-reenable32",
+      "x0_x3": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 16
+    },
+    {
+      "name": "bad-read-arginfo",
+      "x0_x3": [
+        "0xfffffffffffffffe",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 17
+    },
+    {
+      "name": "bad-write-arginfo",
+      "x0_x3": [
+        "0xfffffffffffffffe",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 18
+    },
+    {
+      "name": "bad-argument-type",
+      "x0_x3": [
+        "0xfffffffffffffffe",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 19
+    },
+    {
+      "name": "unaligned-mode-address",
+      "x0_x3": [
+        "0xfffffffffffffffe",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 20
+    },
+    {
+      "name": "unimplemented-mode-word",
+      "x0_x3": [
+        "0xfffffffffffffffe",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 21
+    },
+    {
+      "name": "reserved-mode-bit",
+      "x0_x3": [
+        "0xfffffffffffffffe",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 22
+    },
+    {
+      "name": "wide-value-not-truncated",
+      "x0_x3": [
+        "0xfffffffffffffffe",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 23
+    },
+    {
+      "name": "smc32-wide-value-not-aliased",
+      "x0_x3": [
+        "0xfffffffffffffffe",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 24
+    },
+    {
+      "name": "invalid-writes-preserve-mode",
+      "x0_x3": [
+        "0x0",
+        "0x1",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 25
+    },
+    {
+      "name": "address-outside-owned-bank-unhandled",
+      "x0_x3": [
+        "0xffffffffffffffff",
+        "0x2",
+        "0x88e3000",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 26
+    },
+    {
+      "name": "high-address-not-truncated-to-mode",
+      "x0_x3": [
+        "0xffffffffffffffff",
+        "0x2",
+        "0x1088e2000",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 27
+    },
+    {
+      "name": "ns-mode-mmio-cannot-bypass-secure-io",
+      "x0_x3": [
+        "0x0",
+        "0x1",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 28
+    },
+    {
+      "name": "secure-disable-gates-irq",
+      "x0_x3": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 29
+    },
+    {
+      "name": "secure-reenable-restores-irq",
+      "x0_x3": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 30
+    },
+    {
+      "name": "migrated-secure-mode-readback",
+      "x0_x3": [
+        "0x0",
+        "0x1",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 31
+    },
+    {
+      "name": "system-reset-clears-secure-mode",
+      "x0_x3": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "current_el": 2,
+      "guest_call_count": 1
+    }
+  ],
+  "processes": [
+    {
+      "name": "off",
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,eud-reference=off,spmi-profile=reference,usb-reference=on",
+        "-accel",
+        "tcg,thread=single",
+        "-m",
+        "128M",
+        "-smp",
+        "8",
+        "-S",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/work/qemu-core-ci-2d858/core001/test_eud_reference/off/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/work/qemu-core-ci-2d858/core001/test_eud_reference/off/qmp,server=on,wait=off",
+        "-device",
+        "loader,file=/work/qemu-core-ci-2d858/core001/test_eud_reference/smc-mailbox.bin,addr=0x80200000,cpu-num=0,force-raw=on",
+        "-d",
+        "in_asm,unimp,guest_errors",
+        "-D",
+        "/work/qemu-core-ci-2d858/core001/test_eud_reference/off/tcg.log"
+      ],
+      "exit_code": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tcg_log_sha256": "e97fb13233a2b571be739f270782652696e50d12ae2b091d6cde9a110928447d",
+      "smc_trace": {
+        "pc": "0x80200020",
+        "representation": "addressed-OBJD-T"
+      }
+    },
+    {
+      "name": "default",
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,eud-reference=on",
+        "-accel",
+        "tcg,thread=single",
+        "-m",
+        "128M",
+        "-smp",
+        "8",
+        "-S",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/work/qemu-core-ci-2d858/core001/test_eud_reference/default/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/work/qemu-core-ci-2d858/core001/test_eud_reference/default/qmp,server=on,wait=off",
+        "-device",
+        "loader,file=/work/qemu-core-ci-2d858/core001/test_eud_reference/smc-mailbox.bin,addr=0x80200000,cpu-num=0,force-raw=on",
+        "-d",
+        "in_asm,unimp,guest_errors",
+        "-D",
+        "/work/qemu-core-ci-2d858/core001/test_eud_reference/default/tcg.log"
+      ],
+      "exit_code": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tcg_log_sha256": "5cdecf1b57a3c2460c5abcf14d121f8a7e5de480df889701a98679b3ee666b35",
+      "smc_trace": {
+        "pc": "0x80200020",
+        "representation": "addressed-OBJD-T"
+      }
+    },
+    {
+      "name": "source",
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,eud-reference=on,ufs-crypto-reference=on,ufs-scm-raw-key-reference=on,spmi-profile=reference,usb-reference=on",
+        "-accel",
+        "tcg,thread=single",
+        "-m",
+        "128M",
+        "-smp",
+        "8",
+        "-S",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/work/qemu-core-ci-2d858/core001/test_eud_reference/source/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/work/qemu-core-ci-2d858/core001/test_eud_reference/source/qmp,server=on,wait=off",
+        "-device",
+        "loader,file=/work/qemu-core-ci-2d858/core001/test_eud_reference/smc-mailbox.bin,addr=0x80200000,cpu-num=0,force-raw=on",
+        "-d",
+        "in_asm,unimp,guest_errors",
+        "-D",
+        "/work/qemu-core-ci-2d858/core001/test_eud_reference/source/tcg.log"
+      ],
+      "exit_code": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tcg_log_sha256": "6c1a9902873b49260f91d9128ab9a799d87f4de43174408031c15ab2f2da5fad",
+      "smc_trace": {
+        "pc": "0x80200020",
+        "representation": "addressed-OBJD-T"
+      }
+    },
+    {
+      "name": "receiver",
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,eud-reference=on,ufs-crypto-reference=on,ufs-scm-raw-key-reference=on,spmi-profile=reference,usb-reference=on",
+        "-accel",
+        "tcg,thread=single",
+        "-m",
+        "128M",
+        "-smp",
+        "8",
+        "-S",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/work/qemu-core-ci-2d858/core001/test_eud_reference/receiver/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/work/qemu-core-ci-2d858/core001/test_eud_reference/receiver/qmp,server=on,wait=off",
+        "-device",
+        "loader,file=/work/qemu-core-ci-2d858/core001/test_eud_reference/smc-mailbox.bin,addr=0x80200000,cpu-num=0,force-raw=on",
+        "-d",
+        "in_asm,unimp,guest_errors",
+        "-D",
+        "/work/qemu-core-ci-2d858/core001/test_eud_reference/receiver/tcg.log",
+        "-incoming",
+        "defer"
+      ],
+      "exit_code": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tcg_log_sha256": "d910356a1ec64ec2ddff3868396f4eaf85a2330e75d0f1271a9217052536b753",
+      "smc_trace": {
+        "pc": "0x80200020",
+        "representation": "addressed-OBJD-T"
+      }
+    },
+    {
+      "name": "off-receiver",
+      "command": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,eud-reference=off,ufs-crypto-reference=on,ufs-scm-raw-key-reference=on,spmi-profile=reference,usb-reference=on",
+        "-accel",
+        "tcg,thread=single",
+        "-m",
+        "128M",
+        "-smp",
+        "8",
+        "-S",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/work/qemu-core-ci-2d858/core001/test_eud_reference/off-receiver/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/work/qemu-core-ci-2d858/core001/test_eud_reference/off-receiver/qmp,server=on,wait=off",
+        "-device",
+        "loader,file=/work/qemu-core-ci-2d858/core001/test_eud_reference/smc-mailbox.bin,addr=0x80200000,cpu-num=0,force-raw=on",
+        "-d",
+        "in_asm,unimp,guest_errors",
+        "-D",
+        "/work/qemu-core-ci-2d858/core001/test_eud_reference/off-receiver/tcg.log",
+        "-incoming",
+        "defer"
+      ],
+      "exit_code": 1,
+      "stderr_sha256": "2976b5fa8be318c6588ea2c065d98b0b2dd1d1a356f012190f9681f02f8b9a6d",
+      "tcg_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "migrations": [
+    {
+      "name": "pending-source",
+      "state": {
+        "status": "completed",
+        "setup-time": 3,
+        "downtime": 43,
+        "total-time": 74,
+        "ram": {
+          "total": 134283264,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 1191566,
+          "page-size": 1024,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 451.92642253521126,
+          "transferred": 4010847,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 131125,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 11264,
+          "normal": 11
+        }
+      }
+    },
+    {
+      "name": "pending-receiver",
+      "state": {
+        "status": "completed"
+      },
+      "stream_sha256": "7f862c88112e30eb35c382738cbabdccf60a2dfea22853e4188368a1ff45d2db"
+    }
+  ],
+  "passed": true,
+  "payload": {
+    "compile_commands": [
+      [
+        "aarch64-linux-gnu-as",
+        "-march=armv8-a",
+        "-o",
+        "/work/qemu-core-ci-2d858/core001/test_eud_reference/smc-mailbox.o",
+        "/work/qemu-core-ci-2d858/core001/test_eud_reference/smc-mailbox.S"
+      ],
+      [
+        "aarch64-linux-gnu-objcopy",
+        "-O",
+        "binary",
+        "-j",
+        ".text",
+        "/work/qemu-core-ci-2d858/core001/test_eud_reference/smc-mailbox.o",
+        "/work/qemu-core-ci-2d858/core001/test_eud_reference/smc-mailbox.bin"
+      ]
+    ],
+    "assembly_sha256": "edf0615763c14bcb650c03c1e0e7ba26a8dbe7a512b224fe9272362156861688",
+    "object_sha256": "b381d1d1c72c67f9dfb3e00c1260d14416ea5f07900610ea82671ff65b60504c",
+    "binary_sha256": "a81869777ea15d96f4bb97d87e3fd702166e13e9b87cd229c2b36dece0d9e6b9",
+    "binary_bytes": 80,
+    "disassembly_sha256": "4c0c68b1c45112e8f77ef6f569d946734161c1cfb1469ecb1dbc8d06d80e0759",
+    "relocations": "There are no relocations in this file."
+  },
+  "qemu_sha256": "db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7",
+  "qemu_unchanged": true,
+  "actual_smc_calls": 38,
+  "completed_utc": "2026-11-30T04:28:38.622697+00:00"
+}

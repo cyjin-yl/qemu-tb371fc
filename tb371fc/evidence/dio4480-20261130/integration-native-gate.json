@@ -1,0 +1,263 @@
+{
+  "binary_sha256": "db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7",
+  "ci_merge_checkout": "0edc2b0a1e9a04450b36589ba4d9ec2937681901",
+  "container": {
+    "cpu_quota": 2,
+    "memory_max": 2684354560,
+    "readonly_inputs": true,
+    "swap_max": 0
+  },
+  "core_qualification": {
+    "passed": true,
+    "sha256": "a06771b3d327005c817fcce2a3089aa46fc43c64edfc5553716357f8530ff843"
+  },
+  "guest": {
+    "icount": false,
+    "intended_observation_seconds": 240,
+    "ram_bytes": 8589934592,
+    "tcg_thread": "multi",
+    "vcpus": 8
+  },
+  "input_hash_provenance": {
+    "fresh_checks": "file metadata and readonly mounts before execution; metadata unchanged after execution",
+    "receipt_sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713",
+    "source": "completed current media construction receipt; payload digests were not freshly recomputed in these runs"
+  },
+  "limitations": [
+    "Normal QMP quit/reap and exit 0 describe cleanup, not guest boot qualification.",
+    "On run stopped on the first synchronous external abort line before a complete PC/FAR/calltrace reached serial.",
+    "No causal attribution to DIO, GIC, or DSI is established by this gate alone.",
+    "No physical-device boot, display frame, analog routing, or Type-C handoff qualification is claimed.",
+    "Raw serial and raw register dumps are retained privately; only hashes and selected nonidentifying observations are published."
+  ],
+  "observer_delta": {
+    "changes": [
+      "Correct CNTPCT eligibility to readable CNTACR0.RPCT; secure-only CNTNSAR and control CNTFRQ read as zero from the nonsecure observer.",
+      "Read frame CNTFRQ when allowed; do not treat RAZ as a stopped clock.",
+      "Add readonly GICR_IACTIVER0 to existing WAKER/ISENABLER0/ISPENDR0/IGROUPR0/PPI priority samples."
+    ],
+    "off_CNTPCT": "not sampled due to overrestrictive observer predicate; no inference of clock stop",
+    "off_sha256": "e36d77e90567469470ddae52a22ead2ff74c62ef023e57966f5711fc4b181770",
+    "on_sha256": "2ce44c28728106f15dbc455c02afb690d23c859c667e5b1a5ceb41a6aee6f024"
+  },
+  "runs": {
+    "off": {
+      "cgroup_final": {
+        "memory.current": "16900096",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+        "memory.peak": "1668145152"
+      },
+      "cleanup": {
+        "actually_waited_and_reaped": true,
+        "exit_code": 0,
+        "forced_cleanup": false,
+        "inputs_metadata_unchanged": true,
+        "observation_completed": true,
+        "quit_acknowledged": true
+      },
+      "dio_enabled": false,
+      "first_kernel_failure": null,
+      "gate": "PASS",
+      "hashes": {
+        "launcher-result.json": {
+          "bytes": 501,
+          "sha256": "c6b9d3719f742ffdfd1c78e6f1ce2b9bde3bc1312c9ce969501c7beb4433ba2d"
+        },
+        "observe.py": {
+          "bytes": 19830,
+          "sha256": "e36d77e90567469470ddae52a22ead2ff74c62ef023e57966f5711fc4b181770"
+        },
+        "result.json": {
+          "bytes": 149792,
+          "sha256": "196a6cd0623fe4d97462001135d17a3d73a03e27f8f3d4331151736d64132633"
+        },
+        "runtime/mmio.log": {
+          "bytes": 3821,
+          "sha256": "15dd5fb084c9c7f161601d3c72645b72a655d124c2b593ead54d9b504c280888"
+        },
+        "runtime/qmp.jsonl": {
+          "bytes": 205933,
+          "sha256": "2c5c91d1806812adfedfc018e7327a37d7cd39112d418e270a68a1423d047cfa"
+        },
+        "runtime/sample-030.json": {
+          "bytes": 35517,
+          "sha256": "158a43c7ec2d5cb4030ddd48fc58d87c4c5a49cfae175552ee555b99d46d2e00"
+        },
+        "runtime/sample-120.json": {
+          "bytes": 35525,
+          "sha256": "2b012c5809b3bfb7bc726382b1520994120bf19519d8f56a5792603cfef87fbb"
+        },
+        "runtime/serial.log": {
+          "bytes": 292162,
+          "sha256": "cd06f3b4ed1cb91b041506046eafb4599058e26ff4151dd75bc2ad50216d3799"
+        },
+        "sealed-plan.json": {
+          "bytes": 24981,
+          "sha256": "5551b41c22e5aede42d3b1d8fda458a9aa6e3897eb86e5d2e3aeb2852326b229"
+        }
+      },
+      "milestones": {
+        "dsi_driver_seen": {
+          "line": "[   15.250460] msm_dsi ae96000.dsi: supply refgen not found, using dummy regulator",
+          "wall_since_cont": 24.216789871978108
+        },
+        "early_suppliers_complete": {
+          "line": "[   12.125795] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=11.725994 kmod_exit=0 enforcing=1",
+          "wall_since_cont": 24.21123539900873
+        },
+        "fsa_driver_seen": {
+          "line": "[    4.340272] calling  fsa4480_driver_init+0x0/0x40 @ 1",
+          "wall_since_cont": 23.67612546996679
+        },
+        "ktz_driver_seen": {
+          "line": "[  123.892757] calling  init_module+0x0/0xfd0 [tb371fc_ktz8866] @ 474",
+          "wall_since_cont": 133.03557808499318
+        },
+        "linux_banner": {
+          "line": "[    0.000000] Linux version 6.12.114-tb371fc-research7-rpmh-clock (root@tb371fc-ssd-builder) (Debian clang version 19.1.7 (3+b1), Debian LLD 19.1.7) #1 SMP PREEMPT Mon Nov 30 02:49:59 UTC 2026",
+          "wall_since_cont": 23.124393983976915
+        },
+        "login_prompt": {
+          "line": "tb371fc-research7-vm login:",
+          "wall_since_cont": 151.16090047400212
+        },
+        "multi_user_target": {
+          "line": "[  OK  ] Reached target multi-user.target - Multi-User System.",
+          "wall_since_cont": 148.15757360699354
+        },
+        "nb7_driver_seen": {
+          "line": "[    4.340654] calling  nb7vpq904m_driver_init+0x0/0x40 @ 1",
+          "wall_since_cont": 23.67617731296923
+        },
+        "systemd_seen": {
+          "line": "[   15.424163] systemd[1]: Successfully loaded SELinux policy in 3.122881s.",
+          "wall_since_cont": 24.218300186970737
+        },
+        "typec_driver_seen": {
+          "line": "[    4.339121] calling  qcom_pmic_typec_driver_init+0x0/0x40 @ 1",
+          "wall_since_cont": 23.676039694983047
+        }
+      },
+      "observed_wall_seconds": 240.65380747796735,
+      "started_utc": "2026-11-30T04:47:32.321918+00:00",
+      "stop_reason": "observation-deadline"
+    },
+    "on": {
+      "cgroup_final": {
+        "memory.current": "18108416",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+        "memory.peak": "1621495808"
+      },
+      "cleanup": {
+        "actually_waited_and_reaped": true,
+        "exit_code": 0,
+        "forced_cleanup": false,
+        "inputs_metadata_unchanged": true,
+        "observation_completed": true,
+        "quit_acknowledged": true
+      },
+      "dio_enabled": true,
+      "first_kernel_failure": "[  119.594672] Internal error: synchronous external abort: 0000000096000010 [#1] PREEMPT SMP",
+      "gate": "FAIL",
+      "hashes": {
+        "launcher-result.json": {
+          "bytes": 500,
+          "sha256": "a44a9f96d1530c91735fe33459caf44d71a9f718185b43ef00b10311b56b5479"
+        },
+        "observe.py": {
+          "bytes": 20413,
+          "sha256": "2ce44c28728106f15dbc455c02afb690d23c859c667e5b1a5ceb41a6aee6f024"
+        },
+        "result.json": {
+          "bytes": 154738,
+          "sha256": "525478b91d4d8908aad4bb6302db4c8954ea515b087477c00c1f1d6ed8ea8bec"
+        },
+        "runtime/mmio.log": {
+          "bytes": 3916,
+          "sha256": "be37cb0ba7b33ae225fdba9c1f20ea99f98442c75ef39a5360b858b2f846878d"
+        },
+        "runtime/qmp.jsonl": {
+          "bytes": 226055,
+          "sha256": "5b983155120017773d338252d2b1c0c526345793fff81afa204d7f537c20559d"
+        },
+        "runtime/sample-030.json": {
+          "bytes": 37652,
+          "sha256": "d5a9305fb90c6e0411de2c3ecbf0b4cd57533da4cd50a9c0084f54153b074d88"
+        },
+        "runtime/sample-120.json": {
+          "bytes": 37667,
+          "sha256": "c34cd05e88ee0cb55518b4dd37c3e1b904e0a80748c605ec360dbecfa88a46b0"
+        },
+        "runtime/serial.log": {
+          "bytes": 284042,
+          "sha256": "21115126eb34c674e8768041b7762960ecd4524cfb279befa771bb90e4dfb61e"
+        },
+        "sealed-plan.json": {
+          "bytes": 27212,
+          "sha256": "1577bb278b4fbd7fc4e4b800448d6c7fb32342b5867805b0d6ca0a7e851c136f"
+        }
+      },
+      "milestones": {
+        "dsi_driver_seen": {
+          "line": "[   14.551547] msm_dsi ae96000.dsi: supply refgen not found, using dummy regulator",
+          "wall_since_cont": 24.1477275720099
+        },
+        "early_suppliers_complete": {
+          "line": "[   12.253244] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=11.792922 kmod_exit=0 enforcing=1",
+          "wall_since_cont": 23.642434692010283
+        },
+        "fsa_driver_seen": {
+          "line": "[    4.048242] calling  fsa4480_driver_init+0x0/0x40 @ 1",
+          "wall_since_cont": 23.623925129999407
+        },
+        "fsa_probe_success": {
+          "line": "[   12.403462] probe of 19-0042 returned 0 after 11241 usecs",
+          "wall_since_cont": 23.642726569029037
+        },
+        "ktz_driver_seen": {
+          "line": "[  117.689799] calling  init_module+0x0/0xfd0 [tb371fc_ktz8866] @ 477",
+          "wall_since_cont": 127.31427262100624
+        },
+        "linux_banner": {
+          "line": "[    0.000000] Linux version 6.12.114-tb371fc-research7-rpmh-clock (root@tb371fc-ssd-builder) (Debian clang version 19.1.7 (3+b1), Debian LLD 19.1.7) #1 SMP PREEMPT Mon Nov 30 02:49:59 UTC 2026",
+          "wall_since_cont": 23.055560588021763
+        },
+        "nb7_driver_seen": {
+          "line": "[    4.048631] calling  nb7vpq904m_driver_init+0x0/0x40 @ 1",
+          "wall_since_cont": 23.623984152975027
+        },
+        "systemd_seen": {
+          "line": "[   15.893706] systemd[1]: Successfully loaded SELinux policy in 3.238568s.",
+          "wall_since_cont": 25.650775919028092
+        },
+        "typec_driver_seen": {
+          "line": "[    4.046331] calling  qcom_pmic_typec_driver_init+0x0/0x40 @ 1",
+          "wall_since_cont": 23.623821893997956
+        }
+      },
+      "observed_wall_seconds": 129.64184957899852,
+      "started_utc": "2026-11-30T04:54:42.365413+00:00",
+      "stop_reason": "kernel-failure"
+    }
+  },
+  "schema": "tb371fc.qualified-native-gate.v1",
+  "shared_inputs": {
+    "Image": {
+      "bytes": 41236488,
+      "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859"
+    },
+    "dtb": {
+      "bytes": 126965,
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+    },
+    "initramfs": {
+      "bytes": 32535916,
+      "sha256": "ab1aa6e7747531cd4fdb12c37eb18b64d91fdeb7c72f48440ccb2f364d9e42ff"
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "sha256": "367d2feee318e908dd45d7a6465fd66e12c4a905618ff4eee0194b38b3c83b11"
+    }
+  },
+  "source_head": "1b1100449a5d44bf2ea97b21d8a2d05904d7e56a"
+}

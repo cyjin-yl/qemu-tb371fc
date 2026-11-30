@@ -372,7 +372,7 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/usb-debug-reference" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/usb-debug-reference.log"
-          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 46 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/usb-debug-reference/result.json"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 48 and all(c["passed"] for c in r["checks"])' "$RUNNER_TEMP/tb371fc-results/usb-debug-reference/result.json"
       - name: Check GENI SPI FIFO, translated DMA and absent-peer behavior
         run: |
           set -euo pipefail

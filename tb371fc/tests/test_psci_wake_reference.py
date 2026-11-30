@@ -14,7 +14,7 @@ a=p.parse_args();out=a.out.resolve();out.mkdir(exist_ok=False)
 qemu=a.qemu.resolve(strict=True);here=pathlib.Path(__file__).resolve().parent/'psci_wake_reference'
 digest=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
 r={'scope':'real SMC, retained closed-GIC wake, pending IRQ, and physical/hyp timer wake',
-   'reference_profile':2,'historical_rejection_results_inherited':False,
+   'board_policy_identity':3,'psci_suspend_feature_bits':2,'historical_rejection_results_inherited':False,
    'resources':'one 128MiB guest at a time, 8 CPUs, TCG single','started':time.time(),
    'qemu':str(qemu),'qemu_sha256':digest(qemu),'runs':[],'fixed_binary_verified':False,'passed':False}
 def command(name,argv,timeout=30):

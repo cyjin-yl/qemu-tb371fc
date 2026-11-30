@@ -37,6 +37,12 @@ The script verifies the archive and each member against `manifest.json`, checks 
 
 `native-capture.tar.gz` contains 69 explicitly selected files: the twelve draws' vertex inputs, transform feedback and three MRT outputs, shader sources, renderer/driver identification, original result, and the two program binaries. These binaries contain the authored GLSL program. No SQE/GMU firmware, credentials, transport keys or device serial is included.
 
+## Native runner source association
+
+The repository fixture [adreno-a650-joint-capture.json](../../tests/fixtures/adreno-a650-joint-capture.json) records the same capture-runner executable SHA-256, `86ce5e855acd3ae7360499198a6b5a444d9141d87d33c4da12bfda53fabface8`, together with source SHA-256 `4156f26920ae9082823f1364679a5e2a4450d7145127b6e1a49ea876794fb16e`. The actual [vsfs_native.c](../../tests/native-a650-joint/vsfs_native.c) bytes at commit `1b1100449a5d44bf2ea97b21d8a2d05904d7e56a` independently hash to that source value. The fixture also records the same Python-reference hash used here.
+
+[source-association.json](source-association.json) preserves this exact association and the Git object identities. The native directory has a build example; a complete historical compiler/toolchain/header receipt was not found in the checked directory. Reproducibility of the compiled runner remains unverified. This source check performed no compilation or additional physical draw. The 69-file capture archive remains unchanged and does not itself contain the C sources.
+
 ## Scope
 
 This is bounded physical Adreno 650 vendor-GLES evidence, including varying interpolation, unequal clip W and program-binary reload. The review preserves the original capture time and records its own validation time separately; it performed no additional physical draws.
