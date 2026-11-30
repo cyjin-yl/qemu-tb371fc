@@ -63,6 +63,7 @@
 #include "hw/misc/qcom-sm8250-mdss-rsc.h"
 #include "hw/misc/qcom-sm8250-videocc.h"
 #include "hw/misc/qcom-sm8250-dsi-pll.h"
+#include "hw/display/qcom-sm8250-dsi-host.h"
 #include "hw/misc/qcom-sm8250-dp-pll.h"
 #include "hw/misc/qcom-sm8250-llcc.h"
 #include "hw/misc/qcom-noc-qos.h"
@@ -240,6 +241,8 @@ struct TB371FCMachineState {
     uint32_t spss_profile;
     bool spcom_reference;
     DeviceState *dsi_pll;
+    DeviceState *dsi_host[2];
+    bool dsi_host_reference;
     DeviceState *dp_pll;
     DeviceState *mdss_ubwc;
     DeviceState *mdss_rsc;
@@ -1368,6 +1371,7 @@ static void tb371fc_connect_display_power(TB371FCMachineState *s,
 {
     DeviceState *consumers[] = {
         s->dsi_pll, s->dp_pll, s->mdss_ubwc, s->mdss_rsc,
+        s->dsi_host[0], s->dsi_host[1],
 #ifdef CONFIG_PIXMAN
         s->dpu_linear,
 #endif
@@ -1608,6 +1612,10 @@ static void tb371fc_create_dsi_pll(TB371FCMachineState *s)
 
     s->dsi_pll = pll;
     object_property_add_child(OBJECT(s), "dsi-pll", OBJECT(pll));
+    if (s->dsi_host_reference) {
+        qdev_prop_set_bit(pll, "enabled-reference", true);
+        qdev_prop_set_bit(pll, "mainline-phy-reference", true);
+    }
     qdev_connect_clock_in(pll, "bi_tcxo", s->xo);
     sysbus_realize_and_unref(SYS_BUS_DEVICE(pll), &error_fatal);
     for (unsigned bank = 0; bank < DSI_PLL_BANKS; bank++) {
@@ -1705,6 +1713,52 @@ static void tb371fc_create_mdss_ubwc(TB371FCMachineState *s,
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
         qdev_get_gpio_in(s->gic, MDSS_UBWC_PARENT_SPI));
     /* Child 0 is connected only to the programmed DPU video producer below. */
+}
+
+static void tb371fc_create_dsi_hosts(TB371FCMachineState *s, DeviceState *dispcc)
+{
+    static const char *const inputs[] = { "iface", "byte", "byte-intf", "pixel", "esc" };
+    static const char *const clocks[2][5] = {
+        { "disp_cc_mdss_ahb_clk", "disp_cc_mdss_byte0_clk",
+          "disp_cc_mdss_byte0_intf_clk", "disp_cc_mdss_pclk0_clk",
+          "disp_cc_mdss_esc0_clk" },
+        { "disp_cc_mdss_ahb_clk", "disp_cc_mdss_byte1_clk",
+          "disp_cc_mdss_byte1_intf_clk", "disp_cc_mdss_pclk1_clk",
+          "disp_cc_mdss_esc1_clk" },
+    };
+
+    for (unsigned bank = 0; bank < 2; bank++) {
+        DeviceState *dev = qdev_new(TYPE_QCOM_SM8250_DSI_HOST);
+        g_autofree char *name = g_strdup_printf("dsi-host%u", bank);
+
+        s->dsi_host[bank] = dev;
+        object_property_add_child(OBJECT(s), name, OBJECT(dev));
+        qdev_prop_set_uint32(dev, "bank", bank);
+        if (s->dsi_host_reference) {
+            qdev_prop_set_bit(dev, "enabled-reference", true);
+        }
+        /* Reference stream within the MDSS SID match group, shared by both
+         * command masters. The exact physical per-master SID is unmeasured. */
+        object_property_set_link(OBJECT(dev), "dma",
+            OBJECT(arm_smmuv2_get_dma_mr(s->apps_smmu, 0x820)), &error_fatal);
+        for (unsigned i = 0; i < ARRAY_SIZE(inputs); i++) {
+            qdev_connect_clock_in(dev, inputs[i],
+                qdev_get_clock_out(dispcc, clocks[bank][i]));
+        }
+        qdev_connect_clock_in(dev, "bus",
+            qdev_get_clock_out(DEVICE(&s->gcc), "gcc_disp_hf_axi_clk"));
+        sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+        if (object_property_get_bool(OBJECT(dev), "enabled-reference", &error_fatal)) {
+            sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0,
+                QCOM_DSI_HOST_BASE + bank * QCOM_DSI_HOST_STRIDE);
+            sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
+                qdev_get_gpio_in_named(s->mdss_ubwc, "child-irq", 4 + bank));
+            qdev_connect_gpio_out_named(dev, "phy-reset", 0,
+                qdev_get_gpio_in_named(s->dsi_pll, "phy-reset", bank));
+            qdev_connect_gpio_out_named(s->dsi_pll, "phy-ready", bank,
+                qdev_get_gpio_in_named(dev, "phy-ready", 0));
+        }
+    }
 }
 
 static void tb371fc_create_mdss_rsc(TB371FCMachineState *s,
@@ -2092,7 +2146,7 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
     qdev_prop_set_bit(gcc, "boot-configured", s->gcc_boot_configured);
     qdev_prop_set_bit(gcc, "ufs-qref-handoff", s->ufs_qref_handoff);
     if (s->npu_smp2p_reference || s->usb_reference || s->pcie_reference ||
-        s->sdcc2_reference) {
+        s->sdcc2_reference || s->dsi_host_reference) {
         qdev_prop_set_bit(gcc, "parentless-gate-reference", true);
     }
     qdev_connect_clock_in(gcc, "xo", s->xo);
@@ -2135,6 +2189,11 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
                                qdev_get_clock_out(s->pcie0, "phy-pipe-clk"));
         /* Explicit XO reference carrier behind the guest-controlled gate. */
         qdev_connect_clock_in(gcc, "gcc_pcie_wifi_clkref_en_parent", s->xo);
+    }
+    if (s->dsi_host_reference) {
+        /* Explicit configurable reference fabric; not a measured silicon rate.
+         * The actual GCC CBCR still gates the connected carrier. */
+        qdev_connect_clock_in(gcc, "gcc_disp_hf_axi_clk_parent", s->fabric);
     }
     if (s->prng_virtual) {
         /* Explicit virtual carrier; the silicon parent/rate is not known. */
@@ -3477,6 +3536,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_dp_pll(s, mdss);
     dispcc = tb371fc_create_dispcc(s);
     tb371fc_create_mdss_ubwc(s, mdss, dispcc);
+    tb371fc_create_dsi_hosts(s, dispcc);
     tb371fc_create_mdss_rsc(s, mdss, dispcc);
 #ifdef CONFIG_PIXMAN
     tb371fc_create_dpu_linear(s, mdss, dispcc);
@@ -4338,6 +4398,22 @@ static void tb371fc_set_eud_reference(Object *obj, bool value, Error **errp)
     s->eud_reference = value;
 }
 
+static bool tb371fc_get_dsi_host_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->dsi_host_reference;
+}
+
+static void tb371fc_set_dsi_host_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "dsi-host-reference is fixed after creation");
+        return;
+    }
+    s->dsi_host_reference = value;
+}
+
 static bool tb371fc_get_aoss_stats_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->aoss_stats_reference;
@@ -4471,6 +4547,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "pcie-reference",
         "Opt-in source-bound RC0 control and PHY initialization; "
         "no endpoint, radio firmware, PCIe packets or physical link is inferred");
+    object_class_property_add_bool(oc, "dsi-host-reference",
+        tb371fc_get_dsi_host_reference, tb371fc_set_dsi_host_reference);
+    object_class_property_set_description(oc, "dsi-host-reference",
+        "Opt-in dual DSI command hosts and 7nm DPHY lifecycle with explicit "
+        "bootstrap fabric/SID reference; no panel, RX endpoint or video input");
     object_class_property_add_bool(oc, "aoss-stats-reference",
         tb371fc_get_aoss_stats_reference, tb371fc_set_aoss_stats_reference);
     object_class_property_set_description(oc, "aoss-stats-reference",

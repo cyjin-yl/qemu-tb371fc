@@ -6,9 +6,10 @@
  * techpack/display/pll/dsi_pll_7nm.c and msm/dsi/dsi_phy_hw_v4_0.c.
  *
  * The 64-XO-cycle qualification delay is a reference policy, not measured
- * silicon lock latency. PHY REFGEN_READY, analog lanes, trim handoff, dynamic
- * refresh execution and panels are not implemented. Unknown external sources
- * and zero PHY dividers never manufacture a carrier.
+ * silicon lock latency. The separately opt-in mainline-phy-reference adds
+ * Linux v6.12.114 v4.1 programming and digital PHY/REFGEN/lane lifecycle.
+ * Analog signaling, trim handoff, dynamic refresh and panels are not modeled.
+ * Unknown external sources and zero PHY dividers never manufacture a carrier.
  */
 #include "qemu/osdep.h"
 #include "hw/misc/qcom-sm8250-dsi-pll.h"
@@ -16,6 +17,8 @@
 #include "hw/core/qdev-properties.h"
 #include "hw/core/resettable.h"
 #include "migration/vmstate.h"
+#include "migration/blocker.h"
+#include "hw/core/irq.h"
 #include "qapi/error.h"
 #include "qapi/visitor.h"
 #include "qemu/error-report.h"
@@ -72,6 +75,9 @@ typedef struct DsiPllRegister {
 } DsiPllRegister;
 
 #include "qcom-sm8250-dsi-pll-data.inc"
+#include "qcom-sm8250-dsi-phy-data.inc"
+
+static bool dsi_mainline_complete(QcomSm8250DsiPllState *s, unsigned bank);
 
 static int dsi_register(hwaddr offset)
 {
@@ -125,6 +131,9 @@ static bool dsi_complete(QcomSm8250DsiPllState *s, unsigned bank)
 {
     unsigned i, base = bank * DSI_PLL_WORDS_PER_BANK;
 
+    if (s->mainline_phy_reference) {
+        return dsi_mainline_complete(s, bank);
+    }
     for (i = 0; i < DSI_PLL_WORDS_PER_BANK; i++) {
         if (dsi_pll_registers[i].rule != DSI_RULE_NONE &&
             !s->written[base + i]) {
@@ -250,6 +259,8 @@ static bool dsi_recipe(const uint32_t *regs)
            dsi_rate_recipe(regs) && dsi_ssc_recipe(regs);
 }
 
+#include "qcom-sm8250-dsi-phy.inc"
+
 static bool dsi_powered(QcomSm8250DsiPllState *s)
 {
     return s->enabled_reference && s->power_known && s->power_on;
@@ -258,6 +269,7 @@ static bool dsi_powered(QcomSm8250DsiPllState *s)
 static bool dsi_bias_requested(QcomSm8250DsiPllState *s, unsigned bank)
 {
     return dsi_powered(s) &&
+           (!s->mainline_phy_reference || !s->phy_reset[bank]) &&
            (dsi_value(dsi_bank(s, bank), PHY_CTRL0) & 0x60) == 0x60;
 }
 
@@ -296,7 +308,7 @@ static bool dsi_transaction_valid(QcomSm8250DsiPllState *s, unsigned bank)
 {
     return dsi_environment(s, bank) && dsi_complete(s, bank) &&
            s->captured_xo_period[bank] == clock_get(s->input[0]) &&
-           dsi_recipe(dsi_capture(s, bank)) && dsi_capture_matches(s, bank);
+           dsi_selected_recipe(s, dsi_capture(s, bank)) && dsi_capture_matches(s, bank);
 }
 
 static bool dsi_locked(QcomSm8250DsiPllState *s, unsigned bank)
@@ -408,6 +420,9 @@ static void dsi_publish(QcomSm8250DsiPllState *s, bool propagate)
             clock_propagate(s->clocks[i]);
         }
     }
+    for (i = 0; i < DSI_PLL_BANKS; i++) {
+        qemu_set_irq(s->phy_ready_out[i], s->ready && dsi_phy_ready(s, i));
+    }
     s->publishing = false;
 }
 
@@ -421,7 +436,8 @@ static void dsi_schedule(QcomSm8250DsiPllState *s)
         return;
     }
     for (b = 0; b < DSI_PLL_BANKS; b++) {
-        int64_t times[] = { s->bias_deadline[b], s->lock_deadline[b] };
+        int64_t times[] = { s->bias_deadline[b], s->lock_deadline[b],
+                            s->refgen_deadline[b] };
         unsigned i;
 
         for (i = 0; i < ARRAY_SIZE(times); i++) {
@@ -460,7 +476,7 @@ static void dsi_start(QcomSm8250DsiPllState *s, unsigned bank)
 
     dsi_cancel(s, bank);
     if (!dsi_environment(s, bank) || !dsi_complete(s, bank) ||
-        !dsi_recipe(dsi_bank(s, bank)) || now < 0 ||
+        !dsi_selected_recipe(s, dsi_bank(s, bank)) || now < 0 ||
         after > INT64_MAX - DSI_LOCK_NS) {
         return;
     }
@@ -481,6 +497,10 @@ static void dsi_timer(void *opaque)
         return;
     }
     for (b = 0; b < DSI_PLL_BANKS; b++) {
+        if (s->refgen_deadline[b] >= 0 && s->refgen_deadline[b] <= now) {
+            s->refgen_deadline[b] = -1;
+            s->refgen_ready[b] = dsi_phy_supplied(s, b);
+        }
         if (s->bias_deadline[b] >= 0 && s->bias_deadline[b] <= now) {
             s->bias_deadline[b] = -1;
             s->bias_settled[b] = dsi_bias_requested(s, b);
@@ -510,6 +530,9 @@ static void dsi_clock_changed(void *opaque, ClockEvent event)
     s->last_xo_period = period;
     for (b = 0; b < DSI_PLL_BANKS; b++) {
         dsi_cancel(s, b);
+        s->refgen_ready[b] = 0;
+        s->refgen_deadline[b] = -1;
+        dsi_phy_refresh(s, b);
     }
     dsi_publish(s, true);
     dsi_schedule(s);
@@ -527,7 +550,10 @@ static void dsi_power_changed(QcomSm8250DsiPllState *s)
             /* Retained raw bytes do not imply programming qualification. */
             memset(&s->written[b * DSI_PLL_WORDS_PER_BANK], 0,
                    DSI_PLL_WORDS_PER_BANK * sizeof(s->written[0]));
+            memset(s->phy_written + b * DSI_PHY_WORDS_PER_BANK, 0,
+                   DSI_PHY_WORDS_PER_BANK);
         }
+        dsi_phy_refresh(s, b);
         dsi_bias_update(s, b);
     }
     dsi_publish(s, true);
@@ -613,6 +639,9 @@ static MemTxResult dsi_write(void *opaque, hwaddr address, uint64_t value,
     if (r->kind == DSI_REG_STATUS) {
         return MEMTX_OK;
     }
+    if (s->mainline_phy_reference && s->phy_reset[w->bank]) {
+        return MEMTX_OK;
+    }
     old = s->regs[base + id];
     val = value;
     s->regs[base + id] = val;
@@ -671,10 +700,14 @@ static void dsi_reset_enter(Object *obj, ResetType type)
     timer_del(s->timer);
     memset(s->regs, 0, sizeof(s->regs));
     memset(s->written, 0, sizeof(s->written));
+    memset(s->phy_regs, 0, sizeof(s->phy_regs));
+    memset(s->phy_written, 0, sizeof(s->phy_written));
+    memset(s->refgen_ready, 0, sizeof(s->refgen_ready));
     for (b = 0; b < DSI_PLL_BANKS; b++) {
         dsi_cancel(s, b);
         s->bias_settled[b] = 0;
         s->bias_deadline[b] = -1;
+        s->refgen_deadline[b] = -1;
     }
     /* GPIO and Clock inputs belong to their providers and survive reset. */
     s->last_xo_period = clock_get(s->input[0]);
@@ -685,7 +718,11 @@ static void dsi_reset_hold(Object *obj, ResetType type)
     QcomSm8250DsiPllState *s = QCOM_SM8250_DSI_PLL(obj);
 
     s->ready = true;
+    for (unsigned b = 0; b < DSI_PLL_BANKS; b++) {
+        dsi_phy_refresh(s, b);
+    }
     dsi_publish(s, true);
+    dsi_schedule(s);
 }
 
 static int dsi_pre_load(void *opaque)
@@ -894,7 +931,7 @@ static void dsi_bank_status_get(Object *obj, Visitor *v, const char *name,
     bool values[] = {
         dsi_locked(s, bank), s->lock_deadline[bank] >= 0,
         s->bias_settled[bank], s->reset_asserted[bank], s->digital_ready[bank],
-        dsi_complete(s, bank), dsi_recipe(regs),
+        dsi_complete(s, bank), dsi_selected_recipe(s, regs),
         !!(dsi_value(regs, PHY_GLBL) & 0x40),
         !!(dsi_value(regs, PHY_CFG1) & 4),
         false, /* external carrier is not established by the pinned source */
@@ -943,14 +980,29 @@ static void dsi_fixture_set(Object *obj, Visitor *v, const char *name,
     dsi_clock_changed(s, ClockUpdate);
 }
 
+static void dsi_phy_supported_get(Object *obj, Visitor *v, const char *name,
+                                   void *opaque, Error **errp)
+{
+    bool value = QCOM_SM8250_DSI_PLL(obj)->mainline_phy_reference;
+
+    visit_type_bool(v, name, &value, errp);
+}
+
 static void dsi_realize(DeviceState *dev, Error **errp)
 {
     QcomSm8250DsiPllState *s = QCOM_SM8250_DSI_PLL(dev);
 
+    if (!dsi_phy_realize(s, errp)) {
+        return;
+    }
     s->reference_profile = s->enabled_reference ? 1 : 0;
     s->last_xo_period = clock_get(s->input[0]);
     s->ready = true;
+    for (unsigned b = 0; b < DSI_PLL_BANKS; b++) {
+        dsi_phy_refresh(s, b);
+    }
     dsi_publish(s, false);
+    dsi_schedule(s);
 }
 
 static void dsi_init(Object *obj)
@@ -1005,11 +1057,21 @@ static void dsi_init(Object *obj)
     object_property_add(obj, "dynamic-sequencer-supported", "bool",
                         dsi_false_get, NULL, NULL, NULL);
     object_property_add(obj, "phy-refgen-ready-supported", "bool",
-                        dsi_false_get, NULL, NULL, NULL);
+                        dsi_phy_supported_get, NULL, NULL, NULL);
     for (b = 0; b < DSI_PLL_BANKS; b++) {
         g_autofree char *container_name =
             g_strdup_printf("dsi-pll%u-sparse", b);
 
+        s->refgen_deadline[b] = -1;
+        {
+            g_autofree char *refgen = g_strdup_printf("bank%u-refgen-ready", b);
+            g_autofree char *reset = g_strdup_printf("bank%u-phy-reset", b);
+
+            object_property_add(obj, refgen, "bool", dsi_u8_bool_get,
+                                NULL, NULL, &s->refgen_ready[b]);
+            object_property_add(obj, reset, "bool", dsi_u8_bool_get,
+                                NULL, NULL, &s->phy_reset[b]);
+        }
         memory_region_init(&s->container[b], obj, container_name,
                            DSI_PLL_BANK_SIZE);
         sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->container[b]);
@@ -1101,6 +1163,8 @@ static void dsi_init(Object *obj)
                                 NULL, NULL, GUINT_TO_POINTER(i * 2 + j));
         }
     }
+    qdev_init_gpio_out_named(dev, s->phy_ready_out, "phy-ready", DSI_PLL_BANKS);
+    qdev_init_gpio_in_named(dev, dsi_phy_reset, "phy-reset", DSI_PLL_BANKS);
     qdev_init_gpio_in_named(dev, dsi_power_known, "power-known", 1);
     qdev_init_gpio_in_named(dev, dsi_power_on, "power-on", 1);
     s->timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, dsi_timer, s);
@@ -1110,10 +1174,20 @@ static void dsi_finalize(Object *obj)
 {
     QcomSm8250DsiPllState *s = QCOM_SM8250_DSI_PLL(obj);
 
+    dsi_phy_release(s);
     timer_free(s->timer);
 }
 
+static void dsi_unrealize(DeviceState *dev)
+{
+    dsi_phy_release(QCOM_SM8250_DSI_PLL(dev));
+}
+
 static const Property dsi_properties[] = {
+    DEFINE_PROP_BOOL("mainline-phy-reference", QcomSm8250DsiPllState,
+                     mainline_phy_reference, false),
+    DEFINE_PROP_UINT8("reference-phy-revision", QcomSm8250DsiPllState,
+                      reference_phy_revision, 0x10),
     DEFINE_PROP_BOOL("enabled-reference", QcomSm8250DsiPllState,
                      enabled_reference, false),
 };
@@ -1125,6 +1199,7 @@ static void dsi_class_init(ObjectClass *klass, const void *data)
 
     dc->desc = "SM8250 DSI 7nm v4.1 static digital PLL reference";
     dc->realize = dsi_realize;
+    dc->unrealize = dsi_unrealize;
     dc->vmsd = &vmstate_dsi_pll;
     device_class_set_props(dc, dsi_properties);
     rc->phases.enter = dsi_reset_enter;

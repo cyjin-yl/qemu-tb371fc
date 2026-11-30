@@ -152,3 +152,5 @@ system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-adreno-vulkan.
 system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-adreno-raster.c', 'qcom-dpu-sspp.c'))
 
 system_ss.add(when: 'CONFIG_QCOM_DPU_LINEAR', if_true: [files('qcom-dpu-linear-core.c', 'qcom-dpu-linear.c'), pixman])
+
+system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-sm8250-dsi-host-core.c', 'qcom-sm8250-dsi-host.c'))

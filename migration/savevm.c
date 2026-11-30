@@ -3466,6 +3466,12 @@ bool load_snapshot(const char *name, const char *vmstate,
         return false;
     }
 
+    /* Loading will reject these devices as well. Check before disk rollback
+     * or reset, not only later in qemu_loadvm_state(). */
+    if (qemu_savevm_state_blocked(errp)) {
+        return false;
+    }
+
     if (!bdrv_all_can_snapshot(has_devices, devices, errp)) {
         return false;
     }
