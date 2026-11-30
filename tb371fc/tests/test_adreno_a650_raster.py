@@ -40,6 +40,18 @@ def run_case(qemu, sqe, fixture, out, readonly, native_program=None, draws=1,
               "scope": "diagnostic " + scope, "requested_draws": draws,
               "bootstrap_initialized_control": {"0x16b": "0x00000001"}
               if label_tracking else {}}
+    prefix_packets = fixture.get("cp_prefix_packets", [])
+    if native_program is not None and prefix_packets:
+        raise ValueError("prefix packets require the original SQE handlers")
+    for prefix in prefix_packets:
+        if not isinstance(prefix.get("opcode"), int) or not 0 <= prefix["opcode"] < 128:
+            raise ValueError("invalid prefix packet opcode")
+        if not prefix.get("payload") or len(prefix["payload"]) >= 0x4000:
+            raise ValueError("invalid prefix packet size")
+        if any(not isinstance(v, int) or not 0 <= v <= 0xffffffff
+               for v in prefix["payload"]):
+            raise ValueError("invalid prefix packet DWORD")
+    result["prefix_packets"] = prefix_packets
     r = None
 
     def check(name, condition, detail=None):
@@ -152,6 +164,18 @@ def run_case(qemu, sqe, fixture, out, readonly, native_program=None, draws=1,
             check("original-draw-handler", 0 <= pc < len(words), hex(pc))
             bootstrap = [0x88020000 | opcode, 0xa8020060,
                          0x88020000 | pc, 0xa8020061, 0xd8000000, 0x981f0806]
+            prefix_handlers = {}
+            for prefix in prefix_packets:
+                extra = prefix["opcode"]
+                assert table // 4 + extra < len(words)
+                entry = words[table // 4 + extra]
+                assert 0 <= entry < len(words)
+                prefix_handlers[str(extra)] = hex(entry)
+            # Install captured handlers; no handler instruction is changed.
+            for extra, entry in prefix_handlers.items():
+                bootstrap[-2:-2] = [0x88020000 | int(extra), 0xa8020060,
+                                     0x88020000 | int(entry, 16), 0xa8020061]
+            result["original_prefix_handlers"] = prefix_handlers
             if label_tracking:
                 # Native CWRITE initializes the tracked-register condition;
                 # no original handler instruction is changed. This is branch
@@ -180,7 +204,12 @@ def run_case(qemu, sqe, fixture, out, readonly, native_program=None, draws=1,
             arguments = fixture["cp_packet"]["payload"]
             header = (0x70000000 | (opcode << 16) | (parity(opcode) << 23) |
                       len(arguments) | (parity(len(arguments)) << 15))
-            packet = ([header] + arguments) * draws
+            for prefix in prefix_packets:
+                op, data = prefix["opcode"], prefix["payload"]
+                prefix_header = (0x70000000 | (op << 16) | (parity(op) << 23) |
+                                 len(data) | (parity(len(data)) << 15))
+                packet.extend([prefix_header, *data])
+            packet.extend(([header] + arguments) * draws)
             write_va(RINGVA, struct.pack("<%dI" % len(packet), *packet))
         for reg, value in ((0x800, RINGVA), (0x801, 0), (0x802, 0x20c),
                            (0x804, SHADOWVA), (0x805, 0), (0x844, 0x6e),
@@ -210,7 +239,25 @@ def run_case(qemu, sqe, fixture, out, readonly, native_program=None, draws=1,
             "rbbm_busy": regr(0x210), "ring_rptr": regr(0x806),
             "shadow_rptr": struct.unpack("<I", read_va(SHADOWVA, 4))[0],
         }
-        if readonly:
+        expected_fault = fixture.get("expected_fault")
+        if expected_fault:
+            check("expected-native-fault",
+                  regr(0x823) & expected_fault["cp_interrupt_mask"] ==
+                  expected_fault["cp_interrupt_mask"], hex(regr(0x823)))
+            check("fault-preserves-entire-target",
+                  actual == bytes.fromhex(target["initial_hex"]))
+            check("fault-never-publishes-draw-completion",
+                  prop("raster-draws") == 0 and
+                  prop("raster-fragments") == 0 and
+                  prop("raster-color-bytes") == 0)
+            check("fault-retains-busy-state", regr(0x210) != 0)
+            check("expected-raster-fault-count",
+                  prop("raster-faults") == expected_fault["raster_faults"])
+            log = (vm / "tcg.log").read_text()
+            for text in expected_fault.get("log_contains", []):
+                check("fault-reason:" + text, text in log)
+            result["expected_fault"] = expected_fault
+        elif readonly:
             check("SMMU-rejects-RB-color-write", bool(regr(0x823) & (1 << 5)),
                   hex(regr(0x823)))
             check("fault-preserves-entire-target",

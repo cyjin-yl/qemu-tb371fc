@@ -170,8 +170,32 @@ void adreno_ir3_init(AdrenoIR3State *s, const uint32_t *constants,
     s->constants = constants;
     s->constant_dwords = constant_dwords;
     s->merged_regs = merged_regs;
+    s->full_reg_count = ADRENO_IR3_GPRS;
+    s->half_reg_count = ADRENO_IR3_GPRS;
     s->workgroup = s;
     s->workgroup_fibers = 1;
+}
+
+bool adreno_ir3_configure_registers(AdrenoIR3State *s, unsigned full_vec4,
+                                   unsigned half_vec4)
+{
+    if (!s || s->status != ADRENO_IR3_RUNNING || s->pc || s->executed ||
+        full_vec4 > ADRENO_IR3_GPRS / 4 ||
+        (!s->merged_regs && half_vec4 > ADRENO_IR3_GPRS / 4)) {
+        return false;
+    }
+    /* Mesa ir3.c collect_reg_info(): max >> 2, or half+merged max >> 3. */
+    unsigned full = full_vec4 * 4;
+    unsigned half = s->merged_regs ? full * 2 : half_vec4 * 4;
+    s->full_reg_count = full;
+    s->half_reg_count = half < ADRENO_IR3_GPRS ? half : ADRENO_IR3_GPRS;
+    return true;
+}
+
+static bool gpr_available(const AdrenoIR3State *s, unsigned reg, bool half)
+{
+    return reg < ADRENO_IR3_GPRS &&
+           reg < (half ? s->half_reg_count : s->full_reg_count);
 }
 
 bool adreno_ir3_bind_workgroup(AdrenoIR3State *fibers, size_t count,
@@ -252,6 +276,9 @@ bool adreno_ir3_reg_read(const AdrenoIR3State *s, unsigned reg,
                          bool half, uint32_t *value)
 {
     if (reg < ADRENO_IR3_GPRS) {
+        if (!gpr_available(s, reg, half)) {
+            return false;
+        }
         if (!half) {
             *value = s->r[reg];
         } else if (s->merged_regs) {
@@ -283,6 +310,9 @@ bool adreno_ir3_reg_write(AdrenoIR3State *s, unsigned reg,
                           bool half, uint32_t value)
 {
     if (reg < ADRENO_IR3_GPRS) {
+        if (!gpr_available(s, reg, half)) {
+            return false;
+        }
         if (!half) {
             s->r[reg] = value;
         } else if (s->merged_regs) {
@@ -317,7 +347,8 @@ static AdrenoIR3Status read_source(const AdrenoIR3State *s, int64_t index,
             return ADRENO_IR3_UNSUPPORTED;
         }
         if (!s->constants || index >= 2048 ||
-            (uint64_t)index >= s->constant_dwords) {
+            (uint64_t)index >= s->constant_dwords ||
+            (s->constant_valid && !s->constant_valid[index])) {
             return ADRENO_IR3_BAD_CONSTANT;
         }
         *value = s->constants[index];
@@ -957,7 +988,7 @@ static AdrenoIR3Status cat6_global(AdrenoIR3State *s, uint64_t word)
             for (size_t j = 0; j < component_bytes; j++) {
                 data[i * component_bytes + j] = value >> (j * 8);
             }
-        } else if (data_reg + i >= ADRENO_IR3_GPRS) {
+        } else if (!gpr_available(s, data_reg + i, type_half(type))) {
             return ADRENO_IR3_BAD_REGISTER;
         }
     }

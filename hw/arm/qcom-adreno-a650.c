@@ -36,6 +36,14 @@
 #define A650_SP_MAX_FIBERS 1024
 #define A650_SP_LOCAL_BYTES 32768
 #define A650_SP_SHADER_BYTES (1024 * 1024)
+/* Model bound covering the HLSQ CONSTLEN field, not a physical SRAM size. */
+#define A650_STAGE_CONSTANT_DWORDS 4096
+
+typedef struct AdrenoStageConstants {
+    uint32_t value[A650_STAGE_CONSTANT_DWORDS];
+    uint8_t valid[A650_STAGE_CONSTANT_DWORDS];
+    uint32_t next, remaining;
+} AdrenoStageConstants;
 
 enum AdrenoPipelinePhase {
     PIPELINE_IDLE,
@@ -90,8 +98,12 @@ enum {
     PC_DISPATCH_CMD = 0x9841,
     PC_EVENT_CMD = 0x9842,
     PC_MARKER = 0x9880,
+    HLSQ_LOAD_STATE_GEOM_CMD = 0xb820,
+    HLSQ_LOAD_STATE_GEOM_ADDR = 0xb821,
+    HLSQ_LOAD_STATE_GEOM_DATA = 0xb823,
     HLSQ_LOAD_STATE_FRAG_CMD = 0xb9a0,
     HLSQ_LOAD_STATE_FRAG_ADDR = 0xb9a1,
+    HLSQ_LOAD_STATE_FRAG_DATA = 0xb9a3,
     HLSQ_DRAW_CMD = 0xbb00,
     HLSQ_DISPATCH_CMD = 0xbb01,
     HLSQ_EVENT_CMD = 0xbb02,
@@ -144,6 +156,7 @@ struct QcomAdrenoA650State {
     size_t sp_shader_bytes;
     uint64_t sp_shader_va;
     bool sp_state_used;
+    AdrenoStageConstants stage_constants[2];
     uint8_t pipeline_phase;
     uint8_t event_state_id;
     uint8_t event_type;
@@ -188,6 +201,11 @@ static bool adreno_enabled(QcomAdrenoA650State *s)
 {
     return (s->regs[CP_SQE_CNTL] & (CP_SQE_ENABLE | CP_SQE_HALT)) ==
            CP_SQE_ENABLE && !(s->regs[RBBM_SW_RESET_CMD] & 1);
+}
+
+static bool adreno_constants_pending(QcomAdrenoA650State *s)
+{
+    return s->stage_constants[0].remaining || s->stage_constants[1].remaining;
 }
 
 static void adreno_update_irq(QcomAdrenoA650State *s)
@@ -400,6 +418,8 @@ static bool adreno_config_register(uint32_t reg)
     case ADRENO_SP_CS_CONFIG:
     case ADRENO_SP_CS_INSTRLEN:
     case ADRENO_SP_HLSQ_CS_CNTL:
+    case HLSQ_LOAD_STATE_GEOM_ADDR:
+    case HLSQ_LOAD_STATE_GEOM_ADDR + 1:
     case HLSQ_LOAD_STATE_FRAG_ADDR:
     case HLSQ_LOAD_STATE_FRAG_ADDR + 1:
     case PC_MARKER:
@@ -462,6 +482,10 @@ static int adreno_register_read(QcomAdrenoA650State *s, uint32_t reg,
     case RBBM_STATUS1:
     case RBBM_STATUS2:
         /* Supported shader/raster work runs synchronously; no work is queued. */
+        if (adreno_constants_pending(s)) {
+            /* The busy bit mapping for a stalled HLSQ load is not established. */
+            return adreno_unknown(s, reg, false, 0);
+        }
         *value = 0;
         return 0;
     case RBBM_STATUS3:
@@ -490,6 +514,10 @@ static int adreno_register_read(QcomAdrenoA650State *s, uint32_t reg,
 
 static void adreno_reset(DeviceState *dev);
 static int adreno_sp_load_shader(QcomAdrenoA650State *s, uint32_t command);
+static int adreno_load_state(QcomAdrenoA650State *s, uint32_t reg,
+                             uint32_t command);
+static int adreno_load_constant_word(QcomAdrenoA650State *s, uint32_t reg,
+                                     uint32_t value);
 static int adreno_sp_dispatch(QcomAdrenoA650State *s);
 static int adreno_raster_dispatch(QcomAdrenoA650State *s);
 
@@ -567,8 +595,12 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
         s->regs[reg] = value;
         s->base_changed = true;
         return 0;
+    case HLSQ_LOAD_STATE_GEOM_CMD:
     case HLSQ_LOAD_STATE_FRAG_CMD:
-        return adreno_sp_load_shader(s, value);
+        return adreno_load_state(s, reg, value);
+    case HLSQ_LOAD_STATE_GEOM_DATA:
+    case HLSQ_LOAD_STATE_FRAG_DATA:
+        return adreno_load_constant_word(s, reg, value);
     case CP_EVENT_START:
         if (s->pipeline_phase != PIPELINE_ARMED || (value & ~0xffU)) {
             return adreno_unknown(s, reg, true, value);
@@ -961,13 +993,97 @@ static void adreno_sp_finish(void *opaque, const uint32_t group[3],
     /* Caller-owned registers and local RAM remain intact on success or fault. */
 }
 
+static bool adreno_shader_constants(void *opaque, unsigned state_block,
+    const uint32_t **values, const uint8_t **valid, size_t *capacity)
+{
+    QcomAdrenoA650State *s = opaque;
+    unsigned stage;
+
+    if (state_block != 8 && state_block != 12) {
+        return false;
+    }
+    stage = state_block == 12;
+    if (s->stage_constants[stage].remaining) {
+        return false;
+    }
+    *values = s->stage_constants[stage].value;
+    *valid = s->stage_constants[stage].valid;
+    *capacity = A650_STAGE_CONSTANT_DWORDS;
+    return true;
+}
+
 static const AdrenoSPOps adreno_sp_ops = {
     .read_reg = adreno_sp_read_reg,
     .read_gpu = adreno_sp_read_gpu,
     .write_gpu = adreno_sp_write_gpu,
     .acquire_workgroup = adreno_sp_acquire,
     .finish_workgroup = adreno_sp_finish,
+    .shader_constants = adreno_shader_constants,
 };
+
+static int adreno_load_constant_word(QcomAdrenoA650State *s, uint32_t reg,
+                                     uint32_t value)
+{
+    AdrenoStageConstants *c = &s->stage_constants[
+        reg == HLSQ_LOAD_STATE_FRAG_DATA];
+
+    if (!c->remaining || s->faulted || s->dma_faulted) {
+        return adreno_unknown(s, reg, true, value);
+    }
+    c->value[c->next] = value;
+    c->valid[c->next++] = 1;
+    c->remaining--;
+    return 0;
+}
+
+static int adreno_load_state(QcomAdrenoA650State *s, uint32_t reg,
+                             uint32_t command)
+{
+    unsigned type = (command >> 14) & 3;
+    unsigned source = (command >> 16) & 3;
+    unsigned block = (command >> 18) & 15;
+    unsigned stage = reg == HLSQ_LOAD_STATE_FRAG_CMD;
+    uint32_t first = (command & 0x3fff) * 4;
+    uint32_t count = (command >> 22) * 4;
+    AdrenoStageConstants *c = &s->stage_constants[stage];
+    uint64_t address = adreno_pair(s, reg + 1);
+
+    if (s->faulted || s->dma_faulted || c->remaining) {
+        return adreno_unknown(s, reg, true, command);
+    }
+    if (stage && type == 0) {
+        return adreno_sp_load_shader(s, command);
+    }
+    /* Mesa adreno_pm4.xml: ST6_CONSTANTS, direct/indirect VS or FS vec4s. */
+    if (type != 1 || block != (stage ? 12 : 8) ||
+        (source != 0 && source != 2) || !count ||
+        first >= A650_STAGE_CONSTANT_DWORDS ||
+        count > A650_STAGE_CONSTANT_DWORDS - first ||
+        /* fd6_const.cc's indirect subset uses four-vec4 aligned ranges. */
+        (source == 2 && ((first & 15) || (count & 15) || (address & 15) ||
+                        address > UINT64_MAX - (uint64_t)count * 4))) {
+        return adreno_unknown(s, reg, true, command);
+    }
+    c->next = first;
+    c->remaining = count;
+    s->regs[reg] = command;
+    s->sp_state_used = true;
+    adreno_busy(s, true);
+    if (source == 2) {
+        /* Keep the actually loaded prefix if a later GPU-VA read faults. */
+        while (c->remaining) {
+            uint32_t word;
+            if (adreno_dma_read(s, address, false, &word)) {
+                return -1;
+            }
+            c->value[c->next] = word;
+            c->valid[c->next++] = 1;
+            c->remaining--;
+            address += 4;
+        }
+    }
+    return 0;
+}
 
 static int adreno_sp_load_shader(QcomAdrenoA650State *s, uint32_t command)
 {
@@ -1020,7 +1136,7 @@ static int adreno_sp_dispatch(QcomAdrenoA650State *s)
     AdrenoSPStatus status;
     g_autofree char *message = NULL;
 
-    if (s->faulted || s->dma_faulted) {
+    if (s->faulted || s->dma_faulted || adreno_constants_pending(s)) {
         return -1;
     }
     AdrenoSPOps ops = adreno_sp_ops;
@@ -1062,7 +1178,7 @@ static int adreno_raster_dispatch(QcomAdrenoA650State *s)
     AdrenoRasterStatus status;
     g_autofree char *message = NULL;
 
-    if (s->faulted || s->dma_faulted) {
+    if (s->faulted || s->dma_faulted || adreno_constants_pending(s)) {
         return -1;
     }
     adreno_busy(s, true);
@@ -1154,6 +1270,7 @@ static void adreno_run(void *opaque)
     case QCOM_ADRENO_SQE_WAIT_INPUT:
         adreno_busy(s, s->pipeline_phase != PIPELINE_IDLE ||
                        s->frontend_draw_words ||
+                       adreno_constants_pending(s) ||
                        s->regs[CP_RB_RPTR] != s->regs[CP_RB_WPTR]);
         /* The producer's next WPTR write wakes the actual input front end. */
         return;
@@ -1209,6 +1326,13 @@ static void adreno_reset(DeviceState *dev)
     memset(s->frontend_draw, 0, sizeof(s->frontend_draw));
     g_clear_pointer(&s->sp_shader, g_free);
     s->sp_shader_bytes = 0;
+    for (unsigned i = 0; i < 2; i++) {
+        s->stage_constants[i].next = s->stage_constants[i].remaining = 0;
+        /* Reset retention is unproven: require explicit loads again. This
+         * invalidates our knowledge, without inventing a zero-filled SRAM. */
+        memset(s->stage_constants[i].valid, 0,
+               sizeof(s->stage_constants[i].valid));
+    }
     /* A CP reset must not masquerade as a shader-register/local-RAM wipe. */
     s->counter_epoch_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
     s->firmware_pc = s->firmware_instruction = s->firmware_steps = 0;

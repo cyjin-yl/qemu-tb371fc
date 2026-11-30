@@ -90,7 +90,7 @@ static Fixture *fixture(void)
         { 0xa091, 1 }, { 0xa0d0, 15 },
         { 0xa800, 0x100100 }, { 0xa802, 1 }, { 0xa803, 0xf04 },
         { 0xa823, 0x100 }, { 0xa824, 1 },
-        { 0xa980, 0x81000280 }, { 0xa989, 0x100 }, { 0xa98b, 15 },
+        { 0xa980, 0x81000300 }, { 0xa989, 0x100 }, { 0xa98b, 15 },
         { 0xa98c, 0xfcfcfc00 }, { 0xa98d, 1 }, { 0xa98e, 17 },
         { 0xa996, 0x30 }, { 0xab04, 0x100 }, { 0xab05, 1 },
         { 0xb800, 0x100 }, { 0xbb10, 0x100 },
@@ -119,11 +119,12 @@ static Fixture *fixture(void)
         UINT64_C(0x204cc00200030000), /* mov.u32u32 r0.z,0x30000 */
         UINT64_C(0x204cc00300000006), /* mov.u32u32 r0.w,6: 64-bit PALETTE_VA */
         UINT64_C(0x204cc01100000000), /* mov.u32u32 r4.y,0 */
+        UINT64_C(0x0000050000000000), /* (rpt5)nop: ALU -> memory delay slots. */
         UINT64_C(0xc002001104c08023), /* Upstream ldg.a.f32 r4.y,g[r0.z+r4.y*4],4 */
-        END,
+        UINT64_C(0x1300000000000000), /* (sy)end: wait for the global load. */
     };
     words(f->vs, vs, 2);
-    words(f->fs, fs, 5);
+    words(f->fs, fs, 6);
     return f;
 }
 
@@ -215,7 +216,7 @@ static void native_pixels_and_program_changes(void)
     AdrenoRasterResult r;
     draw(f, ADRENO_RASTER_COMPLETE, &r);
     CHECK(r.vertices_completed == 3 && r.triangles_completed == 1 && r.fragments_completed == 4);
-    CHECK(r.samples_tested == 8 && r.instructions == 26);
+    CHECK(r.samples_tested == 8 && r.instructions == 30);
     CHECK(r.color_bytes_written == 16 && r.shader_bytes_read == 64);
     CHECK(f->fetches == 2 && f->vertex_reads == 3 && f->palette_reads == 4 && f->writes == 4);
     CHECK(r.shader_permissions_checked[0] == ADRENO_SP_CHECKED_READ);
@@ -234,7 +235,7 @@ static void native_pixels_and_program_changes(void)
     u32(f->palette, f32(0));
     u32(f->palette + 4, f32(1));
     draw(f, ADRENO_RASTER_COMPLETE, &r);
-    CHECK(r.instructions == 29 && r.fragments_completed == 4);
+    CHECK(r.instructions == 33 && r.fragments_completed == 4);
     const uint8_t green[] = { 0, 255, 0, 255 };
     check_pixels(f, 2, green); /* Both position and color follow native programs/data. */
     free(f);
@@ -267,7 +268,7 @@ static void real_dma_failures(void)
             for (unsigned i = 0; i < sizeof(f->colors); i++) { CHECK(f->colors[i] == 0xa5); }
         }
         if (mode == 2) {
-            CHECK(r.stage == ADRENO_RASTER_FRAGMENT && r.fault_pc == 3);
+            CHECK(r.stage == ADRENO_RASTER_FRAGMENT && r.fault_pc == 4);
             CHECK(r.ir3_status == ADRENO_IR3_GLOBAL_FAULT && r.fault_address == PALETTE_VA);
         }
         if (mode == 4) { CHECK(r.fault_address == COLOR_VA + (UINT64_C(1) << 32) + 136); }
