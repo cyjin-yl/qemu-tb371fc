@@ -74,10 +74,19 @@ static void ktz_protocol_reset(KTZ8866State *s)
 
 static void ktz_power_reset(KTZ8866State *s)
 {
+    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+
     ktz_register_reset(s);
     ktz_protocol_reset(s);
-    s->ready_at = s->vin && ktz_hwen(s) ?
-        qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + KTZ_POWERUP_NS : -1;
+    s->ready_at = -1;
+    if (s->vin && ktz_hwen(s)) {
+        if (now < 0 || now > INT64_MAX - KTZ_POWERUP_NS) {
+            qemu_log_mask(LOG_GUEST_ERROR, TYPE_KTZ8866_REFERENCE
+                          ": startup interval outside virtual time range\n");
+            return; /* Fail closed; never shorten the required interval. */
+        }
+        s->ready_at = now + KTZ_POWERUP_NS;
+    }
 }
 
 static void ktz_hwen_input(void *opaque, int n, int level)
@@ -235,6 +244,8 @@ static int ktz_post_load(void *opaque, int version)
     KTZ8866State *s = opaque;
     I2CBus *bus = I2C_BUS(qdev_get_parent_bus(DEVICE(s)));
     DeviceState *controller = bus->qbus.parent;
+    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    bool powered = s->vin && ktz_hwen(s);
     bool held = object_property_get_bool(OBJECT(controller), "bus-held",
                                          &error_abort);
 
@@ -248,10 +259,11 @@ static int ktz_post_load(void *opaque, int version)
         (!s->pointer_valid && s->pointer) ||
         (s->pointer_valid && !ktz_register(s->pointer) &&
          s->pointer != 0x06 && s->pointer != 0x09) ||
-        (s->ready_at < -1) ||
-        (s->ready_at >= 0 && s->ready_at >
-         qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + KTZ_POWERUP_NS) ||
-        ((s->vin && ktz_hwen(s)) != (s->ready_at >= 0)) ||
+        now < 0 || s->ready_at < -1 ||
+        (s->ready_at > now && s->ready_at - now > KTZ_POWERUP_NS) ||
+        (!powered && s->ready_at != -1) ||
+        (powered && s->ready_at == -1 &&
+         now <= INT64_MAX - KTZ_POWERUP_NS) ||
         (!held && (s->phase != KTZ_IDLE || bus->saved_address != 0xff)) ||
         (held && bus->saved_address != KTZ_ADDRESS)) {
         goto bad;
@@ -268,7 +280,7 @@ static int ktz_post_load(void *opaque, int version)
             goto bad;
         }
     }
-    if (!s->vin || !ktz_hwen(s)) {
+    if (!ktz_ready(s)) {
         if (s->lsb != 7 || s->msb != 0xff || s->enable != 0x3f ||
             s->brightness != 2047 || s->phase != KTZ_IDLE ||
             s->pointer_valid || s->sent || s->read_consumed) {

@@ -2148,7 +2148,7 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
         }
     }
     if (s->geni_i2c_enabled || s->geni_spi) {
-        /* Wrapper 0/1 retain HS/console; wrapper 2 also serves optional SPI. */
+        /* Only wrapper 2 here; wrapper 0/1 are wired with HS/console below. */
         qdev_connect_gpio_out_named(DEVICE(&s->gcc), "reset", 26,
                                     tb371fc_geni_reset_sink(s, 2, NULL));
     }

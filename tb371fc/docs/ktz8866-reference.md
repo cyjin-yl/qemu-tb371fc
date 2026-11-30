@@ -69,7 +69,9 @@ internal pulldown. Changing to an alternate function or dropping OE
 therefore removes HWEN as well as writing the latch low.
 
 The slave acknowledges its address only after VIN, qualified HWEN and
-the 150-microsecond deadline. An acknowledged address cannot complete
+the 150-microsecond deadline. If virtual time cannot represent the full
+interval, the endpoint remains unavailable (ready-at-ns = -1) instead of
+overflowing or shortening the wait. An acknowledged address cannot complete
 a payload command: GENI remains active until each byte reaches the slave
 callback at its clock-derived deadline. FIFO padding is not transmitted.
 DMA completion follows successful memory translation, byte reads/writes

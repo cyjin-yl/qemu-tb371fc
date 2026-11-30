@@ -351,16 +351,18 @@ def run(args, out, report):
             check('translated-dma-and-unmapped-iova-rejection', se=se, sid=sid)
 
         # Actual master block reset is distinct from external KTZ power reset.
-        write(r, 5, b'\x04\x05')
-        start_write(r, 5, b'\x05\x22')
-        before = state(r, 5)
-        absolute(r, GCC_BASE + 0x17000, 1)
-        absolute(r, GCC_BASE + 0x17000, 0)
-        r.qt('clock_step 1000000')
-        assert state(r, 5) == before
-        assert not r.read(5, M_STATUS) & DONE
-        configure(r, 5)
-        check('qup-reset-cancels-pending-transfer-without-resetting-external-chip')
+        for se, bcr in ((5, 0x17000), (11, 0x18000)):
+            write(r, se, b'\x04\x05')
+            start_write(r, se, b'\x05\x22')
+            before = state(r, se)
+            absolute(r, GCC_BASE + bcr, 1)
+            absolute(r, GCC_BASE + bcr, 0)
+            r.qt('clock_step 1000000')
+            assert state(r, se) == before
+            assert not r.read(se, M_STATUS) & DONE
+            configure(r, se)
+            check('qup-reset-cancels-pending-transfer-without-resetting-external-chip',
+                  se=se, geni_i2c_enabled=False)
 
         for se in SE_IDS:
             write(r, se, b'\x04\x00')
@@ -432,6 +434,21 @@ def run(args, out, report):
             start_write(r, se, b'\x04\x00')
             finish(r, se, failure=NACK)
         check('default-off-keeps-existing-empty-bus-profile')
+    finally:
+        r.close()
+    r = fixture('time-boundary')
+    try:
+        initialize(r)
+        r.qt(f'clock_set {(1 << 63) - 100001}')
+        gpio(r)
+        for se in SE_IDS:
+            assert endpoint(r, se, 'hwen-high')
+            assert endpoint(r, se, 'ready-at-ns') == -1
+            assert not endpoint(r, se, 'i2c-ready')
+            start_write(r, se, b'\x04\x00')
+            finish(r, se, failure=NACK)
+            clear(r, se)
+        check('unrepresentable-startup-interval-fails-closed-without-overflow')
     finally:
         r.close()
     report['cleanup'] = verify_i2c_cleanup(out, fixtures)
