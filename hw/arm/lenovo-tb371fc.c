@@ -222,6 +222,7 @@ struct TB371FCMachineState {
     bool geni_i2c_native_se4;
     bool mm8013_reference;
     bool ktz8866_reference;
+    bool ps5169_reference;
     DeviceState *ktz8866[2];
     DeviceState *geni_spi;
     bool geni_spi_reference;
@@ -1927,7 +1928,8 @@ static bool tb371fc_i2c_instance_enabled(TB371FCMachineState *s,
                                          const QcomGeniI2CInstance *inst)
 {
     return s->geni_i2c_enabled || (s->mm8013_reference && inst->id == 3) ||
-           (s->ktz8866_reference && (inst->id == 5 || inst->id == 11));
+           (s->ktz8866_reference && (inst->id == 5 || inst->id == 11)) ||
+           (s->ps5169_reference && inst->id == 9);
 }
 
 static unsigned tb371fc_geni_i2c_instance_count(TB371FCMachineState *s)
@@ -1957,9 +1959,11 @@ static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
         qdev_prop_set_bit(dev, "native-se4-topology", s->geni_i2c_native_se4);
         qdev_prop_set_bit(dev, "enabled-reference", tb371fc_i2c_instance_enabled(s, inst));
         bool ktz = s->ktz8866_reference && (inst->id == 5 || inst->id == 11);
+        bool ps = s->ps5169_reference && inst->id == 9;
         qdev_prop_set_bit(dev, "data-reference",
-                          (s->mm8013_reference && inst->id == 3) || ktz);
+                          (s->mm8013_reference && inst->id == 3) || ktz || ps);
         qdev_prop_set_bit(dev, "ktz8866-reference", ktz);
+        qdev_prop_set_bit(dev, "ps5169-reference", ps);
     }
 }
 
@@ -2059,10 +2063,12 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
     bool spi = wrapper == 2 && s->geni_spi;
 
     if (!s->geni_i2c_enabled && !(s->mm8013_reference && wrapper == 0) &&
-        !(s->ktz8866_reference && wrapper <= 1) && !spi) {
+        !(s->ktz8866_reference && wrapper <= 1) &&
+        !(s->ps5169_reference && wrapper == 1) && !spi) {
         return legacy ? qdev_get_gpio_in_named(legacy, "reset", 0) : NULL;
     }
-    if (s->geni_i2c_enabled || s->mm8013_reference || s->ktz8866_reference) {
+    if (s->geni_i2c_enabled || s->mm8013_reference ||
+        s->ktz8866_reference || s->ps5169_reference) {
         for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
             const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
             count += inst->wrapper == wrapper && tb371fc_i2c_instance_enabled(s, inst);
@@ -2079,7 +2085,8 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
         qdev_connect_gpio_out(splitter, output++,
                               qdev_get_gpio_in_named(legacy, "reset", 0));
     }
-    if (s->geni_i2c_enabled || s->mm8013_reference || s->ktz8866_reference) {
+    if (s->geni_i2c_enabled || s->mm8013_reference ||
+        s->ktz8866_reference || s->ps5169_reference) {
         for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
             const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
             if (inst->wrapper == wrapper && tb371fc_i2c_instance_enabled(s, inst)) {
@@ -2109,7 +2116,8 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
         qdev_connect_clock_in(dev, "s-ahb",
             qdev_get_clock_out(DEVICE(&s->gcc), inst->s_ahb_clock));
         if ((s->mm8013_reference && inst->id == 3) ||
-            (s->ktz8866_reference && (inst->id == 5 || inst->id == 11))) {
+            (s->ktz8866_reference && (inst->id == 5 || inst->id == 11)) ||
+            (s->ps5169_reference && inst->id == 9)) {
             /* SE-DMA uses each QUP wrapper's SID, not the separate GPI SID. */
             uint32_t sid = inst->wrapper == 1 ? 0x43 : 0x5a3;
             object_property_set_link(OBJECT(dev), "dma-memory",
@@ -2120,6 +2128,12 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
             I2CSlave *gauge = i2c_slave_new("mm8013-reference", 0x55);
             object_property_add_child(OBJECT(s), "mm8013", OBJECT(gauge));
             i2c_slave_realize_and_unref(gauge,
+                I2C_BUS(qdev_get_child_bus(dev, "i2c")), &error_fatal);
+        }
+        if (s->ps5169_reference && inst->id == 9) {
+            I2CSlave *redriver = i2c_slave_new("ps5169-reference", 0x28);
+            object_property_add_child(OBJECT(s), "ps5169", OBJECT(redriver));
+            i2c_slave_realize_and_unref(redriver,
                 I2C_BUS(qdev_get_child_bus(dev, "i2c")), &error_fatal);
         }
         if (s->ktz8866_reference && (inst->id == 5 || inst->id == 11)) {
@@ -2275,7 +2289,8 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
         qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 135), 1);
         qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 136), 1);
     }
-    if (s->geni_i2c_enabled || s->mm8013_reference || s->ktz8866_reference) {
+    if (s->geni_i2c_enabled || s->mm8013_reference ||
+        s->ktz8866_reference || s->ps5169_reference) {
         for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
             const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
 
@@ -4046,6 +4061,21 @@ static void tb371fc_set_mm8013_reference(Object *obj, bool value, Error **errp)
     s->mm8013_reference = value;
 }
 
+static bool tb371fc_get_ps5169_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->ps5169_reference;
+}
+
+static void tb371fc_set_ps5169_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+    if (s->xo) {
+        error_setg(errp, "ps5169-reference is fixed after machine creation");
+        return;
+    }
+    s->ps5169_reference = value;
+}
+
 static bool tb371fc_get_ktz8866_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->ktz8866_reference;
@@ -4696,6 +4726,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         tb371fc_get_mm8013_reference, tb371fc_set_mm8013_reference);
     object_class_property_set_description(oc, "mm8013-reference",
         "Explicit SE3 I2C word endpoint, unknown battery ID and optional raw samples (default off)");
+    object_class_property_add_bool(oc, "ps5169-reference",
+        tb371fc_get_ps5169_reference, tb371fc_set_ps5169_reference);
+    object_class_property_set_description(oc, "ps5169-reference",
+        "SE9 PS5169 digital endpoint (default off); explicit handoff-file "
+        "and firmware-powered globals required for acknowledgments");
     object_class_property_add_bool(oc, "ktz8866-reference",
         tb371fc_get_ktz8866_reference, tb371fc_set_ktz8866_reference);
     object_class_property_set_description(oc, "ktz8866-reference",
