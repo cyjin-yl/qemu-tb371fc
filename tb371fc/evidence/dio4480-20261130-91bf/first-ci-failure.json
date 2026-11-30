@@ -1,0 +1,34 @@
+{
+  "schema": "tb371fc-dio4480-first-ci-failure-v1",
+  "source_commit": "73ead413a6e92d468abdb98464529aaee4ea1bdf",
+  "run_id": 46350336700,
+  "job_id": 141622162237,
+  "run_url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46350336700",
+  "artifact_id": 15346396152,
+  "artifact_url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46350336700/artifacts/15346396152",
+  "artifact_zip_ci_reported_bytes": 31976056,
+  "artifact_zip_ci_reported_sha256": "f4599aa2ce4877d27d9e77ba616eed161a41e83f50f1cbfa4ee2c35704bebda4",
+  "artifact_zip_locally_downloaded": false,
+  "artifact_zip_locally_hashed": false,
+  "full_job_log_retained_locally": false,
+  "excerpt_source": "decoded GitHub Actions job log retrieved by GitHub connector",
+  "excerpt_line_range_1_based": [
+    2895,
+    2902
+  ],
+  "job_log_line_count": 3048,
+  "reported_result": {
+    "passed": false,
+    "check_count": 3,
+    "elapsed_seconds": 0.519955,
+    "failure": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_dio4480_reference.py\", line 592, in main\n    run(args, out, report)\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_dio4480_reference.py\", line 290, in run\n    assert read(r, 5, 2, failure=FAILURE | GP0, accepted=1) == b'\\x60'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_dio4480_reference.py\", line 170, in read\n    data = drain(r, count, complete=not failure)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_dio4480_reference.py\", line 138, in drain\n    assert status & 0xffffff == (count + 3) // 4, hex(status)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 0x0\n"
+  },
+  "classification": "Fixture treated an aborted partial RX FIFO tail as a readable successful tail word. No RX_LAST is set on the error path; RX_FIFO_STATUS correctly reports zero complete words.",
+  "fix_commit": "db346f41f1508a4f46e9d82db88eb7fab6fe9027",
+  "production_changed_by_fix": false,
+  "excerpt": {
+    "path": "/work/continue-91bf/dio-ci-failed01.log",
+    "bytes": 1580,
+    "sha256": "e6c2c2347ad8237f751f0f4771467fb297a9c04f7b52f17ddde8b0e61df5d66a"
+  }
+}
