@@ -573,6 +573,91 @@ static AdrenoIR3Status cat1(AdrenoIR3State *s, uint64_t word)
     return ADRENO_IR3_RUNNING;
 }
 
+bool adreno_ir3_bind_varyings(AdrenoIR3State *s,
+                              const AdrenoIR3Varying *varyings,
+                              const uint8_t *valid, size_t count)
+{
+    /* The supported immediate form is a non-negative signed 11-bit index. */
+    if (!s || !varyings || !count || count > 1024 || s->executed ||
+        s->status != ADRENO_IR3_RUNNING) {
+        return false;
+    }
+    s->varyings = varyings;
+    s->varying_valid = valid;
+    s->varying_count = count;
+    s->varying_inputs_released = false;
+    s->varying_components_read = 0;
+    return true;
+}
+
+/*
+ * Mesa ir3-cat2.xml: opcode 57, bit 50 = 0 is BARY.F; bit 47 is EI.
+ * SRC1 is the input slot, with its own repeat increment. SRC2 is an I/J
+ * register pair. Snapshot the pair before any destination can overwrite it,
+ * including the captured last instruction "bary.f (ei)r0.x,7,r0.x".
+ */
+static AdrenoIR3Status bary_f(AdrenoIR3State *s, uint64_t word)
+{
+    unsigned repeat = field(word, 40, 2);
+    unsigned input = field(word, 0, 16);
+    unsigned coord = field(word, 16, 16);
+    uint32_t ibits, jbits;
+
+    if (!field(word, 52, 1) || field(word, 46, 1) ||
+        field(word, 48, 3) || (input & ~0x3ffU) != 0x2000U ||
+        coord > 254 || (repeat && field(word, 51, 1))) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (!s->varyings || !s->varying_count || s->varying_inputs_released) {
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    if (!adreno_ir3_reg_read(s, coord, false, &ibits) ||
+        !adreno_ir3_reg_read(s, coord + 1, false, &jbits)) {
+        return ADRENO_IR3_BAD_REGISTER;
+    }
+    if (!supported_float(ibits, false) || !supported_float(jbits, false)) {
+        return ADRENO_IR3_NUMERIC_RANGE;
+    }
+    double iweight = bits_float(ibits), jweight = bits_float(jbits);
+    for (unsigned i = 0; i <= repeat; i++) {
+        unsigned slot = (input & 0x3ffU) + (field(word, 43, 1) ? i : 0);
+        if (slot >= s->varying_count ||
+            (s->varying_valid && !s->varying_valid[slot])) {
+            return ADRENO_IR3_BAD_MEMORY;
+        }
+        const uint32_t *v = s->varyings[slot].vertex;
+        if (!supported_float(v[0], false) || !supported_float(v[1], false) ||
+            !supported_float(v[2], false)) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        /*
+         * Bounded affine interpolation of already corrected barycentrics.
+         * This numerical model is checked against the captured finite-F32
+         * corpus; it is not a claim about the silicon's internal accumulator.
+         * SAT is ineffective on A6xx BARY.F (Mesa instr-a3xx.h).
+         */
+        double a = bits_float(v[0]), b = bits_float(v[1]), c = bits_float(v[2]);
+        double interpolated = a + iweight * (b - a) + jweight * (c - a);
+        if (!isfinite(interpolated) ||
+            interpolated < -FLT_MAX || interpolated > FLT_MAX) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        uint32_t result = float_bits((float)interpolated);
+        if (!supported_float(result, false)) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        if (!adreno_ir3_reg_write(s, field(word, 32, 8) + i, false, result)) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
+        s->varying_components_read++;
+    }
+    /* step() commits the entire repeated operation, including EI, atomically. */
+    if (field(word, 47, 1)) {
+        s->varying_inputs_released = true;
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
 static bool cat2_unary(unsigned op)
 {
     return op == 4 || op == 6 || (op >= 9 && op <= 13) ||
@@ -608,6 +693,9 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word)
     unsigned kind = is_float ? MOD_FLOAT :
                     (op >= 28 && op <= 31) || (op >= 51) ? MOD_BITS : MOD_SIGNED;
 
+    if (op == 57) {
+        return bary_f(s, word);
+    }
     if (!cat2_supported(op) || field(word, 47, 1) ||
         ((op == 5 || op == 20 || op == 21) && condition > 5)) {
         return ADRENO_IR3_UNSUPPORTED;
