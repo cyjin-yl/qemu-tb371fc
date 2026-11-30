@@ -704,7 +704,7 @@ static int gmu_post_load(void *opaque, int version)
     return 0;
 }
 
-static int gmu_migration_allowed(void *opaque, Error **errp)
+static bool gmu_migration_allowed(void *opaque, Error **errp)
 {
     TB371FCGMUState *s = opaque;
 
@@ -712,9 +712,9 @@ static int gmu_migration_allowed(void *opaque, Error **errp)
         error_setg(errp, TYPE_TB371FC_GMU
                    ": gmu-rpmh-config-reference has no migration "
                    "or snapshot contract");
-        return -EINVAL;
+        return false;
     }
-    return 0;
+    return true;
 }
 
 void tb371fc_gmu_set_rpmh_config_reference(DeviceState *dev, bool enabled)
