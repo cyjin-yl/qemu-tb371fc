@@ -1,0 +1,16 @@
+{
+  "source_commit": "73ead413a6e92d468abdb98464529aaee4ea1bdf",
+  "source_tree": "1692e0bfa92830eaf7e3f209e74e89514efd9178",
+  "binary_sha256": "adda7c30b38b3858dd798c717488ebf277d7a26fa4137dfdbc0d12751c64cf88",
+  "bytes": 70581032,
+  "source_binary": "/work/continue-91bf/build/qemu-system-aarch64",
+  "archived_binary": "/work/continue-91bf/artifacts/qemu-system-aarch64-73ead413",
+  "archived_utc": "2026-11-30T04:11:20.415404+00:00",
+  "mode": "0o555",
+  "source_device": 60,
+  "source_inode": 21670224,
+  "archive_device": 60,
+  "archive_inode": 21670971,
+  "build_receipt": "/work/continue-91bf/build-dio-result.json",
+  "build_receipt_sha256": "5e66537c9ab49968c755852dbb3b3314d79d76888d3aa079f091a6524a47abd9"
+}

@@ -1,0 +1,37 @@
+{
+  "started": 1796011055.3091516,
+  "source": "73ead413a6e92d468abdb98464529aaee4ea1bdf",
+  "source_tree": "1692e0bfa92830eaf7e3f209e74e89514efd9178",
+  "source_repo": "/work/continue-91bf/run-repo",
+  "argv": [
+    "nice",
+    "-n",
+    "10",
+    "ionice",
+    "-c",
+    "2",
+    "-n",
+    "7",
+    "ninja",
+    "-C",
+    "/work/continue-91bf/build",
+    "-j2",
+    "qemu-system-aarch64"
+  ],
+  "previous_binary_sha256": "ddd50c108721ab7d3879cefc83a488cfc8f184f2dedcaaa470d217b511526b61",
+  "input_bundle_sha256": "ccbd4157850445b4ec1327c55b89ee89f8eb7ca475826f40fc92555c16fd4f84",
+  "fixture_sha256_before_build": "254cc0127e8ad826c214d38d50e670d70754a4bce7c35c7b3b40552c044cfebc",
+  "child_pid": 352690,
+  "exit_code": 0,
+  "child_reaped": true,
+  "finished": 1796011869.1605191,
+  "source_unchanged": true,
+  "log": {
+    "path": "/work/continue-91bf/build-dio.log",
+    "bytes": 112795,
+    "sha256": "a7f2427cd3efd2c612e355dbdf920dd7effcc2d8549d29a5634e09976b4a2b7b"
+  },
+  "binary": "/work/continue-91bf/build/qemu-system-aarch64",
+  "sha256": "adda7c30b38b3858dd798c717488ebf277d7a26fa4137dfdbc0d12751c64cf88",
+  "bytes": 70581032
+}

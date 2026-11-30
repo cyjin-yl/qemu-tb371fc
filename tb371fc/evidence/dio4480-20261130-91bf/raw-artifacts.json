@@ -1,0 +1,790 @@
+{
+  "schema": "tb371fc-dio4480-raw-artifacts-v1",
+  "storage_scope": "Original local artifacts remain in the CT102 qemu-tb371fc-dev /work volume. No migration stream, executable, media image, or CPU dump body is copied into this evidence directory.",
+  "local_artifacts": [
+    {
+      "path": "/work/continue-91bf/build-dio-result.json",
+      "bytes": 1142,
+      "sha256": "5e66537c9ab49968c755852dbb3b3314d79d76888d3aa079f091a6524a47abd9"
+    },
+    {
+      "path": "/work/continue-91bf/build-dio.log",
+      "bytes": 112795,
+      "sha256": "a7f2427cd3efd2c612e355dbdf920dd7effcc2d8549d29a5634e09976b4a2b7b"
+    },
+    {
+      "path": "/work/continue-91bf/native-dio-binary-archive.json",
+      "bytes": 721,
+      "sha256": "10386b8c914d502daac7b3cb196e797e6dda4ef3fed589536b19c21894cbe9e3"
+    },
+    {
+      "path": "/work/continue-91bf/dio-fixture-fix-db346f41.bundle",
+      "bytes": 1957,
+      "sha256": "0f8e20ab97a0c88439469c2344faca79a77f8e53fa8d99d2b567b2c1d0bffa80"
+    },
+    {
+      "path": "/work/continue-91bf/dio-fixture-fix-db346f41.json",
+      "bytes": 1320,
+      "sha256": "e76d9dc8107b794a46f2ff8ae31c7a658651f3e48f87d9801b191e49ab9cd5b1"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01-before.json",
+      "bytes": 1988,
+      "sha256": "7eb52a1fb4faea9518cc34f32090b1baf86250f509f61dac3af2ac51ff6edf25"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01-wrapper-result.json",
+      "bytes": 3516,
+      "sha256": "f8a76da1bc7775d36edd3ed07ddf9b4f9465a2d9b042342d16eb85412a5d66c3"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01.log",
+      "bytes": 82,
+      "sha256": "2ddb61620e30c2f5c2db7a3e3994407146a2df9ce707ace9355c0c2fb7602047"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/aborted-hidden-rx-tail.mig",
+      "bytes": 3723068,
+      "sha256": "7662778bf6d0884a10515a8d08f757b4770c409f48fdd5efbc1838504df47104",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/active-rx-after-byte.mig",
+      "bytes": 3729206,
+      "sha256": "fc3fa1acdd3deb5264249623086e2329bef97b2dd1a31820f482ca647d83ac58",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/active-tx-after-pointer.mig",
+      "bytes": 3729206,
+      "sha256": "8b5cfe63f44a4203f77a3893b297e9085382947dd6e2d53c9b61e3f3a7b2c1f2",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/error-target/child.json",
+      "bytes": 100,
+      "sha256": "41d435659b267f1a0525d4331cfccd84efe80616dca246397258c7abe2665a72"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/error-target/cleanup.json",
+      "bytes": 6091,
+      "sha256": "f628ebcbeb54dd01c42bf460b9a1054e95c6da4ae73744a77467314a9aa9c1f3"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/error-target/command.json",
+      "bytes": 589,
+      "sha256": "51b123e2fe32ce23dccadb7ec6a82d3683afe7609bfbbc75c6d88002ee6e4b22"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/error-target/protocol.jsonl",
+      "bytes": 180211,
+      "sha256": "66351593bf1bc61b8191b3d045138c8f6634c1131860a7927dffb51233c0625f"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/error-target/qemu.stderr",
+      "bytes": 658,
+      "sha256": "5f67ff7d990e6b5f7a8043ed4436c505d6608a671e2f2b7dee8359292c4489d0"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/error-target/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/error-target/qtest-server.log",
+      "bytes": 88337,
+      "sha256": "8e1e04b10b437c4b8a30941889f497e6c5c250e7944d4bfc0717d5be6b94be4a"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/held-pointer.mig",
+      "bytes": 3729206,
+      "sha256": "af634fcabb2faf43fa2d22f623437abfea8dfc7aea8c8ea5cf5f3aafcd422503",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/held-target/child.json",
+      "bytes": 100,
+      "sha256": "5adf35271968ec6d34648df5cf318144bed93407187f7007a4a913ad302bf728"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/held-target/cleanup.json",
+      "bytes": 1373,
+      "sha256": "e381a3d438bc80ee857bb9b626e5e2b9d8eb52ef293cef138e4a4819a61d132d"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/held-target/command.json",
+      "bytes": 588,
+      "sha256": "b8d5a15757f83ce15cac7152aac89fd629b872c0ec7ee3dbd561d4dba731a42a"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/held-target/protocol.jsonl",
+      "bytes": 17923,
+      "sha256": "42b7a7862d536fe6717c58591eefda21a08787dd3e8db011117014198c5188cd"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/held-target/qemu.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/held-target/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/held-target/qtest-server.log",
+      "bytes": 3749,
+      "sha256": "fe33844a02555c82d296d95fbb8eef409c5f0a4027af6f230fb34af25fd4ee5d"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/idle-one-past.mig",
+      "bytes": 3729206,
+      "sha256": "73dd68e847b8d5ed381390ed7fbc7ce4cc035d6fdffbd7ecef7c9750c0676fd3",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/idle-target/child.json",
+      "bytes": 100,
+      "sha256": "f6f3371ef97b9d33907677d7f1c9d50bfc55e78f9ff1af8acab2d4b0c1b42e0b"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/idle-target/cleanup.json",
+      "bytes": 1377,
+      "sha256": "f25b64ce286508c72b60052a22f1354ff23864dd46295ed92b89c51f94817380"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/idle-target/command.json",
+      "bytes": 588,
+      "sha256": "60072865cbf89a85c054b7b1d0f1817b7b790c056c257f0db2e48fddd1b5d4fb"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/idle-target/protocol.jsonl",
+      "bytes": 27191,
+      "sha256": "c0f52ed1dddbc331abb3c757d23414d9cb704400cc5b9d6703b2295d1b3c876e"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/idle-target/qemu.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/idle-target/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/idle-target/qtest-server.log",
+      "bytes": 9449,
+      "sha256": "10008feaacf1b7d2ac97e7d1f3edf8e2270ad274696b78474ea9c2ef0724b19d"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/off/child.json",
+      "bytes": 100,
+      "sha256": "843f3f70fd4f9e4f00214eeeb571dbfeb4c1080e9cdec7e1baa986f4c5960dff"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/off/cleanup.json",
+      "bytes": 1371,
+      "sha256": "b27cc9f12d77d9b939ef3f9622032014607c3cb515823821cffbe69b46bef61a"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/off/command.json",
+      "bytes": 553,
+      "sha256": "df849803e78161c6a611894f2397d59ef7751da3056a123c039d592421df782d"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/off/protocol.jsonl",
+      "bytes": 8013,
+      "sha256": "632af948731f743617d052cd1ae5bf8fcef7ed854b71d7cec65263172c0ce18f"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/off/qemu.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/off/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/off/qtest-server.log",
+      "bytes": 4325,
+      "sha256": "6368474ad63efcd0390da6cc1870d1c7df5756a61ae0467a2360d8410f671349"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/power-interrupted-unfed-tx.mig",
+      "bytes": 3729206,
+      "sha256": "776e40cc26229832aae236b86a3f111fd363334503d8597c44d516444c8c1587",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/power-target/child.json",
+      "bytes": 100,
+      "sha256": "a0a9fbde5e50b49f27d1a923077b912807b567485e323e8242f7f67706be331a"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/power-target/cleanup.json",
+      "bytes": 1373,
+      "sha256": "e2b4a31d1f8ca6780d779e606b2b47a8c4c5c8a439de56cc1e2176ec0568c486"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/power-target/command.json",
+      "bytes": 589,
+      "sha256": "f24982ebd82431ae3d027c3ee1798074721c3179079d84dba916be9f42bfda25"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/power-target/protocol.jsonl",
+      "bytes": 13676,
+      "sha256": "fd8d8affbf4adde2334cfced7f3a6ce89e4ba0474de40b51f586134f57b27bbb"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/power-target/qemu.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/power-target/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/power-target/qtest-server.log",
+      "bytes": 4343,
+      "sha256": "445d83f7b3fe23c0402853793805b26bd374b8b2c976177f445155288edd2dba"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/profile-mismatch/child.json",
+      "bytes": 100,
+      "sha256": "8f5479013a782df57a6f32370cab05c22408aa40b68f73d8ada37507f7dbddba"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/profile-mismatch/cleanup.json",
+      "bytes": 1485,
+      "sha256": "df82565d411d746e32757ddf654deeca7bf54135ca48b8e34fb77dc0c36b8315"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/profile-mismatch/command.json",
+      "bytes": 592,
+      "sha256": "d1b32a4ecb77eaf276bf30afe038d7ebffef987fd227d3239630602579823e67"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/profile-mismatch/protocol.jsonl",
+      "bytes": 2199,
+      "sha256": "e0fd11a9193df8b283a5801825a15f2b9967adf92845ada17aa79a3b0cd965f9"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/profile-mismatch/qemu.stderr",
+      "bytes": 330,
+      "sha256": "c2a479256d4499015cbe0187613692cf4065bd5601e01970ee17c2da4420a6d9"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/profile-mismatch/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/profile-mismatch/qtest-server.log",
+      "bytes": 77,
+      "sha256": "c43c8f1397d7efa6ea2560a6520534a09b99f789ea682d71acf1b1a343f8a543"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/result.json",
+      "bytes": 39263,
+      "sha256": "30f51852909bfbbfa78458f009ab25c5bc4f328dce0b2cdd8b0aa00a18c82a18"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/rx-target/child.json",
+      "bytes": 100,
+      "sha256": "88958f97532ac631b4e77dd4d653676ade3d5c23bf4c89fcb4a067e08cc78dcc"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/rx-target/cleanup.json",
+      "bytes": 1373,
+      "sha256": "f36be9a8e55c136dcdba13fe696c413a70a7dfd2678819e4464a4a00ef83b225"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/rx-target/command.json",
+      "bytes": 586,
+      "sha256": "12cb7ef81441abe4567d268cd40ed875d1f2b8e611b40fc9cf347a2a3057a10c"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/rx-target/protocol.jsonl",
+      "bytes": 16537,
+      "sha256": "1b82da3dde034134b41ab3bd26a5368ea2f249c2474368c7f93c37b859231fc7"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/rx-target/qemu.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/rx-target/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/rx-target/qtest-server.log",
+      "bytes": 2238,
+      "sha256": "3a86815acae02f97e488720f5c00544cf325fb30a3cd8722085de0880d67a542"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/source/child.json",
+      "bytes": 100,
+      "sha256": "51b950e26647d132078e13016c8f2212c21eeae561f49c54f4d28f4fb0fe1b34"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/source/cleanup.json",
+      "bytes": 4238,
+      "sha256": "cb95a14be1dd42e3e15659fa08bbc23cf95bbc498553f3f6b11fdac3d51b3703"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/source/command.json",
+      "bytes": 557,
+      "sha256": "aa4af2aa02f3f5ef89d61ea00b13a7ba948df776de312d5e433d5195beb53745"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/source/protocol.jsonl",
+      "bytes": 101872,
+      "sha256": "3426c44d1da3e3f556e394508412a55713b0b8f9b443e42d660ff0ac0078c080"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/source/qemu.stderr",
+      "bytes": 136,
+      "sha256": "5024a407cbad5fa9511f9c75cbc9e44b84669f234bc8c473bace48a0e31981c3"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/source/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/source/qtest-server.log",
+      "bytes": 52737,
+      "sha256": "eb8994a984e4644bea38537c15c7695f2ded6ad95307ba6170cbc5b59da0a130"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/tx-target/child.json",
+      "bytes": 100,
+      "sha256": "d94fc7369bba38d60ea48ab824ff46cbe0dffe3b325c92919e7ec2ce9d5e36fe"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/tx-target/cleanup.json",
+      "bytes": 1373,
+      "sha256": "fb409b4269fbdcd5ffd54e0404d6214d8052a3ab44c7499ca5f8cb8b305ca4ec"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/tx-target/command.json",
+      "bytes": 586,
+      "sha256": "1f2861346dcf8d21c931aecf3e9b9ab8fe2d57f106edd3019495752779792e9d"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/tx-target/protocol.jsonl",
+      "bytes": 16749,
+      "sha256": "aeb4fa18d07468f67fc933a849f1eb08554ca5625291ae597404ff135f42209c"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/tx-target/qemu.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/tx-target/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-qtest-01/tx-target/qtest-server.log",
+      "bytes": 2589,
+      "sha256": "1499f99279b42d6b0620aa6e1c3d07c62fabe11772a4bfb972620584682a98c3"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01-before.json",
+      "bytes": 1997,
+      "sha256": "7ccb2c41051a1c66d1cc0f3271337b535a36cbb1fd75cd0761c8d822af4134c7"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01-wrapper-result.json",
+      "bytes": 3542,
+      "sha256": "68ca0b4d96cfdc043b074601922245f6c0ddcfb20c4358b877133dbe95bd6af9"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01.log",
+      "bytes": 81,
+      "sha256": "88521169343238a91f36e3da16c260eb8f138fa648bf195d5619f0dc12045e9a"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/active-target/child.json",
+      "bytes": 100,
+      "sha256": "3736d30264967b7e4e7b0b0388a2f7b0500f117bbbcbd2d3cfef310fbb0b78f7"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/active-target/cleanup.json",
+      "bytes": 1369,
+      "sha256": "291feddf72aaaba873164928e8f9f5588c1818986b792106851107045a7ef5f4"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/active-target/command.json",
+      "bytes": 599,
+      "sha256": "943a5d10aed0b9a2c69126ca48130b7497bab94a12f21d59c5f29a48ba8f45ad"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/active-target/protocol.jsonl",
+      "bytes": 6739,
+      "sha256": "4d07a55cc02c539d9cb4221cd250d1585c27c6e3c3c9c7b1fd643c0ce1943b50"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/active-target/qemu.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/active-target/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/active-target/qtest-server.log",
+      "bytes": 458,
+      "sha256": "7a47febb25acef5c21d11c6971688be588fb3485993867b93762b3488bf43e41"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/ktz-active.mig",
+      "bytes": 3731199,
+      "sha256": "713bf7a1a765b42783e8bf26ba645fd7e721c4b5701ecd400fb5ce32dd02e3e3",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/ktz-idle.mig",
+      "bytes": 3731199,
+      "sha256": "0b416d7e539d3cf0033a950d27e807dde15a3d3bbe434c007e491fdabb87c650",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/off/child.json",
+      "bytes": 100,
+      "sha256": "0168ac4025270c19ce500e53f5261e9ddfd8d515a34a7b5ea680d3f3b67f0416"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/off/cleanup.json",
+      "bytes": 1375,
+      "sha256": "9f3b30b4b096e94349321a53fe57cd51bfe98714872451345583a124b05585b8"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/off/command.json",
+      "bytes": 562,
+      "sha256": "02f4aa55722597f569efdda0d9fbc094e6f943330a9604267f96d34e6c8582d3"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/off/protocol.jsonl",
+      "bytes": 13577,
+      "sha256": "e7c9822b99b177d387ff0794af4dec40775bfe648ac226c38e72f719c6b69075"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/off/qemu.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/off/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/off/qtest-server.log",
+      "bytes": 8430,
+      "sha256": "6e4a4a8e5504233d68dc7da5a21a05d1bfb2052125dfdcb3ee05e6a90d41c6b5"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/result.json",
+      "bytes": 18437,
+      "sha256": "9820e7b2cb323701c7e8657351514575e8f23534344a848278ee424ac002461d"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/source/child.json",
+      "bytes": 100,
+      "sha256": "ec44f620796c50fb0fafce426d2c19797f40412fa8d88c68d8371ebde267dda3"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/source/cleanup.json",
+      "bytes": 5756,
+      "sha256": "850ae794e72d7419db3ab79066c79e8616434ada6a927c027331fb76864a660f"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/source/command.json",
+      "bytes": 566,
+      "sha256": "8c8efa823c7b5b0d64eda3649263e18ed21924c45a396ee99d7776ccafdfcbbc"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/source/protocol.jsonl",
+      "bytes": 213392,
+      "sha256": "b8258dfc79c303fc5ffe7de1d842c7dfa43c6b419b5197e30cd429df129ed79b"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/source/qemu.stderr",
+      "bytes": 373,
+      "sha256": "f7d7b07b726fbdf3fc716a0e0aaaec81a52d51891e7c2c31a53afcdb9e4f4407"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/source/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/source/qtest-server.log",
+      "bytes": 122578,
+      "sha256": "0e579dcd29fbbfc316c47129cd402e8f2881dfd669f1d5932b9a6331d531ca3b"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/target/child.json",
+      "bytes": 100,
+      "sha256": "49e759d29fd4a81da14c2b1dbc07f377972fa03b22e314463d145c8621809f18"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/target/cleanup.json",
+      "bytes": 1377,
+      "sha256": "56618fdd46ba46c13b6bfd40b5cbb55cd5ef40316eeb1d9566b88fdbbafadad1"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/target/command.json",
+      "bytes": 592,
+      "sha256": "f68edeeecf82ef3fc660cad48b23af71ba8197fa57859b0d0ea6ecb6202969f9"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/target/protocol.jsonl",
+      "bytes": 26886,
+      "sha256": "e9c2bb5e2f36bfde36c4541eed3e39720ac7ed98286a1a0d780818c11722ff54"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/target/qemu.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/target/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/target/qtest-server.log",
+      "bytes": 8644,
+      "sha256": "d5904856b30c090e000d52bfc77edca7a4fff87cab4c32307c7de15c01433bad"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/time-boundary/child.json",
+      "bytes": 100,
+      "sha256": "e24dc33d4b5736fffd08e2c497da54301cc193b51cd1308f0dd1cba8484eabbb"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/time-boundary/cleanup.json",
+      "bytes": 1378,
+      "sha256": "9c3a336985d13b9c839c1ba33cf90f4f59f603fb93bc4c769ed343345f28e1a6"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/time-boundary/command.json",
+      "bytes": 573,
+      "sha256": "8b37e24ff40c36a31fd9312a4bb2df2d9528983648f915af5035a3a6953492d1"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/time-boundary/protocol.jsonl",
+      "bytes": 14503,
+      "sha256": "02d1d90560537dbb3a85fb3b3203120aa84ed043d24625d24b30ded1a46a792d"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/time-boundary/qemu.stderr",
+      "bytes": 126,
+      "sha256": "00da77f1bc9512347622634de1d2ea4e077d85d9bb124e1123b4da6e0a34e273"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/time-boundary/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ktz-regression-01/time-boundary/qtest-server.log",
+      "bytes": 8965,
+      "sha256": "817a97cea75586c49a9fbb7c29aa367ff65c5533f7d51c50b3bf52d7c21d02d8"
+    },
+    {
+      "path": "/work/continue-91bf/dio-ci-failed01.log",
+      "bytes": 1580,
+      "sha256": "e6c2c2347ad8237f751f0f4771467fb297a9c04f7b52f17ddde8b0e61df5d66a",
+      "scope": "Preserved CI failure excerpt and its provenance; not a complete CI log or artifact ZIP."
+    },
+    {
+      "path": "/work/continue-91bf/dio-ci-failed01.json",
+      "bytes": 2323,
+      "sha256": "73f22f1a3e3facc57e328f73cc97ffcc7898cbd4db5de0726b612ff8bd4da378",
+      "scope": "Preserved CI failure excerpt and its provenance; not a complete CI log or artifact ZIP."
+    }
+  ],
+  "first_ci_failure": {
+    "run_id": 46350336700,
+    "job_id": 141622162237,
+    "artifact_id": 15346396152,
+    "run_url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46350336700",
+    "job_url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46350336700/job/141622162237",
+    "artifact_url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46350336700/artifacts/15346396152",
+    "artifact_zip": {
+      "bytes": 31976056,
+      "sha256": "f4599aa2ce4877d27d9e77ba616eed161a41e83f50f1cbfa4ee2c35704bebda4",
+      "identity_provenance": "Reported by the CI artifact upload log; not downloaded or locally content-verified.",
+      "locally_downloaded": false
+    },
+    "passed_checks_before_failure": 3,
+    "compiled_source_commit": "73ead413a6e92d468abdb98464529aaee4ea1bdf",
+    "original_fixture_sha256": "254cc0127e8ad826c214d38d50e670d70754a4bce7c35c7b3b40552c044cfebc",
+    "failed_operation": "read(r, 5, 2, failure=FAILURE | GP0, accepted=1)",
+    "failure": "The fixture expected a one-byte aborted RX FIFO tail to be visible as one word; RX_FIFO_STATUS was 0 because RX_LAST was not asserted.",
+    "correction_commit": "db346f41f1508a4f46e9d82db88eb7fab6fe9027",
+    "production_changed_for_correction": false,
+    "exact_failure_excerpt_pending": false,
+    "retained_excerpt": {
+      "path": "/work/continue-91bf/dio-ci-failed01.log",
+      "bytes": 1580,
+      "sha256": "e6c2c2347ad8237f751f0f4771467fb297a9c04f7b52f17ddde8b0e61df5d66a",
+      "scope": "Preserved CI failure excerpt and its provenance; not a complete CI log or artifact ZIP."
+    },
+    "excerpt_metadata": {
+      "path": "/work/continue-91bf/dio-ci-failed01.json",
+      "bytes": 2323,
+      "sha256": "73f22f1a3e3facc57e328f73cc97ffcc7898cbd4db5de0726b612ff8bd4da378",
+      "scope": "Preserved CI failure excerpt and its provenance; not a complete CI log or artifact ZIP."
+    },
+    "original_fixture_identity_provenance": "Digest of the test source at the CI source commit; the original CI excerpt did not independently record a pre-run test-file digest."
+  },
+  "native04_artifacts": [
+    {
+      "path": "/work/continue-91bf/native04/README.md",
+      "bytes": 3260,
+      "sha256": "c040d03a2e824062a07164aa1aeb71b088e56b360753ffe7e16e9ad26c4bd857",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/bind_build.py",
+      "bytes": 14267,
+      "sha256": "087e17478bb7eb68f8182f89e9cccdd5d78fa36af2f00e59974e7f704cd3c66b",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/binding-code-prepared.json",
+      "bytes": 872,
+      "sha256": "28aeba6d9b45612da26ee4f315082b0d0b4bef2a6d5f01997419d5c9bb7dfa05",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/binding-result.json",
+      "bytes": 8081,
+      "sha256": "09f25cdec5ce2fa88d02c3856c5c1e0602b2e1bc5bbc083cdb0e5c521edd3e4d",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/docker-argv.json",
+      "bytes": 1545,
+      "sha256": "dad0a81bc6542d2d4b5cfa9d73d591f5804cb2465bb33b36e1b4f0ae19dda63e",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/docker-command.sh",
+      "bytes": 1571,
+      "sha256": "0c19b732670a92b8c5e999a0b958675865037fcfda1a08210636eb2b71df26cd",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/input-preflight.json",
+      "bytes": 8333,
+      "sha256": "0844c171aece2405336de78b729eaeac5d2b257dcfac5b23698f37a49e62b150",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/observe.py",
+      "bytes": 15148,
+      "sha256": "46cb759cf5982d2b6f1776a428ac1b9e2b13ecc5324dfa8dc4cfcfd7691649f1",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/plan.json",
+      "bytes": 13806,
+      "sha256": "641e62a511aaa7ef50fccc613c37ade4e6cf40965a24fb8f4e95acb3f975228e",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/preflight.py",
+      "bytes": 15489,
+      "sha256": "ad688aa8bd64f96d689a9d25039576ccb4b9a3674baf32e3d1a5b2d9a51b9297",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/prepare.py",
+      "bytes": 16929,
+      "sha256": "044a50945176fed00153f8c5de2f80acd1b23871ac04385856054f5fe74d59fb",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/prepared-checks.json",
+      "bytes": 3008,
+      "sha256": "f82642cbb985588f58b8dae248536744d7b7ba0934c3acc300cd663ccca50daa",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/result.json",
+      "bytes": 56519,
+      "sha256": "c5955ed130c5ab946dde9669ac7a83ef0212284903e21accc9e609de9cbfcec1",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/runtime/mmio.log",
+      "bytes": 365,
+      "sha256": "ec3be3cd8eecc33f984d5a174d245b8337cc05080b20e74231554ffa2505f40e",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/runtime/qemu.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/runtime/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/runtime/qmp.jsonl",
+      "bytes": 81368,
+      "sha256": "7fb6e5b699fdbde1b4701b9af9339146e60be8e5c9fb550e6fe1e5ee683d1bf3",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/runtime/serial.log",
+      "bytes": 284920,
+      "sha256": "6ea1c61f2190d5b025730a2fae6478c82ad576605d7e30a562344bdea8ef85ff",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/seal.py",
+      "bytes": 9524,
+      "sha256": "c1de92d4501702460944abce0a1ee9539dfae95398afb8ad822c3bf9b9574643",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/sealed-plan.json",
+      "bytes": 27000,
+      "sha256": "81b74d3e21683305606c2575c70b833c2df3ded38655a001ea71e683ba3774f0",
+      "body_excluded_from_repository": true
+    },
+    {
+      "path": "/work/continue-91bf/native04/static-review.json",
+      "bytes": 4323,
+      "sha256": "1aa77ae1678d4158b7ee3e24ebcbe8c04e7522dff0885eb467f2f67bcd2b70bb",
+      "body_excluded_from_repository": true
+    }
+  ],
+  "native04_outcome": {
+    "stop_reason": "kernel-failure",
+    "guest_observation_wall_seconds": 128.6622296300484,
+    "first_kernel_failure": "[  119.283517] Internal error: synchronous external abort: 0000000096000010 [#1] PREEMPT SMP",
+    "guest_boot_success_claimed": false
+  }
+}

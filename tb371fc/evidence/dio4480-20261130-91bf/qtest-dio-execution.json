@@ -1,0 +1,114 @@
+{
+  "schema": "tb371fc-compiled-fixture-wrapper-v1",
+  "compiled_source_commit": "73ead413a6e92d468abdb98464529aaee4ea1bdf",
+  "compiled_source_tree": "1692e0bfa92830eaf7e3f209e74e89514efd9178",
+  "test_source_commit": "db346f41f1508a4f46e9d82db88eb7fab6fe9027",
+  "out": "/work/continue-91bf/dio-qtest-01",
+  "timeout_seconds": 900,
+  "started": true,
+  "child_waited": true,
+  "child_reaped": true,
+  "forced_cleanup": false,
+  "before": {
+    "fixture": {
+      "path": "/work/continue-91bf/dio-repo/tb371fc/tests/test_dio4480_reference.py",
+      "sha256": "af012b2403010308ab8667794aae7f28b1d9c84c7d7f5eff336aef0248e5ce05",
+      "bytes": 25902,
+      "stat": {
+        "device": 60,
+        "inode": 21638777,
+        "mtime_ns": 1796011749220394716,
+        "ctime_ns": 1796011749220394716,
+        "mode": "0o644"
+      }
+    },
+    "binary": {
+      "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-73ead413",
+      "sha256": "adda7c30b38b3858dd798c717488ebf277d7a26fa4137dfdbc0d12751c64cf88",
+      "bytes": 70581032,
+      "stat": {
+        "device": 60,
+        "inode": 21670971,
+        "mtime_ns": 1796011880357838892,
+        "ctime_ns": 1796011880359839005,
+        "mode": "0o555"
+      }
+    },
+    "build_receipt": {
+      "path": "/work/continue-91bf/build-dio-result.json",
+      "sha256": "5e66537c9ab49968c755852dbb3b3314d79d76888d3aa079f091a6524a47abd9",
+      "bytes": 1142,
+      "stat": {
+        "device": 60,
+        "inode": 21672458,
+        "mtime_ns": 1796011880072822713,
+        "ctime_ns": 1796011880072822713,
+        "mode": "0o644"
+      }
+    },
+    "archive_receipt": {
+      "path": "/work/continue-91bf/native-dio-binary-archive.json",
+      "sha256": "10386b8c914d502daac7b3cb196e797e6dda4ef3fed589536b19c21894cbe9e3",
+      "bytes": 721,
+      "stat": {
+        "device": 60,
+        "inode": 21669473,
+        "mtime_ns": 1796011880423842639,
+        "ctime_ns": 1796011880423842639,
+        "mode": "0o644"
+      }
+    }
+  },
+  "argv": [
+    "python3",
+    "-B",
+    "/work/continue-91bf/dio-repo/tb371fc/tests/test_dio4480_reference.py",
+    "--qemu",
+    "/work/continue-91bf/artifacts/qemu-system-aarch64-73ead413",
+    "--out",
+    "/work/continue-91bf/dio-qtest-01"
+  ],
+  "child_pid": 364977,
+  "exit_code": 0,
+  "after": {
+    "fixture": {
+      "path": "/work/continue-91bf/dio-repo/tb371fc/tests/test_dio4480_reference.py",
+      "sha256": "af012b2403010308ab8667794aae7f28b1d9c84c7d7f5eff336aef0248e5ce05",
+      "bytes": 25902,
+      "stat": {
+        "device": 60,
+        "inode": 21638777,
+        "mtime_ns": 1796011749220394716,
+        "ctime_ns": 1796011749220394716,
+        "mode": "0o644"
+      }
+    },
+    "binary": {
+      "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-73ead413",
+      "sha256": "adda7c30b38b3858dd798c717488ebf277d7a26fa4137dfdbc0d12751c64cf88",
+      "bytes": 70581032,
+      "stat": {
+        "device": 60,
+        "inode": 21670971,
+        "mtime_ns": 1796011880357838892,
+        "ctime_ns": 1796011880359839005,
+        "mode": "0o555"
+      }
+    }
+  },
+  "inputs_unchanged": true,
+  "fixture_result": {
+    "path": "/work/continue-91bf/dio-qtest-01/result.json",
+    "sha256": "30f51852909bfbbfa78458f009ab25c5bc4f328dce0b2cdd8b0aa00a18c82a18",
+    "bytes": 39263,
+    "stat": {
+      "device": 60,
+      "inode": 21673470,
+      "mtime_ns": 1796012335868696519,
+      "ctime_ns": 1796012335868696519,
+      "mode": "0o644"
+    }
+  },
+  "passed": true,
+  "elapsed_seconds": 18.796312481048517
+}

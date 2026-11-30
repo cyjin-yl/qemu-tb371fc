@@ -221,6 +221,7 @@ struct TB371FCMachineState {
     bool geni_i2c_native_se4;
     bool mm8013_reference;
     bool ktz8866_reference;
+    bool dio4480_reference;
     DeviceState *ktz8866[2];
     DeviceState *geni_spi;
     bool geni_spi_reference;
@@ -1916,7 +1917,8 @@ static bool tb371fc_i2c_instance_enabled(TB371FCMachineState *s,
                                          const QcomGeniI2CInstance *inst)
 {
     return s->geni_i2c_enabled || (s->mm8013_reference && inst->id == 3) ||
-           (s->ktz8866_reference && (inst->id == 5 || inst->id == 11));
+           (s->ktz8866_reference && (inst->id == 5 || inst->id == 11)) ||
+           (s->dio4480_reference && inst->id == 19);
 }
 
 static unsigned tb371fc_geni_i2c_instance_count(TB371FCMachineState *s)
@@ -1946,9 +1948,11 @@ static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
         qdev_prop_set_bit(dev, "native-se4-topology", s->geni_i2c_native_se4);
         qdev_prop_set_bit(dev, "enabled-reference", tb371fc_i2c_instance_enabled(s, inst));
         bool ktz = s->ktz8866_reference && (inst->id == 5 || inst->id == 11);
+        bool dio = s->dio4480_reference && inst->id == 19;
         qdev_prop_set_bit(dev, "data-reference",
-                          (s->mm8013_reference && inst->id == 3) || ktz);
+                          (s->mm8013_reference && inst->id == 3) || ktz || dio);
         qdev_prop_set_bit(dev, "ktz8866-reference", ktz);
+        qdev_prop_set_bit(dev, "dio4480-reference", dio);
     }
 }
 
@@ -2048,10 +2052,12 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
     bool spi = wrapper == 2 && s->geni_spi;
 
     if (!s->geni_i2c_enabled && !(s->mm8013_reference && wrapper == 0) &&
-        !(s->ktz8866_reference && wrapper <= 1) && !spi) {
+        !(s->ktz8866_reference && wrapper <= 1) &&
+        !(s->dio4480_reference && wrapper == 2) && !spi) {
         return legacy ? qdev_get_gpio_in_named(legacy, "reset", 0) : NULL;
     }
-    if (s->geni_i2c_enabled || s->mm8013_reference || s->ktz8866_reference) {
+    if (s->geni_i2c_enabled || s->mm8013_reference || s->ktz8866_reference ||
+        s->dio4480_reference) {
         for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
             const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
             count += inst->wrapper == wrapper && tb371fc_i2c_instance_enabled(s, inst);
@@ -2068,7 +2074,8 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
         qdev_connect_gpio_out(splitter, output++,
                               qdev_get_gpio_in_named(legacy, "reset", 0));
     }
-    if (s->geni_i2c_enabled || s->mm8013_reference || s->ktz8866_reference) {
+    if (s->geni_i2c_enabled || s->mm8013_reference || s->ktz8866_reference ||
+        s->dio4480_reference) {
         for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
             const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
             if (inst->wrapper == wrapper && tb371fc_i2c_instance_enabled(s, inst)) {
@@ -2098,9 +2105,11 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
         qdev_connect_clock_in(dev, "s-ahb",
             qdev_get_clock_out(DEVICE(&s->gcc), inst->s_ahb_clock));
         if ((s->mm8013_reference && inst->id == 3) ||
-            (s->ktz8866_reference && (inst->id == 5 || inst->id == 11))) {
+            (s->ktz8866_reference && (inst->id == 5 || inst->id == 11)) ||
+            (s->dio4480_reference && inst->id == 19)) {
             /* SE-DMA uses each QUP wrapper's SID, not the separate GPI SID. */
-            uint32_t sid = inst->wrapper == 1 ? 0x43 : 0x5a3;
+            uint32_t sid = inst->wrapper == 2 ? 0x63 :
+                           inst->wrapper == 1 ? 0x43 : 0x5a3;
             object_property_set_link(OBJECT(dev), "dma-memory",
                 OBJECT(arm_smmuv2_get_dma_mr(s->apps_smmu, sid)), &error_fatal);
         }
@@ -2121,6 +2130,15 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
                 I2C_BUS(qdev_get_child_bus(dev, "i2c")), &error_fatal);
             /* Explicit virtual VIN handoff, not an emulated analog supply. */
             qemu_set_irq(qdev_get_gpio_in_named(DEVICE(backlight), "vin", 0), 1);
+        }
+        if (s->dio4480_reference && inst->id == 19) {
+            I2CSlave *dio = i2c_slave_new("dio4480-reference", 0x42);
+            object_property_add_child(OBJECT(s), "dio4480", OBJECT(dio));
+            i2c_slave_realize_and_unref(dio,
+                I2C_BUS(qdev_get_child_bus(dev, "i2c")), &error_fatal);
+            /* Explicit VCC/ENN handoff assumptions; no invented TLMM wire. */
+            qemu_set_irq(qdev_get_gpio_in_named(DEVICE(dio), "vcc", 0), 1);
+            qemu_set_irq(qdev_get_gpio_in_named(DEVICE(dio), "enn", 0), 0);
         }
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, inst->base);
         sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
@@ -2147,7 +2165,7 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
                                         qdev_get_gpio_in(splitter, 0));
         }
     }
-    if (s->geni_i2c_enabled || s->geni_spi) {
+    if (s->geni_i2c_enabled || s->geni_spi || s->dio4480_reference) {
         /* Only wrapper 2 here; wrapper 0/1 are wired with HS/console below. */
         qdev_connect_gpio_out_named(DEVICE(&s->gcc), "reset", 26,
                                     tb371fc_geni_reset_sink(s, 2, NULL));
@@ -2204,7 +2222,7 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
         qdev_connect_clock_in(gcc, "gcc_qupv3_wrap_0_s_ahb_clk_parent",
                               s->fabric);
     }
-    if (s->geni_i2c_enabled || s->geni_spi) {
+    if (s->geni_i2c_enabled || s->geni_spi || s->dio4480_reference) {
         qdev_connect_clock_in(gcc, "gcc_qupv3_wrap_2_m_ahb_clk_parent",
                               s->fabric);
         qdev_connect_clock_in(gcc, "gcc_qupv3_wrap_2_s_ahb_clk_parent",
@@ -2259,7 +2277,8 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
         qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 135), 1);
         qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 136), 1);
     }
-    if (s->geni_i2c_enabled || s->mm8013_reference || s->ktz8866_reference) {
+    if (s->geni_i2c_enabled || s->mm8013_reference || s->ktz8866_reference ||
+        s->dio4480_reference) {
         for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
             const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
 
@@ -4045,6 +4064,21 @@ static void tb371fc_set_ktz8866_reference(Object *obj, bool value, Error **errp)
     s->ktz8866_reference = value;
 }
 
+static bool tb371fc_get_dio4480_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->dio4480_reference;
+}
+
+static void tb371fc_set_dio4480_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+    if (s->xo) {
+        error_setg(errp, "dio4480-reference is fixed after machine creation");
+        return;
+    }
+    s->dio4480_reference = value;
+}
+
 static bool tb371fc_get_geni_i2c_enabled(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->geni_i2c_enabled;
@@ -4664,6 +4698,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "ktz8866-reference",
         "SE5/SE11 KTZ8866 digital brightness endpoints with reference VIN "
         "and actual shared GPIO54 HWEN (default off; no analog outputs)");
+    object_class_property_add_bool(oc, "dio4480-reference",
+        tb371fc_get_dio4480_reference, tb371fc_set_dio4480_reference);
+    object_class_property_set_description(oc, "dio4480-reference",
+        "SE19 DIO4480 finite digital I2C endpoint with reference VCC and ENN "
+        "(default off; no analog switch or Type-C/DP partner)");
     object_class_property_add_bool(oc, "geni-i2c-enabled",
         tb371fc_get_geni_i2c_enabled, tb371fc_set_geni_i2c_enabled);
     object_class_property_set_description(oc, "geni-i2c-enabled",
