@@ -35,6 +35,7 @@
 #include "hw/arm/qcom-adreno-smmu.h"
 #include "hw/arm/qcom-adreno-a650.h"
 #include "hw/arm/tb371fc-gmu.h"
+#include "hw/misc/qcom-sm8250-gmu-rpmh-config.h"
 #include "hw/arm/qcom-smmuv500.h"
 #include "hw/arm/qcom-sm8250-tbu.h"
 #include "hw/arm/machines-qom.h"
@@ -259,6 +260,7 @@ struct TB371FCMachineState {
     DeviceState *adreno_smmu;
     DeviceState *adreno;
     DeviceState *gmu;
+    bool gmu_rpmh_config_reference;
     DeviceState *tlmm;
     DeviceState *pdc;
     DeviceState *eud;
@@ -2492,6 +2494,7 @@ static void tb371fc_create_gmu(TB371FCMachineState *s)
 
     s->gmu = dev;
     object_property_add_child(OBJECT(s), "gmu", OBJECT(dev));
+    tb371fc_gmu_set_rpmh_config_reference(dev, s->gmu_rpmh_config_reference);
     object_property_set_link(OBJECT(dev), "smmu", OBJECT(s->kgsl_smmu),
                              &error_fatal);
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
@@ -2501,6 +2504,18 @@ static void tb371fc_create_gmu(TB371FCMachineState *s)
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(s->gic, 305));
     qdev_connect_gpio_out_named(s->adreno, "busy", 0,
                                 qdev_get_gpio_in_named(dev, "gpu-busy", 0));
+
+    if (s->gmu_rpmh_config_reference) {
+        /* One owner also serves the existing M3 RSCC aliases. No sequencer. */
+        DeviceState *config = qdev_new(TYPE_QCOM_SM8250_GMU_RPMH_CONFIG);
+
+        object_property_add_child(OBJECT(s), "gmu-rpmh-config", OBJECT(config));
+        sysbus_realize_and_unref(SYS_BUS_DEVICE(config), &error_fatal);
+        sysbus_mmio_map(SYS_BUS_DEVICE(config), QCOM_GMU_RPMH_RSCC,
+                       QCOM_GMU_RPMH_RSCC_BASE);
+        sysbus_mmio_map(SYS_BUS_DEVICE(config), QCOM_GMU_RPMH_PDC,
+                       QCOM_GMU_RPMH_PDC_BASE);
+    }
 }
 
 static void tb371fc_create_tbu(TB371FCMachineState *s)
@@ -4108,6 +4123,24 @@ static void tb371fc_set_ktz8866_reference(Object *obj, bool value, Error **errp)
     s->ktz8866_reference = value;
 }
 
+static bool tb371fc_get_gmu_rpmh_config_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->gmu_rpmh_config_reference;
+}
+
+static void tb371fc_set_gmu_rpmh_config_reference(Object *obj, bool value,
+                                                Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp,
+                   "gmu-rpmh-config-reference is fixed after machine creation");
+        return;
+    }
+    s->gmu_rpmh_config_reference = value;
+}
+
 static bool tb371fc_get_dp_host_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->dp_host_reference;
@@ -4608,6 +4641,7 @@ static void tb371fc_instance_init(Object *obj)
     s->geni_i2c_native_se4 = false;
     s->spmi_debug_fuse_word = NULL;
     s->qfprom_gpu_enabled = false;
+    s->gmu_rpmh_config_reference = false;
     s->qfprom_gpu_speed_bin_byte = NULL;
     s->qfprom_gpu_speed_bin_word = NULL;
     s->qfprom_gpu_isense_slope_word = NULL;
@@ -4779,6 +4813,12 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "ktz8866-reference",
         "SE5/SE11 KTZ8866 digital brightness endpoints with reference VIN "
         "and actual shared GPIO54 HWEN (default off; no analog outputs)");
+    object_class_property_add_bool(oc, "gmu-rpmh-config-reference",
+        tb371fc_get_gmu_rpmh_config_reference,
+        tb371fc_set_gmu_rpmh_config_reference);
+    object_class_property_set_description(oc, "gmu-rpmh-config-reference",
+        "Exact A650 RSCC/PDC configuration writes only (default off; "
+        "no reads, sequencer execution, ACK/ready, IRQ/DMA or migration)");
     object_class_property_add_bool(oc, "dp-host-reference",
         tb371fc_get_dp_host_reference, tb371fc_set_dp_host_reference);
     object_class_property_set_description(oc, "dp-host-reference",
