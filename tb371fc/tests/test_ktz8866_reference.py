@@ -387,9 +387,10 @@ def run(args, out, report):
         assert read(r, 5, 5) == 0x10
         assert read(r, 11, 8) == 0x7f
         check('restore-idle-state-provider-pins-and-fresh-i2c-transactions')
-        active_before = state(r, 5)
         start_write(r, 5, b'\x04\x06')
-        assert r.qom(5, 'tx-progress') == 0
+        r.qt(f'clock_step {byte_ns(r, 5)}')
+        assert r.qom(5, 'tx-progress') == 1  # Pointer ACKed, value still queued.
+        active_before = state(r, 5)
         assert r.qom(5, 'bus-held')
         active_clock = r.clock_ns
         active_stream = out / 'ktz-active.mig'
@@ -407,10 +408,10 @@ def run(args, out, report):
         r.migrate_wait()
         assert sha(active_stream) == active_sha
         assert state(r, 5) == active_before
-        assert r.qom(5, 'tx-progress') == 0
+        assert r.qom(5, 'tx-progress') == 1
         r.start_qtest()
         finish(r, 5)
-        assert endpoint(r, 5, 'tx-bytes') == active_before['tx-bytes'] + 2
+        assert endpoint(r, 5, 'tx-bytes') == active_before['tx-bytes'] + 1
         assert endpoint(r, 5, 'register-writes') == active_before['register-writes'] + 1
         assert endpoint(r, 5, 'brightness-lsb') == 6
         assert endpoint(r, 5, 'latched-brightness-code') == 128

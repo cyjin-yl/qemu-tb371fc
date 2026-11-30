@@ -10,7 +10,7 @@ The secondary driver's successful probe did not prove a transfer: its
 probe does not write when the shared primary backlight is absent.
 
 This change adds the optional machine property
-\`ktz8866-reference=on\`. It creates two independent I2C slaves at 0x11,
+`ktz8866-reference=on`. It creates two independent I2C slaves at 0x11,
 on SE5 (0x994000) and SE11 (0xa8c000). It reuses the existing real GENI
 FIFO/SE-DMA byte path. The DMA address spaces use the actual QUP wrapper
 SIDs, respectively 0x5a3 and 0x43. Other addresses still receive NACK.
@@ -40,19 +40,19 @@ unsupported later byte does not roll back earlier writes.
 
 The public [stock device-tree capture](https://github.com/cyjin-yl/TB371FC-6.12/blob/main/docs/research/2026-11-23/evidence/android-stock.json)
 (blob dc3d20c3c233286b751b9e5534c4849330b08a64) records
-\`ktz8866,hwen-gpio = <101 54 0>\` for both chips; phandle 101 is TLMM.
+`ktz8866,hwen-gpio = <101 54 0>` for both chips; phandle 101 is TLMM.
 Both therefore share active-high GPIO54. This is pre-existing passive
 capture evidence, not a new physical-device measurement.
 The [stock consumer](https://github.com/smith-dog/kernel-tb371fc/blob/c3df39c507c11eebb124224bd34e3ab701b6d1f3/drivers/video/backlight/ktz8866b.c)
 also uses pointer-write/read with a STOP between the operations.
 
 The exact native input is Linux v6.12.114 from the R7 build
-\`r7-rpmh-clock-psci-domain-cf805-01\`. Its
-\`drivers/video/backlight/tb371fc-ktz8866.c\` sets a level by writing
+`r7-rpmh-clock-psci-domain-cf805-01`. Its
+`drivers/video/backlight/tb371fc-ktz8866.c` sets a level by writing
 (04, level & 7), (05, level >> 3), (08, level ? 7f : 00).
 Default level 128 is therefore 04=00, 05=10, 08=7f.
 The decoded native DTB SHA256 is
-\`e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1\`.
+`e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1`.
 Its backlight nodes do not declare a VIN regulator or HWEN GPIO. Its
 panel display-active pinctrl state drives GPIO54 high. Guest probe
 ordering and the backlight supplier link still decide whether this
@@ -106,11 +106,11 @@ section is added.
 
 Run the component test against a binary built from this source:
 
-\`\`\`sh
+```sh
 python3 tb371fc/tests/test_ktz8866_reference.py \
   --qemu /absolute/path/qemu-system-aarch64 \
   --out /absolute/path/new-ktz-result-directory
-\`\`\`
+```
 
 The fixture uses actual owned QEMU processes, TLMM/GENI/SMMU MMIO, virtual
 clock advancement and I2C callbacks. It covers the 150-microsecond boundary,
