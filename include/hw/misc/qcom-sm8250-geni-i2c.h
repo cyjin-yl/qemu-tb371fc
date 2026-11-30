@@ -51,4 +51,13 @@ unsigned qcom_geni_i2c_instance_count(void);
 const QcomGeniI2CInstance *qcom_geni_i2c_instance_at(unsigned index);
 const QcomGeniI2CInstance *qcom_geni_i2c_instance_by_id(uint32_t id);
 
+/*
+ * A reference endpoint may qualify a receive byte before i2c_recv(), whose
+ * standard callback has no error return. A failed qualification aborts the
+ * reference transfer; it is not a physical slave data-NACK.
+ */
+typedef bool (*QcomGeniI2CRxReady)(void *opaque);
+void qcom_geni_i2c_bind_rx_ready(QcomGeniI2CState *s,
+                                QcomGeniI2CRxReady callback, void *opaque);
+
 #endif
