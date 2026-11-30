@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "command": [
+        "cc",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-I/work/gpu-vsfs-ir3-1130/repo/include",
+        "/work/gpu-vsfs-ir3-1130/repo/hw/display/qcom-adreno-ir3.c",
+        "/work/gpu-vsfs-ir3-1130/repo/tb371fc/tests/test_adreno_ir3_register_limits.c",
+        "-lm",
+        "-o",
+        "/work/gpu-vsfs-ir3-1130/test-ir3-limits003"
+      ],
+      "exit_code": 0,
+      "log": "/work/gpu-vsfs-ir3-1130/verification003-0.log"
+    },
+    {
+      "command": [
+        "/work/gpu-vsfs-ir3-1130/test-ir3-limits003"
+      ],
+      "exit_code": 0,
+      "log": "/work/gpu-vsfs-ir3-1130/verification003-1.log"
+    }
+  ],
+  "files": {
+    "hw/display/qcom-adreno-ir3.c": "41b0787eecfabebd93156710ab210e7f4fdb4a2ab950150da5c7d947f16488d4",
+    "include/hw/display/qcom-adreno-ir3.h": "d0c622b9510c4dc6816270672e68d9291065d9550c127b3a23327cbad9caf6af",
+    "tb371fc/tests/test_adreno_ir3_register_limits.c": "196f71de9aa8293bb8c9378da462c20eeb493f9cecfd4a738f45118c38c4ae10"
+  }
+}

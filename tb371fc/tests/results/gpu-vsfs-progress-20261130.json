@@ -1,0 +1,732 @@
+{
+  "schema_version": 1,
+  "source_parent": "167c7be88f28438ddd0c270bd2b5ac6c1c581cdb",
+  "component_validation_passed": true,
+  "goal_complete": false,
+  "new_physical_execution": false,
+  "general_vsfs_physical_acceptance": false,
+  "full_gpu_startup_passed": false,
+  "qemu": "/work/dbd0-vsfs-20261130/build004/qemu-system-aarch64",
+  "qemu_sha256": "2f43824ed7861b5553883b52ecbdb8d1c22a60c3b13fd8ae0ff53c49a73ed8ba",
+  "source_sha256": {
+    "hw/arm/qcom-adreno-a650.c": "d12622a0717cb9d2093da2f287e3a93b40a24387677dd28b949ba7b1d98386e1",
+    "hw/display/qcom-adreno-ir3.c": "41b0787eecfabebd93156710ab210e7f4fdb4a2ab950150da5c7d947f16488d4",
+    "hw/display/qcom-adreno-sp.c": "62680f190cc1440a0d180253c6e72d646c685a127a4a097e3cb69f46182fdbc8",
+    "hw/display/qcom-adreno-raster.c": "57bf1f1ef1591b1f3cde3c8949407c140ade4d78c54e48daae10f32e159fec97",
+    "hw/display/qcom-adreno-vulkan.c": "03458a677ec588f4160b2cd882cca273174cbd3be3f45b896f590e99b7778152"
+  },
+  "all_changed_header_dependents_recompiled": true,
+  "incremental_build": true,
+  "link_input_count": 587,
+  "device_integration": {
+    "case_count": 19,
+    "passed_count": 19,
+    "successful_execution_cases": 9,
+    "expected_fault_cases": 10,
+    "cases": [
+      {
+        "name": "fractional_color",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 154,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280,
+            "raster-color-bytes": 256,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 24,
+          "shadow_rptr": 24
+        }
+      },
+      {
+        "name": "half_color",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 154,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280,
+            "raster-color-bytes": 256,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 24,
+          "shadow_rptr": 24
+        }
+      },
+      {
+        "name": "quant_base",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 154,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280,
+            "raster-color-bytes": 256,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 24,
+          "shadow_rptr": 24
+        }
+      },
+      {
+        "name": "quant_prev_ulp",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 154,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280,
+            "raster-color-bytes": 256,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 24,
+          "shadow_rptr": 24
+        }
+      },
+      {
+        "name": "quant_next_ulp",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 154,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280,
+            "raster-color-bytes": 256,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 24,
+          "shadow_rptr": 24
+        }
+      },
+      {
+        "name": "zero-vfd-step-register",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 154,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280,
+            "raster-color-bytes": 256,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 24,
+          "shadow_rptr": 24
+        }
+      },
+      {
+        "name": "two-draws-retain-loaded-constants",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 264,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 2,
+            "raster-fragments": 128,
+            "raster-instructions": 560,
+            "raster-color-bytes": 512,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 2,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 2,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 28,
+          "shadow_rptr": 28
+        }
+      },
+      {
+        "name": "indirect-stage-constants",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 148,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280,
+            "raster-color-bytes": 256,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 12,
+          "shadow_rptr": 12
+        }
+      },
+      {
+        "name": "nonzero-destination-retains-first-vector",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 167,
+            "firmware-pc": 642,
+            "firmware-instruction": 2552170502,
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280,
+            "raster-color-bytes": 256,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 0,
+          "rbbm_interrupt": 0,
+          "rbbm_busy": 0,
+          "ring_rptr": 28,
+          "shadow_rptr": 28
+        }
+      },
+      {
+        "name": "underdeclared-fs-registers",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 127,
+            "firmware-pc": 635,
+            "firmware-instruction": 712966399,
+            "raster-draws": 0,
+            "raster-fragments": 0,
+            "raster-instructions": 26,
+            "raster-color-bytes": 0,
+            "raster-faults": 1,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 3,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 6,
+          "rbbm_interrupt": 512,
+          "rbbm_busy": 8388612,
+          "ring_rptr": 24,
+          "shadow_rptr": 24
+        }
+      },
+      {
+        "name": "uninitialized-vs-constant-hole",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 125,
+            "firmware-pc": 635,
+            "firmware-instruction": 712966399,
+            "raster-draws": 0,
+            "raster-fragments": 0,
+            "raster-instructions": 6,
+            "raster-color-bytes": 0,
+            "raster-faults": 1,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 3,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 6,
+          "rbbm_interrupt": 512,
+          "rbbm_busy": 8388612,
+          "ring_rptr": 20,
+          "shadow_rptr": 20
+        }
+      },
+      {
+        "name": "fs-constant-outside-allocation",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 127,
+            "firmware-pc": 635,
+            "firmware-instruction": 712966399,
+            "raster-draws": 0,
+            "raster-fragments": 0,
+            "raster-instructions": 24,
+            "raster-color-bytes": 0,
+            "raster-faults": 1,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 3,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 6,
+          "rbbm_interrupt": 512,
+          "rbbm_busy": 8388612,
+          "ring_rptr": 24,
+          "shadow_rptr": 24
+        }
+      },
+      {
+        "name": "partial-direct-load-never-completes-draw",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 125,
+            "firmware-pc": 635,
+            "firmware-instruction": 712966399,
+            "raster-draws": 0,
+            "raster-fragments": 0,
+            "raster-instructions": 0,
+            "raster-color-bytes": 0,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 3,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 2,
+          "rbbm_interrupt": 512,
+          "rbbm_busy": 8388612,
+          "ring_rptr": 20,
+          "shadow_rptr": 20
+        }
+      },
+      {
+        "name": "direct-load-overrun-stops-at-data-port",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 28,
+            "firmware-pc": 206,
+            "firmware-instruction": 2619341318,
+            "raster-draws": 0,
+            "raster-fragments": 0,
+            "raster-instructions": 0,
+            "raster-color-bytes": 0,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 0,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 0,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 2,
+          "rbbm_interrupt": 512,
+          "rbbm_busy": 8388612,
+          "ring_rptr": 10,
+          "shadow_rptr": 10
+        }
+      },
+      {
+        "name": "wrong-stage-rejected-at-geom-port",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 23,
+            "firmware-pc": 203,
+            "firmware-instruction": 2550396934,
+            "raster-draws": 0,
+            "raster-fragments": 0,
+            "raster-instructions": 0,
+            "raster-color-bytes": 0,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 0,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 0,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 2,
+          "rbbm_interrupt": 512,
+          "rbbm_busy": 8388612,
+          "ring_rptr": 2,
+          "shadow_rptr": 2
+        }
+      },
+      {
+        "name": "indirect-unmapped-source-fault",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 25,
+            "firmware-pc": 212,
+            "firmware-instruction": 2550396934,
+            "raster-draws": 0,
+            "raster-fragments": 0,
+            "raster-instructions": 0,
+            "raster-color-bytes": 0,
+            "raster-faults": 0,
+            "dma-faults": 1,
+            "frontend-issued-draws": 0,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 0,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 32,
+          "rbbm_interrupt": 512,
+          "rbbm_busy": 8388612,
+          "ring_rptr": 4,
+          "shadow_rptr": 4
+        }
+      },
+      {
+        "name": "indirect-page-fault-after-four-words",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 25,
+            "firmware-pc": 212,
+            "firmware-instruction": 2550396934,
+            "raster-draws": 0,
+            "raster-fragments": 0,
+            "raster-instructions": 0,
+            "raster-color-bytes": 0,
+            "raster-faults": 0,
+            "dma-faults": 1,
+            "frontend-issued-draws": 0,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 0,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 32,
+          "rbbm_interrupt": 512,
+          "rbbm_busy": 8388612,
+          "ring_rptr": 4,
+          "shadow_rptr": 4
+        }
+      },
+      {
+        "name": "unsupported-indirect-granularity",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 25,
+            "firmware-pc": 212,
+            "firmware-instruction": 2550396934,
+            "raster-draws": 0,
+            "raster-fragments": 0,
+            "raster-instructions": 0,
+            "raster-color-bytes": 0,
+            "raster-faults": 0,
+            "dma-faults": 0,
+            "frontend-issued-draws": 0,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 0,
+            "frontend-draw-words": 0,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 2,
+          "rbbm_interrupt": 512,
+          "rbbm_busy": 8388612,
+          "ring_rptr": 4,
+          "shadow_rptr": 4
+        }
+      },
+      {
+        "name": "render-target-write-permission",
+        "passed": true,
+        "observed": {
+          "counters": {
+            "firmware-steps": 127,
+            "firmware-pc": 635,
+            "firmware-instruction": 712966399,
+            "raster-draws": 0,
+            "raster-fragments": 0,
+            "raster-instructions": 28,
+            "raster-color-bytes": 0,
+            "raster-faults": 1,
+            "dma-faults": 1,
+            "frontend-issued-draws": 1,
+            "frontend-skipped-draws": 0,
+            "frontend-sequence": 1,
+            "frontend-draw-words": 3,
+            "context-rollovers": 0,
+            "cache-events": 0
+          },
+          "cp_interrupt": 32,
+          "rbbm_interrupt": 512,
+          "rbbm_busy": 8388612,
+          "ring_rptr": 24,
+          "shadow_rptr": 24
+        }
+      }
+    ]
+  },
+  "retained_physical_corpus": {
+    "counts": {
+      "selected": 26,
+      "excluded": 0,
+      "geometry": 21,
+      "color_diagnostics": 5,
+      "completed": 26,
+      "passed": 26,
+      "failed": 0,
+      "timed_out": 0
+    },
+    "preserved_manifest_sha256": {
+      "adreno-a650-physical-cases.json": "c8df35191ac547bc6692fec812ff717f0d2e204dc412b7e50a5858220016c272",
+      "adreno-a650-physical-edges.json": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "adreno-a650-physical-quantization.json": "77db82ae7a6d769fda19dfe08ab0bc34f75397152c020b6385f3f29febed3cda"
+    },
+    "template_provenance": [
+      {
+        "manifest": "adreno-a650-physical-cases.json",
+        "base_fixture_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+        "original_base_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+        "base_template_upgrade": {
+          "id": "a650-triangle-fs-allocation-schedule-v1",
+          "historical_fixture": "adreno-a650-triangle-167c7be.json",
+          "historical_commit": "167c7be88f28438ddd0c270bd2b5ac6c1c581cdb",
+          "original_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+          "current_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+          "validation": "historical SHA256 plus byte-exact constrained derivation",
+          "physical_oracle_unchanged": true
+        },
+        "cases_sha256": "c8df35191ac547bc6692fec812ff717f0d2e204dc412b7e50a5858220016c272",
+        "case_count": 6
+      },
+      {
+        "manifest": "adreno-a650-physical-edges.json",
+        "base_fixture_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+        "original_base_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+        "base_template_upgrade": {
+          "id": "a650-triangle-fs-allocation-schedule-v1",
+          "historical_fixture": "adreno-a650-triangle-167c7be.json",
+          "historical_commit": "167c7be88f28438ddd0c270bd2b5ac6c1c581cdb",
+          "original_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+          "current_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+          "validation": "historical SHA256 plus byte-exact constrained derivation",
+          "physical_oracle_unchanged": true
+        },
+        "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+        "case_count": 17
+      },
+      {
+        "manifest": "adreno-a650-physical-quantization.json",
+        "base_fixture_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+        "original_base_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+        "base_template_upgrade": {
+          "id": "a650-triangle-fs-allocation-schedule-v1",
+          "historical_fixture": "adreno-a650-triangle-167c7be.json",
+          "historical_commit": "167c7be88f28438ddd0c270bd2b5ac6c1c581cdb",
+          "original_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+          "current_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+          "validation": "historical SHA256 plus byte-exact constrained derivation",
+          "physical_oracle_unchanged": true
+        },
+        "cases_sha256": "77db82ae7a6d769fda19dfe08ab0bc34f75397152c020b6385f3f29febed3cda",
+        "case_count": 3
+      }
+    ]
+  },
+  "targeted_regressions": [
+    {
+      "name": "original-label-double",
+      "argv": [
+        "python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/fixtures/adreno-a650-triangle.json",
+        "--out",
+        "/work/vsfs-reg003/label-double",
+        "--draws",
+        "2",
+        "--label-tracking"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "seconds": 6.181781942024827
+    },
+    {
+      "name": "authored-readonly",
+      "argv": [
+        "python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster_afuc.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/fixtures/adreno-a650-triangle.json",
+        "--out",
+        "/work/vsfs-reg003/authored-ro",
+        "--mode",
+        "readonly"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "seconds": 0.9162011580192484
+    },
+    {
+      "name": "original-compute",
+      "argv": [
+        "python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_native.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--out",
+        "/work/vsfs-reg003/compute"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "seconds": 1.7711716730264015
+    }
+  ],
+  "independent_checks": {
+    "original_ir3_groups": 17,
+    "register_constant_groups": 4,
+    "captured_native_invocations": 16,
+    "captured_negative_cases": 4,
+    "clipping_cases": 8,
+    "stage_input_cases": 11,
+    "raster_groups": 6,
+    "template_integrity_cases": 11
+  },
+  "prepared_physical_probe": {
+    "offline_cases_passed": 6,
+    "physical_execution": false,
+    "source": "tb371fc/tests/probes/gles_vsfs_joint_probe.py",
+    "source_sha256": "6b4cc5cde8e3a812338d887f1aae78673bc679a6a05c66210243a8a71ca2d5dc",
+    "blocker": "TB371FC relay unavailable; existing Windows ADB transport is redroid x86_64, not the target"
+  },
+  "limits": [
+    "No new physical joint probe run",
+    "No original driver MMIO stream capture",
+    "Current raster supports no ordinary varyings, arbitrary clip W, texture or general MRT storage",
+    "Diagnostic SQE bootstrap is not authenticated startup",
+    "No Android rendered frame or DPU/DSI scanout acceptance"
+  ],
+  "evidence_directory": "tb371fc/evidence/gpu-vsfs-20261130",
+  "raw_archive_sha256": "8e1d34480e694020cfef4e8d00ac3472d4e0413f13b7c91294e8423dfc607765",
+  "final_build_receipt": "tb371fc/evidence/gpu-vsfs-20261130/build004.json",
+  "final_build_identity": {
+    "reason": "remove extra blank EOF lines from three source/header files before publication",
+    "all_five_rebuilt_objects_byte_identical": {
+      "hw/arm/qcom-adreno-a650.c": true,
+      "hw/display/qcom-adreno-ir3.c": true,
+      "hw/display/qcom-adreno-sp.c": true,
+      "hw/display/qcom-adreno-raster.c": true,
+      "hw/display/qcom-adreno-vulkan.c": true
+    },
+    "build003_sha256": "2f43824ed7861b5553883b52ecbdb8d1c22a60c3b13fd8ae0ff53c49a73ed8ba",
+    "build004_sha256": "2f43824ed7861b5553883b52ecbdb8d1c22a60c3b13fd8ae0ff53c49a73ed8ba",
+    "entire_qemu_binary_byte_identical": true,
+    "runtime_results_apply_to_identical_binary": true
+  },
+  "physical_connection_recheck": {
+    "observed_utc": "2026-11-30 03:09:14 UTC",
+    "target_physical_adreno650_online": false,
+    "windows_adb_bridge_online": false,
+    "earlier_observed_transport": "redroid x86_64 only; not used for physical acceptance"
+  }
+}

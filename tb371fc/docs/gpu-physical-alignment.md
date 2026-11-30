@@ -1,5 +1,10 @@
 # Native A650 alignment with physical behavior
 
+For the later **same-program VS/FS continuation** on 2026-11-30, see
+[the captured-program device report](gpu-vsfs-progress-20261130.md). It adds
+original HLSQ constant loads, declared register limits and XY clipping, while
+keeping new physical-device acceptance explicitly incomplete.
+
 For the **2026-11-30 continuation**, including 26/26 physical comparisons
 through the original draw handler, measured RGBA8 conversion and continuous
 draw/LABEL execution, see [the current progress report](gpu-native-progress-20261130.md).

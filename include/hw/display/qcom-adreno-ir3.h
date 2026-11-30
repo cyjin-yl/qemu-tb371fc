@@ -46,6 +46,8 @@ typedef struct AdrenoIR3State {
     uint8_t predicate[4];
     const uint32_t *constants;
     size_t constant_dwords;
+    /* NULL: all supplied DWORDs are valid; otherwise one validity byte each. */
+    const uint8_t *constant_valid;
     const uint32_t *shared_registers; /* Read-only HLSQ workgroup inputs, r48-r55. */
     size_t shared_register_dwords;
     uint8_t *local_memory;      /* Caller-owned workgroup storage, byte addressed. */
@@ -70,10 +72,23 @@ typedef struct AdrenoIR3State {
     uint64_t fault_instruction;
     AdrenoIR3Status status;
     bool merged_regs;
+    /* Per-fiber scalar limits; shared and special registers are separate. */
+    unsigned full_reg_count, half_reg_count;
 } AdrenoIR3State;
 
 void adreno_ir3_init(AdrenoIR3State *s, const uint32_t *constants,
                      size_t constant_dwords, bool merged_regs);
+/*
+ * SP_*_CTRL_REG0 footprints count vec4 registers, not last register indices.
+ * Configure before execution and before writing VFD/system inputs through
+ * adreno_ir3_reg_write(). Merged half registers use twice the full scalar
+ * capacity; half_vec4 is ignored in that mode. Shared r48-r55 and a0/p0 do
+ * not consume this per-fiber allocation. Limits above the implemented GPR
+ * range fail without changing state. init() preserves the full standalone
+ * capacity until the owner explicitly supplies the hardware configuration.
+ */
+bool adreno_ir3_configure_registers(AdrenoIR3State *s, unsigned full_vec4,
+                                   unsigned half_vec4);
 /* Bind every initialized fiber before execution; a subset cannot release bar. */
 bool adreno_ir3_bind_workgroup(AdrenoIR3State *fibers, size_t count,
                                uint8_t *local_memory, size_t local_bytes);

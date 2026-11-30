@@ -1,0 +1,84 @@
+{
+  "schema": "a650-joint-vsfs-readiness-v1",
+  "created_at_utc": "2026-11-30T02:36:56.470Z",
+  "new_probe_physical_status": "not-run-target-unavailable",
+  "physical_execution": false,
+  "new_program_binary_captured": false,
+  "new_shader_compile_link_executed": false,
+  "new_transform_feedback_captured": false,
+  "new_program_binary_reload_executed": false,
+  "source": {
+    "path": "gles_vsfs_joint_probe.py",
+    "bytes": 30788,
+    "sha256": "6b4cc5cde8e3a812338d887f1aae78673bc679a6a05c66210243a8a71ca2d5dc"
+  },
+  "offline_check": {
+    "path": "offline-003/result.json",
+    "sha256": "d0c40928d90d09f5917b6b2f24f3a8a971e39f0d7bf17aaf71a57de81c489ec2",
+    "passed": true,
+    "physical_execution": false,
+    "scope": "Python source executes; six exact-input analytic references, expected TF packing, coverage and both FS branches, distinct MRT inverse permutations, perspective-vs-screen-linear discrimination, and input distances to branch/quantization boundaries. No EGL/GLES calls or vendor shader compilation."
+  },
+  "connection_observations": [
+    {
+      "source": "session devices_list (initial task check)",
+      "tablet_relay": "offline",
+      "windows_relay": "offline",
+      "doesvm_relay": "online",
+      "note": "The initial response is transcribed here; exact original response bytes are not stored in this report."
+    },
+    {
+      "source": "single call to tablet relay bash",
+      "result": "unknown tool: d_localhost-0a22__bash (call devices_list and refresh tools)",
+      "device_command_executed": false
+    },
+    {
+      "source": "existing doesvm and CT102 shell command lookup",
+      "result": "adb not present in either PATH; bounded saved-script search yielded no known ADB endpoint"
+    },
+    {
+      "source": "parent's later fresh devices_list observation",
+      "tablet_relay": "offline",
+      "windows_relay": "online",
+      "action": "Inspected the now available Windows device with its official relay tools."
+    },
+    {
+      "source": "Windows existing-process metadata and loopback ADB smart-socket host:devices-l",
+      "result": "Existing ADB server returned exactly one authorized existing transport, product redroid_x86_64, model redroid12_x86_64, device redroid_x86_64, state device, transport_id 3.",
+      "physical_target_present": false,
+      "note": "Loopback server address was read from that existing adb.exe process's TCP listeners; no network address or port was guessed. Raw private connection details are preserved separately in connection-observations-private.json."
+    }
+  ],
+  "restrictions_observed": {
+    "no_network_scan": true,
+    "no_adb_connect_or_disconnect": true,
+    "no_adb_server_start_or_stop": true,
+    "no_reset_or_flash": true,
+    "no_raw_mmio": true,
+    "no_new_trace_session": true,
+    "no_emulator_pass_reported_as_physical": true
+  },
+  "previous_evidence": {
+    "kind": "Earlier actual vendor GLES capture, preserved unchanged",
+    "path": "../gpu-color-1130/repo/tb371fc/tests/results/adreno-a650-unorm8-20261130",
+    "program_binary_bytes": 1381,
+    "program_binary_format": "0x8740",
+    "program_binary_sha256": "e66fd7b261cb4468bd8ed1c4e6ccab038c62acb026118d2d17736428c90c2e1b",
+    "vertex_scope": "gl_VertexID selects a fullscreen triangle; gl_Position.w=1; no nonconstant interstage varying.",
+    "fragment_scope": "highp uniform color exported to RGBA8, float32 and uint32 targets; 328 vec4 / 1312 scalar inputs in the prior color study",
+    "limitation": "This proves the earlier simple VS/FS pair ran together on real A650. It does not prove the new transform/varying/conditional/perspective program, program-binary reload, or complete VS/FS feature coverage."
+  },
+  "native_extraction_sibling_report": {
+    "source_agent": "/root/sqe_draw_1130",
+    "path": "/work/gpu-vsfs-ir3-1130/captures/mrt-001",
+    "vs_offset_in_inflated_blob": "0x16dc",
+    "vs_descriptor_bytes": 512,
+    "vs_sha256": "7a889155cb7fb1d87dbd114e0bc30bbe5e18ede5bd7d244f28c19fb31f7d4eaa",
+    "fs_offset_in_inflated_blob": "0x960",
+    "fs_bytes": 32,
+    "fs_sha256": "275568dc5f1da46cac344d0665ad2dd885675f81f4f7eea53e3bb680ed4589f0",
+    "verification_report": "/work/gpu-vsfs-ir3-1130/verification002-result.json",
+    "scope": "Sibling reports 16 native core calls and 4 negative cases passed; this is not a new physical run or complete draw proof."
+  },
+  "next_execution": "On the actual TB371FC with its existing Python/Termux environment, run python3 gles_vsfs_joint_probe.py --out <fresh-output-directory>. Preserve result.json, all program binaries, shader sources, input buffers, TF data and three raw attachments; suite success requires 12 physical draws and every comparison to pass."
+}

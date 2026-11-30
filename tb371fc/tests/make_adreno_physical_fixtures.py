@@ -4,7 +4,9 @@
 
 Only the VFD vertex buffer and palette buffer are changed. The native VS/FS,
 SQE command, SMMU mapping and all register values come from the existing base
-fixture. No reference bytes are supplied to the emulator's implementation.
+fixture. A pinned historical template may receive the explicitly verified
+FS allocation/scheduling correction below. No reference bytes are supplied
+to the emulator's implementation.
 """
 import argparse
 import copy
@@ -20,11 +22,92 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+HISTORICAL_TRIANGLE_SHA256 = 'ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12'
+UPGRADED_TRIANGLE_SHA256 = '4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c'
+HISTORICAL_TRIANGLE = Path(__file__).parent / 'fixtures' / 'adreno-a650-triangle-167c7be.json'
+TRIANGLE_UPGRADE_ID = 'a650-triangle-fs-allocation-schedule-v1'
+
+
+def verified_triangle_upgrade(base_bytes, recorded_hash):
+    """Recognize one reviewed byte-exact upgrade, without changing the oracle.
+
+    The historical bytes are authenticated first. The only runtime changes
+    allowed are FS vec4 allocation 5 -> 6, a six-slot NOP before LDG.A, SY on
+    END, and their derived byte/hash/instruction-count fields. A fixed source
+    annotation describes that change; every other JSON value is retained.
+    """
+    if recorded_hash != HISTORICAL_TRIANGLE_SHA256:
+        raise ValueError('base fixture changed; no verified triangle template upgrade for this source')
+    try:
+        historical_bytes = HISTORICAL_TRIANGLE.read_bytes()
+    except OSError as error:
+        raise ValueError('historical triangle fixture is unavailable') from error
+    if digest(historical_bytes) != HISTORICAL_TRIANGLE_SHA256:
+        raise ValueError('historical triangle fixture SHA256 mismatch')
+    expected = json.loads(historical_bytes)
+    registers = [entry for entry in expected['registers_dword'] if entry[0] == 0xa980]
+    if len(registers) != 1 or registers[0][1] != 0x81000280:
+        raise ValueError('historical triangle FS allocation differs')
+    registers[0][1] = 0x81000300
+    regions = [region for region in expected['regions'] if region['name'] == 'fs']
+    if len(regions) != 1:
+        raise ValueError('historical triangle FS region differs')
+    fs = regions[0]
+    old = [0x204cc00200030000, 0x204cc00300000006,
+           0x204cc01100000000, 0xc002001104c08023, 0x0300000000000000]
+    old_bytes = struct.pack('<5Q', *old) + bytes(fs['size'] - 40)
+    if ([int(word, 16) for word in fs['native_ir3_words_hex']] != old or
+            bytes.fromhex(fs['initial_hex']) != old_bytes or
+            fs['initial_sha256'] != digest(old_bytes)):
+        raise ValueError('historical triangle FS instructions differ')
+    new = old[:3] + [0x0000050000000000, old[3], 0x1300000000000000]
+    new_bytes = struct.pack('<6Q', *new) + bytes(fs['size'] - 48)
+    fs['native_ir3_words_hex'] = [f'0x{word:016x}' for word in new]
+    fs['initial_hex'] = new_bytes.hex()
+    fs['initial_sha256'] = digest(new_bytes)
+    fragments = expected['expected']['fragments_completed']
+    if expected['expected']['ir3_instructions'] != 3 * 2 + fragments * 5:
+        raise ValueError('historical triangle instruction count differs')
+    expected['expected']['ir3_instructions'] = 3 * 2 + fragments * 6
+    expected['native_schedule_correction'] = {
+        'input_fixture_sha256': HISTORICAL_TRIANGLE_SHA256,
+        'origin_provenance_fields_retained': True,
+        'full_vec4_registers': 6,
+        'delay_nop': '0x0000050000000000: (rpt5)nop; six ALU-to-memory slots',
+        'end': '0x1300000000000000: (sy)end; wait for loaded output',
+        'sources': [
+            'Mesa 25.1.9 src/freedreno/ir3/ir3_compiler.c:163-165',
+            'Mesa 25.1.9 src/freedreno/ir3/ir3_delay.c:103-106',
+            'Mesa 25.1.9 src/freedreno/ir3/ir3_legalize.c:521-523,656-660',
+            'Mesa 25.1.9 src/freedreno/ir3/ir3_compiler_nir.c:5718-5722',
+            'Mesa 25.1.9 src/freedreno/isa/ir3-cat0.xml:39-44'
+        ],
+        'scope': 'Conforms to these Mesa A650 scheduling/allocation constraints; no new physical execution claim.'
+    }
+    expected_bytes = (json.dumps(expected, indent=2) + '\n').encode()
+    if digest(expected_bytes) != UPGRADED_TRIANGLE_SHA256:
+        raise ValueError('verified triangle template derivation SHA256 mismatch')
+    if base_bytes != expected_bytes:
+        raise ValueError('base differs from the verified triangle template upgrade')
+    return {
+        'id': TRIANGLE_UPGRADE_ID,
+        'historical_fixture': HISTORICAL_TRIANGLE.name,
+        'historical_commit': '167c7be88f28438ddd0c270bd2b5ac6c1c581cdb',
+        'original_sha256': HISTORICAL_TRIANGLE_SHA256,
+        'current_sha256': UPGRADED_TRIANGLE_SHA256,
+        'validation': 'historical SHA256 plus byte-exact constrained derivation',
+        'physical_oracle_unchanged': True,
+    }
+
+
 def load_inputs(base_path, cases_path):
     base_bytes, cases_bytes = base_path.read_bytes(), cases_path.read_bytes()
     base, manifest = json.loads(base_bytes), json.loads(cases_bytes)
-    if digest(base_bytes) != manifest['qemu_fixture_sha256']:
-        raise ValueError('base fixture changed; inspect its actual register/shader semantics before reusing these inputs')
+    current_hash = digest(base_bytes)
+    original_hash = manifest['qemu_fixture_sha256']
+    upgrade = None
+    if current_hash != original_hash:
+        upgrade = verified_triangle_upgrade(base_bytes, original_hash)
     viewport = manifest['viewport']
     if (viewport['width'], viewport['height'], viewport['origin'],
             viewport['format'], viewport['initial_byte']) != (
@@ -32,7 +115,9 @@ def load_inputs(base_path, cases_path):
         raise ValueError('these physical references require lower-left 8x8 RGBA8 with the recorded initial bytes')
     if (base['expected']['visible_width'], base['expected']['height']) != (8, 8):
         raise ValueError('these physical references require the 8x8 viewport')
-    return base, manifest, {'base_fixture_sha256': digest(base_bytes),
+    return base, manifest, {'base_fixture_sha256': current_hash,
+                            'original_base_fixture_sha256': original_hash,
+                            'base_template_upgrade': upgrade,
                             'cases_sha256': digest(cases_bytes)}
 
 

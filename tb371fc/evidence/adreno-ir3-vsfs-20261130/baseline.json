@@ -1,0 +1,29 @@
+{
+  "base_commit": "167c7be88f28438ddd0c270bd2b5ac6c1c581cdb",
+  "source_root": "/work/dbd0-gpu-20261130/repo",
+  "files": [
+    {
+      "path": "hw/display/qcom-adreno-ir3.c",
+      "sha256": "aa5af5eecadf0c865ce5aa219db39b821357338aafccfbeec62292656b2db984",
+      "git_blob_sha1": "9380dd80e8879b6375f84dc9efcaaad0c93fecaf",
+      "matches_published_base": true
+    },
+    {
+      "path": "include/hw/display/qcom-adreno-ir3.h",
+      "sha256": "ab3f430a7bac35033f7aa8b3be75d09383d47d816cc997b6bd15b7feb79387b7",
+      "git_blob_sha1": "1fc1b9655ffe121842393f3a1e617d3d37e1e7e2",
+      "matches_published_base": true
+    },
+    {
+      "path": "tb371fc/tests/test_adreno_ir3.c",
+      "sha256": "0937fd8b7e79f66a446812cf6b2f726a368528a01f94029008b151084499726a",
+      "git_blob_sha1": "34d72913e31a49f9fbec89b44d7ddd6e0f4e2cb7",
+      "matches_published_base": true
+    }
+  ],
+  "capture": {
+    "program_sha256": "e66fd7b261cb4468bd8ed1c4e6ccab038c62acb026118d2d17736428c90c2e1b",
+    "inflated_sha256": "be655193d8acba4c0004c4bd42211dfd55d4d76695a023cfa5eed66949a68535",
+    "inflated_bytes": 10716
+  }
+}

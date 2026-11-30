@@ -1,0 +1,3395 @@
+{
+  "schema": "adreno-a650-native-physical-comparison-v2",
+  "started_utc": "2026-11-30T02:55:10.918315+00:00",
+  "scope": {
+    "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+    "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+    "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+    "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+    "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+    "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+  },
+  "geometry_only": false,
+  "execution_path": "original_cp_draw_handler",
+  "sqe_firmware": {
+    "path": "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+    "sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+    "expected_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+    "hash_source": "preserved TB371FC A650 firmware capture"
+  },
+  "qemu": "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+  "qemu_sha256": "2f43824ed7861b5553883b52ecbdb8d1c22a60c3b13fd8ae0ff53c49a73ed8ba",
+  "runner_sha256": "d4d185a361fd99a0a7fb5e22b14775071db2d6691bbb048ace171014def2ae63",
+  "afuc_harness_sha256": "80fe52ef4b352f3546ffa0178a87cd7d9c91d75c758128b2918852a66a11d215",
+  "raster_harness_sha256": "f40ac0d51423a35591694d9a430a162b64075f7ba0d5010512892d03238cf59c",
+  "generator_sha256": "60bf94f3568984aec786de8def594f9871b8904edd6a77c8428ff7eba8b1cb38",
+  "capture_probe_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+  "manifests": [
+    {
+      "manifest": "adreno-a650-physical-cases.json",
+      "base_fixture_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+      "original_base_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+      "base_template_upgrade": {
+        "id": "a650-triangle-fs-allocation-schedule-v1",
+        "historical_fixture": "adreno-a650-triangle-167c7be.json",
+        "historical_commit": "167c7be88f28438ddd0c270bd2b5ac6c1c581cdb",
+        "original_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+        "current_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+        "validation": "historical SHA256 plus byte-exact constrained derivation",
+        "physical_oracle_unchanged": true
+      },
+      "cases_sha256": "c8df35191ac547bc6692fec812ff717f0d2e204dc412b7e50a5858220016c272",
+      "case_count": 6
+    },
+    {
+      "manifest": "adreno-a650-physical-edges.json",
+      "base_fixture_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+      "original_base_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+      "base_template_upgrade": {
+        "id": "a650-triangle-fs-allocation-schedule-v1",
+        "historical_fixture": "adreno-a650-triangle-167c7be.json",
+        "historical_commit": "167c7be88f28438ddd0c270bd2b5ac6c1c581cdb",
+        "original_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+        "current_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+        "validation": "historical SHA256 plus byte-exact constrained derivation",
+        "physical_oracle_unchanged": true
+      },
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "case_count": 17
+    },
+    {
+      "manifest": "adreno-a650-physical-quantization.json",
+      "base_fixture_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+      "original_base_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+      "base_template_upgrade": {
+        "id": "a650-triangle-fs-allocation-schedule-v1",
+        "historical_fixture": "adreno-a650-triangle-167c7be.json",
+        "historical_commit": "167c7be88f28438ddd0c270bd2b5ac6c1c581cdb",
+        "original_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+        "current_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+        "validation": "historical SHA256 plus byte-exact constrained derivation",
+        "physical_oracle_unchanged": true
+      },
+      "cases_sha256": "77db82ae7a6d769fda19dfe08ab0bc34f75397152c020b6385f3f29febed3cda",
+      "case_count": 3
+    }
+  ],
+  "manifest_errors": [],
+  "excluded": [],
+  "counts": {
+    "selected": 26,
+    "excluded": 0,
+    "geometry": 21,
+    "color_diagnostics": 5,
+    "completed": 26,
+    "passed": 26,
+    "failed": 0,
+    "timed_out": 0
+  },
+  "cases": [
+    {
+      "case_id": "baseline",
+      "manifest": "adreno-a650-physical-cases.json",
+      "cases_sha256": "c8df35191ac547bc6692fec812ff717f0d2e204dc412b7e50a5858220016c272",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/000-baseline",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "316efbd2390026d4338183d972204fd35e97c8020be1ce5fe56cec56cac506fa",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/000-baseline/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 3.6443404140300117
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 4,
+            "raster-instructions": 30
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 4,
+          "raster-instructions": 30,
+          "raster-color-bytes": 16,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508",
+        "expected_target_sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508",
+        "full_target_match": true,
+        "physical_visible_sha256": "ab837d5d460507d1c10b66f0f7e006a7f76cf292814fd7cfe14cc44e03b4abc9",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "ab837d5d460507d1c10b66f0f7e006a7f76cf292814fd7cfe14cc44e03b4abc9",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "clockwise",
+      "manifest": "adreno-a650-physical-cases.json",
+      "cases_sha256": "c8df35191ac547bc6692fec812ff717f0d2e204dc412b7e50a5858220016c272",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/001-clockwise",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "eda8504160e5451b255146f88480cd3a5e8230f72f6113681059266529593148",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/001-clockwise/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.918044600985013
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 4,
+            "raster-instructions": 30
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 4,
+          "raster-instructions": 30,
+          "raster-color-bytes": 16,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508",
+        "expected_target_sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508",
+        "full_target_match": true,
+        "physical_visible_sha256": "ab837d5d460507d1c10b66f0f7e006a7f76cf292814fd7cfe14cc44e03b4abc9",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "ab837d5d460507d1c10b66f0f7e006a7f76cf292814fd7cfe14cc44e03b4abc9",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "translated",
+      "manifest": "adreno-a650-physical-cases.json",
+      "cases_sha256": "c8df35191ac547bc6692fec812ff717f0d2e204dc412b7e50a5858220016c272",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/002-translated",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "d42e25111b0a2e812f254fbb96542c29b30596f197d023c8b11200e3f78f9c07",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/002-translated/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.8705910830176435
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "94b075e4843472d4f778c8e0baf56fd17c7be1cac5c4f735f97a32a499bebfbf"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 4,
+            "raster-instructions": 30
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 4,
+          "raster-instructions": 30,
+          "raster-color-bytes": 16,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "94b075e4843472d4f778c8e0baf56fd17c7be1cac5c4f735f97a32a499bebfbf",
+        "expected_target_sha256": "94b075e4843472d4f778c8e0baf56fd17c7be1cac5c4f735f97a32a499bebfbf",
+        "full_target_match": true,
+        "physical_visible_sha256": "d69403b465282d5b17befc4bf2185fb997188a91453a39f4d7cd915a1e500c6c",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "d69403b465282d5b17befc4bf2185fb997188a91453a39f4d7cd915a1e500c6c",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "window_boundary",
+      "manifest": "adreno-a650-physical-cases.json",
+      "cases_sha256": "c8df35191ac547bc6692fec812ff717f0d2e204dc412b7e50a5858220016c272",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/003-window_boundary",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "1d65cbfc5b492b929afdb4ab2cf48ce83a9da5e1118cf01949be1493a4aee340",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/003-window_boundary/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.8658307580044493
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "0f99c0b0992b99f68911b22eb82e81f0a323fcc4d1a30b3fb7670ec07fe11a9c"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 28,
+            "raster-instructions": 174
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 28,
+          "raster-instructions": 174,
+          "raster-color-bytes": 112,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "0f99c0b0992b99f68911b22eb82e81f0a323fcc4d1a30b3fb7670ec07fe11a9c",
+        "expected_target_sha256": "0f99c0b0992b99f68911b22eb82e81f0a323fcc4d1a30b3fb7670ec07fe11a9c",
+        "full_target_match": true,
+        "physical_visible_sha256": "684fd0d63d8dc0af90c5090cf79236f0ae7724e454245ab26de0f3d36bfc5551",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "684fd0d63d8dc0af90c5090cf79236f0ae7724e454245ab26de0f3d36bfc5551",
+        "actual_visible_hex": "ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "fractional_geometry",
+      "manifest": "adreno-a650-physical-cases.json",
+      "cases_sha256": "c8df35191ac547bc6692fec812ff717f0d2e204dc412b7e50a5858220016c272",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/004-fractional_geometry",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "e8b9496cb37550be2d3814925009dd6cf1efa004ddd6d9720f58bf71ede1673a",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/004-fractional_geometry/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.9664042679942213
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "193cc8220bddb80c071ae27c81899fa8ab9affa8ec79a8d1210fcf9e9b427086"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 17,
+            "raster-instructions": 108
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 17,
+          "raster-instructions": 108,
+          "raster-color-bytes": 68,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "193cc8220bddb80c071ae27c81899fa8ab9affa8ec79a8d1210fcf9e9b427086",
+        "expected_target_sha256": "193cc8220bddb80c071ae27c81899fa8ab9affa8ec79a8d1210fcf9e9b427086",
+        "full_target_match": true,
+        "physical_visible_sha256": "07e1daaa81b3ddd5eebe53d0c3d070d729f8f3348adf28c0df4f2e3f59c44a76",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "07e1daaa81b3ddd5eebe53d0c3d070d729f8f3348adf28c0df4f2e3f59c44a76",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "fractional_color",
+      "manifest": "adreno-a650-physical-cases.json",
+      "cases_sha256": "c8df35191ac547bc6692fec812ff717f0d2e204dc412b7e50a5858220016c272",
+      "comparison_class": "color_precision_diagnostic",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/005-fractional_color",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "08a014b9817d9c8ec49e1be5f87e628044db0aa4aacb2781b8313b2ec7fd84cd",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/005-fractional_color/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.9170137129840441
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "059424c96f187028e99c6c171b7602b5dfb2c91bdbceb3a483f9b72cba58099f"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 4,
+            "raster-instructions": 30
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 4,
+          "raster-instructions": 30,
+          "raster-color-bytes": 16,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "059424c96f187028e99c6c171b7602b5dfb2c91bdbceb3a483f9b72cba58099f",
+        "expected_target_sha256": "059424c96f187028e99c6c171b7602b5dfb2c91bdbceb3a483f9b72cba58099f",
+        "full_target_match": true,
+        "physical_visible_sha256": "e0b9a3bf4d0991c4318bcd53f2f2bde38bf1f851412023d3b22970f52d76658d",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "e0b9a3bf4d0991c4318bcd53f2f2bde38bf1f851412023d3b22970f52d76658d",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a51a80e6bf1a80e6bf1a80e6bfa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a51a80e6bfa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "diag_desc_0_ccw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/006-diag_desc_0_ccw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "576a6d5b1ba7d6901e30a0d0c58ce552374153039a46ebd9dd4ea3252e571d56",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/006-diag_desc_0_ccw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.9158772599766962
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "bfbc54fd9ca97fb8bc94bf6828e9b1c288e921929255b09e0d60d0a7a7cf6b66"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 21,
+            "raster-instructions": 132
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 21,
+          "raster-instructions": 132,
+          "raster-color-bytes": 84,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "bfbc54fd9ca97fb8bc94bf6828e9b1c288e921929255b09e0d60d0a7a7cf6b66",
+        "expected_target_sha256": "bfbc54fd9ca97fb8bc94bf6828e9b1c288e921929255b09e0d60d0a7a7cf6b66",
+        "full_target_match": true,
+        "physical_visible_sha256": "13286cbb7305455f5036bd67ed4c52840922cfbf04e418abb891c8da5a974b97",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "13286cbb7305455f5036bd67ed4c52840922cfbf04e418abb891c8da5a974b97",
+        "actual_visible_hex": "ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "diag_desc_0_cw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/007-diag_desc_0_cw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "22d0d5a9f19d8d9e765d128cdc5d1883ae43db35d1a754561f81bd740073634f",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/007-diag_desc_0_cw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.8657351530273445
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "bfbc54fd9ca97fb8bc94bf6828e9b1c288e921929255b09e0d60d0a7a7cf6b66"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 21,
+            "raster-instructions": 132
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 21,
+          "raster-instructions": 132,
+          "raster-color-bytes": 84,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "bfbc54fd9ca97fb8bc94bf6828e9b1c288e921929255b09e0d60d0a7a7cf6b66",
+        "expected_target_sha256": "bfbc54fd9ca97fb8bc94bf6828e9b1c288e921929255b09e0d60d0a7a7cf6b66",
+        "full_target_match": true,
+        "physical_visible_sha256": "13286cbb7305455f5036bd67ed4c52840922cfbf04e418abb891c8da5a974b97",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "13286cbb7305455f5036bd67ed4c52840922cfbf04e418abb891c8da5a974b97",
+        "actual_visible_hex": "ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "diag_desc_1_ccw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/008-diag_desc_1_ccw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "cb1c4d806841f2b1fa7fff4f046048e79041d8bdbf437d87c95b3b251949cc66",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/008-diag_desc_1_ccw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.8670634459704161
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "492aa145e2acb3d1f57a840d4b032b371757856cd3a862763f94cc8388d15013"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 15,
+            "raster-instructions": 96
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 15,
+          "raster-instructions": 96,
+          "raster-color-bytes": 60,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "492aa145e2acb3d1f57a840d4b032b371757856cd3a862763f94cc8388d15013",
+        "expected_target_sha256": "492aa145e2acb3d1f57a840d4b032b371757856cd3a862763f94cc8388d15013",
+        "full_target_match": true,
+        "physical_visible_sha256": "ea96664873dc5bd7991dda34f4fde7c84f3e02ffaa8ddb87368c9e9860115417",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "ea96664873dc5bd7991dda34f4fde7c84f3e02ffaa8ddb87368c9e9860115417",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "diag_desc_1_cw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/009-diag_desc_1_cw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "5e1117f28e63234c17d0f2a9f7584ea66267ddbcc047922644280306d535c09d",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/009-diag_desc_1_cw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.915858319029212
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "492aa145e2acb3d1f57a840d4b032b371757856cd3a862763f94cc8388d15013"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 15,
+            "raster-instructions": 96
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 15,
+          "raster-instructions": 96,
+          "raster-color-bytes": 60,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "492aa145e2acb3d1f57a840d4b032b371757856cd3a862763f94cc8388d15013",
+        "expected_target_sha256": "492aa145e2acb3d1f57a840d4b032b371757856cd3a862763f94cc8388d15013",
+        "full_target_match": true,
+        "physical_visible_sha256": "ea96664873dc5bd7991dda34f4fde7c84f3e02ffaa8ddb87368c9e9860115417",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "ea96664873dc5bd7991dda34f4fde7c84f3e02ffaa8ddb87368c9e9860115417",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "diag_asc_0_ccw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/010-diag_asc_0_ccw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "9799266906ba737e6d48c110fefd1d54174bc6ac9370c359503bc798fdeaa90c",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/010-diag_asc_0_ccw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.9165564969880506
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "045e4c830a7ccf6eb7470f92bbfd3f63c0f92e2a0c63e0b24d47d9ba671a5ca0"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 21,
+            "raster-instructions": 132
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 21,
+          "raster-instructions": 132,
+          "raster-color-bytes": 84,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "045e4c830a7ccf6eb7470f92bbfd3f63c0f92e2a0c63e0b24d47d9ba671a5ca0",
+        "expected_target_sha256": "045e4c830a7ccf6eb7470f92bbfd3f63c0f92e2a0c63e0b24d47d9ba671a5ca0",
+        "full_target_match": true,
+        "physical_visible_sha256": "0b95af7d8cc3988e8aa1c0d3debb626231a41cc6969a7667b836c04559caaed6",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "0b95af7d8cc3988e8aa1c0d3debb626231a41cc6969a7667b836c04559caaed6",
+        "actual_visible_hex": "ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "diag_asc_0_cw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/011-diag_asc_0_cw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "a0ae433316708523d037cabea0322e40611b4e4ec8d7a1bbfb81529993729758",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/011-diag_asc_0_cw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.9692671580123715
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "045e4c830a7ccf6eb7470f92bbfd3f63c0f92e2a0c63e0b24d47d9ba671a5ca0"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 21,
+            "raster-instructions": 132
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 21,
+          "raster-instructions": 132,
+          "raster-color-bytes": 84,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "045e4c830a7ccf6eb7470f92bbfd3f63c0f92e2a0c63e0b24d47d9ba671a5ca0",
+        "expected_target_sha256": "045e4c830a7ccf6eb7470f92bbfd3f63c0f92e2a0c63e0b24d47d9ba671a5ca0",
+        "full_target_match": true,
+        "physical_visible_sha256": "0b95af7d8cc3988e8aa1c0d3debb626231a41cc6969a7667b836c04559caaed6",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "0b95af7d8cc3988e8aa1c0d3debb626231a41cc6969a7667b836c04559caaed6",
+        "actual_visible_hex": "ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "diag_asc_1_ccw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/012-diag_asc_1_ccw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "745c2a490ebd63eb89d0b6ef0dd36e5a487307b704cc01349b6eb1e6e33c9ac3",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/012-diag_asc_1_ccw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 1.067024541029241
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "1719360e6bfa83f1bac74f90a404cb25a0c9d714c41e80f40a3e287ca28023ed"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 15,
+            "raster-instructions": 96
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 15,
+          "raster-instructions": 96,
+          "raster-color-bytes": 60,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "1719360e6bfa83f1bac74f90a404cb25a0c9d714c41e80f40a3e287ca28023ed",
+        "expected_target_sha256": "1719360e6bfa83f1bac74f90a404cb25a0c9d714c41e80f40a3e287ca28023ed",
+        "full_target_match": true,
+        "physical_visible_sha256": "8c47020e64d7023ce0e39767be1f8e04b3ee575a0e351e569b2f4d13c2c26934",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "8c47020e64d7023ce0e39767be1f8e04b3ee575a0e351e569b2f4d13c2c26934",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "diag_asc_1_cw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/013-diag_asc_1_cw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "994fcc0eee0bf6207024c01f6629645c150ed6882be051d61d7ee1d964f8b9f1",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/013-diag_asc_1_cw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 1.0165162440389395
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "1719360e6bfa83f1bac74f90a404cb25a0c9d714c41e80f40a3e287ca28023ed"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 15,
+            "raster-instructions": 96
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 15,
+          "raster-instructions": 96,
+          "raster-color-bytes": 60,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "1719360e6bfa83f1bac74f90a404cb25a0c9d714c41e80f40a3e287ca28023ed",
+        "expected_target_sha256": "1719360e6bfa83f1bac74f90a404cb25a0c9d714c41e80f40a3e287ca28023ed",
+        "full_target_match": true,
+        "physical_visible_sha256": "8c47020e64d7023ce0e39767be1f8e04b3ee575a0e351e569b2f4d13c2c26934",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "8c47020e64d7023ce0e39767be1f8e04b3ee575a0e351e569b2f4d13c2c26934",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "horizontal_0_ccw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/014-horizontal_0_ccw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "90d3ce9972a9d449efc811fa03913f6c4aff25894a885bdd0724cfc1eeca760f",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/014-horizontal_0_ccw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.8658756010117941
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "e57ad04ac7f08cb9b0d1dbcc6e66f4196af77fad07f889be598266fde7e8f4a1"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 6,
+            "raster-instructions": 42
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 6,
+          "raster-instructions": 42,
+          "raster-color-bytes": 24,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "e57ad04ac7f08cb9b0d1dbcc6e66f4196af77fad07f889be598266fde7e8f4a1",
+        "expected_target_sha256": "e57ad04ac7f08cb9b0d1dbcc6e66f4196af77fad07f889be598266fde7e8f4a1",
+        "full_target_match": true,
+        "physical_visible_sha256": "ec186e3f67ad804c0d732d140884d928c65c946e20434f193068cc1aff8d0694",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "ec186e3f67ad804c0d732d140884d928c65c946e20434f193068cc1aff8d0694",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "horizontal_0_cw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/015-horizontal_0_cw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "90f8a21d9f97a76b536fe8900495f5baf3b24fa7fb8b01d71d99689dee3b5cf5",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/015-horizontal_0_cw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.8659288140479475
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "e57ad04ac7f08cb9b0d1dbcc6e66f4196af77fad07f889be598266fde7e8f4a1"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 6,
+            "raster-instructions": 42
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 6,
+          "raster-instructions": 42,
+          "raster-color-bytes": 24,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "e57ad04ac7f08cb9b0d1dbcc6e66f4196af77fad07f889be598266fde7e8f4a1",
+        "expected_target_sha256": "e57ad04ac7f08cb9b0d1dbcc6e66f4196af77fad07f889be598266fde7e8f4a1",
+        "full_target_match": true,
+        "physical_visible_sha256": "ec186e3f67ad804c0d732d140884d928c65c946e20434f193068cc1aff8d0694",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "ec186e3f67ad804c0d732d140884d928c65c946e20434f193068cc1aff8d0694",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "horizontal_1_ccw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/016-horizontal_1_ccw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "174436f76c6487f0faa915a489d143af768eb85b77d149900cf908819ecd3e8f",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/016-horizontal_1_ccw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.9244901890051551
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "106d446bb484b865e0c20a25a841e868e69a11f7fd28c191f5a42433e88e3537"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 12,
+            "raster-instructions": 78
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 12,
+          "raster-instructions": 78,
+          "raster-color-bytes": 48,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "106d446bb484b865e0c20a25a841e868e69a11f7fd28c191f5a42433e88e3537",
+        "expected_target_sha256": "106d446bb484b865e0c20a25a841e868e69a11f7fd28c191f5a42433e88e3537",
+        "full_target_match": true,
+        "physical_visible_sha256": "bf4fda1ea134a46a3fd27da18f0b1ae07013928f777f8f3fbad4ba4a99c9ec23",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "bf4fda1ea134a46a3fd27da18f0b1ae07013928f777f8f3fbad4ba4a99c9ec23",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "horizontal_1_cw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/017-horizontal_1_cw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "002b863718018ec2aca4812c7f55d14d469ad7c378ad7e220bd2eb7eccf5ca78",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/017-horizontal_1_cw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.9160932330414653
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "106d446bb484b865e0c20a25a841e868e69a11f7fd28c191f5a42433e88e3537"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 12,
+            "raster-instructions": 78
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 12,
+          "raster-instructions": 78,
+          "raster-color-bytes": 48,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "106d446bb484b865e0c20a25a841e868e69a11f7fd28c191f5a42433e88e3537",
+        "expected_target_sha256": "106d446bb484b865e0c20a25a841e868e69a11f7fd28c191f5a42433e88e3537",
+        "full_target_match": true,
+        "physical_visible_sha256": "bf4fda1ea134a46a3fd27da18f0b1ae07013928f777f8f3fbad4ba4a99c9ec23",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "bf4fda1ea134a46a3fd27da18f0b1ae07013928f777f8f3fbad4ba4a99c9ec23",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "vertical_0_ccw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/018-vertical_0_ccw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "b538c2348b2b4ecb17e8b65542117b08273b2805d44522a170fe30544cb64c58",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/018-vertical_0_ccw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.8660210489761084
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "4b5d57b3d96e9afeb6f8c561c99111f911dd1c0e3820393f4478c5f164d1fe0c"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 9,
+            "raster-instructions": 60
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 9,
+          "raster-instructions": 60,
+          "raster-color-bytes": 36,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "4b5d57b3d96e9afeb6f8c561c99111f911dd1c0e3820393f4478c5f164d1fe0c",
+        "expected_target_sha256": "4b5d57b3d96e9afeb6f8c561c99111f911dd1c0e3820393f4478c5f164d1fe0c",
+        "full_target_match": true,
+        "physical_visible_sha256": "4506c496d7c1cad1537d2f3e9899493ea2c8c2ad2f505439de40aecaa19749ff",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "4506c496d7c1cad1537d2f3e9899493ea2c8c2ad2f505439de40aecaa19749ff",
+        "actual_visible_hex": "ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "vertical_0_cw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/019-vertical_0_cw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "f4e7979426fee38f2640e6abf63fe3a129b91d32d118a28b00de6375567c475b",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/019-vertical_0_cw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.9174203849979676
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "4b5d57b3d96e9afeb6f8c561c99111f911dd1c0e3820393f4478c5f164d1fe0c"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 9,
+            "raster-instructions": 60
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 9,
+          "raster-instructions": 60,
+          "raster-color-bytes": 36,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "4b5d57b3d96e9afeb6f8c561c99111f911dd1c0e3820393f4478c5f164d1fe0c",
+        "expected_target_sha256": "4b5d57b3d96e9afeb6f8c561c99111f911dd1c0e3820393f4478c5f164d1fe0c",
+        "full_target_match": true,
+        "physical_visible_sha256": "4506c496d7c1cad1537d2f3e9899493ea2c8c2ad2f505439de40aecaa19749ff",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "4506c496d7c1cad1537d2f3e9899493ea2c8c2ad2f505439de40aecaa19749ff",
+        "actual_visible_hex": "ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "vertical_1_ccw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/020-vertical_1_ccw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "5f9abeb2fd19e6f0ddb6cbba5e0f1740b5aae7a1fee93ad3f1e8e01174467b18",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/020-vertical_1_ccw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.8164299419731833
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "dcec6984ec9718b58dec22ae17dbef5174b52e1e3fc0c007756441681cc0e3a7"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 9,
+            "raster-instructions": 60
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 9,
+          "raster-instructions": 60,
+          "raster-color-bytes": 36,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "dcec6984ec9718b58dec22ae17dbef5174b52e1e3fc0c007756441681cc0e3a7",
+        "expected_target_sha256": "dcec6984ec9718b58dec22ae17dbef5174b52e1e3fc0c007756441681cc0e3a7",
+        "full_target_match": true,
+        "physical_visible_sha256": "25b2e5d8307d525a2508d8ab7c66fda8cc6ca96832bb021ff70dba86d46751ce",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "25b2e5d8307d525a2508d8ab7c66fda8cc6ca96832bb021ff70dba86d46751ce",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "vertical_1_cw",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "geometry_fixed_orange",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/021-vertical_1_cw",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "3e87c377ce89a5c7bd6c62e87198329b4a2fb7422f1345a1034e0bd85df32391",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/021-vertical_1_cw/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.8664194199955091
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "dcec6984ec9718b58dec22ae17dbef5174b52e1e3fc0c007756441681cc0e3a7"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 9,
+            "raster-instructions": 60
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 9,
+          "raster-instructions": 60,
+          "raster-color-bytes": 36,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "dcec6984ec9718b58dec22ae17dbef5174b52e1e3fc0c007756441681cc0e3a7",
+        "expected_target_sha256": "dcec6984ec9718b58dec22ae17dbef5174b52e1e3fc0c007756441681cc0e3a7",
+        "full_target_match": true,
+        "physical_visible_sha256": "25b2e5d8307d525a2508d8ab7c66fda8cc6ca96832bb021ff70dba86d46751ce",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "25b2e5d8307d525a2508d8ab7c66fda8cc6ca96832bb021ff70dba86d46751ce",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "half_color",
+      "manifest": "adreno-a650-physical-edges.json",
+      "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "comparison_class": "color_precision_diagnostic",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/022-half_color",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "d1c2b3aac9246f15ceb4ba061cf7efabaeb60e185512045571cb271195e29906",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/022-half_color/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.9174835089943372
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "a004f33fbcfe956c9da2d27e0f2a9bb34e45116211f598bc8b5216d2a59eaf7b"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 4,
+            "raster-instructions": 30
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 4,
+          "raster-instructions": 30,
+          "raster-color-bytes": 16,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "a004f33fbcfe956c9da2d27e0f2a9bb34e45116211f598bc8b5216d2a59eaf7b",
+        "expected_target_sha256": "a004f33fbcfe956c9da2d27e0f2a9bb34e45116211f598bc8b5216d2a59eaf7b",
+        "full_target_match": true,
+        "physical_visible_sha256": "6787c03ec13b511a187d8b21146474cf159e71303518c4dc6063b4112627eea2",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "6787c03ec13b511a187d8b21146474cf159e71303518c4dc6063b4112627eea2",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5808080808080808080808080a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a580808080a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "quant_base",
+      "manifest": "adreno-a650-physical-quantization.json",
+      "cases_sha256": "77db82ae7a6d769fda19dfe08ab0bc34f75397152c020b6385f3f29febed3cda",
+      "comparison_class": "color_precision_diagnostic",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/023-quant_base",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "2381c7633946cb906f05b4eec1a0c357df85d55ffca5a7e8821742e0499ee677",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/023-quant_base/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.9668913350324146
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "a88f24224c998a0e0564991eb019b53886ed109a9c2b3a19270a3ee51a2bf488"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 4,
+            "raster-instructions": 30
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 4,
+          "raster-instructions": 30,
+          "raster-color-bytes": 16,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "a88f24224c998a0e0564991eb019b53886ed109a9c2b3a19270a3ee51a2bf488",
+        "expected_target_sha256": "a88f24224c998a0e0564991eb019b53886ed109a9c2b3a19270a3ee51a2bf488",
+        "full_target_match": true,
+        "physical_visible_sha256": "560c12e5d5a07bf7294138d7127c35b9b56b9c478ca402031ed916d3bbd8483d",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "560c12e5d5a07bf7294138d7127c35b9b56b9c478ca402031ed916d3bbd8483d",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db303ff4db303ff4db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "quant_prev_ulp",
+      "manifest": "adreno-a650-physical-quantization.json",
+      "cases_sha256": "77db82ae7a6d769fda19dfe08ab0bc34f75397152c020b6385f3f29febed3cda",
+      "comparison_class": "color_precision_diagnostic",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/024-quant_prev_ulp",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "0089dee09c92691dbea176490101ae19c7257a00e8db74489206ebd2f6821541",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/024-quant_prev_ulp/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.8659411649568938
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "12c3c83f204ecc44d8b9f43a8deefc1eed68f6466c9788dd04adaf2425641442"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 4,
+            "raster-instructions": 30
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 4,
+          "raster-instructions": 30,
+          "raster-color-bytes": 16,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "12c3c83f204ecc44d8b9f43a8deefc1eed68f6466c9788dd04adaf2425641442",
+        "expected_target_sha256": "12c3c83f204ecc44d8b9f43a8deefc1eed68f6466c9788dd04adaf2425641442",
+        "full_target_match": true,
+        "physical_visible_sha256": "fce8cc339b1a7cd6fd5244dc2c47247520b9e897686e0af9d6d4ec7f72d7c9a2",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "fce8cc339b1a7cd6fd5244dc2c47247520b9e897686e0af9d6d4ec7f72d7c9a2",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db203fe4db203fe4db203fea5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db203fea5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    },
+    {
+      "case_id": "quant_next_ulp",
+      "manifest": "adreno-a650-physical-quantization.json",
+      "cases_sha256": "77db82ae7a6d769fda19dfe08ab0bc34f75397152c020b6385f3f29febed3cda",
+      "comparison_class": "color_precision_diagnostic",
+      "passed": true,
+      "output_directory": "/work/vsfs-original26/cases/025-quant_next_ulp",
+      "scope": {
+        "native": "original CP_DRAW_INDX_OFFSET handler -> hand-authored native VS/FS IR3 -> SMMU color writes",
+        "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+        "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+        "color": "preserved ES 1.00 capture; separate ES 3.00 highp MRT evidence isolates the RGBA8 mapping with bit-exact float32 outputs",
+        "limits": "no authenticated ZAP/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance",
+        "bootstrap": "diagnostic packet-table bootstrap; original draw-handler instructions are unchanged"
+      },
+      "fixture_sha256": "5c796aace916be8032082e746d8dd17a7ec98a4ef92296d56a155138e0ab5120",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/vsfs-original26/cases/025-quant_next_ulp/fixture.json",
+        "--out",
+        "native",
+        "--mode",
+        "readwrite",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw"
+      ],
+      "process": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 0.8660421000095084
+      },
+      "native_passed": true,
+      "native_checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "a88f24224c998a0e0564991eb019b53886ed109a9c2b3a19270a3ee51a2bf488"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 4,
+            "raster-instructions": 30
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "observed": {
+        "counters": {
+          "firmware-steps": 113,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 4,
+          "raster-instructions": 30,
+          "raster-color-bytes": 16,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "native_sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+      "native_firmware_matches": true,
+      "comparison": {
+        "actual_target_bytes": 512,
+        "expected_target_bytes": 512,
+        "actual_target_sha256": "a88f24224c998a0e0564991eb019b53886ed109a9c2b3a19270a3ee51a2bf488",
+        "expected_target_sha256": "a88f24224c998a0e0564991eb019b53886ed109a9c2b3a19270a3ee51a2bf488",
+        "full_target_match": true,
+        "physical_visible_sha256": "560c12e5d5a07bf7294138d7127c35b9b56b9c478ca402031ed916d3bbd8483d",
+        "visible_match": true,
+        "pixel_differences": [],
+        "padding_differences": [],
+        "actual_visible_sha256": "560c12e5d5a07bf7294138d7127c35b9b56b9c478ca402031ed916d3bbd8483d",
+        "actual_visible_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db303ff4db303ff4db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      }
+    }
+  ],
+  "complete": true,
+  "passed": true
+}
