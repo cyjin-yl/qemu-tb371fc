@@ -95,3 +95,27 @@ genuine B10 migration stream. The receipt binds the production commit and
 binary separately from the test source hashes. It also preserves the failed
 B11 GPIO-index integration run and the B12 fixture run that omitted the real
 MDP core clock, together with the corrected run and all child cleanup records.
+
+## Integrated control and reset profiles
+
+The board uses one DSI host implementation and one `host-reset` input per PLL
+bank. The host `phy-reset` output drives that input. Both
+`bankN-host-reset-asserted` and `bankN-phy-reset` observe the same provider-owned
+level. An asserted reset always withdraws current programming qualification,
+captured lock state and deadlines. The legacy PLL profile retains raw register
+words; the mainline PHY profile additionally clears its PLL/PHY digital banks.
+Release can resume bias qualification, but cannot restore a canceled lock.
+
+An enabled host requires the existing MDSS GDSC reference provider, including
+its unique-bank incoming-state guard. The profile still requires the normal
+DISPCC/MDSS clocks and power programming; enabling the machine option does not
+supply a panel or assign output clock rates. The canonical sanitizer/legacy
+reset coverage is described in [the integration contract](dsi-host-test-integration.md).
+
+The paired original R7 observations are retained in the
+[native evidence](../evidence/dsi-native-9811-20261130/README.md). Their B12
+binary and inputs are pinned separately from later integration builds. They
+record successful host probes and simpledrm registration, but no complete
+native userspace verifier or DPU/DSI frame. The two read-only PLL observations
+record the prepare request without an effective qualified rate configuration;
+they do not prove that restore was never called earlier.

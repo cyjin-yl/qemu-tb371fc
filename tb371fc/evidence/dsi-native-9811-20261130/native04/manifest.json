@@ -1,0 +1,46 @@
+{
+  "schema": "tb371fc-native04-small-evidence-v1",
+  "read_epoch": 1796005565.3594432,
+  "remote_root": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-04",
+  "serial_full": {
+    "bytes": 487886,
+    "sha256": "20e70ccebc61f2350e0a89f5fa6a08268e0e3023421f2d7b6caf3b0d8b6c8797",
+    "copied": false
+  },
+  "files": {
+    "run-01/result.json": {
+      "bytes": 74834,
+      "sha256": "cb598c76124c833b05af5484d268dc3ee6cb33bc233c7803edd87522eea69272"
+    },
+    "launcher-result.json": {
+      "bytes": 3540,
+      "sha256": "b70e0af0c02aa20efd6124b2d7246dfc3d77d248badb49274826660e53ccb952"
+    },
+    "run-01/command.json": {
+      "bytes": 3548,
+      "sha256": "4fd39b96c53d64a7861c235467bb7e12d912590bd24dbd9c5385b44313965ba4"
+    },
+    "launch-plan.json": {
+      "bytes": 3102,
+      "sha256": "3113e9ce775fe659b1d12660e33c04adf0bde28a8f3d7e7a92b4507850e27769"
+    },
+    "serial-excerpts.txt": {
+      "bytes": 3900,
+      "sha256": "530c28d83d1103c0b2d101edcb624f046ddcc88e462360a6b0833d355b95ff6f",
+      "selection": [
+        "Linux version",
+        "EARLY-SUPPLIERS",
+        "DSI PLL",
+        "ae94000.dsi",
+        "ae96000.dsi",
+        "ae94400.phy",
+        "ae96400.phy",
+        "simpledrm",
+        "simple-framebuffer",
+        "Kernel panic",
+        "Reached target Multi-User",
+        "login:"
+      ]
+    }
+  }
+}

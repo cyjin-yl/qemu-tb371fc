@@ -78,6 +78,14 @@ PHY reset is a real output and cancels command work. Software reset clears
 engine/FIFO/error/readback state while retaining the timing configuration that
 Linux programs before invoking it.
 
+The public vendor `dsi_ctrl_hw_cmn_phy_sw_reset()` writes `BIT(24) | BIT(0)`.
+Both bits are retained for readback, while only bit 0 asserts the reset output
+or cancels a transfer. Bit 24 alone is not interpreted as a second reset or an
+acknowledgement. The host output is connected to the canonical PLL
+`host-reset` input; `bankN-host-reset-asserted` and `bankN-phy-reset` observe
+the same input level. Legacy PLL retention and the opt-in mainline PHY
+lifecycle remain separate reset profiles.
+
 ## Command and interrupt semantics
 
 The four-byte MSM descriptor carries two parameter/word-count bytes, a
@@ -139,15 +147,31 @@ runtime proof of side-effect-free disk-snapshot rejection.**
 ## Focused validation
 
 The standalone core fixture compiles with strict warnings and UBSan. Its
-19 cases cover exact deadline boundaries, packet snapshots, malformed lengths,
+26 cases retain the original 19 checks covering exact deadline boundaries,
+packet snapshots, malformed lengths,
 DMA faults, real Linux register values, IRQ masks/W1C, supplier loss,
 mid-command control changes, reset, independent banks and absence of video.
-It does not substitute for the compiled QEMU tests.
+Seven additional checks adapt the useful PR97 protocol vectors: multi-packet
+VC/padding, full-chain rejection including empty DCS long writes, the 64 KiB
+and 65,540-byte boundaries, ACK error clearing, unsupported command modes,
+unused short-header bytes and the vendor reset control word. A DCS long write
+must contain a command byte, consistent with the zero-length rejection in
+[`mipi_dsi_dcs_write_buffer()`](https://github.com/gregkh/linux/blob/v6.12.114/drivers/gpu/drm/drm_mipi_dsi.c).
+
+The integrated `test_dsi_host.py` entry reads `DSI_HOST_SANITIZERS`. The only
+accepted values are `undefined` (the default) and `address,undefined` (CI).
+It compiles this same canonical production core and records the actual
+compiler command; it never sets or overrides `ASAN_OPTIONS`. There is no
+second host implementation. The mapping and intentional policy differences from PR97's fifteen original
+cases are documented in `dsi-host-test-integration.md`; those original cases
+are not reported as having executed unchanged. The sanitizer entry does not
+disable LeakSanitizer in CI. None of these core checks substitutes for the
+compiled QEMU tests.
 
 The integrated entry point is:
 
 ```sh
-python3 tb371fc/tests/test_dsi_host.py \
+DSI_HOST_SANITIZERS=address,undefined python3 tb371fc/tests/test_dsi_host.py \
   --qemu /path/to/frozen/qemu-system-aarch64 \
   --out /path/to/new-owned-results \
   --cc aarch64-linux-gnu-gcc --host-cc cc \

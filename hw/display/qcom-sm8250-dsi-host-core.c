@@ -26,7 +26,7 @@ const QcomDsiHostRegisterDef qcom_dsi_host_registers[] = {
      * reference has no invented error source assigned to it. */
     {0x0c4, 0x00003f3f}, {0x0cc, 0x11}, {0x10c, 0x7fffffff},
     {0x110, DSIH_IRQ_STATUS_MASK | DSIH_IRQ_ENABLE_MASK},
-    {0x118, 1}, {0x11c, 0x23f}, {0x120, 0x1f7ff}, {0x12c, 1},
+    {0x118, 1}, {0x11c, 0x23f}, {0x120, 0x1f7ff}, {0x12c, B(24) | B(0)},
     {0x180, 1}, {0x1b8, 0x001177ff}, {0x1bc, 0xffff033f},
     {0x1d4, 1}, {0x1f0, UINT32_MAX}, {0x1f4, 0},
     {0x2a0, 0xffff3ff1}, {0x2a8, 0x3ff13ff1}, {0x2ac, UINT32_MAX},
@@ -71,7 +71,7 @@ static bool link_available(const QcomDsiHost *s)
     return qcom_dsi_host_accessible(s) && s->input.phy_ready &&
         s->input.hz[DSIH_BUS] && s->input.hz[DSIH_BYTE] &&
         s->input.hz[DSIH_BYTE_INTF] && s->input.hz[DSIH_ESC] &&
-        !R(s, DSIH_PHY_RESET) && !R(s, DSIH_RESET);
+        !(R(s, DSIH_PHY_RESET) & B(0)) && !R(s, DSIH_RESET);
 }
 
 static unsigned lanes(const QcomDsiHost *s)
@@ -115,7 +115,7 @@ bool qcom_dsi_host_irq(QcomDsiHost *s)
 
 bool qcom_dsi_host_phy_reset(const QcomDsiHost *s)
 {
-    return R(s, DSIH_PHY_RESET) != 0;
+    return !!(R(s, DSIH_PHY_RESET) & B(0));
 }
 
 void qcom_dsi_host_reset(QcomDsiHost *s, uint32_t hw_version)
@@ -186,7 +186,7 @@ int qcom_dsi_host_read(QcomDsiHost *s, uint32_t offset, uint32_t *value)
     case DSIH_LANE_STATUS:
         n = lanes(s);
         *value = 0;
-        if (s->input.phy_ready && !R(s, DSIH_PHY_RESET)) {
+        if (s->input.phy_ready && !(R(s, DSIH_PHY_RESET) & B(0))) {
             uint32_t live = ((1u << n) - 1) | B(4);
             *value = live << 8; /* No ULPS request is implemented. */
             if (s->phase == DSIH_IDLE) {
@@ -246,6 +246,7 @@ static bool parse_packets(QcomDsiHost *s)
         int kind = packet_kind(type);
         bool read = type == 0x04 || type == 0x14 || type == 0x24 || type == 0x06;
         if (kind < 0 || (flags & 0x1f) || !!(flags & 0x40) != kind ||
+            (type == 0x39 && !payload) ||
             (read && !(flags & 0x20))) {
             reason(s, "invalid command packet data type or header flags");
             return false;
@@ -454,7 +455,9 @@ int qcom_dsi_host_write(QcomDsiHost *s, uint32_t offset, uint32_t value,
         break;
     case DSIH_PHY_RESET:
         R(s, offset) = value;
-        if (value) {
+        /* Public vendor reset writes BIT(24) | BIT(0). Preserve bit 24,
+         * but only the documented reset bit drives the physical reset wire. */
+        if (value & B(0)) {
             discard_transaction(s);
             s->irq_status &= ~(DSIH_IRQ_DMA | DSIH_IRQ_BTA);
         }

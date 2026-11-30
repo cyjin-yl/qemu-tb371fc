@@ -8,6 +8,7 @@ DSI/MDSS IRQ nor PHY readiness is injected. There is no panel/OS display claim.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -350,7 +351,8 @@ def phy_contracts(r, checks):
     checks.append('real-mainline-pll-subset-locks-and-publishes-both-byte-carriers')
     r.trigger(0)
     r.step(1000)
-    r.hwrite(0, 0x12c, 1)
+    r.hwrite(0, 0x12c, 0x01000001)  # public vendor PHY reset control word
+    assert r.hread(0, 0x12c) == 0x01000001
     assert r.observe(0)['phy-ready'] == 0 and r.observe(1)['phy-ready'] == 1
     assert r.get(phy + 0x6b0) == 0 and r.pll_byte_rate(0) == 0
     assert r.get(phy + 0x2000 + 0x6b0) == 1 and r.pll_byte_rate(1) > 0
@@ -529,10 +531,14 @@ def main():
               'os_boot_attested': False, 'frames_attested': 0}
     try:
         root = Path(__file__).resolve().parents[2]
+        sanitizers = os.environ.get('DSI_HOST_SANITIZERS', 'undefined')
+        if sanitizers not in ('undefined', 'address,undefined'):
+            raise ValueError('DSI_HOST_SANITIZERS must be undefined or address,undefined')
+        report['core_sanitizers'] = sanitizers
         exe = args.out / 'core-test'
         command = [args.host_cc, '-std=c11', '-Wall', '-Wextra', '-Werror',
-                   '-Wno-unused-parameter', '-fsanitize=undefined',
-                   '-fno-sanitize-recover=undefined', '-I', str(root / 'include'),
+                   '-Wno-unused-parameter', '-fsanitize=' + sanitizers,
+                   '-fno-sanitize-recover=all', '-I', str(root / 'include'),
                    str(root / 'hw/display/qcom-sm8250-dsi-host-core.c'),
                    str(Path(__file__).parent / 'fixtures/dsi-host-core-test.c'), '-o', str(exe)]
         result = subprocess.run(command, capture_output=True, text=True, timeout=60)
@@ -544,7 +550,7 @@ def main():
                                                'exit_code': result.returncode})
         result.check_returncode()
         report['core'] = json.loads(result.stdout.splitlines()[-1])
-        assert report['core'] == {'passed': True, 'checks': 19}
+        assert report['core'] == {'passed': True, 'checks': 26}
         r = HostRig(args, args.out / 'component')
         try:
             report['component'] = component(r, checks)

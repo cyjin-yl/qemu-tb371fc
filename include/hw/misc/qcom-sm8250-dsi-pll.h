@@ -59,6 +59,8 @@ struct QcomSm8250DsiPllState {
     QcomDsiPllWindow phy_windows[DSI_PHY_WORDS];
     uint8_t phy_regs[DSI_PHY_WORDS];
     uint8_t phy_written[DSI_PHY_WORDS];
+    /* Host-owned reset levels; enabled hosts block state transfer.
+     * Keep this local input state out of the legacy PLL VMState format. */
     uint8_t phy_reset[DSI_PLL_BANKS];
     uint8_t refgen_ready[DSI_PLL_BANKS];
     int64_t refgen_deadline[DSI_PLL_BANKS];

@@ -1,0 +1,96 @@
+# DSI host test integration: PR97 protocol vectors into the PR98 model
+
+The canonical production provider remains the PR98 `qcom-sm8250-dsi-host`:
+six supplier clocks, SMMU command DMA, an internal clocked serializer, finite
+BTA timeout without a responder, and the existing enabled-profile migration
+guards. Only one copy of the QOM type, model sources, physical host banks and
+board clock/IRQ connections is registered.
+
+The comparison used PR97 commit
+`80804ea5b979c6af7ac77c94dd65d0b90cf31816` and the PR98/B12 host sources.
+PR97's core and header expose a different synchronous packet-sink API; merely
+renaming its Python script would still compile against incompatible C types
+and functions. The useful vectors are therefore adapted into the canonical
+`fixtures/dsi-host-core-test.c`, with source provenance and semantic differences
+recorded below. No second production core or fake accepting packet sink is
+compiled to preserve a test count.
+
+## Coverage mapping
+
+Numbers below identify the ordered `PASS` checks in the canonical C fixture.
+Checks 1–19 retain the original B12 coverage. Checks 20–26 add the adapted
+protocol and vendor-reset vectors. The result is **26 canonical checks**,
+not a claim that PR97's fifteen original cases executed unchanged.
+
+| PR97 case | Canonical coverage | Retained contract or explicit difference |
+|---|---|---|
+| `identity` | 1 | Version layout, scratch read/write, holes and read-only identity. Unlike PR97, the new PHY lifecycle can derive lane status; its old unsupported-lane-read assertion is not transplanted. |
+| `one_packet` | 3, 4 | Real DMA callback, short header, pending/enable/W1C and packet count. Completion occurs at the serializer deadline, not synchronously in a sink callback. |
+| `chained_packets` | 20 | Two-packet chain, VC1, arbitrary alignment padding, complete packet boundaries and no transmission before the deadline. |
+| `absent_transport` | Explicit policy difference; related no-response check 11 | The canonical host has an internal serializer. Missing a panel endpoint does not negate a write-only transmission; BTA receives no response and times out. No fake sink is added to make this old assertion pass. |
+| `refusing_transport` | Explicit policy difference | There is no external consuming-sink API or endpoint refusal producer in this profile. Whole-chain malformed data still produces no partial output (21), and supplier/control loss cancels the serializer (14–16). These are separately named contracts, not an equivalent run of the old test. |
+| `malformed_packets` | 9, 21; valid BTA handled by 11 | Eleven original malformed vectors cover LAST placement, truncation, LONG/type mismatch, read-without-BTA, reserved flags, unknown types, empty DCS payload, huge count and a bad late header. The old write-with-BTA vector is legal under this profile and follows the finite timeout path. |
+| `dma_bounds` | 10, 22 | Unaligned base, 32-bit overflow, zero/unaligned length and oversized transfers fail before DMA. The canonical limit is 65,540 bytes, so the old blanket rejection of 65,540 is not retained. |
+| `maximum_buffer` | 22 | The original 65,536-byte buffer with 65,530 payload bytes remains valid. Also tests 65,535 DCS payload bytes in a 65,540-byte padded buffer and rejection above that bound. |
+| `reset_boundary` | 12, 13, 16, 26 | Engine cancellation, retained configuration, invalid running/unclocked reset and the actual vendor `0x01000001` control word. Bit 24 is stored; bit 0 alone drives reset. |
+| `lane_disable` | 15 | Preserves the original controller-disable, command-disable, clock-disable and zero-lane values, plus an active lane change. Explicit controller disable is normal cancellation and does not invent a PHY fault. |
+| `irq_masks` | 7, 8 | Active-high error masks, pending-source unmask and W1C ordering. The canonical error summary is acknowledged separately after clearing its leaf; the source is never cleared by masking. |
+| `ack_clear` | 23 | Unit-only pre-existing ACK error leaves verify selected-bits-then-zero clearing and survival of the other leaf. This does not introduce an endpoint or fabricate RX data. |
+| `unsupported_mode` | 24 | Broadcast, nonembedded transfer, CPHY and nonsoftware trigger refuse DMA; absent MDP/BTA trigger registers do not manufacture completion. |
+| `busy_configuration` | 5, 6 | Busy retrigger does not fetch or re-time another command. The canonical profile permits descriptor-register rewrites for later work, but an already captured packet is immutable; the old policy of rejecting every rewrite is not retained. |
+| `short_header_bytes` | 25 | VC3 generic zero-parameter packet retains the original unused data bytes in its transmitted-header observation. |
+
+The empty-DCS correction is grounded in
+[`mipi_dsi_dcs_write_buffer()` at Linux v6.12.114](https://github.com/gregkh/linux/blob/v6.12.114/drivers/gpu/drm/drm_mipi_dsi.c),
+blob `2bc3973d35a19fc7dff7d578636821a1059bb7f9`, which rejects a zero-byte DCS
+command. The vendor reset word comes from
+[`dsi_ctrl_hw_cmn_phy_sw_reset()`](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/techpack/display/msm/dsi/dsi_ctrl_hw_cmn.c),
+blob `e3e715c2f41c46fb0bfdeef0bfd009be49fb7648`.
+
+## Sanitizer and QEMU entry points
+
+`test_dsi_host.py` continues to run the 27 real QEMU checks, and now compiles
+and runs the 26-check canonical C fixture. `DSI_HOST_SANITIZERS` accepts only
+`undefined` (default) or `address,undefined` (CI). The compiler command and
+return code are saved in the ordinary core receipt. The test does not set or
+override `ASAN_OPTIONS`; CI retains the sanitizer runtimes' normal leak-check
+behavior.
+
+The old PR97 standalone `test_dsi_host.py` invocation without `--qemu` is
+replaced by this one canonical entry. The AArch64 packet-author proof, SMMU
+fault checks, IRQ path and process cleanup remain intact. The real host/PHY
+reset check now writes and verifies `0x01000001`.
+
+## Retained three-case legacy reset fixture
+
+`test_dsi_host_reset.py` is retained byte-for-byte from PR97, Git blob
+`8295389d6209cd625cc0e0b28d5d3e8e27f0449b`. It depends on the PR97 addition of
+the optional `host` parameter to `test_dsi_pll_7nm.DsiRig`.
+
+The first two cases keep both hosts off and inject only the disconnected
+canonical PLL `host-reset` input. They test retained raw words with revoked
+write qualification, programming while held, fresh-recipe recovery, a reset
+one nanosecond before lock, no late callback, and preservation of the other
+bank. The third case uses the real host PHY_RESET register and board wire;
+it does not inject the PLL line.
+
+The third case enables the host through its existing `enabled-reference`
+global while keeping the legacy PLL profile. It must not silently add the
+machine property that enables the mainline PHY profile: legacy raw retention
+and mainline PHY reset/reconfiguration are intentionally distinct contracts.
+The 27-case host entry exercises the mainline profile separately.
+
+The PLL has one canonical `host-reset` input. Its existing `phy_reset` level
+storage backs both `bankN-host-reset-asserted` and `bankN-phy-reset`
+observations. No duplicate host provider or second independent reset source
+is introduced, and the default VMState layout is unchanged.
+
+## Validation boundary
+
+Local isolated-core runs may be recorded separately from integrated runtime
+results. The local execution environment rejected LeakSanitizer under ptrace;
+that failed run is preserved. A separate local run with
+`ASAN_OPTIONS=detect_leaks=0` checked ASan/UBSan with all 26 checks and empty
+stderr, without claiming leak detection. That local option is not set by the
+test or carried into CI. A final integrated build must provide its own
+ASan/UBSan, 27-case QEMU and three-case reset receipts.

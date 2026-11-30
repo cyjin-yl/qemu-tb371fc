@@ -67,6 +67,13 @@ jobs:
           sha256sum "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             > "$RUNNER_TEMP/tb371fc-results/qemu.sha256"
           git rev-parse HEAD > "$RUNNER_TEMP/tb371fc-results/source-commit.txt"
+      - name: Check DSI host PHY reset wiring and canceled PLL deadlines
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dsi_host_reset.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/dsi-host-reset" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dsi-host-reset.log"
       - name: Check authenticated RPMB frames and durable backend failures
         run: |
           set -euo pipefail
@@ -81,13 +88,14 @@ jobs:
             --qemu-img /usr/bin/qemu-img \
             --out "$RUNNER_TEMP/ufs-rpmb-qemu" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ufs-rpmb-qemu.log"
-      - name: Check native SPSS GLINK descriptors, ownership and doorbells
+      - name: Check SPSS GLINK guest ownership, profile isolation and checkpoints
         run: |
           set -euo pipefail
           python3 tb371fc/tests/test_spss_glink.py \
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
-            --work-dir "$RUNNER_TEMP/tb371fc-results/spss-glink" \
+            --out "$RUNNER_TEMP/tb371fc-results/spss-glink" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/spss-glink.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 9 and all(c["passed"] for c in r["checks"]); assert len(r["processes"]) == 5 and len(r["serialization_checks"]) == 3; assert not r["model_state_oracle"] and not r["qom_used"] and not r["host_peripheral_writes"] and not r["host_irq_injection"]' "$RUNNER_TEMP/tb371fc-results/spss-glink/result.json"
       - name: Execute authored SQE raster and IR3 with real SMMU access checks
         run: |
           set -euo pipefail
@@ -122,6 +130,8 @@ jobs:
             ${{ runner.temp }}/tb371fc-results/mdss-rsc/result.json
             ${{ runner.temp }}/tb371fc-results/dispcc-lucid-status/result.json
       - name: Execute dual DSI command DMA, mainline PHY lifecycle and guest IRQ proof
+        env:
+          DSI_HOST_SANITIZERS: address,undefined
         run: |
           set -euo pipefail
           python3 -B tb371fc/tests/test_dsi_host.py \
@@ -575,6 +585,7 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/spss-utils-reference/**/*.raw
             !${{ runner.temp }}/tb371fc-results/spss-utils-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/spcom-mailbox/*.mig
+            !${{ runner.temp }}/tb371fc-results/spss-glink/*.mig
             !${{ runner.temp }}/tb371fc-results/ufs-smmu-handoff/**/*.raw
             !${{ runner.temp }}/tb371fc-results/ufs-smmu-handoff/**/*.migration
             !${{ runner.temp }}/tb371fc-results/usb-debug-reference/**/*.raw

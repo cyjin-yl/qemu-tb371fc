@@ -1,5 +1,11 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
+ * Historical standalone GLINK reference, retained for source provenance only.
+ * This file is not built or registered by the current machine. The active
+ * provider is qcom-sm8250-spss-irq-mask with spss-glink-reference=on; see
+ * tb371fc/docs/spss-glink.md. Do not restore this second register owner.
+ */
+/*
  * SM8250 APSS-to-SPSS GLINK descriptor registers and outbound notification.
  *
  * Lenovo qcom_glink_spss.c publishes a 64-bit SMEM physical address and a

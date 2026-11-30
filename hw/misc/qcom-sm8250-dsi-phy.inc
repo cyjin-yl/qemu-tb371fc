@@ -5,6 +5,7 @@ static bool dsi_powered(QcomSm8250DsiPllState *s);
 static void dsi_cancel(QcomSm8250DsiPllState *s, unsigned bank);
 static void dsi_publish(QcomSm8250DsiPllState *s, bool propagate);
 static void dsi_schedule(QcomSm8250DsiPllState *s);
+static void dsi_bias_update(QcomSm8250DsiPllState *s, unsigned bank);
 
 static bool dsi_mainline_complete(QcomSm8250DsiPllState *s, unsigned bank)
 {
@@ -170,27 +171,37 @@ static void dsi_phy_refresh(QcomSm8250DsiPllState *s, unsigned bank)
     }
 }
 
+/* One provider-owned host reset input serves both reference profiles.  The
+ * legacy PLL retains raw words; the mainline PHY resets its digital banks. */
 static void dsi_phy_reset(void *opaque, int bank, int level)
 {
     QcomSm8250DsiPllState *s = opaque;
 
-    if (!s->mainline_phy_reference || s->phy_reset[bank] == !!level) {
+    assert(bank >= 0 && bank < DSI_PLL_BANKS);
+    if (s->phy_reset[bank] == !!level) {
         return;
     }
     s->phy_reset[bank] = !!level;
+    if (!s->ready) {
+        return;
+    }
     if (level) {
-        memset(dsi_bank(s, bank), 0,
-               DSI_PLL_WORDS_PER_BANK * sizeof(s->regs[0]));
         memset(s->written + bank * DSI_PLL_WORDS_PER_BANK, 0,
                DSI_PLL_WORDS_PER_BANK);
-        memset(s->phy_regs + bank * DSI_PHY_WORDS_PER_BANK, 0,
-               DSI_PHY_WORDS_PER_BANK);
-        memset(s->phy_written + bank * DSI_PHY_WORDS_PER_BANK, 0,
-               DSI_PHY_WORDS_PER_BANK);
+        if (s->mainline_phy_reference) {
+            memset(dsi_bank(s, bank), 0,
+                   DSI_PLL_WORDS_PER_BANK * sizeof(s->regs[0]));
+            memset(s->phy_regs + bank * DSI_PHY_WORDS_PER_BANK, 0,
+                   DSI_PHY_WORDS_PER_BANK);
+            memset(s->phy_written + bank * DSI_PHY_WORDS_PER_BANK, 0,
+                   DSI_PHY_WORDS_PER_BANK);
+        }
         dsi_cancel(s, bank);
         s->bias_settled[bank] = 0;
         s->bias_deadline[bank] = -1;
     }
+    /* Release can resume bias qualification, not restore a canceled lock. */
+    dsi_bias_update(s, bank);
     dsi_phy_refresh(s, bank);
     dsi_publish(s, true);
     dsi_schedule(s);
