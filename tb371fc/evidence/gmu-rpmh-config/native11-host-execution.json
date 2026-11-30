@@ -1,0 +1,105 @@
+{
+  "schema": "tb371fc-native11-host-execution-v1",
+  "started_utc": "2026-11-30T09:55:28.292977+00:00",
+  "expected_source": "f7c481a7f1a1a0896e56f7b3bd03866422b8ad5a",
+  "expected_binary_sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2",
+  "media_receipt_sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713",
+  "new_binding_sha256": "df3613e25a7823e222001d83d41233d4ca3daef25cf5841ff658a5d04c328fce",
+  "qualification_execution_sha256": "a90023143b7dd533726cf8fac159277a981f1a3d7749696c9a055bcbf04306c4",
+  "policy_selection_receipt_sha256": "a3e015add5aa81f72f9a8b1506d5bad1e8cb296cbd5c7ff5f08ac2a6482f24b4",
+  "comparison_native09_receipt_sha256": "2ba0efbe214d1d904517c47698f01fadc7bebdba55d3494dadaf663c46cd7bf6",
+  "reviewed_script_pins": {
+    "README.md": {
+      "bytes": 1949,
+      "sha256": "b579735f34333d7cf28113f4cf5a6445a2135c17db48655ca8659951453108d2"
+    },
+    "bind.py": {
+      "bytes": 21279,
+      "sha256": "d3382950d9afd622b8852ecf45e67dc65fed503039db3b93c4ed4de691f59af4"
+    },
+    "binding-result.json": {
+      "bytes": 8974,
+      "sha256": "df3613e25a7823e222001d83d41233d4ca3daef25cf5841ff658a5d04c328fce"
+    },
+    "docker-argv.json": {
+      "bytes": 1545,
+      "sha256": "e56bccf784ada8df60d5a40030b42f7db46b094f8d1979ce584486ca8ed3570d"
+    },
+    "docker-command.sh": {
+      "bytes": 134,
+      "sha256": "b1004d5e420f793303de623d8fa456dc15381ff55bb549d6b26e23cf6d0c2443"
+    },
+    "launch.py": {
+      "bytes": 3633,
+      "sha256": "53bf3b7b2b0aaf41bb5a63a454e13d650980d94dc0200aea6bf197f92d4863b9"
+    },
+    "observe.py": {
+      "bytes": 18658,
+      "sha256": "a3223877642919536b870c9adf7c8af23a870d8e05a8c3a17a4827161eb5e108"
+    },
+    "plan.json": {
+      "bytes": 30148,
+      "sha256": "a6d1c0249507eebb4a7b35cca790a0ffb1c9793fc1d1b763ac5a17501f3a7966"
+    },
+    "preflight.py": {
+      "bytes": 30034,
+      "sha256": "76d49f4de156677a44818fce3f9022680ebcdc5d5387700293c03f0ba4ef4d53"
+    },
+    "preparation-result.json": {
+      "bytes": 2056,
+      "sha256": "fe664b2ef8fe46831ea4c8801ed41ffa0c951e966c180197d31a24fdfffc0ed1"
+    },
+    "prepare.py": {
+      "bytes": 34861,
+      "sha256": "39c2a9fcee466324749b887ca3cd93066f4401f69b2311e265a581169356b234"
+    },
+    "prepared-checks.json": {
+      "bytes": 2186,
+      "sha256": "ca667edbc7b2fbbb3d19e225f99b6a42ce7be2b3e63b075f61a7d7e2194a4752"
+    },
+    "seal.py": {
+      "bytes": 12647,
+      "sha256": "b65c3acd25f45be133cc991d05407ae6a8a6b797f847aecaf3fca58c50dc58f1"
+    },
+    "static-review.json": {
+      "bytes": 2112,
+      "sha256": "51e7bb01cef6aef80e3f5ec0bb549812d748bc98aa92243582bf53e5adcd42a6"
+    },
+    "unbound-preparation.json": {
+      "bytes": 2997,
+      "sha256": "8f4e705431e571cca45265b316529af90def39929e2d299a3324fcd0ee55565e"
+    }
+  },
+  "commands": [
+    {
+      "name": "reviewed-files",
+      "started_utc": "2026-11-30T09:55:28.293149+00:00",
+      "exit_code": 0,
+      "child_reaped": true,
+      "finished_utc": "2026-11-30T09:55:31.308072+00:00"
+    },
+    {
+      "name": "preflight",
+      "started_utc": "2026-11-30T09:55:31.308100+00:00",
+      "exit_code": 0,
+      "child_reaped": true,
+      "finished_utc": "2026-11-30T09:55:33.120397+00:00"
+    },
+    {
+      "name": "seal",
+      "started_utc": "2026-11-30T09:55:33.120423+00:00",
+      "exit_code": 0,
+      "child_reaped": true,
+      "finished_utc": "2026-11-30T09:55:53.698402+00:00"
+    },
+    {
+      "name": "launch",
+      "started_utc": "2026-11-30T09:55:53.698435+00:00",
+      "exit_code": 0,
+      "child_reaped": true,
+      "finished_utc": "2026-11-30T10:00:11.954786+00:00"
+    }
+  ],
+  "all_phases_exited_zero": true,
+  "finished_utc": "2026-11-30T10:00:11.954894+00:00"
+}

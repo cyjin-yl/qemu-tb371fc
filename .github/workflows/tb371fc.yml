@@ -322,6 +322,13 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/qfprom-gpu-word" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/qfprom-gpu-word.log"
+      - name: Check finite GMU RPMh writes and default-off migration guards
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_gmu_rpmh_config.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/gmu-rpmh-config" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/gmu-rpmh-config.log"
       - name: Run quiescent UFS process checkpoints and rejection gates
         run: |
           set -euo pipefail
@@ -606,6 +613,8 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/qfprom-gpu/streams/*.mig
             !${{ runner.temp }}/tb371fc-results/qfprom-gpu-word/**/*.mig
             !${{ runner.temp }}/tb371fc-results/qfprom-gpu-word/**/*.qcow2
+            !${{ runner.temp }}/tb371fc-results/gmu-rpmh-config/**/*.mig
+            !${{ runner.temp }}/tb371fc-results/gmu-rpmh-config/**/*.qcow2
             !${{ runner.temp }}/tb371fc-results/linux-ufs-migration/checkpoint.migration
             !${{ runner.temp }}/tb371fc-results/linux-ufs-migration/disk.raw
             !${{ runner.temp }}/tb371fc-results/linux-ufs-pm-migration/checkpoint.migration

@@ -1,0 +1,314 @@
+{
+  "access_bytes": 4,
+  "diagnosis": {
+    "bytes": 23453,
+    "sha256": "7c0e72b9dab2db0d775f41d66f84f0e92b1a7170a91f633fb694e9cac0bf9ec7"
+  },
+  "dtb": {
+    "bytes": 126965,
+    "compatible": [
+      "qcom,adreno-gmu-650.2",
+      "qcom,adreno-gmu"
+    ],
+    "gpu_compatible": [
+      "qcom,adreno-650.2",
+      "qcom,adreno"
+    ],
+    "node": "/soc@0/gmu@3d6a000",
+    "resources": {
+      "gmu": {
+        "bytes": 196608,
+        "start": "0x3d6a000"
+      },
+      "gmu_pdc": {
+        "bytes": 65536,
+        "start": "0xb290000"
+      },
+      "gmu_pdc_seq": {
+        "bytes": 65536,
+        "start": "0xb490000"
+      },
+      "rscc": {
+        "bytes": 65536,
+        "start": "0x3de0000"
+      }
+    },
+    "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+    "soc_translation_identity_for_resources": true
+  },
+  "fault": {
+    "decoded_access": "str w11, [x10]",
+    "function_sha256": "0d8129034a8e1b0c829b20540d5cd978d54dc17061a71cfde90d3f1e879dee97",
+    "pc_offset": "0xd8",
+    "register_value": "0x01000000",
+    "symbol": "a6xx_gmu_rpmh_init",
+    "whole_elf_rehashed": false,
+    "words": [
+      "d50332bf",
+      "52a0200b",
+      "2a1f03e9",
+      "9100414a",
+      "b900014b"
+    ]
+  },
+  "interpretation": [
+    "The instruction and five OS code words match the frozen ELF. The target is derived from the actual source register formula and the actual DT rscc resource; no live VA-to-GPA translation was performed.",
+    "The 19-entry table is the source-intended A650 initialization path, not a trace of 19 accepted writes. The observed exception is its first RSCC store.",
+    "REG_A6XX_GPU_RSCC_RSC_STATUS0_DRV0 bit24 is written for the driver-documented SDE clock-gating control; bit16 is later polled as status and must not be treated as an ordinary writable completion bit.",
+    "A650 pdc_in_aop skips PDC sequencer/TCS programming; allowing the two PDC configuration writes does not establish AOP execution or any ready/ACK state.",
+    "clk_bulk_prepare_enable is in the later resume path; the initializer does not perform it. Exact hardware clock/reset retention constraints beyond this driver evidence are not established here.",
+    "The software GMU_STATUS_FW_START flag is set even after the firmware-init poll reports failure; the flag cannot serve as proof of firmware or RSCC completion."
+  ],
+  "new_model_or_guest_run_performed": false,
+  "os_words_match_elf": true,
+  "prior_runtime": {
+    "actually_waited_and_reaped": true,
+    "binary_sha256": "f2625fdfbca1b3262c800191420610fdfd79712779c46f48d9e1308f60dfa903",
+    "cont_acknowledged": 1,
+    "cont_requested": 1,
+    "exit_code": 0,
+    "forced_cleanup": false,
+    "guest_observation_wall_seconds": 152.47631981398445,
+    "inputs_metadata_unchanged": true,
+    "quit_acknowledged": true,
+    "source_commit": "7347635032bdffeea0dbb203276657e116440005",
+    "stop_reason": "kernel-failure"
+  },
+  "raw_result_and_serial": {
+    "result.json": {
+      "bytes": 69494,
+      "sha256": "8d4213b68b3a5bf88faf1b91524f052c85563f18d4927623f21b1ae19584a828"
+    },
+    "runtime/serial.log": {
+      "bytes": 292868,
+      "sha256": "d831ee97f5e9c99894958a8a54473d1e286cc59a7ca4dbab5b587d1ccedb1bb9"
+    }
+  },
+  "runtime_address_translation": false,
+  "schema": "tb371fc-gmu-rpmh-native09-offline-projection-v1",
+  "source_dt_intended_target": "0x03de0010",
+  "source_files": {
+    "family_h": {
+      "bytes": 18946,
+      "path": "linux/drivers/gpu/drm/msm/adreno/adreno_gpu.h",
+      "sha256": "7bdabea1ae7310697e0e2a4e0353cff2a7cf0ac2af746e5418e249d4584c86df"
+    },
+    "generated_gmu": {
+      "bytes": 14570,
+      "path": "out/drivers/gpu/drm/msm/generated/a6xx_gmu.xml.h",
+      "sha256": "fd1359d4a8ddb527f48787a3cf279cbfd36f79b3d5880562920474649bb67d75"
+    },
+    "generated_gpu": {
+      "bytes": 458616,
+      "path": "out/drivers/gpu/drm/msm/generated/a6xx.xml.h",
+      "sha256": "2e58c24bbe084dc87bd3c0c0412e41c7d683096ad99dd96577ece56ed7d0d704"
+    },
+    "gmu_c": {
+      "bytes": 49621,
+      "path": "linux/drivers/gpu/drm/msm/adreno/a6xx_gmu.c",
+      "sha256": "31eae281c92bdd6cfcbacfcb396189f4571d6956567e8670ce983ada58fcfa2b"
+    },
+    "gmu_h": {
+      "bytes": 5196,
+      "path": "linux/drivers/gpu/drm/msm/adreno/a6xx_gmu.h",
+      "sha256": "1c99bfafc6740d1df8b477c62a9d2379a36c99cf4a75da810452e112a85aa794"
+    },
+    "gmu_xml": {
+      "bytes": 11830,
+      "path": "linux/drivers/gpu/drm/msm/registers/adreno/a6xx_gmu.xml",
+      "sha256": "462b896035f35fd689c2d7b95c18d7c78b669fd21c7055e7c32cbd8cedc700c1"
+    }
+  },
+  "source_intended_writes": [
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x10",
+      "latch_index": 0,
+      "register": "REG_A6XX_GPU_RSCC_RSC_STATUS0_DRV0",
+      "source_dt_target": "0x3de0010",
+      "value": "0x01000000",
+      "word_index_add": 0
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x2c",
+      "latch_index": 1,
+      "register": "REG_A6XX_RSCC_PDC_SLAVE_ID_DRV0",
+      "source_dt_target": "0x3de002c",
+      "value": "0x00000001",
+      "word_index_add": 0
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x38",
+      "latch_index": 2,
+      "register": "REG_A6XX_RSCC_HIDDEN_TCS_CMD0_DATA",
+      "source_dt_target": "0x3de0038",
+      "value": "0x00000000",
+      "word_index_add": 0
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x34",
+      "latch_index": 3,
+      "register": "REG_A6XX_RSCC_HIDDEN_TCS_CMD0_ADDR",
+      "source_dt_target": "0x3de0034",
+      "value": "0x00000000",
+      "word_index_add": 0
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x40",
+      "latch_index": 4,
+      "register": "REG_A6XX_RSCC_HIDDEN_TCS_CMD0_DATA",
+      "source_dt_target": "0x3de0040",
+      "value": "0x00000000",
+      "word_index_add": 2
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x3c",
+      "latch_index": 5,
+      "register": "REG_A6XX_RSCC_HIDDEN_TCS_CMD0_ADDR",
+      "source_dt_target": "0x3de003c",
+      "value": "0x00000000",
+      "word_index_add": 2
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x48",
+      "latch_index": 6,
+      "register": "REG_A6XX_RSCC_HIDDEN_TCS_CMD0_DATA",
+      "source_dt_target": "0x3de0048",
+      "value": "0x80000000",
+      "word_index_add": 4
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x44",
+      "latch_index": 7,
+      "register": "REG_A6XX_RSCC_HIDDEN_TCS_CMD0_ADDR",
+      "source_dt_target": "0x3de0044",
+      "value": "0x00000000",
+      "word_index_add": 4
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x400",
+      "latch_index": 8,
+      "register": "REG_A6XX_RSCC_OVERRIDE_START_ADDR",
+      "source_dt_target": "0x3de0400",
+      "value": "0x00000000",
+      "word_index_add": 0
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x20",
+      "latch_index": 9,
+      "register": "REG_A6XX_RSCC_PDC_SEQ_START_ADDR",
+      "source_dt_target": "0x3de0020",
+      "value": "0x00004520",
+      "word_index_add": 0
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x24",
+      "latch_index": 10,
+      "register": "REG_A6XX_RSCC_PDC_MATCH_VALUE_LO",
+      "source_dt_target": "0x3de0024",
+      "value": "0x00004510",
+      "word_index_add": 0
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x28",
+      "latch_index": 11,
+      "register": "REG_A6XX_RSCC_PDC_MATCH_VALUE_HI",
+      "source_dt_target": "0x3de0028",
+      "value": "0x00004514",
+      "word_index_add": 0
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x600",
+      "latch_index": 12,
+      "register": "REG_A6XX_RSCC_SEQ_MEM_0_DRV0",
+      "source_dt_target": "0x3de0600",
+      "value": "0xeaaae5a0",
+      "word_index_add": 0
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x604",
+      "latch_index": 13,
+      "register": "REG_A6XX_RSCC_SEQ_MEM_0_DRV0",
+      "source_dt_target": "0x3de0604",
+      "value": "0xe1a1ebab",
+      "word_index_add": 1
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x608",
+      "latch_index": 14,
+      "register": "REG_A6XX_RSCC_SEQ_MEM_0_DRV0",
+      "source_dt_target": "0x3de0608",
+      "value": "0xa2e0a581",
+      "word_index_add": 2
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x60c",
+      "latch_index": 15,
+      "register": "REG_A6XX_RSCC_SEQ_MEM_0_DRV0",
+      "source_dt_target": "0x3de060c",
+      "value": "0xecac82e2",
+      "word_index_add": 3
+    },
+    {
+      "access_bytes": 4,
+      "bank": "rscc",
+      "byte_offset": "0x610",
+      "latch_index": 16,
+      "register": "REG_A6XX_RSCC_SEQ_MEM_0_DRV0",
+      "source_dt_target": "0x3de0610",
+      "value": "0x0020edad",
+      "word_index_add": 4
+    },
+    {
+      "access_bytes": 4,
+      "bank": "gmu_pdc",
+      "byte_offset": "0x4520",
+      "latch_index": 17,
+      "register": "REG_A6XX_PDC_GPU_SEQ_START_ADDR",
+      "source_dt_target": "0xb294520",
+      "value": "0x00000000",
+      "word_index_add": 0
+    },
+    {
+      "access_bytes": 4,
+      "bank": "gmu_pdc",
+      "byte_offset": "0x4500",
+      "latch_index": 18,
+      "register": "REG_A6XX_PDC_GPU_ENABLE_PDC",
+      "source_dt_target": "0xb294500",
+      "value": "0x80000001",
+      "word_index_add": 0
+    }
+  ]
+}

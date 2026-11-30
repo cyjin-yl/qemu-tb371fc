@@ -1,0 +1,110 @@
+{
+  "binding": {
+    "bytes": 1331,
+    "path": "/work/continue-91bf/gmu-rpmh-config-fixture02/binding.build03.json",
+    "sha256": "8754107c904c5767dd14d97981179afac73f14ec4682c6b864e0e73d334d3978"
+  },
+  "check_count": 6,
+  "checks": [
+    {
+      "diagnostic": "Exactly one AP system FlatView is required",
+      "expected_rejection": true,
+      "name": "old-parser-rejects-recorded-crlf",
+      "passed": true
+    },
+    {
+      "exact_leaves": [
+        [
+          64880640,
+          64946175,
+          "rscc-config"
+        ],
+        [
+          187236352,
+          187301887,
+          "pdc-config"
+        ]
+      ],
+      "expected_rejection": false,
+      "name": "new-parser-recorded-crlf",
+      "passed": true
+    },
+    {
+      "exact_leaves": [
+        [
+          64880640,
+          64946175,
+          "rscc-config"
+        ],
+        [
+          187236352,
+          187301887,
+          "pdc-config"
+        ]
+      ],
+      "expected_rejection": false,
+      "name": "new-parser-equivalent-lf",
+      "passed": true
+    },
+    {
+      "diagnostic": "Exactly one AP system FlatView is required",
+      "expected_rejection": true,
+      "name": "duplicate-ap-flatview-rejected",
+      "passed": true
+    },
+    {
+      "diagnostic": "Exactly one AP system FlatView is required",
+      "expected_rejection": true,
+      "name": "wrong-root-rejected",
+      "passed": true
+    },
+    {
+      "diagnostic": "({(64880640, 64946175, 'rscc-config')}, {(64880640, 64946175, 'rscc-config'), (187236352, 187301887, 'pdc-config')})",
+      "expected_rejection": true,
+      "name": "missing-pdc-resource-rejected",
+      "passed": true
+    }
+  ],
+  "fixture": {
+    "bytes": 38457,
+    "path": "/work/continue-91bf/gmu-rpmh-config-fixture02/test_gmu_rpmh_config.py",
+    "sha256": "88db8d11864a27840da73fd7fac3bc5490a5a222e93ccda4da525b8f94f7e82e"
+  },
+  "fixture_diff": {
+    "bytes": 846,
+    "path": "/work/continue-91bf/gmu-rpmh-config-fixture02/fixture-change.diff",
+    "sha256": "584acced03d3fc8f8686eb5f822d8887b9dc3e8cdb62c54fde925994b843aa6a"
+  },
+  "old_cleanup": {
+    "bytes": 1350,
+    "path": "/work/continue-91bf/gmu-rpmh-validation-01/gmu-config/raw/component/cleanup.json",
+    "sha256": "81ebe6c7b89724b30d771eb78be97f0745f6913f72cf671053cdf981a63fe970"
+  },
+  "old_fixture": {
+    "bytes": 38451,
+    "path": "/work/continue-91bf/gmu-rpmh-config-fixture/test_gmu_rpmh_config.py",
+    "sha256": "30de336b5cdc3c0f53aba26ac1a9f7b88e6e8621723c5e2d9a1a2175aa4ead55"
+  },
+  "old_qemu_actual_reaped": true,
+  "old_qemu_no_stimulation": true,
+  "original_files_preserved": true,
+  "passed": true,
+  "production_unchanged": true,
+  "qemu_executed": false,
+  "recorded_response": {
+    "bytes": 65537,
+    "path": "/work/continue-91bf/gmu-rpmh-validation-01/gmu-config/raw/component/active-memory-map.txt",
+    "sha256": "0d0b350b2e431a9a0ef196389d1dfddf2f0b92d90666b197f99d695840cae9d6"
+  },
+  "schema": "tb371fc-gmu-crlf-parser-preparation-v1",
+  "wrapper": {
+    "bytes": 24028,
+    "path": "/work/continue-91bf/gmu-rpmh-config-fixture02/execute_compiled.py",
+    "sha256": "cd3d148387f1d30d41d81f7899036552cd350beff331b41c91fa6b7253115d92"
+  },
+  "wrapper_diff": {
+    "bytes": 1035,
+    "path": "/work/continue-91bf/gmu-rpmh-config-fixture02/wrapper-change.diff",
+    "sha256": "ea276cd0e6c6f1be9e760c5191db63b5f0a39c1c55b8dd85ca7352f7812b12f2"
+  }
+}

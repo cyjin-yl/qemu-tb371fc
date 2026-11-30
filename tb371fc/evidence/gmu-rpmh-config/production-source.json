@@ -1,0 +1,41 @@
+{
+  "base": "ddbcf75d9cb4e2c1a2b82b04c5099b1abf8a0114",
+  "diff": {
+    "bytes": 19288,
+    "path": "/work/continue-91bf/gmu-rpmh-production02.diff",
+    "sha256": "15bf6353c34578e6e65eb9c29db7c946ae09ad8407d7a320b5b105f2be4e47d5"
+  },
+  "files": {
+    "hw/arm/lenovo-tb371fc.c": {
+      "bytes": 209563,
+      "sha256": "c7f87bb8b7dc1351c578d3fdc64cd161f575d5bd3de71399d4ca843268ec466f"
+    },
+    "hw/arm/tb371fc-gmu.c": {
+      "bytes": 34540,
+      "sha256": "79bc4cfcf41e8195ed994372943d6324810d773634e74949f30a342df55acc1d"
+    },
+    "hw/misc/meson.build": {
+      "bytes": 12233,
+      "sha256": "64418f6714ffd5d43751bbe72050b650383ff5d105958d488cc3b25e39d9dd77"
+    },
+    "hw/misc/qcom-sm8250-gmu-rpmh-config.c": {
+      "bytes": 8044,
+      "sha256": "3bdbe1b7a049768c93622cfb245b19d3217648b931a329dff9f253c476a06470"
+    },
+    "include/hw/arm/tb371fc-gmu.h": {
+      "bytes": 1077,
+      "sha256": "648bc5bd138006668afe5fa1f2c37e96462312bde6f89fd15eb4edc519ac70b0"
+    },
+    "include/hw/misc/qcom-sm8250-gmu-rpmh-config.h": {
+      "bytes": 924,
+      "sha256": "f10c45237136e35af9a03f212df8d0d675c1ca465596b6ca77bcba22a46b9dde"
+    }
+  },
+  "full_build_completed": false,
+  "guest_executed": false,
+  "repo": "/work/continue-91bf/gmu-rpmh-config-repo",
+  "schema": "tb371fc-gmu-rpmh-production-v1",
+  "source_commit": "f7c481a7f1a1a0896e56f7b3bd03866422b8ad5a",
+  "source_parent": "261f7c567d5f07c2c2526108533412a8c79007d7",
+  "source_tree": "834f48033c075aadd3c81afbe8a10c8a2ca75f17"
+}

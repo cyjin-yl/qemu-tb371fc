@@ -1,0 +1,114 @@
+{
+  "access_rejection_count": 0,
+  "access_rejections": [],
+  "ack_or_sequencer_completion_injected": false,
+  "automatic_retries": 0,
+  "autonomous_dma_semantics_tested": false,
+  "check_count": 1,
+  "checks": [
+    "opt-in-profile-and-pure-readonly-observation"
+  ],
+  "counter_saturation_runtime_covered": false,
+  "error": "Traceback (most recent call last):\n  File \"/work/continue-91bf/gmu-rpmh-config-fixture/test_gmu_rpmh_config.py\", line 696, in main\n    report[\"component\"] = component(r, checks, rejected)\n                          ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/continue-91bf/gmu-rpmh-config-fixture/test_gmu_rpmh_config.py\", line 554, in component\n    result[\"mapping\"] = mapping(r, True)\n                        ~~~~~~~^^^^^^^^^\n  File \"/work/continue-91bf/gmu-rpmh-config-fixture/test_gmu_rpmh_config.py\", line 284, in mapping\n    assert len(system) == 1, \"Exactly one AP system FlatView is required\"\n           ^^^^^^^^^^^^^^^^\nAssertionError: Exactly one AP system FlatView is required\n",
+  "expected_access_rejections": 104,
+  "expected_check_count": 24,
+  "expected_checks": [
+    "opt-in-profile-and-pure-readonly-observation",
+    "two-resource-mapping-and-existing-gmu-remains-idle",
+    "wide-adjacent-write-rejection-is-atomic-before-any-valid-write",
+    "literal-a650-nineteen-writes-match-every-qom-word",
+    "identical-repeat-is-accepted-without-sequencer-execution",
+    "all-nineteen-different-values-rejected-without-state-mutation",
+    "ack-and-reserved-bit-writes-do-not-create-completion",
+    "width-and-alignment-rejections-are-single-handler-events",
+    "all-configuration-reads-rejected-without-accepted-write-change",
+    "unsupported-register-holes-rejected",
+    "device-and-machine-profile-properties-are-immutable",
+    "virtual-time-creates-no-gmu-reset-release-or-irq",
+    "system-reset-clears-diagnostic-epoch-and-valid-mask",
+    "fresh-unordered-configuration-is-permitted-without-execution",
+    "enabled-outgoing-migration-is-blocked",
+    "enabled-only-migratable-startup-is-rejected-before-protocol",
+    "default-off-creates-no-device-or-rscc-pdc-mapping",
+    "default-off-v2-stream-and-snapshot-are-real",
+    "explicit-off-is-migratable-and-equivalent",
+    "current-off-v2-stream-restores-byte-identically",
+    "current-off-stream-is-rejected-by-enabled-provider-guard",
+    "enabled-savevm-is-blocked",
+    "current-off-snapshot-is-rejected-by-enabled-provider-guard",
+    "all-owned-qemu-processes-are-waited-and-reaped-without-force"
+  ],
+  "firmware_ready_or_gpu_frame_proven": false,
+  "genuine_legacy_binary_tested": true,
+  "guest_cpu_executed": false,
+  "implementation_base": "ddbcf75d9cb4e2c1a2b82b04c5099b1abf8a0114",
+  "initial_production_commit": "261f7c567d5f07c2c2526108533412a8c79007d7",
+  "input_before": {
+    "binary": {
+      "bytes": 70687664,
+      "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-f7c481a7",
+      "sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2",
+      "stat": {
+        "ctime_ns": 1796029752337004108,
+        "device": 60,
+        "inode": 21942359,
+        "mtime_ns": 1796029752304002736
+      }
+    },
+    "helper": {
+      "bytes": 16600,
+      "path": "/work/continue-91bf/gmu-rpmh-config-repo/tb371fc/tests/qce_bam_test_transport.py",
+      "sha256": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c",
+      "stat": {
+        "ctime_ns": 1796027628384430340,
+        "device": 60,
+        "inode": 21905686,
+        "mtime_ns": 1796027628384430340
+      }
+    },
+    "legacy_binary": {
+      "bytes": 70644344,
+      "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-73476350",
+      "sha256": "f2625fdfbca1b3262c800191420610fdfd79712779c46f48d9e1308f60dfa903",
+      "stat": {
+        "ctime_ns": 1796020992547688586,
+        "device": 60,
+        "inode": 21770470,
+        "mtime_ns": 1796020992461683938
+      }
+    },
+    "qemu_img": {
+      "bytes": 2534080,
+      "path": "/usr/bin/qemu-img",
+      "sha256": "77a92b0ca43516403064a4d0939f91c38b9ab2447b32e8f66709dcf29432d626",
+      "stat": {
+        "ctime_ns": 1795525039181019576,
+        "device": 153,
+        "inode": 19042021,
+        "mtime_ns": 1788026140000000000
+      }
+    },
+    "test": {
+      "bytes": 38451,
+      "path": "/work/continue-91bf/gmu-rpmh-config-fixture/test_gmu_rpmh_config.py",
+      "sha256": "30de336b5cdc3c0f53aba26ac1a9f7b88e6e8621723c5e2d9a1a2175aa4ead55",
+      "stat": {
+        "ctime_ns": 1796028852517693729,
+        "device": 60,
+        "inode": 21933238,
+        "mtime_ns": 1796028852517693729
+      }
+    }
+  },
+  "irq_injected": false,
+  "legacy_comparison_count": 0,
+  "legacy_comparisons": [],
+  "native_kernel_executed": false,
+  "passed": false,
+  "qtest_ok_is_memtx_result": false,
+  "ram_commands": 0,
+  "runtime_seconds": 3.1878160850028507,
+  "schema": "tb371fc-gmu-rpmh-config-compiled-v1",
+  "source_contract": "native09 source/ELF/DT-qualified A650 17 RSCC + 2 PDC writes",
+  "test_oracle_reads_device_implementation": false
+}
