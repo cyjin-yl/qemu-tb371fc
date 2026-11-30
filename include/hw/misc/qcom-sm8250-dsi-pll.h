@@ -69,6 +69,11 @@ struct QcomSm8250DsiPllState {
     uint8_t reset_asserted[DSI_PLL_BANKS];
     uint8_t digital_ready[DSI_PLL_BANKS];
     uint8_t power_known, power_on;
+    /*
+     * Provider-owned host PHY reset levels. Only the non-migratable DSI host
+     * reference connects them; keep the legacy PLL VMState layout unchanged.
+     */
+    uint8_t host_reset[DSI_PLL_BANKS];
 };
 
 #endif

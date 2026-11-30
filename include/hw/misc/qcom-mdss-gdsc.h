@@ -31,6 +31,11 @@ bool qcom_mdss_gdsc_bind_rsc_reference(DeviceState *dev, Error **errp);
  * old streams that have no DPU VMState section; default wire bytes are intact. */
 bool qcom_mdss_gdsc_bind_dpu_reference(DeviceState *dev, Error **errp);
 
+/* DSI DMA/link state is not yet migratable. Keep old streams from loading
+ * into an enabled host even when the stream has no DSI VMState section. */
+bool qcom_mdss_gdsc_bind_dsi_reference(DeviceState *dev, unsigned host,
+                                      Error **errp);
+
 /*
  * One four-byte MDSS GDSCR window from the pinned original DT. This independent
  * type does not change the six-camera VMState. The explicit enabled-reference
