@@ -53,6 +53,7 @@
 #define DMA_SBE BIT32(2)
 #define DATA_PROFILE_ID UINT32_C(0x47493232)
 #define KTZ_PROFILE_ID UINT32_C(0x47493235)
+#define PS_PROFILE_ID UINT32_C(0x47493236)
 #define M_ILLEGAL BIT32(2)
 #define M_FAILURE BIT32(3)
 #define M_CANCEL BIT32(4)
@@ -168,6 +169,7 @@ struct QcomGeniI2CState {
     Clock *s_ahb;
     bool data_reference, data_loaded;
     bool ktz8866_reference;
+    bool ps5169_reference;
     QcomGeniI2CRxReady rx_ready;
     void *rx_ready_opaque;
     bool native_se4_topology;
@@ -328,6 +330,11 @@ static void geni_i2c_data_stop(QcomGeniI2CState *s, uint32_t status)
     d->tx_armed = d->rx_armed = false;
     d->tx_byte = 0;
     geni_i2c_clear_fifo(s);
+    /* Publish only bytes already received before a terminal FIFO error.
+     * Without LAST, a short partial word is invisible yet blocks M_CMD. */
+    if (!d->dma) {
+        d->rx_last = d->rx_count != 0;
+    }
     if (s->data.held) {
         i2c_nack(s->bus);
     }
@@ -529,7 +536,7 @@ static void geni_i2c_data_command(QcomGeniI2CState *s, uint32_t value)
         (value & UINT32_C(0x07ff01fb)) || !address ||
         !(s->regs[I_M_CLK_CFG] & 1) || !divider || !cycle || !hz ||
         tx > UINT16_MAX ||
-        (s->ktz8866_reference && !s->rx_ready) ||
+        ((s->ktz8866_reference || s->ps5169_reference) && !s->rx_ready) ||
         ((opcode == 2 || opcode == 3) &&
          (!rx || rx > (s->ktz8866_reference ? 1 : 2))) || d->rx_count ||
         ((tx || rx) && (s->regs[I_TX_PACK0] != PACK_CFG0 ||
@@ -935,6 +942,9 @@ static void geni_i2c_vm_change(void *opaque, bool running, RunState state)
 static uint32_t geni_i2c_profile_identity(QcomGeniI2CState *s)
 {
     /* Preserve the existing MM8013 GI22 data ABI, independent of topology. */
+    if (s->ps5169_reference) {
+        return PS_PROFILE_ID;
+    }
     if (s->ktz8866_reference) {
         return KTZ_PROFILE_ID;
     }
@@ -1343,7 +1353,8 @@ static char *geni_i2c_profile_name(Object *obj, Error **errp)
 {
     QcomGeniI2CState *s = QCOM_SM8250_GENI_I2C(obj);
 
-    return g_strdup(s->ktz8866_reference ? "ktz8866-bus-v1" :
+    return g_strdup(s->ps5169_reference ? "ps5169-bus-v1" :
+                    s->ktz8866_reference ? "ktz8866-bus-v1" :
                     s->data_reference ? "data-bus-v1" :
                     !s->enabled ? "disabled" :
                     s->native_se4_topology ? "empty-bus-native-se4-v2" :
@@ -1426,6 +1437,8 @@ static const Property geni_i2c_properties[] = {
     DEFINE_PROP_BOOL("data-reference", QcomGeniI2CState, data_reference, false),
     DEFINE_PROP_BOOL("ktz8866-reference", QcomGeniI2CState,
                      ktz8866_reference, false),
+    DEFINE_PROP_BOOL("ps5169-reference", QcomGeniI2CState,
+                     ps5169_reference, false),
     DEFINE_PROP_LINK("dma-memory", QcomGeniI2CState, dma_mr,
                      TYPE_MEMORY_REGION, MemoryRegion *),
     DEFINE_PROP_BOOL("enabled-reference", QcomGeniI2CState, enabled, false),
@@ -1457,13 +1470,15 @@ static void geni_i2c_realize(DeviceState *dev, Error **errp)
                    ": native SE4 topology requires enabled explicit selection");
         return;
     }
-    if (s->ktz8866_reference && !s->data_reference) {
+    if ((s->ps5169_reference && s->ktz8866_reference) ||
+        ((s->ps5169_reference || s->ktz8866_reference) && !s->data_reference)) {
         error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
-                   ": KTZ8866 reference requires the byte transport");
+                   ": endpoint reference requires one exclusive byte-transport profile");
         return;
     }
     if (s->data_reference) {
-        bool valid_instance = s->ktz8866_reference ?
+        bool valid_instance = s->ps5169_reference ? s->instance_id == 9 :
+            s->ktz8866_reference ?
             (s->instance_id == 5 || s->instance_id == 11) : s->instance_id == 3;
         if (!s->enabled || !valid_instance || !s->dma_mr) {
             error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
@@ -1530,7 +1545,8 @@ static void geni_i2c_class_init(ObjectClass *klass, const void *data)
 void qcom_geni_i2c_bind_rx_ready(QcomGeniI2CState *s,
                                 QcomGeniI2CRxReady callback, void *opaque)
 {
-    assert(s->ktz8866_reference && callback && !s->rx_ready);
+    assert((s->ktz8866_reference || s->ps5169_reference) &&
+           callback && !s->rx_ready);
     s->rx_ready = callback;
     s->rx_ready_opaque = opaque;
 }
