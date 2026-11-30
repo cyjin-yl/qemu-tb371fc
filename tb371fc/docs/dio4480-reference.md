@@ -44,10 +44,21 @@ Default-off buses keep their existing profile and have no new slave.
 
 Audio/SENSE routes, automatic jack/moisture detection, overvoltage events,
 analog transfer characteristics and physical display output are outside this
-endpoint. Requests that depend on those functions are rejected. Configuration
-bytes describing analog timing are retained, but analog timing or external
-waveforms are not claimed. A successful component test or Linux probe does
-not establish a working physical USB-C/DisplayPort connection.
+endpoint. Writes that activate L/R audio paths are rejected based on the
+combined enable/select registers; disabled L/R selections may be retained.
+The same invariant is checked when loading migrated state. MIC/AGND/SENSE
+enable and automatic-detection requests are rejected.
+
+Timing configuration bytes are retained as raw latches, not simulated analog
+timing. In particular, the actual Linux 6.12.114 FSA4480 probe writes zero to
+MIC slow-turn-on register 0x0a, while DIO4480 Rev. 1.2 describes this value as
+**Not Valid**. The endpoint retains zero with slow turn-on disabled, reports
+`mic-slow-setting-valid=false`, and never claims this is a valid DIO timing
+configuration. `analog-timing-modeled` is always false. Values 251–255 remain
+rejected for the slow-turn-on registers. This distinction allows the original
+driver's digital probe sequence to be observed without validating its analog
+initialization on DIO hardware. A successful component test or Linux probe
+does not establish a working physical USB-C/DisplayPort connection.
 
 ## Verification
 
@@ -63,7 +74,3 @@ USB2 and both SBU orientations, sequential/repeated-START transfers, rejected
 accesses, reset, nonidentity DMA through SID 0x63, and idle/active-write
 migration. The fixture creates and normally reaps only its own QEMU children.
 It does not execute a guest CPU or claim physical hardware output.
-
-The first actual run passed all 11 groups in 7.16 seconds. All five owned
-QEMU processes exited 0 through normal cleanup. The three changed translation
-units compiled without diagnostics. The [retained component result](../evidence/dio4480-20261130/component-result.json) records the exact sources and binary.

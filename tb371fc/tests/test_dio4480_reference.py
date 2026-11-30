@@ -110,7 +110,9 @@ def run(args, out, report):
         assert r.qom(SE, 'attached-slaves') == 1
         assert read(r, 0) == 0xf1
         assert not endpoint(r, 'analog-output-modeled')
+        assert not endpoint(r, 'analog-timing-modeled')
         assert not endpoint(r, 'automatic-detection-modeled')
+        assert endpoint(r, 'mic-slow-setting-valid')
         check('documented-dio4480-id-through-real-i2c')
 
         expected = {4: 0x98, 5: 0x18, 6: 5, 7: 0, 0x12: 0, 0x1e: 0}
@@ -126,6 +128,10 @@ def run(args, out, report):
         write(r, [5, 0x18])
         write(r, [4, 0x98])
         assert read(r, 0x10) == 9 and read(r, 6) == 5
+        # FSA probe writes zero, but DIO Rev.1.2 labels MIC slow=0 Not Valid.
+        # Preserve its raw latch without pretending to model analog timing.
+        assert read(r, 0x0a) == 0 and read(r, 0x12) == 0
+        assert not endpoint(r, 'mic-slow-setting-valid')
         check('unmodified-linux-probe-register-sequence')
 
         write(r, [4, 0xf8, 0x18])
@@ -145,11 +151,32 @@ def run(args, out, report):
         assert after['register-writes'] == before['register-writes']
         assert after['enable-register'] == before['enable-register']
         assert read(r, 0) == 0xf1
-        check('read-only-unknown-and-unimplemented-detection-reject-without-state-change')
+        # Changing either register must not activate an unsupported L/R route.
+        write(r, [4, 0xf8])
+        for select in (0x60, 0x68, 0x70):
+            before = state(r)
+            write(r, [5, select], failure=NACK)
+            assert endpoint(r, 'register-writes') == before['register-writes']
+            assert endpoint(r, 'select-register') == 0x78
+            assert read(r, 6) == 5
+        write(r, [4, 0xe0])
+        write(r, [5, 0x60])  # Disabled L/R choices may be retained.
+        for enable in (0xf8, 0x98, 0x90, 0x88):
+            before = state(r)
+            write(r, [4, enable], failure=NACK)
+            assert endpoint(r, 'register-writes') == before['register-writes']
+            assert endpoint(r, 'enable-register') == 0xe0
+        write(r, [4, 0x18])  # Global disable also prevents an L/R route.
+        assert read(r, 6) == 0
+        write(r, [4, 0x98], failure=NACK)
+        write(r, [5, 0x78])
+        write(r, [4, 0xe0])
+        check('read-only-unknown-and-unimplemented-routes-reject-without-state-change')
 
         write(r, [0x1e, 1])
         assert read(r, 4, length=2) == 0x1898
         assert read(r, 8) == 1 and read(r, 0x1e) == 0
+        assert endpoint(r, 'mic-slow-setting-valid')
         assert endpoint(r, 'software-resets') == 1
         check('software-reset-restores-registers-and-self-clears')
 

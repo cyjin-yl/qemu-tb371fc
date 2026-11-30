@@ -22,7 +22,7 @@
       "passed": true
     },
     {
-      "name": "read-only-unknown-and-unimplemented-detection-reject-without-state-change",
+      "name": "read-only-unknown-and-unimplemented-routes-reject-without-state-change",
       "passed": true
     },
     {
@@ -46,49 +46,54 @@
       "passed": true
     }
   ],
-  "elapsed_seconds": 7.164703,
+  "elapsed_seconds": 5.075683,
   "guest_cpu_executed": false,
   "machine": "tb371fc,ufs-enabled=off,gcc-boot-configured=off,dio4480-reference=on",
   "passed": true,
   "physical_output_verified": false,
-  "qemu_sha256": "2c48d27840472eaf8f698c9e1b1675c74182a9d7520432e960d37b6e374b3296",
+  "qemu_sha256": "9889a71199ea76c3a655856b250ab696e7fea90bc8ee46f6126689cddf4ccca7",
   "schema": "tb371fc-dio4480-reference-v1",
-  "started_utc": "2026-11-30T03:45:04.518357+00:00",
+  "started_utc": "2026-11-30T03:58:41.888876+00:00",
   "cleanup": [
     {
       "fixture": "active-target",
       "exit_code": 0,
       "actually_waited_and_reaped": true,
       "forced_terminate": false,
-      "forced_kill": false
+      "forced_kill": false,
+      "quit_acknowledged": true
     },
     {
       "fixture": "idle-target",
       "exit_code": 0,
       "actually_waited_and_reaped": true,
       "forced_terminate": false,
-      "forced_kill": false
+      "forced_kill": false,
+      "quit_acknowledged": true
     },
     {
       "fixture": "off",
       "exit_code": 0,
       "actually_waited_and_reaped": true,
       "forced_terminate": false,
-      "forced_kill": false
+      "forced_kill": false,
+      "quit_acknowledged": true
     },
     {
       "fixture": "source",
       "exit_code": 0,
       "actually_waited_and_reaped": true,
       "forced_terminate": false,
-      "forced_kill": false
+      "forced_kill": false,
+      "quit_acknowledged": true
     },
     {
       "fixture": "unpowered",
       "exit_code": 0,
       "actually_waited_and_reaped": true,
       "forced_terminate": false,
-      "forced_kill": false
+      "forced_kill": false,
+      "quit_acknowledged": true
     }
   ],
   "build": {
@@ -97,37 +102,43 @@
     "sources": {
       "hw/arm/lenovo-tb371fc.c": "dd8573ba9f9b9c64ce65802c756f87a1e81434a05aa6105765b767048fbb75e5",
       "hw/misc/qcom-sm8250-geni-i2c.c": "3cd23e9e2e1d30791f857768ef417c82c23f27ac67512258c1d45005305006ef",
-      "hw/i2c/fsa4480-reference.c": "327f9b6d32f0d32c808b5f994ff56cba288fb47b246cb50dee24d9e447cb9464"
+      "hw/i2c/fsa4480-reference.c": "666ca5377abe36d7d3e43d79f4fc2ed97a7694a6e6e1337786e8a09b8a9ead41"
     },
     "source_objects_unchanged": true,
-    "binary_sha256": "2c48d27840472eaf8f698c9e1b1675c74182a9d7520432e960d37b6e374b3296",
-    "binary_bytes": 70573288,
+    "binary_sha256": "9889a71199ea76c3a655856b250ab696e7fea90bc8ee46f6126689cddf4ccca7",
+    "binary_bytes": 70574744,
     "steps": [
       {
         "name": "compile-hw_arm_lenovo-tb371fc.c",
         "returncode": 0,
-        "seconds": 66.08149191900156
+        "seconds": 16.439255580015015
       },
       {
         "name": "compile-hw_misc_qcom-sm8250-geni-i2c.c",
         "returncode": 0,
-        "seconds": 18.241766096034553
+        "seconds": 1.316680435964372
       },
       {
         "name": "compile-hw_i2c_fsa4480-reference.c",
         "returncode": 0,
-        "seconds": 0.7156097400002182
+        "seconds": 0.5149591760127805
       },
       {
         "name": "qemu-link",
         "returncode": 0,
-        "seconds": 122.736347854021
+        "seconds": 114.48488156701205
       },
       {
         "name": "qemu-version",
         "returncode": 0,
-        "seconds": 0.08404308097669855
+        "seconds": 0.06409567699301988
       }
     ]
+  },
+  "review_corrections": {
+    "active_lr_audio_routes_rejected": true,
+    "disabled_lr_selections_retained": true,
+    "mic_slow_zero_latched_but_invalid": true,
+    "analog_timing_modeled": false
   }
 }

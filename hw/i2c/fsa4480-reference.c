@@ -127,6 +127,10 @@ static bool dio_value_supported(unsigned reg, uint8_t value)
         return !(value & 0x87);
     }
     if (reg >= 8 && reg <= 0x0c) {
+        /* Raw timing latch only. MIC=0 is not a valid DIO timing setting;
+         * Linux's FSA4480 probe writes it with slow turn-on disabled.
+         * No analog timing is modeled, and QOM exposes this distinction.
+         */
         return value <= 250;
     }
     if (reg >= 0x0d && reg <= 0x10) {
@@ -136,6 +140,12 @@ static bool dio_value_supported(unsigned reg, uint8_t value)
         return value == 0; /* No made-up automatic detection result. */
     }
     return reg == 0x1e && !(value & ~1);
+}
+
+static bool dio_routes_supported(uint8_t enable, uint8_t select)
+{
+    /* L/R selections can be latched while disabled, but never activated. */
+    return !(enable & 0x80) || !(enable & ~select & 0x18);
 }
 
 static int dio_send(I2CSlave *dev, uint8_t byte)
@@ -153,6 +163,15 @@ static int dio_send(I2CSlave *dev, uint8_t byte)
     } else {
         if (!dio_value_supported(s->pointer, byte)) {
             goto unsupported;
+        }
+        if ((s->pointer == 4 && !dio_routes_supported(byte, s->regs[5])) ||
+            (s->pointer == 5 && !dio_routes_supported(s->regs[4], byte))) {
+            goto unsupported;
+        }
+        if (s->pointer == 0x0a && byte == 0) {
+            qemu_log_mask(LOG_UNIMP, TYPE_DIO4480_REFERENCE
+                          ": latched MIC slow=0; invalid DIO analog timing,"
+                          " analog timing is not modeled\n");
         }
         if (s->pointer == 0x1e) {
             if (byte & 1) {
@@ -206,6 +225,7 @@ static int dio_post_load(void *opaque, int version)
     DeviceState *controller = bus->qbus.parent;
     bool held = object_property_get_bool(OBJECT(controller), "bus-held", &error_abort);
     if (s->regs[0] != DIO_DEVICE_ID || s->pointer > 0x1f ||
+        !dio_routes_supported(s->regs[4], s->regs[5]) ||
         s->regs[0x1e] != 0 || s->phase > DIO_RECV ||
         s->sent > UINT16_MAX || s->received > 2 ||
         (s->sent && s->phase != DIO_SEND) ||
@@ -289,6 +309,12 @@ static bool dio_false(Object *obj, Error **errp)
     return false;
 }
 
+static bool dio_mic_slow_valid(Object *obj, Error **errp)
+{
+    DIO4480State *s = DIO4480_REFERENCE(obj);
+    return s->regs[0x0a] >= 1 && s->regs[0x0a] <= 250;
+}
+
 static void dio_init(Object *obj)
 {
     static const struct { const char *name; unsigned id; } props[] = {
@@ -303,7 +329,9 @@ static void dio_init(Object *obj)
                             NULL, NULL, (void *)(uintptr_t)props[i].id);
     }
     object_property_add_bool(obj, "analog-output-modeled", dio_false, NULL);
+    object_property_add_bool(obj, "analog-timing-modeled", dio_false, NULL);
     object_property_add_bool(obj, "automatic-detection-modeled", dio_false, NULL);
+    object_property_add_bool(obj, "mic-slow-setting-valid", dio_mic_slow_valid, NULL);
 }
 
 static void dio_realize(DeviceState *dev, Error **errp)
