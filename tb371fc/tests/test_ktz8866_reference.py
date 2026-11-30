@@ -348,7 +348,20 @@ def run(args, out, report):
             before = endpoint(r, se, 'register-writes')
             dma(r, se, pointer=0x30000, failure=FAILURE | GP0)
             assert endpoint(r, se, 'register-writes') == before
-            check('translated-dma-and-unmapped-iova-rejection', se=se, sid=sid)
+            # Both SIDs use CB0. A fault blocks subsequent accesses while
+            # SCTLR.HUPCF is clear, so acknowledge it before the next SID.
+            fsr = int(r.qt(f'readl {CB + 0x58:#x}')[0], 0)
+            far = int(r.qt(f'readq {CB + 0x60:#x}')[0], 0)
+            fault_mask = 0x800001fe
+            assert fsr & fault_mask and far == 0x30000, (fsr, far)
+            absolute(r, CB + 0x58, fsr & fault_mask)
+            cleared = int(r.qt(f'readl {CB + 0x58:#x}')[0], 0)
+            # FSR.FORMAT (bit 10) is read-only and remains set for AArch64.
+            assert not cleared & fault_mask, hex(cleared)
+            assert cleared & (1 << 10), hex(cleared)
+            check('translated-dma-and-unmapped-iova-rejection', se=se, sid=sid,
+                  fault_status=fsr, fault_address=far,
+                  after_fault_w1c=cleared, fault_w1c_verified=True)
 
         # Actual master block reset is distinct from external KTZ power reset.
         for se, bcr in ((5, 0x17000), (11, 0x18000)):
