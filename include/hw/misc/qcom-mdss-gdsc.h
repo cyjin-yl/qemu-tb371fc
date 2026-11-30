@@ -36,6 +36,9 @@ bool qcom_mdss_gdsc_bind_dpu_reference(DeviceState *dev, Error **errp);
 bool qcom_mdss_gdsc_bind_dsi_reference(DeviceState *dev, unsigned host,
                                       Error **errp);
 
+/* Independent DP host guard: old streams have no optional host section. */
+bool qcom_mdss_gdsc_bind_dp_reference(DeviceState *dev, Error **errp);
+
 /*
  * One four-byte MDSS GDSCR window from the pinned original DT. This independent
  * type does not change the six-camera VMState. The explicit enabled-reference

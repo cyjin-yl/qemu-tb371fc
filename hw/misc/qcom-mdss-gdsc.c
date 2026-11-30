@@ -69,6 +69,7 @@ struct QcomMdssGdscState {
      * a legacy stream that predates the optional DPU section. */
     bool dpu_load_blocked;
     uint8_t dsi_load_blocked;
+    bool dp_load_blocked; /* Local guard only; never adds default wire bytes. */
 
     /* 36 immutable wire bytes precede all runtime and per-domain state. */
     uint32_t enabled_profile;
@@ -155,6 +156,19 @@ bool qcom_mdss_gdsc_bind_dsi_reference(DeviceState *dev, unsigned host,
     }
     /* Local wiring guard only; disconnected legacy wire bytes stay intact. */
     s->dsi_load_blocked |= 1U << host;
+    return true;
+}
+
+bool qcom_mdss_gdsc_bind_dp_reference(DeviceState *dev, Error **errp)
+{
+    QcomMdssGdscState *s = QCOM_MDSS_GDSC(dev);
+
+    if (!s->enabled_reference || s->dp_load_blocked) {
+        error_setg(errp, TYPE_QCOM_MDSS_GDSC
+                   ": DP host needs an enabled domain and a unique consumer");
+        return false;
+    }
+    s->dp_load_blocked = true;
     return true;
 }
 
@@ -308,6 +322,11 @@ static int mdss_pre_load(void *opaque)
     for (i = 0; i < QCOM_MDSS_GDSC_DOMAINS; i++) {
         qemu_set_irq(s->state_known[i], 0);
         qemu_set_irq(s->power[i], 0);
+    }
+    if (s->dp_load_blocked) {
+        error_report("DP host: enabled-profile incoming migration and "
+                     "snapshots are unsupported (MDSS legacy-stream guard)");
+        return -EINVAL;
     }
     if (s->dsi_load_blocked) {
         error_report("DSI host: enabled-profile incoming migration and "
