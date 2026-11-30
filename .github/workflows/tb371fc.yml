@@ -85,6 +85,13 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B tb371fc/tests/test_ktz8866_reference.py --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" --out "$RUNNER_TEMP/tb371fc-results/ktz8866" 2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ktz8866.log"
+      - name: Check DIO4480 probe bytes, power boundaries, GENI DMA and migration
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dio4480_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/dio4480" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dio4480.log"
       - name: Check authenticated RPMB frames and durable backend failures
         run: |
           set -euo pipefail
