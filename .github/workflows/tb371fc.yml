@@ -390,6 +390,14 @@ jobs:
             --out "$RUNNER_TEMP/tb371fc-results/mm8013-normal" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/mm8013-normal.log"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and r["check_count"] == 20 and all(c["passed"] for c in r["checks"]); assert r["input_hashes_unchanged"] and not r["malformed_streams_tested"] and len(r["cleanup"]) == 3 and len(r["streams"]) == 2' "$RUNNER_TEMP/tb371fc-results/mm8013-normal/result.json"
+      - name: Check DIO4480 I2C routing, translated DMA and migration
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_dio4480_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/dio4480-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dio4480-reference.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and r["check_count"] == 11 and all(c["passed"] for c in r["checks"]); assert len(r["cleanup"]) == 5 and not r["guest_cpu_executed"] and not r["physical_output_verified"]' "$RUNNER_TEMP/tb371fc-results/dio4480-reference/result.json"
       - name: Check RPMh ALC withdrawal, independent voters and migration
         run: |
           set -euo pipefail
