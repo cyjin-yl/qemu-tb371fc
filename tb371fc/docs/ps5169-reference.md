@@ -1,0 +1,123 @@
+# PS5169 digital handoff reference
+
+This optional endpoint connects the Linux TB371FC PS5169 candidate to actual
+GENI SE9 byte transactions. It models a small digital register interface. It
+does not model USB or DP signals, AUX electrical behavior, cable detection,
+link training, regulator wiring, or an observed silicon reset image.
+
+## Evidence and explicit inputs
+
+The 2026-11-30 read-only Android observation binds `hq_redriver@28` under
+I2C controller `0xa84000` to `ssusb redriver hq`. Android numbered that adapter
+3; the corresponding mainline hardware instance is SE9. The retrieved physical
+FDT was originally exported on 2026-11-29, not recaptured live on November 30.
+Its SHA-256 is
+`5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207`.
+Neither that DT nor the permitted current sysfs reads establish the supply,
+reset connection, EQ values, or revision bytes.
+
+The register addresses and expected ID 0x6987 follow the
+[Linux candidate in PR46](https://github.com/cyjin-yl/TB371FC-6.12/pull/46)
+and retained R207 diagnostic source. There is no guessed board revision:
+the caller supplies all 256 handoff bytes, including 0xae/0xaf, in an ordinary
+file. The test deliberately uses synthetic revision **0xbeef**.
+
+Selection requires all three explicit inputs:
+
+```text
+-machine tb371fc,ps5169-reference=on
+-global ps5169-reference.handoff-file=/absolute/path/handoff.bin
+-global ps5169-reference.firmware-powered=on
+```
+
+The machine option defaults off. An attached endpoint without explicit power
+NACKs its address, including when a handoff file is present. Power without a
+valid handoff file is rejected. The handoff file must be exactly 256 bytes and
+contain ID bytes 0x87, 0x69 at 0xac, 0xad. Its path can differ after migration;
+its bytes and initial power policy must match.
+
+## Register and transport behavior
+
+| Registers | Digital operation |
+| --- | --- |
+| 0x40 | Route byte |
+| 0x50, 0x51, 0x52, 0x54, 0x5d, 0x5e, 0x77, 0x78 | EQ bytes |
+| 0x5c | Gain byte |
+| 0x8d, 0x90 | LFPS bytes |
+| 0x9f, 0xa0, 0xa1 | AUX polarity, AUX monitoring and HPD bytes |
+| 0xac–0xaf | Read-only ID and caller-provided revision |
+
+Transactions accept a register pointer and at most one write byte, or one to
+two sequential read bytes. Unsupported pointers, writes to ID/revision,
+overlong writes and other slave addresses fail. The accepted first byte of an
+overlong write remains written; the rejected extra byte is not applied.
+
+The GENI profile is GI26 (`0x47493236`) on SE9 at 0xa84000. It uses the existing
+clock-driven FIFO and SE-DMA transport, real I2C start/send/receive callbacks,
+and wrapper-1 SMMU SID **0x43**. The endpoint qualifies each receive byte before
+QEMU's I2C callback, whose return type cannot express failure. A read crossing
+an unsupported register aborts with failure, without a fabricated byte or
+successful completion. Existing empty-bus, MM8013 and KTZ profile identities
+remain distinct. No public controller-state layout was changed.
+
+A concrete model recovery defect was found by the new test: a read of 0xa1
+followed by unsupported 0xa2 received one real byte, then left that partial
+FIFO word invisible while its nonzero count blocked the next command. The
+controller now marks already-received FIFO bytes LAST on terminal stop. It
+keeps the failure status and does **not** set CMD_DONE. Draining the accepted
+byte permits the next transaction. DMA byte counts and fault behavior are
+unchanged. This is a defect observed in the QEMU model, not a claim that the
+physical GENI controller has this bug.
+
+The model does not assert an unknown physical reset pin on machine reset.
+The explicit reference-power input can remove the virtual handoff, and a new
+explicit assertion re-applies the provided byte image. Register state and
+protocol state are migrated, with immutable fixture checks.
+
+## Validation
+
+Run the actual device and GENI transport test:
+
+```sh
+python3 tb371fc/tests/test_ps5169_reference.py \
+  --qemu /absolute/path/qemu-system-aarch64 \
+  --out /new/output/directory
+```
+
+The 2026-11-30 run passed **11 checks** in 7.220 seconds: unpowered and default-off
+NACKs, repeated-start and combined ID/revision reads, route/AUX/HPD transitions,
+tuning retention, invalid address/register/ID writes, overlong writes, the
+partial FIFO recovery counterexample, power loss, exact guest-memory DMA
+bytes through SID 0x43, and matching-fixture migration. Every created child
+was waited and reaped without forced cleanup. These are QTest transactions;
+no guest CPU or physical link execution is implied by that result.
+
+The private incremental build reused the completed KTZ build's unchanged
+objects, compiled the two changed C units plus the new endpoint, and then
+rebuilt the GENI unit for the recovery fix. Its SHA-256 is
+`b51a07a0bdc4f34574637e44baa7501129240b9da6135a266b36bbece3f56b2c`.
+The proposed source blobs exactly match the compiled/tested workspace.
+The base for this change is PR99's merge `dccd7bd7` on
+`tb371fc-verified-completeness-r2-9811`; it is not a statement that this work
+has reached the repository's default branch.
+
+A separate native TCG run used the matching Linux R7 Image, same-certificate
+PS5169 module, a newly constructed 85-module diagnostic initramfs and the
+candidate DT with four explicitly recorded QEMU bootloader handoff properties.
+With diagnostic `clk_ignore_unused`, the real kernel accepted all five
+supplier modules and PS5169 with `module.sig_enforce=1`, and reported:
+
+```text
+i2c 9-0028 name=tb371fc-ps5169 driver=../../../../../../../bus/i2c/drivers/ps5169
+```
+
+This is an observed driver-binding milestone under the explicit reference
+profile. The first run stopped producing serial output at
+`clk: Disabling unused clocks`. The second run reached the binding above, but
+did not emit the diagnostic completion marker before its 180-second timeout.
+Full diagnostic acceptance therefore remains **false**. The clock argument
+is a diagnostic workaround, not a production clock fix. No physical boot,
+physical USB/DP function, Fedora boot, or display completion is claimed.
+
+The adjacent result JSON records artifact hashes, component checks and the
+separate native observation without converting the latter into a full pass.
