@@ -269,3 +269,43 @@ reference PLL still does not implement REFGEN_READY or analog lanes, and
 separate byte-interface/bus clock dependencies remain work for a real TX
 transport. This contribution can establish host probing and controller/error
 behavior; it cannot establish panel initialization or displayed pixels.
+
+## Native Linux observation (2026-11-30)
+
+The complete system binary at source `97a1ee494e356b5f78284ab29cc2c46265a7a1a5`
+(SHA-256 `2ee5ec214b6011fed2c42db12041b9af8feaf129317cee02d04123297d42f5db`)
+was run with the unchanged research7 Linux 6.12.114 kernel, Linux initrd, DTB
+and Fedora research rootfs. The command-line model delta from the previous native005 observation was
+enabling this host reference, alongside the new binary. The supplied initrd was used as an opaque boot input; it was not parsed.
+
+Both `ae94000.dsi` and `ae96000.dsi` probed successfully. The previous external
+abort reading DSI1 scratch at `0x0ae961f0` did not recur. The guest completed its
+early suppliers with `enforcing=1`, entered systemd, reached `multi-user.target`
+after 129.67 seconds of wall observation, and showed the serial login prompt
+after 132.68 seconds. The 240.82-second observation ended at its time bound
+with QMP stop/quit and a normally reaped QEMU process. No kernel panic, Oops or
+external-abort marker was observed. The read-only input identities were unchanged;
+the large rootfs digest remains a historical digest, not a new full-file hash.
+
+This is a serial Linux boot result. It is not a panel scanout result. At stop,
+both hosts reported zero transactions, packets and DMA bytes, no bound transport,
+and `phy-ready=false`. Both DSI PLLs still lacked a complete recipe and were
+unlocked. The log retained early parent-prepare PLL timeouts, a missing downstream
+DRM bridge and a failed synchronized KTZ8866 backlight initialization. These
+remaining dependencies must be implemented before claiming panel transmission.
+
+The compiled-device reset regression reuses the existing literal PLL recipe.
+Its three checks cover active reset and independent-bank isolation, cancellation
+one nanosecond before a lock deadline, and real host `PHY_RESET` MMIO through the
+board wire. The latter writes `0x0ae9412c` with an actual DISPCC-sourced iface clock;
+it does not inject the PLL reset GPIO directly. It requires a fresh recipe to
+recover after reset. The public functional workflow runs this regression in its own required
+DSI host PHY reset step.
+
+Compact source/binary identities, exact launch arguments, milestone lines,
+final QOM state and log digests are in
+[`../evidence/dsi-host-20261130-91bf`](../evidence/dsi-host-20261130-91bf).
+The same binary also passed all nine GLINK guest/checkpoint checks. The core
+ASan/UBSan step passed all 15 tests in workflow run 46333397615. That full
+workflow subsequently passed both jobs, all 111 component gates, all five
+Linux gates, and the active/runtime-suspended UFS checkpoint steps.

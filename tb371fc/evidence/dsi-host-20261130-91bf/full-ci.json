@@ -1,0 +1,28 @@
+{
+  "source_commit": "97a1ee494e356b5f78284ab29cc2c46265a7a1a5",
+  "run": 46333397615,
+  "url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46333397615",
+  "conclusion": "success",
+  "completed_utc": "2026-11-30T01:39:39Z",
+  "jobs": {
+    "cortex-a77-architecture": "success",
+    "board-components-and-linux": "success"
+  },
+  "component_gates": {
+    "passed": 111,
+    "expected": 111,
+    "qemu_unchanged": true
+  },
+  "linux_gates": {
+    "passed": 5,
+    "expected": 5,
+    "qemu_unchanged": true
+  },
+  "active_ufs_checkpoint_step": "success",
+  "runtime_suspended_ufs_checkpoint_step": "success",
+  "core_sanitizers": {
+    "passed": 15,
+    "asan": true,
+    "ubsan": true
+  }
+}
