@@ -1,0 +1,79 @@
+1517: [    3.950132] probe of 3d00000.gpu returned -517 after 97 usecs
+1518: [    3.952609] probe of ae00000.display-subsystem returned -517 after 64 usecs
+1519: [    3.953776] initcall msm_drm_register+0x0/0x90 returned 0 after 12445 usecs
+2552: [    6.890506] msm-mdss ae00000.display-subsystem: Adding to iommu group 7
+2553: [    6.891607] probe of ae00000.display-subsystem returned 517 after 1928 usecs
+2554: [    6.893347] probe of 9c000000.framebuffer returned -517 after 77 usecs
+2567: [    6.907490] probe of 1d87000.phy returned -517 after 64 usecs
+2568: [    6.910550] probe of ae00000.display-subsystem returned 517 after 439 usecs
+2569: [    6.911789] probe of 9c000000.framebuffer returned -517 after 30 usecs
+2656: TB371FC_EARLY_SELINUX_SUPPLIERS_V1 file=/usr/bin/kmod context=system_u:object_r:kmod_exec_t:s0
+2657: TB371FC_EARLY_SUPPLIERS_V1 BEGIN uptime=13.742059 enforcing=1
+2658: [   14.362513] TB371FC_EARLY_SUPPLIERS_V1 BEGIN uptime=13.742059 enforcing=1
+2659: [   14.499822] calling  init_module+0x0/0xfd0 [qcom_rpmh_regulator] @ 126
+2692: [   14.542147] vreg_l17a_2p5: Setting 2496000-3008000uV
+2693: [   14.542405] probe of ae00000.display-subsystem returned 517 after 708 usecs
+2694: [   14.543604] probe of 9c000000.framebuffer returned -517 after 28 usecs
+2701: [   14.575916] probe of gpio-keys returned 517 after 1751 usecs
+2702: [   14.577923] probe of ae00000.display-subsystem returned 517 after 299 usecs
+2703: [   14.578975] probe of 9c000000.framebuffer returned -517 after 17 usecs
+2725: [   14.671402] initcall init_module+0x0/0xfd0 [dispcc_sm8250] returned 0 after 78503 usecs
+2726: TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=14.075765 kmod_exit=0 enforcing=1[   14.690218] scsi host0: ufshcd
+2727: 
+2728: [   14.690972] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=14.075765 kmod_exit=0 enforcing=1
+2729: TB371FC_EARLY_SELINUX_SUPPLIERS_V1 EXEC_SYSTEMD enforcing=1 flags=0x828c
+2748: [   14.880096] ufs_device_wlun 0:0:0:49488: Attached scsi generic sg0 type 30
+2749: [   14.884954] probe of ae94000.dsi returned 517 after 1062 usecs
+2750: [   14.894684] scsi 0:0:0:49476: Well-known LUN    QEMU     QEMU UFS              PQ: 0 ANSI: 6
+2879: [   15.016893] ---[ end trace 0000000000000000 ]---
+2880: [   15.019317] probe of ae94400.phy returned 0 after 118498 usecs
+2881: [   15.021791] /soc@0/display-subsystem@ae00000/dsi@ae94000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000/dsi@ae96000
+2886: [   15.051088] sd 0:0:0:0: [sda] 1048576 4096-byte logical blocks: (4.29 GB/4.00 GiB)
+2887: [   15.052511] DSI PLL(0) lock failed, status=0x00000000
+2888: [   15.053063] PLL(0) lock failed
+3015: [   15.190098] sd 0:0:0:0: [sda] Write cache: enabled, read cache: enabled, supports DPO and FUA
+3016: [   15.194164] probe of ae96000.dsi returned 517 after 163683 usecs
+3017: [   15.203928] ------------[ cut here ]------------
+3134: [   15.240047] ---[ end trace 0000000000000000 ]---
+3135: [   15.241304] probe of ae96400.phy returned 0 after 40250 usecs
+3136: [   15.242804] probe of ae00000.display-subsystem returned 0 after 496747 usecs
+3137: [   15.283328] DSI PLL(0) lock failed, status=0x00000000
+3138: [   15.283791] PLL(0) lock failed
+3139: [   15.284615] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 7: -110
+3140: [   15.293724] DSI PLL(0) lock failed, status=0x00000000
+3141: [   15.294085] PLL(0) lock failed
+3142: [   15.294341] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 8: -110
+3143: [   15.301506] DSI PLL(0) lock failed, status=0x00000000
+3144: [   15.301751] PLL(0) lock failed
+3145: [   15.301955] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 10: -110
+3146: [   15.348783] sd 0:0:0:0: [sda] Attached SCSI disk
+3155: [   16.190949] probe of ae90000.displayport-controller returned 517 after 50483 usecs
+3156: [   16.203507] DSI PLL(0) lock failed, status=0x00000000
+3157: [   16.204503] PLL(0) lock failed
+3158: [   16.210504] DSI PLL(0) lock failed, status=0x00000000
+3159: [   16.211181] PLL(0) lock failed
+3160: [   16.217147] DSI PLL(0) lock failed, status=0x00000000
+3161: [   16.217807] PLL(0) lock failed
+3252: [   17.291198] msm_dsi ae94000.dsi: supply refgen not found, using dummy regulator
+3253: [   17.309818] probe of ae94000.dsi returned 0 after 1113868 usecs
+3254: [   17.326101] msm_dsi ae96000.dsi: supply refgen not found, using dummy regulator
+3255: [   17.385180] probe of ae96000.dsi returned 0 after 60284 usecs
+3256: [   17.399522] probe of 18591000.cpufreq returned 517 after 719 usecs
+3304: [   19.640776] systemd[1]: Successfully made /usr/ read-only.
+3305: [18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J[   20.354058] systemd[1]: systemd 262.1-1.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON +UTMP +LIBARCHIVE)
+3306: [   20.386745] systemd[1]: Unable to check /sys/devices/platform/arm-cca-dev: No such file or directory
+17709: [  593.631604] systemd-udevd[163]: platform:18200000.rsc:regulators-0--platform:1d87000.phy: Device ready for processing (SEQNUM=3082, ACTION=add, UUID=0c985604-40bc-4981-b42c-5140d8b388e5)
+17710: [  593.715925] systemd-udevd[163]: platform:18200000.rsc:regulators-0--platform:1d87000.phy: sd-device-monitor(manager): Passed 270 byte to netlink monitor.
+17711: [  593.719698] (udev-worker)[178]: platform:18200000.rsc:regulators-0--platform:1d87000.phy: Processing device (SEQNUM=3082, ACTION=add, UUID=0c985604-40bc-4981-b42c-5140d8b388e5)
+17712: [  593.783535] systemd-udevd[163]: platform:18200000.rsc:regulators-0--platform:88e3000.phy: Device is queued (SEQNUM=3083, ACTION=add, UUID=dfa19e25-91f8-4040-ab8d-92c71418c062)
+17713: [  593.821986] (udev-worker)[178]: platform:18200000.rsc:regulators-0--platform:1d87000.phy: Device processed (SEQNUM=3082, ACTION=add, UUID=0c985604-40bc-4981-b42c-5140d8b388e5)
+17714: [  593.937672] systemd-udevd[163]: platform:18200000.rsc:regulators-0--platform:88e3000.phy: Device ready for processing (SEQNUM=3083, ACTION=add, UUID=dfa19e25-91f8-4040-ab8d-92c71418c062)
+17715: [  593.999332] (udev-worker)[178]: platform:18200000.rsc:regulators-0--platform:1d87000.phy: sd-device-monitor(worker): Passed 270 byte to netlink monitor.
+17716: [  594.220890] systemd-udevd[163]: platform:18200000.rsc:regulators-0--platform:88e3000.phy: sd-device-monitor(manager): Passed 270 byte to netlink monitor.
+17717: [  594.221766] (udev-worker)[170]: platform:18200000.rsc:regulators-0--platform:88e3000.phy: Processing device (SEQNUM=3083, ACTION=add, UUID=dfa19e25-91f8-4040-ab8d-92c71418c062)
+17718: [  594.224522] (udev-worker)[170]: platform:18200000.rsc:regulators-0--platform:88e3000.phy: Device processed (SEQNUM=3083, ACTION=add, UUID=dfa19e25-91f8-4040-ab8d-92c71418c062)
+17719: [  594.224770] (udev-worker)[170]: platform:18200000.rsc:regulators-0--platform:88e3000.phy: sd-device-monitor(worker): Passed 270 byte to netlink monitor.
+17720: [  594.227319] (udev-worker)[170]: Notify message sent to '@13577497855154873744': "PROCESSED=1"
+17721: [  594.289944] (udev-worker)[178]: Notify message sent to '@13577497855154873744': "PROCESSED=1"
+17722: [  594.378376] systemd-udevd[163]: platform:18200000.rsc:regulators-0--platform:88e8000.phy: Device is queued (SEQNUM=3084, ACTION=add, UUID=c9f6658a-cdc4-4656-819b-cec0eb133422)
+17723: [  594.722851] systemd-udevd[163]: platform:18200000.rsc:regulators-0--platform:88e8000.phy: Device ready for processing (SEQNUM=3084, ACTION=add, UUID=c9f6658a-cdc4-4656-819b-cec0eb133422)

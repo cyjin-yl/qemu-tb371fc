@@ -1,0 +1,134 @@
+{
+  "schema": "tb371fc-native08-derived-serial-observations-v1",
+  "source": "raw/ct/runtime/serial.log",
+  "source_sha256": "4db07b2034d2796d92b4733a35fd99c0f98f3e7676c4577a21bdbfc6d66a3bec",
+  "line_numbering": "Python str.splitlines after ANSI CSI stripping; raw bytes retained separately",
+  "observations": {
+    "early_suppliers_complete": [
+      {
+        "decoded_splitlines_index": 2713,
+        "line": "[   12.011955] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=11.379095 kmod_exit=0 enforcing=1"
+      }
+    ],
+    "driver_probes": [
+      {
+        "decoded_splitlines_index": 2912,
+        "line": "[   15.308466] probe of ae94400.phy returned 0 after 77940 usecs"
+      },
+      {
+        "decoded_splitlines_index": 3156,
+        "line": "[   15.404121] probe of ae96400.phy returned 0 after 33383 usecs"
+      },
+      {
+        "decoded_splitlines_index": 3157,
+        "line": "[   15.405541] probe of ae00000.display-subsystem returned 0 after 280038 usecs"
+      },
+      {
+        "decoded_splitlines_index": 3173,
+        "line": "[   16.065062] probe of 9c000000.framebuffer returned 0 after 658807 usecs"
+      },
+      {
+        "decoded_splitlines_index": 3277,
+        "line": "[   16.940314] probe of ae94000.dsi returned 0 after 812495 usecs"
+      },
+      {
+        "decoded_splitlines_index": 3279,
+        "line": "[   17.022617] probe of ae96000.dsi returned 0 after 29603 usecs"
+      },
+      {
+        "decoded_splitlines_index": 4063,
+        "line": "[  120.509328] probe of ae94000.dsi.0 returned 0 after 2695931 usecs"
+      }
+    ],
+    "simpledrm_and_pll_limits": [
+      {
+        "decoded_splitlines_index": 2915,
+        "line": "[   15.321766] DSI PLL(0) lock failed, status=0x00000000"
+      },
+      {
+        "decoded_splitlines_index": 3158,
+        "line": "[   15.419490] DSI PLL(0) lock failed, status=0x00000000"
+      },
+      {
+        "decoded_splitlines_index": 3160,
+        "line": "[   15.420433] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 7: -110"
+      },
+      {
+        "decoded_splitlines_index": 3161,
+        "line": "[   15.426874] DSI PLL(0) lock failed, status=0x00000000"
+      },
+      {
+        "decoded_splitlines_index": 3163,
+        "line": "[   15.427657] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 8: -110"
+      },
+      {
+        "decoded_splitlines_index": 3164,
+        "line": "[   15.434165] DSI PLL(0) lock failed, status=0x00000000"
+      },
+      {
+        "decoded_splitlines_index": 3166,
+        "line": "[   15.434748] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 10: -110"
+      },
+      {
+        "decoded_splitlines_index": 3172,
+        "line": "[   16.047623] simple-framebuffer 9c000000.framebuffer: [drm] fb0: simpledrmdrmfb frame buffer device"
+      },
+      {
+        "decoded_splitlines_index": 3180,
+        "line": "[   16.133652] DSI PLL(0) lock failed, status=0x00000000"
+      },
+      {
+        "decoded_splitlines_index": 3182,
+        "line": "[   16.140793] DSI PLL(0) lock failed, status=0x00000000"
+      },
+      {
+        "decoded_splitlines_index": 3184,
+        "line": "[   16.147503] DSI PLL(0) lock failed, status=0x00000000"
+      }
+    ],
+    "ktz8866_registration": [
+      {
+        "decoded_splitlines_index": 4056,
+        "line": "[  118.391184] tb371fc-ktz8866 5-0011: registered primary TB371FC backlight half"
+      },
+      {
+        "decoded_splitlines_index": 4064,
+        "line": "[  120.689586] tb371fc-ktz8866 11-0011: registered secondary TB371FC backlight half"
+      },
+      {
+        "decoded_splitlines_index": 4070,
+        "line": "[  121.115400] initcall init_module+0x0/0xfd0 [tb371fc_ktz8866] returned 0 after 3084644 usecs"
+      }
+    ],
+    "ufs_root_mount": [
+      {
+        "decoded_splitlines_index": 3500,
+        "line": "[   48.393792] EXT4-fs (sda): mounted filesystem 868cdd50-9af6-48c1-b472-733499e9821f r/w with ordered data mode. Quota mode: none."
+      },
+      {
+        "decoded_splitlines_index": 3793,
+        "line": "[   75.202418] EXT4-fs (sda): re-mounted 868cdd50-9af6-48c1-b472-733499e9821f."
+      }
+    ],
+    "unresolved_typec": [
+      {
+        "decoded_splitlines_index": 2749,
+        "line": "[   13.180238] fsa4480 19-0042: error -ENODEV: FSA4480 not found"
+      },
+      {
+        "decoded_splitlines_index": 3338,
+        "line": "[   22.621184] platform c440000.spmi:pmic@2:typec@1500: deferred probe pending: (reason unknown)"
+      }
+    ],
+    "serial_success": [
+      {
+        "decoded_splitlines_index": 4173,
+        "line": "[  OK  ] Reached target multi-user.target - Multi-User System."
+      },
+      {
+        "decoded_splitlines_index": 4187,
+        "line": "tb371fc-research7-vm login: [  147.632178] audit: type=1131 audit(1792195331.959:62): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager-dispatcher comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'"
+      }
+    ]
+  }
+}

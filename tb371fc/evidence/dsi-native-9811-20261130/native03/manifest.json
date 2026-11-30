@@ -1,0 +1,41 @@
+{
+  "source_root": "CT102:/tank/hot/tb371fc-build-20261123/r7-native-display-9811-03",
+  "files": {
+    "launcher-result.json": {
+      "bytes": 3539,
+      "sha256": "1e1c9a0efd9de8b81174ef4aa7a258cb8fd2734fe1bc4e83a31e3fb44a17c60b"
+    },
+    "run-01/result.json": {
+      "bytes": 88130,
+      "sha256": "e055c05bcb90e6b5651ec0106319f8d6d5598c77f9ee559b2f12178d51cb8803"
+    },
+    "run-01/command.json": {
+      "bytes": 3548,
+      "sha256": "4c58442d12534fd7bf123dfe47360575fe107650e79e53be891abc8b65dd0810"
+    },
+    "launch-plan.json": {
+      "bytes": 3102,
+      "sha256": "cec01ea4944e0370b5f1d5d2af3a7f07dc6beb074ec104daa3252f3b28f044f0"
+    },
+    "serial-excerpts.txt": {
+      "bytes": 7758,
+      "sha256": "032f47ede00c825df3f529815fee1800c487421e00d662b337e767a07309cb36"
+    }
+  },
+  "serial_source": {
+    "path": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-03/run-01/serial.log",
+    "bytes": 1961486,
+    "sha256": "f43ae7abf2641639230126cffd5fd0fa5864a29f352ee70a6e6c598cebf4403a"
+  },
+  "remote_images_metadata_only": {
+    "run-01/firmware.png": {
+      "bytes": 246725,
+      "sha256": "d544d1e27f5fb264bdd4397fd04e1a642d0a85c9fac89e2228fe58333a09451d"
+    },
+    "run-01/dpu.png": {
+      "bytes": 972,
+      "sha256": "441da7236f6ffdd8fb4cdfa2d9ce7b8d8df8cf2f7a8e82c530714d92266ce613"
+    }
+  },
+  "full_log_copied": false
+}

@@ -1,476 +1,508 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/*
- * SM8250 DSI v2.4 step-0 digital reference, physical (6G-shifted) offsets.
- * Protocol sources: Linux v6.12.114 dsi_host.c/dsi.xml and Qualcomm's
- * dsi_ctrl_hw_cmn.c at OnePlusOSS commit 98719830b0de5584f5588bbe9f4c8304d97a64c6.
- * This core performs register and TX descriptor work, not analog PHY or pixels.
- */
+/* A bounded digital 6G command engine; no panel or video producer is implied. */
 #include "hw/display/qcom-sm8250-dsi-host.h"
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
 
+#define R(s, off) ((s)->regs[(off) / 4])
 #define B(n) (UINT32_C(1) << (n))
-#define R(s, r) ((s)->reg[(r) / 4])
-#define FIFO_ERRORS (B(0) | B(3) | B(7) | B(10) | B(14) | B(18) | B(19) | \
-                     B(22) | B(23) | B(26) | B(27) | B(30) | B(31))
-#define FIFO_EMPTY (B(12) | B(16) | B(20) | B(24) | B(28))
-#define ACK_ERRORS (UINT32_C(0xffff) | B(16) | B(17) | B(20) | B(23) | B(24))
-#define TIMEOUT_ERRORS (B(0) | B(4) | B(8))
-#define PHY_ERRORS (B(0) | B(4) | B(8) | B(12) | B(16))
 
-typedef struct DsiConfigWord {
-    uint16_t offset;
-    uint32_t mask;
-} DsiConfigWord;
-
-/* Named configuration storage only. Trigger/status words have separate logic.
- * Accepting a video/DSC configuration does not execute that unsupported path. */
-static const DsiConfigWord config[] = {
-    { DSIH_CTRL, B(24) | B(20) | 0x1f7 },
-    { 0x010, B(28) | B(25) | B(24) | B(20) | B(16) |
-               B(15) | B(12) | 0x333 },
-    { 0x014, UINT32_MAX }, { 0x018, UINT32_MAX }, { 0x01c, UINT32_MAX },
-    { 0x020, 0x7111 },
-    { 0x024, UINT32_MAX }, { 0x028, UINT32_MAX }, { 0x02c, UINT32_MAX },
-    { 0x030, UINT32_MAX }, { 0x034, UINT32_MAX }, { 0x038, UINT32_MAX },
-    { DSIH_DMA_CTRL, 0xf5000000 },
-    { 0x040, 0x00f7111f }, { 0x044, 0x1ffff },
-    { DSIH_DMA_BASE, UINT32_MAX }, { DSIH_DMA_LEN, 0x00ffffff },
-    { 0x050, 0x001100ff }, { 0x054, UINT32_MAX },
-    { 0x058, 0xffff033f }, { 0x05c, UINT32_MAX },
-    { 0x060, 0xffff033f }, { 0x064, UINT32_MAX },
-    { DSIH_TRIGGER_CTRL, 0x80001377 },
-    { DSIH_LANE_CTRL, B(28) | B(24) }, { 0x0b0, 0x7777 },
-    { 0x0b8, UINT32_MAX }, { 0x0bc, 0x100fffff },
-    { 0x0c4, 0x3f3f }, { 0x0cc, 0x11 },
-    { DSIH_ERROR_MASK, UINT32_MAX },
-    { DSIH_CLOCK_CTRL, 0x00300b3f },
-    { 0x180, 1 }, { 0x1b8, 0x001177ff },
-    { 0x1bc, 0xffff033f }, { 0x1c0, UINT32_MAX },
-    { DSIH_SCRATCH0, UINT32_MAX }, { 0x1f8, UINT32_MAX },
-    { 0x1fc, UINT32_MAX },
-    { 0x2a0, 0xffff3ff1 }, { 0x2a8, 0x3ff13ff1 },
-    { 0x2ac, UINT32_MAX }, { DSIH_CPHY_CTRL, 1 },
+/* Only named, source-used words have an owner. Holes remain bus errors. */
+const QcomDsiHostRegisterDef qcom_dsi_host_registers[] = {
+    {0x000, 0}, {0x004, 0x011001f7}, {0x008, 0x8000001f},
+    {0x00c, 0xffff7789}, {0x010, 0x13119333}, {0x020, 0x00007111},
+    {0x024, UINT32_MAX}, {0x028, UINT32_MAX}, {0x02c, UINT32_MAX},
+    {0x030, UINT32_MAX}, {0x034, UINT32_MAX}, {0x038, UINT32_MAX},
+    {0x03c, B(31) | B(28) | B(26)}, {0x040, 0x00f7111f},
+    {0x044, 0x0001ffff}, {0x048, UINT32_MAX}, {0x04c, UINT32_MAX},
+    {0x058, 0xffff033f}, {0x05c, UINT32_MAX},
+    {0x060, 0xffff033f}, {0x064, UINT32_MAX},
+    {0x068, UINT32_MAX}, {0x06c, 0}, {0x070, 0}, {0x074, 0}, {0x078, 0},
+    {0x084, 0x80001377}, {0x090, 1}, {0x0a8, 0},
+    {0x0ac, B(24) | B(28)}, {0x0b0, 7}, {0x0b4, 0x00011111},
+    {0x0b8, UINT32_MAX}, {0x0bc, 0x100fffff}, {0x0c0, 0x111},
+    /* Mainline writes bit 10 in 0x13ff3fe0. Retain that mask bit; this
+     * reference has no invented error source assigned to it. */
+    {0x0c4, 0x00003f3f}, {0x0cc, 0x11}, {0x10c, 0x7fffffff},
+    {0x110, DSIH_IRQ_STATUS_MASK | DSIH_IRQ_ENABLE_MASK},
+    {0x118, 1}, {0x11c, 0x23f}, {0x120, 0x1f7ff}, {0x12c, B(24) | B(0)},
+    {0x180, 1}, {0x1b8, 0x001177ff}, {0x1bc, 0xffff033f},
+    {0x1d4, 1}, {0x1f0, UINT32_MAX}, {0x1f4, 0},
+    {0x2a0, 0xffff3ff1}, {0x2a8, 0x3ff13ff1}, {0x2ac, UINT32_MAX},
+    {0x2d8, 1},
 };
+const size_t qcom_dsi_host_register_count =
+    sizeof(qcom_dsi_host_registers) / sizeof(qcom_dsi_host_registers[0]);
 
-static int fail(QcomDsiHostCore *s, const char *reason, int code)
-{
-    snprintf(s->error, sizeof(s->error), "%s", reason);
-    return -code;
-}
-
-static const DsiConfigWord *word(uint32_t offset)
+static const QcomDsiHostRegisterDef *reg_def(uint32_t offset)
 {
     size_t i;
-    for (i = 0; i < sizeof(config) / sizeof(config[0]); i++) {
-        if (config[i].offset == offset) {
-            return &config[i];
+    for (i = 0; i < qcom_dsi_host_register_count; i++) {
+        if (qcom_dsi_host_registers[i].offset == offset) {
+            return &qcom_dsi_host_registers[i];
         }
     }
     return NULL;
 }
 
-static bool error_pending(const QcomDsiHostCore *s)
+static void reason(QcomDsiHost *s, const char *why)
 {
-    uint32_t mask = R(s, DSIH_ERROR_MASK);
-    uint32_t ack = R(s, DSIH_ACK_ERROR);
-    uint32_t fifo = R(s, DSIH_FIFO_STATUS);
-    uint32_t phy = R(s, DSIH_PHY_ERROR);
-    uint32_t timeout = R(s, DSIH_TIMEOUT);
-    uint32_t sources = 0;
-
-    sources |= (ack & B(16)) ? B(0) : 0;
-    sources |= (ack & B(17)) ? B(1) : 0;
-    sources |= (ack & B(20)) ? B(2) : 0;
-    sources |= (ack & B(23)) ? B(3) : 0;
-    sources |= (ack & B(24)) ? B(4) : 0;
-    sources |= (timeout & B(4)) ? B(5) : 0;
-    sources |= (timeout & B(0)) ? B(6) : 0;
-    sources |= (timeout & B(8)) ? B(7) : 0;
-    sources |= (R(s, DSIH_STATUS) & B(31)) ? B(8) : 0;
-    sources |= (fifo & B(10)) ? B(9) : 0;
-    sources |= (fifo & B(7)) ? B(11) : 0;
-    sources |= (fifo & B(18)) ? B(16) : 0;
-    sources |= (fifo & B(22)) ? B(17) : 0;
-    sources |= (fifo & B(26)) ? B(18) : 0;
-    sources |= (fifo & B(30)) ? B(19) : 0;
-    sources |= (phy & B(0)) ? B(21) : 0;
-    sources |= (phy & B(4)) ? B(22) : 0;
-    sources |= (phy & B(8)) ? B(23) : 0;
-    sources |= (phy & B(12)) ? B(24) : 0;
-    sources |= (phy & B(16)) ? B(25) : 0;
-    sources |= (fifo & B(19)) ? B(26) : 0;
-    sources |= (fifo & B(23)) ? B(27) : 0;
-    sources |= (R(s, DSIH_CLOCK_STATUS) & B(16)) ? B(28) : 0;
-    sources |= (fifo & B(27)) ? B(29) : 0;
-    sources |= (fifo & B(31)) ? B(30) : 0;
-    return (sources & ~mask) != 0;
+    snprintf(s->error, sizeof(s->error), "%s", why);
 }
 
-static uint32_t interrupt_value(const QcomDsiHostCore *s)
+static void discard_transaction(QcomDsiHost *s)
 {
-    return s->irq_status | s->irq_enable |
-        (error_pending(s) ? QCOM_DSI_HOST_IRQ_ERROR : 0);
+    s->phase = DSIH_IDLE;
+    s->deadline_ns = -1;
+    s->staged_length = 0;
+    s->staged_packets = 0;
+    s->staged_wire_bytes = 0;
+    s->staged_bta = false;
 }
 
-bool qcom_dsi_host_core_irq(const QcomDsiHostCore *s)
+bool qcom_dsi_host_accessible(const QcomDsiHost *s)
 {
-    uint32_t pending = interrupt_value(s) & QCOM_DSI_HOST_IRQ_STATUS;
-    return !s->reset_held && !!(pending & (s->irq_enable >> 1));
+    return s->input.power_known && s->input.power_on && s->input.hz[DSIH_IFACE];
 }
 
-void qcom_dsi_host_core_reset(QcomDsiHostCore *s)
+static bool link_available(const QcomDsiHost *s)
 {
-    /* Explicit reference cold image, not a claim about silicon reset dumps. */
+    return qcom_dsi_host_accessible(s) && s->input.phy_ready &&
+        s->input.hz[DSIH_BUS] && s->input.hz[DSIH_BYTE] &&
+        s->input.hz[DSIH_BYTE_INTF] && s->input.hz[DSIH_ESC] &&
+        !(R(s, DSIH_PHY_RESET) & B(0)) && !R(s, DSIH_RESET);
+}
+
+static unsigned lanes(const QcomDsiHost *s)
+{
+    switch ((R(s, DSIH_CTRL) >> 4) & 15) {
+    case 1: return 1;
+    case 3: return 2;
+    case 7: return 3;
+    case 15: return 4;
+    default: return 0;
+    }
+}
+
+static uint32_t error_sources(const QcomDsiHost *s)
+{
+    uint32_t bits = 0;
+    if (R(s, DSIH_FIFO) & B(10)) { bits |= B(9); }
+    if (R(s, DSIH_TIMEOUT) & B(0)) { bits |= B(6); }
+    if (R(s, DSIH_TIMEOUT) & B(4)) { bits |= B(5); }
+    if (R(s, DSIH_TIMEOUT) & B(8)) { bits |= B(7); }
+    if (R(s, DSIH_PHY_ERR) & B(8)) { bits |= B(23); }
+    if (R(s, DSIH_CLK_STATUS) & B(16)) { bits |= B(28); }
+    if (R(s, DSIH_STATUS) & B(31)) { bits |= B(8); }
+    if (R(s, DSIH_ACK_ERR)) { bits |= B(4); }
+    return bits;
+}
+
+static void refresh_error(QcomDsiHost *s)
+{
+    if (error_sources(s) & ~R(s, DSIH_ERR_MASK)) {
+        s->irq_status |= DSIH_IRQ_ERROR;
+    }
+}
+
+bool qcom_dsi_host_irq(QcomDsiHost *s)
+{
+    refresh_error(s);
+    return qcom_dsi_host_accessible(s) &&
+        (s->irq_status & (s->irq_enable >> 1));
+}
+
+bool qcom_dsi_host_phy_reset(const QcomDsiHost *s)
+{
+    return !!(R(s, DSIH_PHY_RESET) & B(0));
+}
+
+void qcom_dsi_host_reset(QcomDsiHost *s, uint32_t hw_version)
+{
     memset(s, 0, sizeof(*s));
-    R(s, DSIH_ERROR_MASK) = 0x7fff3bff;
+    s->hw_version = hw_version;
+    s->deadline_ns = -1;
+    /* Reference power-on state. This is not a sampled silicon reset image. */
+    R(s, DSIH_ERR_MASK) = 0x7ffffbff;
 }
 
-void qcom_dsi_host_core_cancel(QcomDsiHostCore *s, const char *reason)
+void qcom_dsi_host_set_inputs(QcomDsiHost *s, const QcomDsiHostInputs *in)
 {
-    if (s->busy) {
-        s->cancellations++;
+    bool changed = false;
+    unsigned i;
+    if (s->phase != DSIH_IDLE) {
+        for (i = 0; i < QCOM_DSI_HOST_CLOCKS; i++) {
+            /* Pixel clocks do not clock the independent command serializer. */
+            if (i != DSIH_PIXEL && s->input.hz[i] != in->hz[i]) {
+                changed = true;
+            }
+        }
     }
-    s->busy = false;
-    snprintf(s->error, sizeof(s->error), "%s", reason);
+    s->input = *in;
+    if (s->phase != DSIH_IDLE && (!link_available(s) || changed)) {
+        R(s, DSIH_CLK_STATUS) |= B(16);
+        if (!in->phy_ready) { R(s, DSIH_PHY_ERR) |= B(8); }
+        reason(s, "command aborted by supplier loss or rate change");
+        discard_transaction(s);
+        refresh_error(s);
+    }
 }
 
-static void soft_reset(QcomDsiHostCore *s)
+static uint32_t clock_status(const QcomDsiHost *s)
 {
-    qcom_dsi_host_core_cancel(s, "controller soft reset");
-    s->irq_status = 0;
-    s->ack_clear = 0;
-    R(s, DSIH_STATUS) = R(s, DSIH_FIFO_STATUS) = 0;
-    R(s, DSIH_ACK_ERROR) = R(s, DSIH_PHY_ERROR) = 0;
-    R(s, DSIH_TIMEOUT) = R(s, DSIH_CLOCK_STATUS) = 0;
-    memset(&R(s, DSIH_READBACK0), 0, 4 * sizeof(uint32_t));
-    R(s, DSIH_READBACK_CTRL) = 0;
-    /* Qualcomm saves/restores CTRL and clocks around reset, without rewriting
-     * the configured timings, DMA registers or interrupt masks. Retain them. */
+    uint32_t status = R(s, DSIH_CLK_STATUS), gates = R(s, DSIH_CLK_CTRL);
+    if (s->input.hz[DSIH_BUS] && (gates & B(1))) { status |= B(0) | B(1); }
+    if (s->input.hz[DSIH_IFACE] && (gates & B(0))) { status |= B(2) | B(3); }
+    if (s->input.hz[DSIH_BYTE] && (gates & B(3))) { status |= B(4) | B(5); }
+    if (s->input.hz[DSIH_BYTE] && (gates & B(4))) { status |= B(6) | B(7); }
+    if (s->input.hz[DSIH_ESC] && (gates & B(5))) { status |= B(8); }
+    if (s->input.hz[DSIH_PIXEL] && (gates & B(2))) { status |= B(9) | B(10); }
+    return status;
 }
 
-int qcom_dsi_host_core_read(QcomDsiHostCore *s, uint32_t offset,
-                            uint32_t *value)
+int qcom_dsi_host_read(QcomDsiHost *s, uint32_t offset, uint32_t *value)
 {
-    if (!value || offset >= QCOM_DSI_HOST_SIZE || (offset & 3)) {
-        return fail(s, "unaligned or out-of-range register read", EINVAL);
-    }
-    if (word(offset)) {
-        *value = R(s, offset);
-        return 0;
-    }
+    unsigned n;
+    if (!reg_def(offset)) { return -ENOENT; }
+    if (!qcom_dsi_host_accessible(s)) { return -EACCES; }
     switch (offset) {
-    case DSIH_HW_VERSION:
-        *value = QCOM_DSI_HOST_HW_VERSION;
-        return 0;
-    case DSIH_VERSION:
-        *value = 0x03000000;
-        return 0;
+    case DSIH_HW_VERSION: *value = s->hw_version; break;
+    case DSIH_VERSION: *value = 0x03000000; break;
     case DSIH_STATUS:
-        *value = R(s, offset) | (s->busy ? 3 : 0);
-        return 0;
-    case DSIH_FIFO_STATUS:
-        *value = R(s, offset) | (s->busy ? 0 : FIFO_EMPTY);
-        return 0;
-    case DSIH_INTERRUPT:
-        *value = interrupt_value(s);
-        return 0;
-    case DSIH_RESET:
-        *value = s->reset_held;
-        return 0;
-    case DSIH_CLOCK_STATUS:
-        *value = R(s, offset) | s->clock_status;
-        return 0;
-    case DSIH_PHY_RESET:
-    case DSIH_ACK_ERROR:
-    case DSIH_PHY_ERROR:
-    case DSIH_TIMEOUT:
-    case DSIH_READBACK0:
-    case DSIH_READBACK0 + 4:
-    case DSIH_READBACK0 + 8:
-    case DSIH_READBACK0 + 12:
-    case DSIH_READBACK_CTRL:
         *value = R(s, offset);
-        return 0;
-    case DSIH_DMA_TRIGGER:
-        *value = 0; /* software pulse, not a completion indicator */
-        return 0;
+        if (s->phase != DSIH_IDLE) { *value |= B(0) | B(1) | B(4); }
+        break;
+    case DSIH_FIFO:
+        *value = R(s, offset);
+        if (s->phase == DSIH_IDLE) {
+            *value |= B(12) | B(16) | B(20) | B(24) | B(28);
+        }
+        break;
+    case DSIH_INTR:
+        refresh_error(s);
+        *value = s->irq_status | s->irq_enable;
+        break;
     case DSIH_LANE_STATUS:
-        return fail(s, "PHY lane stop/ULPS state is not modeled", ENOTSUP);
-    default:
-        return fail(s, "unmodeled controller register read", ENOTSUP);
+        n = lanes(s);
+        *value = 0;
+        if (s->input.phy_ready && !(R(s, DSIH_PHY_RESET) & B(0))) {
+            uint32_t live = ((1u << n) - 1) | B(4);
+            *value = live << 8; /* No ULPS request is implemented. */
+            if (s->phase == DSIH_IDLE) {
+                *value |= live;
+                if (R(s, DSIH_LANE_CTRL) & B(28)) { *value &= ~B(4); }
+            }
+        }
+        break;
+    case DSIH_CLK_STATUS: *value = clock_status(s); break;
+    default: *value = R(s, offset); break;
     }
+    return 0;
 }
 
-static int begin(QcomDsiHostCore *s)
+static int packet_kind(uint8_t type)
 {
-    uint32_t ctrl = R(s, DSIH_CTRL);
-    uint32_t mode = R(s, DSIH_DMA_CTRL);
-    uint32_t length = R(s, DSIH_DMA_LEN);
-
-    if (s->reset_held || (R(s, DSIH_PHY_RESET) & 1) || s->busy) {
-        return fail(s, "DMA during reset or another transaction", EBUSY);
-    }
-    if ((ctrl & 5) != 5 || !(ctrl & B(8)) || !(ctrl & 0xf0)) {
-        return fail(s, "DMA requires enabled controller, command and lanes", EINVAL);
-    }
-    if (!(mode & B(28)) || (mode & ~(B(28) | B(26)))) {
-        return fail(s, "only nonbroadcast embedded command DMA is modeled", ENOTSUP);
-    }
-    if ((R(s, DSIH_TRIGGER_CTRL) & 7) != 4) {
-        return fail(s, "only the software DMA trigger is modeled", ENOTSUP);
-    }
-    if (R(s, DSIH_CPHY_CTRL)) {
-        return fail(s, "CPHY transmission is not modeled", ENOTSUP);
-    }
-    if ((R(s, DSIH_DMA_BASE) & 3) || !length || (length & 3) ||
-        length > QCOM_DSI_HOST_DMA_LIMIT ||
-        (uint64_t)R(s, DSIH_DMA_BASE) + length > UINT64_C(0x100000000)) {
-        return fail(s, "DMA address/length exceeds the bounded aligned profile", EINVAL);
-    }
-    s->busy = true;
-    s->error[0] = 0;
-    return 1;
-}
-
-int qcom_dsi_host_core_write(QcomDsiHostCore *s, uint32_t offset,
-                             uint32_t value)
-{
-    const DsiConfigWord *w;
-    if (offset >= QCOM_DSI_HOST_SIZE || (offset & 3)) {
-        return fail(s, "unaligned or out-of-range register write", EINVAL);
-    }
-    if (s->reset_held && offset != DSIH_RESET &&
-        offset != DSIH_CLOCK_CTRL && offset != DSIH_CTRL) {
-        return fail(s, "register write while controller reset is held", EBUSY);
-    }
-    w = word(offset);
-    if (w) {
-        if (value & ~w->mask) {
-            return fail(s, "unmodeled configuration bits", ENOTSUP);
-        }
-        if (s->busy && offset != DSIH_CTRL && offset != DSIH_ERROR_MASK &&
-            offset != DSIH_CLOCK_CTRL) {
-            return fail(s, "configuration changed during command DMA", EBUSY);
-        }
-        R(s, offset) = value;
-        if (offset == DSIH_CTRL && ((value & 5) != 5 ||
-            !(value & B(8)) || !(value & 0xf0))) {
-            qcom_dsi_host_core_cancel(s, "controller, command engine or TX lanes disabled");
-        }
-        return 0;
-    }
-    switch (offset) {
-    case DSIH_INTERRUPT:
-        if (value & ~(QCOM_DSI_HOST_IRQ_STATUS | QCOM_DSI_HOST_IRQ_ENABLE)) {
-            return fail(s, "unmodeled interrupt-control bits", ENOTSUP);
-        }
-        s->irq_enable = value & QCOM_DSI_HOST_IRQ_ENABLE;
-        s->irq_status &= ~(value & QCOM_DSI_HOST_IRQ_STATUS);
-        return 0;
-    case DSIH_RESET:
-        if (value > 1 || (value && (R(s, DSIH_CTRL) & 1))) {
-            return fail(s, "soft reset requires the controller disabled", EINVAL);
-        }
-        if (value) {
-            soft_reset(s);
-        }
-        s->reset_held = value;
-        return 0;
-    case DSIH_PHY_RESET:
-        if (value & ~(B(24) | 1)) {
-            return fail(s, "unmodeled PHY reset bits", ENOTSUP);
-        }
-        R(s, offset) = value;
-        if (value & 1) {
-            qcom_dsi_host_core_cancel(s, "PHY software reset asserted");
-        }
-        return 0;
-    case DSIH_STATUS:
-        R(s, offset) &= ~(value & B(31));
-        return 0;
-    case DSIH_FIFO_STATUS:
-        R(s, offset) &= ~(value & FIFO_ERRORS);
-        return 0;
-    case DSIH_PHY_ERROR:
-        R(s, offset) &= ~(value & PHY_ERRORS);
-        return 0;
-    case DSIH_TIMEOUT:
-        R(s, offset) &= ~(value & TIMEOUT_ERRORS);
-        return 0;
-    case DSIH_CLOCK_STATUS:
-        R(s, offset) &= ~(value & B(16));
-        return 0;
-    case DSIH_ACK_ERROR:
-        /* Qualcomm requires an additional zero write to complete the clear. */
-        if (value) {
-            s->ack_clear = value & ACK_ERRORS;
-        } else {
-            R(s, offset) &= ~s->ack_clear;
-            s->ack_clear = 0;
-        }
-        return 0;
-    case DSIH_READBACK_CTRL:
-        if (value & ~1u) {
-            return fail(s, "unmodeled readback-control bits", ENOTSUP);
-        }
-        if (value & 1) {
-            memset(&R(s, DSIH_READBACK0), 0, 4 * sizeof(uint32_t));
-        }
-        R(s, offset) = value;
-        return 0;
-    case DSIH_DMA_TRIGGER:
-        if (value > 1) {
-            return fail(s, "unmodeled DMA trigger bits", ENOTSUP);
-        }
-        return value ? begin(s) : 0;
-    case DSIH_MDP_TRIGGER:
-    case DSIH_BTA_TRIGGER:
-        return fail(s, "MDP streaming and standalone BTA are not modeled", ENOTSUP);
-    default:
-        return fail(s, "read-only or unmodeled controller register write", ENOTSUP);
-    }
-}
-
-static int short_length(unsigned type)
-{
+    /* The MIPI data-type lists come from Linux include/video/mipi_display.h.
+     * Pixel-stream data types belong to the video/MDP producer, not CMD DMA. */
     switch (type) {
-    case 0x03: return 0;                 /* generic short, no parameter */
-    case 0x13: case 0x05: return 1;     /* generic one / DCS command */
-    case 0x23: case 0x15: return 2;     /* generic two / DCS parameter */
-    case 0x01: case 0x11: case 0x21: case 0x31:
-    case 0x02: case 0x12: case 0x22: case 0x32:
+    case 0x03: case 0x13: case 0x23: /* generic short write */
+    case 0x04: case 0x14: case 0x24: /* generic read */
+    case 0x05: case 0x15: case 0x06: /* DCS write/read */
     case 0x07: case 0x08: case 0x16: case 0x37:
-        return 2; /* preserve the two wire data bytes for the endpoint */
-    default: return -1;
-    }
-}
-
-static bool is_long(unsigned type)
-{
-    switch (type) {
-    case 0x09: case 0x19: case 0x29: case 0x39: case 0x0a: case 0x0b:
-    case 0x0c: case 0x1c: case 0x2c: case 0x0d: case 0x1d:
-    case 0x3d: case 0x0e: case 0x1e: case 0x2e: case 0x3e:
-        return true;
+    case 0x02: case 0x12: case 0x22: case 0x32:
+        return 0;
+    case 0x29: case 0x39: case 0x0a: /* generic/DCS long, PPS */
+    case 0x09: case 0x19: /* null / blanking packets */
+        return 1;
     default:
-        return false;
+        return -1;
     }
 }
 
-static int decode(QcomDsiHostCore *s, const uint8_t *data, size_t length,
-                  size_t pos, QcomDsiHostPacket *packet, size_t *next)
+static uint16_t packet_crc(const uint8_t *data, size_t length)
 {
-    uint8_t flags, type;
-    size_t payload, end;
-    int short_bytes;
+    uint16_t crc = 0xffff;
+    size_t i;
+    unsigned b;
+    for (i = 0; i < length; i++) {
+        crc ^= data[i];
+        for (b = 0; b < 8; b++) {
+            crc = (crc >> 1) ^ ((crc & 1) ? 0x8408 : 0);
+        }
+    }
+    return crc;
+}
 
-    if (pos > length || length - pos < 4) {
-        return fail(s, "truncated MSM packet header", EINVAL);
+static bool parse_packets(QcomDsiHost *s)
+{
+    uint32_t p = 0;
+    while (p < s->staged_length) {
+        uint8_t *h = s->staged + p;
+        unsigned type = h[2] & 0x3f;
+        unsigned flags = h[3];
+        uint32_t payload = h[0] | (uint32_t)h[1] << 8;
+        uint32_t size;
+        int kind = packet_kind(type);
+        bool read = type == 0x04 || type == 0x14 || type == 0x24 || type == 0x06;
+        if (kind < 0 || (flags & 0x1f) || !!(flags & 0x40) != kind ||
+            (type == 0x39 && !payload) ||
+            (read && !(flags & 0x20))) {
+            reason(s, "invalid command packet data type or header flags");
+            return false;
+        }
+        if (!kind) { payload = 0; }
+        size = (payload + 7) & ~3u;
+        if (size > s->staged_length - p ||
+            ((flags & 0x80) && size != s->staged_length - p) ||
+            (!(flags & 0x80) && size == s->staged_length - p) ||
+            ((flags & 0x20) && !(flags & 0x80))) {
+            reason(s, "command length or final-packet boundary is invalid");
+            return false;
+        }
+        s->staged_packets++;
+        s->staged_wire_bytes += payload + (kind ? 6 : 4);
+        s->staged_bta |= !!(flags & 0x20);
+        s->staged_last_header = (uint32_t)h[2] | (uint32_t)h[0] << 8 |
+                                (uint32_t)h[1] << 16;
+        s->staged_last_crc = kind ? packet_crc(h + 4, payload) : 0;
+        p += size;
     }
-    type = data[pos + 2] & 0x3f;
-    flags = data[pos + 3];
-    if ((flags & 0x1f) || (flags & 0x20) ||
-        type == 0x04 || type == 0x14 || type == 0x24 || type == 0x06) {
-        return fail(s, "reserved header flags or unsupported BTA/read packet", ENOTSUP);
+    return p == s->staged_length && s->staged_packets;
+}
+
+static bool deadline(QcomDsiHost *s, int64_t now, uint64_t cycles, uint64_t hz)
+{
+    uint64_t duration;
+    if (now < 0 || !hz || cycles > UINT64_MAX / 1000000000u) { return false; }
+    duration = cycles * 1000000000u / hz;
+    if (cycles * 1000000000u % hz) { duration++; }
+    if (!duration) { duration = 1; }
+    if (duration > INT64_MAX || now > INT64_MAX - (int64_t)duration) { return false; }
+    s->deadline_ns = now + duration;
+    return true;
+}
+
+static void command_error(QcomDsiHost *s, const char *why)
+{
+    reason(s, why);
+    R(s, DSIH_FIFO) |= B(10);
+    discard_transaction(s);
+    refresh_error(s);
+}
+
+static void start_command(QcomDsiHost *s, int64_t now,
+                          const QcomDsiHostOps *ops, void *opaque)
+{
+    uint32_t len = R(s, DSIH_DMA_LEN), base = R(s, DSIH_DMA_BASE), p;
+    uint32_t ctrl = R(s, DSIH_CTRL);
+    uint64_t cycles, hz;
+    if (s->phase != DSIH_IDLE) {
+        R(s, DSIH_STATUS) |= B(31);
+        reason(s, "command trigger while the engine is busy");
+        refresh_error(s);
+        return;
     }
-    packet->type = type;
-    packet->header_data[0] = data[pos];
-    packet->header_data[1] = data[pos + 1];
-    packet->channel = data[pos + 2] >> 6;
-    packet->last = !!(flags & 0x80);
-    packet->long_packet = !!(flags & 0x40);
-    short_bytes = short_length(type);
-    if (packet->long_packet) {
-        if (!is_long(type)) {
-            return fail(s, "LONG flag disagrees with MIPI data type", EINVAL);
+    if (!link_available(s) || (ctrl & 0x105) != 0x105 || !lanes(s) ||
+        (R(s, DSIH_CLK_CTRL) & 0x3b) != 0x3b) {
+        R(s, DSIH_PHY_ERR) |= B(8);
+        reason(s, "command requires active clocks, PHY, lanes and controller");
+        refresh_error(s);
+        return;
+    }
+    if ((R(s, DSIH_DMA_CTRL) & (B(31) | B(28))) != B(28) ||
+        (R(s, DSIH_TRIG_CTRL) & 7) != 4 || R(s, 0x2d8)) {
+        command_error(s, "only independent D-PHY software-triggered memory DMA is supported");
+        return;
+    }
+    if (!len || (len & 3) || (base & 3) || len > QCOM_DSI_HOST_MAX_DMA ||
+        (uint64_t)base + len > UINT64_C(0x100000000)) {
+        command_error(s, "unaligned, empty, overflowing or excessive command DMA");
+        return;
+    }
+    discard_transaction(s);
+    s->staged_length = len;
+    s->staged_lp = !!(R(s, DSIH_DMA_CTRL) & B(26));
+    if (!ops || !ops->dma_read) {
+        s->dma_faults++;
+        command_error(s, "DMA address space is unavailable");
+        return;
+    }
+    for (p = 0; p < len;) {
+        size_t chunk = len - p > 1024 ? 1024 : len - p;
+        size_t got = ops->dma_read(opaque, (uint64_t)base + p, s->staged + p, chunk);
+        if (got > chunk) { got = 0; }
+        s->dma_bytes += got;
+        if (got != chunk) {
+            s->dma_faults++;
+            command_error(s, "command DMA translation or memory access failed");
+            return;
         }
-        payload = (size_t)data[pos] | (size_t)data[pos + 1] << 8;
-        if (payload > length - pos - 4 || (type == 0x39 && !payload)) {
-            return fail(s, "truncated or empty DCS long payload", EINVAL);
-        }
-        packet->payload = data + pos + 4;
-        packet->length = payload;
-        end = pos + 4 + payload;
-        *next = (end + 3) & ~(size_t)3;
-        if (*next > length) {
-            return fail(s, "truncated packet alignment", EINVAL);
-        }
-        /* Drivers pad with ff, but padding bytes are not transmitted and
-         * their values are not an established hardware constraint. */
+        p += chunk;
+    }
+    if (!parse_packets(s)) {
+        R(s, DSIH_FIFO) |= B(10);
+        discard_transaction(s);
+        refresh_error(s);
+        return;
+    }
+    if (R(s, DSIH_EOT) & 1) { s->staged_wire_bytes += 4; }
+    if (s->staged_lp) {
+        /* Driver documents the LP bit rate as half the escape clock. */
+        cycles = (uint64_t)s->staged_wire_bytes * 16;
+        hz = s->input.hz[DSIH_ESC];
     } else {
-        if (short_bytes < 0 || is_long(type)) {
-            return fail(s, "unsupported short type or missing LONG flag", EINVAL);
-        }
-        packet->payload = data + pos;
-        packet->length = short_bytes;
-        *next = pos + 4;
+        cycles = (s->staged_wire_bytes + lanes(s) - 1) / lanes(s);
+        hz = s->input.hz[DSIH_BYTE];
     }
-    if (packet->last != (*next == length)) {
-        return fail(s, "LAST marker does not terminate the exact DMA buffer", EINVAL);
+    if (!deadline(s, now, cycles, hz)) {
+        command_error(s, "command transmission deadline cannot be represented");
+        return;
     }
-    return 0;
-}
-
-void qcom_dsi_host_core_dma_fault(QcomDsiHostCore *s)
-{
-    /* A model-level DMA fetch failure is reported as FIFO starvation. This
-     * source-supported error bit assignment is an explicit reference policy. */
-    R(s, DSIH_FIFO_STATUS) |= B(10);
-    s->busy = false;
-    s->failures++;
-    fail(s, "translated DMA read failed; no packet delivered", EIO);
-}
-
-int qcom_dsi_host_core_execute(QcomDsiHostCore *s,
-                               const uint8_t *bytes, size_t length,
-                               QcomDsiHostPacketSink sink, void *opaque)
-{
-    QcomDsiHostPacket packet;
-    size_t pos = 0, next = 0;
-    int rc;
-
-    if (!s->busy) {
-        return fail(s, "no active DMA transaction", EINVAL);
-    }
-    if (!bytes || length != R(s, DSIH_DMA_LEN) ||
-        length > QCOM_DSI_HOST_DMA_LIMIT || !length || (length & 3)) {
-        rc = fail(s, "DMA snapshot length does not match accepted request", EINVAL);
-        goto failed;
-    }
-    /* Whole-buffer validation prevents an invalid late descriptor from
-     * silently turning a partial input into a fully acknowledged command. */
-    while (pos < length) {
-        rc = decode(s, bytes, length, pos, &packet, &next);
-        if (rc) {
-            goto failed;
-        }
-        pos = next;
-    }
-    if (!sink) {
-        rc = fail(s, "no modeled DSI TX transport is connected", ENODEV);
-        goto failed;
-    }
-    for (pos = 0; pos < length; pos = next) {
-        rc = decode(s, bytes, length, pos, &packet, &next);
-        if (rc) {
-            goto failed;
-        }
-        if (!sink(opaque, &packet)) {
-            rc = fail(s, "DSI TX transport did not consume an actual packet", EIO);
-            goto failed;
-        }
-        s->packets++;
-        s->payload_bytes += packet.length;
-    }
-    s->busy = false;
-    s->transactions++;
-    s->irq_status |= QCOM_DSI_HOST_IRQ_DMA_DONE;
+    s->phase = DSIH_TRANSMIT;
     s->error[0] = 0;
+}
+
+void qcom_dsi_host_advance(QcomDsiHost *s, int64_t now)
+{
+    if (s->phase == DSIH_IDLE || now < s->deadline_ns) { return; }
+    if (!link_available(s) || (R(s, DSIH_CTRL) & 0x105) != 0x105 ||
+        !lanes(s) || (R(s, DSIH_CLK_CTRL) & 0x3b) != 0x3b) {
+        R(s, DSIH_CLK_STATUS) |= B(16);
+        reason(s, "command lost its suppliers before completion");
+        discard_transaction(s);
+        refresh_error(s);
+        return;
+    }
+    if (s->phase == DSIH_TRANSMIT) {
+        s->packets_transmitted += s->staged_packets;
+        s->wire_bytes_transmitted += s->staged_wire_bytes;
+        s->last_header = s->staged_last_header;
+        s->last_crc = s->staged_last_crc;
+        if (s->staged_bta) {
+            uint32_t cycles = R(s, DSIH_LP_TIMER) >> 16;
+            /* Explicit reference timeout policy when software leaves zero;
+             * neither this interval nor a response is a silicon observation. */
+            if (!cycles) { cycles = 1024; }
+            s->phase = DSIH_WAIT_BTA;
+            if (!deadline(s, s->deadline_ns, cycles, s->input.hz[DSIH_ESC])) {
+                command_error(s, "BTA deadline cannot be represented");
+                return;
+            }
+            if (now < s->deadline_ns) { return; }
+        } else {
+            s->completed_transfers++;
+            s->irq_status |= DSIH_IRQ_DMA;
+            discard_transaction(s);
+            return;
+        }
+    }
+    /* No endpoint is attached. Never synthesize ACK, readback or DMA_DONE. */
+    s->bta_timeouts++;
+    R(s, DSIH_TIMEOUT) |= B(8);
+    reason(s, "BTA timed out: no peripheral response producer is attached");
+    discard_transaction(s);
+    refresh_error(s);
+}
+
+static void software_reset(QcomDsiHost *s)
+{
+    unsigned i;
+    discard_transaction(s);
+    s->irq_status = s->ack_clear = 0;
+    R(s, DSIH_STATUS) = R(s, DSIH_FIFO) = R(s, DSIH_ACK_ERR) = 0;
+    R(s, DSIH_PHY_ERR) = R(s, DSIH_TIMEOUT) = R(s, DSIH_CLK_STATUS) = 0;
+    for (i = 0; i < 4; i++) { R(s, DSIH_RDBK0 + i * 4) = 0; }
+    R(s, DSIH_RDBK_CTRL) = 0;
+    s->error[0] = 0;
+    /* Linux programs timing before this reset; configuration is retained. */
+}
+
+int qcom_dsi_host_write(QcomDsiHost *s, uint32_t offset, uint32_t value,
+                        int64_t now, const QcomDsiHostOps *ops, void *opaque)
+{
+    const QcomDsiHostRegisterDef *def = reg_def(offset);
+    if (!def) { return -ENOENT; }
+    if (!qcom_dsi_host_accessible(s)) { return -EACCES; }
+    if (!def->write_mask || (value & ~def->write_mask)) { return -EINVAL; }
+    switch (offset) {
+    case DSIH_STATUS: case DSIH_FIFO: case DSIH_PHY_ERR:
+    case DSIH_TIMEOUT: case DSIH_CLK_STATUS:
+        /* Linux writes the complete observed word. Read-only busy/empty/
+         * carrier fields are derived, not stored, so their writeback cannot
+         * clear them or manufacture an event. */
+        R(s, offset) &= ~value;
+        break;
+    case DSIH_ACK_ERR:
+        if (value) { s->ack_clear = value & R(s, offset); }
+        else { R(s, offset) &= ~s->ack_clear; s->ack_clear = 0; }
+        break;
+    case DSIH_INTR:
+        s->irq_enable = value & DSIH_IRQ_ENABLE_MASK;
+        s->irq_status &= ~(value & DSIH_IRQ_STATUS_MASK);
+        break;
+    case DSIH_TRIG_DMA:
+        if (value) { start_command(s, now, ops, opaque); }
+        break;
+    case DSIH_RESET:
+        /* Preserve the pre-machine-profile global-only reset contract.
+         * This accepts a controller reset, not a fabricated bus carrier or
+         * PHY readiness. The machine profile retains both clock checks. */
+        if (value && ((R(s, DSIH_CTRL) & 1) ||
+                      (!s->legacy_sw_reset_reference &&
+                       (!s->input.hz[DSIH_BUS] ||
+                        (R(s, DSIH_CLK_CTRL) & 0x3f) != 0x3f)))) {
+            reason(s, "software reset requires disabled controller and running clocks");
+            return -EINVAL;
+        }
+        if (value) { software_reset(s); }
+        R(s, offset) = value;
+        break;
+    case DSIH_PHY_RESET:
+        R(s, offset) = value;
+        /* Public vendor reset writes BIT(24) | BIT(0). Preserve bit 24,
+         * but only the documented reset bit drives the physical reset wire. */
+        if (value & B(0)) {
+            discard_transaction(s);
+            s->irq_status &= ~(DSIH_IRQ_DMA | DSIH_IRQ_BTA);
+        }
+        break;
+    case DSIH_RDBK_CTRL:
+        R(s, offset) = value;
+        if (value) {
+            unsigned i;
+            for (i = 0; i < 4; i++) { R(s, DSIH_RDBK0 + i * 4) = 0; }
+        }
+        break;
+    case DSIH_CTRL: {
+        uint32_t old = R(s, offset);
+        bool abort = s->phase != DSIH_IDLE &&
+            ((value & 0x105) != 0x105 || ((old ^ value) & 0xf0));
+        R(s, offset) = value;
+        if (!(value & 1)) {
+            discard_transaction(s);
+        } else if (abort) {
+            R(s, DSIH_PHY_ERR) |= B(8);
+            if (!(value & B(8))) { R(s, DSIH_CLK_STATUS) |= B(16); }
+            discard_transaction(s);
+            reason(s, "command aborted by controller clock/mode/lane change");
+        } else if (value & B(1)) {
+            reason(s, "video configuration stored; no DPU video producer is attached");
+        }
+        break;
+    }
+    case DSIH_CLK_CTRL:
+        R(s, offset) = value;
+        if (s->phase != DSIH_IDLE && (value & 0x3b) != 0x3b) {
+            R(s, DSIH_CLK_STATUS) |= B(16);
+            discard_transaction(s);
+            reason(s, "command aborted by internal clock gating");
+        }
+        break;
+    default:
+        R(s, offset) = value;
+        break;
+    }
+    refresh_error(s);
     return 0;
-failed:
-    s->busy = false;
-    s->failures++;
-    return rc;
 }

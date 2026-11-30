@@ -1,0 +1,149 @@
+[
+  {
+    "file": "host12b-result.json",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host12b/result.json",
+    "sha256": "c29c4ae21da09ce3135e6269a27476b11251a0e060ecbfe05a156f164ea9833c",
+    "bytes": 20022,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host12a-result.json",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host12a/result.json",
+    "sha256": "02f67b77b59eabd0eee74ee6a2fa46f73c304d0521bdfdd6e62a3c2ef69ab969",
+    "bytes": 1147,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host11a-result.json",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host11a/result.json",
+    "sha256": "ea0f0c47ed13069c611d63447768d7ccde8026ede742f29b67f202e87dbf660e",
+    "bytes": 1730,
+    "copied_verbatim": true
+  },
+  {
+    "file": "frozen-build12.json",
+    "source_path": "/work/qemu-completeness-9811-r3/frozen-build12.json",
+    "sha256": "d32d7e9122fdcf0d3536d454ccc501998b1e77271979722dfcf8852e01bc1b96",
+    "bytes": 534,
+    "copied_verbatim": true
+  },
+  {
+    "file": "build12-result.json",
+    "source_path": "/work/qemu-completeness-9811-r3/build12-result.json",
+    "sha256": "30d701d9cb56b8c48eaad57563f3f4cac619f67323b9ac5c5b0f26b8cbb8b1e0",
+    "bytes": 2650,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host12b-controller.stdout",
+    "source_path": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/dsi-host12b.stdout",
+    "sha256": "8cd9f21405b6b5b6a02cfb14fac31c4201d9ee7c091eb86c405ef42750e2af3c",
+    "bytes": 1353,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host12a-controller.stdout",
+    "source_path": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/dsi-host12a.stdout",
+    "sha256": "e913c4cf91fe9111d9755a567288592959db82719a439aead5abdfba5ff0af29",
+    "bytes": 1960,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host11a-controller.stdout",
+    "source_path": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/dsi-host11a.stdout",
+    "sha256": "694a0a9964f9f0f82ea784b1fadc6c1b65047aca0cdc757fa91e2497eb46c8e9",
+    "bytes": 2579,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host11a-qemu.stderr",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host11a/component/qemu.stderr",
+    "sha256": "9803fc64d2470ed7cc8260cf4b8e1c35d437b4af758cfea6ba4f1fb03cb064ba",
+    "bytes": 133,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host11a-cleanup.json",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host11a/component/cleanup.json",
+    "sha256": "9f464385ef5a302e9ac14a1899077c5948c4cf0b55ed3c90b9cb7fe7e7b38969",
+    "bytes": 1428,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host12a-qemu.stderr",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host12a/component/qemu.stderr",
+    "sha256": "a491ef5395706bfc005ae5020fb0fcc00df55707827daa6ccbcd67321e273f04",
+    "bytes": 172,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host12a-cleanup.json",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host12a/component/cleanup.json",
+    "sha256": "f8b9559ab241a997d96976cfd4693395af53e3c4d46a39d5c95fc699a8fc8182",
+    "bytes": 1412,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host12b-children/component.json",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host12b/component/child.json",
+    "sha256": "e365463f24da57b5c244128521c6097a0a2a07e9578021f53c14fbbe8503b934",
+    "bytes": 114,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host12b-children/default-receiver.json",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host12b/default-receiver/child.json",
+    "sha256": "9c02d54ebb296265f9ae59afd920b575f546ed71313347bde9b1a1d1afdcc256",
+    "bytes": 114,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host12b-children/disabled-source.json",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host12b/disabled-source/child.json",
+    "sha256": "08e54d52d4f8bb7a916b5d6399c4c14e4a7e6f9a1cff11db5b698985522199bf",
+    "bytes": 114,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host12b-children/enabled-rejections.json",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host12b/enabled-rejections/child.json",
+    "sha256": "f3ea5ea05f06f9fffe912b79875a461cddb0a5384a13710b3ad8fe7d2471118b",
+    "bytes": 114,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host12b-children/genuine-old-source.json",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host12b/genuine-old-source/child.json",
+    "sha256": "93801430d3d7459869a4fe1f65a1bc92efe4a8195f43e5c7f56ec5fb256778c9",
+    "bytes": 114,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host12b-children/incoming-rejected.json",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host12b/incoming-rejected/child.json",
+    "sha256": "901bc82f9b3b8375b95bb523455a3b5fc3ab7811d5ba85fc2a9593fd90e8b650",
+    "bytes": 114,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host12b-children/old-incoming-rejected.json",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host12b/old-incoming-rejected/child.json",
+    "sha256": "a67e6d2e03b5a1dd7e4a1b7cd6fdd6d2990f71cb73e0276840501abb503686c4",
+    "bytes": 114,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host12b-children/phy-revision20.json",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host12b/phy-revision20/child.json",
+    "sha256": "f8c36547fe2195b36bcfb976d6c829c53b7d571f5f4147e96ca48ef61c03d71d",
+    "bytes": 114,
+    "copied_verbatim": true
+  },
+  {
+    "file": "host12b-children/tcg.json",
+    "source_path": "/work/qemu-completeness-9811-r3/dsi-host12b/tcg/child.json",
+    "sha256": "1ce31cb78c543c5217a9cbe26e47aba3aae0f67dac574fbd5a8ebd010123ee3a",
+    "bytes": 114,
+    "copied_verbatim": true
+  }
+]

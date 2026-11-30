@@ -1,0 +1,54 @@
+{
+  "schema": "tb371fc-native06-native07-recorded-symbol-comparison-v1",
+  "derivation": "Reuses the already executed paired-vmlinux symbolizer for identical supplied PC/LR and Image. No additional runtime or symbolizer addresses.",
+  "source_symbol_report_sha256": "c41520b12172e7229e798f2ad31d4997d63218d8dfb7262f5027ae0a6ddc3022",
+  "runs": [
+    {
+      "name": "native06-reference",
+      "raw_result_sha256": "650e65e6202689ebad89add08e7edf18c6ccab482267d3585e50aa5e41564f3b",
+      "recorded_cpu_count": 1,
+      "registers": {
+        "PC": "0xffff80008002bf48",
+        "SP": "0xffff8000824e3b70",
+        "LR": "0xffff800080e505c8",
+        "PSTATE": "0x00000000804003c9"
+      },
+      "diagnostic_errors": [
+        {
+          "cpu_index": 0,
+          "error": "Unexpected EL2 for the public Linux EL0/EL1 observation; no further reads"
+        }
+      ],
+      "normal_qmp_cleanup": true,
+      "passed": false
+    },
+    {
+      "name": "native07-b14",
+      "raw_result_sha256": "785eda1f1627add243d72fd79097a5711d9fe242b7836594afb025e408fb97e2",
+      "recorded_cpu_count": 1,
+      "registers": {
+        "PC": "0xffff80008002bf48",
+        "SP": "0xffff8000824e3b70",
+        "LR": "0xffff800080e505c8",
+        "PSTATE": "0x00000000804003c9"
+      },
+      "diagnostic_errors": [
+        {
+          "cpu_index": 0,
+          "error": "Unexpected EL2 for the public Linux EL0/EL1 observation; no further reads"
+        }
+      ],
+      "normal_qmp_cleanup": true,
+      "passed": false
+    }
+  ],
+  "PC_symbol": "__arm_smccc_smc+0x8",
+  "LR_symbol": "__invoke_psci_fn_smc+0x40",
+  "claims": {
+    "no_CCF_wait_site_established": true,
+    "no_stack_trace_obtained": true,
+    "no_dead_CPU_inference": true,
+    "other_APs_not_read": true,
+    "original_EL_guard_unchanged": true
+  }
+}

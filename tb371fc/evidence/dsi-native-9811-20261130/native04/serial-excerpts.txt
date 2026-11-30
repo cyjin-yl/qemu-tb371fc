@@ -1,0 +1,45 @@
+[    0.000000] Linux version 6.12.114-tb371fc-research7-rpmh-clock (root@tb371fc-ssd-builder) (Debian clang version 19.1.7 (3+b1), Debian LLD 19.1.7) #3 SMP PREEMPT Sun Nov 29 00:28:36 UTC 2026
+[    4.091817] calling  simpledrm_platform_driver_init+0x0/0x40 @ 1
+[    4.092877] initcall simpledrm_platform_driver_init+0x0/0x40 returned 0 after 795 usecs
+[   15.394663] probe of ae94000.dsi returned 517 after 343 usecs
+[   15.511057] probe of ae94400.phy returned 0 after 114337 usecs
+[   15.536822] DSI PLL(0) lock failed, status=0x00000000
+[   15.612599] msm_dsi ae96000.dsi: supply refgen not found, using dummy regulator
+[   15.655678] msm_dsi ae96000.dsi: [drm:dsi_dev_probe] *ERROR* dsi_get_phy: phy driver is not ready
+[   15.658169] probe of ae96000.dsi returned 517 after 136988 usecs
+[   15.755296] probe of ae96400.phy returned 0 after 94994 usecs
+[   15.780275] DSI PLL(0) lock failed, status=0x00000000
+[   15.781189] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 7: -110
+[   15.790161] DSI PLL(0) lock failed, status=0x00000000
+[   15.790876] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 8: -110
+[   15.798086] DSI PLL(0) lock failed, status=0x00000000
+[   15.798876] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 10: -110
+[   15.881911] [drm] Initialized simpledrm 1.0.0 for 9c000000.framebuffer on minor 0
+[   16.568741] simple-framebuffer 9c000000.framebuffer: [drm] fb0: simpledrmdrmfb frame buffer device
+[   16.619805] DSI PLL(0) lock failed, status=0x00000000
+[   16.655730] DSI PLL(0) lock failed, status=0x00000000
+[   16.662399] DSI PLL(0) lock failed, status=0x00000000
+[   18.016208] msm_dsi ae94000.dsi: supply refgen not found, using dummy regulator
+[   18.076146] probe of ae94000.dsi returned 0 after 1462445 usecs
+[   18.092317] msm_dsi ae96000.dsi: supply refgen not found, using dummy regulator
+[   18.155888] probe of ae96000.dsi returned 0 after 65067 usecs
+[   69.084256] udevadm[163]: simple-framebuffer: Triggered device with action 'add'.
+[   95.475540] udevadm[163]: ae94000.dsi: Triggered device with action 'add'.
+[   95.567868] udevadm[163]: ae94000.dsi.0: Triggered device with action 'add'.
+[   95.754187] udevadm[163]: ae94400.phy: Triggered device with action 'add'.
+[   95.787309] udevadm[163]: ae96000.dsi: Triggered device with action 'add'.
+[   95.884266] udevadm[163]: ae96400.phy: Triggered device with action 'add'.
+[  108.578006] udevadm[163]: i2c:5-0011--mipi-dsi:ae94000.dsi.0: Triggered device with action 'add'.
+[  111.103098] udevadm[163]: platform:100000.clock-controller--platform:ae94000.dsi: Triggered device with action 'add'.
+[  111.184312] udevadm[163]: platform:100000.clock-controller--platform:ae96000.dsi: Triggered device with action 'add'.
+--- final serial lines ---
+[  114.396845] systemd-udevd[174]: Reading rules file: /usr/lib/udev/rules.d/71-seat.rules
+[  114.469165] udevadm[163]: platform:16e0000.interconnect--platform:a6f8800.usb: Triggered device with action 'add'.
+[  114.496981] systemd-udevd[174]: Reading rules file: /usr/lib/udev/rules.d/73-seat-late.rules
+[  114.567828] udevadm[163]: platform:16e0000.interconnect--platform:a8c000.i2c: Triggered device with action 'add'.
+[  114.592409] systemd-udevd[174]: Reading rules file: /usr/lib/udev/rules.d/75-probe_mtd.rules
+[  114.672837] udevadm[163]: platform:16e0000.interconnect--platform:a94000.i2c: Triggered device with action 'add'.
+[  114.699915] systemd-udevd[174]: Reading rules file: /usr/lib/udev/rules.d/78-sound-card.rules
+[  114.789602] udevadm[163]: platform:1700000.interconnect--platform:1dfa000.crypto: Triggered device with action 'add'.
+[  114.868242] systemd-udevd[174]: Reading rules file: /usr/lib/udev/rules.d/80-drivers.rules
+[  114.953130] udevadm[163]: platform:1700000.interconnect--platform:984000.i2c: Triggered device with action 'add'.

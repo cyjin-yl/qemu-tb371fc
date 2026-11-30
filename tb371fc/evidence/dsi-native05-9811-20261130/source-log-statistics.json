@@ -1,0 +1,312 @@
+{
+  "mmio.log": {
+    "bytes": 170,
+    "line_count": 2,
+    "path": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05c/runtime/mmio.log",
+    "sha256": "1068099ff15a38dd0e0e83f3f1c5e18c33b9d4c2d052243767db3a2a14e3ae90",
+    "text": "qcom-sm8250-gcc: GPU/NPU active-request routing retained; consumers are not modelled\nqcom-sm8250-gcc: GPU/NPU active-request routing retained; consumers are not modelled\n"
+  },
+  "qemu.stderr": {
+    "bytes": 0,
+    "line_count": 0,
+    "path": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05c/runtime/qemu.stderr",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "text": ""
+  },
+  "qemu.stdout": {
+    "bytes": 0,
+    "line_count": 0,
+    "path": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05c/runtime/qemu.stdout",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "text": ""
+  },
+  "qmp.jsonl": {
+    "bytes": 26061,
+    "commands": {
+      "cont": 1,
+      "qmp_capabilities": 1,
+      "qom-get": 96,
+      "query-block": 1,
+      "query-cpus-fast": 1,
+      "query-status": 1,
+      "quit": 1,
+      "stop": 1
+    },
+    "events": {
+      "RESUME": 1,
+      "SHUTDOWN": 1,
+      "STOP": 1
+    },
+    "line_count": 210,
+    "path": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05c/runtime/qmp.jsonl",
+    "sha256": "28689eda82cd3ba05e6793e8b2b151722ab9ac6adbde5d6dcfec5fad6e33efc0"
+  },
+  "serial.log": {
+    "bytes": 220426,
+    "excerpt": {
+      "bytes": 3075,
+      "selected_lines": [
+        {
+          "bytes": 195,
+          "excerpt_byte_offset": 0,
+          "line": 2,
+          "source_byte_offset": 72
+        },
+        {
+          "bytes": 81,
+          "excerpt_byte_offset": 195,
+          "line": 1481,
+          "source_byte_offset": 109073
+        },
+        {
+          "bytes": 80,
+          "excerpt_byte_offset": 276,
+          "line": 2466,
+          "source_byte_offset": 174744
+        },
+        {
+          "bytes": 80,
+          "excerpt_byte_offset": 356,
+          "line": 2492,
+          "source_byte_offset": 176735
+        },
+        {
+          "bytes": 80,
+          "excerpt_byte_offset": 436,
+          "line": 2622,
+          "source_byte_offset": 185066
+        },
+        {
+          "bytes": 80,
+          "excerpt_byte_offset": 516,
+          "line": 2645,
+          "source_byte_offset": 186669
+        },
+        {
+          "bytes": 80,
+          "excerpt_byte_offset": 596,
+          "line": 2672,
+          "source_byte_offset": 188409
+        },
+        {
+          "bytes": 81,
+          "excerpt_byte_offset": 676,
+          "line": 2691,
+          "source_byte_offset": 189708
+        },
+        {
+          "bytes": 80,
+          "excerpt_byte_offset": 757,
+          "line": 2709,
+          "source_byte_offset": 190942
+        },
+        {
+          "bytes": 80,
+          "excerpt_byte_offset": 837,
+          "line": 2727,
+          "source_byte_offset": 192173
+        },
+        {
+          "bytes": 80,
+          "excerpt_byte_offset": 917,
+          "line": 2748,
+          "source_byte_offset": 193626
+        },
+        {
+          "bytes": 93,
+          "excerpt_byte_offset": 997,
+          "line": 2767,
+          "source_byte_offset": 195165
+        },
+        {
+          "bytes": 80,
+          "excerpt_byte_offset": 1090,
+          "line": 2787,
+          "source_byte_offset": 196814
+        },
+        {
+          "bytes": 81,
+          "excerpt_byte_offset": 1170,
+          "line": 2788,
+          "source_byte_offset": 196894
+        },
+        {
+          "bytes": 66,
+          "excerpt_byte_offset": 1251,
+          "line": 2794,
+          "source_byte_offset": 197581
+        },
+        {
+          "bytes": 82,
+          "excerpt_byte_offset": 1317,
+          "line": 2796,
+          "source_byte_offset": 197700
+        },
+        {
+          "bytes": 89,
+          "excerpt_byte_offset": 1399,
+          "line": 2854,
+          "source_byte_offset": 201123
+        },
+        {
+          "bytes": 66,
+          "excerpt_byte_offset": 1488,
+          "line": 2912,
+          "source_byte_offset": 204551
+        },
+        {
+          "bytes": 58,
+          "excerpt_byte_offset": 1554,
+          "line": 2915,
+          "source_byte_offset": 204909
+        },
+        {
+          "bytes": 35,
+          "excerpt_byte_offset": 1612,
+          "line": 2916,
+          "source_byte_offset": 204967
+        },
+        {
+          "bytes": 68,
+          "excerpt_byte_offset": 1647,
+          "line": 3037,
+          "source_byte_offset": 212028
+        },
+        {
+          "bytes": 82,
+          "excerpt_byte_offset": 1715,
+          "line": 3039,
+          "source_byte_offset": 212149
+        },
+        {
+          "bytes": 89,
+          "excerpt_byte_offset": 1797,
+          "line": 3098,
+          "source_byte_offset": 215623
+        },
+        {
+          "bytes": 66,
+          "excerpt_byte_offset": 1886,
+          "line": 3156,
+          "source_byte_offset": 219051
+        },
+        {
+          "bytes": 81,
+          "excerpt_byte_offset": 1952,
+          "line": 3157,
+          "source_byte_offset": 219117
+        },
+        {
+          "bytes": 58,
+          "excerpt_byte_offset": 2033,
+          "line": 3158,
+          "source_byte_offset": 219198
+        },
+        {
+          "bytes": 35,
+          "excerpt_byte_offset": 2091,
+          "line": 3159,
+          "source_byte_offset": 219256
+        },
+        {
+          "bytes": 102,
+          "excerpt_byte_offset": 2126,
+          "line": 3160,
+          "source_byte_offset": 219291
+        },
+        {
+          "bytes": 68,
+          "excerpt_byte_offset": 2228,
+          "line": 3164,
+          "source_byte_offset": 219579
+        },
+        {
+          "bytes": 67,
+          "excerpt_byte_offset": 2296,
+          "line": 3165,
+          "source_byte_offset": 219647
+        },
+        {
+          "bytes": 62,
+          "excerpt_byte_offset": 2363,
+          "line": 3166,
+          "source_byte_offset": 219714
+        },
+        {
+          "bytes": 68,
+          "excerpt_byte_offset": 2425,
+          "line": 3167,
+          "source_byte_offset": 219776
+        },
+        {
+          "bytes": 70,
+          "excerpt_byte_offset": 2493,
+          "line": 3168,
+          "source_byte_offset": 219844
+        },
+        {
+          "bytes": 65,
+          "excerpt_byte_offset": 2563,
+          "line": 3169,
+          "source_byte_offset": 219914
+        },
+        {
+          "bytes": 72,
+          "excerpt_byte_offset": 2628,
+          "line": 3170,
+          "source_byte_offset": 219979
+        },
+        {
+          "bytes": 99,
+          "excerpt_byte_offset": 2700,
+          "line": 3171,
+          "source_byte_offset": 220051
+        },
+        {
+          "bytes": 77,
+          "excerpt_byte_offset": 2799,
+          "line": 3172,
+          "source_byte_offset": 220150
+        },
+        {
+          "bytes": 96,
+          "excerpt_byte_offset": 2876,
+          "line": 3173,
+          "source_byte_offset": 220227
+        },
+        {
+          "bytes": 64,
+          "excerpt_byte_offset": 2972,
+          "line": 3174,
+          "source_byte_offset": 220323
+        },
+        {
+          "bytes": 39,
+          "excerpt_byte_offset": 3036,
+          "line": 3175,
+          "source_byte_offset": 220387
+        }
+      ],
+      "sha256": "3938fdce7b70c00797f37d34d655fef24cae4a25335d316ed167376cd8001f90"
+    },
+    "fatal_marker_count": 0,
+    "line_count": 3175,
+    "path": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05c/runtime/serial.log",
+    "sha256": "6ebeb5af0ab1130df35f297af00f51b40b2291ddd493e0681d107edf856031ca",
+    "tail": [
+      "[   15.428512] SELinux:  policy capability extended_socket_class=1\r\n",
+      "[   15.428898] SELinux:  policy capability always_check_network=0\r\n",
+      "[   15.429194] SELinux:  policy capability cgroup_seclabel=1\r\n",
+      "[   15.429502] SELinux:  policy capability nnp_nosuid_transition=1\r\n",
+      "[   15.429718] SELinux:  policy capability genfs_seclabel_symlinks=1\r\n",
+      "[   15.429979] SELinux:  policy capability ioctl_skip_cloexec=0\r\n",
+      "[   15.430195] SELinux:  policy capability userspace_initial_context=0\r\n",
+      "[   15.570066] audit: type=1403 audit(15.141:3): auid=4294967295 ses=4294967295 lsm=selinux res=1\r\n",
+      "[   15.601202] systemd[1]: Successfully loaded SELinux policy in 3.343745s.\r\n",
+      "[   15.632000] systemd[1]: System time advanced to built-in epoch: Sat 2026-10-17 00:00:00 UTC\r\n",
+      "[   16.297996] probe of 13-0060 returned 6 after 2206932 usecs\r\n",
+      "[  159.903415] random: crng init done\r\n"
+    ],
+    "warning_line_count": 6
+  }
+}

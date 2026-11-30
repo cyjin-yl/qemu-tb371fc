@@ -1,0 +1,112 @@
+{
+  "schema": "tb371fc-dsi-native-small-evidence-bundle-v1",
+  "date": "2026-11-30",
+  "production": {
+    "source_commit": "96409f160d771ab4e6502f6df1942d3c80c5f539",
+    "source_tree": "04d06357849b03c9f0696151568600370e5ca6e3",
+    "binary_sha256": "3b6d32a3dde07f385ccd5a9d7ba06ec819406335f049f4037c5f4e042d750fa4",
+    "binary_bytes": 70511376,
+    "build": "B12"
+  },
+  "copied_files": 17,
+  "listed_files": 18,
+  "listed_bytes_excluding_manifest": 229185,
+  "manifest_self_excluded": true,
+  "copy_policy": "Original source bytes retained; local originals remain untouched. No screenshots, whole logs or system binaries.",
+  "native03_userspace_passed": false,
+  "native04_diagnostic_complete": true,
+  "native04_userspace_passed": false,
+  "pr97_controlled_binary_ab": false,
+  "files": {
+    "README.md": {
+      "bytes": 4200,
+      "sha256": "15f8e70c8a9ed5a43a5483e25c91a710bb5cb6f625c20783a8f4873a5d773193",
+      "created_for_this_bundle": true
+    },
+    "native03/launch-plan.json": {
+      "bytes": 3102,
+      "sha256": "cec01ea4944e0370b5f1d5d2af3a7f07dc6beb074ec104daa3252f3b28f044f0",
+      "copied_from": "r7-native03-evidence-9811/launch-plan.json"
+    },
+    "native03/launcher-result.json": {
+      "bytes": 3539,
+      "sha256": "1e1c9a0efd9de8b81174ef4aa7a258cb8fd2734fe1bc4e83a31e3fb44a17c60b",
+      "copied_from": "r7-native03-evidence-9811/launcher-result.json"
+    },
+    "native03/manifest.json": {
+      "bytes": 1367,
+      "sha256": "0599d88cb998bb71a41a6127a01c724980d4438de91c598492e14e858a1fe661",
+      "copied_from": "r7-native03-evidence-9811/manifest.json"
+    },
+    "native03/run-01/command.json": {
+      "bytes": 3548,
+      "sha256": "4c58442d12534fd7bf123dfe47360575fe107650e79e53be891abc8b65dd0810",
+      "copied_from": "r7-native03-evidence-9811/run-01/command.json"
+    },
+    "native03/run-01/result.json": {
+      "bytes": 88130,
+      "sha256": "e055c05bcb90e6b5651ec0106319f8d6d5598c77f9ee559b2f12178d51cb8803",
+      "copied_from": "r7-native03-evidence-9811/run-01/result.json"
+    },
+    "native03/serial-excerpts.txt": {
+      "bytes": 7758,
+      "sha256": "032f47ede00c825df3f529815fee1800c487421e00d662b337e767a07309cb36",
+      "copied_from": "r7-native03-evidence-9811/serial-excerpts.txt"
+    },
+    "native04/launch-plan.json": {
+      "bytes": 3102,
+      "sha256": "3113e9ce775fe659b1d12660e33c04adf0bde28a8f3d7e7a92b4507850e27769",
+      "copied_from": "r7-native04-evidence-9811/launch-plan.json"
+    },
+    "native04/launcher-result.json": {
+      "bytes": 3540,
+      "sha256": "b70e0af0c02aa20efd6124b2d7246dfc3d77d248badb49274826660e53ccb952",
+      "copied_from": "r7-native04-evidence-9811/launcher-result.json"
+    },
+    "native04/manifest.json": {
+      "bytes": 1352,
+      "sha256": "95cbb798a4f916465eec4f15129c26ecf377ff77f73e0934c08084773fb5c160",
+      "copied_from": "r7-native04-evidence-9811/manifest.json"
+    },
+    "native04/run-01/command.json": {
+      "bytes": 3548,
+      "sha256": "4fd39b96c53d64a7861c235467bb7e12d912590bd24dbd9c5385b44313965ba4",
+      "copied_from": "r7-native04-evidence-9811/run-01/command.json"
+    },
+    "native04/run-01/result.json": {
+      "bytes": 74834,
+      "sha256": "cb598c76124c833b05af5484d268dc3ee6cb33bc233c7803edd87522eea69272",
+      "copied_from": "r7-native04-evidence-9811/run-01/result.json"
+    },
+    "native04/serial-excerpts.txt": {
+      "bytes": 3900,
+      "sha256": "530c28d83d1103c0b2d101edcb624f046ddcc88e462360a6b0833d355b95ff6f",
+      "copied_from": "r7-native04-evidence-9811/serial-excerpts.txt"
+    },
+    "pr97/comparison.json": {
+      "bytes": 12187,
+      "sha256": "95f3b17c09d9fdfb1e4de92aa04443f8e3c344f738e050594489b2a00744fc99",
+      "copied_from": "pr97-native-comparison-9811/comparison.json"
+    },
+    "pr97/comparison.md": {
+      "bytes": 4964,
+      "sha256": "73b2fc254be69fdf2dabf7faca81fbf6d225674f87d6c079fd2c7790d7b56627",
+      "copied_from": "pr97-native-comparison-9811/comparison.md"
+    },
+    "pr97/native-argv.json": {
+      "bytes": 3588,
+      "sha256": "4811a01c9683954fa4a968be3925476559ce274b92130dfd15b7f9a6a5a2cb71",
+      "copied_from": "pr97-native-comparison-9811/native-argv.json"
+    },
+    "pr97/native-linux.json": {
+      "bytes": 5720,
+      "sha256": "f92cee0a8f8b913e1fe3be57effec016743845b6779e37c2d81ef6e25ccb0823",
+      "copied_from": "pr97-native-comparison-9811/native-linux.json"
+    },
+    "pr97/public-manifest.json": {
+      "bytes": 806,
+      "sha256": "0b67a4783592af36db8322712d73b8751cac089fba44d7ebb045b10c71de188e",
+      "copied_from": "pr97-native-comparison-9811/public-manifest.json"
+    }
+  }
+}

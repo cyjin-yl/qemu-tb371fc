@@ -1,0 +1,71 @@
+{
+  "schema": "tb371fc-native05-launcher-v1",
+  "started_epoch": 1796008388.766201,
+  "passed": false,
+  "container_name": "tb371fc-r7-native-display-9811-05b",
+  "launch_token": "1796008388766201718",
+  "container_launch_attempted": false,
+  "guest_started_by_this_launcher": false,
+  "forced_container_stop": false,
+  "forced_docker_client_terminate": false,
+  "forced_docker_client_kill": false,
+  "errors": [
+    "Post-verification: RuntimeError: input stat identity differs: kernel"
+  ],
+  "physical_tablet_tested": false,
+  "production_before": {
+    "binary": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-completeness-9811-r3/qemu-system-aarch64-build14",
+    "binary_identity": {
+      "bytes": 70504920,
+      "mtime_ns": 1796007508793259269,
+      "ctime_ns": 1796007512399460600,
+      "device": 60,
+      "inode": 21592954
+    },
+    "binary_sha256": "8581807bf459ecefcd832bec076f907bc6c265bb96b5b0db38597099bbf5f52c",
+    "binary_mode": "0o555",
+    "build_receipt_sha256": "8c9c15fcbb51d4fa6fee9dc40633b7e58cfe697b584e6c9fcde033f9201d82c2",
+    "frozen_receipt_sha256": "91f5e3b1e4daa41e61cf7fb16addee8d3b9451d9864ace6b4e5b8e878323704a",
+    "frozen": {
+      "qemu": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build14",
+      "sha256": "8581807bf459ecefcd832bec076f907bc6c265bb96b5b0db38597099bbf5f52c",
+      "size": 70504920,
+      "source_commit": "14c60678194de01cafa6a30575656f935bc8bea7",
+      "source_tree": "a2a77b04962b55f65f77d7081e4dacfa3ac8c46e",
+      "source_unchanged": true,
+      "build_receipt": "/work/qemu-completeness-9811-r3/build14-result.json",
+      "build_receipt_sha256": "8c9c15fcbb51d4fa6fee9dc40633b7e58cfe697b584e6c9fcde033f9201d82c2",
+      "frozen_epoch": 1796007795.2428133
+    }
+  },
+  "error": "RuntimeError: input stat identity differs: kernel",
+  "traceback": "Traceback (most recent call last):\n  File \"/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05b/launch-native05.py\", line 197, in main\n    result['input_before'] = check_inputs(plan)\n                             ~~~~~~~~~~~~^^^^^^\n  File \"/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05b/launch-native05.py\", line 117, in check_inputs\n    require(actual == item['expected_stat'], 'input stat identity differs: ' + role)\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05b/launch-native05.py\", line 31, in require\n    raise RuntimeError(message)\nRuntimeError: input stat identity differs: kernel\n",
+  "container_absent_after_cleanup": true,
+  "production_after": {
+    "binary": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-completeness-9811-r3/qemu-system-aarch64-build14",
+    "binary_identity": {
+      "bytes": 70504920,
+      "mtime_ns": 1796007508793259269,
+      "ctime_ns": 1796007512399460600,
+      "device": 60,
+      "inode": 21592954
+    },
+    "binary_sha256": "8581807bf459ecefcd832bec076f907bc6c265bb96b5b0db38597099bbf5f52c",
+    "binary_mode": "0o555",
+    "build_receipt_sha256": "8c9c15fcbb51d4fa6fee9dc40633b7e58cfe697b584e6c9fcde033f9201d82c2",
+    "frozen_receipt_sha256": "91f5e3b1e4daa41e61cf7fb16addee8d3b9451d9864ace6b4e5b8e878323704a",
+    "frozen": {
+      "qemu": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build14",
+      "sha256": "8581807bf459ecefcd832bec076f907bc6c265bb96b5b0db38597099bbf5f52c",
+      "size": 70504920,
+      "source_commit": "14c60678194de01cafa6a30575656f935bc8bea7",
+      "source_tree": "a2a77b04962b55f65f77d7081e4dacfa3ac8c46e",
+      "source_unchanged": true,
+      "build_receipt": "/work/qemu-completeness-9811-r3/build14-result.json",
+      "build_receipt_sha256": "8c9c15fcbb51d4fa6fee9dc40633b7e58cfe697b584e6c9fcde033f9201d82c2",
+      "frozen_epoch": 1796007795.2428133
+    }
+  },
+  "production_unchanged": true,
+  "finished_epoch": 1796008392.5467834
+}

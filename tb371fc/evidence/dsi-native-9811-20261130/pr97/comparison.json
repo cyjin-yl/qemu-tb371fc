@@ -1,0 +1,306 @@
+{
+  "schema": "tb371fc-pr97-native03-readonly-comparison-v1",
+  "scope": "Fixed public PR97 metadata versus existing local native03 receipts; no guest, image parsing or private owner-tree access.",
+  "public_evidence_commit": "80804ea5b979c6af7ac77c94dd65d0b90cf31816",
+  "sources": {
+    "native-linux.json": {
+      "url": "https://github.com/cyjin-yl/qemu-tb371fc/blob/80804ea5b979c6af7ac77c94dd65d0b90cf31816/tb371fc/evidence/dsi-host-20261130-91bf/native-linux.json",
+      "bytes": 5720,
+      "git_blob_sha1": "6d875b3ee95e752707529bedf87a6f9789de8db4",
+      "sha256": "f92cee0a8f8b913e1fe3be57effec016743845b6779e37c2d81ef6e25ccb0823"
+    },
+    "native-argv.json": {
+      "url": "https://github.com/cyjin-yl/qemu-tb371fc/blob/80804ea5b979c6af7ac77c94dd65d0b90cf31816/tb371fc/evidence/dsi-host-20261130-91bf/native-argv.json",
+      "bytes": 3588,
+      "git_blob_sha1": "3b2e399629f9679643865d5ca69ce184e6ccf2eb",
+      "sha256": "4811a01c9683954fa4a968be3925476559ce274b92130dfd15b7f9a6a5a2cb71"
+    }
+  },
+  "native03_receipts": {
+    "run-01/result.json": "e055c05bcb90e6b5651ec0106319f8d6d5598c77f9ee559b2f12178d51cb8803",
+    "run-01/command.json": "4c58442d12534fd7bf123dfe47360575fe107650e79e53be891abc8b65dd0810",
+    "launcher-result.json": "1e1c9a0efd9de8b81174ef4aa7a258cb8fd2734fe1bc4e83a31e3fb44a17c60b",
+    "launch-plan.json": "cec01ea4944e0370b5f1d5d2af3a7f07dc6beb074ec104daa3252f3b28f044f0"
+  },
+  "tested_production": {
+    "pr97": {
+      "source_commit": "97a1ee494e356b5f78284ab29cc2c46265a7a1a5",
+      "binary_sha256": "2ee5ec214b6011fed2c42db12041b9af8feaf129317cee02d04123297d42f5db"
+    },
+    "native03": {
+      "source_commit": "96409f160d771ab4e6502f6df1942d3c80c5f539",
+      "binary_sha256": "3b6d32a3dde07f385ccd5a9d7ba06ec819406335f049f4037c5f4e042d750fa4"
+    }
+  },
+  "inputs": [
+    {
+      "role": "kernel",
+      "native03": {
+        "path": "/work/r7-uart-icc-1248-20261129-01/artifacts/Image",
+        "sha256": "932b52845cd593cce0dd5835f43176df074cb10e1224634c63f326368f9eac69",
+        "bytes": 41228296
+      },
+      "pr97": {
+        "sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965",
+        "bytes": 41103368,
+        "fresh_full_hash": true
+      },
+      "hash_equal": false,
+      "bytes_equal": false
+    },
+    {
+      "role": "initrd",
+      "native03": {
+        "bytes": 32412110,
+        "path": "/work/r7-display-suppliers-9811/construction03/initrd/initramfs-early-suppliers.img",
+        "sha256": "524058710c06a4e93456941276f0743d0edb8a987dcf7867a2750b322f4af6ea"
+      },
+      "pr97": {
+        "sha256": "ddca5ac944634cebbdfb26e740893d8c6f52b5b2f332e5dd935b2f5576067ab5",
+        "bytes": 32434857,
+        "fresh_full_hash": true
+      },
+      "hash_equal": false,
+      "bytes_equal": false
+    },
+    {
+      "role": "dtb",
+      "native03": {
+        "path": "/work/r7-debug-uart-dtb-1248-20261129-02/board-debug-uart.dtb",
+        "sha256": "c0df167f539e3f68d7aed019a27ac323109c276c016cf5db6ba67326c0e11e49",
+        "bytes": 126961
+      },
+      "pr97": {
+        "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+        "bytes": 126965,
+        "fresh_full_hash": true
+      },
+      "hash_equal": false,
+      "bytes_equal": false
+    },
+    {
+      "role": "rootfs",
+      "native03": {
+        "path": "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4",
+        "bytes": 4294967296,
+        "sha256": "56df475d293effb8d1acadc9b3ce007757cf3fd01b2b6914fafae1e94ede3b7f"
+      },
+      "pr97": {
+        "sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21",
+        "bytes": 4294967296,
+        "fresh_full_hash": false
+      },
+      "hash_equal": false,
+      "bytes_equal": true
+    }
+  ],
+  "root_hash_limit": "Both rootfs digests are historical. Each run reports read-only mounting and unchanged metadata rather than a fresh full-file root hash.",
+  "initrd_provenance": {
+    "native03": {
+      "parent_profile": "native-development-v1",
+      "source_initrd": {
+        "path": "/work/r7-uart-icc-media-1248-20261129-02/initramfs-r7-uart-icc-same-build.img",
+        "sha256": "51a76d026b9270dc232177418266b4a7765e06dd29f26920b9e97abf0c9a3a22",
+        "bytes": 32410635
+      },
+      "early_build_receipt_sha256": "8bf2e2c4206322519a0b0f32808e4c6f1c36a46d4e1d7985484b265f78b04249",
+      "early_initrd_receipt_sha256": "d5104f9852c125a094c92fdd033e5fd7f6f74a460fbbf6ac784cc0c75229b339",
+      "initrd_changed_members": [
+        "init",
+        "init.tmpfs-wait"
+      ],
+      "kernel_dtb_modules_policy_changed": false,
+      "panel_mode_or_dsc_changed": false
+    },
+    "pr97_public_scope": "Unchanged research7 Linux kernel, Linux initrd, DTB and rootfs. No stock Android/TZ execution; no initrd parsing.",
+    "conclusion": "PR97 includes a successful early-suppliers marker but the two public JSONs do not establish identity or module pairing with our paired initrd. Opaque metadata is insufficient to conclude either incompatibility or equivalence."
+  },
+  "arguments": {
+    "bootargs_native03": "earlycon=qcom_geni,0xa90000 console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug selinux=1 systemd.log_target=kmsg systemd.log_level=debug systemd.show_status=yes tb371fc.native-verify=1",
+    "bootargs_pr97": "console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait selinux=1 enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug",
+    "bootargs_only_native03": [
+      "earlycon=qcom_geni,0xa90000",
+      "systemd.log_target=kmsg",
+      "systemd.log_level=debug",
+      "systemd.show_status=yes",
+      "tb371fc.native-verify=1"
+    ],
+    "bootargs_only_pr97": [],
+    "machine_only_native03": {
+      "firmware-framebuffer": "on",
+      "dsi-host-reference": "on"
+    },
+    "machine_only_pr97": {
+      "sde-rsc-init-reference": "off"
+    },
+    "machine_changed_values": {},
+    "globals_only_native03": [
+      "qcom-pm8150-usb.rtc-use-qemu-time=on",
+      "qcom-sm8250-dpu-linear.enabled-reference=on"
+    ],
+    "globals_only_pr97": [
+      "qcom-sm8250-dsi-host.enabled-reference=on"
+    ],
+    "rtc_native03": "base=utc,clock=vm",
+    "rtc_pr97": null,
+    "qemu_logging_native03": "unimp,guest_errors,invalid_mem",
+    "qemu_logging_pr97": "guest_errors,unimp",
+    "path_namespaces": "Kernel/DTB/initrd/root, binary, QMP socket and output path names differ; paths alone are not compared for byte equivalence."
+  },
+  "resources": {
+    "guest_native03": {
+      "-m": "8G",
+      "-smp": "8",
+      "-accel": "tcg,thread=multi",
+      "-display": "none",
+      "-monitor": "none",
+      "-nic": "none"
+    },
+    "guest_pr97": {
+      "-m": "8G",
+      "-smp": "8",
+      "-accel": "tcg,thread=multi",
+      "-display": "none",
+      "-monitor": "none",
+      "-nic": "none"
+    },
+    "container_image_equal": true,
+    "container_image": "sha256:fb12f4c02e029303b49c18dd617ee965b9506ec85a0da93f023fe0ee97970f0f",
+    "native03_container_limits": {
+      "--cpus": "2",
+      "--memory": "10g",
+      "--memory-swap": "10g",
+      "--pids-limit": "128",
+      "--network": "none"
+    },
+    "native03_actual_scheduling": {
+      "pid": 15,
+      "nice": 10,
+      "ionice_returncode": 0,
+      "ionice": "best-effort: prio 7",
+      "ionice_stderr": ""
+    },
+    "pr97_host_limits_and_schedule": "Not stated in native-linux.json or native-argv.json. Same runtime image and guest sizing do not establish equal host resource limits.",
+    "readonly_inputs_both": true,
+    "private_overlay_both": true,
+    "native03_snapshot_mode": true
+  },
+  "observations": {
+    "pr97": {
+      "wall_seconds": 240.82203223201213,
+      "multi_user": {
+        "line": "[  OK  ] Reached target multi-user.target - Multi-User System.",
+        "wall_since_cont": 129.67378445598297
+      },
+      "login": {
+        "line": "tb371fc-research7-vm login:",
+        "wall_since_cont": 132.68424829200376
+      },
+      "early_suppliers": {
+        "line": "[   11.893787] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=11.279472 kmod_exit=0 enforcing=1",
+        "wall_since_cont": 22.16898948897142
+      },
+      "dsi_probe_completion": [
+        "[   16.194905] probe of ae94000.dsi returned 0 after 999640 usecs",
+        "[   16.709316] probe of ae96000.dsi returned 0 after 498347 usecs"
+      ],
+      "display_frame_verified": false,
+      "final_qom": {
+        "/machine/dsi-host0": {
+          "enabled-reference": true,
+          "transactions": 0,
+          "packets": 0,
+          "payload-bytes": 0,
+          "failures": 0,
+          "cancellations": 0,
+          "successful-dma-bytes": 0,
+          "dma-faults": 0,
+          "last-error": "",
+          "busy": false,
+          "transport-bound": false,
+          "phy-ready": false
+        },
+        "/machine/dsi-host1": {
+          "enabled-reference": true,
+          "transactions": 0,
+          "packets": 0,
+          "payload-bytes": 0,
+          "failures": 0,
+          "cancellations": 0,
+          "successful-dma-bytes": 0,
+          "dma-faults": 0,
+          "last-error": "",
+          "busy": false,
+          "transport-bound": false,
+          "phy-ready": false
+        },
+        "/machine/dsi-pll": {
+          "enabled-reference": true,
+          "power-known": true,
+          "power-on": true,
+          "last-xo-period": 223696213333,
+          "bank0-pll-locked": false,
+          "bank0-digital-ready": false,
+          "bank0-config-complete": false,
+          "bank0-recipe-valid": false,
+          "bank0-configured-vco-hz": 0,
+          "bank0-active-vco-hz": 0,
+          "bank1-pll-locked": false,
+          "bank1-digital-ready": false,
+          "bank1-config-complete": false,
+          "bank1-recipe-valid": false,
+          "bank1-configured-vco-hz": 0,
+          "bank1-active-vco-hz": 0
+        },
+        "/machine/mdss-gdsc": {
+          "parent-known": true,
+          "parent-on": true,
+          "domain0.state-known": true,
+          "domain0.powered": true
+        },
+        "/machine/mdss-ubwc": {
+          "register-accessible": true,
+          "configuration-matches-sm8250": true,
+          "irq-level": false,
+          "child-level-bits": 0
+        }
+      },
+      "remaining_blockers": {
+        "DSI PLL(0) lock failed": "[   14.155576] DSI PLL(0) lock failed, status=0x00000000",
+        "failed to initialize synchronized backlight": "[  106.094745] tb371fc-ktz8866 5-0011: error -ENXIO: failed to initialize synchronized backlight",
+        "failed to acquire drm_bridge": "[   22.596767] auxiliary aux_bridge.aux_bridge.0: deferred probe pending: aux_bridge.aux_bridge: failed to acquire drm_bridge"
+      },
+      "serial_bytes": 291349,
+      "exit_code": 0,
+      "forced_cleanup": false
+    },
+    "native03": {
+      "configured_observation_seconds": 600,
+      "stop_reason": "observation_deadline",
+      "userspace_passed": false,
+      "login_observed": false,
+      "kernel_panic_observed": false,
+      "simpledrm_bound": true,
+      "native_dpu_frame_observed": false,
+      "cleanup": {
+        "quit_requested": true,
+        "terminate_sent": false,
+        "kill_sent": false,
+        "child_reaped": true,
+        "errors": [],
+        "qemu_returncode": 0
+      },
+      "container_absent_after_cleanup": true
+    }
+  },
+  "conclusion": {
+    "controlled_binary_ab": false,
+    "reason": "All four boot input identities and several functional/debug options differ; host resource parity is unproven and boot success contracts differ.",
+    "supported": "The public PR97 run independently records multi-user/login, both DSI probes completed, and an unresolved PLL/native-display frontier. It does not demonstrate that replacing our binary alone would make native03 reach login.",
+    "not_inferred": [
+      "Debug logging caused native03 to miss login.",
+      "PR97 initrd is invalid or incompatible.",
+      "PR97 demonstrated a native display frame."
+    ]
+  }
+}

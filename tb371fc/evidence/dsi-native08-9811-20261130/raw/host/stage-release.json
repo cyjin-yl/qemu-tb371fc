@@ -1,0 +1,18 @@
+{
+  "schema": "tb371fc-native08-stage-release-v1",
+  "owner": "/root/linux_board",
+  "root_explicit_authorization": true,
+  "authorized_action": "one sealed native08 stage and run",
+  "released_epoch": 1796013294.9446983,
+  "manifest_sha256": "6a736eff50a647aae01ecbc79a31ef689b73e5987a3fc10812a6d495be036502",
+  "archive_sha256": "5ab3fe36638fd7c43648c2a389c7201cbaac33e52453629b6fa990286a39beaf",
+  "checks": {
+    "out_absent": true,
+    "container_absent": true,
+    "qualification_passed": true,
+    "aggregate_sha256": "15bf83eb75bee3b51623244b2b17e07c7e79c464cf2b3daf98db829e9ff2b07f",
+    "freeze_sha256": "584e6c8fa8db54a28a421965a05e6bbf2530e9f727052d6fb25bac5a1308dc5d"
+  },
+  "preflight_initial_failure": "Docker reported lowercase no such object; first read-only preflight expected uppercase and exited before creating any directory; exact absence rechecked",
+  "sealed_v3_historical_fields_unmodified": true
+}
