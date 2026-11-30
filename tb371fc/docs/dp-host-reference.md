@@ -18,10 +18,17 @@ The motivating native05 failure was observed in the original kernel at
 `dp_catalog_ctrl_reset+0x30`. Its reported `b9400114` instruction agrees
 with the candidate ELF's `ldr w20,[x8]`; source/resource arithmetic selects
 AHB resource 0 plus `REG_DP_SW_RESET=0x10`, or `0x0ae90010`. That is a
-source/DT attribution, not a live VA-to-GPA page-table walk. The separately reviewed public diagnosis remains at
-`/work/continue-91bf/native05-diagnosis-public-01` in the development workspace.
-Copying that projection into repository evidence is a separate pending step.
-Its runtime used the earlier DIO binary, not this implementation.
+source/DT attribution; no live VA-to-GPA page-table walk was performed.
+The [runtime and component receipts](../evidence/dp-host-20261130-91bf/README.md)
+preserve this native05 observation, made with the earlier DIO executable.
+
+Native06, using compiled source `d860f432`, passed the preceding DP control
+access and ended at `qfprom_reg_read+0x44/0x78` during Adreno speed-bin reading.
+Its DP counters record 8 accepted reads, 24 accepted writes, 4 software resets,
+zero rejections and zero AUX GO attempts; HPD/AUX remain unbound. The new fault
+is recorded by function and printed instructions without physical-address
+attribution. The observation ended in kernel failure; native boot and display
+remain unverified.
 
 ## Primary source contract
 
@@ -219,8 +226,10 @@ upstream MMCX inputs, programs actual MDSS GDSCR/DISPCC registers, and observes
 the real host and MDSS IRQ output. It never injects a DP/MDSS IRQ, HPD state,
 PLL carrier, AUX result or PHY-ready value.
 
-The intended required CI gates are the sanitizer core test and compiled
-21-check fixture. Workflow integration is pending in this preparation. Compiled checks include the original runtime resume/suspend
+The local required CI workflow includes the sanitizer core test and compiled
+21-check fixture, with migration streams and snapshots excluded from artifact
+uploads. Publication CI has not yet run for this DP change. Compiled checks
+include the original runtime resume/suspend
 sequence, held resets, no-peer time advance, independent supplier loss,
 unsupported accesses, absent link/stream mappings, enabled migration and
 snapshot guards, default-off restore, and actual child wait/reap. Optional

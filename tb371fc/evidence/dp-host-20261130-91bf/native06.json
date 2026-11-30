@@ -1,0 +1,422 @@
+{
+  "call_chain_scope": "Selected OS-printed frames in original order; unrelated frames omitted.",
+  "dp_progress": {
+    "accepted_host_accesses_beyond_native05_fault": true,
+    "evidence": "Cumulative accepted 8 reads/24 writes/4 software resets, zero rejections and a later qfprom fault.",
+    "source_arithmetic_consistency": {
+      "host_deinit": {
+        "reads": 2,
+        "software_resets": 1,
+        "writes": 5
+      },
+      "host_init": {
+        "reads": 2,
+        "software_resets": 1,
+        "writes": 7
+      },
+      "inference_limit": "Consistent aggregate totals; does not prove ordered MMIO or independently identify lifecycle invocation counts.",
+      "sources": [
+        {
+          "git_blob": "3bb8010f2efe00224e40f4084fd41d40eae48bc3",
+          "lines": [
+            427,
+            449
+          ],
+          "url": "https://github.com/gregkh/linux/blob/v6.12.114/drivers/gpu/drm/msm/dp/dp_display.c"
+        },
+        {
+          "git_blob": "6e55cbf696748a92f7fad477d64b7dcbce51b67a",
+          "line_ranges": [
+            [
+              246,
+              263
+            ],
+            [
+              584,
+              598
+            ],
+            [
+              620,
+              635
+            ]
+          ],
+          "url": "https://github.com/gregkh/linux/blob/v6.12.114/drivers/gpu/drm/msm/dp/dp_catalog.c"
+        },
+        {
+          "git_blob": "00dfafbebe0e54496d7fe2dd0e75b610950bfec7",
+          "lines": [
+            450,
+            482
+          ],
+          "url": "https://github.com/gregkh/linux/blob/v6.12.114/drivers/gpu/drm/msm/dp/dp_aux.c"
+        }
+      ],
+      "twice_each": {
+        "reads": 8,
+        "software_resets": 4,
+        "writes": 24
+      }
+    },
+    "terminal_state_is_not_ordered_history": true
+  },
+  "final_digital_state": {
+    "/machine/dio4480": {
+      "address-nacks": 0,
+      "analog-output-modeled": false,
+      "device-id": 241,
+      "enn-high": false,
+      "i2c-powered": true,
+      "register-writes": 11,
+      "rejected-writes": 0,
+      "rx-aborts": 0,
+      "rx-bytes": 1,
+      "switch-enable-register": 152,
+      "switch-select-register": 24,
+      "timing-registers-hex": "000000000000000009",
+      "tx-bytes": 23,
+      "vcc-present": true
+    },
+    "/machine/dp-host": {
+      "accepted-reads": 8,
+      "accepted-writes": 24,
+      "aux-control": 0,
+      "aux-go-attempts": 0,
+      "aux-hz": 0,
+      "aux-limits": 65535,
+      "aux-resets": 0,
+      "aux-transport-bound": false,
+      "enabled-reference": true,
+      "hpd-control": 0,
+      "hpd-mask": 0,
+      "hpd-pending": 0,
+      "hpd-reftimer": 0,
+      "hpd-source-bound": false,
+      "hpd-state": 0,
+      "iface-hz": 19200000,
+      "irq-level": false,
+      "irq1-enable": 0,
+      "irq1-pending": 0,
+      "irq2-enable": 0,
+      "irq2-pending": 0,
+      "last-error": "",
+      "power-known": true,
+      "power-on": true,
+      "reference-identity": 1146112049,
+      "rejected-accesses": 0,
+      "software-resets": 4,
+      "sw-reset": 0,
+      "timeout-count": 65535
+    },
+    "/machine/dsi-host0": {
+      "busy": false,
+      "cancellations": 0,
+      "dma-faults": 0,
+      "enabled-reference": true,
+      "failures": 0,
+      "last-error": "",
+      "packets": 0,
+      "payload-bytes": 0,
+      "phy-ready": false,
+      "successful-dma-bytes": 0,
+      "transactions": 0,
+      "transport-bound": false
+    },
+    "/machine/dsi-host1": {
+      "busy": false,
+      "cancellations": 0,
+      "dma-faults": 0,
+      "enabled-reference": true,
+      "failures": 0,
+      "last-error": "",
+      "packets": 0,
+      "payload-bytes": 0,
+      "phy-ready": false,
+      "successful-dma-bytes": 0,
+      "transactions": 0,
+      "transport-bound": false
+    },
+    "/machine/ktz8866-se11": {
+      "analog-output-modeled": false,
+      "backlight-enable-bit": true,
+      "brightness-lsb": 0,
+      "brightness-msb": 16,
+      "enable-register": 127,
+      "hwen-high": true,
+      "i2c-ready": true,
+      "latched-brightness-code": 128,
+      "register-writes": 3,
+      "rx-bytes": 0,
+      "tx-bytes": 6,
+      "vin-present": true
+    },
+    "/machine/ktz8866-se5": {
+      "analog-output-modeled": false,
+      "backlight-enable-bit": true,
+      "brightness-lsb": 0,
+      "brightness-msb": 16,
+      "enable-register": 127,
+      "hwen-high": true,
+      "i2c-ready": true,
+      "latched-brightness-code": 128,
+      "register-writes": 3,
+      "rx-bytes": 0,
+      "tx-bytes": 6,
+      "vin-present": true
+    }
+  },
+  "limits": {
+    "display_frame_verified": false,
+    "full_cpu_state_included": false,
+    "geni_register_array_projected": false,
+    "geni_w1c_history_inferred": false,
+    "migration_or_snapshot_bodies_read_for_projection": false,
+    "native_boot_success": false,
+    "new_guest_debug_or_control_commands_for_projection": false,
+    "physical_hpd_aux_phy_or_analog_operation_proven": false,
+    "raw_media_payloads_read_for_projection": false
+  },
+  "new_fault": {
+    "code_words": [
+      "7100055f",
+      "5400018b",
+      "8b214108",
+      "d3428129",
+      "b940010a"
+    ],
+    "fault_instruction_word": "b940010a",
+    "first_fatal": "[  111.197930] Internal error: synchronous external abort: 0000000096000010 [#1] PREEMPT SMP",
+    "lr": "__nvmem_cell_read+0x74/0x200",
+    "pc": "qfprom_reg_read+0x44/0x78",
+    "physical_mmio_address_attributed": false,
+    "scope": "Function and OS-printed instruction words only; offline physical/source attribution is separate."
+  },
+  "observation_boundary": {
+    "actually_waited_and_reaped": true,
+    "cont_acknowledged": 1,
+    "cont_requested": 1,
+    "diagnostic_run": true,
+    "display_frame_verified": false,
+    "exit_code": 0,
+    "fault_grace": {
+      "activated": true,
+      "actual_seconds_before_stop_request": 8.001531228015665,
+      "actual_seconds_until_paused": 9.97404457902303,
+      "configured_max_seconds": 8,
+      "first_seen_wall_since_cont": 120.21646746998886,
+      "stop_request_deadline_wall_since_cont": 128.21646746998886,
+      "stop_requested_wall_since_cont": 128.21799869800452,
+      "stop_trigger": "kernel-failure"
+    },
+    "first_failure_observation": {
+      "captured_after_observation_end": false,
+      "captured_after_pause": false,
+      "complete_serial_line": true,
+      "grace_activated": true,
+      "wall_since_cont": 120.21646746998886
+    },
+    "forced_cleanup": false,
+    "guest_boot_success_inferred_from_exit": false,
+    "guest_observation_wall_seconds": 130.1905120490119,
+    "host_irq_injection": false,
+    "host_mmio_writes": false,
+    "inputs_metadata_unchanged": true,
+    "observation_completed": true,
+    "observer_wall_seconds": 136.00237600598484,
+    "post_pause_serial_drain": {
+      "bytes_read": 0,
+      "grace_activation_allowed": false,
+      "maximum_bytes": 1048576
+    },
+    "qom_set": false,
+    "quit_acknowledged": true,
+    "started_utc": "2026-11-30T05:59:45.756628+00:00",
+    "stop_reason": "kernel-failure",
+    "stopped_status": {
+      "running": false,
+      "status": "paused"
+    }
+  },
+  "projection": "Explicit field whitelist and selected exact serial lines; no complete CPU state or GENI register arrays.",
+  "runtime_identity": {
+    "archive_receipt": {
+      "binary_sha256": "1b12c5b0490d68abaee34d2aba4f3ea9adc3f79298bdbf09cebdc9385345d5bb",
+      "bytes": 720,
+      "mode": "0o555",
+      "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/native-dp-binary-archive.json",
+      "sha256": "a543d47220ef94ff80cadba223ed009e5c4c800f6ed8713e3c85d5d2e05bcc0a",
+      "source_commit": "d860f432ea144b1057ab1c2b64962b38db2844eb"
+    },
+    "binary_sha256": "1b12c5b0490d68abaee34d2aba4f3ea9adc3f79298bdbf09cebdc9385345d5bb",
+    "build_receipt": {
+      "binary_sha256": "1b12c5b0490d68abaee34d2aba4f3ea9adc3f79298bdbf09cebdc9385345d5bb",
+      "bytes": 1154,
+      "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/build-dp-result.json",
+      "sha256": "cd162cd2dc5ad3dbead8c2af93ccde3e7cf1037fdc9661d1e211373f8a3e076e",
+      "source_commit": "d860f432ea144b1057ab1c2b64962b38db2844eb"
+    },
+    "input_hash_provenance": {
+      "bootstrap_build_sha256": "7e77943cf5593954552b0c694b1e6cb6197634bbe15c11d74aecc96aa8ad0bb5",
+      "kernel_build_sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b",
+      "kind": "current-native-display-media-construction",
+      "note": "Input digests come from this completed media construction. Preflight hashes only small metadata/source files and compares fresh input stats; it does not read input payloads.",
+      "preflight_full_input_hashes": false,
+      "reviewed_recipe_sha256": "53354a2ceb186308c4ae4596f90e6ab8a47e6d8621c2916ba57bc1ea6ec90efa",
+      "reviewed_whitelist_sha256": "05ba45b3633167f7f02b760587123cb6550a472ab79801effe12cd48b59d0352"
+    },
+    "inputs": {
+      "dtb": {
+        "bytes": 126965,
+        "content_hash_source": "completed current media-construction receipt",
+        "fresh_full_hash": false,
+        "metadata_matches_media_receipt": true,
+        "original_path": "/work/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+        "runtime_path": "/inputs/board.dtb",
+        "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+      },
+      "initrd": {
+        "bytes": 32535916,
+        "content_hash_source": "completed current media-construction receipt",
+        "fresh_full_hash": false,
+        "metadata_matches_media_receipt": true,
+        "original_path": "/work/native-display-media-91bf-02/initramfs-native-display.img",
+        "runtime_path": "/inputs/initrd.img",
+        "sha256": "ab1aa6e7747531cd4fdb12c37eb18b64d91fdeb7c72f48440ccb2f364d9e42ff"
+      },
+      "kernel": {
+        "bytes": 41236488,
+        "content_hash_source": "completed current media-construction receipt",
+        "fresh_full_hash": false,
+        "metadata_matches_media_receipt": true,
+        "original_path": "/work/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+        "runtime_path": "/inputs/Image",
+        "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859"
+      },
+      "rootfs": {
+        "bytes": 4294967296,
+        "content_hash_source": "completed current media-construction receipt",
+        "fresh_full_hash": false,
+        "metadata_matches_media_receipt": true,
+        "original_path": "/work/native-display-media-91bf-02/fedora45-native-display.ext4",
+        "runtime_path": "/inputs/rootfs.ext4",
+        "sha256": "367d2feee318e908dd45d7a6465fd66e12c4a905618ff4eee0194b38b3c83b11"
+      }
+    },
+    "media02_input_pins_match": true,
+    "media_receipt": {
+      "bytes": 13236,
+      "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/media-result.json",
+      "sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713"
+    },
+    "preflight": {
+      "any_fresh_input_content_hash": false,
+      "input_payloads_read": false,
+      "old_initramfs_archives_read": false,
+      "passed": true,
+      "rootfs_fresh_full_hash": false
+    },
+    "source_commit": "d860f432ea144b1057ab1c2b64962b38db2844eb"
+  },
+  "schema": "tb371fc-dp-host-native06-projection-v1",
+  "selected_call_chain": [
+    {
+      "line": 4073,
+      "text": "[  112.701421]  qfprom_reg_read+0x44/0x78"
+    },
+    {
+      "line": 4074,
+      "text": "[  112.799042]  nvmem_cell_read_variable_common+0x84/0x128"
+    },
+    {
+      "line": 4075,
+      "text": "[  112.812954]  nvmem_cell_read_variable_le_u32+0x40/0xc8"
+    },
+    {
+      "line": 4076,
+      "text": "[  112.891298]  adreno_read_speedbin+0x28/0x40"
+    },
+    {
+      "line": 4077,
+      "text": "[  112.908073]  a6xx_gpu_init+0x1d8/0x710"
+    },
+    {
+      "line": 4078,
+      "text": "[  112.988482]  adreno_bind+0x214/0x330"
+    },
+    {
+      "line": 4079,
+      "text": "[  113.001810]  component_bind_all+0x158/0x2b8"
+    },
+    {
+      "line": 4080,
+      "text": "[  113.014336]  msm_drm_bind+0x2b0/0x400"
+    },
+    {
+      "line": 4084,
+      "text": "[  113.240819]  dsi_dev_attach+0x28/0x40"
+    },
+    {
+      "line": 4085,
+      "text": "[  113.299065]  dsi_host_attach+0x6c/0xa8"
+    },
+    {
+      "line": 4087,
+      "text": "[  113.402498]  nt36523_probe+0x2c8/0x370 [panel_novatek_nt36523]"
+    },
+    {
+      "line": 4088,
+      "text": "[  113.414911]  mipi_dsi_drv_probe+0x28/0x40"
+    }
+  ],
+  "selected_serial_lines": {
+    "code": {
+      "line": 4102,
+      "text": "[  114.019911] Code: 7100055f 5400018b 8b214108 d3428129 (b940010a) "
+    },
+    "dp_probe_return": {
+      "line": 3560,
+      "text": "[   51.013924] probe of ae90000.displayport-controller returned 0 after 802989 usecs"
+    },
+    "early_suppliers_complete": {
+      "line": 2749,
+      "text": "[   11.706662] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=11.113458 kmod_exit=0 enforcing=1"
+    },
+    "first_fatal": {
+      "line": 4050,
+      "text": "[  111.197930] Internal error: synchronous external abort: 0000000096000010 [#1] PREEMPT SMP"
+    },
+    "fsa_endpoint_probe_return": {
+      "line": 2726,
+      "text": "[   11.539010] probe of 19-0042 returned 0 after 9916 usecs"
+    },
+    "lr": {
+      "line": 4060,
+      "text": "[  112.008012] lr : __nvmem_cell_read+0x74/0x200"
+    },
+    "panic": {
+      "line": 4104,
+      "text": "[  114.192398] Kernel panic - not syncing: synchronous external abort: Fatal exception"
+    },
+    "pc": {
+      "line": 4059,
+      "text": "[  111.509603] pc : qfprom_reg_read+0x44/0x78"
+    }
+  },
+  "snapshot_errors": {
+    "final": [],
+    "initial": []
+  },
+  "sources": {
+    "result": {
+      "bytes": 62022,
+      "sha256": "97543fff83ba594e307341dc85399df524a64a3fbc675c8ec6291cd48b1bfb89",
+      "source_path": "/work/continue-91bf/native06/result.json",
+      "verification": "fresh complete source-file hash"
+    },
+    "serial": {
+      "bytes": 286610,
+      "sha256": "12b3133bf991222f180e23c82353a44a9ea56ecedba2c535d78ce752b9697acb",
+      "source_path": "/work/continue-91bf/native06/runtime/serial.log",
+      "verification": "fresh complete source-file hash"
+    }
+  }
+}

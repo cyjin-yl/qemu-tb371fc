@@ -1,0 +1,230 @@
+{
+  "limits": {
+    "full_cpu_dump_copied": false,
+    "old_initramfs_archives_read": false,
+    "runtime_address_translation": false,
+    "stock_trustzone_read_or_executed": false
+  },
+  "observation_boundary": {
+    "actually_waited_and_reaped": true,
+    "diagnostic_run": true,
+    "display_frame_verified": false,
+    "exit_code": 0,
+    "fault_grace": {
+      "activated": true,
+      "actual_seconds_before_stop_request": 8.000458321999758,
+      "actual_seconds_until_paused": 8.438304784998763,
+      "configured_max_seconds": 8,
+      "first_seen_wall_since_cont": 123.7105585829704,
+      "stop_request_deadline_wall_since_cont": 131.7105585829704,
+      "stop_requested_wall_since_cont": 131.71101690497017,
+      "stop_trigger": "kernel-failure"
+    },
+    "forced_cleanup": false,
+    "guest_boot_success_inferred_from_exit": false,
+    "guest_observation_wall_seconds": 132.14886336796917,
+    "stop_reason": "kernel-failure"
+  },
+  "observed_fault": {
+    "access": {
+      "direction": "read",
+      "guest_virtual_address": "0xffff80008407d010",
+      "width_bytes": 4
+    },
+    "call_chain_projection": "Selected frames in OS-printed order; unrelated frames omitted.",
+    "code_words": [
+      "aa0003f3",
+      "52808981",
+      "52800042",
+      "91004108",
+      "b9400114"
+    ],
+    "complete_panic": "Kernel panic - not syncing: synchronous external abort: Fatal exception",
+    "decoded_instruction": "ldr w20, [x8]",
+    "fault_instruction_word": "b9400114",
+    "necessary_operand": {
+      "kind": "OS saved fault-context GPR; not FAR and not an HMP stop-time register",
+      "register": "x8",
+      "value": "ffff80008407d010"
+    },
+    "pc": "dp_catalog_ctrl_reset+0x30/0x80",
+    "preceding_instruction": "add x8, x8, #16",
+    "selected_call_chain": [
+      "dp_catalog_ctrl_reset+0x30/0x80",
+      "dp_ctrl_reset_irq_ctrl+0x2c/0x50",
+      "dp_pm_runtime_resume+0x6c/0x100",
+      "pm_generic_runtime_resume+0x34/0x50",
+      "genpd_runtime_resume+0x210/0x400",
+      "__rpm_callback+0x88/0x3a0",
+      "rpm_resume+0x4a0/0x5e0",
+      "__pm_runtime_resume+0x54/0xa8",
+      "__device_attach+0xec/0x1c0",
+      "device_add+0x2d0/0x4b0",
+      "i2c_register_adapter+0x460/0x768",
+      "drm_dp_aux_register+0xf8/0x140",
+      "dp_aux_register+0x24/0x78",
+      "dp_display_bind+0x54/0x100",
+      "component_bind_all+0x158/0x2b8",
+      "msm_drm_bind+0x2b0/0x400",
+      "dsi_dev_attach+0x28/0x40",
+      "dsi_host_attach+0x6c/0xa8",
+      "devm_mipi_dsi_attach+0x40/0xd0",
+      "nt36523_probe+0x2c8/0x370"
+    ]
+  },
+  "offline_elf_match": {
+    "candidate_vmlinux": {
+      "path": "/work/r7-rpmh-clock-display-91bf-01/out/vmlinux",
+      "stat_after": {
+        "ctime_ns": 1796007046878671000,
+        "device": 53,
+        "inode": 4743643,
+        "mtime_ns": 1796007046878671000,
+        "size": 424802552
+      },
+      "stat_before": {
+        "ctime_ns": 1796007046878671000,
+        "device": 53,
+        "inode": 4743643,
+        "mtime_ns": 1796007046878671000,
+        "size": 424802552
+      },
+      "whole_elf_rehashed": false
+    },
+    "exact_five_word_match": true,
+    "fault_symbol": {
+      "elf_file_offset": 11217504,
+      "elf_st_size": 116,
+      "extracted_function_sha256": "7b0241d3c70900132b424d0dfecea5c280e18b3de9b252d1786863da207340ed",
+      "name": "dp_catalog_ctrl_reset",
+      "offset": 48,
+      "os_reported_symbol_span": 128
+    },
+    "kernel_build_receipt": {
+      "bytes": 36127,
+      "path": "/work/r7-rpmh-clock-display-91bf-01/build-result.json",
+      "sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b"
+    }
+  },
+  "projection": "explicit field selection, not a raw-file copy",
+  "raw_identity_provenance": "Inherited from SHA-verified prior public diagnosis; raw native result/serial/ELF/DTB/source/media not read during projection.",
+  "raw_observation": {
+    "result": {
+      "bytes": 56247,
+      "path": "/work/continue-91bf/native05/result.json",
+      "sha256": "c70e361f7dc4d674ce7801bf61b2fda84c9c14117dd6a4a0ad46f6b5597cb969"
+    },
+    "serial": {
+      "bytes": 287158,
+      "path": "/work/continue-91bf/native05/runtime/serial.log",
+      "sha256": "ea58de3bf22ed6d6c12c6572cd4c28cad0783651b89d71d36f95342b96a959fd"
+    }
+  },
+  "runtime_identity": {
+    "archive_receipt": {
+      "binary_sha256": "adda7c30b38b3858dd798c717488ebf277d7a26fa4137dfdbc0d12751c64cf88",
+      "bytes": 721,
+      "mode": "0o555",
+      "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/native-dio-binary-archive.json",
+      "sha256": "10386b8c914d502daac7b3cb196e797e6dda4ef3fed589536b19c21894cbe9e3",
+      "source_commit": "73ead413a6e92d468abdb98464529aaee4ea1bdf"
+    },
+    "binary_sha256": "adda7c30b38b3858dd798c717488ebf277d7a26fa4137dfdbc0d12751c64cf88",
+    "build_receipt": {
+      "binary_sha256": "adda7c30b38b3858dd798c717488ebf277d7a26fa4137dfdbc0d12751c64cf88",
+      "bytes": 1142,
+      "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/build-dio-result.json",
+      "sha256": "5e66537c9ab49968c755852dbb3b3314d79d76888d3aa079f091a6524a47abd9",
+      "source_commit": "73ead413a6e92d468abdb98464529aaee4ea1bdf"
+    },
+    "source_commit": "73ead413a6e92d468abdb98464529aaee4ea1bdf"
+  },
+  "schema": "tb371fc-dp-host-native05-frontier-projection-v1",
+  "scope": "Old native05 kernel failure on 73ead413; not a d860 runtime result.",
+  "source_contract": {
+    "boundary": "The source/DT contract identifies the intended physical MMIO register. No runtime virtual-to-physical translation, FAR capture, or failing physical bus-transaction address was obtained.",
+    "dtb": {
+      "bytes": 126965,
+      "node": "/soc@0/display-subsystem@ae00000/displayport-controller@ae90000",
+      "path": "/work/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+      "provenance": "Previously SHA-verified decode of the exact unchanged native03/04/05 DTB; no new archive or media parsing.",
+      "resource0": {
+        "base": "0x0ae90000",
+        "size": "0x200"
+      },
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+    },
+    "register": {
+      "ahb_offset": "0x10",
+      "derivation": "dp_read_ahb -> readl_relaxed(io.ahb.base + offset); io.ahb.base is mapped from platform resource 0; DT resource 0 begins at 0x0ae90000.",
+      "name": "REG_DP_SW_RESET",
+      "source_derived_physical_address": "0x0ae90010"
+    },
+    "sources": [
+      {
+        "bytes": 38698,
+        "excerpt_locations": [
+          {
+            "first_line": 113,
+            "last_line": 115
+          },
+          {
+            "first_line": 584,
+            "last_line": 598
+          },
+          {
+            "first_line": 1081,
+            "last_line": 1100
+          }
+        ],
+        "path": "/work/r7-rpmh-clock-display-91bf-01/linux/drivers/gpu/drm/msm/dp/dp_catalog.c",
+        "sha256": "867e3ad3a5c10b517c5d7591ba63935a688e6d7df4d433e596f96a111047eb43"
+      },
+      {
+        "bytes": 59987,
+        "excerpt_locations": [
+          {
+            "first_line": 1467,
+            "last_line": 1482
+          }
+        ],
+        "path": "/work/r7-rpmh-clock-display-91bf-01/linux/drivers/gpu/drm/msm/dp/dp_ctrl.c",
+        "sha256": "01a4493eceb15a4150c77807672a78d38ef9a5cd285985284385eb91bd16d359"
+      },
+      {
+        "bytes": 43743,
+        "excerpt_locations": [
+          {
+            "first_line": 260,
+            "last_line": 278
+          },
+          {
+            "first_line": 1362,
+            "last_line": 1382
+          }
+        ],
+        "path": "/work/r7-rpmh-clock-display-91bf-01/linux/drivers/gpu/drm/msm/dp/dp_display.c",
+        "sha256": "cdf3602d44543c2c458021effb07b6f280dceaebca0fa85708f14edbce3cc47c"
+      },
+      {
+        "bytes": 13742,
+        "excerpt_locations": [
+          {
+            "first_line": 13,
+            "last_line": 16
+          }
+        ],
+        "path": "/work/r7-rpmh-clock-display-91bf-01/linux/drivers/gpu/drm/msm/dp/dp_reg.h",
+        "sha256": "9cab34f2d1fcd2cdd1f02ead7d7ecf7b7bd98b32bed7697e5aae78af38234a6a"
+      }
+    ]
+  },
+  "sources": {
+    "diagnosis": {
+      "bytes": 29536,
+      "sha256": "cdb6ab1fc2ad60094c824506d3285b5c2d02e54ba556aec42034eaa4c34367c4",
+      "source_path": "/work/continue-91bf/native05-diagnosis-public-01/diagnosis.json",
+      "verification": "fresh complete source JSON hash; nested artifacts not reread"
+    }
+  }
+}

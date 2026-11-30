@@ -53,6 +53,13 @@ jobs:
           set -euo pipefail
           python3 -B tb371fc/tests/test_dsi_host.py \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dsi-host-core.log"
+      - name: Check DP host finite production core with sanitizers
+        env:
+          DP_HOST_SANITIZERS: address,undefined
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dp_host_core.py \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dp-host-core.log"
       - name: Build the dedicated machine and C QTests
         run: |
           set -euo pipefail
@@ -81,6 +88,13 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/dsi-host-reset" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dsi-host-reset.log"
+      - name: Check DP host real suppliers, no-peer control and migration guards
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dp_host_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/dp-host" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dp-host.log"
       - name: Check dual KTZ8866 backlight bytes, GPIO power and GENI DMA
         run: |
           set -euo pipefail
@@ -553,6 +567,8 @@ jobs:
           if-no-files-found: warn
           path: |
             ${{ runner.temp }}/tb371fc-results/
+            !${{ runner.temp }}/tb371fc-results/dp-host/**/*.mig
+            !${{ runner.temp }}/tb371fc-results/dp-host/**/*.qcow2
             !${{ runner.temp }}/tb371fc-results/dispcc-lucid-status/**/*.migration
             !${{ runner.temp }}/tb371fc-results/mdss-rsc/**/*.migration
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.migration
