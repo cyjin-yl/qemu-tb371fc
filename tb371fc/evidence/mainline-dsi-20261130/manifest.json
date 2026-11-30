@@ -1,0 +1,86 @@
+{
+  "initial-local-controller.json": {
+    "bytes": 13621,
+    "sha256": "2a3af15ba834b7c15935cc0f3299fc7e38b919ba11bef25f02cac8662f461e11"
+  },
+  "dsi-legacy-reset-local-result.json": {
+    "bytes": 5327,
+    "sha256": "4d1cf62adb10c99d9ee8d1ba4edcef39ecb089f31d9adf300a8e1e3790071e04"
+  },
+  "dsi-host-local-result.json": {
+    "bytes": 20063,
+    "sha256": "cc6cb7577462637a21f86d68af2193068ea1415f70a0957ec5b8c35804d61f5b"
+  },
+  "dsi-reset-local-result.json": {
+    "bytes": 1712,
+    "sha256": "85041d4ad43bcd65788e5c1e9472d6eb9b47522b7d8a0bc3ee40e01d2bd2d775"
+  },
+  "local-pll-incomplete-result.json.gz": {
+    "bytes": 24791,
+    "sha256": "e8b5f78de984f838cf11ab0677182e390e0f9541e2ed7756f7e95377634aefa7",
+    "original_json_sha256": "93b308c86e1e451785820e7775d8d35bb4ea43cebf493c8b2e8e63e94a4acdee",
+    "original_json_bytes": 270993
+  },
+  "local-pll-resource-failure.stderr": {
+    "bytes": 59,
+    "sha256": "03421b5cad0b3ada835ca64a5019a2671bd577f29e8799bcef27473f164482c4"
+  },
+  "local-resource-scope.json": {
+    "bytes": 1318,
+    "sha256": "9c72809176eb8933a0250ab229b4bc828cd01694fe9eac5de2201edfe3b6f5fd"
+  },
+  "optional-retry-canceled.json": {
+    "bytes": 753,
+    "sha256": "6c941841299099eebb1f65e410fbdaa5e69a1bedd14afe8c89ef2b833be821a3"
+  },
+  "source-snapshot.json": {
+    "bytes": 7626,
+    "sha256": "f8688fc74b8665723fa59897b429220bc1e802a281bff0a088406e948856658b"
+  },
+  "local-controller.py": {
+    "bytes": 6157,
+    "sha256": "5ff2b1ed6e9a45cfe033ed1c7b68971fdb975fe9260a2664a155659feff7001a"
+  },
+  "ci-source-binding.json": {
+    "bytes": 2048,
+    "sha256": "d534934d22b2d878a0ac5ed0593a9335783d6f53c2205248ceb0a3ff2c0f5404"
+  },
+  "spss-glink-ci-result.json": {
+    "bytes": 95076,
+    "sha256": "a94644a909f690be010f78d8ee7bbdf7ccdf8b2a72a21b756cdddb1916120a68"
+  },
+  "ktz8866-ci-result.json": {
+    "bytes": 18432,
+    "sha256": "6cc4b5a6010436d13687d459058ee6a3b775c46450699adc8487297658cce1dd"
+  },
+  "ci-remainder-qualified.json": {
+    "bytes": 2099,
+    "sha256": "b2f6303c30946772da2a3deb5264452b3761538c23c1b333f35bfcc39f05085b"
+  },
+  "pll-7nm-ci-result.json.gz": {
+    "bytes": 25932,
+    "sha256": "c019f099483dbe4c00735c8722367c55d71e72556ad63a7e016a0cb4b9aeb877",
+    "original_json_sha256": "a710dd07f0261694ab3ef2611d30cf615ce25c540c6097e01dfb66c496268bfa",
+    "original_json_bytes": 277474
+  },
+  "tb371fc/evidence/dio4480-20261130/integration-native-observations.json": {
+    "bytes": 79618,
+    "sha256": "0492405c99dd73a688b20148a71a2190e8b65bc1c698961da74861719fb5f323"
+  },
+  "tb371fc/evidence/dio4480-20261130/integration-dsi-native-on.json": {
+    "bytes": 52568,
+    "sha256": "0d8bb6f3ea7d51afc5727f6d12756f0e91a4c45d19f557e117e8129f72797586"
+  },
+  "tb371fc/evidence/dio4480-20261130/integration-dsi-native-off.json": {
+    "bytes": 52087,
+    "sha256": "5baf8a9675baa69ebc2f07fdd1430849b9e1ce2704e739f3c589f89a2b05266c"
+  },
+  "qualified.json": {
+    "bytes": 6469,
+    "sha256": "cfcf166bc693c9a6674de7e1cf50253fef315c38e347daaed7d2c1fa1153adf0"
+  },
+  "README.md": {
+    "bytes": 4401,
+    "sha256": "ee0aeee6644b2c43f77369622ee7791277ec35e9b9a8cc49eff4033007cc9e6b"
+  }
+}

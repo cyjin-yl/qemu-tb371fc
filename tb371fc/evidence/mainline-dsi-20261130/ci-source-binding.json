@@ -1,0 +1,48 @@
+{
+  "workflow_run": 46357420314,
+  "artifact_id": 15349600569,
+  "artifact_zip_sha256": "09bd1d78f5a71e900589ee8aef96c9d33cfe0be2522e58da0952ab8df3c500c3",
+  "pull_request_head": "3363bbdc71265f62b9fdafede03b2a346d573522",
+  "production_freeze": "c57e4294e98559a652789db4dc79402395bbfd83",
+  "checkout_commit": "43d5b311de371d4581d15a1abfcc5d9f8258c607",
+  "download_verified": true,
+  "checkout_tree_equals_pr_head": true,
+  "checkout_comparison": {
+    "repository_full_name": "cyjin-yl/qemu-tb371fc",
+    "base": "3363bbdc71265f62b9fdafede03b2a346d573522",
+    "head": "43d5b311de371d4581d15a1abfcc5d9f8258c607",
+    "status": "ahead",
+    "ahead_by": 1,
+    "behind_by": 0,
+    "total_commits": 1,
+    "too_large": null,
+    "base_commit": {
+      "sha": "3363bbdc71265f62b9fdafede03b2a346d573522",
+      "url": "https://api.github.com/repos/cyjin-yl/qemu-tb371fc/commits/3363bbdc71265f62b9fdafede03b2a346d573522",
+      "html_url": "https://github.com/cyjin-yl/qemu-tb371fc/commit/3363bbdc71265f62b9fdafede03b2a346d573522"
+    },
+    "merge_base_commit": {
+      "sha": "3363bbdc71265f62b9fdafede03b2a346d573522",
+      "url": "https://api.github.com/repos/cyjin-yl/qemu-tb371fc/commits/3363bbdc71265f62b9fdafede03b2a346d573522",
+      "html_url": "https://github.com/cyjin-yl/qemu-tb371fc/commit/3363bbdc71265f62b9fdafede03b2a346d573522"
+    },
+    "files": []
+  },
+  "binary_sha256": "b4ee428f2963fdd4c6f4ae0ef877c0d3a807a46d36ef6e0a2edff9b2eef63b86",
+  "binary_bytes": 68943712,
+  "elf_machine": "x86_64",
+  "receipts": {
+    "mdss-rsc": {
+      "passed": true,
+      "checks": 21,
+      "qemu_sha256": "b4ee428f2963fdd4c6f4ae0ef877c0d3a807a46d36ef6e0a2edff9b2eef63b86",
+      "raw_receipt_sha256": "a6e6e58714232656cd9fe8a1afce036f4eb19e58792a7f25538282b8049e5181"
+    },
+    "dispcc-lucid-status": {
+      "passed": true,
+      "checks": 12,
+      "qemu_sha256": "b4ee428f2963fdd4c6f4ae0ef877c0d3a807a46d36ef6e0a2edff9b2eef63b86",
+      "raw_receipt_sha256": "b512b2f94784cd5b6cd972b8a50ce1989e513ef5021229b00c2ca0e3f0b82a82"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "observed_after_failure_utc": "2026-11-30T05:25:51.024742+00:00",
+  "read_only": true,
+  "observations": [
+    {
+      "command": [
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format"
+      ],
+      "returncode": 0,
+      "stdout": "768\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "qemu-tb371fc-dev"
+      ],
+      "returncode": 0,
+      "stdout": "{\"states\": {\"S\": 41, \"Z\": 635, \"R\": 1}, \"zombie_parents\": {\"1\": 635}, \"zombie_commands\": {\"git\": 590, \"git-remote-http\": 1, \"sh\": 8, \"cc1\": 18, \"dpkg-preconfigu\": 1, \"python3\": 12, \"tee\": 2, \"cc\": 1, \"collect2\": 1, \"ld\": 1}}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "python3",
+        "-c",
+        "import pathlib,json\np=pathlib.Path('/sys/fs/cgroup')\nprint(json.dumps({n:(p/n).read_text().strip() for n in ['pids.current','pids.max','pids.events'] if (p/n).exists()}))\n"
+      ],
+      "returncode": 0,
+      "stdout": "{\"pids.current\": \"4922\", \"pids.max\": \"max\", \"pids.events\": \"max 396\"}\n",
+      "stderr": ""
+    }
+  ]
+}

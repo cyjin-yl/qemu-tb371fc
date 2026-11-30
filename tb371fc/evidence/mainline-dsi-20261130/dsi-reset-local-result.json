@@ -1,0 +1,49 @@
+{
+  "schema": "tb371fc-dsi-host-reset-v1",
+  "scope": "compiled PLL component GPIO and host MMIO board wiring",
+  "fixture": "test_dsi_pll_7nm.DsiRig",
+  "qemu": "/work/qemu-dsi-ci-2d858/qemu-system-aarch64",
+  "qemu_sha256": "b4ee428f2963fdd4c6f4ae0ef877c0d3a807a46d36ef6e0a2edff9b2eef63b86",
+  "guest_cpu_executed": false,
+  "stock_firmware_executed": false,
+  "host_mmio_wiring_verified": true,
+  "checks": [
+    {
+      "name": "active_reset_and_fresh_recipe",
+      "passed": true,
+      "both_banks_initially_locked": true,
+      "raw_words_retained_but_qualification_revoked": true,
+      "held_programming_did_not_qualify": true,
+      "release_and_start_edge_did_not_relock": true,
+      "fresh_recipe_restored_carriers": true,
+      "bank1_state_and_clocks_unchanged": true
+    },
+    {
+      "name": "pending_reset_has_no_late_lock",
+      "passed": true,
+      "reset_one_ns_before_lock_deadline": true,
+      "advanced_beyond_canceled_deadline": true,
+      "no_late_lock_or_carrier": true,
+      "bank1_state_and_clocks_unchanged": true
+    },
+    {
+      "name": "host_mmio_wiring",
+      "passed": true,
+      "host_phy_reset_mmio_to_pll_gpio_verified": true,
+      "direct_pll_gpio_injection_used": false,
+      "iface_from_actual_dispcc_xo_root": true,
+      "both_banks_initially_locked": true,
+      "raw_words_retained_but_qualification_revoked": true,
+      "held_programming_did_not_qualify": true,
+      "release_and_start_edge_did_not_relock": true,
+      "fresh_recipe_restored_carriers": true,
+      "bank1_state_and_clocks_unchanged": true
+    }
+  ],
+  "passed": true,
+  "host_reference_states": {
+    "dsi-host1": false,
+    "dsi-host0": false
+  },
+  "duration_seconds": 12.002728
+}

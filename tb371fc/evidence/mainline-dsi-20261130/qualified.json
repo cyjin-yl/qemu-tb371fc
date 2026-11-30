@@ -1,0 +1,172 @@
+{
+  "schema": "tb371fc-final-mainline-qualification-v1",
+  "source_head": "3363bbdc71265f62b9fdafede03b2a346d573522",
+  "production_base": "c57e4294e98559a652789db4dc79402395bbfd83",
+  "binary_sha256": "b4ee428f2963fdd4c6f4ae0ef877c0d3a807a46d36ef6e0a2edff9b2eef63b86",
+  "checkout_commit": "43d5b311de371d4581d15a1abfcc5d9f8258c607",
+  "workflow_run": 46357420314,
+  "component_acceptance": true,
+  "accepted_local_suites": {
+    "legacy-reset": {
+      "profiles": 2,
+      "rounds_per_profile": 2,
+      "cleanup_records": 2,
+      "qmp_quit_exit0": 2,
+      "guest_cpu_executed": false
+    },
+    "host": {
+      "core_checks": 26,
+      "qemu_checks": 27,
+      "legacy_comparisons": 1,
+      "cleanup_records": 9,
+      "qmp_quit_exit0": 7,
+      "expected_incoming_exit1": 2,
+      "tcg_mailbox": [
+        3574650128,
+        1,
+        0,
+        3,
+        16,
+        524288,
+        0
+      ]
+    },
+    "reset": {
+      "checks": 3,
+      "recorded_fixture_commands": 2,
+      "cleanup_semantics": "Original CameraRig.close uses terminate/wait and optional kill fallback; no per-child cleanup receipt or event trace is supplied.",
+      "qmp_quit_or_no_terminate_claimed": false
+    }
+  },
+  "accepted_ci_suites": {
+    "pll-7nm-ci-result.json": {
+      "passed": true,
+      "checks": 36,
+      "completed_migrations": 3,
+      "rejected_profiles": 2,
+      "corrupted_stream_rejections": 4,
+      "stream_files": 8,
+      "source_streams": 4,
+      "test_script_sha256": "6bfc2b869d7ce56ccfe589e967c201f4918d3f205c971b8f691719cf29c8a5e3",
+      "test_matches_pr_head": true,
+      "cleanup_qmp_attestation_added": false,
+      "artifact_member": "tb371fc-results/components/65-dsi-pll-7nm-reference/fixtures/data/result.json",
+      "bytes": 277474,
+      "sha256": "a710dd07f0261694ab3ef2611d30cf615ce25c540c6097e01dfb66c496268bfa"
+    },
+    "spss-glink-ci-result.json": {
+      "passed": true,
+      "checks": 9,
+      "processes": 5,
+      "qmp_quit_acknowledged": true,
+      "all_reaped": true,
+      "forced_cleanup": false,
+      "serialization_checks": 3,
+      "artifact_member": "tb371fc-results/spss-glink/result.json",
+      "bytes": 95076,
+      "sha256": "a94644a909f690be010f78d8ee7bbdf7ccdf8b2a72a21b756cdddb1916120a68"
+    },
+    "ktz8866-ci-result.json": {
+      "passed": true,
+      "checks": 20,
+      "processes": 5,
+      "qmp_quit_acknowledged": true,
+      "all_reaped": true,
+      "forced_cleanup": false,
+      "artifact_member": "tb371fc-results/ktz8866/result.json",
+      "bytes": 18432,
+      "sha256": "6cc4b5a6010436d13687d459058ee6a3b775c46450699adc8487297658cce1dd"
+    }
+  },
+  "initial_local_pll_attempt_passed": false,
+  "initial_local_failure": "QEMU startup: qemu_thread_create: Resource temporarily unavailable; shared container PID limit reached",
+  "initial_local_failure_relabelled_pass": false,
+  "optional_duplicate_execution_canceled": true,
+  "native_default_dio_off": "PASS",
+  "native_experimental_dio_on": "FAIL",
+  "native_off_login_wall_seconds": 150.923041578,
+  "native_off_observation_wall_seconds": 240.8050050699967,
+  "native_on_observation_wall_seconds": 240.40962700598175,
+  "native_on_limit": "No multi-user/login; all sampled APs in ordinary WFI with advancing virtual counter. It did not reach the previous external-abort point.",
+  "old_abort_cause_proven": false,
+  "panel_frames_attested": 0,
+  "complete_android_ui_attested": false,
+  "raw_report_hashes": {
+    "initial-local-controller.json": {
+      "sha256": "2a3af15ba834b7c15935cc0f3299fc7e38b919ba11bef25f02cac8662f461e11",
+      "bytes": 13621
+    },
+    "dsi-legacy-reset-local-result.json": {
+      "sha256": "4d1cf62adb10c99d9ee8d1ba4edcef39ecb089f31d9adf300a8e1e3790071e04",
+      "bytes": 5327
+    },
+    "dsi-host-local-result.json": {
+      "sha256": "cc6cb7577462637a21f86d68af2193068ea1415f70a0957ec5b8c35804d61f5b",
+      "bytes": 20063
+    },
+    "dsi-reset-local-result.json": {
+      "sha256": "85041d4ad43bcd65788e5c1e9472d6eb9b47522b7d8a0bc3ee40e01d2bd2d775",
+      "bytes": 1712
+    },
+    "local-pll-incomplete-result.json": {
+      "sha256": "93b308c86e1e451785820e7775d8d35bb4ea43cebf493c8b2e8e63e94a4acdee",
+      "bytes": 270993
+    },
+    "local-pll-resource-failure.stderr": {
+      "sha256": "03421b5cad0b3ada835ca64a5019a2671bd577f29e8799bcef27473f164482c4",
+      "bytes": 59
+    },
+    "local-resource-scope.json": {
+      "sha256": "9c72809176eb8933a0250ab229b4bc828cd01694fe9eac5de2201edfe3b6f5fd",
+      "bytes": 1318
+    },
+    "optional-retry-canceled.json": {
+      "sha256": "6c941841299099eebb1f65e410fbdaa5e69a1bedd14afe8c89ef2b833be821a3",
+      "bytes": 753
+    },
+    "source-snapshot.json": {
+      "sha256": "f8688fc74b8665723fa59897b429220bc1e802a281bff0a088406e948856658b",
+      "bytes": 7626
+    },
+    "local-controller.py": {
+      "sha256": "5ff2b1ed6e9a45cfe033ed1c7b68971fdb975fe9260a2664a155659feff7001a",
+      "bytes": 6157
+    },
+    "ci-source-binding.json": {
+      "sha256": "d534934d22b2d878a0ac5ed0593a9335783d6f53c2205248ceb0a3ff2c0f5404",
+      "bytes": 2048
+    },
+    "spss-glink-ci-result.json": {
+      "sha256": "a94644a909f690be010f78d8ee7bbdf7ccdf8b2a72a21b756cdddb1916120a68",
+      "bytes": 95076
+    },
+    "ktz8866-ci-result.json": {
+      "sha256": "6cc4b5a6010436d13687d459058ee6a3b775c46450699adc8487297658cce1dd",
+      "bytes": 18432
+    },
+    "ci-remainder-qualified.json": {
+      "sha256": "b2f6303c30946772da2a3deb5264452b3761538c23c1b333f35bfcc39f05085b",
+      "bytes": 2099
+    },
+    "pll-7nm-ci-result.json": {
+      "sha256": "a710dd07f0261694ab3ef2611d30cf615ce25c540c6097e01dfb66c496268bfa",
+      "bytes": 277474
+    }
+  },
+  "native_receipts": {
+    "integration-native-observations.json": {
+      "sha256": "0492405c99dd73a688b20148a71a2190e8b65bc1c698961da74861719fb5f323",
+      "git_blob": "1655bf82cc94af5ab21d10eb8e40543e65f99379"
+    },
+    "integration-dsi-native-on.json": {
+      "sha256": "0d8bb6f3ea7d51afc5727f6d12756f0e91a4c45d19f557e117e8129f72797586",
+      "git_blob": "c178e14bd3ee43fdb8b13a8aec239f89e44a758d"
+    },
+    "integration-dsi-native-off.json": {
+      "sha256": "5baf8a9675baa69ebc2f07fdd1430849b9e1ce2704e739f3c589f89a2b05266c",
+      "git_blob": "9df590b64eec6d028fd08619bec65e1f186b5b75"
+    }
+  },
+  "verifier_source": "tb371fc/evidence/dsi-qualification15-9811-20261130/scripts/qualify_dsi_integration.py",
+  "verifier_sha256": "5b3061ccdf4502347e999ba045843c03926f99407a67ab05a67ecef626a7a89e"
+}

@@ -1,0 +1,2503 @@
+{
+  "binary_sha256": "db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7",
+  "fault": {
+    "CM": 0,
+    "DFSC": "0x10",
+    "DFSC_meaning": "synchronous external abort",
+    "EC": "0x25",
+    "EC_meaning": "data abort at current exception level",
+    "FAR": null,
+    "WnR": 0,
+    "access_direction": "read",
+    "calltrace": null,
+    "causal_attribution": "not established; read-direction ESR does not directly identify a rejected DSI SW_RESET write",
+    "decode_basis": "R7 arch/arm64/include/asm/esr.h ESR_ELx_EC_DABT_CUR/ESR_ELx_WNR/ESR_ELx_FSC_EXTABT; arch/arm64/mm/fault.c data_abort_decode and is_write_abort",
+    "esr": "0x96000010",
+    "faulting_PC": null,
+    "faulting_process": null,
+    "missing_reason": "Fatal detector stopped the guest after first error line; serial emitted Modules linked in but did not finish exception context. Final sampled PCs are later execution locations, not a substitute for saved fault context.",
+    "nearby_serial_events": [
+      {
+        "event": "KTZ backlight 5-0011 synchronized initialization failed with ENXIO",
+        "guest_seconds": 119.422216
+      },
+      {
+        "event": "MSM DPU bound DSI host0",
+        "guest_seconds": 119.509704
+      },
+      {
+        "event": "MSM DPU bound DSI host1",
+        "guest_seconds": 119.510295
+      }
+    ],
+    "observed_serial_line": "[119.594672] Internal error: synchronous external abort: 0000000096000010 [#1] PREEMPT SMP"
+  },
+  "gate_receipt": "integration-native-gate.json",
+  "interpretation_bounds": [
+    "Running snapshots are sequential read-only samples, not a simultaneous multi-CPU interrupt-state capture.",
+    "Final snapshots were collected after QMP stop; their pending interrupts cannot establish that a runnable guest failed to wake.",
+    "Off run reached login and survived the 240-second gate; on run progressed beyond the former 16.8-second idle observation but failed later with a real external abort.",
+    "On CNTPCT advanced across 30/120/final samples at an observable 19.2MHz exact frame frequency; this does not expose each AP timer comparator or prove every interrupt delivery.",
+    "Legacy DSI QOM properties missing from this binary are unavailable, not zero or successful.",
+    "No raw memory stack, physical device identifier, disk identifier, raw serial, or full register dump is published."
+  ],
+  "kernel_symbol_and_ESR_source_hashes": {
+    "linux/arch/arm64/include/asm/esr.h": {
+      "bytes": 16928,
+      "sha256": "f781c12f33e8cbc0b57ad41e74a1700861b90f78a81ab89b33c4a93ddc558bcd"
+    },
+    "linux/arch/arm64/mm/fault.c": {
+      "bytes": 27457,
+      "sha256": "f414778c13096587e0a5ae73c57fb8001dd9e4f720ccd5edfbdd09830fffe7ba"
+    },
+    "out/System.map": {
+      "bytes": 5682233,
+      "sha256": "c7c1ce4d45d408dd34ca2ae396f200923c395363cdab0990f37ee09d83c47c8f"
+    }
+  },
+  "runs": {
+    "off": {
+      "samples": [
+        {
+          "ap": {
+            "0": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "1": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "2": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "3": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "4": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "5": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "drm_fb_xrgb8888_to_argb8888_line",
+                "offset": "0x18"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff800080a0d748"
+            },
+            "6": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "_raw_spin_unlock_irqrestore",
+                "offset": "0x18"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff8000813b6df0"
+            },
+            "7": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            }
+          },
+          "counter": {
+            "CNTACR0": 63,
+            "exact_frequency": null,
+            "frame_frequency_hz": null,
+            "readable": false,
+            "secure_control_CNTNSAR_and_CNTFRQ_reads": "RAZ from nonsecure observer; not evidence of a stopped clock",
+            "ticks": null,
+            "unavailable_reason": "Off observer incorrectly required secure-only CNTNSAR bit despite readable CNTACR0.RPCT; count was not sampled."
+          },
+          "gicr": {
+            "0": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "1": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "2": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "3": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "4": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "5": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "6": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "7": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            }
+          },
+          "ppi_priorities": {
+            "available": false,
+            "reason": "HMP xp /4wx was issued as 8-byte backend reads at +0x10410/+0x10418, explicitly rejected by GICR. Returned zeros are invalid, not observed priorities."
+          },
+          "qmp_replay": {
+            "icount": 0,
+            "mode": "none"
+          },
+          "qmp_status": {
+            "running": true,
+            "status": "running"
+          },
+          "qom": {
+            "dsi-host0": {
+              "busy": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "cancellations": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "dma-faults": 0,
+              "enabled-reference": true,
+              "failures": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "last-error": "",
+              "packets": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "payload-bytes": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "phy-ready": 0,
+              "successful-dma-bytes": 0,
+              "transactions": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "transport-bound": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              }
+            },
+            "dsi-host1": {
+              "busy": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "cancellations": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "dma-faults": 0,
+              "enabled-reference": true,
+              "failures": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "last-error": "",
+              "packets": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "payload-bytes": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "phy-ready": 0,
+              "successful-dma-bytes": 0,
+              "transactions": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "transport-bound": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              }
+            },
+            "dsi-pll": {
+              "bank0-active-vco-hz": 0,
+              "bank0-config-complete": false,
+              "bank0-configured-vco-hz": 0,
+              "bank0-digital-ready": false,
+              "bank0-pll-locked": false,
+              "bank0-recipe-valid": false,
+              "bank1-active-vco-hz": 0,
+              "bank1-config-complete": false,
+              "bank1-configured-vco-hz": 0,
+              "bank1-digital-ready": false,
+              "bank1-pll-locked": false,
+              "bank1-recipe-valid": false,
+              "enabled-reference": true,
+              "last-xo-period": 223696213333,
+              "power-known": true,
+              "power-on": true
+            },
+            "ktz8866-se11": {
+              "analog-output-modeled": false,
+              "backlight-enable-bit": false,
+              "brightness-lsb": 7,
+              "brightness-msb": 255,
+              "enable-register": 63,
+              "hwen-high": false,
+              "i2c-ready": false,
+              "latched-brightness-code": 2047,
+              "ready-at-ns": -1,
+              "register-writes": 0,
+              "rx-bytes": 0,
+              "sink-enable-mask": 63,
+              "software-resets": 0,
+              "tx-bytes": 0,
+              "vin-present": true
+            },
+            "ktz8866-se5": {
+              "analog-output-modeled": false,
+              "backlight-enable-bit": false,
+              "brightness-lsb": 7,
+              "brightness-msb": 255,
+              "enable-register": 63,
+              "hwen-high": false,
+              "i2c-ready": false,
+              "latched-brightness-code": 2047,
+              "ready-at-ns": -1,
+              "register-writes": 0,
+              "rx-bytes": 0,
+              "sink-enable-mask": 63,
+              "software-resets": 0,
+              "tx-bytes": 0,
+              "vin-present": true
+            },
+            "mdss-gdsc": {
+              "domain0.powered": true,
+              "domain0.state-known": true,
+              "parent-known": true,
+              "parent-on": true
+            },
+            "mdss-ubwc": {
+              "child-level-bits": 0,
+              "configuration-matches-sm8250": true,
+              "irq-level": false,
+              "register-accessible": true
+            }
+          },
+          "snapshot_errors": [],
+          "stage": "running-30s",
+          "wall_since_cont": 30.241189055959694
+        },
+        {
+          "ap": {
+            "0": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "arch_counter_get_cntpct",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff8000813ac5b0"
+            },
+            "1": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "lookup_fast",
+                "offset": "0x48"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008036d6f8"
+            },
+            "2": {
+              "el": 0,
+              "kernel_symbol": {
+                "name": "_kernel_size_le_lo32",
+                "offset": "0xffff85ffec20"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0x0000ffff897fec20"
+            },
+            "3": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__mod_node_page_state",
+                "offset": "0x0"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff8000802c2568"
+            },
+            "4": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "copy_page",
+                "offset": "0x2c"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff8000813706dc"
+            },
+            "5": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "clear_page",
+                "offset": "0x18"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff8000813703c0"
+            },
+            "6": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "smp_call_function_many_cond",
+                "offset": "0x5cc"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008015d23c"
+            },
+            "7": {
+              "el": 0,
+              "kernel_symbol": {
+                "name": "_kernel_size_le_lo32",
+                "offset": "0xffff8299e2d0"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0x0000ffff8619e2d0"
+            }
+          },
+          "counter": {
+            "CNTACR0": 63,
+            "exact_frequency": null,
+            "frame_frequency_hz": null,
+            "readable": false,
+            "secure_control_CNTNSAR_and_CNTFRQ_reads": "RAZ from nonsecure observer; not evidence of a stopped clock",
+            "ticks": null,
+            "unavailable_reason": "Off observer incorrectly required secure-only CNTNSAR bit despite readable CNTACR0.RPCT; count was not sampled."
+          },
+          "gicr": {
+            "0": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 67108864,
+                "value_hex": "0x4000000"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "1": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "2": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "3": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "4": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "5": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "6": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "7": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            }
+          },
+          "ppi_priorities": {
+            "available": false,
+            "reason": "HMP xp /4wx was issued as 8-byte backend reads at +0x10410/+0x10418, explicitly rejected by GICR. Returned zeros are invalid, not observed priorities."
+          },
+          "qmp_replay": {
+            "icount": 0,
+            "mode": "none"
+          },
+          "qmp_status": {
+            "running": true,
+            "status": "running"
+          },
+          "qom": {
+            "dsi-host0": {
+              "busy": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "cancellations": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "dma-faults": 0,
+              "enabled-reference": true,
+              "failures": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "last-error": "",
+              "packets": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "payload-bytes": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "phy-ready": 0,
+              "successful-dma-bytes": 0,
+              "transactions": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "transport-bound": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              }
+            },
+            "dsi-host1": {
+              "busy": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "cancellations": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "dma-faults": 0,
+              "enabled-reference": true,
+              "failures": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "last-error": "",
+              "packets": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "payload-bytes": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "phy-ready": 0,
+              "successful-dma-bytes": 0,
+              "transactions": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "transport-bound": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              }
+            },
+            "dsi-pll": {
+              "bank0-active-vco-hz": 0,
+              "bank0-config-complete": false,
+              "bank0-configured-vco-hz": 0,
+              "bank0-digital-ready": false,
+              "bank0-pll-locked": false,
+              "bank0-recipe-valid": false,
+              "bank1-active-vco-hz": 0,
+              "bank1-config-complete": false,
+              "bank1-configured-vco-hz": 0,
+              "bank1-digital-ready": false,
+              "bank1-pll-locked": false,
+              "bank1-recipe-valid": false,
+              "enabled-reference": true,
+              "last-xo-period": 223696213333,
+              "power-known": true,
+              "power-on": true
+            },
+            "ktz8866-se11": {
+              "analog-output-modeled": false,
+              "backlight-enable-bit": false,
+              "brightness-lsb": 7,
+              "brightness-msb": 255,
+              "enable-register": 63,
+              "hwen-high": false,
+              "i2c-ready": false,
+              "latched-brightness-code": 2047,
+              "ready-at-ns": -1,
+              "register-writes": 0,
+              "rx-bytes": 0,
+              "sink-enable-mask": 63,
+              "software-resets": 0,
+              "tx-bytes": 0,
+              "vin-present": true
+            },
+            "ktz8866-se5": {
+              "analog-output-modeled": false,
+              "backlight-enable-bit": false,
+              "brightness-lsb": 7,
+              "brightness-msb": 255,
+              "enable-register": 63,
+              "hwen-high": false,
+              "i2c-ready": false,
+              "latched-brightness-code": 2047,
+              "ready-at-ns": -1,
+              "register-writes": 0,
+              "rx-bytes": 0,
+              "sink-enable-mask": 63,
+              "software-resets": 0,
+              "tx-bytes": 0,
+              "vin-present": true
+            },
+            "mdss-gdsc": {
+              "domain0.powered": true,
+              "domain0.state-known": true,
+              "parent-known": true,
+              "parent-on": true
+            },
+            "mdss-ubwc": {
+              "child-level-bits": 0,
+              "configuration-matches-sm8250": true,
+              "irq-level": false,
+              "register-accessible": true
+            }
+          },
+          "snapshot_errors": [],
+          "stage": "running-120s",
+          "wall_since_cont": 120.43304094701307
+        },
+        {
+          "ap": {
+            "0": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "1": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "2": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "3": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "4": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "5": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "6": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "7": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            }
+          },
+          "counter": {
+            "CNTACR0": 63,
+            "exact_frequency": null,
+            "frame_frequency_hz": null,
+            "readable": false,
+            "secure_control_CNTNSAR_and_CNTFRQ_reads": "RAZ from nonsecure observer; not evidence of a stopped clock",
+            "ticks": null,
+            "unavailable_reason": "Off observer incorrectly required secure-only CNTNSAR bit despite readable CNTACR0.RPCT; count was not sampled."
+          },
+          "gicr": {
+            "0": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "1": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "2": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "3": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "4": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "5": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "6": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "7": {
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            }
+          },
+          "ppi_priorities": {
+            "available": false,
+            "reason": "HMP xp /4wx was issued as 8-byte backend reads at +0x10410/+0x10418, explicitly rejected by GICR. Returned zeros are invalid, not observed priorities."
+          },
+          "qmp_replay": {
+            "icount": 0,
+            "mode": "none"
+          },
+          "qmp_status": {
+            "running": false,
+            "status": "paused"
+          },
+          "qom": {
+            "dsi-host0": {
+              "busy": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "cancellations": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "dma-faults": 0,
+              "enabled-reference": true,
+              "failures": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "last-error": "",
+              "packets": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "payload-bytes": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "phy-ready": 0,
+              "successful-dma-bytes": 0,
+              "transactions": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "transport-bound": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              }
+            },
+            "dsi-host1": {
+              "busy": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "cancellations": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "dma-faults": 0,
+              "enabled-reference": true,
+              "failures": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "last-error": "",
+              "packets": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "payload-bytes": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "phy-ready": 0,
+              "successful-dma-bytes": 0,
+              "transactions": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "transport-bound": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              }
+            },
+            "dsi-pll": {
+              "bank0-active-vco-hz": 0,
+              "bank0-config-complete": false,
+              "bank0-configured-vco-hz": 0,
+              "bank0-digital-ready": false,
+              "bank0-pll-locked": false,
+              "bank0-recipe-valid": false,
+              "bank1-active-vco-hz": 0,
+              "bank1-config-complete": false,
+              "bank1-configured-vco-hz": 0,
+              "bank1-digital-ready": false,
+              "bank1-pll-locked": false,
+              "bank1-recipe-valid": false,
+              "enabled-reference": true,
+              "last-xo-period": 223696213333,
+              "power-known": true,
+              "power-on": true
+            },
+            "ktz8866-se11": {
+              "analog-output-modeled": false,
+              "backlight-enable-bit": false,
+              "brightness-lsb": 7,
+              "brightness-msb": 255,
+              "enable-register": 63,
+              "hwen-high": true,
+              "i2c-ready": true,
+              "latched-brightness-code": 2047,
+              "ready-at-ns": 135728662370,
+              "register-writes": 0,
+              "rx-bytes": 0,
+              "sink-enable-mask": 63,
+              "software-resets": 0,
+              "tx-bytes": 0,
+              "vin-present": true
+            },
+            "ktz8866-se5": {
+              "analog-output-modeled": false,
+              "backlight-enable-bit": false,
+              "brightness-lsb": 7,
+              "brightness-msb": 255,
+              "enable-register": 63,
+              "hwen-high": true,
+              "i2c-ready": true,
+              "latched-brightness-code": 2047,
+              "ready-at-ns": 135728662260,
+              "register-writes": 0,
+              "rx-bytes": 0,
+              "sink-enable-mask": 63,
+              "software-resets": 0,
+              "tx-bytes": 0,
+              "vin-present": true
+            },
+            "mdss-gdsc": {
+              "domain0.powered": true,
+              "domain0.state-known": true,
+              "parent-known": true,
+              "parent-on": true
+            },
+            "mdss-ubwc": {
+              "child-level-bits": 0,
+              "configuration-matches-sm8250": true,
+              "irq-level": false,
+              "register-accessible": true
+            }
+          },
+          "snapshot_errors": [],
+          "stage": "final-after-QMP-stop",
+          "wall_since_cont": 240.65380747796735
+        }
+      ]
+    },
+    "on": {
+      "samples": [
+        {
+          "ap": {
+            "0": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "1": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "2": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "3": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "4": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "5": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "gic_ipi_send_mask",
+                "offset": "0xa4"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008087528c"
+            },
+            "6": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            },
+            "7": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__arm_smccc_smc",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008002bf48"
+            }
+          },
+          "counter": {
+            "CNTACR0": 63,
+            "exact_frequency": true,
+            "frame_frequency_hz": 19200000,
+            "readable": true,
+            "secure_control_CNTNSAR_and_CNTFRQ_reads": "RAZ from nonsecure observer; not evidence of a stopped clock",
+            "ticks": 580303481
+          },
+          "gicr": {
+            "0": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "1": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "2": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "3": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "4": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "5": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "6": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            },
+            "7": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 6,
+                "value_hex": "0x6"
+              }
+            }
+          },
+          "ppi_priorities": {
+            "available": false,
+            "reason": "HMP xp /4wx was issued as 8-byte backend reads at +0x10410/+0x10418, explicitly rejected by GICR. Returned zeros are invalid, not observed priorities."
+          },
+          "qmp_replay": {
+            "icount": 0,
+            "mode": "none"
+          },
+          "qmp_status": {
+            "running": true,
+            "status": "running"
+          },
+          "qom": {
+            "dio4480": {
+              "analog-output-modeled": false,
+              "analog-timing-modeled": false,
+              "automatic-detection-modeled": false,
+              "device-id": 241,
+              "enable-register": 152,
+              "firmware-powered": true,
+              "mic-slow-setting-valid": false,
+              "register-writes": 11,
+              "rx-bytes": 1,
+              "select-register": 24,
+              "software-resets": 0,
+              "switch-status0": 5,
+              "switch-status1": 0,
+              "tx-bytes": 23
+            },
+            "dsi-host0": {
+              "busy": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "cancellations": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "dma-faults": 0,
+              "enabled-reference": true,
+              "failures": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "last-error": "",
+              "packets": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "payload-bytes": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "phy-ready": 0,
+              "successful-dma-bytes": 0,
+              "transactions": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "transport-bound": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              }
+            },
+            "dsi-host1": {
+              "busy": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "cancellations": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "dma-faults": 0,
+              "enabled-reference": true,
+              "failures": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "last-error": "",
+              "packets": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "payload-bytes": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "phy-ready": 0,
+              "successful-dma-bytes": 0,
+              "transactions": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "transport-bound": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              }
+            },
+            "dsi-pll": {
+              "bank0-active-vco-hz": 0,
+              "bank0-config-complete": false,
+              "bank0-configured-vco-hz": 0,
+              "bank0-digital-ready": false,
+              "bank0-pll-locked": false,
+              "bank0-recipe-valid": false,
+              "bank1-active-vco-hz": 0,
+              "bank1-config-complete": false,
+              "bank1-configured-vco-hz": 0,
+              "bank1-digital-ready": false,
+              "bank1-pll-locked": false,
+              "bank1-recipe-valid": false,
+              "enabled-reference": true,
+              "last-xo-period": 223696213333,
+              "power-known": true,
+              "power-on": true
+            },
+            "ktz8866-se11": {
+              "analog-output-modeled": false,
+              "backlight-enable-bit": false,
+              "brightness-lsb": 7,
+              "brightness-msb": 255,
+              "enable-register": 63,
+              "hwen-high": false,
+              "i2c-ready": false,
+              "latched-brightness-code": 2047,
+              "ready-at-ns": -1,
+              "register-writes": 0,
+              "rx-bytes": 0,
+              "sink-enable-mask": 63,
+              "software-resets": 0,
+              "tx-bytes": 0,
+              "vin-present": true
+            },
+            "ktz8866-se5": {
+              "analog-output-modeled": false,
+              "backlight-enable-bit": false,
+              "brightness-lsb": 7,
+              "brightness-msb": 255,
+              "enable-register": 63,
+              "hwen-high": false,
+              "i2c-ready": false,
+              "latched-brightness-code": 2047,
+              "ready-at-ns": -1,
+              "register-writes": 0,
+              "rx-bytes": 0,
+              "sink-enable-mask": 63,
+              "software-resets": 0,
+              "tx-bytes": 0,
+              "vin-present": true
+            },
+            "mdss-gdsc": {
+              "domain0.powered": true,
+              "domain0.state-known": true,
+              "parent-known": true,
+              "parent-on": true
+            },
+            "mdss-ubwc": {
+              "child-level-bits": 0,
+              "configuration-matches-sm8250": true,
+              "irq-level": false,
+              "register-accessible": true
+            }
+          },
+          "snapshot_errors": [],
+          "stage": "running-30s",
+          "wall_since_cont": 30.156493755988777
+        },
+        {
+          "ap": {
+            "0": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "ret_to_user",
+                "offset": "0x10c"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff800080012254"
+            },
+            "1": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "qmp_ufs_enable",
+                "offset": "0x198"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff8000808946b8"
+            },
+            "2": {
+              "el": 0,
+              "kernel_symbol": {
+                "name": "_kernel_size_le_lo32",
+                "offset": "0xffffaa09ea00"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0x0000ffffad89ea00"
+            },
+            "3": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "arch_counter_get_cntpct",
+                "offset": "0x8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff8000813ac5b0"
+            },
+            "4": {
+              "el": 0,
+              "kernel_symbol": {
+                "name": "_kernel_size_le_lo32",
+                "offset": "0xffffa4fede68"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0x0000ffffa87ede68"
+            },
+            "5": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "memset",
+                "offset": "0x5c"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008137321c"
+            },
+            "6": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "drm_fb_xrgb8888_to_argb8888_line",
+                "offset": "0x18"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff800080a0d748"
+            },
+            "7": {
+              "el": 0,
+              "kernel_symbol": {
+                "name": "_kernel_size_le_lo32",
+                "offset": "0xffffa9fc10b0"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0x0000ffffad7c10b0"
+            }
+          },
+          "counter": {
+            "CNTACR0": 63,
+            "exact_frequency": true,
+            "frame_frequency_hz": 19200000,
+            "readable": true,
+            "secure_control_CNTNSAR_and_CNTFRQ_reads": "RAZ from nonsecure observer; not evidence of a stopped clock",
+            "ticks": 2327299667
+          },
+          "gicr": {
+            "0": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "1": {
+              "IACTIVER0": {
+                "value": 67108864,
+                "value_hex": "0x4000000"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "2": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "3": {
+              "IACTIVER0": {
+                "value": 67108864,
+                "value_hex": "0x4000000"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "4": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "5": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "6": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "7": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            }
+          },
+          "ppi_priorities": {
+            "available": false,
+            "reason": "HMP xp /4wx was issued as 8-byte backend reads at +0x10410/+0x10418, explicitly rejected by GICR. Returned zeros are invalid, not observed priorities."
+          },
+          "qmp_replay": {
+            "icount": 0,
+            "mode": "none"
+          },
+          "qmp_status": {
+            "running": true,
+            "status": "running"
+          },
+          "qom": {
+            "dio4480": {
+              "analog-output-modeled": false,
+              "analog-timing-modeled": false,
+              "automatic-detection-modeled": false,
+              "device-id": 241,
+              "enable-register": 152,
+              "firmware-powered": true,
+              "mic-slow-setting-valid": false,
+              "register-writes": 11,
+              "rx-bytes": 1,
+              "select-register": 24,
+              "software-resets": 0,
+              "switch-status0": 5,
+              "switch-status1": 0,
+              "tx-bytes": 23
+            },
+            "dsi-host0": {
+              "busy": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "cancellations": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "dma-faults": 0,
+              "enabled-reference": true,
+              "failures": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "last-error": "",
+              "packets": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "payload-bytes": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "phy-ready": 0,
+              "successful-dma-bytes": 0,
+              "transactions": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "transport-bound": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              }
+            },
+            "dsi-host1": {
+              "busy": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "cancellations": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "dma-faults": 0,
+              "enabled-reference": true,
+              "failures": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "last-error": "",
+              "packets": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "payload-bytes": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "phy-ready": 0,
+              "successful-dma-bytes": 0,
+              "transactions": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "transport-bound": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              }
+            },
+            "dsi-pll": {
+              "bank0-active-vco-hz": 0,
+              "bank0-config-complete": false,
+              "bank0-configured-vco-hz": 0,
+              "bank0-digital-ready": false,
+              "bank0-pll-locked": false,
+              "bank0-recipe-valid": false,
+              "bank1-active-vco-hz": 0,
+              "bank1-config-complete": false,
+              "bank1-configured-vco-hz": 0,
+              "bank1-digital-ready": false,
+              "bank1-pll-locked": false,
+              "bank1-recipe-valid": false,
+              "enabled-reference": true,
+              "last-xo-period": 223696213333,
+              "power-known": true,
+              "power-on": true
+            },
+            "ktz8866-se11": {
+              "analog-output-modeled": false,
+              "backlight-enable-bit": false,
+              "brightness-lsb": 7,
+              "brightness-msb": 255,
+              "enable-register": 63,
+              "hwen-high": false,
+              "i2c-ready": false,
+              "latched-brightness-code": 2047,
+              "ready-at-ns": -1,
+              "register-writes": 0,
+              "rx-bytes": 0,
+              "sink-enable-mask": 63,
+              "software-resets": 0,
+              "tx-bytes": 0,
+              "vin-present": true
+            },
+            "ktz8866-se5": {
+              "analog-output-modeled": false,
+              "backlight-enable-bit": false,
+              "brightness-lsb": 7,
+              "brightness-msb": 255,
+              "enable-register": 63,
+              "hwen-high": false,
+              "i2c-ready": false,
+              "latched-brightness-code": 2047,
+              "ready-at-ns": -1,
+              "register-writes": 0,
+              "rx-bytes": 0,
+              "sink-enable-mask": 63,
+              "software-resets": 0,
+              "tx-bytes": 0,
+              "vin-present": true
+            },
+            "mdss-gdsc": {
+              "domain0.powered": true,
+              "domain0.state-known": true,
+              "parent-known": true,
+              "parent-on": true
+            },
+            "mdss-ubwc": {
+              "child-level-bits": 0,
+              "configuration-matches-sm8250": true,
+              "irq-level": false,
+              "register-accessible": true
+            }
+          },
+          "snapshot_errors": [],
+          "stage": "running-120s",
+          "wall_since_cont": 120.2442101520137
+        },
+        {
+          "ap": {
+            "0": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "cpu_do_idle",
+                "offset": "0xc"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff8000813ac61c"
+            },
+            "1": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "vectors",
+                "offset": "0x480"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff800080010c80"
+            },
+            "2": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "vectors",
+                "offset": "0x480"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff800080010c80"
+            },
+            "3": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "vectors",
+                "offset": "0x400"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff800080010c00"
+            },
+            "4": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "bit_putcs",
+                "offset": "0x478"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff8000809090e8"
+            },
+            "5": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__bp_harden_el1_vectors",
+                "offset": "0x280"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff800080012a80"
+            },
+            "6": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "vprintk_emit",
+                "offset": "0x1a8"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff8000800e6b20"
+            },
+            "7": {
+              "el": 2,
+              "kernel_symbol": {
+                "name": "__ptep_set_access_flags",
+                "offset": "0xa0"
+              },
+              "nonsecure_by_disabled_el3": true,
+              "pc": "0xffff80008003ab40"
+            }
+          },
+          "counter": {
+            "CNTACR0": 63,
+            "exact_frequency": true,
+            "frame_frequency_hz": 19200000,
+            "readable": true,
+            "secure_control_CNTNSAR_and_CNTFRQ_reads": "RAZ from nonsecure observer; not evidence of a stopped clock",
+            "ticks": 2488455684
+          },
+          "gicr": {
+            "0": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 67108864,
+                "value_hex": "0x4000000"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "1": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 67108864,
+                "value_hex": "0x4000000"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "2": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 67108864,
+                "value_hex": "0x4000000"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "3": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 67108864,
+                "value_hex": "0x4000000"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "4": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 67108865,
+                "value_hex": "0x4000001"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "5": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 67108864,
+                "value_hex": "0x4000000"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "6": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 67108865,
+                "value_hex": "0x4000001"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            },
+            "7": {
+              "IACTIVER0": {
+                "value": 0,
+                "value_hex": "0x0"
+              },
+              "IGROUPR0": {
+                "value": 4294967295,
+                "value_hex": "0xffffffff"
+              },
+              "ISENABLER0": {
+                "value": 75497727,
+                "value_hex": "0x48000ff"
+              },
+              "ISPENDR0": {
+                "value": 67108864,
+                "value_hex": "0x4000000"
+              },
+              "WAKER": {
+                "value": 0,
+                "value_hex": "0x0"
+              }
+            }
+          },
+          "ppi_priorities": {
+            "available": false,
+            "reason": "HMP xp /4wx was issued as 8-byte backend reads at +0x10410/+0x10418, explicitly rejected by GICR. Returned zeros are invalid, not observed priorities."
+          },
+          "qmp_replay": {
+            "icount": 0,
+            "mode": "none"
+          },
+          "qmp_status": {
+            "running": false,
+            "status": "paused"
+          },
+          "qom": {
+            "dio4480": {
+              "analog-output-modeled": false,
+              "analog-timing-modeled": false,
+              "automatic-detection-modeled": false,
+              "device-id": 241,
+              "enable-register": 152,
+              "firmware-powered": true,
+              "mic-slow-setting-valid": false,
+              "register-writes": 11,
+              "rx-bytes": 1,
+              "select-register": 24,
+              "software-resets": 0,
+              "switch-status0": 5,
+              "switch-status1": 0,
+              "tx-bytes": 23
+            },
+            "dsi-host0": {
+              "busy": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "cancellations": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "dma-faults": 0,
+              "enabled-reference": true,
+              "failures": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "last-error": "",
+              "packets": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "payload-bytes": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "phy-ready": 0,
+              "successful-dma-bytes": 0,
+              "transactions": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "transport-bound": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              }
+            },
+            "dsi-host1": {
+              "busy": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "cancellations": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "dma-faults": 0,
+              "enabled-reference": true,
+              "failures": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "last-error": "",
+              "packets": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "payload-bytes": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "phy-ready": 0,
+              "successful-dma-bytes": 0,
+              "transactions": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              },
+              "transport-bound": {
+                "available": false,
+                "reason": "property unavailable in this binary"
+              }
+            },
+            "dsi-pll": {
+              "bank0-active-vco-hz": 0,
+              "bank0-config-complete": false,
+              "bank0-configured-vco-hz": 0,
+              "bank0-digital-ready": false,
+              "bank0-pll-locked": false,
+              "bank0-recipe-valid": false,
+              "bank1-active-vco-hz": 0,
+              "bank1-config-complete": false,
+              "bank1-configured-vco-hz": 0,
+              "bank1-digital-ready": false,
+              "bank1-pll-locked": false,
+              "bank1-recipe-valid": false,
+              "enabled-reference": true,
+              "last-xo-period": 223696213333,
+              "power-known": true,
+              "power-on": true
+            },
+            "ktz8866-se11": {
+              "analog-output-modeled": false,
+              "backlight-enable-bit": false,
+              "brightness-lsb": 7,
+              "brightness-msb": 255,
+              "enable-register": 63,
+              "hwen-high": true,
+              "i2c-ready": true,
+              "latched-brightness-code": 2047,
+              "ready-at-ns": 128643184842,
+              "register-writes": 0,
+              "rx-bytes": 0,
+              "sink-enable-mask": 63,
+              "software-resets": 0,
+              "tx-bytes": 0,
+              "vin-present": true
+            },
+            "ktz8866-se5": {
+              "analog-output-modeled": false,
+              "backlight-enable-bit": false,
+              "brightness-lsb": 7,
+              "brightness-msb": 255,
+              "enable-register": 63,
+              "hwen-high": true,
+              "i2c-ready": true,
+              "latched-brightness-code": 2047,
+              "ready-at-ns": 128643184632,
+              "register-writes": 0,
+              "rx-bytes": 0,
+              "sink-enable-mask": 63,
+              "software-resets": 0,
+              "tx-bytes": 0,
+              "vin-present": true
+            },
+            "mdss-gdsc": {
+              "domain0.powered": true,
+              "domain0.state-known": true,
+              "parent-known": true,
+              "parent-on": true
+            },
+            "mdss-ubwc": {
+              "child-level-bits": 0,
+              "configuration-matches-sm8250": true,
+              "irq-level": false,
+              "register-accessible": true
+            }
+          },
+          "snapshot_errors": [],
+          "stage": "final-after-QMP-stop",
+          "wall_since_cont": 129.64184957899852
+        }
+      ]
+    }
+  },
+  "schema": "tb371fc.qualified-native-observations.v1",
+  "source_head": "1b1100449a5d44bf2ea97b21d8a2d05904d7e56a"
+}

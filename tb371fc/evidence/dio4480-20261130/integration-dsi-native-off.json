@@ -1,0 +1,1761 @@
+{
+  "CI_binding": {
+    "artifact_id": 15349600569,
+    "artifact_zip_sha256": "09bd1d78f5a71e900589ee8aef96c9d33cfe0be2522e58da0952ab8df3c500c3",
+    "binary_bytes": 68943712,
+    "binary_sha256": "b4ee428f2963fdd4c6f4ae0ef877c0d3a807a46d36ef6e0a2edff9b2eef63b86",
+    "checkout_commit": "43d5b311de371d4581d15a1abfcc5d9f8258c607",
+    "checkout_comparison": {
+      "ahead_by": 1,
+      "base": "3363bbdc71265f62b9fdafede03b2a346d573522",
+      "base_commit": {
+        "html_url": "https://github.com/cyjin-yl/qemu-tb371fc/commit/3363bbdc71265f62b9fdafede03b2a346d573522",
+        "sha": "3363bbdc71265f62b9fdafede03b2a346d573522",
+        "url": "https://api.github.com/repos/cyjin-yl/qemu-tb371fc/commits/3363bbdc71265f62b9fdafede03b2a346d573522"
+      },
+      "behind_by": 0,
+      "files": [],
+      "head": "43d5b311de371d4581d15a1abfcc5d9f8258c607",
+      "merge_base_commit": {
+        "html_url": "https://github.com/cyjin-yl/qemu-tb371fc/commit/3363bbdc71265f62b9fdafede03b2a346d573522",
+        "sha": "3363bbdc71265f62b9fdafede03b2a346d573522",
+        "url": "https://api.github.com/repos/cyjin-yl/qemu-tb371fc/commits/3363bbdc71265f62b9fdafede03b2a346d573522"
+      },
+      "repository_full_name": "cyjin-yl/qemu-tb371fc",
+      "status": "ahead",
+      "too_large": null,
+      "total_commits": 1
+    },
+    "checkout_tree_equals_pr_head": true,
+    "download_verified": true,
+    "elf_machine": "x86_64",
+    "production_freeze": "c57e4294e98559a652789db4dc79402395bbfd83",
+    "pull_request_head": "3363bbdc71265f62b9fdafede03b2a346d573522",
+    "receipts": {
+      "dispcc-lucid-status": {
+        "checks": 12,
+        "passed": true,
+        "qemu_sha256": "b4ee428f2963fdd4c6f4ae0ef877c0d3a807a46d36ef6e0a2edff9b2eef63b86",
+        "raw_receipt_sha256": "b512b2f94784cd5b6cd972b8a50ce1989e513ef5021229b00c2ca0e3f0b82a82"
+      },
+      "mdss-rsc": {
+        "checks": 21,
+        "passed": true,
+        "qemu_sha256": "b4ee428f2963fdd4c6f4ae0ef877c0d3a807a46d36ef6e0a2edff9b2eef63b86",
+        "raw_receipt_sha256": "a6e6e58714232656cd9fe8a1afce036f4eb19e58792a7f25538282b8049e5181"
+      }
+    },
+    "workflow_run": 46357420314
+  },
+  "FSA_probe": {
+    "duration_usec": 1038400,
+    "guest_seconds": 13.256781,
+    "return_code": 19
+  },
+  "System_map": {
+    "bytes": 5682233,
+    "sha256": "c7c1ce4d45d408dd34ca2ae396f200923c395363cdab0990f37ee09d83c47c8f"
+  },
+  "binary_bytes": 68943712,
+  "binary_sha256": "b4ee428f2963fdd4c6f4ae0ef877c0d3a807a46d36ef6e0a2edff9b2eef63b86",
+  "binding_receipt_sha256": "d534934d22b2d878a0ac5ed0593a9335783d6f53c2205248ceb0a3ff2c0f5404",
+  "cgroup_final": {
+    "memory.current": "16982016",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+    "memory.peak": "1523089408"
+  },
+  "cleanup": {
+    "actually_waited_and_reaped": true,
+    "exit_code": 0,
+    "forced_cleanup": false,
+    "inputs_metadata_unchanged": true,
+    "observation_completed": true,
+    "quit_acknowledged": true
+  },
+  "comparisons": {
+    "comparison_native003_off": {
+      "plan_sha256": "5551b41c22e5aede42d3b1d8fda458a9aa6e3897eb86e5d2e3aeb2852326b229",
+      "previous_binary_sha256": "db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7",
+      "previous_guest_gate": "PASS: actual login and full observation window",
+      "previous_observer_sha256": "e36d77e90567469470ddae52a22ead2ff74c62ef023e57966f5711fc4b181770",
+      "result_sha256": "196a6cd0623fe4d97462001135d17a3d73a03e27f8f3d4331151736d64132633"
+    },
+    "comparison_native005_on": {
+      "plan_sha256": "b308aaad5e8c2e5257832bc77d48e6d52cc0f88c58bd29d4a5162cbef34105e6",
+      "previous_guest_gate": "FAIL: no login after 240 seconds; normal cleanup is separate",
+      "result_sha256": "eba0030ba7e202a48805abca93bad34c7ea290495f081d791b0c4b5c570ee8d7",
+      "same_binary_sha256": "b4ee428f2963fdd4c6f4ae0ef877c0d3a807a46d36ef6e0a2edff9b2eef63b86",
+      "same_observer_sha256": "218520a065953abcc4ff511ecdd465fd99e70a39c985d982d641bc1af6e08173"
+    }
+  },
+  "container": {
+    "cpus": 2,
+    "memory_max_bytes": 2684354560,
+    "swap_max_bytes": 0
+  },
+  "container_exit": {
+    "Error": "",
+    "ExitCode": 0,
+    "FinishedAt": "2026-11-30T05:30:54.991829924Z",
+    "OOMKilled": false,
+    "Running": false,
+    "StartedAt": "2026-11-30T05:26:44.118953537Z",
+    "Status": "exited"
+  },
+  "controller_error": null,
+  "declared_deltas": {
+    "deltas_from_native003_off": [
+      "Replace prior db898 binary with verified current CI b4ee428 binary",
+      "Use observer218520: NS counter permission fix, IACTIVER0, four independent priority word reads, and bounded fatal serial drain",
+      "Use current DSI read-only QOM fields and private output paths",
+      "DIO remains default-off; normalized guest argv and all four inputs are unchanged apart from binary and output paths"
+    ],
+    "deltas_from_native005_on": [
+      "DIO4480 machine option and explicit firmware-powered global removed; default-off main stack",
+      "Omit observation of the absent DIO endpoint and use private output paths",
+      "Identical model binary, observer code, four guest inputs, guest hardware and container resource caps"
+    ]
+  },
+  "fatal_serial_drain": null,
+  "first_kernel_failure": null,
+  "gate_requires": "240 seconds, no fatal/controller error, actual login and multi-user milestones, normal cleanup and unchanged inputs",
+  "guest": {
+    "dio_enabled": false,
+    "dio_endpoint_present": false,
+    "firmware_powered_option_supplied": false,
+    "icount": false,
+    "ram_bytes": 8589934592,
+    "tcg_thread": "multi",
+    "vcpus": 8
+  },
+  "guest_boot_gate": "PASS",
+  "input_hash_provenance": "Current completed media construction receipt; no new full guest-input payload hashes. Fresh pre/post metadata and readonly mounts checked.",
+  "intended_observation_seconds": 240,
+  "limitations": [
+    "No raw serial, full register dump, memory stack, physical-device or disk identifier is published.",
+    "Running snapshots are sequential observations; final snapshots were taken after QMP stop.",
+    "MMIO CNTPCT progression does not reveal each AP timer enable, mask, or comparator value.",
+    "No causality, physical Type-C handoff, completed MSM display, or display frame is inferred from an I2C probe or normal process exit."
+  ],
+  "milestones_wall_since_cont": {
+    "dsi_driver_seen": 24.16855542396661,
+    "early_suppliers_complete": 23.66318572196178,
+    "fsa_driver_seen": 23.64351796999108,
+    "ktz_driver_seen": 127.3228045279975,
+    "linux_banner": 23.1035052719526,
+    "login_prompt": 150.9230415779748,
+    "multi_user_target": 147.9124965450028,
+    "nb7_driver_seen": 23.643573352950625,
+    "panel_probe_success": 128.32930625899462,
+    "systemd_seen": 24.175010608974844,
+    "typec_driver_seen": 23.643423674977385
+  },
+  "normal_cleanup_is_not_guest_boot_success": true,
+  "normalized_guest_argv_equal_except_binary_and_output_paths": true,
+  "observed_wall_seconds": 240.8050050699967,
+  "observer_delta": {
+    "fatal_serial_drain_max_seconds": 2.0,
+    "new_sha256": "218520a065953abcc4ff511ecdd465fd99e70a39c985d982d641bc1af6e08173",
+    "observer_code_unchanged_from_native005": true,
+    "plan_QOM_change": "Absent DIO endpoint omitted; all other read-only fields unchanged",
+    "previous_sha256": "218520a065953abcc4ff511ecdd465fd99e70a39c985d982d641bc1af6e08173"
+  },
+  "raw_private_artifact_hashes": {
+    "input-preflight.json": {
+      "bytes": 5010,
+      "sha256": "4d9508c571098be1a43c9091736cb04752e028e1dea2dd8a697660008133a676"
+    },
+    "launcher-result.json": {
+      "bytes": 501,
+      "sha256": "ce9f76920cec2ca146ac71f1e19ed1510a5e7f77acceeff30c9b6bbbb3f5a204"
+    },
+    "observe.py": {
+      "bytes": 22637,
+      "sha256": "218520a065953abcc4ff511ecdd465fd99e70a39c985d982d641bc1af6e08173"
+    },
+    "result.json": {
+      "bytes": 161580,
+      "sha256": "59d3711a7a6b1e7f2d24ec4834e5dea054d81388e337d9193a31efd7d701df17"
+    },
+    "runtime/mmio.log": {
+      "bytes": 365,
+      "sha256": "ec3be3cd8eecc33f984d5a174d245b8337cc05080b20e74231554ffa2505f40e"
+    },
+    "runtime/qemu.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runtime/qmp.jsonl": {
+      "bytes": 221780,
+      "sha256": "e5258bb82418359a7cd9916c24f5867595333bb6a3a2df643334c1c1ca45bf2b"
+    },
+    "runtime/sample-030.json": {
+      "bytes": 39265,
+      "sha256": "5120cb5729e8a15b0750ceae45a6ed76887385966f34f8ac74279d1a8d087e7f"
+    },
+    "runtime/sample-120.json": {
+      "bytes": 39296,
+      "sha256": "7397540a6e6667a887500bcc863069b4a86f2f6de1b36a8202b4a017af87a662"
+    },
+    "runtime/serial.log": {
+      "bytes": 295227,
+      "sha256": "89a8e025b2e7e07551c44ac0282098f22b0dfbef94f0a2cac03d1f743301bf84"
+    },
+    "sealed-plan.json": {
+      "bytes": 31730,
+      "sha256": "440a12138ad25828b2e3087b7832c91122f1c9c1e5380cac81cc700719cf9214"
+    }
+  },
+  "resource_max_oom_oomkill_events_zero": true,
+  "schema": "tb371fc.integration-dsi-native-off.v1",
+  "selected_MMIO_refusals": [],
+  "shared_inputs": {
+    "Image": {
+      "bytes": 41236488,
+      "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859"
+    },
+    "dtb": {
+      "bytes": 126965,
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+    },
+    "initramfs": {
+      "bytes": 32535916,
+      "sha256": "ab1aa6e7747531cd4fdb12c37eb18b64d91fdeb7c72f48440ccb2f364d9e42ff"
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "sha256": "367d2feee318e908dd45d7a6465fd66e12c4a905618ff4eee0194b38b3c83b11"
+    }
+  },
+  "snapshots": [
+    {
+      "ap": {
+        "0": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x6",
+              "value": 6
+            }
+          },
+          "kernel_symbol": "__arm_smccc_smc+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008002bf48"
+        },
+        "1": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x6",
+              "value": 6
+            }
+          },
+          "kernel_symbol": "__arm_smccc_smc+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008002bf48"
+        },
+        "2": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x6",
+              "value": 6
+            }
+          },
+          "kernel_symbol": "__arm_smccc_smc+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008002bf48"
+        },
+        "3": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x6",
+              "value": 6
+            }
+          },
+          "kernel_symbol": "__arm_smccc_smc+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008002bf48"
+        },
+        "4": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x6",
+              "value": 6
+            }
+          },
+          "kernel_symbol": "__arm_smccc_smc+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008002bf48"
+        },
+        "5": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x4000000",
+              "value": 67108864
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x0",
+              "value": 0
+            }
+          },
+          "kernel_symbol": "__memcpy_toio+0x140",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff800080024c80"
+        },
+        "6": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x6",
+              "value": 6
+            }
+          },
+          "kernel_symbol": "__arm_smccc_smc+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008002bf48"
+        },
+        "7": {
+          "el": 0,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x0",
+              "value": 0
+            }
+          },
+          "kernel_symbol": "_kernel_size_le_lo32+0xffffb66db84c",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0x0000ffffb9edb84c"
+        }
+      },
+      "counter": {
+        "CNTACR0": 63,
+        "exact_frequency": true,
+        "frequency_hz": 19200000,
+        "readable": true,
+        "secure_control_reads_are_RAZ": true,
+        "ticks": 585517791
+      },
+      "qmp_replay": {
+        "icount": 0,
+        "mode": "none"
+      },
+      "qmp_status": {
+        "running": true,
+        "status": "running"
+      },
+      "qom": {
+        "dsi-host0": {
+          "bta-timeouts": 0,
+          "completed-transfers": 0,
+          "dma-faults": 0,
+          "enabled-reference": true,
+          "last-error": "",
+          "packets-transmitted": 0,
+          "phase": 0,
+          "phy-ready": 0,
+          "successful-dma-bytes": 0,
+          "wire-bytes-transmitted": 0
+        },
+        "dsi-host1": {
+          "bta-timeouts": 0,
+          "completed-transfers": 0,
+          "dma-faults": 0,
+          "enabled-reference": true,
+          "last-error": "",
+          "packets-transmitted": 0,
+          "phase": 0,
+          "phy-ready": 0,
+          "successful-dma-bytes": 0,
+          "wire-bytes-transmitted": 0
+        },
+        "dsi-pll": {
+          "bank0-active-vco-hz": 0,
+          "bank0-config-complete": false,
+          "bank0-configured-vco-hz": 0,
+          "bank0-digital-ready": false,
+          "bank0-pll-locked": false,
+          "bank0-recipe-valid": false,
+          "bank1-active-vco-hz": 0,
+          "bank1-config-complete": false,
+          "bank1-configured-vco-hz": 0,
+          "bank1-digital-ready": false,
+          "bank1-pll-locked": false,
+          "bank1-recipe-valid": false,
+          "enabled-reference": true,
+          "last-xo-period": 223696213333,
+          "power-known": true,
+          "power-on": true
+        },
+        "geni-i2c-se11": {
+          "bus-held": false,
+          "command-active": false,
+          "dma-read-bytes": 0,
+          "dma-write-bytes": 0,
+          "irq-level": false,
+          "rx-payload-bytes": 0,
+          "rx-progress": 0,
+          "tx-payload-bytes": 0,
+          "tx-progress": 0
+        },
+        "geni-i2c-se15": {
+          "bus-held": false,
+          "command-active": false,
+          "dma-read-bytes": 0,
+          "dma-write-bytes": 0,
+          "irq-level": false,
+          "rx-payload-bytes": 0,
+          "rx-progress": 0,
+          "tx-payload-bytes": 0,
+          "tx-progress": 0
+        },
+        "geni-i2c-se19": {
+          "bus-held": false,
+          "command-active": false,
+          "dma-read-bytes": 0,
+          "dma-write-bytes": 0,
+          "irq-level": false,
+          "rx-payload-bytes": 0,
+          "rx-progress": 0,
+          "tx-payload-bytes": 0,
+          "tx-progress": 0
+        },
+        "geni-i2c-se5": {
+          "bus-held": false,
+          "command-active": false,
+          "dma-read-bytes": 0,
+          "dma-write-bytes": 0,
+          "irq-level": false,
+          "rx-payload-bytes": 0,
+          "rx-progress": 0,
+          "tx-payload-bytes": 0,
+          "tx-progress": 0
+        },
+        "ktz8866-se11": {
+          "analog-output-modeled": false,
+          "backlight-enable-bit": false,
+          "brightness-lsb": 7,
+          "brightness-msb": 255,
+          "enable-register": 63,
+          "hwen-high": false,
+          "i2c-ready": false,
+          "latched-brightness-code": 2047,
+          "ready-at-ns": -1,
+          "register-writes": 0,
+          "rx-bytes": 0,
+          "sink-enable-mask": 63,
+          "software-resets": 0,
+          "tx-bytes": 0,
+          "vin-present": true
+        },
+        "ktz8866-se5": {
+          "analog-output-modeled": false,
+          "backlight-enable-bit": false,
+          "brightness-lsb": 7,
+          "brightness-msb": 255,
+          "enable-register": 63,
+          "hwen-high": false,
+          "i2c-ready": false,
+          "latched-brightness-code": 2047,
+          "ready-at-ns": -1,
+          "register-writes": 0,
+          "rx-bytes": 0,
+          "sink-enable-mask": 63,
+          "software-resets": 0,
+          "tx-bytes": 0,
+          "vin-present": true
+        },
+        "mdss-gdsc": {
+          "domain0.powered": true,
+          "domain0.state-known": true,
+          "parent-known": true,
+          "parent-on": true
+        },
+        "mdss-ubwc": {
+          "child-level-bits": 0,
+          "configuration-matches-sm8250": true,
+          "irq-level": false,
+          "register-accessible": true
+        }
+      },
+      "snapshot_errors": [],
+      "stage": "running-30s",
+      "wall_since_cont": 30.21934033295838
+    },
+    {
+      "ap": {
+        "0": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x4000002",
+              "value": 67108866
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x0",
+              "value": 0
+            }
+          },
+          "kernel_symbol": "_raw_spin_unlock_irqrestore+0x18",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff8000813b6df0"
+        },
+        "1": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x0",
+              "value": 0
+            }
+          },
+          "kernel_symbol": "arch_counter_get_cntpct+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff8000813ac5b0"
+        },
+        "2": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x4000000",
+              "value": 67108864
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x0",
+              "value": 0
+            }
+          },
+          "kernel_symbol": "mod_objcg_state+0x114",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008033f554"
+        },
+        "3": {
+          "el": 0,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x0",
+              "value": 0
+            }
+          },
+          "kernel_symbol": "_kernel_size_le_lo32+0xffff991f5850",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0x0000ffff9c9f5850"
+        },
+        "4": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x0",
+              "value": 0
+            }
+          },
+          "kernel_symbol": "arch_counter_get_cntpct+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff8000813ac5b0"
+        },
+        "5": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x4000000",
+              "value": 67108864
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x0",
+              "value": 0
+            }
+          },
+          "kernel_symbol": "smp_call_function_single+0x10c",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008015c7ec"
+        },
+        "6": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x4000000",
+              "value": 67108864
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x0",
+              "value": 0
+            }
+          },
+          "kernel_symbol": "change_memory_common+0x160",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008003fa18"
+        },
+        "7": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x4000000",
+              "value": 67108864
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x0",
+              "value": 0
+            }
+          },
+          "kernel_symbol": "arch_counter_get_cntpct+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff8000813ac5b0"
+        }
+      },
+      "counter": {
+        "CNTACR0": 63,
+        "exact_frequency": true,
+        "frequency_hz": 19200000,
+        "readable": true,
+        "secure_control_reads_are_RAZ": true,
+        "ticks": 2321050894
+      },
+      "qmp_replay": {
+        "icount": 0,
+        "mode": "none"
+      },
+      "qmp_status": {
+        "running": true,
+        "status": "running"
+      },
+      "qom": {
+        "dsi-host0": {
+          "bta-timeouts": 0,
+          "completed-transfers": 0,
+          "dma-faults": 0,
+          "enabled-reference": true,
+          "last-error": "",
+          "packets-transmitted": 0,
+          "phase": 0,
+          "phy-ready": 0,
+          "successful-dma-bytes": 0,
+          "wire-bytes-transmitted": 0
+        },
+        "dsi-host1": {
+          "bta-timeouts": 0,
+          "completed-transfers": 0,
+          "dma-faults": 0,
+          "enabled-reference": true,
+          "last-error": "",
+          "packets-transmitted": 0,
+          "phase": 0,
+          "phy-ready": 0,
+          "successful-dma-bytes": 0,
+          "wire-bytes-transmitted": 0
+        },
+        "dsi-pll": {
+          "bank0-active-vco-hz": 0,
+          "bank0-config-complete": false,
+          "bank0-configured-vco-hz": 0,
+          "bank0-digital-ready": false,
+          "bank0-pll-locked": false,
+          "bank0-recipe-valid": false,
+          "bank1-active-vco-hz": 0,
+          "bank1-config-complete": false,
+          "bank1-configured-vco-hz": 0,
+          "bank1-digital-ready": false,
+          "bank1-pll-locked": false,
+          "bank1-recipe-valid": false,
+          "enabled-reference": true,
+          "last-xo-period": 223696213333,
+          "power-known": true,
+          "power-on": true
+        },
+        "geni-i2c-se11": {
+          "bus-held": false,
+          "command-active": false,
+          "dma-read-bytes": 0,
+          "dma-write-bytes": 0,
+          "irq-level": false,
+          "rx-payload-bytes": 0,
+          "rx-progress": 0,
+          "tx-payload-bytes": 0,
+          "tx-progress": 0
+        },
+        "geni-i2c-se15": {
+          "bus-held": false,
+          "command-active": false,
+          "dma-read-bytes": 0,
+          "dma-write-bytes": 0,
+          "irq-level": false,
+          "rx-payload-bytes": 0,
+          "rx-progress": 0,
+          "tx-payload-bytes": 0,
+          "tx-progress": 0
+        },
+        "geni-i2c-se19": {
+          "bus-held": false,
+          "command-active": false,
+          "dma-read-bytes": 0,
+          "dma-write-bytes": 0,
+          "irq-level": false,
+          "rx-payload-bytes": 0,
+          "rx-progress": 0,
+          "tx-payload-bytes": 0,
+          "tx-progress": 0
+        },
+        "geni-i2c-se5": {
+          "bus-held": false,
+          "command-active": false,
+          "dma-read-bytes": 0,
+          "dma-write-bytes": 0,
+          "irq-level": false,
+          "rx-payload-bytes": 0,
+          "rx-progress": 0,
+          "tx-payload-bytes": 0,
+          "tx-progress": 0
+        },
+        "ktz8866-se11": {
+          "analog-output-modeled": false,
+          "backlight-enable-bit": false,
+          "brightness-lsb": 7,
+          "brightness-msb": 255,
+          "enable-register": 63,
+          "hwen-high": false,
+          "i2c-ready": false,
+          "latched-brightness-code": 2047,
+          "ready-at-ns": -1,
+          "register-writes": 0,
+          "rx-bytes": 0,
+          "sink-enable-mask": 63,
+          "software-resets": 0,
+          "tx-bytes": 0,
+          "vin-present": true
+        },
+        "ktz8866-se5": {
+          "analog-output-modeled": false,
+          "backlight-enable-bit": false,
+          "brightness-lsb": 7,
+          "brightness-msb": 255,
+          "enable-register": 63,
+          "hwen-high": false,
+          "i2c-ready": false,
+          "latched-brightness-code": 2047,
+          "ready-at-ns": -1,
+          "register-writes": 0,
+          "rx-bytes": 0,
+          "sink-enable-mask": 63,
+          "software-resets": 0,
+          "tx-bytes": 0,
+          "vin-present": true
+        },
+        "mdss-gdsc": {
+          "domain0.powered": true,
+          "domain0.state-known": true,
+          "parent-known": true,
+          "parent-on": true
+        },
+        "mdss-ubwc": {
+          "child-level-bits": 0,
+          "configuration-matches-sm8250": true,
+          "irq-level": false,
+          "register-accessible": true
+        }
+      },
+      "snapshot_errors": [],
+      "stage": "running-120s",
+      "wall_since_cont": 120.13048201997299
+    },
+    {
+      "ap": {
+        "0": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x6",
+              "value": 6
+            }
+          },
+          "kernel_symbol": "__arm_smccc_smc+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008002bf48"
+        },
+        "1": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x6",
+              "value": 6
+            }
+          },
+          "kernel_symbol": "__arm_smccc_smc+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008002bf48"
+        },
+        "2": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x6",
+              "value": 6
+            }
+          },
+          "kernel_symbol": "__arm_smccc_smc+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008002bf48"
+        },
+        "3": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x6",
+              "value": 6
+            }
+          },
+          "kernel_symbol": "__arm_smccc_smc+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008002bf48"
+        },
+        "4": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x6",
+              "value": 6
+            }
+          },
+          "kernel_symbol": "__arm_smccc_smc+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008002bf48"
+        },
+        "5": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x6",
+              "value": 6
+            }
+          },
+          "kernel_symbol": "__arm_smccc_smc+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008002bf48"
+        },
+        "6": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x6",
+              "value": 6
+            }
+          },
+          "kernel_symbol": "__arm_smccc_smc+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008002bf48"
+        },
+        "7": {
+          "el": 2,
+          "gicr": {
+            "IACTIVER0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "IGROUPR0": {
+              "hex": "0xffffffff",
+              "value": 4294967295
+            },
+            "ISENABLER0": {
+              "hex": "0x48000ff",
+              "value": 75497727
+            },
+            "ISPENDR0": {
+              "hex": "0x0",
+              "value": 0
+            },
+            "PPI_PRIORITY_16_19": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_20_23": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_24_27": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "PPI_PRIORITY_28_31": {
+              "hex": "0xc0c0c0c0",
+              "value": 3233857728
+            },
+            "WAKER": {
+              "hex": "0x6",
+              "value": 6
+            }
+          },
+          "kernel_symbol": "__arm_smccc_smc+0x8",
+          "nonsecure_by_disabled_el3": true,
+          "pc": "0xffff80008002bf48"
+        }
+      },
+      "counter": {
+        "CNTACR0": 63,
+        "exact_frequency": true,
+        "frequency_hz": 19200000,
+        "readable": true,
+        "secure_control_reads_are_RAZ": true,
+        "ticks": 4623257199
+      },
+      "qmp_replay": {
+        "icount": 0,
+        "mode": "none"
+      },
+      "qmp_status": {
+        "running": false,
+        "status": "paused"
+      },
+      "qom": {
+        "dsi-host0": {
+          "bta-timeouts": 0,
+          "completed-transfers": 0,
+          "dma-faults": 0,
+          "enabled-reference": true,
+          "last-error": "",
+          "packets-transmitted": 0,
+          "phase": 0,
+          "phy-ready": 0,
+          "successful-dma-bytes": 0,
+          "wire-bytes-transmitted": 0
+        },
+        "dsi-host1": {
+          "bta-timeouts": 0,
+          "completed-transfers": 0,
+          "dma-faults": 0,
+          "enabled-reference": true,
+          "last-error": "",
+          "packets-transmitted": 0,
+          "phase": 0,
+          "phy-ready": 0,
+          "successful-dma-bytes": 0,
+          "wire-bytes-transmitted": 0
+        },
+        "dsi-pll": {
+          "bank0-active-vco-hz": 0,
+          "bank0-config-complete": false,
+          "bank0-configured-vco-hz": 0,
+          "bank0-digital-ready": false,
+          "bank0-pll-locked": false,
+          "bank0-recipe-valid": false,
+          "bank1-active-vco-hz": 0,
+          "bank1-config-complete": false,
+          "bank1-configured-vco-hz": 0,
+          "bank1-digital-ready": false,
+          "bank1-pll-locked": false,
+          "bank1-recipe-valid": false,
+          "enabled-reference": true,
+          "last-xo-period": 223696213333,
+          "power-known": true,
+          "power-on": true
+        },
+        "geni-i2c-se11": {
+          "bus-held": false,
+          "command-active": false,
+          "dma-read-bytes": 0,
+          "dma-write-bytes": 0,
+          "irq-level": false,
+          "rx-payload-bytes": 0,
+          "rx-progress": 0,
+          "tx-payload-bytes": 0,
+          "tx-progress": 0
+        },
+        "geni-i2c-se15": {
+          "bus-held": false,
+          "command-active": false,
+          "dma-read-bytes": 0,
+          "dma-write-bytes": 0,
+          "irq-level": false,
+          "rx-payload-bytes": 0,
+          "rx-progress": 0,
+          "tx-payload-bytes": 0,
+          "tx-progress": 0
+        },
+        "geni-i2c-se19": {
+          "bus-held": false,
+          "command-active": false,
+          "dma-read-bytes": 0,
+          "dma-write-bytes": 0,
+          "irq-level": false,
+          "rx-payload-bytes": 0,
+          "rx-progress": 0,
+          "tx-payload-bytes": 0,
+          "tx-progress": 0
+        },
+        "geni-i2c-se5": {
+          "bus-held": false,
+          "command-active": false,
+          "dma-read-bytes": 0,
+          "dma-write-bytes": 0,
+          "irq-level": false,
+          "rx-payload-bytes": 0,
+          "rx-progress": 0,
+          "tx-payload-bytes": 0,
+          "tx-progress": 0
+        },
+        "ktz8866-se11": {
+          "analog-output-modeled": false,
+          "backlight-enable-bit": false,
+          "brightness-lsb": 7,
+          "brightness-msb": 255,
+          "enable-register": 63,
+          "hwen-high": true,
+          "i2c-ready": true,
+          "latched-brightness-code": 2047,
+          "ready-at-ns": 128123989140,
+          "register-writes": 0,
+          "rx-bytes": 0,
+          "sink-enable-mask": 63,
+          "software-resets": 0,
+          "tx-bytes": 0,
+          "vin-present": true
+        },
+        "ktz8866-se5": {
+          "analog-output-modeled": false,
+          "backlight-enable-bit": false,
+          "brightness-lsb": 7,
+          "brightness-msb": 255,
+          "enable-register": 63,
+          "hwen-high": true,
+          "i2c-ready": true,
+          "latched-brightness-code": 2047,
+          "ready-at-ns": 128123989000,
+          "register-writes": 0,
+          "rx-bytes": 0,
+          "sink-enable-mask": 63,
+          "software-resets": 0,
+          "tx-bytes": 0,
+          "vin-present": true
+        },
+        "mdss-gdsc": {
+          "domain0.powered": true,
+          "domain0.state-known": true,
+          "parent-known": true,
+          "parent-on": true
+        },
+        "mdss-ubwc": {
+          "child-level-bits": 0,
+          "configuration-matches-sm8250": true,
+          "irq-level": false,
+          "register-accessible": true
+        }
+      },
+      "snapshot_errors": [],
+      "stage": "after-QMP-stop",
+      "wall_since_cont": 240.8050050699967
+    }
+  ],
+  "source_head": "3363bbdc71265f62b9fdafede03b2a346d573522",
+  "stop_reason": "observation-deadline"
+}

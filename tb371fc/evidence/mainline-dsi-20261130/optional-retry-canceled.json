@@ -1,0 +1,15 @@
+{
+  "reason": "same-binary full CI has executed PLL36, GLINK9 and KTZ20; use exact CI artifact after independent verification instead of optional duplicate execution",
+  "source_head": "3363bbdc71265f62b9fdafede03b2a346d573522",
+  "ci_run": 46357420314,
+  "ci_artifact": 15349669887,
+  "orchestrator_pid": 1160878,
+  "orchestrator_start_ticks": "46828896",
+  "shared_dev_paused_or_modified": false,
+  "snapshot_daemon_operation_canceled": false,
+  "phase2_qemu_started": false,
+  "created_epoch": 1796017239.1528678,
+  "planned_controller_sha256": "dbc5deaa7459ddb9d6acabf6b958079f0473d488cb4b0ca78f31410e1436846b",
+  "cancellation_stub_sha256": "032e545d3c2804c010b30484c29fc28a290de27fcfeba63711be4565bdaac8f5",
+  "pending_execution_canceled": true
+}

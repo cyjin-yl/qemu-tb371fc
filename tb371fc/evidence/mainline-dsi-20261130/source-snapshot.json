@@ -1,0 +1,177 @@
+{
+  "source_commit": "3363bbdc71265f62b9fdafede03b2a346d573522",
+  "source_tree": "cbee6dbf2b274de4a0a4d8df93675d5192da4bfc",
+  "production_base": "c57e4294e98559a652789db4dc79402395bbfd83",
+  "archive_sha256": "2d8857cc5b22e733fa2dcab29d72c082cb000fc2d5011b79646a0832dc6a71a2",
+  "paths": {
+    "hw/arm/lenovo-tb371fc.c": {
+      "git_blob": "856fba712d7ae4c2549df7c0036d89845f15dbd1",
+      "sha256": "58fd4cf09085843ed6181765733a933d4dc5c8ed198e11c4a2844559e092026f",
+      "bytes": 217648
+    },
+    "hw/display/qcom-sm8250-dsi-host-core.c": {
+      "git_blob": "23ac379bf969cac128463a8a2f33376c717e9281",
+      "sha256": "412659a26fc19303c4a8c472092bc76bf605bedcf2452936bfc2dd408b7dbd78",
+      "bytes": 18172
+    },
+    "hw/display/qcom-sm8250-dsi-host.c": {
+      "git_blob": "cdd8d44a7865b59327a72960eddc76bd0d65c527",
+      "sha256": "9cb299665f5213e4ec1f0aa1a555dab4a055b185d6417e4f00bfc52712fb9eea",
+      "bytes": 13768
+    },
+    "include/hw/display/qcom-sm8250-dsi-host.h": {
+      "git_blob": "4d4add6d594c9733fa0d64ff4b48aedcfd7534b9",
+      "sha256": "81acfffce1623e479c52eb14d5d86d9329a637c9b76c1fe91e4774cb5331bae0",
+      "bytes": 3616
+    },
+    "tb371fc/fixtures/rpmh-reference.json": {
+      "git_blob": "743b710c9efa6073d7be941334089593ff4ff892",
+      "sha256": "3643c21533d446ae42e0f84f71a1b8604cba0da500baf539b10d5c9aa578ddfc",
+      "bytes": 35161
+    },
+    "tb371fc/tests/dsi_phy_reference_test_helpers.py": {
+      "git_blob": "db99d586cb602f71b5721be0afbd7318c2732a73",
+      "sha256": "f96bc229cc397b0abd2ef216c713ec3955e23c2a6b6306ee1097583c023be796",
+      "bytes": 2678
+    },
+    "tb371fc/tests/fixtures/dsi-host-command.S": {
+      "git_blob": "952c1393aa574ce8f93aa8357a5acee5f64b5ba7",
+      "sha256": "b37e000047111697aacbb01f940b882708b56932766e88a62ab66946ee7df11b",
+      "bytes": 1654
+    },
+    "tb371fc/tests/fixtures/dsi-host-core-test.c": {
+      "git_blob": "e7152d9366a126e52a97845552c72d6c95758b0f",
+      "sha256": "bcd5ef6b641a529b53c50e4105287863d154c8574ad2c693efaf7721735f265c",
+      "bytes": 19001
+    },
+    "tb371fc/tests/geni_i2c_test_contract.py": {
+      "git_blob": "76bf9f0d41ee4bf064a83ddd6ee09112457aef22",
+      "sha256": "3c9df91051d44ecce58ee01e2fb9fab511149ea179053cbeba6753f115acb2aa",
+      "bytes": 16430
+    },
+    "tb371fc/tests/geni_i2c_test_transport.py": {
+      "git_blob": "a7509b24496033e5b1b5f830e2eed5c3e005f391",
+      "sha256": "776fd48faa5a22c79830ea270e97df2d76f95f80250beb61ca9cbdaa1192348f",
+      "bytes": 7126
+    },
+    "tb371fc/tests/qce_bam_test_transport.py": {
+      "git_blob": "c31cbb738b0781b52cea07adef7868c86667f8bf",
+      "sha256": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c",
+      "bytes": 16600
+    },
+    "tb371fc/tests/spss-glink/contract.json": {
+      "git_blob": "cfa59791dca5440fede54d4dba4ea4a8e045e915",
+      "sha256": "d8c4aba5dad1e378325e370fd9174c7480c5e289e338296176a3fa5dcca92e65",
+      "bytes": 7079
+    },
+    "tb371fc/tests/spss-glink/link.ld": {
+      "git_blob": "ba352ed2f040246efad05ee87d3e1e43dcaed515",
+      "sha256": "fac6fcfc21debc8cde22438cfff2ccc1d58cc5b898b1aec6376ba8544e6d82bd",
+      "bytes": 402
+    },
+    "tb371fc/tests/spss-glink/probe.c": {
+      "git_blob": "def3390acec2da0aa7922241e704863f02bb1569",
+      "sha256": "3a9a99bcd6a81c343da6ec820744d53c202dd407a84cb83e079e54dd95b7e8ea",
+      "bytes": 7372
+    },
+    "tb371fc/tests/spss-glink/start.S": {
+      "git_blob": "389f37ea4d72511f971f77a92a58716fd81d7f58",
+      "sha256": "c990e196bc2980de296c830997a86716cc4d64dd561f5e9445fafa731b1f798a",
+      "bytes": 2583
+    },
+    "tb371fc/tests/test_camera_gdsc.py": {
+      "git_blob": "97cc875be33c1870db36df0182b15eaa26d8ae67",
+      "sha256": "95bf680a515c9aeaf20bf8311b1eae168f599de99d19eae7e1466b182712bd2d",
+      "bytes": 76728
+    },
+    "tb371fc/tests/test_dispcc_sm8250.py": {
+      "git_blob": "001cd29d5e4f3d234cd494c061b25c220b181cf2",
+      "sha256": "2664d0a84ff67f103defdc0147173cf613df9ebd5e98976e8187a48197240d09",
+      "bytes": 83046
+    },
+    "tb371fc/tests/test_dpu_linear.py": {
+      "git_blob": "d3d1436a9be82d9e6b7ba68e5eaf9430202a1457",
+      "sha256": "ea0b97a381d3b9d7a8252aa1c7b78649889d1e79a9309dac19bf6f38eaab0689",
+      "bytes": 23045
+    },
+    "tb371fc/tests/test_dsi_host.py": {
+      "git_blob": "19c54f8716ebf643b602d30cbd2eb64ade1e8fde",
+      "sha256": "95584b7a1167c1ca420c3a9478b40e6c2c9037d7fd3206871c1a6f5aed95e102",
+      "bytes": 26116
+    },
+    "tb371fc/tests/test_dsi_host_legacy_reset.py": {
+      "git_blob": "93ff9d916a6296246627caf8e5eedd304a44fd03",
+      "sha256": "9a9958f3857f4095eafdbfce80c64685f5d4331a2651280b165b5e0fbaf661e1",
+      "bytes": 7400
+    },
+    "tb371fc/tests/test_dsi_host_reset.py": {
+      "git_blob": "8295389d6209cd625cc0e0b28d5d3e8e27f0449b",
+      "sha256": "fec0bd514da677802683094826024a19d8aa6ea4dc22dbb5619263eec908e3dd",
+      "bytes": 8908
+    },
+    "tb371fc/tests/test_dsi_pll_7nm.py": {
+      "git_blob": "1b8f81b35575546045c638ec76b4086eedf2dd6d",
+      "sha256": "6bfc2b869d7ce56ccfe589e967c201f4918d3f205c971b8f691719cf29c8a5e3",
+      "bytes": 70350
+    },
+    "tb371fc/tests/test_gcc_sm8250.py": {
+      "git_blob": "cdc879d37f5cb14d782e84883ec1cea22be1008a",
+      "sha256": "b0dbf9e1f79c724d42fff49051df9e34ab95bbc4b62ce74f773a0f8bf12db4ff",
+      "bytes": 45943
+    },
+    "tb371fc/tests/test_geni_i2c_sm8250.py": {
+      "git_blob": "23cc923a030935818d5c8cde25e4dea8f7c13931",
+      "sha256": "891b5becc09e9973f86bf7c3b813cd465ef5207f480f78ffcbfc0c3e53fe9817",
+      "bytes": 54091
+    },
+    "tb371fc/tests/test_geni_migration.py": {
+      "git_blob": "ff0553e8f132365c01cbf02a47f96006cdef80e3",
+      "sha256": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8",
+      "bytes": 6760
+    },
+    "tb371fc/tests/test_geni_uart.py": {
+      "git_blob": "d3898f0bcc95acbe4b786b68e27c6c67e71acda7",
+      "sha256": "4ab5857e40f3d320656677812abb86d2683c310764d35baa7a32b4aa53572fbd",
+      "bytes": 15851
+    },
+    "tb371fc/tests/test_gpucc_sm8250.py": {
+      "git_blob": "e577349cc10de41216a0d147ef9608f3b4dc1cea",
+      "sha256": "3fde64d74406729714b4d5c86d21f745a918baf12475858217971c6bcce23967",
+      "bytes": 45349
+    },
+    "tb371fc/tests/test_ktz8866_reference.py": {
+      "git_blob": "a06955efe256934c8f72eeb4631ef7e055df0203",
+      "sha256": "49a97ba546f638ba7587b69d0757ffac721ab23f21c7355bb4bffb94169e4050",
+      "bytes": 18858
+    },
+    "tb371fc/tests/test_mdss_gdsc.py": {
+      "git_blob": "74888bec482880118e624d350aeb767dbd9b8ee2",
+      "sha256": "2ebb7d7a4f6b46654cd9be0ce6e2b8955412f8d2d0a7a415fba8fe1e700da037",
+      "bytes": 46455
+    },
+    "tb371fc/tests/test_mm8013_normal.py": {
+      "git_blob": "346f9017efa302ad4bcb5028a2a816004bfdea8e",
+      "sha256": "d0a9c049450cea571f50b846be4d5e94931c56748168d440738583d473538360",
+      "bytes": 12254
+    },
+    "tb371fc/tests/test_rpmh_display.py": {
+      "git_blob": "de7a6303cf009cf07115e87eb42db8016ccbc6f0",
+      "sha256": "eedc4d025763a91e89e0f4fea038054aa16763c4ceb8d303037d3e4d636b5557",
+      "bytes": 19616
+    },
+    "tb371fc/tests/test_rpmh_sm8250.py": {
+      "git_blob": "2eb42c9aa4187d585a903dcda659cc004a9aee7d",
+      "sha256": "aa8250a4799da7e6db8cd871d3115d6c3b747baa99cd6aee0c99e3bca1c24baf",
+      "bytes": 27170
+    },
+    "tb371fc/tests/test_spss_glink.py": {
+      "git_blob": "7145983db623f1e1841ebf8ae6e04a1d1a36c9c9",
+      "sha256": "fc23381c8c475454caa5dda5fdb292cd023f79930a13b601f294192a659cfb9c",
+      "bytes": 17934
+    }
+  },
+  "path_count": 33,
+  "bytes": 975164,
+  "old_source_modified": false,
+  "closure_checked": true
+}
