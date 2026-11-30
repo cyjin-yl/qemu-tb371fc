@@ -1,0 +1,138 @@
+{
+  "schema": "tb371fc-native06-qfprom-offline-diagnosis-v1",
+  "scope": "Existing OS serial plus exact frozen Linux ELF/source/DT; no runtime address translation",
+  "native06": {
+    "qemu_source": "d860f432ea144b1057ab1c2b64962b38db2844eb",
+    "qemu_binary_sha256": "1b12c5b0490d68abaee34d2aba4f3ea9adc3f79298bdbf09cebdc9385345d5bb",
+    "result_bytes": 62022,
+    "result_sha256": "97543fff83ba594e307341dc85399df524a64a3fbc675c8ec6291cd48b1bfb89",
+    "serial_bytes": 286610,
+    "serial_sha256": "12b3133bf991222f180e23c82353a44a9ea56ecedba2c535d78ce752b9697acb",
+    "kernel_image_sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859",
+    "kernel_build_receipt_sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b",
+    "dtb_sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+    "media_result_sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713"
+  },
+  "observed_fault": {
+    "guest_timestamp": "111.197930",
+    "description": "synchronous external abort",
+    "pc": "qfprom_reg_read+0x44/0x78",
+    "lr": "__nvmem_cell_read+0x74/0x200",
+    "code_words": [
+      "7100055f",
+      "5400018b",
+      "8b214108",
+      "d3428129",
+      "b940010a"
+    ],
+    "fault_code_word": "b940010a",
+    "decoded_instruction": "ldr w10, [x8]",
+    "one_os_saved_operand": {
+      "register": "x8",
+      "value": "ffff800083a5d198"
+    },
+    "operand_is_far": false,
+    "relevant_callers": [
+      "nvmem_cell_read_variable_common",
+      "nvmem_cell_read_variable_le_u32",
+      "adreno_read_speedbin",
+      "a6xx_gpu_init",
+      "adreno_bind",
+      "component_bind_all",
+      "msm_drm_bind"
+    ],
+    "panic_captured": true
+  },
+  "exact_elf_check": {
+    "vmlinux_bytes": 424802552,
+    "vmlinux_identity_method": "Exact original receipt stat, before/after equality; no new full ELF hash",
+    "symbol": "qfprom_reg_read",
+    "elf_symbol_bytes": 112,
+    "five_code_words_matched_os": true,
+    "lr_matches_instruction_after_indirect_call": true,
+    "only_selected_symbol_bytes_read": true,
+    "original_raw_receipt": {
+      "path": "native06-offline-diagnosis-02/linux-evidence.json",
+      "bytes": 52517,
+      "sha256": "29ff42f205134b0744173e161b043ab907664ee8ba811caa1993a3a51b620d9e"
+    },
+    "supplement": {
+      "path": "native06-offline-diagnosis-03/source-supplement.json",
+      "bytes": 8289,
+      "sha256": "46b3b435cdab7bb7716f274ddd8abb92e1bba8e17452a9321bacea0d9bc8bdc4"
+    }
+  },
+  "exact_sources": [
+    {
+      "path": "drivers/nvmem/qfprom.c",
+      "bytes": 13703,
+      "sha256": "92139821747a4eed40c38bd4573921667cf860a5fa7834e541a795126b900b58"
+    },
+    {
+      "path": "drivers/nvmem/core.c",
+      "bytes": 52366,
+      "sha256": "6143bf2f23ef5f27b3fda42acb0c5219c68592e17442e53f09144725797c5676"
+    },
+    {
+      "path": "drivers/gpu/drm/msm/adreno/adreno_gpu.c",
+      "bytes": 29644,
+      "sha256": "9e6d5789545d381a25f708085d0c3f5b36c0a5c841b708c42332738d30400295"
+    },
+    {
+      "path": "drivers/gpu/drm/msm/adreno/a6xx_gpu.c",
+      "bytes": 69935,
+      "sha256": "3dc5791c1cb88c16381ef1ca9bef42108fadc64a3a684aec2a6f9b4349bd1b45"
+    }
+  ],
+  "source_dt_intended_access": {
+    "provider": "/soc@0/efuse@784000",
+    "resource_base": "0x00784000",
+    "resource_size": "0x8ff",
+    "cell": "gpu-speed-bin@19b",
+    "cell_reg_offset": "0x19b",
+    "cell_reg_bytes": 1,
+    "original_bits": [
+      5,
+      3
+    ],
+    "gpu_cell_phandle": "0x7d",
+    "gpu": "/soc@0/gpu@3d00000",
+    "cell_name": "speed_bin",
+    "fixed_offset": "0x198",
+    "fixed_bits": [
+      29,
+      3
+    ],
+    "stride_bytes": 4,
+    "word_size_bytes": 4,
+    "nvmem_bytes_after_fixup": 4,
+    "raw_read_len_bytes": 4,
+    "intended_first_address": "0x00784198",
+    "intended_last_address": "0x0078419b",
+    "physical_attribution_kind": "source_and_DTB_intended_resource_arithmetic",
+    "runtime_gva_to_gpa_performed": false,
+    "runtime_far_observed": false
+  },
+  "old_qemu_limit": {
+    "word_mode_enabled_in_native06": false,
+    "default_qfprom_mapping_present": false,
+    "legacy_speed_success_address": "0x0078419b",
+    "legacy_speed_success_size_bytes": 1,
+    "legacy_model_implements_mainline_word": false
+  },
+  "conclusions": {
+    "actual_faulting_32bit_load_proven": true,
+    "source_dt_contract_requests_aligned_word": true,
+    "complete_physical_word_known": false,
+    "no_implicit_zero_fill_justified": true,
+    "this_evidence_proves_future_model_or_gpu_success": false
+  },
+  "boundary": {
+    "no_new_guest_commands": true,
+    "no_live_address_translation": true,
+    "no_new_cpu_dump": true,
+    "no_old_initramfs_or_tz_read": true,
+    "no_physical_device_access": true,
+    "only_one_necessary_os_saved_operand_published": true
+  }
+}
