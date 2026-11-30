@@ -257,7 +257,7 @@ static bool dsi_powered(QcomSm8250DsiPllState *s)
 
 static bool dsi_bias_requested(QcomSm8250DsiPllState *s, unsigned bank)
 {
-    return dsi_powered(s) &&
+    return dsi_powered(s) && !s->host_reset[bank] &&
            (dsi_value(dsi_bank(s, bank), PHY_CTRL0) & 0x60) == 0x60;
 }
 
@@ -534,6 +534,40 @@ static void dsi_power_changed(QcomSm8250DsiPllState *s)
     dsi_schedule(s);
 }
 
+/*
+ * Host PHY_SW_RESET is an external reset of this bank, distinct from the
+ * post-lock PHY_SPARE4 digital-reset handshake. It invalidates qualification;
+ * retaining raw register bytes does not establish fresh programming.
+ *
+ * Only the non-migratable DSI host reference wires this input. The level is
+ * provider-owned, is not reset locally, and adds no legacy VMState bytes.
+ */
+static void dsi_host_reset(void *opaque, int index, int level)
+{
+    QcomSm8250DsiPllState *s = opaque;
+
+    assert(index >= 0 && index < DSI_PLL_BANKS);
+    if (s->host_reset[index] == !!level) {
+        return;
+    }
+    s->host_reset[index] = !!level;
+    if (!s->ready) {
+        return;
+    }
+    if (level) {
+        memset(&s->written[index * DSI_PLL_WORDS_PER_BANK], 0,
+               DSI_PLL_WORDS_PER_BANK * sizeof(s->written[0]));
+    }
+    /*
+     * Assertion cancels bias/lock timers, captures and digital readiness.
+     * Release may restart only the existing bias delay. A new complete
+     * recipe and a PHY_PLL_CTRL 0 -> 1 edge are still required for lock.
+     */
+    dsi_bias_update(s, index);
+    dsi_publish(s, true);
+    dsi_schedule(s);
+}
+
 static void dsi_power_known(void *opaque, int index, int level)
 {
     QcomSm8250DsiPllState *s = opaque;
@@ -616,8 +650,8 @@ static MemTxResult dsi_write(void *opaque, hwaddr address, uint64_t value,
     old = s->regs[base + id];
     val = value;
     s->regs[base + id] = val;
-    /* Programming while the supply is unknown/off is not qualified. */
-    s->written[base + id] = dsi_powered(s);
+    /* Programming while unpowered or held in host reset is not qualified. */
+    s->written[base + id] = dsi_powered(s) && !s->host_reset[w->bank];
     if (old != val) {
         if ((r->kind == DSI_REG_PLL && r->offset != PLL_OUTDIV) ||
             r->offset == PHY_GLBL ||
@@ -893,7 +927,9 @@ static void dsi_bank_status_get(Object *obj, Visitor *v, const char *name,
     const uint32_t *regs = dsi_bank(s, bank);
     bool values[] = {
         dsi_locked(s, bank), s->lock_deadline[bank] >= 0,
-        s->bias_settled[bank], s->reset_asserted[bank], s->digital_ready[bank],
+        s->bias_settled[bank],
+        s->host_reset[bank] || s->reset_asserted[bank],
+        s->digital_ready[bank],
         dsi_complete(s, bank), dsi_recipe(regs),
         !!(dsi_value(regs, PHY_GLBL) & 0x40),
         !!(dsi_value(regs, PHY_CFG1) & 4),
@@ -1060,7 +1096,11 @@ static void dsi_init(Object *obj)
             };
             g_autofree char *period =
                 g_strdup_printf("bank%u-captured-xo-period", b);
+            g_autofree char *host_reset =
+                g_strdup_printf("bank%u-host-reset-asserted", b);
 
+            object_property_add(obj, host_reset, "bool", dsi_u8_bool_get,
+                                NULL, NULL, &s->host_reset[b]);
             for (i = 0; i < ARRAY_SIZE(times); i++) {
                 g_autofree char *name =
                     g_strdup_printf("bank%u-%s", b, time_names[i]);
@@ -1103,6 +1143,7 @@ static void dsi_init(Object *obj)
     }
     qdev_init_gpio_in_named(dev, dsi_power_known, "power-known", 1);
     qdev_init_gpio_in_named(dev, dsi_power_on, "power-on", 1);
+    qdev_init_gpio_in_named(dev, dsi_host_reset, "host-reset", DSI_PLL_BANKS);
     s->timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, dsi_timer, s);
 }
 

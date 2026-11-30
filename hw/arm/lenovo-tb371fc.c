@@ -59,6 +59,7 @@
 #include "hw/misc/qcom-sm8250-camcc.h"
 #include "hw/misc/qcom-sm8250-dispcc.h"
 #include "hw/display/qcom-dpu-linear.h"
+#include "hw/display/qcom-sm8250-dsi-host.h"
 #include "hw/misc/qcom-sm8250-mdss-ubwc.h"
 #include "hw/misc/qcom-sm8250-mdss-rsc.h"
 #include "hw/misc/qcom-sm8250-videocc.h"
@@ -240,6 +241,7 @@ struct TB371FCMachineState {
     bool spcom_reference;
     bool spss_glink_reference;
     DeviceState *dsi_pll;
+    DeviceState *dsi_host[2];
     DeviceState *dp_pll;
     DeviceState *mdss_ubwc;
     DeviceState *mdss_rsc;
@@ -1368,6 +1370,7 @@ static void tb371fc_connect_display_power(TB371FCMachineState *s,
 {
     DeviceState *consumers[] = {
         s->dsi_pll, s->dp_pll, s->mdss_ubwc, s->mdss_rsc,
+        s->dsi_host[0], s->dsi_host[1],
 #ifdef CONFIG_PIXMAN
         s->dpu_linear,
 #endif
@@ -1614,6 +1617,58 @@ static void tb371fc_create_dsi_pll(TB371FCMachineState *s)
         /* Each PHY container has only source-bound sparse PLL/PHY leaves. */
         sysbus_mmio_map(SYS_BUS_DEVICE(pll), bank,
                        DSI_PLL_PHYSICAL_BASE + bank * DSI_PLL_BANK_STRIDE);
+    }
+}
+
+static void tb371fc_create_dsi_hosts(TB371FCMachineState *s,
+                                     DeviceState *mdss, DeviceState *dispcc)
+{
+    static const char *const inputs[] = { "iface", "byte", "pixel", "esc" };
+    static const char *const outputs[2][4] = {
+        { "disp_cc_mdss_ahb_clk", "disp_cc_mdss_byte0_clk",
+          "disp_cc_mdss_pclk0_clk", "disp_cc_mdss_esc0_clk" },
+        { "disp_cc_mdss_ahb_clk", "disp_cc_mdss_byte1_clk",
+          "disp_cc_mdss_pclk1_clk", "disp_cc_mdss_esc1_clk" },
+    };
+    static const hwaddr bases[] = { QCOM_DSI_HOST_BASE0, QCOM_DSI_HOST_BASE1 };
+
+    for (unsigned host = 0; host < ARRAY_SIZE(bases); host++) {
+        DeviceState *dev = qdev_new(TYPE_QCOM_SM8250_DSI_HOST);
+        g_autofree char *name = g_strdup_printf("dsi-host%u", host);
+        bool enabled;
+
+        s->dsi_host[host] = dev;
+        object_property_add_child(OBJECT(s), name, OBJECT(dev));
+        enabled = object_property_get_bool(OBJECT(dev), "enabled-reference",
+                                            &error_fatal);
+        if (enabled) {
+            /* SM8250 MDSS shares SID 0x820, including DSI command DMA. */
+            object_property_set_link(OBJECT(dev), "dma",
+                OBJECT(arm_smmuv2_get_dma_mr(s->apps_smmu, QCOM_DSI_HOST_SID)),
+                &error_fatal);
+        }
+        object_property_set_link(OBJECT(dev), "mdss-provider", OBJECT(mdss),
+                                  &error_fatal);
+        object_property_set_link(OBJECT(dev), "irq-parent",
+                                  OBJECT(s->mdss_ubwc), &error_fatal);
+        for (unsigned i = 0; i < ARRAY_SIZE(inputs); i++) {
+            qdev_connect_clock_in(dev, inputs[i],
+                                   qdev_get_clock_out(dispcc, outputs[host][i]));
+        }
+        if (enabled) {
+            qcom_mdss_gdsc_bind_dsi_reference(mdss, host, &error_fatal);
+        }
+        sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+        if (enabled) {
+            sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, bases[host]);
+            /* MDSS hardware bits 4/5 are aggregator input indices 1/2. */
+            sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
+                qdev_get_gpio_in_named(s->mdss_ubwc, "child-irq", host + 1));
+            qdev_connect_gpio_out_named(dev, "phy-reset", 0,
+                qdev_get_gpio_in_named(s->dsi_pll, "host-reset", host));
+        }
+        /* PHY lane readiness and a TX transport require real implementations.
+         * Do not infer either from a version read or a digital PLL clock. */
     }
 }
 
@@ -3477,6 +3532,7 @@ static void tb371fc_init(MachineState *ms)
     dispcc = tb371fc_create_dispcc(s);
     tb371fc_create_mdss_ubwc(s, mdss, dispcc);
     tb371fc_create_mdss_rsc(s, mdss, dispcc);
+    tb371fc_create_dsi_hosts(s, mdss, dispcc);
 #ifdef CONFIG_PIXMAN
     tb371fc_create_dpu_linear(s, mdss, dispcc);
 #endif

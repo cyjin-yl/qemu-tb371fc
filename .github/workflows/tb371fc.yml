@@ -46,6 +46,13 @@ jobs:
           python3 tb371fc/tests/test_extend_ufs_virtual_supplies.py
           python3 tb371fc/tests/test_replay_aop_vrm.py
           python3 tb371fc/tests/test_boot_ufs_migration_wait.py
+      - name: Check DSI host production core with sanitizers
+        env:
+          DSI_HOST_SANITIZERS: address,undefined
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dsi_host.py \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dsi-host-core.log"
       - name: Build the dedicated machine and C QTests
         run: |
           set -euo pipefail
