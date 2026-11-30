@@ -78,6 +78,27 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B tb371fc/tests/test_ktz8866_reference.py --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" --out "$RUNNER_TEMP/tb371fc-results/ktz8866" 2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ktz8866.log"
+      - name: Check PS5169 explicit handoff, terminal RX prefix and GENI DMA
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_ps5169_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ps5169" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ps5169.log"
+          python3 - "$RUNNER_TEMP/tb371fc-results/ps5169/result.json" <<'PYPS'
+          import hashlib, json, sys
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          r = json.loads(path.read_text())
+          assert r['schema'] == 'tb371fc-ps5169-reference-v1' and r['passed']
+          assert r['check_count'] == len(r['checks']) == 11 and all(c['passed'] for c in r['checks'])
+          assert not r['guest_cpu_executed'] and not r['physical_capture_used'] and not r['electrical_link_claimed']
+          assert r['fixture']['source'] == 'synthetic explicit input' and r['fixture']['revision'] == 0xbeef
+          assert len(r['cleanup']) == 5 and all(c['actually_waited_and_reaped'] and c['exit_code'] == c['expected_exit_code'] == 0 and not c['forced_terminate'] and not c['forced_kill'] for c in r['cleanup'])
+          stream = path.parent / 'ps5169-idle.mig'
+          assert stream.is_file() and stream.stat().st_size > 0
+          assert hashlib.sha256(stream.read_bytes()).hexdigest() == r['migration_sha256']
+          PYPS
       - name: Check authenticated RPMB frames and durable backend failures
         run: |
           set -euo pipefail
@@ -562,6 +583,7 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.qcow2
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.raw
             !${{ runner.temp }}/tb371fc-results/dsi-host/**/*.mig
+            !${{ runner.temp }}/tb371fc-results/ps5169/*.mig
             !${{ runner.temp }}/tb371fc-results/pm8150-rtc-time/**/*.mig
             !${{ runner.temp }}/tb371fc-results/nt36532-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/geni-i2c-native-se4/*.migration
