@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "cc",
+    "-std=c11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-I/work/dbd0-vsfs-20261130/repo/include",
+    "/work/gpu-vsfs-review-1130/portable-replay001/review.c",
+    "/work/dbd0-vsfs-20261130/repo/hw/display/qcom-adreno-raster.c",
+    "/work/dbd0-vsfs-20261130/repo/hw/display/qcom-adreno-ir3.c",
+    "-lm",
+    "-o",
+    "/work/gpu-vsfs-review-1130/portable-replay001/review"
+  ],
+  "build_exit": 0,
+  "mode": "boundaries",
+  "repo": "/work/dbd0-vsfs-20261130/repo",
+  "sources": {
+    "/work/gpu-vsfs-review-1130/portable-replay001/review.c": "9871fe7329ee5583afc2e67d080ac83c6b71a4b01f27023e0e79dec169853095",
+    "/work/dbd0-vsfs-20261130/repo/hw/display/qcom-adreno-raster.c": "57bf1f1ef1591b1f3cde3c8949407c140ade4d78c54e48daae10f32e159fec97",
+    "/work/dbd0-vsfs-20261130/repo/hw/display/qcom-adreno-ir3.c": "41b0787eecfabebd93156710ab210e7f4fdb4a2ab950150da5c7d947f16488d4"
+  },
+  "run_exit": 0
+}

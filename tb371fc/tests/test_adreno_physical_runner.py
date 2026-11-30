@@ -8,6 +8,7 @@ import io
 import json
 from pathlib import Path
 import sys
+import struct
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -45,6 +46,102 @@ class PhysicalRunnerTests(unittest.TestCase):
         self.assertEqual({x['case_id'] for x in excluded},
                          {'fractional_color', 'half_color', 'quant_base',
                           'quant_prev_ulp', 'quant_next_ulp'})
+
+    def test_verified_template_upgrade_preserves_all_physical_oracles(self):
+        historical = fixtures.HISTORICAL_TRIANGLE
+        self.assertEqual(fixtures.digest(historical.read_bytes()),
+                         fixtures.HISTORICAL_TRIANGLE_SHA256)
+        total = 0
+        for path in runner.DEFAULT_MANIFESTS:
+            old, original_manifest, old_hashes = fixtures.load_inputs(historical, path)
+            current, manifest, hashes = fixtures.load_inputs(self.base, path)
+            self.assertEqual(original_manifest, manifest)
+            self.assertIsNone(old_hashes['base_template_upgrade'])
+            self.assertEqual(hashes['original_base_fixture_sha256'],
+                             fixtures.HISTORICAL_TRIANGLE_SHA256)
+            self.assertEqual(hashes['base_fixture_sha256'],
+                             fixtures.UPGRADED_TRIANGLE_SHA256)
+            self.assertEqual(hashes['base_template_upgrade']['id'],
+                             fixtures.TRIANGLE_UPGRADE_ID)
+            for case in manifest['cases']:
+                before = fixtures.materialize_case(old, case, hashes['cases_sha256'])
+                after = fixtures.materialize_case(current, case, hashes['cases_sha256'])
+                self.assertEqual(before['physical_reference'], after['physical_reference'])
+                for field in ('pixels', 'full_render_target_hex', 'render_target_sha256',
+                              'fragments_completed', 'color_bytes_written',
+                              'shader_global_bytes_read'):
+                    self.assertEqual(before['expected'][field], after['expected'][field])
+                self.assertEqual(after['expected']['ir3_instructions'],
+                                 before['expected']['ir3_instructions'] +
+                                 after['expected']['fragments_completed'])
+                total += 1
+        self.assertEqual(total, 26)
+
+    def test_template_upgrade_rejects_changes_outside_reviewed_delta(self):
+        base = json.loads(self.base.read_text())
+        cases = runner.DEFAULT_MANIFESTS[0]
+        mutations = ('footprint', 'remove_nop', 'remove_sy', 'vertex',
+                     'viewport', 'oracle', 'annotation', 'whitespace')
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'candidate.json'
+            for mutation in mutations:
+                with self.subTest(mutation=mutation):
+                    bad = copy.deepcopy(base)
+                    if mutation == 'footprint':
+                        next(r for r in bad['registers_dword'] if r[0] == 0xa980)[1] += 0x80
+                    elif mutation in ('remove_nop', 'remove_sy'):
+                        fs = next(r for r in bad['regions'] if r['name'] == 'fs')
+                        words = [int(word, 16) for word in fs['native_ir3_words_hex']]
+                        if mutation == 'remove_nop':
+                            words.pop(3)
+                        else:
+                            words[-1] &= ~(1 << 60)
+                        raw = struct.pack('<' + str(len(words)) + 'Q', *words)
+                        raw += bytes(fs['size'] - len(raw))
+                        fs['native_ir3_words_hex'] = [f'0x{word:016x}' for word in words]
+                        fs['initial_hex'] = raw.hex()
+                        fs['initial_sha256'] = fixtures.digest(raw)
+                    elif mutation == 'vertex':
+                        region = next(r for r in bad['regions'] if r['name'] == 'vertices')
+                        raw = bytearray.fromhex(region['initial_hex'])
+                        raw[0] ^= 1
+                        region['initial_hex'] = raw.hex()
+                        region['initial_sha256'] = fixtures.digest(raw)
+                    elif mutation == 'viewport':
+                        next(r for r in bad['registers_dword'] if r[0] == 0x8011)[1] ^= 1
+                    elif mutation == 'oracle':
+                        expected = bad['expected']
+                        raw = bytearray.fromhex(expected['full_render_target_hex'])
+                        raw[136] ^= 1
+                        expected['full_render_target_hex'] = raw.hex()
+                        expected['render_target_sha256'] = fixtures.digest(raw)
+                    elif mutation == 'annotation':
+                        bad['native_schedule_correction']['full_vec4_registers'] = 7
+                    if mutation == 'whitespace':
+                        path.write_text(json.dumps(bad))
+                    else:
+                        path.write_text(json.dumps(bad, indent=2) + '\n')
+                    with self.assertRaisesRegex(ValueError, 'verified triangle template upgrade'):
+                        fixtures.load_inputs(path, cases)
+
+    def test_template_upgrade_authenticates_history_and_recorded_source(self):
+        cases = runner.DEFAULT_MANIFESTS[0]
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            history = directory / 'history.json'
+            history.write_bytes(fixtures.HISTORICAL_TRIANGLE.read_bytes() + b' ')
+            with patch.object(fixtures, 'HISTORICAL_TRIANGLE', history):
+                with self.assertRaisesRegex(ValueError, 'historical triangle fixture SHA256'):
+                    fixtures.load_inputs(self.base, cases)
+            with patch.object(fixtures, 'HISTORICAL_TRIANGLE', directory / 'missing.json'):
+                with self.assertRaisesRegex(ValueError, 'historical triangle fixture is unavailable'):
+                    fixtures.load_inputs(self.base, cases)
+            unknown = json.loads(cases.read_text())
+            unknown['qemu_fixture_sha256'] = '1' * 64
+            unknown_path = directory / 'unknown.json'
+            unknown_path.write_text(json.dumps(unknown))
+            with self.assertRaisesRegex(ValueError, 'no verified triangle template upgrade'):
+                fixtures.load_inputs(self.base, unknown_path)
 
     def test_metadata_cannot_replace_measured_bytes(self):
         base, manifest, hashes = fixtures.load_inputs(self.base, runner.DEFAULT_MANIFESTS[2])

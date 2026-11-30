@@ -82,24 +82,37 @@ instanced or converted vertex formats and varying clipping are rejected.
 Position-only clipping remains available. Textures, depth, blending, MSAA,
 UBWC, authenticated startup and display scanout remain outside this change.
 
-## Dependency ownership
+## Dependency ownership and merged-base alignment
 
-The candidate is based on published PR96 commit
-167c7be88f28438ddd0c270bd2b5ac6c1c581cdb. Its first commit carries a separately
-identified snapshot of existing register-footprint and stage-constant work
-from /work/gpu-vsfs-ir3-1130/repo and /work/dbd0-vsfs-20261130/repo. That work
-was locally uncommitted when taken. It is a dependency requiring review,
-not an assertion that it was merged or approved.
+The candidate initially used published PR96 commit
+167c7be88f28438ddd0c270bd2b5ac6c1c581cdb plus an explicitly identified local
+snapshot of the existing register-footprint and stage-constant work from
+/work/gpu-vsfs-ir3-1130/repo and /work/dbd0-vsfs-20261130/repo.
 
-The initial partial read-only snapshot is checkpoint d793b5d8. The pure BARY.F
-patch is local commit d707fd3f995509344f36374f81effcb431b0ce1d. The raster and
-joint-test changes are separate from the external dependency. The dependency
-manifest preserves exact source hashes and locations. SP and Vulkan sources
-were recompiled for ABI consistency but are byte-identical to PR96.
+PR96 subsequently published that work as
+63ae197fbc02f070bf914dab8314bfb761727c09 and merged into
+feat/tb371fc-native-adreno-execution-cf805 through
+f303d9f6643d4cdd5e7a617c1e938a26905fa029. Every functional dependency source and
+supporting test was compared against the published content. They are
+byte-identical; sp.h differs only by a trailing blank line. The raster header
+changes are comments only. Both legacy triangle fixtures are also identical.
+The prior unpublished-dependency blocker is therefore resolved.
 
-All reported tests ran against the new combination. Earlier owner build
-results were used only to locate unchanged link objects, never as acceptance
-results for this candidate.
+PR100 merges that integrated base through a normal two-parent commit. Existing
+owner files and history are retained, and the PR diff now contains the new
+BARY.F, joint fixtures and raster linkage rather than duplicate dependencies.
+No owner branch was rewritten. SP and Vulkan sources remain unchanged.
+
+The initial partial snapshot is checkpoint d793b5d8. The pure local BARY.F
+patch is d707fd3f995509344f36374f81effcb431b0ce1d, and the pure raster patch is
+59955048fe9bffefb29138cf92bff1b71cffdf9d. Their published commits and exact
+source comparison are retained in the dependency/alignment manifests.
+
+The source and ABI used by the tested QEMU binary are unchanged by alignment;
+only branch ancestry, documentation and an EOF blank line change. No extra
+runtime result is claimed for this publication-only update. All functional
+results above were executed on the same implementation, not inherited from
+an earlier owner's test qualification.
 
 ## Reproduce
 

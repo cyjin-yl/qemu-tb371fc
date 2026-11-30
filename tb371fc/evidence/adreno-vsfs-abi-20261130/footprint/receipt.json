@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cc",
+    "-std=c11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-I/work/gpu-vsfs-review-1130/base/include",
+    "/work/gpu-vsfs-review-1130/test_baseline_footprint.c",
+    "/work/gpu-vsfs-review-1130/base/hw/display/qcom-adreno-raster.c",
+    "/work/gpu-vsfs-review-1130/base/hw/display/qcom-adreno-ir3.c",
+    "-lm",
+    "-o",
+    "/work/gpu-vsfs-review-1130/test_baseline_footprint"
+  ],
+  "build_exit": 0,
+  "sources": {
+    "test_baseline_footprint.c": "1cda7fbeb92a4db36d144192b1c4bd689b3496ebd3b70ccc4f92e3d32b20a2cc",
+    "base/tb371fc/tests/test_adreno_raster.c": "294c6c4f2b673c1166c2f032a9246c9612a4dcae092b0e40afad1bb78061f881",
+    "base/hw/display/qcom-adreno-raster.c": "b86f9938783ead60f8764a9db7c512e95548ff71b0cf4481006c369ced34d644",
+    "base/hw/display/qcom-adreno-ir3.c": "aa5af5eecadf0c865ce5aa219db39b821357338aafccfbeec62292656b2db984",
+    "base/include/hw/display/qcom-adreno-raster.h": "fd88861975284f7bf1df31b52fbdfb9ac9b07551589add8c6e3fac9568834222",
+    "base/include/hw/display/qcom-adreno-ir3.h": "ab3f430a7bac35033f7aa8b3be75d09383d47d816cc997b6bd15b7feb79387b7",
+    "base/include/hw/display/qcom-adreno-sp.h": "39183e25a14e1d973840dbe2d447197fd5afe17b47c3490b4bf7f11c8189fc5b",
+    "base/tb371fc/tests/fixtures/adreno-a650-unorm8-captures.inc": "b297023fd78c3ef7aa77554b7cdefa99e1046bcceaf7a4e412829c5baa88f569"
+  },
+  "run_exit": 0,
+  "binary_sha256": "b3cb8c63c690abd540ad893493b2a21ef3a076dcca2f126e6c7e24c8b356d14d"
+}

@@ -160,4 +160,3 @@ AdrenoSPStatus adreno_sp_compute_dispatch(const AdrenoSPOps *ops, void *opaque,
 const char *adreno_sp_status_name(AdrenoSPStatus status);
 
 #endif
-

@@ -5,7 +5,7 @@
     "/work/dbd0-vsfs-20261130/repo"
   ],
   "snapshot_checkpoint": "d793b5d8",
-  "dependency_status": "Existing-owner uncommitted work, isolated here with explicit credit; not asserted merged or independently approved",
+  "dependency_status": "Resolved: historical local snapshot matched to published PR96 63ae197fbc02f070bf914dab8314bfb761727c09, merged via f303d9f6643d4cdd5e7a617c1e938a26905fa029; sp.h EOF blank line is the sole text difference.",
   "scope": "Register footprint enforcement and VS/FS stage constant loading; native joint BARY/raster changes follow as separate commits",
   "files": {
     "hw/display/qcom-adreno-ir3.c": "41b0787eecfabebd93156710ab210e7f4fdb4a2ab950150da5c7d947f16488d4",
@@ -16,5 +16,8 @@
     "tb371fc/tests/test_adreno_raster.c": "ae930932df8901df477225f5793c7b6c2a8effc2e95de86c849b1d63ae9d9bed",
     "tb371fc/tests/test_adreno_a650_raster.py": "f40ac0d51423a35591694d9a430a162b64075f7ba0d5010512892d03238cf59c",
     "tb371fc/tests/test_adreno_ir3_register_limits.c": "196f71de9aa8293bb8c9378da462c20eeb493f9cecfd4a738f45118c38c4ae10"
-  }
+  },
+  "published_dependency_commit": "63ae197fbc02f070bf914dab8314bfb761727c09",
+  "current_review_base": "f303d9f6643d4cdd5e7a617c1e938a26905fa029",
+  "owner_history_preserved": true
 }
