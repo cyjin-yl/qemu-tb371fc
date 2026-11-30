@@ -121,6 +121,79 @@ halves, shadow latching, reset priority, partial writes, pointer reads,
 unknown addresses/registers, pin/mux/VIN loss, mapped and faulting DMA,
 QUP cancellation, ordinary migration and the default-off empty bus.
 
-These component checks do not execute the Linux driver or establish
-native display success. The next native run must separately observe
-the actual panel/backlight probe ordering and subsequent DRM frontier.
+### Recorded component result
+
+The [2026-11-30 receipts](../evidence/ktz8866-20261130-91bf/README.md)
+record a complete build and **20/20 passing component checks** in 8.451301 s.
+The compiled production source is
+`739b2ec474a4300897dee7ac8018a0702a23036b`; its 70,535,848-byte binary is
+SHA256 `ddd50c108721ab7d3879cefc83a488cfc8f184f2dedcaaa470d217b511526b61`.
+The test file used for run03 was then committed as `9eb4b987` and imported
+unchanged as `ad8cd4e2`. The test-source digest was recorded after execution.
+Neither the test fix nor these receipts claim a newly compiled binary.
+
+The test includes real idle migration and migration after the pointer byte
+was acknowledged (`tx-progress=1`), followed by exactly one remaining data
+byte. Both actual QUP wrapper reset routes work when only the KTZ machine
+property enables the two engines. A startup interval that would exceed
+INT64_MAX leaves the endpoint unavailable. All five owned QEMU fixtures
+exited 0 and were actually waited for and reaped.
+
+Two earlier attempts corrected test isolation: run01 left the intentional
+SE5 fault pending in the context shared with SE11; run02 incorrectly expected
+FSR to become zero after W1C. Run03 verifies fault address 0x30000 and
+`FSR=0x402 -> 0x400`, preserving the read-only AArch64 FORMAT bit. These fixes
+change only the test. The final component result is
+[qtest.json](../evidence/ktz8866-20261130-91bf/qtest.json).
+
+### Native02: backlight and panel probe complete
+
+The same binary then ran the unchanged research7 Linux kernel, initrd,
+DTB and rootfs for 240.396559 seconds. The only added hardware profile was
+`ktz8866-reference=on`; output paths changed for the new run. The input
+digests were reused from earlier preflight, with matching file metadata
+before and after the run. Native02 did not freshly hash these input files.
+Exact arguments and input identity notes are in the
+[native receipt](../evidence/ktz8866-20261130-91bf/native-linux.json).
+
+Linux drove GPIO54 itself. Its final CTL/IO pair was `0x201` / `0x3`, which
+selects GPIO output with OE asserted and a high latch/readback. Both KTZ
+endpoints changed from HWEN low, unavailable and zero writes to ready with
+`04=00`, `05=10`, `08=7f` and latched code 128. Each endpoint recorded **6
+register writes and 12 TX bytes**, matching its GENI controller's accepted
+TX byte count. The native driver used **FIFO**; both DMA byte counts stayed
+zero. Translated DMA was validated by the separate component fixture.
+
+| Native event | Guest time |
+|---|---:|
+| Primary 5-0011 probe returned 0 | 110.485967 s |
+| Secondary 11-0011 probe returned 0 | 110.999058 s |
+| Panel ae94000.dsi.0 probe returned 0 | 113.822077 s |
+
+The backlight systemd service completed, and Linux reached multi-user
+and the serial login prompt. The observer issued no host MMIO writes,
+IRQ injections or QOM setters. It paused and quit its own VM at the
+observation deadline, received the quit acknowledgement, and reaped exit 0.
+Boot progress is established by the recorded guest milestones, separately
+from this process cleanup result.
+
+### Remaining DRM frontier
+
+Panel probe success resolves backlight acquisition and attachment to both
+DSI hosts. In the actual R7 `panel-novatek-nt36523.c`, probe calls
+`drm_panel_of_backlight()` and `devm_mipi_dsi_attach()`; the initialization
+sequence belongs to `nt36523_prepare()` and is not run by probe.
+
+The DP controller and `aux_bridge.aux_bridge.0` still deferred after the
+panel probe completed. Actual R7 `drivers/gpu/drm/msm/dp/dp_display.c`
+returns the deferred error from `devm_drm_of_get_bridge(..., 1, 0)` before
+`component_add()`. `drivers/gpu/drm/bridge/aux-bridge.c` is waiting for its
+next bridge, while `msm_drv.c` includes the enabled DP interface in the
+master component match. This is the next observed software dependency
+frontier. Kconfig and hardware-identity work on that graph are separate
+from the KTZ endpoint.
+
+Both DSI hosts ended with **zero transactions, packets and failures**.
+`phy-ready` and `transport-bound` stayed false; neither PLL bank acquired
+a complete recipe or lock. No DSI initialization, display frame, analog
+backlight current or LCD bias result is claimed by native02.
