@@ -1,0 +1,305 @@
+{
+  "schema": "tb371fc-ktz8866-reference-v1",
+  "started_utc": "2026-11-30T02:30:25.301537+00:00",
+  "passed": true,
+  "check_count": 20,
+  "elapsed_seconds": 8.451301,
+  "qemu_sha256": "ddd50c108721ab7d3879cefc83a488cfc8f184f2dedcaaa470d217b511526b61",
+  "machine": "tb371fc,ufs-enabled=off,gcc-boot-configured=off,ktz8866-reference=on",
+  "guest_cpu_executed": false,
+  "analog_display_output_claimed": false,
+  "checks": [
+    {
+      "name": "cold-hwen-low-address-nack-on-both-buses",
+      "passed": true
+    },
+    {
+      "name": "out-and-oe-and-exact-150us-gate",
+      "passed": true
+    },
+    {
+      "name": "address-ack-and-starvation-do-not-complete-byte-accurate-fifo",
+      "passed": true
+    },
+    {
+      "name": "actual-linux-three-write-sequence-and-independent-halves",
+      "passed": true
+    },
+    {
+      "name": "single-byte-read-repeated-start-combined-and-pointer-across-stop",
+      "passed": true
+    },
+    {
+      "name": "lsb-shadow-reserved-mask-auto-increment-and-partial-ack-retention",
+      "passed": true
+    },
+    {
+      "name": "software-reset-priority-defaults-and-other-chip-isolation",
+      "passed": true
+    },
+    {
+      "name": "unknown-slave-and-unimplemented-register-stay-nack",
+      "passed": true
+    },
+    {
+      "name": "shared-hwen-fall-resets-both-and-no-late-write-success",
+      "passed": true
+    },
+    {
+      "name": "mux-loss-before-rx-byte-is-reference-abort-not-data-nack",
+      "passed": true
+    },
+    {
+      "name": "vin-loss-is-per-chip-and-restoration-requires-startup-delay",
+      "passed": true
+    },
+    {
+      "after_fault_w1c": 1024,
+      "fault_address": 196608,
+      "fault_status": 1026,
+      "fault_w1c_verified": true,
+      "name": "translated-dma-and-unmapped-iova-rejection",
+      "passed": true,
+      "se": 5,
+      "sid": 1443
+    },
+    {
+      "after_fault_w1c": 1024,
+      "fault_address": 196608,
+      "fault_status": 1026,
+      "fault_w1c_verified": true,
+      "name": "translated-dma-and-unmapped-iova-rejection",
+      "passed": true,
+      "se": 11,
+      "sid": 67
+    },
+    {
+      "geni_i2c_enabled": false,
+      "name": "qup-reset-cancels-pending-transfer-without-resetting-external-chip",
+      "passed": true,
+      "se": 5
+    },
+    {
+      "geni_i2c_enabled": false,
+      "name": "qup-reset-cancels-pending-transfer-without-resetting-external-chip",
+      "passed": true,
+      "se": 11
+    },
+    {
+      "name": "save-normal-idle-state",
+      "passed": true
+    },
+    {
+      "name": "restore-idle-state-provider-pins-and-fresh-i2c-transactions",
+      "passed": true
+    },
+    {
+      "name": "restore-held-active-write-without-duplicate-byte",
+      "passed": true
+    },
+    {
+      "name": "default-off-keeps-existing-empty-bus-profile",
+      "passed": true
+    },
+    {
+      "name": "unrepresentable-startup-interval-fails-closed-without-overflow",
+      "passed": true
+    }
+  ],
+  "final_source_state": {
+    "11": {
+      "analog-output-modeled": false,
+      "backlight-enable-bit": true,
+      "brightness-lsb": 0,
+      "brightness-msb": 16,
+      "enable-register": 127,
+      "hwen-high": true,
+      "i2c-ready": true,
+      "latched-brightness-code": 128,
+      "register-writes": 8,
+      "rx-bytes": 4,
+      "sink-enable-mask": 63,
+      "software-resets": 0,
+      "tx-bytes": 20,
+      "vin-present": true
+    },
+    "5": {
+      "analog-output-modeled": false,
+      "backlight-enable-bit": true,
+      "brightness-lsb": 0,
+      "brightness-msb": 16,
+      "enable-register": 127,
+      "hwen-high": true,
+      "i2c-ready": true,
+      "latched-brightness-code": 128,
+      "register-writes": 16,
+      "rx-bytes": 7,
+      "sink-enable-mask": 63,
+      "software-resets": 1,
+      "tx-bytes": 39,
+      "vin-present": true
+    }
+  },
+  "migration": {
+    "downtime": 45,
+    "ram": {
+      "dirty-pages-rate": 0,
+      "dirty-sync-count": 2,
+      "dirty-sync-missed-zero-copy": 0,
+      "downtime-bytes": 1192589,
+      "duplicate": 131124,
+      "mbps": 420.41678873239437,
+      "multifd-bytes": 0,
+      "normal": 12,
+      "normal-bytes": 12288,
+      "page-size": 1024,
+      "pages-per-second": 0,
+      "postcopy-bytes": 0,
+      "postcopy-requests": 0,
+      "precopy-bytes": 0,
+      "remaining": 0,
+      "total": 134283264,
+      "transferred": 3731199
+    },
+    "setup-time": 3,
+    "status": "completed",
+    "total-time": 74
+  },
+  "stream_sha256": "305d1f5331d220224ad8c0f2b80ad88fb7a0fd96b590a210baefebf9abfe30d7",
+  "clock_ns": 6332500,
+  "compiled_source_commit": "739b2ec474a4300897dee7ac8018a0702a23036b",
+  "test_source_identity": {
+    "original_commit": "9eb4b987b211fb539547bbf252a548f141c7b6b0",
+    "integrated_commit": "ad8cd4e2bd7cf6c06cfb845cbbab4f86bb185c18",
+    "path": "tb371fc/tests/test_ktz8866_reference.py",
+    "sha256": "49a97ba546f638ba7587b69d0757ffac721ab23f21c7355bb4bffb94169e4050",
+    "git_blob": "a06955efe256934c8f72eeb4631ef7e055df0203",
+    "original_and_integrated_content_equal": true,
+    "identity_recorded_after_execution": true,
+    "attribution": "Run03 used the retained test file, which was then committed as 9eb4b987 and cherry-picked unchanged as ad8cd4e2; the original run report did not record a test source digest."
+  },
+  "raw_result": {
+    "path": "/work/continue-91bf/ktz-qtest-03/result.json",
+    "bytes": 18438,
+    "sha256": "1dc1aad0f3c1f143365a2579884b5230e764a78ddcb8e4986b6421f9f77c8492"
+  },
+  "cleanup": [
+    {
+      "fixture": "active-target",
+      "pid": 344646,
+      "exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "quit_acknowledged": true,
+      "forced_kill": false,
+      "forced_terminate": false,
+      "signals_to_preexisting_processes": false,
+      "unexpected_qtest_drain_lines": [],
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "fixture": "off",
+      "pid": 344658,
+      "exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "quit_acknowledged": true,
+      "forced_kill": false,
+      "forced_terminate": false,
+      "signals_to_preexisting_processes": false,
+      "unexpected_qtest_drain_lines": [],
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "fixture": "source",
+      "pid": 344614,
+      "exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "quit_acknowledged": true,
+      "forced_kill": false,
+      "forced_terminate": false,
+      "signals_to_preexisting_processes": false,
+      "unexpected_qtest_drain_lines": [],
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 373,
+          "complete_after_actual_wait": true,
+          "sha256": "f7d7b07b726fbdf3fc716a0e0aaaec81a52d51891e7c2c31a53afcdb9e4f4407"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "fixture": "target",
+      "pid": 344633,
+      "exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "quit_acknowledged": true,
+      "forced_kill": false,
+      "forced_terminate": false,
+      "signals_to_preexisting_processes": false,
+      "unexpected_qtest_drain_lines": [],
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "fixture": "time-boundary",
+      "pid": 344670,
+      "exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "quit_acknowledged": true,
+      "forced_kill": false,
+      "forced_terminate": false,
+      "signals_to_preexisting_processes": false,
+      "unexpected_qtest_drain_lines": [],
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 126,
+          "complete_after_actual_wait": true,
+          "sha256": "00da77f1bc9512347622634de1d2ea4e077d85d9bb124e1123b4da6e0a34e273"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    }
+  ],
+  "raw_log_directory": "/work/continue-91bf/ktz-qtest-03",
+  "scope": "Owned-process component tests cover FIFO, translated DMA, fault rejection, idle/active migration and reset/power boundaries. This fixture does not execute a guest CPU."
+}

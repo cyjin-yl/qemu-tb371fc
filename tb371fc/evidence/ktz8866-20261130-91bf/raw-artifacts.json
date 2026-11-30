@@ -1,0 +1,266 @@
+{
+  "schema": "tb371fc-ktz8866-raw-artifacts-v1",
+  "preservation": "All listed artifacts remain at their original runtime paths. No runtime log or binary was edited while preparing these receipts.",
+  "artifacts": [
+    {
+      "path": "/work/continue-91bf/build-ktz-result.json",
+      "bytes": 334,
+      "sha256": "6d79a2a4cfef45903243eaaea55cc9f8cbb587c90ff8a63c55c53c6b8a9110f5"
+    },
+    {
+      "path": "/work/continue-91bf/native02/result.json",
+      "bytes": 48445,
+      "sha256": "7365b4166c6f33ab35ee659eb656c52c0c115440785107d60ff5b49ed73f22cb"
+    },
+    {
+      "path": "/work/continue-91bf/native02/observe.py",
+      "bytes": 14149,
+      "sha256": "462ce01956fdc5f9d3d25dde41a97e460ce27cf6a2684fb9c93f6aca3ed28d7d"
+    },
+    {
+      "path": "/work/continue-91bf/native02/sealed-plan.json",
+      "bytes": 15408,
+      "sha256": "8263ff27f7b79d3d50fc06273ec21d6eb46b07c027ef59f625f4ced79ab51bdd"
+    },
+    {
+      "path": "/work/continue-91bf/native02/input-preflight.json",
+      "bytes": 2792,
+      "sha256": "b998e9fc70d3d099af45e0daa41f7090ae4b7e3ee0f48c2cbfca587ba24da148"
+    },
+    {
+      "path": "/work/continue-91bf/native02/docker-argv.json",
+      "bytes": 1588,
+      "sha256": "68d2df6147c9c25a401f5f0f33f7b369fe38df5bb6e9b63b0c18d85bcecebe24"
+    },
+    {
+      "path": "/work/continue-91bf/native02/prepared-checks.json",
+      "bytes": 2248,
+      "sha256": "32627f8f265b9eaa8f0fd3d5ae66f68c7bd92108cad31727be8bf0a933744b6c"
+    },
+    {
+      "path": "/work/continue-91bf/native02/runtime/serial.log",
+      "bytes": 295827,
+      "sha256": "e331b5b4c87022a8b6cce9d50c1809a801228330904ece822003786e7195a7b6"
+    },
+    {
+      "path": "/work/continue-91bf/native02/runtime/mmio.log",
+      "bytes": 365,
+      "sha256": "ec3be3cd8eecc33f984d5a174d245b8337cc05080b20e74231554ffa2505f40e"
+    },
+    {
+      "path": "/work/continue-91bf/native02/runtime/qmp.jsonl",
+      "bytes": 64540,
+      "sha256": "096f4dfbdde0e35a725e76454acf3bcec68536aada93eb23ab7fe5425db4f794"
+    },
+    {
+      "path": "/work/continue-91bf/native02/runtime/qemu.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/native02/runtime/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/active-target/child.json",
+      "bytes": 100,
+      "sha256": "b21af47c698ef2439489d98aa2f37ab375c72ce5e7c582e7b824468bf0d119ee"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/active-target/cleanup.json",
+      "bytes": 1369,
+      "sha256": "ead11d798a1cd1bd91737af6402c82a9e6690d7ff0fb045176683cf9ecfe8b95"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/active-target/command.json",
+      "bytes": 577,
+      "sha256": "34984d2ed9223d272ab76eca383c1f56fe09eea23929f68b381f8a97eabe51d5"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/active-target/protocol.jsonl",
+      "bytes": 6730,
+      "sha256": "93af370ab0e48789a9e092e5e14aa8194f6ad3333aff5a7497eb2a3ba12c0d73"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/active-target/qemu.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/active-target/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/active-target/qtest-server.log",
+      "bytes": 458,
+      "sha256": "3b618f24b98a06f8d2fe6c823da07bf72a5c1aa8fe2433762d00de789d7ff4c9"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/off/child.json",
+      "bytes": 100,
+      "sha256": "426d462e66c0f409a7da2fbe783a3b8ea1c9ddd229a736141c45b8422a923048"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/off/cleanup.json",
+      "bytes": 1375,
+      "sha256": "b3271ddb75efa93a68db2349e7e562c383d6a147322c3df1c4979a2f12b9304c"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/off/command.json",
+      "bytes": 540,
+      "sha256": "48091b0e4b25637a30c13a68b433e82295fbe49f4c96ecdbaf7e1c41ca0194ed"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/off/protocol.jsonl",
+      "bytes": 13577,
+      "sha256": "180f24012158783c2b2335f97b4fe79cdec2a0854c6b6fbe84da34734b6fd7ad"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/off/qemu.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/off/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/off/qtest-server.log",
+      "bytes": 8430,
+      "sha256": "bfd97ecd14997eed440f60f30083e81de09e01dc04c361afc5b0a7f672dd07b6"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/result.json",
+      "bytes": 18438,
+      "sha256": "1dc1aad0f3c1f143365a2579884b5230e764a78ddcb8e4986b6421f9f77c8492"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/source/child.json",
+      "bytes": 100,
+      "sha256": "d3594dbcdb659b525b557683e2b8e46ba34f7bdebd8baa10a36c75b50810862b"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/source/cleanup.json",
+      "bytes": 5756,
+      "sha256": "ceed7cd91cfdfec65c907edf0dfbd6d07e4662b9f6f85a63134cec14dae2bd71"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/source/command.json",
+      "bytes": 544,
+      "sha256": "54266f99ac5ea26b104bad40a25cc1d0705900ec42f2c9fcea2b2def9455e016"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/source/protocol.jsonl",
+      "bytes": 213384,
+      "sha256": "3d78f07c8ad5c493947fddd536b8b469387f6af32d8bd8000f16917350d62078"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/source/qemu.stderr",
+      "bytes": 373,
+      "sha256": "f7d7b07b726fbdf3fc716a0e0aaaec81a52d51891e7c2c31a53afcdb9e4f4407"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/source/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/source/qtest-server.log",
+      "bytes": 122578,
+      "sha256": "e00b5666acf5da50317e97a19ed29b09501a85f42715a746d474a23dadc44253"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/target/child.json",
+      "bytes": 100,
+      "sha256": "e23b4ec9a101d505e5199231033b5a1e0e3ee96544a3b9ed4203b106ec785091"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/target/cleanup.json",
+      "bytes": 1377,
+      "sha256": "f440d12996ac28a66bb7ff5f63ec6b9bb4dc7bf3e2cfec167d426a4fa32beb07"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/target/command.json",
+      "bytes": 570,
+      "sha256": "387a8a4fac13d485fbe85257240af5d3f3ba9da77d9b591f413dba40f825bdee"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/target/protocol.jsonl",
+      "bytes": 25261,
+      "sha256": "f670c22c2c869d2c68f91dcdc589d1f75384d6a1560b125de29475d364031ec8"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/target/qemu.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/target/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/target/qtest-server.log",
+      "bytes": 8644,
+      "sha256": "6bd13961291f4a96891a83c14b621033b83023d1ec5b90bee1150ac1ed49b1e9"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/time-boundary/child.json",
+      "bytes": 100,
+      "sha256": "80080fedad60cf85b4ef25017949ebb55e8d46af291eba9186c45fcc02dcc1d7"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/time-boundary/cleanup.json",
+      "bytes": 1378,
+      "sha256": "47be67a11a85c326d20e08698d16357a9fb619be90bdabc208ec0d55090ba233"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/time-boundary/command.json",
+      "bytes": 551,
+      "sha256": "3c3e46a704bafa24c2393268d0bed131c141c279225e59f17e7fedc44f6a4f9f"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/time-boundary/protocol.jsonl",
+      "bytes": 14503,
+      "sha256": "573ea194b37c16eeb3c3ff36e5fb3e380d11864971db1dfd6c278b484fe0db63"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/time-boundary/qemu.stderr",
+      "bytes": 126,
+      "sha256": "00da77f1bc9512347622634de1d2ea4e077d85d9bb124e1123b4da6e0a34e273"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/time-boundary/qemu.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/work/continue-91bf/ktz-qtest-03/time-boundary/qtest-server.log",
+      "bytes": 8965,
+      "sha256": "2c5b80f888ef8147228cc03aa8275f68bb5f3f717efb758e06b50dbafb7f3a07"
+    }
+  ],
+  "migration_stream_note": "The idle migration stream digest is retained in qtest.json as recorded by the test. Migration files remain in the original qtest output directory and are not copied into this source repository.",
+  "earlier_test_runs": {
+    "run01": {
+      "result": {
+        "path": "/work/continue-91bf/ktz-qtest-01/result.json",
+        "bytes": 2494,
+        "sha256": "af84d208be223bce4932a394042d97dba91790be3b20f3583533b0d7f8825c41"
+      },
+      "classification": "Test isolation error: the deliberate SE5 DMA fault left the shared CB0 fault pending, correctly blocking SE11 while HUPCF was clear."
+    },
+    "run02": {
+      "result": {
+        "path": "/work/continue-91bf/ktz-qtest-02/result.json",
+        "bytes": 2037,
+        "sha256": "4a583cc4770a443e22482597775067a73a3e74b19d71187b735b7b1abad99cc5"
+      },
+      "classification": "Test assertion error: W1C cleared the fault, but the test expected zero instead of preserving the read-only AArch64 FSR.FORMAT bit10."
+    }
+  },
+  "earlier_runs_scope": "These failures led only to test-source fixes. They are not production regressions or failed native observations; run03 is the final component result."
+}

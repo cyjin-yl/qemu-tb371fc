@@ -81,6 +81,10 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/dsi-host-reset" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dsi-host-reset.log"
+      - name: Check dual KTZ8866 backlight bytes, GPIO power and GENI DMA
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_ktz8866_reference.py --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" --out "$RUNNER_TEMP/tb371fc-results/ktz8866" 2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ktz8866.log"
       - name: Check authenticated RPMB frames and durable backend failures
         run: |
           set -euo pipefail
