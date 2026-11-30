@@ -1752,7 +1752,8 @@ static void tb371fc_create_dsi_hosts(TB371FCMachineState *s, DeviceState *dispcc
             sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0,
                 QCOM_DSI_HOST_BASE + bank * QCOM_DSI_HOST_STRIDE);
             sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
-                qdev_get_gpio_in_named(s->mdss_ubwc, "child-irq", 4 + bank));
+                /* UBWC GPIO indices {0,1,2,3} map to MDSS bits {0,4,5,12}. */
+                qdev_get_gpio_in_named(s->mdss_ubwc, "child-irq", 1 + bank));
             qdev_connect_gpio_out_named(dev, "phy-reset", 0,
                 qdev_get_gpio_in_named(s->dsi_pll, "phy-reset", bank));
             qdev_connect_gpio_out_named(s->dsi_pll, "phy-ready", bank,
