@@ -148,6 +148,7 @@ modules += { 'hw-display': hw_display_modules }
 
 system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-adreno-ir3.c'))
 system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-sm8250-dsi-host-core.c', 'qcom-sm8250-dsi-host.c'))
+system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-sm8250-dp-host-core.c', 'qcom-sm8250-dp-host.c'))
 system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-adreno-sp.c'))
 system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-adreno-vulkan.c'))
 system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-adreno-raster.c', 'qcom-dpu-sspp.c'))
