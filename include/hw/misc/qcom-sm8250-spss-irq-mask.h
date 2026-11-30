@@ -11,7 +11,7 @@ OBJECT_DECLARE_SIMPLE_TYPE(QcomSm8250SpssIrqMaskState,
 
 /*
  * Exact source-consumed RMB leaves. The mask remains region 0 and keeps its
- * original write-only contract. Other regions exist only with mailbox-reference.
+ * original write-only contract. Other RMB regions require mailbox-reference.
  */
 #define QCOM_SPSS_RMB_WORDS 9
 #define QCOM_SPSS_RMB_SP2SOC_BITS UINT32_C(0x03000000)
@@ -30,5 +30,16 @@ enum {
 };
 
 hwaddr qcom_sm8250_spss_rmb_base(unsigned index);
+
+/* Separate opt-in GLINK advertisement and outbound notification leaves. */
+#define QCOM_SPSS_GLINK_REGISTERS 3
+enum {
+    QCOM_SPSS_GLINK_ADDRESS,
+    QCOM_SPSS_GLINK_SIZE,
+    QCOM_SPSS_GLINK_SEND,
+};
+
+hwaddr qcom_sm8250_spss_glink_base(unsigned index);
+unsigned qcom_sm8250_spss_glink_region(DeviceState *dev, unsigned index);
 
 #endif
