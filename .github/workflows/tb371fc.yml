@@ -142,6 +142,13 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/dsi-host" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dsi-host.log"
+      - name: Check legacy-global and strict-machine DSI software-reset policies
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dsi_host_legacy_reset.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/dsi-host-legacy-reset" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dsi-host-legacy-reset.log"
       - name: Check DPU CTL latches, parallel source rectangles and dual mixers
         run: |
           set -euo pipefail
