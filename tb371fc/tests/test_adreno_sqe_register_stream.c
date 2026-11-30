@@ -1,0 +1,239 @@
+/* SPDX-License-Identifier: MIT */
+/* Native AFUC instructions distinguish direct, fixed-port and front-end writes. */
+#include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include "hw/arm/qcom-adreno-sqe.h"
+
+typedef struct Fixture {
+    uint32_t code[128], addresses[16], values[16], read_addresses[16];
+    unsigned words, direct, frontend, read_attempts, publications;
+    int deny_frontend_at, deny_read_at;
+} Fixture;
+
+static int instruction(void *opaque, uint64_t address, uint32_t *value)
+{
+    Fixture *f = opaque;
+    if (address < 0x1000 || address >= 0x1000 + f->words * 4) {
+        return -1;
+    }
+    *value = f->code[(address - 0x1000) / 4];
+    return 0;
+}
+
+static int input(void *opaque, bool peek, uint32_t *value)
+{
+    (void)opaque; (void)peek; (void)value;
+    return 0;
+}
+
+static int direct_write(void *opaque, uint32_t reg, uint32_t value)
+{
+    Fixture *f = opaque;
+    assert(f->direct < 16);
+    f->addresses[f->direct] = reg;
+    f->values[f->direct++] = value;
+    return 0;
+}
+
+static int frontend_write(void *opaque, uint32_t reg, uint32_t value)
+{
+    Fixture *f = opaque;
+    if ((int)f->frontend == f->deny_frontend_at) {
+        return -1;
+    }
+    assert(f->frontend < 16);
+    f->addresses[f->frontend] = reg;
+    f->values[f->frontend++] = value;
+    return 0;
+}
+
+static int register_read(void *opaque, uint32_t reg, uint32_t *value)
+{
+    Fixture *f = opaque;
+    unsigned at = f->read_attempts++;
+    assert(at < 16);
+    f->read_addresses[at] = reg;
+    if ((int)at == f->deny_read_at) {
+        return -1;
+    }
+    *value = 0x65000000u | at;
+    return 0;
+}
+
+static int publish(void *opaque, uint32_t value)
+{
+    Fixture *f = opaque;
+    if (value != 0x30 || f->frontend != 3) {
+        return -1;
+    }
+    f->publications++;
+    return 0;
+}
+
+static const QcomAdrenoSqeOps ops = {
+    .instr_read32 = instruction,
+    .gpu_read32 = register_read,
+    .gpu_write32 = direct_write,
+    .gpu_frontend_write32 = frontend_write,
+    .gpu_draw_control32 = publish,
+    .fifo_read32 = input,
+};
+
+static void initialize(Fixture *f)
+{
+    memset(f, 0, sizeof(*f));
+    f->deny_frontend_at = -1;
+    f->deny_read_at = -1;
+}
+
+static void control(Fixture *f, unsigned reg, uint32_t value)
+{
+    f->code[f->words++] = 0x8a020000u | (value >> 16);
+    f->code[f->words++] = 0x30420000u | (value & 0xffff);
+    f->code[f->words++] = 0xa8020000u | reg;
+}
+
+static QcomAdrenoSqe *execute(Fixture *f, const QcomAdrenoSqeOps *callbacks,
+                              QcomAdrenoSqeResult expected)
+{
+    f->code[f->words++] = 0xd8000000; /* waitin */
+    f->code[f->words++] = 0x981f0806; /* mov $01, $data */
+    QcomAdrenoSqe *s = qcom_adreno_sqe_new(callbacks, f);
+    assert(s);
+    qcom_adreno_sqe_start(s, 0x1000);
+    QcomAdrenoSqeResult got = qcom_adreno_sqe_run(s, 1000);
+    if (got != expected) {
+        fprintf(stderr, "result %d wanted %d PC=%x: %s\n", got, expected,
+                qcom_adreno_sqe_pc(s), qcom_adreno_sqe_fault(s));
+        assert(got == expected);
+    }
+    return s;
+}
+
+static void direct_and_fixed_ports(void)
+{
+    Fixture f;
+    for (unsigned fixed = 0; fixed < 2; fixed++) {
+        initialize(&f);
+        uint32_t address = 0x90f | (fixed ? 0x100000 : 0);
+        control(&f, 0x24, address);
+        for (unsigned n = 0; n < 3; n++) {
+            control(&f, 0x25, 0xa6500000u | n);
+        }
+        QcomAdrenoSqe *s = execute(&f, &ops, QCOM_ADRENO_SQE_WAIT_INPUT);
+        assert(f.direct == 3 && f.frontend == 0 && f.publications == 0);
+        for (unsigned n = 0; n < 3; n++) {
+            assert(f.addresses[n] == 0x90f + (fixed ? 0 : n));
+            assert(f.values[n] == (0xa6500000u | n));
+        }
+        assert(qcom_adreno_sqe_control(s, 0x24) == address + (fixed ? 0 : 3));
+        qcom_adreno_sqe_free(s);
+    }
+    initialize(&f);
+    control(&f, 0x24, 0x2a008); /* Keep the actual CP SMMU context aperture. */
+    control(&f, 0x25, 0x11223344);
+    QcomAdrenoSqe *s = execute(&f, &ops, QCOM_ADRENO_SQE_WAIT_INPUT);
+    assert(f.addresses[0] == 0x2a008 && f.direct == 1);
+    qcom_adreno_sqe_free(s);
+    puts("direct/fixed writes and 18-bit CP aperture preservation passed");
+}
+
+static void fixed_reads(void)
+{
+    Fixture f;
+    for (unsigned deny = 0; deny < 2; deny++) {
+        initialize(&f);
+        f.deny_read_at = deny ? 1 : -1;
+        control(&f, 0x26, 3);
+        control(&f, 0x27, 0x10090f);
+        for (unsigned n = 0; n < 3; n++) {
+            f.code[f.words++] = 0x981e0006 | ((3 + n) << 11);
+        }
+        QcomAdrenoSqe *s = execute(&f, &ops, deny ? QCOM_ADRENO_SQE_FAULT :
+                                                        QCOM_ADRENO_SQE_WAIT_INPUT);
+        assert(f.read_attempts == (deny ? 2 : 3));
+        for (unsigned n = 0; n < f.read_attempts; n++) {
+            assert(f.read_addresses[n] == 0x90f);
+        }
+        assert(qcom_adreno_sqe_control(s, 0x27) == 0x10090f);
+        assert(qcom_adreno_sqe_control(s, 0x26) == (deny ? 2 : 0));
+        assert(qcom_adreno_sqe_gpr(s, 3) == 0x65000000);
+        assert(qcom_adreno_sqe_gpr(s, 4) == (deny ? 0 : 0x65000001));
+        assert(qcom_adreno_sqe_gpr(s, 5) == (deny ? 0 : 0x65000002));
+        qcom_adreno_sqe_free(s);
+    }
+    puts("fixed-port reads and failed-read prefix preservation passed");
+}
+
+static void frontend_and_failure(void)
+{
+    Fixture f;
+    const uint32_t data[] = {0x4084, 1, 3};
+    for (unsigned deny = 0; deny < 2; deny++) {
+        initialize(&f);
+        f.deny_frontend_at = deny ? 1 : -1;
+        control(&f, 0x24, 0x309e0b);
+        for (unsigned n = 0; n < 3; n++) {
+            control(&f, 0x25, data[n]);
+        }
+        control(&f, 0x5c, 0x30);
+        QcomAdrenoSqe *s = execute(&f, &ops, deny ? QCOM_ADRENO_SQE_FAULT :
+                                                        QCOM_ADRENO_SQE_WAIT_INPUT);
+        assert(f.frontend == (deny ? 1 : 3));
+        assert(f.direct == 0 && f.publications == (deny ? 0 : 1));
+        for (unsigned n = 0; n < f.frontend; n++) {
+            assert(f.addresses[n] == 0x9e0b + n && f.values[n] == data[n]);
+        }
+        assert(qcom_adreno_sqe_control(s, 0x24) == 0x309e0b + f.frontend);
+        assert(qcom_adreno_sqe_control(s, 0x25) == data[f.frontend - 1]);
+        qcom_adreno_sqe_free(s);
+    }
+    initialize(&f);
+    control(&f, 0x24, 0x309e0b);
+    control(&f, 0x25, 0x4084);
+    QcomAdrenoSqeOps missing = ops;
+    missing.gpu_frontend_write32 = NULL;
+    QcomAdrenoSqe *s = execute(&f, &missing, QCOM_ADRENO_SQE_FAULT);
+    assert(!f.direct && !f.frontend && !f.publications);
+    assert(qcom_adreno_sqe_control(s, 0x24) == 0x309e0b);
+    qcom_adreno_sqe_free(s);
+    puts("front-end transaction order, failed-prefix retention and no direct fallback passed");
+}
+
+static void unknown_modes(void)
+{
+    const uint32_t unsupported[] = {0x209e0b, 0x409e0b, 0x4090f};
+    for (unsigned n = 0; n < sizeof(unsupported) / sizeof(unsupported[0]); n++) {
+        Fixture f;
+        initialize(&f);
+        control(&f, 0x24, unsupported[n]);
+        control(&f, 0x25, 0x12345678);
+        QcomAdrenoSqe *s = execute(&f, &ops, QCOM_ADRENO_SQE_FAULT);
+        assert(!f.direct && !f.frontend && !f.publications);
+        assert(qcom_adreno_sqe_control(s, 0x24) == unsupported[n]);
+        assert(qcom_adreno_sqe_control(s, 0x25) == 0);
+        assert(strstr(qcom_adreno_sqe_fault(s), "unsupported register write descriptor"));
+        qcom_adreno_sqe_free(s);
+    }
+    Fixture f;
+    initialize(&f);
+    f.code[f.words++] = 0xb802005c; /* No invented draw-command readback. */
+    QcomAdrenoSqe *s = execute(&f, &ops, QCOM_ADRENO_SQE_FAULT);
+    assert(strstr(qcom_adreno_sqe_fault(s), "unimplemented hardware control read 0x5c"));
+    assert(qcom_adreno_sqe_gpr(s, 2) == 0 && !f.publications);
+    qcom_adreno_sqe_free(s);
+    puts("unknown modes and command readback rejected without alias writes or publication");
+}
+
+int main(void)
+{
+    direct_and_fixed_ports();
+    fixed_reads();
+    frontend_and_failure();
+    unknown_modes();
+    puts("PASS: native SQE tagged-register behavior");
+    return 0;
+}

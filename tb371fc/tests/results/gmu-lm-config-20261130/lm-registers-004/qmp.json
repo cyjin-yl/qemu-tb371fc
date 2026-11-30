@@ -1,0 +1,32 @@
+[
+  {
+    "request": {
+      "execute": "qmp_capabilities",
+      "id": 1
+    },
+    "reply": {
+      "return": {},
+      "id": 1
+    }
+  },
+  {
+    "request": {
+      "execute": "system_reset",
+      "id": 2
+    },
+    "reply": {
+      "return": {},
+      "id": 2
+    }
+  },
+  {
+    "request": {
+      "execute": "quit",
+      "id": 3
+    },
+    "reply": {
+      "return": {},
+      "id": 3
+    }
+  }
+]

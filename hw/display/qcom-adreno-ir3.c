@@ -170,8 +170,32 @@ void adreno_ir3_init(AdrenoIR3State *s, const uint32_t *constants,
     s->constants = constants;
     s->constant_dwords = constant_dwords;
     s->merged_regs = merged_regs;
+    s->full_reg_count = ADRENO_IR3_GPRS;
+    s->half_reg_count = ADRENO_IR3_GPRS;
     s->workgroup = s;
     s->workgroup_fibers = 1;
+}
+
+bool adreno_ir3_configure_registers(AdrenoIR3State *s, unsigned full_vec4,
+                                   unsigned half_vec4)
+{
+    if (!s || s->status != ADRENO_IR3_RUNNING || s->pc || s->executed ||
+        full_vec4 > ADRENO_IR3_GPRS / 4 ||
+        (!s->merged_regs && half_vec4 > ADRENO_IR3_GPRS / 4)) {
+        return false;
+    }
+    /* Mesa ir3.c collect_reg_info(): max >> 2, or half+merged max >> 3. */
+    unsigned full = full_vec4 * 4;
+    unsigned half = s->merged_regs ? full * 2 : half_vec4 * 4;
+    s->full_reg_count = full;
+    s->half_reg_count = half < ADRENO_IR3_GPRS ? half : ADRENO_IR3_GPRS;
+    return true;
+}
+
+static bool gpr_available(const AdrenoIR3State *s, unsigned reg, bool half)
+{
+    return reg < ADRENO_IR3_GPRS &&
+           reg < (half ? s->half_reg_count : s->full_reg_count);
 }
 
 bool adreno_ir3_bind_workgroup(AdrenoIR3State *fibers, size_t count,
@@ -252,6 +276,9 @@ bool adreno_ir3_reg_read(const AdrenoIR3State *s, unsigned reg,
                          bool half, uint32_t *value)
 {
     if (reg < ADRENO_IR3_GPRS) {
+        if (!gpr_available(s, reg, half)) {
+            return false;
+        }
         if (!half) {
             *value = s->r[reg];
         } else if (s->merged_regs) {
@@ -283,6 +310,9 @@ bool adreno_ir3_reg_write(AdrenoIR3State *s, unsigned reg,
                           bool half, uint32_t value)
 {
     if (reg < ADRENO_IR3_GPRS) {
+        if (!gpr_available(s, reg, half)) {
+            return false;
+        }
         if (!half) {
             s->r[reg] = value;
         } else if (s->merged_regs) {
@@ -317,7 +347,8 @@ static AdrenoIR3Status read_source(const AdrenoIR3State *s, int64_t index,
             return ADRENO_IR3_UNSUPPORTED;
         }
         if (!s->constants || index >= 2048 ||
-            (uint64_t)index >= s->constant_dwords) {
+            (uint64_t)index >= s->constant_dwords ||
+            (s->constant_valid && !s->constant_valid[index])) {
             return ADRENO_IR3_BAD_CONSTANT;
         }
         *value = s->constants[index];
@@ -624,9 +655,18 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word)
                 if (sat) {
                     z = fminf(1, fmaxf(0, z));
                 }
-                status = float_result(z, dst_half, &result);
+                /*
+                 * Cat2 conversion follows arithmetic at source precision.
+                 * In particular half -> full must round the FP16 operation
+                 * before widening, as required by Mesa ir3_cf.c and
+                 * ir3_output_conv_{src,dst}_type().
+                 */
+                status = float_result(z, half || dst_half, &result);
                 if (status != ADRENO_IR3_RUNNING) {
                     return status;
+                }
+                if (half && !dst_half && !float_widen(result, true, &result)) {
+                    return ADRENO_IR3_NUMERIC_RANGE;
                 }
             } else if (sat) {
                 return ADRENO_IR3_UNSUPPORTED;
@@ -654,8 +694,10 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word)
             case 31: result = a ^ b; break;
             case 48: result = (uint64_t)(a & 0xffffff) * (b & 0xffffff); break;
             case 49:
-                result = signed_value(a, half ? 16 : 24) *
-                         signed_value(b, half ? 16 : 24);
+                /* Half operands are zero-extended into the 24-bit inputs.
+                 * Both MUL24 variants produce a 32-bit product, even when
+                 * the sources are half. See ir3_cf.c's MUL24 exception. */
+                result = signed_value(a, 24) * signed_value(b, 24);
                 break;
             case 50: result = (uint64_t)a * b; break;
             case 51:
@@ -691,19 +733,25 @@ static AdrenoIR3Status cat2(AdrenoIR3State *s, uint64_t word)
             default: return ADRENO_IR3_UNSUPPORTED;
             }
             if (sat) {
-                unsigned out_bits = dst_half ? 16 : 32;
                 if (op == 17 || op == 19) {
-                    int64_t low = -(INT64_C(1) << (out_bits - 1));
-                    int64_t high = (INT64_C(1) << (out_bits - 1)) - 1;
+                    int64_t low = -(INT64_C(1) << (bits - 1));
+                    int64_t high = (INT64_C(1) << (bits - 1)) - 1;
                     result = signed_result < low ? low :
                              signed_result > high ? high : signed_result;
                 } else {
-                    uint64_t high = (UINT64_C(1) << out_bits) - 1;
+                    uint64_t high = (UINT64_C(1) << bits) - 1;
                     result = unsigned_result > high ? high : unsigned_result;
                 }
-            } else if (half && !dst_half &&
-                       (op == 17 || op == 19 || op == 23 || op == 25 || op == 26)) {
-                result = signed_value(result, 16);
+            }
+            if (half && !dst_half) {
+                /* Saturation precedes conversion too. All ordinary half
+                 * results are 16-bit; only MUL24 keeps its full product.
+                 * ASHR.B zero-extends the 16-bit bit pattern, unlike ADD.S. */
+                if (op == 17 || op == 19 || op == 23 || op == 25 || op == 26) {
+                    result = signed_value(result, 16);
+                } else if (op != 48 && op != 49) {
+                    result &= UINT16_MAX;
+                }
             }
             result &= width_mask(dst_half);
         }
@@ -940,7 +988,7 @@ static AdrenoIR3Status cat6_global(AdrenoIR3State *s, uint64_t word)
             for (size_t j = 0; j < component_bytes; j++) {
                 data[i * component_bytes + j] = value >> (j * 8);
             }
-        } else if (data_reg + i >= ADRENO_IR3_GPRS) {
+        } else if (!gpr_available(s, data_reg + i, type_half(type))) {
             return ADRENO_IR3_BAD_REGISTER;
         }
     }

@@ -1,0 +1,65 @@
+{
+  "compile_argv": [
+    "cc",
+    "-std=c11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-I/work/gpu-vsfs-review-1130/base/include",
+    "/work/gpu-vsfs-review-1130/schedule-fix/tb371fc/tests/test_adreno_raster.c",
+    "/work/gpu-vsfs-review-1130/base/hw/display/qcom-adreno-raster.c",
+    "/work/gpu-vsfs-review-1130/base/hw/display/qcom-adreno-ir3.c",
+    "-lm",
+    "-o",
+    "/work/gpu-vsfs-review-1130/schedule-fix/test_adreno_raster"
+  ],
+  "build_exit": 0,
+  "disasm_argv": [
+    "/work/adreno-native-cf805-20261129/afuc-tools/out/src/freedreno/isa/ir3-disasm",
+    "-c",
+    "0x06050002",
+    "/work/gpu-vsfs-review-1130/schedule-fix/fs-scheduled.bin"
+  ],
+  "fs_sha256": "1f83dba6ff9ef8d742e36f658ed3544e4a6b7f5eb0a1ed20fbe9852069d31cae",
+  "run_exit": 0,
+  "test_sha256": "26d0eae241600f837dcc89719b405a28667f8810be9c9c7f5d18f8370445b120",
+  "derivation_argv": [
+    "python3",
+    "/work/gpu-vsfs-review-1130/schedule-fix/apply_triangle_schedule.py",
+    "--input",
+    "/work/dbd0-gpu-20261130/repo/tb371fc/tests/fixtures/adreno-a650-triangle.json",
+    "--out",
+    "/work/gpu-vsfs-review-1130/schedule-fix/tb371fc/tests/fixtures/adreno-a650-triangle.json"
+  ],
+  "derivation_exit": 0,
+  "artifacts": {
+    "apply_triangle_schedule.py": {
+      "bytes": 4014,
+      "sha256": "fd01441b22d4777433d9dcd706682d7b49834fee3086f807476dae7a97bca748"
+    },
+    "tb371fc/tests/fixtures/adreno-a650-triangle.json": {
+      "bytes": 11992,
+      "sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c"
+    },
+    "tb371fc/tests/test_adreno_raster.c": {
+      "bytes": 18845,
+      "sha256": "26d0eae241600f837dcc89719b405a28667f8810be9c9c7f5d18f8370445b120"
+    },
+    "triangle-schedule.patch": {
+      "bytes": 5267,
+      "sha256": "dbc99e904d32138769c7a27ca9a148436dfa36a3e65c2f739f7ec7d825ca3afd"
+    },
+    "fs-scheduled.bin": {
+      "bytes": 128,
+      "sha256": "1f83dba6ff9ef8d742e36f658ed3544e4a6b7f5eb0a1ed20fbe9852069d31cae"
+    },
+    "fs-scheduled.asm": {
+      "bytes": 526,
+      "sha256": "eef9f5c9697e0eb17b770643056b6de89538746c6e031cbb21c3e5de034459cf"
+    },
+    "run2.log": {
+      "bytes": 148,
+      "sha256": "369617f803d05572841156f4824e92e888c12ba84d17ff72dd870faba64aebac"
+    }
+  }
+}

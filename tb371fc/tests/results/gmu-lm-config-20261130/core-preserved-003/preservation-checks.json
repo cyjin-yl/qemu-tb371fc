@@ -1,0 +1,28 @@
+{
+  "passed": true,
+  "checks": {
+    "configuration_preservation_verified": true,
+    "firmware_only_initializes_zero_third_word": true,
+    "same_power_status_frontier": true,
+    "seven_acknowledged_prior_messages": true,
+    "core_fw_start_remains_unacknowledged": true,
+    "no_runner_error": true
+  },
+  "expected_words": [
+    "0x2468ace0",
+    "0x10293846",
+    "0x0",
+    "0xdeadbeef",
+    "0x1234567",
+    "0x89abcdef"
+  ],
+  "observed_words": [
+    "0x2468ace0",
+    "0x10293846",
+    "0x0",
+    "0xdeadbeef",
+    "0x1234567",
+    "0x89abcdef"
+  ],
+  "scope": "original firmware configuration-preservation branch only; CORE_FW_START still faults"
+}

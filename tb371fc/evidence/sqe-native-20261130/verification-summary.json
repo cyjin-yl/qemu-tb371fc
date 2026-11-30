@@ -1,0 +1,199 @@
+{
+  "scope": "Native A650 original CP_DRAW handler with diagnostic bootstrap; secure startup is not completed",
+  "binary": "/work/sqe-draw-1130/qemu-native003",
+  "binary_sha256": "f445655d64e17d2f2896a433a9a2fb278961d7c627b4f6c45058acbd5eca7603",
+  "firmware_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+  "source_sha256": {
+    "hw/arm/qcom-adreno-sqe.c": "2b41e133fc0b2467c53c75ee3126cf2a1f5e2518fec323a1dba266f913c9e815",
+    "hw/arm/qcom-adreno-a650.c": "3e76eddb6d5a06b33adeba6c17a7eaf62bbc5810ca3d4067b539efb0d4a1beab",
+    "include/hw/arm/qcom-adreno-sqe.h": "9238c7635f48a321486038eaf09f64b4a2356d4ee907270305aa8e598a9f528f"
+  },
+  "build_steps": [
+    {
+      "step": 0,
+      "returncode": 0,
+      "seconds": 1.8920878160279244
+    },
+    {
+      "step": 1,
+      "returncode": 0,
+      "seconds": 0.11886529199546203
+    },
+    {
+      "step": 2,
+      "returncode": 0,
+      "seconds": 0.6280108240316622
+    },
+    {
+      "step": 3,
+      "returncode": 0,
+      "seconds": 0.0012755990028381348
+    },
+    {
+      "step": 4,
+      "returncode": 0,
+      "seconds": 11.772385305026546
+    },
+    {
+      "step": 5,
+      "returncode": 0,
+      "seconds": 5.611381298978813
+    },
+    {
+      "step": 6,
+      "returncode": 0,
+      "seconds": 67.91343119903468
+    },
+    {
+      "step": 7,
+      "returncode": 0,
+      "seconds": 4.686079311009962
+    },
+    {
+      "step": 8,
+      "returncode": 0,
+      "seconds": 0.9162021980155259
+    },
+    {
+      "step": 9,
+      "returncode": 0,
+      "seconds": 6.098282582999673
+    }
+  ],
+  "cases": {
+    "original_double_readwrite": {
+      "result_file": "/work/sqe-draw-1130/native003-original-double/readwrite/result.json",
+      "passed": true,
+      "observed": {
+        "counters": {
+          "firmware-steps": 223,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 2,
+          "raster-fragments": 8,
+          "raster-instructions": 52,
+          "raster-color-bytes": 32,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 2,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 2,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 8,
+        "shadow_rptr": 8
+      },
+      "render_target_sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508",
+      "bootstrap_initialized_control": {}
+    },
+    "original_double_readonly": {
+      "result_file": "/work/sqe-draw-1130/native003-original-double/readonly/result.json",
+      "passed": true,
+      "observed": {
+        "counters": {
+          "firmware-steps": 86,
+          "firmware-pc": 635,
+          "firmware-instruction": 712966399,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 11,
+          "raster-color-bytes": 0,
+          "raster-faults": 1,
+          "dma-faults": 1,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 3,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 32,
+        "rbbm_interrupt": 512,
+        "rbbm_busy": 8388612,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "render_target_sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827",
+      "bootstrap_initialized_control": {}
+    },
+    "original_double_label_tracking": {
+      "result_file": "/work/sqe-draw-1130/native003-original-label/readwrite/result.json",
+      "passed": true,
+      "observed": {
+        "counters": {
+          "firmware-steps": 268,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 2,
+          "raster-fragments": 8,
+          "raster-instructions": 52,
+          "raster-color-bytes": 32,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 2,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 2,
+          "frontend-draw-words": 0,
+          "context-rollovers": 1,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 8,
+        "shadow_rptr": 8
+      },
+      "render_target_sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508",
+      "bootstrap_initialized_control": {
+        "0x16b": "0x00000001"
+      }
+    },
+    "frontend_device_cases": {
+      "result_file": "/work/sqe-draw-1130/native003-frontend/result.json",
+      "passed": true,
+      "cases": [
+        {
+          "name": "fixed-port-preserves-neighbours",
+          "passed": true
+        },
+        {
+          "name": "published-draw-awaits-execution",
+          "passed": true
+        },
+        {
+          "name": "out-of-order-triplet",
+          "passed": true
+        },
+        {
+          "name": "partial-draw-cannot-publish",
+          "passed": true
+        },
+        {
+          "name": "unpublished-draw-cannot-execute",
+          "passed": true
+        },
+        {
+          "name": "unknown-mode-does-not-alias",
+          "passed": true
+        },
+        {
+          "name": "skipped-sequence-batches",
+          "passed": true
+        },
+        {
+          "name": "unsupported-preempt-reset",
+          "passed": true
+        }
+      ]
+    }
+  },
+  "standalone_logs": [
+    "/work/sqe-draw-1130/native003-step1.log",
+    "/work/sqe-draw-1130/native003-step3.log"
+  ]
+}

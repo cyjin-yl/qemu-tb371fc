@@ -1,0 +1,48 @@
+[1/26] PASS baseline: geometry_fixed_orange; differing pixels=0
+[2/26] PASS clockwise: geometry_fixed_orange; differing pixels=0
+[3/26] PASS translated: geometry_fixed_orange; differing pixels=0
+[4/26] PASS window_boundary: geometry_fixed_orange; differing pixels=0
+[5/26] PASS fractional_geometry: geometry_fixed_orange; differing pixels=0
+[6/26] PASS fractional_color: color_precision_diagnostic; differing pixels=0
+[7/26] PASS diag_desc_0_ccw: geometry_fixed_orange; differing pixels=0
+[8/26] PASS diag_desc_0_cw: geometry_fixed_orange; differing pixels=0
+[9/26] PASS diag_desc_1_ccw: geometry_fixed_orange; differing pixels=0
+[10/26] PASS diag_desc_1_cw: geometry_fixed_orange; differing pixels=0
+[11/26] PASS diag_asc_0_ccw: geometry_fixed_orange; differing pixels=0
+[12/26] PASS diag_asc_0_cw: geometry_fixed_orange; differing pixels=0
+[13/26] PASS diag_asc_1_ccw: geometry_fixed_orange; differing pixels=0
+[14/26] PASS diag_asc_1_cw: geometry_fixed_orange; differing pixels=0
+[15/26] PASS horizontal_0_ccw: geometry_fixed_orange; differing pixels=0
+[16/26] PASS horizontal_0_cw: geometry_fixed_orange; differing pixels=0
+[17/26] PASS horizontal_1_ccw: geometry_fixed_orange; differing pixels=0
+[18/26] PASS horizontal_1_cw: geometry_fixed_orange; differing pixels=0
+[19/26] PASS vertical_0_ccw: geometry_fixed_orange; differing pixels=0
+[20/26] PASS vertical_0_cw: geometry_fixed_orange; differing pixels=0
+[21/26] PASS vertical_1_ccw: geometry_fixed_orange; differing pixels=0
+[22/26] PASS vertical_1_cw: geometry_fixed_orange; differing pixels=0
+[23/26] PASS half_color: color_precision_diagnostic; differing pixels=0
+[24/26] PASS quant_base: color_precision_diagnostic; differing pixels=0
+[25/26] PASS quant_prev_ulp: color_precision_diagnostic; differing pixels=0
+[26/26] PASS quant_next_ulp: color_precision_diagnostic; differing pixels=0
+{
+  "passed": true,
+  "counts": {
+    "selected": 26,
+    "excluded": 0,
+    "geometry": 21,
+    "color_diagnostics": 5,
+    "completed": 26,
+    "passed": 26,
+    "failed": 0,
+    "timed_out": 0
+  },
+  "manifest_errors": 0,
+  "summary": "/work/gc1130-new26/summary.json",
+  "scope": {
+    "native": "authored AFUC -> hand-authored native VS/FS IR3 -> SMMU color writes",
+    "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+    "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+    "color": "GLSL ES 1.00 gl_FragColor is mediump; native fixture exports f32; compiled physical IR3 was not captured",
+    "limits": "no original CP_DRAW/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance"
+  }
+}

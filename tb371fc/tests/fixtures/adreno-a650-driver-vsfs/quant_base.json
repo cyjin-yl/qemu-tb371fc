@@ -1,0 +1,732 @@
+{
+  "schema": "a650-native-raster-fixture-v1",
+  "case_id": "quant_base",
+  "register_address_unit": "DWORD register index; MMIO byte offset = index * 4",
+  "source_extraction": "bounded Mesa pgmdump2-based descriptors; original native code retained",
+  "capture_provenance": {
+    "program_sha256": "e66fd7b261cb4468bd8ed1c4e6ccab038c62acb026118d2d17736428c90c2e1b",
+    "physical_capture_sha256": "7c4e05918711fea411375ec4ccb4aa15645d055a5bcfe55ac5fc48bca3a75e1f",
+    "physical_case_index": 2,
+    "physical_case_id": "quant_base",
+    "captured_uniform_words": [
+      "3e99999a",
+      "3f333333",
+      "3c20a0a1",
+      "3f7f7f7f"
+    ],
+    "captured_mrt0_rgba8": [
+      77,
+      179,
+      3,
+      255
+    ],
+    "vs_code_sha256": "7a889155cb7fb1d87dbd114e0bc30bbe5e18ede5bd7d244f28c19fb31f7d4eaa",
+    "fs_original_code_sha256": "275568dc5f1da46cac344d0665ad2dd885675f81f4f7eea53e3bb680ed4589f0",
+    "vs_constant_scalar_words": [
+      "0xbf800000",
+      "0x40400000",
+      "0xbf800000",
+      "0xbf800000",
+      "0xbf800000",
+      "0x40400000",
+      "0x00000000",
+      "0x3f800000"
+    ],
+    "shader_bytes_rewritten": false,
+    "register_binding_provenance": "explicit diagnostic configuration; original MMIO setup unavailable",
+    "merged_registers": false,
+    "mrt0_selection": "diagnostic r0.xyzw; all three original FS output vectors are identical",
+    "complete_mrt_binding_decoded": false,
+    "expected_image_provenance": "exact captured MRT0 pixel repeated across analytically covered 8x8 viewport; padding preserved",
+    "physical_8x8_image_captured": false,
+    "new_hardware_run": false
+  },
+  "registers_dword": [
+    [
+      32768,
+      128
+    ],
+    [
+      32769,
+      0
+    ],
+    [
+      32772,
+      0
+    ],
+    [
+      32773,
+      0
+    ],
+    [
+      32784,
+      1082130432
+    ],
+    [
+      32785,
+      1082130432
+    ],
+    [
+      32786,
+      1082130432
+    ],
+    [
+      32787,
+      1082130432
+    ],
+    [
+      32788,
+      0
+    ],
+    [
+      32789,
+      1065353216
+    ],
+    [
+      32912,
+      0
+    ],
+    [
+      32928,
+      0
+    ],
+    [
+      32929,
+      12582912
+    ],
+    [
+      32930,
+      0
+    ],
+    [
+      32931,
+      4
+    ],
+    [
+      32932,
+      0
+    ],
+    [
+      32944,
+      0
+    ],
+    [
+      32945,
+      458759
+    ],
+    [
+      32976,
+      0
+    ],
+    [
+      32977,
+      458759
+    ],
+    [
+      33008,
+      0
+    ],
+    [
+      33009,
+      458759
+    ],
+    [
+      33024,
+      0
+    ],
+    [
+      33044,
+      0
+    ],
+    [
+      34816,
+      12582912
+    ],
+    [
+      34817,
+      0
+    ],
+    [
+      34818,
+      0
+    ],
+    [
+      34819,
+      4
+    ],
+    [
+      34820,
+      0
+    ],
+    [
+      34825,
+      0
+    ],
+    [
+      34826,
+      0
+    ],
+    [
+      34827,
+      0
+    ],
+    [
+      34828,
+      1
+    ],
+    [
+      34829,
+      15
+    ],
+    [
+      34830,
+      0
+    ],
+    [
+      34831,
+      0
+    ],
+    [
+      34832,
+      0
+    ],
+    [
+      34848,
+      2016
+    ],
+    [
+      34850,
+      48
+    ],
+    [
+      34851,
+      1
+    ],
+    [
+      34852,
+      8
+    ],
+    [
+      34853,
+      262144
+    ],
+    [
+      34854,
+      6
+    ],
+    [
+      34916,
+      0
+    ],
+    [
+      34917,
+      4294901760
+    ],
+    [
+      34929,
+      0
+    ],
+    [
+      34944,
+      0
+    ],
+    [
+      34960,
+      0
+    ],
+    [
+      34968,
+      0
+    ],
+    [
+      37121,
+      16776960
+    ],
+    [
+      37124,
+      65535
+    ],
+    [
+      37128,
+      3
+    ],
+    [
+      37633,
+      16711684
+    ],
+    [
+      37636,
+      4278255360
+    ],
+    [
+      37637,
+      0
+    ],
+    [
+      37638,
+      1
+    ],
+    [
+      37649,
+      16776960
+    ],
+    [
+      37652,
+      65535
+    ],
+    [
+      39296,
+      0
+    ],
+    [
+      39297,
+      3
+    ],
+    [
+      39680,
+      0
+    ],
+    [
+      39681,
+      4
+    ],
+    [
+      40459,
+      16516
+    ],
+    [
+      40460,
+      1
+    ],
+    [
+      40461,
+      3
+    ],
+    [
+      40476,
+      0
+    ],
+    [
+      40960,
+      0
+    ],
+    [
+      40961,
+      4244438016
+    ],
+    [
+      40966,
+      0
+    ],
+    [
+      40967,
+      0
+    ],
+    [
+      40968,
+      0
+    ],
+    [
+      40969,
+      3
+    ],
+    [
+      40974,
+      0
+    ],
+    [
+      40975,
+      0
+    ],
+    [
+      40976,
+      131072
+    ],
+    [
+      40977,
+      6
+    ],
+    [
+      40978,
+      48
+    ],
+    [
+      40979,
+      16
+    ],
+    [
+      41104,
+      3357540352
+    ],
+    [
+      41105,
+      1
+    ],
+    [
+      41168,
+      15
+    ],
+    [
+      43008,
+      130
+    ],
+    [
+      43009,
+      0
+    ],
+    [
+      43010,
+      1
+    ],
+    [
+      43011,
+      3840
+    ],
+    [
+      43027,
+      0
+    ],
+    [
+      43035,
+      0
+    ],
+    [
+      43036,
+      65536
+    ],
+    [
+      43037,
+      6
+    ],
+    [
+      43043,
+      256
+    ],
+    [
+      43044,
+      4
+    ],
+    [
+      43067,
+      0
+    ],
+    [
+      43107,
+      0
+    ],
+    [
+      43156,
+      0
+    ],
+    [
+      43392,
+      16777600
+    ],
+    [
+      43393,
+      0
+    ],
+    [
+      43394,
+      0
+    ],
+    [
+      43395,
+      69632
+    ],
+    [
+      43396,
+      6
+    ],
+    [
+      43401,
+      256
+    ],
+    [
+      43402,
+      0
+    ],
+    [
+      43403,
+      15
+    ],
+    [
+      43404,
+      4244438016
+    ],
+    [
+      43405,
+      1
+    ],
+    [
+      43406,
+      0
+    ],
+    [
+      43414,
+      48
+    ],
+    [
+      43780,
+      256
+    ],
+    [
+      43781,
+      1
+    ],
+    [
+      45824,
+      0
+    ],
+    [
+      45825,
+      4
+    ],
+    [
+      45831,
+      0
+    ],
+    [
+      46289,
+      0
+    ],
+    [
+      47104,
+      257
+    ],
+    [
+      47105,
+      0
+    ],
+    [
+      47106,
+      0
+    ],
+    [
+      47107,
+      0
+    ],
+    [
+      47488,
+      0
+    ],
+    [
+      47491,
+      4244438268
+    ],
+    [
+      47492,
+      4244438268
+    ],
+    [
+      47493,
+      4244438268
+    ],
+    [
+      47494,
+      64764
+    ],
+    [
+      47888,
+      257
+    ]
+  ],
+  "cp_prefix_packets": [
+    {
+      "opcode": 50,
+      "opcode_name": "CP_LOAD_STATE6_GEOM",
+      "payload": [
+        10502144,
+        0,
+        0,
+        3212836864,
+        1077936128,
+        3212836864,
+        3212836864,
+        3212836864,
+        1077936128,
+        0,
+        1065353216
+      ],
+      "semantic": {
+        "state_type": "ST6_CONSTANTS",
+        "state_source": "SS6_DIRECT",
+        "state_block": 8,
+        "destination_vec4": 0,
+        "vec4_units": 2,
+        "constant_scalar_words": 8
+      }
+    },
+    {
+      "opcode": 52,
+      "opcode_name": "CP_LOAD_STATE6_FRAG",
+      "payload": [
+        7356416,
+        0,
+        0,
+        1050253722,
+        1060320051,
+        1008771233,
+        1065320319
+      ],
+      "semantic": {
+        "state_type": "ST6_CONSTANTS",
+        "state_source": "SS6_DIRECT",
+        "state_block": 12,
+        "destination_vec4": 0,
+        "vec4_units": 1,
+        "constant_scalar_words": 4
+      }
+    }
+  ],
+  "cp_packet": {
+    "opcode": 56,
+    "opcode_name": "CP_DRAW_INDX_OFFSET",
+    "payload": [
+      132,
+      1,
+      3
+    ],
+    "initiator_after_sqe_fixture": 16516,
+    "argument_registers_dword": [
+      40459,
+      40460,
+      40461
+    ],
+    "note": "Do not pre-trigger draw by writing argument registers. Supply original SQE handler and event sequence externally; bit14 is ORed by SQE. No CP firmware is included."
+  },
+  "regions": [
+    {
+      "name": "vs",
+      "gpu_va": 25769869312,
+      "gpu_va_hex": "0x600010000",
+      "size": 512,
+      "required_permissions": "R",
+      "initial_hex": "0000000000001520000000000002000000000000f40011200000000000050000000c000000400420030c0000016004200600000002492420000000000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "initial_sha256": "7a889155cb7fb1d87dbd114e0bc30bbe5e18ede5bd7d244f28c19fb31f7d4eaa",
+      "native_ir3_words_hex": [
+        "0x2015000000000000",
+        "0x0000020000000000",
+        "0x201100f400000000",
+        "0x0000050000000000",
+        "0x2004400000000c00",
+        "0x2004600100000c03",
+        "0x2024490200000006",
+        "0x0300000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000"
+      ],
+      "provenance": "original 512-byte driver code descriptor"
+    },
+    {
+      "name": "fs",
+      "gpu_va": 25769873408,
+      "gpu_va_hex": "0x600011000",
+      "size": 128,
+      "required_permissions": "R",
+      "initial_hex": "00000000004b242000000000044b042000000000084b04200000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "initial_sha256": "cf0420f84fd7d48b2db3edeee7b9e2b113458839149380857f3da814b60ac812",
+      "native_ir3_words_hex": [
+        "0x20244b0000000000",
+        "0x20044b0400000000",
+        "0x20044b0800000000",
+        "0x0300000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000",
+        "0x0000000000000000"
+      ],
+      "provenance": "original 32-byte driver code plus explicit 96-byte zero fetch tail"
+    },
+    {
+      "name": "render_target",
+      "gpu_va": 25770065920,
+      "gpu_va_hex": "0x600040000",
+      "size": 512,
+      "required_permissions": "W",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "initial_sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+    }
+  ],
+  "expected": {
+    "status": "ADRENO_RASTER_COMPLETE",
+    "fragments_completed": 64,
+    "ir3_instructions": 280,
+    "color_bytes_written": 256,
+    "pitch_bytes": 64,
+    "height": 8,
+    "visible_width": 8,
+    "row_padding_bytes": 32,
+    "full_render_target_hex": "4db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a54db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ff4db303ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+    "render_target_sha256": "2f0ab6d5f0274ec14af7a61d953fc69ea641d9a7953caab56f0e8b8cb9e13d29",
+    "counter_expectation_provenance": "3 original VS invocations and 64 original FS invocations; instruction slots count through END"
+  },
+  "scope": [
+    "original SQE LOAD_STATE6 and DRAW handlers, captured driver VS/FS machine instructions",
+    "MRT0 RGBA8 comparison uses saved physical bytes without a computed color oracle",
+    "explicit diagnostic bindings, not a captured full GPU command stream",
+    "no new physical-device run or secure-startup acceptance"
+  ]
+}
