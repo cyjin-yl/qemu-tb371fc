@@ -1767,6 +1767,12 @@ static void tb371fc_create_dsi_hosts(TB371FCMachineState *s,
         if (s->dsi_host_reference) {
             qdev_prop_set_bit(dev, "enabled-reference", true);
         }
+        /* Keep the historical global-only reset policy without inventing a
+         * fabric Clock. An explicit machine profile always remains strict,
+         * including when a conflicting -global requests legacy reset. */
+        qdev_prop_set_bit(dev, "legacy-sw-reset-reference",
+            !s->dsi_host_reference &&
+            object_property_get_bool(OBJECT(dev), "enabled-reference", &error_fatal));
         /* Reference stream within the MDSS SID match group, shared by both
          * command masters. The exact physical per-master SID is unmeasured. */
         object_property_set_link(OBJECT(dev), "dma",

@@ -1,0 +1,48 @@
+{
+  "serial.log": {
+    "path": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-07/runtime/serial.log",
+    "bytes": 219267,
+    "sha256": "2179abf580b7d0ee8fbacbef6b42505245ad5b726233aba4b46238434f9ff087",
+    "lines": 3160,
+    "fatal_marker_count": 0,
+    "tail": "\r\n[   14.343375] dsi1_phy_pll_out_dsiclk: Zero divisor and CLK_DIVIDER_ALLOW_ZERO not set\r\n[   14.343802] WARNING: CPU: 5 PID: 12 at drivers/clk/clk-divider.c:141 clk_divider_recalc_rate+0xdc/0x138\r\n[   14.344229] Modules linked in: dispcc_sm8250 qnoc_sm8250 icc_rpmh interconnect_qcom icc_bcm_voter qcom_rpmh_regulator\r\n[   14.345003] CPU: 5 UID: 0 PID: 12 Comm: kworker/u32:0 Tainted: G        W          6.12.114-tb371fc-research7-rpmh-clock #1\r\n[   14.345435] Tainted: [W]=WARN\r\n[   14.345576] Hardware name: Lenovo TB371FC (Linux 6.12 display and input integration) (DT)\r\n[   14.345933] Workqueue: events_unbound deferred_probe_work_func\r\n[   14.346184] pstate: 60400009 (nZCv daif +PAN -UAO -TCO -DIT -SSBS BTYPE=--)\r\n[   14.346442] pc : clk_divider_recalc_rate+0xdc/0x138\r\n[   14.346683] lr : clk_divider_recalc_rate+0xd8/0x138\r\n[   14.346931] sp : ffff80008389b420\r\n[   14.347086] x29: ffff80008389b430 x28: 0000000000000000 x27: 0000000000000008\r\n[   14.347420] x26: ffff80008389b520 x25: 0000000000000028 x24: ffff8000837a9000\r\n[   14.347802] x23: ffff8000837a9000 x22: ffff0000876c3600 x21: ffff0000838729a0\r\n[   14.348127] x20: ffff0000811fd980 x19: ffff0000876c2c00 x18: 00000000ffffffff\r\n[   14.348556] x17: 4f52455a5f574f4c x16: 4c415f5245444956 x15: 0720072007200720\r\n[   14.349061] x14: 0000000000000004 x13: ffff0001f7980000 x12: 0000000000000003\r\n[   14.349442] x11: 0000000000000003 x10: 00000000ffff7fff x9 : 1628ce0db57dd100\r\n[   14.349860] x8 : 1628ce0db57dd100 x7 : 0720072007200720 x6 : 0720072007200720\r\n[   14.350174] x5 : ffff0000800125e0 x4 : 0000000000000000 x3 : ffff80008389b150\r\n[   14.350527] x2 : 0000000000000c08 x1 : 0000000000000000 x0 : 0000000000000048\r\n[   14.350844] Call trace:\r\n[   14.350964]  clk_divider_recalc_rate+0xdc/0x138\r\n[   14.351181]  __clk_register+0x648/0xa60\r\n[   14.351351]  clk_hw_register+0x40/0x60\r\n[   14.351552]  __clk_hw_register_divider+0x120/0x198\r\n[   14.351809]  __devm_clk_hw_register_divider+0xb0/0x110\r\n[   14.352051]  dsi_pll_7nm_init+0x568/0x588\r\n[   14.352263]  dsi_phy_driver_probe+0x2f0/0x350\r\n[   14.352630]  platform_probe+0x94/0xd8\r\n[   14.352844]  really_probe+0x14c/0x400\r\n[   14.353023]  __driver_probe_device+0x134/0x1b8\r\n[   14.353212]  driver_probe_device+0x48/0x240\r\n[   14.353403]  __device_attach_driver+0x148/0x1f0\r\n[   14.353667]  bus_for_each_drv+0x100/0x160\r\n[   14.353924]  __device_attach+0x104/0x1c0\r\n[   14.354211]  device_initial_probe+0x20/0x38\r\n[   14.354481]  bus_probe_device+0xa0/0x118\r\n[   14.354731]  device_add+0x2d0/0x4b0\r\n[   14.354904]  of_platform_device_create_pdata+0xd4/0x188\r\n[   14.355176]  of_platform_bus_create+0x280/0x4c0\r\n[   14.355441]  of_platform_populate+0x98/0x148\r\n[   14.355848]  mdss_probe+0x318/0x3f8\r\n[   14.356095]  platform_probe+0x94/0xd8\r\n[   14.356401]  really_probe+0x14c/0x400\r\n[   14.356712]  __driver_probe_device+0x134/0x1b8\r\n[   14.357023]  driver_probe_device+0x48/0x240\r\n[   14.357287]  __device_attach_driver+0x148/0x1f0\r\n[   14.357615]  bus_for_each_drv+0x100/0x160\r\n[   14.359742]  __device_attach+0x104/0x1c0\r\n[   14.359975]  device_initial_probe+0x20/0x38\r\n[   14.360178]  bus_probe_device+0xa0/0x118\r\n[   14.360457]  deferred_probe_work_func+0xb4/0x118\r\n[   14.360737]  process_scheduled_works+0x20c/0x430\r\n[   14.360986]  worker_thread+0x2a8/0x3e0\r\n[   14.361185]  kthread+0x110/0x1a8\r\n[   14.361338]  ret_from_fork+0x10/0x20\r\n[   14.361500] ---[ end trace 0000000000000000 ]---\r\n[   14.363611] probe of ae96400.phy returned 0 after 42387 usecs\r\n[   14.367042] probe of ae00000.display-subsystem returned 0 after 234789 usecs\r\n[   14.387363] DSI PLL(0) lock failed, status=0x00000000\r\n[   14.387851] PLL(0) lock failed\r\n[   14.388168] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 7: -110\r\n[   14.395917] DSI PLL(0) lock failed, status=0x00000000\r\n[   14.396245] PLL(0) lock failed\r\n[   14.396676] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 8: -110\r\n[   15.183403] SELinux:  Converting 62 SID table entries...\r\n[   15.240361] SELinux:  policy capability network_peer_controls=1\r\n[   15.240776] SELinux:  policy capability open_perms=1\r\n[   15.240980] SELinux:  policy capability extended_socket_class=1\r\n[   15.241216] SELinux:  policy capability always_check_network=0\r\n[   15.241431] SELinux:  policy capability cgroup_seclabel=1\r\n[   15.241641] SELinux:  policy capability nnp_nosuid_transition=1\r\n[   15.241866] SELinux:  policy capability genfs_seclabel_symlinks=1\r\n[   15.242096] SELinux:  policy capability ioctl_skip_cloexec=0\r\n[   15.242330] SELinux:  policy capability userspace_initial_context=0\r\n[   15.401662] audit: type=1403 audit(14.799:3): auid=4294967295 ses=4294967295 lsm=selinux res=1\r\n[   15.441256] systemd[1]: Successfully loaded SELinux policy in 2.849990s.\r\n[   15.476824] systemd[1]: System time advanced to built-in epoch: Sat 2026-10-17 00:00:00 UTC\r\n[   16.467733] probe of 13-0060 returned 6 after 2338861 usecs\r\n[  213.665162] random: crng init done\r\n"
+  },
+  "mmio.log": {
+    "path": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-07/runtime/mmio.log",
+    "bytes": 170,
+    "sha256": "1068099ff15a38dd0e0e83f3f1c5e18c33b9d4c2d052243767db3a2a14e3ae90",
+    "lines": 2,
+    "text": "qcom-sm8250-gcc: GPU/NPU active-request routing retained; consumers are not modelled\nqcom-sm8250-gcc: GPU/NPU active-request routing retained; consumers are not modelled\n"
+  },
+  "qemu.stdout": {
+    "path": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-07/runtime/qemu.stdout",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lines": 0,
+    "text": ""
+  },
+  "qemu.stderr": {
+    "path": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-07/runtime/qemu.stderr",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lines": 0,
+    "text": ""
+  },
+  "qmp.jsonl": {
+    "path": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-07/runtime/qmp.jsonl",
+    "bytes": 28374,
+    "sha256": "fab96cda5ecb49f2066d868f9b8ade0519f7dbd0262ab6b333a42642a20bd527",
+    "lines": 212,
+    "commands": {
+      "qmp_capabilities": 1,
+      "query-cpus-fast": 1,
+      "query-block": 1,
+      "qom-get": 96,
+      "cont": 1,
+      "stop": 1,
+      "query-status": 1,
+      "human-monitor-command": 1,
+      "quit": 1
+    }
+  }
+}

@@ -445,8 +445,13 @@ int qcom_dsi_host_write(QcomDsiHost *s, uint32_t offset, uint32_t value,
         if (value) { start_command(s, now, ops, opaque); }
         break;
     case DSIH_RESET:
-        if (value && ((R(s, DSIH_CTRL) & 1) || !s->input.hz[DSIH_BUS] ||
-                      (R(s, DSIH_CLK_CTRL) & 0x3f) != 0x3f)) {
+        /* Preserve the pre-machine-profile global-only reset contract.
+         * This accepts a controller reset, not a fabricated bus carrier or
+         * PHY readiness. The machine profile retains both clock checks. */
+        if (value && ((R(s, DSIH_CTRL) & 1) ||
+                      (!s->legacy_sw_reset_reference &&
+                       (!s->input.hz[DSIH_BUS] ||
+                        (R(s, DSIH_CLK_CTRL) & 0x3f) != 0x3f)))) {
             reason(s, "software reset requires disabled controller and running clocks");
             return -EINVAL;
         }

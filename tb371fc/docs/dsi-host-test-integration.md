@@ -109,3 +109,29 @@ terminate/wait behavior; their success is not described as QMP-only cleanup.
 Process-priority sampling observed 55 QEMU instances at nice 10 / IO 2:7,
 with no remaining observed identity. It is not a complete event trace: the
 PLL fixture recorded 40 command instances, of which 39 were sampled.
+
+## B15 combined-production qualification
+
+The [B15 evidence](../evidence/dsi-qualification15-9811-20261130/README.md)
+binds the same four suites to production commit
+`5aed42114869f2fc63906529ad12ba9572e37ba2`, after preserving the KTZ8866
+integration and adding the explicit legacy software-reset policy. Two new
+invocations exercise that policy on B15 and the genuine B14 control; the
+seventh invocation runs the original 20-check KTZ8866 fixture. The B14 control
+fails on the intended RESET readback assertion, retains its raw failed result,
+and is accepted only by the negative-control wrapper.
+
+All seven invocations satisfied their expected verdicts in 215.230 seconds.
+The 31 fixture inputs, 45 recorded build-source hashes, build/freeze receipts
+and executables remained unchanged across the run. Sanitizer environment
+variables remained unset. The positive reset profiles each quit and reap
+normally; the old control also cleans up normally after its assertion. Host,
+GLINK and KTZ provide their existing explicit process receipts, while reset
+and PLL retain the cleanup limitations described above.
+
+Read-only process sampling observed 64 QEMU identities at nice 10 / IO 2:7.
+A separate final inspection found none of the 89 observed process identities
+remaining and no QEMU matching the exact candidate binary and private output.
+This is an observed-identity check, not a complete event trace or a claim about
+unrelated jobs. Native serial acceptance and displayed frames require separate
+observations; component success does not substitute for them.

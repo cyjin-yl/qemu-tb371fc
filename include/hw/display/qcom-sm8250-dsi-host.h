@@ -69,6 +69,8 @@ typedef enum QcomDsiHostPhase {
 typedef struct QcomDsiHost {
     uint32_t regs[QCOM_DSI_HOST_SIZE / 4];
     uint32_t hw_version;
+    /* Board-selected reset policy; command/PHY qualifications stay strict. */
+    bool legacy_sw_reset_reference;
     uint32_t irq_status, irq_enable, ack_clear;
     QcomDsiHostInputs input;
     QcomDsiHostPhase phase;

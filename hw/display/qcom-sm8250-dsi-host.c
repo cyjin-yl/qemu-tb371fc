@@ -39,6 +39,7 @@ struct QcomSm8250DsiHostState {
     uint32_t bank, reference_hw_version;
     bool enabled_reference, ready, dma_initialized, guard_registered;
     bool power_known, power_on, phy_ready;
+    bool legacy_sw_reset_reference;
 };
 
 static const char *const clock_names[] = {
@@ -188,12 +189,18 @@ static const MemoryRegionOps host_ops = {
     .impl = { .min_access_size = 1, .max_access_size = 8, .unaligned = true },
 };
 
+static void host_reset_core(QcomSm8250DsiHostState *s)
+{
+    qcom_dsi_host_reset(&s->core, s->reference_hw_version);
+    s->core.legacy_sw_reset_reference = s->legacy_sw_reset_reference;
+}
+
 static void host_reset_enter(Object *obj, ResetType type)
 {
     QcomSm8250DsiHostState *s = QCOM_SM8250_DSI_HOST(obj);
     s->ready = false;
     timer_del(s->timer);
-    qcom_dsi_host_reset(&s->core, s->reference_hw_version);
+    host_reset_core(s);
     qemu_set_irq(s->irq, 0);
     qemu_set_irq(s->phy_reset, 0);
 }
@@ -229,7 +236,7 @@ static void host_realize(DeviceState *dev, Error **errp)
                    " supports banks 0/1 and explicit 6G v2.4.0 reference only");
         return;
     }
-    qcom_dsi_host_reset(&s->core, s->reference_hw_version);
+    host_reset_core(s);
     if (!s->enabled_reference) {
         s->ready = true;
         return;
@@ -337,6 +344,8 @@ static void host_finalize(Object *obj)
 
 static const Property host_properties[] = {
     DEFINE_PROP_BOOL("enabled-reference", QcomSm8250DsiHostState, enabled_reference, false),
+    DEFINE_PROP_BOOL("legacy-sw-reset-reference", QcomSm8250DsiHostState,
+                     legacy_sw_reset_reference, false),
     DEFINE_PROP_UINT32("bank", QcomSm8250DsiHostState, bank, 0),
     DEFINE_PROP_UINT32("reference-hw-version", QcomSm8250DsiHostState,
                        reference_hw_version, QCOM_DSI_HOST_REFERENCE_VERSION),

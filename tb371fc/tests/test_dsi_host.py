@@ -45,7 +45,7 @@ if not __debug__:
 
 class HostRig(DpuRig):
     def __init__(self, args, directory, *, enabled=True, incoming=False,
-                 binary=None, probe=None, revision=0x10):
+                 binary=None, probe=None, revision=0x10, extra_globals=()):
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=False)
         self.sockets = Path(tempfile.mkdtemp(prefix='dsih-'))
@@ -72,6 +72,8 @@ class HostRig(DpuRig):
         for prop in ('qcom-mdss-gdsc.enabled-reference=on',
                      'qcom-sm8250-dispcc.enabled-reference=on',
                      'qcom-sm8250-mdss-ubwc.enabled-reference=on'):
+            command += ['-global', prop]
+        for prop in extra_globals:
             command += ['-global', prop]
         if enabled and revision != 0x10:
             command += ['-global', f'qcom-sm8250-dsi-pll.reference-phy-revision={revision}']

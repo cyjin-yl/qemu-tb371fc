@@ -1,0 +1,82 @@
+{
+  "schema": "tb371fc-native08-collection-manifest-v1",
+  "collected_epoch": 1796013680.1302907,
+  "files": {
+    "ct/result.json": {
+      "sha256": "d8ff8e555d3dbb7b10c6de49cad938ba6918685ce6dc5353004eac38eed4734b",
+      "bytes": 30520
+    },
+    "ct/launcher-result.json": {
+      "sha256": "2c2608d27f65f3958d55462461536e07faac16b3dae0d49da04a3203b37eef4f",
+      "bytes": 10524
+    },
+    "ct/launch-plan.json": {
+      "sha256": "242464ae0a3faffc3e0b5c2eea07118d2a4d62e61937d74752819b96902a5e83",
+      "bytes": 6296
+    },
+    "ct/sealed-plan.json": {
+      "sha256": "cfaac6eb966017ed37ef0d78aedc1a6ac4b41950df010ae7f6ed5999adba8a89",
+      "bytes": 21601
+    },
+    "ct/docker.stdout": {
+      "sha256": "d3a469ed110126ce4e391ec38f1687458ac21b513ffbfc4c15b48c465448939a",
+      "bytes": 4574
+    },
+    "ct/runtime/serial.log": {
+      "sha256": "4db07b2034d2796d92b4733a35fd99c0f98f3e7676c4577a21bdbfc6d66a3bec",
+      "bytes": 293215
+    },
+    "ct/runtime/qemu.stdout": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "ct/runtime/qemu.stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "ct/collection.json": {
+      "sha256": "1bd48034aeab5fc98e53d77cb630a8f590315c9ad87e5727122a48e5e1e36138",
+      "bytes": 2659
+    },
+    "host/controller.py": {
+      "sha256": "eca085de5434f4401935ccbf45440f49b185febef8d976aebaac9cab43fc9426",
+      "bytes": 3155
+    },
+    "host/manifest.json": {
+      "sha256": "6a736eff50a647aae01ecbc79a31ef689b73e5987a3fc10812a6d495be036502",
+      "bytes": 13337
+    },
+    "host/stage-release.json": {
+      "sha256": "5b6dd051e3d5fe9bea216b6cfe228a640d3761903cb7a4676bd6bb0e4d433add",
+      "bytes": 924
+    },
+    "host/stage-result.json": {
+      "sha256": "37e2a22a759e33742f7ff165310904c55ab84c33d50ffcef3b650ef7cc15441c",
+      "bytes": 5530
+    },
+    "host/launch-attempt.json": {
+      "sha256": "16d84e1ac65699c2fcac4059496d0bc9d405ddd4bb569328a14d727a0b7eb81f",
+      "bytes": 899
+    },
+    "host/tmux-launch.json": {
+      "sha256": "6b32884936a8493b9f45fe462df705dac913c5d244f8850f22d20c19e477d6ae",
+      "bytes": 2109
+    },
+    "host/host-result.json": {
+      "sha256": "62ceb194d7d79a36e285134d5cc14bff6aa86a08dbf2131e4d799a02ad25cbef",
+      "bytes": 1168
+    },
+    "host/controller.stdout": {
+      "sha256": "d5e0f03bf8da6d38a6556ce5dd756bdec0af00be1975ec3660622647e55c57a7",
+      "bytes": 4740
+    },
+    "host/tmux-final-state.json": {
+      "sha256": "9679b4dae81b448de761948a24f31561f633fb62e0027a00f0f2367f74031503",
+      "bytes": 98
+    },
+    "host/tmux-final.txt": {
+      "sha256": "7cb7fcb289b44cec84dc329d6a48cd56815b81a02567f26caceb07c29a2d61d1",
+      "bytes": 5016
+    }
+  }
+}

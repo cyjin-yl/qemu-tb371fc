@@ -1,0 +1,130 @@
+{
+  "schema": "tb371fc-native06-recorded-ap0-linux-symbolization-v1",
+  "scope": "Offline symbolization of exactly the already recorded native06 CPU0 PC and LR. No runtime queries, guest memory, stack, or firmware reads.",
+  "raw_result": {
+    "path": "r7-native67-9811/evidence/native06-reference/result.json",
+    "sha256": "650e65e6202689ebad89add08e7edf18c6ccab482267d3585e50aa5e41564f3b",
+    "field": "diagnostic.records[0]",
+    "recorded_cpu_count": 1,
+    "observer_stopped_after_el2": true
+  },
+  "serial": {
+    "path": "r7-native67-9811/evidence/native06-reference/serial.log",
+    "sha256": "da2eb0cbc4848e868306ca378132102fbe3f60e6d594ff9f9d7bb1ae7a2aec3b",
+    "evidence": [
+      {
+        "line": 56,
+        "text": "[    0.000000] CPU features: detected: Virtualization Host Extensions"
+      },
+      {
+        "line": 196,
+        "text": "[    0.285320] CPU: All CPU(s) started at EL2"
+      }
+    ]
+  },
+  "paired_identity": {
+    "path": "kernel-identity.json",
+    "sha256": "396651230b57a96d171aef3b05a80eb10f0c78319c380c3b9d56ae37b20d233a",
+    "image_sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965",
+    "vmlinux_sha256": "eb834cbdf4fd9518282d3100d1045215375ff58cc199988547a310a02ac0a0e5",
+    "system_map_sha256": "865ab4274a35095fc01ca0245bda8f2995634a10046de0546539af0038ef971b",
+    "config_sha256": "cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f",
+    "build_receipt_sha256": "3c1a915e1a14b6cbf53a127c6a67b706a112c6b35540f30eb7fb8fe12cc881d0",
+    "kernel_virtual_slide": "0x0",
+    "kaslr_enabled": false
+  },
+  "symbolizer": {
+    "container": "tb371fc-build-ssd-20261123",
+    "program": "/usr/bin/llvm-addr2line-19",
+    "arguments": [
+      "-e",
+      "/work/r7-rpmh-clock-psci-domain-cf805-01/out/vmlinux",
+      "-f",
+      "-C",
+      "-i",
+      "0xffff80008002bf48",
+      "0xffff800080e505c8"
+    ],
+    "exit_code": 0,
+    "stderr": ""
+  },
+  "cpu_index": 0,
+  "qom_path": "/machine/cpu0",
+  "pstate": "0x00000000804003c9",
+  "exception_level": 2,
+  "mode": "EL2h",
+  "addresses": [
+    {
+      "register": "PC",
+      "value": "0xffff80008002bf48",
+      "symbol": "__arm_smccc_smc",
+      "symbol_address": "0xffff80008002bf40",
+      "offset": "0x8",
+      "next_symbol_address": "0xffff80008002bf70",
+      "dwarf_file": "/work/r7-rpmh-clock-psci-domain-cf805-01/linux/arch/arm64/kernel/smccc-call.S",
+      "dwarf_line": 32
+    },
+    {
+      "register": "LR",
+      "value": "0xffff800080e505c8",
+      "symbol": "__invoke_psci_fn_smc",
+      "symbol_address": "0xffff800080e50588",
+      "offset": "0x40",
+      "next_symbol_address": "0xffff800080e50600",
+      "dwarf_file": "/work/r7-rpmh-clock-psci-domain-cf805-01/linux/drivers/firmware/psci/psci.c",
+      "dwarf_line": 0,
+      "note": "DWARF supplies no precise source line for this return address; the function range is independently confirmed by System.map. This is not a stack trace."
+    }
+  ],
+  "source_evidence": [
+    {
+      "path": "arch/arm64/kernel/smccc-call.S",
+      "public_url": "https://github.com/gregkh/linux/blob/v6.12.114/arch/arm64/kernel/smccc-call.S",
+      "public_and_paired_git_blob_sha1": "2def9d0dd3ddba0cfe484738f7d89c4770f4eb73",
+      "paired_sha256": "3b4068804287a6f675cc6d85795e3f2f03bf0ae8075b34e44624b36c51bf7421",
+      "relevant_lines": "11-34",
+      "meaning": "Public Linux SMCCC SMC wrapper."
+    },
+    {
+      "path": "drivers/firmware/psci/psci.c",
+      "public_url": "https://github.com/gregkh/linux/blob/v6.12.114/drivers/firmware/psci/psci.c",
+      "public_and_paired_git_blob_sha1": "d6701d81cf6807d82252e8655c60186552e2303f",
+      "paired_sha256": "f25469ee726532fd1e2466c9510a3976710a1f9a282e6c630b47ac672c7957c4",
+      "relevant_lines": "122-131",
+      "meaning": "Public Linux PSCI SMC conduit calls arm_smccc_smc."
+    },
+    {
+      "path": "arch/arm64/kernel/hyp-stub.S",
+      "public_url": "https://github.com/gregkh/linux/blob/v6.12.114/arch/arm64/kernel/hyp-stub.S",
+      "public_and_paired_git_blob_sha1": "65f76064c86b24db53795ea420efe56f4a21172d",
+      "paired_sha256": "6804779d2d9289c7bca38b870c5983c08cd6f30563df99cbb151f7c8b363b372",
+      "relevant_lines": "76-158 and 239-258",
+      "meaning": "finalise_el2 checks boot EL and VHE capability; the VHE path sets HCR_HOST_VHE_FLAGS and returns in EL2h."
+    },
+    {
+      "path": "arch/arm64/kernel/head.S",
+      "paired_sha256": "e2ba2ec353f0e03b0861563e07fc6a2858c903ca5ba6533b41e034d108d05508",
+      "relevant_paired_lines": "318-319",
+      "meaning": "The paired project source calls finalise_el2 unconditionally before start_kernel. This project file also contains unrelated existing framebuffer markers; it is not claimed byte-identical to the upstream whole file."
+    },
+    {
+      "path": "arch/arm64/kernel/Makefile",
+      "paired_git_blob_sha1": "37fa16b4348106d7320c0c8469bfe5f0794f79ad",
+      "paired_sha256": "4449acc5a850185ccd831881bb4b2722538d5128c5173023d76cac989848961a",
+      "relevant_lines": "35",
+      "meaning": "hyp-stub.o belongs to the normal architecture obj-y build."
+    },
+    {
+      "path": "artifacts/kernel.config",
+      "relevant_lines": "644",
+      "text": "# CONFIG_VIRTUALIZATION is not set",
+      "meaning": "KVM build selection is not evidence that the ordinary Linux kernel cannot enter the unconditional architecture VHE path. No CONFIG_ARM64_VHE entry occurs in this exact config."
+    }
+  ],
+  "conclusions": [
+    "The recorded PC and LR both belong to the paired public Linux kernel PSCI/SMCCC path.",
+    "EL2h is consistent with this kernel's VHE boot path and the already recorded VHE/EL2 serial lines; no original firmware code address or EL3 location is established.",
+    "One stopped CPU0 observation does not locate a CCF/simpledrm wait, establish a dead CPU, or identify the caller above the recorded LR.",
+    "Observer errors and the native06 no-login/no-multi-user result remain unchanged. No extra registers or addresses were requested."
+  ]
+}

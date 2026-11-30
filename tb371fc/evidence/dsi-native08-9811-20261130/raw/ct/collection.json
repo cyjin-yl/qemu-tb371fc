@@ -1,0 +1,84 @@
+{
+  "schema": "tb371fc-native08-raw-collection-v1",
+  "collected_epoch": 1796013678.1031854,
+  "source_directory": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-08",
+  "raw_files": {
+    "result.json": {
+      "bytes": 30520,
+      "sha256": "d8ff8e555d3dbb7b10c6de49cad938ba6918685ce6dc5353004eac38eed4734b"
+    },
+    "launcher-result.json": {
+      "bytes": 10524,
+      "sha256": "2c2608d27f65f3958d55462461536e07faac16b3dae0d49da04a3203b37eef4f"
+    },
+    "launch-plan.json": {
+      "bytes": 6296,
+      "sha256": "242464ae0a3faffc3e0b5c2eea07118d2a4d62e61937d74752819b96902a5e83"
+    },
+    "sealed-plan.json": {
+      "bytes": 21601,
+      "sha256": "cfaac6eb966017ed37ef0d78aedc1a6ac4b41950df010ae7f6ed5999adba8a89"
+    },
+    "docker.stdout": {
+      "bytes": 4574,
+      "sha256": "d3a469ed110126ce4e391ec38f1687458ac21b513ffbfc4c15b48c465448939a"
+    },
+    "runtime/serial.log": {
+      "bytes": 293215,
+      "sha256": "4db07b2034d2796d92b4733a35fd99c0f98f3e7676c4577a21bdbfc6d66a3bec"
+    },
+    "runtime/qemu.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runtime/qemu.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "logs": {
+    "runtime/serial.log": {
+      "sha256": "4db07b2034d2796d92b4733a35fd99c0f98f3e7676c4577a21bdbfc6d66a3bec",
+      "bytes": 293215,
+      "newline_count": 3902,
+      "line_count": 4189
+    },
+    "runtime/qmp.jsonl": {
+      "sha256": "3c653616fffb9a44214e909ff09fdb1eea9f53fd9cbf24c5c1c14509ab852f39",
+      "bytes": 26072,
+      "newline_count": 210,
+      "line_count": 210,
+      "json_records": 210
+    },
+    "runtime/mmio.log": {
+      "sha256": "ec3be3cd8eecc33f984d5a174d245b8337cc05080b20e74231554ffa2505f40e",
+      "bytes": 365,
+      "newline_count": 5,
+      "line_count": 5
+    },
+    "runtime/qemu.stdout": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "newline_count": 0,
+      "line_count": 0
+    },
+    "runtime/qemu.stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "newline_count": 0,
+      "line_count": 0
+    },
+    "docker.stdout": {
+      "sha256": "d3a469ed110126ce4e391ec38f1687458ac21b513ffbfc4c15b48c465448939a",
+      "bytes": 4574,
+      "newline_count": 23,
+      "line_count": 23
+    }
+  },
+  "exact_container_absence": {
+    "returncode": 1,
+    "stderr": "error: no such object: tb371fc-r7-native-display-9811-08\n"
+  },
+  "raw_result_passed": true,
+  "launcher_passed": true
+}
