@@ -26,12 +26,15 @@ enum {
     C_MEM_BASE = 0x018, C_MEM_SIZE = 0x01a,
     C_REG_WRITE_ADDR = 0x024, C_REG_WRITE = 0x025,
     C_REG_READ_SIZE = 0x026, C_REG_READ_ADDR = 0x027,
+    REG_ADDRESS_MASK = 0x3ffff, REG_FIXED = 0x100000,
+    REG_FRONTEND = 0x300000, REG_MODE_MASK = 0x300000,
     C_WFI_INCR = 0x030, C_QUERY_INCR = 0x031, C_FLUSH_INCR = 0x032,
     C_WFI_COUNT = 0x038, C_QUERY_COUNT = 0x039, C_FLUSH_COUNT = 0x03a,
     C_DS_SELECT = 0x041, C_SDS_BASE = 0x042, C_SDS_SIZE = 0x044,
     C_DS_BASE = 0x045, C_DS_HEADER = 0x047,
     C_DS_ACTIVE = 0x049, C_DS_SET_HEADER = 0x04a,
     C_IB_LEVEL = 0x054, C_LOAD_STORE_HI = 0x058,
+    C_DRAW_CONTROL = 0x05c,
     C_PACKET_ADDR = 0x060, C_PACKET_DATA = 0x061,
     P_NRT_ADDR = 0xa0, P_NRT_DATA = 0xa2,
 };
@@ -52,17 +55,31 @@ typedef struct DrawStateGroup {
     uint32_t base[2], header, sds_base[2], sds_size;
 } DrawStateGroup;
 
+typedef struct InputFifo {
+    uint32_t words[8];
+    unsigned count;
+} InputFifo;
+
 struct QcomAdrenoSqe {
     QcomAdrenoSqeOps ops;
     void *opaque;
     uint64_t base, steps;
     uint32_t pc, word, gpr[32], control[4096], sqe[16], pipe[256];
-    uint32_t packet[128], carry, branch, fifo[8];
+    uint32_t packet[128], carry, branch;
     DrawStateGroup draw_state[32];
-    unsigned fifo_count, data_address;
+    /* RB, IB1, IB2 and one selected SDS stream per draw-state group. */
+    InputFifo input[35];
+    unsigned data_address;
     bool branch_pending, waitin, halted, faulted;
     char fault[192];
 };
+
+static InputFifo *input_fifo(QcomAdrenoSqe *s)
+{
+    unsigned level = s->control[C_IB_LEVEL];
+    unsigned index = level == 3 ? 3 + s->control[C_DS_SELECT] : level;
+    return &s->input[index];
+}
 
 static void fault(QcomAdrenoSqe *s, const char *fmt, ...)
     __attribute__((format(printf, 2, 3)));
@@ -188,8 +205,9 @@ static bool draw_state_register(unsigned reg)
 }
 
 /* The header/base RAM and the saved execution cursor are banked by group.
- * Queueing groups, dirty/load-immediate flags and draw execution are separate
- * hardware functions. They remain faults until their actual effects exist. */
+ * Firmware selects a group and sets IB_LEVEL=3 to read its SDS queue.
+ * Scheduling groups and dirty/load-immediate flags are separate hardware
+ * functions. They remain faults until their actual effects exist. */
 static void draw_state_select(QcomAdrenoSqe *s, unsigned group)
 {
     DrawStateGroup *ds = &s->draw_state[group];
@@ -270,6 +288,7 @@ static bool control_supported(unsigned reg)
     case C_WFI_INCR: case C_QUERY_INCR: case C_FLUSH_INCR:
     case C_WFI_COUNT: case C_QUERY_COUNT: case C_FLUSH_COUNT:
     case C_IB_LEVEL: case C_LOAD_STORE_HI:
+    case C_DRAW_CONTROL:
     case 0x05d: /* Performance counter configuration, not count results. */
     case C_PACKET_ADDR: case C_PACKET_DATA:
     case 0x062: case 0x063: /* ZAP_SHADER_ADDR lo/hi. */
@@ -287,7 +306,7 @@ static uint32_t control_read(QcomAdrenoSqe *s, unsigned reg)
         fault(s, "control register read out of range: 0x%x", reg);
         return 0;
     }
-    if (!control_supported(reg)) {
+    if (!control_supported(reg) || reg == C_DRAW_CONTROL) {
         fault(s, "unimplemented hardware control read 0x%x", reg);
         return 0;
     }
@@ -321,12 +340,43 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
         s->control[C_PACKET_ADDR] = index + 1;
     } else if (reg == C_REG_WRITE) {
         uint32_t address = s->control[C_REG_WRITE_ADDR];
-        gpu_write(s, address, value);
+        uint32_t mode = address & REG_MODE_MASK;
+        uint32_t target = address & REG_ADDRESS_MASK;
+
+        /*
+         * The control descriptor is not a GPU register address. A650's
+         * preemption routines repeatedly access CP_MEM_POOL_DBG_DATA and
+         * VPC_SO_PROG with mode 1; normal draws send a consecutive three-word
+         * front-end stream with mode 3. Keep that stream distinct from direct
+         * MMIO: the device must implement its queue and reject unknown ports.
+         * The 18-bit address remains intact, including CP SMMU apertures.
+         */
+        if ((address & ~(REG_MODE_MASK | REG_ADDRESS_MASK)) ||
+            mode == 0x200000) {
+            fault(s, "unsupported register write descriptor 0x%x", address);
+            return;
+        }
+        if (mode == REG_FRONTEND) {
+            if (!s->ops.gpu_frontend_write32 ||
+                s->ops.gpu_frontend_write32(s->opaque, target, value)) {
+                fault(s, "front-end register write fault at DWORD 0x%x",
+                      target);
+            }
+        } else {
+            gpu_write(s, target, value);
+        }
         if (s->faulted) {
             return;
         }
-        /* Preserve address/privilege bits; never truncate SMMU apertures. */
-        s->control[C_REG_WRITE_ADDR] = address + 1;
+        if (mode != REG_FIXED) {
+            s->control[C_REG_WRITE_ADDR] = address + 1;
+        }
+    } else if (reg == C_DRAW_CONTROL) {
+        if (!s->ops.gpu_draw_control32 ||
+            s->ops.gpu_draw_control32(s->opaque, value)) {
+            fault(s, "front-end draw-control fault: 0x%x", value);
+            return;
+        }
     } else if (reg >= C_WFI_INCR && reg <= C_FLUSH_INCR) {
         unsigned counter = C_WFI_COUNT + reg - C_WFI_INCR;
         if (s->control[counter] == UINT32_MAX) {
@@ -334,8 +384,8 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
             return;
         }
         s->control[counter]++;
-    } else if (reg == C_IB_LEVEL && value > 2) {
-        fault(s, "draw-state/invalid indirect-buffer level %u", value);
+    } else if (reg == C_IB_LEVEL && value > 3) {
+        fault(s, "invalid indirect-buffer level %u", value);
         return;
     }
     s->control[reg] = value;
@@ -345,24 +395,39 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
  * word is returned when the ring is empty. An IB DMA fault remains a fault. */
 static bool prepare_fifo(QcomAdrenoSqe *s, unsigned words)
 {
-    while (s->fifo_count < words && !s->faulted) {
+    InputFifo *fifo = input_fifo(s);
+    while (fifo->count < words && !s->faulted) {
         unsigned level = s->control[C_IB_LEVEL];
         uint32_t value = 0;
         int ready;
         if (level) {
-            unsigned base_reg = level == 1 ? C_IB1_BASE : C_IB2_BASE;
-            unsigned size_reg = level == 1 ? C_IB1_SIZE : C_IB2_SIZE;
+            unsigned base_reg = level == 1 ? C_IB1_BASE :
+                                level == 2 ? C_IB2_BASE : C_SDS_BASE;
+            unsigned size_reg = level == 1 ? C_IB1_SIZE :
+                                level == 2 ? C_IB2_SIZE : C_SDS_SIZE;
             uint64_t address = pair(s->control, base_reg);
-            if (level > 2 || !s->control[size_reg]) {
+            if (level > 3 || !s->control[size_reg]) {
                 fault(s, "indirect-buffer underflow at level %u", level);
+                break;
+            }
+            if (address > UINT64_MAX - 4) {
+                fault(s, "indirect-buffer address overflow at level %u", level);
                 break;
             }
             value = mem_read(s, address);
             if (s->faulted) {
                 break;
             }
-            set_pair(s->control, base_reg, address + 4);
-            s->control[size_reg]--;
+            if (level == 3) {
+                /* Keep the banked cursor coherent when firmware switches
+                 * groups. DRAW_STATE_BASE/HDR retain the original range. */
+                draw_state_write(s, C_SDS_BASE, address + 4);
+                draw_state_write(s, C_SDS_BASE + 1, (address + 4) >> 32);
+                draw_state_write(s, C_SDS_SIZE, s->control[C_SDS_SIZE] - 1);
+            } else {
+                set_pair(s->control, base_reg, address + 4);
+                s->control[size_reg]--;
+            }
         } else {
             ready = s->ops.fifo_read32 ?
                 s->ops.fifo_read32(s->opaque, false, &value) : -1;
@@ -375,13 +440,14 @@ static bool prepare_fifo(QcomAdrenoSqe *s, unsigned words)
             }
             s->control[C_RB_RPTR]++;
         }
-        s->fifo[s->fifo_count++] = value;
+        fifo->words[fifo->count++] = value;
     }
     return !s->faulted;
 }
 
 static uint32_t gpr_read(QcomAdrenoSqe *s, unsigned reg, bool peek)
 {
+    InputFifo *fifo;
     uint32_t value;
     uint64_t address;
     if (s->faulted || !reg) {
@@ -401,20 +467,30 @@ static uint32_t gpr_read(QcomAdrenoSqe *s, unsigned reg, bool peek)
         }
         return value;
     case G_USRADDR:
-        value = gpu_read(s, s->control[C_REG_READ_ADDR]);
+        address = s->control[C_REG_READ_ADDR];
+        if (address & ~(REG_FIXED | REG_ADDRESS_MASK)) {
+            fault(s, "unsupported register read descriptor 0x%x",
+                  (uint32_t)address);
+            return 0;
+        }
+        value = gpu_read(s, address & REG_ADDRESS_MASK);
         if (!peek && !s->faulted && s->control[C_REG_READ_SIZE]) {
             s->control[C_REG_READ_SIZE]--;
-            s->control[C_REG_READ_ADDR]++;
+            if (!(address & REG_FIXED)) {
+                s->control[C_REG_READ_ADDR]++;
+            }
         }
         return value;
     case G_DATA:
-        if (!s->fifo_count) {
+        fifo = input_fifo(s);
+        if (!fifo->count) {
             fault(s, "internal input preflight error");
             return 0;
         }
-        value = s->fifo[0];
+        value = fifo->words[0];
         if (!peek) {
-            memmove(s->fifo, s->fifo + 1, --s->fifo_count * sizeof(uint32_t));
+            memmove(fifo->words, fifo->words + 1,
+                    --fifo->count * sizeof(uint32_t));
             if (s->gpr[G_REM]) {
                 s->gpr[G_REM]--;
             }
@@ -813,9 +889,10 @@ QcomAdrenoSqeResult qcom_adreno_sqe_run(QcomAdrenoSqe *s, uint32_t budget)
         Instruction i;
         bool branch_pending, waitin;
         uint32_t branch;
-        if (s->waitin && !s->fifo_count && s->control[C_IB_LEVEL]) {
-            unsigned size_reg = s->control[C_IB_LEVEL] == 1 ?
-                                C_IB1_SIZE : C_IB2_SIZE;
+        if (s->waitin && !input_fifo(s)->count && s->control[C_IB_LEVEL]) {
+            unsigned level = s->control[C_IB_LEVEL];
+            unsigned size_reg = level == 1 ? C_IB1_SIZE :
+                                level == 2 ? C_IB2_SIZE : C_SDS_SIZE;
             if (!s->control[size_reg]) {
                 if (!s->packet[0x0a] || s->gpr[G_REM]) {
                     fault(s, "indirect buffer ended in an incomplete packet");

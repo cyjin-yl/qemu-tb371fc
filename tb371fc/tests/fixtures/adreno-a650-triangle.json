@@ -384,7 +384,7 @@
     ],
     [
       43392,
-      2164261504
+      2164261632
     ],
     [
       43393,
@@ -531,14 +531,15 @@
       "gpu_va_hex": "0x600011000",
       "size": 128,
       "required_permissions": "R",
-      "initial_hex": "0000030002c04c200600000003c04c200000000011c04c202380c004110002c0000000000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-      "initial_sha256": "c556b71ded7802bee767716e280e509975563814f0cc4281699ce1eb3acd5770",
+      "initial_hex": "0000030002c04c200600000003c04c200000000011c04c2000000000000500002380c004110002c000000000000000130000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "initial_sha256": "1f83dba6ff9ef8d742e36f658ed3544e4a6b7f5eb0a1ed20fbe9852069d31cae",
       "native_ir3_words_hex": [
         "0x204cc00200030000",
         "0x204cc00300000006",
         "0x204cc01100000000",
+        "0x0000050000000000",
         "0xc002001104c08023",
-        "0x0300000000000000"
+        "0x1300000000000000"
       ]
     },
     {
@@ -575,7 +576,7 @@
     "triangles_completed": 1,
     "fragments_completed": 4,
     "samples_tested": 8,
-    "ir3_instructions": 26,
+    "ir3_instructions": 30,
     "color_bytes_written": 16,
     "shader_global_bytes_read": 64,
     "pitch_bytes": 64,
@@ -636,5 +637,20 @@
     "No texture/depth/blend/UBWC/MSAA",
     "Instruction execute/XN permission remains unproved",
     "Fixture is a bounded native raster test, not Android display acceptance"
-  ]
+  ],
+  "native_schedule_correction": {
+    "input_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+    "origin_provenance_fields_retained": true,
+    "full_vec4_registers": 6,
+    "delay_nop": "0x0000050000000000: (rpt5)nop; six ALU-to-memory slots",
+    "end": "0x1300000000000000: (sy)end; wait for loaded output",
+    "sources": [
+      "Mesa 25.1.9 src/freedreno/ir3/ir3_compiler.c:163-165",
+      "Mesa 25.1.9 src/freedreno/ir3/ir3_delay.c:103-106",
+      "Mesa 25.1.9 src/freedreno/ir3/ir3_legalize.c:521-523,656-660",
+      "Mesa 25.1.9 src/freedreno/ir3/ir3_compiler_nir.c:5718-5722",
+      "Mesa 25.1.9 src/freedreno/isa/ir3-cat0.xml:39-44"
+    ],
+    "scope": "Conforms to these Mesa A650 scheduling/allocation constraints; no new physical execution claim."
+  }
 }

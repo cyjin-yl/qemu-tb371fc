@@ -1,0 +1,246 @@
+{
+  "schema": "tb371fc-gmu-passive-trace-feasibility-v1",
+  "recorded_utc": "2026-11-30T00:59:31.347Z",
+  "scope": "Read-only inspection of existing tablet kernel/config/tracefs metadata and pinned vendor sources; no tracing enabled and no register values sampled.",
+  "target_registers": [
+    "0x1f8d0",
+    "0x1f966",
+    "0x1f967",
+    "0x1f968",
+    "0x1f969",
+    "0x1f96a",
+    "0x1f96b"
+  ],
+  "observation": {
+    "uname": [
+      "Linux",
+      "localhost",
+      "4.19.157-perf+",
+      "#1 SMP PREEMPT Fri Nov 29 19:47:27 CST 2024",
+      "aarch64"
+    ],
+    "mounts": [
+      "tracefs /sys/kernel/tracing tracefs rw,seclabel,relatime,gid=3012 0 0",
+      "bpf /sys/fs/bpf bpf rw,nosuid,nodev,noexec,relatime 0 0",
+      "/dev/block/dm-8 /system/bin/bpfloader ext4 ro,seclabel,relatime,discard 0 0"
+    ],
+    "config": [
+      "CONFIG_IKCONFIG=y",
+      "CONFIG_IKCONFIG_PROC=y",
+      "CONFIG_BPF=y",
+      "CONFIG_KALLSYMS=y",
+      "CONFIG_KALLSYMS_ALL=y",
+      "CONFIG_BPF_SYSCALL=y",
+      "# CONFIG_KPROBES is not set",
+      "CONFIG_BPF_JIT=y",
+      "CONFIG_SECURITY_SELINUX=y",
+      "CONFIG_DEBUG_INFO=y",
+      "CONFIG_TRACING=y",
+      "CONFIG_FTRACE=y",
+      "# CONFIG_FUNCTION_TRACER is not set",
+      "# CONFIG_FTRACE_SYSCALLS is not set",
+      "CONFIG_BPF_EVENTS=y"
+    ],
+    "symbols": [
+      "0000000000000000 T bpf_probe_read",
+      "0000000000000000 T a6xx_sptprac_is_on",
+      "0000000000000000 t a6xx_sptprac_enable",
+      "0000000000000000 t a6xx_sptprac_disable",
+      "0000000000000000 T a6xx_gmu_sptprac_enable",
+      "0000000000000000 T a6xx_gmu_sptprac_disable",
+      "0000000000000000 T a6xx_gmu_sptprac_is_on"
+    ],
+    "trace_roots": {
+      "/sys/kernel/tracing": {
+        "exists": true,
+        "tracing_on": "0\n",
+        "current_tracer": "nop\n",
+        "available_tracers": "nop\n",
+        "trace_clock": "[local] global counter uptime perf mono mono_raw boot\n",
+        "buffer_size_kb": "1408\n",
+        "instances": [],
+        "kgsl_available_events": [
+          "writeback:writeback_bdi_register",
+          "f2fs:f2fs_register_inmem_page",
+          "kgsl:kgsl_issueibcmds",
+          "kgsl:kgsl_readtimestamp",
+          "kgsl:kgsl_waittimestamp_entry",
+          "kgsl:kgsl_waittimestamp_exit",
+          "kgsl:kgsl_irq",
+          "kgsl:kgsl_bus",
+          "kgsl:kgsl_rail",
+          "kgsl:kgsl_clk",
+          "kgsl:kgsl_pwrlevel",
+          "kgsl:kgsl_buslevel",
+          "kgsl:kgsl_gpubusy",
+          "kgsl:kgsl_pwrstats",
+          "kgsl:kgsl_pwr_set_state",
+          "kgsl:kgsl_pwr_request_state",
+          "kgsl:kgsl_mem_alloc",
+          "kgsl:kgsl_mem_mmap",
+          "kgsl:kgsl_mem_unmapped_area_collision",
+          "kgsl:kgsl_mem_map",
+          "kgsl:kgsl_mem_free",
+          "kgsl:kgsl_mem_sync_cache",
+          "kgsl:kgsl_mem_sync_full_cache",
+          "kgsl:kgsl_mem_timestamp_queue",
+          "kgsl:kgsl_mem_timestamp_free",
+          "kgsl:kgsl_context_create",
+          "kgsl:kgsl_context_detach",
+          "kgsl:kgsl_context_destroy",
+          "kgsl:kgsl_user_pwrlevel_constraint",
+          "kgsl:kgsl_constraint",
+          "kgsl:kgsl_mmu_pagefault",
+          "kgsl:kgsl_regwrite",
+          "kgsl:kgsl_popp_level",
+          "kgsl:kgsl_popp_mod",
+          "kgsl:kgsl_popp_nap",
+          "kgsl:kgsl_register_event",
+          "kgsl:kgsl_fire_event",
+          "kgsl:kgsl_active_count",
+          "kgsl:kgsl_pagetable_destroy",
+          "kgsl:syncpoint_timestamp",
+          "kgsl:syncpoint_timestamp_expire",
+          "kgsl:syncpoint_fence",
+          "kgsl:syncpoint_fence_expire",
+          "kgsl:kgsl_msg",
+          "kgsl:sparse_phys_alloc",
+          "kgsl:sparse_virt_alloc",
+          "kgsl:sparse_phys_free",
+          "kgsl:sparse_virt_free",
+          "kgsl:sparse_bind",
+          "kgsl:sparse_unbind",
+          "kgsl:kgsl_clock_throttling",
+          "kgsl:kgsl_gmu_oob_set",
+          "kgsl:kgsl_gmu_oob_clear",
+          "kgsl:kgsl_hfi_send",
+          "kgsl:kgsl_hfi_receive",
+          "kgsl:kgsl_opp_notify",
+          "kgsl:kgsl_timeline_alloc",
+          "kgsl:kgsl_timeline_destroy",
+          "kgsl:kgsl_timeline_signal",
+          "kgsl:kgsl_timeline_fence_alloc",
+          "kgsl:kgsl_timeline_fence_release",
+          "kgsl:kgsl_timeline_wait",
+          "kgsl:kgsl_aux_command",
+          "kgsl:kgsl_drawobj_timeline",
+          "kgsl:adreno_cmdbatch_queued",
+          "kgsl:adreno_cmdbatch_submitted",
+          "kgsl:adreno_cmdbatch_retired",
+          "kgsl:adreno_cmdbatch_sync",
+          "kgsl:adreno_cmdbatch_fault",
+          "kgsl:adreno_cmdbatch_recovery",
+          "kgsl:adreno_drawctxt_sleep",
+          "kgsl:adreno_drawctxt_wake",
+          "kgsl:dispatch_queue_context",
+          "kgsl:adreno_drawctxt_invalidate",
+          "kgsl:adreno_drawctxt_wait_start",
+          "kgsl:adreno_drawctxt_wait_done",
+          "kgsl:adreno_drawctxt_switch",
+          "kgsl:adreno_gpu_fault",
+          "kgsl:adreno_sp_tp",
+          "kgsl:kgsl_a3xx_irq_status",
+          "kgsl:kgsl_a5xx_irq_status",
+          "kgsl:adreno_hw_preempt_clear_to_trig",
+          "kgsl:adreno_hw_preempt_trig_to_comp",
+          "kgsl:adreno_hw_preempt_trig_to_comp_int",
+          "kgsl:adreno_hw_preempt_comp_to_clear",
+          "kgsl:adreno_hw_preempt_token_submit",
+          "kgsl:adreno_preempt_trigger",
+          "kgsl:adreno_preempt_done",
+          "kgsl:adreno_ifpc_count",
+          "cfg80211:rdev_mgmt_frame_register"
+        ]
+      },
+      "/sys/kernel/debug/tracing": {
+        "exists": false
+      }
+    }
+  },
+  "trace_event_details": {
+    "controls": {
+      "events/enable": "0",
+      "set_event": "",
+      "events/kgsl/enable": "0"
+    },
+    "formats": {
+      "adreno_sp_tp": {
+        "format": "name: adreno_sp_tp\nID: 735\nformat:\n\tfield:unsigned short common_type;\toffset:0;\tsize:2;\tsigned:0;\n\tfield:unsigned char common_flags;\toffset:2;\tsize:1;\tsigned:0;\n\tfield:unsigned char common_preempt_count;\toffset:3;\tsize:1;\tsigned:0;\n\tfield:int common_pid;\toffset:4;\tsize:4;\tsigned:1;\n\n\tfield:unsigned long ip;\toffset:8;\tsize:8;\tsigned:0;\n\nprint fmt: \"func=%pS\", (void *) REC->ip\n",
+        "enable": "0\n",
+        "filter": "none\n"
+      },
+      "kgsl_regwrite": {
+        "format": "name: kgsl_regwrite\nID: 687\nformat:\n\tfield:unsigned short common_type;\toffset:0;\tsize:2;\tsigned:0;\n\tfield:unsigned char common_flags;\toffset:2;\tsize:1;\tsigned:0;\n\tfield:unsigned char common_preempt_count;\toffset:3;\tsize:1;\tsigned:0;\n\tfield:int common_pid;\toffset:4;\tsize:4;\tsigned:1;\n\n\tfield:__data_loc char[] device_name;\toffset:8;\tsize:4;\tsigned:0;\n\tfield:unsigned int offset;\toffset:12;\tsize:4;\tsigned:0;\n\tfield:unsigned int value;\toffset:16;\tsize:4;\tsigned:0;\n\nprint fmt: \"d_name=%s reg=0x%x value=0x%x\", __get_str(device_name), REC->offset, REC->value\n",
+        "enable": "0\n",
+        "filter": "none\n"
+      },
+      "kgsl_gmu_oob_set": {
+        "format": "name: kgsl_gmu_oob_set\nID: 707\nformat:\n\tfield:unsigned short common_type;\toffset:0;\tsize:2;\tsigned:0;\n\tfield:unsigned char common_flags;\toffset:2;\tsize:1;\tsigned:0;\n\tfield:unsigned char common_preempt_count;\toffset:3;\tsize:1;\tsigned:0;\n\tfield:int common_pid;\toffset:4;\tsize:4;\tsigned:1;\n\n\tfield:unsigned int mask;\toffset:8;\tsize:4;\tsigned:0;\n\nprint fmt: \"mask=0x%08x\", REC->mask\n",
+        "enable": "0\n",
+        "filter": "none\n"
+      },
+      "kgsl_gmu_oob_clear": {
+        "format": "name: kgsl_gmu_oob_clear\nID: 708\nformat:\n\tfield:unsigned short common_type;\toffset:0;\tsize:2;\tsigned:0;\n\tfield:unsigned char common_flags;\toffset:2;\tsize:1;\tsigned:0;\n\tfield:unsigned char common_preempt_count;\toffset:3;\tsize:1;\tsigned:0;\n\tfield:int common_pid;\toffset:4;\tsize:4;\tsigned:1;\n\n\tfield:unsigned int mask;\toffset:8;\tsize:4;\tsigned:0;\n\nprint fmt: \"mask=0x%08x\", REC->mask\n",
+        "enable": "0\n",
+        "filter": "none\n"
+      }
+    },
+    "symbols": [
+      "0000000000000000 T bpf_trace_run1",
+      "0000000000000000 T bpf_trace_run2",
+      "0000000000000000 T bpf_trace_run3",
+      "0000000000000000 T bpf_trace_run4",
+      "0000000000000000 T bpf_trace_run5",
+      "0000000000000000 T bpf_trace_run6",
+      "0000000000000000 T bpf_trace_run7",
+      "0000000000000000 T bpf_trace_run8",
+      "0000000000000000 T bpf_trace_run9",
+      "0000000000000000 T bpf_trace_run10",
+      "0000000000000000 T bpf_trace_run11",
+      "0000000000000000 T bpf_trace_run12",
+      "0000000000000000 T gmu_core_regread",
+      "0000000000000000 T gmu_core_regwrite",
+      "0000000000000000 T a6xx_gmu_sptprac_is_on",
+      "0000000000000000 t a6xx_gmu_wait_for_lowest_idle",
+      "0000000000000000 t a6xx_gmu_gx_is_on"
+    ]
+  },
+  "pinned_driver_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+  "sources": [
+    {
+      "path": "kgsl_gmu_core.c",
+      "blob_sha": "5bd48cca09202d0bdc1423c6b2c0b6281bedd4ff",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/gpu/msm/kgsl_gmu_core.c"
+    },
+    {
+      "path": "adreno_trace.h",
+      "blob_sha": "07cc11b2b7d487762e02d3eec640376aea50715f",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/gpu/msm/adreno_trace.h"
+    },
+    {
+      "path": "kgsl_trace.h",
+      "blob_sha": "60fbe5b033484f75562683fcd9b7673b376f2b13",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/gpu/msm/kgsl_trace.h"
+    }
+  ],
+  "driver_findings": {
+    "read_signature": "void gmu_core_regread(struct kgsl_device *device, unsigned int offsetwords, unsigned int *value)",
+    "read_operation": "After range check, subtract gmu2gpu_offset, read reg_virt + (offsetwords << 2) through __raw_readl, store into *value, then rmb. No register-read tracepoint and no power/lock acquisition in this function.",
+    "write_signature": "void gmu_core_regwrite(struct kgsl_device *device, unsigned int offsetwords, unsigned int value)",
+    "write_trace": "trace_kgsl_regwrite(device, offsetwords, value) records host write arguments before raw write; it cannot report a preexisting register value or firmware-side writes.",
+    "sp_tp_trace": "adreno_sp_tp captures only unsigned long ip, not SPTPRAC_PWR_CLK_STATUS."
+  },
+  "conclusion": {
+    "existing_tracepoint_can_observe_target_reads": false,
+    "kprobe_entry_and_return_available": false,
+    "function_tracer_available": false,
+    "bpf_enabled_but_no_existing_target_read_hook": true,
+    "independent_instance_enabled": false,
+    "reason": "CONFIG_KPROBES and CONFIG_FUNCTION_TRACER are disabled; only nop tracer exists. No kprobe_events/dynamic_events and no existing register-read tracepoint. Existing write/ip events do not supply the requested register read result.",
+    "register_values_obtained": false,
+    "trace_configuration_mutated": false,
+    "kernel_modules_mutated": false,
+    "raw_mmio_used": false,
+    "snapshot_or_reset_triggered": false
+  }
+}

@@ -1,0 +1,2 @@
+raster=color-conversion-fault expected=complete reg=0 value=0 stage=1 pc=0 address=0 ir3=running
+draw:196: status == expected

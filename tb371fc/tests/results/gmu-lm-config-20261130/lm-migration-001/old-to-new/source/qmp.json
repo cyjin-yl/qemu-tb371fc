@@ -1,0 +1,116 @@
+[
+  {
+    "request": {
+      "execute": "qmp_capabilities",
+      "id": 1
+    },
+    "reply": {
+      "return": {},
+      "id": 1
+    }
+  },
+  {
+    "request": {
+      "execute": "migrate",
+      "id": 2,
+      "arguments": {
+        "uri": "unix:/work/gmu1130/lm-migration-001/old-to-new/migrate.sock"
+      }
+    },
+    "reply": {
+      "return": {},
+      "id": 2
+    }
+  },
+  {
+    "request": {
+      "execute": "query-migrate",
+      "id": 3
+    },
+    "reply": {
+      "return": {
+        "status": "setup"
+      },
+      "id": 3
+    }
+  },
+  {
+    "request": {
+      "execute": "query-migrate",
+      "id": 4
+    },
+    "reply": {
+      "return": {
+        "expected-downtime": 300,
+        "remaining": 134283264,
+        "status": "active",
+        "setup-time": 2,
+        "total-time": 22,
+        "ram": {
+          "total": 134283264,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 1,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 525606,
+          "page-size": 1024,
+          "remaining": 75411456,
+          "postcopy-bytes": 0,
+          "mbps": 0,
+          "transferred": 499894,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 57482,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 8192,
+          "normal": 8
+        }
+      },
+      "id": 4
+    }
+  },
+  {
+    "request": {
+      "execute": "query-migrate",
+      "id": 5
+    },
+    "reply": {
+      "return": {
+        "status": "completed",
+        "setup-time": 2,
+        "downtime": 44,
+        "total-time": 84,
+        "ram": {
+          "total": 134283264,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 1188497,
+          "page-size": 1024,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 364.9431219512195,
+          "transferred": 3740667,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 131128,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 8192,
+          "normal": 8
+        }
+      },
+      "id": 5
+    }
+  },
+  {
+    "request": {
+      "execute": "quit",
+      "id": 6
+    },
+    "reply": {
+      "return": {},
+      "id": 6
+    }
+  }
+]

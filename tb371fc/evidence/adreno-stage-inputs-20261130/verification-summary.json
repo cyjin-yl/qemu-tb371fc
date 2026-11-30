@@ -1,0 +1,52 @@
+{
+  "passed": true,
+  "interface_cases": 11,
+  "production_modified": false,
+  "new_physical_run": false,
+  "zero_vfd_vertex_dma": 0,
+  "zero_vfd_palette_dma": 0,
+  "all_negative_targets_unchanged": true,
+  "test_source": "tb371fc/tests/test_adreno_raster_stage_inputs.c",
+  "test_sha256": "39563c396327a62d99edb560ff2f4b2c73d659c341452483c063a0fe9171ad6b",
+  "source_snapshot": {
+    "source_root": "/work/dbd0-vsfs-20261130/repo",
+    "snapshot_root": "/work/gpu-vsfs-ir3-1130/stage-input-validation/snapshot",
+    "files": [
+      {
+        "path": "hw/display/qcom-adreno-ir3.c",
+        "sha256": "41b0787eecfabebd93156710ab210e7f4fdb4a2ab950150da5c7d947f16488d4"
+      },
+      {
+        "path": "hw/display/qcom-adreno-raster.c",
+        "sha256": "57bf1f1ef1591b1f3cde3c8949407c140ade4d78c54e48daae10f32e159fec97"
+      },
+      {
+        "path": "include/hw/display/qcom-adreno-ir3.h",
+        "sha256": "d0c622b9510c4dc6816270672e68d9291065d9550c127b3a23327cbad9caf6af"
+      },
+      {
+        "path": "include/hw/display/qcom-adreno-sp.h",
+        "sha256": "c58298b5b7e2f19e69a04d983f5a5bfb145aaeb27db5a43181decbe55f7c19c3"
+      },
+      {
+        "path": "include/hw/display/qcom-adreno-raster.h",
+        "sha256": "c861b8889e7a7ae6513daa634b4da0b3a4c567c35193554e5ba6e25635b33474"
+      },
+      {
+        "path": "tb371fc/tests/test_adreno_raster.c",
+        "sha256": "ae930932df8901df477225f5793c7b6c2a8effc2e95de86c849b1d63ae9d9bed"
+      },
+      {
+        "path": "tb371fc/tests/fixtures/adreno-a650-unorm8-captures.inc",
+        "sha256": "b297023fd78c3ef7aa77554b7cdefa99e1046bcceaf7a4e412829c5baa88f569"
+      }
+    ]
+  },
+  "input_sha256": {
+    "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-code.bin": "7a889155cb7fb1d87dbd114e0bc30bbe5e18ede5bd7d244f28c19fb31f7d4eaa",
+    "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/fs-code.bin": "275568dc5f1da46cac344d0665ad2dd885675f81f4f7eea53e3bb680ed4589f0",
+    "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-constants.bin": "818d7685dc16251ea0eb69c192c1cc0f886f882087338267197c1e50a0b93226",
+    "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/physical-rgba32ui.bin": "cf494aa6ddc99547697ca050acfe292abecb843730564cb4bbb4e6407582493a",
+    "tb371fc/evidence/adreno-stage-inputs-20261130/physical-rgba8.bin": "6f42a3689e571a25bedb303889896a9ddc53bcf2e1fdb2a1d9b12771dd7394c0"
+  }
+}

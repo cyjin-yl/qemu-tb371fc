@@ -1,0 +1,15 @@
+{
+  "base_commit": "3142cebdd40c6b53e89eb9d26d572f73eeb764e1",
+  "production": {
+    "hw/arm/qcom-adreno-sqe.c": "2b41e133fc0b2467c53c75ee3126cf2a1f5e2518fec323a1dba266f913c9e815",
+    "hw/arm/qcom-adreno-a650.c": "3e76eddb6d5a06b33adeba6c17a7eaf62bbc5810ca3d4067b539efb0d4a1beab",
+    "include/hw/arm/qcom-adreno-sqe.h": "9238c7635f48a321486038eaf09f64b4a2356d4ee907270305aa8e598a9f528f",
+    "hw/display/qcom-adreno-raster.c": "b86f9938783ead60f8764a9db7c512e95548ff71b0cf4481006c369ced34d644",
+    "hw/arm/tb371fc-gmu.c": "b7724243e892f4533432536477e4bef5a32683c64080be6d08decc8dd802d72a",
+    "hw/arm/tb371fc-gmu-harness.c": "1b39a26af4a9222d42fbc1d1f8625a65afd076f34195099770f74be5008a4746"
+  },
+  "runner_dependencies": {
+    "/work/qemu-native-adreno-cf805-001/tb371fc/tests/test_rpmh_display.py": "eedc4d025763a91e89e0f4fea038054aa16763c4ceb8d303037d3e4d636b5557",
+    "/work/qemu-native-adreno-cf805-001/tb371fc/tests/test_rpmh_sm8250.py": "aa8250a4799da7e6db8cd871d3115d6c3b747baa99cd6aee0c99e3bca1c24baf"
+  }
+}

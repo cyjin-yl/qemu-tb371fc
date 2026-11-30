@@ -1,0 +1,5 @@
+{
+  "hw/arm/qcom-adreno-sqe.c": "2b41e133fc0b2467c53c75ee3126cf2a1f5e2518fec323a1dba266f913c9e815",
+  "hw/arm/qcom-adreno-a650.c": "3e76eddb6d5a06b33adeba6c17a7eaf62bbc5810ca3d4067b539efb0d4a1beab",
+  "include/hw/arm/qcom-adreno-sqe.h": "9238c7635f48a321486038eaf09f64b4a2356d4ee907270305aa8e598a9f528f"
+}

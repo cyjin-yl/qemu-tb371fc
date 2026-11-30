@@ -59,15 +59,19 @@ bool adreno_raster_register_known(uint32_t reg);
  * Draw counts come from PC_DRAW_INITIATOR/NUM_INSTANCES/NUM_INDICES. This core
  * fetches VFD vertices and VS/FS IR3 instructions through GPU-VA DMA callbacks,
  * runs the native programs, and writes RB MRT0 through the same real DMA policy.
- * It uses read_reg/read_gpu/write_gpu from AdrenoSPOps, not workgroup callbacks.
+ * It uses read_reg/read_gpu/write_gpu and shader_constants from AdrenoSPOps,
+ * not workgroup callbacks. Constants retain per-word initialization state.
  *
- * Initial scope: automatic-index triangle lists, one instance, float4 VFD,
- * one POSITION output, no varying/sysvalue FS inputs, sysmem linear RGBA8,
- * single sample, no textures/depth/stencil/blend/UBWC. Clip-space W must be 1,
- * all vertices inside the clip volume, and viewport coordinates on the exact
- * 1/256 grid advertised by the A6xx Mesa implementation.
- * Samples exactly on triangle edges and UNORM rounding ties stop explicitly:
- * no A650 edge ownership or subpixel/rounding behavior is fabricated.
+ * Bounded scope: automatic-index triangle lists, one instance, ordinary
+ * F32 x1/x2/x3/x4 VFD attributes and smooth center-perspective VPC inputs.
+ * Sysmem linear RGBA8, single sample; no textures/depth/stencil/blend/UBWC.
+ * Clip-space W is positive, Z is inside the clip volume, and viewport
+ * coordinates lie on the exact 1/256 grid advertised by A6xx Mesa.
+ * Varying triangles must remain inside the XY clip volume. Position-only
+ * XY clipping requires every resulting intersection to lie on that grid.
+ * Samples exactly on edges use the ownership rule checked against physical
+ * A650 captures in the stated single-sample subset. RGBA8 conversion follows
+ * the measured finite-F32 transition rule described in adreno-a650-unorm8.md.
  * Prior real DMA effects remain visible after any fault; COMPLETE requires
  * every invoked native shader to reach END and every color write to succeed.
  */

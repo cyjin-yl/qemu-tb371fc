@@ -1,0 +1,116 @@
+{
+  "passed": true,
+  "readonly": false,
+  "checks": [
+    {
+      "name": "SMC-binds-real-CB2",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "original-draw-handler",
+      "passed": true,
+      "detail": "0x1e9"
+    },
+    {
+      "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+      "passed": true,
+      "detail": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508"
+    },
+    {
+      "name": "native-draw-completes-only-after-shaders-and-stores",
+      "passed": true,
+      "detail": {
+        "raster-draws": 2,
+        "raster-fragments": 8,
+        "raster-instructions": 52
+      }
+    },
+    {
+      "name": "real-color-write-byte-count",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "draw-does-not-invent-fence",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "original-front-end-draws-published-and-consumed",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "original-LABEL-rollovers-are-not-cache-flushes",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "original-handler-returns-to-WAITIN",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "scope": "diagnostic original CP_DRAW -> native VS/FS -> SMMU",
+  "requested_draws": 2,
+  "bootstrap_initialized_control": {
+    "0x16b": "0x00000001"
+  },
+  "command": [
+    "/work/sqe-draw-1130/qemu-native003",
+    "-M",
+    "tb371fc,eud-reference=off",
+    "-accel",
+    "tcg,thread=single",
+    "-m",
+    "128M",
+    "-smp",
+    "8",
+    "-S",
+    "-display",
+    "none",
+    "-serial",
+    "null",
+    "-monitor",
+    "none",
+    "-qtest",
+    "unix:/work/sqe-draw-1130/native003-original-label/readwrite/vm/qtest,server=on,wait=off",
+    "-qtest-log",
+    "/dev/null",
+    "-qmp",
+    "unix:/work/sqe-draw-1130/native003-original-label/readwrite/vm/qmp,server=on,wait=off",
+    "-device",
+    "loader,file=/work/sqe-draw-1130/native003-original-label/readwrite/smc-mailbox.bin,addr=0x80200000,cpu-num=0,force-raw=on",
+    "-d",
+    "in_asm,unimp,guest_errors",
+    "-D",
+    "/work/sqe-draw-1130/native003-original-label/readwrite/vm/tcg.log"
+  ],
+  "sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+  "render_target_sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508",
+  "observed": {
+    "counters": {
+      "firmware-steps": 268,
+      "firmware-pc": 642,
+      "firmware-instruction": 2552170502,
+      "raster-draws": 2,
+      "raster-fragments": 8,
+      "raster-instructions": 52,
+      "raster-color-bytes": 32,
+      "raster-faults": 0,
+      "dma-faults": 0,
+      "frontend-issued-draws": 2,
+      "frontend-skipped-draws": 0,
+      "frontend-sequence": 2,
+      "frontend-draw-words": 0,
+      "context-rollovers": 1,
+      "cache-events": 0
+    },
+    "cp_interrupt": 0,
+    "rbbm_interrupt": 0,
+    "rbbm_busy": 0,
+    "ring_rptr": 8,
+    "shadow_rptr": 8
+  }
+}

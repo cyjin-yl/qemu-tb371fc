@@ -1,0 +1,47 @@
+{
+  "build_directory": "/work/native-adreno-cf805-20261129/build",
+  "method": [
+    "ninja -t deps",
+    "ninja -t query qemu-system-aarch64"
+  ],
+  "header": "include/hw/display/qcom-adreno-ir3.h",
+  "objects": [
+    {
+      "object": "libsystem.a.p/hw_display_qcom-adreno-ir3.c.o",
+      "header_paths": [
+        "/work/qemu-native-adreno-cf805-001/include/hw/display/qcom-adreno-ir3.h"
+      ],
+      "linked_into_qemu_system_aarch64": true
+    },
+    {
+      "object": "libsystem_arm.a.p/hw_arm_qcom-adreno-a650.c.o",
+      "header_paths": [
+        "/work/qemu-native-adreno-cf805-001/include/hw/display/qcom-adreno-ir3.h"
+      ],
+      "linked_into_qemu_system_aarch64": true
+    },
+    {
+      "object": "libsystem.a.p/hw_display_qcom-adreno-sp.c.o",
+      "header_paths": [
+        "/work/qemu-native-adreno-cf805-001/include/hw/display/qcom-adreno-ir3.h"
+      ],
+      "linked_into_qemu_system_aarch64": true
+    },
+    {
+      "object": "libsystem.a.p/hw_display_qcom-adreno-raster.c.o",
+      "header_paths": [
+        "/work/qemu-native-adreno-cf805-001/include/hw/display/qcom-adreno-ir3.h"
+      ],
+      "linked_into_qemu_system_aarch64": true
+    },
+    {
+      "object": "libsystem.a.p/hw_display_qcom-adreno-vulkan.c.o",
+      "header_paths": [
+        "/work/qemu-native-adreno-cf805-001/include/hw/display/qcom-adreno-ir3.h"
+      ],
+      "linked_into_qemu_system_aarch64": true
+    }
+  ],
+  "scope": "Ninja dependency database of the existing full build; manually built replacement objects still need matching rebuilds.",
+  "linked_header_dependents": 5
+}
