@@ -1,0 +1,32 @@
+{
+  "schema": "tb371fc-native09-launch-attempt-v1",
+  "started_epoch": 1796019211.4497657,
+  "command": [
+    "/home/ezra/.omp/agent/bin/agent-heavy",
+    "--wait",
+    "600",
+    "--",
+    "ionice",
+    "-c2",
+    "-n7",
+    "nice",
+    "-n10",
+    "python3",
+    "-B",
+    "-u",
+    "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native09-pr47/controller.py",
+    "--plan-sha256",
+    "d2af7f5ea585374b1cbb96f80fd7406659a81bb1ba9863f3240bc63ee7cdb405",
+    "--runner-sha256",
+    "e805a4af53269672668a416f3743d94a8aa7a0f2f120b38d01ce3f0ef4e80ee7",
+    "--launcher-sha256",
+    "0d11df04dcc6c70768f200dd01201c68b84d2a48878a24678d825a61dee6c0a1",
+    "--contract-sha256",
+    "293350731f66f0c4d9fb7fa67c28f93e1dc3a779fdb85409b38bd476c7436627"
+  ],
+  "session": "tb371fc-completeness-9811-r3",
+  "window": "native09-pr47",
+  "launch_attempted": true,
+  "qemu_started_observed": false,
+  "runtime_release_sha256": "25bd3ca7efe23ed1f08f521fc0abb5b15b3301f8ca82b2b32df135f4492fa73d"
+}

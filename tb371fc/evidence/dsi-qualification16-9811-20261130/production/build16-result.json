@@ -1,0 +1,276 @@
+{
+  "schema": "tb371fc-build16-v1",
+  "started_epoch": 1796015203.8934608,
+  "passed": true,
+  "prior_source": "da7cbdd0ff6903e3f2c37822ce5a84c9ad9a0566",
+  "fixed_merge_source": "efbd6e1a5b1064568b001e89df6e36ee6529bc4b",
+  "steps": [
+    {
+      "argv": [
+        "git",
+        "bundle",
+        "verify",
+        "/work/qemu-completeness-9811-r3/ps-integration16/fixed-ps.bundle"
+      ],
+      "cwd": "/work/qemu-completeness-9811-r3/repo",
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "fetch",
+        "--no-tags",
+        "/work/qemu-completeness-9811-r3/ps-integration16/fixed-ps.bundle",
+        "refs/tb371fc-9811/build16-ps-fixed:refs/tb371fc-9811/build16-ps-fixed"
+      ],
+      "cwd": "/work/qemu-completeness-9811-r3/repo",
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "merge",
+        "--no-ff",
+        "--no-commit",
+        "--no-edit",
+        "efbd6e1a5b1064568b001e89df6e36ee6529bc4b"
+      ],
+      "cwd": "/work/qemu-completeness-9811-r3/repo",
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--check",
+        "--",
+        "hw/arm/Kconfig",
+        "hw/arm/lenovo-tb371fc.c",
+        "hw/i2c/Kconfig",
+        "hw/i2c/meson.build",
+        "hw/i2c/ps5169-reference.c",
+        "hw/misc/qcom-sm8250-geni-i2c.c",
+        "tb371fc/tests/test_ps5169_reference.py"
+      ],
+      "cwd": "/work/qemu-completeness-9811-r3/repo",
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "commit",
+        "-m",
+        "Merge fixed PS5169 reference baseline into DSI integration"
+      ],
+      "cwd": "/work/qemu-completeness-9811-r3/repo",
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--whitespace=error-all",
+        "/work/qemu-completeness-9811-r3/ps-integration16/ps5169-ci-gate.patch"
+      ],
+      "cwd": "/work/qemu-completeness-9811-r3/repo",
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--whitespace=error-all",
+        "/work/qemu-completeness-9811-r3/ps-integration16/ps5169-ci-gate.patch"
+      ],
+      "cwd": "/work/qemu-completeness-9811-r3/repo",
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "add",
+        "--",
+        ".github/workflows/tb371fc.yml"
+      ],
+      "cwd": "/work/qemu-completeness-9811-r3/repo",
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--check",
+        "--",
+        ".github/workflows/tb371fc.yml"
+      ],
+      "cwd": "/work/qemu-completeness-9811-r3/repo",
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "commit",
+        "-m",
+        "ci: qualify PS5169 reference and GENI DMA"
+      ],
+      "cwd": "/work/qemu-completeness-9811-r3/repo",
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "meson",
+        "configure",
+        "/work/qemu-completeness-9811-r3/build11",
+        "-Dpkgversion=tb371fc-completeness-dc52cafc008eeba1d3e1389970a3f7b6e8529d02"
+      ],
+      "cwd": "/work/qemu-completeness-9811-r3/repo",
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "ninja",
+        "-j4",
+        "qemu-system-aarch64"
+      ],
+      "cwd": "/work/qemu-completeness-9811-r3/build11",
+      "exit_code": 0
+    }
+  ],
+  "external_push_performed": false,
+  "dio_integrated": false,
+  "payload_sha256": "19998074dadcae6a5d93bbe7ca5d16d49aabfee26b4eba4e791fd58e15b1a50c",
+  "nice": 10,
+  "ionice": "best-effort: prio 7",
+  "b15_frozen_before": {
+    "build15-result.json": "e2acf8ff0800d8c0df367ecf1843fea4d5a4a15054037e5590ad276ae69c1595",
+    "frozen-build15.json": "584e6c8fa8db54a28a421965a05e6bbf2530e9f727052d6fb25bac5a1308dc5d",
+    "qemu-system-aarch64-build15": "e9193a31b5722ac392327697a5629ec11e1cb54dce8e79aabe42ad27e051c106"
+  },
+  "premerge_sha256": {
+    ".github/workflows/tb371fc.yml": "b3dee10c6726ac2e8b4cb948b268f132b87eaa9d26e46ff5a8e7e4d60def9c12",
+    "hw/arm/Kconfig": "d3b9eb75d9b5621ae793e9e6bf289ccb0cf550a2aeb038f7d67ad3af13303e23",
+    "hw/arm/lenovo-tb371fc.c": "ce495d67f844775100e9f8521ce4f49171f40c26879ff99f58ec39ab8aa8d37d",
+    "hw/display/meson.build": "4ae78af02c83ecd94f777c0117c6a9d218ffbf56c6bf12635a6905960c466fc2",
+    "hw/display/qcom-sm8250-dsi-host-core.c": "412659a26fc19303c4a8c472092bc76bf605bedcf2452936bfc2dd408b7dbd78",
+    "hw/display/qcom-sm8250-dsi-host.c": "9cb299665f5213e4ec1f0aa1a555dab4a055b185d6417e4f00bfc52712fb9eea",
+    "hw/i2c/Kconfig": "a78bad7f224d1ff005449bbbfa0aec8ece572864d12931aeffb5d82f76d2fc98",
+    "hw/i2c/ktz8866-reference.c": "8a742814ac28a527c36fde00ce203099bfac2b66438045cdb86b8c526f1e4618",
+    "hw/i2c/meson.build": "bdb0fa08cd004df8a0a36334bd63ffcaa94caa6159465cea9924b9cb11ec2241",
+    "hw/misc/meson.build": "c7a2f11f463022b7608d07c8450c3a38374223f68488b4403e096d2d07ec9370",
+    "hw/misc/qcom-mdss-gdsc.c": "ed4c08a8947ff29c415e38fe9839455d535fb13f3553d78f538b810f41970e79",
+    "hw/misc/qcom-sm8250-dsi-phy-data.inc": "f9dd36a1f2b00bef1e0b346997a92b20197a94ec81da05be5e2c6f55faa212b7",
+    "hw/misc/qcom-sm8250-dsi-phy.inc": "e623496a84b05bdf224d131031e326835648d5eba3482e665a3cf64c956c9589",
+    "hw/misc/qcom-sm8250-dsi-pll.c": "d270aef97d4fbab640337e29424c0e006cb3c1503aa8452692169a78193ae8cf",
+    "hw/misc/qcom-sm8250-geni-i2c.c": "e0d0cdd7a3df6be83f32c2418c795181fb48eb3e53fcfd36bf459781396988bb",
+    "hw/misc/qcom-sm8250-spss-glink.c": "ee9a97901bd62e708bedcc2d5ef701dce0cf1a55f72c3a5298ce57e3695018bb",
+    "hw/misc/qcom-sm8250-spss-irq-mask.c": "b3f21e2c25cc5c7f58be41e74114ef966724bd6befb019bfb51f12e49d44d4bd",
+    "include/hw/display/qcom-sm8250-dsi-host.h": "81acfffce1623e479c52eb14d5d86d9329a637c9b76c1fe91e4774cb5331bae0",
+    "include/hw/misc/qcom-mdss-gdsc.h": "82fd6e44949b1ca5616e67f6bcdb7497ae05113331bed28c26e43fd1464600a8",
+    "include/hw/misc/qcom-sm8250-dsi-pll.h": "258a45d5d86f9ed823507ab67e76452623ab1c39142c62a9c85c2aa17dd78f3c",
+    "include/hw/misc/qcom-sm8250-geni-i2c.h": "b3c211366efd6bf5feb8abc3e584386f8aa810a9531e98eaa0d37cd213f7b694",
+    "include/hw/misc/qcom-sm8250-spss-glink.h": "f39c43e26c797dd6152d6b073b92c027bb5b2c48ab6e2da10de274682ed16d18",
+    "include/hw/misc/qcom-sm8250-spss-irq-mask.h": "3ce24a98458b7aa34c3e87e88da7974a8b34b2b08a91149f2035cedf12e12938",
+    "migration/savevm.c": "0f98c5cd4b23c7cfdf6d96564d8f398b930fb9bb6fb5212fcc79148b70ea1a4d",
+    "tb371fc/docs/dsi-host-legacy-reset.md": "745af332dc50c94e121abe592bdedd9da41b7418964af374f37c3d0ef2cecdcd",
+    "tb371fc/docs/dsi-host-reference.md": "e83db9862e32e9894dd5b2391da54aee8f7958fd8a8f7ec9548fb0f979a9be92",
+    "tb371fc/docs/dsi-host-test-integration.md": "dd8a6c0f49baf402ba972fbe93417d905adcb3c9f256c4b7e2371b8be14a039d",
+    "tb371fc/docs/dsi-host.md": "cecea5cff67f2cfb03ac08d7c01b162983c19c9205fe38aebe9fedd402ba1b69",
+    "tb371fc/docs/dsi-phy-mainline.md": "b38ae130701f94f382c735e778a15e269dfd69497357408eea8144e7f20290fc",
+    "tb371fc/docs/ktz8866-reference.md": "6068208ee1c60ba147a9aa4ac0614ad1173aa5153a1bdfdbc6cb6bf654c06f35",
+    "tb371fc/docs/spss-glink-registers.json": "93d25a182390402a7eee30f4045afad3ecbc33f65c30e87570de2b1beec34c5d",
+    "tb371fc/docs/spss-glink.md": "e5f3bf84ec77e3f402fa92322bba4c3008e4b7ff6482ed77f7c4bf81aaaba3e9",
+    "tb371fc/tests/dsi_phy_reference_test_helpers.py": "f96bc229cc397b0abd2ef216c713ec3955e23c2a6b6306ee1097583c023be796",
+    "tb371fc/tests/fixtures/dsi-host-command.S": "b37e000047111697aacbb01f940b882708b56932766e88a62ab66946ee7df11b",
+    "tb371fc/tests/fixtures/dsi-host-core-test.c": "bcd5ef6b641a529b53c50e4105287863d154c8574ad2c693efaf7721735f265c",
+    "tb371fc/tests/spss-glink/contract.json": "d8c4aba5dad1e378325e370fd9174c7480c5e289e338296176a3fa5dcca92e65",
+    "tb371fc/tests/spss-glink/link.ld": "fac6fcfc21debc8cde22438cfff2ccc1d58cc5b898b1aec6376ba8544e6d82bd",
+    "tb371fc/tests/spss-glink/probe.c": "3a9a99bcd6a81c343da6ec820744d53c202dd407a84cb83e079e54dd95b7e8ea",
+    "tb371fc/tests/spss-glink/start.S": "c990e196bc2980de296c830997a86716cc4d64dd561f5e9445fafa731b1f798a",
+    "tb371fc/tests/test_dsi_host.py": "95584b7a1167c1ca420c3a9478b40e6c2c9037d7fd3206871c1a6f5aed95e102",
+    "tb371fc/tests/test_dsi_host_legacy_reset.py": "9a9958f3857f4095eafdbfce80c64685f5d4331a2651280b165b5e0fbaf661e1",
+    "tb371fc/tests/test_dsi_host_reset.py": "fec0bd514da677802683094826024a19d8aa6ea4dc22dbb5619263eec908e3dd",
+    "tb371fc/tests/test_dsi_pll_7nm.py": "6bfc2b869d7ce56ccfe589e967c201f4918d3f205c971b8f691719cf29c8a5e3",
+    "tb371fc/tests/test_ktz8866_reference.py": "49a97ba546f638ba7587b69d0757ffac721ab23f21c7355bb4bffb94169e4050",
+    "tb371fc/tests/test_spss_glink.py": "fc23381c8c475454caa5dda5fdb292cd023f79930a13b601f294192a659cfb9c"
+  },
+  "bundle_sha256": "2825c2530fda0c75da69f18ebcc17fc27eb82920dbb78ed7701202ebf6bdf173",
+  "patch_sha256": "92ee37ed286c09836921baa644f0c52408a800aa9a0c1f4703968e4c14068ec4",
+  "merge_base": "dccd7bd7c15b47a3b74cd5c735ceca061bb37a8a",
+  "merge_commit": "d20d0ba426f64d75a19e3fd84bcc799f5eb07078",
+  "merge_parents": [
+    "da7cbdd0ff6903e3f2c37822ce5a84c9ad9a0566",
+    "efbd6e1a5b1064568b001e89df6e36ee6529bc4b"
+  ],
+  "merge_tree": "13a2207b771622c1263dbb416d13252d90e9460c",
+  "source_commit": "dc52cafc008eeba1d3e1389970a3f7b6e8529d02",
+  "source_tree": "bc64f4d0e363bed62c74bc55d0261dfb2a9758a1",
+  "parents": [
+    "d20d0ba426f64d75a19e3fd84bcc799f5eb07078"
+  ],
+  "source_sha256": {
+    ".github/workflows/tb371fc.yml": "271a4998d7b5d6e506e352e1d888b3513f4cf6108b6e60742ab1ca6fa66856ad",
+    "hw/arm/Kconfig": "48b709c56a7b01fe444996fe51efa639adb98b902b914c15562a73046a5429a6",
+    "hw/arm/lenovo-tb371fc.c": "8f51c7055040f7ebed9b0e5dc42437af9481b082701eff0096f5c1452ab2d545",
+    "hw/display/meson.build": "4ae78af02c83ecd94f777c0117c6a9d218ffbf56c6bf12635a6905960c466fc2",
+    "hw/display/qcom-sm8250-dsi-host-core.c": "412659a26fc19303c4a8c472092bc76bf605bedcf2452936bfc2dd408b7dbd78",
+    "hw/display/qcom-sm8250-dsi-host.c": "9cb299665f5213e4ec1f0aa1a555dab4a055b185d6417e4f00bfc52712fb9eea",
+    "hw/i2c/Kconfig": "4e862c57788fa32f23ae37580450831074ca9b08a3bd33a9438032e3aba72e69",
+    "hw/i2c/ktz8866-reference.c": "8a742814ac28a527c36fde00ce203099bfac2b66438045cdb86b8c526f1e4618",
+    "hw/i2c/meson.build": "b0d169ef8acf4300740b4864f5ae76fe7a9491749ea5e9cc21debe3912a0453d",
+    "hw/i2c/ps5169-reference.c": "473fc0f44c2f76b309a062a508ce399604609972179761600d78c8a56746acf1",
+    "hw/misc/meson.build": "c7a2f11f463022b7608d07c8450c3a38374223f68488b4403e096d2d07ec9370",
+    "hw/misc/qcom-mdss-gdsc.c": "ed4c08a8947ff29c415e38fe9839455d535fb13f3553d78f538b810f41970e79",
+    "hw/misc/qcom-sm8250-dsi-phy-data.inc": "f9dd36a1f2b00bef1e0b346997a92b20197a94ec81da05be5e2c6f55faa212b7",
+    "hw/misc/qcom-sm8250-dsi-phy.inc": "e623496a84b05bdf224d131031e326835648d5eba3482e665a3cf64c956c9589",
+    "hw/misc/qcom-sm8250-dsi-pll.c": "d270aef97d4fbab640337e29424c0e006cb3c1503aa8452692169a78193ae8cf",
+    "hw/misc/qcom-sm8250-geni-i2c.c": "dc2bd6e82149d0d93e859070bea0df78295c4f02562462aaea26d941f10fb393",
+    "hw/misc/qcom-sm8250-spss-glink.c": "ee9a97901bd62e708bedcc2d5ef701dce0cf1a55f72c3a5298ce57e3695018bb",
+    "hw/misc/qcom-sm8250-spss-irq-mask.c": "b3f21e2c25cc5c7f58be41e74114ef966724bd6befb019bfb51f12e49d44d4bd",
+    "include/hw/display/qcom-sm8250-dsi-host.h": "81acfffce1623e479c52eb14d5d86d9329a637c9b76c1fe91e4774cb5331bae0",
+    "include/hw/misc/qcom-mdss-gdsc.h": "82fd6e44949b1ca5616e67f6bcdb7497ae05113331bed28c26e43fd1464600a8",
+    "include/hw/misc/qcom-sm8250-dsi-pll.h": "258a45d5d86f9ed823507ab67e76452623ab1c39142c62a9c85c2aa17dd78f3c",
+    "include/hw/misc/qcom-sm8250-geni-i2c.h": "b3c211366efd6bf5feb8abc3e584386f8aa810a9531e98eaa0d37cd213f7b694",
+    "include/hw/misc/qcom-sm8250-spss-glink.h": "f39c43e26c797dd6152d6b073b92c027bb5b2c48ab6e2da10de274682ed16d18",
+    "include/hw/misc/qcom-sm8250-spss-irq-mask.h": "3ce24a98458b7aa34c3e87e88da7974a8b34b2b08a91149f2035cedf12e12938",
+    "migration/savevm.c": "0f98c5cd4b23c7cfdf6d96564d8f398b930fb9bb6fb5212fcc79148b70ea1a4d",
+    "tb371fc/docs/dsi-host-legacy-reset.md": "745af332dc50c94e121abe592bdedd9da41b7418964af374f37c3d0ef2cecdcd",
+    "tb371fc/docs/dsi-host-reference.md": "e83db9862e32e9894dd5b2391da54aee8f7958fd8a8f7ec9548fb0f979a9be92",
+    "tb371fc/docs/dsi-host-test-integration.md": "dd8a6c0f49baf402ba972fbe93417d905adcb3c9f256c4b7e2371b8be14a039d",
+    "tb371fc/docs/dsi-host.md": "cecea5cff67f2cfb03ac08d7c01b162983c19c9205fe38aebe9fedd402ba1b69",
+    "tb371fc/docs/dsi-phy-mainline.md": "b38ae130701f94f382c735e778a15e269dfd69497357408eea8144e7f20290fc",
+    "tb371fc/docs/ktz8866-reference.md": "6068208ee1c60ba147a9aa4ac0614ad1173aa5153a1bdfdbc6cb6bf654c06f35",
+    "tb371fc/docs/ps5169-reference-result-20261130.json": "643dd921596d6046aaa35e4a3bb128573490a920d07fef5e7da4925223cea9bb",
+    "tb371fc/docs/ps5169-reference.md": "6f07b0bbf79ebc1c2d048961233d31ec3eb07759935d7509181546331d850f52",
+    "tb371fc/docs/spss-glink-registers.json": "93d25a182390402a7eee30f4045afad3ecbc33f65c30e87570de2b1beec34c5d",
+    "tb371fc/docs/spss-glink.md": "e5f3bf84ec77e3f402fa92322bba4c3008e4b7ff6482ed77f7c4bf81aaaba3e9",
+    "tb371fc/tests/dsi_phy_reference_test_helpers.py": "f96bc229cc397b0abd2ef216c713ec3955e23c2a6b6306ee1097583c023be796",
+    "tb371fc/tests/fixtures/dsi-host-command.S": "b37e000047111697aacbb01f940b882708b56932766e88a62ab66946ee7df11b",
+    "tb371fc/tests/fixtures/dsi-host-core-test.c": "bcd5ef6b641a529b53c50e4105287863d154c8574ad2c693efaf7721735f265c",
+    "tb371fc/tests/spss-glink/contract.json": "d8c4aba5dad1e378325e370fd9174c7480c5e289e338296176a3fa5dcca92e65",
+    "tb371fc/tests/spss-glink/link.ld": "fac6fcfc21debc8cde22438cfff2ccc1d58cc5b898b1aec6376ba8544e6d82bd",
+    "tb371fc/tests/spss-glink/probe.c": "3a9a99bcd6a81c343da6ec820744d53c202dd407a84cb83e079e54dd95b7e8ea",
+    "tb371fc/tests/spss-glink/start.S": "c990e196bc2980de296c830997a86716cc4d64dd561f5e9445fafa731b1f798a",
+    "tb371fc/tests/test_dsi_host.py": "95584b7a1167c1ca420c3a9478b40e6c2c9037d7fd3206871c1a6f5aed95e102",
+    "tb371fc/tests/test_dsi_host_legacy_reset.py": "9a9958f3857f4095eafdbfce80c64685f5d4331a2651280b165b5e0fbaf661e1",
+    "tb371fc/tests/test_dsi_host_reset.py": "fec0bd514da677802683094826024a19d8aa6ea4dc22dbb5619263eec908e3dd",
+    "tb371fc/tests/test_dsi_pll_7nm.py": "6bfc2b869d7ce56ccfe589e967c201f4918d3f205c971b8f691719cf29c8a5e3",
+    "tb371fc/tests/test_ktz8866_reference.py": "49a97ba546f638ba7587b69d0757ffac721ab23f21c7355bb4bffb94169e4050",
+    "tb371fc/tests/test_ps5169_reference.py": "e95851e2785b990fb801bb18154adfecfee4835d161b5f317237bf5ad4347592",
+    "tb371fc/tests/test_spss_glink.py": "fc23381c8c475454caa5dda5fdb292cd023f79930a13b601f294192a659cfb9c"
+  },
+  "binary": {
+    "path": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build16",
+    "size": 70595672,
+    "sha256": "d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd"
+  },
+  "source_unchanged": true,
+  "b15_frozen_after": {
+    "build15-result.json": "e2acf8ff0800d8c0df367ecf1843fea4d5a4a15054037e5590ad276ae69c1595",
+    "frozen-build15.json": "584e6c8fa8db54a28a421965a05e6bbf2530e9f727052d6fb25bac5a1308dc5d",
+    "qemu-system-aarch64-build15": "e9193a31b5722ac392327697a5629ec11e1cb54dce8e79aabe42ad27e051c106"
+  },
+  "finished_epoch": 1796016135.375064
+}

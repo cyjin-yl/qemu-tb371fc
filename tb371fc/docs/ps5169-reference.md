@@ -121,3 +121,32 @@ physical USB/DP function, Fedora boot, or display completion is claimed.
 
 The adjacent result JSON records artifact hashes, component checks and the
 separate native observation without converting the latter into a full pass.
+
+## Combined B16 qualification
+
+The fixed PS merge `efbd6e1a5b1064568b001e89df6e36ee6529bc4b` is included in
+the DSI/KTZ candidate source `dc52cafc008eeba1d3e1389970a3f7b6e8529d02`.
+The [B16 component evidence](../evidence/dsi-qualification16-9811-20261130/README.md)
+uses executable SHA-256
+`d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd` and
+retains the unmodified original PS fixture and helper assertions. Attempt 16b
+passed all eleven PS checks and all eight combined invocation verdicts.
+Its [original PS result](../evidence/dsi-qualification16-9811-20261130/runtime/ps/result.json)
+has SHA-256 `9f691118cec00b0c35509c069a51a1ed754502fc5b10b80b0f3a34a8975ce305`.
+The workflow adds this same PS11 entry immediately after the KTZ component
+entry; that wiring is distinct from a completed public CI result.
+
+All five PS QEMU children have normal QMP quit/reap exit-0 receipts. The
+synthetic 256-byte handoff, including revision `0xbeef`, has SHA-256
+`076161a2387e62d3e9379734d0230d0ab0f77a9b7378d986a93b72e060cf593c`.
+The matching-profile idle stream has SHA-256
+`fcd3275c7b2eabb66d114c9f97e38a0e085ed8eb6475f8a27a8671a6dd270229`.
+This covers the original fixture's actual idle restore, not additional active,
+cross-profile or corrupted-stream scenarios. No physical handoff capture,
+USB/DP/AUX electrical path, cable/partner, link training or panel was tested.
+
+The earlier 16a combined attempt remains failed because its unrelated PLL
+target hit a process-resource limit. Its PS result is retained under the old
+attempt rather than substituted for the successful 16b rerun. The standalone
+PS and diagnostic native observations above keep their original identities and
+acceptance limits.

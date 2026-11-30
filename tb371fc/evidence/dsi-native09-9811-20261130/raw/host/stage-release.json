@@ -1,0 +1,16 @@
+{
+  "schema": "tb371fc-native09-stage-release-v1",
+  "recorded_epoch": 1796016592.0985386,
+  "root_authorization": "Stage final equivalent v3 after root reviewed v2; actual runtime still awaits qualification16a 8/8, cleanup, and separate root release.",
+  "native_runtime_authorized": false,
+  "stage_only": true,
+  "manifest_sha256": "65b4fe15082761497ff7fba605564aa1f28b27c966a7fc1cb964dc55dc21040b",
+  "archive_sha256": "f2ceffbeb9c1fba55d663f056a9ef23300fc626f00ff5e76de279b811b1992d9",
+  "archive_bytes": 75763,
+  "preflight": {
+    "directory_absent": true,
+    "container_absent": true,
+    "inspect_rc": 1,
+    "inspect_stderr": "error: no such object: tb371fc-r7-native-display-9811-09\n"
+  }
+}

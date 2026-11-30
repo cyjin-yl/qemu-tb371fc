@@ -1,0 +1,23 @@
+{
+  "schema": "tb371fc-qualification16a-launch-v1",
+  "started_epoch": 1796016448.3031995,
+  "pane": "%2058",
+  "window": "tb371fc-completeness-9811-r3:qualification16a",
+  "command": [
+    "tmux",
+    "new-window",
+    "-d",
+    "-P",
+    "-F",
+    "#{pane_id}",
+    "-t",
+    "tb371fc-completeness-9811-r3:",
+    "-n",
+    "qualification16a",
+    "/home/ezra/.omp/agent/bin/agent-heavy --wait 600 -- ionice -c2 -n7 nice -n10 python3 -u -B /tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/qualification16a/controller.py --plan-sha256 326881786eb5bc6be92a3b47fb3095088ce8a4e8745aa4ff6e439e530ac60712"
+  ],
+  "pane_observation": "tb371fc-completeness-9811-r3:qualification16a @2058 %2058 1151509 0 \"/home/ezra/.omp/agent/bin/agent-heavy --wait 600 -- ionice -c2 -n7 nice -n10 python3 -u -B /tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/qualification16a/controller.py --plan-sha256 326881786eb5bc6be92a3b47fb3095088ce8a4e8745aa4ff6e439e530ac60712\"",
+  "final_plan_sha256": "326881786eb5bc6be92a3b47fb3095088ce8a4e8745aa4ff6e439e530ac60712",
+  "controller_sha256": "0b689debb4511e932d48245453de0ca8043ec4030dbfb4d719858538222c8742",
+  "driver_sha256": "9e30cbe0ce53d1974dfe614134c4070d5d7e905787a7410ea62847c15e9da7db"
+}

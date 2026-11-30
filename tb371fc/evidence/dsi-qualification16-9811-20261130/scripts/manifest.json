@@ -1,0 +1,47 @@
+{
+  "binary_sha256": "d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd",
+  "change_patch_sha256": "753d1939d12be39da015537a613251c2748ad838d1b5e5483d27fbedac064415",
+  "component_invocations": 8,
+  "environment_manifest_sha256": "7ba24b39f665bbd351224fed8383ec6565b15b8104e0e288625dcf8311c1f410",
+  "files": [
+    {
+      "bytes": 12397,
+      "path": "container_runner.py",
+      "sha256": "91f4c31741533e7062e28cc70be48d89c021031f8b2a5600c7042fe4967cfa1e"
+    },
+    {
+      "bytes": 3841,
+      "path": "controller.py",
+      "sha256": "559b6de88725a7eddc596cd71860965be81bc8bc7c57482db0b2c0ecfb9ad4ec"
+    },
+    {
+      "bytes": 16414,
+      "path": "environment.json",
+      "sha256": "7ba24b39f665bbd351224fed8383ec6565b15b8104e0e288625dcf8311c1f410"
+    },
+    {
+      "bytes": 3758,
+      "path": "final-plan.json",
+      "sha256": "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+    },
+    {
+      "bytes": 11021,
+      "path": "launch_container16b.py",
+      "sha256": "02499e5dcd3833d7622574118fc2c903bb71f358c69a05091eff86a5bafabe7c"
+    },
+    {
+      "bytes": 48567,
+      "path": "qualify_dsi_integration.py",
+      "sha256": "9e30cbe0ce53d1974dfe614134c4070d5d7e905787a7410ea62847c15e9da7db"
+    }
+  ],
+  "final_plan_sha256": "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe",
+  "fixture_inputs": 32,
+  "prior_manifest_sha256": "2eed59b096dd86caef792f61c8b3bb479c521f13a442ca968464fc8214556308",
+  "remote_stage_performed": false,
+  "runtime_started": false,
+  "schema": "tb371fc-qualification16b-controller-review-v2",
+  "source_commit": "dc52cafc008eeba1d3e1389970a3f7b6e8529d02",
+  "source_tree": "bc64f4d0e363bed62c74bc55d0261dfb2a9758a1",
+  "unchanged_driver_sha256": "9e30cbe0ce53d1974dfe614134c4070d5d7e905787a7410ea62847c15e9da7db"
+}

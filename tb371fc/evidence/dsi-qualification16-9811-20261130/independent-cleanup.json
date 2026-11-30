@@ -1,0 +1,288 @@
+{
+  "command_record_counts": {
+    "glink": 5,
+    "host": 9,
+    "ktz": 5,
+    "legacy-reset": 2,
+    "legacy-reset-b14": 1,
+    "pll": 40,
+    "ps": 5,
+    "reset": 2
+  },
+  "complete_process_event_trace": false,
+  "container_forced_removal_used": false,
+  "container_natural_exit0_then_normal_removal": true,
+  "derived_from_original_receipts": true,
+  "docker_attach_waited_reaped_exit0": true,
+  "driver_waited_reaped_exit0": true,
+  "expected_incoming_rejection_exit1_reap_count": 2,
+  "explicit_qemu_cleanup_receipts": [
+    {
+      "exit_code": 0,
+      "path": "runtime/glink/combined-source/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "5206e7dac44412c885e9b776c64052ca0fdb91233a2ad6072dd3084c2863014e"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/glink/default-off/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "b19a172f237b3babf9f18f0e600340a5f61f4ec74d49a20001296692a5a0f6b0"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/glink/glink-only/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "02c3d0bab2d050da90a1a4531b72e4e80bd412d6cdcce99924619838d0aadb98"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/glink/restored/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "c359eb1957662ca41a1456b8331a6849e2ee2c3cdc901ef31492c8d35e1aaa5d"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/glink/spcom-only/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "692cf523ccc88177a0b404cb96aed029cae290266a1bbb53332b61b726060d8f"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/host/component/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "79841977266bcd1e5062326bad5051a0f5b2e2a6ad7ff02299497635b883b874"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/host/default-receiver/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "629406d54767132e197229c9597133233199aa8f90d8a56f9fd15427768e4fd0"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/host/disabled-source/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "1d75e59ac64ebccb2a90cf08439c10618399aeb74b59b13648fdda6efc4d85cf"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/host/enabled-rejections/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "b2d6521bd184c7e0dbe6990a4f35e5a88e7fa0f5374f15f48b056383a9ebd69e"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/host/genuine-old-source/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "6dddfcf4cd34ea08e50b6f5b515ea335b891f3e10b8d374d40c248c6bba19f3d"
+    },
+    {
+      "exit_code": 1,
+      "path": "runtime/host/incoming-rejected/cleanup.json",
+      "quit_acknowledged": false,
+      "quit_sent": false,
+      "sha256": "6a317b5fcb6611e36e21aab8d845c615ca0fd5b03c9990939379eea542b1bedf"
+    },
+    {
+      "exit_code": 1,
+      "path": "runtime/host/old-incoming-rejected/cleanup.json",
+      "quit_acknowledged": false,
+      "quit_sent": false,
+      "sha256": "fdfbdb2d31d36bec50378af7be2dae3110ff162bb5540a1092033a63db346054"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/host/phy-revision20/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "0c15e34bf6a06f2c492a4666322fb4ba22dd1a7af4bba142d60299dbcd0a0aac"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/host/tcg/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "3e834a7225678e1e2a88f6f838d230cf3f473a2eb2820f5b6fee20fd650c0f00"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/ktz/active-target/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "23f47c3e308d33bc389f77d3f991463ce31cac0946858924244b2bce999e7725"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/ktz/off/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "a896e374633fd95fc098d913a96f532d857a1d63076d106cdc7c34dd835ff3de"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/ktz/source/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "3f036e1ad4c1b4e05bd9b897f84ef1c57d47608e96b5c04750d49700590e2127"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/ktz/target/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "b3cee0b1af9effc8440e60f07b74996eb658fb8f5bc72c37f47db1acffba734f"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/ktz/time-boundary/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "06a2d69cd86795943fbeaab30334198bf3ed2076c556c9419b55b65a7da15151"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/legacy-reset/legacy-globals/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "f016d7aaa7c9a5ef9f82296e5279c8275104789205ae10701b5d166a7453e0e9"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/legacy-reset/strict-machine-conflicting-global/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "b0d6cd741fd61bff72d7839e8e1cf37d61aeeecbb3472e72891fdee0d7a6fde4"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/legacy-reset-b14/legacy-globals/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "32a8c2f9404e7239d6de2f0126994130c47067aa37c15f53a42f42513618352e"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/ps/default-off/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "3ee6634af1c6e21d10186114ef4e9e562b999acef340e4a0e145688ceda16d6d"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/ps/migration-target/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "ab7234ec2df2d5cc13b704311982da60b616dd6b5bfa561649026e77a8bc30f6"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/ps/powered/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "39ea41ad05e9b5f3e237329dda17547fa4cc0ab592277df73522c1ab443e67d9"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/ps/unpowered-with-fixture/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "e4bd60bc2f82ae447b39507fee48d08161723e30ff0beece43899bb92eacd597"
+    },
+    {
+      "exit_code": 0,
+      "path": "runtime/ps/unpowered-without-fixture/cleanup.json",
+      "quit_acknowledged": true,
+      "quit_sent": true,
+      "sha256": "a6cad5b3af81d2acc0f13c6040d403af15c00cdbe71cf46643fe85a2732f3972"
+    }
+  ],
+  "explicit_receipts_forced_cleanup_count": 0,
+  "host_independent_absence": {
+    "epoch": 1796019397.9537158,
+    "matching_window": [],
+    "no_runtime_launched": true,
+    "owned_pct_pid": 1218437,
+    "owned_pct_proc_exists": false,
+    "schema": "tb371fc-qualification16b-host-independent-cleanup-v1",
+    "signals_sent": false,
+    "source_receipt_sha256": "a8ff77ad59e64df899e7bde407f6a9b1847771db388dffe493c0b27dc416f59a",
+    "tmux_query_returncode": 0
+  },
+  "independent_namespace_absence": {
+    "all_processes": [
+      {
+        "argv": [
+          "/sbin/docker-init",
+          "--",
+          "ionice",
+          "-c2",
+          "-n7",
+          "nice",
+          "-n10",
+          "python3",
+          "-u",
+          "-B",
+          "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+          "--plan",
+          "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+          "--plan-sha256",
+          "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+        ],
+        "comm": "docker-init",
+        "pid": 1,
+        "ppid": 0,
+        "start_ticks": 47000644,
+        "state": "S",
+        "threads": 1
+      },
+      {
+        "argv": [
+          "python3",
+          "-u",
+          "-B",
+          "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+          "--plan",
+          "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+          "--plan-sha256",
+          "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+        ],
+        "comm": "python3",
+        "pid": 7,
+        "ppid": 1,
+        "start_ticks": 47000756,
+        "state": "R",
+        "threads": 1
+      }
+    ],
+    "checked_before_container_exit": true,
+    "epoch": 1796018898.8295386,
+    "known_identity_count": 96,
+    "known_identity_remaining": [],
+    "remaining_except_init_and_wrapper": [],
+    "signals_sent": false
+  },
+  "normal_qmp_quit_reap_count": 25,
+  "pct_waited_reaped_exit0": true,
+  "raw_receipts": {
+    "container/container-launcher-result.json": "09bb3cb21adc690fd9ad1ab3a5e3b810ca65dfddce2af7780356b5476b3d13eb",
+    "container/container-result.json": "c4015c1f8ccd759df9c8fcbb2a9535c13294e1e493682d30063e3ce03c5a4085",
+    "host/controller-result.json": "a8ff77ad59e64df899e7bde407f6a9b1847771db388dffe493c0b27dc416f59a",
+    "host/independent-cleanup.json": "06f4bf0b2101757b35f7582e63102d145128bfcdd5ff12fb1ea92fcbb51b0ff2"
+  },
+  "retained_reset_and_pll_cleanup": "Original CameraRig.close terminate/wait; not QMP-only cleanup.",
+  "sampled_qemu_all_nice10_io2_7": true,
+  "sampled_qemu_count": 64,
+  "schema": "tb371fc-qualification16b-cleanup-summary-v1",
+  "wrapper_signals_sent": false
+}

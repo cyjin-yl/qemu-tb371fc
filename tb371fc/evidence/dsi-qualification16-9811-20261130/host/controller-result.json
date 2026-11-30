@@ -1,0 +1,33 @@
+{
+  "admission": "caller-owned visible tmux plus agent-heavy --wait 600",
+  "command": [
+    "sudo",
+    "-n",
+    "/usr/sbin/pct",
+    "exec",
+    "102",
+    "--",
+    "python3",
+    "-u",
+    "-B",
+    "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-completeness-9811-r3/qualification16b/launch_container16b.py",
+    "--plan",
+    "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+    "--plan-sha256",
+    "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+  ],
+  "controller_sha256": "559b6de88725a7eddc596cd71860965be81bc8bc7c57482db0b2c0ecfb9ad4ec",
+  "exit_code": 0,
+  "finished_epoch": 1796018907.2443862,
+  "owned_pct_pid": 1218437,
+  "passed": true,
+  "pct_alive_at_record": false,
+  "pct_returncode_at_record": 0,
+  "pct_waited_and_reaped": true,
+  "plan_sha256": "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe",
+  "schema": "tb371fc-qualification16b-host-controller-v1",
+  "signals_sent": false,
+  "started_epoch": 1796018375.2691855,
+  "stdout": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/qualification16b/controller.stdout",
+  "stdout_sha256": "ad912dc81597e7b4f0f9dd11705ca2264b0c401a99f5ae6c82a519fbcf891e5b"
+}

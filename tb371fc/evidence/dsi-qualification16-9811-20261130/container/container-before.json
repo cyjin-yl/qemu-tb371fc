@@ -1,0 +1,102 @@
+{
+  "controller_signals_sent": false,
+  "driver_sha256": "9e30cbe0ce53d1974dfe614134c4070d5d7e905787a7410ea62847c15e9da7db",
+  "driver_waited_and_reaped": false,
+  "inputs_before": {
+    "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20": "c3d1cec07ff0d9f4c3abb67d5d828d4cfcda57c87837f0398efdafe3e01bd92c",
+    "/usr/lib/x86_64-linux-gnu/libgpg-error.so.0": "0f791efb82fb4a48f2704bd2bebc509e97d91aeec6102f7148a9dadca1cb7594",
+    "/work/qemu-completeness-9811-r3/build16-result.json": "a96f799d31b313422559e9098c0b71d62ce1ad4832b1e22ee046fd1e1a0a86a7",
+    "/work/qemu-completeness-9811-r3/frozen-build16.json": "a8b40c17b44710d37483837b2f56598e60efbb31f90b557bf1e321edfad10aad",
+    "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build16": "d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd",
+    "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py": "91f4c31741533e7062e28cc70be48d89c021031f8b2a5600c7042fe4967cfa1e",
+    "/work/qemu-completeness-9811-r3/qualification16b/qualify_dsi_integration.py": "9e30cbe0ce53d1974dfe614134c4070d5d7e905787a7410ea62847c15e9da7db"
+  },
+  "native_os_launched": false,
+  "passed": false,
+  "plan_sha256": "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe",
+  "priority": {
+    "ionice": "best-effort: prio 7",
+    "ionice_exit_code": 0,
+    "ionice_stderr": "",
+    "nice": 10,
+    "pid": 7
+  },
+  "processes_before": [
+    {
+      "argv": [
+        "/sbin/docker-init",
+        "--",
+        "ionice",
+        "-c2",
+        "-n7",
+        "nice",
+        "-n10",
+        "python3",
+        "-u",
+        "-B",
+        "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+        "--plan",
+        "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+        "--plan-sha256",
+        "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+      ],
+      "comm": "docker-init",
+      "pid": 1,
+      "ppid": 0,
+      "start_ticks": 47000644,
+      "state": "S",
+      "threads": 1
+    },
+    {
+      "argv": [
+        "python3",
+        "-u",
+        "-B",
+        "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+        "--plan",
+        "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+        "--plan-sha256",
+        "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+      ],
+      "comm": "python3",
+      "pid": 7,
+      "ppid": 1,
+      "start_ticks": 47000756,
+      "state": "R",
+      "threads": 1
+    }
+  ],
+  "resources_before": {
+    "cgroup": "0::/\n",
+    "epoch": 1796018400.3544466,
+    "values": {
+      "cpu.max": "400000 100000\n",
+      "memory.current": "13406208\n",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+      "memory.max": "4294967296\n",
+      "memory.peak": "15945728\n",
+      "memory.swap.current": "0\n",
+      "memory.swap.max": "2147483648\n",
+      "pids.current": "2\n",
+      "pids.events": "max 0\n",
+      "pids.max": "768\n",
+      "pids.peak": "6\n"
+    }
+  },
+  "sanitizer_environment": {
+    "ASAN_OPTIONS": {
+      "present": false,
+      "value": null
+    },
+    "LSAN_OPTIONS": {
+      "present": false,
+      "value": null
+    },
+    "UBSAN_OPTIONS": {
+      "present": false,
+      "value": null
+    }
+  },
+  "schema": "tb371fc-qualification16b-container-v1",
+  "started_epoch": 1796018396.595763
+}

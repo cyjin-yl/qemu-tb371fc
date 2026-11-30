@@ -135,3 +135,62 @@ remaining and no QEMU matching the exact candidate binary and private output.
 This is an observed-identity check, not a complete event trace or a claim about
 unrelated jobs. Native serial acceptance and displayed frames require separate
 observations; component success does not substitute for them.
+
+## B16 qualification with the fixed PS merge
+
+[The canonical 16b aggregate](../evidence/dsi-qualification16-9811-20261130/runtime/result.json)
+has SHA-256 `556f463c72f4aa587fe1f6f839f253e33c3ebf95371ee8b2de1bc7627d564abf`.
+All eight invocations satisfied their original expected verdicts in 495.000
+seconds on source `dc52cafc008eeba1d3e1389970a3f7b6e8529d02`, binary
+`d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd`.
+
+| Invocation | Actual qualification |
+| --- | --- |
+| Explicit legacy/strict reset profiles | Two profiles, each initial and post-system-reset rounds passed. |
+| Genuine B14 negative control | Exact RESET readback assertion, script exit 1; raw `passed=false` retained. |
+| Canonical DSI host | 26 ASan/UBSan core checks, 27 QEMU checks and one genuine B10 comparison passed. |
+| Retained reset | 3 original checks passed. |
+| Retained PLL | 36 checks, 3 completed migrations, 2 profile rejections and 4 corrupted-stream rejections passed. |
+| SPSS GLINK | 9 original checks passed. |
+| KTZ8866 | 20 original checks passed. |
+| PS5169 | 11 original checks passed, including the existing terminal-prefix recovery and matching-profile idle migration. |
+
+The driver remains SHA-256
+`9e30cbe0ce53d1974dfe614134c4070d5d7e905787a7410ea62847c15e9da7db`.
+All 32 fixture inputs, 49 recorded build-source hashes, executables and
+build/freeze bindings remained unchanged. The driver and fixture manifest are
+also byte-identical to the retained failed 16a run. Sanitizer options remained
+unset; the host child alone receives `DSI_HOST_SANITIZERS=address,undefined`.
+
+In [16a](../evidence/dsi-qualification16-9811-20261130/attempt16a/README.md),
+PLL reached 30/36 before a new incoming target failed to create a thread,
+before its initial QMP greeting and before submission of a migration stream.
+That development container had reached its PID limit. The PID peak and
+limit-event readings were collected after the failure and were cumulative;
+without a pre-failure baseline, their full counts are not assigned to this
+run. Its failed aggregate, stderr, resource observations and cleanup records
+are preserved. 16b uses a
+fresh init-managed container at the same 4 CPU / 4 GiB memory / 6 GiB total
+memory+swap / 768 PID caps, with the fixed read-only dependency closure in its
+environment receipt. No existing development process or container was killed,
+restarted or given a larger limit, and no fixture assertion was weakened.
+
+The clean run's actual PID peak was 100 and memory peak was 2,765,516,800 bytes;
+PID-limit and all recorded memory-event deltas were zero. Sampling observed
+64 QEMU identities at nice 10 / IO 2:7. Before natural container exit, an
+independent namespace check found none of the 96 known observed process
+identities and only init plus its wrapper. The driver, Docker attach client and
+host PCT client each actually waited and reaped exit 0; owner-checked normal
+container removal and subsequent absence are recorded.
+
+The 27 explicit QEMU cleanup receipts comprise 25 QMP quit/reap exit-0 paths
+and two expected incoming-rejection exit-1 paths without forced cleanup in
+those receipts. Reset and PLL retain their original `CameraRig.close`
+terminate/wait contract and their 2/40 command records; they are not described
+as QMP-only cleanup. Sampling is not a complete process event trace.
+
+The workflow now runs the original PS11 entry immediately after KTZ and keeps
+the previous steps. Its result/log artifacts exclude migration payloads while
+preserving their recorded digests. This local qualification does not assert a
+new public CI result, native OS boot, strict 80-module verification, displayed
+frame or physical USB/DP link.

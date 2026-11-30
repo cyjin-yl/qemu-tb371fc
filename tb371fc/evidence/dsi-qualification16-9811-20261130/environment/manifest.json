@@ -1,0 +1,30 @@
+{
+  "schema": "tb371fc-qualification16b-environment-manifest-v1",
+  "qualification_executed": false,
+  "files": {
+    "README.md": {
+      "bytes": 2418,
+      "sha256": "f3e823858cdf33598090af99cdf91050cc3eb3e7cc77a0a37ac49f96c0430599"
+    },
+    "environment.json": {
+      "bytes": 16414,
+      "sha256": "7ba24b39f665bbd351224fed8383ec6565b15b8104e0e288625dcf8311c1f410"
+    },
+    "raw/probe-build-env.json": {
+      "bytes": 8249,
+      "sha256": "174b3e1ad1267607b73d1ac1171a785d2cc361f118db40f6384862eae7a89869"
+    },
+    "raw/probe-ssd-root.json": {
+      "bytes": 8332,
+      "sha256": "41a1d422310299df26fb7bdf4c2f1f0164aed69d50dd1816ed9a91ee29bf837e"
+    },
+    "raw/probe-ssd-with-libs.json": {
+      "bytes": 18140,
+      "sha256": "3e5b5b399f6d28636b0c9ea4ee9ecbfe40522e9545d33ebdeae426a3c0549eb9"
+    },
+    "raw/provider-libs.json": {
+      "bytes": 13927,
+      "sha256": "54bacab7b604984503ceb71b477f9243bff4ad9ae8f9a447e263429ae9544200"
+    }
+  }
+}

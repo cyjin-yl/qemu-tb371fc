@@ -1,0 +1,31 @@
+{
+  "schema": "tb371fc-native09-runtime-release-v1",
+  "recorded_epoch": 1796019211.3254783,
+  "root_runtime_authorized": true,
+  "single_run_only": true,
+  "manifest_sha256": "65b4fe15082761497ff7fba605564aa1f28b27c966a7fc1cb964dc55dc21040b",
+  "plan_sha256": "d2af7f5ea585374b1cbb96f80fd7406659a81bb1ba9863f3240bc63ee7cdb405",
+  "barrier": {
+    "run": "qualification16b",
+    "raw_aggregate_path": "/work/c16b/r/result.json",
+    "raw_aggregate_sha256": "556f463c72f4aa587fe1f6f839f253e33c3ebf95371ee8b2de1bc7627d564abf",
+    "all_eight_suites_passed": true,
+    "root_independent_host_controller_read": {
+      "passed": true,
+      "exit_code": 0,
+      "pct_waited_and_reaped": true,
+      "pct_alive": false,
+      "signals_sent": false,
+      "finished_epoch": 1796018907.2443862
+    },
+    "known_identities_absent": 96,
+    "fresh_cgroup_pids_peak": 100,
+    "pids_max_event_delta": 0,
+    "oom_event_delta": 0,
+    "container_natural_exit": 0,
+    "normal_container_removal": true
+  },
+  "prior_qualification16a_remains_failed": true,
+  "historical_sealed_v3_not_modified": true,
+  "runtime_contract": "same four PR47 media, hardware argv, 48 QOM keys, 240 seconds, EL0/EL1-only bounded guard and original normal cleanup; only B16 binary and private09 namespace differ from08"
+}

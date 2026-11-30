@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/work/c9di16a/source/tb371fc/tests/test_dsi_host_legacy_reset.py", line 162, in <module>
+    main()
+    ~~~~^^
+  File "/work/c9di16a/source/tb371fc/tests/test_dsi_host_legacy_reset.py", line 132, in main
+    report['profiles'].append(exercise(args, legacy))
+                              ~~~~~~~~^^^^^^^^^^^^^^
+  File "/work/c9di16a/source/tb371fc/tests/test_dsi_host_legacy_reset.py", line 69, in exercise
+    reset_attempt(r, bank, legacy)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/work/c9di16a/source/tb371fc/tests/test_dsi_host_legacy_reset.py", line 30, in reset_attempt
+    assert r.hread(bank, RESET) == int(accepted), (bank, accepted)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (0, True)

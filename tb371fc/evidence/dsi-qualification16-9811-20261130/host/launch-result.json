@@ -1,0 +1,23 @@
+{
+  "command": [
+    "tmux",
+    "new-window",
+    "-d",
+    "-P",
+    "-F",
+    "#{pane_id}",
+    "-t",
+    "tb371fc-completeness-9811-r3:",
+    "-n",
+    "qualification16b",
+    "/home/ezra/.omp/agent/bin/agent-heavy --wait 600 -- ionice -c2 -n7 nice -n10 python3 -u -B /tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/qualification16b/controller.py --plan-sha256 03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+  ],
+  "pane": "%2068",
+  "plan_sha256": "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe",
+  "schema": "tb371fc-qualification16b-launch-v1",
+  "signals_sent": false,
+  "started_epoch": 1796018375.187224,
+  "tmux_client_exit_code": 0,
+  "tmux_client_waited_and_reaped": true,
+  "window": "tb371fc-completeness-9811-r3:qualification16b"
+}

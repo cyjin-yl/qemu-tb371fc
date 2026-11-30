@@ -1,0 +1,41 @@
+{
+  "schema": "tb371fc-native09-preparation-delta-v1",
+  "executed": false,
+  "staged": false,
+  "native08_result_sha256": "d8ff8e555d3dbb7b10c6de49cad938ba6918685ce6dc5353004eac38eed4734b",
+  "actual_source_commit": "dc52cafc008eeba1d3e1389970a3f7b6e8529d02",
+  "actual_source_tree": "bc64f4d0e363bed62c74bc55d0261dfb2a9758a1",
+  "pending_binary_build_and_freeze": false,
+  "ordinary_verify_plan_refused": null,
+  "argv_delta_from_native08": [
+    {
+      "index": 22,
+      "before": "unix:/tmp/qemu-native-9811-08/m,server=on,wait=off",
+      "after": "unix:/tmp/qemu-native-9811-09/m,server=on,wait=off"
+    }
+  ],
+  "unchanged_fields": [
+    "four media inputs including exact integer ns",
+    "PR47 hardware and append arguments including no added ps5169 switch",
+    "512MiB tmpfs and container resource/environment contract",
+    "48 QOM fields",
+    "QMP/AP-register/observe_qom AST",
+    "240-second deadline and serial acceptance",
+    "EL0/EL1-only guard and 15-second shared diagnostic budget",
+    "normal cleanup and token-scoped non-force removal"
+  ],
+  "source_changes": "Namespace/schema replacements plus actual B16 source identity, frozen binary, and build/freeze receipt hashes bound from original receipts; observer only changes output schema native08\u2192native09.",
+  "actual_frozen_production": {
+    "build": 16,
+    "source_commit": "dc52cafc008eeba1d3e1389970a3f7b6e8529d02",
+    "source_tree": "bc64f4d0e363bed62c74bc55d0261dfb2a9758a1",
+    "qemu": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build16",
+    "sha256": "d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd",
+    "size": 70595672,
+    "build_receipt": "/work/qemu-completeness-9811-r3/build16-result.json",
+    "build_receipt_sha256": "a96f799d31b313422559e9098c0b71d62ce1ad4832b1e22ee046fd1e1a0a86a7",
+    "frozen_receipt": "/work/qemu-completeness-9811-r3/frozen-build16.json",
+    "frozen_receipt_sha256": "a8b40c17b44710d37483837b2f56598e60efbb31f90b557bf1e321edfad10aad"
+  },
+  "qualification16a_barrier_at_seal": "pending; no native launch authorized by this manifest"
+}

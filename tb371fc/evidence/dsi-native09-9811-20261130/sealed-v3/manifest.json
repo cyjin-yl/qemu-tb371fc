@@ -1,0 +1,300 @@
+{
+  "schema": "tb371fc-native09-local-manifest-v3",
+  "executed": false,
+  "staged": false,
+  "B16_build_and_freeze_identity_bound": true,
+  "complete_qualification_barrier_owned_by_root": true,
+  "qualification16a_passed_at_seal": false,
+  "runtime_guard_unchanged": true,
+  "files": {
+    "README.md": {
+      "bytes": 3783,
+      "sha256": "78b4c7848d22f36a6bb6e1390b98c6c18c27b7eaba56149146e69b7e0802fa18"
+    },
+    "comparison.json": {
+      "bytes": 2094,
+      "sha256": "129ae7e4df56b64751266e3e6260c1620d20a87c3d38abcab0177ff579508ba4"
+    },
+    "controller.py": {
+      "bytes": 3155,
+      "sha256": "13a6e090eb3d10431c4df815607c52307d8d3d9fb21a332df3df2a4a6968e92a"
+    },
+    "launch-native09.py": {
+      "bytes": 17397,
+      "sha256": "0d11df04dcc6c70768f200dd01201c68b84d2a48878a24678d825a61dee6c0a1"
+    },
+    "native09-plan.json": {
+      "bytes": 19102,
+      "sha256": "d2af7f5ea585374b1cbb96f80fd7406659a81bb1ba9863f3240bc63ee7cdb405"
+    },
+    "native09-versus-native08.patch": {
+      "bytes": 17147,
+      "sha256": "2c26ce66532c8e1f899d591bb69bfefa47bd7bf7a525e872c638e92a89cb95ec"
+    },
+    "native09_contract.py": {
+      "bytes": 11660,
+      "sha256": "293350731f66f0c4d9fb7fa67c28f93e1dc3a779fdb85409b38bd476c7436627"
+    },
+    "observe.py": {
+      "bytes": 22476,
+      "sha256": "e805a4af53269672668a416f3743d94a8aa7a0f2f120b38d01ce3f0ef4e80ee7"
+    },
+    "reference/build16-result.json": {
+      "bytes": 15373,
+      "sha256": "a96f799d31b313422559e9098c0b71d62ce1ad4832b1e22ee046fd1e1a0a86a7"
+    },
+    "reference/controller-result.json": {
+      "bytes": 3230,
+      "sha256": "0eeea2baf904542b6832090a99d79e55370c5030b132095680029c70e716369f"
+    },
+    "reference/frozen-build16.json": {
+      "bytes": 534,
+      "sha256": "a8b40c17b44710d37483837b2f56598e60efbb31f90b557bf1e321edfad10aad"
+    },
+    "reference/native03-docker-argv.json": {
+      "bytes": 1545,
+      "sha256": "2fcf7c0cb6ff478d5700e91da1146f417a61a71ba78fd664c27db8f8c57c0a74"
+    },
+    "reference/native03-input-preflight.json": {
+      "bytes": 8333,
+      "sha256": "8772866cf85fb853f14feb4872aebc289d912ed45b91ccc9e917470455e4af2f"
+    },
+    "reference/native03-plan.json": {
+      "bytes": 11668,
+      "sha256": "26b2720b781db33ba49e6473a5e40a401e98d180dcfe4b046e45f4e4b18a980d"
+    },
+    "reference/native03-result.json": {
+      "bytes": 58255,
+      "sha256": "4648a1c4aa48a865af10e389163cf6c48908e6f337f722c6fecd493cc7cd6deb"
+    },
+    "reference/native03-sealed-plan.json": {
+      "bytes": 25585,
+      "sha256": "366651cbbf5f4c5eff6f7e2ad306efbe23eaced4ba6f486c31eb8ead1ddd3cd9"
+    },
+    "reference/native07-plan.json": {
+      "bytes": 17418,
+      "sha256": "69009196aecdf3be1d208bf035ab446161aaed92c33dfc4894c1a29be03760d2"
+    },
+    "reference/native08-manifest.json": {
+      "bytes": 13337,
+      "sha256": "6a736eff50a647aae01ecbc79a31ef689b73e5987a3fc10812a6d495be036502"
+    },
+    "reference/native08-plan.json": {
+      "bytes": 19373,
+      "sha256": "a1b75d7b5ee7fb1732e24f268c527bad7e5cad6ea90450d108fc4fc8088ff5af"
+    },
+    "reference/native08-result.json": {
+      "bytes": 30520,
+      "sha256": "d8ff8e555d3dbb7b10c6de49cad938ba6918685ce6dc5353004eac38eed4734b"
+    },
+    "reference/pr45-native-display.config": {
+      "bytes": 391,
+      "sha256": "70f4f0c6f580a470e2ac44cd27d6b6a35fc10ac9b030f4bf5d9bd5c32f5203ef"
+    },
+    "reference/pr47-build-result.json": {
+      "bytes": 36127,
+      "sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b"
+    },
+    "reference/pr47-media-result.json": {
+      "bytes": 13236,
+      "sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713"
+    },
+    "reference/pr47-native03-summary.json": {
+      "bytes": 11846,
+      "sha256": "a7a53c8fc60415b2bfb2f4ca38f4d723b6d5fe82c673a75076ccd82903bdb0e4"
+    },
+    "reference/source-before-build.json": {
+      "bytes": 5716,
+      "sha256": "6c84f902233a251de1f1898d1260ef278afc1bfa16998bcdfd537fb65d91ae37"
+    },
+    "reference/source-watch.json": {
+      "bytes": 5219,
+      "sha256": "d07c83d7936df50ee8d1ebf3969f183a3110b65c9bf9a528c272b56caa16991a"
+    }
+  },
+  "ct_directory": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09",
+  "ct_files": [
+    {
+      "relative_path": "native09-plan.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/native09-plan.json",
+      "bytes": 19102,
+      "sha256": "d2af7f5ea585374b1cbb96f80fd7406659a81bb1ba9863f3240bc63ee7cdb405"
+    },
+    {
+      "relative_path": "native09_contract.py",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/native09_contract.py",
+      "bytes": 11660,
+      "sha256": "293350731f66f0c4d9fb7fa67c28f93e1dc3a779fdb85409b38bd476c7436627"
+    },
+    {
+      "relative_path": "launch-native09.py",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/launch-native09.py",
+      "bytes": 17397,
+      "sha256": "0d11df04dcc6c70768f200dd01201c68b84d2a48878a24678d825a61dee6c0a1"
+    },
+    {
+      "relative_path": "observe.py",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/observe.py",
+      "bytes": 22476,
+      "sha256": "e805a4af53269672668a416f3743d94a8aa7a0f2f120b38d01ce3f0ef4e80ee7"
+    },
+    {
+      "relative_path": "README.md",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/README.md",
+      "bytes": 3783,
+      "sha256": "78b4c7848d22f36a6bb6e1390b98c6c18c27b7eaba56149146e69b7e0802fa18"
+    },
+    {
+      "relative_path": "comparison.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/comparison.json",
+      "bytes": 2094,
+      "sha256": "129ae7e4df56b64751266e3e6260c1620d20a87c3d38abcab0177ff579508ba4"
+    },
+    {
+      "relative_path": "reference/build16-result.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/build16-result.json",
+      "bytes": 15373,
+      "sha256": "a96f799d31b313422559e9098c0b71d62ce1ad4832b1e22ee046fd1e1a0a86a7"
+    },
+    {
+      "relative_path": "reference/controller-result.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/controller-result.json",
+      "bytes": 3230,
+      "sha256": "0eeea2baf904542b6832090a99d79e55370c5030b132095680029c70e716369f"
+    },
+    {
+      "relative_path": "reference/frozen-build16.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/frozen-build16.json",
+      "bytes": 534,
+      "sha256": "a8b40c17b44710d37483837b2f56598e60efbb31f90b557bf1e321edfad10aad"
+    },
+    {
+      "relative_path": "reference/native03-docker-argv.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/native03-docker-argv.json",
+      "bytes": 1545,
+      "sha256": "2fcf7c0cb6ff478d5700e91da1146f417a61a71ba78fd664c27db8f8c57c0a74"
+    },
+    {
+      "relative_path": "reference/native03-input-preflight.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/native03-input-preflight.json",
+      "bytes": 8333,
+      "sha256": "8772866cf85fb853f14feb4872aebc289d912ed45b91ccc9e917470455e4af2f"
+    },
+    {
+      "relative_path": "reference/native03-plan.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/native03-plan.json",
+      "bytes": 11668,
+      "sha256": "26b2720b781db33ba49e6473a5e40a401e98d180dcfe4b046e45f4e4b18a980d"
+    },
+    {
+      "relative_path": "reference/native03-result.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/native03-result.json",
+      "bytes": 58255,
+      "sha256": "4648a1c4aa48a865af10e389163cf6c48908e6f337f722c6fecd493cc7cd6deb"
+    },
+    {
+      "relative_path": "reference/native03-sealed-plan.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/native03-sealed-plan.json",
+      "bytes": 25585,
+      "sha256": "366651cbbf5f4c5eff6f7e2ad306efbe23eaced4ba6f486c31eb8ead1ddd3cd9"
+    },
+    {
+      "relative_path": "reference/native07-plan.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/native07-plan.json",
+      "bytes": 17418,
+      "sha256": "69009196aecdf3be1d208bf035ab446161aaed92c33dfc4894c1a29be03760d2"
+    },
+    {
+      "relative_path": "reference/native08-manifest.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/native08-manifest.json",
+      "bytes": 13337,
+      "sha256": "6a736eff50a647aae01ecbc79a31ef689b73e5987a3fc10812a6d495be036502"
+    },
+    {
+      "relative_path": "reference/native08-plan.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/native08-plan.json",
+      "bytes": 19373,
+      "sha256": "a1b75d7b5ee7fb1732e24f268c527bad7e5cad6ea90450d108fc4fc8088ff5af"
+    },
+    {
+      "relative_path": "reference/native08-result.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/native08-result.json",
+      "bytes": 30520,
+      "sha256": "d8ff8e555d3dbb7b10c6de49cad938ba6918685ce6dc5353004eac38eed4734b"
+    },
+    {
+      "relative_path": "reference/pr45-native-display.config",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/pr45-native-display.config",
+      "bytes": 391,
+      "sha256": "70f4f0c6f580a470e2ac44cd27d6b6a35fc10ac9b030f4bf5d9bd5c32f5203ef"
+    },
+    {
+      "relative_path": "reference/pr47-build-result.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/pr47-build-result.json",
+      "bytes": 36127,
+      "sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b"
+    },
+    {
+      "relative_path": "reference/pr47-media-result.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/pr47-media-result.json",
+      "bytes": 13236,
+      "sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713"
+    },
+    {
+      "relative_path": "reference/pr47-native03-summary.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/pr47-native03-summary.json",
+      "bytes": 11846,
+      "sha256": "a7a53c8fc60415b2bfb2f4ca38f4d723b6d5fe82c673a75076ccd82903bdb0e4"
+    },
+    {
+      "relative_path": "reference/source-before-build.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/source-before-build.json",
+      "bytes": 5716,
+      "sha256": "6c84f902233a251de1f1898d1260ef278afc1bfa16998bcdfd537fb65d91ae37"
+    },
+    {
+      "relative_path": "reference/source-watch.json",
+      "destination": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/reference/source-watch.json",
+      "bytes": 5219,
+      "sha256": "d07c83d7936df50ee8d1ebf3969f183a3110b65c9bf9a528c272b56caa16991a"
+    }
+  ],
+  "host_directory": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native09-pr47",
+  "host_files": [
+    {
+      "relative_path": "controller.py",
+      "destination": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native09-pr47/controller.py",
+      "bytes": 3155,
+      "sha256": "13a6e090eb3d10431c4df815607c52307d8d3d9fb21a332df3df2a4a6968e92a"
+    }
+  ],
+  "host_argv": [
+    "/home/ezra/.omp/agent/bin/agent-heavy",
+    "--wait",
+    "600",
+    "--",
+    "ionice",
+    "-c2",
+    "-n7",
+    "nice",
+    "-n10",
+    "python3",
+    "-B",
+    "-u",
+    "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native09-pr47/controller.py",
+    "--plan-sha256",
+    "d2af7f5ea585374b1cbb96f80fd7406659a81bb1ba9863f3240bc63ee7cdb405",
+    "--runner-sha256",
+    "e805a4af53269672668a416f3743d94a8aa7a0f2f120b38d01ce3f0ef4e80ee7",
+    "--launcher-sha256",
+    "0d11df04dcc6c70768f200dd01201c68b84d2a48878a24678d825a61dee6c0a1",
+    "--contract-sha256",
+    "293350731f66f0c4d9fb7fa67c28f93e1dc3a779fdb85409b38bd476c7436627"
+  ],
+  "tmux_request": {
+    "session": "tb371fc-completeness-9811-r3",
+    "window": "native09-pr47",
+    "remain_on_exit": true
+  },
+  "launch_authorization": "Not released. Root must accept qualification16a 8/8 and cleanup before authorizing this exact manifest."
+}

@@ -1,0 +1,21 @@
+{
+  "command": [
+    "cc",
+    "-std=c11",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-Wno-unused-parameter",
+    "-fsanitize=address,undefined",
+    "-fno-sanitize-recover=all",
+    "-I",
+    "/work/c16b/r/source/include",
+    "/work/c16b/r/source/hw/display/qcom-sm8250-dsi-host-core.c",
+    "/work/c16b/r/source/tb371fc/tests/fixtures/dsi-host-core-test.c",
+    "-o",
+    "/work/c16b/r/host/core-test"
+  ],
+  "exit_code": 0,
+  "stderr": "",
+  "stdout": ""
+}

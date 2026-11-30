@@ -1,0 +1,10 @@
+{"qualification16a_preflight": true, "pid": 380575, "source_commit": "dc52cafc008eeba1d3e1389970a3f7b6e8529d02", "source_tree": "bc64f4d0e363bed62c74bc55d0261dfb2a9758a1", "binary_sha256": "d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd", "frozen_receipt_sha256": "a8b40c17b44710d37483837b2f56598e60efbb31f90b557bf1e321edfad10aad"}
+{"error": null, "exit_code": 0, "passed": true, "suite": "legacy-reset"}
+{"error": null, "exit_code": 1, "passed": true, "suite": "legacy-reset-b14"}
+{"error": null, "exit_code": 0, "passed": true, "suite": "host"}
+{"error": null, "exit_code": 0, "passed": true, "suite": "reset"}
+{"error": "Traceback (most recent call last):\n  File \"/work/qemu-completeness-9811-r3/qualification16a/qualify_dsi_integration.py\", line 753, in run_suite\n    require(record['exit_code'] == expected_exit, f'{name} script exited {record[\"exit_code\"]}')\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/qemu-completeness-9811-r3/qualification16a/qualify_dsi_integration.py\", line 136, in require\n    raise AssertionError(message)\nAssertionError: pll script exited 1\n", "exit_code": 1, "passed": false, "suite": "pll"}
+{"error": null, "exit_code": 0, "passed": true, "suite": "glink"}
+{"error": null, "exit_code": 0, "passed": true, "suite": "ktz"}
+{"error": null, "exit_code": 0, "passed": true, "suite": "ps"}
+{"passed": false, "result": "/work/c9di16a/result.json"}

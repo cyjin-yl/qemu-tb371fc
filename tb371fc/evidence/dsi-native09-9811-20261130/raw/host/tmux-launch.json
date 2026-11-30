@@ -1,0 +1,24 @@
+{
+  "schema": "tb371fc-native09-tmux-launch-v1",
+  "finished_epoch": 1796019211.4857428,
+  "returncode": 0,
+  "stdout": "@2073 %2073 1248955\n",
+  "stderr": "",
+  "session": "tb371fc-completeness-9811-r3",
+  "window": "native09-pr47",
+  "actual_tmux_command": [
+    "tmux",
+    "new-window",
+    "-d",
+    "-t",
+    "tb371fc-completeness-9811-r3",
+    "-n",
+    "native09-pr47",
+    "-P",
+    "-F",
+    "#{window_id} #{pane_id} #{pane_pid}",
+    "python3 -B -c 'import os,subprocess,json,time;from pathlib import Path;p=Path('\"'\"'/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native09-pr47'\"'\"');subprocess.run(['\"'\"'tmux'\"'\"','\"'\"'set-option'\"'\"','\"'\"'-w'\"'\"','\"'\"'-t'\"'\"',os.environ['\"'\"'TMUX_PANE'\"'\"'],'\"'\"'remain-on-exit'\"'\"','\"'\"'on'\"'\"'],check=True);(p/'\"'\"'admission-start.json'\"'\"').write_text(json.dumps({'\"'\"'pid'\"'\"':os.getpid(),'\"'\"'epoch'\"'\"':time.time(),'\"'\"'phase'\"'\"':'\"'\"'entering agent-heavy admission'\"'\"'})+'\"'\"'\\n'\"'\"');f=(p/'\"'\"'admission.stdout'\"'\"').open('\"'\"'xb'\"'\"');os.dup2(f.fileno(),1);os.dup2(f.fileno(),2);argv=['\"'\"'/home/ezra/.omp/agent/bin/agent-heavy'\"'\"', '\"'\"'--wait'\"'\"', '\"'\"'600'\"'\"', '\"'\"'--'\"'\"', '\"'\"'ionice'\"'\"', '\"'\"'-c2'\"'\"', '\"'\"'-n7'\"'\"', '\"'\"'nice'\"'\"', '\"'\"'-n10'\"'\"', '\"'\"'python3'\"'\"', '\"'\"'-B'\"'\"', '\"'\"'-u'\"'\"', '\"'\"'/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native09-pr47/controller.py'\"'\"', '\"'\"'--plan-sha256'\"'\"', '\"'\"'d2af7f5ea585374b1cbb96f80fd7406659a81bb1ba9863f3240bc63ee7cdb405'\"'\"', '\"'\"'--runner-sha256'\"'\"', '\"'\"'e805a4af53269672668a416f3743d94a8aa7a0f2f120b38d01ce3f0ef4e80ee7'\"'\"', '\"'\"'--launcher-sha256'\"'\"', '\"'\"'0d11df04dcc6c70768f200dd01201c68b84d2a48878a24678d825a61dee6c0a1'\"'\"', '\"'\"'--contract-sha256'\"'\"', '\"'\"'293350731f66f0c4d9fb7fa67c28f93e1dc3a779fdb85409b38bd476c7436627'\"'\"'];os.execv(argv[0],argv)'"
+  ],
+  "qemu_started_observed": false,
+  "no_automatic_retry": true
+}

@@ -1,0 +1,107 @@
+{
+  "ct": {
+    "epoch": 1796018356.2520936,
+    "files": [
+      {
+        "bytes": 12397,
+        "mode": "0444",
+        "name": "container_runner.py",
+        "sha256": "91f4c31741533e7062e28cc70be48d89c021031f8b2a5600c7042fe4967cfa1e"
+      },
+      {
+        "bytes": 3841,
+        "mode": "0444",
+        "name": "controller.py",
+        "sha256": "559b6de88725a7eddc596cd71860965be81bc8bc7c57482db0b2c0ecfb9ad4ec"
+      },
+      {
+        "bytes": 16414,
+        "mode": "0444",
+        "name": "environment.json",
+        "sha256": "7ba24b39f665bbd351224fed8383ec6565b15b8104e0e288625dcf8311c1f410"
+      },
+      {
+        "bytes": 3758,
+        "mode": "0444",
+        "name": "final-plan.json",
+        "sha256": "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+      },
+      {
+        "bytes": 11021,
+        "mode": "0444",
+        "name": "launch_container16b.py",
+        "sha256": "02499e5dcd3833d7622574118fc2c903bb71f358c69a05091eff86a5bafabe7c"
+      },
+      {
+        "bytes": 48567,
+        "mode": "0444",
+        "name": "qualify_dsi_integration.py",
+        "sha256": "9e30cbe0ce53d1974dfe614134c4070d5d7e905787a7410ea62847c15e9da7db"
+      },
+      {
+        "bytes": 1811,
+        "mode": "0444",
+        "name": "manifest.json",
+        "sha256": "2f29362ad371ec0a2b0d769791b27aa1dc3d0a6aec9a828b506d7850c624ec90"
+      }
+    ],
+    "out_child_exists": false,
+    "output_parent": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b",
+    "parent_entries": [],
+    "qemu_started": false,
+    "stage": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-completeness-9811-r3/qualification16b"
+  },
+  "ct_client_exit_code": 0,
+  "ct_client_waited_and_reaped": true,
+  "epoch": 1796018356.3599534,
+  "files": [
+    {
+      "bytes": 12397,
+      "mode": "0444",
+      "name": "container_runner.py",
+      "sha256": "91f4c31741533e7062e28cc70be48d89c021031f8b2a5600c7042fe4967cfa1e"
+    },
+    {
+      "bytes": 3841,
+      "mode": "0444",
+      "name": "controller.py",
+      "sha256": "559b6de88725a7eddc596cd71860965be81bc8bc7c57482db0b2c0ecfb9ad4ec"
+    },
+    {
+      "bytes": 16414,
+      "mode": "0444",
+      "name": "environment.json",
+      "sha256": "7ba24b39f665bbd351224fed8383ec6565b15b8104e0e288625dcf8311c1f410"
+    },
+    {
+      "bytes": 3758,
+      "mode": "0444",
+      "name": "final-plan.json",
+      "sha256": "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+    },
+    {
+      "bytes": 11021,
+      "mode": "0444",
+      "name": "launch_container16b.py",
+      "sha256": "02499e5dcd3833d7622574118fc2c903bb71f358c69a05091eff86a5bafabe7c"
+    },
+    {
+      "bytes": 48567,
+      "mode": "0444",
+      "name": "qualify_dsi_integration.py",
+      "sha256": "9e30cbe0ce53d1974dfe614134c4070d5d7e905787a7410ea62847c15e9da7db"
+    },
+    {
+      "bytes": 1811,
+      "mode": "0444",
+      "name": "manifest.json",
+      "sha256": "2f29362ad371ec0a2b0d769791b27aa1dc3d0a6aec9a828b506d7850c624ec90"
+    }
+  ],
+  "host_stage": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/qualification16b",
+  "payload_sha256": "07df9e968fda69d3e53e9763eb0ddded99639c5e9b0a2d8dade1e1be55a4ffbb",
+  "plan_sha256": "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe",
+  "runtime_started": false,
+  "schema": "tb371fc-qualification16b-stage-v1",
+  "signals_sent": false
+}

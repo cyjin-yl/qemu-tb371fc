@@ -1,0 +1,1052 @@
+{
+  "attach_alive_at_record": false,
+  "attach_command": [
+    "docker",
+    "start",
+    "--attach",
+    "tb371fc-qualification16b-9811"
+  ],
+  "attach_exit_code": 0,
+  "attach_returncode_at_record": 0,
+  "attach_waited_and_reaped": true,
+  "container": "tb371fc-qualification16b-9811",
+  "container_after_exit": {
+    "AppArmorProfile": "",
+    "Args": [
+      "-c2",
+      "-n7",
+      "nice",
+      "-n10",
+      "python3",
+      "-u",
+      "-B",
+      "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+      "--plan",
+      "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+      "--plan-sha256",
+      "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+    ],
+    "Config": {
+      "AttachStderr": true,
+      "AttachStdin": false,
+      "AttachStdout": true,
+      "Cmd": [
+        "ionice",
+        "-c2",
+        "-n7",
+        "nice",
+        "-n10",
+        "python3",
+        "-u",
+        "-B",
+        "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+        "--plan",
+        "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+        "--plan-sha256",
+        "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+      ],
+      "Domainname": "",
+      "Entrypoint": [],
+      "Env": [
+        "PATH=/usr/lib/llvm-19/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "TMPDIR=/work/tmp"
+      ],
+      "Hostname": "61f28a217344",
+      "Image": "sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34",
+      "Labels": {
+        "com.tb371fc.project": "mainline-research",
+        "com.tb371fc.role": "ssd-kernel-builder",
+        "tb371fc.owner": "tb371fc-completeness-9811-r3",
+        "tb371fc.token": "qualification16b-9811-52f366fb1f79400571dc1017"
+      },
+      "OpenStdin": false,
+      "StdinOnce": false,
+      "Tty": false,
+      "User": "",
+      "Volumes": null,
+      "WorkingDir": ""
+    },
+    "Created": "2026-11-30T05:59:38.838574824Z",
+    "Driver": "overlay2",
+    "ExecIDs": null,
+    "GraphDriver": {
+      "Data": {
+        "ID": "61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c",
+        "LowerDir": "/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b-init/diff:/tank/docker/doescontainer/docker/overlay2/6ee6b3eef5eb58eda67b63f64497be574dccb5c5fc03d64ad41bb48a5cad7091/diff:/tank/docker/doescontainer/docker/overlay2/b21a03a05d277675de1538095de253b18e6bee7f0d9a14f2270179c7b4b24587/diff",
+        "MergedDir": "/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/merged",
+        "UpperDir": "/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/diff",
+        "WorkDir": "/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/work"
+      },
+      "Name": "overlay2"
+    },
+    "HostConfig": {
+      "AutoRemove": false,
+      "Binds": null,
+      "BlkioDeviceReadBps": [],
+      "BlkioDeviceReadIOps": [],
+      "BlkioDeviceWriteBps": [],
+      "BlkioDeviceWriteIOps": [],
+      "BlkioWeight": 0,
+      "BlkioWeightDevice": [],
+      "CapAdd": null,
+      "CapDrop": null,
+      "Cgroup": "",
+      "CgroupParent": "",
+      "CgroupnsMode": "private",
+      "ConsoleSize": [
+        0,
+        0
+      ],
+      "ContainerIDFile": "",
+      "CpuCount": 0,
+      "CpuPercent": 0,
+      "CpuPeriod": 0,
+      "CpuQuota": 0,
+      "CpuRealtimePeriod": 0,
+      "CpuRealtimeRuntime": 0,
+      "CpuShares": 0,
+      "CpusetCpus": "",
+      "CpusetMems": "",
+      "DeviceCgroupRules": null,
+      "DeviceRequests": null,
+      "Devices": [],
+      "Dns": null,
+      "DnsOptions": [],
+      "DnsSearch": [],
+      "ExtraHosts": null,
+      "GroupAdd": null,
+      "IOMaximumBandwidth": 0,
+      "IOMaximumIOps": 0,
+      "Init": true,
+      "IpcMode": "private",
+      "Isolation": "",
+      "Links": null,
+      "LogConfig": {
+        "Config": {},
+        "Type": "json-file"
+      },
+      "MaskedPaths": [
+        "/proc/acpi",
+        "/proc/asound",
+        "/proc/interrupts",
+        "/proc/kcore",
+        "/proc/keys",
+        "/proc/latency_stats",
+        "/proc/sched_debug",
+        "/proc/scsi",
+        "/proc/timer_list",
+        "/proc/timer_stats",
+        "/sys/devices/virtual/powercap",
+        "/sys/firmware"
+      ],
+      "Memory": 4294967296,
+      "MemoryReservation": 0,
+      "MemorySwap": 6442450944,
+      "MemorySwappiness": null,
+      "Mounts": [
+        {
+          "ReadOnly": true,
+          "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data",
+          "Target": "/work",
+          "Type": "bind"
+        },
+        {
+          "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b",
+          "Target": "/work/c16b",
+          "Type": "bind"
+        },
+        {
+          "ReadOnly": true,
+          "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20",
+          "Target": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20",
+          "Type": "bind"
+        },
+        {
+          "ReadOnly": true,
+          "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0",
+          "Target": "/usr/lib/x86_64-linux-gnu/libgpg-error.so.0",
+          "Type": "bind"
+        }
+      ],
+      "NanoCpus": 4000000000,
+      "NetworkMode": "none",
+      "OomKillDisable": null,
+      "OomScoreAdj": 0,
+      "PidMode": "",
+      "PidsLimit": 768,
+      "PortBindings": {},
+      "Privileged": false,
+      "PublishAllPorts": false,
+      "ReadonlyPaths": [
+        "/proc/bus",
+        "/proc/fs",
+        "/proc/irq",
+        "/proc/sys",
+        "/proc/sysrq-trigger"
+      ],
+      "ReadonlyRootfs": true,
+      "RestartPolicy": {
+        "MaximumRetryCount": 0,
+        "Name": "no"
+      },
+      "Runtime": "runc",
+      "SecurityOpt": null,
+      "ShmSize": 67108864,
+      "Tmpfs": {
+        "/tmp": "rw,nosuid,nodev,size=536870912"
+      },
+      "UTSMode": "",
+      "Ulimits": null,
+      "UsernsMode": "",
+      "VolumeDriver": "",
+      "VolumesFrom": null
+    },
+    "HostnamePath": "/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/hostname",
+    "HostsPath": "/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/hosts",
+    "Id": "61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c",
+    "Image": "sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34",
+    "LogPath": "/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c-json.log",
+    "MountLabel": "",
+    "Mounts": [
+      {
+        "Destination": "/work",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/work/c16b",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": true,
+        "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/usr/lib/x86_64-linux-gnu/libgpg-error.so.0",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0",
+        "Type": "bind"
+      }
+    ],
+    "Name": "/tb371fc-qualification16b-9811",
+    "NetworkSettings": {
+      "Networks": {
+        "none": {
+          "Aliases": null,
+          "DNSNames": null,
+          "DriverOpts": null,
+          "EndpointID": "",
+          "Gateway": "",
+          "GlobalIPv6Address": "",
+          "GlobalIPv6PrefixLen": 0,
+          "GwPriority": 0,
+          "IPAMConfig": null,
+          "IPAddress": "",
+          "IPPrefixLen": 0,
+          "IPv6Gateway": "",
+          "Links": null,
+          "MacAddress": "",
+          "NetworkID": "afbbc278bfc776ae496499089eb1a5130acf82da30bf46d3dd198194a22f342a"
+        }
+      },
+      "Ports": {},
+      "SandboxID": "",
+      "SandboxKey": ""
+    },
+    "Path": "ionice",
+    "Platform": "linux",
+    "ProcessLabel": "",
+    "ResolvConfPath": "/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/resolv.conf",
+    "RestartCount": 0,
+    "State": {
+      "Dead": false,
+      "Error": "",
+      "ExitCode": 0,
+      "FinishedAt": "2026-11-30T06:08:21.052300668Z",
+      "OOMKilled": false,
+      "Paused": false,
+      "Pid": 0,
+      "Restarting": false,
+      "Running": false,
+      "StartedAt": "2026-11-30T05:59:41.726901611Z",
+      "Status": "exited"
+    }
+  },
+  "container_before_removal": {
+    "AppArmorProfile": "",
+    "Args": [
+      "-c2",
+      "-n7",
+      "nice",
+      "-n10",
+      "python3",
+      "-u",
+      "-B",
+      "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+      "--plan",
+      "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+      "--plan-sha256",
+      "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+    ],
+    "Config": {
+      "AttachStderr": true,
+      "AttachStdin": false,
+      "AttachStdout": true,
+      "Cmd": [
+        "ionice",
+        "-c2",
+        "-n7",
+        "nice",
+        "-n10",
+        "python3",
+        "-u",
+        "-B",
+        "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+        "--plan",
+        "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+        "--plan-sha256",
+        "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+      ],
+      "Domainname": "",
+      "Entrypoint": [],
+      "Env": [
+        "PATH=/usr/lib/llvm-19/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "TMPDIR=/work/tmp"
+      ],
+      "Hostname": "61f28a217344",
+      "Image": "sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34",
+      "Labels": {
+        "com.tb371fc.project": "mainline-research",
+        "com.tb371fc.role": "ssd-kernel-builder",
+        "tb371fc.owner": "tb371fc-completeness-9811-r3",
+        "tb371fc.token": "qualification16b-9811-52f366fb1f79400571dc1017"
+      },
+      "OpenStdin": false,
+      "StdinOnce": false,
+      "Tty": false,
+      "User": "",
+      "Volumes": null,
+      "WorkingDir": ""
+    },
+    "Created": "2026-11-30T05:59:38.838574824Z",
+    "Driver": "overlay2",
+    "ExecIDs": null,
+    "GraphDriver": {
+      "Data": {
+        "ID": "61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c",
+        "LowerDir": "/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b-init/diff:/tank/docker/doescontainer/docker/overlay2/6ee6b3eef5eb58eda67b63f64497be574dccb5c5fc03d64ad41bb48a5cad7091/diff:/tank/docker/doescontainer/docker/overlay2/b21a03a05d277675de1538095de253b18e6bee7f0d9a14f2270179c7b4b24587/diff",
+        "MergedDir": "/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/merged",
+        "UpperDir": "/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/diff",
+        "WorkDir": "/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/work"
+      },
+      "Name": "overlay2"
+    },
+    "HostConfig": {
+      "AutoRemove": false,
+      "Binds": null,
+      "BlkioDeviceReadBps": [],
+      "BlkioDeviceReadIOps": [],
+      "BlkioDeviceWriteBps": [],
+      "BlkioDeviceWriteIOps": [],
+      "BlkioWeight": 0,
+      "BlkioWeightDevice": [],
+      "CapAdd": null,
+      "CapDrop": null,
+      "Cgroup": "",
+      "CgroupParent": "",
+      "CgroupnsMode": "private",
+      "ConsoleSize": [
+        0,
+        0
+      ],
+      "ContainerIDFile": "",
+      "CpuCount": 0,
+      "CpuPercent": 0,
+      "CpuPeriod": 0,
+      "CpuQuota": 0,
+      "CpuRealtimePeriod": 0,
+      "CpuRealtimeRuntime": 0,
+      "CpuShares": 0,
+      "CpusetCpus": "",
+      "CpusetMems": "",
+      "DeviceCgroupRules": null,
+      "DeviceRequests": null,
+      "Devices": [],
+      "Dns": null,
+      "DnsOptions": [],
+      "DnsSearch": [],
+      "ExtraHosts": null,
+      "GroupAdd": null,
+      "IOMaximumBandwidth": 0,
+      "IOMaximumIOps": 0,
+      "Init": true,
+      "IpcMode": "private",
+      "Isolation": "",
+      "Links": null,
+      "LogConfig": {
+        "Config": {},
+        "Type": "json-file"
+      },
+      "MaskedPaths": [
+        "/proc/acpi",
+        "/proc/asound",
+        "/proc/interrupts",
+        "/proc/kcore",
+        "/proc/keys",
+        "/proc/latency_stats",
+        "/proc/sched_debug",
+        "/proc/scsi",
+        "/proc/timer_list",
+        "/proc/timer_stats",
+        "/sys/devices/virtual/powercap",
+        "/sys/firmware"
+      ],
+      "Memory": 4294967296,
+      "MemoryReservation": 0,
+      "MemorySwap": 6442450944,
+      "MemorySwappiness": null,
+      "Mounts": [
+        {
+          "ReadOnly": true,
+          "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data",
+          "Target": "/work",
+          "Type": "bind"
+        },
+        {
+          "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b",
+          "Target": "/work/c16b",
+          "Type": "bind"
+        },
+        {
+          "ReadOnly": true,
+          "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20",
+          "Target": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20",
+          "Type": "bind"
+        },
+        {
+          "ReadOnly": true,
+          "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0",
+          "Target": "/usr/lib/x86_64-linux-gnu/libgpg-error.so.0",
+          "Type": "bind"
+        }
+      ],
+      "NanoCpus": 4000000000,
+      "NetworkMode": "none",
+      "OomKillDisable": null,
+      "OomScoreAdj": 0,
+      "PidMode": "",
+      "PidsLimit": 768,
+      "PortBindings": {},
+      "Privileged": false,
+      "PublishAllPorts": false,
+      "ReadonlyPaths": [
+        "/proc/bus",
+        "/proc/fs",
+        "/proc/irq",
+        "/proc/sys",
+        "/proc/sysrq-trigger"
+      ],
+      "ReadonlyRootfs": true,
+      "RestartPolicy": {
+        "MaximumRetryCount": 0,
+        "Name": "no"
+      },
+      "Runtime": "runc",
+      "SecurityOpt": null,
+      "ShmSize": 67108864,
+      "Tmpfs": {
+        "/tmp": "rw,nosuid,nodev,size=536870912"
+      },
+      "UTSMode": "",
+      "Ulimits": null,
+      "UsernsMode": "",
+      "VolumeDriver": "",
+      "VolumesFrom": null
+    },
+    "HostnamePath": "/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/hostname",
+    "HostsPath": "/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/hosts",
+    "Id": "61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c",
+    "Image": "sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34",
+    "LogPath": "/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c-json.log",
+    "MountLabel": "",
+    "Mounts": [
+      {
+        "Destination": "/work",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/work/c16b",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": true,
+        "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/usr/lib/x86_64-linux-gnu/libgpg-error.so.0",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0",
+        "Type": "bind"
+      }
+    ],
+    "Name": "/tb371fc-qualification16b-9811",
+    "NetworkSettings": {
+      "Networks": {
+        "none": {
+          "Aliases": null,
+          "DNSNames": null,
+          "DriverOpts": null,
+          "EndpointID": "",
+          "Gateway": "",
+          "GlobalIPv6Address": "",
+          "GlobalIPv6PrefixLen": 0,
+          "GwPriority": 0,
+          "IPAMConfig": null,
+          "IPAddress": "",
+          "IPPrefixLen": 0,
+          "IPv6Gateway": "",
+          "Links": null,
+          "MacAddress": "",
+          "NetworkID": "afbbc278bfc776ae496499089eb1a5130acf82da30bf46d3dd198194a22f342a"
+        }
+      },
+      "Ports": {},
+      "SandboxID": "",
+      "SandboxKey": ""
+    },
+    "Path": "ionice",
+    "Platform": "linux",
+    "ProcessLabel": "",
+    "ResolvConfPath": "/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/resolv.conf",
+    "RestartCount": 0,
+    "State": {
+      "Dead": false,
+      "Error": "",
+      "ExitCode": 0,
+      "FinishedAt": "2026-11-30T06:08:21.052300668Z",
+      "OOMKilled": false,
+      "Paused": false,
+      "Pid": 0,
+      "Restarting": false,
+      "Running": false,
+      "StartedAt": "2026-11-30T05:59:41.726901611Z",
+      "Status": "exited"
+    }
+  },
+  "container_before_start": {
+    "AppArmorProfile": "",
+    "Args": [
+      "-c2",
+      "-n7",
+      "nice",
+      "-n10",
+      "python3",
+      "-u",
+      "-B",
+      "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+      "--plan",
+      "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+      "--plan-sha256",
+      "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+    ],
+    "Config": {
+      "AttachStderr": true,
+      "AttachStdin": false,
+      "AttachStdout": true,
+      "Cmd": [
+        "ionice",
+        "-c2",
+        "-n7",
+        "nice",
+        "-n10",
+        "python3",
+        "-u",
+        "-B",
+        "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+        "--plan",
+        "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+        "--plan-sha256",
+        "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+      ],
+      "Domainname": "",
+      "Entrypoint": [],
+      "Env": [
+        "PATH=/usr/lib/llvm-19/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "TMPDIR=/work/tmp"
+      ],
+      "Hostname": "61f28a217344",
+      "Image": "sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34",
+      "Labels": {
+        "com.tb371fc.project": "mainline-research",
+        "com.tb371fc.role": "ssd-kernel-builder",
+        "tb371fc.owner": "tb371fc-completeness-9811-r3",
+        "tb371fc.token": "qualification16b-9811-52f366fb1f79400571dc1017"
+      },
+      "OpenStdin": false,
+      "StdinOnce": false,
+      "Tty": false,
+      "User": "",
+      "Volumes": null,
+      "WorkingDir": ""
+    },
+    "Created": "2026-11-30T05:59:38.838574824Z",
+    "Driver": "overlay2",
+    "ExecIDs": null,
+    "GraphDriver": {
+      "Data": {
+        "ID": "61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c",
+        "LowerDir": "/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b-init/diff:/tank/docker/doescontainer/docker/overlay2/6ee6b3eef5eb58eda67b63f64497be574dccb5c5fc03d64ad41bb48a5cad7091/diff:/tank/docker/doescontainer/docker/overlay2/b21a03a05d277675de1538095de253b18e6bee7f0d9a14f2270179c7b4b24587/diff",
+        "MergedDir": "/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/merged",
+        "UpperDir": "/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/diff",
+        "WorkDir": "/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/work"
+      },
+      "Name": "overlay2"
+    },
+    "HostConfig": {
+      "AutoRemove": false,
+      "Binds": null,
+      "BlkioDeviceReadBps": [],
+      "BlkioDeviceReadIOps": [],
+      "BlkioDeviceWriteBps": [],
+      "BlkioDeviceWriteIOps": [],
+      "BlkioWeight": 0,
+      "BlkioWeightDevice": [],
+      "CapAdd": null,
+      "CapDrop": null,
+      "Cgroup": "",
+      "CgroupParent": "",
+      "CgroupnsMode": "private",
+      "ConsoleSize": [
+        0,
+        0
+      ],
+      "ContainerIDFile": "",
+      "CpuCount": 0,
+      "CpuPercent": 0,
+      "CpuPeriod": 0,
+      "CpuQuota": 0,
+      "CpuRealtimePeriod": 0,
+      "CpuRealtimeRuntime": 0,
+      "CpuShares": 0,
+      "CpusetCpus": "",
+      "CpusetMems": "",
+      "DeviceCgroupRules": null,
+      "DeviceRequests": null,
+      "Devices": [],
+      "Dns": null,
+      "DnsOptions": [],
+      "DnsSearch": [],
+      "ExtraHosts": null,
+      "GroupAdd": null,
+      "IOMaximumBandwidth": 0,
+      "IOMaximumIOps": 0,
+      "Init": true,
+      "IpcMode": "private",
+      "Isolation": "",
+      "Links": null,
+      "LogConfig": {
+        "Config": {},
+        "Type": "json-file"
+      },
+      "MaskedPaths": [
+        "/proc/acpi",
+        "/proc/asound",
+        "/proc/interrupts",
+        "/proc/kcore",
+        "/proc/keys",
+        "/proc/latency_stats",
+        "/proc/sched_debug",
+        "/proc/scsi",
+        "/proc/timer_list",
+        "/proc/timer_stats",
+        "/sys/devices/virtual/powercap",
+        "/sys/firmware"
+      ],
+      "Memory": 4294967296,
+      "MemoryReservation": 0,
+      "MemorySwap": 6442450944,
+      "MemorySwappiness": null,
+      "Mounts": [
+        {
+          "ReadOnly": true,
+          "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data",
+          "Target": "/work",
+          "Type": "bind"
+        },
+        {
+          "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b",
+          "Target": "/work/c16b",
+          "Type": "bind"
+        },
+        {
+          "ReadOnly": true,
+          "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20",
+          "Target": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20",
+          "Type": "bind"
+        },
+        {
+          "ReadOnly": true,
+          "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0",
+          "Target": "/usr/lib/x86_64-linux-gnu/libgpg-error.so.0",
+          "Type": "bind"
+        }
+      ],
+      "NanoCpus": 4000000000,
+      "NetworkMode": "none",
+      "OomKillDisable": false,
+      "OomScoreAdj": 0,
+      "PidMode": "",
+      "PidsLimit": 768,
+      "PortBindings": {},
+      "Privileged": false,
+      "PublishAllPorts": false,
+      "ReadonlyPaths": [
+        "/proc/bus",
+        "/proc/fs",
+        "/proc/irq",
+        "/proc/sys",
+        "/proc/sysrq-trigger"
+      ],
+      "ReadonlyRootfs": true,
+      "RestartPolicy": {
+        "MaximumRetryCount": 0,
+        "Name": "no"
+      },
+      "Runtime": "runc",
+      "SecurityOpt": null,
+      "ShmSize": 67108864,
+      "Tmpfs": {
+        "/tmp": "rw,nosuid,nodev,size=536870912"
+      },
+      "UTSMode": "",
+      "Ulimits": null,
+      "UsernsMode": "",
+      "VolumeDriver": "",
+      "VolumesFrom": null
+    },
+    "HostnamePath": "",
+    "HostsPath": "",
+    "Id": "61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c",
+    "Image": "sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34",
+    "LogPath": "",
+    "MountLabel": "",
+    "Mounts": [
+      {
+        "Destination": "/work",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/work/c16b",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": true,
+        "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/usr/lib/x86_64-linux-gnu/libgpg-error.so.0",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0",
+        "Type": "bind"
+      }
+    ],
+    "Name": "/tb371fc-qualification16b-9811",
+    "NetworkSettings": {
+      "Networks": {
+        "none": {
+          "Aliases": null,
+          "DNSNames": null,
+          "DriverOpts": null,
+          "EndpointID": "",
+          "Gateway": "",
+          "GlobalIPv6Address": "",
+          "GlobalIPv6PrefixLen": 0,
+          "GwPriority": 0,
+          "IPAMConfig": null,
+          "IPAddress": "",
+          "IPPrefixLen": 0,
+          "IPv6Gateway": "",
+          "Links": null,
+          "MacAddress": "",
+          "NetworkID": ""
+        }
+      },
+      "Ports": {},
+      "SandboxID": "",
+      "SandboxKey": ""
+    },
+    "Path": "ionice",
+    "Platform": "linux",
+    "ProcessLabel": "",
+    "ResolvConfPath": "",
+    "RestartCount": 0,
+    "State": {
+      "Dead": false,
+      "Error": "",
+      "ExitCode": 0,
+      "FinishedAt": "0001-01-01T00:00:00Z",
+      "OOMKilled": false,
+      "Paused": false,
+      "Pid": 0,
+      "Restarting": false,
+      "Running": false,
+      "StartedAt": "0001-01-01T00:00:00Z",
+      "Status": "created"
+    }
+  },
+  "container_removed": true,
+  "container_result_sha256": "c4015c1f8ccd759df9c8fcbb2a9535c13294e1e493682d30063e3ce03c5a4085",
+  "create_command": [
+    "docker",
+    "create",
+    "--name",
+    "tb371fc-qualification16b-9811",
+    "--label",
+    "tb371fc.owner=tb371fc-completeness-9811-r3",
+    "--label",
+    "tb371fc.token=qualification16b-9811-52f366fb1f79400571dc1017",
+    "--init",
+    "--network",
+    "none",
+    "--read-only",
+    "--cpus",
+    "4",
+    "--memory",
+    "4294967296",
+    "--memory-swap",
+    "6442450944",
+    "--pids-limit",
+    "768",
+    "--tmpfs",
+    "/tmp:rw,nosuid,nodev,size=536870912",
+    "--mount",
+    "type=bind,source=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data,target=/work,readonly",
+    "--mount",
+    "type=bind,source=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b,target=/work/c16b",
+    "--mount",
+    "type=bind,source=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20,target=/usr/lib/x86_64-linux-gnu/libgcrypt.so.20,readonly",
+    "--mount",
+    "type=bind,source=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0,target=/usr/lib/x86_64-linux-gnu/libgpg-error.so.0,readonly",
+    "sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34",
+    "ionice",
+    "-c2",
+    "-n7",
+    "nice",
+    "-n10",
+    "python3",
+    "-u",
+    "-B",
+    "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+    "--plan",
+    "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+    "--plan-sha256",
+    "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+  ],
+  "created_id": "61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c",
+  "finished_epoch": 1796018906.9787753,
+  "force_remove_used": false,
+  "limits_of_existing_containers_changed": false,
+  "owned_attach_pid": 1201832,
+  "passed": true,
+  "plan_sha256": "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe",
+  "schema": "tb371fc-qualification16b-container-launcher-v1",
+  "signals_sent": false,
+  "started_epoch": 1796018376.2383733,
+  "steps": [
+    {
+      "alive_at_record": false,
+      "argv": [
+        "docker",
+        "inspect",
+        "tb371fc-qualification16b-9811"
+      ],
+      "exit_code": 1,
+      "owned_pid": 1201620,
+      "signals_sent": false,
+      "stderr": "error: no such object: tb371fc-qualification16b-9811\n",
+      "stdout": "[]\n",
+      "waited_and_reaped": true
+    },
+    {
+      "alive_at_record": false,
+      "argv": [
+        "docker",
+        "image",
+        "inspect",
+        "sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34"
+      ],
+      "exit_code": 0,
+      "owned_pid": 1201641,
+      "signals_sent": false,
+      "stderr": "",
+      "stdout": "[\n    {\n        \"Architecture\": \"amd64\",\n        \"Config\": {\n            \"Cmd\": [\n                \"sleep\",\n                \"infinity\"\n            ],\n            \"Env\": [\n                \"PATH=/usr/lib/llvm-19/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n                \"TMPDIR=/work/tmp\"\n            ],\n            \"Labels\": {\n                \"com.tb371fc.project\": \"mainline-research\",\n                \"com.tb371fc.role\": \"ssd-kernel-builder\"\n            }\n        },\n        \"Created\": \"2026-11-27T15:58:41.208986172Z\",\n        \"GraphDriver\": {\n            \"Data\": {\n                \"LowerDir\": \"/tank/docker/doescontainer/docker/overlay2/b21a03a05d277675de1538095de253b18e6bee7f0d9a14f2270179c7b4b24587/diff\",\n                \"MergedDir\": \"/tank/docker/doescontainer/docker/overlay2/6ee6b3eef5eb58eda67b63f64497be574dccb5c5fc03d64ad41bb48a5cad7091/merged\",\n                \"UpperDir\": \"/tank/docker/doescontainer/docker/overlay2/6ee6b3eef5eb58eda67b63f64497be574dccb5c5fc03d64ad41bb48a5cad7091/diff\",\n                \"WorkDir\": \"/tank/docker/doescontainer/docker/overlay2/6ee6b3eef5eb58eda67b63f64497be574dccb5c5fc03d64ad41bb48a5cad7091/work\"\n            },\n            \"Name\": \"overlay2\"\n        },\n        \"Id\": \"sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34\",\n        \"Metadata\": {\n            \"LastTagTime\": \"2026-11-27T15:58:42.118802075Z\"\n        },\n        \"Os\": \"linux\",\n        \"Parent\": \"sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b\",\n        \"RepoDigests\": [],\n        \"RepoTags\": [\n            \"tb371fc-406f/ssd-root:acl-recovery-02\"\n        ],\n        \"RootFS\": {\n            \"Layers\": [\n                \"sha256:a6dc765193a52cbaede3c93a9ff48b9540948dd0774bbe7031fcb5847606f9ac\",\n                \"sha256:f4a96abc4a8cf253b4da5308fc3cd8a1108d92197d6dd0d5af088308637a19bc\"\n            ],\n            \"Type\": \"layers\"\n        },\n        \"Size\": 1721388457\n    }\n]\n",
+      "waited_and_reaped": true
+    },
+    {
+      "alive_at_record": false,
+      "argv": [
+        "docker",
+        "create",
+        "--name",
+        "tb371fc-qualification16b-9811",
+        "--label",
+        "tb371fc.owner=tb371fc-completeness-9811-r3",
+        "--label",
+        "tb371fc.token=qualification16b-9811-52f366fb1f79400571dc1017",
+        "--init",
+        "--network",
+        "none",
+        "--read-only",
+        "--cpus",
+        "4",
+        "--memory",
+        "4294967296",
+        "--memory-swap",
+        "6442450944",
+        "--pids-limit",
+        "768",
+        "--tmpfs",
+        "/tmp:rw,nosuid,nodev,size=536870912",
+        "--mount",
+        "type=bind,source=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data,target=/work,readonly",
+        "--mount",
+        "type=bind,source=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b,target=/work/c16b",
+        "--mount",
+        "type=bind,source=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20,target=/usr/lib/x86_64-linux-gnu/libgcrypt.so.20,readonly",
+        "--mount",
+        "type=bind,source=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0,target=/usr/lib/x86_64-linux-gnu/libgpg-error.so.0,readonly",
+        "sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34",
+        "ionice",
+        "-c2",
+        "-n7",
+        "nice",
+        "-n10",
+        "python3",
+        "-u",
+        "-B",
+        "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+        "--plan",
+        "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+        "--plan-sha256",
+        "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+      ],
+      "exit_code": 0,
+      "owned_pid": 1201719,
+      "signals_sent": false,
+      "stderr": "",
+      "stdout": "61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c\n",
+      "waited_and_reaped": true
+    },
+    {
+      "alive_at_record": false,
+      "argv": [
+        "docker",
+        "inspect",
+        "tb371fc-qualification16b-9811"
+      ],
+      "exit_code": 0,
+      "owned_pid": 1201817,
+      "signals_sent": false,
+      "stderr": "",
+      "stdout": "[\n    {\n        \"Id\": \"61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c\",\n        \"Created\": \"2026-11-30T05:59:38.838574824Z\",\n        \"Path\": \"ionice\",\n        \"Args\": [\n            \"-c2\",\n            \"-n7\",\n            \"nice\",\n            \"-n10\",\n            \"python3\",\n            \"-u\",\n            \"-B\",\n            \"/work/qemu-completeness-9811-r3/qualification16b/container_runner.py\",\n            \"--plan\",\n            \"/work/qemu-completeness-9811-r3/qualification16b/final-plan.json\",\n            \"--plan-sha256\",\n            \"03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe\"\n        ],\n        \"State\": {\n            \"Status\": \"created\",\n            \"Running\": false,\n            \"Paused\": false,\n            \"Restarting\": false,\n            \"OOMKilled\": false,\n            \"Dead\": false,\n            \"Pid\": 0,\n            \"ExitCode\": 0,\n            \"Error\": \"\",\n            \"StartedAt\": \"0001-01-01T00:00:00Z\",\n            \"FinishedAt\": \"0001-01-01T00:00:00Z\"\n        },\n        \"Image\": \"sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34\",\n        \"ResolvConfPath\": \"\",\n        \"HostnamePath\": \"\",\n        \"HostsPath\": \"\",\n        \"LogPath\": \"\",\n        \"Name\": \"/tb371fc-qualification16b-9811\",\n        \"RestartCount\": 0,\n        \"Driver\": \"overlay2\",\n        \"Platform\": \"linux\",\n        \"MountLabel\": \"\",\n        \"ProcessLabel\": \"\",\n        \"AppArmorProfile\": \"\",\n        \"ExecIDs\": null,\n        \"HostConfig\": {\n            \"Binds\": null,\n            \"ContainerIDFile\": \"\",\n            \"LogConfig\": {\n                \"Type\": \"json-file\",\n                \"Config\": {}\n            },\n            \"NetworkMode\": \"none\",\n            \"PortBindings\": {},\n            \"RestartPolicy\": {\n                \"Name\": \"no\",\n                \"MaximumRetryCount\": 0\n            },\n            \"AutoRemove\": false,\n            \"VolumeDriver\": \"\",\n            \"VolumesFrom\": null,\n            \"ConsoleSize\": [\n                0,\n                0\n            ],\n            \"CapAdd\": null,\n            \"CapDrop\": null,\n            \"CgroupnsMode\": \"private\",\n            \"Dns\": null,\n            \"DnsOptions\": [],\n            \"DnsSearch\": [],\n            \"ExtraHosts\": null,\n            \"GroupAdd\": null,\n            \"IpcMode\": \"private\",\n            \"Cgroup\": \"\",\n            \"Links\": null,\n            \"OomScoreAdj\": 0,\n            \"PidMode\": \"\",\n            \"Privileged\": false,\n            \"PublishAllPorts\": false,\n            \"ReadonlyRootfs\": true,\n            \"SecurityOpt\": null,\n            \"Tmpfs\": {\n                \"/tmp\": \"rw,nosuid,nodev,size=536870912\"\n            },\n            \"UTSMode\": \"\",\n            \"UsernsMode\": \"\",\n            \"ShmSize\": 67108864,\n            \"Runtime\": \"runc\",\n            \"Isolation\": \"\",\n            \"CpuShares\": 0,\n            \"Memory\": 4294967296,\n            \"NanoCpus\": 4000000000,\n            \"CgroupParent\": \"\",\n            \"BlkioWeight\": 0,\n            \"BlkioWeightDevice\": [],\n            \"BlkioDeviceReadBps\": [],\n            \"BlkioDeviceWriteBps\": [],\n            \"BlkioDeviceReadIOps\": [],\n            \"BlkioDeviceWriteIOps\": [],\n            \"CpuPeriod\": 0,\n            \"CpuQuota\": 0,\n            \"CpuRealtimePeriod\": 0,\n            \"CpuRealtimeRuntime\": 0,\n            \"CpusetCpus\": \"\",\n            \"CpusetMems\": \"\",\n            \"Devices\": [],\n            \"DeviceCgroupRules\": null,\n            \"DeviceRequests\": null,\n            \"MemoryReservation\": 0,\n            \"MemorySwap\": 6442450944,\n            \"MemorySwappiness\": null,\n            \"OomKillDisable\": false,\n            \"PidsLimit\": 768,\n            \"Ulimits\": null,\n            \"CpuCount\": 0,\n            \"CpuPercent\": 0,\n            \"IOMaximumIOps\": 0,\n            \"IOMaximumBandwidth\": 0,\n            \"Mounts\": [\n                {\n                    \"Type\": \"bind\",\n                    \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data\",\n                    \"Target\": \"/work\",\n                    \"ReadOnly\": true\n                },\n                {\n                    \"Type\": \"bind\",\n                    \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b\",\n                    \"Target\": \"/work/c16b\"\n                },\n                {\n                    \"Type\": \"bind\",\n                    \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20\",\n                    \"Target\": \"/usr/lib/x86_64-linux-gnu/libgcrypt.so.20\",\n                    \"ReadOnly\": true\n                },\n                {\n                    \"Type\": \"bind\",\n                    \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0\",\n                    \"Target\": \"/usr/lib/x86_64-linux-gnu/libgpg-error.so.0\",\n                    \"ReadOnly\": true\n                }\n            ],\n            \"MaskedPaths\": [\n                \"/proc/acpi\",\n                \"/proc/asound\",\n                \"/proc/interrupts\",\n                \"/proc/kcore\",\n                \"/proc/keys\",\n                \"/proc/latency_stats\",\n                \"/proc/sched_debug\",\n                \"/proc/scsi\",\n                \"/proc/timer_list\",\n                \"/proc/timer_stats\",\n                \"/sys/devices/virtual/powercap\",\n                \"/sys/firmware\"\n            ],\n            \"ReadonlyPaths\": [\n                \"/proc/bus\",\n                \"/proc/fs\",\n                \"/proc/irq\",\n                \"/proc/sys\",\n                \"/proc/sysrq-trigger\"\n            ],\n            \"Init\": true\n        },\n        \"GraphDriver\": {\n            \"Data\": {\n                \"ID\": \"61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c\",\n                \"LowerDir\": \"/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b-init/diff:/tank/docker/doescontainer/docker/overlay2/6ee6b3eef5eb58eda67b63f64497be574dccb5c5fc03d64ad41bb48a5cad7091/diff:/tank/docker/doescontainer/docker/overlay2/b21a03a05d277675de1538095de253b18e6bee7f0d9a14f2270179c7b4b24587/diff\",\n                \"MergedDir\": \"/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/merged\",\n                \"UpperDir\": \"/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/diff\",\n                \"WorkDir\": \"/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/work\"\n            },\n            \"Name\": \"overlay2\"\n        },\n        \"Mounts\": [\n            {\n                \"Type\": \"bind\",\n                \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data\",\n                \"Destination\": \"/work\",\n                \"Mode\": \"\",\n                \"RW\": false,\n                \"Propagation\": \"rslave\"\n            },\n            {\n                \"Type\": \"bind\",\n                \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b\",\n                \"Destination\": \"/work/c16b\",\n                \"Mode\": \"\",\n                \"RW\": true,\n                \"Propagation\": \"rslave\"\n            },\n            {\n                \"Type\": \"bind\",\n                \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20\",\n                \"Destination\": \"/usr/lib/x86_64-linux-gnu/libgcrypt.so.20\",\n                \"Mode\": \"\",\n                \"RW\": false,\n                \"Propagation\": \"rslave\"\n            },\n            {\n                \"Type\": \"bind\",\n                \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0\",\n                \"Destination\": \"/usr/lib/x86_64-linux-gnu/libgpg-error.so.0\",\n                \"Mode\": \"\",\n                \"RW\": false,\n                \"Propagation\": \"rslave\"\n            }\n        ],\n        \"Config\": {\n            \"Hostname\": \"61f28a217344\",\n            \"Domainname\": \"\",\n            \"User\": \"\",\n            \"AttachStdin\": false,\n            \"AttachStdout\": true,\n            \"AttachStderr\": true,\n            \"Tty\": false,\n            \"OpenStdin\": false,\n            \"StdinOnce\": false,\n            \"Env\": [\n                \"PATH=/usr/lib/llvm-19/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n                \"TMPDIR=/work/tmp\"\n            ],\n            \"Cmd\": [\n                \"ionice\",\n                \"-c2\",\n                \"-n7\",\n                \"nice\",\n                \"-n10\",\n                \"python3\",\n                \"-u\",\n                \"-B\",\n                \"/work/qemu-completeness-9811-r3/qualification16b/container_runner.py\",\n                \"--plan\",\n                \"/work/qemu-completeness-9811-r3/qualification16b/final-plan.json\",\n                \"--plan-sha256\",\n                \"03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe\"\n            ],\n            \"Image\": \"sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34\",\n            \"Volumes\": null,\n            \"WorkingDir\": \"\",\n            \"Entrypoint\": [],\n            \"Labels\": {\n                \"com.tb371fc.project\": \"mainline-research\",\n                \"com.tb371fc.role\": \"ssd-kernel-builder\",\n                \"tb371fc.owner\": \"tb371fc-completeness-9811-r3\",\n                \"tb371fc.token\": \"qualification16b-9811-52f366fb1f79400571dc1017\"\n            }\n        },\n        \"NetworkSettings\": {\n            \"SandboxID\": \"\",\n            \"SandboxKey\": \"\",\n            \"Ports\": {},\n            \"Networks\": {\n                \"none\": {\n                    \"IPAMConfig\": null,\n                    \"Links\": null,\n                    \"Aliases\": null,\n                    \"DriverOpts\": null,\n                    \"GwPriority\": 0,\n                    \"NetworkID\": \"\",\n                    \"EndpointID\": \"\",\n                    \"Gateway\": \"\",\n                    \"IPAddress\": \"\",\n                    \"MacAddress\": \"\",\n                    \"IPPrefixLen\": 0,\n                    \"IPv6Gateway\": \"\",\n                    \"GlobalIPv6Address\": \"\",\n                    \"GlobalIPv6PrefixLen\": 0,\n                    \"DNSNames\": null\n                }\n            }\n        }\n    }\n]\n",
+      "waited_and_reaped": true
+    },
+    {
+      "alive_at_record": false,
+      "argv": [
+        "docker",
+        "inspect",
+        "tb371fc-qualification16b-9811"
+      ],
+      "exit_code": 0,
+      "owned_pid": 1211420,
+      "signals_sent": false,
+      "stderr": "",
+      "stdout": "[\n    {\n        \"Id\": \"61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c\",\n        \"Created\": \"2026-11-30T05:59:38.838574824Z\",\n        \"Path\": \"ionice\",\n        \"Args\": [\n            \"-c2\",\n            \"-n7\",\n            \"nice\",\n            \"-n10\",\n            \"python3\",\n            \"-u\",\n            \"-B\",\n            \"/work/qemu-completeness-9811-r3/qualification16b/container_runner.py\",\n            \"--plan\",\n            \"/work/qemu-completeness-9811-r3/qualification16b/final-plan.json\",\n            \"--plan-sha256\",\n            \"03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe\"\n        ],\n        \"State\": {\n            \"Status\": \"exited\",\n            \"Running\": false,\n            \"Paused\": false,\n            \"Restarting\": false,\n            \"OOMKilled\": false,\n            \"Dead\": false,\n            \"Pid\": 0,\n            \"ExitCode\": 0,\n            \"Error\": \"\",\n            \"StartedAt\": \"2026-11-30T05:59:41.726901611Z\",\n            \"FinishedAt\": \"2026-11-30T06:08:21.052300668Z\"\n        },\n        \"Image\": \"sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34\",\n        \"ResolvConfPath\": \"/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/resolv.conf\",\n        \"HostnamePath\": \"/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/hostname\",\n        \"HostsPath\": \"/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/hosts\",\n        \"LogPath\": \"/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c-json.log\",\n        \"Name\": \"/tb371fc-qualification16b-9811\",\n        \"RestartCount\": 0,\n        \"Driver\": \"overlay2\",\n        \"Platform\": \"linux\",\n        \"MountLabel\": \"\",\n        \"ProcessLabel\": \"\",\n        \"AppArmorProfile\": \"\",\n        \"ExecIDs\": null,\n        \"HostConfig\": {\n            \"Binds\": null,\n            \"ContainerIDFile\": \"\",\n            \"LogConfig\": {\n                \"Type\": \"json-file\",\n                \"Config\": {}\n            },\n            \"NetworkMode\": \"none\",\n            \"PortBindings\": {},\n            \"RestartPolicy\": {\n                \"Name\": \"no\",\n                \"MaximumRetryCount\": 0\n            },\n            \"AutoRemove\": false,\n            \"VolumeDriver\": \"\",\n            \"VolumesFrom\": null,\n            \"ConsoleSize\": [\n                0,\n                0\n            ],\n            \"CapAdd\": null,\n            \"CapDrop\": null,\n            \"CgroupnsMode\": \"private\",\n            \"Dns\": null,\n            \"DnsOptions\": [],\n            \"DnsSearch\": [],\n            \"ExtraHosts\": null,\n            \"GroupAdd\": null,\n            \"IpcMode\": \"private\",\n            \"Cgroup\": \"\",\n            \"Links\": null,\n            \"OomScoreAdj\": 0,\n            \"PidMode\": \"\",\n            \"Privileged\": false,\n            \"PublishAllPorts\": false,\n            \"ReadonlyRootfs\": true,\n            \"SecurityOpt\": null,\n            \"Tmpfs\": {\n                \"/tmp\": \"rw,nosuid,nodev,size=536870912\"\n            },\n            \"UTSMode\": \"\",\n            \"UsernsMode\": \"\",\n            \"ShmSize\": 67108864,\n            \"Runtime\": \"runc\",\n            \"Isolation\": \"\",\n            \"CpuShares\": 0,\n            \"Memory\": 4294967296,\n            \"NanoCpus\": 4000000000,\n            \"CgroupParent\": \"\",\n            \"BlkioWeight\": 0,\n            \"BlkioWeightDevice\": [],\n            \"BlkioDeviceReadBps\": [],\n            \"BlkioDeviceWriteBps\": [],\n            \"BlkioDeviceReadIOps\": [],\n            \"BlkioDeviceWriteIOps\": [],\n            \"CpuPeriod\": 0,\n            \"CpuQuota\": 0,\n            \"CpuRealtimePeriod\": 0,\n            \"CpuRealtimeRuntime\": 0,\n            \"CpusetCpus\": \"\",\n            \"CpusetMems\": \"\",\n            \"Devices\": [],\n            \"DeviceCgroupRules\": null,\n            \"DeviceRequests\": null,\n            \"MemoryReservation\": 0,\n            \"MemorySwap\": 6442450944,\n            \"MemorySwappiness\": null,\n            \"OomKillDisable\": null,\n            \"PidsLimit\": 768,\n            \"Ulimits\": null,\n            \"CpuCount\": 0,\n            \"CpuPercent\": 0,\n            \"IOMaximumIOps\": 0,\n            \"IOMaximumBandwidth\": 0,\n            \"Mounts\": [\n                {\n                    \"Type\": \"bind\",\n                    \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data\",\n                    \"Target\": \"/work\",\n                    \"ReadOnly\": true\n                },\n                {\n                    \"Type\": \"bind\",\n                    \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b\",\n                    \"Target\": \"/work/c16b\"\n                },\n                {\n                    \"Type\": \"bind\",\n                    \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20\",\n                    \"Target\": \"/usr/lib/x86_64-linux-gnu/libgcrypt.so.20\",\n                    \"ReadOnly\": true\n                },\n                {\n                    \"Type\": \"bind\",\n                    \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0\",\n                    \"Target\": \"/usr/lib/x86_64-linux-gnu/libgpg-error.so.0\",\n                    \"ReadOnly\": true\n                }\n            ],\n            \"MaskedPaths\": [\n                \"/proc/acpi\",\n                \"/proc/asound\",\n                \"/proc/interrupts\",\n                \"/proc/kcore\",\n                \"/proc/keys\",\n                \"/proc/latency_stats\",\n                \"/proc/sched_debug\",\n                \"/proc/scsi\",\n                \"/proc/timer_list\",\n                \"/proc/timer_stats\",\n                \"/sys/devices/virtual/powercap\",\n                \"/sys/firmware\"\n            ],\n            \"ReadonlyPaths\": [\n                \"/proc/bus\",\n                \"/proc/fs\",\n                \"/proc/irq\",\n                \"/proc/sys\",\n                \"/proc/sysrq-trigger\"\n            ],\n            \"Init\": true\n        },\n        \"GraphDriver\": {\n            \"Data\": {\n                \"ID\": \"61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c\",\n                \"LowerDir\": \"/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b-init/diff:/tank/docker/doescontainer/docker/overlay2/6ee6b3eef5eb58eda67b63f64497be574dccb5c5fc03d64ad41bb48a5cad7091/diff:/tank/docker/doescontainer/docker/overlay2/b21a03a05d277675de1538095de253b18e6bee7f0d9a14f2270179c7b4b24587/diff\",\n                \"MergedDir\": \"/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/merged\",\n                \"UpperDir\": \"/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/diff\",\n                \"WorkDir\": \"/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/work\"\n            },\n            \"Name\": \"overlay2\"\n        },\n        \"Mounts\": [\n            {\n                \"Type\": \"bind\",\n                \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data\",\n                \"Destination\": \"/work\",\n                \"Mode\": \"\",\n                \"RW\": false,\n                \"Propagation\": \"rslave\"\n            },\n            {\n                \"Type\": \"bind\",\n                \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b\",\n                \"Destination\": \"/work/c16b\",\n                \"Mode\": \"\",\n                \"RW\": true,\n                \"Propagation\": \"rslave\"\n            },\n            {\n                \"Type\": \"bind\",\n                \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20\",\n                \"Destination\": \"/usr/lib/x86_64-linux-gnu/libgcrypt.so.20\",\n                \"Mode\": \"\",\n                \"RW\": false,\n                \"Propagation\": \"rslave\"\n            },\n            {\n                \"Type\": \"bind\",\n                \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0\",\n                \"Destination\": \"/usr/lib/x86_64-linux-gnu/libgpg-error.so.0\",\n                \"Mode\": \"\",\n                \"RW\": false,\n                \"Propagation\": \"rslave\"\n            }\n        ],\n        \"Config\": {\n            \"Hostname\": \"61f28a217344\",\n            \"Domainname\": \"\",\n            \"User\": \"\",\n            \"AttachStdin\": false,\n            \"AttachStdout\": true,\n            \"AttachStderr\": true,\n            \"Tty\": false,\n            \"OpenStdin\": false,\n            \"StdinOnce\": false,\n            \"Env\": [\n                \"PATH=/usr/lib/llvm-19/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n                \"TMPDIR=/work/tmp\"\n            ],\n            \"Cmd\": [\n                \"ionice\",\n                \"-c2\",\n                \"-n7\",\n                \"nice\",\n                \"-n10\",\n                \"python3\",\n                \"-u\",\n                \"-B\",\n                \"/work/qemu-completeness-9811-r3/qualification16b/container_runner.py\",\n                \"--plan\",\n                \"/work/qemu-completeness-9811-r3/qualification16b/final-plan.json\",\n                \"--plan-sha256\",\n                \"03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe\"\n            ],\n            \"Image\": \"sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34\",\n            \"Volumes\": null,\n            \"WorkingDir\": \"\",\n            \"Entrypoint\": [],\n            \"Labels\": {\n                \"com.tb371fc.project\": \"mainline-research\",\n                \"com.tb371fc.role\": \"ssd-kernel-builder\",\n                \"tb371fc.owner\": \"tb371fc-completeness-9811-r3\",\n                \"tb371fc.token\": \"qualification16b-9811-52f366fb1f79400571dc1017\"\n            }\n        },\n        \"NetworkSettings\": {\n            \"SandboxID\": \"\",\n            \"SandboxKey\": \"\",\n            \"Ports\": {},\n            \"Networks\": {\n                \"none\": {\n                    \"IPAMConfig\": null,\n                    \"Links\": null,\n                    \"Aliases\": null,\n                    \"DriverOpts\": null,\n                    \"GwPriority\": 0,\n                    \"NetworkID\": \"afbbc278bfc776ae496499089eb1a5130acf82da30bf46d3dd198194a22f342a\",\n                    \"EndpointID\": \"\",\n                    \"Gateway\": \"\",\n                    \"IPAddress\": \"\",\n                    \"MacAddress\": \"\",\n                    \"IPPrefixLen\": 0,\n                    \"IPv6Gateway\": \"\",\n                    \"GlobalIPv6Address\": \"\",\n                    \"GlobalIPv6PrefixLen\": 0,\n                    \"DNSNames\": null\n                }\n            }\n        }\n    }\n]\n",
+      "waited_and_reaped": true
+    },
+    {
+      "alive_at_record": false,
+      "argv": [
+        "docker",
+        "inspect",
+        "tb371fc-qualification16b-9811"
+      ],
+      "exit_code": 0,
+      "owned_pid": 1211435,
+      "signals_sent": false,
+      "stderr": "",
+      "stdout": "[\n    {\n        \"Id\": \"61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c\",\n        \"Created\": \"2026-11-30T05:59:38.838574824Z\",\n        \"Path\": \"ionice\",\n        \"Args\": [\n            \"-c2\",\n            \"-n7\",\n            \"nice\",\n            \"-n10\",\n            \"python3\",\n            \"-u\",\n            \"-B\",\n            \"/work/qemu-completeness-9811-r3/qualification16b/container_runner.py\",\n            \"--plan\",\n            \"/work/qemu-completeness-9811-r3/qualification16b/final-plan.json\",\n            \"--plan-sha256\",\n            \"03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe\"\n        ],\n        \"State\": {\n            \"Status\": \"exited\",\n            \"Running\": false,\n            \"Paused\": false,\n            \"Restarting\": false,\n            \"OOMKilled\": false,\n            \"Dead\": false,\n            \"Pid\": 0,\n            \"ExitCode\": 0,\n            \"Error\": \"\",\n            \"StartedAt\": \"2026-11-30T05:59:41.726901611Z\",\n            \"FinishedAt\": \"2026-11-30T06:08:21.052300668Z\"\n        },\n        \"Image\": \"sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34\",\n        \"ResolvConfPath\": \"/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/resolv.conf\",\n        \"HostnamePath\": \"/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/hostname\",\n        \"HostsPath\": \"/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/hosts\",\n        \"LogPath\": \"/tank/docker/doescontainer/docker/containers/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c/61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c-json.log\",\n        \"Name\": \"/tb371fc-qualification16b-9811\",\n        \"RestartCount\": 0,\n        \"Driver\": \"overlay2\",\n        \"Platform\": \"linux\",\n        \"MountLabel\": \"\",\n        \"ProcessLabel\": \"\",\n        \"AppArmorProfile\": \"\",\n        \"ExecIDs\": null,\n        \"HostConfig\": {\n            \"Binds\": null,\n            \"ContainerIDFile\": \"\",\n            \"LogConfig\": {\n                \"Type\": \"json-file\",\n                \"Config\": {}\n            },\n            \"NetworkMode\": \"none\",\n            \"PortBindings\": {},\n            \"RestartPolicy\": {\n                \"Name\": \"no\",\n                \"MaximumRetryCount\": 0\n            },\n            \"AutoRemove\": false,\n            \"VolumeDriver\": \"\",\n            \"VolumesFrom\": null,\n            \"ConsoleSize\": [\n                0,\n                0\n            ],\n            \"CapAdd\": null,\n            \"CapDrop\": null,\n            \"CgroupnsMode\": \"private\",\n            \"Dns\": null,\n            \"DnsOptions\": [],\n            \"DnsSearch\": [],\n            \"ExtraHosts\": null,\n            \"GroupAdd\": null,\n            \"IpcMode\": \"private\",\n            \"Cgroup\": \"\",\n            \"Links\": null,\n            \"OomScoreAdj\": 0,\n            \"PidMode\": \"\",\n            \"Privileged\": false,\n            \"PublishAllPorts\": false,\n            \"ReadonlyRootfs\": true,\n            \"SecurityOpt\": null,\n            \"Tmpfs\": {\n                \"/tmp\": \"rw,nosuid,nodev,size=536870912\"\n            },\n            \"UTSMode\": \"\",\n            \"UsernsMode\": \"\",\n            \"ShmSize\": 67108864,\n            \"Runtime\": \"runc\",\n            \"Isolation\": \"\",\n            \"CpuShares\": 0,\n            \"Memory\": 4294967296,\n            \"NanoCpus\": 4000000000,\n            \"CgroupParent\": \"\",\n            \"BlkioWeight\": 0,\n            \"BlkioWeightDevice\": [],\n            \"BlkioDeviceReadBps\": [],\n            \"BlkioDeviceWriteBps\": [],\n            \"BlkioDeviceReadIOps\": [],\n            \"BlkioDeviceWriteIOps\": [],\n            \"CpuPeriod\": 0,\n            \"CpuQuota\": 0,\n            \"CpuRealtimePeriod\": 0,\n            \"CpuRealtimeRuntime\": 0,\n            \"CpusetCpus\": \"\",\n            \"CpusetMems\": \"\",\n            \"Devices\": [],\n            \"DeviceCgroupRules\": null,\n            \"DeviceRequests\": null,\n            \"MemoryReservation\": 0,\n            \"MemorySwap\": 6442450944,\n            \"MemorySwappiness\": null,\n            \"OomKillDisable\": null,\n            \"PidsLimit\": 768,\n            \"Ulimits\": null,\n            \"CpuCount\": 0,\n            \"CpuPercent\": 0,\n            \"IOMaximumIOps\": 0,\n            \"IOMaximumBandwidth\": 0,\n            \"Mounts\": [\n                {\n                    \"Type\": \"bind\",\n                    \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data\",\n                    \"Target\": \"/work\",\n                    \"ReadOnly\": true\n                },\n                {\n                    \"Type\": \"bind\",\n                    \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b\",\n                    \"Target\": \"/work/c16b\"\n                },\n                {\n                    \"Type\": \"bind\",\n                    \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20\",\n                    \"Target\": \"/usr/lib/x86_64-linux-gnu/libgcrypt.so.20\",\n                    \"ReadOnly\": true\n                },\n                {\n                    \"Type\": \"bind\",\n                    \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0\",\n                    \"Target\": \"/usr/lib/x86_64-linux-gnu/libgpg-error.so.0\",\n                    \"ReadOnly\": true\n                }\n            ],\n            \"MaskedPaths\": [\n                \"/proc/acpi\",\n                \"/proc/asound\",\n                \"/proc/interrupts\",\n                \"/proc/kcore\",\n                \"/proc/keys\",\n                \"/proc/latency_stats\",\n                \"/proc/sched_debug\",\n                \"/proc/scsi\",\n                \"/proc/timer_list\",\n                \"/proc/timer_stats\",\n                \"/sys/devices/virtual/powercap\",\n                \"/sys/firmware\"\n            ],\n            \"ReadonlyPaths\": [\n                \"/proc/bus\",\n                \"/proc/fs\",\n                \"/proc/irq\",\n                \"/proc/sys\",\n                \"/proc/sysrq-trigger\"\n            ],\n            \"Init\": true\n        },\n        \"GraphDriver\": {\n            \"Data\": {\n                \"ID\": \"61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c\",\n                \"LowerDir\": \"/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b-init/diff:/tank/docker/doescontainer/docker/overlay2/6ee6b3eef5eb58eda67b63f64497be574dccb5c5fc03d64ad41bb48a5cad7091/diff:/tank/docker/doescontainer/docker/overlay2/b21a03a05d277675de1538095de253b18e6bee7f0d9a14f2270179c7b4b24587/diff\",\n                \"MergedDir\": \"/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/merged\",\n                \"UpperDir\": \"/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/diff\",\n                \"WorkDir\": \"/tank/docker/doescontainer/docker/overlay2/4f0239019dc2cc60de75afd102213e3fec5837208610da1b933b51ae8db7494b/work\"\n            },\n            \"Name\": \"overlay2\"\n        },\n        \"Mounts\": [\n            {\n                \"Type\": \"bind\",\n                \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data\",\n                \"Destination\": \"/work\",\n                \"Mode\": \"\",\n                \"RW\": false,\n                \"Propagation\": \"rslave\"\n            },\n            {\n                \"Type\": \"bind\",\n                \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b\",\n                \"Destination\": \"/work/c16b\",\n                \"Mode\": \"\",\n                \"RW\": true,\n                \"Propagation\": \"rslave\"\n            },\n            {\n                \"Type\": \"bind\",\n                \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20\",\n                \"Destination\": \"/usr/lib/x86_64-linux-gnu/libgcrypt.so.20\",\n                \"Mode\": \"\",\n                \"RW\": false,\n                \"Propagation\": \"rslave\"\n            },\n            {\n                \"Type\": \"bind\",\n                \"Source\": \"/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0\",\n                \"Destination\": \"/usr/lib/x86_64-linux-gnu/libgpg-error.so.0\",\n                \"Mode\": \"\",\n                \"RW\": false,\n                \"Propagation\": \"rslave\"\n            }\n        ],\n        \"Config\": {\n            \"Hostname\": \"61f28a217344\",\n            \"Domainname\": \"\",\n            \"User\": \"\",\n            \"AttachStdin\": false,\n            \"AttachStdout\": true,\n            \"AttachStderr\": true,\n            \"Tty\": false,\n            \"OpenStdin\": false,\n            \"StdinOnce\": false,\n            \"Env\": [\n                \"PATH=/usr/lib/llvm-19/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n                \"TMPDIR=/work/tmp\"\n            ],\n            \"Cmd\": [\n                \"ionice\",\n                \"-c2\",\n                \"-n7\",\n                \"nice\",\n                \"-n10\",\n                \"python3\",\n                \"-u\",\n                \"-B\",\n                \"/work/qemu-completeness-9811-r3/qualification16b/container_runner.py\",\n                \"--plan\",\n                \"/work/qemu-completeness-9811-r3/qualification16b/final-plan.json\",\n                \"--plan-sha256\",\n                \"03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe\"\n            ],\n            \"Image\": \"sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34\",\n            \"Volumes\": null,\n            \"WorkingDir\": \"\",\n            \"Entrypoint\": [],\n            \"Labels\": {\n                \"com.tb371fc.project\": \"mainline-research\",\n                \"com.tb371fc.role\": \"ssd-kernel-builder\",\n                \"tb371fc.owner\": \"tb371fc-completeness-9811-r3\",\n                \"tb371fc.token\": \"qualification16b-9811-52f366fb1f79400571dc1017\"\n            }\n        },\n        \"NetworkSettings\": {\n            \"SandboxID\": \"\",\n            \"SandboxKey\": \"\",\n            \"Ports\": {},\n            \"Networks\": {\n                \"none\": {\n                    \"IPAMConfig\": null,\n                    \"Links\": null,\n                    \"Aliases\": null,\n                    \"DriverOpts\": null,\n                    \"GwPriority\": 0,\n                    \"NetworkID\": \"afbbc278bfc776ae496499089eb1a5130acf82da30bf46d3dd198194a22f342a\",\n                    \"EndpointID\": \"\",\n                    \"Gateway\": \"\",\n                    \"IPAddress\": \"\",\n                    \"MacAddress\": \"\",\n                    \"IPPrefixLen\": 0,\n                    \"IPv6Gateway\": \"\",\n                    \"GlobalIPv6Address\": \"\",\n                    \"GlobalIPv6PrefixLen\": 0,\n                    \"DNSNames\": null\n                }\n            }\n        }\n    }\n]\n",
+      "waited_and_reaped": true
+    },
+    {
+      "alive_at_record": false,
+      "argv": [
+        "docker",
+        "rm",
+        "61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c"
+      ],
+      "exit_code": 0,
+      "owned_pid": 1211449,
+      "signals_sent": false,
+      "stderr": "",
+      "stdout": "61f28a217344624a15f5220af2b27d420b5062c488dc9070abcc1cb8ef3ad96c\n",
+      "waited_and_reaped": true
+    },
+    {
+      "alive_at_record": false,
+      "argv": [
+        "docker",
+        "inspect",
+        "tb371fc-qualification16b-9811"
+      ],
+      "exit_code": 1,
+      "owned_pid": 1211463,
+      "signals_sent": false,
+      "stderr": "error: no such object: tb371fc-qualification16b-9811\n",
+      "stdout": "[]\n",
+      "waited_and_reaped": true
+    }
+  ]
+}

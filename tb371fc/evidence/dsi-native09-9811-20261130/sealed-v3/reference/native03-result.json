@@ -1,0 +1,1027 @@
+{
+  "schema": "tb371fc-linux-native-observation-v1",
+  "started_utc": "2026-11-30T03:21:11.127260+00:00",
+  "source_commit": "739b2ec474a4300897dee7ac8018a0702a23036b",
+  "binary_sha256": "ddd50c108721ab7d3879cefc83a488cfc8f184f2dedcaaa470d217b511526b61",
+  "build_receipt": {
+    "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/build-ktz-result.json",
+    "bytes": 334,
+    "sha256": "6d79a2a4cfef45903243eaaea55cc9f8cbb587c90ff8a63c55c53c6b8a9110f5",
+    "stat": {
+      "device": 60,
+      "inode": 21581567,
+      "bytes": 334,
+      "mtime_ns": 1796005030832450371,
+      "ctime_ns": 1796005030832450371
+    },
+    "source_commit": "739b2ec474a4300897dee7ac8018a0702a23036b",
+    "binary_sha256": "ddd50c108721ab7d3879cefc83a488cfc8f184f2dedcaaa470d217b511526b61"
+  },
+  "input_hash_provenance": {
+    "kind": "current-native-display-media-construction",
+    "media_receipt": {
+      "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/media-result.json",
+      "bytes": 13236,
+      "sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713",
+      "stat": {
+        "device": 53,
+        "inode": 4752853,
+        "bytes": 13236,
+        "mtime_ns": 1796008332962271931,
+        "ctime_ns": 1796008332962271931
+      }
+    },
+    "media_started_utc": "2026-11-30T03:11:32.213685+00:00",
+    "media_finished_utc": "2026-11-30T03:12:12.962638+00:00",
+    "reviewed_recipe_sha256": "53354a2ceb186308c4ae4596f90e6ab8a47e6d8621c2916ba57bc1ea6ec90efa",
+    "reviewed_whitelist_sha256": "05ba45b3633167f7f02b760587123cb6550a472ab79801effe12cd48b59d0352",
+    "kernel_build_sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b",
+    "bootstrap_build_sha256": "7e77943cf5593954552b0c694b1e6cb6197634bbe15c11d74aecc96aa8ad0bb5",
+    "preflight_full_input_hashes": false,
+    "note": "Input digests come from this completed media construction. Preflight hashes only small metadata/source files and compares fresh input stats; it does not read input payloads."
+  },
+  "media_receipt": {
+    "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/media-result.json",
+    "bytes": 13236,
+    "sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713",
+    "stat": {
+      "device": 53,
+      "inode": 4752853,
+      "bytes": 13236,
+      "mtime_ns": 1796008332962271931,
+      "ctime_ns": 1796008332962271931
+    }
+  },
+  "archive_receipt": {
+    "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/native-ktz-binary-archive.json",
+    "bytes": 556,
+    "sha256": "406216141067ee2daf956882f80c41d47033b2764d4df0bb89f152f782073de2",
+    "stat": {
+      "device": 60,
+      "inode": 21585130,
+      "bytes": 556,
+      "mtime_ns": 1796006733684366267,
+      "ctime_ns": 1796006733684366267
+    },
+    "source_commit": "739b2ec474a4300897dee7ac8018a0702a23036b",
+    "binary_sha256": "ddd50c108721ab7d3879cefc83a488cfc8f184f2dedcaaa470d217b511526b61",
+    "binary_stat": {
+      "device": 60,
+      "inode": 21587245,
+      "bytes": 70535848,
+      "mtime_ns": 1796006733585360797,
+      "ctime_ns": 1796006733683366212
+    },
+    "mode": "0o555",
+    "binary_full_hash_recomputed_by_seal": true
+  },
+  "readonly_final_hmp": [
+    "xp /2wx 0x0f536000"
+  ],
+  "input_preflight": {
+    "schema": "tb371fc-native03-input-preflight-v1",
+    "checked_utc": "2026-11-30T03:20:30.850209+00:00",
+    "passed": true,
+    "inputs": {
+      "kernel": {
+        "path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+        "original_path": "/work/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+        "runtime_path": "/inputs/Image",
+        "bytes": 41236488,
+        "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859",
+        "stat": {
+          "device": 53,
+          "inode": 4744703,
+          "bytes": 41236488,
+          "mtime_ns": 1796007103784815349,
+          "ctime_ns": 1796007103784815349
+        },
+        "fresh_full_hash": false,
+        "metadata_matches_media_receipt": true,
+        "content_hash_source": "completed current media-construction receipt"
+      },
+      "initrd": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/initramfs-native-display.img",
+        "original_path": "/work/native-display-media-91bf-02/initramfs-native-display.img",
+        "runtime_path": "/inputs/initrd.img",
+        "bytes": 32535916,
+        "sha256": "ab1aa6e7747531cd4fdb12c37eb18b64d91fdeb7c72f48440ccb2f364d9e42ff",
+        "stat": {
+          "device": 53,
+          "inode": 4750277,
+          "bytes": 32535916,
+          "mtime_ns": 1796008303691637776,
+          "ctime_ns": 1796008303691637776
+        },
+        "fresh_full_hash": false,
+        "metadata_matches_media_receipt": true,
+        "content_hash_source": "completed current media-construction receipt"
+      },
+      "rootfs": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/fedora45-native-display.ext4",
+        "original_path": "/work/native-display-media-91bf-02/fedora45-native-display.ext4",
+        "runtime_path": "/inputs/rootfs.ext4",
+        "bytes": 4294967296,
+        "sha256": "367d2feee318e908dd45d7a6465fd66e12c4a905618ff4eee0194b38b3c83b11",
+        "stat": {
+          "device": 53,
+          "inode": 4752210,
+          "bytes": 4294967296,
+          "mtime_ns": 1796008322540690102,
+          "ctime_ns": 1796008322540690102
+        },
+        "fresh_full_hash": false,
+        "metadata_matches_media_receipt": true,
+        "content_hash_source": "completed current media-construction receipt"
+      },
+      "dtb": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+        "original_path": "/work/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+        "runtime_path": "/inputs/board.dtb",
+        "bytes": 126965,
+        "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+        "stat": {
+          "device": 53,
+          "inode": 4440803,
+          "bytes": 126965,
+          "mtime_ns": 1795930675277548563,
+          "ctime_ns": 1795930675277548563
+        },
+        "fresh_full_hash": false,
+        "metadata_matches_media_receipt": true,
+        "content_hash_source": "completed current media-construction receipt"
+      }
+    },
+    "rootfs_fresh_full_hash": false,
+    "any_fresh_input_content_hash": false,
+    "input_payloads_read": false,
+    "old_initramfs_archives_read": false,
+    "guest_started": false,
+    "media_receipt": {
+      "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/media-result.json",
+      "bytes": 13236,
+      "sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713",
+      "stat": {
+        "device": 53,
+        "inode": 4752853,
+        "bytes": 13236,
+        "mtime_ns": 1796008332962271931,
+        "ctime_ns": 1796008332962271931
+      }
+    },
+    "input_hash_provenance": {
+      "kind": "current-native-display-media-construction",
+      "media_receipt": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/media-result.json",
+        "bytes": 13236,
+        "sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713",
+        "stat": {
+          "device": 53,
+          "inode": 4752853,
+          "bytes": 13236,
+          "mtime_ns": 1796008332962271931,
+          "ctime_ns": 1796008332962271931
+        }
+      },
+      "media_started_utc": "2026-11-30T03:11:32.213685+00:00",
+      "media_finished_utc": "2026-11-30T03:12:12.962638+00:00",
+      "reviewed_recipe_sha256": "53354a2ceb186308c4ae4596f90e6ab8a47e6d8621c2916ba57bc1ea6ec90efa",
+      "reviewed_whitelist_sha256": "05ba45b3633167f7f02b760587123cb6550a472ab79801effe12cd48b59d0352",
+      "kernel_build_sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b",
+      "bootstrap_build_sha256": "7e77943cf5593954552b0c694b1e6cb6197634bbe15c11d74aecc96aa8ad0bb5",
+      "preflight_full_input_hashes": false,
+      "note": "Input digests come from this completed media construction. Preflight hashes only small metadata/source files and compares fresh input stats; it does not read input payloads."
+    },
+    "metadata_identities": {
+      "recipe": {
+        "path": "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/repo/scripts/research/system-kernel/research7-rpmh-clock/build_native_display_media.py",
+        "bytes": 38380,
+        "sha256": "53354a2ceb186308c4ae4596f90e6ab8a47e6d8621c2916ba57bc1ea6ec90efa",
+        "stat": {
+          "device": 53,
+          "inode": 4737331,
+          "bytes": 38380,
+          "mtime_ns": 1796008288506790019,
+          "ctime_ns": 1796008288506790019
+        }
+      },
+      "source_whitelist": {
+        "path": "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/repo/scripts/research/system-kernel/research7-rpmh-clock/native-display-initramfs-sources.json",
+        "bytes": 75436,
+        "sha256": "05ba45b3633167f7f02b760587123cb6550a472ab79801effe12cd48b59d0352",
+        "stat": {
+          "device": 53,
+          "inode": 4736525,
+          "bytes": 75436,
+          "mtime_ns": 1796007485358950952,
+          "ctime_ns": 1796007485358950952
+        }
+      },
+      "kernel_build": {
+        "path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-display-91bf-01/build-result.json",
+        "bytes": 36127,
+        "sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b",
+        "stat": {
+          "device": 53,
+          "inode": 4745628,
+          "bytes": 36127,
+          "mtime_ns": 1796007175349769513,
+          "ctime_ns": 1796007175349769513
+        }
+      },
+      "bootstrap_build": {
+        "path": "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/early-suppliers-display01/build-result.json",
+        "bytes": 5007,
+        "sha256": "7e77943cf5593954552b0c694b1e6cb6197634bbe15c11d74aecc96aa8ad0bb5",
+        "stat": {
+          "device": 53,
+          "inode": 4733359,
+          "bytes": 5007,
+          "mtime_ns": 1796006023750119085,
+          "ctime_ns": 1796006023750119085
+        }
+      },
+      "root_replacements": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/root-replacements.json",
+        "bytes": 43288,
+        "sha256": "1ac94ac1d5b837bdddc5bf0fb059415c339de30755c49400a11689994320e033",
+        "stat": {
+          "device": 53,
+          "inode": 4749108,
+          "bytes": 43288,
+          "mtime_ns": 1796008325275842804,
+          "ctime_ns": 1796008325275842804
+        }
+      }
+    },
+    "plan_identity": {
+      "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/native03/plan.json",
+      "bytes": 11668,
+      "sha256": "26b2720b781db33ba49e6473a5e40a401e98d180dcfe4b046e45f4e4b18a980d",
+      "stat": {
+        "device": 60,
+        "inode": 21588165,
+        "bytes": 11668,
+        "mtime_ns": 1796008636971319146,
+        "ctime_ns": 1796008636971319146
+      }
+    },
+    "observer_identity": {
+      "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/native03/observe.py",
+      "bytes": 14580,
+      "sha256": "702240dbfce2ab897341402271ec6606ceab0cdeacb13a87c8495e034bd7469a",
+      "stat": {
+        "device": 60,
+        "inode": 21588164,
+        "bytes": 14580,
+        "mtime_ns": 1796007638817518414,
+        "ctime_ns": 1796007638817518414
+      }
+    },
+    "preflight_script_identity": {
+      "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/native03/preflight.py",
+      "bytes": 14907,
+      "sha256": "79203f22d3f502ad03e1c48d7876020a58fc57dbda031bd0fd90db4024ff4631",
+      "stat": {
+        "device": 60,
+        "inode": 21598588,
+        "bytes": 14907,
+        "mtime_ns": 1796008636972319202,
+        "ctime_ns": 1796008636972319202
+      }
+    }
+  },
+  "rootfs_hash_is_historical": false,
+  "argv": [
+    "/work/continue-91bf/artifacts/qemu-system-aarch64-739b2ec4",
+    "-M",
+    "tb371fc,kernel-load-base=0xa0000000,rpmh-profile=reference,rpmh-boot-configured=on,aop-profile=reference-qdss-vote,smem-profile=reference-empty,hyp-timer-ppi=10,spmi-profile=reference,geni-i2c-enabled=on,geni-i2c-native-se4=on,prng-virtual=on,stm-legacy-devarch-reference=on,psci-cpuidle-reference=on,usb-reference=on,sde-rsc-init-reference=off,ktz8866-reference=on",
+    "-global",
+    "qcom-tcsr-mutex.boot-unlocked-reference=on",
+    "-accel",
+    "tcg,thread=multi",
+    "-m",
+    "8G",
+    "-smp",
+    "8",
+    "-display",
+    "none",
+    "-monitor",
+    "none",
+    "-nic",
+    "none",
+    "-serial",
+    "file:/work/continue-91bf/native03/runtime/serial.log",
+    "-no-reboot",
+    "-S",
+    "-qmp",
+    "unix:/tmp/qemu-native-91bf03/m,server=on,wait=off",
+    "-kernel",
+    "/inputs/Image",
+    "-initrd",
+    "/inputs/initrd.img",
+    "-dtb",
+    "/inputs/board.dtb",
+    "-append",
+    "console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait selinux=1 enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug",
+    "-drive",
+    "file=/inputs/rootfs.ext4,if=none,format=raw,id=stage2-root,snapshot=on",
+    "-device",
+    "ufs-lu,bus=ufs0,drive=stage2-root,lun=0",
+    "-d",
+    "guest_errors,unimp",
+    "-D",
+    "/work/continue-91bf/native03/runtime/mmio.log",
+    "-global",
+    "qcom-pdc.reference-version=0x20000",
+    "-global",
+    "qcom-refgen.boot-disabled-reference=on",
+    "-global",
+    "qcom-gpu-cx-gdsc.boot-collapsed-reference=on",
+    "-global",
+    "qcom-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-gpucc.enabled-reference=on",
+    "-global",
+    "qcom-noc-qos.enabled-reference=on",
+    "-global",
+    "qcom-smmuv500.enabled-reference=on",
+    "-global",
+    "qcom-smmuv500.reference-hw-version=0x02000000",
+    "-global",
+    "qcom-tsens24xx.enabled-reference=on",
+    "-global",
+    "qcom-tsens24xx.reference-boot-enable-mask=0xffff",
+    "-global",
+    "qcom-tsens24xx.reference-temperature-millicelsius=25000",
+    "-global",
+    "qcom-cpufreq-hw-epss.enabled-reference=on",
+    "-global",
+    "qcom-cpufreq-hw-epss.reference-boot-perf-index=0",
+    "-global",
+    "qcom-sm8250-rpmh.reference-wait-mask-reserved=on",
+    "-global",
+    "qcom-mdss-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-video-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dispcc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-videocc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dsi-pll.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dp-pll.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-llcc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-rpm-stats-offset.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-ddr-stats-offset.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-geni-hs.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-qce-bam.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-mdss-ubwc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-mdss-rsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-mdss-rsc.boot-handoff-awake=on",
+    "-global",
+    "qcom-sm8250-dispcc.lucid-status-reference=on",
+    "-global",
+    "qcom-sm8250-dsi-host.enabled-reference=on"
+  ],
+  "cont_requested": 1,
+  "cont_acknowledged": 1,
+  "stop_reason": "observation-deadline",
+  "milestones": {
+    "linux_banner": {
+      "line": "[    0.000000] Linux version 6.12.114-tb371fc-research7-rpmh-clock (root@tb371fc-ssd-builder) (Debian clang version 19.1.7 (3+b1), Debian LLD 19.1.7) #1 SMP PREEMPT Mon Nov 30 02:49:59 UTC 2026",
+      "wall_since_cont": 21.596770928998012
+    },
+    "typec_driver_seen": {
+      "line": "[    4.011248] calling  qcom_pmic_typec_driver_init+0x0/0x40 @ 1",
+      "wall_since_cont": 22.17938253097236
+    },
+    "fsa_driver_seen": {
+      "line": "[    4.012223] calling  fsa4480_driver_init+0x0/0x40 @ 1",
+      "wall_since_cont": 22.179488327004947
+    },
+    "nb7_driver_seen": {
+      "line": "[    4.012472] calling  nb7vpq904m_driver_init+0x0/0x40 @ 1",
+      "wall_since_cont": 22.179548710002564
+    },
+    "early_suppliers_complete": {
+      "line": "[   11.473912] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=10.847506 kmod_exit=0 enforcing=1",
+      "wall_since_cont": 22.20706042496022
+    },
+    "dsi_driver_seen": {
+      "line": "[   14.221578] msm_dsi ae96000.dsi: supply refgen not found, using dummy regulator",
+      "wall_since_cont": 22.71475396200549
+    },
+    "systemd_seen": {
+      "line": "[   14.295046] systemd[1]: Successfully loaded SELinux policy in 2.648357s.",
+      "wall_since_cont": 22.716122248966713
+    },
+    "ktz_driver_seen": {
+      "line": "[  111.084210] calling  init_module+0x0/0xfd0 [tb371fc_ktz8866] @ 497",
+      "wall_since_cont": 119.37606757495087
+    },
+    "panel_probe_success": {
+      "line": "[  115.590845] probe of ae94000.dsi.0 returned 0 after 4317906 usecs",
+      "wall_since_cont": 123.95186016598018
+    },
+    "multi_user_target": {
+      "line": "[  OK  ] Reached target multi-user.target - Multi-User System.",
+      "wall_since_cont": 139.56367155298358
+    },
+    "login_prompt": {
+      "line": "tb371fc-research7-vm login:",
+      "wall_since_cont": 142.07362525496865
+    }
+  },
+  "forced_cleanup": false,
+  "host_mmio_writes": false,
+  "host_irq_injection": false,
+  "qom_set": false,
+  "display_frame_verified": false,
+  "guest_boot_success_inferred_from_exit": false,
+  "cgroup": {
+    "memory.max": "10737418240",
+    "memory.swap.max": "0",
+    "cpu.max": "200000 100000",
+    "pids.max": "128"
+  },
+  "owned_pid": 7,
+  "initial_snapshot": {
+    "qom": {
+      "/machine/ktz8866-se5": {
+        "vin-present": true,
+        "hwen-high": false,
+        "i2c-ready": false,
+        "backlight-enable-bit": false,
+        "analog-output-modeled": false,
+        "brightness-lsb": 7,
+        "brightness-msb": 255,
+        "enable-register": 63,
+        "latched-brightness-code": 2047,
+        "sink-enable-mask": 63,
+        "tx-bytes": 0,
+        "rx-bytes": 0,
+        "register-writes": 0,
+        "software-resets": 0,
+        "ready-at-ns": -1
+      },
+      "/machine/ktz8866-se11": {
+        "vin-present": true,
+        "hwen-high": false,
+        "i2c-ready": false,
+        "backlight-enable-bit": false,
+        "analog-output-modeled": false,
+        "brightness-lsb": 7,
+        "brightness-msb": 255,
+        "enable-register": 63,
+        "latched-brightness-code": 2047,
+        "sink-enable-mask": 63,
+        "tx-bytes": 0,
+        "rx-bytes": 0,
+        "register-writes": 0,
+        "software-resets": 0,
+        "ready-at-ns": -1
+      },
+      "/machine/geni-i2c-se5": {
+        "tx-payload-bytes": 0,
+        "rx-payload-bytes": 0,
+        "dma-read-bytes": 0,
+        "dma-write-bytes": 0,
+        "tx-progress": 0,
+        "rx-progress": 0,
+        "command-active": false,
+        "bus-held": false,
+        "irq-level": false
+      },
+      "/machine/geni-i2c-se11": {
+        "tx-payload-bytes": 0,
+        "rx-payload-bytes": 0,
+        "dma-read-bytes": 0,
+        "dma-write-bytes": 0,
+        "tx-progress": 0,
+        "rx-progress": 0,
+        "command-active": false,
+        "bus-held": false,
+        "irq-level": false
+      },
+      "/machine/dsi-host0": {
+        "enabled-reference": true,
+        "transactions": 0,
+        "packets": 0,
+        "payload-bytes": 0,
+        "failures": 0,
+        "cancellations": 0,
+        "successful-dma-bytes": 0,
+        "dma-faults": 0,
+        "last-error": "",
+        "busy": false,
+        "transport-bound": false,
+        "phy-ready": false
+      },
+      "/machine/dsi-host1": {
+        "enabled-reference": true,
+        "transactions": 0,
+        "packets": 0,
+        "payload-bytes": 0,
+        "failures": 0,
+        "cancellations": 0,
+        "successful-dma-bytes": 0,
+        "dma-faults": 0,
+        "last-error": "",
+        "busy": false,
+        "transport-bound": false,
+        "phy-ready": false
+      },
+      "/machine/dsi-pll": {
+        "enabled-reference": true,
+        "power-known": true,
+        "power-on": false,
+        "last-xo-period": 223696213333,
+        "bank0-pll-locked": false,
+        "bank0-digital-ready": false,
+        "bank0-config-complete": false,
+        "bank0-recipe-valid": false,
+        "bank0-configured-vco-hz": 0,
+        "bank0-active-vco-hz": 0,
+        "bank1-pll-locked": false,
+        "bank1-digital-ready": false,
+        "bank1-config-complete": false,
+        "bank1-recipe-valid": false,
+        "bank1-configured-vco-hz": 0,
+        "bank1-active-vco-hz": 0
+      },
+      "/machine/mdss-gdsc": {
+        "parent-known": true,
+        "parent-on": false,
+        "domain0.state-known": true,
+        "domain0.powered": false
+      },
+      "/machine/mdss-ubwc": {
+        "register-accessible": false,
+        "configuration-matches-sm8250": false,
+        "irq-level": false,
+        "child-level-bits": 0
+      },
+      "/machine/geni-i2c-se15": {
+        "tx-payload-bytes": 0,
+        "rx-payload-bytes": 0,
+        "dma-read-bytes": 0,
+        "dma-write-bytes": 0,
+        "tx-progress": 0,
+        "rx-progress": 0,
+        "command-active": false,
+        "bus-held": false,
+        "irq-level": false
+      },
+      "/machine/geni-i2c-se19": {
+        "tx-payload-bytes": 0,
+        "rx-payload-bytes": 0,
+        "dma-read-bytes": 0,
+        "dma-write-bytes": 0,
+        "tx-progress": 0,
+        "rx-progress": 0,
+        "command-active": false,
+        "bus-held": false,
+        "irq-level": false
+      }
+    },
+    "registers": {},
+    "errors": []
+  },
+  "log_bytes_at_stop": 292569,
+  "stopped_status": {
+    "status": "paused",
+    "running": false
+  },
+  "final_snapshot": {
+    "qom": {
+      "/machine/ktz8866-se5": {
+        "vin-present": true,
+        "hwen-high": true,
+        "i2c-ready": true,
+        "backlight-enable-bit": true,
+        "analog-output-modeled": false,
+        "brightness-lsb": 0,
+        "brightness-msb": 16,
+        "enable-register": 127,
+        "latched-brightness-code": 128,
+        "sink-enable-mask": 63,
+        "tx-bytes": 12,
+        "rx-bytes": 0,
+        "register-writes": 6,
+        "software-resets": 0,
+        "ready-at-ns": 119957162202
+      },
+      "/machine/ktz8866-se11": {
+        "vin-present": true,
+        "hwen-high": true,
+        "i2c-ready": true,
+        "backlight-enable-bit": true,
+        "analog-output-modeled": false,
+        "brightness-lsb": 0,
+        "brightness-msb": 16,
+        "enable-register": 127,
+        "latched-brightness-code": 128,
+        "sink-enable-mask": 63,
+        "tx-bytes": 12,
+        "rx-bytes": 0,
+        "register-writes": 6,
+        "software-resets": 0,
+        "ready-at-ns": 119957162292
+      },
+      "/machine/geni-i2c-se5": {
+        "tx-payload-bytes": 12,
+        "rx-payload-bytes": 0,
+        "dma-read-bytes": 0,
+        "dma-write-bytes": 0,
+        "tx-progress": 2,
+        "rx-progress": 0,
+        "command-active": false,
+        "bus-held": false,
+        "irq-level": false
+      },
+      "/machine/geni-i2c-se11": {
+        "tx-payload-bytes": 12,
+        "rx-payload-bytes": 0,
+        "dma-read-bytes": 0,
+        "dma-write-bytes": 0,
+        "tx-progress": 2,
+        "rx-progress": 0,
+        "command-active": false,
+        "bus-held": false,
+        "irq-level": false
+      },
+      "/machine/dsi-host0": {
+        "enabled-reference": true,
+        "transactions": 0,
+        "packets": 0,
+        "payload-bytes": 0,
+        "failures": 0,
+        "cancellations": 0,
+        "successful-dma-bytes": 0,
+        "dma-faults": 0,
+        "last-error": "",
+        "busy": false,
+        "transport-bound": false,
+        "phy-ready": false
+      },
+      "/machine/dsi-host1": {
+        "enabled-reference": true,
+        "transactions": 0,
+        "packets": 0,
+        "payload-bytes": 0,
+        "failures": 0,
+        "cancellations": 0,
+        "successful-dma-bytes": 0,
+        "dma-faults": 0,
+        "last-error": "",
+        "busy": false,
+        "transport-bound": false,
+        "phy-ready": false
+      },
+      "/machine/dsi-pll": {
+        "enabled-reference": true,
+        "power-known": true,
+        "power-on": true,
+        "last-xo-period": 223696213333,
+        "bank0-pll-locked": false,
+        "bank0-digital-ready": false,
+        "bank0-config-complete": false,
+        "bank0-recipe-valid": false,
+        "bank0-configured-vco-hz": 0,
+        "bank0-active-vco-hz": 0,
+        "bank1-pll-locked": false,
+        "bank1-digital-ready": false,
+        "bank1-config-complete": false,
+        "bank1-recipe-valid": false,
+        "bank1-configured-vco-hz": 0,
+        "bank1-active-vco-hz": 0
+      },
+      "/machine/mdss-gdsc": {
+        "parent-known": true,
+        "parent-on": true,
+        "domain0.state-known": true,
+        "domain0.powered": true
+      },
+      "/machine/mdss-ubwc": {
+        "register-accessible": true,
+        "configuration-matches-sm8250": true,
+        "irq-level": false,
+        "child-level-bits": 0
+      },
+      "/machine/geni-i2c-se15": {
+        "tx-payload-bytes": 0,
+        "rx-payload-bytes": 0,
+        "dma-read-bytes": 0,
+        "dma-write-bytes": 0,
+        "tx-progress": 0,
+        "rx-progress": 0,
+        "command-active": false,
+        "bus-held": false,
+        "irq-level": false
+      },
+      "/machine/geni-i2c-se19": {
+        "tx-payload-bytes": 0,
+        "rx-payload-bytes": 0,
+        "dma-read-bytes": 0,
+        "dma-write-bytes": 0,
+        "tx-progress": 0,
+        "rx-progress": 0,
+        "command-active": false,
+        "bus-held": false,
+        "irq-level": false
+      }
+    },
+    "registers": {
+      "0": {
+        "qom_path": "/machine/cpu0",
+        "text": "\r\nCPU#0\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2574038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800082503b88 X09=ffff800080e61968 X10=ffff800082374038\r\nX11=020000003474591d X12=ffff80017d956000 X13=ffff80008251b400\r\nX14=00000000ffffffff X15=00000000ffffffff X16=0000000000000001\r\nX17=071c71c71c71c71c X18=000000007fffffff X19=ffff8000813ac458\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=000000360a9648d3 X24=ffff000081df5100 X25=ffff000081df5098\r\nX26=0000000000000001 X27=ffff80008250ad90 X28=ffff80008250a000\r\nX29=ffff800082503bb0 X30=ffff800080e618f0  SP=ffff800082503b70\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=0000000000000000:0000000000000000 Q01=657461636f6c6c61:0000000000000075\r\nQ02=0000ffff8712f440:0000ffff8712fa40 Q03=0000000000000000:ffffffffffffff00\r\nQ04=0000000000000000:00000000fffffff0 Q05=ffffffea00000001:0000000000000000\r\nQ06=7463656c65736874:756120657375202c Q07=737520796e41202e:64616574736e6920\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000000:0000000000000000 Q17=0000000000000000:0000000000000000\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:0000000000000000\r\nQ24=0000ffffc9b0a140:0000000000000000 Q25=0000ffffc9b0a110:0000ffffc9b0a140\r\nQ26=0000ffffc9b0a060:ffffff80ffffffd8 Q27=0000ffffc9b0a140:0000ffffc9b0a140\r\nQ28=0000000000000000:0000000000001000 Q29=0000000000000000:0000000000000000\r\nQ30=ffffff80ffffffd8:0000ffff86f9e790 Q31=0000000000000000:0000000000000005\r\n"
+      },
+      "1": {
+        "qom_path": "/machine/cpu1",
+        "text": "\r\nCPU#1\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2574038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800083a13b98 X09=ffff800080e61968 X10=ffff800082374038\r\nX11=020000003474591d X12=ffff80017d975000 X13=ffff000080832380\r\nX14=00000000ffffffff X15=00000000ffffffff X16=0000000000000001\r\nX17=071c71c71c71c71c X18=00000000000026b7 X19=ffff8000813ac458\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=00000033482a196f X24=ffff000081df6100 X25=ffff000081df6098\r\nX26=0000000000000001 X27=ffff80008250ad90 X28=ffff80008250a000\r\nX29=ffff800083a13bc0 X30=ffff800080e618f0  SP=ffff800083a13b80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=6b726f7772657375:2d646d6574737973 Q01=2e2e2e676e697469:6177203a6b726f77\r\nQ02=0000000000000000:00000000ffff0000 Q03=0000000000000000:0000000000000000\r\nQ04=3333333333333333:3333333333333333 Q05=0000000000000000:ccccc00000000000\r\nQ06=7463656c65736874:756120657375202c Q07=0707070707070707:0707070707070707\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=68f31b143c3ef4b0:ddca04fbe5b4e52a\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:4042000000000000\r\nQ24=0000000000000000:0000000000000000 Q25=0000000000000000:0000000000000000\r\nQ26=0000000000000000:000000006b039c59 Q27=0000000038fb6700:000000006b0ba6bc\r\nQ28=0000000000000000:0000000000000000 Q29=0000000000000000:0000000000000000\r\nQ30=ffffff80ffffffd8:0000ffffeaa19d80 Q31=0000000000000000:fffffffffffffff7\r\n"
+      },
+      "2": {
+        "qom_path": "/machine/cpu2",
+        "text": "\r\nCPU#2\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2574038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800083a1bb98 X09=ffff800080e61968 X10=ffff800082374038\r\nX11=020000003474591d X12=ffff80017d994000 X13=ffff0000808311c0\r\nX14=00000000ffffffff X15=00000000ffffffff X16=0000000000000001\r\nX17=071c71c71c71c71c X18=000000000000afc7 X19=ffff8000813ac458\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=00000032e6ec7a49 X24=ffff000081df0100 X25=ffff000081df0098\r\nX26=0000000000000001 X27=ffff80008250ad90 X28=ffff80008250a000\r\nX29=ffff800083a1bbc0 X30=ffff800080e618f0  SP=ffff800083a1bb80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=6b726f7772657375:2d646d6574737973 Q01=2e2e2e676e697469:6177203a6b726f77\r\nQ02=0000000000000000:00000000ffff0000 Q03=0000000000000000:0000000000000000\r\nQ04=3333333333333333:3333333333333333 Q05=0000000000000000:ccccc00000000000\r\nQ06=7463656c65736874:756120657375202c Q07=0707070707070707:0707070707070707\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=349ddf10ff9ded8d:b735b70ddd1ec016\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:404d800000000000\r\nQ24=0000000000000000:0000000000000000 Q25=0000000000000000:0000000000000000\r\nQ26=0000000000000000:000000006b039c59 Q27=0000000038fb6700:000000006b0ba6bc\r\nQ28=0000000000000000:0000000000000000 Q29=0000000000000000:0000000000000000\r\nQ30=ffffff80ffffffd8:0000ffffd6b1d590 Q31=0000000000000000:fffffffffffffff7\r\n"
+      },
+      "3": {
+        "qom_path": "/machine/cpu3",
+        "text": "\r\nCPU#3\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2574038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800083a23b98 X09=ffff800080e61968 X10=ffff800082374038\r\nX11=020000003474591d X12=ffff80017d9b3000 X13=ffff000080830000\r\nX14=00000000ffffffff X15=00000000ffffffff X16=0000000000000001\r\nX17=071c71c71c71c71c X18=0000000000000b0c X19=ffff8000813ac458\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=000000350a546726 X24=ffff000081df7100 X25=ffff000081df7098\r\nX26=0000000000000001 X27=ffff80008250ad90 X28=ffff80008250a000\r\nX29=ffff800083a23bc0 X30=ffff800080e618f0  SP=ffff800083a23b80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=0000000000000000:0000000000000000 Q01=657461636f6c6c61:0000000000000075\r\nQ02=0000ffff8712f440:0000ffff8712fa40 Q03=0000000000000000:ffffffffffffff00\r\nQ04=0000000000000000:00000000fffffff0 Q05=ffffffea00000001:0000000000000000\r\nQ06=7463656c65736874:756120657375202c Q07=737520796e41202e:64616574736e6920\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000000:0000000000000000 Q17=0000000000000000:0000000000000000\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:0000000000000000\r\nQ24=0000ffffc9b0a140:0000000000000000 Q25=0000ffffc9b0a110:0000ffffc9b0a140\r\nQ26=0000ffffc9b0a060:ffffff80ffffffd8 Q27=0000ffffc9b0a140:0000ffffc9b0a140\r\nQ28=0000000000000000:0000000000001000 Q29=0000000000000000:0000000000000000\r\nQ30=ffffff80ffffffd8:0000ffff86f9e790 Q31=0000000000000000:0000000000000005\r\n"
+      },
+      "4": {
+        "qom_path": "/machine/cpu4",
+        "text": "\r\nCPU#4\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2574038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800083a2bb98 X09=ffff800080e61968 X10=ffff800082374038\r\nX11=020000003474591d X12=ffff80017d9d2000 X13=ffff000080834700\r\nX14=0000000000000010 X15=0000000000000010 X16=0000000000000001\r\nX17=071c71c71c71c71c X18=000000000000afc7 X19=ffff8000813ac458\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=0000003615da6a06 X24=ffff000081df3100 X25=ffff000081df3098\r\nX26=0000000000000001 X27=ffff80008250ad90 X28=ffff80008250a000\r\nX29=ffff800083a2bbc0 X30=ffff800080e618f0  SP=ffff800083a2bb80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=ffffffffffffffff:ffffffffffffffff Q01=0000000000000031:0065636976726573\r\nQ02=0000330000000000:0000000000000033 Q03=ffffffffffffff00:ff00000000000000\r\nQ04=0000000000000000:fffffff0f0000000 Q05=0000000000000000:0030000000000003\r\nQ06=0000000000000000:0000000000000000 Q07=0707070707070707:0707070707070707\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=e82e416c7b2ea089:c5cc254be65f1f17\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:0000000000000000\r\nQ24=0000000000000000:0000000000004003 Q25=0000000000000000:000000796669746f\r\nQ26=6e2f646d65747379:732f6e75722f0001 Q27=0000000000000000:0000000000000000\r\nQ28=0000000000000000:0000000000000000 Q29=0000000000000000:0000000000000000\r\nQ30=2a784551e3087e80:3eb209738f2a5562 Q31=000000002b7b3da8:00000000000000e8\r\n"
+      },
+      "5": {
+        "qom_path": "/machine/cpu5",
+        "text": "\r\nCPU#5\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2574038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800083a33b98 X09=ffff800080e61968 X10=ffff800082374038\r\nX11=020000003474591d X12=ffff80017d9f1000 X13=ffff000080836a80\r\nX14=0000000000000010 X15=0000000000000010 X16=0000000000000001\r\nX17=071c71c71c71c71c X18=000000000000afc7 X19=ffff8000813ac458\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=000000304e3cb2d5 X24=ffff000083d6a900 X25=ffff000083d6a898\r\nX26=0000000000000001 X27=ffff80008250ad90 X28=ffff80008250a000\r\nX29=ffff800083a33bc0 X30=ffff800080e618f0  SP=ffff800083a33b80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=29e3dbe930af20ae:cf271266ba278497 Q01=0000000000000065:706f63732e74696e\r\nQ02=0000000000000000:fffff00000000000 Q03=ffffffffffffff00:0000000000000000\r\nQ04=0000000000000000:fffffff000000000 Q05=ffffffffffffffff:ffffffffffffffff\r\nQ06=79732f646d657473:79732f62696c2f72 Q07=0707070707070707:0707070707070707\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=89d7a3563631f13d:a6361d191d78c898\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=5523b8933a7cdd39:3040b179de7e1d4b Q23=623712b89fd10edb:467037eeabecb329\r\nQ24=0000000000000000:fffffffe7fffffff Q25=0000000000000000:0000000000000000\r\nQ26=0000000030e034f9:000000006ad2ba8f Q27=0000000030e034f9:000000006ad2ba8f\r\nQ28=00000000096aaa2a:00065dfdfedd31c2 Q29=000000000778a310:00065dfdfceb2aa5\r\nQ30=39e9cdea27bf2ab0:d0311866a4319383 Q31=4d8ca9885ecb4fc3:bc487f03ca54e1e2\r\n"
+      },
+      "6": {
+        "qom_path": "/machine/cpu6",
+        "text": "\r\nCPU#6\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2574038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800083a3bb98 X09=ffff800080e61968 X10=ffff800082374038\r\nX11=020000003474591d X12=ffff80017da10000 X13=ffff000080833540\r\nX14=00000000ffffffff X15=0000000000000b6e X16=0000000000000001\r\nX17=071c71c71c71c71c X18=00000000000288a8 X19=ffff8000813ac458\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=00000035534c7d6b X24=ffff000083d6f900 X25=ffff000083d6f898\r\nX26=0000000000000001 X27=ffff80008250ad90 X28=ffff80008250a000\r\nX29=ffff800083a3bbc0 X30=ffff800080e618f0  SP=ffff800083a3bb80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=028eecbc06500608:00000000003937d8 Q01=0f57a1c88b757800:0000000000393848\r\nQ02=0000000000340648:57acc1a9b4e1e548 Q03=00000000003937d8:afddc61c1c91ee57\r\nQ04=57acc1a9b4e1e548:00000000003405e0 Q05=afddc61c1c91ee57:0000000000340648\r\nQ06=afddc61c1c91ee57:0000000000340648 Q07=0707070707070707:0707070707070707\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=2625d84a33d1ac97:05ff099f5641ef92\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:0000000000000000\r\nQ24=0000aaaae5395c40:0000000000000000 Q25=0000000000000001:0000000000000001\r\nQ26=0000000000000001:0000000000000002 Q27=0000000000000000:0000000000000000\r\nQ28=0000000000000000:0000000000000000 Q29=0000000000000000:0000000000000000\r\nQ30=cb35a833a4ee18d2:f83c6456cbf22d94 Q31=000000002b7b3da8:0000000000000175\r\n"
+      },
+      "7": {
+        "qom_path": "/machine/cpu7",
+        "text": "\r\nCPU#7\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2574038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800083a43b98 X09=ffff800080e61968 X10=ffff800082374038\r\nX11=020000003474591d X12=ffff80017da2f000 X13=ffff0000808358c0\r\nX14=ffff000081380208 X15=000000000000000a X16=000000000000000f\r\nX17=000000000000000a X18=000000000000afc7 X19=ffff8000813ac458\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=0000003615d77c1b X24=ffff000083d6e900 X25=ffff000083d6e898\r\nX26=0000000000000001 X27=ffff80008250ad90 X28=ffff80008250a000\r\nX29=ffff800083a43bc0 X30=ffff800080e618f0  SP=ffff800083a43b80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=0000000000000000:0000000000000000 Q01=ffffff0000000000:ffff000000000000\r\nQ02=0000000000000000:fff00000ff000000 Q03=0000000000000000:ffffffffffffff00\r\nQ04=0000000000000000:00000000fffffff0 Q05=0000000000000000:0000000000000000\r\nQ06=632f726567616e61:4d6b726f7774654e Q07=6d2d696669772d32:327b2f642e666e6f\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=86a839a3d86b6ec5:17faf420bd0b7cc5\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:0000000000000000\r\nQ24=0000ffffc1a5a350:0000000000000000 Q25=0000000000000000:ffffff80ffffffe8\r\nQ26=0000ffffc1a5a370:0000ffffc1a5a370 Q27=ffffff80ffffffe8:0000ffffc1a5a350\r\nQ28=0000ffffc1a5a3d0:8347de3b558b4300 Q29=0000000000000000:0000ffffa15e6268\r\nQ30=0010001000100010:0010001000100010 Q31=ffffff80ffffffe8:0000ffff9f5825c0\r\n"
+      },
+      "8": {
+        "qom_path": "/machine/gmu/armv7m/cpu",
+        "text": "\r\nCPU#8\r\nR00=00000000 R01=00000000 R02=00000000 R03=00000000\r\nR04=00000000 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=00000000 R13=00000000 R14=ffffffff R15=00000000\r\nXPSR=40000000 -Z-- A priv-thread\r\nFPSCR: 00000000\r\n"
+      }
+    },
+    "errors": [],
+    "cpu_inventory": [
+      {
+        "thread-id": 11,
+        "qom-type": "cortex-a55-arm-cpu",
+        "props": {
+          "core-id": 0,
+          "thread-id": 0,
+          "socket-id": 0
+        },
+        "qom-path": "/machine/cpu0",
+        "cpu-index": 0,
+        "target": "aarch64"
+      },
+      {
+        "thread-id": 12,
+        "qom-type": "cortex-a55-arm-cpu",
+        "props": {
+          "core-id": 1,
+          "thread-id": 0,
+          "socket-id": 0
+        },
+        "qom-path": "/machine/cpu1",
+        "cpu-index": 1,
+        "target": "aarch64"
+      },
+      {
+        "thread-id": 13,
+        "qom-type": "cortex-a55-arm-cpu",
+        "props": {
+          "core-id": 2,
+          "thread-id": 0,
+          "socket-id": 0
+        },
+        "qom-path": "/machine/cpu2",
+        "cpu-index": 2,
+        "target": "aarch64"
+      },
+      {
+        "thread-id": 14,
+        "qom-type": "cortex-a55-arm-cpu",
+        "props": {
+          "core-id": 3,
+          "thread-id": 0,
+          "socket-id": 0
+        },
+        "qom-path": "/machine/cpu3",
+        "cpu-index": 3,
+        "target": "aarch64"
+      },
+      {
+        "thread-id": 15,
+        "qom-type": "cortex-a77-arm-cpu",
+        "props": {
+          "core-id": 4,
+          "thread-id": 0,
+          "socket-id": 0
+        },
+        "qom-path": "/machine/cpu4",
+        "cpu-index": 4,
+        "target": "aarch64"
+      },
+      {
+        "thread-id": 16,
+        "qom-type": "cortex-a77-arm-cpu",
+        "props": {
+          "core-id": 5,
+          "thread-id": 0,
+          "socket-id": 0
+        },
+        "qom-path": "/machine/cpu5",
+        "cpu-index": 5,
+        "target": "aarch64"
+      },
+      {
+        "thread-id": 17,
+        "qom-type": "cortex-a77-arm-cpu",
+        "props": {
+          "core-id": 6,
+          "thread-id": 0,
+          "socket-id": 0
+        },
+        "qom-path": "/machine/cpu6",
+        "cpu-index": 6,
+        "target": "aarch64"
+      },
+      {
+        "thread-id": 18,
+        "qom-type": "cortex-a77-arm-cpu",
+        "props": {
+          "core-id": 7,
+          "thread-id": 0,
+          "socket-id": 0
+        },
+        "qom-path": "/machine/cpu7",
+        "cpu-index": 7,
+        "target": "aarch64"
+      },
+      {
+        "thread-id": 19,
+        "qom-type": "cortex-m3-arm-cpu",
+        "props": {},
+        "qom-path": "/machine/gmu/armv7m/cpu",
+        "cpu-index": 8,
+        "target": "aarch64"
+      }
+    ],
+    "gpio54_cfg_out": {
+      "command": "xp /2wx 0x0f536000",
+      "text": "0f536000: 0x00000201 0x00000003\r\n"
+    }
+  },
+  "quit_acknowledged": true,
+  "exit_code": 0,
+  "actually_waited_and_reaped": true,
+  "guest_observation_wall_seconds": 240.4449635949568,
+  "observer_wall_seconds": 245.6615653160261,
+  "serial_tail": [
+    "[  117.679385] initcall init_module+0x0/0xfd0 [pm8941_pwrkey] returned 0 after 2089982 usecs",
+    "[  117.772927] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 7904100 usecs",
+    "[  OK  ] Finished dracut-shutdown.service - Restore /run/initramfs on shutdown.",
+    "[  117.780174] audit: type=1130 audit(1792195303.447:43): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=dracut-shutdown comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  117.887972] probe of 18591000.cpufreq returned 517 after 3175 usecs",
+    "[  118.295770] probe of 3370000.codec returned 517 after 1106 usecs",
+    "[  118.470563] probe of 33c0000.pinctrl returned 517 after 3808 usecs",
+    "[  118.592076] probe of aux_bridge.aux_bridge.0 returned 517 after 5092 usecs",
+    "[  118.764982] probe of aux_bridge.aux_bridge.1 returned 517 after 325 usecs",
+    "[  118.874438] probe of gpio-keys returned 517 after 2675 usecs",
+    "[  119.091909] probe of ae90000.displayport-controller returned 517 after 11340 usecs",
+    "[  OK  ] Started systemd-homed.service - Home Area Manager.",
+    "[  119.390868] audit: type=1130 audit(1792195305.051:44): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-homed comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Finished systemd-homed-activate.service - Home Area Activation.",
+    "[  119.720447] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 535304 usecs",
+    "[  119.767993] audit: type=1130 audit(1792195305.435:45): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-homed-activate comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Started rtkit-daemon.service - RealtimeKit Scheduling Policy Service.",
+    "[  121.171164] audit: type=1130 audit(1792195306.835:46): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=rtkit-daemon comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Created slice system-systemd\\x2dba\u2026 - Slice /system/systemd-backlight.",
+    "Starting systemd-backlight@backlig\u2026acklight:tb371fc-panel-backlight...",
+    "[  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.",
+    "[  123.896508] audit: type=1131 audit(1792195309.563:47): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-vconsole-setup comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "Stopping systemd-vconsole-setup.service - Virtual Console Setup...",
+    "Starting systemd-vconsole-setup.service - Virtual Console Setup...",
+    "[  OK  ] Started systemd-logind.service - User Login Management.",
+    "[  124.870210] audit: type=1130 audit(1792195310.535:48): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-logind comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  125.794754] audit: type=1334 audit(1792195311.463:49): prog-id=61 op=LOAD",
+    "[  125.887007] audit: type=1334 audit(1792195311.547:50): prog-id=62 op=LOAD",
+    "[  125.986572] audit: type=1334 audit(1792195311.555:51): prog-id=63 op=LOAD",
+    "Starting systemd-hostnamed.service - Hostname Service...",
+    "[  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.",
+    "[  126.282423] audit: type=1130 audit(1792195311.947:52): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-vconsole-setup comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  126.479801] audit: type=1131 audit(1792195311.951:53): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-vconsole-setup comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "Starting systemd-vconsole-setup.service - Virtual Console Setup...",
+    "[  OK  ] Finished systemd-backlight@backlig\u2026 backlight:tb371fc-panel-backlight.",
+    "[  126.988437] audit: type=1130 audit(1792195312.655:54): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-backlight@backlight:tb371fc-panel-backlight comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Started systemd-hostnamed.service - Hostname Service.",
+    "[  128.384853] audit: type=1130 audit(1792195314.051:55): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-hostnamed comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Finished systemd-vconsole-setup.service - Virtual Console Setup.",
+    "[  128.817946] audit: type=1130 audit(1792195314.483:56): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-vconsole-setup comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "Starting NetworkManager-dispatcher\u2026anager Script Dispatcher Service...",
+    "[  OK  ] Started NetworkManager-dispatcher.\u2026 Manager Script Dispatcher Service.",
+    "[  129.822293] audit: type=1130 audit(1792195315.483:57): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager-dispatcher comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Started NetworkManager.service - Network Manager.",
+    "[  129.979035] audit: type=1130 audit(1792195315.647:58): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Reached target network.target - Network.",
+    "Starting NetworkManager-wait-onlin\u2026ce - Network Manager Wait Online...",
+    "Starting systemd-user-sessions.service - Permit User Sessions...",
+    "[  OK  ] Finished systemd-user-sessions.service - Permit User Sessions.",
+    "[  130.804101] audit: type=1130 audit(1792195316.471:59): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-user-sessions comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Started serial-getty@ttyMSM0.service - Serial Getty on ttyMSM0.",
+    "[  131.181250] audit: type=1130 audit(1792195316.847:60): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=serial-getty@ttyMSM0 comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Reached target getty.target - Login Prompts.",
+    "[  OK  ] Reached target multi-user.target - Multi-User System.",
+    "[  OK  ] Reached target graphical.target - Graphical Interface.",
+    "[  OK  ] Finished NetworkManager-wait-onlin\u2026vice - Network Manager Wait Online.",
+    "[  131.631611] audit: type=1130 audit(1792195317.299:61): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager-wait-online comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  OK  ] Reached target network-online.target - Network is Online.",
+    "\u001b]104\u001b\\\u001b7\u001b8",
+    "\u001b]104\u001b\\\u001b7\u001b8\u001b]104\u001b\\\u001b7\u001b8\u001b]3008;start=7a03130a38704238bb89c57bc13c0f74;user=root;hostname=tb371fc-research7-vm;machineid=6da4798048844f0787c7a952c90f010b;bootid=f377b8ea84d6479d8a30f3ddde29c9eb;pid=637;pidfdid=937;comm=(agetty);servicename=serial-getty@ttyMSM0.service;invocationid=d5186a1090464eeaa1c4ad0673f6714d;type=service\u001b\\\u001bP+q6E616D65\u001b\\",
+    "\u001b]104\u001b\\\u001b7\u001b8\u001b]104\u001b\\\u001b7\u001b8\u001b]3008;start=7a03130a38704238bb89c57bc13c0f74;user=root;hostname=tb371fc-research7-vm;machineid=6da4798048844f0787c7a952c90f010b;bootid=f377b8ea84d6479d8a30f3ddde29c9eb;pid=637;pidfdid=937;comm=(agetty);servicename=serial-getty@ttyMSM0.service;invocationid=d5186a1090464eeaa1c4ad0673f6714d;type=service\u001b\\\u001bP+q6E616D65\u001b\\",
+    "\u001b]104\u001b\\\u001b7\u001b8\u001b]104\u001b\\\u001b7\u001b8\u001b]3008;start=7a03130a38704238bb89c57bc13c0f74;user=root;hostname=tb371fc-research7-vm;machineid=6da4798048844f0787c7a952c90f010b;bootid=f377b8ea84d6479d8a30f3ddde29c9eb;pid=637;pidfdid=937;comm=(agetty);servicename=serial-getty@ttyMSM0.service;invocationid=d5186a1090464eeaa1c4ad0673f6714d;type=service\u001b\\\u001bP+q6E616D65\u001b\\",
+    "\u001b]104\u001b\\\u001b7\u001b8\u001b]104\u001b\\\u001b7\u001b8\u001b]3008;start=7a03130a38704238bb89c57bc13c0f74;user=root;hostname=tb371fc-research7-vm;machineid=6da4798048844f0787c7a952c90f010b;bootid=f377b8ea84d6479d8a30f3ddde29c9eb;pid=637;pidfdid=937;comm=(agetty);servicename=serial-getty@ttyMSM0.service;invocationid=d5186a1090464eeaa1c4ad0673f6714d;type=service\u001b\\\u001bP+q6E616D65\u001b\\",
+    "Fedora Linux 45 (Container Image)",
+    "Kernel 6.12.114-tb371fc-research7-rpmh-clock on aarch64 (ttyMSM0)",
+    "tb371fc-research7-vm login:",
+    "tb371fc-research7-vm login:",
+    "tb371fc-research7-vm login:",
+    "tb371fc-research7-vm login:",
+    "tb371fc-research7-vm login:",
+    "tb371fc-research7-vm login:",
+    "tb371fc-research7-vm login:",
+    "tb371fc-research7-vm login:",
+    "tb371fc-research7-vm login:",
+    "tb371fc-research7-vm login:",
+    "tb371fc-research7-vm login:",
+    "tb371fc-research7-vm login:",
+    "tb371fc-research7-vm login: [  139.874588] audit: type=1131 audit(1792195325.539:62): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager-dispatcher comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  158.666037] audit: type=1131 audit(1792195344.331:63): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-hostnamed comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[  158.962858] audit: type=1334 audit(1792195344.631:64): prog-id=61 op=UNLOAD"
+  ],
+  "mmio_tail": "qcom-sm8250-gcc: GPU/NPU active-request routing retained; consumers are not modelled\nqcom-sm8250-gcc: GPU/NPU active-request routing retained; consumers are not modelled\nqcom-aop-qmp-reference: request not consumed (reason=5, phase=3)\nqcom-aop-qmp-reference: request not consumed (reason=5, phase=3)\nqcom-aop-qmp-reference: request not consumed (reason=5, phase=3)\n",
+  "stderr_tail": "",
+  "input_post_stat": {
+    "kernel": {
+      "stat": {
+        "bytes": 41236488,
+        "mtime_ns": 1796007103784815349,
+        "ctime_ns": 1796007103784815349,
+        "device": 53,
+        "inode": 4744703
+      },
+      "metadata_unchanged": true
+    },
+    "initrd": {
+      "stat": {
+        "bytes": 32535916,
+        "mtime_ns": 1796008303691637776,
+        "ctime_ns": 1796008303691637776,
+        "device": 53,
+        "inode": 4750277
+      },
+      "metadata_unchanged": true
+    },
+    "dtb": {
+      "stat": {
+        "bytes": 126965,
+        "mtime_ns": 1795930675277548563,
+        "ctime_ns": 1795930675277548563,
+        "device": 53,
+        "inode": 4440803
+      },
+      "metadata_unchanged": true
+    },
+    "rootfs": {
+      "stat": {
+        "bytes": 4294967296,
+        "mtime_ns": 1796008322540690102,
+        "ctime_ns": 1796008322540690102,
+        "device": 53,
+        "inode": 4752210
+      },
+      "metadata_unchanged": true
+    }
+  },
+  "inputs_metadata_unchanged": true,
+  "observation_completed": true
+}

@@ -1,0 +1,247 @@
+{
+  "schema": "tb371fc-native09-derived-serial-observations-v1",
+  "source": "raw/ct/runtime/serial.log",
+  "source_identity": {
+    "bytes": 293659,
+    "sha256": "e520024ab7855eabd429583f272d32ac5b3177f7d62760cc54ab586181a800e8"
+  },
+  "line_numbering": "Python decoded splitlines; raw original bytes retained",
+  "sections": {
+    "boot_and_userspace": [
+      {
+        "line_number": 2694,
+        "text": "[   14.214514] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=13.519229 kmod_exit=0 enforcing=1"
+      },
+      {
+        "line_number": 3475,
+        "text": "[   51.478555] EXT4-fs (sda): mounted filesystem 868cdd50-9af6-48c1-b472-733499e9821f r/w with ordered data mode. Quota mode: none."
+      },
+      {
+        "line_number": 3787,
+        "text": "[   85.981848] EXT4-fs (sda): re-mounted 868cdd50-9af6-48c1-b472-733499e9821f."
+      },
+      {
+        "line_number": 4191,
+        "text": "[\u001b[0;32m  OK  \u001b[0m] Reached target \u001b[0;1;39mmulti-user.target\u001b[0m - Multi-User System."
+      },
+      {
+        "line_number": 4193,
+        "text": "[\u001b[0;32m  OK  \u001b[0m] Reached target \u001b[0;1;39mgraphical.target\u001b[0m - Graphical Interface."
+      },
+      {
+        "line_number": 4205,
+        "text": "tb371fc-research7-vm login: [  166.684515] audit: type=1131 audit(1792195349.163:60): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager-dispatcher comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'"
+      }
+    ],
+    "display": [
+      {
+        "line_number": 1482,
+        "text": "[    4.035068] probe of ae00000.display-subsystem returned -517 after 86 usecs"
+      },
+      {
+        "line_number": 1491,
+        "text": "[    4.040131] probe of 9c000000.framebuffer returned 517 after 746 usecs"
+      },
+      {
+        "line_number": 2479,
+        "text": "[    6.213274] probe of ae00000.display-subsystem returned -517 after 39 usecs"
+      },
+      {
+        "line_number": 2480,
+        "text": "[    6.214418] probe of 9c000000.framebuffer returned 517 after 535 usecs"
+      },
+      {
+        "line_number": 2506,
+        "text": "[    6.260032] probe of ae00000.display-subsystem returned -517 after 28 usecs"
+      },
+      {
+        "line_number": 2507,
+        "text": "[    6.261024] probe of 9c000000.framebuffer returned 517 after 352 usecs"
+      },
+      {
+        "line_number": 2637,
+        "text": "[   13.803605] probe of ae00000.display-subsystem returned -517 after 38 usecs"
+      },
+      {
+        "line_number": 2639,
+        "text": "[   13.804514] probe of 9c000000.framebuffer returned 517 after 299 usecs"
+      },
+      {
+        "line_number": 2663,
+        "text": "[   14.013241] probe of ae00000.display-subsystem returned -517 after 19 usecs"
+      },
+      {
+        "line_number": 2664,
+        "text": "[   14.013873] probe of 9c000000.framebuffer returned 517 after 173 usecs"
+      },
+      {
+        "line_number": 2773,
+        "text": "[   17.537154] probe of ae94000.dsi returned 517 after 994 usecs"
+      },
+      {
+        "line_number": 2891,
+        "text": "[   17.628374] probe of ae94400.phy returned 0 after 66639 usecs"
+      },
+      {
+        "line_number": 2894,
+        "text": "[   17.649619] DSI PLL(0) lock failed, status=0x00000000"
+      },
+      {
+        "line_number": 3016,
+        "text": "[   17.707109] probe of ae96000.dsi returned 517 after 65875 usecs"
+      },
+      {
+        "line_number": 3135,
+        "text": "[   17.763767] probe of ae96400.phy returned 0 after 43346 usecs"
+      },
+      {
+        "line_number": 3136,
+        "text": "[   17.765116] probe of ae00000.display-subsystem returned 0 after 321857 usecs"
+      },
+      {
+        "line_number": 3137,
+        "text": "[   17.778248] DSI PLL(0) lock failed, status=0x00000000"
+      },
+      {
+        "line_number": 3139,
+        "text": "[   17.779215] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 7: -110"
+      },
+      {
+        "line_number": 3140,
+        "text": "[   17.791550] DSI PLL(0) lock failed, status=0x00000000"
+      },
+      {
+        "line_number": 3142,
+        "text": "[   17.792339] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 8: -110"
+      },
+      {
+        "line_number": 3143,
+        "text": "[   17.799079] DSI PLL(0) lock failed, status=0x00000000"
+      },
+      {
+        "line_number": 3145,
+        "text": "[   17.799675] simple-framebuffer 9c000000.framebuffer: [drm] *ERROR* failed to enable clock 10: -110"
+      },
+      {
+        "line_number": 3146,
+        "text": "[   17.826286] [drm] Initialized simpledrm 1.0.0 for 9c000000.framebuffer on minor 0"
+      },
+      {
+        "line_number": 3148,
+        "text": "[   18.442518] simple-framebuffer 9c000000.framebuffer: [drm] fb0: simpledrmdrmfb frame buffer device"
+      },
+      {
+        "line_number": 3149,
+        "text": "[   18.462273] probe of 9c000000.framebuffer returned 0 after 696397 usecs"
+      },
+      {
+        "line_number": 3158,
+        "text": "[   18.704391] DSI PLL(0) lock failed, status=0x00000000"
+      },
+      {
+        "line_number": 3160,
+        "text": "[   18.719035] DSI PLL(0) lock failed, status=0x00000000"
+      },
+      {
+        "line_number": 3162,
+        "text": "[   18.726280] DSI PLL(0) lock failed, status=0x00000000"
+      },
+      {
+        "line_number": 3255,
+        "text": "[   19.612944] probe of ae94000.dsi returned 0 after 916176 usecs"
+      },
+      {
+        "line_number": 3258,
+        "text": "[   19.685885] probe of ae96000.dsi returned 0 after 53262 usecs"
+      },
+      {
+        "line_number": 4076,
+        "text": "[  136.839058] tb371fc-ktz8866 5-0011: registered primary TB371FC backlight half"
+      },
+      {
+        "line_number": 4077,
+        "text": "[  136.963403] probe of ae94000.dsi.0 returned 0 after 2357875 usecs"
+      },
+      {
+        "line_number": 4082,
+        "text": "[  137.285427] tb371fc-ktz8866 11-0011: registered secondary TB371FC backlight half"
+      }
+    ],
+    "remaining_typec": [
+      {
+        "line_number": 1706,
+        "text": "[    4.577256] probe of c440000.spmi:pmic@2:typec@1500 returned -517 after 123 usecs"
+      },
+      {
+        "line_number": 2481,
+        "text": "[    6.215774] probe of c440000.spmi:pmic@2:typec@1500 returned -517 after 88 usecs"
+      },
+      {
+        "line_number": 2508,
+        "text": "[    6.262096] probe of c440000.spmi:pmic@2:typec@1500 returned -517 after 92 usecs"
+      },
+      {
+        "line_number": 2643,
+        "text": "[   13.959961] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 154538 usecs"
+      },
+      {
+        "line_number": 2686,
+        "text": "[   14.093518] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 78318 usecs"
+      },
+      {
+        "line_number": 2730,
+        "text": "[   15.445143] fsa4480 19-0042: error -ENODEV: FSA4480 not found"
+      },
+      {
+        "line_number": 3152,
+        "text": "[   18.628984] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 161750 usecs"
+      },
+      {
+        "line_number": 3260,
+        "text": "[   19.819287] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 101505 usecs"
+      },
+      {
+        "line_number": 3276,
+        "text": "[   24.260648] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 41170 usecs"
+      },
+      {
+        "line_number": 3282,
+        "text": "[   24.465964] platform c440000.spmi:pmic@2:typec@1500: deferred probe pending: (reason unknown)"
+      },
+      {
+        "line_number": 3463,
+        "text": "[   50.269388] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 1974887 usecs"
+      },
+      {
+        "line_number": 3485,
+        "text": "[   52.199232] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 409411 usecs"
+      },
+      {
+        "line_number": 3501,
+        "text": "[   54.568055] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 484745 usecs"
+      },
+      {
+        "line_number": 3543,
+        "text": "[   58.661167] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 599794 usecs"
+      },
+      {
+        "line_number": 3565,
+        "text": "[   60.300508] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 589420 usecs"
+      },
+      {
+        "line_number": 4021,
+        "text": "[  129.370313] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 1094057 usecs"
+      },
+      {
+        "line_number": 4073,
+        "text": "[  135.832000] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 4331583 usecs"
+      },
+      {
+        "line_number": 4102,
+        "text": "[  140.649542] probe of c440000.spmi:pmic@2:typec@1500 returned 517 after 2487944 usecs"
+      }
+    ]
+  },
+  "frame_proof": false,
+  "performance_comparison": false
+}

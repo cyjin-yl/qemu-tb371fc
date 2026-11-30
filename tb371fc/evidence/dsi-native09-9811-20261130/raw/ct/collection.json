@@ -1,0 +1,54 @@
+{
+  "schema": "tb371fc-native09-raw-collection-v1",
+  "collected_epoch": 1796019585.3915627,
+  "runtime_root": "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09",
+  "logs": {
+    "runtime/serial.log": {
+      "bytes": 293659,
+      "sha256": "e520024ab7855eabd429583f272d32ac5b3177f7d62760cc54ab586181a800e8",
+      "newline_count": 3900,
+      "line_count": 4207
+    },
+    "runtime/qmp.jsonl": {
+      "bytes": 26073,
+      "sha256": "c84c186fd84f2d437ae4aff48899bf6ccd419a3b7485a4985cad9b00fab8ef20",
+      "newline_count": 210,
+      "line_count": 210,
+      "json_records": 210
+    },
+    "runtime/mmio.log": {
+      "bytes": 365,
+      "sha256": "ec3be3cd8eecc33f984d5a174d245b8337cc05080b20e74231554ffa2505f40e",
+      "newline_count": 5,
+      "line_count": 5
+    },
+    "runtime/qemu.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "newline_count": 0,
+      "line_count": 0
+    },
+    "runtime/qemu.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "newline_count": 0,
+      "line_count": 0
+    },
+    "docker.stdout": {
+      "bytes": 4522,
+      "sha256": "39bb5faed832c2e4d066d212752eb8e48f3896acbf84c29e1e4d9779adb4ef59",
+      "newline_count": 23,
+      "line_count": 23
+    }
+  },
+  "optional_missing": [
+    "container.json"
+  ],
+  "exact_container_absence": {
+    "returncode": 1,
+    "stdout": "[]\n",
+    "stderr": "error: no such object: tb371fc-r7-native-display-9811-09\n"
+  },
+  "large_logs_copied": false,
+  "runtime_reexecuted": false
+}

@@ -1,0 +1,262 @@
+--- native08/native08_contract.py
++++ native09/native09_contract.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Pure local construction/validation of the native08 PR47 input contract.
++"""Pure local construction/validation of the native09 PR47 input contract.
+ 
+ This module never starts a process, contacts a device, or reads media payloads.
+ JSON is parsed by Python so nanosecond identities remain exact integers.
+@@ -12,11 +12,11 @@
+ 
+ PR45 = 'f6608c1d50d79e1356335e3109bcaf03b21aa898'
+ PR47 = '5a45398b8871a52ef03ff6e43a1fbdfb98163d30'
+-PRODUCTION_SOURCE = '5aed42114869f2fc63906529ad12ba9572e37ba2'
++PRODUCTION_SOURCE = 'dc52cafc008eeba1d3e1389970a3f7b6e8529d02'
+ LINUX_WORK = '/tank/hot/tb371fc-build-20261123'
+ QEMU_WORK = '/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data'
+-OUT = LINUX_WORK + '/r7-native-display-9811-08'
+-NAME = 'tb371fc-r7-native-display-9811-08'
++OUT = LINUX_WORK + '/r7-native-display-9811-09'
++NAME = 'tb371fc-r7-native-display-9811-09'
+ IMAGE = 'sha256:fb12f4c02e029303b49c18dd617ee965b9506ec85a0da93f023fe0ee97970f0f'
+ REFERENCE_DIGESTS = {
+     'native07-plan.json': '69009196aecdf3be1d208bf035ab446161aaed92c33dfc4894c1a29be03760d2',
+@@ -31,7 +31,7 @@
+     'pr45-native-display.config': '70f4f0c6f580a470e2ac44cd27d6b6a35fc10ac9b030f4bf5d9bd5c32f5203ef',
+ }
+ PRIVATE_ARGV = {0: '/qemu/qemu-system-aarch64', 18: 'file:/out/runtime/serial.log',
+-                22: 'unix:/tmp/qemu-native-9811-08/m,server=on,wait=off',
++                22: 'unix:/tmp/qemu-native-9811-09/m,server=on,wait=off',
+                 38: '/out/runtime/mmio.log'}
+ RESOURCE_CONTRACT = {'cpus': 2, 'memory_bytes': 10737418240,
+     'memory_swap_bytes': 10737418240, 'pids_limit': 128, 'network': 'none',
+@@ -63,7 +63,7 @@
+     require(build['offline_modules_qualified'] and build['native_display_suppliers_builtin'], 'unqualified display build')
+     require(raw['source_commit'] == '739b2ec474a4300897dee7ac8018a0702a23036b' and
+             raw['binary_sha256'] == 'ddd50c108721ab7d3879cefc83a488cfc8f184f2dedcaaa470d217b511526b61',
+-            'wrong historical QEMU reference; never use this as the B15 pin')
++            'wrong historical QEMU reference; never use this as the B16 pin')
+     for role, key in (('kernel', 'image'), ('initrd', 'initrd'), ('dtb', 'dtb'), ('rootfs', 'rootfs')):
+         a, b = pre['inputs'][role], media[key]
+         require(a['stat'] == b['stat'] and a['sha256'] == b['sha256'] and a['bytes'] == b['bytes'],
+@@ -96,28 +96,28 @@
+     require(plan['runtime_image'] == IMAGE and plan['runtime_resources'] == RESOURCE_CONTRACT,
+             'resource contract differs')
+     require(plan['container_name'] == NAME and plan['ct_output'] == OUT, 'private namespace differs')
+-    require(plan['tmpdir'] == '/tmp/qemu-native-9811-08' and
+-            plan['qmp_socket'] == '/tmp/qemu-native-9811-08/m', 'temporary namespace differs')
++    require(plan['tmpdir'] == '/tmp/qemu-native-9811-09' and
++            plan['qmp_socket'] == '/tmp/qemu-native-9811-09/m', 'temporary namespace differs')
+     require(plan['observation_seconds'] == 240 and plan['poll_seconds'] == .5 and
+             plan['log_limit_bytes'] == 67108864, 'observation bounds differ')
+     require(plan['media_receipt']['sha256'] == REFERENCE_DIGESTS['pr47-media-result.json'], 'wrong media receipt')
+     require(plan['media_receipt'] == pre['media_receipt'], 'media receipt integer identity differs')
+-    require(plan['runtime_environment'] == {'TMPDIR': '/tmp/qemu-native-9811-08'}, 'runtime environment differs')
++    require(plan['runtime_environment'] == {'TMPDIR': '/tmp/qemu-native-9811-09'}, 'runtime environment differs')
+     require(plan['pixman'] == {'path': QEMU_WORK + '/cc12a4bd-hosted-pr94-001/runtime-libs/libpixman-1.so.0',
+         'runtime_path': '/usr/lib/x86_64-linux-gnu/libpixman-1.so.0', 'bytes': 706576,
+         'sha256': '806ef6cd6ff8dace4332b8d611afe2f1c5ec0c1b743ea7ed0ebd48ed307618cd'}, 'pixman identity differs')
+     p = plan['production']
+-    require(p['build'] == 15 and p['source_commit'] == PRODUCTION_SOURCE, 'wrong B15 source')
+-    require(p['qemu'] == '/work/qemu-completeness-9811-r3/qemu-system-aarch64-build15', 'not immutable B15 path')
+-    require(p['build_receipt'] == '/work/qemu-completeness-9811-r3/build15-result.json' and
+-            p['frozen_receipt'] == '/work/qemu-completeness-9811-r3/frozen-build15.json', 'wrong B15 receipts')
++    require(p['build'] == 16 and p['source_commit'] == PRODUCTION_SOURCE, 'wrong B16 source')
++    require(p['qemu'] == '/work/qemu-completeness-9811-r3/qemu-system-aarch64-build16', 'not immutable B16 path')
++    require(p['build_receipt'] == '/work/qemu-completeness-9811-r3/build16-result.json' and
++            p['frozen_receipt'] == '/work/qemu-completeness-9811-r3/frozen-build16.json', 'wrong B16 receipts')
+     if not allow_pending:
+-        require(plan['production_pin_status'] == 'frozen-and-reviewed', 'B15 freeze is still pending; do not launch')
++        require(plan['production_pin_status'] == 'frozen-and-reviewed', 'B16 freeze is still pending; do not launch')
+         for key, length in (('source_tree', 40), ('sha256', 64),
+                             ('build_receipt_sha256', 64), ('frozen_receipt_sha256', 64)):
+             require(isinstance(p.get(key), str) and re.fullmatch('[0-9a-f]{' + str(length) + '}', p[key]),
+-                    'missing immutable B15 pin: ' + key)
+-        require(type(p['size']) is int and p['size'] > 0, 'missing B15 size')
++                    'missing immutable B16 pin: ' + key)
++        require(type(p['size']) is int and p['size'] > 0, 'missing B16 size')
+     return raw, pre, media
+ 
+ 
+@@ -126,19 +126,19 @@
+     raw, pre, media, _build, _sealed = references(base)
+     old = json.loads((base / 'reference/native07-plan.json').read_text())
+     plan = copy.deepcopy(old)
+-    plan.update(schema='tb371fc-native08-pr47-plan-v1', public_evidence_commit=PR47,
++    plan.update(schema='tb371fc-native09-pr47-plan-v1', public_evidence_commit=PR47,
+         source_configuration_commit=PR45, reference_argv=raw['argv'], argv=list(raw['argv']),
+-        production_pin_status='pending-actual-frozen-build15', input_preflight=None,
+-        container_name=NAME, ct_output=OUT, tmpdir='/tmp/qemu-native-9811-08',
+-        qmp_socket='/tmp/qemu-native-9811-08/m', root_digest_is_historical=True,
++        production_pin_status='pending-actual-frozen-build16', input_preflight=None,
++        container_name=NAME, ct_output=OUT, tmpdir='/tmp/qemu-native-9811-09',
++        qmp_socket='/tmp/qemu-native-9811-09/m', root_digest_is_historical=True,
+         runtime_resources=RESOURCE_CONTRACT, media_receipt=pre['media_receipt'],
+         input_hash_provenance=raw['input_hash_provenance'])
+     for k in ('reference_argv_sha256', 'reference_native_receipt_sha256', 'original_shared_receipt_sha256'):
+         plan.pop(k, None)
+-    plan['production'] = {'build': 15, 'source_commit': PRODUCTION_SOURCE,
+-        'source_tree': None, 'qemu': '/work/qemu-completeness-9811-r3/qemu-system-aarch64-build15',
+-        'sha256': None, 'size': None, 'build_receipt': '/work/qemu-completeness-9811-r3/build15-result.json',
+-        'build_receipt_sha256': None, 'frozen_receipt': '/work/qemu-completeness-9811-r3/frozen-build15.json',
++    plan['production'] = {'build': 16, 'source_commit': PRODUCTION_SOURCE,
++        'source_tree': None, 'qemu': '/work/qemu-completeness-9811-r3/qemu-system-aarch64-build16',
++        'sha256': None, 'size': None, 'build_receipt': '/work/qemu-completeness-9811-r3/build16-result.json',
++        'build_receipt_sha256': None, 'frozen_receipt': '/work/qemu-completeness-9811-r3/frozen-build16.json',
+         'frozen_receipt_sha256': None}
+     plan['inputs'] = {}
+     for role in ('kernel', 'initrd', 'dtb', 'rootfs'):
+@@ -154,21 +154,21 @@
+         'runtime_path': '/usr/lib/x86_64-linux-gnu/libpixman-1.so.0', 'bytes': 706576,
+         'sha256': '806ef6cd6ff8dace4332b8d611afe2f1c5ec0c1b743ea7ed0ebd48ed307618cd'}
+     plan['qom_diagnostic_schema_note'] = 'Unchanged native07 canonical 48-property read-only list; no new diagnostic reads.'
+-    plan['runtime_environment'] = {'TMPDIR': '/tmp/qemu-native-9811-08'}
++    plan['runtime_environment'] = {'TMPDIR': '/tmp/qemu-native-9811-09'}
+     plan['runtime_environment_note'] = 'Match original native03: only TMPDIR is explicit; image provides PATH, /work cwd, root user, no entrypoint. Single pixman mount; no LD_LIBRARY_PATH or locale/Python env overrides.'
+     plan['success_contract']['strict_80_module_verifier'] = 'Not requested/evaluated/passed; PR47 is the separately paired 84-built/24-initramfs-module media. No all-modules runtime claim.'
+     plan['reference_receipts'] = REFERENCE_DIGESTS
+     plan['preparation'] = {'guest_executed': False, 'remote_staging_performed': False,
+         'input_payloads_read': False, 'source_summary_ns_used': False,
+-        'actual_B15_binary_frozen': False, 'original_source_binary_is_candidate_pin': False}
++        'actual_B16_binary_frozen': False, 'original_source_binary_is_candidate_pin': False}
+     verify_plan(plan, base, allow_pending=True)
+     return plan
+ 
+ 
+ if __name__ == '__main__':
+     base = Path(__file__).resolve().parent
+-    path = base / 'native08-plan.json'
++    path = base / 'native09-plan.json'
+     require(not path.exists(), 'Refuse to overwrite an existing plan')
+     path.write_text(json.dumps(create_draft(base), indent=2) + '\n')
+-    print(json.dumps({'draft_only': True, 'production_pin_status': 'pending-actual-frozen-build15',
++    print(json.dumps({'draft_only': True, 'production_pin_status': 'pending-actual-frozen-build16',
+                       'guest_started': False, 'plan_sha256': sha(path)}))
+--- native08/launch-native08.py
++++ native09/launch-native09.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""CT102-only native08 PR47-media launcher; pending B15 pins refuse launch. Caller owns tmux and agent-heavy admission."""
++"""CT102-only native09 PR47-media launcher; pending B16 pins refuse launch. Caller owns tmux and agent-heavy admission."""
+ import argparse
+ import hashlib
+ import json
+@@ -12,15 +12,15 @@
+ import time
+ import traceback
+ 
+-from native08_contract import verify_plan
++from native09_contract import verify_plan
+ 
+ LINUX_WORK = Path('/tank/hot/tb371fc-build-20261123')
+ QEMU_WORK = Path('/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data')
+-OUT = LINUX_WORK / 'r7-native-display-9811-08'
+-NAME = 'tb371fc-r7-native-display-9811-08'
++OUT = LINUX_WORK / 'r7-native-display-9811-09'
++NAME = 'tb371fc-r7-native-display-9811-09'
+ IMAGE = 'sha256:fb12f4c02e029303b49c18dd617ee965b9506ec85a0da93f023fe0ee97970f0f'
+ PUBLIC_COMMIT = '5a45398b8871a52ef03ff6e43a1fbdfb98163d30'
+-SOURCE = '5aed42114869f2fc63906529ad12ba9572e37ba2'
++SOURCE = 'dc52cafc008eeba1d3e1389970a3f7b6e8529d02'
+ 
+ 
+ def require(value, message):
+@@ -159,11 +159,11 @@
+     args = parser.parse_args()
+     require(__debug__ and sys.flags.optimize == 0, 'Python assertions must be enabled')
+     require(sha(__file__) == args.launcher_sha256, 'launcher identity differs')
+-    require(sha(OUT / 'native08_contract.py') == args.contract_sha256, 'contract source differs')
++    require(sha(OUT / 'native09_contract.py') == args.contract_sha256, 'contract source differs')
+     require(OUT.is_dir() and not (OUT / 'launcher-result.json').exists() and
+             not (OUT / 'result.json').exists() and not (OUT / 'runtime').exists(),
+-            'independent native08 output must not contain a previous run')
+-    result = {'schema': 'tb371fc-native08-pr47-launcher-v1', 'started_epoch': time.time(),
++            'independent native09 output must not contain a previous run')
++    result = {'schema': 'tb371fc-native09-pr47-launcher-v1', 'started_epoch': time.time(),
+               'passed': False, 'container_name': NAME, 'launch_token': str(time.time_ns()),
+               'container_launch_attempted': False, 'guest_started_by_this_launcher': False,
+               'forced_container_stop': False, 'forced_docker_client_terminate': False,
+@@ -172,9 +172,9 @@
+     plan = before = None
+     try:
+         require(inspect_container() is None, 'named container already exists; no takeover')
+-        require(sha(OUT / 'native08-plan.json') == args.plan_sha256, 'plan identity differs')
++        require(sha(OUT / 'native09-plan.json') == args.plan_sha256, 'plan identity differs')
+         require(sha(OUT / 'observe.py') == args.runner_sha256, 'runner identity differs')
+-        plan = json.loads((OUT / 'native08-plan.json').read_text())
++        plan = json.loads((OUT / 'native09-plan.json').read_text())
+         verify_plan(plan, OUT)
+         before = verify_production(plan)
+         result['production_before'] = before
+@@ -195,7 +195,7 @@
+                 config.get('Entrypoint') is None, 'original image environment differs')
+         save(OUT / 'sealed-plan.json', plan)
+         command = ['docker', 'run', '--name', NAME,
+-                   '--label', 'tb371fc.owner=/root', '--label', 'tb371fc.scope=pr47-native08-linux',
++                   '--label', 'tb371fc.owner=/root', '--label', 'tb371fc.scope=pr47-native09-linux',
+                    '--label', 'tb371fc.launch-token=' + result['launch_token'],
+                    '--network', 'none', '--read-only', '--cpus', '2',
+                    '--memory', '10g', '--memory-swap', '10g', '--pids-limit', '128',
+@@ -206,7 +206,7 @@
+                    '--mount', f'type=bind,src={OUT},dst=/out']
+         for item in plan['inputs'].values():
+             command += ['--mount', 'type=bind,src=' + item['host_path'] + ',dst=' + item['runtime_path'] + ',readonly']
+-        command += ['--env', 'TMPDIR=/tmp/qemu-native-9811-08',
++        command += ['--env', 'TMPDIR=/tmp/qemu-native-9811-09',
+                     IMAGE, 'ionice', '-c2', '-n7', 'nice', '-n10', 'python3', '-B', '-u', '/out/observe.py']
+         result.update(command=command, plan_sha256=args.plan_sha256,
+                       runner_sha256=args.runner_sha256, launcher_sha256=args.launcher_sha256, contract_sha256=args.contract_sha256,
+@@ -288,9 +288,9 @@
+                 result['production_unchanged'] = result['production_after'] == before
+                 result['input_after'] = check_inputs(plan)
+                 result['inputs_unchanged'] = result['input_after']['inputs'] == result['input_before']['inputs']
+-                require(sha(OUT / 'native08-plan.json') == args.plan_sha256 and
++                require(sha(OUT / 'native09-plan.json') == args.plan_sha256 and
+                         sha(OUT / 'observe.py') == args.runner_sha256 and
+-                        sha(OUT / 'native08_contract.py') == args.contract_sha256, 'observation source changed')
++                        sha(OUT / 'native09_contract.py') == args.contract_sha256, 'observation source changed')
+             except BaseException as error:
+                 result['errors'].append(f'Post-verification: {type(error).__name__}: {error}')
+         result['passed'] = bool(result.get('runtime_passed') and result.get('normal_qmp_cleanup') and
+--- native08/observe.py
++++ native09/observe.py
+@@ -233,7 +233,7 @@
+         signal.signal(sig, interrupted)
+     OUT.mkdir()
+     report = {
+-        "schema": "tb371fc-native08-pr47-linux-observation-v1",
++        "schema": "tb371fc-native09-pr47-linux-observation-v1",
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+         "public_evidence_commit": PUBLIC_COMMIT,
+         "production": plan["production"], "argv": plan["argv"],
+--- native08/controller.py
++++ native09/controller.py
+@@ -8,8 +8,8 @@
+ import sys
+ import time
+ 
+-STATE = Path('/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native08-pr47')
+-LAUNCHER = '/tank/hot/tb371fc-build-20261123/r7-native-display-9811-08/launch-native08.py'
++STATE = Path('/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native09-pr47')
++LAUNCHER = '/tank/hot/tb371fc-build-20261123/r7-native-display-9811-09/launch-native09.py'
+ 
+ 
+ def main():
+@@ -20,14 +20,14 @@
+     out = STATE / 'controller.stdout'
+     receipt = STATE / 'host-result.json'
+     if not STATE.is_dir() or out.exists() or receipt.exists():
+-        raise RuntimeError('Use the prepared unique native08 controller output; no overwrite')
++        raise RuntimeError('Use the prepared unique native09 controller output; no overwrite')
+     command = ['sudo', '-n', '/usr/sbin/pct', 'exec', '102', '--',
+                'python3', '-B', '-u', LAUNCHER,
+                '--plan-sha256', args.plan_sha256,
+                '--runner-sha256', args.runner_sha256,
+                '--launcher-sha256', args.launcher_sha256,
+                '--contract-sha256', args.contract_sha256]
+-    result = {'schema': 'tb371fc-native08-controller-v1', 'started_epoch': time.time(),
++    result = {'schema': 'tb371fc-native09-controller-v1', 'started_epoch': time.time(),
+               'passed': False, 'command': command, 'stdout': str(out),
+               'admission': 'Caller-provided visible tmux and agent-heavy lease',
+               'controller_signals_sent': False}

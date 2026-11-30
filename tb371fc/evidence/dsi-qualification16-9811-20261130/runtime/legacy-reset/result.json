@@ -1,0 +1,177 @@
+{
+  "dsi_irq_injected": false,
+  "frames_attested": 0,
+  "guest_cpu_executed": false,
+  "helper_sha256": "95584b7a1167c1ca420c3a9478b40e6c2c9037d7fd3206871c1a6f5aed95e102",
+  "migration_executed": false,
+  "passed": true,
+  "phy_ready_injected": false,
+  "processes": [
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 1,
+        "device_mmio": 0,
+        "host_mmio_writes": 68,
+        "memory": 208,
+        "packet_ram_writes": 0,
+        "qom_get": 41,
+        "qom_set": 0,
+        "qtest": 214,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 2071
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 2096
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "legacy-globals",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 95,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 292,
+          "complete_after_actual_wait": true,
+          "sha256": "6a7c99fceef6926e0045b353572f5dbdbe3dbdf60da7e2264e4fe6d44ddfd794"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 1,
+        "device_mmio": 0,
+        "host_mmio_writes": 56,
+        "memory": 172,
+        "packet_ram_writes": 0,
+        "qom_get": 41,
+        "qom_set": 0,
+        "qtest": 178,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 2212
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 1532
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "strict-machine-conflicting-global",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 108,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 1168,
+          "complete_after_actual_wait": true,
+          "sha256": "9b37990f0db0d225cb6cfe12dd8b1acfb711ecc1d3e728984ccda29ef8e54220"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "blocked_reasons": [
+        "qcom-sm8250-dsi-host bank0 enabled reference: command/PHY phase migration and snapshots are unsupported",
+        "qcom-sm8250-dsi-host bank1 enabled reference: command/PHY phase migration and snapshots are unsupported",
+        "non-migratable device: qcom-sm8250-dsi-host/enabled-unmigratable",
+        "non-migratable device: qcom-sm8250-dsi-host/enabled-unmigratable"
+      ],
+      "legacy_expected": true,
+      "passed": true,
+      "profile": "legacy-globals",
+      "rounds": [
+        "initial",
+        "after-system-reset"
+      ]
+    },
+    {
+      "blocked_reasons": [
+        "mainline DSI PHY lifecycle migration and snapshots unsupported",
+        "qcom-sm8250-dsi-host bank0 enabled reference: command/PHY phase migration and snapshots are unsupported",
+        "qcom-sm8250-dsi-host bank1 enabled reference: command/PHY phase migration and snapshots are unsupported",
+        "non-migratable device: qcom-sm8250-dsi-host/enabled-unmigratable",
+        "non-migratable device: qcom-sm8250-dsi-host/enabled-unmigratable",
+        "non-migratable device: qcom-sm8250-dsi-pll/mainline-phy-unmigratable"
+      ],
+      "legacy_expected": false,
+      "passed": true,
+      "profile": "strict-machine-conflicting-global",
+      "rounds": [
+        "initial",
+        "after-system-reset"
+      ]
+    }
+  ],
+  "qemu_sha256": "d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd",
+  "schema": "tb371fc-dsi-legacy-reset-policy-v1",
+  "snapshot_executed": false,
+  "test_sha256": "9a9958f3857f4095eafdbfce80c64685f5d4331a2651280b165b5e0fbaf661e1"
+}
