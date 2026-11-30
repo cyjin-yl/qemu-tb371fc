@@ -1,0 +1,133 @@
+{
+  "check_count": 11,
+  "checks": [
+    {
+      "name": "absent-explicit-power-handoff-address-nacks",
+      "passed": true
+    },
+    {
+      "name": "documented-dio4480-id-through-real-i2c",
+      "passed": true
+    },
+    {
+      "name": "documented-reset-registers-and-pointer-survives-stop",
+      "passed": true
+    },
+    {
+      "name": "unmodified-linux-probe-register-sequence",
+      "passed": true
+    },
+    {
+      "name": "usb-and-both-dp-orientations-derived-from-route-registers",
+      "passed": true
+    },
+    {
+      "name": "read-only-unknown-and-unimplemented-detection-reject-without-state-change",
+      "passed": true
+    },
+    {
+      "name": "software-reset-restores-registers-and-self-clears",
+      "passed": true
+    },
+    {
+      "name": "se19-dma-nonidentity-iova-through-wrapper2-sid63",
+      "passed": true
+    },
+    {
+      "name": "idle-migration-restores-digital-state-and-fresh-transfer",
+      "passed": true
+    },
+    {
+      "name": "active-held-write-migration-commits-data-exactly-once",
+      "passed": true
+    },
+    {
+      "name": "default-off-retains-original-empty-bus-contract",
+      "passed": true
+    }
+  ],
+  "elapsed_seconds": 7.164703,
+  "guest_cpu_executed": false,
+  "machine": "tb371fc,ufs-enabled=off,gcc-boot-configured=off,dio4480-reference=on",
+  "passed": true,
+  "physical_output_verified": false,
+  "qemu_sha256": "2c48d27840472eaf8f698c9e1b1675c74182a9d7520432e960d37b6e374b3296",
+  "schema": "tb371fc-dio4480-reference-v1",
+  "started_utc": "2026-11-30T03:45:04.518357+00:00",
+  "cleanup": [
+    {
+      "fixture": "active-target",
+      "exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "idle-target",
+      "exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "off",
+      "exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "source",
+      "exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "unpowered",
+      "exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    }
+  ],
+  "build": {
+    "baseline_source_commit": "739b2ec474a4300897dee7ac8018a0702a23036b",
+    "baseline_binary_sha256": "ddd50c108721ab7d3879cefc83a488cfc8f184f2dedcaaa470d217b511526b61",
+    "sources": {
+      "hw/arm/lenovo-tb371fc.c": "dd8573ba9f9b9c64ce65802c756f87a1e81434a05aa6105765b767048fbb75e5",
+      "hw/misc/qcom-sm8250-geni-i2c.c": "3cd23e9e2e1d30791f857768ef417c82c23f27ac67512258c1d45005305006ef",
+      "hw/i2c/fsa4480-reference.c": "327f9b6d32f0d32c808b5f994ff56cba288fb47b246cb50dee24d9e447cb9464"
+    },
+    "source_objects_unchanged": true,
+    "binary_sha256": "2c48d27840472eaf8f698c9e1b1675c74182a9d7520432e960d37b6e374b3296",
+    "binary_bytes": 70573288,
+    "steps": [
+      {
+        "name": "compile-hw_arm_lenovo-tb371fc.c",
+        "returncode": 0,
+        "seconds": 66.08149191900156
+      },
+      {
+        "name": "compile-hw_misc_qcom-sm8250-geni-i2c.c",
+        "returncode": 0,
+        "seconds": 18.241766096034553
+      },
+      {
+        "name": "compile-hw_i2c_fsa4480-reference.c",
+        "returncode": 0,
+        "seconds": 0.7156097400002182
+      },
+      {
+        "name": "qemu-link",
+        "returncode": 0,
+        "seconds": 122.736347854021
+      },
+      {
+        "name": "qemu-version",
+        "returncode": 0,
+        "seconds": 0.08404308097669855
+      }
+    ]
+  }
+}
