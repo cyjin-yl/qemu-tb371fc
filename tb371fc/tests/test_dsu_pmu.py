@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Eight-CPU DSU cycle-only register, privilege, IRQ and migration regression."""
+"""Eight-CPU DSU cycle-only and CPU_CYCLES profile regression."""
 import argparse
 import json
 from pathlib import Path
@@ -22,10 +22,16 @@ CYCLE = 1 << 31
 GIC_PENDING = 1 << 18  # SPI 50 is GIC INTID 82.
 MASK64 = (1 << 64) - 1
 PROFILE = 0x44535501
+EVENT_PROFILE = 0x44535502
+EVENT_PMCR = PMCR | (6 << 11)
+EVENT_MASK = CYCLE | 0x3f
 
 
 class DsuRig(Rig):
-    def __init__(self, args, directory, *, enabled=True, incoming=False):
+    def __init__(self, args, directory, *, enabled=True, incoming=False,
+                 events=False, frequency=100_000_000):
+        self.event_profile = events
+        self.frequency = frequency if events else 1_000_000_000
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=False)
         self.sockets = Path(tempfile.mkdtemp(prefix='dsu-'))
@@ -45,7 +51,12 @@ class DsuRig(Rig):
         self.logs = {name: (self.directory / name).open('wb')
                      for name in ('qemu.stdout', 'qemu.stderr')}
         self.protocol = (self.directory / 'protocol.jsonl').open('w')
-        machine = 'tb371fc,ufs-enabled=off,dsu-pmu-cycle-only=' + ('on' if enabled else 'off')
+        machine = 'tb371fc,ufs-enabled=off,counter-exact=on'
+        if events:
+            assert enabled
+            machine += f',dsu-pmu-events=on,dsu-pmu-frequency-hz={frequency}'
+        else:
+            machine += ',dsu-pmu-cycle-only=' + ('on' if enabled else 'off')
         command = [str(Path(args.qemu).resolve()), '-M', machine,
                    '-accel', 'tcg,thread=single', '-m', '128M', '-smp', '8', '-S',
                    '-display', 'none', '-monitor', 'none', '-serial', 'null',
@@ -66,15 +77,20 @@ class DsuRig(Rig):
             assert 'QMP' in greeting
             self.monitor('qmp_capabilities')
             self.peers['qtest'] = self.connect('t', 'qtest')
-            assert self.snapshot()['profile-id'] == (PROFILE if enabled else 0)
+            expected_profile = EVENT_PROFILE if events else PROFILE if enabled else 0
+            assert self.snapshot()['profile-id'] == expected_profile
         except BaseException:
             self.close()
             raise
 
     def snapshot(self):
+        keys = ['profile-id', 'cycle-count', 'counter-enable', 'interrupt-enable',
+                'overflow', 'control', 'frequency-hz']
+        if self.event_profile:
+            keys += ['programmable-counters', 'fraction']
+            keys += [f'event{i}-{kind}' for i in range(6) for kind in ('count', 'type')]
         return {key: self.monitor('qom-get', {'path': '/machine/dsu-pmu', 'property': key})
-                for key in ('profile-id', 'cycle-count', 'counter-enable', 'interrupt-enable',
-                            'overflow', 'control', 'frequency-hz')}
+                for key in keys}
 
     def start(self):
         self.monitor('cont')
@@ -288,6 +304,174 @@ def restore(r, path, expected):
     r.op(1, 0, el=1, trap=(2, 0x18))
 
 
+def events_registers_and_privilege(r):
+    assert r.op(0) == EVENT_PMCR
+    assert r.op(11) == 1 << 17 and r.op(12) == 0
+    assert r.snapshot()['programmable-counters'] == 6
+    for cpu in range(8):
+        assert r.op(13, cpu=cpu) == 1 << 12
+        r.op(5, cpu % 6, cpu=cpu)
+        r.op(9, MASK64, cpu=cpu)
+        r.op(10, 0xdeadbeef00001000 + cpu, cpu=cpu)
+        for reader in (0, 7):
+            assert r.op(9, cpu=reader) == 0xa000ffff
+            assert r.op(10, cpu=reader) == 0x1000 + cpu
+    for selector in (6, 31, MASK64):
+        r.op(5, selector)
+        assert r.op(5) == selector & 31
+        r.op(9, MASK64)
+        r.op(10, MASK64)
+        assert r.op(9) == r.op(10) == 0
+    for set_reg, clear_reg in ((1, 2), (6, 7), (3, 4)):
+        r.op(set_reg, MASK64)
+        assert r.op(set_reg) == r.op(clear_reg) == EVENT_MASK
+        r.op(clear_reg, 0x7fffffc0)  # Every unimplemented counter stays RES0.
+        assert r.op(set_reg) == EVENT_MASK
+        r.op(clear_reg, EVENT_MASK)
+        assert r.op(set_reg) == 0
+    r.op(8, 0x123456789abcdef0)
+    r.op(3, EVENT_MASK)
+    r.op(0, 2)
+    for selector in range(6):
+        r.op(5, selector)
+        assert r.op(10) == 0 and r.op(9) == 0xa000ffff
+    assert r.op(8) == 0x123456789abcdef0 and r.op(4) == EVENT_MASK
+    r.op(0, 4)
+    assert r.op(8) == 0 and r.op(4) == EVENT_MASK
+    r.op(4, EVENT_MASK)
+    r.op(13, 0)
+    r.op(1, 1, el=1, trap=(2, 0x18))
+    assert r.op(1) == 0
+    for reg, value in ((11, 1 << 17), (12, 0)):
+        r.op(reg, MASK64, el=1)  # Full-profile CEID writes ignore ACTLR gating.
+        assert r.op(reg, el=1) == value
+    r.op(13, 1 << 12)
+    hcr = r.op(18)
+    r.op(18, hcr | (1 << 20))
+    r.op(0, el=1, trap=(2, 0x18))
+    r.op(1, 1, el=1, trap=(2, 0x18))
+    r.op(18, hcr)
+    for reg in range(13):
+        r.op(reg, el=0, trap=(1, 0))
+        r.op(reg, MASK64, el=0, trap=(1, 0))
+    r.op(15, trap=(2, 0))
+
+
+def events_clock_and_filters(r):
+    r.op(0, 6)
+    types = (0x11, 0xa0000011, 0x80000011, 0x20000011, 0x17, 0xffff)
+    for i, event_type in enumerate(types):
+        r.op(5, i)
+        r.op(9, event_type)
+        r.op(10, 1000 + i * 100)
+    r.op(8, 10000)
+    r.op(1, EVENT_MASK)
+    reference_hz = r.op(17)
+    assert reference_hz == 19_200_000
+    r.op(0, 1)
+    t0 = r.op(16)
+    c0 = r.op(8)
+    t1 = r.op(16)
+    time.sleep(.025)
+    t2 = r.op(16)
+    c1 = r.op(8)
+    t3 = r.op(16)
+    r.op(0, 0)
+    # Bracket actual guest samples against the independent architectural timer.
+    # One reference tick may straddle each sample, including integer rounding.
+    slack = 2 * ((r.frequency + reference_hz - 1) // reference_hz) + 2
+    lower = (t2 - t1) * r.frequency // reference_hz - slack
+    upper = (t3 - t0) * r.frequency // reference_hz + slack
+    assert lower <= c1 - c0 <= upper, (lower, c1 - c0, upper)
+    counts = []
+    for i in range(6):
+        r.op(5, i)
+        counts.append(r.op(10))
+    assert counts[0] > 1000 and counts[1] - counts[0] == 100
+    assert counts[2:] == [1200, 1300, 1400, 1500], counts
+    r.stop()
+    before = r.snapshot()
+    time.sleep(.05)
+    assert r.snapshot() == before
+    r.start()
+    return dict(frequency_hz=r.frequency, reference_hz=reference_hz,
+                reference_samples=[t0, t1, t2, t3], cycle_samples=[c0, c1],
+                lower_bound=lower, upper_bound=upper, event_counts=counts)
+
+
+def events_overflow_irq(r):
+    r.op(0, 0)
+    r.op(2, EVENT_MASK)
+    r.op(7, EVENT_MASK)
+    r.op(4, EVENT_MASK)
+    r.clear_gic_pending()
+    assert not r.gic_pending()
+    r.op(5, 5)
+    r.op(9, 0x11)
+    r.op(10, (1 << 32) - 1 - r.frequency // 100)
+    r.op(6, 1 << 5)
+    r.op(1, 1 << 5)
+    r.op(0, 1)
+    deadline = time.monotonic() + 5
+    # Observe the actual GIC input without a DSU read to cause lazy overflow.
+    while not r.gic_pending():
+        assert time.monotonic() < deadline, 'event overflow did not signal SPI50'
+        time.sleep(.005)
+    r.op(0, 0)
+    assert r.op(4) == 1 << 5
+    r.op(7, 1 << 5)
+    r.clear_gic_pending()
+    assert not r.gic_pending()
+    r.op(6, 1 << 5)
+    assert r.gic_pending()
+    r.op(4, 1 << 5)
+    r.clear_gic_pending()
+    assert not r.gic_pending()
+
+
+def prepare_events_migration(r):
+    r.op(0, 0)
+    for i in range(6):
+        r.op(5, i)
+        r.op(9, 0xa0000011 if i % 2 else 0x20000011)
+        r.op(10, 0x1000 + i)
+    r.op(8, 0x123456789abcdef0)
+    r.op(1, EVENT_MASK)
+    r.op(3, CYCLE | 0x21)
+    r.op(6, CYCLE | 0x21)
+    r.op(13, 0)
+    assert r.gic_pending()
+
+
+def restore_events(r, path, expected):
+    r.monitor('migrate-incoming', file_channels(path))
+    assert r.migrate_wait()['status'] == 'completed'
+    assert r.monitor('query-status')['running'] is False
+    assert r.snapshot() == expected, 'event bank/fraction changed across migration'
+    r.start()
+    assert r.op(8, cpu=7) == 0x123456789abcdef0
+    for i in range(6):
+        r.op(5, i, cpu=7)
+        assert r.op(10, cpu=0) == 0x1000 + i
+        assert r.op(9, cpu=0) == (0xa0000011 if i % 2 else 0x20000011)
+    assert r.op(3) == CYCLE | 0x21 and r.gic_pending()
+    assert r.op(13) == 0 and r.op(13, cpu=7) == 1 << 12
+    r.op(1, 0, el=1, trap=(2, 0x18))
+
+
+def reject_configuration(args, out, suffix):
+    command = [str(Path(args.qemu).resolve()), '-M', 'tb371fc,ufs-enabled=off,' + suffix,
+               '-accel', 'tcg,thread=single', '-m', '128M', '-smp', '8', '-S',
+               '-display', 'none', '-monitor', 'none', '-serial', 'null', '-serial', 'null']
+    result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, timeout=10)
+    record = dict(command=command, exit_code=result.returncode,
+                  stderr=result.stderr.decode(errors='replace'))
+    assert result.returncode == 1 and 'dsu-pmu' in record['stderr'], record
+    put_json(out, record)
+    return record
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--qemu', required=True)
@@ -297,9 +481,11 @@ def main():
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     (out / 'streams').mkdir()
-    report = dict(schema='tb371fc-dsu-pmu-cycle-only-test-v1', passed=False,
+    report = dict(schema='tb371fc-dsu-pmu-profiles-test-v2', passed=False,
                   checks=[], processes=[], migrations=[], rejected_migrations=[],
                   cpu_count=8, profile_id=PROFILE, programmable_counters=0,
+                  cpu_cycles_profile_id=EVENT_PROFILE, cpu_cycles_event_counters=6,
+                  configuration_rejections=[],
                   irq_intid=82, output_interception_installed=False,
                   original_android_executed=False, qemu_sha256=sha(args.qemu))
     def check(name):
@@ -367,9 +553,77 @@ def main():
             finally:
                 target.close()
         check('migration-profile-mismatch-rejected-in-both-directions')
+
+        # A non-divisor frequency exercises the fractional phase in real saves.
+        frequency = 100_000_003
+        source = DsuRig(args, out / 'events-source', events=True, frequency=frequency)
+        try:
+            source.start()
+            events_registers_and_privilege(source)
+            check('six-shared-slots-masks-ceid-and-per-cpu-access-gates')
+            report['frequency_observation'] = events_clock_and_filters(source)
+            check('declared-frequency-security-filters-and-paused-state')
+            events_overflow_irq(source)
+            check('event-overflow-reaches-real-gic-and-obeys-mask')
+            prepare_events_migration(source)
+            event_stream = out / 'streams/events.mig'
+            report['migrations'].append(save(source, event_stream))
+            event_expected = source.snapshot()
+        finally:
+            source.close()
+        for name in ('events-target', 'events-return'):
+            target = DsuRig(args, out / name, events=True, frequency=frequency, incoming=True)
+            try:
+                restore_events(target, event_stream, event_expected)
+                if name == 'events-target':
+                    event_stream = out / 'streams/events-return.mig'
+                    report['migrations'].append(save(target, event_stream))
+                    event_expected = target.snapshot()
+            finally:
+                target.close()
+        check('events-migration-roundtrip-preserves-bank-fraction-irq-and-actlr')
+
+        mismatches = (
+            ('events-to-cycle', True, False, frequency, event_stream),
+            ('cycle-to-events', True, True, frequency, out / 'streams/on.mig'),
+            ('events-to-off', False, False, frequency, event_stream),
+            ('off-to-events', True, True, frequency, off_stream),
+            ('events-frequency-mismatch', True, True, frequency + 1, event_stream),
+        )
+        for name, enabled, events, hz, stream in mismatches:
+            target = DsuRig(args, out / name, enabled=enabled, events=events,
+                            frequency=hz, incoming=True)
+            try:
+                target.expected_exit = 1
+                target.monitor('migrate-incoming', file_channels(stream))
+                assert target.wait_exit(30) == 1
+                diagnostic = target.stderr()
+                assert 'tb371fc-dsu-pmu' in diagnostic or 'DSU' in diagnostic, diagnostic
+                assert target.count['cont'] == target.count['ram'] == 0
+                report['rejected_migrations'].append(dict(name=name, exit_code=1,
+                                                         diagnostic=diagnostic))
+            finally:
+                target.close()
+        check('events-profile-and-frequency-mismatches-rejected')
+
+        for hz in (1, 1_000_000_000):
+            rig = DsuRig(args, out / f'frequency-{hz}', events=True, frequency=hz)
+            try:
+                assert rig.snapshot()['frequency-hz'] == hz
+                assert rig.snapshot()['programmable-counters'] == 6
+            finally:
+                rig.close()
+        invalid = ('dsu-pmu-events=on,dsu-pmu-cycle-only=on',
+                   'dsu-pmu-events=on,dsu-pmu-frequency-hz=0',
+                   'dsu-pmu-events=on,dsu-pmu-frequency-hz=1000000001',
+                   'dsu-pmu-frequency-hz=100000000')
+        for i, suffix in enumerate(invalid):
+            report['configuration_rejections'].append(
+                reject_configuration(args, out / f'configuration-rejection-{i}.json', suffix))
+        check('frequency-bounds-and-exclusive-profile-configuration')
         report['processes'] = verify_cleanup(out)
-        assert len(report['processes']) == 6
-        assert len(report['checks']) == 7
+        assert len(report['processes']) == 16
+        assert len(report['checks']) == 13
         assert sha(args.qemu) == report['qemu_sha256']
         report['passed'] = True
     except BaseException as error:

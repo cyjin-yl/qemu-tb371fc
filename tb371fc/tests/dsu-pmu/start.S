@@ -172,4 +172,12 @@ regops ceid0, S3_0_C15_C6_4
 regops ceid1, S3_0_C15_C6_5
 regops actlr, ACTLR_EL2
 regops unknown, S3_0_C15_C6_3
+regops hcr, HCR_EL2
+.global read_reference_counter, read_reference_frequency
+read_reference_counter:
+    mrs x0, CNTPCT_EL0
+    ret
+read_reference_frequency:
+    mrs x0, CNTFRQ_EL0
+    ret
 .section .note.GNU-stack, "", %progbits

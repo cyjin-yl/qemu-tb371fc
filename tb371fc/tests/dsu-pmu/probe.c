@@ -18,6 +18,9 @@ extern void el1_return_hvc(void), el0_return_svc(void), el2_return(void), el1_re
 DECL(pmcr); DECL(cntenset); DECL(cntenclr); DECL(ovsset); DECL(ovsclr);
 DECL(selr); DECL(intenset); DECL(intenclr); DECL(ccnt); DECL(evtype);
 DECL(evcnt); DECL(ceid0); DECL(ceid1); DECL(actlr); DECL(unknown);
+DECL(hcr);
+extern u64 read_reference_counter(u64), read_reference_frequency(u64);
+static u64 unused_write(u64 value) { (void)value; return 0; }
 static u64 gic_read(u64 unused) {
     (void)unused;
     __asm__ volatile("dsb sy" ::: "memory");
@@ -29,11 +32,13 @@ static u64 gic_clear(u64 value) {
     return value;
 }
 #define PAIR(n) {read_##n, write_##n}
-static u64 (*const ops[16][2])(u64) = {
+static u64 (*const ops[19][2])(u64) = {
     PAIR(pmcr), PAIR(cntenset), PAIR(cntenclr), PAIR(ovsset), PAIR(ovsclr),
     PAIR(selr), PAIR(intenset), PAIR(intenclr), PAIR(ccnt), PAIR(evtype),
     PAIR(evcnt), PAIR(ceid0), PAIR(ceid1), PAIR(actlr),
-    {gic_read, gic_clear}, PAIR(unknown)
+    {gic_read, gic_clear}, PAIR(unknown),
+    {read_reference_counter, unused_write},
+    {read_reference_frequency, unused_write}, PAIR(hcr)
 };
 static void barrier(void) { __asm__ volatile("dsb sy" ::: "memory"); }
 static volatile struct box *box(void) {
@@ -46,7 +51,7 @@ static void fatal(u64 value) {
 }
 static void execute(void) {
     volatile struct box *r = box();
-    if (r->reg >= 16 || r->write > 1) { fatal(1); }
+    if (r->reg >= 19 || r->write > 1) { fatal(1); }
     r->pc = (u64)ops[r->reg][r->write]; r->active = 1; barrier();
     r->output = ops[r->reg][r->write](r->input);
     r->active = 0; barrier();

@@ -1,0 +1,105 @@
+{
+  "artifact": {
+    "id": 15354832264,
+    "original_zip_retained": true,
+    "zip_sha256": "abd81c25b7febefba5c7c5bfa4ce82d64dac8c956d42c5db2b27ebe2d10ec970"
+  },
+  "diagnosis": "Expected realize rejection still attempted QMP setup. A live-process poll did not guarantee the QMP peer would remain open for quit. The actual send failed with BrokenPipe; its expected exit and reap were correct, but quit had no ACK.",
+  "failed_case_cleanup": {
+    "actually_waited_and_reaped": true,
+    "counters": {
+      "cont": 0,
+      "device_mmio": 0,
+      "memory": 0,
+      "qom_get": 0,
+      "qom_set": 0,
+      "qtest": 0,
+      "ram": 0
+    },
+    "drains": {
+      "qmp": {
+        "channel": "qmp",
+        "drain_bytes": 0,
+        "drain_hex": "",
+        "error": null,
+        "terminal": "reset",
+        "total_received_bytes": 111
+      },
+      "qtest": {
+        "channel": "qtest",
+        "drain_bytes": 0,
+        "not_opened": true,
+        "reason": "not-connected-before-child-exit-or-tcg",
+        "terminal": null
+      }
+    },
+    "exit_code": 1,
+    "expected_exit_code": 1,
+    "forced_kill": false,
+    "forced_terminate": false,
+    "irq_events": [],
+    "pid": 10550,
+    "quit_acknowledged": false,
+    "quit_error": "BrokenPipeError: [Errno 32] Broken pipe",
+    "quit_not_applicable": null,
+    "quit_sent": true,
+    "signals_to_preexisting_processes": false,
+    "stdio": {
+      "qemu.stderr": {
+        "bytes": 91,
+        "complete_after_actual_wait": true,
+        "sha256": "df736c8e696a9118975ffa5b7df6751a4909070175e47c49b485c0813adc107a"
+      },
+      "qemu.stdout": {
+        "bytes": 0,
+        "complete_after_actual_wait": true,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "unexpected_qtest_drain_lines": [],
+    "wait_calls": [
+      {
+        "called": "Popen.wait",
+        "returned_exit_code": 1,
+        "timeout_seconds": 10
+      }
+    ]
+  },
+  "failed_receipt": {
+    "completed_checks": 20,
+    "passed": false,
+    "runtime_seconds": 2.9507228020000014
+  },
+  "failure_locus": "qce_bam_test_transport.py:370: assert quit_acknowledged and quit_error is None",
+  "job_id": 141689765785,
+  "job_url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46371695796/job/141689765785",
+  "old_fixture": {
+    "bytes": 22006,
+    "path": "/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_dp_host_reference.py",
+    "sha256": "e9467509ef65d9f3f0e368bac86571e4d4c685c51f782fa8079184cab6f193be"
+  },
+  "ordering_boundary": "The CI cleanup receipt does not timestamp exact socket-close versus process-exit ordering. The deterministic control separately forces exit between the live poll sample and quit.",
+  "raw_files": {
+    "disabled-mdss-parent/cleanup.json": {
+      "bytes": 1393,
+      "path": "/work/continue-91bf/dp-startup-ci-failure01/disabled-mdss-parent/cleanup.json",
+      "sha256": "a1b144180f1f633a47ae935c514ddc130d598a41fb5306b8e118aef0fb38e546"
+    },
+    "disabled-mdss-parent/qemu.stderr": {
+      "bytes": 91,
+      "path": "/work/continue-91bf/dp-startup-ci-failure01/disabled-mdss-parent/qemu.stderr",
+      "sha256": "df736c8e696a9118975ffa5b7df6751a4909070175e47c49b485c0813adc107a"
+    },
+    "result.json": {
+      "bytes": 6260,
+      "path": "/work/continue-91bf/dp-startup-ci-failure01/result.json",
+      "sha256": "fe7808e1b03999108a72801988b2823df9a4a2d9f7a6bc42ef1b648bc09def0f"
+    }
+  },
+  "run_id": 46371695796,
+  "run_url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46371695796",
+  "schema": "tb371fc-dp-startup-cleanup-ci-failure-v1",
+  "scope": "Original failure is retained. Only the DP startup path is fixed; the shared strict quit assertion is unchanged.",
+  "source_base": "f701ca6fe228f02ca8c9f5b28056e0036ebc02f3",
+  "stderr": "qemu-system-aarch64: qcom-mdss-gdsc: DP host needs an enabled domain and a unique consumer\n"
+}

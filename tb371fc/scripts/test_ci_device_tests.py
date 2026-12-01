@@ -1809,10 +1809,13 @@ class DsuPlanTests(unittest.TestCase):
                 continue
             case = matches[0]
             self.assertIs(case, cases[-2])
-            self.assertEqual((case.expected_count, case.timeout), (7, 240))
+            self.assertEqual((case.expected_count, case.timeout), (13, 360))
             self.assertEqual(case.expected_lengths,
-                             {"processes": 6, "migrations": 2, "rejected_migrations": 2})
+                             {"processes": 16, "migrations": 4,
+                              "rejected_migrations": 7, "configuration_rejections": 4})
             self.assertEqual(case.expected_values["profile_id"], 0x44535501)
+            self.assertEqual(case.expected_values["cpu_cycles_profile_id"], 0x44535502)
+            self.assertEqual(case.expected_values["cpu_cycles_event_counters"], 6)
             self.assertEqual(case.expected_values["cpu_count"], 8)
             self.assertFalse(case.expected_values["output_interception_installed"])
             self.assertFalse(case.expected_values["original_android_executed"])

@@ -1,0 +1,119 @@
+{
+  "compiled_source_commit": "d860f432ea144b1057ab1c2b64962b38db2844eb",
+  "files": {
+    "README.md": {
+      "bytes": 6785,
+      "path": "README.md",
+      "sha256": "590993b1bd7ba039f334b8d2092121bbf3f5c4a5c0f224a834f2b4cca76a749f"
+    },
+    "build.json": {
+      "bytes": 2545,
+      "path": "build.json",
+      "sha256": "20544117a0c7b88d18de1af5e9ac88ced55e7c9bf5d2e83234402d65cf1e8a08"
+    },
+    "component.json": {
+      "bytes": 21274,
+      "path": "component.json",
+      "sha256": "3109a091eb6015e729971a79e070a4309621104b81f11057651335a9244f7fe1"
+    },
+    "execution.json": {
+      "bytes": 5926,
+      "path": "execution.json",
+      "sha256": "b7dd4a377d5eab839992c3bdb2c3c4f128a07a58fc3ef68aaa5614b866f918a8"
+    },
+    "native05-frontier.json": {
+      "bytes": 8526,
+      "path": "native05-frontier.json",
+      "sha256": "0d1a29cb69249f86f9baf93489b0bd8b59da04419ef114ebb032b1b0b590483c"
+    },
+    "native06.json": {
+      "bytes": 14218,
+      "path": "native06.json",
+      "sha256": "36f4b828587e9f2f1dc58d20867f93f1d54aec09b55996d113ed015e4a9b4cbb"
+    }
+  },
+  "generation_boundaries": {
+    "earlier_projection_file_hashes_verified": true,
+    "earlier_raw_source_jsons_reread_for_this_revision": false,
+    "native06_result_and_serial_complete_hashes_verified": true,
+    "raw_media_migration_snapshot_bodies_read": false,
+    "repository_modified_by_projection_generation": false,
+    "whole_cpu_state_included": false
+  },
+  "native06_included": true,
+  "paths_are_relative_to_this_directory": true,
+  "preserved_projection_files": {
+    "build.json": {
+      "bytes": 2545,
+      "bytes_unchanged": true,
+      "sha256": "20544117a0c7b88d18de1af5e9ac88ced55e7c9bf5d2e83234402d65cf1e8a08",
+      "source_path": "/work/continue-91bf/dp-evidence-preparation-02/build.json"
+    },
+    "component.json": {
+      "bytes": 21274,
+      "bytes_unchanged": true,
+      "sha256": "3109a091eb6015e729971a79e070a4309621104b81f11057651335a9244f7fe1",
+      "source_path": "/work/continue-91bf/dp-evidence-preparation-02/component.json"
+    },
+    "execution.json": {
+      "bytes": 5926,
+      "bytes_unchanged": true,
+      "sha256": "b7dd4a377d5eab839992c3bdb2c3c4f128a07a58fc3ef68aaa5614b866f918a8",
+      "source_path": "/work/continue-91bf/dp-evidence-preparation-02/execution.json"
+    },
+    "native05-frontier.json": {
+      "bytes": 8526,
+      "bytes_unchanged": true,
+      "sha256": "0d1a29cb69249f86f9baf93489b0bd8b59da04419ef114ebb032b1b0b590483c",
+      "source_path": "/work/continue-91bf/dp-evidence-preparation-02/native05-frontier.json"
+    }
+  },
+  "publication_ci_claimed": false,
+  "raw_sources": {
+    "archive": {
+      "bytes": 720,
+      "sha256": "a543d47220ef94ff80cadba223ed009e5c4c800f6ed8713e3c85d5d2e05bcc0a",
+      "source_path": "/work/continue-91bf/native-dp-binary-archive.json",
+      "verification": "fresh complete source JSON hash; nested artifacts not reread"
+    },
+    "build": {
+      "bytes": 1154,
+      "sha256": "cd162cd2dc5ad3dbead8c2af93ccde3e7cf1037fdc9661d1e211373f8a3e076e",
+      "source_path": "/work/continue-91bf/build-dp-result.json",
+      "verification": "fresh complete source JSON hash; nested artifacts not reread"
+    },
+    "diagnosis": {
+      "bytes": 29536,
+      "sha256": "cdb6ab1fc2ad60094c824506d3285b5c2d02e54ba556aec42034eaa4c34367c4",
+      "source_path": "/work/continue-91bf/native05-diagnosis-public-01/diagnosis.json",
+      "verification": "fresh complete source JSON hash; nested artifacts not reread"
+    },
+    "fixture": {
+      "bytes": 24556,
+      "sha256": "7c00613587b3f3f3906f929257ed5cc3c5a107aa52c3f8562dd57694de8f1dfa",
+      "source_path": "/work/continue-91bf/dp-qtest-01/result.json",
+      "verification": "fresh complete source JSON hash; nested artifacts not reread"
+    },
+    "native06_result": {
+      "bytes": 62022,
+      "sha256": "97543fff83ba594e307341dc85399df524a64a3fbc675c8ec6291cd48b1bfb89",
+      "source_path": "/work/continue-91bf/native06/result.json",
+      "verification": "fresh complete source-file hash"
+    },
+    "native06_serial": {
+      "bytes": 286610,
+      "sha256": "12b3133bf991222f180e23c82353a44a9ea56ecedba2c535d78ce752b9697acb",
+      "source_path": "/work/continue-91bf/native06/runtime/serial.log",
+      "verification": "fresh complete source-file hash"
+    },
+    "wrapper": {
+      "bytes": 7259,
+      "sha256": "c8b7a0a079513a9300c45e64446567d15296ee03e79a8f1ed019d001361d77dc",
+      "source_path": "/work/continue-91bf/dp-qtest-wrapper01-result.json",
+      "verification": "fresh complete source JSON hash; nested artifacts not reread"
+    }
+  },
+  "schema": "tb371fc-dp-host-evidence-manifest-v1",
+  "status": "recorded-native06-kernel-failure",
+  "test_source_commit": "e9e4cfc4e401d2cb921e154083d15b6bcf7d7cda"
+}

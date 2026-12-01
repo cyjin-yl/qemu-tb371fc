@@ -1,0 +1,178 @@
+{
+  "argv": [
+    "python3",
+    "-B",
+    "/work/continue-91bf/dp-repo/tb371fc/tests/test_dp_host_reference.py",
+    "--qemu",
+    "/work/continue-91bf/artifacts/qemu-system-aarch64-d860f432",
+    "--out",
+    "/work/continue-91bf/dp-qtest-01",
+    "--qemu-img",
+    "/usr/bin/qemu-img",
+    "--legacy-qemu",
+    "/work/continue-91bf/artifacts/qemu-system-aarch64-73ead413"
+  ],
+  "child_reaped": true,
+  "compiled_source_commit": "d860f432ea144b1057ab1c2b64962b38db2844eb",
+  "deadline_seconds": 600,
+  "exit_code": 0,
+  "finished_utc": "2026-11-30T05:55:51.236424+00:00",
+  "fixture_check_count": 21,
+  "fixture_error": null,
+  "fixture_legacy_comparisons": [
+    "genuine-pre-dp-stream-rejected-by-independent-provider-guard",
+    "disabled-current-to-genuine-old-to-current-roundtrip"
+  ],
+  "fixture_passed": true,
+  "fixture_result": {
+    "bytes": 24556,
+    "ctime_ns": 1796018150192555917,
+    "device": 60,
+    "inode": 21733986,
+    "mode": "0o644",
+    "mtime_ns": 1796018150192555917,
+    "path": "/work/continue-91bf/dp-qtest-01/result.json",
+    "sha256": "7c00613587b3f3f3906f929257ed5cc3c5a107aa52c3f8562dd57694de8f1dfa"
+  },
+  "fixture_runtime_seconds": 19.98804951098282,
+  "forced_cleanup": false,
+  "identity_scope": "Equality at before/after observations, not continuous mutation monitoring.",
+  "inputs": [
+    {
+      "bytes": 70632760,
+      "compared_stat_fields": [
+        "device",
+        "inode",
+        "bytes",
+        "mode",
+        "mtime_ns",
+        "ctime_ns"
+      ],
+      "hash_and_stat_before_after_equal": true,
+      "identity_provenance": "recorded by wrapper before and after run; underlying artifact not reread for projection",
+      "mode": "0o555",
+      "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-d860f432",
+      "sha256": "1b12c5b0490d68abaee34d2aba4f3ea9adc3f79298bdbf09cebdc9385345d5bb"
+    },
+    {
+      "bytes": 70581032,
+      "compared_stat_fields": [
+        "device",
+        "inode",
+        "bytes",
+        "mode",
+        "mtime_ns",
+        "ctime_ns"
+      ],
+      "hash_and_stat_before_after_equal": true,
+      "identity_provenance": "recorded by wrapper before and after run; underlying artifact not reread for projection",
+      "mode": "0o555",
+      "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-73ead413",
+      "sha256": "adda7c30b38b3858dd798c717488ebf277d7a26fa4137dfdbc0d12751c64cf88"
+    },
+    {
+      "bytes": 22006,
+      "compared_stat_fields": [
+        "device",
+        "inode",
+        "bytes",
+        "mode",
+        "mtime_ns",
+        "ctime_ns"
+      ],
+      "hash_and_stat_before_after_equal": true,
+      "identity_provenance": "recorded by wrapper before and after run; underlying artifact not reread for projection",
+      "mode": "0o644",
+      "path": "/work/continue-91bf/dp-repo/tb371fc/tests/test_dp_host_reference.py",
+      "sha256": "e9467509ef65d9f3f0e368bac86571e4d4c685c51f782fa8079184cab6f193be"
+    },
+    {
+      "bytes": 16600,
+      "compared_stat_fields": [
+        "device",
+        "inode",
+        "bytes",
+        "mode",
+        "mtime_ns",
+        "ctime_ns"
+      ],
+      "hash_and_stat_before_after_equal": true,
+      "identity_provenance": "recorded by wrapper before and after run; underlying artifact not reread for projection",
+      "mode": "0o755",
+      "path": "/work/continue-91bf/dp-repo/tb371fc/tests/qce_bam_test_transport.py",
+      "sha256": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c"
+    },
+    {
+      "bytes": 2534080,
+      "compared_stat_fields": [
+        "device",
+        "inode",
+        "bytes",
+        "mode",
+        "mtime_ns",
+        "ctime_ns"
+      ],
+      "hash_and_stat_before_after_equal": true,
+      "identity_provenance": "recorded by wrapper before and after run; underlying artifact not reread for projection",
+      "mode": "0o755",
+      "path": "/usr/bin/qemu-img",
+      "sha256": "77a92b0ca43516403064a4d0939f91c38b9ab2447b32e8f66709dcf29432d626"
+    },
+    {
+      "bytes": 1154,
+      "compared_stat_fields": [
+        "device",
+        "inode",
+        "bytes",
+        "mode",
+        "mtime_ns",
+        "ctime_ns"
+      ],
+      "hash_and_stat_before_after_equal": true,
+      "identity_provenance": "recorded by wrapper before and after run; underlying artifact not reread for projection",
+      "mode": "0o644",
+      "path": "/work/continue-91bf/build-dp-result.json",
+      "sha256": "cd162cd2dc5ad3dbead8c2af93ccde3e7cf1037fdc9661d1e211373f8a3e076e"
+    },
+    {
+      "bytes": 720,
+      "compared_stat_fields": [
+        "device",
+        "inode",
+        "bytes",
+        "mode",
+        "mtime_ns",
+        "ctime_ns"
+      ],
+      "hash_and_stat_before_after_equal": true,
+      "identity_provenance": "recorded by wrapper before and after run; underlying artifact not reread for projection",
+      "mode": "0o644",
+      "path": "/work/continue-91bf/native-dp-binary-archive.json",
+      "sha256": "a543d47220ef94ff80cadba223ed009e5c4c800f6ed8713e3c85d5d2e05bcc0a"
+    }
+  ],
+  "inputs_unchanged": true,
+  "log": {
+    "bytes": 237,
+    "ctime_ns": 1796018150206556652,
+    "device": 60,
+    "inode": 21734052,
+    "mode": "0o644",
+    "mtime_ns": 1796018150206556652,
+    "path": "/work/continue-91bf/dp-qtest-wrapper01.log",
+    "sha256": "fd65c496649926e822e7a2154eac3c269154eae7d49461197e73e81b79463212"
+  },
+  "passed": true,
+  "projection": "explicit field selection, not a raw-file copy",
+  "schema": "tb371fc-dp-host-execution-projection-v1",
+  "sources": {
+    "wrapper": {
+      "bytes": 7259,
+      "sha256": "c8b7a0a079513a9300c45e64446567d15296ee03e79a8f1ed019d001361d77dc",
+      "source_path": "/work/continue-91bf/dp-qtest-wrapper01-result.json",
+      "verification": "fresh complete source JSON hash; nested artifacts not reread"
+    }
+  },
+  "started_utc": "2026-11-30T05:55:13.748989+00:00",
+  "test_source_commit": "e9e4cfc4e401d2cb921e154083d15b6bcf7d7cda"
+}

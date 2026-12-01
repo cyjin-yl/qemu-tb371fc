@@ -119,6 +119,56 @@ guest register read when a live count sample is needed.
 The original DTB is not edited. The board's generated minimal DT does not
 gain a DSU node as part of this stock-DTB compatibility option.
 
+## Separate CPU_CYCLES event profile
+
+`-M tb371fc,dsu-pmu-events=on,dsu-pmu-frequency-hz=100000000` selects a
+second synthetic profile in the same `/machine/dsu-pmu` device. It adds six
+shared 32-bit programmable event slots and retains the shared 64-bit cycle
+counter. The two enable options are mutually exclusive and both default
+off. A frequency option without `dsu-pmu-events=on` is rejected. Both
+profiles require the board's EL3-off direct-kernel configuration.
+
+This profile reports synthetic QEMU PMCR `0x51003040` with N=6, profile ID
+`0x44535502`, and only event `0x11` (`CPU_CYCLES`) in CEID0. It does not copy
+a silicon PMCR identity or implement physical cache/bus events. The virtual
+reference frequency accepts 1 through 1,000,000,000 Hz and defaults to
+100 MHz. Cycle-only keeps its existing identity and fixed 1 GHz behavior.
+
+All eight CPUs access the same selector, event types, counters, enable,
+interrupt and overflow bits. Implemented counter bits are 0–5 and 31;
+selectors 6–31 read zero and ignore writes. Event values wrap at 32 bits,
+the cycle value wraps at 64 bits, and each wrap sets its sticky overflow
+bit. PMCR.P resets the six event values and PMCR.C resets the cycle value;
+neither command clears overflow or event types. Event-type writes retain
+bits 31, 29 and 15:0. Unimplemented event numbers do not count.
+
+The reference explicitly classifies its virtual CPU_CYCLES ticks as
+Non-secure. It applies the TRM filter rule: bits 29 and 31 must match for
+an event slot to count those ticks. This is a virtual profile choice,
+not evidence about the security attribution of a physical DSU clock.
+Full-profile CEID registers use the TRM's read-only/write-ignored behavior
+and are independent of the ACTLR write gate. The established cycle-only
+CEID write-undefined behavior is preserved.
+
+The original device version-1 field order and bytes are unchanged for off
+and cycle-only streams. The event profile requires the version-1
+`tb371fc-dsu-pmu/cpu-cycles-events` subsection, containing the configured
+frequency, fractional tick phase and both six-element arrays. A missing
+subsection or a different destination frequency fails migration. The
+frequency is an equality check, never an incoming configuration override.
+New state is cleared and the old timer/IRQ retracted before load; the new
+timer and IRQ are published only after validation. CPU migration and the
+canonical-zero ACTLR raw slots remain unchanged.
+
+The existing `test_dsu_pmu.py` regression now runs both profiles. Its real
+eight-CPU guest checks shared slots, masks, privilege traps, CEID writes,
+rate bounds against the architectural timer, Non-secure filters, paused
+state, a real GIC event-overflow line and normal migration roundtrips. It
+also checks profile/frequency mismatches and option bounds. No original
+Android image or physical PMU is used. Pure QOM observations additionally
+expose `programmable-counters`, `fraction`, `event0-count` through
+`event5-count`, and `event0-type` through `event5-type`.
+
 ## References
 
 - [Arm DSU Technical Reference Manual, r4p1](https://documentation-service.arm.com/static/5e7e1bd8b2608e4d7f0a35b4):

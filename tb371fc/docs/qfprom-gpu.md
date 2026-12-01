@@ -1,5 +1,9 @@
 # SM8250 GPU QFPROM cells
 
+This page records the original-kernel byte/slope profile. The separate
+[explicit mainline word profile](qfprom-gpu-mainline-word.md) covers the Linux
+6.12 aligned read; the historical policies below remain unchanged.
+
 ## Observed original-kernel failure
 
 The tenth original-image diagnostic retained the original kernel, ramdisk,
