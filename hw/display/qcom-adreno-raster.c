@@ -491,8 +491,10 @@ static bool configure(RasterRun *run)
             target->array_pitch - 1 > UINT64_MAX - target->base) {
             return state_fault(run, rb + 4, value);
         }
-        /* A synchronous model does not establish physical write ordering
-         * for aliased attachments. Require disjoint byte ranges. */
+        /* Reject overlapping GPU VA spans. Distinct VAs may still map to
+         * the same physical storage through the DMA callback's translation;
+         * this check cannot detect that aliasing or establish silicon write
+         * ordering for it. Physical aliases are outside the validated subset. */
         for (unsigned j = 0; j < i; j++) {
             const ColorTarget *previous = &c->color[j];
             if (previous->enabled &&

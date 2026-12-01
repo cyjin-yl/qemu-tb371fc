@@ -20,7 +20,11 @@ remain visible and are counted; no successful draw is manufactured.
 
 The model visits targets in ascending slot order. This is its deterministic
 synchronous scheduling, not a measured silicon failure-order guarantee.
-Aliased target byte ranges are rejected. The first enabled target supplies
+The overlap check rejects intersecting GPU virtual-address byte ranges only.
+Distinct GPU VAs can still map through the SMMU to the same physical storage;
+this backend does not detect those aliases. Their behavior is outside the
+validated subset, and any resulting stores follow the model's slot order.
+The first enabled target supplies
 the existing storage extent and legacy color-address diagnostics. Each other
 target is separately bounded by its own pitch and array pitch; a short row
 or layer faults rather than wrapping into adjacent memory or silently
