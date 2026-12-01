@@ -1,0 +1,152 @@
+{
+  "binary_sha256": "b9a67d8be85aaac728a6dccccd67ed36b4cea419783e45282ceb1530141816b3",
+  "compiled_source_commit": "38d75bb99e1be8f2a7f0c809881dfc67c0eb933d",
+  "files": {
+    "build-result.json": {
+      "source": "/work/qemu-final-userspace-1248/coherent06/build-result.json",
+      "bytes": 15582,
+      "sha256": "94271d2f3cd5fd9f9e096884b21776b956417af97fe4ec59177bab0cac7063cb"
+    },
+    "source-identities.json": {
+      "source": "/work/qemu-final-userspace-1248/coherent06/source-identities.json",
+      "bytes": 49035,
+      "sha256": "4ae484a3f418d13cec193d0f8a2193b1d671fbf819a412e76770ef1ff50d02fc"
+    },
+    "component-result.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/result.json",
+      "bytes": 68594,
+      "sha256": "4de30ff60b753fca40a64642586e118f0a56edbff3756f01a3bc0242867ed4ab"
+    },
+    "native-result.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical06-native001/result.json",
+      "bytes": 71247,
+      "sha256": "16366d4a0f4dab1529d4ff5a8441db35b41f39cbcb7ec42216dfccd81eeac15a"
+    },
+    "native-runner-result.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical06-native001.runner-result.json",
+      "bytes": 33214,
+      "sha256": "1a810057e7b3426ba097297dd1b779ce93b92119826f04728fe7e4d46e78f157"
+    },
+    "native-configuration.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical06-native001.configuration.json",
+      "bytes": 10944,
+      "sha256": "a217f04950458ad0b16af1f15c44515c9a2e431c13d2a765121a51feebc3eb38"
+    },
+    "native-plan.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical06-native001/plan.json",
+      "bytes": 29317,
+      "sha256": "fe2d237ed1cb5bca5584a45932a72a84c065e560ef60693e705c8236a8a09451"
+    },
+    "linux16-userspace-result.json": {
+      "source": "/work/qemu-final-userspace-1248/linux16-evidence/native-userspace-result.json",
+      "bytes": 12818,
+      "sha256": "dfc3886097e7c2764823b246f9fe01cd62fbce7d71fc845f3114782caeb8e316"
+    },
+    "linux16-runtime-preflight.json": {
+      "source": "/work/qemu-final-userspace-1248/linux16-evidence/runtime-environment.json",
+      "bytes": 5278,
+      "sha256": "f0469cd095c27b75a9ad4e0d11979a838178bb8dcd7590bb1670b9ba68ba4c9c"
+    },
+    "linux16-runtime-final.json": {
+      "source": "/work/qemu-final-userspace-1248/linux16-evidence/runtime-final.json",
+      "bytes": 5443,
+      "sha256": "45b83ca2d1dd59bfbbca30457441ba81c98c12b953c942639c81f2c60481a25f"
+    },
+    "linux16-collector-execution.json": {
+      "source": "/work/qemu-final-userspace-1248/linux16-evidence/collector-execution.json",
+      "bytes": 1408,
+      "sha256": "3a045eccf27639b0c0303736363a4d60c543a3e3f69070698a1ac29ec3c80169"
+    },
+    "linux16-input-identities.json": {
+      "source": "/work/qemu-final-userspace-1248/linux16-evidence/input-identities.json",
+      "bytes": 5218,
+      "sha256": "9dc763d5e62d0d2406ce8537a9c72242e3ff21b55950007c5c971d3d4d04f26b"
+    },
+    "linux16-source-identities.json": {
+      "source": "/work/qemu-final-userspace-1248/linux16-evidence/source-identities.json",
+      "bytes": 5482,
+      "sha256": "ca0355bc4f7b60dc59ef89cc2dcf7a9d199224ec875a7edfb41b3ce26e55a7e0"
+    },
+    "linux16-runtime-source.json": {
+      "source": "/work/qemu-final-userspace-1248/linux16-evidence/runtime-source.json",
+      "bytes": 1837,
+      "sha256": "e9b812ca57ed2b5dc60a25f4ba57921f6dc1a785972ab5cb3899fca765478a51"
+    },
+    "upstream-merge-result.json": {
+      "source": "/work/qemu-upstream-6af-1248/merge-result.json",
+      "bytes": 14801,
+      "sha256": "534c22430625d211df8c9b1a3354ba3ffe6232c7fdf08db1fd9c41e05aa4b3d1"
+    },
+    "host-unit-result.json": {
+      "source": "/work/qemu-upstream-6af-1248/host-unit-result.json",
+      "bytes": 444,
+      "sha256": "e0c41fa66a9bf95f7ce5369bedc58c4692104e645e9a24928a752f729a74fde1"
+    },
+    "core-resolution.json": {
+      "source": "/work/qemu-upstream-6af-reconcile-1248/core-resolution.json",
+      "bytes": 5042,
+      "sha256": "2ccdcf2a5b78dd148b34e08343d4ddf4947d8e34484ba1ec2b495893328f48cc"
+    },
+    "noncore-resolution.json": {
+      "source": "/work/qemu-upstream-6af-reconcile-1248/noncore-resolution-v2.json",
+      "bytes": 4022,
+      "sha256": "54a4ae784b7cb904e36e4c05bdcfdf036714d7a135959a367032e15b22f5e8c2"
+    },
+    "independent-runtime-review.json": {
+      "source": "/work/qemu-coherent06-review-1248/review.json",
+      "bytes": 10450,
+      "sha256": "89d6febd05d3f7746fcc4e6bf9cd4eaa3e4c20389e1e179053e562e1a2239fd1"
+    },
+    "cpupoll-result.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/cpupoll/result.json",
+      "bytes": 974190,
+      "sha256": "d145229e9b06b9a474fca10d8efed39e19c492c8bc0abf4540579a51a99d0d2b"
+    },
+    "llcc-result.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/llcc/result.json",
+      "bytes": 121009,
+      "sha256": "16e4dcfe5c76c10449369b48bc44abb33089158fbefed6c05b8f16673542661d"
+    },
+    "gpucx-result.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/result.json",
+      "bytes": 47281,
+      "sha256": "b8786f65961e5a2b66a26b11a5e1ad760c0fd2d140613615c32784d209bd09f2"
+    },
+    "spmi-result.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/spmi/result.json",
+      "bytes": 3146,
+      "sha256": "7d73fee0a33ae9ee67ef265a2e6b5e89faf3077dc3115819e546828a1b657c5c"
+    },
+    "usb-result.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/usb/result.json",
+      "bytes": 6376,
+      "sha256": "f5e6ae8386305d45d9efa74b8f659640850921961b2e588d05573511a45cbdbc"
+    },
+    "usbdebug-result.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/usbdebug/result.json",
+      "bytes": 6984,
+      "sha256": "91ae82a28b7cadc756111c20be108030650a1e68095ba484dd00bd156c7fdee8"
+    },
+    "native-summary.json": {
+      "bytes": 6119,
+      "sha256": "fc1e6a6bff324488841ff98402e11531c8bdd6f80361e707042598d269714178"
+    },
+    "README.md": {
+      "bytes": 5753,
+      "sha256": "e4bdc9339dcb24b462e7c43d471a9edcb8664936d72008a1a9ece109e2042734"
+    },
+    "native-kernel-printk.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical06-native001/printk-0013/kernel-printk.log",
+      "bytes": 174158,
+      "sha256": "db3720d9485fd2b2d6ac09dc1da7acaab2a53cfd98eaec7305c0901cfd75d2d2",
+      "representation": "Exact source UTF-8 text wrapped in JSON",
+      "decoded_bytes": 171280,
+      "decoded_sha256": "bf503237012335c567ba225b35e2acf799f04e9c5e5351248629f1ddac194d7b"
+    }
+  },
+  "component_checks": 185,
+  "linux_userspace_verified": true,
+  "stable_guest_seconds": 61.59,
+  "android_userspace_verified": false,
+  "standalone_ufs_retention_suite_executed": false
+}

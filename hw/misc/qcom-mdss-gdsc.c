@@ -22,13 +22,18 @@
 #define GDSCR_COLLAPSE       BIT(0)
 #define GDSCR_HW_CONTROL     BIT(1)
 #define GDSCR_RETAIN_FF      BIT(11)
+/* Wait fields are latched requests, not a measured transition delay. */
 #define GDSCR_CLK_DIS_WAIT   (0xfU << 12)
+#define GDSCR_EN_FEW_WAIT    (0xfU << 16)
+#define GDSCR_EN_REST_WAIT   (0xfU << 20)
 #define GDSCR_POWER_ON       BIT(31)
 #define GDSCR_WRITE_MASK     (GDSCR_COLLAPSE | GDSCR_HW_CONTROL | \
-                             GDSCR_RETAIN_FF | GDSCR_CLK_DIS_WAIT)
+                             GDSCR_RETAIN_FF | GDSCR_CLK_DIS_WAIT | \
+                             GDSCR_EN_FEW_WAIT | GDSCR_EN_REST_WAIT)
 #define DT_RETAIN_REGS       BIT(0)
 #define DT_HW_MODE_DECLARED  BIT(1)
 #define REFERENCE_IDENTITY  UINT32_C(0x4d445331) /* "MDS1" */
+#define RSC_REFERENCE_IDENTITY UINT32_C(0x4d445332) /* "MDS2", RSC requester */
 #define MMCX_RESOURCE_INDEX 3
 
 const QcomMdssGdscDomainDesc
@@ -60,6 +65,10 @@ struct QcomMdssGdscState {
     qemu_irq state_known[QCOM_MDSS_GDSC_DOMAINS];
     bool enabled_reference;
     bool ready;
+    /* Local configuration only: enabled DPU cannot be restored, even from
+     * a legacy stream that predates the optional DPU section. */
+    bool dpu_load_blocked;
+    uint8_t dsi_load_blocked;
 
     /* 36 immutable wire bytes precede all runtime and per-domain state. */
     uint32_t enabled_profile;
@@ -104,6 +113,49 @@ static bool powered(const QcomMdssGdscState *s, const MdssGdscDomain *d)
 {
     return s->enabled_reference && s->parent_known && s->parent_on &&
            request_known(d) && requested(d);
+}
+
+bool qcom_mdss_gdsc_bind_rsc_reference(DeviceState *dev, Error **errp)
+{
+    QcomMdssGdscState *s = QCOM_MDSS_GDSC(dev);
+
+    if (!s->enabled_reference || s->reference_identity != REFERENCE_IDENTITY) {
+        error_setg(errp, TYPE_QCOM_MDSS_GDSC
+                   ": RSC needs an enabled domain without another requester");
+        return false;
+    }
+    /* No wire bytes or default profile change; identity is compared on load. */
+    s->reference_identity = RSC_REFERENCE_IDENTITY;
+    return true;
+}
+
+bool qcom_mdss_gdsc_bind_dpu_reference(DeviceState *dev, Error **errp)
+{
+    QcomMdssGdscState *s = QCOM_MDSS_GDSC(dev);
+
+    if (!s->enabled_reference || s->dpu_load_blocked) {
+        error_setg(errp, TYPE_QCOM_MDSS_GDSC
+                   ": DPU needs an enabled domain without another DPU consumer");
+        return false;
+    }
+    s->dpu_load_blocked = true;
+    return true;
+}
+
+bool qcom_mdss_gdsc_bind_dsi_reference(DeviceState *dev, unsigned host,
+                                      Error **errp)
+{
+    QcomMdssGdscState *s = QCOM_MDSS_GDSC(dev);
+
+    if (!s->enabled_reference || host >= 2 ||
+        (s->dsi_load_blocked & (1U << host))) {
+        error_setg(errp, TYPE_QCOM_MDSS_GDSC
+                   ": DSI needs an enabled domain and a unique host index");
+        return false;
+    }
+    /* Local wiring guard only; disconnected legacy wire bytes stay intact. */
+    s->dsi_load_blocked |= 1U << host;
+    return true;
 }
 
 static void mdss_publish(QcomMdssGdscState *s)
@@ -256,6 +308,16 @@ static int mdss_pre_load(void *opaque)
     for (i = 0; i < QCOM_MDSS_GDSC_DOMAINS; i++) {
         qemu_set_irq(s->state_known[i], 0);
         qemu_set_irq(s->power[i], 0);
+    }
+    if (s->dsi_load_blocked) {
+        error_report("DSI host: enabled-profile incoming migration and "
+                     "snapshots are unsupported (MDSS legacy-stream guard)");
+        return -EINVAL;
+    }
+    if (s->dpu_load_blocked) {
+        error_report("DPU linear video: enabled-profile incoming migration and "
+                     "snapshots are unsupported (MDSS legacy-stream guard)");
+        return -EINVAL;
     }
     return 0;
 }

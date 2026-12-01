@@ -1,0 +1,129 @@
+--- draft-v2/native08_contract.py
++++ draft-v3/native08_contract.py
+@@ -130,7 +130,7 @@
+         source_configuration_commit=PR45, reference_argv=raw['argv'], argv=list(raw['argv']),
+         production_pin_status='pending-actual-frozen-build15', input_preflight=None,
+         container_name=NAME, ct_output=OUT, tmpdir='/tmp/qemu-native-9811-08',
+-        qmp_socket='/tmp/qemu-native-9811-08/m', root_digest_is_historical=False,
++        qmp_socket='/tmp/qemu-native-9811-08/m', root_digest_is_historical=True,
+         runtime_resources=RESOURCE_CONTRACT, media_receipt=pre['media_receipt'],
+         input_hash_provenance=raw['input_hash_provenance'])
+     for k in ('reference_argv_sha256', 'reference_native_receipt_sha256', 'original_shared_receipt_sha256'):
+--- draft-v2/observe.py
++++ draft-v3/observe.py
+@@ -238,7 +238,7 @@
+         "public_evidence_commit": PUBLIC_COMMIT,
+         "production": plan["production"], "argv": plan["argv"],
+         "input_preflight": plan["input_preflight"],
+-        "rootfs_hash_is_historical": False, "guest_inputs_parsed": False,
++        "rootfs_hash_is_historical": True, "guest_inputs_parsed": False,
+         "input_hash_provenance": plan["input_hash_provenance"],
+         "root_payload_rehashed_by_this_run": False,
+         "cont_requested": 0, "cont_acknowledged": 0,
+--- draft-v2/native08-plan.json
++++ draft-v3/native08-plan.json
+@@ -11,7 +11,7 @@
+     "build_receipt": "/work/qemu-completeness-9811-r3/build15-result.json",
+     "build_receipt_sha256": "e2acf8ff0800d8c0df367ecf1843fea4d5a4a15054037e5590ad276ae69c1595",
+     "frozen_receipt": "/work/qemu-completeness-9811-r3/frozen-build15.json",
+-    "frozen_receipt_sha256": null
++    "frozen_receipt_sha256": "584e6c8fa8db54a28a421965a05e6bbf2530e9f727052d6fb25bac5a1308dc5d"
+   },
+   "inputs": {
+     "kernel": {
+@@ -372,7 +372,7 @@
+     "bytes": 706576,
+     "sha256": "806ef6cd6ff8dace4332b8d611afe2f1c5ec0c1b743ea7ed0ebd48ed307618cd"
+   },
+-  "root_digest_is_historical": false,
++  "root_digest_is_historical": true,
+   "guest_input_archives_parsed": false,
+   "guest_executed_during_preparation": false,
+   "success_contract": {
+@@ -402,7 +402,7 @@
+   },
+   "tmpdir_environment_note": "Snapshot temporary storage and QMP socket are inside the original 512-MiB /tmp tmpfs. This aligns temporary storage with PR97; no causal conclusion is assumed.",
+   "source_configuration_commit": "f6608c1d50d79e1356335e3109bcaf03b21aa898",
+-  "production_pin_status": "build-passed-awaiting-actual-freeze-receipt",
++  "production_pin_status": "frozen-and-reviewed",
+   "media_receipt": {
+     "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/media-result.json",
+     "bytes": 13236,
+@@ -459,11 +459,11 @@
+     "remote_staging_performed": false,
+     "input_payloads_read": false,
+     "source_summary_ns_used": false,
+-    "actual_B15_binary_frozen": false,
++    "actual_B15_binary_frozen": true,
+     "original_source_binary_is_candidate_pin": false,
+     "actual_B15_build_passed": true,
+     "binary_readonly_copy_observed": true,
+-    "actual_B15_freeze_receipt_available": false,
++    "actual_B15_freeze_receipt_available": true,
+     "production_receipt_readonly_observation": {
+       "raw_sha256": "e2acf8ff0800d8c0df367ecf1843fea4d5a4a15054037e5590ad276ae69c1595",
+       "bytes": 8039,
+@@ -475,7 +475,28 @@
+         "is_symlink": false
+       },
+       "fresh_binary_hash_recomputed_by_this_agent": false,
+-      "freeze_exists_at_check": false
++      "freeze_exists_at_check": true
++    },
++    "legacy_positive_passed": true,
++    "overall_qualification_barrier_at_seal": "still running; root owns the final native08 release",
++    "freeze_identity": {
++      "path": "/workspace/scratch/9811e121560f/dsi-integration-9811/qualification-run15a/evidence/frozen-build15.json",
++      "bytes": 533,
++      "sha256": "584e6c8fa8db54a28a421965a05e6bbf2530e9f727052d6fb25bac5a1308dc5d"
++    },
++    "legacy_positive_evidence": {
++      "reviewed_runner_sha256": "12bf8044dc41a768940ea28a1056f4dfbf4f768cea1a0872e6595442fd4f3274",
++      "actual_result_path": "/work/c9di15a/legacy-reset/result.json",
++      "actual_result_sha256": "77ebbfac53284ad53ac3b8a81708a3b9fa7ee9b4305a79f333511ffd823577bf",
++      "verified": {
++        "cleanup_records": 2,
++        "guest_cpu_executed": false,
++        "profiles": 2,
++        "qmp_quit_exit0": 2,
++        "rounds_per_profile": 2
++      },
++      "raw_result_read_by_this_sealer": false,
++      "basis": "Exact completed qualification runner and root independent acceptance; no repeated test"
+     }
+   }
+ }
+--- draft-v2/README.md
++++ draft-v3/README.md
+@@ -11,10 +11,15 @@
+ returned zero and source_unchanged is true. The copied binary was observed as
+ 0555 and not a symlink. This agent did not repeat its full binary hash.
+ 
+-The actual freeze receipt still did not exist at the read. Its digest remains
+-null in `native08-plan.json`; neither a digest nor qualification is inferred.
+-Both the pure contract and launcher still reject execution until that actual,
+-independently reviewed freeze pin is inserted and the plan is sealed again.
++The actual 533-byte freeze receipt now exists with SHA256
++`584e6c8fa8db54a28a421965a05e6bbf2530e9f727052d6fb25bac5a1308dc5d`.
++Its original bytes are included under `reference/` and every identity field
++matches the build receipt and plan. The completed legacy-reset runner
++(`12bf8044dc41a768940ea28a1056f4dfbf4f768cea1a0872e6595442fd4f3274`)
++records two successful profiles and two normally reaped QEMU processes.
++The other qualification suites were still running when this local draft was
++sealed. **Root owns the complete qualification barrier and the release to run
++native08; this sealer does not start it.**
+ 
+ ## Reference and exact media
+ 
+@@ -102,6 +107,9 @@
+   --contract-sha256 <native08_contract.py-sha256>
+ ```
+ 
+-The draft has only local AST and pure reference-contract checks. Its unresolved
+-B15 pin was explicitly tested for refusal. No QEMU, image mount, media parse,
++The draft has only local AST and pure reference-contract checks. Prior drafts
++with the missing B15 pin were explicitly rejected; this actual freeze passes
++the pure contract. The root hash remains explicitly historical to this run:
++its provenance is the previous matching-media construction receipt, and no
++fresh full root payload hash is claimed. No QEMU, image mount, media parse,
+ disk operation or remote execution occurred as part of these checks.

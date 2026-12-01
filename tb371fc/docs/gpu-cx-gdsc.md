@@ -84,7 +84,7 @@ The device exports two independent four-byte MMIO regions:
 | 0 / `0x03d9106c` | GDSCR request/configuration plus the completed power feedback bit |
 | 1 / `0x03d91540` | Read-only completed feedback at bit 31; other modeled reserved bits read zero |
 
-GDSCR accepts bit 0 and fields 11, 15:12. Its bit 31 is read-only: the driver
+GDSCR accepts bit 0 and fields 11, 15:12, 19:16, and 23:20. Its bit 31 is read-only: the driver
 may carry it back through a read-modify-write, but that write cannot force a
 power-on indication. Unsupported mode bits 1/2 and unknown configuration bits
 reject the entire device access before modifying a request, deadline, or
@@ -295,3 +295,30 @@ as successful operations.
 [kona]: https://android.googlesource.com/kernel/msm-extra/devicetree/+/refs/heads/android-msm-bramble-4.19-android11-qpr1/qcom/kona.dtsi
 [gpucc]: https://linux.googlesource.com/linux/kernel/git/torvalds/linux/+/aaed66fadba2d2de8fe0daa0aa3eac827d2076b9/drivers/clk/qcom/gpucc-sm8250.c
 [mirror]: https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/clk/qcom/gdsc-regulator.c
+
+## Linux 6.12 initialization fields
+
+The [shared initialization contract](gdsc-linux-init.md) adds EN_FEW_WAIT and
+EN_REST_WAIT storage, giving the control mask `0x00fff801`. The actual cold
+Linux RMW writes `0x00282001`: it configures timing and preserves the existing
+collapse bit. Configuration-only writes neither create a power request nor
+restart a pending transition. `transition-ns` remains the explicit reference
+delay. Existing QTest cases cover the cold sequence, external-power RMW with
+bit31 carried through, and timing fields preserved across actual process
+migrations. New code and tests alone do not establish a passing native run.
+
+## MMIO deadline consistency
+
+A legal status/control read and a fully validated control write first settle
+an already elapsed pending transition through the existing timer validator.
+This neither advances virtual time nor changes the reference delay: parent,
+external and software votes must still resolve to the same known pending
+target. Invalid widths, addresses, status writes and unsupported control
+bits remain rejected before this synchronization. GPIO callbacks, QOM
+observations and the migration format are unchanged.
+
+The shared CPU busy-poll fixture did not reproduce a GPU timeout in its
+257-operation old-binary sample; its parent-off negative control did time out.
+This change therefore establishes deadline observability, not a demonstrated
+cause of the four R7 GPU warnings. Any claim that those warnings are resolved
+requires the actual R7 run with the new binary.

@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "suite": "AOP image load-state reference",
+  "qemu_sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5",
+  "test_sha256": "52b0f6e8781a27b10db9f762f1bd38fd8139287bd5c12f673fc5500d5c867fee",
+  "expected_checks": 13,
+  "checks": [
+    {
+      "name": "six_commands_are_independent_and_leave_qdss_unchanged",
+      "passed": true,
+      "image_requests": 7,
+      "qdss_requests": 3,
+      "frame_bytes": 64,
+      "gic_intid": 261
+    },
+    {
+      "name": "unknown_or_extended_image_commands_are_not_consumed",
+      "passed": true,
+      "rejected_packets": 6
+    },
+    {
+      "name": "image_frames_require_bounded_nul_and_valid_length",
+      "passed": true
+    },
+    {
+      "name": "image_votes_need_handshake_doorbell_and_elapsed_work",
+      "passed": true
+    },
+    {
+      "name": "masked_image_completion_uses_real_ipcc_and_gic",
+      "passed": true
+    },
+    {
+      "name": "reset_clears_votes_and_cancels_pending_image_work",
+      "passed": true
+    },
+    {
+      "name": "channel_close_preserves_accepted_votes",
+      "passed": true
+    },
+    {
+      "name": "service_is_disabled_by_default",
+      "passed": true,
+      "default_service_disabled": true,
+      "rejected_packets": 6
+    },
+    {
+      "name": "migrate_votes_then_release",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 7000,
+      "target_virtual_ns_before_migration": 7000,
+      "image_votes_restored_and_released": true
+    },
+    {
+      "name": "migrate_pending_image_exactly_once",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 3999,
+      "target_virtual_ns_before_migration": 3999,
+      "remaining_virtual_ns": 1,
+      "image_executions": 1
+    },
+    {
+      "name": "migrate_masked_image_completion",
+      "passed": true,
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 4000,
+      "target_virtual_ns_before_migration": 4000,
+      "masked_ipcc_latch_restored": true,
+      "gic_intid": 261
+    },
+    {
+      "name": "reject_enabled_to_disabled",
+      "passed": true,
+      "source_enabled": true,
+      "target_enabled": false,
+      "destination_exit": 1,
+      "profile_mismatch_rejected": true,
+      "destination_stderr": "qemu-system-aarch64: qcom-aop-qmp-reference: image load-state profile mismatch\nqemu-system-aarch64: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-aop-qmp-reference': post load hook failed for: qcom-aop-qmp-reference, version_id: 2, minimum_version: 1, ret: -22\n"
+    },
+    {
+      "name": "reject_disabled_to_enabled",
+      "passed": true,
+      "source_enabled": false,
+      "target_enabled": true,
+      "destination_exit": 1,
+      "profile_mismatch_rejected": true,
+      "destination_stderr": "qemu-system-aarch64: qcom-aop-qmp-reference: image load-state profile mismatch\nqemu-system-aarch64: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-aop-qmp-reference': post load hook failed for: qcom-aop-qmp-reference, version_id: 2, minimum_version: 1, ret: -22\n"
+    }
+  ],
+  "migrations": [
+    {
+      "name": "migrate_votes_then_release",
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 7000,
+      "target_virtual_ns_before_migration": 7000,
+      "image_votes_restored_and_released": true
+    },
+    {
+      "name": "migrate_pending_image_exactly_once",
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 3999,
+      "target_virtual_ns_before_migration": 3999,
+      "remaining_virtual_ns": 1,
+      "image_executions": 1
+    },
+    {
+      "name": "migrate_masked_image_completion",
+      "source_status": "completed",
+      "target_status": "completed",
+      "actual_two_process_migration": true,
+      "source_virtual_ns_at_migration": 4000,
+      "target_virtual_ns_before_migration": 4000,
+      "masked_ipcc_latch_restored": true,
+      "gic_intid": 261
+    }
+  ],
+  "rejected_migrations": [
+    {
+      "name": "reject_enabled_to_disabled",
+      "source_enabled": true,
+      "target_enabled": false,
+      "destination_exit": 1,
+      "profile_mismatch_rejected": true,
+      "destination_stderr": "qemu-system-aarch64: qcom-aop-qmp-reference: image load-state profile mismatch\nqemu-system-aarch64: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-aop-qmp-reference': post load hook failed for: qcom-aop-qmp-reference, version_id: 2, minimum_version: 1, ret: -22\n"
+    },
+    {
+      "name": "reject_disabled_to_enabled",
+      "source_enabled": false,
+      "target_enabled": true,
+      "destination_exit": 1,
+      "profile_mismatch_rejected": true,
+      "destination_stderr": "qemu-system-aarch64: qcom-aop-qmp-reference: image load-state profile mismatch\nqemu-system-aarch64: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-aop-qmp-reference': post load hook failed for: qcom-aop-qmp-reference, version_id: 2, minimum_version: 1, ret: -22\n"
+    }
+  ],
+  "guest_cpu_executed": false,
+  "ipcc_output_intercepted": false,
+  "dsp_firmware_executed": false,
+  "pas_authenticated": false,
+  "physical_power_modeled": false,
+  "passed": true,
+  "all_passed": true,
+  "elapsed_seconds": 14.412,
+  "binary_unchanged": true,
+  "completed_migrations": 3,
+  "rejected_migration_attempts": 2
+}

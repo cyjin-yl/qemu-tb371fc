@@ -1031,6 +1031,13 @@ struct ArchCPU {
      */
     uint32_t psci_conduit;
 
+    /* Static TB371FC TCG policy; no independent CPU QOM toggle. */
+    bool tb371fc_psci_cpuidle_reference;
+    /* WakeRequest is a GIC-owned input, not an architectural IRQ. */
+    bool tb371fc_psci_wake_request;
+    bool tb371fc_psci_retained_wait;
+    bool tb371fc_psci_wakeup_received;
+
     /* For v8M, initial value of the Secure VTOR */
     uint32_t init_svtor;
     /* For v8M, initial value of the Non-secure VTOR */
@@ -1173,6 +1180,11 @@ struct ArchCPU {
     /* Opt-in exact counter/deadline conversion; legacy machines stay false. */
     bool gt_cntfrq_exact;
     bool gt_cntfrq_exact_received; /* Incoming migration subsection seen. */
+
+    /* TB371FC-only, opt-in AArch64 zero-record RAS compatibility policy. */
+    bool tb371fc_ras_zero_records_compat;
+    uint32_t tb371fc_ras_zero_records_profile; /* Immutable after realize. */
+    bool tb371fc_ras_zero_records_received; /* Incoming subsection seen. */
 };
 
 typedef struct ARMCPUInfo {

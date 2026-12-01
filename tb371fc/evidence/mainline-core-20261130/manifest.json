@@ -1,0 +1,46 @@
+{
+  "test_psci_wake_reference.json": {
+    "bytes": 3857,
+    "sha256": "731794a55da104395ba559e1a3e9417ad20de36f38b1cd696923f3fdd3b9b187"
+  },
+  "qualified.json": {
+    "bytes": 7845,
+    "sha256": "a06771b3d327005c817fcce2a3089aa46fc43c64edfc5553716357f8530ff843"
+  },
+  "test_usb_reference.json": {
+    "bytes": 6377,
+    "sha256": "b4d072e4819a0675ab5a4cb177cb5dcfde6a767cfbe70494d8222cc3d0369399"
+  },
+  "test_psci_wakeup.json": {
+    "bytes": 28764,
+    "sha256": "c518758512f7fde67bfceb0c5c80fea9e04c61f0752b0e37f7f16213964c8ca3"
+  },
+  "profile-rejections.json": {
+    "bytes": 2015,
+    "sha256": "2b0de08b6a4c7559abe97e309fb1cf55b7cb628df44641b499dc323a8170baea"
+  },
+  "test_psci_cpuidle.json": {
+    "bytes": 21038,
+    "sha256": "b150b0b1372e3886f382a7393ff0fb7f024b7f3cfe77d2c494cdd2ad8ecc708c"
+  },
+  "ci-source-binding.json": {
+    "bytes": 1294,
+    "sha256": "c3c1df1d1de545d010895c0e1fccc4403db30675d9f03a55c0c34666394df1b2"
+  },
+  "test_eud_reference.json": {
+    "bytes": 34636,
+    "sha256": "ba5b0064372c44dfe0eef4769186c1333bcd87492d9ca2b9c2a56f01c020992b"
+  },
+  "test_sdhci_sm8250.json": {
+    "bytes": 29184,
+    "sha256": "cf381d7772ff0b3fc246e87249eba22bcbbae4697aca1c142a88f5e284f5ae79"
+  },
+  "README.md": {
+    "bytes": 2689,
+    "sha256": "7360797284ff6e39258969e250531d5792610bfa9190e450068c2755665fbd88"
+  },
+  "initial-wrapper.json": {
+    "bytes": 6824,
+    "sha256": "d9b575489498af3199e9e65a84873a950a8711d5efa597ff9aa1b87f4b87902f"
+  }
+}

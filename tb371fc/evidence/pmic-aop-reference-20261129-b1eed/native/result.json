@@ -1,0 +1,1801 @@
+{
+  "additional_reference_machine_properties": [
+    "spmi-profile=reference",
+    "geni-i2c-enabled=on",
+    "prng-virtual=on",
+    "stm-legacy-devarch-reference=on",
+    "psci-cpuidle-reference=on",
+    "usb-reference=on"
+  ],
+  "additional_reference_scope": "USB controller/PHY/PMIC use the candidate digital reference profile with no attached test peer, test-host or ADC sample. Synthetic SPMI v5/APID identity subset, empty I2C buses returning NACK, host-entropy virtual PRNG and legacy STM reserved DEVARCH zero. No analog PMIC/peripheral/trace fidelity. Corresponding nodes are enabled in the supplied R7 DT. PSCI accepts the two R7 extended power states with retained-context standby and independent sticky GIC WakeRequest; no physical power-down or context-loss fidelity.",
+  "block_graph_before": [
+    {
+      "device": "stage2-root",
+      "inserted": {
+        "active": true,
+        "backing_file": "/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4",
+        "backing_file_depth": 1,
+        "bps": 0,
+        "bps_rd": 0,
+        "bps_wr": 0,
+        "cache": {
+          "direct": false,
+          "no-flush": true,
+          "writeback": true
+        },
+        "children": [
+          {
+            "child": "backing",
+            "node-name": "#block140"
+          },
+          {
+            "child": "file",
+            "node-name": "#block568"
+          }
+        ],
+        "detect_zeroes": "off",
+        "drv": "qcow2",
+        "encrypted": false,
+        "file": "json:{\"backing\": {\"driver\": \"raw\", \"file\": {\"driver\": \"file\", \"filename\": \"/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4\"}}, \"driver\": \"qcow2\", \"file\": {\"driver\": \"file\", \"filename\": \"/work/tmp/vl.QTSBZ3\"}}",
+        "image": {
+          "actual-size": 12800,
+          "backing-image": {
+            "actual-size": 719999488,
+            "dirty-flag": false,
+            "filename": "/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4",
+            "format": "raw",
+            "limits": {
+              "max-iov": 1024,
+              "min-mem-alignment": 1,
+              "opt-mem-alignment": 4096,
+              "request-alignment": 1
+            },
+            "virtual-size": 4294967296
+          },
+          "cluster-size": 65536,
+          "dirty-flag": false,
+          "filename": "json:{\"backing\": {\"driver\": \"raw\", \"file\": {\"driver\": \"file\", \"filename\": \"/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4\"}}, \"driver\": \"qcow2\", \"file\": {\"driver\": \"file\", \"filename\": \"/work/tmp/vl.QTSBZ3\"}}",
+          "format": "qcow2",
+          "format-specific": {
+            "data": {
+              "compat": "1.1",
+              "compression-type": "zlib",
+              "corrupt": false,
+              "extended-l2": false,
+              "lazy-refcounts": false,
+              "refcount-bits": 16
+            },
+            "type": "qcow2"
+          },
+          "limits": {
+            "discard-alignment": 65536,
+            "max-iov": 1024,
+            "min-mem-alignment": 1,
+            "opt-mem-alignment": 4096,
+            "request-alignment": 1,
+            "write-zeroes-alignment": 65536
+          },
+          "virtual-size": 4294967296
+        },
+        "iops": 0,
+        "iops_rd": 0,
+        "iops_wr": 0,
+        "node-name": "#block672",
+        "ro": false,
+        "write_threshold": 0
+      },
+      "locked": false,
+      "qdev": "/machine/peripheral-anon/device[0]/scsi.0/ufs-scsi",
+      "removable": false,
+      "type": "unknown"
+    }
+  ],
+  "blockstats_after": [
+    {
+      "backing": {
+        "node-name": "#block140",
+        "parent": {
+          "driver-specific": {
+            "discard-bytes-ok": 0,
+            "discard-nb-failed": 0,
+            "discard-nb-ok": 0,
+            "driver": "file"
+          },
+          "node-name": "#block041",
+          "stats": {
+            "account_failed": false,
+            "account_invalid": false,
+            "failed_flush_operations": 0,
+            "failed_rd_operations": 0,
+            "failed_unmap_operations": 0,
+            "failed_wr_operations": 0,
+            "failed_zone_append_operations": 0,
+            "flush_operations": 0,
+            "flush_total_time_ns": 0,
+            "invalid_flush_operations": 0,
+            "invalid_rd_operations": 0,
+            "invalid_unmap_operations": 0,
+            "invalid_wr_operations": 0,
+            "invalid_zone_append_operations": 0,
+            "rd_bytes": 0,
+            "rd_merged": 0,
+            "rd_operations": 0,
+            "rd_total_time_ns": 0,
+            "timed_stats": [],
+            "unmap_bytes": 0,
+            "unmap_merged": 0,
+            "unmap_operations": 0,
+            "unmap_total_time_ns": 0,
+            "wr_bytes": 0,
+            "wr_highest_offset": 0,
+            "wr_merged": 0,
+            "wr_operations": 0,
+            "wr_total_time_ns": 0,
+            "zone_append_bytes": 0,
+            "zone_append_merged": 0,
+            "zone_append_operations": 0,
+            "zone_append_total_time_ns": 0
+          }
+        },
+        "stats": {
+          "account_failed": false,
+          "account_invalid": false,
+          "failed_flush_operations": 0,
+          "failed_rd_operations": 0,
+          "failed_unmap_operations": 0,
+          "failed_wr_operations": 0,
+          "failed_zone_append_operations": 0,
+          "flush_operations": 0,
+          "flush_total_time_ns": 0,
+          "invalid_flush_operations": 0,
+          "invalid_rd_operations": 0,
+          "invalid_unmap_operations": 0,
+          "invalid_wr_operations": 0,
+          "invalid_zone_append_operations": 0,
+          "rd_bytes": 0,
+          "rd_merged": 0,
+          "rd_operations": 0,
+          "rd_total_time_ns": 0,
+          "timed_stats": [],
+          "unmap_bytes": 0,
+          "unmap_merged": 0,
+          "unmap_operations": 0,
+          "unmap_total_time_ns": 0,
+          "wr_bytes": 0,
+          "wr_highest_offset": 0,
+          "wr_merged": 0,
+          "wr_operations": 0,
+          "wr_total_time_ns": 0,
+          "zone_append_bytes": 0,
+          "zone_append_merged": 0,
+          "zone_append_operations": 0,
+          "zone_append_total_time_ns": 0
+        }
+      },
+      "device": "stage2-root",
+      "node-name": "#block672",
+      "parent": {
+        "driver-specific": {
+          "discard-bytes-ok": 0,
+          "discard-nb-failed": 0,
+          "discard-nb-ok": 0,
+          "driver": "file"
+        },
+        "node-name": "#block568",
+        "stats": {
+          "account_failed": false,
+          "account_invalid": false,
+          "failed_flush_operations": 0,
+          "failed_rd_operations": 0,
+          "failed_unmap_operations": 0,
+          "failed_wr_operations": 0,
+          "failed_zone_append_operations": 0,
+          "flush_operations": 0,
+          "flush_total_time_ns": 0,
+          "invalid_flush_operations": 0,
+          "invalid_rd_operations": 0,
+          "invalid_unmap_operations": 0,
+          "invalid_wr_operations": 0,
+          "invalid_zone_append_operations": 0,
+          "rd_bytes": 0,
+          "rd_merged": 0,
+          "rd_operations": 0,
+          "rd_total_time_ns": 0,
+          "timed_stats": [],
+          "unmap_bytes": 0,
+          "unmap_merged": 0,
+          "unmap_operations": 0,
+          "unmap_total_time_ns": 0,
+          "wr_bytes": 0,
+          "wr_highest_offset": 7274496,
+          "wr_merged": 0,
+          "wr_operations": 0,
+          "wr_total_time_ns": 0,
+          "zone_append_bytes": 0,
+          "zone_append_merged": 0,
+          "zone_append_operations": 0,
+          "zone_append_total_time_ns": 0
+        }
+      },
+      "qdev": "/machine/peripheral-anon/device[0]/scsi.0/ufs-scsi",
+      "stats": {
+        "account_failed": true,
+        "account_invalid": true,
+        "failed_flush_operations": 0,
+        "failed_rd_operations": 0,
+        "failed_unmap_operations": 0,
+        "failed_wr_operations": 0,
+        "failed_zone_append_operations": 0,
+        "flush_operations": 49,
+        "flush_total_time_ns": 19065044,
+        "idle_time_ns": 111754937384,
+        "invalid_flush_operations": 0,
+        "invalid_rd_operations": 0,
+        "invalid_unmap_operations": 0,
+        "invalid_wr_operations": 0,
+        "invalid_zone_append_operations": 0,
+        "rd_bytes": 79183872,
+        "rd_merged": 0,
+        "rd_operations": 4095,
+        "rd_total_time_ns": 2544074053,
+        "timed_stats": [],
+        "unmap_bytes": 0,
+        "unmap_merged": 0,
+        "unmap_operations": 0,
+        "unmap_total_time_ns": 0,
+        "wr_bytes": 7385088,
+        "wr_highest_offset": 2285903872,
+        "wr_merged": 0,
+        "wr_operations": 447,
+        "wr_total_time_ns": 379851973,
+        "zone_append_bytes": 0,
+        "zone_append_merged": 0,
+        "zone_append_operations": 0,
+        "zone_append_total_time_ns": 0
+      }
+    }
+  ],
+  "blockstats_before": [
+    {
+      "backing": {
+        "node-name": "#block140",
+        "parent": {
+          "driver-specific": {
+            "discard-bytes-ok": 0,
+            "discard-nb-failed": 0,
+            "discard-nb-ok": 0,
+            "driver": "file"
+          },
+          "node-name": "#block041",
+          "stats": {
+            "account_failed": false,
+            "account_invalid": false,
+            "failed_flush_operations": 0,
+            "failed_rd_operations": 0,
+            "failed_unmap_operations": 0,
+            "failed_wr_operations": 0,
+            "failed_zone_append_operations": 0,
+            "flush_operations": 0,
+            "flush_total_time_ns": 0,
+            "invalid_flush_operations": 0,
+            "invalid_rd_operations": 0,
+            "invalid_unmap_operations": 0,
+            "invalid_wr_operations": 0,
+            "invalid_zone_append_operations": 0,
+            "rd_bytes": 0,
+            "rd_merged": 0,
+            "rd_operations": 0,
+            "rd_total_time_ns": 0,
+            "timed_stats": [],
+            "unmap_bytes": 0,
+            "unmap_merged": 0,
+            "unmap_operations": 0,
+            "unmap_total_time_ns": 0,
+            "wr_bytes": 0,
+            "wr_highest_offset": 0,
+            "wr_merged": 0,
+            "wr_operations": 0,
+            "wr_total_time_ns": 0,
+            "zone_append_bytes": 0,
+            "zone_append_merged": 0,
+            "zone_append_operations": 0,
+            "zone_append_total_time_ns": 0
+          }
+        },
+        "stats": {
+          "account_failed": false,
+          "account_invalid": false,
+          "failed_flush_operations": 0,
+          "failed_rd_operations": 0,
+          "failed_unmap_operations": 0,
+          "failed_wr_operations": 0,
+          "failed_zone_append_operations": 0,
+          "flush_operations": 0,
+          "flush_total_time_ns": 0,
+          "invalid_flush_operations": 0,
+          "invalid_rd_operations": 0,
+          "invalid_unmap_operations": 0,
+          "invalid_wr_operations": 0,
+          "invalid_zone_append_operations": 0,
+          "rd_bytes": 0,
+          "rd_merged": 0,
+          "rd_operations": 0,
+          "rd_total_time_ns": 0,
+          "timed_stats": [],
+          "unmap_bytes": 0,
+          "unmap_merged": 0,
+          "unmap_operations": 0,
+          "unmap_total_time_ns": 0,
+          "wr_bytes": 0,
+          "wr_highest_offset": 0,
+          "wr_merged": 0,
+          "wr_operations": 0,
+          "wr_total_time_ns": 0,
+          "zone_append_bytes": 0,
+          "zone_append_merged": 0,
+          "zone_append_operations": 0,
+          "zone_append_total_time_ns": 0
+        }
+      },
+      "device": "stage2-root",
+      "node-name": "#block672",
+      "parent": {
+        "driver-specific": {
+          "discard-bytes-ok": 0,
+          "discard-nb-failed": 0,
+          "discard-nb-ok": 0,
+          "driver": "file"
+        },
+        "node-name": "#block568",
+        "stats": {
+          "account_failed": false,
+          "account_invalid": false,
+          "failed_flush_operations": 0,
+          "failed_rd_operations": 0,
+          "failed_unmap_operations": 0,
+          "failed_wr_operations": 0,
+          "failed_zone_append_operations": 0,
+          "flush_operations": 0,
+          "flush_total_time_ns": 0,
+          "invalid_flush_operations": 0,
+          "invalid_rd_operations": 0,
+          "invalid_unmap_operations": 0,
+          "invalid_wr_operations": 0,
+          "invalid_zone_append_operations": 0,
+          "rd_bytes": 0,
+          "rd_merged": 0,
+          "rd_operations": 0,
+          "rd_total_time_ns": 0,
+          "timed_stats": [],
+          "unmap_bytes": 0,
+          "unmap_merged": 0,
+          "unmap_operations": 0,
+          "unmap_total_time_ns": 0,
+          "wr_bytes": 0,
+          "wr_highest_offset": 0,
+          "wr_merged": 0,
+          "wr_operations": 0,
+          "wr_total_time_ns": 0,
+          "zone_append_bytes": 0,
+          "zone_append_merged": 0,
+          "zone_append_operations": 0,
+          "zone_append_total_time_ns": 0
+        }
+      },
+      "qdev": "/machine/peripheral-anon/device[0]/scsi.0/ufs-scsi",
+      "stats": {
+        "account_failed": true,
+        "account_invalid": true,
+        "failed_flush_operations": 0,
+        "failed_rd_operations": 0,
+        "failed_unmap_operations": 0,
+        "failed_wr_operations": 0,
+        "failed_zone_append_operations": 0,
+        "flush_operations": 0,
+        "flush_total_time_ns": 0,
+        "invalid_flush_operations": 0,
+        "invalid_rd_operations": 0,
+        "invalid_unmap_operations": 0,
+        "invalid_wr_operations": 0,
+        "invalid_zone_append_operations": 0,
+        "rd_bytes": 0,
+        "rd_merged": 0,
+        "rd_operations": 0,
+        "rd_total_time_ns": 0,
+        "timed_stats": [],
+        "unmap_bytes": 0,
+        "unmap_merged": 0,
+        "unmap_operations": 0,
+        "unmap_total_time_ns": 0,
+        "wr_bytes": 0,
+        "wr_highest_offset": 0,
+        "wr_merged": 0,
+        "wr_operations": 0,
+        "wr_total_time_ns": 0,
+        "zone_append_bytes": 0,
+        "zone_append_merged": 0,
+        "zone_append_operations": 0,
+        "zone_append_total_time_ns": 0
+      }
+    }
+  ],
+  "boot_acceptance_passed": false,
+  "bootargs": "console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait selinux=1 enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug",
+  "cleanup": {
+    "child_reaped": true,
+    "errors": [],
+    "kill_sent": false,
+    "qemu_returncode": 0,
+    "quit_requested": true,
+    "terminate_sent": false
+  },
+  "command": [
+    "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+    "-M",
+    "tb371fc,kernel-load-base=0xa0000000,rpmh-profile=reference,rpmh-boot-configured=on,aop-profile=reference-qdss-vote,smem-profile=reference-empty,hyp-timer-ppi=10,spmi-profile=reference,geni-i2c-enabled=on,prng-virtual=on,stm-legacy-devarch-reference=on,psci-cpuidle-reference=on,usb-reference=on",
+    "-global",
+    "qcom-tcsr-mutex.boot-unlocked-reference=on",
+    "-accel",
+    "tcg,thread=multi",
+    "-m",
+    "8G",
+    "-smp",
+    "8",
+    "-display",
+    "none",
+    "-monitor",
+    "none",
+    "-nic",
+    "none",
+    "-serial",
+    "file:/work/r7-pmic-aop-b1eed-01/runtime84-models001/serial.log",
+    "-no-reboot",
+    "-S",
+    "-qmp",
+    "unix:/work/r7-pmic-aop-b1eed-01/runtime84-models001/qmp.sock,server=on,wait=off",
+    "-kernel",
+    "/work/r7-rpmh-clock-psci-domain-cf805-01/artifacts/Image",
+    "-initrd",
+    "/work/fedora-r7-system-oomd-journal-cf805-01/initramfs-production-qualified.img",
+    "-dtb",
+    "/work/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+    "-append",
+    "console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait selinux=1 enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug",
+    "-drive",
+    "file=/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4,if=none,format=raw,id=stage2-root,snapshot=on",
+    "-device",
+    "ufs-lu,bus=ufs0,drive=stage2-root,lun=0",
+    "-d",
+    "guest_errors,unimp",
+    "-D",
+    "/work/r7-pmic-aop-b1eed-01/runtime84-models001/mmio.log",
+    "-global",
+    "qcom-pdc.reference-version=0x20000",
+    "-global",
+    "qcom-refgen.boot-disabled-reference=on",
+    "-global",
+    "qcom-gpu-cx-gdsc.boot-collapsed-reference=on",
+    "-global",
+    "qcom-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-gpucc.enabled-reference=on",
+    "-global",
+    "qcom-noc-qos.enabled-reference=on",
+    "-global",
+    "qcom-smmuv500.enabled-reference=on",
+    "-global",
+    "qcom-smmuv500.reference-hw-version=0x02000000",
+    "-global",
+    "qcom-tsens24xx.enabled-reference=on",
+    "-global",
+    "qcom-tsens24xx.reference-boot-enable-mask=0xffff",
+    "-global",
+    "qcom-tsens24xx.reference-temperature-millicelsius=25000",
+    "-global",
+    "qcom-cpufreq-hw-epss.enabled-reference=on",
+    "-global",
+    "qcom-cpufreq-hw-epss.reference-boot-perf-index=0",
+    "-global",
+    "qcom-sm8250-rpmh.reference-wait-mask-reserved=on",
+    "-global",
+    "qcom-mdss-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-video-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dispcc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-videocc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dsi-pll.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dp-pll.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-llcc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-rpm-stats-offset.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-ddr-stats-offset.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-geni-hs.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-qce-bam.enabled-reference=on",
+    "-global",
+    "qcom-spmi-pmic-arb.io-reference=on",
+    "-global",
+    "qcom-aop-qmp-reference.image-load-state-reference=on"
+  ],
+  "comparison": {
+    "added_global_options": [
+      "qcom-spmi-pmic-arb.io-reference=on",
+      "qcom-aop-qmp-reference.image-load-state-reference=on"
+    ],
+    "baseline": "r7-gpu-cx-parent-01",
+    "changed_inputs": [
+      "qemu"
+    ],
+    "command_delta_verified": true,
+    "physical_idle_acceptance": false,
+    "purpose": "observe actual PMIC driver probes and whether remoteproc advances past its AOP load-state request",
+    "same_bootargs": true,
+    "same_machine_options": true,
+    "same_other_five_input_bytes": true
+  },
+  "cont_issued": true,
+  "diagnostic_observation_completed": true,
+  "diagnostic_only": true,
+  "early_allocator_check_passed": true,
+  "early_boot_marker_sources": "serial plus captured printk text fragments",
+  "eight_cpus_observed": true,
+  "explicit_memblock_observed": false,
+  "files": {
+    "config": {
+      "bytes": 223490,
+      "path": "/work/r7-rpmh-clock-psci-domain-cf805-01/artifacts/kernel.config",
+      "sha256": "cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f"
+    },
+    "dtb": {
+      "bytes": 126965,
+      "path": "/work/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+    },
+    "initrd": {
+      "bytes": 32536094,
+      "path": "/work/fedora-r7-system-oomd-journal-cf805-01/initramfs-production-qualified.img",
+      "sha256": "897222f21a9d513631d0ef7348ad4b4a16f91d932daf3c7de9418e5df6a333d9"
+    },
+    "kernel": {
+      "bytes": 41103368,
+      "path": "/work/r7-rpmh-clock-psci-domain-cf805-01/artifacts/Image",
+      "sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965"
+    },
+    "qemu": {
+      "bytes": 67151064,
+      "path": "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+      "sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5"
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "path": "/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4",
+      "sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21"
+    }
+  },
+  "finished_utc": "2026-11-29T07:15:23.608309+00:00",
+  "generic_virt_acceptance_inherited": false,
+  "gpu_after": {
+    "captured_utc": "2026-11-29T07:15:15.020158+00:00",
+    "errors": {},
+    "guest_paused": true,
+    "label": "final-paused",
+    "properties": {
+      "/machine/gpu-cx-gdsc": {
+        "control": 2629633,
+        "control-known": true,
+        "external-known": true,
+        "external-vote": false,
+        "parent-known": true,
+        "parent-on": true,
+        "power-on": false,
+        "state": "off",
+        "state-known": true,
+        "transition-deadline-ns": -1,
+        "transition-pending": false
+      },
+      "/machine/rpmh": {
+        "res.cx.lvl.address": 253968,
+        "res.cx.lvl.enabled": 1,
+        "res.cx.lvl.present": 1,
+        "res.cx.lvl.value": 11
+      }
+    },
+    "read_only_qom": true
+  },
+  "gpu_before": {
+    "captured_utc": "2026-11-29T07:09:14.890926+00:00",
+    "errors": {},
+    "guest_paused": true,
+    "label": "initial-paused",
+    "properties": {
+      "/machine/gpu-cx-gdsc": {
+        "control": 1,
+        "control-known": true,
+        "external-known": true,
+        "external-vote": false,
+        "parent-known": true,
+        "parent-on": false,
+        "power-on": false,
+        "state": "pending-off",
+        "state-known": false,
+        "transition-deadline-ns": 1000,
+        "transition-pending": true
+      },
+      "/machine/rpmh": {
+        "res.cx.lvl.address": 253968,
+        "res.cx.lvl.enabled": 0,
+        "res.cx.lvl.present": 1,
+        "res.cx.lvl.value": 0
+      }
+    },
+    "read_only_qom": true
+  },
+  "guest_panic_observed": false,
+  "i2c_fault_address_translations": [],
+  "image_layout": {
+    "header": {
+      "efi_entry_verified": false,
+      "endianness": "little",
+      "flags": 10,
+      "image_size": 58589184,
+      "page_size": 4096,
+      "pe_header_offset": 0,
+      "placement_anywhere_in_48bit_range": true,
+      "stored_bytes": 41103368,
+      "text_offset": 0
+    },
+    "pool_bytes": 16834560,
+    "pool_in_permanent_bss": true,
+    "symbols": {
+      "__bss_start": "0xffff800082733008",
+      "__bss_stop": "0xffff8000837c37a0",
+      "__init_begin": "0xffff800082360000",
+      "__init_end": "0xffff8000824e0000",
+      "_end": "0xffff8000837e0000",
+      "_text": "0xffff800080000000",
+      "rodata_full": "0xffff800081c8b000",
+      "tb371fc_early_pgtable_pool": "0xffff80008273b000",
+      "tb371fc_early_pgtable_pool_used": "0xffff80008273a004"
+    }
+  },
+  "last_serial_lines": [
+    "[\u001b[0;32m  OK  \u001b[0m] Started \u001b[0;1;39mNetworkManager-dispatcher.\u2026\u001b[0m Manager Script Dispatcher Service.",
+    "",
+    "[   64.903442] audit: type=1130 audit(1792195253.847:47): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager-dispatcher comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[\u001b[0;32m  OK  \u001b[0m] Finished \u001b[0;1;39msystemd-user-sessions.service\u001b[0m - Permit User Sessions.",
+    "",
+    "[   65.149165] audit: type=1130 audit(1792195254.095:48): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-user-sessions comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[\u001b[0;32m  OK  \u001b[0m] Started \u001b[0;1;39mserial-getty@ttyMSM0.service\u001b[0m - Serial Getty on ttyMSM0.",
+    "",
+    "[\u001b[0;32m  OK  \u001b[0m] Reached target \u001b[0;1;39mgetty.target\u001b[0m - Login Prompts.",
+    "",
+    "[\u001b[0;32m  OK  \u001b[0m] Reached target \u001b[0;1;39mmulti-user.target\u001b[0m - Multi-User System.",
+    "",
+    "[\u001b[0;32m  OK  \u001b[0m] Reached target \u001b[0;1;39mgraphical.target\u001b[0m - Graphical Interface.",
+    "",
+    "[\u001b[0;32m  OK  \u001b[0m] Finished \u001b[0;1;39mNetworkManager-wait-onlin\u2026vice\u001b[0m - Network Manager Wait Online.",
+    "",
+    "[\u001b[0;32m  OK  \u001b[0m] Reached target \u001b[0;1;39mnetwork-online.target\u001b[0m - Network is Online.",
+    "",
+    "\u001b[!p\u001b]104\u001b\\\u001b[0m\u001b[?7h\u001b[1G\u001b[0J\u001b7\u001b[32766;32766H\u001b[6n\u001b8\u001b[!p\u001b]104\u001b\\\u001b[0m\u001b[?7h\u001b[1G\u001b[0J\u001b7\u001b[32766;32766H\u001b[6n\u001b8\u001b]3008;start=36319a84486b4289bb5a64166e813f37;user=root;hostname=tb371fc-research7-vm;machineid=6da4798048844f0787c7a952c90f010b;bootid=b1497720f1c04f1194b7573d155b1fc2;pid=423;pidfdid=723;comm=(agetty);servicename=serial-getty@ttyMSM0.service;invocationid=b089ddd096e448bcbae9495e8042cda3;type=service\u001b\\\u001bP+q6E616D65\u001b\\",
+    "",
+    "Fedora Linux 45 (Container Image)",
+    "Kernel 6.12.114-tb371fc-research7-rpmh-clock on aarch64 (ttyMSM0)",
+    "",
+    "tb371fc-research7-vm login: [   72.920943] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[   72.921666] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[   72.922153] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[   74.921211] kauditd_printk_skb: 2 callbacks suppressed",
+    "[   74.921272] audit: type=1131 audit(1792195263.867:51): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager-dispatcher comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[   94.172562] audit: type=1131 audit(1792195283.115:52): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-hostnamed comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[   94.425506] audit: type=1334 audit(1792195283.371:53): prog-id=61 op=UNLOAD",
+    "[  105.689164] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[  105.689780] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[  105.690266] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[  154.842907] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[  154.846200] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[  154.846569] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[  228.573523] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[  228.573777] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[  228.581096] thermal thermal_zone0: Unable to get temperature, disabling!",
+    "[  228.731798] thermal thermal_zone2: Unable to get temperature, disabling!",
+    "[  228.733671] thermal thermal_zone2: Disabled thermal zone with critical trip point",
+    "[  228.734230] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[  228.734613] thermal thermal_zone1: Unable to get temperature, disabling!",
+    "[  228.734982] thermal thermal_zone1: Disabled thermal zone with critical trip point",
+    "[  228.735468] thermal thermal_zone0: Disabled thermal zone with critical trip point"
+  ],
+  "layout": {
+    "complete_loaded_payloads_verified": true,
+    "cpu_count": 8,
+    "final_dtb": {
+      "bytes": 273930,
+      "sha256": "28ec3a0be4a6f37d3429ff85ee2d117c232102a64979ac9341f652b4f4022ec6"
+    },
+    "header": {
+      "efi_entry_verified": false,
+      "endianness": "little",
+      "flags": 10,
+      "image_size": 58589184,
+      "page_size": 4096,
+      "pe_header_offset": 0,
+      "placement_anywhere_in_48bit_range": true,
+      "stored_bytes": 41103368,
+      "text_offset": 0
+    },
+    "hyp_timer_configuration": {
+      "checked_while_paused": true,
+      "configured_intid": 26,
+      "observed_ppi": 10,
+      "property": "hyp-timer-ppi",
+      "qom_path": "/machine",
+      "requested_ppi": 10,
+      "scope": "machine property readback only"
+    },
+    "input_dtb": {
+      "bytes": 126965,
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+    },
+    "loaded_initrd": {
+      "bytes": 32536094,
+      "sha256": "897222f21a9d513631d0ef7348ad4b4a16f91d932daf3c7de9418e5df6a333d9"
+    },
+    "loaded_kernel": {
+      "bytes": 41103368,
+      "sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965"
+    },
+    "memory_bytes_read": 76145712,
+    "observed": {
+      "bootargs": "console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait selinux=1 enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug",
+      "dtb_address": 2852126720,
+      "initramfs_address": 2818572288,
+      "kernel_address": 2686451712,
+      "loader_reserved": [
+        {
+          "size": 2097152,
+          "start": 2156920832
+        },
+        {
+          "size": 40,
+          "start": 2684354560
+        }
+      ],
+      "ram": [
+        {
+          "size": 1001390080,
+          "start": 2147483648
+        },
+        {
+          "size": 7516192768,
+          "start": 3221225472
+        }
+      ]
+    },
+    "paused_status": {
+      "running": false,
+      "status": "prelaunch"
+    },
+    "reference_firmware": {
+      "aop_firmware_executed": false,
+      "complete_regions_verified": true,
+      "expectation_source_commit": "6287cd9a41e5114de6cf3a4ac38b0fd85872ee06",
+      "measured_regions": {
+        "aop-msgram": {
+          "bytes": 4096,
+          "sha256": "7710db6e1ce6a491cfcc437385464af84fa2bcf272c65575171d88f7dd4fa2a4",
+          "start": 204472320
+        },
+        "command-db": {
+          "bytes": 131072,
+          "sha256": "416efcf69817cc7b0465a33724bace31e576040b3ec775e0a184a2d051f8c6f8",
+          "start": 2156265472
+        },
+        "smem": {
+          "bytes": 2097152,
+          "sha256": "ffb04af24ae4463ce841fee8f340ae0b1da5c7c72d102784a8689bc1cd904a3d",
+          "start": 2156920832
+        }
+      },
+      "memory_bytes_read": 2232320,
+      "owner_native_linux_passes_added": 0,
+      "physical_boot_verified": false,
+      "physical_firmware_verified": false,
+      "profile": "linux-reference-v1",
+      "remote_firmware_services_verified": false,
+      "schema": "tb371fc-linux-reference-firmware-v1",
+      "smem_memreserve_added": true,
+      "smem_rom": {
+        "memory": "ram",
+        "name": "tb371fc.smem-reference-empty",
+        "size": 2097152,
+        "start": 2156920832
+      },
+      "status": "paused_reference_bytes_verified",
+      "synthetic_firmware": true,
+      "userspace_verified": false
+    },
+    "rom_entries": [
+      {
+        "memory": "ram",
+        "name": "tb371fc.smem-reference-empty",
+        "size": 2097152,
+        "start": 2156920832
+      },
+      {
+        "memory": "ram",
+        "name": "bootloader",
+        "size": 40,
+        "start": 2684354560
+      },
+      {
+        "memory": "ram",
+        "name": "/work/r7-rpmh-clock-psci-domain-cf805-01/artifacts/Image",
+        "size": 41103368,
+        "start": 2686451712
+      },
+      {
+        "memory": "ram",
+        "name": "/work/fedora-r7-system-oomd-journal-cf805-01/initramfs-production-qualified.img",
+        "size": 32536094,
+        "start": 2818572288
+      },
+      {
+        "memory": "ram",
+        "name": "dtb",
+        "size": 273930,
+        "start": 2852126720
+      }
+    ],
+    "validation": {
+      "actual_payload_bytes_verified_by_this_function": false,
+      "arm64_header": {
+        "efi_entry_verified": false,
+        "endianness": "little",
+        "flags": 10,
+        "image_size": 58589184,
+        "page_size": 4096,
+        "pe_header_offset": 0,
+        "placement_anywhere_in_48bit_range": true,
+        "stored_bytes": 41103368,
+        "text_offset": 0
+      },
+      "command_line": {
+        "built_in_fallback": "\"cgroup_disable=pressure\"",
+        "fallback_overridden": true,
+        "final_bootargs": "console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait selinux=1 enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug",
+        "kernel_cmdline_mode": "from_bootloader",
+        "module_enforcement_runtime_verified": false,
+        "module_signature_force_configured": false,
+        "required_argument": "module.sig_enforce=1"
+      },
+      "dtb_fixups": {
+        "final_memory_nodes": [
+          "/memory@80000000"
+        ],
+        "input_memory_nodes": [
+          "/memory@80000000"
+        ],
+        "memreserve_additions": [
+          {
+            "size": 2097152,
+            "start": 2156920832
+          }
+        ],
+        "property_changes": [
+          {
+            "after": {
+              "bytes": 223,
+              "sha256": "3a711b030dd611ef454aa7c6d0511571aa9da4f4cbb4b71ba1f9f871b3144df5"
+            },
+            "before": {
+              "bytes": 57,
+              "sha256": "0d6a4f3c58d473425b42e6484aa6b4e14ed10c6a6e28e1fe16a86f2a72ad6eb5"
+            },
+            "path": "/chosen",
+            "property": "bootargs"
+          },
+          {
+            "after": {
+              "bytes": 8,
+              "sha256": "7ff44ed8fd9ddb2ca2513aa17fb8bf7153e8729d5a456fc32d9b098f10a1b73e"
+            },
+            "before": null,
+            "path": "/chosen",
+            "property": "linux,initrd-end"
+          },
+          {
+            "after": {
+              "bytes": 8,
+              "sha256": "0506814d16037895a3e9f6753c09606a09cc790543e726872f6bad4dacd75c8b"
+            },
+            "before": null,
+            "path": "/chosen",
+            "property": "linux,initrd-start"
+          },
+          {
+            "after": {
+              "bytes": 35,
+              "sha256": "0f8dca7fec79cba3c8a07fc28f25044be70b0684110681d80e66ca191f1112d2"
+            },
+            "before": {
+              "bytes": 13,
+              "sha256": "5f806182e6a09b1ad7e6bb8447007a1425dcbe25deacb8aae87f14ea0713eb0d"
+            },
+            "path": "/psci",
+            "property": "compatible"
+          },
+          {
+            "after": {
+              "bytes": 4,
+              "sha256": "3f72deff5272d1841ee5fc01cb2bec6f4ecf94a06d743d13869c247a6be9974b"
+            },
+            "before": null,
+            "path": "/psci",
+            "property": "cpu_off"
+          },
+          {
+            "after": {
+              "bytes": 4,
+              "sha256": "ae8d970a3613ebd6b39679e388cefd312a7f8b894de67d993f72a6cb03431278"
+            },
+            "before": null,
+            "path": "/psci",
+            "property": "cpu_on"
+          },
+          {
+            "after": {
+              "bytes": 4,
+              "sha256": "f251cdd24610f6f7f46fec8a7dd25e3e28467be842767c00976fa6b62ed94ad5"
+            },
+            "before": null,
+            "path": "/psci",
+            "property": "cpu_suspend"
+          },
+          {
+            "after": {
+              "bytes": 4,
+              "sha256": "c4618faa433637e2e8f5aa9118afe1e528acc07b5ec9efe352bb0fe03fe5dab0"
+            },
+            "before": null,
+            "path": "/psci",
+            "property": "migrate"
+          },
+          {
+            "after": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "before": null,
+            "path": "/reserved-memory/firmware-hole@bbb00000",
+            "property": "no-map"
+          },
+          {
+            "after": {
+              "bytes": 16,
+              "sha256": "96c0517bdf35e0d2057bd30d2d6e2ab70158731644dc6a971d53274378081d06"
+            },
+            "before": null,
+            "path": "/reserved-memory/firmware-hole@bbb00000",
+            "property": "reg"
+          }
+        ],
+        "psci_preservation": {
+          "descendant_count": 9,
+          "descendant_paths": [
+            "/psci/power-domain-cpu-cluster0",
+            "/psci/power-domain-cpu0",
+            "/psci/power-domain-cpu1",
+            "/psci/power-domain-cpu2",
+            "/psci/power-domain-cpu3",
+            "/psci/power-domain-cpu4",
+            "/psci/power-domain-cpu5",
+            "/psci/power-domain-cpu6",
+            "/psci/power-domain-cpu7"
+          ],
+          "descendant_properties_unchanged": true,
+          "unrelated_properties": []
+        }
+      },
+      "final_dtb": {
+        "bytes": 273930,
+        "sha256": "28ec3a0be4a6f37d3429ff85ee2d117c232102a64979ac9341f652b4f4022ec6"
+      },
+      "image": {
+        "bytes": 41103368,
+        "sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965"
+      },
+      "initrd": {
+        "bytes": 32536094,
+        "sha256": "897222f21a9d513631d0ef7348ad4b4a16f91d932daf3c7de9418e5df6a333d9"
+      },
+      "input_dtb": {
+        "bytes": 126965,
+        "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+      },
+      "kernel_config": {
+        "bytes": 223490,
+        "sha256": "cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f"
+      },
+      "kind": "tb371fc-paused-second-stage-layout",
+      "layout": {
+        "image_base": 2686451712,
+        "kernel_effective_bytes": 58589184,
+        "kernel_initramfs_window": {
+          "size": 1073741824,
+          "start": 2147483648
+        },
+        "kernel_stored_bytes": 41103368,
+        "payloads": [
+          {
+            "name": "kernel-effective",
+            "size": 58589184,
+            "start": 2686451712
+          },
+          {
+            "name": "dtb",
+            "size": 273930,
+            "start": 2852126720
+          },
+          {
+            "name": "initramfs",
+            "size": 32536094,
+            "start": 2818572288
+          }
+        ],
+        "physical_boot_verified": false,
+        "scope": "offline arithmetic against the supplied memory map",
+        "status": "planned_layout_valid",
+        "unverified": [
+          "supplied_ram_and_reservation_map_matches_board",
+          "dtb_2m_mapping_attributes",
+          "actual_loader_placement",
+          "cpu_cache_and_mmu_entry_state",
+          "dma_quiescence"
+        ]
+      },
+      "loader_reserved": [
+        {
+          "size": 2097152,
+          "start": 2156920832
+        },
+        {
+          "size": 40,
+          "start": 2684354560
+        }
+      ],
+      "model_ram": [
+        {
+          "size": 1001390080,
+          "start": 2147483648
+        },
+        {
+          "size": 7516192768,
+          "start": 3221225472
+        }
+      ],
+      "native_boot_attempted": false,
+      "native_boot_readiness": {
+        "requirements": [
+          "physical RAM ownership is unverified",
+          "firmware and loader lifetime are unverified",
+          "DMA quiescence is unverified",
+          "native entry and recovery are unverified",
+          "board-model simulation is not owner-native hardware acceptance"
+        ],
+        "status": "blocked"
+      },
+      "owner_native_linux_passes_added": 0,
+      "physical_boot_verified": false,
+      "reserved_union": [
+        {
+          "size": 6291456,
+          "start": 2147483648
+        },
+        {
+          "size": 1572864,
+          "start": 2154823680
+        },
+        {
+          "size": 89128960,
+          "start": 2156920832
+        },
+        {
+          "size": 6406144,
+          "start": 2250244096
+        },
+        {
+          "size": 163577856,
+          "start": 2257584128
+        },
+        {
+          "size": 36700160,
+          "start": 2617245696
+        },
+        {
+          "size": 40,
+          "start": 2684354560
+        },
+        {
+          "size": 72351744,
+          "start": 3148873728
+        }
+      ],
+      "schema_version": 1,
+      "scope": "paused model layout; no guest execution verdict",
+      "status": "simulated_layout_valid",
+      "unresolved_reservations": []
+    }
+  },
+  "limit": 4110,
+  "llcc_after": {
+    "early_timeout_causality_proven": false,
+    "errors": {},
+    "guest_paused": true,
+    "optional_diagnostic": true,
+    "path": "/machine/llcc",
+    "properties": {
+      "reg.01000": 2,
+      "reg.0d000": 2,
+      "reg.1f000": 2,
+      "reg.21008": 268369920,
+      "reg.2100c": 805306392,
+      "reg.21068": 268369920,
+      "reg.2106c": 268435480,
+      "reg.210f8": 268369920,
+      "reg.210fc": 67108888,
+      "reg.21f00": 0,
+      "reg.21f04": 1371772934,
+      "reg.21f20": 0,
+      "slice1.active": true,
+      "slice1.captured-attr0": 0,
+      "slice1.captured-attr1": 0,
+      "slice1.captured-flags": 0,
+      "slice1.deadline-ns": -1,
+      "slice1.phase": 0,
+      "slice1.recipe-valid": true,
+      "slice1.status": 1,
+      "slice13.active": true,
+      "slice13.captured-attr0": 0,
+      "slice13.captured-attr1": 0,
+      "slice13.captured-flags": 0,
+      "slice13.deadline-ns": -1,
+      "slice13.phase": 0,
+      "slice13.recipe-valid": true,
+      "slice13.status": 1,
+      "slice31.active": true,
+      "slice31.captured-attr0": 0,
+      "slice31.captured-attr1": 0,
+      "slice31.captured-flags": 0,
+      "slice31.deadline-ns": -1,
+      "slice31.phase": 0,
+      "slice31.recipe-valid": true,
+      "slice31.status": 1,
+      "written.01000": false,
+      "written.0d000": false,
+      "written.1f000": false,
+      "written.21008": true,
+      "written.2100c": true,
+      "written.21068": true,
+      "written.2106c": true,
+      "written.210f8": true,
+      "written.210fc": true,
+      "written.21f00": false,
+      "written.21f04": true,
+      "written.21f20": false
+    },
+    "read_only": true
+  },
+  "npu_reference_readback": {
+    "enabled-reference": false,
+    "unknown-feedback-pending": false
+  },
+  "observability_policy": "Early GENI debug console and keep_bootcon removed after an observed gated-MMIO panic. Normal tty0/ttyMSM0 and bounded RAM printk capture remain; systemd uses its normal logging target. Model-only DT still enables serial@a90000 and serial0 alias, preserving providers. No physical UART or display claim.",
+  "observation_limits": {
+    "per_log_bytes": 33554432,
+    "wall_seconds": 360
+  },
+  "panic_observation_complete": true,
+  "panic_policy": "panic=0 only holds a faulted guest for observation",
+  "physical_hardware_tested": false,
+  "pool_exhaustion_observed": false,
+  "printk_capture": {
+    "bytes": 1048576,
+    "fragment_order": "physical ring-buffer order, not a reconstructed chronological transcript",
+    "optional_diagnostic": true,
+    "passed": true,
+    "physical_address": "0x277d00000",
+    "sha256": "611496fd1cde3db4cca2a0d74ea1b69b49b2a324b4696293773fc97c3ed91942",
+    "translation": "48-bit linear map with captured memstart_addr",
+    "virtual_pointer": "0xffff0001f7d00000"
+  },
+  "printk_panic_observed": false,
+  "psci_reference_readback": true,
+  "qemu_candidate": {
+    "base_commit": "6af27223cc5c7b2d5595c443702405bf2d26bff9",
+    "binary_bytes": 67151064,
+    "binary_path": "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+    "binary_sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5",
+    "kind": "local-qemu-candidate",
+    "public_ci_binary": false,
+    "qualification": {
+      "actual_suite_results": [
+        {
+          "groups": 11,
+          "path": "qualification003/pmic/result.json",
+          "sha256": "38e7a5765bcef9927fad9560b01e0550857a36d00fd75f73b726fccc81179c5b"
+        },
+        {
+          "groups": 13,
+          "path": "attempt002/t/aop-image/result.json",
+          "sha256": "ed09a84ec55be2749cf71caf5e91e3c8f72ff1ca345add8fa79a5c960852dae0"
+        },
+        {
+          "groups": 30,
+          "path": "attempt002/t/aop-old/result.json",
+          "sha256": "18a7c73a637f915b8543b5077e40404aa731870c71f9c9ba765960528919465d"
+        },
+        {
+          "groups": 26,
+          "path": "attempt002/t/spmi-old/result.json",
+          "sha256": "cda997654b9ffa8230f69ce7a8d18440ec9e5aa48ef083da8a5f1f481fea5ed1"
+        }
+      ],
+      "binary_unchanged": true,
+      "groups": 80,
+      "passed": true,
+      "receipt_original": "/work/qemu-pmic-aop-b1eed-01/qualification003/result.json",
+      "receipt_sha256": "b9978792a918ac56fa4db8610b61ad5e50cb231d3da8fee0273b3e40e6e3838f",
+      "source_model_files_changed_after_compilation": false
+    },
+    "source_commit": "fa91c24b84947179a114abc7921f969011fe90bd",
+    "source_tree": "b4507932aff69027c1323ae9e49660f3632ddd7c",
+    "test_source_commit": "1fa7d8f86a3da9ec1dfd87e8097d9899e25d3fbb",
+    "test_source_tree": "37a36f6e4c3a868c34432c954581ab50acd86ae2"
+  },
+  "qemu_candidate_receipt_sha256": "d9d7e8237019822cd77f7e0c4ff5f27ccf72726e5f641109fa03dbc4ebc04c41",
+  "qemu_ci_qualification_passed": false,
+  "qemu_code_commit": "fa91c24b84947179a114abc7921f969011fe90bd",
+  "qemu_diagnostic_boundary": {
+    "fresh_boot_only": true,
+    "migration_exercised": false,
+    "npu_reference_enabled": false,
+    "public_ci_binary": false,
+    "reason": "fresh candidate from baseline 6af plus PMIC I/O and AOP load-state changes; exact native inputs are unchanged"
+  },
+  "qemu_local_component_qualification": {
+    "actual_suite_results": [
+      {
+        "groups": 11,
+        "path": "qualification003/pmic/result.json",
+        "sha256": "38e7a5765bcef9927fad9560b01e0550857a36d00fd75f73b726fccc81179c5b"
+      },
+      {
+        "groups": 13,
+        "path": "attempt002/t/aop-image/result.json",
+        "sha256": "ed09a84ec55be2749cf71caf5e91e3c8f72ff1ca345add8fa79a5c960852dae0"
+      },
+      {
+        "groups": 30,
+        "path": "attempt002/t/aop-old/result.json",
+        "sha256": "18a7c73a637f915b8543b5077e40404aa731870c71f9c9ba765960528919465d"
+      },
+      {
+        "groups": 26,
+        "path": "attempt002/t/spmi-old/result.json",
+        "sha256": "cda997654b9ffa8230f69ce7a8d18440ec9e5aa48ef083da8a5f1f481fea5ed1"
+      }
+    ],
+    "binary_unchanged": true,
+    "groups": 80,
+    "passed": true,
+    "receipt_original": "/work/qemu-pmic-aop-b1eed-01/qualification003/result.json",
+    "receipt_sha256": "b9978792a918ac56fa4db8610b61ad5e50cb231d3da8fee0273b3e40e6e3838f",
+    "source_model_files_changed_after_compilation": false
+  },
+  "qemu_source_tree": "b4507932aff69027c1323ae9e49660f3632ddd7c",
+  "reference_globals": [
+    "qcom-pdc.reference-version=0x20000",
+    "qcom-refgen.boot-disabled-reference=on",
+    "qcom-gpu-cx-gdsc.boot-collapsed-reference=on",
+    "qcom-gdsc.enabled-reference=on",
+    "qcom-sm8250-gpucc.enabled-reference=on",
+    "qcom-noc-qos.enabled-reference=on",
+    "qcom-smmuv500.enabled-reference=on",
+    "qcom-smmuv500.reference-hw-version=0x02000000",
+    "qcom-tsens24xx.enabled-reference=on",
+    "qcom-tsens24xx.reference-boot-enable-mask=0xffff",
+    "qcom-tsens24xx.reference-temperature-millicelsius=25000",
+    "qcom-cpufreq-hw-epss.enabled-reference=on",
+    "qcom-cpufreq-hw-epss.reference-boot-perf-index=0",
+    "qcom-sm8250-rpmh.reference-wait-mask-reserved=on",
+    "qcom-mdss-gdsc.enabled-reference=on",
+    "qcom-video-gdsc.enabled-reference=on",
+    "qcom-sm8250-dispcc.enabled-reference=on",
+    "qcom-sm8250-videocc.enabled-reference=on",
+    "qcom-sm8250-dsi-pll.enabled-reference=on",
+    "qcom-sm8250-dp-pll.enabled-reference=on",
+    "qcom-sm8250-llcc.enabled-reference=on",
+    "qcom-sm8250-rpm-stats-offset.enabled-reference=on",
+    "qcom-sm8250-ddr-stats-offset.enabled-reference=on",
+    "qcom-sm8250-geni-hs.enabled-reference=on",
+    "qcom-sm8250-qce-bam.enabled-reference=on",
+    "qcom-spmi-pmic-arb.io-reference=on",
+    "qcom-aop-qmp-reference.image-load-state-reference=on"
+  ],
+  "reference_policy": "Existing digital opt-in models only. PDC 2.0, SMMUv500 2.0, TSENS 25 C/all enabled and EPSS perf index 0 are synthetic. Camera/NPU/SPSS/devfreq profiles stay at defaults. DT selection is device presence, not proof of a compatible hardware recipe.",
+  "reference_values_are_physical_observations": false,
+  "registers": "\r\nCPU#0\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff8000824e3b88 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017d976000 X13=ffff8000824fb400\r\nX14=00000000ffffffff X15=00000000ffffffff X16=0000000000000001\r\nX17=071c71c71c71c71c X18=000000007fffffff X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=0000005276169fe6 X24=ffff00008169a900 X25=ffff00008169a898\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff8000824e3bb0 X30=ffff800080e505c8  SP=ffff8000824e3b70\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=0139c14522d359f6:ddad3762f68f7a74 Q01=00000000000003b8:0000aaaaf1aa82b0\r\nQ02=0073656974726570:6f72502e73754244 Q03=69747265706f7250:0000001100730103\r\nQ04=6f72502e73754244:2e706f746b736564 Q05=0000001100730103:0073656974726570\r\nQ06=79732f646d657473:79732f62696c2f72 Q07=0707070707070707:0707070707070707\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=74e66960c26c4361:afbd12bf71eff90c\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=318bc6e7099c406a:1230fd80ebde6b23 Q23=203e38280e8ef114:ed9d97169287b457\r\nQ24=0000000000000000:fffffffe7fffffff Q25=0000000000000000:0000000000000000\r\nQ26=000000000af79df9:000000006ad2ba91 Q27=000000000af79df9:000000006ad2ba91\r\nQ28=000000000598df24:00065dfdfb37ac3a Q29=0000000003bda8ad:00065dfdf95c75c1\r\nQ30=1133d74635c353e8:c2bb3d62e8996d60 Q31=ffffff8000000000:0000ffffdb837340\r\n\r\nCPU#1\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff8000838ebb98 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017d995000 X13=ffff0000808311c0\r\nX14=0000000000000010 X15=0000000000000010 X16=0000000000000001\r\nX17=071c71c71c71c71c X18=0000000000000000 X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=000000527610ab72 X24=ffff000081698900 X25=ffff000081698898\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff8000838ebbc0 X30=ffff800080e505c8  SP=ffff8000838ebb80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=ffffffffffffffff:ffffffffffffffff Q01=0000000000000051:0065636976726573\r\nQ02=0000330000000000:0000000000000033 Q03=ffffffffffffff00:ff00000000000000\r\nQ04=0000000000000000:fffffff0f0000000 Q05=0000000000000000:0030000000000003\r\nQ06=0000000000000000:0000000000000000 Q07=0707070707070707:0707070707070707\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=8b2bbe2f23a3c822:302ceefd1874e5f2\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:0000000000000000\r\nQ24=0000000000000000:0000000000004003 Q25=0000000000000000:000000796669746f\r\nQ26=6e2f646d65747379:732f6e75722f0001 Q27=0000000000000000:0000000000000000\r\nQ28=0000000000000000:0000000000000000 Q29=0000000000000000:0000000000000000\r\nQ30=ebba8ce148e19788:d7982ed4a0a015aa Q31=00000000298ebf88:0000000000000162\r\n\r\nCPU#2\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff8000838f3b98 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017d9b4000 X13=ffff000080834700\r\nX14=0000000000000010 X15=0000000000000008 X16=0000000000000000\r\nX17=071c71c71c71c71c X18=000000000000afc7 X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=00000052705960fc X24=ffff000081698100 X25=ffff000081698098\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff8000838f3bc0 X30=ffff800080e505c8  SP=ffff8000838f3b80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=0000000000000000:0000000000000000 Q01=ffffff0000000000:ffff000000000000\r\nQ02=0000000000000000:fff00000ff000000 Q03=0000000000000000:ffffffffffffff00\r\nQ04=0000000000000000:00000000fffffff0 Q05=0000000000000000:0000000000000000\r\nQ06=632f726567616e61:4d6b726f7774654e Q07=6d2d696669772d32:327b2f642e666e6f\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=6e32792489ad8f58:7ce84d985e4874ce\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:0000000000000000\r\nQ24=0000fffff49294d0:0000000000000000 Q25=0000000000000000:ffffff80ffffffe8\r\nQ26=0000fffff49294f0:0000fffff49294f0 Q27=ffffff80ffffffe8:0000fffff49294d0\r\nQ28=0000fffff4929550:dc69fcedf86fd000 Q29=0000000000000000:0000ffff9bb66268\r\nQ30=0010001000100010:0010001000100010 Q31=ffffff80ffffffe8:0000ffff99b025c0\r\n\r\nCPU#3\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff8000838fbb98 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017d9d3000 X13=ffff000080830000\r\nX14=00000000ffffffff X15=00000000ffffffff X16=0000000000000001\r\nX17=071c71c71c71c71c X18=000000000000afc7 X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=000000504178d397 X24=ffff00008169f900 X25=ffff00008169f898\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff8000838fbbc0 X30=ffff800080e505c8  SP=ffff8000838fbb80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=6b726f7772657375:2d646d6574737973 Q01=2e2e2e676e697469:6177203a6b726f77\r\nQ02=0000000000000000:00000000ffff0000 Q03=0000000000000000:0000000000000000\r\nQ04=3333333333333333:3333333333333333 Q05=0000000000000000:cccc000000000000\r\nQ06=7463656c65736874:756120657375202c Q07=0707070707070707:0707070707070707\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=ce6adc6691c87598:79708505b59a099d\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:404d800000000000\r\nQ24=0000000000000000:0000000000000000 Q25=0000000000000000:0000000000000000\r\nQ26=0000000000000000:000000006b039c59 Q27=0000000038fb6700:000000006b0ba6bc\r\nQ28=0000000000000000:0000000000000000 Q29=0000000000000000:0000000000000000\r\nQ30=ffffff80ffffffd8:0000ffffd0f03930 Q31=0000000000000000:fffffffffffffff7\r\n\r\nCPU#4\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800083a0bb98 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017d9f2000 X13=ffff000080832380\r\nX14=00000000ffffffff X15=00000000ffffffff X16=0000000000000001\r\nX17=071c71c71c71c71c X18=000000007fffffff X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=0000004bac6f5acf X24=ffff00008169c100 X25=ffff00008169c098\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff800083a0bbc0 X30=ffff800080e505c8  SP=ffff800083a0bb80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=0000000000000000:0000000000000000 Q01=ffffffffffffffff:ffffffffffffffff\r\nQ02=ffffffffffffffff:ffffffffffffffff Q03=ffffffffffffffff:ffffffffffffffff\r\nQ04=ffffffff00000001:ffffffffffffffff Q05=ffffffea00000001:ffffffeaffffffea\r\nQ06=01b3e0e2be584e8b:00000000002df598 Q07=47499e4281dbedba:00000000002df610\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=47d06425a6a32e26:27a95af25fbc5f5a\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:0000000000000000\r\nQ24=0000aaab1639ec40:0000000000000000 Q25=0000000000000000:0000000000000000\r\nQ26=0000000008d24cff:000000006ad2ba80 Q27=0000000008d24cff:000000006ad2ba80\r\nQ28=0000000000000000:0000000000001000 Q29=0000000000000000:0000000000000000\r\nQ30=0000000000000000:0000000000000000 Q31=0000000000000000:0000000000000000\r\n\r\nCPU#5\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800083a13b98 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017da11000 X13=ffff000080836a80\r\nX14=00000000ffffffff X15=0000000000004f58 X16=0000000000000001\r\nX17=071c71c71c71c71c X18=0000000000000000 X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=00000038606a7e92 X24=ffff000081699100 X25=ffff000081699098\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff800083a13bc0 X30=ffff800080e505c8  SP=ffff800083a13b80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=00656e696c66666f:2d6c616e72756f6a Q01=ff00000000000000:0000000000000000\r\nQ02=0000000000000000:f000000000000000 Q03=0000000000000000:ffffffffffffff00\r\nQ04=0000000000000000:00000000fffffff0 Q05=ffffffea00000001:ffffffeaffffffea\r\nQ06=01b3e0e2be584e8b:00000000002df598 Q07=47499e4281dbedba:00000000002df610\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=47d06425a6a32e26:27a95af25fbc5f5a\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:0000000000000000\r\nQ24=0000aaab1639ec40:0000000000000000 Q25=0000000000000000:0000000000000000\r\nQ26=0000000008d24cff:000000006ad2ba80 Q27=0000000008d24cff:000000006ad2ba80\r\nQ28=0000000000000000:0000000000001000 Q29=0000000000000000:0000000000000000\r\nQ30=ffffff80ffffffd8:0000ffff9e6ae790 Q31=0000ffff9e6ae7c0:0000ffff9e6ae7c0\r\n\r\nCPU#6\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800083a1bb98 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017da30000 X13=ffff0000808358c0\r\nX14=0000000000000010 X15=0000000000000010 X16=0000000000000001\r\nX17=071c71c71c71c71c X18=000000007fffffff X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=000000527615463c X24=ffff000081699900 X25=ffff000081699898\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff800083a1bbc0 X30=ffff800080e505c8  SP=ffff800083a1bb80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=6b726f7772657375:2d646d6574737973 Q01=2e2e2e676e697469:6177203a6b726f77\r\nQ02=0000000000000000:00000000ffff0000 Q03=0000000000000000:0000000000000000\r\nQ04=3333333333333333:3333333333333333 Q05=0000000000000000:cccc000000000000\r\nQ06=7463656c65736874:756120657375202c Q07=0707070707070707:0707070707070707\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=50e03ac4667ff194:22b8dd49c5856fc8\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:43197b6cfa130000\r\nQ24=0000000000000000:0000000000000000 Q25=0000000000000000:0000000000000000\r\nQ26=0000000000000000:000000006b039c59 Q27=0000000038fb6700:000000006b0ba6bc\r\nQ28=ffffffffffffffff:0000000000005112 Q29=ffffffffffffffff:ffffffffffffffff\r\nQ30=ffffff80ffffffd8:0000ffffebc3ee10 Q31=0000000000000000:fffffffffffffff7\r\n\r\nCPU#7\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800083a23b98 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017da4f000 X13=ffff000080833540\r\nX14=000000000000afc8 X15=00000000ffffffff X16=0000000000000001\r\nX17=071c71c71c71c71c X18=000000000000afc7 X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=000000510ba4a7d1 X24=ffff00008169d900 X25=ffff00008169d898\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff800083a23bc0 X30=ffff800080e505c8  SP=ffff800083a23b80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=0000000000000000:0000000000000000 Q01=657461636f6c6c61:0000000000000075\r\nQ02=0000ffffb4c5f440:0000ffffb4c5fa40 Q03=0000000000000000:ffffffffffffff00\r\nQ04=0000000000000000:00000000fffffff0 Q05=ffffffea00000001:0000000000000000\r\nQ06=7463656c65736874:756120657375202c Q07=737520796e41202e:64616574736e6920\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000000:0000000000000000 Q17=0000000000000000:0000000000000000\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:0000000000000000\r\nQ24=0000fffff16e7700:0000000000000000 Q25=0000fffff16e76d0:0000fffff16e7700\r\nQ26=0000fffff16e7620:ffffff80ffffffd8 Q27=0000fffff16e7700:0000fffff16e7700\r\nQ28=0000000000000000:0000000000001000 Q29=0000000000000000:0000000000000000\r\nQ30=ffffff80ffffffd8:0000ffffb4ace790 Q31=0000000000000000:0000000000000005\r\n",
+  "runtime": {
+    "rodata_full": {
+      "physical_address": "0xa1e8b000",
+      "value": 1
+    },
+    "tb371fc_early_pgtable_pool_used": {
+      "physical_address": "0xa293a004",
+      "value": 3912
+    }
+  },
+  "runtime_inputs_recheck": {
+    "config": {
+      "bytes": 223490,
+      "sha256": "cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f",
+      "unchanged": true
+    },
+    "dtb": {
+      "bytes": 126965,
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+      "unchanged": true
+    },
+    "initrd": {
+      "bytes": 32536094,
+      "sha256": "897222f21a9d513631d0ef7348ad4b4a16f91d932daf3c7de9418e5df6a333d9",
+      "unchanged": true
+    },
+    "kernel": {
+      "bytes": 41103368,
+      "sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965",
+      "unchanged": true
+    },
+    "qemu": {
+      "bytes": 67151064,
+      "sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5",
+      "unchanged": true
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21",
+      "unchanged": true
+    }
+  },
+  "runtime_inputs_unchanged": true,
+  "scope": "R7 native continuation from r7-gpu-cx-parent-01 with fixed 84-module kernel/config, DT, initrd and root bytes. The QEMU candidate adds opt-in PMIC digital GPIO/PON/thermal endpoints and AOP image load-state votes. Only the candidate binary and two explicit service options change. No PAS authentication, DSP execution, DSP ready event or physical hardware success is supplied by these models.",
+  "serial_panic_observed": false,
+  "service_observation_lines": [
+    "[    0.000000] Unknown kernel command line parameters \"selinux=1\", will be passed to user space.",
+    "[    0.204509] CPU features: detected: Speculative Store Bypassing Safe (SSBS)",
+    "[    1.170187] calling  spmi_init+0x0/0x48 @ 1",
+    "[    1.170320] initcall spmi_init+0x0/0x48 returned 0 after 0 usecs",
+    "[    1.171224] calling  thermal_init+0x0/0x138 @ 1",
+    "[    1.172324] thermal_sys: Registered thermal governor 'step_wise'",
+    "[    1.172554] thermal_sys: Registered thermal governor 'user_space'",
+    "[    1.173023] initcall thermal_init+0x0/0x138 returned 0 after 0 usecs",
+    "[    1.270967] /soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector",
+    "[    1.272350] /soc@0/geniqup@8c0000/i2c@894000/typec-mux@42: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector",
+    "[    1.287708] /soc@0/usb@a6f8800/usb@a600000: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector",
+    "[    1.306434] /soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@894000/typec-mux@42",
+    "[    1.307150] /soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c",
+    "[    1.307832] /soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@a6f8800/usb@a600000",
+    "[    1.327547] /soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector",
+    "[    1.328848] /soc@0/geniqup@8c0000/i2c@894000/typec-mux@42: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector",
+    "[    1.385994] /soc@0/usb@a6f8800/usb@a600000: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector",
+    "[    1.437129] /soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@894000/typec-mux@42",
+    "[    1.437945] /soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c",
+    "[    1.438721] /soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@a6f8800/usb@a600000",
+    "[    2.295318] calling  remoteproc_init+0x0/0x98 @ 1",
+    "[    2.295747] initcall remoteproc_init+0x0/0x98 returned 0 after 4000 usecs",
+    "[    2.297885] calling  devfreq_passive_init+0x0/0x38 @ 1",
+    "[    2.297973] initcall devfreq_passive_init+0x0/0x38 returned 0 after 0 usecs",
+    "[    2.921450] calling  qmp_combo_driver_init+0x0/0x40 @ 1",
+    "[    2.922948] initcall qmp_combo_driver_init+0x0/0x40 returned 0 after 1436 usecs",
+    "[    2.923041] calling  qmp_usbc_driver_init+0x0/0x40 @ 1",
+    "[    2.924098] initcall qmp_usbc_driver_init+0x0/0x40 returned 0 after 741 usecs",
+    "[    2.924198] calling  qmp_pcie_msm8996_driver_init+0x0/0x40 @ 1",
+    "[    2.924638] initcall qmp_pcie_msm8996_driver_init+0x0/0x40 returned 0 after 372 usecs",
+    "[    2.924742] calling  qmp_ufs_driver_init+0x0/0x40 @ 1",
+    "[    2.926749] initcall qmp_ufs_driver_init+0x0/0x40 returned 0 after 1929 usecs",
+    "[    2.926856] calling  qmp_usb_driver_init+0x0/0x40 @ 1",
+    "[    2.934238] initcall qmp_usb_driver_init+0x0/0x40 returned 0 after 7296 usecs",
+    "[    2.972478] calling  qmp_driver_init+0x0/0x40 @ 1",
+    "[    2.991333] initcall qmp_driver_init+0x0/0x40 returned 0 after 18748 usecs",
+    "[    2.994987] probe of smp2p-adsp returned 517 after 1753 usecs",
+    "[    2.995619] probe of smp2p-cdsp returned 517 after 544 usecs",
+    "[    2.996118] probe of smp2p-slpi returned 517 after 299 usecs",
+    "[    3.256407] calling  pmic_spmi_driver_init+0x0/0x40 @ 1",
+    "[    3.256857] initcall pmic_spmi_driver_init+0x0/0x40 returned 0 after 404 usecs",
+    "[    3.259419] calling  spmi_pmic_arb_driver_init+0x0/0x40 @ 1",
+    "[    3.261133] spmi_pmic_arb c440000.spmi: PMIC arbiter version v5 (0x50000000)",
+    "[    3.281754] probe of c440000.spmi:pmic@0:gpio@c000 returned 0 after 9459 usecs",
+    "[    3.285339] /soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@894000/typec-mux@42",
+    "[    3.286397] /soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c",
+    "[    3.287660] /soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@a6f8800/usb@a600000",
+    "[    3.295412] probe of c440000.spmi:pmic@2:gpio@c000 returned 0 after 5015 usecs",
+    "[    3.302967] probe of c440000.spmi:pmic@4:gpio@c000 returned 0 after 3383 usecs",
+    "[    3.308979] probe of c440000.spmi:pmic@a:gpio@c000 returned 0 after 2697 usecs",
+    "[    3.314586] probe of c440000.spmi returned 0 after 54730 usecs",
+    "[    3.314909] initcall spmi_pmic_arb_driver_init+0x0/0x40 returned 0 after 55437 usecs",
+    "[    3.455837] rtc-pm8xxx c440000.spmi:pmic@0:rtc@6000: registered as rtc0",
+    "[    3.457115] rtc-pm8xxx c440000.spmi:pmic@0:rtc@6000: setting system clock to 1970-01-01T00:00:00 UTC (0)",
+    "[    3.458176] probe of c440000.spmi:pmic@0:rtc@6000 returned 0 after 14469 usecs",
+    "[    3.466072] probe of c440000.spmi:pmic@0:pon@800 returned 0 after 3759 usecs",
+    "[    3.466502] probe of c440000.spmi:pmic@a:pon@800 returned 0 after 272 usecs",
+    "[    3.469500] probe of c440000.spmi:pmic@0:temp-alarm@2400 returned -517 after 53 usecs",
+    "[    3.469601] probe of c440000.spmi:pmic@2:temp-alarm@2400 returned -517 after 13 usecs",
+    "[    3.469722] probe of c440000.spmi:pmic@4:temp-alarm@2400 returned -517 after 54 usecs",
+    "[    3.517983] probe of c440000.spmi:pmic@0:adc@3100 returned 0 after 5106 usecs",
+    "[    3.521934] probe of c440000.spmi:pmic@2:adc@3100 returned 0 after 2022 usecs",
+    "[    3.524287] probe of c440000.spmi:pmic@4:adc@3100 returned 0 after 2195 usecs",
+    "[    3.843337] Loading compiled-in X.509 certificates",
+    "[    4.068172] /soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector",
+    "[    4.074627] /soc@0/geniqup@8c0000/i2c@894000/typec-mux@42: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector",
+    "[    4.147933] probe of smp2p-adsp returned 0 after 7762 usecs",
+    "[    4.151890] probe of smp2p-cdsp returned 0 after 3324 usecs",
+    "[    4.156586] probe of smp2p-slpi returned 0 after 4112 usecs",
+    "[    4.193034] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[    4.193327] thermal thermal_zone0: Temperature check failed (-22)",
+    "[    4.193715] probe of c440000.spmi:pmic@0:temp-alarm@2400 returned 0 after 23757 usecs",
+    "[    4.199051] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[    4.199163] thermal thermal_zone1: Temperature check failed (-22)",
+    "[    4.199428] probe of c440000.spmi:pmic@2:temp-alarm@2400 returned 0 after 5176 usecs",
+    "[    4.205755] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[    4.205898] thermal thermal_zone2: Temperature check failed (-22)",
+    "[    4.206153] probe of c440000.spmi:pmic@4:temp-alarm@2400 returned 0 after 5908 usecs",
+    "[    4.472197] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[    4.472475] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[    4.479264] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[    4.858457] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[    4.858694] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[    4.893014] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[    5.436251] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[    5.436546] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[    5.463882] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[    6.296587] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[    6.296944] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[    6.329696] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[    8.024530] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[    8.024951] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[    8.028186] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[   10.040439] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[   10.040677] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[   10.040818] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[   13.016754] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[   13.023370] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[   13.024014] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[   14.609631] qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to 17300000.remoteproc",
+    "[   14.610271] qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to 8300000.remoteproc",
+    "[   14.610353] qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to 5c00000.remoteproc",
+    "[   18.137549] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[   18.138107] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[   18.138196] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[   22.812728] calling  init_module+0x0/0xfd0 [pinctrl_sm8250_lpass_lpi] @ 171",
+    "[   22.818420] initcall init_module+0x0/0xfd0 [pinctrl_sm8250_lpass_lpi] returned 0 after 5421 usecs",
+    "[   23.711213] /soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c",
+    "[   23.733870] /soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector",
+    "[   23.825252] /soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@894000/typec-mux@42",
+    "[   23.827676] /soc@0/geniqup@8c0000/i2c@894000/typec-mux@42: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector",
+    "[   24.072646] /soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@a6f8800/usb@a600000",
+    "[   24.074099] /soc@0/usb@a6f8800/usb@a600000: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector",
+    "[   25.056942] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[   25.057338] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[   25.057537] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[   35.032268] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[   35.032928] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[   35.033386] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[   42.197259] systemd[1]: Started systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch.",
+    "[\u001b[0;32m  OK  \u001b[0m] Started \u001b[0;1;39msystemd-ask-password-conso\u2026\u001b[0mequests to Console Directory Watch.",
+    "[   42.202195] systemd[1]: Started systemd-ask-password-wall.path - Forward Password Requests to Wall Directory Watch.",
+    "[\u001b[0;32m  OK  \u001b[0m] Started \u001b[0;1;39msystemd-ask-password-wall.\u2026\u001b[0md Requests to Wall Directory Watch.",
+    "[   42.299609] systemd[1]: Listening on systemd-ask-password.socket - Query the User Interactively for a Password.",
+    "[\u001b[0;32m  OK  \u001b[0m] Listening on \u001b[0;1;39msystemd-ask-password.\u2026\u001b[0m User Interactively for a Password.",
+    "[   50.136400] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[   50.137140] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[   50.137570] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[   55.750259] calling  init_module+0x0/0xfd0 [qcom_q6v5_pas] @ 332",
+    "[   55.803528] remoteproc remoteproc0: slpi is available",
+    "[   55.840915] remoteproc remoteproc0: powering up slpi",
+    "[   55.842851] remoteproc remoteproc0: Booting fw image qcom/sm8250/lenovo/tb371fc/slpi.mbn, size 8380",
+    "[   55.873090] probe of 5c00000.remoteproc returned 0 after 117203 usecs",
+    "[   55.884405] qcom_q6v5_pas 5c00000.remoteproc: error -5 initializing firmware qcom/sm8250/lenovo/tb371fc/slpi.mbn",
+    "[   55.891447] remoteproc remoteproc0: can't start rproc slpi: -5",
+    "[   56.056953] remoteproc remoteproc1: cdsp is available",
+    "[   56.069357] remoteproc remoteproc1: powering up cdsp",
+    "[   56.072030] remoteproc remoteproc1: Booting fw image qcom/sm8250/lenovo/tb371fc/cdsp.mbn, size 7660",
+    "[   56.100743] qcom_q6v5_pas 8300000.remoteproc: error -5 initializing firmware qcom/sm8250/lenovo/tb371fc/cdsp.mbn",
+    "[   56.102014] probe of 8300000.remoteproc returned 0 after 226759 usecs",
+    "[   56.104575] remoteproc remoteproc1: can't start rproc cdsp: -5",
+    "[   56.219327] remoteproc remoteproc2: adsp is available",
+    "[   56.227531] calling  init_module+0x0/0xfd0 [snd_soc_lpass_va_macro] @ 326",
+    "[   56.234173] remoteproc remoteproc2: powering up adsp",
+    "[   56.236651] remoteproc remoteproc2: Booting fw image qcom/sm8250/lenovo/tb371fc/adsp.mbn, size 8220",
+    "[   56.248660] initcall init_module+0x0/0xfd0 [snd_soc_lpass_va_macro] returned 0 after 20137 usecs",
+    "[   56.254024] probe of 17300000.remoteproc returned 0 after 130431 usecs",
+    "[   56.267389] initcall init_module+0x0/0xfd0 [qcom_q6v5_pas] returned 0 after 38867 usecs",
+    "[   56.274716] qcom_q6v5_pas 17300000.remoteproc: error -5 initializing firmware qcom/sm8250/lenovo/tb371fc/adsp.mbn",
+    "[   56.278138] remoteproc remoteproc2: can't start rproc adsp: -5",
+    "[   59.134410] calling  init_module+0x0/0xfd0 [pm8941_pwrkey] @ 352",
+    "[   59.217245] input: pm8941_pwrkey as /devices/platform/soc@0/c440000.spmi/spmi-0/0-00/c440000.spmi:pmic@0:pon@800/c440000.spmi:pmic@0:pon@800:pwrkey/input/input1",
+    "[   59.222431] probe of c440000.spmi:pmic@0:pon@800:pwrkey returned 0 after 13859 usecs",
+    "[   59.309776] input: pm8941_resin as /devices/platform/soc@0/c440000.spmi/spmi-0/0-00/c440000.spmi:pmic@0:pon@800/c440000.spmi:pmic@0:pon@800:resin/input/input2",
+    "[   59.366014] probe of c440000.spmi:pmic@0:pon@800:resin returned 0 after 142805 usecs",
+    "[   59.367739] initcall init_module+0x0/0xfd0 [pm8941_pwrkey] returned 0 after 231230 usecs",
+    "tb371fc-research7-vm login: [   72.920943] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[   72.921666] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[   72.922153] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[  105.689164] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[  105.689780] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[  105.690266] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[  154.842907] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[  154.846200] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[  154.846569] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[  228.573523] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "[  228.573777] qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "[  228.581096] thermal thermal_zone0: Unable to get temperature, disabling!",
+    "[  228.731798] thermal thermal_zone2: Unable to get temperature, disabling!",
+    "[  228.733671] thermal thermal_zone2: Disabled thermal zone with critical trip point",
+    "[  228.734230] qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "[  228.734613] thermal thermal_zone1: Unable to get temperature, disabling!",
+    "[  228.734982] thermal thermal_zone1: Disabled thermal zone with critical trip point",
+    "[  228.735468] thermal thermal_zone0: Disabled thermal zone with critical trip point",
+    "Unknown kernel command line parameters \"selinux=1\", will be passed to user space.",
+    "CPU features: detected: Speculative Store Bypassing Safe (SSBS)S)",
+    "calling  spmi_init+0x0/0x48 @ 1 1",
+    "initcall spmi_init+0x0/0x48 returned 0 after 0 usecscs",
+    "calling  thermal_init+0x0/0x138 @ 1 1",
+    "thermal_sys: Registered thermal governor 'step_wise'e'",
+    "thermal_sys: Registered thermal governor 'user_space'e'",
+    "initcall thermal_init+0x0/0x138 returned 0 after 0 usecscs",
+    "/soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connectoror",
+    "/soc@0/geniqup@8c0000/i2c@894000/typec-mux@42: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connectoror",
+    "/soc@0/usb@a6f8800/usb@a600000: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connectoror",
+    "/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@894000/typec-mux@4242",
+    "/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c1c",
+    "/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@a6f8800/usb@a60000000",
+    "/soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connectoror",
+    "/soc@0/geniqup@8c0000/i2c@894000/typec-mux@42: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connectoror",
+    "/soc@0/usb@a6f8800/usb@a600000: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connectoror",
+    "/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@894000/typec-mux@4242",
+    "/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c1c",
+    "/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@a6f8800/usb@a60000000",
+    "calling  remoteproc_init+0x0/0x98 @ 1 1",
+    "initcall remoteproc_init+0x0/0x98 returned 0 after 4000 usecscs",
+    "calling  devfreq_passive_init+0x0/0x38 @ 1 1",
+    "initcall devfreq_passive_init+0x0/0x38 returned 0 after 0 usecscs",
+    "calling  qmp_combo_driver_init+0x0/0x40 @ 1 1",
+    "initcall qmp_combo_driver_init+0x0/0x40 returned 0 after 1436 usecscs",
+    "calling  qmp_usbc_driver_init+0x0/0x40 @ 1 1",
+    "initcall qmp_usbc_driver_init+0x0/0x40 returned 0 after 741 usecscs",
+    "calling  qmp_pcie_msm8996_driver_init+0x0/0x40 @ 1 1",
+    "initcall qmp_pcie_msm8996_driver_init+0x0/0x40 returned 0 after 372 usecscs",
+    "calling  qmp_ufs_driver_init+0x0/0x40 @ 1 1",
+    "initcall qmp_ufs_driver_init+0x0/0x40 returned 0 after 1929 usecscs",
+    "calling  qmp_usb_driver_init+0x0/0x40 @ 1 1",
+    "initcall qmp_usb_driver_init+0x0/0x40 returned 0 after 7296 usecscs",
+    "calling  qmp_driver_init+0x0/0x40 @ 1 1",
+    "initcall qmp_driver_init+0x0/0x40 returned 0 after 18748 usecscs",
+    "probe of smp2p-adsp returned 517 after 1753 usecscs",
+    "probe of smp2p-cdsp returned 517 after 544 usecscs",
+    "probe of smp2p-slpi returned 517 after 299 usecscs",
+    "calling  pmic_spmi_driver_init+0x0/0x40 @ 1 1",
+    "initcall pmic_spmi_driver_init+0x0/0x40 returned 0 after 404 usecscs",
+    "calling  spmi_pmic_arb_driver_init+0x0/0x40 @ 1 1",
+    "spmi_pmic_arb c440000.spmi: PMIC arbiter version v5 (0x50000000)",
+    "probe of c440000.spmi:pmic@0:gpio@c000 returned 0 after 9459 usecscs",
+    "/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@894000/typec-mux@4242",
+    "/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c1c",
+    "/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@a6f8800/usb@a60000000",
+    "probe of c440000.spmi:pmic@2:gpio@c000 returned 0 after 5015 usecscs",
+    "probe of c440000.spmi:pmic@4:gpio@c000 returned 0 after 3383 usecscs",
+    "probe of c440000.spmi:pmic@a:gpio@c000 returned 0 after 2697 usecscs",
+    "probe of c440000.spmi returned 0 after 54730 usecscs",
+    "initcall spmi_pmic_arb_driver_init+0x0/0x40 returned 0 after 55437 usecscs",
+    "rtc-pm8xxx c440000.spmi:pmic@0:rtc@6000: registered as rtc0",
+    "rtc-pm8xxx c440000.spmi:pmic@0:rtc@6000: setting system clock to 1970-01-01T00:00:00 UTC (0)",
+    "probe of c440000.spmi:pmic@0:rtc@6000 returned 0 after 14469 usecscs",
+    "probe of c440000.spmi:pmic@0:pon@800 returned 0 after 3759 usecscs",
+    "probe of c440000.spmi:pmic@a:pon@800 returned 0 after 272 usecscs",
+    "probe of c440000.spmi:pmic@0:temp-alarm@2400 returned -517 after 53 usecscs",
+    "probe of c440000.spmi:pmic@2:temp-alarm@2400 returned -517 after 13 usecscs",
+    "probe of c440000.spmi:pmic@4:temp-alarm@2400 returned -517 after 54 usecscs",
+    "probe of c440000.spmi:pmic@0:adc@3100 returned 0 after 5106 usecscs",
+    "probe of c440000.spmi:pmic@2:adc@3100 returned 0 after 2022 usecscs",
+    "probe of c440000.spmi:pmic@4:adc@3100 returned 0 after 2195 usecscs",
+    "Loading compiled-in X.509 certificateses",
+    "/soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connectoror",
+    "/soc@0/geniqup@8c0000/i2c@894000/typec-mux@42: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connectoror",
+    "probe of smp2p-adsp returned 0 after 7762 usecscs",
+    "probe of smp2p-cdsp returned 0 after 3324 usecscs",
+    "probe of smp2p-slpi returned 0 after 4112 usecscs",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "thermal thermal_zone0: Temperature check failed (-22)",
+    "probe of c440000.spmi:pmic@0:temp-alarm@2400 returned 0 after 23757 usecscs",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "thermal thermal_zone1: Temperature check failed (-22)",
+    "probe of c440000.spmi:pmic@2:temp-alarm@2400 returned 0 after 5176 usecscs",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "thermal thermal_zone2: Temperature check failed (-22)",
+    "probe of c440000.spmi:pmic@4:temp-alarm@2400 returned 0 after 5908 usecscs",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to 17300000.remoteproc",
+    "qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to 8300000.remoteproc",
+    "qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to 5c00000.remoteproc",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "calling  init_module+0x0/0xfd0 [pinctrl_sm8250_lpass_lpi] @ 17171",
+    "initcall init_module+0x0/0xfd0 [pinctrl_sm8250_lpass_lpi] returned 0 after 5421 usecscs",
+    "/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c1c",
+    "/soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connectoror",
+    "/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@894000/typec-mux@4242",
+    "/soc@0/geniqup@8c0000/i2c@894000/typec-mux@42: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connectoror",
+    "/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@a6f8800/usb@a60000000",
+    "/soc@0/usb@a6f8800/usb@a600000: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connectoror",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "systemd[1]: Started systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch.",
+    "systemd[1]: Started systemd-ask-password-wall.path - Forward Password Requests to Wall Directory Watch.",
+    "systemd[1]: Listening on systemd-ask-password.socket - Query the User Interactively for a Password.",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "calling  init_module+0x0/0xfd0 [qcom_q6v5_pas] @ 33232",
+    "remoteproc remoteproc0: slpi is available",
+    "remoteproc remoteproc0: powering up slpi",
+    "remoteproc remoteproc0: Booting fw image qcom/sm8250/lenovo/tb371fc/slpi.mbn, size 8380",
+    "probe of 5c00000.remoteproc returned 0 after 117203 usecscs",
+    "qcom_q6v5_pas 5c00000.remoteproc: error -5 initializing firmware qcom/sm8250/lenovo/tb371fc/slpi.mbn",
+    "remoteproc remoteproc0: can't start rproc slpi: -5",
+    "remoteproc remoteproc1: cdsp is available",
+    "remoteproc remoteproc1: powering up cdsp",
+    "remoteproc remoteproc1: Booting fw image qcom/sm8250/lenovo/tb371fc/cdsp.mbn, size 7660",
+    "qcom_q6v5_pas 8300000.remoteproc: error -5 initializing firmware qcom/sm8250/lenovo/tb371fc/cdsp.mbn",
+    "probe of 8300000.remoteproc returned 0 after 226759 usecscs",
+    "remoteproc remoteproc1: can't start rproc cdsp: -5",
+    "remoteproc remoteproc2: adsp is available",
+    "calling  init_module+0x0/0xfd0 [snd_soc_lpass_va_macro] @ 32626",
+    "remoteproc remoteproc2: powering up adsp",
+    "remoteproc remoteproc2: Booting fw image qcom/sm8250/lenovo/tb371fc/adsp.mbn, size 8220",
+    "initcall init_module+0x0/0xfd0 [snd_soc_lpass_va_macro] returned 0 after 20137 usecscs",
+    "probe of 17300000.remoteproc returned 0 after 130431 usecscs",
+    "initcall init_module+0x0/0xfd0 [qcom_q6v5_pas] returned 0 after 38867 usecscs",
+    "qcom_q6v5_pas 17300000.remoteproc: error -5 initializing firmware qcom/sm8250/lenovo/tb371fc/adsp.mbn",
+    "remoteproc remoteproc2: can't start rproc adsp: -5",
+    "calling  init_module+0x0/0xfd0 [pm8941_pwrkey] @ 35252",
+    "input: pm8941_pwrkey as /devices/platform/soc@0/c440000.spmi/spmi-0/0-00/c440000.spmi:pmic@0:pon@800/c440000.spmi:pmic@0:pon@800:pwrkey/input/input1t1",
+    "probe of c440000.spmi:pmic@0:pon@800:pwrkey returned 0 after 13859 usecscs",
+    "input: pm8941_resin as /devices/platform/soc@0/c440000.spmi/spmi-0/0-00/c440000.spmi:pmic@0:pon@800/c440000.spmi:pmic@0:pon@800:resin/input/input2t2",
+    "probe of c440000.spmi:pmic@0:pon@800:resin returned 0 after 142805 usecscs",
+    "initcall init_module+0x0/0xfd0 [pm8941_pwrkey] returned 0 after 231230 usecscs",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: Invalid data:0x8000",
+    "qcom-spmi-adc5 c440000.spmi:pmic@4:adc@3100: Invalid data:0x8000",
+    "thermal thermal_zone0: Unable to get temperature, disabling!",
+    "thermal thermal_zone2: Unable to get temperature, disabling!",
+    "thermal thermal_zone2: Disabled thermal zone with critical trip point",
+    "qcom-spmi-adc5 c440000.spmi:pmic@2:adc@3100: Invalid data:0x8000",
+    "thermal thermal_zone1: Unable to get temperature, disabling!",
+    "thermal thermal_zone1: Disabled thermal zone with critical trip point",
+    "thermal thermal_zone0: Disabled thermal zone with critical trip point"
+  ],
+  "service_observation_scope": "actual serial/printk and stopped QOM snapshot; inspect driver outcomes without inferring success from absence",
+  "services_after": {
+    "/machine/aop-peer": {
+      "accepted-messages": 79,
+      "adsp-load-state": false,
+      "cdsp-load-state": false,
+      "image-accepted-messages": 6,
+      "image-load-state-reference": true,
+      "last-error": "none",
+      "notification-pending": false,
+      "notifications": 82,
+      "rejected-requests": 0,
+      "slpi-load-state": false,
+      "state": "connected",
+      "work-pending": false
+    },
+    "/machine/spmi": {
+      "io-reference": true
+    }
+  },
+  "services_before": {
+    "/machine/aop-peer": {
+      "accepted-messages": 0,
+      "adsp-load-state": false,
+      "cdsp-load-state": false,
+      "image-accepted-messages": 0,
+      "image-load-state-reference": true,
+      "last-error": "none",
+      "notification-pending": false,
+      "notifications": 0,
+      "rejected-requests": 0,
+      "slpi-load-state": false,
+      "state": "link-down",
+      "work-pending": false
+    },
+    "/machine/spmi": {
+      "io-reference": true
+    }
+  },
+  "setup_arch_completed": true,
+  "source_qualification": {
+    "all_source_children_reaped": true,
+    "diagnostic_root_identity_source": "canonical wrapper final_rootfs; paired initrd and every actual runtime input are rehashed below",
+    "generic_virt_pass": true,
+    "inherited_as_board_pass": false,
+    "inputs_reverified": true,
+    "label_and_verify_phases_passed": true,
+    "receipt": "/work/fedora-r7-system-oomd-journal-cf805-01/r7-generic-vm-result.json",
+    "same_build_evidence": {
+      "r7-construction-result.json": "e35d64113c19e13c73b5ae402968babd4b16c8ea524e805f896e54a12b5e64a3",
+      "r7-module-contract.json": "4c404e6c8cb672482013549272fca082f0722c52e0d10524b8868c3c6b868708",
+      "rootfs/usr/share/tb371fc/6.12.114-tb371fc-research7-rpmh-clock/research7-build.json": "3c1a915e1a14b6cbf53a127c6a67b706a112c6b35540f30eb7fb8fe12cc881d0",
+      "runtime.json": "970a0509b70ed0048df4b98253dccbff5bae75fab0df0a7acf948cb52f908dca"
+    },
+    "sha256": "14f2d29accd74153d4d296238b0af16970af894860a5fa016db762207c87b917",
+    "source_wrapper_final_rootfs": {
+      "bytes": 4294967296,
+      "sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21"
+    }
+  },
+  "started_utc": "2026-11-29T07:08:57.089461+00:00",
+  "uart_after": {
+    "m-ahb-clock-period": 42949672960,
+    "reset-held": false,
+    "s-ahb-clock-period": 42949672960,
+    "se-clock-period": 582542222222
+  },
+  "uart_before": {
+    "m-ahb-clock-period": 42949672960,
+    "reset-held": false,
+    "s-ahb-clock-period": 42949672960,
+    "se-clock-period": 582542222222
+  },
+  "usb_reference_readback": true
+}

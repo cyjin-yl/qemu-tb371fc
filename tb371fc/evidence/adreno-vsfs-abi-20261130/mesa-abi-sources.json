@@ -1,0 +1,96 @@
+{
+  "mesa_release": "25.1.9",
+  "root": "/work/android-graphics-cf805-20261129/sources/mesa-25.1.9",
+  "sources": [
+    {
+      "id": "M1",
+      "path": "src/freedreno/registers/adreno/a6xx.xml",
+      "bytes": 312896,
+      "sha256": "89b78805aeb14c5717aefd9af9bb2fcee8353fe84ce00434b8f28496b146b115"
+    },
+    {
+      "id": "M2",
+      "path": "src/gallium/drivers/freedreno/a6xx/fd6_program.cc",
+      "bytes": 56320,
+      "sha256": "0acfe9eb69a1dd902149e3e554a6c29d0bb465c0875f43fa056bd9bf9c7a2924"
+    },
+    {
+      "id": "M3",
+      "path": "src/freedreno/ir3/ir3.c",
+      "bytes": 51696,
+      "sha256": "76c63940f48b30a3a90e8a86defe8b6acfee6fb1b7a5a4c3d2cfd4d09a543505"
+    },
+    {
+      "id": "M4",
+      "path": "src/freedreno/ir3/ir3_compiler.c",
+      "bytes": 14350,
+      "sha256": "65b571118c6053b3518da289c71fdd75d8b494c7950124b4328a582fa7b732e8"
+    },
+    {
+      "id": "M5",
+      "path": "src/freedreno/ir3/ir3_delay.c",
+      "bytes": 7290,
+      "sha256": "ff58b26bf97284fcea6264a398ea3e92df4928e9d7ed1a4c8ef5e34e53d9134d"
+    },
+    {
+      "id": "M6",
+      "path": "src/freedreno/ir3/ir3_legalize.c",
+      "bytes": 68571,
+      "sha256": "ae490657c89dd975858421dc135ca774c129be7235c6bba5403906cafa441931"
+    },
+    {
+      "id": "M7",
+      "path": "src/freedreno/ir3/ir3_compiler_nir.c",
+      "bytes": 201727,
+      "sha256": "7e71c09196e0f4207f07fcb0ad271a12db6ccb80ee6a45561a31f12043845160"
+    },
+    {
+      "id": "M8",
+      "path": "src/freedreno/decode/pgmdump2.c",
+      "bytes": 18043,
+      "sha256": "5be2ad460e94cb7370c5a38e2f69baf555ee90513295a71e7dde4b33bcb870a9"
+    },
+    {
+      "id": "M9",
+      "path": "src/freedreno/isa/ir3-cat0.xml",
+      "bytes": 11902,
+      "sha256": "6156382bef2610e3014b0d8636b22bab63f694846a5fe5aba4baa642a4c66574"
+    },
+    {
+      "id": "M10",
+      "path": "src/gallium/drivers/freedreno/a6xx/fd6_const.cc",
+      "bytes": 20075,
+      "sha256": "6d3d25d915acbc84092ee50fa2094e93b8bfe401faad2edf7faf0bc966c83a54"
+    },
+    {
+      "id": "M11",
+      "path": "src/freedreno/registers/adreno/adreno_pm4.xml",
+      "bytes": 90820,
+      "sha256": "36a3e4fee7f45458f2cb09bd3757c7e018f02f65e7c77c608d13f593c1bd18e8"
+    },
+    {
+      "id": "M12",
+      "path": "src/freedreno/ir3/ir3_shader.c",
+      "bytes": 36279,
+      "sha256": "baedf0ce7b844ca923e5988f24483f02d1c2c91a3bb39128d0cff253ecee4a06"
+    },
+    {
+      "id": "M13",
+      "path": "src/freedreno/ir3/ir3.h",
+      "bytes": 104213,
+      "sha256": "96e208fc69b938cab110c104a6ab2c11d72aab33dde077fc4df91e2b1a56649c"
+    },
+    {
+      "id": "M14",
+      "path": "src/freedreno/ir3/instr-a3xx.h",
+      "bytes": 23616,
+      "sha256": "a9980314b33e8cd0152916c8fcd422f64b985838711dd9e2bd0d8be3c2937a3c"
+    },
+    {
+      "id": "M15",
+      "path": "src/freedreno/isa/ir3-cat2.xml",
+      "bytes": 11693,
+      "sha256": "7702207d3142c2f2bac5a9a5d484f0d803a4d3ab068b2c15fb7f02b46b0e63ce"
+    }
+  ]
+}

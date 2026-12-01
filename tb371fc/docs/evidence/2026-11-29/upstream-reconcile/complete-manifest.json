@@ -1,0 +1,414 @@
+{
+  "schema": "tb371fc-upstream-reconcile-complete-v1",
+  "base": "464bd35a046e77af57403561d9e9eaf2cddd8e90",
+  "upstream": "a26b2dcf06edb01eb78cfedeb9ecd764d504c02b",
+  "ours_snapshot_commit": "d6a17e19c900e52a364f68e7f59fb6096bc867bc",
+  "core_patch_sha256": "5ea38e537f390c1decb46bdfef018ecffd3b7a6aa682067e2ff72c09c30b367b",
+  "core_inputs_unchanged_after_freeze": true,
+  "ci_plan_count": 116,
+  "declared_ci_delta_fields": 13,
+  "ci_unit_results": {
+    "before": {
+      "returncode": 0,
+      "log_sha256": "99aff6d118e58d626c5960232b1b071604986a97547e5b4c44a4f787dbd0ab14",
+      "tests": 54
+    },
+    "after": {
+      "returncode": 0,
+      "log_sha256": "b11f2e4539ad4804c84f9ae9e3d8e180851137f9bbb6b744da98f2372f372fa8",
+      "tests": 54
+    }
+  },
+  "python_ast_parsed": [
+    "tb371fc/tests/test_gcc_cpuss.py",
+    "tb371fc/tests/test_npu_gdsc.py",
+    "tb371fc/tests/test_geni_i2c_sm8250.py",
+    "tb371fc/tests/test_mdss_gdsc.py",
+    "tb371fc/tests/geni_i2c_test_contract.py",
+    "tb371fc/tests/test_psci_cpuidle.py",
+    "tb371fc/tests/test_camera_gdsc.py",
+    "tb371fc/tests/test_geni_i2c_native_se4.py",
+    "tb371fc/tests/test_video_gdsc.py",
+    "tb371fc/tests/test_geni_hs_sm8250.py",
+    "tb371fc/tests/test_gcc_usb_mux.py",
+    "tb371fc/tests/test_geni_clock_reset.py",
+    "tb371fc/tests/test_psci_wake_reference.py",
+    "tb371fc/scripts/ci_device_tests.py",
+    "tb371fc/scripts/geni_i2c_ci_contract.py",
+    "tb371fc/scripts/test_ci_device_tests.py"
+  ],
+  "guest_probe_compile_link": [
+    {
+      "argv": [
+        "aarch64-linux-gnu-gcc",
+        "-c",
+        "-march=armv8-a",
+        "/work/qemu-upstream-reconcile-1248/validation-after/tb371fc/tests/psci_wake_reference/start.S",
+        "-o",
+        "/work/qemu-upstream-reconcile-1248/probe-compile-v1/start.o"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "aarch64-linux-gnu-gcc",
+        "-c",
+        "-O2",
+        "-march=armv8-a",
+        "-mgeneral-regs-only",
+        "-ffreestanding",
+        "-fno-stack-protector",
+        "-fno-pic",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-DEXTENDED=0",
+        "-DSCM_PROVIDER=0",
+        "/work/qemu-upstream-reconcile-1248/validation-after/tb371fc/tests/psci_wake_reference/probe.c",
+        "-o",
+        "/work/qemu-upstream-reconcile-1248/probe-compile-v1/original.o"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "aarch64-linux-gnu-ld",
+        "--build-id=none",
+        "-z",
+        "noexecstack",
+        "-T",
+        "/work/qemu-upstream-reconcile-1248/validation-after/tb371fc/tests/psci_wake_reference/probe.ld",
+        "/work/qemu-upstream-reconcile-1248/probe-compile-v1/start.o",
+        "/work/qemu-upstream-reconcile-1248/probe-compile-v1/original.o",
+        "-o",
+        "/work/qemu-upstream-reconcile-1248/probe-compile-v1/original.elf"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "aarch64-linux-gnu-gcc",
+        "-c",
+        "-O2",
+        "-march=armv8-a",
+        "-mgeneral-regs-only",
+        "-ffreestanding",
+        "-fno-stack-protector",
+        "-fno-pic",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-DEXTENDED=1",
+        "-DSCM_PROVIDER=0",
+        "/work/qemu-upstream-reconcile-1248/validation-after/tb371fc/tests/psci_wake_reference/probe.c",
+        "-o",
+        "/work/qemu-upstream-reconcile-1248/probe-compile-v1/extended.o"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "aarch64-linux-gnu-ld",
+        "--build-id=none",
+        "-z",
+        "noexecstack",
+        "-T",
+        "/work/qemu-upstream-reconcile-1248/validation-after/tb371fc/tests/psci_wake_reference/probe.ld",
+        "/work/qemu-upstream-reconcile-1248/probe-compile-v1/start.o",
+        "/work/qemu-upstream-reconcile-1248/probe-compile-v1/extended.o",
+        "-o",
+        "/work/qemu-upstream-reconcile-1248/probe-compile-v1/extended.elf"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "aarch64-linux-gnu-gcc",
+        "-c",
+        "-O2",
+        "-march=armv8-a",
+        "-mgeneral-regs-only",
+        "-ffreestanding",
+        "-fno-stack-protector",
+        "-fno-pic",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-DEXTENDED=1",
+        "-DSCM_PROVIDER=1",
+        "/work/qemu-upstream-reconcile-1248/validation-after/tb371fc/tests/psci_wake_reference/probe.c",
+        "-o",
+        "/work/qemu-upstream-reconcile-1248/probe-compile-v1/extended-scm.o"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "aarch64-linux-gnu-ld",
+        "--build-id=none",
+        "-z",
+        "noexecstack",
+        "-T",
+        "/work/qemu-upstream-reconcile-1248/validation-after/tb371fc/tests/psci_wake_reference/probe.ld",
+        "/work/qemu-upstream-reconcile-1248/probe-compile-v1/start.o",
+        "/work/qemu-upstream-reconcile-1248/probe-compile-v1/extended-scm.o",
+        "-o",
+        "/work/qemu-upstream-reconcile-1248/probe-compile-v1/extended-scm.elf"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "runtime_evidence_inherited": false,
+  "requires_fresh_cpu_layout_build": true,
+  "old_gcc_v3_whole_machine_compatibility": false,
+  "old_psci_profile_1_compatible": false,
+  "old_geni_native_gi41_compatible": false,
+  "files": [
+    {
+      "path": "docs/geni-i2c-native-se4.md",
+      "before_sha256": "6b2d93c22033cbb96abd6ac0f22032062f1cf30f30deb5686f4076e4e95eb349",
+      "after_sha256": "891d211080d6f041cb6c9d89bd2ef9e865c946ae998f9d3a2a9e18fbf63fcb3b",
+      "core_file": false
+    },
+    {
+      "path": "hw/arm/lenovo-tb371fc.c",
+      "before_sha256": "8f76f3721751339933843a90ea5fcad397fa3b48757d48452486c73178445c11",
+      "after_sha256": "89e4a4101626fda8e77e9012bdf95b68f2ecddf188965b26db80c0469a875287",
+      "core_file": true
+    },
+    {
+      "path": "hw/intc/arm_gicv3.c",
+      "before_sha256": "7dbbd41d2982995921f18a1be2d7c8b5eff9d378f92d8a2db3cfac6d4f2303c5",
+      "after_sha256": "955f51b52f2e8cf5799e21314f0559b0d796cd2cb0f9fa7a4b1447b38d5e80d8",
+      "core_file": true
+    },
+    {
+      "path": "hw/intc/arm_gicv3_common.c",
+      "before_sha256": "c0a1bd75fe8f07b047b04a5d6e38ad131dc027b065bbbf8a75a265166241587a",
+      "after_sha256": "cdc1254ede7d9abf03f8ca0e5bcfa67ed3526fd893b146c848615fd7cacf2408",
+      "core_file": true
+    },
+    {
+      "path": "hw/intc/arm_gicv3_cpuif.c",
+      "before_sha256": "0590dd8b0b0fbcc5f5bab16185f7791318efccf594afaa36d77dd7b6db9bda3a",
+      "after_sha256": "fd3e2407d24d17a98172335ae062ffd2c2719aeff35b9b3fa1f62464e18490aa",
+      "core_file": true
+    },
+    {
+      "path": "hw/intc/arm_gicv3_redist.c",
+      "before_sha256": "d8b291374bc16c87ac09a6485aa470a039d688c2cdd9101d62e4b77c1b344731",
+      "after_sha256": "ef00d0c72a2c4c5c3ce39de36ff1194a8ac273dbeb32a271adf60380210736d4",
+      "core_file": true
+    },
+    {
+      "path": "hw/intc/gicv3_internal.h",
+      "before_sha256": "148ba44217603a3786c30c4ca646e78f1076769aa3769e0931a065e46e5a7612",
+      "after_sha256": "bcfcfe95e8d58defeccb359b7cc3a434dc6c31bfbb6606356fef637c05d11f58",
+      "core_file": true
+    },
+    {
+      "path": "hw/misc/qcom-sm8250-gcc.c",
+      "before_sha256": "805a8a3ff609009f85732ca090afc97086c71878922be3c91638272e51b142d1",
+      "after_sha256": "d870bc1ef041b41b13e598fb1beb42f6d98b85ec5d15349eab5cb94ab34decda",
+      "core_file": true
+    },
+    {
+      "path": "hw/misc/qcom-sm8250-geni-i2c-data.inc",
+      "before_sha256": "83e1ef1ce5a317f981f42c5f069085d3dec7be47eb9d445176a8f9b8442116c3",
+      "after_sha256": "20255608189991821b4165e1697bd4da55404d1ca78b802b19bb7bf4a35c7f63",
+      "core_file": true
+    },
+    {
+      "path": "hw/misc/qcom-sm8250-geni-i2c.c",
+      "before_sha256": "87001cbf793eadcc8b517bc1fe97a3ee1e04f1eab41a3ca009e1c5c1979bc5ba",
+      "after_sha256": "c5a6ebce00be5849681024c4cec9502cbea8c59e6c5a322977518923612c7744",
+      "core_file": true
+    },
+    {
+      "path": "include/hw/intc/arm_gicv3_common.h",
+      "before_sha256": "445d5fd1f0e778d46137a963b86ba8f7ad150ea7df91181f2fdbcfb7c85a7bae",
+      "after_sha256": "f01477e0099e320ccdacc4637df545c50a7b63a6c3c0b34e92ac3d68793c05d3",
+      "core_file": true
+    },
+    {
+      "path": "include/hw/misc/qcom-sm8250-geni-i2c.h",
+      "before_sha256": "27b6546e2dafc26043acbf5f1fca86ea5457fd3be346d5feab377a2bda7b001c",
+      "after_sha256": "35379bf254015e969a711d536624e93f8eebde9118e0642e5636827b614a826a",
+      "core_file": true
+    },
+    {
+      "path": "target/arm/cpu.c",
+      "before_sha256": "8d9f4b29cb739c85fc1437b4c198365406eba31f5d6ec9db103415c9d5418868",
+      "after_sha256": "6085e334291ba8ee33b1551141cae55ed1b6974d4cd8336203eb9eee1512e828",
+      "core_file": true
+    },
+    {
+      "path": "target/arm/cpu.h",
+      "before_sha256": "4ae4ef9219a27afc4864e6bf9bb152d941f6e83ff7f6984ed5c089e141aafd74",
+      "after_sha256": "5ac35704072eb0d043a0880fe665e88fa254c8134092eb66585a59c42213f660",
+      "core_file": true
+    },
+    {
+      "path": "target/arm/tcg/psci.c",
+      "before_sha256": "5f30c8260566239e8937c56170a7b73470ce4332fa1c213aa8d1bebe20d21186",
+      "after_sha256": "6dca33718bec0c81f70e9113998441574073e895df2df8ca87c59c8b32859f9f",
+      "core_file": true
+    },
+    {
+      "path": "tb371fc/docs/gcc-sm8250.md",
+      "before_sha256": "0d39c7413bfb94fd4741285cc0b0516c0bfc50e626280e74c0cd848efd2a6b39",
+      "after_sha256": "76ab18757528c6a97b4af98a5a945923e66a9dd5bab0cf6016c4c75cbb28e48c",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/docs/geni-i2c-reference-policy.json",
+      "before_sha256": "72d530a1a71eb1ab8ec20a387271b18031f6db2504ae735b8a1a0e45a1bfdf2e",
+      "after_sha256": "ca8ae6b66a5eb9be70509ced95027e6e222584ba57c64ac7ecf93852bd61142e",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/docs/geni-uart.md",
+      "before_sha256": "33a9b60b4d57e764d5e8d2c1b6c2d8a86e2fd241aee553d1f55cdcbfd404d892",
+      "after_sha256": "338df716dad8fb9ea5d50db2919cc2337464c20024471640bf97f2973f5182eb",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/docs/psci-cpuidle.md",
+      "before_sha256": "ffd18482dcbf95b4e6d53ba2266389ad0a07538740d1edb05e4b5a3c097fc99a",
+      "after_sha256": "645d738d676c4b8bf8076c75f9665cc0b5c47f1bf3820b78df6e0e3e99ae7ea4",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/docs/psci-wake-reference.md",
+      "before_sha256": "0867ab09fdcbd6dc9a32800ab643bfa23d6b9b4fcdbc654797d7df6abb165f7d",
+      "after_sha256": "7c4d459026a184bbb4a0cdeb862caba5b2947b1d6ba7a38f37399bf0cc4846f4",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/scripts/ci_device_tests.py",
+      "before_sha256": "e520f7b5fad03736a7c037eadf65b1c92000e387bee63ba04ea6793b1ffbd73c",
+      "after_sha256": "11b1b5c14388360d1f3c6c492b10534538976d3b1761569285d19a4b9edb8c85",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/scripts/geni_i2c_ci_contract.py",
+      "before_sha256": "dc866e9bf9097c834bd5559860b22b2281d5a7ee62a9167b796721f7d5cc3d04",
+      "after_sha256": "042c2e0e89b3f2e737c066e45bdd29286bdee3211dfe6d90faef636fabdec936",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/scripts/test_ci_device_tests.py",
+      "before_sha256": "aff2f2f8f9056a013cc97a088521a6d5fb9e373dabae788b0797b160c94b92b6",
+      "after_sha256": "1c0122d7f553bf57f551c33a0ee6415d17ed1d54cf59456a7dd422e14f490fb8",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/tests/geni_i2c_test_contract.py",
+      "before_sha256": "6854fe6bb58ae212070bc3b62d7d3998d5c015c635f1e29f9a67bc391cbd2509",
+      "after_sha256": "3c9df91051d44ecce58ee01e2fb9fab511149ea179053cbeba6753f115acb2aa",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/tests/psci-cpuidle/probe.c",
+      "before_sha256": "5f4afda26ca06535cd8a1f2fc9b3f4d19f3c60a2c4bf59d9b356b4e946457672",
+      "after_sha256": "cf12e60c0d34e75306a38f39dece9267b6943cb604c3c29eee44796564598b58",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/tests/psci_wake_reference/probe.c",
+      "before_sha256": "a8163e38a34d9d3f16cad8d4cb4043f32974e92bea795d9e4748f655d96908d1",
+      "after_sha256": "60e909992f4a5b482f5bfa9d0597ec4bb710675f0e3749c62357c29b6390e84c",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/tests/test_camera_gdsc.py",
+      "before_sha256": "3ce30e20d4860a30578c3f8301869c1a6288ed8c7744e2e584c4751630390c5e",
+      "after_sha256": "e3b6464d48fd6358bb04ef2988d454b87ac9a8e52e6cee3074c0f50ac295428f",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/tests/test_gcc_cpuss.py",
+      "before_sha256": "5f6b880ad4662ef227b3199e926bca5d361f8e42a1c86a5b3fd7fd86960c94e3",
+      "after_sha256": "918629ccb0126cea4d681c878b71098e530e1c3a46f381fe176a140915196c00",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/tests/test_gcc_usb_mux.py",
+      "before_sha256": "3101bbb9eae93606d1eaf50a09c01a82c7fe005450c24ed6ca60454b4809af10",
+      "after_sha256": "40e27e62d4a37b93766283e3932a459c537befcc597802c9ea8cead194efbe4b",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/tests/test_geni_clock_reset.py",
+      "before_sha256": "3d922b2f1593d7d950282188e8a6957b6816d9b71f4b9fb2ad519769925feb9b",
+      "after_sha256": "cbbdf2a7f61a804b62205e62a1771da71f52cfeada80f19b4c5a4f28c18f2c96",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/tests/test_geni_i2c_native_se4.py",
+      "before_sha256": "9bc829601c4eb3bb56f1688e4fa38705f47742a33e7d774861f30dc5e0181298",
+      "after_sha256": "27b746d79bfd58f808368987f1e2f544158d8721d6199440c3b57f908407c48d",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/tests/test_geni_i2c_sm8250.py",
+      "before_sha256": "d54e9a7011f422f4a525d9266a4366e78078d85ddd57ca2a1a3331c4b6ad294e",
+      "after_sha256": "891b5becc09e9973f86bf7c3b813cd465ef5207f480f78ffcbfc0c3e53fe9817",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/tests/test_mdss_gdsc.py",
+      "before_sha256": "a440deeb609491c4776999b500b1f600fad47a6d906e5d58a2618edde3c094e5",
+      "after_sha256": "4b887a03462f666cceb8adbc4bf92edefc9bfaa6239099defd21b2c863292f16",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/tests/test_npu_gdsc.py",
+      "before_sha256": "d486aa3c9b0ee820121494ccea6443bef9f666898152f2ea689cb6ab166323ed",
+      "after_sha256": "6ff623609914782f48b6e0b23a9591c7d1121869ec5692d4ef3c64c5051ef83d",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/tests/test_psci_cpuidle.py",
+      "before_sha256": "594d568b686434e4013e0fe21f22418fa8db1ba358cdf66dc573b6b4b31522d8",
+      "after_sha256": "566153818d3ad54013ef10e7e6ae59b83a3c2f6ba4505d041ea49a8d8eaa95a6",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/tests/test_psci_wake_reference.py",
+      "before_sha256": "616cef76a5dbc4def5f5bcc17489d0c47db6d99a0aa45876a521829fbcc01f48",
+      "after_sha256": "f0ac6885dd07a55bb92cbb92b841ed047203975ce8ef0e0670cc4e6a3ff9a5d4",
+      "core_file": false
+    },
+    {
+      "path": "tb371fc/tests/test_video_gdsc.py",
+      "before_sha256": "ec86e33092a77be0abe31dad9e595d30cc1e61f6749dbcca09c154a103a42661",
+      "after_sha256": "0588a9a6c6d9a239699102d0ba07cd80456b280457804e6b5b96cbe7477dadfd",
+      "core_file": false
+    }
+  ],
+  "upstream-a26-complete.patch": {
+    "bytes": 141482,
+    "sha256": "158a71666f31addf50c50c469b08139786d92767cd8e3b722ba96cc5ec701b40",
+    "apply_check_rc": 0
+  },
+  "upstream-a26-fixtures.patch": {
+    "bytes": 116333,
+    "sha256": "62ff3f1ba4d642c2c5be5228a57537b22711789497e84a24bf27094f12cc173f",
+    "apply_check_rc": 0
+  }
+}

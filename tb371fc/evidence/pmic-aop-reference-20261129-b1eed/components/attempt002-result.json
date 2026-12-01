@@ -1,0 +1,255 @@
+{
+  "schema": "tb371fc-pmic-aop-build-v1",
+  "status": "failed",
+  "source": {
+    "base": "6af27223cc5c7b2d5595c443702405bf2d26bff9",
+    "commit": "fa91c24b84947179a114abc7921f969011fe90bd",
+    "tree": "b4507932aff69027c1323ae9e49660f3632ddd7c",
+    "aop_reviewed_commit": "6b027bf841e593858ddaebf6ab1c416c7387dade",
+    "files": {
+      ".github/workflows/tb371fc.yml": "660aa7023ab16626bb47a3639ff317e9a0904702d700b780f0cc632aa5c1f9a3",
+      "hw/misc/meson.build": "7adedc310599c65e0c649bb5b28c94112397ecc60d834c2d16bfce51c45a5ddc",
+      "hw/misc/qcom-aop-qmp.c": "c4cc1cf6a6b6121cb419c1580427eec7dc28ff44f1e621be4f91539e5f2b42fa",
+      "hw/misc/qcom-pm8150-io.c": "e795a745cfe165dfdd1d1d3591bd4b0753bdec4cb86bfdf89eeaa274d3f191dd",
+      "hw/misc/qcom-spmi-pmic-arb.c": "451c207f601a571e0449fea0d87c66128bb8f0ac7c45dbefbe5e4ecdcb573aeb",
+      "include/hw/misc/qcom-pm8150-io.h": "13ab704ace23289be27a25a457cb276c20f9d14377bd0fdcb7a4143755dfdbf0",
+      "tb371fc/docs/aop-reference-peer.md": "5c594ee983cf75063e53fa2f4e868e8f37e8b579c23bf380da1871f5439a1db3",
+      "tb371fc/docs/pm8150-io-reference.md": "30ce408e3009480921686257ba6a9359fb6145056884c51e6a8da6fb1ece7c13",
+      "tb371fc/tests/test_aop_load_state.py": "52b0f6e8781a27b10db9f762f1bd38fd8139287bd5c12f673fc5500d5c867fee",
+      "tb371fc/tests/test_pm8150_io.py": "58b90752cb870a2b8fe5572aa7aded0cd3abc4a981a3f2a029f3f71b1e75adbb"
+    }
+  },
+  "started_utc_epoch": 1795934608.1169877,
+  "steps": [
+    {
+      "name": "apt-update",
+      "argv": [
+        "apt-get",
+        "update"
+      ],
+      "started": 1795934608.1231043,
+      "pid": 294634,
+      "returncode": 0,
+      "reaped": true,
+      "ended": 1795934637.592317
+    },
+    {
+      "name": "apt-install",
+      "argv": [
+        "apt-get",
+        "install",
+        "-y",
+        "--no-install-recommends",
+        "python3-venv",
+        "meson",
+        "ninja-build",
+        "libglib2.0-dev",
+        "libfdt-dev",
+        "pkg-config",
+        "zlib1g-dev"
+      ],
+      "started": 1795934637.6013072,
+      "pid": 294650,
+      "returncode": 0,
+      "reaped": true,
+      "ended": 1795934883.0964024
+    },
+    {
+      "name": "dependency-versions",
+      "argv": [
+        "dpkg-query",
+        "-W",
+        "-f=${Package} ${Version} ${Status}\n",
+        "python3-venv",
+        "meson",
+        "ninja-build",
+        "libglib2.0-dev",
+        "libfdt-dev",
+        "pkg-config",
+        "zlib1g-dev"
+      ],
+      "started": 1795934883.119011,
+      "pid": 295308,
+      "returncode": 0,
+      "reaped": true,
+      "ended": 1795934883.1395502
+    },
+    {
+      "name": "ensurepip",
+      "argv": [
+        "python3",
+        "-c",
+        "import ensurepip, sys; print(sys.version); print(ensurepip.version())"
+      ],
+      "started": 1795934883.1399746,
+      "pid": 295309,
+      "returncode": 0,
+      "reaped": true,
+      "ended": 1795934884.9164517
+    },
+    {
+      "name": "build",
+      "argv": [
+        "sh",
+        "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/scripts/build.sh"
+      ],
+      "started": 1795934884.9171197,
+      "pid": 295310,
+      "returncode": 0,
+      "reaped": true,
+      "ended": 1795935315.9229867
+    },
+    {
+      "name": "version",
+      "argv": [
+        "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+        "--version"
+      ],
+      "started": 1795935316.0397956,
+      "pid": 301724,
+      "returncode": 0,
+      "reaped": true,
+      "ended": 1795935316.0770369
+    },
+    {
+      "name": "machines",
+      "argv": [
+        "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+        "-machine",
+        "help"
+      ],
+      "started": 1795935316.077377,
+      "pid": 301726,
+      "returncode": 0,
+      "reaped": true,
+      "ended": 1795935316.0841057
+    },
+    {
+      "name": "pmic",
+      "argv": [
+        "python3",
+        "-B",
+        "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests/test_pm8150_io.py",
+        "--qemu",
+        "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-pmic-aop-b1eed-01/attempt002/t/pmic"
+      ],
+      "started": 1795935316.0848699,
+      "pid": 301728,
+      "returncode": 1,
+      "reaped": true,
+      "ended": 1795935330.5922353,
+      "report": {
+        "path": "/work/qemu-pmic-aop-b1eed-01/attempt002/t/pmic/result.json",
+        "bytes": 2699,
+        "sha256": "d5a943c83c9ceafe0cd7be7c580dc3ca801de83060169cd4fd7e47f2e3c032e8"
+      },
+      "expected_groups": 11,
+      "actual_groups": 11,
+      "qualified": false
+    },
+    {
+      "name": "aop-image",
+      "argv": [
+        "python3",
+        "-B",
+        "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests/test_aop_load_state.py",
+        "--qemu",
+        "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-pmic-aop-b1eed-01/attempt002/t/aop-image"
+      ],
+      "started": 1795935330.5930955,
+      "pid": 301887,
+      "returncode": 0,
+      "reaped": true,
+      "ended": 1795935346.9605584,
+      "report": {
+        "path": "/work/qemu-pmic-aop-b1eed-01/attempt002/t/aop-image/result.json",
+        "bytes": 5903,
+        "sha256": "ed09a84ec55be2749cf71caf5e91e3c8f72ff1ca345add8fa79a5c960852dae0"
+      },
+      "expected_groups": 13,
+      "actual_groups": 13,
+      "qualified": true
+    },
+    {
+      "name": "aop-old",
+      "argv": [
+        "python3",
+        "-B",
+        "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests/test_aop_reference.py",
+        "--qemu",
+        "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-pmic-aop-b1eed-01/attempt002/t/aop-old"
+      ],
+      "started": 1795935346.9613883,
+      "pid": 302096,
+      "returncode": 0,
+      "reaped": true,
+      "ended": 1795935377.9657426,
+      "report": {
+        "path": "/work/qemu-pmic-aop-b1eed-01/attempt002/t/aop-old/result.json",
+        "bytes": 11266,
+        "sha256": "18a7c73a637f915b8543b5077e40404aa731870c71f9c9ba765960528919465d"
+      },
+      "expected_groups": 30,
+      "actual_groups": 30,
+      "qualified": true
+    },
+    {
+      "name": "spmi-old",
+      "argv": [
+        "python3",
+        "-B",
+        "/work/qemu-pmic-aop-b1eed-01/source/tb371fc/tests/test_spmi_pmic_arb.py",
+        "--qemu",
+        "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+        "--out",
+        "/work/qemu-pmic-aop-b1eed-01/attempt002/t/spmi-old"
+      ],
+      "started": 1795935377.9668875,
+      "pid": 302533,
+      "returncode": 0,
+      "reaped": true,
+      "ended": 1795935400.097602,
+      "report": {
+        "path": "/work/qemu-pmic-aop-b1eed-01/attempt002/t/spmi-old/result.json",
+        "bytes": 3146,
+        "sha256": "cda997654b9ffa8230f69ce7a8d18440ec9e5aa48ef083da8a5f1f481fea5ed1"
+      },
+      "expected_groups": 26,
+      "actual_groups": 26,
+      "qualified": true
+    }
+  ],
+  "full_linux_guest_started": false,
+  "controller": {
+    "path": "/work/qemu-pmic-aop-b1eed-01/controller002.py",
+    "bytes": 5660,
+    "sha256": "c3550a4109cf6da25b25fb9e69f01d6cb695a9485b12a5318b941e74981197c3"
+  },
+  "prior_attempt": {
+    "result": {
+      "path": "/work/qemu-pmic-aop-b1eed-01/result.json",
+      "bytes": 2099,
+      "sha256": "6665d7ac122aa3cf411b5cadf81ca8e805cfea7968b361d13742711deccf3f96"
+    },
+    "build_log": {
+      "path": "/work/qemu-pmic-aop-b1eed-01/build.log",
+      "bytes": 458,
+      "sha256": "16e9dc020c521ea3e611304f25d08ae14657d473d470eb3ab1dbdba285a88ac0"
+    },
+    "retained_unchanged": true
+  },
+  "binary": {
+    "path": "/work/qemu-pmic-aop-b1eed-01/build002/qemu-system-aarch64",
+    "bytes": 67151064,
+    "sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5"
+  },
+  "source_files_unchanged": true,
+  "binary_unchanged": true,
+  "ended_utc_epoch": 1795935400.4251113
+}

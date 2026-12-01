@@ -1,7 +1,8 @@
 # Camera GDSC digital reference
 
 `qcom-camera-gdsc` adds the six four-byte camera power-control registers declared
-by the original TB371FC device tree. The device is always present at
+by the original TB371FC device tree, plus the six adjacent CFG_GDSCR completion
+words used by Linux. The device is always present at
 `/machine/camera-gdsc`, but its MMIO protocol is disabled by default. Enable the
 bounded reference explicitly with:
 
@@ -22,8 +23,9 @@ access clock. A returned digital power bit is not evidence of those functions.
 
 ## Exact resources
 
-Each row is a separate four-byte little-endian register window. The intervening
-address ranges remain unassigned by this device.
+Each row is an eight-byte little-endian window: a four-byte GDSCR at the listed
+address and a four-byte CFG_GDSCR at address + 4. The six windows total 48 bytes;
+intervening address ranges remain unassigned by this device.
 
 | Domain index and name | GDSCR address | DT flags | Driver poll timeout |
 | --- | --- | --- | --- |
@@ -61,9 +63,11 @@ accesses and unknown power-feedback reads return `MEMTX_ERROR` and a diagnostic.
 | 1, `HW_CONTROL` | Select the external hardware-request input in the declared reference HW modes |
 | 11, `RETAIN_FF_ENABLE` | Stored configuration only; no RAM or flip-flop retention execution |
 | 15:12, `CLK_DIS_WAIT` | Stored configuration only; no timing model is derived from this field |
+| 19:16, `EN_FEW_WAIT` | Stored configuration only |
+| 23:20, `EN_REST_WAIT` | Stored configuration only |
 | 31, `POWER_ON` | Read-only digital availability derived from valid request and parent inputs |
 
-The stored write mask is `0x0000f803`. A normal driver read/modify/write may carry
+The stored write mask is `0x00fff803`. A normal driver read/modify/write may carry
 bit 31 back into a write; it is ignored rather than stored. `SW_OVERRIDE` bit 2
 and all other unsupported bits reject the complete four-byte write. Rejected
 writes leave every domain and external input unchanged.
@@ -74,8 +78,8 @@ a bound on this reference's declared protocol, not a claim that other silicon
 domains physically lack that bit. Clearing it is valid for every domain.
 
 Atomic rejection refers to a single four-byte device transaction. QEMU may split
-a wider memory request into multiple transactions; a later access to a hole does
-not roll back an earlier valid transaction.
+a wider memory request into multiple transactions; the read-only CFG high word
+can reject after a valid low control write has committed.
 
 ## Request and parent state
 
@@ -161,8 +165,8 @@ Its payload is exactly 194 bytes, with multibyte values in VMState wire order.
 
 The nine immutable values, in order, are `enabled_profile`,
 `reference_identity=0x43474431` (`CGD1`), `domain_count=6`, `register_bytes=4`,
-`mapped_bytes=24`, `parent_resource_index=3`, `cold_control=1`,
-`control_write_mask=0xf803`, and `power_status_mask=0x80000000`.
+`mapped_bytes=48`, `parent_resource_index=3`, `cold_control=1`,
+`control_write_mask=0xfff803`, and `power_status_mask=0x80000000`.
 
 Each domain's 26-byte block contains immutable `domain_id` (u32), `base` (u64),
 `dt_flags` (u32), and `timeout_us` (u32), followed by mutable `control` (u32),
@@ -191,3 +195,22 @@ model, tests, and native image must still be tied to a specific formal CI binary
 before reporting a successful runtime result. Creation of a source commit,
 static review, or a known control word does not establish whole-board, camera,
 Android, or user-space execution.
+
+## Linux 6.12 initialization fields
+
+The [shared initialization contract](gdsc-linux-init.md) describes the source-backed
+three-field wait configuration and the compiled MMIO regression sequences. The
+fields are stored and migrated without changing the reference power predicate,
+provider knowledge, reset policy, or latency. The serialized static write mask
+is now `0x00fff803`; existing `VMSTATE_UINT32_EQUAL` checks reject a stream from
+the prior mask instead of silently normalizing its contract. No migration wire
+field is added.
+
+CFG_GDSCR reads return only `POWER_UP_COMPLETE` bit16 for known-on or
+`POWER_DOWN_COMPLETE` bit15 for known-off. Unknown feedback and disabled-profile
+reads fail; all writes fail without mutation. The completion bits are derived
+from power, not copied from GDSCR timing bits at the same bit positions.
+The six eight-byte mappings retain six domain entries and the 194-byte VMState
+layout. The mapped-byte identity is now 48; old 24-byte geometry is rejected by
+the existing equality check. The prior DT-only BPS/IPE HW-mode policy remains:
+this does not establish SBI HW_CTRL support from the mainline camera descriptor.

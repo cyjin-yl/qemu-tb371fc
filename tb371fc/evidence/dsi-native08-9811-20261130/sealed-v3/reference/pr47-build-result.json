@@ -1,0 +1,881 @@
+{
+  "artifacts": {
+    "Image": {
+      "bytes": 41236488,
+      "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859"
+    },
+    "Module.symvers": {
+      "bytes": 840095,
+      "sha256": "910621f3b120f05ef44871708ea3c6279d759c0e396913d73c926c35a046db5b"
+    },
+    "System.map": {
+      "bytes": 5682233,
+      "sha256": "c7c1ce4d45d408dd34ca2ae396f200923c395363cdab0990f37ee09d83c47c8f"
+    },
+    "board.dtb": {
+      "bytes": 126877,
+      "sha256": "af80b06f38b73ea42cb669a2897721ba7ecc5a99a8aa3d6d9c1e9ba132597730"
+    },
+    "kernel.btf": {
+      "bytes": 6493536,
+      "sha256": "1091aab76e09ee0680781f69b5cbb04cf8861581685a5ba256ce9bf49b6e9b61"
+    },
+    "kernel.config": {
+      "bytes": 223595,
+      "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+    },
+    "kernel.release": {
+      "bytes": 38,
+      "sha256": "e5d6d6c7f2f77f9b3a111dccf683cf2da314db5b9df8817a0a21f0a458aa78c3"
+    },
+    "modules.builtin": {
+      "bytes": 22411,
+      "sha256": "8e48e26ff595ec1e6b647ab5115735325a2953a0b3649ad1c0ac21871a8ab8c0"
+    },
+    "modules.builtin.modinfo": {
+      "bytes": 170024,
+      "sha256": "6fa745ca9701548e092e340b4dc0458d39cbd4f858a86d35c17060f84169a9fa"
+    },
+    "modules.order": {
+      "bytes": 3681,
+      "sha256": "5212403b8f41945250af8d9972f7473e18efdda50717380e4a1ee08064416e64"
+    },
+    "signing-cert.der": {
+      "bytes": 1324,
+      "sha256": "8415f5828f7eaa932637a66f6c3e54c1d1ab31e6d093ac8b71fa86b3d5114893"
+    }
+  },
+  "candidate_config": {
+    "bytes": 223595,
+    "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+  },
+  "candidate_source_delta": [
+    "arch/arm64/mm/mmu.c"
+  ],
+  "commands": [
+    {
+      "argv": [
+        "clang",
+        "--version"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T01:59:18.583343+00:00",
+      "log": {
+        "bytes": 118,
+        "sha256": "d55fcb3e9abb393ac95ffffa5fe52c13c79abead018abb911a0f46a324b0f91d"
+      },
+      "log_limit_bytes": 65536,
+      "name": "toolchain-clang",
+      "pid": 317524,
+      "started_utc": "2026-11-30T01:59:09.076896+00:00",
+      "timeout_seconds": 120
+    },
+    {
+      "argv": [
+        "ld.lld",
+        "--version"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T01:59:19.773281+00:00",
+      "log": {
+        "bytes": 48,
+        "sha256": "e3d624696544a4d73ac6c4f364ddf6f6fbcd9b1b959025c7997f02fe2ffa4a13"
+      },
+      "log_limit_bytes": 65536,
+      "name": "toolchain-ld.lld",
+      "pid": 317525,
+      "started_utc": "2026-11-30T01:59:18.642958+00:00",
+      "timeout_seconds": 120
+    },
+    {
+      "argv": [
+        "pahole",
+        "--version"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T01:59:20.648171+00:00",
+      "log": {
+        "bytes": 6,
+        "sha256": "fc151023d2b883ab5535ed5fde59110788a12fa1e6f179a30992d81bee72c311"
+      },
+      "log_limit_bytes": 65536,
+      "name": "toolchain-pahole",
+      "pid": 317526,
+      "started_utc": "2026-11-30T01:59:19.773697+00:00",
+      "timeout_seconds": 120
+    },
+    {
+      "argv": [
+        "cp",
+        "-a",
+        "--reflink=auto",
+        "/work/tianma-r6-build-ec332-01/linux",
+        "/work/r7-rpmh-clock-display-91bf-01/linux"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T02:00:39.920582+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "name": "copy-source",
+      "pid": 317533,
+      "started_utc": "2026-11-30T02:00:24.930204+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "patch",
+        "--batch",
+        "--fuzz=0",
+        "--no-backup-if-mismatch",
+        "-p1",
+        "--directory",
+        "/work/r7-rpmh-clock-display-91bf-01/linux",
+        "--input",
+        "/work/continue-91bf-linux/repo/mainline-port/backports/linux-6.12/0023-arm64-tb371fc-explicit-memblock-page-tables.patch"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T02:01:06.384503+00:00",
+      "log": {
+        "bytes": 34,
+        "sha256": "e8208e5d8bba0c26ad47635df23d71c15f786c1d7f74757e3b5a16411fb4a4e7"
+      },
+      "name": "patch-early-pgtable",
+      "pid": 317534,
+      "started_utc": "2026-11-30T02:01:06.038817+00:00",
+      "timeout_seconds": 120
+    },
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "-O",
+        "/work/continue-91bf-linux/repo/scripts/research/system-kernel/research7-rpmh-clock/test_early_pgtable.py",
+        "--kernel-source",
+        "/work/r7-rpmh-clock-display-91bf-01/linux"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T02:02:04.593775+00:00",
+      "log": {
+        "bytes": 12726,
+        "sha256": "0323e7165ffdba4b59c6c60440bd9535420e229fbd8c720c5580de15d60df8c1"
+      },
+      "name": "actual-early-pgtable-regression",
+      "pid": 317535,
+      "started_utc": "2026-11-30T02:01:23.883933+00:00",
+      "timeout_seconds": 1200
+    },
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "-O",
+        "/work/continue-91bf-linux/repo/scripts/research/display/test_tianma_off.py",
+        "--repo",
+        "/work/continue-91bf-linux/repo",
+        "--drm-panel-source",
+        "/work/r7-rpmh-clock-display-91bf-01/linux/drivers/gpu/drm/drm_panel.c"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T02:02:13.679924+00:00",
+      "log": {
+        "bytes": 403,
+        "sha256": "c4e0275bd5496c88df5ed7359e0d5cebcad615a9030150ffc9858023380729fa"
+      },
+      "name": "actual-core-regression",
+      "pid": 317569,
+      "started_utc": "2026-11-30T02:02:04.614092+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "bash",
+        "/work/r7-rpmh-clock-display-91bf-01/linux/scripts/kconfig/merge_config.sh",
+        "-m",
+        "-O",
+        "/work/r7-rpmh-clock-display-91bf-01/out",
+        "/work/r7-rpmh-clock-display-91bf-01/out/base.config",
+        "/work/continue-91bf-linux/repo/scripts/research/system-kernel/research7-rpmh-clock/system.config",
+        "/work/continue-91bf-linux/repo/scripts/research/system-kernel/research7-rpmh-clock/native-display.config"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T02:02:24.089911+00:00",
+      "log": {
+        "bytes": 2445,
+        "sha256": "832e2c9d7ed440131f914ff461d7791cd0f3e872a15953a2937f56ed50b45029"
+      },
+      "name": "merge-config",
+      "pid": 317586,
+      "started_utc": "2026-11-30T02:02:13.683488+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "make",
+        "-C",
+        "/work/r7-rpmh-clock-display-91bf-01/linux",
+        "O=/work/r7-rpmh-clock-display-91bf-01/out",
+        "KCONFIG_CONFIG=.config",
+        "ARCH=arm64",
+        "LLVM=1",
+        "CC=clang --sysroot=/work/research5-services/target-sysroot",
+        "olddefconfig"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T02:02:47.281660+00:00",
+      "log": {
+        "bytes": 796,
+        "sha256": "ce89c54f9e04aad1de1190c7014c2d799f138165bc2d20e83ed4caea81cf611c"
+      },
+      "name": "olddefconfig",
+      "pid": 317636,
+      "started_utc": "2026-11-30T02:02:24.091457+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "make",
+        "-C",
+        "/work/r7-rpmh-clock-display-91bf-01/linux",
+        "O=/work/r7-rpmh-clock-display-91bf-01/out",
+        "KCONFIG_CONFIG=.config",
+        "ARCH=arm64",
+        "LLVM=1",
+        "CC=clang --sysroot=/work/research5-services/target-sysroot",
+        "Image",
+        "modules"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T02:51:27.654354+00:00",
+      "log": {
+        "bytes": 186173,
+        "sha256": "b0e23e9e728160309d794bdeb4c41d6d82ed9a6c18612408e9ca89a8735bade2"
+      },
+      "name": "kernel-modules",
+      "pid": 318150,
+      "started_utc": "2026-11-30T02:02:47.322461+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "make",
+        "-C",
+        "/work/r7-rpmh-clock-display-91bf-01/linux",
+        "O=/work/r7-rpmh-clock-display-91bf-01/out",
+        "KCONFIG_CONFIG=.config",
+        "ARCH=arm64",
+        "LLVM=1",
+        "CC=clang --sysroot=/work/research5-services/target-sysroot",
+        "qcom/sm8250-lenovo-tb371fc-display-input-test-6.12.dtb"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T02:51:30.412658+00:00",
+      "log": {
+        "bytes": 361,
+        "sha256": "a79b9a884bd11440df86adab9439cc224951c26b3b4070084b1fb91efeb3fa0c"
+      },
+      "name": "device-tree",
+      "pid": 366531,
+      "started_utc": "2026-11-30T02:51:28.164682+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "make",
+        "-C",
+        "/work/r7-rpmh-clock-display-91bf-01/linux",
+        "O=/work/r7-rpmh-clock-display-91bf-01/out",
+        "KCONFIG_CONFIG=.config",
+        "ARCH=arm64",
+        "LLVM=1",
+        "CC=clang --sysroot=/work/research5-services/target-sysroot",
+        "INSTALL_MOD_PATH=/work/r7-rpmh-clock-display-91bf-01/modules",
+        "INSTALL_MOD_STRIP=1",
+        "modules_install"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T02:51:33.241452+00:00",
+      "log": {
+        "bytes": 38107,
+        "sha256": "8b26a7d541b5b35f21513bee39209c4d0d995c5e5d16bdd40f0d1f666f9cc835"
+      },
+      "name": "modules-install",
+      "pid": 366694,
+      "started_utc": "2026-11-30T02:51:30.425665+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "/work/continue-91bf-linux/repo/scripts/research/display/verify_module_signatures.py",
+        "--modules",
+        "/work/r7-rpmh-clock-display-91bf-01/modules",
+        "--certificate",
+        "/work/r7-rpmh-clock-display-91bf-01/out/certs/signing_key.x509",
+        "--expected-count",
+        "84",
+        "--output",
+        "/work/r7-rpmh-clock-display-91bf-01/module-signatures.json"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T02:51:38.955356+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "name": "module-signatures",
+      "pid": 367268,
+      "started_utc": "2026-11-30T02:51:33.244561+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "/work/continue-91bf-linux/repo/scripts/research/system-kernel/research7-rpmh-clock/verify_module_abi.py",
+        "--modules",
+        "/work/r7-rpmh-clock-display-91bf-01/modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock",
+        "--release",
+        "6.12.114-tb371fc-research7-rpmh-clock",
+        "--symvers",
+        "/work/r7-rpmh-clock-display-91bf-01/out/Module.symvers",
+        "--expected-paths",
+        "/work/r7-rpmh-clock-display-91bf-01/expected-module-paths.json",
+        "--expected-count",
+        "84",
+        "--output",
+        "/work/r7-rpmh-clock-display-91bf-01/module-abi.json"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T02:51:39.139932+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "name": "module-abi",
+      "pid": 367446,
+      "started_utc": "2026-11-30T02:51:38.959700+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "llvm-objcopy",
+        "--dump-section",
+        ".BTF=/work/r7-rpmh-clock-display-91bf-01/artifacts/kernel.btf",
+        "/work/r7-rpmh-clock-display-91bf-01/out/vmlinux",
+        "/dev/null"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T02:51:43.219861+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "name": "extract-kernel-btf",
+      "pid": 367447,
+      "started_utc": "2026-11-30T02:51:40.725087+00:00",
+      "timeout_seconds": 120
+    }
+  ],
+  "construction_profile": "r7-native-display-v1",
+  "elapsed_seconds": 3226.285626479017,
+  "finished_utc": "2026-11-30T02:52:55.334429+00:00",
+  "inputs": {
+    "abi_verifier": {
+      "bytes": 8756,
+      "sha256": "3006bbbe427c512cf118f9fd7ffc9c08ae2957f9f629cab19b6c00a9f0bc7bbb"
+    },
+    "early_pgtable_patch": {
+      "bytes": 3991,
+      "sha256": "1f324128bb37ace6c682c7e152cf6674f019aa5bfdc8f28b82ad724bd38c4702"
+    },
+    "early_pgtable_test": {
+      "bytes": 17334,
+      "sha256": "6fe25dd838e13d8f79fd760f934c27d274c04e27f3c4b5ee89777471c2b2f12d"
+    },
+    "fragment": {
+      "bytes": 366,
+      "sha256": "1f8d58ca8c52b4c6cdd5d142df5bbd9bd803ec106975500c83802dc7b66f70dd"
+    },
+    "native_display_fragment": {
+      "bytes": 391,
+      "sha256": "70f4f0c6f580a470e2ac44cd27d6b6a35fc10ac9b030f4bf5d9bd5c32f5203ef"
+    },
+    "panel_test": {
+      "bytes": 13037,
+      "sha256": "e8f174da818dacf1b9eb458db51572d15f65817bea10e787a0117e091aa96df2"
+    },
+    "r5_recipe": {
+      "bytes": 14314,
+      "sha256": "053178a79838a69440a5e18f01f4fc9a9dc8a81c11347f1689c8e062d530439a"
+    },
+    "r6_build": {
+      "bytes": 26141,
+      "sha256": "f37fbe20624e7f49bdf09eeda28b536fe4da24f9379143efeac598da5a110cc7"
+    },
+    "r6_config": {
+      "bytes": 223397,
+      "sha256": "5a8ec0c9e1c8eccb10fd12f25a05268b0d739f8bc77d9536a9e664f24bae0e72"
+    },
+    "r6_signatures": {
+      "bytes": 94541,
+      "sha256": "ab6e20a596985377ab112f6a258f861fdb28c307cb88342166fc54d29f1f5dfa"
+    },
+    "signature_verifier": {
+      "bytes": 13706,
+      "sha256": "8e7fb179b500bf13cfadd3843fdb3104a5740005f1cd394f2be8112732ee0082"
+    }
+  },
+  "kernel_release": "6.12.114-tb371fc-research7-rpmh-clock",
+  "makeflags": "-j2",
+  "module_count": 84,
+  "module_metadata": {
+    "modules.builtin": {
+      "built": {
+        "bytes": 22411,
+        "sha256": "8e48e26ff595ec1e6b647ab5115735325a2953a0b3649ad1c0ac21871a8ab8c0"
+      },
+      "installed": {
+        "bytes": 22411,
+        "sha256": "8e48e26ff595ec1e6b647ab5115735325a2953a0b3649ad1c0ac21871a8ab8c0"
+      },
+      "relationship": "byte-identical"
+    },
+    "modules.builtin.modinfo": {
+      "built": {
+        "bytes": 170024,
+        "sha256": "6fa745ca9701548e092e340b4dc0458d39cbd4f858a86d35c17060f84169a9fa"
+      },
+      "installed": {
+        "bytes": 170024,
+        "sha256": "6fa745ca9701548e092e340b4dc0458d39cbd4f858a86d35c17060f84169a9fa"
+      },
+      "relationship": "byte-identical"
+    },
+    "modules.order": {
+      "built": {
+        "bytes": 3009,
+        "sha256": "be9855f2bc316e6efccae011de68f9475545da0c6c807f31e8a63896b82eb86a"
+      },
+      "installed": {
+        "bytes": 3681,
+        "sha256": "5212403b8f41945250af8d9972f7473e18efdda50717380e4a1ee08064416e64"
+      },
+      "relationship": "Kbuild kernel-prefix and .o-to-.ko transform"
+    }
+  },
+  "modules": {
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/crypto/michael_mic.ko": {
+      "bytes": 9569,
+      "sha256": "a2ce34c8f1d7adbfa4533d9a9317ebcd6c259b22b4325927170c92186135127b"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/base/regmap/regmap-sdw.ko": {
+      "bytes": 14385,
+      "sha256": "55350d316179b074d34963687df0f7f30705d8e2818eee555161df467e7eedfa"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/bluetooth/btqca.ko": {
+      "bytes": 42601,
+      "sha256": "68c538fc26de54174969ec21b4552222c583f9f8b9dd14460dcbf1ed5de37527"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/bluetooth/hci_uart.ko": {
+      "bytes": 140473,
+      "sha256": "de101cb38384b244d81cddd0bcb0dc2859591519e9101176ffbfb7c8ac7e494b"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/clk/qcom/camcc-sm8250.ko": {
+      "bytes": 75497,
+      "sha256": "897aa98b606822dbba2150d39d014e6a45fd3916dd458024a027e79adadabf75"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/clk/qcom/dispcc-sm8250.ko": {
+      "bytes": 49585,
+      "sha256": "54d432a01a84065a5e94564223bc429a7ebb1c112d5285adf80f6dccb1366534"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/clk/qcom/videocc-sm8250.ko": {
+      "bytes": 24441,
+      "sha256": "f623fa6ef7e0b827c94839fe45f41c1c719f83b1e6000941b44707ab188506da"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/gpu/drm/panel/panel-novatek-nt36523.ko": {
+      "bytes": 218497,
+      "sha256": "9bf2ce572d11b46ff67e8549952b6c4e550c4baca9257a59ed190ccab80446d3"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/gpu/drm/virtio/virtio-gpu.ko": {
+      "bytes": 160137,
+      "sha256": "fc1191236c46bff46d5c35c590b339ed0d9eaa3306a03994f5b8838d179ecbd8"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/i2c/busses/i2c-qcom-cci.ko": {
+      "bytes": 27017,
+      "sha256": "2102bfdf793babbd6c38e1d8e00861bef1659c879c5df3cc1d68e56ca7d1a8cd"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/input/misc/pm8941-pwrkey.ko": {
+      "bytes": 21537,
+      "sha256": "ee6660c94d9157b4e3c2be5dea21f1858ffd8d33158b6ae445c5a71cde63d60a"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/input/touchscreen/novatek-nvt-ts.ko": {
+      "bytes": 16801,
+      "sha256": "6f55aa6e8c00277f317bede548c8ca53b0c8b41928739c2a323b85972ba8d738"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/input/touchscreen/nt36523/nt36523_ts.ko": {
+      "bytes": 103433,
+      "sha256": "31d1f7b76ed191a9ef6eee68a4b68d89d22cfc521bb5b4be539c1c4ad053bc08"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/interconnect/qcom/icc-bcm-voter.ko": {
+      "bytes": 17337,
+      "sha256": "2edc751e980dcaaf8c18adbf4aa409021e15e76759f3e389614f5809243d86c9"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/interconnect/qcom/icc-rpmh.ko": {
+      "bytes": 17297,
+      "sha256": "2329680bae34b16cb9862dcec1fac2c20661ef8d9dafe60428e97392e05b1596"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/interconnect/qcom/interconnect_qcom.ko": {
+      "bytes": 7209,
+      "sha256": "99a9fc45d5a3c67813d9d6e676b58ecf4ea5881e39be3876d8a6c981a8779d43"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/interconnect/qcom/qnoc-sm8250.ko": {
+      "bytes": 96769,
+      "sha256": "2e70c6e14b471a32a3313167043dc7ba353362562c41c8312f31045e9e50b13c"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/common/videobuf2/videobuf2-dma-contig.ko": {
+      "bytes": 29369,
+      "sha256": "43985ff8d11504f7076cd5b4f271d146a12091f5510d87c72994963fbda983c9"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/i2c/gc08a3.ko": {
+      "bytes": 37121,
+      "sha256": "b9177747953f0ca6988506496bf083aca7017ce9face35194cca8efb25a531a4"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/platform/qcom/camss/qcom-camss.ko": {
+      "bytes": 405249,
+      "sha256": "fe42f42ef33f58bfa151a93693bc9d7f050e4edbd5a60a7c284f156a6d25028f"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/platform/qcom/venus/venus-core.ko": {
+      "bytes": 252217,
+      "sha256": "e1517b386650f519a8334bd38cc8fdd6d6a07598a4df7283c278b76e8ec403e9"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/platform/qcom/venus/venus-dec.ko": {
+      "bytes": 71609,
+      "sha256": "87dc338b0b96b0fc4e26698ba0bf81d3d0b349d1be68f1ee733034cf663daeb4"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/platform/qcom/venus/venus-enc.ko": {
+      "bytes": 71009,
+      "sha256": "5a3b3421a7b655dadcf599ff91b209a674b98d08a58f8772b86f1e9b303f22f3"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/v4l2-core/v4l2-cci.ko": {
+      "bytes": 11553,
+      "sha256": "babad956397a15f7c1ead41638f16cc385ab6c260a0790fc496d051bcfe0b73b"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/v4l2-core/v4l2-mem2mem.ko": {
+      "bytes": 69409,
+      "sha256": "5bc25a56ff92a63347e4d126d8bb5147688a862d8eaa258d1d3bd03bf39ed4f1"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/usb/r8152.ko": {
+      "bytes": 219857,
+      "sha256": "6f20ee0982f80b02ba7ea4c52bfef0a11b3d26606be3d996ced0e0f9fa9c18f7"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/usb/r8153_ecm.ko": {
+      "bytes": 12169,
+      "sha256": "4c2905b3121be26f7931dd24ac8b4eba7062d2fd650ee575e2fc125f406ab372"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/wireless/ath/ath.ko": {
+      "bytes": 91961,
+      "sha256": "c0d23a069628f05efd600fb1c0098ffe2775fe58f2aba9e67cbd8e09fdc7be63"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/wireless/ath/ath11k/ath11k.ko": {
+      "bytes": 1051057,
+      "sha256": "46b9adeba11836c1d3e249790848449961a6ad0c7e9467ddded2b7f81ff89af0"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/wireless/ath/ath11k/ath11k_pci.ko": {
+      "bytes": 108121,
+      "sha256": "5eb79e40091f1d46114b9c3b021772bc3bbb07260b5efd35f6489511280a58f2"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/wireless/ath/wil6210/wil6210.ko": {
+      "bytes": 898793,
+      "sha256": "655b7ca2194c139a0cb6c00b215f364296ea33da524a4ba738e562d9bbe47c5e"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/pci/pwrctl/pci-pwrctl-core.ko": {
+      "bytes": 12361,
+      "sha256": "493a48afe2a6755aa276061978d3fedd88004edd71761bea47006c58f624ba75"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/pci/pwrctl/pci-pwrctl-pwrseq.ko": {
+      "bytes": 12593,
+      "sha256": "4c3684dc8dd3ecd2e3a00242c7a1aa43e45a804355bb4a88861a26496248cee4"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/phy/qualcomm/phy-qcom-qmp-pcie.ko": {
+      "bytes": 199553,
+      "sha256": "dc6cbfe2482ab0dad2034105150a652154b52a01bcb7f1095de5453505976cdb"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/phy/qualcomm/phy-qcom-snps-femto-v2.ko": {
+      "bytes": 26257,
+      "sha256": "17a1902211f905ef003f79fa74b66971d7a312df6fb8c3c5ff7f6cc5aba327f7"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/pinctrl/qcom/pinctrl-lpass-lpi.ko": {
+      "bytes": 22265,
+      "sha256": "052ceccd4f7a49187ebd47355df7a140575bfa8c3514113a03ecc9a30c5dddb3"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/pinctrl/qcom/pinctrl-sm8250-lpass-lpi.ko": {
+      "bytes": 15241,
+      "sha256": "de5360ff39793cafaed9e9c067236517ebc2ebdce894a4339d51306efde0ade1"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/power/sequencing/pwrseq-core.ko": {
+      "bytes": 35985,
+      "sha256": "062ff7d5ec4c79f569582bb960bea16a3b7106a29aa96975de67285a1e457487"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/power/sequencing/pwrseq-qcom-wcn.ko": {
+      "bytes": 20625,
+      "sha256": "85c7fb03df637c6052ef8b6da7d570b59b604757a8ed69527bac29e66070a72f"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/regulator/qcom-rpmh-regulator.ko": {
+      "bytes": 106065,
+      "sha256": "8b890f65a75ce414e82cabfa0dec7cb38a814a5fc42a1980df3139c4e20dbea9"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/remoteproc/qcom_common.ko": {
+      "bytes": 26257,
+      "sha256": "bf2231a15381eb7bd7ad3e7a927dca84b7bba6063bb3e4ebc8d349ad45291b92"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/remoteproc/qcom_pil_info.ko": {
+      "bytes": 10769,
+      "sha256": "025f04dd7df7898df846cf48dee87fe1572a91180df3aab7ff0ece4e47a1f434"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/remoteproc/qcom_q6v5.ko": {
+      "bytes": 19329,
+      "sha256": "ac65ee83f21ee675a6d159618538c4b6ed538847af9376e097abe1c9540a8b97"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/remoteproc/qcom_q6v5_pas.ko": {
+      "bytes": 71833,
+      "sha256": "6ffa99747ed789a463d726f7a48a5c5138db608f6770cebdfc4b6bdb8c0f0e9c"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/remoteproc/qcom_sysmon.ko": {
+      "bytes": 32161,
+      "sha256": "1233cf2cf52e44f8cfafd669893e59f5eff9dd37e2720a73b05c574907870037"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soc/qcom/apr.ko": {
+      "bytes": 31825,
+      "sha256": "c6627471cf75e999182ff239aab3595cc18144a3cbe7c3374745400e04436499"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soc/qcom/pdr_interface.ko": {
+      "bytes": 29057,
+      "sha256": "be6244f58cedc932ac545e1c02590f42de0964b9803d9c64978827680aa4cd12"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soc/qcom/qcom_pdr_msg.ko": {
+      "bytes": 13097,
+      "sha256": "f3a171d83740014b129e7df53a3c2188eee8053ab66e2ff5f7fce3e2ffc9a8a3"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soc/qcom/qmi_helpers.ko": {
+      "bytes": 35473,
+      "sha256": "e22587c53054b7930933933071ff7ffbb054fca044a3409929dc6636117b5d09"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soundwire/soundwire-bus.ko": {
+      "bytes": 184801,
+      "sha256": "12b0aff52d8efa7de17835b4a0b6b04a5b2dd5153c95ec180c218853e9a44745"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soundwire/soundwire-qcom.ko": {
+      "bytes": 57721,
+      "sha256": "70da59c92648c3d00d7d0506bc6bfa60e73767331928ebfeec6be47e9d0aae2a"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/usb/dwc3/dwc3-qcom.ko": {
+      "bytes": 31161,
+      "sha256": "5acb2765392c2e9f6670f975be0684426b036f6675bacf361e2b3780162a70a1"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/video/backlight/tb371fc-ktz8866.ko": {
+      "bytes": 14233,
+      "sha256": "ff523ee924a82dfffe1ce9a20574412065ebc21cb67c10712860c587e43d9ed2"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/virtio/virtio_dma_buf.ko": {
+      "bytes": 8561,
+      "sha256": "fa88ab123304ecdfff28763c1fa3e69b3be5771cc8ab65162b3fa4b3f68334aa"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/watchdog/qcom-wdt.ko": {
+      "bytes": 18505,
+      "sha256": "35018fdcadfd4f0d6007d7daf981edbf280f05271e10c3ff1222a18eae3942e5"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/watchdog/watchdog.ko": {
+      "bytes": 61649,
+      "sha256": "99532959af0b1c8af950f1c69fa0f5dfda43897b16e1b7fdb017e344e634c505"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/fs/autofs/autofs4.ko": {
+      "bytes": 96713,
+      "sha256": "65f6ff092c31977f8874878e65fef738df2d906a67f59fad71ae7df031205d8f"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/net/mac80211/mac80211.ko": {
+      "bytes": 1821577,
+      "sha256": "c1076f7fe2849f463485927dc74abc9fbd549cfa18dba1231952e8c4d3b7db31"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/net/wireless/cfg80211.ko": {
+      "bytes": 1842537,
+      "sha256": "b3e444ccd9b437b255b5d64f3d2a8b07d20967967fb71a29fc633199c7bccb15"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-lpass-macro-common.ko": {
+      "bytes": 11737,
+      "sha256": "95c24a6bd970a7ff4bf5263a1897159247a4d5b5464e54cfcdf837cfeb6f67cc"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-lpass-rx-macro.ko": {
+      "bytes": 172521,
+      "sha256": "3bfdf1748d86070d0ab791293bb9f43d7316ea62fad07da0306f56ec71847071"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-lpass-tx-macro.ko": {
+      "bytes": 156313,
+      "sha256": "822fce4b83dbd26258398465d3bc4e9cd4374b243f22001c7cb9cb06d1083cbc"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-lpass-va-macro.ko": {
+      "bytes": 82481,
+      "sha256": "d0b400c732c6d500c257944121def72d7bb5213054cecfc84e74b76e5dbbc4b4"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-wcd-classh.ko": {
+      "bytes": 23193,
+      "sha256": "5b7709c5a59a69c497cc4de27b8caf399a590b1d3274d0942ef7e96f76d75621"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-wcd-mbhc.ko": {
+      "bytes": 51561,
+      "sha256": "32a33e01f8fe3c002e23aa8de36a3b4b408badcb7db9a6d26704e89b495906e2"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-wcd938x-sdw.ko": {
+      "bytes": 36481,
+      "sha256": "cb4e9cec2dea663b4e90e3ecbc26e4c6d4b5f41f9f11474dfbe60b2162d56428"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-wcd938x.ko": {
+      "bytes": 163401,
+      "sha256": "62c78345278c47fda1daab7f9e320d2f5eb84cdf5757fc2ad249ae38a64eac48"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6adm.ko": {
+      "bytes": 25713,
+      "sha256": "bf7ee406c39e3a39886d6d567f2846dbe41e09dfc0a52d1cf2397bc82ac1d6bd"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6afe-clocks.ko": {
+      "bytes": 14225,
+      "sha256": "e69b7cdd52424d211f4d70b6c18f50f195783c7f076fb8dd1676dbcbde849a43"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6afe-dai.ko": {
+      "bytes": 94569,
+      "sha256": "2f54502fbd4ef6daf8565d22ade5d6aaf688da6ef266dd5a0781bf785ebfa404"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6afe.ko": {
+      "bytes": 37665,
+      "sha256": "7907ec074827950328569ca7f308977e341ee6da9536093e172f0a5cd8880437"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6apm-dai.ko": {
+      "bytes": 42553,
+      "sha256": "89778199d5f6ffa89eec23105700ada545229852c1506273ae0227df0b48c582"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6apm-lpass-dais.ko": {
+      "bytes": 19321,
+      "sha256": "d28a9b8597c87616d02e42fa6c74dd8ef14bda414fd389b83f988a76e6bf52da"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6asm-dai.ko": {
+      "bytes": 55953,
+      "sha256": "821332c28d8ce4d78f6dd1edd66451eba94d5e2539ac64c21ef97e1ff5761af6"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6asm.ko": {
+      "bytes": 47769,
+      "sha256": "81c340614e8f6694c1f549b6e2766ca4069313dee86b8c33b951f563cad48ba6"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6core.ko": {
+      "bytes": 18249,
+      "sha256": "d09ff327755e280ea1afe6a90aad563ad1a0765411de403179169063a320b737"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6prm-clocks.ko": {
+      "bytes": 12761,
+      "sha256": "29abef9ed96283a01ccc0e90504d4b926025c63dbaeb5b79a0c7ceecc6b79181"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6prm.ko": {
+      "bytes": 15729,
+      "sha256": "3d1d6d21016370ce0a21c46c8a396d51449adf4bd01598d49cb8a45ec51cdcf8"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6routing.ko": {
+      "bytes": 594353,
+      "sha256": "3319e240e848dbb034a64bdae5675f6d94a3d77c7f73e3f2f9a8408f23f78f65"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/snd-q6apm.ko": {
+      "bytes": 80401,
+      "sha256": "82d6564ef6cf115a0b28d1535b8a46979c8d58950713fb08050c6309f68eae6d"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/snd-q6dsp-common.ko": {
+      "bytes": 55017,
+      "sha256": "eba85aa3263d1be09a64a30df416c6f14461844038b1ce3135ed225264316f72"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/snd-soc-qcom-common.ko": {
+      "bytes": 18721,
+      "sha256": "d204d63af819c0fce6b59263ac5a2188b729695c94dafb2d7d74535acf33994f"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/snd-soc-qcom-sdw.ko": {
+      "bytes": 11401,
+      "sha256": "8aee91efffd39988105ca03b490c02722b1bad6315bfc02f85be104dfa6cba4c"
+    },
+    "modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/snd-soc-sm8250.ko": {
+      "bytes": 14409,
+      "sha256": "c6c400aca39e4f8567ad3e217ea683f975d0b3f4d83815371fcd177f0fc1102e"
+    }
+  },
+  "native_console_providers_builtin": false,
+  "native_debug_uart_dtb_enabled": false,
+  "native_display_suppliers_builtin": true,
+  "native_hardware_passes_added": 0,
+  "new_signing_certificate": {
+    "bytes": 1324,
+    "sha256": "8415f5828f7eaa932637a66f6c3e54c1d1ab31e6d093ac8b71fa86b3d5114893"
+  },
+  "newly_builtin_modules": [],
+  "newly_enabled_builtin_modules": [
+    "kernel/drivers/regulator/qcom_usb_vbus-regulator.ko",
+    "kernel/drivers/gpu/drm/bridge/aux-hpd-bridge.ko",
+    "kernel/drivers/usb/typec/tcpm/tcpm.ko",
+    "kernel/drivers/usb/typec/tcpm/qcom/qcom_pmic_tcpm.ko",
+    "kernel/drivers/usb/typec/mux/fsa4480.ko",
+    "kernel/drivers/usb/typec/mux/nb7vpq904m.ko",
+    "kernel/drivers/usb/typec/altmodes/typec_displayport.ko"
+  ],
+  "offline_abi_result": {
+    "bytes": 50001,
+    "sha256": "1e98080fb3bed76fb0ca628697306d29a8ca3d4385c83251e21a28fe4fdfe210"
+  },
+  "offline_modules_qualified": true,
+  "offline_signature_result": {
+    "bytes": 94551,
+    "sha256": "f4f4745abec234759091a1992da4357086d17b85777a365502272c07bca302e3"
+  },
+  "old_objects_copied": false,
+  "old_private_key_copied": false,
+  "passed": true,
+  "recipe": {
+    "bytes": 33925,
+    "sha256": "de6d56c3db0c8b2c3a31d2ca72de9a0524ebc815a15841918e862aa81202482a"
+  },
+  "retained_inputs_reverified": true,
+  "retained_source_delta": [
+    "drivers/gpu/drm/panel/panel-novatek-nt36523.c"
+  ],
+  "retained_source_inventory": {
+    "bytes": 17407164,
+    "sha256": "1363c05488c068bf6bad1f490a512bb60b0695daf12335598625253237765bfd"
+  },
+  "runtime_signature_enforcement_verified": false,
+  "schema_version": 1,
+  "scope": "fresh R7 ARM64 construction and offline module qualification",
+  "source_inventory": {
+    "bytes": 17407164,
+    "sha256": "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31"
+  },
+  "started_utc": "2026-11-30T01:59:09.062498+00:00",
+  "toolchain": {
+    "clang": "Debian clang version 19.1.7 (3+b1)",
+    "ld.lld": "Debian LLD 19.1.7 (compatible with GNU linkers)",
+    "pahole": "v1.30"
+  },
+  "vmlinux": {
+    "bytes": 424802552,
+    "sha256": "801ef067e5e443a4030dd9da3d52e32ad96ffaa51242c554eef4cc4114b7d632"
+  }
+}

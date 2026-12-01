@@ -1,0 +1,14 @@
+{
+  "checks": {
+    "guest_started": true,
+    "qemu_quit_reaped0": true,
+    "no_forced": true,
+    "source_inputs_unchanged": true,
+    "container_and_clients_clean": true,
+    "no_runner_error": true,
+    "completed_observation": true
+  },
+  "serial_boot_success": false,
+  "serial_failure_does_not_block_authorized_comparison": true,
+  "diagnostic_not_extended_after_unexpected_EL2": true
+}

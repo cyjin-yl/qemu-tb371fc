@@ -1,0 +1,168 @@
+{
+  "schema": "tb371fc-two-native-observations-v1",
+  "status": "completed_with_runtime_failures",
+  "started_epoch": 1795939276.4938333,
+  "steps": [
+    {
+      "name": "pmic-aop-native",
+      "argv": [
+        "python3",
+        "-u",
+        "-B",
+        "/work/r7-mdss-b1eed-01/run_models84_003.py",
+        "--build",
+        "/work/r7-rpmh-clock-psci-domain-cf805-01",
+        "--limit",
+        "4110",
+        "--candidate",
+        "/work/r7-mdss-b1eed-01/qemu-candidate.json",
+        "--out",
+        "/work/r7-mdss-b1eed-01/runtime84-models002",
+        "--wall-seconds",
+        "360"
+      ],
+      "started_epoch": 1795939276.8674488,
+      "pid": 313732,
+      "controller_cleanup": {
+        "controller_reaped": true,
+        "wait_calls": [
+          {
+            "pid": 313732,
+            "exit_code": 0
+          }
+        ],
+        "fallback_used": false,
+        "signals": [],
+        "adopted_reaped": [],
+        "discarded_output_bytes": 0,
+        "errors": [],
+        "grace_seconds": 180,
+        "remaining_children": [],
+        "passed": true
+      },
+      "returncode": 0,
+      "controller_reaped": true,
+      "ended_epoch": 1795939665.5272214,
+      "passed": true,
+      "result": {
+        "path": "/work/r7-mdss-b1eed-01/runtime84-models002/result.json",
+        "bytes": 101431,
+        "sha256": "1b3d9c650be21f34efdcdb8115377a0c38e6870e10d07384d59acb778357b342"
+      },
+      "diagnostic_observation_completed": true,
+      "guest_panic_observed": false,
+      "runtime_inputs_unchanged": true,
+      "cleanup": {
+        "child_reaped": true,
+        "errors": [],
+        "kill_sent": false,
+        "qemu_returncode": 0,
+        "quit_requested": true,
+        "terminate_sent": false
+      },
+      "full_boot_acceptance_passed": false
+    },
+    {
+      "name": "mdss-native",
+      "argv": [
+        "python3",
+        "-u",
+        "-B",
+        "/work/r7-mdss-b1eed-01/run_mdss84_001.py",
+        "--build",
+        "/work/r7-rpmh-clock-psci-domain-cf805-01",
+        "--limit",
+        "4110",
+        "--candidate",
+        "/work/r7-mdss-b1eed-01/qemu-candidate.json",
+        "--out",
+        "/work/r7-mdss-b1eed-01/runtime84-mdss001",
+        "--wall-seconds",
+        "240",
+        "--initrd",
+        "/work/r7-early-display-b1eed-05/initrd-diagnostic84-005/initramfs-early-suppliers.img",
+        "--initrd-sha256",
+        "ddca5ac944634cebbdfb26e740893d8c6f52b5b2f332e5dd935b2f5576067ab5",
+        "--initrd-receipt",
+        "/work/r7-early-display-b1eed-05/initrd-diagnostic84-005/receipt.json"
+      ],
+      "started_epoch": 1795939665.722902,
+      "pid": 313842,
+      "controller_cleanup": {
+        "controller_reaped": true,
+        "wait_calls": [
+          {
+            "pid": 313842,
+            "exit_code": 1
+          }
+        ],
+        "fallback_used": false,
+        "signals": [],
+        "adopted_reaped": [],
+        "discarded_output_bytes": 0,
+        "errors": [],
+        "grace_seconds": 180,
+        "remaining_children": [],
+        "passed": true
+      },
+      "returncode": 1,
+      "controller_reaped": true,
+      "ended_epoch": 1795939708.164594,
+      "passed": false,
+      "result": {
+        "path": "/work/r7-mdss-b1eed-01/runtime84-mdss001/result.json",
+        "bytes": 79532,
+        "sha256": "1eb3912c10341110c9ba059624e4056e849b7baf69c46681c6f54ae20157bc79"
+      },
+      "diagnostic_observation_completed": false,
+      "guest_panic_observed": true,
+      "runtime_inputs_unchanged": true,
+      "cleanup": {
+        "child_reaped": true,
+        "errors": [],
+        "kill_sent": false,
+        "qemu_returncode": 0,
+        "quit_requested": true,
+        "terminate_sent": false
+      },
+      "full_boot_acceptance_passed": false,
+      "mdss_configuration_words_observed": false
+    }
+  ],
+  "whole_boot_acceptance_claimed": false,
+  "controller": {
+    "path": "/work/r7-mdss-b1eed-01/native-container001.py",
+    "bytes": 16881,
+    "sha256": "12e729d21328926cc2cb87f02a1eb21d341d89c8795181180bf880d532ed96da"
+  },
+  "native_controllers": [
+    {
+      "path": "/work/r7-mdss-b1eed-01/run_models84_003.py",
+      "bytes": 32049,
+      "sha256": "2bf9362410aa4f2677e33cc3abab41f61494a7ed1a111cc0a8f0357e90ec7d7a"
+    },
+    {
+      "path": "/work/r7-mdss-b1eed-01/run_mdss84_001.py",
+      "bytes": 33716,
+      "sha256": "f064faa3aede78b0a6f088fee56d964d7c2ffbfc9a5f7f8ade742d072da5b61b"
+    }
+  ],
+  "qualification": {
+    "path": "/work/qemu-mdss-b1eed-01/attempt001/result.json",
+    "bytes": 11550,
+    "sha256": "f493b69e700695d0c26fb000273655775e75b8ca7b637c4de852256bceff88b1"
+  },
+  "binary": {
+    "path": "/work/qemu-mdss-b1eed-01/build001/qemu-system-aarch64",
+    "bytes": 67190912,
+    "sha256": "8f6a4cde346e9c58a4ce329ee0bd412c048c0877d03fd2f31d6e27c32cc3f384"
+  },
+  "candidate": {
+    "path": "/work/r7-mdss-b1eed-01/qemu-candidate.json",
+    "bytes": 2345,
+    "sha256": "4ff6fa43b43338c80b57b39dcee3ff6538f7695dd8cd5e3d4332d9a58492bc2b"
+  },
+  "owned_child_policy": "one new Popen; no prior children; subreaper adopts only its descendants",
+  "qualification_binary_controllers_unchanged": true,
+  "ended_epoch": 1795939708.5009341
+}

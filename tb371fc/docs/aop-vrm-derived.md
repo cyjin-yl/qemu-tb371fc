@@ -237,3 +237,97 @@ python3 tb371fc/scripts/boot_ufs.py \
   --machine tb371fc,rpmh-profile=file,rpmh-cmd-db=/private/aop-static-plus-clock-partial.bin \
   --require-rpmh --out /work/a-new-rpmh-file-linux-run
 ```
+
+## Stable VRM resource intersection
+
+The replay now offers `--private-stable-vrm-output`. It compares every resource
+from the ordinary and `smpf2`-disabled variants, coalescing repeated names only
+when their address, both priority words, and complete auxiliary bytes agree.
+A missing or changed resource is listed in the receipt and excluded. The
+existing six-record clock output remains independently available and retains
+its byte layout.
+
+For the pinned AOP image, **58 unique VRM names** agree. Combined with the
+69 static records, the new private file contains **127 records**. The typed
+RPMh model binds 48 of those VRM resources: five clocks and **43 regulators**.
+Eight other names are aliases of those modeled addresses. The remaining
+`rfclkd3` and `rfclkd4` have common metadata but no typed model, so requests
+to them remain unsupported.
+
+This provides the five supplies previously absent from the clock-only file:
+
+| Resource | Replayed address | Digital command offsets |
+| --- | ---: | --- |
+| `ldoa2` | `0x40900` | voltage +0, enable +4, mode +8 |
+| `ldoa12` | `0x42100` | voltage +0, enable +4, mode +8 |
+| `ldoa18` | `0x41a00` | voltage +0, enable +4, mode +8 |
+| `ldoc5` | `0x40f00` | voltage +0, enable +4, mode +8 |
+| `bobc1` | `0x40500` | voltage +0, enable +4, mode +8 |
+
+The shared normal-enumeration assumptions remain in force. Agreement across
+these two variants does not establish the tablet's live enumeration or cover
+unknown runtime filtering. The output is an explicit conditional firmware
+reconstruction. It does not execute AOP startup or model analog voltages.
+
+The three excluded names are `smpf2` (absent in one variant), `ldof1`, and
+`ldof3` (moved addresses). The output has no fallback to synthetic reference
+addresses. It leaves the existing 69- and 75-record images unchanged.
+
+Generate and exercise the extension:
+
+```sh
+python3 tb371fc/scripts/replay_aop_vrm.py \
+  --firmware /private/active-aop-image.bin \
+  --assume-normal-enumeration \
+  --receipt /private/stable-vrm-replay.json \
+  --static-db /private/aop-static-partial-cmd-db.bin \
+  --private-stable-vrm-output /private/aop-stable-vrm-partial.bin
+
+python3 tb371fc/tests/test_replay_aop_vrm.py
+
+python3 tb371fc/tests/test_rpmh_aop_vrm.py \
+  --qemu /absolute/path/qemu-system-aarch64 \
+  --cmd-db-file /private/aop-stable-vrm-partial.bin \
+  --replay-receipt /private/stable-vrm-replay.json \
+  --work-dir /work/a-new-stable-vrm-run
+```
+
+The public regression uses the retained original-function replay and checks
+the five addresses, field-by-field disagreement, absence, and conflicting
+duplicate handling. The optional QTest checks all 127 guest-visible records,
+all 48 modeled bindings, all 43 regulator voltage/mode/enable paths, the five
+boot consumers, cross-DRV vote aggregation, invalid commands, excluded moved
+addresses, and unimplemented common names. A successful QTest is a digital
+resource result; Linux/Android consumption is checked by the subsequent boot.
+
+### Executed stable-VRM result and previous UFS input
+
+The hash-pinned original AOP function replay emitted 70/69 records again. The
+75-record output retains SHA256
+`a971809c06fa1a3ff44c9d28463bc6ff53203d9375ffd0f76dc73d4c8a3ea6f9`.
+The 127-record stable output is 131072 bytes, SHA256
+`636e1a3fb11c28cec128241f128aabf196bb78c6de60f1ad18501e1ad7da180a`.
+All five public intersection tests and all eight actual QTest checks passed.
+[The retained replay summary](../evidence/aop-stable-vrm-20261129/replay-summary.json)
+and [actual QTest result](../evidence/aop-stable-vrm-20261129/qtest-result.json)
+identify the inputs and tested executable.
+
+The previous virtual UFS v2 file contained 81 records. Every previous resource
+name is present in the stable file. Six names change from explicitly virtual
+addresses with empty auxiliary bytes to the common AOP-replayed address with
+auxiliary bytes `01 00 00 00`:
+
+| Resource | Previous virtual address | Conditional AOP address |
+| --- | --- | --- |
+| `smpa4` | `0x4e080` | `0x40000` |
+| `smpc8` | `0x4e280` | `0x40400` |
+| `ldoa5` | `0x4e130` | `0x41900` |
+| `ldoa6` | `0x4e140` | `0x41b00` |
+| `ldoa9` | `0x4e170` | `0x41c00` |
+| `ldoa17` | `0x4e1f0` | `0x40d00` |
+
+[The comparison receipt](../evidence/aop-stable-vrm-20261129/previous-v2-comparison.json)
+records all public ABI fields. No mixed file is generated. Guests using the
+standard command-db name lookup consume the new addresses from the selected
+file. The next combined boot must record this input change; component QTest
+success does not establish an Android boot result.

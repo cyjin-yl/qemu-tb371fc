@@ -1,0 +1,125 @@
+--- a/launch-native05.py
++++ b/launch-native05.py
+@@ -14,8 +14,8 @@
+ 
+ LINUX_WORK = Path('/tank/hot/tb371fc-build-20261123')
+ QEMU_WORK = Path('/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data')
+-OUT = LINUX_WORK / 'r7-native-display-9811-05b'
+-NAME = 'tb371fc-r7-native-display-9811-05b'
++OUT = LINUX_WORK / 'r7-native-display-9811-05c'
++NAME = 'tb371fc-r7-native-display-9811-05c'
+ IMAGE = 'sha256:fb12f4c02e029303b49c18dd617ee965b9506ec85a0da93f023fe0ee97970f0f'
+ PUBLIC_COMMIT = '80804ea5b979c6af7ac77c94dd65d0b90cf31816'
+ SOURCE = '14c60678194de01cafa6a30575656f935bc8bea7'
+--- a/controller.py
++++ b/controller.py
+@@ -9,7 +9,7 @@
+ import time
+ 
+ STATE = Path('/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3')
+-LAUNCHER = '/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05b/launch-native05.py'
++LAUNCHER = '/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05c/launch-native05.py'
+ 
+ 
+ def main():
+@@ -17,8 +17,8 @@
+     for name in ('plan-sha256', 'runner-sha256', 'launcher-sha256'):
+         parser.add_argument('--' + name, required=True)
+     args = parser.parse_args()
+-    out = STATE / 'native05b-build14.stdout'
+-    receipt = STATE / 'native05b-build14-controller-result.json'
++    out = STATE / 'native05c-build14.stdout'
++    receipt = STATE / 'native05c-build14-controller-result.json'
+     if not STATE.is_dir() or out.exists() or receipt.exists():
+         raise RuntimeError('Use the prepared unique native05 controller output; no overwrite')
+     command = ['sudo', '-n', '/usr/sbin/pct', 'exec', '102', '--',
+--- a/native05-plan.json
++++ b/native05-plan.json
+@@ -25,8 +25,8 @@
+       "sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965",
+       "expected_stat": {
+         "bytes": 41103368,
+-        "mtime_ns": 1795908411786392300,
+-        "ctime_ns": 1795908411786392300,
++        "mtime_ns": 1795908411786392398,
++        "ctime_ns": 1795908411786392398,
+         "device": 53,
+         "inode": 4001138
+       },
+@@ -40,8 +40,8 @@
+       "sha256": "ddca5ac944634cebbdfb26e740893d8c6f52b5b2f332e5dd935b2f5576067ab5",
+       "expected_stat": {
+         "bytes": 32434857,
+-        "mtime_ns": 1795935472771245000,
+-        "ctime_ns": 1795935472771245000,
++        "mtime_ns": 1795935472771245086,
++        "ctime_ns": 1795935472771245086,
+         "device": 53,
+         "inode": 4479001
+       },
+@@ -55,8 +55,8 @@
+       "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+       "expected_stat": {
+         "bytes": 126965,
+-        "mtime_ns": 1795930675277548500,
+-        "ctime_ns": 1795930675277548500,
++        "mtime_ns": 1795930675277548563,
++        "ctime_ns": 1795930675277548563,
+         "device": 53,
+         "inode": 4440803
+       },
+@@ -70,8 +70,8 @@
+       "sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21",
+       "expected_stat": {
+         "bytes": 4294967296,
+-        "mtime_ns": 1795925925775632000,
+-        "ctime_ns": 1795925925775632000,
++        "mtime_ns": 1795925925775631765,
++        "ctime_ns": 1795925925775631765,
+         "device": 53,
+         "inode": 4436060
+       },
+@@ -86,8 +86,8 @@
+         "symlink": false,
+         "stat": {
+           "bytes": 41103368,
+-          "mtime_ns": 1795908411786392300,
+-          "ctime_ns": 1795908411786392300,
++          "mtime_ns": 1795908411786392398,
++          "ctime_ns": 1795908411786392398,
+           "device": 53,
+           "inode": 4001138
+         },
+@@ -103,8 +103,8 @@
+         "symlink": false,
+         "stat": {
+           "bytes": 32434857,
+-          "mtime_ns": 1795935472771245000,
+-          "ctime_ns": 1795935472771245000,
++          "mtime_ns": 1795935472771245086,
++          "ctime_ns": 1795935472771245086,
+           "device": 53,
+           "inode": 4479001
+         },
+@@ -120,8 +120,8 @@
+         "symlink": false,
+         "stat": {
+           "bytes": 126965,
+-          "mtime_ns": 1795930675277548500,
+-          "ctime_ns": 1795930675277548500,
++          "mtime_ns": 1795930675277548563,
++          "ctime_ns": 1795930675277548563,
+           "device": 53,
+           "inode": 4440803
+         },
+@@ -137,8 +137,8 @@
+         "symlink": false,
+         "stat": {
+           "bytes": 4294967296,
+-          "mtime_ns": 1795925925775632000,
+-          "ctime_ns": 1795925925775632000,
++          "mtime_ns": 1795925925775631765,
++          "ctime_ns": 1795925925775631765,
+           "device": 53,
+           "inode": 4436060
+         },

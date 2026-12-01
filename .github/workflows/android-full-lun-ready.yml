@@ -10,7 +10,35 @@ on:
       - 'tb371fc/scripts/boot_qmp.py'
       - 'tb371fc/scripts/legacy_printk.py'
       - 'tb371fc/tests/test_boot_android_from_ready.py'
+      - 'tb371fc/tests/test_boot_android_from_mapped_ready.py'
+      - 'tb371fc/tools/storage-batch-v3/candidate/prepare_batch_attempt_v3.py'
       - 'tb371fc/tests/test_android_boot_inputs.py'
+      - 'hw/ufs/**'
+      - 'hw/misc/arm-coresight-tmc.c'
+      - 'include/hw/misc/arm-coresight-tmc.h'
+      - 'tb371fc/tests/test_coresight_tmc.py'
+      - 'hw/misc/arm-coresight-replicator.c'
+      - 'include/hw/misc/arm-coresight-replicator.h'
+      - 'tb371fc/tests/test_coresight_replicator.py'
+      - 'hw/misc/arm-coresight-stm.c'
+      - 'include/hw/misc/arm-coresight-stm.h'
+      - 'tb371fc/tests/test_coresight_stm.py'
+      - 'tb371fc/tests/test_stm_legacy_devarch.py'
+      - 'hw/misc/qcom-coresight-tpda.c'
+      - 'include/hw/misc/qcom-coresight-tpda.h'
+      - 'tb371fc/tests/test_coresight_tpda.py'
+      - 'hw/misc/qcom-coresight-tpdm.c'
+      - 'include/hw/misc/qcom-coresight-tpdm.h'
+      - 'tb371fc/tests/test_coresight_tpdm.py'
+      - 'hw/misc/qcom-sm8250-sde-rsc.c'
+      - 'include/hw/misc/qcom-sm8250-sde-rsc.h'
+      - 'tb371fc/tests/test_sde_rsc.py'
+      - 'tb371fc/scripts/generate_ufs_qmp.py'
+      - 'tb371fc/docs/ufs-qmp-registers.json'
+      - 'tb371fc/tests/test_ufs_*.py'
+      - 'tb371fc/scripts/extend_ufs_virtual_supplies.py'
+      - 'tb371fc/tests/test_extend_ufs_virtual_supplies.py'
+      - '.github/workflows/tb371fc.yml'
       - '.github/workflows/android-full-lun-ready.yml'
   pull_request:
     branches: [tb371fc]
@@ -21,7 +49,35 @@ on:
       - 'tb371fc/scripts/boot_qmp.py'
       - 'tb371fc/scripts/legacy_printk.py'
       - 'tb371fc/tests/test_boot_android_from_ready.py'
+      - 'tb371fc/tests/test_boot_android_from_mapped_ready.py'
+      - 'tb371fc/tools/storage-batch-v3/candidate/prepare_batch_attempt_v3.py'
       - 'tb371fc/tests/test_android_boot_inputs.py'
+      - 'hw/ufs/**'
+      - 'hw/misc/arm-coresight-tmc.c'
+      - 'include/hw/misc/arm-coresight-tmc.h'
+      - 'tb371fc/tests/test_coresight_tmc.py'
+      - 'hw/misc/arm-coresight-replicator.c'
+      - 'include/hw/misc/arm-coresight-replicator.h'
+      - 'tb371fc/tests/test_coresight_replicator.py'
+      - 'hw/misc/arm-coresight-stm.c'
+      - 'include/hw/misc/arm-coresight-stm.h'
+      - 'tb371fc/tests/test_coresight_stm.py'
+      - 'tb371fc/tests/test_stm_legacy_devarch.py'
+      - 'hw/misc/qcom-coresight-tpda.c'
+      - 'include/hw/misc/qcom-coresight-tpda.h'
+      - 'tb371fc/tests/test_coresight_tpda.py'
+      - 'hw/misc/qcom-coresight-tpdm.c'
+      - 'include/hw/misc/qcom-coresight-tpdm.h'
+      - 'tb371fc/tests/test_coresight_tpdm.py'
+      - 'hw/misc/qcom-sm8250-sde-rsc.c'
+      - 'include/hw/misc/qcom-sm8250-sde-rsc.h'
+      - 'tb371fc/tests/test_sde_rsc.py'
+      - 'tb371fc/scripts/generate_ufs_qmp.py'
+      - 'tb371fc/docs/ufs-qmp-registers.json'
+      - 'tb371fc/tests/test_ufs_*.py'
+      - 'tb371fc/scripts/extend_ufs_virtual_supplies.py'
+      - 'tb371fc/tests/test_extend_ufs_virtual_supplies.py'
+      - '.github/workflows/tb371fc.yml'
       - '.github/workflows/android-full-lun-ready.yml'
   workflow_dispatch:
 
@@ -58,11 +114,14 @@ jobs:
               "boot_android_from_ready.py", "boot_android.py",
               "android_boot_inputs.py", "boot_qmp.py", "legacy_printk.py")]
           source_paths += [Path("tb371fc/tests") / name for name in (
-              "test_boot_android_from_ready.py", "test_android_boot_inputs.py")]
+              "test_boot_android_from_ready.py", "test_boot_android_from_mapped_ready.py",
+              "test_android_boot_inputs.py")]
+          source_paths += [Path("tb371fc/tools/storage-batch-v3/candidate/prepare_batch_attempt_v3.py")]
           hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
                     for p in source_paths}
           sys.path.insert(0, str(Path("tb371fc/tests").resolve()))
-          suite = unittest.defaultTestLoader.loadTestsFromName("test_boot_android_from_ready")
+          suite = unittest.defaultTestLoader.loadTestsFromNames([
+              "test_boot_android_from_ready", "test_boot_android_from_mapped_ready"])
           expected = suite.countTestCases()
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           passed = (expected > 0 and result.testsRun == expected

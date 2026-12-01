@@ -1,3 +1,8 @@
+config TB371FC_FIRMWARE_FB
+    bool
+    depends on PIXMAN
+    select FRAMEBUFFER
+
 config DDC
     bool
     depends on I2C
@@ -69,6 +74,10 @@ config BOCHS_DISPLAY
     depends on PCI
     select VGA
     select EDID
+
+config QCOM_DPU_LINEAR
+    bool
+    depends on PIXMAN
 
 config FRAMEBUFFER
     bool

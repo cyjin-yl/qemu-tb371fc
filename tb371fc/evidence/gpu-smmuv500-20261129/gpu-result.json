@@ -1,0 +1,189 @@
+{
+  "schema": "tb371fc-gpu-smmuv500-v1",
+  "passed": true,
+  "expected_checks": 13,
+  "checks": [
+    {
+      "name": "identity_and_independent_tcu_locks",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "both_gpu_tbus_translate_their_own_context",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "halt_blocks_real_dma_at_request_and_ack_has_an_exact_deadline",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "real_external_cache_hits_are_invalidated_by_the_halt_notifier",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "ecats_write_permissions_fault_in_the_real_context_and_assert_its_irq",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "missing_leaf_faults_and_a_repaired_table_is_walked_again",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "unknown_debug_and_third_tbu_remain_unassigned",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "reset_cancels_both_gpu_intervals",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "two_pending_halts_and_ram_round_trip",
+      "passed": true,
+      "sections": {
+        "config": {
+          "section": "tb371fc-gpu-smmuv500-config",
+          "instance_id": 0,
+          "version": 1,
+          "header_offset": 1518402,
+          "payload_offset": 1518443,
+          "payload_bytes": 4
+        },
+        "gpu": {
+          "section": "qcom-smmuv500",
+          "instance_id": 1,
+          "version": 1,
+          "header_offset": 1518452,
+          "payload_offset": 1518479,
+          "payload_bytes": 744
+        },
+        "architectural": [
+          {
+            "instance_id": 0,
+            "section_version": 3,
+            "section_header_offset": 452576,
+            "payload_offset": 452600,
+            "mmio_size": 1048576,
+            "context_banks": 96,
+            "smrs": 128,
+            "aarch64_granules": 1
+          },
+          {
+            "instance_id": 1,
+            "section_version": 3,
+            "section_header_offset": 985101,
+            "payload_offset": 985125,
+            "mmio_size": 65536,
+            "context_banks": 8,
+            "smrs": 128,
+            "aarch64_granules": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "captured_second_tbu_ecats_round_trip",
+      "passed": true,
+      "sections": {
+        "config": {
+          "section": "tb371fc-gpu-smmuv500-config",
+          "instance_id": 0,
+          "version": 1,
+          "header_offset": 1518402,
+          "payload_offset": 1518443,
+          "payload_bytes": 4
+        },
+        "gpu": {
+          "section": "qcom-smmuv500",
+          "instance_id": 1,
+          "version": 1,
+          "header_offset": 1518452,
+          "payload_offset": 1518479,
+          "payload_bytes": 744
+        },
+        "architectural": [
+          {
+            "instance_id": 0,
+            "section_version": 3,
+            "section_header_offset": 452576,
+            "payload_offset": 452600,
+            "mmio_size": 1048576,
+            "context_banks": 96,
+            "smrs": 128,
+            "aarch64_granules": 1
+          },
+          {
+            "instance_id": 1,
+            "section_version": 3,
+            "section_header_offset": 985101,
+            "payload_offset": 985125,
+            "mmio_size": 65536,
+            "context_banks": 8,
+            "smrs": 128,
+            "aarch64_granules": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "enabled_to_disabled_profile_is_rejected",
+      "passed": true,
+      "destination_exit": 1,
+      "diagnostics": [
+        "tb371fc-gpu-smmuv500-config",
+        "0 != 1"
+      ],
+      "disabled_sections": {
+        "config": {
+          "section": "tb371fc-gpu-smmuv500-config",
+          "instance_id": 0,
+          "version": 1,
+          "header_offset": 1485642,
+          "payload_offset": 1485683,
+          "payload_bytes": 4
+        }
+      }
+    },
+    {
+      "name": "disabled_to_enabled_profile_is_rejected",
+      "passed": true,
+      "destination_exit": 1,
+      "diagnostics": [
+        "tb371fc-gpu-smmuv500-config",
+        "1 != 0"
+      ],
+      "disabled_sections": {
+        "config": {
+          "section": "tb371fc-gpu-smmuv500-config",
+          "instance_id": 0,
+          "version": 1,
+          "header_offset": 1485642,
+          "payload_offset": 1485683,
+          "payload_bytes": 4
+        }
+      }
+    },
+    {
+      "name": "inactive_tbu_migration_state_is_rejected",
+      "passed": true,
+      "destination_exit": 1,
+      "diagnostics": [
+        "invalid migrated TBU 2 state"
+      ],
+      "modified_field": "TBU2.va",
+      "modified_offset": 1518655
+    }
+  ],
+  "qemu_sha256": "18733bdb2a5b15cb1e0a2add5159b4b346809105619f731fecb1688666d064ab",
+  "binary_unchanged": true,
+  "script_sha256": "4c5052d2ddd0753a3e4ca95f6f2971de2074fe434db2a7cff1fe98ea91807240",
+  "guest_cpu_executed": false,
+  "native_kernel_probe_observed": false,
+  "android_boot_passed": false
+}

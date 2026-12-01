@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "candidate": "full05",
+  "qemu_sha256": "3bb399285414ade2445a85e44445bf255ab05d2291c1f94ed52fadec5cf3100a",
+  "source_tree_sha1": "cbd7522a44f0cc441b3da89ad49130d9242f8cc9",
+  "created_utc": "2026-11-29T02:10:23.715573+00:00",
+  "scope": "Read-only diagnostic observations after a strict boot failure; these continued surveys remain failed boots.",
+  "trace_observation": {
+    "receipt_sha256": "19b1def79d5e372eb6ce2d4cec941291b2220d31eb6b2ae1cd47c5de0e90d881",
+    "trace_sha256": "9acaca97888e98ea247b1f5bcec67b49b04e584313b9720549caefe58f7237e4",
+    "lines": [
+      "ufs_process_db UTRLDBR slot 31",
+      "ufs_process_req UTRLDBR slot 31",
+      "ufs_err_dma_read_utrd failed to read utrd. UTRLDBR slot 31, UTRD dma addr 4140401632"
+    ],
+    "nop_command_executed": false,
+    "request_slot": 31,
+    "utrd_dma_address": "0xf6c983e0"
+  },
+  "smmu_observation": {
+    "receipt_sha256": "63ae7ce4da003dd728a4db3eeaa1bb08a4aa21eab1ecf8a1d1a4a9941c6b02e1",
+    "snapshot_sha256": "a680f866995812b7495ca3a327748f50b8cf2b368b07c1008926323d4c902986",
+    "kernel_log_sha256": "8f2269e8614dd4f13afe6944a72a617571bf4137aec275f955900ea3f2559eae",
+    "kernel_reported_fault": "[    7.567041] arm-smmu 15000000.apps-smmu: \tGFSR 0x80000002, GFSYNR0 0x00000004, GFSYNR1 0x000000e0, GFSYNR2 0x00000000",
+    "snapshot_cr0": "0x1d36",
+    "snapshot_gfsr": "0x0",
+    "snapshot_gfsynr1": "0xe0",
+    "snapshot_fault_status_note": "The guest fault handler had already cleared GFSR when this later read-only snapshot was taken; the kernel log preserves the original fault value.",
+    "valid_smr_count": 48,
+    "valid_ufs_stream_matches": []
+  },
+  "inference": "The descriptor is in physical RAM, but SID 0xe0 has no matching stream when CR0 enables unmatched-stream faults. UFS DMA fails before NOP execution. The downstream DT omits UFS iommus and its SMMU driver preserves firmware TRANS entries, motivating an explicit inferred handoff profile.",
+  "source": {
+    "repository": "tem423/android_kernel_lenovo_tb371fc",
+    "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+    "driver_path": "drivers/iommu/arm-smmu.c",
+    "driver_blob_sha1": "469649eb78e7592a0fb5989ee21b2b0fb34b2fb3"
+  },
+  "guest_memory_written_by_diagnostic": false,
+  "captured_inputs_unchanged": true,
+  "original_luns_attached": 6,
+  "raw_lun_fds_read_only": true,
+  "raw_hash_recomputed_this_attempt": false,
+  "physical_firmware_register_capture_claimed": false,
+  "android_userspace_observed": false,
+  "private_paths_excluded": true
+}

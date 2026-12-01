@@ -156,6 +156,18 @@ static bool arm_cpu_has_work(CPUState *cs)
     }
 
     /*
+     * The opt-in platform standby policy can retain the PE while its GIC
+     * CPU interface is quiescent. WakeRequest is independent of IRQ/FIQ and
+     * must never turn CPU_OFF into CPU_ON. The GPIO writer can be a different
+     * vCPU, so both sides use atomic accesses.
+     */
+    if (cpu->tb371fc_psci_cpuidle_reference &&
+        qatomic_read(&cpu->tb371fc_psci_retained_wait) &&
+        qatomic_read(&cpu->tb371fc_psci_wake_request)) {
+        return true;
+    }
+
+    /*
      * A wake-up event should only wake us if we are halted on a WFE
      */
     if (cpu->env.halt_reason == HALT_WFE && cpu->env.event_register) {
@@ -342,6 +354,12 @@ static void arm_cpu_reset_hold(Object *obj, ResetType type)
         acc->parent_phases.hold(obj, type);
     }
 
+    qatomic_set(&cpu->tb371fc_psci_retained_wait, false);
+    /*
+     * Do not clear tb371fc_psci_wake_request on a PE-only reset: the
+     * Redistributor owns this wire and may remain powered. GIC reset drives
+     * it low, and GIC post_load reconstructs it from architectural state.
+     */
     memset(env, 0, offsetof(CPUARMState, end_reset_fields));
 
     g_hash_table_foreach(cpu->cp_regs, cp_reg_reset, cpu);
@@ -861,6 +879,16 @@ static void arm_cpu_set_irq(void *opaque, int irq, int level)
     }
 }
 
+static void arm_cpu_set_psci_wake_request(void *opaque, int n, int level)
+{
+    ARMCPU *cpu = opaque;
+
+    qatomic_set(&cpu->tb371fc_psci_wake_request, !!level);
+    if (level && cpu->tb371fc_psci_cpuidle_reference) {
+        qemu_cpu_kick(CPU(cpu));
+    }
+}
+
 static bool arm_cpu_internal_is_big_endian(CPUState *cs)
 {
     ARMCPU *cpu = ARM_CPU(cs);
@@ -881,6 +909,7 @@ bool arm_cpu_exec_halt(CPUState *cs)
         if (cpu->wfxt_timer) {
             timer_del(cpu->wfxt_timer);
         }
+        qatomic_set(&cpu->tb371fc_psci_retained_wait, false);
         /* clear the halt reason */
         cpu->env.halt_reason = NOT_HALTED;
     }
@@ -1267,6 +1296,8 @@ static void arm_cpu_initfn(Object *obj)
         qdev_init_gpio_in(DEVICE(cpu), arm_cpu_set_irq, 6);
     }
 
+    qdev_init_gpio_in_named(DEVICE(cpu), arm_cpu_set_psci_wake_request,
+                           "psci-wake-request", 1);
     qdev_init_gpio_out(DEVICE(cpu), cpu->gt_timer_outputs,
                        ARRAY_SIZE(cpu->gt_timer_outputs));
 
@@ -1308,6 +1339,10 @@ static const Property arm_cpu_gt_cntfrq_property =
 
 static const Property arm_cpu_gt_cntfrq_exact_property =
             DEFINE_PROP_BOOL("cntfrq-exact", ARMCPU, gt_cntfrq_exact, false);
+
+static const Property arm_cpu_tb371fc_ras_zero_records_property =
+    DEFINE_PROP_BOOL("tb371fc-ras-zero-records-compat", ARMCPU,
+                     tb371fc_ras_zero_records_compat, false);
 
 static const Property arm_cpu_reset_cbar_property =
             DEFINE_PROP_UINT64("reset-cbar", ARMCPU, reset_cbar, 0);
@@ -1576,6 +1611,13 @@ static void arm_cpu_post_init(Object *obj)
                                         "execution state ");
     }
 #ifndef CONFIG_USER_ONLY
+    if (arm_feature(&cpu->env, ARM_FEATURE_AARCH64)) {
+        qdev_property_add_static(DEVICE(obj),
+                                 &arm_cpu_tb371fc_ras_zero_records_property);
+        object_property_add_uint32_ptr(obj,
+            "tb371fc-ras-zero-records-profile",
+            &cpu->tb371fc_ras_zero_records_profile, OBJ_PROP_FLAG_READ);
+    }
     if (arm_feature(&cpu->env, ARM_FEATURE_CBAR) ||
         arm_feature(&cpu->env, ARM_FEATURE_CBAR_RO)) {
         qdev_property_add_static(DEVICE(obj), &arm_cpu_reset_cbar_property);
@@ -1853,6 +1895,38 @@ static void arm_cpu_realizefn(DeviceState *dev, Error **errp)
     }
 
 #ifndef CONFIG_USER_ONLY
+    if (cpu->tb371fc_ras_zero_records_compat) {
+        MachineState *ms = MACHINE(qdev_get_machine());
+        const char *cpu_type = object_get_typename(OBJECT(cpu));
+
+        if ((!tcg_enabled() && !qtest_enabled()) ||
+            strcmp(object_get_typename(OBJECT(ms)),
+                   MACHINE_TYPE_NAME("tb371fc")) ||
+            (strcmp(cpu_type, ARM_CPU_TYPE_NAME("cortex-a55")) &&
+             strcmp(cpu_type, ARM_CPU_TYPE_NAME("cortex-a77"))) ||
+            !arm_feature(env, ARM_FEATURE_AARCH64) ||
+            FIELD_EX64_IDREG(isar, ID_AA64PFR0, RAS) != 1 ||
+            !cpu->has_el2 || cpu->has_el3) {
+            error_setg(errp, "tb371fc-ras-zero-records-compat requires the "
+                       "TB371FC A55/A77 RASv1 software-emulated profile "
+                       "with EL2 enabled and EL3 disabled");
+            return;
+        }
+        if (!object_property_get_bool(OBJECT(ms), "ras-zero-records-compat",
+                                      &local_err)) {
+            if (local_err) {
+                error_propagate(errp, local_err);
+            } else {
+                error_setg(errp, "tb371fc-ras-zero-records-compat requires "
+                           "the explicit machine ras-zero-records-compat "
+                           "option");
+            }
+            return;
+        }
+    }
+    cpu->tb371fc_ras_zero_records_profile =
+        cpu->tb371fc_ras_zero_records_compat ? 1 : 0;
+
     /* The NVIC and M-profile CPU are two halves of a single piece of
      * hardware; trying to use one without the other is a command line
      * error and will result in segfaults if not caught here.

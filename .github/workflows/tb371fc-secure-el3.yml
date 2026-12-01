@@ -1,0 +1,82 @@
+name: TB371FC secure EL3 contract
+
+on:
+  push:
+    branches: [tb371fc, 'feat/native-el3-*', 'tb371fc-verified-native-el3-*']
+  pull_request:
+    branches: [tb371fc]
+    paths:
+      - '.github/workflows/tb371fc-secure-el3.yml'
+      - 'hw/arm/lenovo-tb371fc.c'
+      - 'hw/arm/tb371fc-secure-boot.*'
+      - 'hw/arm/meson.build'
+      - 'tb371fc/tests/test_secure_el3.py'
+      - 'tb371fc/tests/fixtures/secure-el3/**'
+      - 'target/arm/**'
+      - 'system/memory.c'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tb371fc-secure-el3-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  architectural-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install build and fixture dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/secure-el3-results"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential git ca-certificates python3 python3-venv \
+            python3-distlib ninja-build meson pkg-config libglib2.0-dev \
+            libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev \
+            binutils-aarch64-linux-gnu util-linux
+      - name: Build the dedicated machine
+        run: |
+          set -euo pipefail
+          BUILD_DIR="$RUNNER_TEMP/secure-el3-build" JOBS=2 \
+            sh tb371fc/scripts/build.sh \
+            2>&1 | tee "$RUNNER_TEMP/secure-el3-results/build.log"
+          git rev-parse HEAD > "$RUNNER_TEMP/secure-el3-results/source-commit.txt"
+          sha256sum "$RUNNER_TEMP/secure-el3-build/qemu-system-aarch64" \
+            > "$RUNNER_TEMP/secure-el3-results/qemu.sha256"
+      - name: Execute isolation, native SMC, reset and strict loader checks
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_secure_el3.py \
+            --qemu "$RUNNER_TEMP/secure-el3-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/secure-el3-results/contract" \
+            2>&1 | tee "$RUNNER_TEMP/secure-el3-results/contract.log"
+          python3 - "$RUNNER_TEMP/secure-el3-results/contract/result.json" <<'PY'
+          import json, sys
+          result = json.load(open(sys.argv[1]))
+          assert result["passed"] == 27
+          assert result["binary_unchanged"]
+          assert len(result["snapshots"]) == 2
+          assert result["original_firmware_executed"] is False
+          assert result["vendor_handoff_inferred"] is False
+          assert result["qsee_service_implemented"] is False
+          print("Passed 27 compiled contract checks, including two real TCG reset cycles")
+          PY
+      - name: Upload exact binary and synthetic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tb371fc-secure-el3-${{ github.sha }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/secure-el3-results/
+            ${{ runner.temp }}/secure-el3-build/qemu-system-aarch64

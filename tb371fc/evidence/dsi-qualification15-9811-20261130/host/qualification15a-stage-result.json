@@ -1,0 +1,18 @@
+{
+  "schema": "tb371fc-qualification15a-stage-v1",
+  "passed": true,
+  "epoch": 1796012434.2923422,
+  "driver": {
+    "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-completeness-9811-r3/qualification15a/qualify_dsi_integration.py",
+    "sha256": "5b3061ccdf4502347e999ba045843c03926f99407a67ab05a67ecef626a7a89e",
+    "bytes": 44455,
+    "mode": "0o444"
+  },
+  "controller": {
+    "path": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/qualification15a-controller.py",
+    "sha256": "8cfa951fdb29819e7036121948ffd0bade53f33e1cf20677cf0380ed8c83d410",
+    "bytes": 3893,
+    "mode": "0o444"
+  },
+  "qualification_started": false
+}

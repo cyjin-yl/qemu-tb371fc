@@ -1,0 +1,20 @@
+[
+  {
+    "path": "captured-program/vs-live-prefix.disasm.txt.gz",
+    "uncompressed_sha256": "690382a0e92801f9c623c8157209b18c4ee12f7968c2739a6d6a50986fcee134",
+    "uncompressed_bytes": 337,
+    "encoding": "gzip, original text retained byte for byte"
+  },
+  {
+    "path": "captured-program/fs-native.disasm.txt.gz",
+    "uncompressed_sha256": "276e4e14587a1051131465f7a0310baf47dc8842c97ae02de28b7662e2a15b16",
+    "uncompressed_bytes": 189,
+    "encoding": "gzip, original text retained byte for byte"
+  },
+  {
+    "path": "half-load-encodings.disasm.txt.gz",
+    "uncompressed_sha256": "d44a15ad322026fb56648709e80dc086e103b3d41ce01dabcbae4b2ee879f9ad",
+    "uncompressed_bytes": 98,
+    "encoding": "gzip, original text retained byte for byte"
+  }
+]

@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "title": "Frozen full13: bounded ICE diagnostics",
+  "assessment": "The 27 focused ICE diagnostic checks and 26 existing ICE engine checks passed on the exact frozen full13 binary. Its original-input attempt failed earlier in the independent battery callback, so this build is not an Android boot success.",
+  "build": {
+    "qemu_sha256": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+    "source_tree_sha1": "19dc6bb7a87e78332c2bf05666577b1f4fa5e327",
+    "completed_utc": "2026-11-29T04:38:14.571527+00:00",
+    "build_receipt_sha256": "6aae03a1b6f4ac4432c5a6b38f90203049b560280a5bca80c755a83d714768c1",
+    "source_snapshot_sha256": "133fd9c0a8abc5b99b5b1e5e702c3d47a49d58dbed578bbef83618d619df63fd",
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false,
+    "compile": {
+      "argv": [
+        "ninja",
+        "-j",
+        "2",
+        "qemu-system-aarch64"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 109.53325444000075
+    },
+    "smoke": {
+      "receipt_sha256": "8d84e29bb9387a7b76bcc9f8d166c4b41fbd6d89ecac7224c408d3057d005f60",
+      "passed": true,
+      "required_types": {
+        "qcom-eud": true,
+        "qcom-aoss-stats": true,
+        "qcom-sm8250-usb": true,
+        "qcom-sm8250-ufs": true,
+        "qcom-sm8250-pcie": true,
+        "qcom-sm8250-sdhci": true,
+        "qcom-sm8250-spss-utils": true,
+        "qcom-sm8250-geni-spi": true
+      },
+      "smccc_provider": "/machine",
+      "embedded_ref_clock": false,
+      "qemu_returncode": 0
+    },
+    "qualification": "The build receipt records runtime suites as pending at build time. The independently completed runtime receipts below supersede that historical pending state without rewriting the build receipt."
+  },
+  "changes": [
+    "Exact source-backed 49-word crypto_qti diagnostic read surface and 31 legal test-bus selections.",
+    "Strict access widths, unsupported offsets, functional BIST/IRQ/ADV state, reset and retained-power behavior.",
+    "Optional four-byte debug selector migration subsection with malformed-state rejection."
+  ],
+  "runtime": [
+    {
+      "evidence": "tb371fc/evidence/ufs-ice-debug-runtime.json",
+      "evidence_sha256": "04ac07e305652dbf50712633b91939a53c7bd53734ee162318dcddf1eba9a7a4",
+      "checks_passed": 27,
+      "raw_receipt_sha256": "177e8c1b5d54a66ab86f2b032e79410d6cca3402e6b4da99bffb83e46f1a1e22"
+    },
+    {
+      "checks_passed": 26,
+      "suite": "existing ICE engine regression",
+      "outer_receipt_sha256": "a8a2815a7c95c642e51a704e9ca546eddf3abcdc271e9dcb537cbd37428b7632"
+    }
+  ],
+  "native": {
+    "candidate": "full13",
+    "attempt": 1,
+    "native_run": "native-full023",
+    "qemu_sha256": "9f8def13677d8d6a1399a9e193952cecd24f33e62d4857ef4e77702631cf03de",
+    "source_tree_sha1": "19dc6bb7a87e78332c2bf05666577b1f4fa5e327",
+    "started_utc": "2026-11-29T04:39:26.083199+00:00",
+    "finished_utc": "2026-11-29T04:39:46.252037+00:00",
+    "executed": true,
+    "outcome": "kernel-failure",
+    "observation_seconds": 12.908,
+    "stop_reason": "kernel-failure",
+    "stop_on_first_kernel_failure": true,
+    "first_kernel_failure": {
+      "source": "printk-0008/kernel-printk.log",
+      "line": 2351,
+      "text": "[    7.170089] Unable to handle kernel NULL pointer dereference at virtual address 0000000000000000",
+      "guest_time_seconds": 7.170089
+    },
+    "stages": {
+      "kernel_entry": {
+        "source": "printk-0000/kernel-printk.log",
+        "line": 1,
+        "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+        "guest_time_seconds": 0
+      },
+      "ramdisk_unpack": {
+        "source": "printk-0004/kernel-printk.log",
+        "line": 610,
+        "text": "[    4.002061] Trying to unpack rootfs image as initramfs...",
+        "guest_time_seconds": 4.002061
+      }
+    },
+    "core_input_sha256": {
+      "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+      "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+      "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+      "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+    },
+    "original_luns_attached": 6,
+    "historical_complete_hash_receipt_verified": true,
+    "raw_hash_recomputed_this_attempt": false,
+    "post_hash_immutability_certified": false,
+    "snapshot_consistent": false,
+    "factory_provenance_verified": false,
+    "base_files_opened_read_only": true,
+    "bound_inputs_unchanged": true,
+    "qemu_unchanged": true,
+    "android_userspace_observed": false,
+    "android_boot_completed_observed": false,
+    "interactive_display_verified": false,
+    "stock_android_boot_passed": false,
+    "qemu_returncode": 0,
+    "qmp_shutdown_normal": true,
+    "observation_receipt_sha256": "97d6d4e2600602c174410bc8364aafb459031c71b1d1a261ae13601fb62c67b3",
+    "kernel_log_sha256": "6b18cbbfc52c9f5385a3e91ed3c1b05be314f84c80a3037ceb3db36f5448fc4a",
+    "additional_machine_settings": [
+      "psci-cpuidle-reference=on",
+      "eud-reference=on",
+      "aoss-stats-reference=on",
+      "pcie-reference=on",
+      "ufs-qref-handoff=on",
+      "ufs-smmu-handoff=on",
+      "sdcc2-reference=on",
+      "spss-emulation-reference=absent",
+      "geni-spi-reference=on"
+    ],
+    "raw_key_reference_enabled": false,
+    "frontier": "The independent MM8013/I2C battery callback failure occurs before Android init. The new ICE diagnostic component contract was not exercised by this native failure.",
+    "first_fault_function": "i2c_smbus_write_word_data+0x40",
+    "driver_path": [
+      "hq_batt_id_get",
+      "smb5_batt_get_prop",
+      "power_supply_changed_work"
+    ],
+    "selected_markers": [
+      "[    5.690599] mm8013_probe start!",
+      "[    5.721930] mm8013 1-0055: failed to access",
+      "[    5.742009] mm8013: probe of 1-0055 failed with error -107",
+      "[    7.171521] Workqueue: events power_supply_changed_work",
+      "[    7.171564] pc : i2c_smbus_write_word_data+0x40/0xb0",
+      "[    7.171580] lr : hq_batt_id_get+0x34/0xf0"
+    ]
+  },
+  "boundaries": [
+    "Diagnostic zeros identify explicit uninstrumented reference observations, not physical samples or successful encryption.",
+    "The earlier Hibern8 failure is not repaired by adding debug registers.",
+    "The original captured ramdisk contains Magisk; no pristine-factory claim is made."
+  ]
+}
+

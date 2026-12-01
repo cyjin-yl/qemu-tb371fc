@@ -1,0 +1,628 @@
+{
+  "schema_version": 1,
+  "scope": "Actual QTest/QMP verification of the explicit absent-SPU SPSS utilities reference profile.",
+  "candidate": {
+    "name": "full06",
+    "qemu_sha256": "f9c07e78d9f8a953df870ec0c04eda1c1ecd88a1c608773935ae734da8744ee4",
+    "source_tree_sha1": "51a884225eb2367954ce8435ad024faa893fb0f6",
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false
+  },
+  "original_receipts_sha256": {
+    "runtime": "3522dd9a58de3b6b6f4866224a5ae8d291d4120430fba13bd466fa16e46301ed",
+    "controller": "de39d954fac716ad288d4516238fe33caeb0db63df57d4573a27a7b9442546f8",
+    "build": "9d2ae311d913036f2eb34576f6d1a80f68154f1d88c95a4078a3719042627ab4",
+    "source_snapshot": "c19bef89145200c6680292df8ccbaab6d37d4273d883e8bd145e0b28e9e1e6e3"
+  },
+  "source_sha256": {
+    "hw/misc/qcom-sm8250-spss-utils.c": "799d7aa841766881a3216abfc68c7724b8d212baedd6f499209dfa5527ee9fc6",
+    "include/hw/misc/qcom-sm8250-spss-utils.h": "19d7340432e5c24a67e3ca98dfd0df908c7b4297d9600b85fa5afaec62c1c1fc"
+  },
+  "test_source_sha256": {
+    "tb371fc/tests/qce_bam_test_transport.py": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c",
+    "tb371fc/tests/test_spss_utils_reference.py": "eb80a3b7e79c0d97d2a1d93cfe2113e2bae2c84ef9ed91051b6ac30826b8679b"
+  },
+  "test_only_overlay": "The runtime fixture SHA is recorded separately from the immutable full06 source snapshot; the compiled SPSS C/header were unchanged.",
+  "started_utc": "2026-11-29T02:19:11.422664+00:00",
+  "completed_utc": "2026-11-29T02:19:27.043296+00:00",
+  "seconds": 15.27,
+  "passed": true,
+  "checks_passed": 28,
+  "inputs_unchanged": true,
+  "checks": [
+    "default-off-unmapped",
+    "explicit-off-unmapped",
+    "invalid-profile-rejected",
+    "four-exact-read-only-leaves",
+    "source-probe-sequence-selects-nospss",
+    "repeat-reads-and-getters-are-pure",
+    "no-secure-execution-or-measurement-claims",
+    "all-write-widths-rejected",
+    "narrow-contained-reads-rejected",
+    "unaligned-and-crossing-reads-rejected",
+    "surrounding-words-unmapped",
+    "debug-registers-unmodeled",
+    "runtime-properties-immutable",
+    "reset-preserves-reference-inputs",
+    "irq-mask-remains-independent",
+    "absent-file-migration",
+    "off-file-migration",
+    "off-to-absent-rejected",
+    "absent-to-off-rejected",
+    "corrupt-profile-rejected",
+    "corrupt-identity-rejected",
+    "corrupt-count-rejected",
+    "corrupt-width-rejected",
+    "corrupt-base-rejected",
+    "corrupt-mode-word-rejected",
+    "corrupt-spu-present-rejected",
+    "candidate-and-fixtures-unchanged",
+    "owned-children-reaped-without-resume"
+  ],
+  "probe_read_sequence": [
+    {
+      "address": "0x780234",
+      "value": 0
+    },
+    {
+      "address": "0x780234",
+      "value": 0
+    },
+    {
+      "address": "0x1fc8004",
+      "value": 1
+    },
+    {
+      "address": "0x7801e8",
+      "value": 0
+    },
+    {
+      "address": "0x780218",
+      "value": 0
+    }
+  ],
+  "access_rejections": [
+    {
+      "command": "writeb 0x780234 0xff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=0 offset=0x0 size=1 (read-only-reference)"
+    },
+    {
+      "command": "writew 0x780234 0xffff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=0 offset=0x0 size=2 (read-only-reference)"
+    },
+    {
+      "command": "writel 0x780234 0xffffffff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=0 offset=0x0 size=4 (read-only-reference)"
+    },
+    {
+      "command": "writeq 0x780234 0xffffffffffffffff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=0 offset=0x0 size=8 (read-only-reference)"
+    },
+    {
+      "command": "writeb 0x7801e8 0xff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=1 offset=0x0 size=1 (read-only-reference)"
+    },
+    {
+      "command": "writew 0x7801e8 0xffff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=1 offset=0x0 size=2 (read-only-reference)"
+    },
+    {
+      "command": "writel 0x7801e8 0xffffffff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=1 offset=0x0 size=4 (read-only-reference)"
+    },
+    {
+      "command": "writeq 0x7801e8 0xffffffffffffffff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=1 offset=0x0 size=8 (read-only-reference)"
+    },
+    {
+      "command": "writeb 0x780218 0xff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=2 offset=0x0 size=1 (read-only-reference)"
+    },
+    {
+      "command": "writew 0x780218 0xffff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=2 offset=0x0 size=2 (read-only-reference)"
+    },
+    {
+      "command": "writel 0x780218 0xffffffff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=2 offset=0x0 size=4 (read-only-reference)"
+    },
+    {
+      "command": "writeq 0x780218 0xffffffffffffffff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=2 offset=0x0 size=8 (read-only-reference)"
+    },
+    {
+      "command": "writeb 0x1fc8004 0xff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=3 offset=0x0 size=1 (read-only-reference)"
+    },
+    {
+      "command": "writew 0x1fc8004 0xffff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=3 offset=0x0 size=2 (read-only-reference)"
+    },
+    {
+      "command": "writel 0x1fc8004 0xffffffff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=3 offset=0x0 size=4 (read-only-reference)"
+    },
+    {
+      "command": "writeq 0x1fc8004 0xffffffffffffffff",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected write word=3 offset=0x0 size=8 (read-only-reference)"
+    },
+    {
+      "command": "readb 0x780234",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=0 offset=0x0 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readb 0x780235",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=0 offset=0x1 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readb 0x780236",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=0 offset=0x2 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readb 0x780237",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=0 offset=0x3 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readw 0x780234",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=0 offset=0x0 size=2 (aligned-word-required)"
+    },
+    {
+      "command": "readw 0x780235",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=0 offset=0x1 size=2 (aligned-word-required)"
+    },
+    {
+      "command": "readw 0x780236",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=0 offset=0x2 size=2 (aligned-word-required)"
+    },
+    {
+      "command": "readb 0x7801e8",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=1 offset=0x0 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readb 0x7801e9",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=1 offset=0x1 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readb 0x7801ea",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=1 offset=0x2 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readb 0x7801eb",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=1 offset=0x3 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readw 0x7801e8",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=1 offset=0x0 size=2 (aligned-word-required)"
+    },
+    {
+      "command": "readw 0x7801e9",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=1 offset=0x1 size=2 (aligned-word-required)"
+    },
+    {
+      "command": "readw 0x7801ea",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=1 offset=0x2 size=2 (aligned-word-required)"
+    },
+    {
+      "command": "readb 0x780218",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=2 offset=0x0 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readb 0x780219",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=2 offset=0x1 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readb 0x78021a",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=2 offset=0x2 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readb 0x78021b",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=2 offset=0x3 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readw 0x780218",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=2 offset=0x0 size=2 (aligned-word-required)"
+    },
+    {
+      "command": "readw 0x780219",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=2 offset=0x1 size=2 (aligned-word-required)"
+    },
+    {
+      "command": "readw 0x78021a",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=2 offset=0x2 size=2 (aligned-word-required)"
+    },
+    {
+      "command": "readb 0x1fc8004",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=3 offset=0x0 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readb 0x1fc8005",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=3 offset=0x1 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readb 0x1fc8006",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=3 offset=0x2 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readb 0x1fc8007",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=3 offset=0x3 size=1 (aligned-word-required)"
+    },
+    {
+      "command": "readw 0x1fc8004",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=3 offset=0x0 size=2 (aligned-word-required)"
+    },
+    {
+      "command": "readw 0x1fc8005",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=3 offset=0x1 size=2 (aligned-word-required)"
+    },
+    {
+      "command": "readw 0x1fc8006",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=3 offset=0x2 size=2 (aligned-word-required)"
+    },
+    {
+      "command": "readl 0x780235",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=0 offset=0x1 size=4 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    },
+    {
+      "command": "readl 0x780236",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=0 offset=0x2 size=4 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    },
+    {
+      "command": "readl 0x780237",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=0 offset=0x3 size=4 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    },
+    {
+      "command": "readq 0x780234",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=0 offset=0x0 size=8 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    },
+    {
+      "command": "readl 0x7801e9",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=1 offset=0x1 size=4 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    },
+    {
+      "command": "readl 0x7801ea",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=1 offset=0x2 size=4 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    },
+    {
+      "command": "readl 0x7801eb",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=1 offset=0x3 size=4 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    },
+    {
+      "command": "readq 0x7801e8",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=1 offset=0x0 size=8 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    },
+    {
+      "command": "readl 0x780219",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=2 offset=0x1 size=4 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    },
+    {
+      "command": "readl 0x78021a",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=2 offset=0x2 size=4 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    },
+    {
+      "command": "readl 0x78021b",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=2 offset=0x3 size=4 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    },
+    {
+      "command": "readq 0x780218",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=2 offset=0x0 size=8 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    },
+    {
+      "command": "readl 0x1fc8005",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=3 offset=0x1 size=4 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    },
+    {
+      "command": "readl 0x1fc8006",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=3 offset=0x2 size=4 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    },
+    {
+      "command": "readl 0x1fc8007",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=3 offset=0x3 size=4 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    },
+    {
+      "command": "readq 0x1fc8004",
+      "diagnostic": "qcom-sm8250-spss-utils: rejected read word=3 offset=0x0 size=8 (aligned-word-required)",
+      "dispatch": "whole-operation-rejected-by-device",
+      "return_bytes_not_an_oracle": true
+    }
+  ],
+  "migrations": [
+    {
+      "bytes": 2363889,
+      "config_section": {
+        "full_section_and_footer_verified": true,
+        "instance": 0,
+        "name_suffix": "tb371fc/spss-emulation-reference-config",
+        "payload_bytes": 4,
+        "payload_hex": "00000001",
+        "payload_offset": 405930,
+        "version": 1
+      },
+      "file": "absent.migration",
+      "model_section": {
+        "full_section_and_footer_verified": true,
+        "instance": 0,
+        "name_suffix": "qcom-sm8250-spss-utils",
+        "payload_bytes": 64,
+        "payload_hex": "00000001535055310000000400000004000000000078023400000000007801e800000000007802180000000001fc800400000000000000000000000000000001",
+        "payload_offset": 405975,
+        "version": 1
+      },
+      "sha256": "135b81948d2b6a158286ae1500c9cd628c6396c019be05841e7c5060fd872b47",
+      "status": "completed"
+    },
+    {
+      "name": "absent-receiver",
+      "status": "completed"
+    },
+    {
+      "bytes": 2363318,
+      "config_section": {
+        "full_section_and_footer_verified": true,
+        "instance": 0,
+        "name_suffix": "tb371fc/spss-emulation-reference-config",
+        "payload_bytes": 4,
+        "payload_hex": "00000000",
+        "payload_offset": 405930,
+        "version": 1
+      },
+      "file": "off.migration",
+      "model_section": null,
+      "sha256": "32ede1b52de17a84faf2544ac31db3f3bbe59651f0d0c75397ee61108634cc62",
+      "status": "completed"
+    },
+    {
+      "name": "off-receiver",
+      "status": "completed"
+    }
+  ],
+  "rejections": [
+    {
+      "exit_code": 1,
+      "name": "off-to-absent",
+      "no_resume_after_qmp_drain": true,
+      "specific_diagnostic": "tb371fc/spss-emulation-reference-config",
+      "stderr_sha256": "ea7cf70cb3adfb04ba3fddc6945df771c5c7d00a94ab257a456a48df1c5bc5c6",
+      "stream_sha256": "32ede1b52de17a84faf2544ac31db3f3bbe59651f0d0c75397ee61108634cc62"
+    },
+    {
+      "exit_code": 1,
+      "name": "absent-to-off",
+      "no_resume_after_qmp_drain": true,
+      "specific_diagnostic": "tb371fc/spss-emulation-reference-config",
+      "stderr_sha256": "4fb4d233c094b7f423f7b23879f58c36a9ec2a4688ab32f5924905dc519a6fff",
+      "stream_sha256": "135b81948d2b6a158286ae1500c9cd628c6396c019be05841e7c5060fd872b47"
+    },
+    {
+      "exit_code": 1,
+      "name": "corrupt-profile",
+      "no_resume_after_qmp_drain": true,
+      "specific_diagnostic": "qcom-sm8250-spss-utils: incompatible reference profile, layout or values",
+      "stderr_sha256": "40468401191c86c2358e392b056620d180021bfbc9fe6da559b0cb75548f006c",
+      "stream_sha256": "c6bc143d2cb2c4c3d424e5c0737def98efa1cc9b0fdd861f14afc6ee9506af40"
+    },
+    {
+      "exit_code": 1,
+      "name": "corrupt-identity",
+      "no_resume_after_qmp_drain": true,
+      "specific_diagnostic": "qcom-sm8250-spss-utils: incompatible reference profile, layout or values",
+      "stderr_sha256": "40468401191c86c2358e392b056620d180021bfbc9fe6da559b0cb75548f006c",
+      "stream_sha256": "e7167847e49505df1038c3eb19061611031f446780be7b1838028d51a4ceeabe"
+    },
+    {
+      "exit_code": 1,
+      "name": "corrupt-count",
+      "no_resume_after_qmp_drain": true,
+      "specific_diagnostic": "qcom-sm8250-spss-utils: incompatible reference profile, layout or values",
+      "stderr_sha256": "40468401191c86c2358e392b056620d180021bfbc9fe6da559b0cb75548f006c",
+      "stream_sha256": "9ca3cfb10da001aa3fbab0daa709793fe50bd0b4b50bfbb78bbe96cdb63f1120"
+    },
+    {
+      "exit_code": 1,
+      "name": "corrupt-width",
+      "no_resume_after_qmp_drain": true,
+      "specific_diagnostic": "qcom-sm8250-spss-utils: incompatible reference profile, layout or values",
+      "stderr_sha256": "40468401191c86c2358e392b056620d180021bfbc9fe6da559b0cb75548f006c",
+      "stream_sha256": "8f32513304b969801c1697b5a3d1de275ad930ef0280ca8837681c4520e00546"
+    },
+    {
+      "exit_code": 1,
+      "name": "corrupt-base",
+      "no_resume_after_qmp_drain": true,
+      "specific_diagnostic": "qcom-sm8250-spss-utils: incompatible reference profile, layout or values",
+      "stderr_sha256": "40468401191c86c2358e392b056620d180021bfbc9fe6da559b0cb75548f006c",
+      "stream_sha256": "b826573f4d9bb15da0dbb9b23c26dd6b94170f8d3c8b9b7ff86be9a3e944323e"
+    },
+    {
+      "exit_code": 1,
+      "name": "corrupt-mode-word",
+      "no_resume_after_qmp_drain": true,
+      "specific_diagnostic": "qcom-sm8250-spss-utils: incompatible reference profile, layout or values",
+      "stderr_sha256": "40468401191c86c2358e392b056620d180021bfbc9fe6da559b0cb75548f006c",
+      "stream_sha256": "63a9ac923170139164261ff2f834b0682c27cdc8cfaaba5781703012d2462dac"
+    },
+    {
+      "exit_code": 1,
+      "name": "corrupt-spu-present",
+      "no_resume_after_qmp_drain": true,
+      "specific_diagnostic": "qcom-sm8250-spss-utils: incompatible reference profile, layout or values",
+      "stderr_sha256": "40468401191c86c2358e392b056620d180021bfbc9fe6da559b0cb75548f006c",
+      "stream_sha256": "6874acbb6e3278975e2c2e6e4e162e02b60f55b5e7dedc5c90c548b55810f664"
+    }
+  ],
+  "owned_process_cleanup": [
+    {
+      "fixture": "absent-receiver",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "absent-source",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "absent-to-off",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "corrupt-base",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "corrupt-count",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "corrupt-identity",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "corrupt-mode-word",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "corrupt-profile",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "corrupt-spu-present",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "corrupt-width",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "default-off",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "explicit-off",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "invalid-on",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "invalid-present",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "off-receiver",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "off-source",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    },
+    {
+      "fixture": "off-to-absent",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "actually_waited_and_reaped": true,
+      "forced_terminate": false,
+      "forced_kill": false
+    }
+  ],
+  "boundaries": {
+    "guest_cpu_executed": false,
+    "native_driver_executed": false,
+    "physical_fuses_measured": false,
+    "private_inputs_used": false,
+    "secure_firmware_executed": false,
+    "qtest_memtx_status_observed": false
+  }
+}

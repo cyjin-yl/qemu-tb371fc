@@ -1,0 +1,137 @@
+{
+  "scope": "24 existing APPS ordinary checks plus default-profile and sparse-map checks",
+  "expected_checks": 26,
+  "checks": [
+    {
+      "name": "cold_state_exposes_explicit_reference_identity_without_success",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "halt_blocks_real_dma_at_request_and_ack_has_an_exact_deadline",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "all_tbu_halt_ranges_are_independent_and_do_not_block_another_sid",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "cancelling_halt_prevents_late_ack_and_releases_dma_immediately",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "read_to_acquire_is_a_shared_mutex_and_qom_observation_does_not_acquire",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "real_external_cache_hits_are_invalidated_by_the_halt_notifier",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "literal_ecats_sequence_translates_real_tables_while_ordinary_dma_is_halted",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "every_tbu_restores_the_full_sid_and_selects_its_own_context",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "ecats_write_permissions_fault_in_the_real_context_and_assert_its_irq",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "missing_leaf_faults_and_a_repaired_table_is_walked_again",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "stream_selection_errors_do_not_become_identity_translations",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "unsupported_stages_granules_and_aarch32_remain_real_configuration_faults",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "pending_request_captures_sid_va_and_attributes_without_rewriting_staging",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "semaphore_release_requires_the_owner_and_no_pending_request",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "invalid_request_state_and_attributes_do_not_start_or_claim_success",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "retrigger_and_resume_are_atomic_errors_while_a_request_is_pending",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "clearing_trigger_cancels_work_and_a_later_deadline_cannot_publish_a_result",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "read_only_feedback_and_qom_state_cannot_be_forged",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "aligned_32_bit_halves_and_64_bit_transactions_preserve_little_endian_fields",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "reserved_bits_narrow_and_unaligned_accesses_do_not_partially_change_state",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "unrepresentable_physical_results_fault_without_truncating_into_a_mapping",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "system_reset_cancels_requests_releases_mutex_and_restores_dma_permissions",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "paused_virtual_time_and_pure_observation_do_not_complete_a_late_request",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "architectural_ats_retains_standard_par_and_its_own_fault_contract",
+      "passed": true,
+      "qemu_returncode": 0
+    },
+    {
+      "name": "default_profile_rejects_vendor_state_without_breaking_architectural_dma",
+      "passed": true
+    },
+    {
+      "name": "exact_sparse_windows_preserve_kgsl_testbus_capture_and_reserved_holes",
+      "passed": true
+    }
+  ],
+  "qemu_sha256": "18733bdb2a5b15cb1e0a2add5159b4b346809105619f731fecb1688666d064ab",
+  "binary_unchanged": true,
+  "passed": true
+}

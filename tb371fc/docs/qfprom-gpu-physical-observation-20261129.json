@@ -1,0 +1,52 @@
+{
+  "schema": "tb371fc-qfprom-gpu-observation-v1",
+  "profile": "tb371fc-observed-gpu-cells-20261129-v1",
+  "observed_utc": "2026-11-28T18:03:56.757490Z",
+  "source_device_model": "TB371FC",
+  "source_kernel_release": "4.19.157-perf+",
+  "method": "Read-only named nvmem sysfs cells and DT properties through existing authorized su; binary copies transferred over USB ADB and checked against source SHA256.",
+  "physical_full_raw_fuse_capture": false,
+  "speed_bin": {
+    "sysfs_path": "/sys/bus/nvmem/devices/qfprom0/gpu_speed_bin",
+    "sysfs_cell_bytes_hex": "02",
+    "sysfs_cell_sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986",
+    "cell_output_is_decoded": true,
+    "dt_reg_offset": "0x419b",
+    "dt_reg_length": 1,
+    "dt_bits_offset": 5,
+    "dt_bits_width": 3,
+    "decoded_value": 2,
+    "observed_raw_mask": "0xe0",
+    "observed_raw_masked_value": "0x40",
+    "unknown_raw_mask": "0x1f",
+    "complete_raw_byte_observed": false
+  },
+  "isense_slope": {
+    "sysfs_path": "/sys/bus/nvmem/devices/qfprom0/gpu_lm_efuse",
+    "sysfs_cell_bytes_hex": "9f947f20",
+    "sysfs_cell_sha256": "487ffbd58f8e1abd3dc826d12ff94b7813e919d82c2cc98bbcd948d684027787",
+    "dt_reg_offset": "0x45c8",
+    "dt_reg_length": 4,
+    "dt_bits_present": false,
+    "raw_little_endian_word": "0x207f949f",
+    "complete_raw_cell_observed": true
+  },
+  "dt": {
+    "sha256": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+    "bytes": 973052,
+    "memory_node": "/memory",
+    "ddr_device_type": 8
+  },
+  "explicit_qemu_configuration": {
+    "qfprom-gpu-enabled": true,
+    "qfprom-gpu-speed-bin-byte": "0x40",
+    "qfprom-gpu-isense-slope-word": "0x207f949f",
+    "speed_raw_low_five_bits": "synthetic_zero_not_measured",
+    "identity_kind": "measured_cells_with_synthetic_unobserved_speed_bits",
+    "enabled_by_default": false
+  },
+  "gpu_functionality_verified": false,
+  "gpu_power_or_thermal_calibration_validated": false,
+  "hardware_equivalent": false,
+  "snapshot_consistent_storage_claimed": false
+}

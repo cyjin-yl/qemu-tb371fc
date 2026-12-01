@@ -22,10 +22,14 @@
 #define GDSCR_COLLAPSE       BIT(0)
 #define GDSCR_HW_CONTROL     BIT(1)
 #define GDSCR_RETAIN_FF      BIT(11)
+/* Wait fields are latched requests, not a measured transition delay. */
 #define GDSCR_CLK_DIS_WAIT   (0xfU << 12)
+#define GDSCR_EN_FEW_WAIT    (0xfU << 16)
+#define GDSCR_EN_REST_WAIT   (0xfU << 20)
 #define GDSCR_POWER_ON       BIT(31)
 #define GDSCR_WRITE_MASK     (GDSCR_COLLAPSE | GDSCR_HW_CONTROL | \
-                             GDSCR_RETAIN_FF | GDSCR_CLK_DIS_WAIT)
+                             GDSCR_RETAIN_FF | GDSCR_CLK_DIS_WAIT | \
+                             GDSCR_EN_FEW_WAIT | GDSCR_EN_REST_WAIT)
 #define DT_RETAIN_REGS       BIT(0)
 #define DT_HW_MODE_DECLARED  BIT(1)
 #define REFERENCE_IDENTITY  UINT32_C(0x4e504731) /* "NPG1" */
@@ -59,6 +63,8 @@ struct QcomNpuGdscState {
     qemu_irq power[QCOM_NPU_GDSC_DOMAINS];
     qemu_irq state_known[QCOM_NPU_GDSC_DOMAINS];
     bool enabled_reference;
+    bool unknown_feedback_pending;
+    bool no_parent_supply_reference;
     bool ready;
 
     /* 36 immutable wire bytes precede all runtime and per-domain state. */
@@ -186,7 +192,7 @@ static MemTxResult npu_read(void *opaque, hwaddr offset, uint64_t *value,
     if (offset || size != QCOM_NPU_GDSC_REGISTER_BYTES) {
         return npu_reject(w, offset, size, false, 0, "access-shape");
     }
-    if (!power_known(s, d)) {
+    if (!power_known(s, d) && !s->unknown_feedback_pending) {
         return npu_reject(w, offset, size, false, 0,
                           "power-feedback-unknown");
     }
@@ -443,7 +449,14 @@ static void npu_realize(DeviceState *dev, Error **errp)
 {
     QcomNpuGdscState *s = QCOM_NPU_GDSC(dev);
 
-    s->enabled_profile = s->enabled_reference;
+    s->enabled_profile = s->enabled_reference ?
+                         (s->unknown_feedback_pending ? 2 : 1) |
+                         (s->no_parent_supply_reference ? 4 : 0) : 0;
+    if (s->no_parent_supply_reference) {
+        /* Explicit reference for the DT node with no parent supply. */
+        s->parent_known = true;
+        s->parent_on = true;
+    }
     s->ready = true;
     npu_reset_enter(OBJECT(s), RESET_TYPE_COLD);
     npu_publish(s);
@@ -530,6 +543,10 @@ static void npu_init(Object *obj)
 static const Property npu_properties[] = {
     DEFINE_PROP_BOOL("enabled-reference", QcomNpuGdscState,
                      enabled_reference, false),
+    DEFINE_PROP_BOOL("unknown-feedback-pending", QcomNpuGdscState,
+                     unknown_feedback_pending, false),
+    DEFINE_PROP_BOOL("no-parent-supply-reference", QcomNpuGdscState,
+                     no_parent_supply_reference, false),
 };
 
 static void npu_class_init(ObjectClass *klass, const void *data)

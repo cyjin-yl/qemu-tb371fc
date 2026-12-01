@@ -10,19 +10,28 @@
 OBJECT_DECLARE_SIMPLE_TYPE(QcomSm8250RpmhState, QCOM_SM8250_RPMH)
 
 #define RPMH_DRVS 3 /* APPS controller windows; preserved board API. */
-#define RPMH_VOTERS 4
+#define RPMH_LEGACY_VOTERS 4
+#define RPMH_VOTERS 5
 #define RPMH_DISPLAY_DRV 3
 #define RPMH_DISPLAY_MMIO 4
-#define RPMH_TCS_PER_DRV 8
+#define RPMH_GPU_DRV 4
+#define RPMH_GPU_MMIO 5
+#define RPMH_LEGACY_TCS_PER_DRV 8
+#define RPMH_GPU_TCS_PER_DRV 10
+#define RPMH_TCS_PER_DRV RPMH_GPU_TCS_PER_DRV
 #define RPMH_COMMANDS 16
-#define RPMH_RESOURCES 98
+#define RPMH_LEGACY_RESOURCES 98
+#define RPMH_ALC_RESOURCE RPMH_LEGACY_RESOURCES
+#define RPMH_RESOURCES (RPMH_LEGACY_RESOURCES + 1)
 #define RPMH_DRV_SIZE 0x10000
 #define RPMH_CMD_DB_SIZE 0x20000
 
 /*
- * MMIO 0..2: APPS DRV0..2, 3: command-db, 4: display DRV0.
- * IRQ and sleep GPIO indices 0..2 are APPS, index 3 is display.
- * All four voter slots share one typed resource backend.
+ * MMIO 0..2: APPS DRV0..2, 3: command-db, 4: display DRV0, 5: GPU RSCC.
+ * IRQ indices 0..2 are APPS, 3 is display, 4 is GPU. Sleep GPIOs remain
+ * APPS/display only: the GPU sequencer and its trigger wiring are not modeled.
+ * All five voter slots share one typed resource backend. GPU exposes its TCS
+ * window only; its different low-address sequencer registers are not APPS RSC.
  */
 typedef struct QcomRpmhCommand {
     uint32_t msgid;
@@ -90,7 +99,10 @@ struct QcomSm8250RpmhState {
     bool reference_cmd_db;
     bool boot_configured;
     bool reference_wait_mask_reserved;
-    /* Optional v1 migration subsection; the main v2 payload stays unchanged. */
+    /* Optional subsections preserve the original four-voter main payload. */
+    bool gpu_incoming_seen;
+    uint32_t bcm_alc_incoming_policy;
+    bool bcm_alc_incoming_seen;
     uint32_t wait_reserved_incoming_policy;
     bool wait_reserved_incoming_seen;
     uint64_t wait_reserved_masked_writes;

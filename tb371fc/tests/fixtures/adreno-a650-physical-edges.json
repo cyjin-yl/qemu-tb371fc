@@ -1,0 +1,3481 @@
+{
+  "schema": "adreno-a650-physical-edge-cases-v1",
+  "viewport": {
+    "width": 8,
+    "height": 8,
+    "origin": "lower-left",
+    "format": "RGBA8_UNORM",
+    "initial_byte": 165
+  },
+  "qemu_fixture": "adreno-a650-triangle.json",
+  "qemu_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+  "scope": [
+    "Only vertex and palette input buffers vary; no render state or native shader machine code changes.",
+    "All boundary masks are captured from physical Adreno GLES, without generated expected pixels.",
+    "One untextured unblended single-sample triangle per case; no depth or stencil."
+  ],
+  "edge_probe_groups": [
+    {
+      "id": "diag_desc",
+      "cases": [
+        "diag_desc_0_ccw",
+        "diag_desc_0_cw",
+        "diag_desc_1_ccw",
+        "diag_desc_1_cw"
+      ],
+      "shared_endpoints_window_xy": [
+        [
+          6.5,
+          0.5
+        ],
+        [
+          0.5,
+          6.5
+        ]
+      ],
+      "strict_interior_pixel_indices": [
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          5,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "diag_asc",
+      "cases": [
+        "diag_asc_0_ccw",
+        "diag_asc_0_cw",
+        "diag_asc_1_ccw",
+        "diag_asc_1_cw"
+      ],
+      "shared_endpoints_window_xy": [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          6.5,
+          6.5
+        ]
+      ],
+      "strict_interior_pixel_indices": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          5,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "horizontal",
+      "cases": [
+        "horizontal_0_ccw",
+        "horizontal_0_cw",
+        "horizontal_1_ccw",
+        "horizontal_1_cw"
+      ],
+      "shared_endpoints_window_xy": [
+        [
+          0.5,
+          3.5
+        ],
+        [
+          6.5,
+          3.5
+        ]
+      ],
+      "strict_interior_pixel_indices": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          5,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "vertical",
+      "cases": [
+        "vertical_0_ccw",
+        "vertical_0_cw",
+        "vertical_1_ccw",
+        "vertical_1_cw"
+      ],
+      "shared_endpoints_window_xy": [
+        [
+          3.5,
+          0.5
+        ],
+        [
+          3.5,
+          6.5
+        ]
+      ],
+      "strict_interior_pixel_indices": [
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          5
+        ]
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "diag_desc_0_ccw",
+      "description": "diag_desc common-edge pair, side 0, ccw",
+      "vertices": [
+        [
+          -0.875,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          -0.875,
+          0.625,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          6.5,
+          0.5
+        ],
+        [
+          0.5,
+          6.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000060bf000060bf000000000000803f0000203f000060bf000000000000803f000060bf0000203f000000000000803f",
+          "initial_sha256": "e8fc94f24185ed6cb9b956696ce6fcf157d200ea9dbfea3542745bd5a21b6594"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "13286cbb7305455f5036bd67ed4c52840922cfbf04e418abb891c8da5a974b97",
+        "changed_pixels": [
+          {
+            "x": 0,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/diag_desc_0_ccw/result.json"
+      }
+    },
+    {
+      "id": "diag_desc_0_cw",
+      "description": "diag_desc common-edge pair, side 0, cw",
+      "vertices": [
+        [
+          -0.875,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          -0.875,
+          0.625,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          -0.875,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.5,
+          6.5
+        ],
+        [
+          6.5,
+          0.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000060bf000060bf000000000000803f000060bf0000203f000000000000803f0000203f000060bf000000000000803f",
+          "initial_sha256": "4e283001f13bbb9c30bfc2d30c55f055126340ef7c859a5d06510ee2251d1a0e"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "13286cbb7305455f5036bd67ed4c52840922cfbf04e418abb891c8da5a974b97",
+        "changed_pixels": [
+          {
+            "x": 0,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/diag_desc_0_cw/result.json"
+      }
+    },
+    {
+      "id": "diag_desc_1_ccw",
+      "description": "diag_desc common-edge pair, side 1, ccw",
+      "vertices": [
+        [
+          0.625,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          0.625,
+          0.0,
+          1.0
+        ],
+        [
+          -0.875,
+          0.625,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          6.5,
+          0.5
+        ],
+        [
+          6.5,
+          6.5
+        ],
+        [
+          0.5,
+          6.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "0000203f000060bf000000000000803f0000203f0000203f000000000000803f000060bf0000203f000000000000803f",
+          "initial_sha256": "f2dbc7d9b0d43a280dc1af3999e184d26011d39c691d896fedcb400a85ab48b7"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "ea96664873dc5bd7991dda34f4fde7c84f3e02ffaa8ddb87368c9e9860115417",
+        "changed_pixels": [
+          {
+            "x": 5,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/diag_desc_1_ccw/result.json"
+      }
+    },
+    {
+      "id": "diag_desc_1_cw",
+      "description": "diag_desc common-edge pair, side 1, cw",
+      "vertices": [
+        [
+          0.625,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          -0.875,
+          0.625,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          0.625,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          6.5,
+          0.5
+        ],
+        [
+          0.5,
+          6.5
+        ],
+        [
+          6.5,
+          6.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "0000203f000060bf000000000000803f000060bf0000203f000000000000803f0000203f0000203f000000000000803f",
+          "initial_sha256": "b60e2de9438e4a575bbc97220826e107155484169d94f272569149fdb385ed0f"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "ea96664873dc5bd7991dda34f4fde7c84f3e02ffaa8ddb87368c9e9860115417",
+        "changed_pixels": [
+          {
+            "x": 5,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/diag_desc_1_cw/result.json"
+      }
+    },
+    {
+      "id": "diag_asc_0_ccw",
+      "description": "diag_asc common-edge pair, side 0, ccw",
+      "vertices": [
+        [
+          -0.875,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          0.625,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          6.5,
+          0.5
+        ],
+        [
+          6.5,
+          6.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000060bf000060bf000000000000803f0000203f000060bf000000000000803f0000203f0000203f000000000000803f",
+          "initial_sha256": "1b100ddfcd7bb8f215cd4258975b50aa0594d332422dfe26f4a901d5d2cb7d79"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "0b95af7d8cc3988e8aa1c0d3debb626231a41cc6969a7667b836c04559caaed6",
+        "changed_pixels": [
+          {
+            "x": 0,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/diag_asc_0_ccw/result.json"
+      }
+    },
+    {
+      "id": "diag_asc_0_cw",
+      "description": "diag_asc common-edge pair, side 0, cw",
+      "vertices": [
+        [
+          -0.875,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          0.625,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          -0.875,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          6.5,
+          6.5
+        ],
+        [
+          6.5,
+          0.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000060bf000060bf000000000000803f0000203f0000203f000000000000803f0000203f000060bf000000000000803f",
+          "initial_sha256": "bde23240c743f193f90a9a514e5400667f8d795eabb7f6b287ec8708b9eb3349"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "0b95af7d8cc3988e8aa1c0d3debb626231a41cc6969a7667b836c04559caaed6",
+        "changed_pixels": [
+          {
+            "x": 0,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/diag_asc_0_cw/result.json"
+      }
+    },
+    {
+      "id": "diag_asc_1_ccw",
+      "description": "diag_asc common-edge pair, side 1, ccw",
+      "vertices": [
+        [
+          -0.875,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          0.625,
+          0.0,
+          1.0
+        ],
+        [
+          -0.875,
+          0.625,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          6.5,
+          6.5
+        ],
+        [
+          0.5,
+          6.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000060bf000060bf000000000000803f0000203f0000203f000000000000803f000060bf0000203f000000000000803f",
+          "initial_sha256": "3895a8e1f7a6626e88b8b263c30e41719754923111de6ddbedd085298d4288f0"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "8c47020e64d7023ce0e39767be1f8e04b3ee575a0e351e569b2f4d13c2c26934",
+        "changed_pixels": [
+          {
+            "x": 0,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/diag_asc_1_ccw/result.json"
+      }
+    },
+    {
+      "id": "diag_asc_1_cw",
+      "description": "diag_asc common-edge pair, side 1, cw",
+      "vertices": [
+        [
+          -0.875,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          -0.875,
+          0.625,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          0.625,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.5,
+          6.5
+        ],
+        [
+          6.5,
+          6.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000060bf000060bf000000000000803f000060bf0000203f000000000000803f0000203f0000203f000000000000803f",
+          "initial_sha256": "3f36277e88392dc7e99039dbfdc97c5cba15c527bdabcae1e7b50f4fcc195de2"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "8c47020e64d7023ce0e39767be1f8e04b3ee575a0e351e569b2f4d13c2c26934",
+        "changed_pixels": [
+          {
+            "x": 0,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/diag_asc_1_cw/result.json"
+      }
+    },
+    {
+      "id": "horizontal_0_ccw",
+      "description": "horizontal common-edge pair, side 0, ccw",
+      "vertices": [
+        [
+          -0.875,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          -0.125,
+          0.0,
+          1.0
+        ],
+        [
+          -0.875,
+          -0.125,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          6.5,
+          3.5
+        ],
+        [
+          0.5,
+          3.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000060bf000060bf000000000000803f0000203f000000be000000000000803f000060bf000000be000000000000803f",
+          "initial_sha256": "bf50a49ad319fb3f9a128525102a782549b5291bafa92ab419571a2c10355c0d"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "ec186e3f67ad804c0d732d140884d928c65c946e20434f193068cc1aff8d0694",
+        "changed_pixels": [
+          {
+            "x": 0,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/horizontal_0_ccw/result.json"
+      }
+    },
+    {
+      "id": "horizontal_0_cw",
+      "description": "horizontal common-edge pair, side 0, cw",
+      "vertices": [
+        [
+          -0.875,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          -0.875,
+          -0.125,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          -0.125,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.5,
+          3.5
+        ],
+        [
+          6.5,
+          3.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000060bf000060bf000000000000803f000060bf000000be000000000000803f0000203f000000be000000000000803f",
+          "initial_sha256": "ef16ca32daeb4c87655f8ec544179e74fc7bc6c4ff7a59fb66d0369bd8bed07b"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "ec186e3f67ad804c0d732d140884d928c65c946e20434f193068cc1aff8d0694",
+        "changed_pixels": [
+          {
+            "x": 0,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/horizontal_0_cw/result.json"
+      }
+    },
+    {
+      "id": "horizontal_1_ccw",
+      "description": "horizontal common-edge pair, side 1, ccw",
+      "vertices": [
+        [
+          -0.875,
+          -0.125,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          -0.125,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          0.625,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          0.5,
+          3.5
+        ],
+        [
+          6.5,
+          3.5
+        ],
+        [
+          6.5,
+          6.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000060bf000000be000000000000803f0000203f000000be000000000000803f0000203f0000203f000000000000803f",
+          "initial_sha256": "7864a3585c6c971b00043badcf63ee323ef1b2f55ba97561e46ec4a2ce29f1e0"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "bf4fda1ea134a46a3fd27da18f0b1ae07013928f777f8f3fbad4ba4a99c9ec23",
+        "changed_pixels": [
+          {
+            "x": 0,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/horizontal_1_ccw/result.json"
+      }
+    },
+    {
+      "id": "horizontal_1_cw",
+      "description": "horizontal common-edge pair, side 1, cw",
+      "vertices": [
+        [
+          -0.875,
+          -0.125,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          0.625,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          -0.125,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          0.5,
+          3.5
+        ],
+        [
+          6.5,
+          6.5
+        ],
+        [
+          6.5,
+          3.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000060bf000000be000000000000803f0000203f0000203f000000000000803f0000203f000000be000000000000803f",
+          "initial_sha256": "833e382b667610177b824883b4e3d8ff73557f0f547cedad21a0326fc9db8381"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "bf4fda1ea134a46a3fd27da18f0b1ae07013928f777f8f3fbad4ba4a99c9ec23",
+        "changed_pixels": [
+          {
+            "x": 0,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/horizontal_1_cw/result.json"
+      }
+    },
+    {
+      "id": "vertical_0_ccw",
+      "description": "vertical common-edge pair, side 0, ccw",
+      "vertices": [
+        [
+          -0.875,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          -0.125,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          -0.125,
+          0.625,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          3.5,
+          0.5
+        ],
+        [
+          3.5,
+          6.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000060bf000060bf000000000000803f000000be000060bf000000000000803f000000be0000203f000000000000803f",
+          "initial_sha256": "1ac60718c003961c6743b395c121add7f0d75bc0f8112f9be7dcf57ed8b27d9d"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "4506c496d7c1cad1537d2f3e9899493ea2c8c2ad2f505439de40aecaa19749ff",
+        "changed_pixels": [
+          {
+            "x": 0,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/vertical_0_ccw/result.json"
+      }
+    },
+    {
+      "id": "vertical_0_cw",
+      "description": "vertical common-edge pair, side 0, cw",
+      "vertices": [
+        [
+          -0.875,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          -0.125,
+          0.625,
+          0.0,
+          1.0
+        ],
+        [
+          -0.125,
+          -0.875,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          3.5,
+          6.5
+        ],
+        [
+          3.5,
+          0.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000060bf000060bf000000000000803f000000be0000203f000000000000803f000000be000060bf000000000000803f",
+          "initial_sha256": "fe6d3ee7199eb5dec44506127f57d152e36a13710bc0121e5008e73d9bd06f6a"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "4506c496d7c1cad1537d2f3e9899493ea2c8c2ad2f505439de40aecaa19749ff",
+        "changed_pixels": [
+          {
+            "x": 0,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/vertical_0_cw/result.json"
+      }
+    },
+    {
+      "id": "vertical_1_ccw",
+      "description": "vertical common-edge pair, side 1, ccw",
+      "vertices": [
+        [
+          -0.125,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          0.625,
+          0.0,
+          1.0
+        ],
+        [
+          -0.125,
+          0.625,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          3.5,
+          0.5
+        ],
+        [
+          6.5,
+          6.5
+        ],
+        [
+          3.5,
+          6.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000000be000060bf000000000000803f0000203f0000203f000000000000803f000000be0000203f000000000000803f",
+          "initial_sha256": "cf6fefe1a7b2c81d137be9132fb7cf4172acd12be67e3970362b3f4b3e08a1e7"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "25b2e5d8307d525a2508d8ab7c66fda8cc6ca96832bb021ff70dba86d46751ce",
+        "changed_pixels": [
+          {
+            "x": 3,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/vertical_1_ccw/result.json"
+      }
+    },
+    {
+      "id": "vertical_1_cw",
+      "description": "vertical common-edge pair, side 1, cw",
+      "vertices": [
+        [
+          -0.125,
+          -0.875,
+          0.0,
+          1.0
+        ],
+        [
+          -0.125,
+          0.625,
+          0.0,
+          1.0
+        ],
+        [
+          0.625,
+          0.625,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "window_vertices": [
+        [
+          3.5,
+          0.5
+        ],
+        [
+          3.5,
+          6.5
+        ],
+        [
+          6.5,
+          6.5
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000000be000060bf000000000000803f000000be0000203f000000000000803f0000203f0000203f000000000000803f",
+          "initial_sha256": "d2634b359720304c44b88e888f76797d59746e92a662789970ce6bd0a1f50bbd"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "25b2e5d8307d525a2508d8ab7c66fda8cc6ca96832bb021ff70dba86d46751ce",
+        "changed_pixels": [
+          {
+            "x": 3,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/vertical_1_cw/result.json"
+      }
+    },
+    {
+      "id": "half_color",
+      "description": "Exactly representable half color in all channels",
+      "vertices": [
+        [
+          -0.5,
+          -0.5,
+          0.0,
+          1.0
+        ],
+        [
+          0.5,
+          -0.5,
+          0.0,
+          1.0
+        ],
+        [
+          -0.5,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "window_vertices": [
+        [
+          2.0,
+          2.0
+        ],
+        [
+          6.0,
+          2.0
+        ],
+        [
+          2.0,
+          4.0
+        ]
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000000bf000000bf000000000000803f0000003f000000bf000000000000803f000000bf00000000000000000000803f",
+          "initial_sha256": "653747a6b7fea1ee746db33f8bcd0fa0dfe86fc2d40078bf95b71569679e9b9e"
+        },
+        "palette": {
+          "initial_hex": "0000003f0000003f0000003f0000003f",
+          "initial_sha256": "1dc5c8e021c663cd8f7ecf1fb0c6d4112bc8d7f3c9e0095cd26bd7af7b8d7f13"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5808080808080808080808080a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a580808080a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "6787c03ec13b511a187d8b21146474cf159e71303518c4dc6063b4112627eea2",
+        "changed_pixels": [
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              128,
+              128,
+              128,
+              128
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              128,
+              128,
+              128,
+              128
+            ]
+          },
+          {
+            "x": 4,
+            "y": 2,
+            "rgba": [
+              128,
+              128,
+              128,
+              128
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              128,
+              128,
+              128,
+              128
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "capture_result_relative_path": "physical-suite-001/half_color/result.json"
+      }
+    }
+  ],
+  "capture_inputs_sha256": "e9e331db90b54126b40a922e7fa0441d9164dcb471df547e054588982dca57f0",
+  "physical_device": {
+    "model": "TB371FC",
+    "gpu_chip_id": "0x06050002",
+    "kgsl_gpu_model": "Adreno650v3",
+    "android_build": "ZUI_16.0.474_241129_PRC",
+    "kernel": "4.19.157-perf+"
+  }
+}

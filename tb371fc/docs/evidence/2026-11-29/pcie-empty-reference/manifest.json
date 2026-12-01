@@ -1,0 +1,20 @@
+{
+  "files": {
+    "full06-functional.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/pcie-full06-004/result.json",
+      "sha256": "2dad64598f9c72c080ed75581399cf6a0fa8efc73171c998286164a20ef7cb25",
+      "size": 1431
+    },
+    "full06-malformed-before.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/pcie-malformed-full06-001/result.json",
+      "sha256": "54c4d5633de8300e9338579f99ff4fc20763bee4ec4bd5af22bebdde42832f4b",
+      "size": 3857
+    },
+    "full07-malformed-after.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/pcie-malformed-full07-001/result.json",
+      "sha256": "c718a9e13c0bf2999d48aeac9dec2a9a82985387b7b58d087fa94dbe108ffc3f",
+      "size": 5440
+    }
+  },
+  "fixed_source_sha256": "0e3df96c7758bd42680ed209b11bae8bf01c641e8162bb602e2da5836a8fe0f0"
+}

@@ -3,7 +3,7 @@
 """Exercise the real CPUSS branch, parent clocks and migration version gate.
 
 No guest CPU or production kernel executes in this component gate. The v1
-negative case relabels only the GCC section header of an actual v3 snapshot;
+negative case relabels only the GCC section header of an actual v4 snapshot;
 it proves rejection before fields are decoded, not a run of an old binary.
 """
 import argparse
@@ -28,7 +28,7 @@ PARENT = "gcc_cpuss_ahb_postdiv_clk_src"
 RCG = "gcc_cpuss_ahb_clk_src"
 OTHER_VOTE = 1 << 21
 EXPECTED_CHECKS = 11
-VMSTATE_VERSION = 3
+VMSTATE_VERSION = 4
 
 
 def digest(path):
@@ -221,14 +221,14 @@ def migration_checks(args, out, report):
         regs = (CBCR, VOTE, CMD, CFG, DIV, 0, 4, 0x40, 0x52018)
         before = {hex(reg): source.read(reg) for reg in regs}
         now = source.last_clock
-        snapshot = out / "gcc-v3.migration"
+        snapshot = out / "gcc-v4.migration"
         source.monitor("migrate", file_channels(snapshot))
         source_state = wait_migration(source)
         assert source.monitor("query-status")["status"] == "postmigrate"
         legacy = out / "gcc-advertised-v1.migration"
         version_change = relabel_gcc_version(snapshot, legacy)
         report["legacy_version_fixture"] = version_change
-        check("actual_v3_stream_contains_the_new_gcc_version")
+        check("actual_v4_stream_contains_the_new_gcc_version")
 
         target = rig("migration-target", incoming=True)
         target.command(f"clock_set {now}")
@@ -240,9 +240,9 @@ def migration_checks(args, out, report):
         target.expect_hz(CLOCK, 100_000_000)
         assert target.read(VOTE) == OTHER_VOTE  # remote vote preserved
         report["migrations"].append({
-            "name": "v3_file_roundtrip", "passed": True,
+            "name": "v4_file_roundtrip", "passed": True,
             "source": source_state, "destination": target_state})
-        check("v3_restore_preserves_parent_shadow_remote_vote_and_ram")
+        check("v4_restore_preserves_parent_shadow_remote_vote_and_ram")
 
         target.monitor("cont")
         target.step(999)
@@ -255,7 +255,7 @@ def migration_checks(args, out, report):
         target.expect_hz(CLOCK, 0)
         assert target.read(CBCR) & OFF
         target.expect_hz("gcc_cpuss_ahb_clk", 300_000_000)
-        check("v3_destination_resumes_updates_and_independent_votes")
+        check("v4_destination_resumes_updates_and_independent_votes")
 
         rejected = rig("migration-v1-rejected", incoming=True)
         rejected.command(f"clock_set {now}")

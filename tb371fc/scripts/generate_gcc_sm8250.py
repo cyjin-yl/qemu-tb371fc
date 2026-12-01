@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Generate SM8250 GCC descriptors with pinned Kona branch/mux supplements.
+"""Generate SM8250 GCC descriptors with pinned Kona control supplements.
 
 The parser deliberately accepts one audited source revision only. It extracts
 register facts, not arbitrary C. Run in the development container:
   python3 tb371fc/scripts/generate_gcc_sm8250.py /path/to/linux-6.12.114 \\
     --vendor-gcc /path/to/pinned/gcc-kona.c \\
-    --vendor-branch /path/to/pinned/clk-branch.c
+    --vendor-branch /path/to/pinned/clk-branch.c \\
+    --vendor-gdsc /path/to/pinned/gdsc-regulator.c \\
+    --vendor-ufs /path/to/lenovo/ufs-qcom.c \\
+    --vendor-dts /path/to/lenovo/kona.dtsi \\
+    --vendor-usb /path/to/lenovo/dwc3-msm.c \\
+    --vendor-usb-dts /path/to/lenovo/kona-usb.dtsi
 """
 import argparse
 import hashlib
@@ -24,6 +29,21 @@ VENDOR_BRANCH_PATH = 'drivers/clk/qcom/clk-branch.c'
 VENDOR_BRANCH_SHA256 = '375830dc9cd0ecbc12ea018eee1d260d8ba724dc52f1ac8b3589a07bc75d08aa'
 VENDOR_BRANCH_URL = ('https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/'
                      'blob/' + VENDOR_REVISION + '/' + VENDOR_BRANCH_PATH)
+VENDOR_GDSC_PATH = 'drivers/clk/qcom/gdsc-regulator.c'
+VENDOR_GDSC_SHA256 = '41acd7aa326c656db5b9dbe57c5fe05f1783abf8a299aaf9f8d4c58b9ecea3d2'
+VENDOR_GDSC_URL = ('https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/'
+                   'blob/' + VENDOR_REVISION + '/' + VENDOR_GDSC_PATH)
+LENOVO_REVISION = '9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1'
+LENOVO_UFS_PATH = 'drivers/scsi/ufs/ufs-qcom.c'
+LENOVO_UFS_SHA256 = '5914361ac55598d1e2ffb6105bbe161d93536aba7144310cc67cb94d400ac739'
+LENOVO_DTS_PATH = 'arch/arm64/boot/dts/vendor/qcom/kona.dtsi'
+LENOVO_DTS_SHA256 = '165d219cd6f0d9cebe9b75af145e508fd9b1ca78138d8517cdbc19217fa6bd8e'
+LENOVO_USB_PATH = 'drivers/usb/dwc3/dwc3-msm.c'
+LENOVO_USB_SHA256 = '4bb1b6325e760bb18a40e9bd6645b8c82a4f40c45947b574bf1eb7635b5c148b'
+LENOVO_USB_DTS_PATH = 'arch/arm64/boot/dts/vendor/qcom/kona-usb.dtsi'
+LENOVO_USB_DTS_SHA256 = 'd89473bae977e911fdbd1f7a8b57508d0af0318068df253e526ddb71e17d5c18'
+LENOVO_URL = ('https://github.com/tem423/android_kernel_lenovo_tb371fc/'
+              'blob/' + LENOVO_REVISION + '/')
 PRIMARY = 'https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/'
 SYMBOLS = {'P_BI_TCXO': -1, 'P_SLEEP_CLK': -2, 'P_AUD_REF_CLK': -3,
            'P_GPLL0_OUT_MAIN': 0, 'P_GPLL0_OUT_EVEN': 1,
@@ -56,6 +76,295 @@ def definitions(source, typ):
     return [(m.group(1), m.group(2), source.count('\n', 0, m.start()) + 1)
             for m in re.finditer(pattern, source)]
 
+def gdsc_retain_field(source):
+    """Extract the pinned regulator driver's retained digital request field."""
+    macro = required(r'(?m)^#define[ \t]+RETAIN_FF_ENABLE_MASK[ \t]+'
+                     r'BIT\((\d+)\)[ \t]*$', source)
+    retain_bit = int(macro.group(1))
+    if retain_bit != 11:
+        raise ValueError('unexpected Kona GDSCR retain-FF field')
+    enable = required(r'static int gdsc_enable\([^)]*\)\s*\{([\s\S]*?)\n\}',
+                      source).group(1)
+    collapse = required(r'regmap_read\(sc->regmap, REG_OFFSET, &regval\);\s*'
+                        r'regval &= ~SW_COLLAPSE_MASK;\s*'
+                        r'regmap_write\(sc->regmap, REG_OFFSET, regval\);',
+                        enable)
+    poll = required(r'ret = poll_gdsc_status\(sc, ENABLED\);', enable)
+    retain = required(r'if \(sc->retain_ff_enable && '
+                      r'!\(regval & RETAIN_FF_ENABLE_MASK\)\) \{\s*'
+                      r'regval \|= RETAIN_FF_ENABLE_MASK;\s*'
+                      r'regmap_write\(sc->regmap, REG_OFFSET, regval\);\s*\}',
+                      enable)
+    if not collapse.end() < poll.start() < retain.start():
+        raise ValueError('unexpected Kona GDSCR enable/retain order')
+    disable = required(r'static int gdsc_disable\([^)]*\)\s*\{([\s\S]*?)\n\}',
+                       source).group(1)
+    required(r'regmap_read\(sc->regmap, REG_OFFSET, &regval\);\s*'
+             r'regval \|= SW_COLLAPSE_MASK;\s*'
+             r'regmap_write\(sc->regmap, REG_OFFSET, regval\);', disable)
+    if 'RETAIN_FF_ENABLE_MASK' in disable:
+        raise ValueError('unexpected Kona retain-FF disable behavior')
+    parse_dt = required(r'static int gdsc_parse_dt_data\([^)]*\)\s*'
+                        r'\{([\s\S]*?)\n\}', source).group(1)
+    required(r'sc->retain_ff_enable = of_property_read_bool\(dev->of_node,\s*'
+             r'"qcom,retain-regs"\);', parse_dt)
+    return retain_bit, source.count('\n', 0, macro.start()) + 1
+
+
+def gdsc_retain_domains(dts_source, gdscs):
+    """Bind qcom,retain-regs to every existing GCC GDSCR in the pinned DT."""
+    by_name = {d['name']: d for d in gdscs}
+    seen, bound, excluded = set(), [], []
+    pattern = r'(\w+):\s*qcom,gdsc@([0-9a-f]+)\s*\{([^}]+)\}'
+    for match in re.finditer(pattern, dts_source):
+        name, address, body = match.groups()
+        address = int(address, 16)
+        if name not in by_name:
+            if 0x100000 <= address < 0x200000:
+                raise ValueError('unbound GCC regulator in pinned DT: ' + name)
+            continue
+        domain = by_name[name]
+        expected = 0x100000 + domain['reg']
+        reg = required(r'\breg\s*=\s*<(0x[0-9a-f]+)\s+(0x[0-9a-f]+)>;',
+                       body)
+        required(r'\bcompatible\s*=\s*"qcom,gdsc";', body)
+        regulator = required(r'\bregulator-name\s*=\s*"([^"]+)";', body)
+        if (name in seen or address != expected or
+                (int(reg.group(1), 16), int(reg.group(2), 16)) != (expected, 4) or
+                regulator.group(1) != name):
+            raise ValueError('GCC regulator binding changed: ' + name)
+        seen.add(name)
+        record = dict(name=name, power_domain_id=domain['id'],
+                      register_offset=domain['reg'], physical_address=address,
+                      size=4, dts_line=dts_source.count('\n', 0, match.start()) + 1)
+        if re.search(r'\bqcom,retain-regs\s*;', body):
+            bound.append(record)
+        else:
+            excluded.append(dict(**record, reason='qcom,retain-regs absent'))
+    absent = sorted(set(by_name) - seen)
+    if absent != ['ufs_card_gdsc'] or {d['power_domain_id'] for d in bound} != {
+            0, 1, 2, 4, 5, 6}:
+        raise ValueError('unexpected pinned GCC retain-regs domain category')
+    if {d['power_domain_id'] for d in excluded} != {7, 8, 9, 10}:
+        raise ValueError('unexpected GCC domains without retain-regs')
+    for name in absent:
+        domain = by_name[name]
+        excluded.append(dict(name=name, power_domain_id=domain['id'],
+                             register_offset=domain['reg'],
+                             reason='regulator absent from pinned DT'))
+    return dict(registers=sorted(bound, key=lambda d: d['power_domain_id']),
+                excluded=sorted(excluded, key=lambda d: d['power_domain_id']))
+
+
+def ufs_cbcr_contract(vendor_source, branch_source, ufs_source, dts_source, clocks):
+    """Bound the UFS request fields to registered, source-described CBCRs."""
+    fields = {}
+    for name, set_flag, clear_flag, expected_bit in (
+            ('periph_off', 'PERIPH_OFF_SET', 'PERIPH_OFF_CLEAR', 12),
+            ('retain_periph', 'RETAIN_PERIPH', 'NORETAIN_PERIPH', 13),
+            ('retain_mem', 'RETAIN_MEM', 'NORETAIN_MEM', 14)):
+        set_bit = int(required(r'case CLKFLAG_' + set_flag +
+                              r':\s*cbcr_val = cbcr_mask = BIT\((\d+)\);',
+                              branch_source).group(1))
+        clear_bit = int(required(r'case CLKFLAG_' + clear_flag +
+                                r':\s*cbcr_mask = BIT\((\d+)\);',
+                                branch_source).group(1))
+        if set_bit != expected_bit or clear_bit != expected_bit:
+            raise ValueError('unexpected UFS CBCR flag field')
+        fields[name] = expected_bit
+    for ops_name in ('clk_branch2_ops', 'clk_branch2_hw_ctl_ops'):
+        ops = required(r'const struct clk_ops ' + ops_name +
+                       r' = \{([\s\S]*?)\n\};', branch_source).group(1)
+        required(r'\.set_flags\s*=\s*clk_branch_set_flags\b', ops)
+    callback = required(r'static int clk_branch_set_flags\([^)]*\)\s*'
+                        r'\{([\s\S]*?)\n\}', branch_source).group(1)
+    required(r'return clk_cbcr_set_flags\(br->clkr.regmap, br->halt_reg, flags\);',
+             callback)
+    request = required(r'static void ufs_qcom_force_mem_config\([^)]*\)\s*'
+                       r'\{([\s\S]*?)\n\}', ufs_source)
+    required(r'list_for_each_entry\(clki, &hba->clk_list_head, list\)', request.group(1))
+    required(r'if \(!strcmp\(clki->name, "core_clk_ice"\) \|\|\s*'
+             r'!strcmp\(clki->name, "core_clk_ice_hw_ctl"\)\)\s*'
+             r'clk_set_flags\(clki->clk, CLKFLAG_RETAIN_MEM\);\s*else\s*'
+             r'clk_set_flags\(clki->clk, CLKFLAG_NORETAIN_MEM\);\s*'
+             r'clk_set_flags\(clki->clk, CLKFLAG_NORETAIN_PERIPH\);\s*'
+             r'clk_set_flags\(clki->clk, CLKFLAG_PERIPH_OFF_CLEAR\);',
+             request.group(1))
+    notify = required(r'static int ufs_qcom_hce_enable_notify\([^)]*\)\s*'
+                      r'\{([\s\S]*?)\n\}', ufs_source).group(1)
+    required(r'case PRE_CHANGE:\s*ufs_qcom_force_mem_config\(hba\);', notify)
+    by_name = {d['name']: d for d in clocks}
+    branches = []
+    for name, body, line in definitions(vendor_source, 'clk_branch'):
+        if not re.fullmatch(r'gcc_(?:aggre_)?ufs_\w+', name):
+            continue
+        ops = required(r'\.ops\s*=\s*&(\w+)', body).group(1)
+        if ops not in ('clk_branch2_ops', 'clk_branch2_hw_ctl_ops'):
+            raise ValueError('unsupported UFS branch operation')
+        reg, enable = number(body, 'halt_reg'), number(body, 'enable_reg')
+        mask = bit(body, 'enable_mask')
+        canonical = name.replace('_hw_ctl_clk', '_clk')
+        desc = by_name[canonical]
+        if (reg, enable) != (desc['reg'], desc['enable_reg']):
+            raise ValueError('UFS CBCR register differs across pinned sources')
+        if name == canonical:
+            if mask != desc['enable_mask'] or ops != 'clk_branch2_ops':
+                raise ValueError('UFS software gate differs across sources')
+        elif (mask, desc['hwcg_reg'], desc['hwcg_mask'], ops) != (
+                2, reg, 2, 'clk_branch2_hw_ctl_ops'):
+            raise ValueError('UFS HW_CTL alias differs across sources')
+        branches.append(dict(name=name, model_clock_id=desc['id'],
+                             register_offset=reg, enable_mask=mask,
+                             ops=ops, source_line=line))
+    offsets = sorted({d['register_offset'] for d in branches})
+    if len(branches) != 29 or len(offsets) != 19:
+        raise ValueError('unexpected UFS CBCR class size')
+    node = required(r'ufshc_mem:\s*ufshc@1d84000\s*\{([\s\S]*?)\n\t\};',
+                    dts_source).group(1)
+    names = re.findall(r'"(\w+)"', required(r'clock-names\s*=\s*([^;]+);',
+                                          node).group(1))
+    bindings = re.findall(r'<&(\w+)\s+(\w+)>',
+                          required(r'\bclocks\s*=\s*([^;]+);', node).group(1))
+    expected = [
+        ('core_clk', 'clock_gcc', 'GCC_UFS_PHY_AXI_CLK'),
+        ('bus_aggr_clk', 'clock_gcc', 'GCC_AGGRE_UFS_PHY_AXI_CLK'),
+        ('iface_clk', 'clock_gcc', 'GCC_UFS_PHY_AHB_CLK'),
+        ('core_clk_unipro', 'clock_gcc', 'GCC_UFS_PHY_UNIPRO_CORE_CLK'),
+        ('core_clk_ice', 'clock_gcc', 'GCC_UFS_PHY_ICE_CORE_CLK'),
+        ('ref_clk', 'clock_rpmh', 'RPMH_CXO_CLK'),
+        ('tx_lane0_sync_clk', 'clock_gcc', 'GCC_UFS_PHY_TX_SYMBOL_0_CLK'),
+        ('rx_lane0_sync_clk', 'clock_gcc', 'GCC_UFS_PHY_RX_SYMBOL_0_CLK'),
+        ('rx_lane1_sync_clk', 'clock_gcc', 'GCC_UFS_PHY_RX_SYMBOL_1_CLK')]
+    if [(n, *b) for n, b in zip(names, bindings)] != expected or len(names) != len(bindings):
+        raise ValueError('unexpected Kona UFS HBA clock consumer list')
+    consumers = []
+    for name, provider, binding in expected:
+        row = dict(name=name, provider=provider, binding=binding)
+        if provider == 'clock_gcc':
+            desc = by_name[binding.lower()]
+            if desc['reg'] not in offsets:
+                raise ValueError('UFS HBA consumer lacks a bound CBCR')
+            row.update(register_offset=desc['reg'],
+                       model_clock_id=desc['id'],
+                       requested_flag_value=(1 << 14) if name == 'core_clk_ice' else 0)
+        else:
+            row['scope'] = 'RPMh reference clock; no GCC CBCR is added'
+        consumers.append(row)
+    return dict(field_bits=fields,
+                write_mask=sum(1 << bit for bit in fields.values()),
+                branches=branches, register_offsets=offsets,
+                consumer_function='ufs_qcom_force_mem_config',
+                consumer_source_line=ufs_source.count('\n', 0, request.start()) + 1,
+                consumers=consumers)
+
+
+
+def registered_cbcr_contract(vendor_source, branch_source, clocks,
+                             field_bits, usb_source, usb_dts_source):
+    """Expose flags only for registered branches with an explicit modeled CBCR."""
+    ops = {}
+    for name, body in re.findall(r'const struct clk_ops (\w+) = \{([\s\S]*?)\n\};',
+                                 branch_source):
+        match = re.search(r'\.set_flags\s*=\s*(\w+)', body)
+        ops[name] = match.group(1) if match else None
+    registered = required(r'static struct clk_regmap \*gcc_kona_clocks\[\] = '
+                          r'\{([\s\S]*?)\n\};', vendor_source).group(1)
+    bindings = {name: symbol for symbol, name in re.findall(
+        r'\[(\w+)\]\s*=\s*&(\w+)\.clkr', registered)}
+    by_name = {d['name']: d for d in clocks}
+    branches, excluded, registers = [], [], {}
+    for name, body, line in definitions(vendor_source, 'clk_branch'):
+        op = required(r'\.ops\s*=\s*&(\w+)', body).group(1)
+        row = dict(name=name, ops=op, source_line=line)
+        canonical = name.replace('_hw_ctl_clk', '_clk')
+        if name not in bindings:
+            excluded.append(dict(**row, reason='not-registered'))
+            continue
+        row['binding'] = bindings[name]
+        if ops.get(op) != 'clk_branch_set_flags':
+            excluded.append(dict(**row, reason='no-supported-set-flags-callback'))
+            continue
+        if canonical not in by_name or by_name[canonical]['kind'] != 'BRANCH':
+            excluded.append(dict(**row, reason='no-modeled-branch'))
+            continue
+        halt = number(body, 'halt_reg', 0xffffffff)
+        if halt == 0xffffffff:
+            # Four GPLL source gates deliberately omit halt_reg. C's zero
+            # initializer is not evidence that PLL MODE is their CBCR.
+            excluded.append(dict(**row, reason='no-explicit-cbcr'))
+            continue
+        desc = by_name[canonical]
+        enable, enable_mask = number(body, 'enable_reg'), bit(body, 'enable_mask')
+        probe_only = desc['reg'] == 0xffffffff
+        if enable != desc['enable_reg'] or (
+                desc['reg'] != halt and not (probe_only and halt == enable)):
+            raise ValueError('registered CBCR differs from modeled register owner: ' + name)
+        if canonical == name:
+            if enable_mask != desc['enable_mask']:
+                raise ValueError('registered branch enable mask differs: ' + name)
+        elif (enable_mask, desc['hwcg_reg'], desc['hwcg_mask']) != (2, halt, 2):
+            raise ValueError('registered HW_CTL alias differs: ' + name)
+        row.update(register_offset=halt, enable_register=enable,
+                   enable_mask=enable_mask, model_clock_id=desc['id'],
+                   model_clock_name=canonical, probe_only=probe_only)
+        branches.append(row)
+        facts = dict(offset=halt, model_clock_id=desc['id'],
+                     model_clock_name=canonical, enable_register=desc['enable_reg'],
+                     enable_mask=desc['enable_mask'], hwcg_register=desc['hwcg_reg'],
+                     hwcg_mask=desc['hwcg_mask'], modeled_halt_status=not probe_only)
+        if halt in registers and registers[halt] != facts:
+            raise ValueError('CBCR aliases disagree about modeled ownership')
+        registers[halt] = facts
+    if len(branches) != 151 or len(registers) != 141 or len(excluded) != 4:
+        raise ValueError('unexpected registered CBCR class size')
+    if {d['name'] for d in excluded} != {
+            'gcc_gpu_gpll0_clk_src', 'gcc_gpu_gpll0_div_clk_src',
+            'gcc_npu_gpll0_clk_src', 'gcc_npu_gpll0_div_clk_src'} or any(
+                d['reason'] != 'no-explicit-cbcr' for d in excluded):
+        raise ValueError('unexpected unsupported branch set')
+    for action in ('RETAIN_MEM', 'RETAIN_PERIPH', 'NORETAIN_MEM', 'NORETAIN_PERIPH'):
+        required(r'clk_set_flags\(mdwc->core_clk, CLKFLAG_' + action + r'\);',
+                 usb_source)
+    resume = required(r'static int dwc3_msm_resume\([^)]*\)\s*'
+                      r'\{([\s\S]*?)\n\}', usb_source)
+    required(r'clk_set_flags\(mdwc->core_clk, CLKFLAG_RETAIN_MEM\);\s*'
+             r'clk_set_flags\(mdwc->core_clk, CLKFLAG_RETAIN_PERIPH\);',
+             resume.group(1))
+    usb = []
+    for index, suffix, node_address, cbcr in (
+            (0, 'PRIM', 'a600000', 0xf010),
+            (1, 'SEC', 'a800000', 0x10010)):
+        node = required(r'usb' + str(index) + r':\s*ssusb@' + node_address +
+                        r'\s*\{([\s\S]*?)\n\t\};', usb_dts_source).group(1)
+        names = re.findall(r'"(\w+)"',
+                           required(r'clock-names\s*=\s*([^;]+);', node).group(1))
+        refs = re.findall(r'<&(\w+)\s+(\w+)>',
+                          required(r'\bclocks\s*=\s*([^;]+);', node).group(1))
+        if names != ['core_clk', 'iface_clk', 'bus_aggr_clk', 'utmi_clk',
+                     'sleep_clk', 'xo'] or len(refs) != len(names):
+            raise ValueError('unexpected USB wrapper clock list')
+        ref = refs[names.index('core_clk')]
+        expected = 'GCC_USB30_' + suffix + '_MASTER_CLK'
+        if ref != ('clock_gcc', expected):
+            raise ValueError('USB core clock does not bind the pinned branch')
+        name = expected.lower()
+        if by_name[name]['reg'] != cbcr or cbcr not in registers:
+            raise ValueError('USB flag consumer has no modeled CBCR')
+        usb.append(dict(instance=index, name='core_clk', binding=expected,
+                        register_offset=cbcr,
+                        resume_set_mask=(1 << 13) | (1 << 14),
+                        suspend_clear_mask=(1 << 13) | (1 << 14),
+                        suspend_condition='not in host mode and no active VBUS'))
+    return dict(field_bits=field_bits,
+                write_mask=sum(1 << bit for bit in field_bits.values()),
+                registered_branch_count=155, supported_branch_count=151,
+                register_count=141, ops_callbacks=ops,
+                branches=branches, registers=[registers[r] for r in sorted(registers)],
+                excluded=excluded, usb_consumers=usb,
+                usb_resume_source_line=usb_source.count('\n', 0, resume.start()) + 1)
+
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('linux', type=Path)
@@ -63,6 +372,16 @@ def main():
                     help='Exact pinned official OnePlus gcc-kona.c input')
     ap.add_argument('--vendor-branch', type=Path, required=True,
                     help='Exact pinned official OnePlus clk-branch.c input')
+    ap.add_argument('--vendor-gdsc', type=Path, required=True,
+                    help='Exact pinned official OnePlus gdsc-regulator.c input')
+    ap.add_argument('--vendor-ufs', type=Path, required=True,
+                    help='Exact pinned Lenovo UFS consumer')
+    ap.add_argument('--vendor-dts', type=Path, required=True,
+                    help='Exact pinned Lenovo Kona device tree')
+    ap.add_argument('--vendor-usb', type=Path, required=True,
+                    help='Exact pinned Lenovo USB flag consumer')
+    ap.add_argument('--vendor-usb-dts', type=Path, required=True,
+                    help='Exact pinned Lenovo Kona USB device tree')
     ap.add_argument('--output-root', type=Path, default=Path(__file__).resolve().parents[2])
     args = ap.parse_args()
     driver = args.linux / 'drivers/clk/qcom/gcc-sm8250.c'
@@ -76,6 +395,23 @@ def main():
     if hashlib.sha256(branch_bytes).hexdigest() != VENDOR_BRANCH_SHA256:
         raise ValueError('clk-branch.c differs from the pinned official OnePlus source')
     branch_source = branch_bytes.decode('utf-8')
+    gdsc_bytes = args.vendor_gdsc.read_bytes()
+    if hashlib.sha256(gdsc_bytes).hexdigest() != VENDOR_GDSC_SHA256:
+        raise ValueError('gdsc-regulator.c differs from the pinned official OnePlus source')
+    gdsc_source = gdsc_bytes.decode('utf-8')
+    ufs_bytes, dts_bytes = args.vendor_ufs.read_bytes(), args.vendor_dts.read_bytes()
+    if hashlib.sha256(ufs_bytes).hexdigest() != LENOVO_UFS_SHA256:
+        raise ValueError('ufs-qcom.c differs from the pinned Lenovo source')
+    if hashlib.sha256(dts_bytes).hexdigest() != LENOVO_DTS_SHA256:
+        raise ValueError('kona.dtsi differs from the pinned Lenovo source')
+    ufs_source, dts_source = ufs_bytes.decode('utf-8'), dts_bytes.decode('utf-8')
+    usb_bytes = args.vendor_usb.read_bytes()
+    usb_dts_bytes = args.vendor_usb_dts.read_bytes()
+    if hashlib.sha256(usb_bytes).hexdigest() != LENOVO_USB_SHA256:
+        raise ValueError('dwc3-msm.c differs from the pinned Lenovo source')
+    if hashlib.sha256(usb_dts_bytes).hexdigest() != LENOVO_USB_DTS_SHA256:
+        raise ValueError('kona-usb.dtsi differs from the pinned Lenovo source')
+    usb_source, usb_dts_source = usb_bytes.decode('utf-8'), usb_dts_bytes.decode('utf-8')
     hashes = {str(p.relative_to(args.linux)): hashlib.sha256(p.read_bytes()).hexdigest()
               for p in (driver, binding)}
     # These checks prevent a changed driver from silently producing partial data.
@@ -83,6 +419,7 @@ def main():
         raise ValueError('gcc-sm8250.c differs from the audited Linux 6.12.114 source')
     if hashes['include/dt-bindings/clock/qcom,gcc-sm8250.h'] != '34682c01e5b21bb13db125afa3504c73606c294c23cfb3a96f6ea52cdffd2ff7':
         raise ValueError('binding differs from the audited Linux 6.12.114 source')
+    retain_ff_bit, retain_ff_line = gdsc_retain_field(gdsc_source)
     ids = {name: int(value) for name, value in re.findall(r'^#define\s+(\w+)\s+(\d+)\s*$', header, re.M)}
     clock_array = required(r'static struct clk_regmap \*gcc_sm8250_clocks\[\] = \{([\s\S]*?)\n\};', source).group(1)
     clock_ids = {name: ids[symbol] for symbol, name in re.findall(r'\[(\w+)\]\s*=\s*&(\w+)\.clkr', clock_array)}
@@ -289,6 +626,24 @@ def main():
     clocks.sort(key=lambda d: d['id'])
     if len(clocks) != 200 or len({d['id'] for d in clocks}) != 200:
         raise ValueError('expected all 200 clocks after Kona mux supplement')
+    # A CCF branch with no declared parent has a gate-state contract even
+    # when its fabric rate is unavailable. Derive this category from the
+    # pinned vendor declarations, never from an inferred missing QEMU wire.
+    parentless = []
+    for d in clocks:
+        if d['kind'] != 'BRANCH':
+            continue
+        body, line = vendor[d['name']]
+        if re.search(r'\.(?:parent_names|parent_hws|parent_data|num_parents)\b', body):
+            continue
+        if (number(body, 'enable_reg'), bit(body, 'enable_mask')) != (
+                d['enable_reg'], d['enable_mask']):
+            raise ValueError('parentless branch control differs: ' + d['name'])
+        d['parentless_gate'] = True
+        d['parentless_source_line'] = line
+        parentless.append(d)
+    if len(parentless) != 81:
+        raise ValueError('unexpected pinned parentless branch category')
     resets = []
     body = required(r'static const struct qcom_reset_map gcc_sm8250_resets\[\] = \{([\s\S]*?)\n\};', source).group(1)
     for name, reg, more in re.findall(r'\[(\w+)\]\s*=\s*\{\s*(0x[0-9a-f]+)([^}]*)\}', body):
@@ -299,6 +654,24 @@ def main():
              for name, body, line in definitions(source, 'gdsc')]
     if len(resets) != 45 or len(gdscs) != 11:
         raise ValueError('unexpected reset/power binding count')
+    ufs_phy = next(d for d in gdscs if d['name'] == 'ufs_phy_gdsc')
+    if (ufs_phy['id'], ufs_phy['reg'], ufs_phy['retention']) != (4, 0x77004, False):
+        raise ValueError('unexpected UFS PHY GDSC register or power states')
+    retain_ff_extra = []
+    for name, expected_id, expected_reg in (
+            ('pcie_0_gdsc', 0, 0x6b004), ('usb30_prim_gdsc', 5, 0xf004),
+            ('usb30_sec_gdsc', 6, 0x10004)):
+        domain = next(d for d in gdscs if d['name'] == name)
+        if (domain['id'], domain['reg'], domain['retention']) != (
+                expected_id, expected_reg, True):
+            raise ValueError('unexpected USB/PCIe GDSC register or power states')
+        retain_ff_extra.append(domain)
+    retain_domains = gdsc_retain_domains(dts_source, gdscs)
+    ufs_contract = ufs_cbcr_contract(vendor_source, branch_source,
+                                    ufs_source, dts_source, clocks)
+    cbcr_contract = registered_cbcr_contract(
+        vendor_source, branch_source, clocks, ufs_contract['field_bits'],
+        usb_source, usb_dts_source)
     # Known addresses and write/RO masks: no catch-all MMIO backing store.
     regs = {}
     def add(reg, rw=0, ro=0):
@@ -334,8 +707,16 @@ def main():
     add(display_facts[0], retention_mask)
     add(npu_facts[0], retention_mask)
     add(video_facts[0], retention_mask)
+    for facts in cbcr_contract['registers']:
+        if facts['offset'] not in regs:
+            raise ValueError('CBCR flags must not create a new address')
+        add(facts['offset'], cbcr_contract['write_mask'])
     for d in resets: add(d['reg'], d['mask'])
     for d in gdscs: add(d['reg'], 0xfff007, 0x80000000)
+    # Complete the source-declared class; do not infer retention for TBU/card
+    # domains without this DT property. Power-state transitions stay unchanged.
+    for domain in retain_domains['registers']:
+        add(domain['register_offset'], 1 << retain_ff_bit)
     add(0x4d110, 3); add(0x71028, 3)
     for reg, (rw, ro) in regs.items():
         if rw & ro: raise ValueError('overlapping rw/ro bits at ' + hex(reg))
@@ -397,14 +778,87 @@ def main():
                                             register_owner=dict(path=VENDOR_PATH,
                                                                 sha256=VENDOR_SHA256,
                                                                 line=video_line),
-                                            scope='Digital request fields only; no retained payload or clock availability is inferred')],
+                                            scope='Digital request fields only; no retained payload or clock availability is inferred'),
+                                       dict(name='oneplus-kona-ufs-phy-retain-ff',
+                                            revision=VENDOR_REVISION,
+                                            path=VENDOR_GDSC_PATH, url=VENDOR_GDSC_URL,
+                                            sha256=VENDOR_GDSC_SHA256,
+                                            power_domain_ids=[ufs_phy['id']],
+                                            register_offset=ufs_phy['reg'],
+                                            write_mask=1 << retain_ff_bit,
+                                            field_bits=dict(retain_ff=retain_ff_bit),
+                                            macro_line=retain_ff_line,
+                                            dt_property='qcom,retain-regs',
+                                            register_owner=dict(path='drivers/clk/qcom/gcc-sm8250.c',
+                                                                sha256=hashes['drivers/clk/qcom/gcc-sm8250.c'],
+                                                                line=ufs_phy['line']),
+                                            scope='UFS PHY digital retain request only; no retained payload or new power state. Existing XO and virtual transition conditions still apply.')] +
+                    [dict(name='oneplus-kona-' + d['name'].replace('_gdsc', '').replace('_', '-') + '-retain-ff',
+                          revision=VENDOR_REVISION,
+                          path=VENDOR_GDSC_PATH, url=VENDOR_GDSC_URL,
+                          sha256=VENDOR_GDSC_SHA256,
+                          power_domain_ids=[d['id']],
+                          register_offset=d['reg'],
+                          write_mask=1 << retain_ff_bit,
+                          field_bits=dict(retain_ff=retain_ff_bit),
+                          macro_line=retain_ff_line,
+                          dt_property='qcom,retain-regs',
+                          register_owner=dict(path='drivers/clk/qcom/gcc-sm8250.c',
+                                              sha256=hashes['drivers/clk/qcom/gcc-sm8250.c'],
+                                              line=d['line']),
+                          scope='USB/PCIe digital retain request only; no retained payload or new power state. Existing XO and virtual transition conditions still apply.')
+                     for d in retain_ff_extra] +
+                    [dict(name='lenovo-kona-retain-regs-domains',
+                          revision=LENOVO_REVISION,
+                          path=LENOVO_DTS_PATH,
+                          url=LENOVO_URL + LENOVO_DTS_PATH,
+                          sha256=LENOVO_DTS_SHA256,
+                          dt_property='qcom,retain-regs',
+                          write_mask=1 << retain_ff_bit,
+                          field_provider=dict(path=VENDOR_GDSC_PATH,
+                                              url=VENDOR_GDSC_URL,
+                                              sha256=VENDOR_GDSC_SHA256,
+                                              macro_line=retain_ff_line),
+                          scope='All six source-declared GCC digital retain requests; no retained payload, new power state, inferred fuse, or clock availability',
+                          **retain_domains),
+                     dict(name='lenovo-kona-ufs-cbcr-flags',
+                          revision=LENOVO_REVISION,
+                          path=LENOVO_UFS_PATH,
+                          url=LENOVO_URL + LENOVO_UFS_PATH,
+                          sha256=LENOVO_UFS_SHA256,
+                          device_tree=dict(path=LENOVO_DTS_PATH,
+                                           url=LENOVO_URL + LENOVO_DTS_PATH,
+                                           sha256=LENOVO_DTS_SHA256),
+                          register_owner=dict(path=VENDOR_PATH, url=VENDOR_URL,
+                                              sha256=VENDOR_SHA256),
+                          flag_provider=dict(path=VENDOR_BRANCH_PATH,
+                                             url=VENDOR_BRANCH_URL,
+                                             sha256=VENDOR_BRANCH_SHA256),
+                          scope='Digital request fields for all registered UFS CBCRs, including shared HW_CTL aliases; no retained RAM, new clock availability or analog power is inferred',
+                          **ufs_contract),
+                     dict(name='kona-registered-cbcr-flags',
+                          revision=VENDOR_REVISION,
+                          path=VENDOR_PATH, url=VENDOR_URL,
+                          sha256=VENDOR_SHA256,
+                          flag_provider=dict(path=VENDOR_BRANCH_PATH,
+                                             url=VENDOR_BRANCH_URL,
+                                             sha256=VENDOR_BRANCH_SHA256),
+                          usb_consumer=dict(revision=LENOVO_REVISION,
+                                            path=LENOVO_USB_PATH,
+                                            url=LENOVO_URL + LENOVO_USB_PATH,
+                                            sha256=LENOVO_USB_SHA256),
+                          usb_device_tree=dict(path=LENOVO_USB_DTS_PATH,
+                                               url=LENOVO_URL + LENOVO_USB_DTS_PATH,
+                                               sha256=LENOVO_USB_DTS_SHA256),
+                          scope='Digital request fields for each registered, modeled branch with a source-defined set_flags callback and explicit CBCR; no retained payload, rate, new register address or clock availability is inferred',
+                          **cbcr_contract)],
                     clocks=clocks, resets=resets, power_domains=gdscs,
                     registers=[dict(offset=reg, write_mask=rw, status_mask=ro) for reg, (rw, ro) in sorted(regs.items())])
     (args.output_root / 'tb371fc/docs/gcc-sm8250-registers.json').write_text(json.dumps(manifest, indent=2) + '\n')
     out = ['/* SPDX-License-Identifier: GPL-2.0-only */',
            '/* Generated register facts from Linux v6.12.114 gcc-sm8250.c.',
            ' * Source copyright (c) 2018-2020, The Linux Foundation. All rights reserved.',
-           ' * CPUSS, USB muxes and camera/MDSS/NPU/VIDEO retention use pinned Kona facts.',
+           ' * CPUSS, USB muxes, registered CBCR flags and GDSCR retain-FF use pinned Kona facts.',
            ' * Regenerate with tb371fc/scripts/generate_gcc_sm8250.py; see manifest.',
            ' */', 'static const GccClockDesc gcc_clocks[GCC_CLOCKS] = {']
     for d in clocks:
@@ -422,6 +876,10 @@ def main():
                 f'        0x{d["reg"]:x}, 0x{d["enable_reg"]:x}, 0x{d["enable_mask"]:x}, {d["parent"]},',
                 f'        {d["mnd_width"]}, {d["hid_width"]}, 0x{d["hwcg_reg"]:x}, 0x{d["hwcg_mask"]:x},',
                 f'        {{ {pm} }}, {d["external"]} }},']
+    out += ['};', '/* No CCF parent declared by the pinned Kona driver. */',
+            'static const bool gcc_parentless[GCC_CLOCKS] = {']
+    for d in parentless:
+        out.append(f'    [{d["id"]}] = true, /* {d["name"]}; Kona line {d["parentless_source_line"]} */')
     out += ['};', 'static const GccResetDesc gcc_resets[GCC_RESETS] = {']
     for d in sorted(resets, key=lambda d:d['id']):
         out.append(f'    [{d["id"]}] = {{ 0x{d["reg"]:x}, 0x{d["mask"]:x} }}, /* {d["name"]} */')

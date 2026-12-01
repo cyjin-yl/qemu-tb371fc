@@ -1,0 +1,19 @@
+{
+  "production_frozen": true,
+  "production_files": {
+    "hw/display/qcom-adreno-ir3.c": "41b0787eecfabebd93156710ab210e7f4fdb4a2ab950150da5c7d947f16488d4",
+    "include/hw/display/qcom-adreno-ir3.h": "d0c622b9510c4dc6816270672e68d9291065d9550c127b3a23327cbad9caf6af"
+  },
+  "scalar_core_captured_replay_passed": true,
+  "new_hardware_run": false,
+  "captured_mmio_binding_available": false,
+  "independent_descriptor_extraction_matches_executed_inputs": true,
+  "parser_sha256": "e20237c42bd339465786dd42263990f186c0f13e70025b9c73875039b9b0423d",
+  "metadata_sha256": "fd2dc6989d1e575648202aa558182652160bb28f055389fd139f907fbbcb6cce",
+  "tests": {
+    "existing_native_groups": 17,
+    "new_register_and_constant_groups": 4,
+    "captured_native_invocations": 16,
+    "captured_negative_cases": 4
+  }
+}

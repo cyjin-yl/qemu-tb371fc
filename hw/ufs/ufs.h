@@ -19,6 +19,7 @@
 
 #define UFS_MAX_LUS 32
 #define UFS_MAX_MCQ_QNUM 32
+#define UFS_MCQ_QCFGPTR 2
 #define UFS_BLOCK_SIZE_SHIFT 12
 #define UFS_BLOCK_SIZE (1 << UFS_BLOCK_SIZE_SHIFT)
 
@@ -49,9 +50,32 @@ typedef enum UfsReqResult {
     UFS_REQUEST_NO_COMPLETE = 2,
     /* The PRDT describes less data than the command moves */
     UFS_REQUEST_MISMATCH_DATA_BUF = 3,
-    /* Inline encryption is not implemented by any of the UFS transports. */
+    /* Compatibility result for a rejected crypto configuration. */
     UFS_REQUEST_INVALID_CRYPTO = 4,
 } UfsReqResult;
+
+typedef struct QCryptoCipher QCryptoCipher;
+
+typedef struct UfsRequestCrypto {
+    bool enabled;
+    bool failed;
+    bool accounted;
+    uint8_t cci;
+    uint8_t command_type;
+    uint8_t data_direction;
+    uint8_t capability_index;
+    enum UtpOcsCodes failure_ocs;
+    uint64_t initial_dun;
+    uint64_t next_dun;
+    uint64_t slot_generation;
+    uint64_t data_offset;
+    uint64_t transfer_len;
+    uint32_t data_unit_size;
+    uint8_t key[UFS_CRYPTO_KEY_SIZE];
+    QCryptoCipher *cipher;
+    uint8_t *bounce;
+    size_t bounce_allocated;
+} UfsRequestCrypto;
 
 #define UFS_INVALID_SLOT (-1)
 typedef struct UfsRequest {
@@ -66,10 +90,13 @@ typedef struct UfsRequest {
     /* for scsi command */
     SCSIRequest *sreq;
     QEMUSGList *sg;
-    uint32_t data_len;
+    uint64_t data_len;
+    UfsRequestCrypto crypto;
 
     /* for MCQ */
     struct UfsSq *sq;
+    uint64_t mcq_generation;
+    bool mcq_cleanup;
     struct UfsCqEntry cqe;
     QTAILQ_ENTRY(UfsRequest) entry;
 } UfsRequest;
@@ -92,16 +119,40 @@ typedef struct UfsLu {
     UfsScsiOp scsi_op;
 } UfsLu;
 
+typedef struct UfsRpmbDevice UfsRpmbDevice;
+
 typedef struct UfsParams {
     char *serial;
+    char *rpmb_file; /* Explicit independent media; NULL preserves legacy UFS. */
     uint8_t nutrs; /* Number of UTP Transfer Request Slots */
     uint8_t nutmrs; /* Number of UTP Task Management Request Slots */
     bool mcq; /* Multiple Command Queue support */
+    bool crypto; /* Inline crypto support */
     uint8_t mcq_qcfgptr; /* MCQ Queue Configuration Pointer in MCQCAP */
     uint8_t mcq_maxq; /* MCQ Maximum number of Queues */
     uint32_t wb_max_size; /* WB Maximum allocation units */
     uint32_t wb_min_size; /* WB Minimum allocation units */
 } UfsParams;
+
+typedef struct UfsCryptoConfig {
+    UfsCryptoConfigEntry staging;
+    bool active;
+    uint8_t key[UFS_CRYPTO_KEY_SIZE];
+    uint32_t data_unit_size;
+    uint8_t capability_index;
+    uint64_t generation;
+} UfsCryptoConfig;
+
+typedef struct UfsCryptoState {
+    bool supported;
+    bool general_enable;
+    uint32_t active_requests;
+    uint32_t config_base;
+    uint16_t num_slots;
+    uint8_t num_capabilities;
+    uint32_t capability[UFS_CRYPTO_NUM_CAPABILITIES];
+    UfsCryptoConfig *slots;
+} UfsCryptoState;
 
 /*
  * MCQ Properties
@@ -112,6 +163,8 @@ typedef struct UfsSq {
     struct UfsCq *cq;
     uint64_t addr;
     uint16_t size; /* A number of entries (qdepth) */
+    uint64_t generation;
+    bool stopped;
 
     QEMUBH *bh; /* Bottom half to process requests in async */
     UfsRequest *req;
@@ -157,6 +210,7 @@ typedef struct UfsHc {
     UfsMcqReg mcq_reg[UFS_MAX_MCQ_QNUM];
     UfsMcqOpReg mcq_op_reg[UFS_MAX_MCQ_QNUM];
     UfsParams params;
+    UfsCryptoState crypto;
     uint32_t reg_size;
     UfsRequest *req_list;
 
@@ -165,6 +219,7 @@ typedef struct UfsHc {
     UfsLu dev_wlu;
     UfsLu boot_wlu;
     UfsLu rpmb_wlu;
+    UfsRpmbDevice *rpmb; /* Persistent secrets are never serialized. */
     DeviceDescriptor device_desc;
     GeometryDescriptor geometry_desc;
     Attributes attributes;
@@ -308,7 +363,12 @@ void ufs_build_upiu_header(UfsRequest *req, uint8_t trans_type, uint8_t flags,
                            uint8_t response, uint8_t scsi_status,
                            uint16_t data_segment_length);
 void ufs_build_query_response(UfsRequest *req);
-void ufs_complete_req(UfsRequest *req, UfsReqResult req_result);
+void ufs_complete_req(UfsRequest *req, enum UtpOcsCodes ocs);
+void ufs_complete_req_result(UfsRequest *req, UfsReqResult req_result);
+MemTxResult ufs_sg_copy_from_guest(UfsRequest *req, uint64_t offset,
+                                   void *dst, size_t len);
+MemTxResult ufs_sg_copy_to_guest(UfsRequest *req, uint64_t offset,
+                                 const void *src, size_t len);
 bool ufs_fit_data_buffer(UfsRequest *req, uint64_t len);
 UfsReqResult ufs_emulate_missing_lun(UfsRequest *req);
 void ufs_wb_update_avail_buffer(UfsHc *u);

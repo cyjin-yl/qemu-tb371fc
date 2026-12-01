@@ -85,6 +85,8 @@ def base_command(args, reference=True, accel="qtest"):
 
 
 class V500Rig(Rig):
+    irq_path = "/machine/apps-smmu"
+
     def __init__(self, args, directory, *, incoming=False, reference=True, accel="qtest"):
         self.args = args
         self.reference = reference
@@ -119,7 +121,7 @@ class V500Rig(Rig):
             self.qtest = connect_unix(self.socket_dir / "t", self.process)
             self.connections.append(self.qtest)
             self.qfile = self.qtest.makefile("rwb", buffering=0)
-            self.command("irq_intercept_out /machine/apps-smmu sysbus-irq")
+            self.command(f"irq_intercept_out {self.irq_path} sysbus-irq")
             if not incoming and accel == "qtest":
                 self.monitor("cont")
         except BaseException:

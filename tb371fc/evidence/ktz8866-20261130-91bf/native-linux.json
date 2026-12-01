@@ -1,0 +1,481 @@
+{
+  "source_commit": "739b2ec474a4300897dee7ac8018a0702a23036b",
+  "binary_sha256": "ddd50c108721ab7d3879cefc83a488cfc8f184f2dedcaaa470d217b511526b61",
+  "started_utc": "2026-11-30T02:33:20.457488+00:00",
+  "stop_reason": "observation-deadline",
+  "milestones": {
+    "linux_banner": {
+      "line": "[    0.000000] Linux version 6.12.114-tb371fc-research7-rpmh-clock (root@tb371fc-ssd-builder) (Debian clang version 19.1.7 (3+b1), Debian LLD 19.1.7) #1 SMP PREEMPT Sat Nov 28 23:24:59 UTC 2026",
+      "wall_since_cont": 21.064706833974924
+    },
+    "early_suppliers_complete": {
+      "line": "[   11.031082] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=10.674676 kmod_exit=0 enforcing=1",
+      "wall_since_cont": 22.117757076979615
+    },
+    "dsi_driver_seen": {
+      "line": "[   13.163562] msm_dsi ae96000.dsi: supply refgen not found, using dummy regulator",
+      "wall_since_cont": 22.12282782897819
+    },
+    "systemd_seen": {
+      "line": "[   13.526368] systemd[1]: Successfully loaded SELinux policy in 2.208489s.",
+      "wall_since_cont": 23.126350346021354
+    },
+    "ktz_driver_seen": {
+      "line": "[  110.109228] calling  init_module+0x0/0xfd0 [tb371fc_ktz8866] @ 338",
+      "wall_since_cont": 119.2677221649792
+    },
+    "multi_user_target": {
+      "line": "[  OK  ] Reached target multi-user.target - Multi-User System.",
+      "wall_since_cont": 137.86576090799645
+    },
+    "login_prompt": {
+      "line": "tb371fc-research7-vm login:",
+      "wall_since_cont": 140.87616774899652
+    }
+  },
+  "guest_observation_wall_seconds": 240.3965590429725,
+  "observer_wall_seconds": 244.65996010403614,
+  "observation_completed": true,
+  "exit_code": 0,
+  "actually_waited_and_reaped": true,
+  "quit_acknowledged": true,
+  "inputs_metadata_unchanged": true,
+  "forced_cleanup": false,
+  "cont_requested": 1,
+  "cont_acknowledged": 1,
+  "host_mmio_writes": false,
+  "host_irq_injection": false,
+  "qom_set": false,
+  "display_frame_verified": false,
+  "guest_boot_success_inferred_from_exit": false,
+  "schema": "tb371fc-ktz8866-native-linux-v1",
+  "raw_result": {
+    "path": "/work/continue-91bf/native02/result.json",
+    "bytes": 48445,
+    "sha256": "7365b4166c6f33ab35ee659eb656c52c0c115440785107d60ff5b49ed73f22cb"
+  },
+  "observer": {
+    "path": "/work/continue-91bf/native02/observe.py",
+    "bytes": 14149,
+    "sha256": "462ce01956fdc5f9d3d25dde41a97e460ce27cf6a2684fb9c93f6aca3ed28d7d"
+  },
+  "compiled_source_commit": "739b2ec474a4300897dee7ac8018a0702a23036b",
+  "initial_qom": {
+    "/machine/ktz8866-se5": {
+      "vin-present": true,
+      "hwen-high": false,
+      "i2c-ready": false,
+      "backlight-enable-bit": false,
+      "analog-output-modeled": false,
+      "brightness-lsb": 7,
+      "brightness-msb": 255,
+      "enable-register": 63,
+      "latched-brightness-code": 2047,
+      "sink-enable-mask": 63,
+      "tx-bytes": 0,
+      "rx-bytes": 0,
+      "register-writes": 0,
+      "software-resets": 0,
+      "ready-at-ns": -1
+    },
+    "/machine/ktz8866-se11": {
+      "vin-present": true,
+      "hwen-high": false,
+      "i2c-ready": false,
+      "backlight-enable-bit": false,
+      "analog-output-modeled": false,
+      "brightness-lsb": 7,
+      "brightness-msb": 255,
+      "enable-register": 63,
+      "latched-brightness-code": 2047,
+      "sink-enable-mask": 63,
+      "tx-bytes": 0,
+      "rx-bytes": 0,
+      "register-writes": 0,
+      "software-resets": 0,
+      "ready-at-ns": -1
+    },
+    "/machine/geni-i2c-se5": {
+      "tx-payload-bytes": 0,
+      "rx-payload-bytes": 0,
+      "dma-read-bytes": 0,
+      "dma-write-bytes": 0,
+      "tx-progress": 0,
+      "rx-progress": 0,
+      "command-active": false,
+      "bus-held": false,
+      "irq-level": false
+    },
+    "/machine/geni-i2c-se11": {
+      "tx-payload-bytes": 0,
+      "rx-payload-bytes": 0,
+      "dma-read-bytes": 0,
+      "dma-write-bytes": 0,
+      "tx-progress": 0,
+      "rx-progress": 0,
+      "command-active": false,
+      "bus-held": false,
+      "irq-level": false
+    },
+    "/machine/dsi-host0": {
+      "enabled-reference": true,
+      "transactions": 0,
+      "packets": 0,
+      "payload-bytes": 0,
+      "failures": 0,
+      "cancellations": 0,
+      "successful-dma-bytes": 0,
+      "dma-faults": 0,
+      "last-error": "",
+      "busy": false,
+      "transport-bound": false,
+      "phy-ready": false
+    },
+    "/machine/dsi-host1": {
+      "enabled-reference": true,
+      "transactions": 0,
+      "packets": 0,
+      "payload-bytes": 0,
+      "failures": 0,
+      "cancellations": 0,
+      "successful-dma-bytes": 0,
+      "dma-faults": 0,
+      "last-error": "",
+      "busy": false,
+      "transport-bound": false,
+      "phy-ready": false
+    },
+    "/machine/dsi-pll": {
+      "enabled-reference": true,
+      "power-known": true,
+      "power-on": false,
+      "last-xo-period": 223696213333,
+      "bank0-pll-locked": false,
+      "bank0-digital-ready": false,
+      "bank0-config-complete": false,
+      "bank0-recipe-valid": false,
+      "bank0-configured-vco-hz": 0,
+      "bank0-active-vco-hz": 0,
+      "bank1-pll-locked": false,
+      "bank1-digital-ready": false,
+      "bank1-config-complete": false,
+      "bank1-recipe-valid": false,
+      "bank1-configured-vco-hz": 0,
+      "bank1-active-vco-hz": 0
+    },
+    "/machine/mdss-gdsc": {
+      "parent-known": true,
+      "parent-on": false,
+      "domain0.state-known": true,
+      "domain0.powered": false
+    },
+    "/machine/mdss-ubwc": {
+      "register-accessible": false,
+      "configuration-matches-sm8250": false,
+      "irq-level": false,
+      "child-level-bits": 0
+    }
+  },
+  "final_qom": {
+    "/machine/ktz8866-se5": {
+      "vin-present": true,
+      "hwen-high": true,
+      "i2c-ready": true,
+      "backlight-enable-bit": true,
+      "analog-output-modeled": false,
+      "brightness-lsb": 0,
+      "brightness-msb": 16,
+      "enable-register": 127,
+      "latched-brightness-code": 128,
+      "sink-enable-mask": 63,
+      "tx-bytes": 12,
+      "rx-bytes": 0,
+      "register-writes": 6,
+      "software-resets": 0,
+      "ready-at-ns": 118151005991
+    },
+    "/machine/ktz8866-se11": {
+      "vin-present": true,
+      "hwen-high": true,
+      "i2c-ready": true,
+      "backlight-enable-bit": true,
+      "analog-output-modeled": false,
+      "brightness-lsb": 0,
+      "brightness-msb": 16,
+      "enable-register": 127,
+      "latched-brightness-code": 128,
+      "sink-enable-mask": 63,
+      "tx-bytes": 12,
+      "rx-bytes": 0,
+      "register-writes": 6,
+      "software-resets": 0,
+      "ready-at-ns": 118151006071
+    },
+    "/machine/geni-i2c-se5": {
+      "tx-payload-bytes": 12,
+      "rx-payload-bytes": 0,
+      "dma-read-bytes": 0,
+      "dma-write-bytes": 0,
+      "tx-progress": 2,
+      "rx-progress": 0,
+      "command-active": false,
+      "bus-held": false,
+      "irq-level": false
+    },
+    "/machine/geni-i2c-se11": {
+      "tx-payload-bytes": 12,
+      "rx-payload-bytes": 0,
+      "dma-read-bytes": 0,
+      "dma-write-bytes": 0,
+      "tx-progress": 2,
+      "rx-progress": 0,
+      "command-active": false,
+      "bus-held": false,
+      "irq-level": false
+    },
+    "/machine/dsi-host0": {
+      "enabled-reference": true,
+      "transactions": 0,
+      "packets": 0,
+      "payload-bytes": 0,
+      "failures": 0,
+      "cancellations": 0,
+      "successful-dma-bytes": 0,
+      "dma-faults": 0,
+      "last-error": "",
+      "busy": false,
+      "transport-bound": false,
+      "phy-ready": false
+    },
+    "/machine/dsi-host1": {
+      "enabled-reference": true,
+      "transactions": 0,
+      "packets": 0,
+      "payload-bytes": 0,
+      "failures": 0,
+      "cancellations": 0,
+      "successful-dma-bytes": 0,
+      "dma-faults": 0,
+      "last-error": "",
+      "busy": false,
+      "transport-bound": false,
+      "phy-ready": false
+    },
+    "/machine/dsi-pll": {
+      "enabled-reference": true,
+      "power-known": true,
+      "power-on": true,
+      "last-xo-period": 223696213333,
+      "bank0-pll-locked": false,
+      "bank0-digital-ready": false,
+      "bank0-config-complete": false,
+      "bank0-recipe-valid": false,
+      "bank0-configured-vco-hz": 0,
+      "bank0-active-vco-hz": 0,
+      "bank1-pll-locked": false,
+      "bank1-digital-ready": false,
+      "bank1-config-complete": false,
+      "bank1-recipe-valid": false,
+      "bank1-configured-vco-hz": 0,
+      "bank1-active-vco-hz": 0
+    },
+    "/machine/mdss-gdsc": {
+      "parent-known": true,
+      "parent-on": true,
+      "domain0.state-known": true,
+      "domain0.powered": true
+    },
+    "/machine/mdss-ubwc": {
+      "register-accessible": true,
+      "configuration-matches-sm8250": true,
+      "irq-level": false,
+      "child-level-bits": 0
+    }
+  },
+  "final_snapshot_errors": [],
+  "gpio54_cfg_out": {
+    "command": "xp /2wx 0x0f536000",
+    "text": "0f536000: 0x00000201 0x00000003\r\n"
+  },
+  "native_transport": "FIFO: both GENI controllers report dma-read-bytes=0 and dma-write-bytes=0; each controller and endpoint accepted 12 TX bytes, and each endpoint reports 6 register writes.",
+  "ktz_and_panel_probe_lines": [
+    {
+      "line_number": 4076,
+      "text": "[  109.493575] probe of ae94000.dsi.0 returned 517 after 92937 usecs"
+    },
+    {
+      "line_number": 4085,
+      "text": "[  110.408818] tb371fc-ktz8866 5-0011: registered primary TB371FC backlight half"
+    },
+    {
+      "line_number": 4087,
+      "text": "[  110.485967] probe of 5-0011 returned 0 after 96328 usecs"
+    },
+    {
+      "line_number": 4089,
+      "text": "[  110.785631] tb371fc-ktz8866 11-0011: registered secondary TB371FC backlight half"
+    },
+    {
+      "line_number": 4093,
+      "text": "[  110.999058] probe of 11-0011 returned 0 after 289614 usecs"
+    },
+    {
+      "line_number": 4114,
+      "text": "[  113.822077] probe of ae94000.dsi.0 returned 0 after 19465 usecs"
+    }
+  ],
+  "dsi_host_probe_completion_lines": [
+    {
+      "line_number": 3339,
+      "text": "[   15.315533] probe of ae94000.dsi returned 0 after 1312398 usecs"
+    },
+    {
+      "line_number": 3343,
+      "text": "[   15.425984] probe of ae96000.dsi returned 0 after 80334 usecs"
+    }
+  ],
+  "dp_frontier_lines": [
+    {
+      "line_number": 3579,
+      "text": "[   45.990813] probe of aux_bridge.aux_bridge.0 returned 517 after 91731 usecs"
+    },
+    {
+      "line_number": 3586,
+      "text": "[   47.811218] probe of ae90000.displayport-controller returned 517 after 1120088 usecs"
+    },
+    {
+      "line_number": 3593,
+      "text": "[   48.305381] probe of aux_bridge.aux_bridge.0 returned 517 after 361 usecs"
+    },
+    {
+      "line_number": 3597,
+      "text": "[   48.804892] probe of ae90000.displayport-controller returned 517 after 110106 usecs"
+    },
+    {
+      "line_number": 4038,
+      "text": "[  105.327591] probe of aux_bridge.aux_bridge.0 returned 517 after 576 usecs"
+    },
+    {
+      "line_number": 4042,
+      "text": "[  106.128456] probe of ae90000.displayport-controller returned 517 after 44268 usecs"
+    },
+    {
+      "line_number": 4056,
+      "text": "[  106.990469] probe of aux_bridge.aux_bridge.0 returned 517 after 290 usecs"
+    },
+    {
+      "line_number": 4058,
+      "text": "[  107.086447] probe of ae90000.displayport-controller returned 517 after 75282 usecs"
+    },
+    {
+      "line_number": 4088,
+      "text": "[  110.585543] probe of aux_bridge.aux_bridge.0 returned 517 after 405 usecs"
+    },
+    {
+      "line_number": 4109,
+      "text": "[  113.494947] probe of ae90000.displayport-controller returned 517 after 2395107 usecs"
+    },
+    {
+      "line_number": 4118,
+      "text": "[  114.098076] probe of aux_bridge.aux_bridge.0 returned 517 after 523 usecs"
+    },
+    {
+      "line_number": 4120,
+      "text": "[  114.303733] probe of ae90000.displayport-controller returned 517 after 12209 usecs"
+    }
+  ],
+  "kernel_panic_lines": [],
+  "input_preflight": {
+    "checked_utc": "2026-11-30T02:06:18.905957+00:00",
+    "inputs": {
+      "kernel": {
+        "path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-psci-domain-cf805-01/artifacts/Image",
+        "stat": {
+          "bytes": 41103368,
+          "mtime_ns": 1795908411786392398,
+          "ctime_ns": 1795908411786392398,
+          "device": 53,
+          "inode": 4001138
+        },
+        "historical_sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965",
+        "fresh_full_hash": false,
+        "metadata_matches_prior_preflight": true
+      },
+      "initrd": {
+        "path": "/tank/hot/tb371fc-build-20261123/r7-early-display-b1eed-05/initrd-diagnostic84-005/initramfs-early-suppliers.img",
+        "stat": {
+          "bytes": 32434857,
+          "mtime_ns": 1795935472771245086,
+          "ctime_ns": 1795935472771245086,
+          "device": 53,
+          "inode": 4479001
+        },
+        "historical_sha256": "ddca5ac944634cebbdfb26e740893d8c6f52b5b2f332e5dd935b2f5576067ab5",
+        "fresh_full_hash": false,
+        "metadata_matches_prior_preflight": true
+      },
+      "dtb": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+        "stat": {
+          "bytes": 126965,
+          "mtime_ns": 1795930675277548563,
+          "ctime_ns": 1795930675277548563,
+          "device": 53,
+          "inode": 4440803
+        },
+        "historical_sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+        "fresh_full_hash": false,
+        "metadata_matches_prior_preflight": true
+      },
+      "rootfs": {
+        "path": "/tank/hot/tb371fc-build-20261123/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4",
+        "stat": {
+          "bytes": 4294967296,
+          "mtime_ns": 1795925925775631765,
+          "ctime_ns": 1795925925775631765,
+          "device": 53,
+          "inode": 4436060
+        },
+        "historical_sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21",
+        "fresh_full_hash": false,
+        "metadata_matches_prior_preflight": true
+      }
+    },
+    "rootfs_fresh_full_hash": false,
+    "any_fresh_content_hash": false,
+    "reused_input_hashes": {
+      "preflight_runtime_path": "/work/continue-91bf/native01/input-preflight.json",
+      "preflight_host_path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/native01/input-preflight.json",
+      "preflight_sha256": "8f80b6bb6ea79333bf17ec505b3749aad7b36844451cf5f2643dd3d5be953c2d",
+      "preflight_started_utc": "2026-11-30T01:03:39.437950+00:00",
+      "fresh_content_hashes_in_native02": false,
+      "rootfs_full_hash_started_utc": "2026-11-29T15:19:40.271301+00:00",
+      "rootfs_full_hash_finished_utc": "2026-11-29T15:19:51.819214+00:00"
+    },
+    "passed": true
+  },
+  "input_hash_note": "Every native02 input content digest is reused from earlier preflight records. Native02 checked file metadata before and after the run; it did not perform fresh content hashing or parse the initrd.",
+  "scope": "Same research7 Linux kernel, initrd, DTB and rootfs as native01, with KTZ8866 reference enabled. No DSI packets or display frame were observed. Analog backlight current and LCD bias remain unmodeled.",
+  "logs": {
+    "serial.log": {
+      "path": "/work/continue-91bf/native02/runtime/serial.log",
+      "bytes": 295827,
+      "sha256": "e331b5b4c87022a8b6cce9d50c1809a801228330904ece822003786e7195a7b6"
+    },
+    "mmio.log": {
+      "path": "/work/continue-91bf/native02/runtime/mmio.log",
+      "bytes": 365,
+      "sha256": "ec3be3cd8eecc33f984d5a174d245b8337cc05080b20e74231554ffa2505f40e"
+    },
+    "qemu.stderr": {
+      "path": "/work/continue-91bf/native02/runtime/qemu.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "qmp.jsonl": {
+      "path": "/work/continue-91bf/native02/runtime/qmp.jsonl",
+      "bytes": 64540,
+      "sha256": "096f4dfbdde0e35a725e76454acf3bcec68536aada93eb23ab7fe5425db4f794"
+    }
+  }
+}

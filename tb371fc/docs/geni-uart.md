@@ -157,10 +157,33 @@ accuracy, or full tablet emulation.
 
 The expanded machine connects three optional QEMU Clock inputs named `se-clk`,
 `m-ahb`, and `s-ahb`, plus an active-high named GPIO `reset`, index 0. They are
-fed by the [GCC model](gcc-sm8250.md); wrapper 2 BCR is GCC reset binding 26.
+fed by the [GCC model](gcc-sm8250.md); wrapper 1 BCR is GCC reset binding 25.
 Unconnected inputs retain the original standalone device behavior. The
 TB371FC board connects all three, so its UART operation is governed by actual
 GCC state rather than merely advertising clock rates in DT.
+
+The console at `0xa90000` belongs to QUPv3 wrapper 1 (`0xac0000`), SE4.
+The retained stock DT (SHA-256
+`5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207`)
+assigns vendor clock IDs 114/134/135. The pinned official
+[clock bindings](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/include/dt-bindings/clock/qcom,gcc-kona.h)
+and [GCC driver](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gcc-kona.c)
+map those IDs to these physical vote fields; mainline uses different numeric IDs
+for the same named clocks:
+
+| Console input | Mainline ID | Vendor ID | GCC-relative HLOS vote |
+| --- | ---: | ---: | --- |
+| `gcc_qupv3_wrap1_s4_clk` | 113 | 114 | `0x52008` bit 26 |
+| `gcc_qupv3_wrap_1_m_ahb_clk` | 133 | 134 | `0x52008` bit 20 |
+| `gcc_qupv3_wrap_1_s_ahb_clk` | 134 | 135 | `0x52008` bit 21 |
+
+The SE4 RCG is `0x184d0`, its branch status is `0x184cc`, and wrapper 1
+reset is binding 25 at `0x18000`. With the GCC base, the shared vote address
+is `0x00152008`. The previous wrapper 2 route (`0x00152010`) was a board
+wiring error. The firmware-handoff seed and generated model DT use the corrected
+route; retained input DTs are unchanged. These are DT declarations and source
+register contracts, not live register measurements or firmware timing evidence.
+The historical receipts below predate this routing correction.
 
 The digital gating policy is explicit:
 

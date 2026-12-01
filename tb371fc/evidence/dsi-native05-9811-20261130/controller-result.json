@@ -1,0 +1,31 @@
+{
+  "schema": "tb371fc-native05-controller-v1",
+  "started_epoch": 1796008697.3703008,
+  "passed": false,
+  "command": [
+    "sudo",
+    "-n",
+    "/usr/sbin/pct",
+    "exec",
+    "102",
+    "--",
+    "python3",
+    "-u",
+    "/tank/hot/tb371fc-build-20261123/r7-native-display-9811-05c/launch-native05.py",
+    "--plan-sha256",
+    "023f9ee07077b447f097278689ee250c1a7ff35914c3b7be175628681dd254ef",
+    "--runner-sha256",
+    "4b3d7f9d0bba9d12a6a8cd2b72d5e32ec80989874bd86374a3c0686590481b04",
+    "--launcher-sha256",
+    "7b7fc110c88fa48035e672dcca6295cf4f70460f4d9767c6519c2d439e0f5902"
+  ],
+  "stdout": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/native05c-build14.stdout",
+  "admission": "Caller-provided visible tmux and agent-heavy lease",
+  "controller_signals_sent": false,
+  "owned_pct_client_pid": 836018,
+  "exit_code": 1,
+  "pct_client_reaped": true,
+  "pct_client_returncode_at_record": 1,
+  "finished_epoch": 1796008969.7522864,
+  "stdout_sha256": "99d5b11483697a391cb71337ecc0a06d6a76f90db73d9711972af8fb129c67c3"
+}

@@ -1,0 +1,98 @@
+[
+  {
+    "field": "gcc-cpuss-branch.expected_values.vmstate_version",
+    "before": 3,
+    "after": 4
+  },
+  {
+    "field": "gcc-usb-pipe-mux.expected_values.vmstate_version",
+    "before": 3,
+    "after": 4
+  },
+  {
+    "field": "camera-gdsc-reference.expected_values.gcc_vmstate_version",
+    "before": 3,
+    "after": 4
+  },
+  {
+    "field": "mdss-gdsc-reference.expected_values.gcc_vmstate_version",
+    "before": 3,
+    "after": 4
+  },
+  {
+    "field": "npu-gdsc-reference.expected_values.gcc_vmstate_version",
+    "before": 3,
+    "after": 4
+  },
+  {
+    "field": "video-gdsc-reference.expected_values.gcc_vmstate_version",
+    "before": 3,
+    "after": 4
+  },
+  {
+    "field": "geni-i2c-reference.expected_values.source_profile.identity",
+    "before": 1195979313,
+    "after": 1195979314
+  },
+  {
+    "field": "geni-i2c-reference.expected_values.source_profile.instance_count",
+    "before": 9,
+    "after": 10
+  },
+  {
+    "field": "geni-i2c-reference.expected_values.source_profile.instances",
+    "before": [
+      1,
+      3,
+      5,
+      9,
+      11,
+      13,
+      15,
+      16,
+      19
+    ],
+    "after": [
+      1,
+      3,
+      5,
+      9,
+      11,
+      13,
+      15,
+      16,
+      19,
+      4
+    ]
+  },
+  {
+    "field": "geni-i2c-reference.expected_values.source_profile.name",
+    "before": "empty-bus-v1",
+    "after": "empty-bus-v2"
+  },
+  {
+    "field": "geni-i2c-reference.expected_values.source_profile.off_identity",
+    "before": null,
+    "after": 1195979313
+  },
+  {
+    "field": "geni-i2c-reference.expected_values.source_profile.off_instance_count",
+    "before": null,
+    "after": 9
+  },
+  {
+    "field": "geni-i2c-reference.expected_values.source_profile.off_instances",
+    "before": null,
+    "after": [
+      1,
+      3,
+      5,
+      9,
+      11,
+      13,
+      15,
+      16,
+      19
+    ]
+  }
+]

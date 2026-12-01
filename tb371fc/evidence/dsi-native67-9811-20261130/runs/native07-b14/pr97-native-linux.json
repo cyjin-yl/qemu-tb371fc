@@ -1,0 +1,159 @@
+{
+  "source_commit": "97a1ee494e356b5f78284ab29cc2c46265a7a1a5",
+  "binary_sha256": "2ee5ec214b6011fed2c42db12041b9af8feaf129317cee02d04123297d42f5db",
+  "started_utc": "2026-11-30T01:18:53.242504+00:00",
+  "stop_reason": "observation-deadline",
+  "milestones": {
+    "linux_banner": {
+      "line": "[    0.000000] Linux version 6.12.114-tb371fc-research7-rpmh-clock (root@tb371fc-ssd-builder) (Debian clang version 19.1.7 (3+b1), Debian LLD 19.1.7) #1 SMP PREEMPT Sat Nov 28 23:24:59 UTC 2026",
+      "wall_since_cont": 21.61505111498991
+    },
+    "early_suppliers_complete": {
+      "line": "[   11.893787] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=11.279472 kmod_exit=0 enforcing=1",
+      "wall_since_cont": 22.16898948897142
+    },
+    "dsi_driver_seen": {
+      "line": "[   14.227571] msm_dsi ae96000.dsi: supply refgen not found, using dummy regulator",
+      "wall_since_cont": 22.675372215977404
+    },
+    "systemd_seen": {
+      "line": "[   16.960001] systemd[1]: Successfully loaded SELinux policy in 4.727339s.",
+      "wall_since_cont": 25.187090576975606
+    },
+    "multi_user_target": {
+      "line": "[  OK  ] Reached target multi-user.target - Multi-User System.",
+      "wall_since_cont": 129.67378445598297
+    },
+    "login_prompt": {
+      "line": "tb371fc-research7-vm login:",
+      "wall_since_cont": 132.68424829200376
+    }
+  },
+  "guest_observation_wall_seconds": 240.82203223201213,
+  "observation_completed": true,
+  "exit_code": 0,
+  "inputs_metadata_unchanged": true,
+  "forced_cleanup": false,
+  "cont_requested": 1,
+  "cont_acknowledged": 1,
+  "host_mmio_writes": false,
+  "host_irq_injection": false,
+  "qom_set": false,
+  "display_frame_verified": false,
+  "guest_boot_success_inferred_from_exit": false,
+  "schema": "tb371fc-dsi-host-native-linux-v1",
+  "source_native_result_sha256": "87c7c8ce4583ff0b651dfd2e9c65316cb008bfe0bffb0eadf956aad126652246",
+  "observer_sha256": "e6457b575753dffe73269eba1a9064649bd670907ac4c49f0b5a677a36e0ba5d",
+  "cpu_inventory_count": 9,
+  "final_qom": {
+    "/machine/dsi-host0": {
+      "enabled-reference": true,
+      "transactions": 0,
+      "packets": 0,
+      "payload-bytes": 0,
+      "failures": 0,
+      "cancellations": 0,
+      "successful-dma-bytes": 0,
+      "dma-faults": 0,
+      "last-error": "",
+      "busy": false,
+      "transport-bound": false,
+      "phy-ready": false
+    },
+    "/machine/dsi-host1": {
+      "enabled-reference": true,
+      "transactions": 0,
+      "packets": 0,
+      "payload-bytes": 0,
+      "failures": 0,
+      "cancellations": 0,
+      "successful-dma-bytes": 0,
+      "dma-faults": 0,
+      "last-error": "",
+      "busy": false,
+      "transport-bound": false,
+      "phy-ready": false
+    },
+    "/machine/dsi-pll": {
+      "enabled-reference": true,
+      "power-known": true,
+      "power-on": true,
+      "last-xo-period": 223696213333,
+      "bank0-pll-locked": false,
+      "bank0-digital-ready": false,
+      "bank0-config-complete": false,
+      "bank0-recipe-valid": false,
+      "bank0-configured-vco-hz": 0,
+      "bank0-active-vco-hz": 0,
+      "bank1-pll-locked": false,
+      "bank1-digital-ready": false,
+      "bank1-config-complete": false,
+      "bank1-recipe-valid": false,
+      "bank1-configured-vco-hz": 0,
+      "bank1-active-vco-hz": 0
+    },
+    "/machine/mdss-gdsc": {
+      "parent-known": true,
+      "parent-on": true,
+      "domain0.state-known": true,
+      "domain0.powered": true
+    },
+    "/machine/mdss-ubwc": {
+      "register-accessible": true,
+      "configuration-matches-sm8250": true,
+      "irq-level": false,
+      "child-level-bits": 0
+    }
+  },
+  "input_identity": {
+    "kernel": {
+      "sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965",
+      "bytes": 41103368,
+      "fresh_full_hash": true
+    },
+    "initrd": {
+      "sha256": "ddca5ac944634cebbdfb26e740893d8c6f52b5b2f332e5dd935b2f5576067ab5",
+      "bytes": 32434857,
+      "fresh_full_hash": true
+    },
+    "dtb": {
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+      "bytes": 126965,
+      "fresh_full_hash": true
+    },
+    "rootfs": {
+      "sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21",
+      "bytes": 4294967296,
+      "fresh_full_hash": false
+    }
+  },
+  "rootfs_hash_note": "The rootfs digest is historical. This run checked its stat identity and read-only mount, not a new full-file hash.",
+  "scope": "Unchanged research7 Linux kernel, Linux initrd, DTB and rootfs. No stock Android/TZ execution; no initrd parsing.",
+  "dsi_probe_completion_lines": [
+    "[   16.194905] probe of ae94000.dsi returned 0 after 999640 usecs",
+    "[   16.709316] probe of ae96000.dsi returned 0 after 498347 usecs"
+  ],
+  "remaining_blocker_lines": {
+    "DSI PLL(0) lock failed": "[   14.155576] DSI PLL(0) lock failed, status=0x00000000",
+    "failed to initialize synchronized backlight": "[  106.094745] tb371fc-ktz8866 5-0011: error -ENXIO: failed to initialize synchronized backlight",
+    "failed to acquire drm_bridge": "[   22.596767] auxiliary aux_bridge.aux_bridge.0: deferred probe pending: aux_bridge.aux_bridge: failed to acquire drm_bridge"
+  },
+  "logs": {
+    "serial.log": {
+      "bytes": 291349,
+      "sha256": "0081ecbf24a0f1ef2eaf4265cd7e90c45e404c541798e41ae5d456d17b75fc51"
+    },
+    "mmio.log": {
+      "bytes": 365,
+      "sha256": "ec3be3cd8eecc33f984d5a174d245b8337cc05080b20e74231554ffa2505f40e"
+    },
+    "qemu.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "qmp.jsonl": {
+      "bytes": 42890,
+      "sha256": "fb6d794f3a313566ed2fa585c6c73214022476f19bae9fa3f74ff67dd3b6301a"
+    }
+  }
+}

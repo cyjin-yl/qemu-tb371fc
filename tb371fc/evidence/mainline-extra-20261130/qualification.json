@@ -1,0 +1,570 @@
+{
+  "schema": "tb371fc-mainline-extra-qualification-v1",
+  "source_commit": "1b1100449a5d44bf2ea97b21d8a2d05904d7e56a",
+  "ci_checkout": "0edc2b0a",
+  "binary_sha256": "db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7",
+  "production_tree": "f49c88f914bcf96533a359f8e843a8fcbecb1012",
+  "passed": true,
+  "binary_unchanged": true,
+  "all_scoped_inputs_unchanged": true,
+  "physical_execution": false,
+  "suites": [
+    {
+      "name": "geni-empty",
+      "passed": true,
+      "checks": 76,
+      "seconds": 285.9833142757416,
+      "exit_code": 0,
+      "raw_report": "geni-empty-result.json.gz",
+      "verdicts": [
+        {
+          "name": "default-off",
+          "passed": true
+        },
+        {
+          "name": "explicit-off",
+          "passed": true
+        },
+        {
+          "name": "paused-tcg-observer",
+          "passed": true
+        },
+        {
+          "name": "cold-enabled-instances",
+          "passed": true
+        },
+        {
+          "name": "fifo-address-nack",
+          "passed": true
+        },
+        {
+          "name": "dma-address-nack",
+          "passed": true
+        },
+        {
+          "name": "fifo-capacity-control",
+          "passed": true
+        },
+        {
+          "name": "unsupported-commands",
+          "passed": true
+        },
+        {
+          "name": "irq-mask-se-clock",
+          "passed": true
+        },
+        {
+          "name": "strict-access",
+          "passed": true
+        },
+        {
+          "name": "ahb-clock-gates",
+          "passed": true
+        },
+        {
+          "name": "shared-wrapper-reset",
+          "passed": true
+        },
+        {
+          "name": "migration-source-off",
+          "passed": true
+        },
+        {
+          "name": "migration-target-off",
+          "passed": true
+        },
+        {
+          "name": "migration-return-off",
+          "passed": true
+        },
+        {
+          "name": "migration-source-on",
+          "passed": true
+        },
+        {
+          "name": "migration-target-on",
+          "passed": true
+        },
+        {
+          "name": "migration-return-on",
+          "passed": true
+        },
+        {
+          "name": "migration-source-on-cold",
+          "passed": true
+        },
+        {
+          "name": "off-to-on",
+          "passed": true
+        },
+        {
+          "name": "on-to-off",
+          "passed": true
+        },
+        {
+          "name": "guard-enabled",
+          "passed": true
+        },
+        {
+          "name": "guard-identity",
+          "passed": true
+        },
+        {
+          "name": "guard-instance",
+          "passed": true
+        },
+        {
+          "name": "guard-base",
+          "passed": true
+        },
+        {
+          "name": "guard-size",
+          "passed": true
+        },
+        {
+          "name": "guard-spi",
+          "passed": true
+        },
+        {
+          "name": "guard-wrapper",
+          "passed": true
+        },
+        {
+          "name": "guard-main-fw",
+          "passed": true
+        },
+        {
+          "name": "guard-secondary-fw",
+          "passed": true
+        },
+        {
+          "name": "guard-main-config",
+          "passed": true
+        },
+        {
+          "name": "guard-secondary-config",
+          "passed": true
+        },
+        {
+          "name": "guard-fifo-words",
+          "passed": true
+        },
+        {
+          "name": "guard-fifo-bits",
+          "passed": true
+        },
+        {
+          "name": "guard-ios",
+          "passed": true
+        },
+        {
+          "name": "guard-slave-count",
+          "passed": true
+        },
+        {
+          "name": "state-mask-020",
+          "passed": true
+        },
+        {
+          "name": "state-mask-024",
+          "passed": true
+        },
+        {
+          "name": "state-mask-028",
+          "passed": true
+        },
+        {
+          "name": "state-mask-048",
+          "passed": true
+        },
+        {
+          "name": "state-mask-04c",
+          "passed": true
+        },
+        {
+          "name": "state-mask-07c",
+          "passed": true
+        },
+        {
+          "name": "state-mask-254",
+          "passed": true
+        },
+        {
+          "name": "state-mask-258",
+          "passed": true
+        },
+        {
+          "name": "state-mask-260",
+          "passed": true
+        },
+        {
+          "name": "state-mask-264",
+          "passed": true
+        },
+        {
+          "name": "state-mask-278",
+          "passed": true
+        },
+        {
+          "name": "state-mask-284",
+          "passed": true
+        },
+        {
+          "name": "state-mask-288",
+          "passed": true
+        },
+        {
+          "name": "state-mask-610",
+          "passed": true
+        },
+        {
+          "name": "state-mask-614",
+          "passed": true
+        },
+        {
+          "name": "state-mask-644",
+          "passed": true
+        },
+        {
+          "name": "state-mask-80c",
+          "passed": true
+        },
+        {
+          "name": "state-mask-810",
+          "passed": true
+        },
+        {
+          "name": "state-mask-814",
+          "passed": true
+        },
+        {
+          "name": "state-mask-c38",
+          "passed": true
+        },
+        {
+          "name": "state-mask-c40",
+          "passed": true
+        },
+        {
+          "name": "state-mask-c48",
+          "passed": true
+        },
+        {
+          "name": "state-mask-d38",
+          "passed": true
+        },
+        {
+          "name": "state-mask-d40",
+          "passed": true
+        },
+        {
+          "name": "state-mask-d48",
+          "passed": true
+        },
+        {
+          "name": "state-mask-e18",
+          "passed": true
+        },
+        {
+          "name": "state-mask-e1c",
+          "passed": true
+        },
+        {
+          "name": "state-mask-e30",
+          "passed": true
+        },
+        {
+          "name": "state-format-260",
+          "passed": true
+        },
+        {
+          "name": "state-format-264",
+          "passed": true
+        },
+        {
+          "name": "state-format-284",
+          "passed": true
+        },
+        {
+          "name": "state-format-288",
+          "passed": true
+        },
+        {
+          "name": "state-fifo-count",
+          "passed": true
+        },
+        {
+          "name": "state-fifo-tail",
+          "passed": true
+        },
+        {
+          "name": "state-reset-byte",
+          "passed": true
+        },
+        {
+          "name": "state-reset-functional",
+          "passed": true
+        },
+        {
+          "name": "state-period-se",
+          "passed": true
+        },
+        {
+          "name": "state-period-m-ahb",
+          "passed": true
+        },
+        {
+          "name": "state-period-s-ahb",
+          "passed": true
+        },
+        {
+          "name": "state-disabled-functional",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "mm8013",
+      "passed": true,
+      "checks": 20,
+      "seconds": 5.708158731460571,
+      "exit_code": 0,
+      "raw_report": "mm8013-result.json",
+      "verdicts": [
+        {
+          "name": "explicit-data-profile",
+          "passed": true
+        },
+        {
+          "name": "control-0008-returns-unknown-0000",
+          "passed": true
+        },
+        {
+          "name": "configured-word-06",
+          "passed": true
+        },
+        {
+          "name": "configured-word-08",
+          "passed": true
+        },
+        {
+          "name": "configured-word-14",
+          "passed": true
+        },
+        {
+          "name": "configured-word-2c",
+          "passed": true
+        },
+        {
+          "name": "configured-word-30",
+          "passed": true
+        },
+        {
+          "name": "pointer-survives-stop",
+          "passed": true
+        },
+        {
+          "name": "combined-write-read-little-endian",
+          "passed": true
+        },
+        {
+          "name": "charge-voltage-complete-word-commit",
+          "passed": true
+        },
+        {
+          "name": "translated-dma-tx-complete-word",
+          "passed": true
+        },
+        {
+          "name": "translated-dma-rx-word-and-unchanged-tail",
+          "passed": true
+        },
+        {
+          "name": "save-normal-active-read",
+          "passed": true
+        },
+        {
+          "name": "resume-normal-active-read-without-duplicate-byte",
+          "passed": true
+        },
+        {
+          "name": "mutable-charge-word-survives-checkpoint",
+          "passed": true
+        },
+        {
+          "name": "selected-control-survives-checkpoint",
+          "passed": true
+        },
+        {
+          "name": "save-normal-idle-state",
+          "passed": true
+        },
+        {
+          "name": "resume-idle-state-and-perform-fresh-words",
+          "passed": true
+        },
+        {
+          "name": "both-streams-unchanged-through-loads",
+          "passed": true
+        },
+        {
+          "name": "all-owned-processes-quit-and-reaped",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "dio4480",
+      "passed": true,
+      "checks": 11,
+      "seconds": 5.677137613296509,
+      "exit_code": 0,
+      "raw_report": "dio4480-result.json",
+      "verdicts": [
+        {
+          "name": "absent-explicit-power-handoff-address-nacks",
+          "passed": true
+        },
+        {
+          "name": "documented-dio4480-id-through-real-i2c",
+          "passed": true
+        },
+        {
+          "name": "documented-reset-registers-and-pointer-survives-stop",
+          "passed": true
+        },
+        {
+          "name": "unmodified-linux-probe-register-sequence",
+          "passed": true
+        },
+        {
+          "name": "usb-and-both-dp-orientations-derived-from-route-registers",
+          "passed": true
+        },
+        {
+          "name": "read-only-unknown-and-unimplemented-routes-reject-without-state-change",
+          "passed": true
+        },
+        {
+          "name": "software-reset-restores-registers-and-self-clears",
+          "passed": true
+        },
+        {
+          "name": "se19-dma-nonidentity-iova-through-wrapper2-sid63",
+          "passed": true
+        },
+        {
+          "name": "idle-migration-restores-digital-state-and-fresh-transfer",
+          "passed": true
+        },
+        {
+          "name": "active-held-write-migration-commits-data-exactly-once",
+          "passed": true
+        },
+        {
+          "name": "default-off-retains-original-empty-bus-contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "adreno-driver-vsfs",
+      "passed": true,
+      "checks": 19,
+      "seconds": 24.480871438980103,
+      "exit_code": 0,
+      "raw_report": "adreno-driver-vsfs-result.json",
+      "verdicts": [
+        {
+          "name": "fractional_color",
+          "passed": true
+        },
+        {
+          "name": "half_color",
+          "passed": true
+        },
+        {
+          "name": "quant_base",
+          "passed": true
+        },
+        {
+          "name": "quant_prev_ulp",
+          "passed": true
+        },
+        {
+          "name": "quant_next_ulp",
+          "passed": true
+        },
+        {
+          "name": "zero-vfd-step-register",
+          "passed": true
+        },
+        {
+          "name": "two-draws-retain-loaded-constants",
+          "passed": true
+        },
+        {
+          "name": "indirect-stage-constants",
+          "passed": true
+        },
+        {
+          "name": "nonzero-destination-retains-first-vector",
+          "passed": true
+        },
+        {
+          "name": "underdeclared-fs-registers",
+          "passed": true
+        },
+        {
+          "name": "uninitialized-vs-constant-hole",
+          "passed": true
+        },
+        {
+          "name": "fs-constant-outside-allocation",
+          "passed": true
+        },
+        {
+          "name": "partial-direct-load-never-completes-draw",
+          "passed": true
+        },
+        {
+          "name": "direct-load-overrun-stops-at-data-port",
+          "passed": true
+        },
+        {
+          "name": "wrong-stage-rejected-at-geom-port",
+          "passed": true
+        },
+        {
+          "name": "indirect-unmapped-source-fault",
+          "passed": true
+        },
+        {
+          "name": "indirect-page-fault-after-four-words",
+          "passed": true
+        },
+        {
+          "name": "unsupported-indirect-granularity",
+          "passed": true
+        },
+        {
+          "name": "render-target-write-permission",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "inputs": {
+    "test_geni_i2c_sm8250.py": "891b5becc09e9973f86bf7c3b813cd465ef5207f480f78ffcbfc0c3e53fe9817",
+    "test_mm8013_normal.py": "d0a9c049450cea571f50b846be4d5e94931c56748168d440738583d473538360",
+    "test_dio4480_reference.py": "adb701237cd9b463e22fb02d2c4dc5b503223babfb974049a44d19fcfb51f2f7",
+    "test_adreno_driver_vsfs.py": "2b0ec15f6f6cc00e3b0c7f06dcae5af74d0ee8683c6aed249b5ac8303b2604ff",
+    "quant_prev_ulp.json": "ee89c89f7ede73ed5fa978411c9d1079c94b1b1def430e2ad87cfc7044770c82",
+    "half_color.json": "61ad55263c023de9698b05e34aec3a4503db9ef3320d087c61cb73db920d736f",
+    "quant_next_ulp.json": "63cc8622b1955f7a026551d845e492cac74905adb9d8ad05abdedcc7b02b1d7f",
+    "fractional_color.json": "bfb983c3c25289e6ac7edd29a9d4e0d2337a8b75084fb22a3885c774fd2de0e1",
+    "quant_base.json": "b7ea101d743d36b5ba625a14b84437cd6b97c98b0eb8eabf61a08271ad4245cb",
+    "manifest.json": "e6680abd0fdf3aaab4321cc7e64e77ae2533ff9be8b7f5a0243b005a76f54585",
+    "a650_sqe.fw": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487"
+  }
+}

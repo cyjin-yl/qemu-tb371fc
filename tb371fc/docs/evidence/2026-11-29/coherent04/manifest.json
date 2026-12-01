@@ -1,0 +1,56 @@
+{
+  "binary_sha256": "238253e3e566739054cdd6692526d932c06e6c1ae1800e03e2cccbf04cb6ae85",
+  "files": {
+    "build-result.json": {
+      "source": "/work/qemu-final-userspace-1248/coherent04/build-result.json",
+      "bytes": 13163,
+      "sha256": "51f46c2855ae547f680354218f5e46f1a506337ae18af64ad0af97b3ff55b88f"
+    },
+    "targeted-device-suites.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c4g1/result.json",
+      "bytes": 28584,
+      "sha256": "182a52ec4c1e8cac71c94de77e1f890f86e174685e13bb072f223bd9dc64d65b"
+    },
+    "native-result.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical04-native001/result.json",
+      "bytes": 68364,
+      "sha256": "b3b310d56a53803c51cf5e101d717665a7ed1e3769b00896603c086a574c5056"
+    },
+    "usb-primary-gdsc-source-review.json": {
+      "source": "/work/qemu-usb-primary-retain-1248-review/review.json",
+      "bytes": 4961,
+      "sha256": "dfeb82cce1f75e59801f1863b062ac8d5fc0c8268bf668ce72ab2dbece0102b0"
+    },
+    "linux13-prelaunch-identity-mismatch.json": {
+      "source": "/work/qemu-final-userspace-1248/linux14-evidence/linux13-prelaunch-identity-mismatch.json",
+      "bytes": 16474,
+      "sha256": "6490a4bc3d61c582ed0009642191c32df8e928af64803ae2f9353b62ca3c819b"
+    },
+    "linux14-strict-collector-rejection.json": {
+      "source": "/work/qemu-final-userspace-1248/linux14-evidence/strict-collector-execution.json",
+      "bytes": 1762,
+      "sha256": "80d5dcb41b2156438a372f1576b2ec24d8a933ae7e2931124d18c4e44b1e3b48"
+    },
+    "linux14-handoff-observation.json": {
+      "source": "/work/qemu-final-userspace-1248/linux14-evidence/handoff-evidence.json",
+      "bytes": 3659,
+      "sha256": "c82cf7a371c76e0f4220cce2bb3d88ff1be6aa16e451007b80ba7608f75d3d82"
+    },
+    "linux15-bootargs.diff": {
+      "source": "/work/qemu-final-userspace-1248/linux14-evidence/linux15-bootargs.diff",
+      "bytes": 763,
+      "sha256": "5360f7bd6ae2a50493c2732a4fbf493d99f8e9a83c4368357d45cda32dc4ff3b"
+    },
+    "native-summary.json": {
+      "bytes": 4592,
+      "sha256": "c7e8812c40eeccb0c633e03bc98bbb809567bd50e51329d653166d47630305ce"
+    },
+    "README.md": {
+      "bytes": 3060,
+      "sha256": "9c4a287d319341369331db34507b9b87bb9247a8987691ff909e21efb60868f8"
+    }
+  },
+  "targeted_checks": 69,
+  "android_userspace_verified": false,
+  "linux14_userspace_verified": false
+}

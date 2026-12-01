@@ -1,0 +1,96 @@
+{
+  "schema": "tb371fc-dwc3-debug-contract-v1",
+  "vendor_revision": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+  "sources": [
+    {
+      "path": "drivers/usb/dwc3/core.h",
+      "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/usb/dwc3/core.h",
+      "sha256": "de3520fbdec8fdadecf5e708f3b23f8bf574e2de52181ae03843b0b52d2e0795"
+    },
+    {
+      "path": "drivers/usb/dwc3/core.c",
+      "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/usb/dwc3/core.c",
+      "sha256": "162a53cee2168773a4ec84d06a34f0e00f5ddfdcc643dcfa8025ed369792ce42"
+    },
+    {
+      "path": "drivers/usb/dwc3/debugfs.c",
+      "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/usb/dwc3/debugfs.c",
+      "sha256": "d0f8a0d4617706d85fdd32d4eb289a5ce3da4ca43c751739b468667ba665915c"
+    },
+    {
+      "path": "drivers/usb/dwc3/debug.h",
+      "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/usb/dwc3/debug.h",
+      "sha256": "9fbd4a5318b10865c59421df3bc34f629b208053a288d52be8937497c055dd0c"
+    },
+    {
+      "path": "drivers/usb/dwc3/gadget.c",
+      "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/usb/dwc3/gadget.c",
+      "sha256": "261c053193813c117e6575728752c04a2d9731a4f96420f2a38bb7b77d3d5ad9"
+    },
+    {
+      "path": "drivers/usb/dwc3/ep0.c",
+      "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/usb/dwc3/ep0.c",
+      "sha256": "27135c58400c9e5c1f911af4f6784e1150a30667e3945b310a60fbf78a603915"
+    },
+    {
+      "path": "drivers/usb/dwc3/dwc3-msm.c",
+      "url": "https://raw.githubusercontent.com/tem423/android_kernel_lenovo_tb371fc/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/usb/dwc3/dwc3-msm.c",
+      "sha256": "4bb1b6325e760bb18a40e9bd6645b8c82a4f40c45947b574bf1eb7635b5c148b"
+    }
+  ],
+  "registers": {
+    "fifo_selector": "0xc160",
+    "link_observation": "0xc164",
+    "port_maps": [
+      "0xc138",
+      "0xc13c",
+      "0xc180",
+      "0xc184",
+      "0xc188",
+      "0xc18c"
+    ]
+  },
+  "linkstate_mask": "0x03c00000",
+  "linkstate_shift": 22,
+  "one_port_per_controller": true,
+  "one_bus_instance_per_speed": true,
+  "read_only_space_mask": "0xffff0000",
+  "selector_write_mask": "0x1ff",
+  "queue_types": {
+    "0": "configured IN endpoint FIFO depth; synchronous payload engine",
+    "1": "configured OUT endpoint shared RX FIFO depth",
+    "2": "one modeled IN transfer resource",
+    "3": "one modeled OUT transfer resource",
+    "4": "zero-capacity synchronous RX-info",
+    "5": "zero-capacity synchronous protocol-status",
+    "6": "zero-capacity synchronous descriptor-fetch",
+    "7": "zero-capacity synchronous internal event queue; not GEVNT ring",
+    "8": "zero-capacity auxiliary event queue"
+  },
+  "excluded_opaque_or_other_ip_registers": [
+    "0xc168",
+    "0xc16c",
+    "0xc170",
+    "0xc174",
+    "0xc178",
+    "0xc17c",
+    "0xd050"
+  ],
+  "qualifications": [
+    "Virtual queue capacities follow this model, not measured Qualcomm silicon depths.",
+    "No foreign SoC POR word or opaque BMU/LSP encoding is substituted.",
+    "PHY permission to suspend is not evidence of negotiated U3.",
+    "No external cable, host packet or endpoint is synthesized by a debug read.",
+    "Gen2 code 5 and reserved device-speed codes 6/7 are rejected; Gen1 U0 requires exact code 4."
+  ],
+  "physical_usb_attested": false,
+  "native_kernel_probe_observed": false,
+  "supported_device_speed_codes": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "superspeed_gen1_device_code": 4
+}

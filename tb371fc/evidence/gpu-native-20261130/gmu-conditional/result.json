@@ -1,0 +1,275 @@
+{
+  "started_utc": "2026-11-30T01:15:08.996174+00:00",
+  "command": [
+    "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+    "-M",
+    "tb371fc-gmu-harness,hfi-commands=/work/native-gmu-cf805-20261129/hfi-startup-commands.bin,rpmh-cmd-db=/work/aop-stable-vrm-0a68/stable-vrm.bin,lm-config-initial-state=/work/dbd0-gpu-20261130/repo/tb371fc/tests/results/gmu-lm-config-20261130/fixture/lm-unconfigured-diagnostic.bin",
+    "-accel",
+    "tcg,thread=single",
+    "-m",
+    "64M",
+    "-kernel",
+    "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_gmu.bin",
+    "-display",
+    "none",
+    "-serial",
+    "none",
+    "-monitor",
+    "none",
+    "-no-reboot",
+    "-no-shutdown",
+    "-S",
+    "-qmp",
+    "unix:/work/dbd0-r1130b/gmu-conditional/qmp.sock,server=on,wait=off",
+    "-d",
+    "guest_errors,unimp,int",
+    "-D",
+    "/work/dbd0-r1130b/gmu-conditional/trace.log"
+  ],
+  "inputs": {
+    "firmware": {
+      "path": "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_gmu.bin",
+      "sha256": "df79fa8482fcc7587bb239b9c9e2b24bce4729893b990fe3f82b30da8175b01c",
+      "expected_sha256": "df79fa8482fcc7587bb239b9c9e2b24bce4729893b990fe3f82b30da8175b01c",
+      "bytes": 41548
+    },
+    "hfi": {
+      "path": "/work/native-gmu-cf805-20261129/hfi-startup-commands.bin",
+      "sha256": "6e30089f8ad228a5f67fe21687644c1d30914dd82b6af08df879d2a445e3a6ae",
+      "expected_sha256": "6e30089f8ad228a5f67fe21687644c1d30914dd82b6af08df879d2a445e3a6ae",
+      "bytes": 1000
+    },
+    "cmd_db": {
+      "path": "/work/aop-stable-vrm-0a68/stable-vrm.bin",
+      "sha256": "636e1a3fb11c28cec128241f128aabf196bb78c6de60f1ad18501e1ad7da180a",
+      "expected_sha256": "636e1a3fb11c28cec128241f128aabf196bb78c6de60f1ad18501e1ad7da180a",
+      "bytes": 131072
+    },
+    "qemu": {
+      "path": "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+      "sha256": "435ec988e62aab84144b4119a188dd678bd04156fc47ab859122370b56bd7ae9",
+      "expected_sha256": "435ec988e62aab84144b4119a188dd678bd04156fc47ab859122370b56bd7ae9",
+      "bytes": 69970360
+    },
+    "lm_config_initial_state": {
+      "path": "/work/dbd0-gpu-20261130/repo/tb371fc/tests/results/gmu-lm-config-20261130/fixture/lm-unconfigured-diagnostic.bin",
+      "sha256": "5b786102982eaf11f4ca28f1e83c3ccc6b7ae5e3cf0d3d47cfa3c8161569380e",
+      "bytes": 24,
+      "words": [
+        "0x00000000",
+        "0x00000000",
+        "0x00000000",
+        "0xffffffff",
+        "0xffffffff",
+        "0xffffffff"
+      ],
+      "provenance": "caller-supplied conditional diagnostic initial state",
+      "silicon_reset_values_observed": false
+    }
+  },
+  "timeout_seconds": 45.0,
+  "cmd_db_provenance": {
+    "source": "original-AOP allocator/encoder/insertion conditional reconstruction",
+    "live_command_db_captured": false,
+    "reconstructed_table_complete": false,
+    "known_reconstruction_evidence": "stable-replay.json"
+  },
+  "baseline": {
+    "run": "firmware-run-012-exception",
+    "fault_address": "0x440e0d30",
+    "cfsr": "0x00008200",
+    "current_handler_pc": "0x00000506",
+    "core_fw_start_acked": false
+  },
+  "diagnostics": "-no-shutdown preserves state after harness shutdown; QMP never writes",
+  "conditional_initial_state": true,
+  "success": false,
+  "qmp_greeting": {
+    "QMP": {
+      "version": {
+        "qemu": {
+          "micro": 3,
+          "minor": 1,
+          "major": 11
+        },
+        "package": ""
+      },
+      "capabilities": [
+        "oob"
+      ]
+    }
+  },
+  "termination_reason": "guest_fault",
+  "snapshot": {
+    "registers": "\r\nCPU#0\r\nR00=00008000 R01=1807e640 R02=ffffffe0 R03=00008200\r\nR04=00000000 R05=00000000 R06=00000000 R07=77777777\r\nR08=88888888 R09=99999999 R10=10004e9c R11=bbbbbbbb\r\nR12=00000000 R13=10007a28 R14=000004cb R15=00000506\r\nXPSR=41000005 -Z-- T handler\r\nFPSCR: 00000000\r\n",
+    "scb_fault_status": "e000ed28: 0x00008200 0x00000000 0x00000000 0x00000000\r\ne000ed38: 0x1807e340\r\n",
+    "hfi_queue_headers": "60001000: 0x00000000 0x00000036 0x00000006 0x0000000c\r\n60001010: 0x00000004 0x00000004 0x00000001 0x600010e0\r\n60001020: 0x00000a00 0x00000400 0x00000000 0x00000000\r\n60001030: 0x00000000 0x00000000 0x00000000 0x00000000\r\n60001040: 0x00000104 0x00000104 0x00000001 0x600020e0\r\n60001050: 0x00000a01 0x00000400 0x00000000 0x00000000\r\n60001060: 0x00000000 0x00000000 0x00000000 0x00000000\r\n60001070: 0x0000001c 0x0000001c 0x00000001 0x600030e0\r\n60001080: 0x00002802 0x00000400 0x00000000 0x00000000\r\n60001090: 0x00000000 0x00000000 0x00000000 0x00000000\r\n600010a0: 0x00000000 0x00000000 0x00000000 0x600040e0\r\n600010b0: 0x00001403 0x00000400 0x00000000 0x00000000\r\n600010c0: 0x00000000 0x00000000 0x00000000 0x00000000\r\n600010d0: 0x00000000 0x00000000\r\n",
+    "hfi_message_queue": "600020e0: 0x00010401 0x00100201 0x00000000 0x20010008\r\n600020f0: 0x00110304 0x00203b04 0x00000000 0x00000000\r\n60002100: 0x00210303 0x0030a003 0x00000000 0x00000000\r\n60002110: 0x00310307 0x00401107 0x00000000 0x00000000\r\n60002120: 0x0041030b 0x0050040b 0x00000000 0x00000000\r\n60002130: 0x0051030b 0x0060040b 0x00000000 0x00000000\r\n60002140: 0x0061030d 0x0070040d 0x00000000 0x00000000\r\n60002150: 0x00000000 0x00000000 0x00000000 0x00000000\r\n60002160: 0x00000000 0x00000000 0x00000000 0x00000000\r\n60002170: 0x00000000 0x00000000 0x00000000 0x00000000\r\n60002180: 0x00000000 0x00000000 0x00000000 0x00000000\r\n60002190: 0x00000000 0x00000000 0x00000000 0x00000000\r\n600021a0: 0x00000000 0x00000000 0x00000000 0x00000000\r\n600021b0: 0x00000000 0x00000000 0x00000000 0x00000000\r\n600021c0: 0x00000000 0x00000000 0x00000000 0x00000000\r\n600021d0: 0x00000000 0x00000000 0x00000000 0x00000000\r\n",
+    "lm_configuration": "1807e598: 0x0001000c 0x000c1606 0x00000000 0x07060706\r\n1807e5a8: 0x07a108a7 0xffffffff\r\n",
+    "current_pc": "0x00000506",
+    "cfsr": "0x00008200",
+    "bfar": "0x1807e340",
+    "bfar_valid": true
+  },
+  "qemu_returncode": 0,
+  "wall_seconds": 0.064007,
+  "requests": [
+    "0x00100201",
+    "0x00203b04",
+    "0x0030a003",
+    "0x00401107",
+    "0x0050040b",
+    "0x0060040b",
+    "0x0070040d",
+    "0x0080020e"
+  ],
+  "acks": [
+    {
+      "header": "0x00010401",
+      "request": "0x00100201",
+      "command": "FW_VER",
+      "result": "0x00000000"
+    },
+    {
+      "header": "0x00110304",
+      "request": "0x00203b04",
+      "command": "PERF_TBL",
+      "result": "0x00000000"
+    },
+    {
+      "header": "0x00210303",
+      "request": "0x0030a003",
+      "command": "BW_VOTE_TBL",
+      "result": "0x00000000"
+    },
+    {
+      "header": "0x00310307",
+      "request": "0x00401107",
+      "command": "ACD_TBL",
+      "result": "0x00000000"
+    },
+    {
+      "header": "0x0041030b",
+      "request": "0x0050040b",
+      "command": "FEATURE_CTRL",
+      "result": "0x00000000"
+    },
+    {
+      "header": "0x0051030b",
+      "request": "0x0060040b",
+      "command": "FEATURE_CTRL",
+      "result": "0x00000000"
+    },
+    {
+      "header": "0x0061030d",
+      "request": "0x0070040d",
+      "command": "LM_CS0",
+      "result": "0x00000000"
+    }
+  ],
+  "ack_count": 7,
+  "all_expected_requests": true,
+  "all_matching_success_acks": false,
+  "firmware_version_passed": true,
+  "startup_sequence_passed": false,
+  "core_fw_start_acked": false,
+  "firmware_version_reply": [
+    "00010401 00100201 00000000 20010008"
+  ],
+  "fault_detected": true,
+  "fault_addresses": [
+    "0x1807e340"
+  ],
+  "unsupported_cm3_accesses": [
+    {
+      "direction": "read",
+      "register": "0x1f8d0",
+      "host_address": "0x3d7e340",
+      "logged_value": "0x0",
+      "instruction_pc": "0x00006b7a"
+    }
+  ],
+  "lm_configuration_writes": [
+    {
+      "register": "0x1f966",
+      "value": "0x00000000",
+      "instruction_pc": "0x00000000"
+    },
+    {
+      "register": "0x1f967",
+      "value": "0x00000000",
+      "instruction_pc": "0x00000000"
+    },
+    {
+      "register": "0x1f968",
+      "value": "0x00000000",
+      "instruction_pc": "0x00000000"
+    },
+    {
+      "register": "0x1f969",
+      "value": "0xffffffff",
+      "instruction_pc": "0x00000000"
+    },
+    {
+      "register": "0x1f96a",
+      "value": "0xffffffff",
+      "instruction_pc": "0x00000000"
+    },
+    {
+      "register": "0x1f96b",
+      "value": "0xffffffff",
+      "instruction_pc": "0x00000000"
+    },
+    {
+      "register": "0x1f966",
+      "value": "0x0001000c",
+      "instruction_pc": "0x00007a02"
+    },
+    {
+      "register": "0x1f967",
+      "value": "0x000c1606",
+      "instruction_pc": "0x00007a1a"
+    },
+    {
+      "register": "0x1f968",
+      "value": "0x00000000",
+      "instruction_pc": "0x00007a26"
+    },
+    {
+      "register": "0x1f969",
+      "value": "0x07060706",
+      "instruction_pc": "0x00007a40"
+    },
+    {
+      "register": "0x1f96a",
+      "value": "0x07a108a7",
+      "instruction_pc": "0x00007a5a"
+    },
+    {
+      "register": "0x1f96b",
+      "value": "0xffffffff",
+      "instruction_pc": "0x00007a6c"
+    }
+  ],
+  "old_fault_address_recurred": false,
+  "harness_timeout": false,
+  "last_harness_lines": [
+    "qemu-system-aarch64: gmu-harness: firmware HFI ACK header=00010401 request=00100201 result=00000000",
+    "qemu-system-aarch64: gmu-harness: firmware HFI reply [00010401 00100201 00000000 20010008]",
+    "qemu-system-aarch64: gmu-harness: actual Cortex-M3 boot and HFI FW_VER passed",
+    "qemu-system-aarch64: gmu-harness: host HFI request header=00203b04 dwords=59",
+    "qemu-system-aarch64: gmu-harness: firmware HFI ACK header=00110304 request=00203b04 result=00000000",
+    "qemu-system-aarch64: gmu-harness: host HFI request header=0030a003 dwords=160",
+    "qemu-system-aarch64: gmu-harness: firmware HFI ACK header=00210303 request=0030a003 result=00000000",
+    "qemu-system-aarch64: gmu-harness: host HFI request header=00401107 dwords=17",
+    "qemu-system-aarch64: gmu-harness: firmware HFI ACK header=00310307 request=00401107 result=00000000",
+    "qemu-system-aarch64: gmu-harness: host HFI request header=0050040b dwords=4",
+    "qemu-system-aarch64: gmu-harness: firmware HFI ACK header=0041030b request=0050040b result=00000000",
+    "qemu-system-aarch64: gmu-harness: host HFI request header=0060040b dwords=4",
+    "qemu-system-aarch64: gmu-harness: firmware HFI ACK header=0051030b request=0060040b result=00000000",
+    "qemu-system-aarch64: gmu-harness: host HFI request header=0070040d dwords=4",
+    "qemu-system-aarch64: gmu-harness: firmware HFI ACK header=0061030d request=0070040d result=00000000",
+    "qemu-system-aarch64: gmu-harness: host HFI request header=0080020e dwords=2"
+  ],
+  "exit_code_alone_is_not_success": true
+}

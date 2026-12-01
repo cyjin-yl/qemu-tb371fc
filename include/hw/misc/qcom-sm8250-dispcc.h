@@ -39,13 +39,18 @@ struct QcomSm8250DispccState {
     MemoryRegion container;
     MemoryRegion iomem[DISPCC_WINDOWS];
     QcomDispccWindow windows[DISPCC_WINDOWS];
+    MemoryRegion pll_status_iomem[DISPCC_PLLS];
+    QcomDispccWindow pll_status_windows[DISPCC_PLLS];
     Clock *input[DISPCC_INPUTS];
     Clock *clocks[DISPCC_CLOCKS];
     qemu_irq reset_out[DISPCC_RESETS];
     QEMUTimer *timer;
 
     bool enabled_reference;
+    bool lucid_status_reference;
     bool ready, updating;
+    bool lucid_status_seen;
+    uint32_t pll_status_register_count, pll_status_mapped_bytes;
     uint32_t reference_profile, reference_identity;
     uint32_t register_count, clock_count, input_count, pll_count;
     uint32_t rcg_count, branch_count, divider_count, reset_count;

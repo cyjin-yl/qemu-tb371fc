@@ -1,0 +1,2346 @@
+{
+  "schema": "tb371fc-android-boot-result-v1",
+  "started_utc": "2026-11-29T04:19:31.764627+00:00",
+  "manifest_sha256": "59c512bf53987f45d1241f2d8aab3d946dc3bd87c19231cf3f29ffd5036e27ce",
+  "qemu_sha256": "1c3a2bc77051ef4615e768678af473a2329a9d6a16f1d6288d758b688b2b8950",
+  "qemu_img_sha256": "77a92b0ca43516403064a4d0939f91c38b9ab2447b32e8f66709dcf29432d626",
+  "runner_sha256": "5003563bf6b65c24acb0590a6e9936908f1c6e4074bd0abfe845b1c442a5b53f",
+  "boot_android_sha256": "68aaafbc81ffefba4dcd17890f752e7debffc2cb9cbaa69e09e1c3533e209f45",
+  "dry_run": false,
+  "executed": true,
+  "stock_android_boot_passed": false,
+  "stop_on_kernel_failure": true,
+  "preverified_luns": {
+    "path": "/work/lun-consumption-20261129/verified-six-luns.json",
+    "sha256": "66cc09f062735e9919b235c992d071adae68daa4d2425e7a6a080402661aa1ff"
+  },
+  "full_base_digest_rechecked_before_run": false,
+  "input_provenance": {
+    "factory_provenance_verified": false,
+    "avb_verified": false,
+    "luns": [
+      {
+        "lun": 0,
+        "expected_sha256_supplied": true,
+        "sha256_verified": true,
+        "verification_method": "completed-producer-hash-and-unchanged-file-identity"
+      },
+      {
+        "lun": 1,
+        "expected_sha256_supplied": true,
+        "sha256_verified": true,
+        "verification_method": "completed-producer-hash-and-unchanged-file-identity"
+      },
+      {
+        "lun": 2,
+        "expected_sha256_supplied": true,
+        "sha256_verified": true,
+        "verification_method": "completed-producer-hash-and-unchanged-file-identity"
+      },
+      {
+        "lun": 3,
+        "expected_sha256_supplied": true,
+        "sha256_verified": true,
+        "verification_method": "completed-producer-hash-and-unchanged-file-identity"
+      },
+      {
+        "lun": 4,
+        "expected_sha256_supplied": true,
+        "sha256_verified": true,
+        "verification_method": "completed-producer-hash-and-unchanged-file-identity"
+      },
+      {
+        "lun": 5,
+        "expected_sha256_supplied": true,
+        "sha256_verified": true,
+        "verification_method": "completed-producer-hash-and-unchanged-file-identity"
+      }
+    ]
+  },
+  "scope": "Original Android direct-kernel boot; OEM PBL/XBL/ABL chain is not executed",
+  "printk_symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+  "configuration_evidence": {
+    "path": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001.configuration.json",
+    "sha256": "f4ee8be0d0109347981a2a012e6aefdbfe7b48f4f1adf5dfbd4521f67a76fdea"
+  },
+  "overlay_creation": [
+    {
+      "lun": 0,
+      "create_returncode": 0,
+      "info": {
+        "children": [
+          {
+            "name": "file",
+            "info": {
+              "children": [],
+              "virtual-size": 198656,
+              "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-0.qcow2",
+              "format": "file",
+              "actual-size": 512,
+              "format-specific": {
+                "type": "file",
+                "data": {}
+              },
+              "dirty-flag": false
+            }
+          }
+        ],
+        "backing-filename-format": "raw",
+        "virtual-size": 125720068096,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-0.qcow2",
+        "cluster-size": 65536,
+        "format": "qcow2",
+        "actual-size": 512,
+        "format-specific": {
+          "type": "qcow2",
+          "data": {
+            "compat": "1.1",
+            "compression-type": "zlib",
+            "lazy-refcounts": false,
+            "refcount-bits": 16,
+            "corrupt": false,
+            "extended-l2": false
+          }
+        },
+        "full-backing-filename": "/work/physical-usb-cf805-20261129/six-lun-assembly-001/lun0.raw",
+        "backing-filename": "/work/physical-usb-cf805-20261129/six-lun-assembly-001/lun0.raw",
+        "dirty-flag": false
+      },
+      "create_stderr": ""
+    },
+    {
+      "lun": 1,
+      "create_returncode": 0,
+      "info": {
+        "children": [
+          {
+            "name": "file",
+            "info": {
+              "children": [],
+              "virtual-size": 197120,
+              "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-1.qcow2",
+              "format": "file",
+              "actual-size": 512,
+              "format-specific": {
+                "type": "file",
+                "data": {}
+              },
+              "dirty-flag": false
+            }
+          }
+        ],
+        "backing-filename-format": "raw",
+        "virtual-size": 8388608,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-1.qcow2",
+        "cluster-size": 65536,
+        "format": "qcow2",
+        "actual-size": 512,
+        "format-specific": {
+          "type": "qcow2",
+          "data": {
+            "compat": "1.1",
+            "compression-type": "zlib",
+            "lazy-refcounts": false,
+            "refcount-bits": 16,
+            "corrupt": false,
+            "extended-l2": false
+          }
+        },
+        "full-backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun1/lun1.raw",
+        "backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun1/lun1.raw",
+        "dirty-flag": false
+      },
+      "create_stderr": ""
+    },
+    {
+      "lun": 2,
+      "create_returncode": 0,
+      "info": {
+        "children": [
+          {
+            "name": "file",
+            "info": {
+              "children": [],
+              "virtual-size": 197120,
+              "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-2.qcow2",
+              "format": "file",
+              "actual-size": 512,
+              "format-specific": {
+                "type": "file",
+                "data": {}
+              },
+              "dirty-flag": false
+            }
+          }
+        ],
+        "backing-filename-format": "raw",
+        "virtual-size": 8388608,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-2.qcow2",
+        "cluster-size": 65536,
+        "format": "qcow2",
+        "actual-size": 512,
+        "format-specific": {
+          "type": "qcow2",
+          "data": {
+            "compat": "1.1",
+            "compression-type": "zlib",
+            "lazy-refcounts": false,
+            "refcount-bits": 16,
+            "corrupt": false,
+            "extended-l2": false
+          }
+        },
+        "full-backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun2/lun2.raw",
+        "backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun2/lun2.raw",
+        "dirty-flag": false
+      },
+      "create_stderr": ""
+    },
+    {
+      "lun": 3,
+      "create_returncode": 0,
+      "info": {
+        "children": [
+          {
+            "name": "file",
+            "info": {
+              "children": [],
+              "virtual-size": 197120,
+              "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-3.qcow2",
+              "format": "file",
+              "actual-size": 512,
+              "format-specific": {
+                "type": "file",
+                "data": {}
+              },
+              "dirty-flag": false
+            }
+          }
+        ],
+        "backing-filename-format": "raw",
+        "virtual-size": 33554432,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-3.qcow2",
+        "cluster-size": 65536,
+        "format": "qcow2",
+        "actual-size": 512,
+        "format-specific": {
+          "type": "qcow2",
+          "data": {
+            "compat": "1.1",
+            "compression-type": "zlib",
+            "lazy-refcounts": false,
+            "refcount-bits": 16,
+            "corrupt": false,
+            "extended-l2": false
+          }
+        },
+        "full-backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun3/lun3.raw",
+        "backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun3/lun3.raw",
+        "dirty-flag": false
+      },
+      "create_stderr": ""
+    },
+    {
+      "lun": 4,
+      "create_returncode": 0,
+      "info": {
+        "children": [
+          {
+            "name": "file",
+            "info": {
+              "children": [],
+              "virtual-size": 197120,
+              "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-4.qcow2",
+              "format": "file",
+              "actual-size": 512,
+              "format-specific": {
+                "type": "file",
+                "data": {}
+              },
+              "dirty-flag": false
+            }
+          }
+        ],
+        "backing-filename-format": "raw",
+        "virtual-size": 2147483648,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-4.qcow2",
+        "cluster-size": 65536,
+        "format": "qcow2",
+        "actual-size": 512,
+        "format-specific": {
+          "type": "qcow2",
+          "data": {
+            "compat": "1.1",
+            "compression-type": "zlib",
+            "lazy-refcounts": false,
+            "refcount-bits": 16,
+            "corrupt": false,
+            "extended-l2": false
+          }
+        },
+        "full-backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun4/lun4.raw",
+        "backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun4/lun4.raw",
+        "dirty-flag": false
+      },
+      "create_stderr": ""
+    },
+    {
+      "lun": 5,
+      "create_returncode": 0,
+      "info": {
+        "children": [
+          {
+            "name": "file",
+            "info": {
+              "children": [],
+              "virtual-size": 197120,
+              "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-5.qcow2",
+              "format": "file",
+              "actual-size": 4608,
+              "format-specific": {
+                "type": "file",
+                "data": {}
+              },
+              "dirty-flag": false
+            }
+          }
+        ],
+        "backing-filename-format": "raw",
+        "virtual-size": 33554432,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-5.qcow2",
+        "cluster-size": 65536,
+        "format": "qcow2",
+        "actual-size": 4608,
+        "format-specific": {
+          "type": "qcow2",
+          "data": {
+            "compat": "1.1",
+            "compression-type": "zlib",
+            "lazy-refcounts": false,
+            "refcount-bits": 16,
+            "corrupt": false,
+            "extended-l2": false
+          }
+        },
+        "full-backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun5/lun5.raw",
+        "backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun5/lun5.raw",
+        "dirty-flag": false
+      },
+      "create_stderr": ""
+    }
+  ],
+  "printk": [
+    {
+      "directory": "printk-0000",
+      "before": {
+        "status": "paused",
+        "running": false
+      },
+      "guest_memory_written": false,
+      "capture": {
+        "scope": "Stopped guest Linux 4.x printk ring; private diagnostic, not an Android boot verdict",
+        "symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+        "banner": "Linux version 4.19.157-perf+ (buildslave@hqsl009) (clang version 10.0.7 for Android NDK, GNU ld (binutils-2.27-bd24d23f) 2.27.0.20170315) #1 SMP PREEMPT Fri Nov 29 19:47:27 CST 2024\n",
+        "buffer_address": "0xffffff800a44019c",
+        "buffer_bytes": 131072,
+        "first_index": 0,
+        "next_index": 6104,
+        "records": 63,
+        "ring_sha256": "4e3253dc39e3ba715630148fa56528b3efdf98e4332a1c170c414726387f232c",
+        "log_sha256": "9ec9d6a63652ef8085df2373550fdc3a4acc066b7530a9d501b2602215b744dc"
+      },
+      "after": {
+        "status": "paused",
+        "running": false
+      }
+    },
+    {
+      "directory": "printk-0001",
+      "before": {
+        "status": "paused",
+        "running": false
+      },
+      "guest_memory_written": false,
+      "capture": {
+        "scope": "Stopped guest Linux 4.x printk ring; private diagnostic, not an Android boot verdict",
+        "symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+        "banner": "Linux version 4.19.157-perf+ (buildslave@hqsl009) (clang version 10.0.7 for Android NDK, GNU ld (binutils-2.27-bd24d23f) 2.27.0.20170315) #1 SMP PREEMPT Fri Nov 29 19:47:27 CST 2024\n",
+        "buffer_address": "0xffffffc17fa2e7c0",
+        "buffer_bytes": 1048576,
+        "first_index": 0,
+        "next_index": 10720,
+        "records": 114,
+        "ring_sha256": "6e8e2d70c2cde36bd8f3f26fc8ab99bbc484eddac5f848e4c60cd029919e61a9",
+        "log_sha256": "47412b805fc615e9a78d79370af7d1786b9de1f121d1c4e17efa5820c91f1982"
+      },
+      "after": {
+        "status": "paused",
+        "running": false
+      }
+    },
+    {
+      "directory": "printk-0002",
+      "before": {
+        "status": "paused",
+        "running": false
+      },
+      "guest_memory_written": false,
+      "capture": {
+        "scope": "Stopped guest Linux 4.x printk ring; private diagnostic, not an Android boot verdict",
+        "symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+        "banner": "Linux version 4.19.157-perf+ (buildslave@hqsl009) (clang version 10.0.7 for Android NDK, GNU ld (binutils-2.27-bd24d23f) 2.27.0.20170315) #1 SMP PREEMPT Fri Nov 29 19:47:27 CST 2024\n",
+        "buffer_address": "0xffffffc17fa2e7c0",
+        "buffer_bytes": 1048576,
+        "first_index": 0,
+        "next_index": 13328,
+        "records": 156,
+        "ring_sha256": "b7986f20a2d20bf0325dcc090a98009f195307b41a64e50421e80b8c0ab7d4be",
+        "log_sha256": "193a413931313780534c8fa557473ee8d356fd46100192440185d579f6010f06"
+      },
+      "after": {
+        "status": "paused",
+        "running": false
+      }
+    },
+    {
+      "directory": "printk-0003",
+      "before": {
+        "status": "paused",
+        "running": false
+      },
+      "guest_memory_written": false,
+      "capture": {
+        "scope": "Stopped guest Linux 4.x printk ring; private diagnostic, not an Android boot verdict",
+        "symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+        "banner": "Linux version 4.19.157-perf+ (buildslave@hqsl009) (clang version 10.0.7 for Android NDK, GNU ld (binutils-2.27-bd24d23f) 2.27.0.20170315) #1 SMP PREEMPT Fri Nov 29 19:47:27 CST 2024\n",
+        "buffer_address": "0xffffffc17fa2e7c0",
+        "buffer_bytes": 1048576,
+        "first_index": 0,
+        "next_index": 20684,
+        "records": 226,
+        "ring_sha256": "89585a5969bb07a226bb7d307bb7e85e66b404a5094570c36bdc98748394fb72",
+        "log_sha256": "3dbc561cba4b5a8b4f095ac1d92f43ecdf078e127cf616e3fba1d5b6bf106d2c"
+      },
+      "after": {
+        "status": "paused",
+        "running": false
+      }
+    },
+    {
+      "directory": "printk-0004",
+      "before": {
+        "status": "paused",
+        "running": false
+      },
+      "guest_memory_written": false,
+      "capture": {
+        "scope": "Stopped guest Linux 4.x printk ring; private diagnostic, not an Android boot verdict",
+        "symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+        "banner": "Linux version 4.19.157-perf+ (buildslave@hqsl009) (clang version 10.0.7 for Android NDK, GNU ld (binutils-2.27-bd24d23f) 2.27.0.20170315) #1 SMP PREEMPT Fri Nov 29 19:47:27 CST 2024\n",
+        "buffer_address": "0xffffffc17fa2e7c0",
+        "buffer_bytes": 1048576,
+        "first_index": 0,
+        "next_index": 25292,
+        "records": 265,
+        "ring_sha256": "16ca556ff8cbfca4a657d43c979f4888e39cd410567e1756966e468686d12dd3",
+        "log_sha256": "0596aa5c97c783c5ef5bebabe255d224e6a77f5d6b044bec4f5775812f0289e4"
+      },
+      "after": {
+        "status": "paused",
+        "running": false
+      }
+    },
+    {
+      "directory": "printk-0005",
+      "before": {
+        "status": "paused",
+        "running": false
+      },
+      "guest_memory_written": false,
+      "capture": {
+        "scope": "Stopped guest Linux 4.x printk ring; private diagnostic, not an Android boot verdict",
+        "symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+        "banner": "Linux version 4.19.157-perf+ (buildslave@hqsl009) (clang version 10.0.7 for Android NDK, GNU ld (binutils-2.27-bd24d23f) 2.27.0.20170315) #1 SMP PREEMPT Fri Nov 29 19:47:27 CST 2024\n",
+        "buffer_address": "0xffffffc17fa2e7c0",
+        "buffer_bytes": 1048576,
+        "first_index": 0,
+        "next_index": 33052,
+        "records": 349,
+        "ring_sha256": "04f7948e470383572fc642ac423291c733de0a1ae116c3562a50b3db1eecbcf7",
+        "log_sha256": "673e448af662d7d679647f1a8a60d83ba15beebde7b18c931f97f1d4c19dfcf0"
+      },
+      "after": {
+        "status": "paused",
+        "running": false
+      }
+    },
+    {
+      "directory": "printk-0006",
+      "before": {
+        "status": "paused",
+        "running": false
+      },
+      "guest_memory_written": false,
+      "capture": {
+        "scope": "Stopped guest Linux 4.x printk ring; private diagnostic, not an Android boot verdict",
+        "symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+        "banner": "Linux version 4.19.157-perf+ (buildslave@hqsl009) (clang version 10.0.7 for Android NDK, GNU ld (binutils-2.27-bd24d23f) 2.27.0.20170315) #1 SMP PREEMPT Fri Nov 29 19:47:27 CST 2024\n",
+        "buffer_address": "0xffffffc17fa2e7c0",
+        "buffer_bytes": 1048576,
+        "first_index": 0,
+        "next_index": 34696,
+        "records": 364,
+        "ring_sha256": "49eac25bd58872170f6e1c425e932c0787f6e394951a007748237c10924c8617",
+        "log_sha256": "c0a5f7bf56c2c7c106c9380edbb8e311ce01c3c71919ccbb5c41e7ede36f4a54"
+      },
+      "after": {
+        "status": "paused",
+        "running": false
+      }
+    },
+    {
+      "directory": "printk-0007",
+      "before": {
+        "status": "paused",
+        "running": false
+      },
+      "guest_memory_written": false,
+      "capture": {
+        "scope": "Stopped guest Linux 4.x printk ring; private diagnostic, not an Android boot verdict",
+        "symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+        "banner": "Linux version 4.19.157-perf+ (buildslave@hqsl009) (clang version 10.0.7 for Android NDK, GNU ld (binutils-2.27-bd24d23f) 2.27.0.20170315) #1 SMP PREEMPT Fri Nov 29 19:47:27 CST 2024\n",
+        "buffer_address": "0xffffffc17fa2e7c0",
+        "buffer_bytes": 1048576,
+        "first_index": 0,
+        "next_index": 39884,
+        "records": 415,
+        "ring_sha256": "1f5007f410a7b9d7174df083dd1487a50c13e0e15a2c5d3bf5b34b871782d3d3",
+        "log_sha256": "ec039ea0ce4aca68fbc397139f144571ce1c92659cb641928284717409841395"
+      },
+      "after": {
+        "status": "paused",
+        "running": false
+      }
+    },
+    {
+      "directory": "printk-0008",
+      "before": {
+        "status": "paused",
+        "running": false
+      },
+      "guest_memory_written": false,
+      "capture": {
+        "scope": "Stopped guest Linux 4.x printk ring; private diagnostic, not an Android boot verdict",
+        "symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+        "banner": "Linux version 4.19.157-perf+ (buildslave@hqsl009) (clang version 10.0.7 for Android NDK, GNU ld (binutils-2.27-bd24d23f) 2.27.0.20170315) #1 SMP PREEMPT Fri Nov 29 19:47:27 CST 2024\n",
+        "buffer_address": "0xffffffc17fa2e7c0",
+        "buffer_bytes": 1048576,
+        "first_index": 0,
+        "next_index": 51832,
+        "records": 589,
+        "ring_sha256": "af51b75d6722fb4a5c0f8d349f27402a9ac0950737ec032721af32fc2e8e18bf",
+        "log_sha256": "0b50b27c0a754b55cc1d6b7ae7499e4ae23affd1b98aabaa76f59a11e2aecf1f"
+      },
+      "after": {
+        "status": "paused",
+        "running": false
+      }
+    },
+    {
+      "directory": "printk-0009",
+      "before": {
+        "status": "paused",
+        "running": false
+      },
+      "guest_memory_written": false,
+      "capture": {
+        "scope": "Stopped guest Linux 4.x printk ring; private diagnostic, not an Android boot verdict",
+        "symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+        "banner": "Linux version 4.19.157-perf+ (buildslave@hqsl009) (clang version 10.0.7 for Android NDK, GNU ld (binutils-2.27-bd24d23f) 2.27.0.20170315) #1 SMP PREEMPT Fri Nov 29 19:47:27 CST 2024\n",
+        "buffer_address": "0xffffffc17fa2e7c0",
+        "buffer_bytes": 1048576,
+        "first_index": 0,
+        "next_index": 72652,
+        "records": 829,
+        "ring_sha256": "9d15edcce4d6c8a75864186c2d000e5ad063903480edf305c6628d3d620c96b4",
+        "log_sha256": "6002b161aa61c666b3f2d61495242edaa56efbffa6ba49505196c2786ab0fdee"
+      },
+      "after": {
+        "status": "paused",
+        "running": false
+      }
+    },
+    {
+      "directory": "printk-0010",
+      "before": {
+        "status": "paused",
+        "running": false
+      },
+      "guest_memory_written": false,
+      "capture": {
+        "scope": "Stopped guest Linux 4.x printk ring; private diagnostic, not an Android boot verdict",
+        "symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+        "banner": "Linux version 4.19.157-perf+ (buildslave@hqsl009) (clang version 10.0.7 for Android NDK, GNU ld (binutils-2.27-bd24d23f) 2.27.0.20170315) #1 SMP PREEMPT Fri Nov 29 19:47:27 CST 2024\n",
+        "buffer_address": "0xffffffc17fa2e7c0",
+        "buffer_bytes": 1048576,
+        "first_index": 0,
+        "next_index": 103884,
+        "records": 1192,
+        "ring_sha256": "9837dd6eb26cf67786acd91bafca1e8dc9c663e7e077033cb425958b822c772c",
+        "log_sha256": "ef752d4b78439d58c0af7aa82d53956ac152645f2531949b0fbd397f5244ca44"
+      },
+      "after": {
+        "status": "paused",
+        "running": false
+      }
+    },
+    {
+      "directory": "printk-0011",
+      "before": {
+        "status": "paused",
+        "running": false
+      },
+      "guest_memory_written": false,
+      "capture": {
+        "scope": "Stopped guest Linux 4.x printk ring; private diagnostic, not an Android boot verdict",
+        "symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+        "banner": "Linux version 4.19.157-perf+ (buildslave@hqsl009) (clang version 10.0.7 for Android NDK, GNU ld (binutils-2.27-bd24d23f) 2.27.0.20170315) #1 SMP PREEMPT Fri Nov 29 19:47:27 CST 2024\n",
+        "buffer_address": "0xffffffc17fa2e7c0",
+        "buffer_bytes": 1048576,
+        "first_index": 0,
+        "next_index": 166024,
+        "records": 2043,
+        "ring_sha256": "f95d52476c8a5c5a4ffb9b3c2395575fc3eaac66ff20c77237642241294a8cd1",
+        "log_sha256": "424561d82f873ab6def39790a74a86d29a98c0af7b58c185a0b07f27d79cf458"
+      },
+      "after": {
+        "status": "paused",
+        "running": false
+      }
+    },
+    {
+      "directory": "printk-0012",
+      "before": {
+        "status": "paused",
+        "running": false
+      },
+      "guest_memory_written": false,
+      "capture": {
+        "scope": "Stopped guest Linux 4.x printk ring; private diagnostic, not an Android boot verdict",
+        "symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+        "banner": "Linux version 4.19.157-perf+ (buildslave@hqsl009) (clang version 10.0.7 for Android NDK, GNU ld (binutils-2.27-bd24d23f) 2.27.0.20170315) #1 SMP PREEMPT Fri Nov 29 19:47:27 CST 2024\n",
+        "buffer_address": "0xffffffc17fa2e7c0",
+        "buffer_bytes": 1048576,
+        "first_index": 0,
+        "next_index": 205400,
+        "records": 2530,
+        "ring_sha256": "6e2b65e1e0673edf9b01c15efcde1b5b546fbbc39b7ba5290eccef928d693f11",
+        "log_sha256": "1704a5dc36f0a1e43b4b0c59122f0f03581b1b4c968a156ad6d4da52d4238789"
+      },
+      "after": {
+        "status": "paused",
+        "running": false
+      }
+    },
+    {
+      "directory": "printk-0013",
+      "before": {
+        "status": "paused",
+        "running": false
+      },
+      "guest_memory_written": false,
+      "capture": {
+        "scope": "Stopped guest Linux 4.x printk ring; private diagnostic, not an Android boot verdict",
+        "symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+        "banner": "Linux version 4.19.157-perf+ (buildslave@hqsl009) (clang version 10.0.7 for Android NDK, GNU ld (binutils-2.27-bd24d23f) 2.27.0.20170315) #1 SMP PREEMPT Fri Nov 29 19:47:27 CST 2024\n",
+        "buffer_address": "0xffffffc17fa2e7c0",
+        "buffer_bytes": 1048576,
+        "first_index": 0,
+        "next_index": 205400,
+        "records": 2530,
+        "ring_sha256": "6e2b65e1e0673edf9b01c15efcde1b5b546fbbc39b7ba5290eccef928d693f11",
+        "log_sha256": "1704a5dc36f0a1e43b4b0c59122f0f03581b1b4c968a156ad6d4da52d4238789"
+      },
+      "after": {
+        "status": "paused",
+        "running": false
+      }
+    }
+  ],
+  "stop_reason": "kernel-failure",
+  "qmp_events": [
+    {
+      "timestamp": {
+        "seconds": 1795925982,
+        "microseconds": 405295
+      },
+      "event": "RESUME"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925983,
+        "microseconds": 432500
+      },
+      "event": "STOP"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925984,
+        "microseconds": 357361
+      },
+      "event": "RESUME"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925985,
+        "microseconds": 364307
+      },
+      "event": "STOP"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925985,
+        "microseconds": 476815
+      },
+      "event": "RESUME"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925986,
+        "microseconds": 484620
+      },
+      "event": "STOP"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925986,
+        "microseconds": 616322
+      },
+      "event": "RESUME"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925987,
+        "microseconds": 864890
+      },
+      "event": "STOP"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925987,
+        "microseconds": 999856
+      },
+      "event": "RESUME"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925989,
+        "microseconds": 6312
+      },
+      "event": "STOP"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925989,
+        "microseconds": 164312
+      },
+      "event": "RESUME"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925990,
+        "microseconds": 171447
+      },
+      "event": "STOP"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925990,
+        "microseconds": 308042
+      },
+      "event": "RESUME"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925991,
+        "microseconds": 327335
+      },
+      "event": "STOP"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925991,
+        "microseconds": 480990
+      },
+      "event": "RESUME"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925992,
+        "microseconds": 488187
+      },
+      "event": "STOP"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925992,
+        "microseconds": 606879
+      },
+      "event": "RESUME"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925993,
+        "microseconds": 613262
+      },
+      "event": "STOP"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925993,
+        "microseconds": 779377
+      },
+      "event": "RESUME"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925994,
+        "microseconds": 785311
+      },
+      "event": "STOP"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925994,
+        "microseconds": 900135
+      },
+      "event": "RESUME"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925995,
+        "microseconds": 906203
+      },
+      "event": "STOP"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925996,
+        "microseconds": 41792
+      },
+      "event": "RESUME"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925997,
+        "microseconds": 47122
+      },
+      "event": "STOP"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925997,
+        "microseconds": 259210
+      },
+      "event": "RESUME"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925998,
+        "microseconds": 268787
+      },
+      "event": "STOP"
+    },
+    {
+      "timestamp": {
+        "seconds": 1795925998,
+        "microseconds": 531302
+      },
+      "event": "SHUTDOWN",
+      "data": {
+        "guest": false,
+        "reason": "host-qmp-quit"
+      }
+    }
+  ],
+  "base_files_opened_read_only": true,
+  "pid": 9984,
+  "initial_status": {
+    "status": "prelaunch",
+    "running": false
+  },
+  "block_nodes": [
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "backing-image": {
+          "limits": {
+            "request-alignment": 1,
+            "min-mem-alignment": 1,
+            "opt-mem-alignment": 4096,
+            "max-iov": 1024
+          },
+          "virtual-size": 33554432,
+          "filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun5/lun5.raw",
+          "format": "raw",
+          "actual-size": 16896,
+          "dirty-flag": false
+        },
+        "limits": {
+          "write-zeroes-alignment": 65536,
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "discard-alignment": 65536,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "backing-filename-format": "raw",
+        "virtual-size": 33554432,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-5.qcow2",
+        "cluster-size": 65536,
+        "format": "qcow2",
+        "actual-size": 4608,
+        "format-specific": {
+          "type": "qcow2",
+          "data": {
+            "compat": "1.1",
+            "compression-type": "zlib",
+            "lazy-refcounts": false,
+            "refcount-bits": 16,
+            "corrupt": false,
+            "extended-l2": false
+          }
+        },
+        "full-backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun5/lun5.raw",
+        "backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun5/lun5.raw",
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": false,
+      "children": [
+        {
+          "node-name": "ufs-base-5",
+          "child": "backing"
+        },
+        {
+          "node-name": "ufs-overlay-file-5",
+          "child": "file"
+        }
+      ],
+      "node-name": "ufs-disk-5",
+      "backing_file_depth": 1,
+      "drv": "qcow2",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "backing_file": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun5/lun5.raw",
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-5.qcow2"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 197120,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-5.qcow2",
+        "format": "file",
+        "actual-size": 4608,
+        "format-specific": {
+          "type": "file",
+          "data": {}
+        },
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": false,
+      "children": [],
+      "node-name": "ufs-overlay-file-5",
+      "backing_file_depth": 0,
+      "drv": "file",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-5.qcow2"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 33554432,
+        "filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun5/lun5.raw",
+        "format": "raw",
+        "actual-size": 16896,
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": true,
+      "children": [
+        {
+          "node-name": "ufs-base-file-5",
+          "child": "file"
+        }
+      ],
+      "node-name": "ufs-base-5",
+      "backing_file_depth": 0,
+      "drv": "raw",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun5/lun5.raw"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 33554432,
+        "filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun5/lun5.raw",
+        "format": "file",
+        "actual-size": 16896,
+        "format-specific": {
+          "type": "file",
+          "data": {}
+        },
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": true,
+      "children": [],
+      "node-name": "ufs-base-file-5",
+      "backing_file_depth": 0,
+      "drv": "file",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun5/lun5.raw"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "backing-image": {
+          "limits": {
+            "request-alignment": 1,
+            "min-mem-alignment": 1,
+            "opt-mem-alignment": 4096,
+            "max-iov": 1024
+          },
+          "virtual-size": 2147483648,
+          "filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun4/lun4.raw",
+          "format": "raw",
+          "actual-size": 134636032,
+          "dirty-flag": false
+        },
+        "limits": {
+          "write-zeroes-alignment": 65536,
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "discard-alignment": 65536,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "backing-filename-format": "raw",
+        "virtual-size": 2147483648,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-4.qcow2",
+        "cluster-size": 65536,
+        "format": "qcow2",
+        "actual-size": 4608,
+        "format-specific": {
+          "type": "qcow2",
+          "data": {
+            "compat": "1.1",
+            "compression-type": "zlib",
+            "lazy-refcounts": false,
+            "refcount-bits": 16,
+            "corrupt": false,
+            "extended-l2": false
+          }
+        },
+        "full-backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun4/lun4.raw",
+        "backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun4/lun4.raw",
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": false,
+      "children": [
+        {
+          "node-name": "ufs-base-4",
+          "child": "backing"
+        },
+        {
+          "node-name": "ufs-overlay-file-4",
+          "child": "file"
+        }
+      ],
+      "node-name": "ufs-disk-4",
+      "backing_file_depth": 1,
+      "drv": "qcow2",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "backing_file": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun4/lun4.raw",
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-4.qcow2"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 197120,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-4.qcow2",
+        "format": "file",
+        "actual-size": 4608,
+        "format-specific": {
+          "type": "file",
+          "data": {}
+        },
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": false,
+      "children": [],
+      "node-name": "ufs-overlay-file-4",
+      "backing_file_depth": 0,
+      "drv": "file",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-4.qcow2"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 2147483648,
+        "filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun4/lun4.raw",
+        "format": "raw",
+        "actual-size": 134636032,
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": true,
+      "children": [
+        {
+          "node-name": "ufs-base-file-4",
+          "child": "file"
+        }
+      ],
+      "node-name": "ufs-base-4",
+      "backing_file_depth": 0,
+      "drv": "raw",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun4/lun4.raw"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 2147483648,
+        "filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun4/lun4.raw",
+        "format": "file",
+        "actual-size": 134636032,
+        "format-specific": {
+          "type": "file",
+          "data": {}
+        },
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": true,
+      "children": [],
+      "node-name": "ufs-base-file-4",
+      "backing_file_depth": 0,
+      "drv": "file",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun4/lun4.raw"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "backing-image": {
+          "limits": {
+            "request-alignment": 1,
+            "min-mem-alignment": 1,
+            "opt-mem-alignment": 4096,
+            "max-iov": 1024
+          },
+          "virtual-size": 33554432,
+          "filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun3/lun3.raw",
+          "format": "raw",
+          "actual-size": 16896,
+          "dirty-flag": false
+        },
+        "limits": {
+          "write-zeroes-alignment": 65536,
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "discard-alignment": 65536,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "backing-filename-format": "raw",
+        "virtual-size": 33554432,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-3.qcow2",
+        "cluster-size": 65536,
+        "format": "qcow2",
+        "actual-size": 4608,
+        "format-specific": {
+          "type": "qcow2",
+          "data": {
+            "compat": "1.1",
+            "compression-type": "zlib",
+            "lazy-refcounts": false,
+            "refcount-bits": 16,
+            "corrupt": false,
+            "extended-l2": false
+          }
+        },
+        "full-backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun3/lun3.raw",
+        "backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun3/lun3.raw",
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": false,
+      "children": [
+        {
+          "node-name": "ufs-base-3",
+          "child": "backing"
+        },
+        {
+          "node-name": "ufs-overlay-file-3",
+          "child": "file"
+        }
+      ],
+      "node-name": "ufs-disk-3",
+      "backing_file_depth": 1,
+      "drv": "qcow2",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "backing_file": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun3/lun3.raw",
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-3.qcow2"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 197120,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-3.qcow2",
+        "format": "file",
+        "actual-size": 4608,
+        "format-specific": {
+          "type": "file",
+          "data": {}
+        },
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": false,
+      "children": [],
+      "node-name": "ufs-overlay-file-3",
+      "backing_file_depth": 0,
+      "drv": "file",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-3.qcow2"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 33554432,
+        "filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun3/lun3.raw",
+        "format": "raw",
+        "actual-size": 16896,
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": true,
+      "children": [
+        {
+          "node-name": "ufs-base-file-3",
+          "child": "file"
+        }
+      ],
+      "node-name": "ufs-base-3",
+      "backing_file_depth": 0,
+      "drv": "raw",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun3/lun3.raw"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 33554432,
+        "filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun3/lun3.raw",
+        "format": "file",
+        "actual-size": 16896,
+        "format-specific": {
+          "type": "file",
+          "data": {}
+        },
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": true,
+      "children": [],
+      "node-name": "ufs-base-file-3",
+      "backing_file_depth": 0,
+      "drv": "file",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun3/lun3.raw"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "backing-image": {
+          "limits": {
+            "request-alignment": 1,
+            "min-mem-alignment": 1,
+            "opt-mem-alignment": 4096,
+            "max-iov": 1024
+          },
+          "virtual-size": 8388608,
+          "filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun2/lun2.raw",
+          "format": "raw",
+          "actual-size": 2986496,
+          "dirty-flag": false
+        },
+        "limits": {
+          "write-zeroes-alignment": 65536,
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "discard-alignment": 65536,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "backing-filename-format": "raw",
+        "virtual-size": 8388608,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-2.qcow2",
+        "cluster-size": 65536,
+        "format": "qcow2",
+        "actual-size": 4608,
+        "format-specific": {
+          "type": "qcow2",
+          "data": {
+            "compat": "1.1",
+            "compression-type": "zlib",
+            "lazy-refcounts": false,
+            "refcount-bits": 16,
+            "corrupt": false,
+            "extended-l2": false
+          }
+        },
+        "full-backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun2/lun2.raw",
+        "backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun2/lun2.raw",
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": false,
+      "children": [
+        {
+          "node-name": "ufs-base-2",
+          "child": "backing"
+        },
+        {
+          "node-name": "ufs-overlay-file-2",
+          "child": "file"
+        }
+      ],
+      "node-name": "ufs-disk-2",
+      "backing_file_depth": 1,
+      "drv": "qcow2",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "backing_file": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun2/lun2.raw",
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-2.qcow2"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 197120,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-2.qcow2",
+        "format": "file",
+        "actual-size": 4608,
+        "format-specific": {
+          "type": "file",
+          "data": {}
+        },
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": false,
+      "children": [],
+      "node-name": "ufs-overlay-file-2",
+      "backing_file_depth": 0,
+      "drv": "file",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-2.qcow2"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 8388608,
+        "filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun2/lun2.raw",
+        "format": "raw",
+        "actual-size": 2986496,
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": true,
+      "children": [
+        {
+          "node-name": "ufs-base-file-2",
+          "child": "file"
+        }
+      ],
+      "node-name": "ufs-base-2",
+      "backing_file_depth": 0,
+      "drv": "raw",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun2/lun2.raw"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 8388608,
+        "filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun2/lun2.raw",
+        "format": "file",
+        "actual-size": 2986496,
+        "format-specific": {
+          "type": "file",
+          "data": {}
+        },
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": true,
+      "children": [],
+      "node-name": "ufs-base-file-2",
+      "backing_file_depth": 0,
+      "drv": "file",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun2/lun2.raw"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "backing-image": {
+          "limits": {
+            "request-alignment": 1,
+            "min-mem-alignment": 1,
+            "opt-mem-alignment": 4096,
+            "max-iov": 1024
+          },
+          "virtual-size": 8388608,
+          "filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun1/lun1.raw",
+          "format": "raw",
+          "actual-size": 2986496,
+          "dirty-flag": false
+        },
+        "limits": {
+          "write-zeroes-alignment": 65536,
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "discard-alignment": 65536,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "backing-filename-format": "raw",
+        "virtual-size": 8388608,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-1.qcow2",
+        "cluster-size": 65536,
+        "format": "qcow2",
+        "actual-size": 4608,
+        "format-specific": {
+          "type": "qcow2",
+          "data": {
+            "compat": "1.1",
+            "compression-type": "zlib",
+            "lazy-refcounts": false,
+            "refcount-bits": 16,
+            "corrupt": false,
+            "extended-l2": false
+          }
+        },
+        "full-backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun1/lun1.raw",
+        "backing-filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun1/lun1.raw",
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": false,
+      "children": [
+        {
+          "node-name": "ufs-base-1",
+          "child": "backing"
+        },
+        {
+          "node-name": "ufs-overlay-file-1",
+          "child": "file"
+        }
+      ],
+      "node-name": "ufs-disk-1",
+      "backing_file_depth": 1,
+      "drv": "qcow2",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "backing_file": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun1/lun1.raw",
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-1.qcow2"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 197120,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-1.qcow2",
+        "format": "file",
+        "actual-size": 4608,
+        "format-specific": {
+          "type": "file",
+          "data": {}
+        },
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": false,
+      "children": [],
+      "node-name": "ufs-overlay-file-1",
+      "backing_file_depth": 0,
+      "drv": "file",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-1.qcow2"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 8388608,
+        "filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun1/lun1.raw",
+        "format": "raw",
+        "actual-size": 2986496,
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": true,
+      "children": [
+        {
+          "node-name": "ufs-base-file-1",
+          "child": "file"
+        }
+      ],
+      "node-name": "ufs-base-1",
+      "backing_file_depth": 0,
+      "drv": "raw",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun1/lun1.raw"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 8388608,
+        "filename": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun1/lun1.raw",
+        "format": "file",
+        "actual-size": 2986496,
+        "format-specific": {
+          "type": "file",
+          "data": {}
+        },
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": true,
+      "children": [],
+      "node-name": "ufs-base-file-1",
+      "backing_file_depth": 0,
+      "drv": "file",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/stockboot-e1a9/full-original-20261124-e1a9/raw/lun1/lun1.raw"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "backing-image": {
+          "limits": {
+            "request-alignment": 1,
+            "min-mem-alignment": 1,
+            "opt-mem-alignment": 4096,
+            "max-iov": 1024
+          },
+          "virtual-size": 125720068096,
+          "filename": "/work/physical-usb-cf805-20261129/six-lun-assembly-001/lun0.raw",
+          "format": "raw",
+          "actual-size": 120550687232,
+          "dirty-flag": false
+        },
+        "limits": {
+          "write-zeroes-alignment": 65536,
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "discard-alignment": 65536,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "backing-filename-format": "raw",
+        "virtual-size": 125720068096,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-0.qcow2",
+        "cluster-size": 65536,
+        "format": "qcow2",
+        "actual-size": 4608,
+        "format-specific": {
+          "type": "qcow2",
+          "data": {
+            "compat": "1.1",
+            "compression-type": "zlib",
+            "lazy-refcounts": false,
+            "refcount-bits": 16,
+            "corrupt": false,
+            "extended-l2": false
+          }
+        },
+        "full-backing-filename": "/work/physical-usb-cf805-20261129/six-lun-assembly-001/lun0.raw",
+        "backing-filename": "/work/physical-usb-cf805-20261129/six-lun-assembly-001/lun0.raw",
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": false,
+      "children": [
+        {
+          "node-name": "ufs-base-0",
+          "child": "backing"
+        },
+        {
+          "node-name": "ufs-overlay-file-0",
+          "child": "file"
+        }
+      ],
+      "node-name": "ufs-disk-0",
+      "backing_file_depth": 1,
+      "drv": "qcow2",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "backing_file": "/work/physical-usb-cf805-20261129/six-lun-assembly-001/lun0.raw",
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-0.qcow2"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 198656,
+        "filename": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-0.qcow2",
+        "format": "file",
+        "actual-size": 4608,
+        "format-specific": {
+          "type": "file",
+          "data": {}
+        },
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": false,
+      "children": [],
+      "node-name": "ufs-overlay-file-0",
+      "backing_file_depth": 0,
+      "drv": "file",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical03-native001/ufs-lun-0.qcow2"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 125720068096,
+        "filename": "/work/physical-usb-cf805-20261129/six-lun-assembly-001/lun0.raw",
+        "format": "raw",
+        "actual-size": 120550687232,
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": true,
+      "children": [
+        {
+          "node-name": "ufs-base-file-0",
+          "child": "file"
+        }
+      ],
+      "node-name": "ufs-base-0",
+      "backing_file_depth": 0,
+      "drv": "raw",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/physical-usb-cf805-20261129/six-lun-assembly-001/lun0.raw"
+    },
+    {
+      "iops_rd": 0,
+      "detect_zeroes": "off",
+      "active": true,
+      "image": {
+        "limits": {
+          "request-alignment": 1,
+          "min-mem-alignment": 1,
+          "opt-mem-alignment": 4096,
+          "max-iov": 1024
+        },
+        "virtual-size": 125720068096,
+        "filename": "/work/physical-usb-cf805-20261129/six-lun-assembly-001/lun0.raw",
+        "format": "file",
+        "actual-size": 120550687232,
+        "format-specific": {
+          "type": "file",
+          "data": {}
+        },
+        "dirty-flag": false
+      },
+      "iops_wr": 0,
+      "ro": true,
+      "children": [],
+      "node-name": "ufs-base-file-0",
+      "backing_file_depth": 0,
+      "drv": "file",
+      "iops": 0,
+      "bps_wr": 0,
+      "write_threshold": 0,
+      "encrypted": false,
+      "bps": 0,
+      "bps_rd": 0,
+      "cache": {
+        "no-flush": false,
+        "direct": false,
+        "writeback": true
+      },
+      "file": "/work/physical-usb-cf805-20261129/six-lun-assembly-001/lun0.raw"
+    }
+  ],
+  "early_kernel_failure": {
+    "source": "printk-0012/kernel-printk.log",
+    "line": 2429,
+    "text": "[   10.727155] Internal error: synchronous external abort: 96000250 [#1] PREEMPT SMP",
+    "guest_time_seconds": 10.727155
+  },
+  "final_status": {
+    "status": "paused",
+    "running": false
+  },
+  "qmp_quit": {
+    "request_id": 145,
+    "message_start": 171,
+    "acknowledged": true,
+    "response": {
+      "return": {},
+      "id": 145
+    },
+    "messages": [
+      {
+        "timestamp": {
+          "seconds": 1795925998,
+          "microseconds": 531302
+        },
+        "event": "SHUTDOWN",
+        "data": {
+          "guest": false,
+          "reason": "host-qmp-quit"
+        }
+      },
+      {
+        "return": {},
+        "id": 145
+      }
+    ]
+  },
+  "qemu_returncode": 0,
+  "qmp_drain": {
+    "terminal": "reset",
+    "errno": 104,
+    "error": null,
+    "prior_command_error": null,
+    "transport_error": "[Errno 104] Connection reset by peer",
+    "closed": true,
+    "residual_bytes": 0,
+    "message_count": 173
+  },
+  "qmp_shutdown_normal": true,
+  "elapsed_seconds": 20.196,
+  "logs": [
+    {
+      "path": "serial.log",
+      "size": 0,
+      "read_bytes": 0,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "printk-0000/kernel-printk.log",
+      "size": 5993,
+      "read_bytes": 5993,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "9ec9d6a63652ef8085df2373550fdc3a4acc066b7530a9d501b2602215b744dc"
+    },
+    {
+      "path": "printk-0001/kernel-printk.log",
+      "size": 10531,
+      "read_bytes": 10531,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "47412b805fc615e9a78d79370af7d1786b9de1f121d1c4e17efa5820c91f1982"
+    },
+    {
+      "path": "printk-0002/kernel-printk.log",
+      "size": 13065,
+      "read_bytes": 13065,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "193a413931313780534c8fa557473ee8d356fd46100192440185d579f6010f06"
+    },
+    {
+      "path": "printk-0003/kernel-printk.log",
+      "size": 18492,
+      "read_bytes": 18492,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "3dbc561cba4b5a8b4f095ac1d92f43ecdf078e127cf616e3fba1d5b6bf106d2c"
+    },
+    {
+      "path": "printk-0004/kernel-printk.log",
+      "size": 21272,
+      "read_bytes": 21272,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "0596aa5c97c783c5ef5bebabe255d224e6a77f5d6b044bec4f5775812f0289e4"
+    },
+    {
+      "path": "printk-0005/kernel-printk.log",
+      "size": 27208,
+      "read_bytes": 27208,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "673e448af662d7d679647f1a8a60d83ba15beebde7b18c931f97f1d4c19dfcf0"
+    },
+    {
+      "path": "printk-0006/kernel-printk.log",
+      "size": 28444,
+      "read_bytes": 28444,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "c0a5f7bf56c2c7c106c9380edbb8e311ce01c3c71919ccbb5c41e7ede36f4a54"
+    },
+    {
+      "path": "printk-0007/kernel-printk.log",
+      "size": 32413,
+      "read_bytes": 32413,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "ec039ea0ce4aca68fbc397139f144571ce1c92659cb641928284717409841395"
+    },
+    {
+      "path": "printk-0008/kernel-printk.log",
+      "size": 42869,
+      "read_bytes": 42869,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "0b50b27c0a754b55cc1d6b7ae7499e4ae23affd1b98aabaa76f59a11e2aecf1f"
+    },
+    {
+      "path": "printk-0009/kernel-printk.log",
+      "size": 59046,
+      "read_bytes": 59046,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "6002b161aa61c666b3f2d61495242edaa56efbffa6ba49505196c2786ab0fdee"
+    },
+    {
+      "path": "printk-0010/kernel-printk.log",
+      "size": 83638,
+      "read_bytes": 83638,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "ef752d4b78439d58c0af7aa82d53956ac152645f2531949b0fbd397f5244ca44"
+    },
+    {
+      "path": "printk-0011/kernel-printk.log",
+      "size": 137277,
+      "read_bytes": 137277,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "424561d82f873ab6def39790a74a86d29a98c0af7b58c185a0b07f27d79cf458"
+    },
+    {
+      "path": "printk-0012/kernel-printk.log",
+      "size": 170066,
+      "read_bytes": 170066,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "1704a5dc36f0a1e43b4b0c59122f0f03581b1b4c968a156ad6d4da52d4238789"
+    },
+    {
+      "path": "printk-0013/kernel-printk.log",
+      "size": 170066,
+      "read_bytes": 170066,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "1704a5dc36f0a1e43b4b0c59122f0f03581b1b4c968a156ad6d4da52d4238789"
+    },
+    {
+      "path": "stderr.log",
+      "size": 0,
+      "read_bytes": 0,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "qemu.log",
+      "size": 1990715,
+      "read_bytes": 1990715,
+      "analysis_truncated": false,
+      "analyzed_bytes_sha256": "d74f5c573f43ee25fa120015a0d8aba5e6aa88de597b412348363afb527a1146"
+    }
+  ],
+  "observation": {
+    "stages": {
+      "kernel_entry": {
+        "source": "printk-0000/kernel-printk.log",
+        "line": 1,
+        "text": "[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]",
+        "guest_time_seconds": 0.0
+      },
+      "ramdisk_unpack": {
+        "source": "printk-0009/kernel-printk.log",
+        "line": 608,
+        "text": "[    7.240148] Trying to unpack rootfs image as initramfs...",
+        "guest_time_seconds": 7.240148
+      }
+    },
+    "android_userspace_observed": false,
+    "android_boot_completed_observed": false,
+    "first_kernel_failure": {
+      "source": "printk-0012/kernel-printk.log",
+      "line": 2429,
+      "text": "[   10.727155] Internal error: synchronous external abort: 96000250 [#1] PREEMPT SMP",
+      "guest_time_seconds": 10.727155
+    },
+    "kernel_failures": [
+      {
+        "source": "printk-0012/kernel-printk.log",
+        "line": 2429,
+        "text": "[   10.727155] Internal error: synchronous external abort: 96000250 [#1] PREEMPT SMP",
+        "guest_time_seconds": 10.727155
+      },
+      {
+        "source": "printk-0012/kernel-printk.log",
+        "line": 2488,
+        "text": "[   10.798085] Internal error: synchronous external abort: 96000010 [#2] PREEMPT SMP",
+        "guest_time_seconds": 10.798085
+      },
+      {
+        "source": "printk-0012/kernel-printk.log",
+        "line": 2530,
+        "text": "[   10.801866] Kernel panic - not syncing: Attempted to kill init! exitcode=0x0000000b",
+        "guest_time_seconds": 10.801866
+      }
+    ],
+    "hardware_diagnostics": [
+      {
+        "source": "printk-0012/kernel-printk.log",
+        "line": 2429,
+        "text": "[   10.727155] Internal error: synchronous external abort: 96000250 [#1] PREEMPT SMP",
+        "guest_time_seconds": 10.727155
+      },
+      {
+        "source": "printk-0012/kernel-printk.log",
+        "line": 2488,
+        "text": "[   10.798085] Internal error: synchronous external abort: 96000010 [#2] PREEMPT SMP",
+        "guest_time_seconds": 10.798085
+      },
+      {
+        "source": "qemu.log",
+        "line": 54353,
+        "text": "qcom-sm8250-gcc: unsupported write 0x00000800 at 0xf004"
+      },
+      {
+        "source": "qemu.log",
+        "line": 54879,
+        "text": "Invalid read at addr 0x780234, size 4, region '(null)', reason: rejected"
+      }
+    ],
+    "interactive_display_verified": false
+  },
+  "preservation": {
+    "core_input_digests_unchanged": {
+      "kernel": true,
+      "initrd": true,
+      "dtb": true,
+      "bootargs": true
+    },
+    "original_luns": [
+      {
+        "lun": 0,
+        "stat_unchanged": true,
+        "base_sha256_supplied": "26bd4f9ef2849939ceef061fe6eb932a494816ce3ced53ab50ae866ffac616ed",
+        "full_base_digest_rechecked_after_run": false
+      },
+      {
+        "lun": 1,
+        "stat_unchanged": true,
+        "base_sha256_supplied": "a8c8cca1088a61deef8e1c859b60edac7403a72bec70ace756b142233a880c62",
+        "full_base_digest_rechecked_after_run": false
+      },
+      {
+        "lun": 2,
+        "stat_unchanged": true,
+        "base_sha256_supplied": "1a4e833928802a27025931ea1e42807af30845afe283601be9d789a0b2cc8d6a",
+        "full_base_digest_rechecked_after_run": false
+      },
+      {
+        "lun": 3,
+        "stat_unchanged": true,
+        "base_sha256_supplied": "8db33409a712ab168affe1c1b45e41ac0d11f3c240491c665797d251bb37cb49",
+        "full_base_digest_rechecked_after_run": false
+      },
+      {
+        "lun": 4,
+        "stat_unchanged": true,
+        "base_sha256_supplied": "851754fe6beac70fd4c2f8948fab7f412d27f42a319ae77b710169f6ccb64a49",
+        "full_base_digest_rechecked_after_run": false
+      },
+      {
+        "lun": 5,
+        "stat_unchanged": true,
+        "base_sha256_supplied": "2971d0d1abc700528d65b817587ea5b8acfca8ae6830068b07078f9cf1c3cdb3",
+        "full_base_digest_rechecked_after_run": false
+      }
+    ],
+    "preserved": true
+  },
+  "sealed_file_identities_unchanged": true,
+  "qemu_sha256_after": "1c3a2bc77051ef4615e768678af473a2329a9d6a16f1d6288d758b688b2b8950",
+  "qemu_unchanged": true,
+  "outcome": "kernel-failure"
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "tb371fc-ktz8866-verification-receipts-v1",
+  "recorded_utc": "2026-11-30T02:47:39.963090+00:00",
+  "compiled_source_commit": "739b2ec474a4300897dee7ac8018a0702a23036b",
+  "binary_sha256": "ddd50c108721ab7d3879cefc83a488cfc8f184f2dedcaaa470d217b511526b61",
+  "binary_bytes": 70535848,
+  "test_source_identity": {
+    "original_commit": "9eb4b987b211fb539547bbf252a548f141c7b6b0",
+    "integrated_commit": "ad8cd4e2bd7cf6c06cfb845cbbab4f86bb185c18",
+    "path": "tb371fc/tests/test_ktz8866_reference.py",
+    "sha256": "49a97ba546f638ba7587b69d0757ffac721ab23f21c7355bb4bffb94169e4050",
+    "git_blob": "a06955efe256934c8f72eeb4631ef7e055df0203",
+    "original_and_integrated_content_equal": true,
+    "identity_recorded_after_execution": true,
+    "attribution": "Run03 used the retained test file, which was then committed as 9eb4b987 and cherry-picked unchanged as ad8cd4e2; the original run report did not record a test source digest."
+  },
+  "production_changed_after_build": false,
+  "production_scope_note": "The only code change after the compiled source is the test-only SMMU fault acknowledgement. The remaining changes are documentation and evidence receipts. No new binary is claimed for the evidence commit.",
+  "receipts": {
+    "build.json": {
+      "bytes": 334,
+      "sha256": "6d79a2a4cfef45903243eaaea55cc9f8cbb587c90ff8a63c55c53c6b8a9110f5"
+    },
+    "qtest.json": {
+      "bytes": 9291,
+      "sha256": "76033e1e5c1316f5d2969915d5e0d6f5edc6a543630aa10296c4ccfc4b15c943"
+    },
+    "native-linux.json": {
+      "bytes": 16041,
+      "sha256": "23573f96dd8934982b48684e67902eb4fa71f2f08d50957fef6ce9693713974a"
+    },
+    "native-argv.json": {
+      "bytes": 5063,
+      "sha256": "0544d12b09923fb51bf8227e77609edb765c5d58fdf14aa4bb47730bede5b121"
+    },
+    "raw-artifacts.json": {
+      "bytes": 10355,
+      "sha256": "82c80d3a3f6c025c318c3c52fff646a9127c533b90ce1a4afea55fa49c5bb4e7"
+    }
+  },
+  "ci_scope": "This receipt records the local build, 20/20 component checks and native02 observation. Full publication CI is tracked separately and is not claimed here."
+}

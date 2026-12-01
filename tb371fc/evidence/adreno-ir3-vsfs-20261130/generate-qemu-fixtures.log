@@ -1,0 +1,81 @@
+{
+  "schema": "a650-driver-vsfs-qemu-fixtures-v1",
+  "base_fixture_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+  "program_sha256": "e66fd7b261cb4468bd8ed1c4e6ccab038c62acb026118d2d17736428c90c2e1b",
+  "physical_capture_sha256": "7c4e05918711fea411375ec4ccb4aa15645d055a5bcfe55ac5fc48bca3a75e1f",
+  "generator_sha256": "4d14f1d6086d649e3f95f54c801d2321926ffebaf0073bfe6c8e08869971e4e2",
+  "native_code_sha256": {
+    "vs": "7a889155cb7fb1d87dbd114e0bc30bbe5e18ede5bd7d244f28c19fb31f7d4eaa",
+    "fs": "275568dc5f1da46cac344d0665ad2dd885675f81f4f7eea53e3bb680ed4589f0"
+  },
+  "scope": "diagnostic original SQE LOAD_STATE6 and DRAW handlers with captured driver native code",
+  "new_hardware_run": false,
+  "mmio_binding_capture_available": false,
+  "cases": [
+    {
+      "case_id": "fractional_color",
+      "path": "fractional_color.json",
+      "sha256": "bfb983c3c25289e6ac7edd29a9d4e0d2337a8b75084fb22a3885c774fd2de0e1",
+      "bytes": 15120,
+      "captured_rgba8": [
+        26,
+        128,
+        230,
+        191
+      ],
+      "expected_render_target_sha256": "90c6ecca561abcb28c928241b0334fbfa0b288e2cd004a58ab9f9b4d59998d0a"
+    },
+    {
+      "case_id": "half_color",
+      "path": "half_color.json",
+      "sha256": "61ad55263c023de9698b05e34aec3a4503db9ef3320d087c61cb73db920d736f",
+      "bytes": 15109,
+      "captured_rgba8": [
+        128,
+        128,
+        128,
+        128
+      ],
+      "expected_render_target_sha256": "9b2d0347e687a987523eff9a35f2f572d2bb9396e723031d24fd3f15998b8552"
+    },
+    {
+      "case_id": "quant_base",
+      "path": "quant_base.json",
+      "sha256": "b7ea101d743d36b5ba625a14b84437cd6b97c98b0eb8eabf61a08271ad4245cb",
+      "bytes": 15106,
+      "captured_rgba8": [
+        77,
+        179,
+        3,
+        255
+      ],
+      "expected_render_target_sha256": "2f0ab6d5f0274ec14af7a61d953fc69ea641d9a7953caab56f0e8b8cb9e13d29"
+    },
+    {
+      "case_id": "quant_prev_ulp",
+      "path": "quant_prev_ulp.json",
+      "sha256": "ee89c89f7ede73ed5fa978411c9d1079c94b1b1def430e2ad87cfc7044770c82",
+      "bytes": 15114,
+      "captured_rgba8": [
+        77,
+        178,
+        3,
+        254
+      ],
+      "expected_render_target_sha256": "c8f99b5f13cad8da6437ebea1b0577a99e8065cacc03cfb6524ba2d9ed2ec03c"
+    },
+    {
+      "case_id": "quant_next_ulp",
+      "path": "quant_next_ulp.json",
+      "sha256": "63cc8622b1955f7a026551d845e492cac74905adb9d8ad05abdedcc7b02b1d7f",
+      "bytes": 15114,
+      "captured_rgba8": [
+        77,
+        179,
+        3,
+        255
+      ],
+      "expected_render_target_sha256": "2f0ab6d5f0274ec14af7a61d953fc69ea641d9a7953caab56f0e8b8cb9e13d29"
+    }
+  ]
+}

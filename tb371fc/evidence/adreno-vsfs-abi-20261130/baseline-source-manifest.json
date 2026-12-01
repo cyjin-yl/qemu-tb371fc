@@ -1,0 +1,8 @@
+{
+  "hw/display/qcom-adreno-raster.c": "b86f9938783ead60f8764a9db7c512e95548ff71b0cf4481006c369ced34d644",
+  "hw/display/qcom-adreno-sp.c": "62680f190cc1440a0d180253c6e72d646c685a127a4a097e3cb69f46182fdbc8",
+  "hw/display/qcom-adreno-ir3.c": "aa5af5eecadf0c865ce5aa219db39b821357338aafccfbeec62292656b2db984",
+  "hw/display/qcom-adreno-ir3-spirv.c": "e5d1681a1d615647dabdd12c8f551aed25e0ee487a2e4ba4a3625a86045d8737",
+  "include/hw/display/qcom-adreno-ir3.h": "ab3f430a7bac35033f7aa8b3be75d09383d47d816cc997b6bd15b7feb79387b7",
+  "tb371fc/tests/fixtures/adreno-a650-triangle.json": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12"
+}

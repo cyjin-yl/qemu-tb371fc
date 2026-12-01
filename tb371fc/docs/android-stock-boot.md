@@ -102,6 +102,34 @@ and receipt, and do not treat the raw filename alone as completion. The result
 retains `snapshot_consistent=false` and `pristine_factory=false`, including for
 live-mutable metadata/userdata ranges.
 
+### Explicit source binding across capture epochs
+
+The default assembler requires the complete recorded source identity to match.
+A reboot can replace a device node's inode without changing the physical LUN.
+After independently comparing device and LUN evidence, the operator may pass
+`--source-binding /private/source-binding.json` to associate exact captures.
+This does not make captures taken at different times an atomic snapshot.
+
+The binding uses schema `tb371fc-source-identity-binding-v1`. Its `captures`
+array must list every supplied manifest exactly once, with `manifest_sha256`
+(the manifest file's SHA-256), `source` (the complete original `plan.source`
+object), and an `epoch` label. Captures in one epoch must have the same identity.
+Across epochs, only `inode` and `stat_device` may differ; path, rdev, capacity,
+block size, kind and all other recorded fields must still match.
+
+Its nonempty `evidence` array contains objects with an absolute local `path`
+and that file's `sha256`. These can bind private device identity and GPT
+comparison reports without putting their contents in git. Evidence files must
+be regular, nonempty, at most 16 MiB, and unchanged through assembly. Hash checks
+bind the supplied evidence; the assembler does not interpret it or independently
+establish physical device/LUN equivalence.
+
+The output preserves each manifest's complete original source identity and
+epoch, the binding declaration and its file hash. Its top-level `source`
+contains only the shared identity fields. Snapshot, immutable-source, factory,
+restore and Android-boot qualifications remain false. All existing coverage,
+chunk-hash, raw-readback and exclusive-publication checks still apply.
+
 ## Prepare private inputs
 
 There is no `--lun` option in `android_boot_inputs.py`. Pass one storage JSON
@@ -259,7 +287,7 @@ After a successful scheduled stopped-guest printk capture (every 15 seconds by
 default, controlled by `--snapshot-interval`), the existing log classifier can
 end observation when it identifies an Internal error/Oops/panic or another
 recognized kernel failure. WARN messages, hardware diagnostics alone, and failed
-captures do not trigger this early stop. The guest stays paused while the runner
+captures do not trigger this early stop. The guest stays stopped while the runner
 takes its normal final capture, quits QEMU, drains QMP, collects logs, and checks
 the original inputs and backing files. A normally finalized early stop records
 `stop_reason` and `outcome` as `kernel-failure`; preservation and runner errors
@@ -276,6 +304,26 @@ host-controlled stop. Unexpected QMP closure, process exit, guest panic or
 shutdown, host termination, log truncation, and a run without original LUNs all
 prevent a successful boot observation.
 
+Normal cleanup separately permits an already stopped `shutdown` state only
+when the last relevant event before `quit` is a guest `SHUTDOWN` with
+`guest: true` and reason `guest-shutdown`, `guest-reset`, or `guest-panic`.
+With `-no-shutdown`, QEMU can acknowledge `stop` without changing this terminal
+state to `paused`. A missing guest event, a later `RESUME`, `RESET`,
+`GUEST_PANICKED`, `WATCHDOG`, or conflicting `SHUTDOWN`, and a shutdown state
+with running CPUs all fail confirmation. The saved report must match the actual
+quit-tail events and preserve the qualifying guest event before that tail.
+
+This path still requires the unique matching empty-object quit ACK, a fresh
+`host-qmp-quit` event, a complete drained tail, EOF or qualified connection
+reset, process return code zero, and no forced termination or command error.
+Android success continues to require a time-bound observation ending in
+`paused`, with no guest shutdown, panic, or kernel failure. The historical
+[run007 cleanup failure][run007-cleanup] remains failed: it raised before
+sending `quit` and ended through `host-signal`. A later fix does not change
+that preserved result. [Regression evidence][shutdown-provenance-validation]
+covers controlled QMP socket peers and read-only re-evaluation of retained
+results; these host checks do not execute a new original Android boot.
+
 Even a successful boot observation does not attest AVB, secure-world behavior,
 factory provenance, usable graphics, or complete-device equivalence. Preserve
 the detailed stage evidence and qualify those capabilities separately. The
@@ -283,3 +331,6 @@ tools' host tests use synthetic inputs and fake process/QMP objects; CI passing
 those tests is not an Android boot result.
 
 [native-units]: ../evidence/expansion-20261123/android-ufs-units.json
+
+[run007-cleanup]: https://github.com/cyjin-yl/qemu-tb371fc/blob/c1cee3cf3cc566bd5e7279c4234b5152d67bc2b7/tb371fc/evidence/videocc-20261124-e1a9/runner-shutdown-validation.json
+[shutdown-provenance-validation]: ../evidence/runner-shutdown-provenance-20261124-64053/validation.json

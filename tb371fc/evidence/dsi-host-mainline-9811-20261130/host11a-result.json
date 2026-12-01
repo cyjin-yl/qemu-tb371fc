@@ -1,0 +1,17 @@
+{
+  "checks": [],
+  "core": {
+    "checks": 19,
+    "passed": true
+  },
+  "error": "Traceback (most recent call last):\n  File \"/work/qemu-completeness-9811-r3/repo/tb371fc/tests/qce_bam_test_transport.py\", line 61, in receive\n    raw = self.peer.recv(65536)\nConnectionResetError: [Errno 104] Connection reset by peer\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/work/qemu-completeness-9811-r3/repo/tb371fc/tests/test_dsi_host.py\", line 548, in main\n    r = HostRig(args, args.out / 'component')\n  File \"/work/qemu-completeness-9811-r3/repo/tb371fc/tests/test_dsi_host.py\", line 96, in __init__\n    self.monitor('qmp_capabilities')\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^\n  File \"/work/qemu-completeness-9811-r3/repo/tb371fc/tests/qce_bam_test_transport.py\", line 207, in monitor\n    response = self.raw_monitor(execute, arguments)\n  File \"/work/qemu-completeness-9811-r3/repo/tb371fc/tests/qce_bam_test_transport.py\", line 198, in raw_monitor\n    response = json.loads(peer.receive())\n                          ~~~~~~~~~~~~^^\n  File \"/work/qemu-completeness-9811-r3/repo/tb371fc/tests/qce_bam_test_transport.py\", line 65, in receive\n    raise EOFError(f'{self.label}: reset')\nEOFError: qmp: reset\n",
+  "frames_attested": 0,
+  "legacy_comparisons": [],
+  "legacy_qemu_sha256": "e6e8b44fcb2b926df7ccf7b801dbe3187ccc06ec2bb413dcc67e60dc80d99729",
+  "os_boot_attested": false,
+  "panel_attested": false,
+  "passed": false,
+  "physical_hw_version_measured": false,
+  "qemu_sha256": "76aa4003f8dec7d0a7d9201e24181c4f2cccc1a1ede0749fb9e0d4bead5869f3",
+  "test_sha256": "cbd079533dbce2c6617c6b97ffafe19247e09c1c3c7ae004b3a183ad6e7e6b8a"
+}

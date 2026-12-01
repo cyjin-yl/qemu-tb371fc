@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "python3",
+    "tb371fc/tests/test_adreno_physical_runner.py",
+    "-v"
+  ],
+  "returncode": 0,
+  "seconds": 8.741970345028676,
+  "test_sha256": "9f9b59205e0ceae788701271d5252a1df30ec15be54334befa7d41ee3acad364",
+  "scope": "orchestration only; not GPU acceptance"
+}

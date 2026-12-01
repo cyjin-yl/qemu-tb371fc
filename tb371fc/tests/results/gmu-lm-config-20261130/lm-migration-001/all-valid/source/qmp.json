@@ -1,0 +1,139 @@
+[
+  {
+    "request": {
+      "execute": "qmp_capabilities",
+      "id": 1
+    },
+    "reply": {
+      "return": {},
+      "id": 1
+    }
+  },
+  {
+    "request": {
+      "execute": "migrate",
+      "id": 2,
+      "arguments": {
+        "uri": "unix:/work/gmu1130/lm-migration-001/all-valid/migrate.sock"
+      }
+    },
+    "reply": {
+      "return": {},
+      "id": 2
+    }
+  },
+  {
+    "request": {
+      "execute": "query-migrate",
+      "id": 3
+    },
+    "reply": {
+      "return": {
+        "expected-downtime": 300,
+        "remaining": 134283264,
+        "status": "active",
+        "setup-time": 2,
+        "total-time": 2,
+        "ram": {
+          "total": 134283264,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 1,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 9186,
+          "page-size": 1024,
+          "remaining": 134168576,
+          "postcopy-bytes": 0,
+          "mbps": 0,
+          "transferred": 182,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 101,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 8192,
+          "normal": 8
+        }
+      },
+      "id": 3
+    }
+  },
+  {
+    "request": {
+      "execute": "query-migrate",
+      "id": 4
+    },
+    "reply": {
+      "return": {
+        "expected-downtime": 300,
+        "remaining": 134283264,
+        "status": "active",
+        "setup-time": 2,
+        "total-time": 23,
+        "ram": {
+          "total": 134283264,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 1,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 797001,
+          "page-size": 1024,
+          "remaining": 44533760,
+          "postcopy-bytes": 0,
+          "mbps": 0,
+          "transferred": 794806,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 87638,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 8192,
+          "normal": 8
+        }
+      },
+      "id": 4
+    }
+  },
+  {
+    "request": {
+      "execute": "query-migrate",
+      "id": 5
+    },
+    "reply": {
+      "return": {
+        "status": "completed",
+        "setup-time": 2,
+        "downtime": 38,
+        "total-time": 71,
+        "ram": {
+          "total": 134283264,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 1188497,
+          "page-size": 1024,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 433.720347826087,
+          "transferred": 3740838,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 131128,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 8192,
+          "normal": 8
+        }
+      },
+      "id": 5
+    }
+  },
+  {
+    "request": {
+      "execute": "quit",
+      "id": 6
+    },
+    "reply": {
+      "return": {},
+      "id": 6
+    }
+  }
+]

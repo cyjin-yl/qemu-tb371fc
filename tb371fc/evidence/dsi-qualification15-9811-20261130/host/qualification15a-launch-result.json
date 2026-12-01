@@ -1,0 +1,22 @@
+{
+  "schema": "tb371fc-qualification15a-launch-v1",
+  "epoch": 1796012463.1736405,
+  "pane": "%2032",
+  "window": "tb371fc-completeness-9811-r3:qualification15a",
+  "command": [
+    "tmux",
+    "new-window",
+    "-d",
+    "-P",
+    "-F",
+    "#{pane_id}",
+    "-t",
+    "tb371fc-completeness-9811-r3:",
+    "-n",
+    "qualification15a",
+    "/home/ezra/.omp/agent/bin/agent-heavy --wait 600 -- ionice -c2 -n7 nice -n10 python3 -u /tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/qualification15a-controller.py"
+  ],
+  "stage_receipt_sha256": "57924e5bb2535b69e79a1112e787647ea878047581be7546f90be2f1bc35c1ce",
+  "controller_sha256": "8cfa951fdb29819e7036121948ffd0bade53f33e1cf20677cf0380ed8c83d410",
+  "only_component_qualification": true
+}

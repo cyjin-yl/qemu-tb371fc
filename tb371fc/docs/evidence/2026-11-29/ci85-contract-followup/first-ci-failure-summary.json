@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "scope": "Read-only extraction of the original failed PR85 CI; no pass reclassification, no guest and no media expansion",
+  "repository": "cyjin-yl/qemu-tb371fc",
+  "pull_request": 85,
+  "head_commit": "044df4d40c243d44229ae8028570b300d1fb26e2",
+  "ci_merge_commit": "ca21f13f2a8963189fdfff7eba735bb927677402",
+  "ci_qemu_sha256": "d0299a7a3d6c2d789d7a648830c983535801c86cc906cb1c9356c40942815856",
+  "artifact": {
+    "run_id": 46228929386,
+    "artifact_id": 15296654546,
+    "name": "tb371fc-public-gates-ca21f13f2a8963189fdfff7eba735bb927677402",
+    "zip_bytes": 81935161,
+    "zip_sha256": "ffab1b8fb4a4b42a984ef9ebc5fb9f3887cfa60ec6357dd488bed3399410fad4",
+    "metadata_host_path": "/tank/shared/projects/qemu-tb371fc/.git/userspace-1248-ci85/metadata.json",
+    "metadata_sha256": "cbd3b3f3ec70f3013b27069029e0dd0d9b9a2d72d0fc8d6807ea336901b50f4b",
+    "download_receipt_sha256": "48c0e1c171705456f9c495a921339ab6a7668acc386c84de48ddffe486d46164"
+  },
+  "components": {
+    "archive_path": "tb371fc-results/components/result.json",
+    "host_path": "/tank/shared/projects/qemu-tb371fc/.git/userspace-1248-ci85/extracted/tb371fc-results/components/result.json",
+    "sha256": "c46c093479f0159794d4ae2898c373973cb7c0dcea805d15ba5216298ec7d6ba",
+    "expected_gates": 111,
+    "passed_gates": 103,
+    "failed_gates": 8,
+    "passed": false
+  },
+  "failures": [
+    {
+      "name": "geni-clock-reset",
+      "ordinal": 30,
+      "exit_code": 0,
+      "ci_passed": false,
+      "classification": "ci_metadata_count",
+      "reason": "Actual test process succeeded with 9 checks; CI judge required 6.",
+      "original_ci_error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/scripts/ci_device_tests.py\", line 1650, in run_case\n    report[\"verified\"] = judge(case, stdout)\n                         ^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/scripts/ci_device_tests.py\", line 1586, in judge\n    raise ValueError(\nValueError: checks must contain 6 entries\n",
+      "stdout_archive_path": "tb371fc-results/components/30-geni-clock-reset/stdout.log",
+      "stdout_sha256": "1b9a88ccf563600ceee4fb5b63af4c10adb251b0a035284511b2658ba319ceb5",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reported_check_count": 9,
+      "reported_passed": true,
+      "failed_check_names": [],
+      "old_ci_expected_count": 6
+    },
+    {
+      "name": "rpm-stats-offset-sm8250-reference",
+      "ordinal": 69,
+      "exit_code": 1,
+      "ci_passed": false,
+      "classification": "stale_negative_fixture",
+      "reason": "The tested address belongs to the always-present AOSS RPM window. Disabled read and read-only write are rejected by AOSS-specific diagnostics; the old fixture incorrectly expected unmapped core diagnostics.",
+      "original_ci_error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/scripts/ci_device_tests.py\", line 1649, in run_case\n    raise RuntimeError(f\"Gate exited {proc.returncode}\")\nRuntimeError: Gate exited 1\n",
+      "stdout_archive_path": "tb371fc-results/components/69-rpm-stats-offset-sm8250-reference/stdout.log",
+      "stdout_sha256": "e9fe644eb6cd5d6f9a8e0d1d8bcef354fd41ea32877a9bc1674d0515b605323b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reported_check_count": 6,
+      "reported_passed": false,
+      "failed_check_names": [],
+      "result_archive_path": "tb371fc-results/components/69-rpm-stats-offset-sm8250-reference/fixtures/data/result.json",
+      "result_sha256": "e9fe644eb6cd5d6f9a8e0d1d8bcef354fd41ea32877a9bc1674d0515b605323b",
+      "original_test_error": "[]",
+      "device_stderr_archive_path": "tb371fc-results/components/69-rpm-stats-offset-sm8250-reference/fixtures/data/ordinary-06-exact_single_leaf_and_unmodeled_neighbors/qemu.stderr",
+      "device_stderr_sha256": "5e3230f8aa1656670d0fb004c5bde52db8cffa5688fbb49ab2cd19842957e1ec",
+      "device_diagnostics": [
+        "Invalid read at addr 0xC3F0000, size 4, region '(null)', reason: rejected",
+        "Invalid write at addr 0xC3F0000, size 4, region '(null)', reason: rejected",
+        "Invalid read at addr 0xC3F0008, size 4, region '(null)', reason: rejected",
+        "Invalid write at addr 0xC3F0008, size 4, region '(null)', reason: rejected",
+        "Invalid read at addr 0xC3F001C, size 4, region '(null)', reason: rejected",
+        "Invalid write at addr 0xC3F001C, size 4, region '(null)', reason: rejected",
+        "qcom-aoss-stats: rejected read region=1 offset=0x0 size=4 (reference-disabled)",
+        "qcom-aoss-stats: rejected write region=1 offset=0x0 size=4 (read-only-records)"
+      ]
+    },
+    {
+      "name": "ddr-stats-offset-sm8250-reference",
+      "ordinal": 70,
+      "exit_code": 1,
+      "ci_passed": false,
+      "classification": "stale_negative_fixture",
+      "reason": "The tested address belongs to the always-present AOSS DDR window. Disabled read and read-only write are rejected by AOSS-specific diagnostics; the old fixture incorrectly expected unmapped core diagnostics.",
+      "original_ci_error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/scripts/ci_device_tests.py\", line 1649, in run_case\n    raise RuntimeError(f\"Gate exited {proc.returncode}\")\nRuntimeError: Gate exited 1\n",
+      "stdout_archive_path": "tb371fc-results/components/70-ddr-stats-offset-sm8250-reference/stdout.log",
+      "stdout_sha256": "a1122795c974a8aaeb5ddca49e32410c7481eb954aa0203876eff30864d8d3e0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reported_check_count": 6,
+      "reported_passed": false,
+      "failed_check_names": [],
+      "result_archive_path": "tb371fc-results/components/70-ddr-stats-offset-sm8250-reference/fixtures/data/result.json",
+      "result_sha256": "a1122795c974a8aaeb5ddca49e32410c7481eb954aa0203876eff30864d8d3e0",
+      "original_test_error": "[]",
+      "device_stderr_archive_path": "tb371fc-results/components/70-ddr-stats-offset-sm8250-reference/fixtures/data/ordinary-06-exact_single_leaf_and_unmodeled_neighbors/qemu.stderr",
+      "device_stderr_sha256": "f92a99fa3db639c9f3233c080c2070f6b8b003232824ed2d0738b0e66638df35",
+      "device_diagnostics": [
+        "Invalid read at addr 0xC3F0000, size 4, region '(null)', reason: rejected",
+        "Invalid write at addr 0xC3F0000, size 4, region '(null)', reason: rejected",
+        "Invalid read at addr 0xC3F0018, size 4, region '(null)', reason: rejected",
+        "Invalid write at addr 0xC3F0018, size 4, region '(null)', reason: rejected",
+        "Invalid read at addr 0xC3F0020, size 4, region '(null)', reason: rejected",
+        "Invalid write at addr 0xC3F0020, size 4, region '(null)', reason: rejected",
+        "qcom-aoss-stats: rejected read region=2 offset=0x0 size=4 (reference-disabled)",
+        "qcom-aoss-stats: rejected write region=2 offset=0x0 size=4 (read-only-records)"
+      ]
+    },
+    {
+      "name": "camera-gdsc-reference",
+      "ordinal": 79,
+      "exit_code": 1,
+      "ci_passed": false,
+      "classification": "stale_negative_fixture",
+      "reason": "Old negative writes bit12 at CBCR0xb008. The generated branch writable mask0x7001 supports that bit, so no unsupported-write diagnostic is expected for the valid write.",
+      "original_ci_error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/scripts/ci_device_tests.py\", line 1649, in run_case\n    raise RuntimeError(f\"Gate exited {proc.returncode}\")\nRuntimeError: Gate exited 1\n",
+      "stdout_archive_path": "tb371fc-results/components/79-camera-gdsc-reference/stdout.log",
+      "stdout_sha256": "506f93c416349f896ed7d80365a53a344144d77ca7cb6e10c0de7e1740882fe5",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reported_check_count": 18,
+      "reported_passed": false,
+      "failed_check_names": [
+        "gcc_retention_reserved_bits_and_neighbor_permissions_remain_strict"
+      ],
+      "result_archive_path": "tb371fc-results/components/79-camera-gdsc-reference/fixtures/data/result.json",
+      "result_sha256": "506f93c416349f896ed7d80365a53a344144d77ca7cb6e10c0de7e1740882fe5",
+      "original_test_error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_camera_gdsc.py\", line 1526, in main\n    metadata = test(rig) or {}\n               ^^^^^^^^^\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_camera_gdsc.py\", line 834, in gcc_retention_reserved_bits_and_neighbor_permissions_remain_strict\n    assert r.diagnostic_count(line) == count + 1, line\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: qcom-sm8250-gcc: unsupported write 0x00007001 at 0xb008\n",
+      "last_failed_check": {
+        "name": "gcc_retention_reserved_bits_and_neighbor_permissions_remain_strict",
+        "passed": false,
+        "fixture": "ordinary-17-gcc_retention_reserved_bits_and_neighbor_permissions_remain_strict",
+        "error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_camera_gdsc.py\", line 1526, in main\n    metadata = test(rig) or {}\n               ^^^^^^^^^\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_camera_gdsc.py\", line 834, in gcc_retention_reserved_bits_and_neighbor_permissions_remain_strict\n    assert r.diagnostic_count(line) == count + 1, line\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: qcom-sm8250-gcc: unsupported write 0x00007001 at 0xb008\n"
+      }
+    },
+    {
+      "name": "mdss-gdsc-reference",
+      "ordinal": 80,
+      "exit_code": 1,
+      "ci_passed": false,
+      "classification": "stale_negative_fixture",
+      "reason": "Old negative writes bit12 at CBCR0xb00c. The generated branch writable mask0x7001 supports that bit.",
+      "original_ci_error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/scripts/ci_device_tests.py\", line 1649, in run_case\n    raise RuntimeError(f\"Gate exited {proc.returncode}\")\nRuntimeError: Gate exited 1\n",
+      "stdout_archive_path": "tb371fc-results/components/80-mdss-gdsc-reference/stdout.log",
+      "stdout_sha256": "f72bc6865fb56a6233ccee06deea95854e3e1b7405f08da3274dc2309275a3be",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reported_check_count": 11,
+      "reported_passed": false,
+      "failed_check_names": [
+        "display_ahb_retention_storage_keeps_unknown_clock_and_neighbors_strict"
+      ],
+      "result_archive_path": "tb371fc-results/components/80-mdss-gdsc-reference/fixtures/data/result.json",
+      "result_sha256": "f72bc6865fb56a6233ccee06deea95854e3e1b7405f08da3274dc2309275a3be",
+      "original_test_error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_mdss_gdsc.py\", line 902, in main\n    metadata = test(rig) or {}\n               ^^^^^^^^^\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_mdss_gdsc.py\", line 505, in display_ahb_retention_storage_keeps_unknown_clock_and_neighbors_strict\n    assert r.diagnostic_count(text) == previous + 1\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n",
+      "last_failed_check": {
+        "name": "display_ahb_retention_storage_keeps_unknown_clock_and_neighbors_strict",
+        "passed": false,
+        "fixture": "ordinary-10-display_ahb_retention_storage_keeps_unknown_clock_and_neighbors_strict",
+        "error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_mdss_gdsc.py\", line 902, in main\n    metadata = test(rig) or {}\n               ^^^^^^^^^\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_mdss_gdsc.py\", line 505, in display_ahb_retention_storage_keeps_unknown_clock_and_neighbors_strict\n    assert r.diagnostic_count(text) == previous + 1\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+      }
+    },
+    {
+      "name": "npu-gdsc-reference",
+      "ordinal": 81,
+      "exit_code": 1,
+      "ci_passed": false,
+      "classification": "stale_negative_fixture",
+      "reason": "Old negative writes bit12 at CBCR0x4d004. The generated branch writable mask0x7003 supports that bit.",
+      "original_ci_error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/scripts/ci_device_tests.py\", line 1649, in run_case\n    raise RuntimeError(f\"Gate exited {proc.returncode}\")\nRuntimeError: Gate exited 1\n",
+      "stdout_archive_path": "tb371fc-results/components/81-npu-gdsc-reference/stdout.log",
+      "stdout_sha256": "0ba79aaaeb7d9bac362a604b20f727be9653592d1f5a7f76d6170c75806b59fd",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reported_check_count": 12,
+      "reported_passed": false,
+      "failed_check_names": [
+        "npu_cfg_ahb_retention_preserves_hwcg_status_and_unknown_frequency"
+      ],
+      "result_archive_path": "tb371fc-results/components/81-npu-gdsc-reference/fixtures/data/result.json",
+      "result_sha256": "0ba79aaaeb7d9bac362a604b20f727be9653592d1f5a7f76d6170c75806b59fd",
+      "original_test_error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_npu_gdsc.py\", line 995, in main\n    metadata = test(rig) or {}\n               ^^^^^^^^^\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_npu_gdsc.py\", line 572, in npu_cfg_ahb_retention_preserves_hwcg_status_and_unknown_frequency\n    assert r.diagnostic_count(text) == previous + 1\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n",
+      "last_failed_check": {
+        "name": "npu_cfg_ahb_retention_preserves_hwcg_status_and_unknown_frequency",
+        "passed": false,
+        "fixture": "ordinary-11-npu_cfg_ahb_retention_preserves_hwcg_status_and_unknown_frequency",
+        "error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_npu_gdsc.py\", line 995, in main\n    metadata = test(rig) or {}\n               ^^^^^^^^^\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_npu_gdsc.py\", line 572, in npu_cfg_ahb_retention_preserves_hwcg_status_and_unknown_frequency\n    assert r.diagnostic_count(text) == previous + 1\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+      }
+    },
+    {
+      "name": "video-gdsc-reference",
+      "ordinal": 82,
+      "exit_code": 1,
+      "ci_passed": false,
+      "classification": "stale_negative_fixture",
+      "reason": "The first HWCG-bit1 negative was correctly rejected; the following old negative writes valid bit12 at CBCR0xb004 and incorrectly expects rejection.",
+      "original_ci_error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/scripts/ci_device_tests.py\", line 1649, in run_case\n    raise RuntimeError(f\"Gate exited {proc.returncode}\")\nRuntimeError: Gate exited 1\n",
+      "stdout_archive_path": "tb371fc-results/components/82-video-gdsc-reference/stdout.log",
+      "stdout_sha256": "948cedfffbc89180fd1e2cdeac81ef4bac5421fa5524c55c1a82e557120f72c8",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reported_check_count": 13,
+      "reported_passed": false,
+      "failed_check_names": [
+        "video_ahb_retention_keeps_unknown_clock_and_neighbor_masks"
+      ],
+      "result_archive_path": "tb371fc-results/components/82-video-gdsc-reference/fixtures/data/result.json",
+      "result_sha256": "948cedfffbc89180fd1e2cdeac81ef4bac5421fa5524c55c1a82e557120f72c8",
+      "original_test_error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_video_gdsc.py\", line 1059, in main\n    metadata = test(rig) or {}\n               ^^^^^^^^^\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_video_gdsc.py\", line 618, in video_ahb_retention_keeps_unknown_clock_and_neighbor_masks\n    assert r.diagnostic_count(text) == previous + 1\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n",
+      "last_failed_check": {
+        "name": "video_ahb_retention_keeps_unknown_clock_and_neighbor_masks",
+        "passed": false,
+        "fixture": "ordinary-12-video_ahb_retention_keeps_unknown_clock_and_neighbor_masks",
+        "error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_video_gdsc.py\", line 1059, in main\n    metadata = test(rig) or {}\n               ^^^^^^^^^\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_video_gdsc.py\", line 618, in video_ahb_retention_keeps_unknown_clock_and_neighbor_masks\n    assert r.diagnostic_count(text) == previous + 1\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+      }
+    },
+    {
+      "name": "ufs-register-dma",
+      "ordinal": 87,
+      "exit_code": 0,
+      "ci_passed": false,
+      "classification": "ci_metadata_count",
+      "reason": "Actual test process succeeded with 65 checks; CI judge required 56.",
+      "original_ci_error": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/scripts/ci_device_tests.py\", line 1650, in run_case\n    report[\"verified\"] = judge(case, stdout)\n                         ^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/scripts/ci_device_tests.py\", line 1586, in judge\n    raise ValueError(\nValueError: checks must contain 56 entries\n",
+      "stdout_archive_path": "tb371fc-results/components/87-ufs-register-dma/stdout.log",
+      "stdout_sha256": "f16576fd2c31101977d2e65a2205b603719c9c1b7f898f2d1a184a61a8d5dfde",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reported_check_count": 65,
+      "reported_passed": true,
+      "failed_check_names": [],
+      "result_archive_path": "tb371fc-results/components/87-ufs-register-dma/fixtures/data/result.json",
+      "result_sha256": "f16576fd2c31101977d2e65a2205b603719c9c1b7f898f2d1a184a61a8d5dfde",
+      "old_ci_expected_count": 56
+    }
+  ]
+}

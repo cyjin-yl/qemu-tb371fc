@@ -2,7 +2,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Assemble one complete LUN from verified, read-only range captures.
 
-Repeat --manifest for captures of the SAME source. --source is the recorded
+Repeat --manifest for captures of the SAME source. Across reboots, an explicit
+--source-binding may associate exact manifests whose inode/stat_device changed;
+it is an operator declaration, not automatic proof of physical identity.
+--source is the recorded
 remote block-device path, never a device opened by this program. Every byte in
 [0, --source-bytes) must occur exactly once; no GPT, missing bytes or padding is
 invented. Inputs remain untouched. An exclusive OUT.partial is retained on
@@ -28,6 +31,8 @@ import sys
 import acquire_block_ranges as capture
 
 SCHEMA = "tb371fc-whole-lun-assembly-v1"
+BINDING_SCHEMA = "tb371fc-source-identity-binding-v1"
+EPHEMERAL_SOURCE_FIELDS = {"inode", "stat_device"}
 IO = capture.IO
 require = capture.require
 # Linux <linux/fs.h>: RENAME_NOREPLACE = (1 << 0). There is deliberately no
@@ -71,6 +76,66 @@ def read_json(path):
     return value, {"path": path, "identity": before, "sha256": capture.sha(raw)}
 
 
+
+def same_identity(left, right):
+    # JSON bool/int/float equality must not turn a different identity into a match.
+    return json.dumps(left, sort_keys=True, allow_nan=False) == json.dumps(
+        right, sort_keys=True, allow_nan=False)
+
+
+def read_source_binding(supplied):
+    """Verify an operator declaration and its evidence files, not physical sameness."""
+    path = Path(supplied).absolute()
+    require(not path.is_symlink(), "source binding must not be a symlink")
+    value, file = read_json(path.resolve(strict=True))
+    require(value.get("schema") == BINDING_SCHEMA, "unsupported source binding schema")
+    captures, evidence = value.get("captures"), value.get("evidence")
+    require(isinstance(captures, list) and 1 <= len(captures) <= 128,
+            "source binding needs one to 128 exact capture identities")
+    require(isinstance(evidence, list) and 1 <= len(evidence) <= 16,
+            "source binding needs explicit external evidence files")
+    allowed, epochs, tracked = {}, {}, [file]
+    for item in captures:
+        require(isinstance(item, dict), "invalid source binding capture")
+        sha, source, epoch = item.get("manifest_sha256"), item.get("source"), item.get("epoch")
+        require(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{64}", sha) and sha not in allowed,
+                "invalid or duplicate bound manifest SHA-256")
+        require(isinstance(source, dict) and all(type(source.get(k)) is int and source[k] >= 0
+                for k in ("inode", "stat_device", "rdev")), "invalid bound source identity")
+        require(isinstance(epoch, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}", epoch),
+                "source binding capture needs an explicit epoch label")
+        require(epoch not in epochs or same_identity(epochs[epoch], source),
+                "one bound epoch contains different source identities")
+        epochs[epoch], allowed[sha] = source, item
+    for item in evidence:
+        require(isinstance(item, dict) and isinstance(item.get("path"), str) and
+                Path(item["path"]).is_absolute(), "binding evidence needs an absolute local path")
+        sha = item.get("sha256")
+        require(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{64}", sha),
+                "invalid binding evidence SHA-256")
+        path = Path(item["path"])
+        require(not path.is_symlink(), "binding evidence must not be a symlink")
+        path = path.resolve(strict=True)
+        with open_regular(path) as stream:
+            before = identity(os.fstat(stream.fileno()))
+            require(0 < before[3] <= 16 * 1024 * 1024, "binding evidence file outside size bound")
+            digest, total = hashlib.sha256(), 0
+            while data := stream.read(IO):
+                digest.update(data)
+                total += len(data)
+                require(total <= before[3], "binding evidence grew while reading")
+            require(total == before[3] and identity(os.fstat(stream.fileno())) == before,
+                    "binding evidence changed while reading")
+        unchanged(path, before)
+        require(digest.hexdigest() == sha, "binding evidence SHA-256 mismatch")
+        tracked.append({"path": path, "identity": before, "sha256": sha})
+    return allowed, tracked, {
+        "path": str(file["path"]), "sha256": file["sha256"], "declaration": value,
+        "qualification": "Operator-declared association of exact captures; evidence file hashes "
+                         "are checked, physical device/LUN equivalence is not established by this program",
+    }
+
+
 def complete_coverage(rows, source_bytes):
     cursor = 0
     for row in sorted(rows, key=lambda r: r["offset"]):
@@ -82,7 +147,7 @@ def complete_coverage(rows, source_bytes):
             f"incomplete LUN coverage: captured through {cursor}, expected {source_bytes}")
 
 
-def inspect_inputs(manifests, expected_source, expected_bytes):
+def inspect_inputs(manifests, expected_source, expected_bytes, *, source_binding=None):
     """Validate identities/coverage/receipts before creating any output file."""
     require(isinstance(expected_source, str) and expected_source.startswith("/") and
             "\0" not in expected_source, "an explicit absolute recorded source path is required")
@@ -90,7 +155,11 @@ def inspect_inputs(manifests, expected_source, expected_bytes):
             "expected LUN size must be a positive multiple of 4096")
     require(1 <= len(manifests) <= 128, "one to 128 capture manifests required")
     sources, chunks, ranges, tracked, roots = [], [], [], [], []
+    bound, binding_record = None, None
+    if source_binding is not None:
+        bound, tracked, binding_record = read_source_binding(source_binding)
     source_identity, seen = None, set()
+    bound_used = set()
     for supplied in manifests:
         path = Path(supplied).absolute()
         require(not path.is_symlink(), "manifest must not be a symlink")
@@ -115,7 +184,16 @@ def inspect_inputs(manifests, expected_source, expected_bytes):
                 "source kind missing or unsupported")
         if source_identity is None:
             source_identity = dict(source)
-        require(source == source_identity, "source identity/geometry differs across captures")
+        if bound is None:
+            require(source == source_identity, "source identity/geometry differs across captures")
+        else:
+            entry = bound.get(manifest_file["sha256"])
+            require(entry is not None and same_identity(entry["source"], source),
+                    "capture source identity is not exactly authorized by binding")
+            common = lambda obj: {k: v for k, v in obj.items() if k not in EPHEMERAL_SOURCE_FIELDS}
+            require(same_identity(common(source), common(source_identity)),
+                    "source binding cannot change non-ephemeral identity/geometry fields")
+            bound_used.add(manifest_file["sha256"])
         saved_plan, plan_file = read_json(root / "plan.json")
         require(saved_plan == plan, "saved plan contradicts capture manifest")
         tracked.append(plan_file)
@@ -144,11 +222,16 @@ def inspect_inputs(manifests, expected_source, expected_bytes):
         sources.append({"path": str(path), "sha256": manifest_file["sha256"],
                         "bytes": manifest_file["identity"][3], "completed_utc": value.get("completed_utc"),
                         "ranges": plan["ranges"]})
+        if bound is not None:
+            sources[-1].update(source=dict(source), source_epoch=entry["epoch"])
+    if bound is not None:
+        require(bound_used == set(bound), "source binding manifest set differs from supplied captures")
+        source_identity = {k: v for k, v in source_identity.items() if k not in EPHEMERAL_SOURCE_FIELDS}
     complete_coverage(ranges, expected_bytes)
     complete_coverage([c["record"] for c in chunks], expected_bytes)
     return {"source": source_identity, "manifests": sources,
             "chunks": sorted(chunks, key=lambda c: c["record"]["offset"]),
-            "tracked": tracked, "roots": roots}
+            "tracked": tracked, "roots": roots, "source_binding": binding_record}
 
 
 def copy_chunk(item, destination, full_digest):
@@ -234,9 +317,9 @@ def publish(files):
         raise
 
 
-def assemble(manifests, expected_source, expected_bytes, output, *, progress=None):
+def assemble(manifests, expected_source, expected_bytes, output, *, source_binding=None, progress=None):
     require(_renameat2 is not None, "Linux libc renameat2 is required for non-deleting publication")
-    inputs = inspect_inputs(manifests, expected_source, expected_bytes)
+    inputs = inspect_inputs(manifests, expected_source, expected_bytes, source_binding=source_binding)
     supplied = Path(output).absolute()
     require(supplied.name not in ("", ".", ".."), "invalid output name")
     output = supplied.parent.resolve(strict=True) / supplied.name
@@ -290,6 +373,9 @@ def assemble(manifests, expected_source, expected_bytes, output, *, progress=Non
                                           if r["classification"] == "live-mutable"],
                   "qualification": "Complete byte coverage assembled from per-chunk copies at separate read times; "
                                    "not an atomic snapshot or proof of pristine factory firmware"}
+        if inputs["source_binding"] is not None:
+            result["source_binding"] = inputs["source_binding"]
+            result["source_identity_scope"] = "operator-bound-capture-epochs"
         receipt_raw = (json.dumps(result, indent=2, sort_keys=True) + "\n").encode()
         receipt_fd = os.open(receipt_partial, os.O_CREAT | os.O_EXCL | os.O_RDWR | os.O_NOFOLLOW, 0o600)
         stream = held.enter_context(os.fdopen(receipt_fd, "w+b"))
@@ -313,6 +399,8 @@ def main(argv=None):
                         help="verified capture manifest.json; repeat for nonoverlapping parts")
     parser.add_argument("--source", required=True, help="exact recorded remote source path (identity only)")
     parser.add_argument("--source-bytes", type=lambda s: int(s, 0), required=True)
+    parser.add_argument("--source-binding", type=Path,
+                        help="explicit operator binding of exact manifests across source inode/stat_device epochs")
     parser.add_argument("--out", type=Path, required=True, help="exclusive new full-LUN raw output")
     args = parser.parse_args(argv)
 
@@ -320,7 +408,8 @@ def main(argv=None):
         print(json.dumps(value, sort_keys=True), file=sys.stderr, flush=True)
 
     try:
-        result = assemble(args.manifest, args.source, args.source_bytes, args.out, progress=progress)
+        result = assemble(args.manifest, args.source, args.source_bytes, args.out,
+                          source_binding=args.source_binding, progress=progress)
     except (ValueError, OSError, EOFError, KeyError, TypeError) as exc:
         progress({"event": "assembly-failed", "error": str(exc)})
         return 1

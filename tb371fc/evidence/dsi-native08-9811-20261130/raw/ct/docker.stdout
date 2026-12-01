@@ -1,0 +1,23 @@
+{"event": "progress", "wall_since_cont": 0.02349310804856941, "milestones": [], "log_bytes": 0, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 15.087882414052729, "milestones": [], "log_bytes": 170, "stop_reason": null}
+{"event": "milestone", "name": "linux_banner", "line": "[    0.000000] Linux version 6.12.114-tb371fc-research7-rpmh-clock (root@tb371fc-ssd-builder) (Debian clang version 19.1.7 (3+b1), Debian LLD 19.1.7) #1 SMP PREEMPT Mon Nov 30 02:49:59 UTC 2026", "wall_since_cont": 23.173917442036327}
+{"event": "milestone", "name": "early_suppliers_complete", "line": "[   12.011955] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=11.379095 kmod_exit=0 enforcing=1", "wall_since_cont": 23.72278314799769}
+{"event": "milestone", "name": "dsi_driver_seen", "line": "[   15.358289] msm_dsi ae96000.dsi: supply refgen not found, using dummy regulator", "wall_since_cont": 24.228618712048046}
+{"event": "milestone", "name": "systemd_seen", "line": "[   15.618108] systemd[1]: Successfully loaded SELinux policy in 3.261644s.", "wall_since_cont": 24.2304726280272}
+{"event": "progress", "wall_since_cont": 30.260141873033717, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 229256, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 45.385013321007136, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 239525, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 60.5945471910527, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 245148, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 75.69971213804092, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 250057, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 90.78081927302992, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 269634, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 105.80542868404882, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 274121, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 120.89115230500465, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 279086, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 136.17538272304228, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 285717, "stop_reason": null}
+{"event": "milestone", "name": "multi_user_target", "line": "[  OK  ] Reached target multi-user.target - Multi-User System.", "wall_since_cont": 147.90217102802126}
+{"event": "milestone", "name": "login_prompt", "line": "tb371fc-research7-vm login:", "wall_since_cont": 150.41972818301292}
+{"event": "progress", "wall_since_cont": 151.44255462201545, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "login_prompt", "multi_user_target", "systemd_seen"], "log_bytes": 292990, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 166.50915348500712, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "login_prompt", "multi_user_target", "systemd_seen"], "log_bytes": 293249, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 181.5770074989996, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "login_prompt", "multi_user_target", "systemd_seen"], "log_bytes": 293580, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 196.6321420930326, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "login_prompt", "multi_user_target", "systemd_seen"], "log_bytes": 293580, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 211.66803893301403, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "login_prompt", "multi_user_target", "systemd_seen"], "log_bytes": 293580, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 226.70348760701017, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "login_prompt", "multi_user_target", "systemd_seen"], "log_bytes": 293580, "stop_reason": null}
+{"passed": true, "serial_boot_success": true, "stop_reason": "observation-deadline", "first_kernel_failure": null, "observation_completed": true, "controller_error": null, "exit_code": 0, "normal_qmp_cleanup": true}
