@@ -311,6 +311,9 @@ struct TB371FCMachineState {
     bool stm_legacy_devarch_reference;
     bool ras_zero_records_compat;
     bool dsu_pmu_cycle_only;
+    bool dsu_pmu_events;
+    bool dsu_pmu_frequency_set;
+    uint64_t dsu_pmu_frequency_hz;
     bool prng_virtual;
     uint64_t kernel_load_base;
     Clock *xo, *sleep, *fabric;
@@ -1092,10 +1095,27 @@ static CpuInstanceProperties tb371fc_cpu_index_to_props(MachineState *ms,
 
 static void tb371fc_create_dsu_pmu(TB371FCMachineState *s)
 {
+    if (s->dsu_pmu_cycle_only && s->dsu_pmu_events) {
+        error_report("tb371fc: dsu-pmu-events and dsu-pmu-cycle-only are exclusive");
+        exit(1);
+    }
+    if (s->dsu_pmu_frequency_set && !s->dsu_pmu_events) {
+        error_report("tb371fc: dsu-pmu-frequency-hz requires dsu-pmu-events=on");
+        exit(1);
+    }
+    if (s->secure.enabled && (s->dsu_pmu_cycle_only || s->dsu_pmu_events)) {
+        error_report("tb371fc: synthetic DSU PMU profiles require EL3 off");
+        exit(1);
+    }
     /* Always present so migration can reject enabled/disabled mismatches. */
     s->dsu_pmu = qdev_new(TYPE_TB371FC_DSU_PMU);
     object_property_add_child(OBJECT(s), "dsu-pmu", OBJECT(s->dsu_pmu));
-    qdev_prop_set_bit(s->dsu_pmu, "enabled", s->dsu_pmu_cycle_only);
+    qdev_prop_set_bit(s->dsu_pmu, "enabled",
+                      s->dsu_pmu_cycle_only || s->dsu_pmu_events);
+    qdev_prop_set_bit(s->dsu_pmu, "cpu-cycles-events", s->dsu_pmu_events);
+    qdev_prop_set_uint64(s->dsu_pmu, "reference-frequency-hz",
+                         s->dsu_pmu_events ? s->dsu_pmu_frequency_hz :
+                         UINT64_C(1000000000));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(s->dsu_pmu), &error_fatal);
 }
 
@@ -4314,6 +4334,50 @@ static void tb371fc_set_dsu_pmu_cycle_only(Object *obj, bool value, Error **errp
     s->dsu_pmu_cycle_only = value;
 }
 
+static bool tb371fc_get_dsu_pmu_events(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->dsu_pmu_events;
+}
+
+static void tb371fc_set_dsu_pmu_events(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->dsu_pmu) {
+        error_setg(errp, "dsu-pmu-events is fixed after machine creation");
+        return;
+    }
+    s->dsu_pmu_events = value;
+}
+
+static void tb371fc_get_dsu_pmu_frequency(Object *obj, Visitor *v,
+                                        const char *name, void *opaque,
+                                        Error **errp)
+{
+    uint64_t hz = TB371FC_MACHINE(obj)->dsu_pmu_frequency_hz;
+
+    visit_type_uint64(v, name, &hz, errp);
+}
+
+static void tb371fc_set_dsu_pmu_frequency(Object *obj, Visitor *v,
+                                        const char *name, void *opaque,
+                                        Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+    uint64_t hz;
+
+    if (!visit_type_uint64(v, name, &hz, errp)) {
+        return;
+    }
+    if (s->dsu_pmu || hz == 0 || hz > UINT64_C(1000000000)) {
+        error_setg(errp, "dsu-pmu-frequency-hz requires 1..1000000000 "
+                   "before machine creation");
+        return;
+    }
+    s->dsu_pmu_frequency_hz = hz;
+    s->dsu_pmu_frequency_set = true;
+}
+
 static bool tb371fc_get_sdcc2_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->sdcc2_reference;
@@ -5021,6 +5085,8 @@ static void tb371fc_instance_init(Object *obj)
     s->stm_legacy_devarch_reference = false;
     s->ras_zero_records_compat = false;
     s->dsu_pmu_cycle_only = false;
+    s->dsu_pmu_events = false;
+    s->dsu_pmu_frequency_hz = 100000000;
     s->prng_virtual = false;
     s->gcc_boot_configured = true;
     s->ufs_qref_handoff = false;
@@ -5158,6 +5224,17 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "dsu-pmu-cycle-only",
         "Opt in to a shared virtual 1 GHz DSU cycle counter with no "
         "programmable events (default off); not a physical DSU PMU");
+    object_class_property_add_bool(oc, "dsu-pmu-events",
+        tb371fc_get_dsu_pmu_events, tb371fc_set_dsu_pmu_events);
+    object_class_property_set_description(oc, "dsu-pmu-events",
+        "Opt in to six shared virtual CPU_CYCLES event slots and a cycle "
+        "counter (default off); excludes dsu-pmu-cycle-only");
+    object_class_property_add(oc, "dsu-pmu-frequency-hz", "uint64",
+        tb371fc_get_dsu_pmu_frequency, tb371fc_set_dsu_pmu_frequency,
+        NULL, NULL);
+    object_class_property_set_description(oc, "dsu-pmu-frequency-hz",
+        "Virtual CPU_CYCLES reference frequency, 1..1000000000 Hz "
+        "(default 100000000); requires dsu-pmu-events=on");
     object_class_property_add_bool(oc, "sdcc2-reference",
         tb371fc_get_sdcc2_reference, tb371fc_set_sdcc2_reference);
     object_class_property_set_description(oc, "sdcc2-reference",

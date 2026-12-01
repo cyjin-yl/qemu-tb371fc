@@ -1380,14 +1380,17 @@ def plan(args, runtime):
                expected_lengths=RAS_ZERO_EXPECTED_LENGTHS)
     if args.suite in ("all", "components"):
         device("dsu-pmu-cycle-only", "test_dsu_pmu.py",
-               output="--out", result="file", count=7, timeout=240,
-               expected={"schema": "tb371fc-dsu-pmu-cycle-only-test-v1",
+               output="--out", result="file", count=13, timeout=360,
+               expected={"schema": "tb371fc-dsu-pmu-profiles-test-v2",
                          "cpu_count": 8, "profile_id": 0x44535501,
                          "programmable_counters": 0, "irq_intid": 82,
+                         "cpu_cycles_profile_id": 0x44535502,
+                         "cpu_cycles_event_counters": 6,
                          "output_interception_installed": False,
                          "original_android_executed": False},
-               expected_lengths={"processes": 6, "migrations": 2,
-                                 "rejected_migrations": 2})
+               expected_lengths={"processes": 16, "migrations": 4,
+                                 "rejected_migrations": 7,
+                                 "configuration_rejections": 4})
     if args.suite in ("all", "components"):
         device("prng-virtual", "test_prng_virtual.py",
                output="--out", result="file", count=11, timeout=240,
