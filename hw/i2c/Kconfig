@@ -66,3 +66,7 @@ config DIO4480_REFERENCE
 config KTZ8866_REFERENCE
     bool
     select I2C
+
+config PS5169_REFERENCE
+    bool
+    depends on I2C
