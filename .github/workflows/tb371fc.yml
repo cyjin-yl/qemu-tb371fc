@@ -812,6 +812,13 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/a77-results/configure.log"
           ninja -j2 qemu-system-aarch64 tests/qtest/qos-test \
             2>&1 | tee "$RUNNER_TEMP/a77-results/build.log"
+      - name: Realize two stopped Cortex-A77 CPUs on the virt machine
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_a77_virt.py \
+            --qemu "$RUNNER_TEMP/a77-build/qemu-system-aarch64" \
+            --output "$RUNNER_TEMP/a77-virt" \
+            2>&1 | tee "$RUNNER_TEMP/a77-results/virt.log"
       - name: Run every shared UFS PCI regression without skips
         run: |
           set -euo pipefail
@@ -847,6 +854,7 @@ jobs:
           path: |
             ${{ runner.temp }}/a77-results/
             ${{ runner.temp }}/a77-probe/
+            ${{ runner.temp }}/a77-virt/
             ${{ runner.temp }}/ufs-pci-results/
             ${{ runner.temp }}/a77-build/qemu-system-aarch64
             ${{ runner.temp }}/a77-build/tests/qtest/qos-test
@@ -855,6 +863,7 @@ jobs:
         run: |
           printf '%s\n' \
             'The isolated A77 job requires 852 guest instruction/ID/PMU checks across nine configurations and two invalid-configuration rejections.' \
+            'The virt/GICv3 gate realizes two stopped Cortex-A77 CPUs under TCG, verifies their QOM types and requires QMP quit with a reaped process; it does not execute a guest.' \
             'The full PCI UFS regression covers the shared controller core, legacy and MCQ crypto rejection without skips.' \
             'These architectural checks do not validate silicon cache capacities, cache timing, DSU behavior or performance.' \
             >> "$GITHUB_STEP_SUMMARY"
