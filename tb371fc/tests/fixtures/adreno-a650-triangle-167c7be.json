@@ -1,0 +1,640 @@
+{
+  "schema": "a650-native-raster-fixture-v1",
+  "source_commit": "c3088f2c1078a2368dea3ee6d9b76d5c374443ed",
+  "source_test_sha256": "e4e19cf9e528e611555a3e01b7eb0255d762d8e66a1254b9eae79774f25d1add",
+  "source_raster_sha256": "4a023829044143156858cdcf0cf1290c05eaeec95338c6e3aa10f266c3b24396",
+  "source_extraction": "Parsed exact C constant initializers; no OEM firmware and no new renderer. Existing passing native-raster/build001 used these initializers.",
+  "register_address_unit": "DWORD register index, byte MMIO offset = index * 4",
+  "registers_dword": [
+    [
+      32768,
+      128
+    ],
+    [
+      32769,
+      0
+    ],
+    [
+      32772,
+      0
+    ],
+    [
+      32773,
+      0
+    ],
+    [
+      32784,
+      1082130432
+    ],
+    [
+      32785,
+      1082130432
+    ],
+    [
+      32786,
+      1082130432
+    ],
+    [
+      32787,
+      1082130432
+    ],
+    [
+      32788,
+      0
+    ],
+    [
+      32789,
+      1065353216
+    ],
+    [
+      32912,
+      0
+    ],
+    [
+      32928,
+      0
+    ],
+    [
+      32929,
+      12582912
+    ],
+    [
+      32930,
+      0
+    ],
+    [
+      32931,
+      4
+    ],
+    [
+      32932,
+      0
+    ],
+    [
+      32944,
+      0
+    ],
+    [
+      32945,
+      458759
+    ],
+    [
+      32976,
+      0
+    ],
+    [
+      32977,
+      458759
+    ],
+    [
+      33008,
+      0
+    ],
+    [
+      33009,
+      458759
+    ],
+    [
+      33024,
+      0
+    ],
+    [
+      33044,
+      0
+    ],
+    [
+      34816,
+      12582912
+    ],
+    [
+      34817,
+      0
+    ],
+    [
+      34818,
+      0
+    ],
+    [
+      34819,
+      4
+    ],
+    [
+      34820,
+      0
+    ],
+    [
+      34825,
+      0
+    ],
+    [
+      34826,
+      0
+    ],
+    [
+      34827,
+      0
+    ],
+    [
+      34828,
+      1
+    ],
+    [
+      34829,
+      15
+    ],
+    [
+      34830,
+      0
+    ],
+    [
+      34831,
+      0
+    ],
+    [
+      34832,
+      0
+    ],
+    [
+      34848,
+      2016
+    ],
+    [
+      34850,
+      48
+    ],
+    [
+      34851,
+      1
+    ],
+    [
+      34852,
+      8
+    ],
+    [
+      34853,
+      262144
+    ],
+    [
+      34854,
+      6
+    ],
+    [
+      34916,
+      0
+    ],
+    [
+      34917,
+      4294901760
+    ],
+    [
+      34929,
+      0
+    ],
+    [
+      34944,
+      0
+    ],
+    [
+      34960,
+      0
+    ],
+    [
+      34968,
+      0
+    ],
+    [
+      37121,
+      16776960
+    ],
+    [
+      37124,
+      65535
+    ],
+    [
+      37128,
+      3
+    ],
+    [
+      37633,
+      16711684
+    ],
+    [
+      37636,
+      4278255360
+    ],
+    [
+      37637,
+      0
+    ],
+    [
+      37638,
+      1
+    ],
+    [
+      37649,
+      16776960
+    ],
+    [
+      37652,
+      65535
+    ],
+    [
+      39296,
+      0
+    ],
+    [
+      39297,
+      3
+    ],
+    [
+      39680,
+      0
+    ],
+    [
+      39681,
+      4
+    ],
+    [
+      40459,
+      16516
+    ],
+    [
+      40460,
+      1
+    ],
+    [
+      40461,
+      3
+    ],
+    [
+      40476,
+      0
+    ],
+    [
+      40960,
+      257
+    ],
+    [
+      40961,
+      4244438268
+    ],
+    [
+      40966,
+      0
+    ],
+    [
+      40967,
+      0
+    ],
+    [
+      40968,
+      0
+    ],
+    [
+      40969,
+      3
+    ],
+    [
+      40974,
+      0
+    ],
+    [
+      40975,
+      0
+    ],
+    [
+      40976,
+      131072
+    ],
+    [
+      40977,
+      6
+    ],
+    [
+      40978,
+      48
+    ],
+    [
+      40979,
+      16
+    ],
+    [
+      41104,
+      3357540352
+    ],
+    [
+      41105,
+      1
+    ],
+    [
+      41168,
+      15
+    ],
+    [
+      43008,
+      1048832
+    ],
+    [
+      43009,
+      0
+    ],
+    [
+      43010,
+      1
+    ],
+    [
+      43011,
+      3844
+    ],
+    [
+      43027,
+      0
+    ],
+    [
+      43035,
+      0
+    ],
+    [
+      43036,
+      65536
+    ],
+    [
+      43037,
+      6
+    ],
+    [
+      43043,
+      256
+    ],
+    [
+      43044,
+      1
+    ],
+    [
+      43067,
+      0
+    ],
+    [
+      43107,
+      0
+    ],
+    [
+      43156,
+      0
+    ],
+    [
+      43392,
+      2164261504
+    ],
+    [
+      43393,
+      0
+    ],
+    [
+      43394,
+      0
+    ],
+    [
+      43395,
+      69632
+    ],
+    [
+      43396,
+      6
+    ],
+    [
+      43401,
+      256
+    ],
+    [
+      43402,
+      0
+    ],
+    [
+      43403,
+      15
+    ],
+    [
+      43404,
+      4244438016
+    ],
+    [
+      43405,
+      1
+    ],
+    [
+      43406,
+      17
+    ],
+    [
+      43414,
+      48
+    ],
+    [
+      43780,
+      256
+    ],
+    [
+      43781,
+      1
+    ],
+    [
+      45824,
+      0
+    ],
+    [
+      45825,
+      4
+    ],
+    [
+      45831,
+      0
+    ],
+    [
+      46289,
+      0
+    ],
+    [
+      47104,
+      256
+    ],
+    [
+      47105,
+      0
+    ],
+    [
+      47106,
+      0
+    ],
+    [
+      47107,
+      0
+    ],
+    [
+      47488,
+      0
+    ],
+    [
+      47491,
+      4244438268
+    ],
+    [
+      47492,
+      4244438268
+    ],
+    [
+      47493,
+      4244438268
+    ],
+    [
+      47494,
+      64764
+    ],
+    [
+      47888,
+      256
+    ]
+  ],
+  "cp_packet": {
+    "opcode": 56,
+    "opcode_name": "CP_DRAW_INDX_OFFSET",
+    "payload": [
+      132,
+      1,
+      3
+    ],
+    "initiator_after_sqe_fixture": 16516,
+    "argument_registers_dword": [
+      40459,
+      40460,
+      40461
+    ],
+    "note": "Do not pre-trigger draw by writing argument registers. Supply original SQE handler and event sequence externally; bit14 is ORed by SQE. No CP firmware is included."
+  },
+  "regions": [
+    {
+      "name": "vs",
+      "gpu_va": 25769869312,
+      "gpu_va_hex": "0x600010000",
+      "size": 128,
+      "required_permissions": "R",
+      "initial_hex": "00000000044b0420000000000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "initial_sha256": "0aa60d591c013dde23076b68aac618acc640fa43d45a57ee3a48b05a7e35cd91",
+      "native_ir3_words_hex": [
+        "0x20044b0400000000",
+        "0x0300000000000000"
+      ]
+    },
+    {
+      "name": "fs",
+      "gpu_va": 25769873408,
+      "gpu_va_hex": "0x600011000",
+      "size": 128,
+      "required_permissions": "R",
+      "initial_hex": "0000030002c04c200600000003c04c200000000011c04c202380c004110002c0000000000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "initial_sha256": "c556b71ded7802bee767716e280e509975563814f0cc4281699ce1eb3acd5770",
+      "native_ir3_words_hex": [
+        "0x204cc00200030000",
+        "0x204cc00300000006",
+        "0x204cc01100000000",
+        "0xc002001104c08023",
+        "0x0300000000000000"
+      ]
+    },
+    {
+      "name": "vertices",
+      "gpu_va": 25769934848,
+      "gpu_va_hex": "0x600020000",
+      "size": 48,
+      "required_permissions": "R",
+      "initial_hex": "000000bf000000bf000000000000803f0000003f000000bf000000000000803f000000bf00000000000000000000803f",
+      "initial_sha256": "653747a6b7fea1ee746db33f8bcd0fa0dfe86fc2d40078bf95b71569679e9b9e"
+    },
+    {
+      "name": "palette",
+      "gpu_va": 25770000384,
+      "gpu_va_hex": "0x600030000",
+      "size": 16,
+      "required_permissions": "R",
+      "initial_hex": "0000803f0000803e000000000000803f",
+      "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+    },
+    {
+      "name": "render_target",
+      "gpu_va": 25770065920,
+      "gpu_va_hex": "0x600040000",
+      "size": 512,
+      "required_permissions": "W",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "initial_sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+    }
+  ],
+  "expected": {
+    "status": "ADRENO_RASTER_COMPLETE",
+    "vertices_completed": 3,
+    "triangles_completed": 1,
+    "fragments_completed": 4,
+    "samples_tested": 8,
+    "ir3_instructions": 26,
+    "color_bytes_written": 16,
+    "shader_global_bytes_read": 64,
+    "pitch_bytes": 64,
+    "height": 8,
+    "visible_width": 8,
+    "row_padding_bytes": 32,
+    "pixels": [
+      {
+        "x": 2,
+        "y": 2,
+        "byte_offset": 136,
+        "rgba": [
+          255,
+          64,
+          0,
+          255
+        ]
+      },
+      {
+        "x": 3,
+        "y": 2,
+        "byte_offset": 140,
+        "rgba": [
+          255,
+          64,
+          0,
+          255
+        ]
+      },
+      {
+        "x": 4,
+        "y": 2,
+        "byte_offset": 144,
+        "rgba": [
+          255,
+          64,
+          0,
+          255
+        ]
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "byte_offset": 200,
+        "rgba": [
+          255,
+          64,
+          0,
+          255
+        ]
+      }
+    ],
+    "full_render_target_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+    "render_target_sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508"
+  },
+  "scope": [
+    "Native VS/FS and palette guest memory drive pixels",
+    "No texture/depth/blend/UBWC/MSAA",
+    "Instruction execute/XN permission remains unproved",
+    "Fixture is a bounded native raster test, not Android display acceptance"
+  ]
+}

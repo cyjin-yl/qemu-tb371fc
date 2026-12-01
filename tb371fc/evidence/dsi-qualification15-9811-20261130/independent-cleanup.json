@@ -1,0 +1,24 @@
+{
+  "ct_observation": {
+    "epoch": 1796013037.6156237,
+    "exact_binary_and_own_output_qemu": [],
+    "known_process_count": 89,
+    "known_same_pid_and_start_ticks_remaining": [],
+    "observed_qemu_count": 64,
+    "schema": "tb371fc-qualification15a-independent-cleanup-v1",
+    "signals_sent": false
+  },
+  "host_observation": {
+    "controller_exit_code": 0,
+    "controller_signals_sent": false,
+    "epoch": 1796012999.336193,
+    "pct_client_reaped": true,
+    "pct_pid": 1005412,
+    "pct_pid_exists": false,
+    "qualification_window_exists": false,
+    "tmux_query_rc": 0
+  },
+  "inspection_only": true,
+  "schema": "tb371fc-qualification15a-independent-cleanup-v1",
+  "signals_sent": false
+}

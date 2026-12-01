@@ -1,0 +1,140 @@
+{
+  "schema": "tb371fc-ci85-contract-followup-v1",
+  "base_commit": "044df4d40c243d44229ae8028570b300d1fb26e2",
+  "scope": "Test/CI metadata and evidence only; no compiled-source or binary changes",
+  "compiled_source_commit": "6e9c2b87cdd81a85f15584c257230148c02f81b5",
+  "qemu_sha256": "aa38dd949c97e76a41bc84e70ba755283e723aced3163391bd801fe680ed7f7e",
+  "compiled_source_unchanged": true,
+  "compiler_source_sha256": {
+    "configs/devices/aarch64-softmmu/tb371fc.mak": "0a1c73ef55220d3404298e4a2e9cbd0e6040e995b3e997fde41b8f7414cef428",
+    "hw/arm/Kconfig": "e5a7db353ed557622ce0208fe360501b42f74708ec71b711fab9ccc0a5e21a69",
+    "hw/arm/arm-smmuv2.c": "d7fe813d0159d3ba2e422d26d16e55d3059ab2f23297561aa7a085268133037a",
+    "hw/arm/lenovo-tb371fc.c": "2f124817e5ec74f4d6baeb9647db93536425230316bb7ca5c1840dbbc87df4ba",
+    "hw/intc/arm_gicv3.c": "955f51b52f2e8cf5799e21314f0559b0d796cd2cb0f9fa7a4b1447b38d5e80d8",
+    "hw/intc/arm_gicv3_common.c": "cdc1254ede7d9abf03f8ca0e5bcfa67ed3526fd893b146c848615fd7cacf2408",
+    "hw/intc/arm_gicv3_cpuif.c": "fd3e2407d24d17a98172335ae062ffd2c2719aeff35b9b3fa1f62464e18490aa",
+    "hw/intc/arm_gicv3_redist.c": "ef00d0c72a2c4c5c3ce39de36ff1194a8ac273dbeb32a271adf60380210736d4",
+    "hw/intc/gicv3_internal.h": "bcfcfe95e8d58defeccb359b7cc3a434dc6c31bfbb6606356fef637c05d11f58",
+    "hw/misc/Kconfig": "d0d6a26c85ca8c88bb302e84d452bf7f703c38baf02cf5baee1bb4a8daa05d6d",
+    "hw/misc/meson.build": "1994befeb3bb77b28ac2266f583fe82a0556efcfb4cd1d4d7188378e311cbc38",
+    "hw/misc/qcom-camera-gdsc.c": "a06100d4620dc7b89cf64656becb96d100727b27cca38e4d6870e19ece972f5c",
+    "hw/misc/qcom-eud.c": "4421d51b96c80c494a0cca453cd2ff1290df2db25a2a48a057dd542be9ae7202",
+    "hw/misc/qcom-gdsc.c": "d3a5fc778250451fa06ba2532634c8084f345fa10a8e1685e2cdb4883f6fbb43",
+    "hw/misc/qcom-gpu-cx-gdsc.c": "6a20589688056139fc7adb590ec8ced747f7d64540fc6b50feb7142890e60eda",
+    "hw/misc/qcom-mdss-gdsc.c": "22cc32c25bdc33358b632587c96d5ad6791ae13686e4ab313c68c47854a0600b",
+    "hw/misc/qcom-npu-gdsc.c": "c6d529d1531cdccb4bd27e5fe7006b54cb25cecc703e8ce9ccb22bd853e9b7b0",
+    "hw/misc/qcom-sm8250-gcc-data.inc": "82b0710d8fb59ad76fbece18f7acf98356f99b335e9f6bc434ff3abf208091cb",
+    "hw/misc/qcom-sm8250-gcc.c": "21dff9c91863a0d47fd287ebd98b5cb5b0b559dc41991305e1528a79372e5505",
+    "hw/misc/qcom-sm8250-geni-i2c-data.inc": "20255608189991821b4165e1697bd4da55404d1ca78b802b19bb7bf4a35c7f63",
+    "hw/misc/qcom-sm8250-geni-i2c.c": "c5a6ebce00be5849681024c4cec9502cbea8c59e6c5a322977518923612c7744",
+    "hw/misc/qcom-sm8250-pcie-empty-data.inc": "bb94ab4e7c234c907e7b78ddd9b31e112ac36a518efbe2b10fa1ca922df1e430",
+    "hw/misc/qcom-sm8250-pcie-empty.c": "0e3df96c7758bd42680ed209b11bae8bf01c641e8162bb602e2da5836a8fe0f0",
+    "hw/misc/qcom-spmi-pmic-arb.c": "da7b02beef4742f009b1c0886c4433c063011a162d3d5f488fce4cdbfe04b3c1",
+    "hw/misc/qcom-video-gdsc.c": "409ca13bb78a52265e0248732f9625d7ac48f160afffa0aed0d10892fa51146a",
+    "hw/pci-host/Kconfig": "6a2a162f6280ee192f9f2bc6d130e35878fb828e5ba9ba8fcc7ddcb5fad5a715",
+    "hw/pci-host/meson.build": "8804de1827722c2b7becaefe61586362281df4a0e74f0fd70603ede12ddd133a",
+    "hw/pci-host/qcom-sm8250-pcie-phy.inc": "aaecd36c3303b25d7b20f0274d4b5273d4cb840d1c2f85e3dac7f1497c55b116",
+    "hw/pci-host/qcom-sm8250-pcie.c": "07e5b24654f859805160c987dc18a87f49b6d412aa29989ac0c24aaf7d488457",
+    "hw/sd/Kconfig": "edd0f1c90426b65cb7cd083daa5b55ae5c558d71de1523b84cc0074af0bd05ba",
+    "hw/sd/meson.build": "1a904ae2c901e729de387be997861bff7c68dc4db474843b4dc735571364284f",
+    "hw/sd/qcom-sm8250-sdhci.c": "8784fa87ed98cc31ea78dec74f6951b0ff8bf57fe128d2dc1b08b328a279b284",
+    "hw/ufs/crypto.c": "baef20b5edfce8970e06396a241fa7dde0c49f0f81f1acf99a87e4c72897a6dc",
+    "hw/ufs/qcom-sm8250-ufs-migration.inc": "c8e7b75e7845851fb8ca97b494d5cfeb4e562d714e01e3faa541c6114fbdc92f",
+    "hw/ufs/qcom-sm8250-ufs.c": "2b33a76dfd8fbd42c6cae3636e7fd7bcee0e2fbf7675ec4281d104973a81ddcb",
+    "hw/usb/qcom-sm8250-usb.c": "aa2e9031719e821fc77a9d423875c3bc040f80e2fefcd054991010b64370ce66",
+    "include/hw/intc/arm_gicv3_common.h": "f01477e0099e320ccdacc4637df545c50a7b63a6c3c0b34e92ac3d68793c05d3",
+    "include/hw/misc/qcom-camera-gdsc.h": "d9237f7d683c2a62d190b87900d83c90d314490947a0f4f21bbbc51767c9e67b",
+    "include/hw/misc/qcom-gdsc.h": "76965dcf813bd2ab6fad1cf556b75c8a40e006cccbab8e76c9ca15ea62faa60d",
+    "include/hw/misc/qcom-sm8250-gcc.h": "4b68c077a080cab636cdba0822ebcc0c5e365a7c2555cfc1033db207aafd924a",
+    "include/hw/misc/qcom-sm8250-geni-i2c.h": "35379bf254015e969a711d536624e93f8eebde9118e0642e5636827b614a826a",
+    "include/hw/misc/qcom-sm8250-pcie-empty.h": "e78d2c6f480926bc83c375f01917844279b7e232c26ecadb825872a14e9215ab",
+    "include/hw/pci-host/qcom-sm8250-pcie.h": "cf3a97ea319a7706fc26636894e0ed1162c360f29ad762ab6fa8415504045cd0",
+    "include/hw/sd/qcom-sm8250-sdhci.h": "bbb027aa0266fd8f52eccf5f3cfe025383a8c48c30aa7b78e56fa8fec888356d",
+    "include/hw/usb/qcom-sm8250-usb.h": "5302f64c9e760c6bc9183443b1ba5154e7a77d90634cd6baa856b85b04671f76",
+    "target/arm/cpu.c": "6085e334291ba8ee33b1551141cae55ed1b6974d4cd8336203eb9eee1512e828",
+    "target/arm/cpu.h": "5ac35704072eb0d043a0880fe665e88fa254c8134092eb66585a59c42213f660",
+    "target/arm/tcg/psci.c": "6dca33718bec0c81f70e9113998441574073e895df2df8ca87c59c8b32859f9f"
+  },
+  "test_source_sha256": {
+    "tb371fc/tests/test_rpm_stats_offset_sm8250.py": "2528d799275dc99dcf5cf3ff51c91fb0bbe6a73fd8a2fbbe063e8591cc40a1d4",
+    "tb371fc/tests/test_ddr_stats_offset_sm8250.py": "cb86614006e54440e2064da65b325ab0f40024c85dfbacd225d9b9178e9ef2b9",
+    "tb371fc/tests/test_camera_gdsc.py": "95bf680a515c9aeaf20bf8311b1eae168f599de99d19eae7e1466b182712bd2d",
+    "tb371fc/tests/test_mdss_gdsc.py": "2ebb7d7a4f6b46654cd9be0ce6e2b8955412f8d2d0a7a415fba8fe1e700da037",
+    "tb371fc/tests/test_npu_gdsc.py": "451ce8f3c2e8ac4b3ad2b903c4442aac3e8bea0ebb16e43ada2a93d56302c657",
+    "tb371fc/tests/test_video_gdsc.py": "7f6aafe06ca2f95d545acedc6a57b673aad174f3380d23a0cecbaed3fc5b0292",
+    "tb371fc/scripts/ci_device_tests.py": "56377808c4c23e3845bb700f7019ee1302ae89d63fe72f9ce2fe5eb752af0b65",
+    "tb371fc/scripts/test_ci_device_tests.py": "0c291b64babd681010a0ef4137b692dc99e81c3128f06055055d221193d2772a"
+  },
+  "patches": {
+    "/work/qemu-ci-stats-1248/stats-fixture.patch": "d9600cb6aa024a91e63452393cf7f99004ad71ed4bb417d93197cccb04a9c97a",
+    "/work/qemu-ci-gdsc-1248/gdsc-fixtures.patch": "748988995e16f93a83f11807574b8c605caeef2d34831f95a6583911af551c58",
+    "/work/qemu-ci-metadata-1248/v2/ci-metadata-v2.patch": "a5feacf2d3af942adaef6205e3b4d34806ce531484c7329321ab9ba52fded6e7"
+  },
+  "actual_device_checks_on_coherent05": 132,
+  "actual_host_unit_tests": 54,
+  "offline_strict_reports_checked": 8,
+  "offline_replay_starts_guest": false,
+  "full_github_ci_on_new_commit": "pending",
+  "evidence_files": {
+    "README.md": {
+      "bytes": 3896,
+      "sha256": "9e02c831c62ff14ed78b928c3b536efdcc30840d3d4b0de9c8a672519f804a78"
+    },
+    "camera-result.json": {
+      "bytes": 69270,
+      "sha256": "31c69e848ea3e017d4c495baccd717ae3cf99cff893053c39e8c5984a45e877f"
+    },
+    "ci-metadata-result.json": {
+      "bytes": 2227,
+      "sha256": "392bcb740590faadb23927479f406b4a2f5d473f9386c81f37221ec8f23dcdc0"
+    },
+    "ddroffset-result.json": {
+      "bytes": 53526,
+      "sha256": "2277eb919d536a55e9a84af36c0c427ed69035244bdac4014e5f803d8e0f6bb5"
+    },
+    "eight-report-judge-result.json": {
+      "bytes": 17919,
+      "sha256": "c2624cbc86217aefa359338d272a35fed0897267bdb6fda18a7cff9e48775bc6"
+    },
+    "first-ci-failure-summary.json": {
+      "bytes": 18685,
+      "sha256": "6845222e2f291f6972150d223284a4d42c5eee7ea8c3ac4af966c9bf599e4a7a"
+    },
+    "gdsc-runtime.json": {
+      "bytes": 57043,
+      "sha256": "aeba33d4cfa6c5ff43e0039c33eaa86f439909d4446c5ec888495ec1782d2925"
+    },
+    "host-unit-result.json": {
+      "bytes": 414,
+      "sha256": "e8033c3ed1915e7dbdb503385ebbef4f141726a1c99f9ca1666918c3aaeb8e25"
+    },
+    "mdss-result.json": {
+      "bytes": 68994,
+      "sha256": "f49d3bc84a9a9185d4aba5c6a8af4460b0af3633f849610219fb23ce9b2d8c25"
+    },
+    "npu-result.json": {
+      "bytes": 82090,
+      "sha256": "d1845c80678cf10345920c9aca26f2febaf9e4029d0feb42ea8c28f953cc2492"
+    },
+    "plan-whitelist-result.json": {
+      "bytes": 2797,
+      "sha256": "a9238ece6e1537cb0a0d89aec343994975b6a819d2e6242eba78f8f690426101"
+    },
+    "rpmoffset-result.json": {
+      "bytes": 50828,
+      "sha256": "7e95d7366df30b057e9aaf37028da42a469e192cf72ca1199696059f77453dcd"
+    },
+    "stats-import-failure.json": {
+      "bytes": 24628,
+      "sha256": "612cf132665abd2a0f726f9fd7889ef72569e10de225c3592bd2073166a3fae3"
+    },
+    "stats-runtime.json": {
+      "bytes": 55838,
+      "sha256": "7a3db7002492e6020ef0e05a563c3515c8a8c8c26753e094886d811f417c42a7"
+    },
+    "video-result.json": {
+      "bytes": 108722,
+      "sha256": "46611605b3b2305d1f8afe8f1640f803de26c30ddf014e3f7f8a7949f7df02ef"
+    }
+  }
+}

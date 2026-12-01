@@ -10,7 +10,7 @@ import struct
 import subprocess
 from pathlib import Path
 from inventory_dtb import decode_reg, integer, parse_dtb, u32s
-from validate_machine import QMP, ValidationError
+from validate_machine import QMP, ValidationError, inspect_tb371fc_cpus
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -62,12 +62,16 @@ def main():
     p.add_argument("--kernel", required=True, type=Path)
     p.add_argument("--initrd", required=True, type=Path)
     p.add_argument("--reference-dtb", required=True, type=Path)
+    p.add_argument("--dtb", type=Path,
+                   help="Supply this DTB to QEMU and check memory metadata")
     p.add_argument("--work-dir", required=True, type=Path)
     p.add_argument("--loader-base", type=lambda x:int(x,0), default=0xa0000000)
     p.add_argument("--timeout", type=float, default=15)
     a = p.parse_args()
     for key in ("qemu", "kernel", "initrd", "reference_dtb", "work_dir"):
         setattr(a, key, getattr(a, key).resolve())
+    if a.dtb:
+        a.dtb = a.dtb.resolve()
     a.work_dir.mkdir(parents=True, exist_ok=True)
     result_path = a.work_dir / "result.json"
     assert not result_path.exists(), "Preserve existing evidence; choose a fresh work directory"
@@ -76,6 +80,8 @@ def main():
                "-accel", "tcg", "-S", "-display", "none", "-serial", "null",
                "-monitor", "none", "-qmp", f"unix:{socket},server=on,wait=off",
                "-kernel", str(a.kernel), "-initrd", str(a.initrd)]
+    if a.dtb:
+        command += ["-dtb", str(a.dtb)]
     result = {"schema_version": 1, "kind": "tb371fc-runtime-boot-layout",
               "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
               "command": command, "checks": [], "all_passed": False,
@@ -83,6 +89,8 @@ def main():
               "sha256": {"qemu": sha(a.qemu), "kernel": sha(a.kernel),
                          "initrd": sha(a.initrd), "private_reference_dtb": sha(a.reference_dtb),
                          "validator": sha(Path(__file__))}}
+    if a.dtb:
+        result["sha256"]["supplied_dtb"] = sha(a.dtb)
     qmp = None
     process = None
     def check(name, passed, observed):
@@ -96,7 +104,9 @@ def main():
             status = qmp.command("query-status")
             cpus = qmp.command("query-cpus-fast")
             check("paused-normal-tcg", not status["running"], status)
-            check("eight-cpus", len(cpus) == 8, len(cpus))
+            applications, auxiliary = inspect_tb371fc_cpus(qmp, cpus)
+            check("eight-application-cpus-and-private-gmu", True,
+                  {"applications": applications, "auxiliary": auxiliary})
             rawroms = qmp.command("human-monitor-command", {"command-line": "info roms"})
             (a.work_dir/"roms.txt").write_text(rawroms)
             entries = rom_entries(rawroms)
@@ -112,6 +122,47 @@ def main():
                                     "filename": str(guestdt)})
             raw = guestdt.read_bytes()
             guestnodes, guestres = reservations(raw)
+            cpu_nodes = []
+            for path, props in guestnodes.items():
+                if (props.get("device_type") == b"cpu\x00" or
+                        (path.startswith("/cpus/cpu@") and path.count("/") == 2)):
+                    reg = props.get("reg", b"")
+                    cpu_nodes.append({
+                        "path": path, "device_type": props.get("device_type") == b"cpu\x00",
+                        "mpidr": integer(u32s(reg)) if len(reg) in (4, 8) else None,
+                        "psci": props.get("enable-method") == b"psci\x00",
+                        "compatible": props.get("compatible", b"").rstrip(b"\x00").decode(),
+                    })
+            check("dt-has-only-eight-application-cpus",
+                  len(cpu_nodes) == 8 and
+                  {n["mpidr"] for n in cpu_nodes} == {i << 8 for i in range(8)} and
+                  all(n["device_type"] and n["psci"] and
+                      n["path"].startswith("/cpus/cpu@") and n["path"].count("/") == 2 and
+                      "cortex-m3" not in n["compatible"] for n in cpu_nodes), cpu_nodes)
+            if a.dtb:
+                supplied = parse_dtb(a.dtb.read_bytes())
+                memory_nodes = [
+                    name for name, props in supplied.items()
+                    if name.count("/") == 1 and
+                    (name == "/memory" or name.startswith("/memory@") or
+                     props.get("device_type") == b"memory\x00")
+                ]
+                changed = []
+                for memory_node in memory_nodes:
+                    for name, props in supplied.items():
+                        if (name != memory_node and
+                                not name.startswith(memory_node + "/")):
+                            continue
+                        if name not in guestnodes:
+                            changed.append({"node": name, "missing": True})
+                            continue
+                        for prop, value in props.items():
+                            if name == memory_node and prop == "reg":
+                                continue
+                            if guestnodes[name].get(prop) != value:
+                                changed.append({"node": name, "property": prop})
+                check("supplied-memory-metadata-preserved", not changed,
+                      {"memory_nodes": memory_nodes, "changed": changed})
             _, liveres = reservations(a.reference_dtb.read_bytes())
             result["sha256"]["memory_resident_dtb"] = sha(guestdt)
             head = a.kernel.read_bytes()[:64]

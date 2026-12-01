@@ -26,6 +26,8 @@
 #include "qemu/module.h"
 #include "qemu/error-report.h"
 #include "hw/core/cpu.h"
+#include "hw/core/irq.h"
+#include "hw/intc/arm_gicv3.h"
 #include "hw/intc/arm_gicv3_common.h"
 #include "hw/core/qdev-properties.h"
 #include "migration/vmstate.h"
@@ -87,7 +89,22 @@ static int gicv3_post_load(void *opaque, int version_id)
     GICv3State *s = (GICv3State *)opaque;
     ARMGICv3CommonClass *c = ARM_GICV3_COMMON_GET_CLASS(s);
 
+    if (s->wakeup_reference != s->wakeup_received) {
+        error_report("Incoming GIC WakeRequest profile mismatch");
+        return -EINVAL;
+    }
     gicv3_gicd_no_migration_shift_bug_post_load(s);
+
+    for (int i = 0; i < s->num_cpu; i++) {
+        GICv3CPUState *cs = &s->cpu[i];
+
+        if (!!cs->parent_wake_request != cs->wake_request_seen ||
+            (cs->wake_request_latched &&
+             !(cs->gicr_waker & GICR_WAKER_ProcessorSleep))) {
+            error_report("GICv3: inconsistent incoming WakeRequest state");
+            return -EINVAL;
+        }
+    }
 
     if (c->post_load) {
         c->post_load(s);
@@ -126,6 +143,9 @@ static int vmstate_gicv3_cpu_pre_load(void *opaque)
     * our reset value).
     */
     cs->icc_sre_el1 = 0x7;
+    cs->wake_request_latched = false;
+    cs->wake_request_seen = false;
+    qemu_set_irq(cs->parent_wake_request, 0);
     return 0;
 }
 
@@ -184,6 +204,37 @@ static const VMStateDescription vmstate_gicv3_cpu_nmi = {
     }
 };
 
+static bool gicv3_cpu_wake_request_needed(void *opaque)
+{
+    GICv3CPUState *cs = opaque;
+
+    return cs->parent_wake_request != NULL;
+}
+
+static int gicv3_cpu_wake_request_loaded(void *opaque, int version_id)
+{
+    GICv3CPUState *cs = opaque;
+
+    if (!cs->parent_wake_request || cs->wake_request_seen) {
+        error_report("GICv3: unexpected or duplicate incoming WakeRequest state");
+        return -EINVAL;
+    }
+    cs->wake_request_seen = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_gicv3_cpu_wake_request = {
+    .name = "arm_gicv3_cpu/wake-request",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = gicv3_cpu_wake_request_needed,
+    .post_load = gicv3_cpu_wake_request_loaded,
+    .fields = (const VMStateField[]) {
+        VMSTATE_BOOL(wake_request_latched, GICv3CPUState),
+        VMSTATE_END_OF_LIST()
+    }
+};
+
 static const VMStateDescription vmstate_gicv3_cpu = {
     .name = "arm_gicv3_cpu",
     .version_id = 1,
@@ -217,6 +268,7 @@ static const VMStateDescription vmstate_gicv3_cpu = {
         &vmstate_gicv3_cpu_sre_el1,
         &vmstate_gicv3_gicv4,
         &vmstate_gicv3_cpu_nmi,
+        &vmstate_gicv3_cpu_wake_request,
         NULL
     }
 };
@@ -224,6 +276,8 @@ static const VMStateDescription vmstate_gicv3_cpu = {
 static int gicv3_pre_load(void *opaque)
 {
     GICv3State *cs = opaque;
+
+    cs->wakeup_received = false;
 
    /*
     * The gicd_no_migration_shift_bug flag is used for migration compatibility
@@ -277,6 +331,35 @@ const VMStateDescription vmstate_gicv3_gicd_nmi = {
     }
 };
 
+static bool gicv3_wakeup_needed(void *opaque)
+{
+    return ((GICv3State *)opaque)->wakeup_reference;
+}
+
+static int gicv3_wakeup_loaded(void *opaque, int version_id)
+{
+    GICv3State *s = opaque;
+
+    if (!s->wakeup_reference || s->wakeup_received) {
+        error_report("Incoming GIC WakeRequest profile mismatch");
+        return -EINVAL;
+    }
+    s->wakeup_received = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_gicv3_wakeup = {
+    .name = "arm_gicv3/wakeup-reference",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = gicv3_wakeup_needed,
+    .post_load = gicv3_wakeup_loaded,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(wakeup_profile, GICv3State),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_gicv3 = {
     .name = "arm_gicv3",
     .version_id = 1,
@@ -307,6 +390,7 @@ static const VMStateDescription vmstate_gicv3 = {
         &vmstate_gicv3_gicd_no_migration_shift_bug,
         &vmstate_gicv3_gicd_nmi,
         &vmstate_gicv3_hvf,
+        &vmstate_gicv3_wakeup,
         NULL
     }
 };
@@ -346,6 +430,10 @@ void gicv3_init_irqs_and_mmio(GICv3State *s, qemu_irq_handler handler,
     for (i = 0; i < s->num_cpu; i++) {
         sysbus_init_irq(sbd, &s->cpu[i].parent_vnmi);
     }
+    for (i = 0; i < s->num_cpu; i++) {
+        qdev_init_gpio_out_named(DEVICE(s), &s->cpu[i].parent_wake_request,
+                                 "wake-request", 1);
+    }
 
     memory_region_init_io(&s->iomem_dist, OBJECT(s), ops, s,
                           "gicv3_dist", 0x10000);
@@ -373,6 +461,13 @@ static void arm_gicv3_common_realize(DeviceState *dev, Error **errp)
 {
     GICv3State *s = ARM_GICV3_COMMON(dev);
     int i, rdist_capacity, cpuidx;
+
+    if (s->wakeup_reference &&
+        !object_dynamic_cast(OBJECT(s), TYPE_ARM_GICV3)) {
+        error_setg(errp, "wakeup-reference requires the emulated GICv3");
+        return;
+    }
+    s->wakeup_profile = s->wakeup_reference ? 2 : 0;
 
     /*
      * This GIC device supports only revisions 3 and 4. The GICv1/v2
@@ -531,6 +626,8 @@ static void arm_gicv3_common_reset_hold(Object *obj, ResetType type)
         cs->gicr_nsacr = 0;
         memset(cs->gicr_ipriorityr, 0, sizeof(cs->gicr_ipriorityr));
 
+        cs->wake_request_latched = false;
+        qemu_set_irq(cs->parent_wake_request, 0);
         cs->hppi.prio = 0xff;
         cs->hppi.nmi = false;
         cs->hpplpi.prio = 0xff;
@@ -606,6 +703,7 @@ static const Property arm_gicv3_common_properties[] = {
     DEFINE_PROP_UINT32("num-irq", GICv3State, num_irq, 32),
     DEFINE_PROP_UINT32("revision", GICv3State, revision, 3),
     DEFINE_PROP_BOOL("has-lpi", GICv3State, lpi_enable, 0),
+    DEFINE_PROP_BOOL("wakeup-reference", GICv3State, wakeup_reference, false),
     DEFINE_PROP_BOOL("has-nmi", GICv3State, nmi_support, 0),
     DEFINE_PROP_BOOL("has-security-extensions", GICv3State, security_extn, 0),
     DEFINE_PROP_UINT32("maintenance-interrupt-id", GICv3State, maint_irq, 0),

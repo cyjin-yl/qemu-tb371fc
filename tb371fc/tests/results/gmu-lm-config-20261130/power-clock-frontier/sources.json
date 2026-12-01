@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "subject": "A650 GMU DWORD 0x1f8d0 next fault frontier",
+  "production_status_readback_added": false,
+  "vendor_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+  "sources": [
+    {
+      "path": "drivers/clk/qcom/debugcc-kona.c",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/clk/qcom/debugcc-kona.c",
+      "git_blob_sha": "b12a34d0a9dabd548375ba91ae7e668c832ca22f",
+      "symbols": [
+        "gpu_cc_debug_mux_parent_names",
+        "gpu_cc_debug_mux_sels"
+      ],
+      "first_line": 685,
+      "mapping": {
+        "gpu_cc_gx_gmu_clk": "0x0f",
+        "measure_only_gpu_cc_gx_gfx3d_clk": "0x0b",
+        "measure_only_gpu_cc_cx_gfx3d_clk": "0x1a",
+        "measure_only_gpu_cc_cx_gfx3d_slv_clk": "0x1b"
+      },
+      "conclusion": "The GX GMU and GX gfx3d clocks are distinct debug-mux sources. This does not itself identify the GX_HM_CLK_OFF signal."
+    },
+    {
+      "path": "drivers/clk/qcom/gpucc-kona.c",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/clk/qcom/gpucc-kona.c",
+      "git_blob_sha": "bd0c28ba2865c562d2e5ea6d7e6d6984e9fdaf22",
+      "branches": {
+        "gpu_cc_gx_gmu_clk": {
+          "register": "0x1064",
+          "parent": "gpu_cc_gmu_clk_src",
+          "first_line": 280
+        },
+        "gpu_cc_cx_gmu_clk": {
+          "register": "0x1098",
+          "parent": "gpu_cc_gmu_clk_src",
+          "first_line": 172
+        }
+      },
+      "rcg": {
+        "symbol": "gpu_cc_gmu_clk_src",
+        "register": "0x1120",
+        "first_line": 110
+      },
+      "conclusion": "The exported GX-GMU branch belongs to the GMU source. The exported clock table does not provide GX gfx3d control."
+    },
+    {
+      "path": "drivers/gpu/msm/adreno.h",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/gpu/msm/adreno.h",
+      "git_blob_sha": "58f805f3e5065d88cbcf0bd8bc8a779688a3b8d2",
+      "symbol": "adreno_has_sptprac_gdsc",
+      "first_line": 1806,
+      "returns_true_for": [
+        "a630",
+        "a615 family"
+      ],
+      "a650_result": false,
+      "conclusion": "Do not apply the legacy SPTPRAC power-control sequence to A650 merely from its shared A6xx register names."
+    },
+    {
+      "path": "drivers/gpu/msm/adreno_a6xx_gmu.c",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/gpu/msm/adreno_a6xx_gmu.c",
+      "git_blob_sha": "2682a11e538494aaf75f2c9252e8d5447823e186",
+      "symbols": [
+        "a6xx_gmu_sptprac_enable",
+        "a6xx_gmu_sptprac_disable",
+        "a6xx_gmu_gx_is_on"
+      ],
+      "gx_power_off_bit": 6,
+      "gx_clock_off_bit": 7,
+      "sptprac_enable_disable_guard": "adreno_has_sptprac_gdsc",
+      "caveat": "The pinned sptprac_is_on helper itself still reads the old SPTP bits; no A650 reset value can be deduced from that software check."
+    },
+    {
+      "path": "src/freedreno/registers/adreno/a6xx_gmu.xml",
+      "url": "https://github.com/chaotic-cx/mesa-mirror/blob/mesa-25.1.9/src/freedreno/registers/adreno/a6xx_gmu.xml",
+      "git_blob_sha": "3d2cc339b8f19c8d24b2c9144569b2364afc5ebc",
+      "field_bits": {
+        "SPTPRAC_GDSC_POWERING_OFF": 0,
+        "SPTPRAC_GDSC_POWERING_ON": 1,
+        "SPTPRAC_GDSC_POWER_OFF": 2,
+        "SPTPRAC_GDSC_POWER_ON": 3,
+        "SP_CLOCK_OFF": 4,
+        "GMU_UP_POWER_STATE": 5,
+        "GX_HM_GDSC_POWER_OFF": 6,
+        "GX_HM_CLK_OFF": 7
+      },
+      "caveat": "Shared register field names are not an A650 silicon reset-value observation."
+    }
+  ],
+  "firmware": {
+    "sha256": "df79fa8482fcc7587bb239b9c9e2b24bce4729893b990fe3f82b30da8175b01c",
+    "read_pc": "0x6b7a",
+    "address": "0x1807e340",
+    "mask": "0xc0",
+    "nonzero_result": 2,
+    "zero_result": 1,
+    "caller": "0x7828",
+    "caller_compare_pc": "0x7842",
+    "caller_required_result": 2,
+    "conclusion": "A zero fabricated status would take the assertion path; a fabricated off value would hide unresolved hardware state."
+  },
+  "provider_constraints": {
+    "gx_gdsc": "requires enabled reference and state-known before interpreting power-on; disabled reference is unknown",
+    "gx_clock": "no established provider mapping from modeled GPUCC GMU branch to GX_HM clock",
+    "sptprac_low_fields": "A650-specific meaning and initial values not established",
+    "gmu_power": "CM3 held_reset is not a documented substitute for GMU_UP_POWER_STATE"
+  },
+  "physical_probe": {
+    "path": "tb371fc/tests/results/adreno-a650-unorm8-20261130/gmu-passive-trace-feasibility.json",
+    "sha256": "fa034d2c687825352317d04fc68073bbadeeec53de56f350825e6af112f5024e",
+    "conclusion": "No KPROBES or FUNCTION_TRACER; nop only; existing trace events do not expose target register reads. No trace session or direct MMIO read was started."
+  }
+}

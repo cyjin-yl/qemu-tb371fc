@@ -1,0 +1,5 @@
+{"error": null, "exit_code": 0, "passed": true, "suite": "host"}
+{"error": null, "exit_code": 0, "passed": true, "suite": "reset"}
+{"error": null, "exit_code": 0, "passed": true, "suite": "pll"}
+{"error": null, "exit_code": 0, "passed": true, "suite": "glink"}
+{"passed": true, "result": "/work/c9di14a/result.json"}

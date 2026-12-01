@@ -1,0 +1,68 @@
+{
+  "schema": "a650-constant-loader-independent-review-v1",
+  "reviewed_at_utc": "2026-11-30T02:44:34.682Z",
+  "reviewer": "physical_oracle_1130",
+  "conclusion": "No confirmed new defect found in the reviewed constant-loader/callback paths.",
+  "method": "Read-only source review; no production edits, no additional dynamic tests, no new hardware execution.",
+  "physical_execution": false,
+  "reviewed_sources": [
+    {
+      "path": "/work/dbd0-vsfs-20261130/repo/hw/arm/qcom-adreno-a650.c",
+      "bytes": 54736,
+      "sha256": "6addca92770113e50848d2c951bb190c2994893d8f5296de62c0478fc40daab1"
+    },
+    {
+      "path": "/work/dbd0-vsfs-20261130/repo/include/hw/display/qcom-adreno-sp.h",
+      "bytes": 6536,
+      "sha256": "c58298b5b7e2f19e69a04d983f5a5bfb145aaeb27db5a43181decbe55f7c19c3"
+    },
+    {
+      "path": "/work/dbd0-vsfs-20261130/repo/hw/display/qcom-adreno-raster.c",
+      "bytes": 31303,
+      "sha256": "b5fa8908e20b3766406664515def46a1a91b69bede10faab8adde46f9b656732"
+    },
+    {
+      "path": "/work/qemu-native-adreno-cf805-001/migration/savevm.c",
+      "bytes": 111458,
+      "sha256": "98a9287762f05cdfd84f74377f85bf12da5086765cf26f9e054fa713e71a40a6"
+    }
+  ],
+  "checks": [
+    {
+      "area": "Bounds and stages",
+      "evidence": "adreno_load_state validates ST6_CONSTANTS, VS/FS state blocks 8/12, direct/indirect source, nonzero vec4 count, storage bounds, indirect alignment and address overflow before changing load metadata. The remaining counter bounds subsequent direct DATA writes."
+    },
+    {
+      "area": "Partial direct loads",
+      "evidence": "Each successful DATA write changes only the next DWORD and its validity byte. Both raster and compute dispatch reject any pending load. The WAIT_INPUT path includes both stages' pending counts in busy state; STATUS1/2 refuse to invent an established idle value while a load is pending."
+    },
+    {
+      "area": "Indirect DMA failure",
+      "evidence": "The loader reads one DWORD at a time through the GPU DMA address space with nonsecure/unprivileged attributes. Only successful reads advance next/remaining and set validity. A failing read leaves the loaded prefix intact and sets dma_faulted; subsequent DATA writes and shader dispatch reject that condition. The SQE callback error path raises the processor fault instead of completing a draw."
+    },
+    {
+      "area": "Constant callback and uninitialized holes",
+      "evidence": "shader_constants provides caller-owned values, per-DWORD validity and capacity for the requested stage; incomplete loads fail. Raster checks CONSTLEN against capacity and passes the validity bitmap into IR3. The callback contract explicitly forbids implicit zero constants for uninitialized holes."
+    },
+    {
+      "area": "Reset",
+      "evidence": "adreno_reset clears both stages' next/remaining and validity bitmap. It does not overwrite the stored values or claim a physical SRAM wipe. A subsequent shader therefore requires new explicit loads for any constants it reads."
+    },
+    {
+      "area": "Migration admission",
+      "evidence": "A valid load command sets sp_state_used before the first indirect DMA read. Thus even a zero-prefix DMA failure cannot evade the existing pre_save rejection of nonserialized native state. sp_state_used remains conservative across reset."
+    }
+  ],
+  "discarded_hypothesis": {
+    "hypothesis": "Saving a pristine snapshot, loading constants, then loading the old snapshot might retain unserialized constant metadata.",
+    "confirmed_defect": false,
+    "reason": "The normal QEMU load_snapshot path in the reviewed migration/savevm.c explicitly calls qemu_system_reset(SHUTDOWN_CAUSE_SNAPSHOT_LOAD) before qemu_loadvm_state. This invokes the device reset that invalidates constant metadata. The proposed ordinary snapshot reproduction is therefore invalid and was retracted.",
+    "followup": "No broader migration restriction is recommended on this hypothesis. Direct internal load APIs on a nonpristine target were not established as a reachable supported path in this review."
+  },
+  "limitations": [
+    "Static review is not a proof of all possible execution paths or real-silicon semantics.",
+    "The new joint VS/FS probe remains unrun on physical TB371FC; the existing available ADB transport is redroid, as recorded in readiness.json and the connection observations.",
+    "This report does not claim native VS/FS full-draw validation, current device register measurements, or support for unimplemented state blocks/instructions.",
+    "Dynamic root/sibling test results are separate evidence and are not counted as work performed by this review."
+  ]
+}

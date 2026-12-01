@@ -1,0 +1,583 @@
+{
+  "schema_version": 1,
+  "suite": "SM8250 GENI SPI GSP2 and wrapper common version actual runtime",
+  "started_utc": "2026-11-29T03:18:15.613590+00:00",
+  "vendor_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+  "candidate": {
+    "label": "full08",
+    "sha256": "e52e6c33e00ae983b9471e9e21d4d3735545c7cd1ef05e038acc1cf03ba1b315",
+    "source_tree": "47a622788598d921e49b1c0f15f592a9464392cc"
+  },
+  "test": {
+    "path": "tb371fc/tests/test_geni_spi_sm8250.py",
+    "sha256": "f3e23fca8263c0bee413f92f84b6fbff55f5a4733229f5726d8c765920b9fe46"
+  },
+  "source_sha256": {
+    "hw/ssi/qcom-sm8250-geni-spi.c": "93df486978e5cea531db85b057fea167af50144dc43371480b459747f8ab267c",
+    "include/hw/ssi/qcom-sm8250-geni-spi.h": "54b7635d082ea9b3db145b47419137c28426a872ae41b9d01fd33050d0dfa8e9"
+  },
+  "helper_sha256": {
+    "test_ufs_sm8250.py": "a1c6fb5d1320e5b5c1bd59803c59601fdab84f7096f9e7f09db3b41640110a0c",
+    "test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+    "test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8"
+  },
+  "raw_result_sha256": "09667f62ab1affcbe9aac8e3719eebf861cacad615a355dd4c64c24052714cf2",
+  "passed": true,
+  "checks_passed": 97,
+  "elapsed_seconds": 11.193903783976566,
+  "qemu_unchanged": true,
+  "test_unchanged": true,
+  "sources_unchanged": true,
+  "profile": {
+    "identity": "GSP2",
+    "wire_identity": "0x47535032",
+    "wrapper_reference_version": "0x20050000",
+    "wrapper_version_address": "0x008c0004",
+    "wrapper_window_bytes": 4,
+    "captured_physical_revision": false
+  },
+  "actual_migrations": [
+    {
+      "name": "clock-paused-fifo",
+      "source_status": "completed",
+      "receiver_status": "completed",
+      "stream_sha256": "db0231f85dcc39c6509155182a904effc788baae76fa253580effb7e1d7c55eb",
+      "stream_bytes": 2365518
+    },
+    {
+      "name": "active-smmu-dma",
+      "source_status": "completed",
+      "receiver_status": "completed",
+      "stream_sha256": "26e97870b7eb9242490c93d36a5ef048367835a4ee9e565474e7394c38c46889",
+      "stream_bytes": 2385993
+    }
+  ],
+  "malformed_incoming_states": 5,
+  "off_on_mismatch_directions": 2,
+  "old_profile_identity_rejections": 1,
+  "checks": [
+    {
+      "name": "default-off-no-spi-child",
+      "passed": true
+    },
+    {
+      "name": "off-profile-save",
+      "passed": true
+    },
+    {
+      "name": "default-off-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "wrapper-reference-version-decodes-two-five-zero",
+      "passed": true
+    },
+    {
+      "name": "wrapper-is-an-exact-four-byte-view",
+      "passed": true
+    },
+    {
+      "name": "wrapper-readable-with-serial-clock-stopped",
+      "passed": true
+    },
+    {
+      "name": "m-ahb-off-rejects-wrapper-read",
+      "passed": true
+    },
+    {
+      "name": "m-ahb-return-restores-wrapper-read",
+      "passed": true
+    },
+    {
+      "name": "s-ahb-off-rejects-wrapper-read",
+      "passed": true
+    },
+    {
+      "name": "s-ahb-return-restores-wrapper-read",
+      "passed": true
+    },
+    {
+      "name": "wrapper-readonly-and-short-accesses-rejected",
+      "passed": true
+    },
+    {
+      "name": "wrapper-neighbours-remain-unmapped",
+      "passed": true
+    },
+    {
+      "name": "wrapper-rejections-have-device-diagnostics",
+      "passed": true
+    },
+    {
+      "name": "actual-protocol-read-is-spi",
+      "passed": true
+    },
+    {
+      "name": "explicit-fifo-personality",
+      "passed": true
+    },
+    {
+      "name": "all-provider-clock-inputs-qualified",
+      "passed": true
+    },
+    {
+      "name": "initial-minus-two-rfr-is-field-masked",
+      "passed": true
+    },
+    {
+      "name": "source-packing-and-global-irq-mask",
+      "passed": true
+    },
+    {
+      "name": "version-two-five-sampling-config-readback",
+      "passed": true
+    },
+    {
+      "name": "source-sideband-and-pre-command-delay-readback",
+      "passed": true
+    },
+    {
+      "name": "pre-command-delay-does-not-complete-early",
+      "passed": true
+    },
+    {
+      "name": "pre-command-delay-finishes-after-clocked-data",
+      "passed": true
+    },
+    {
+      "name": "tx-command-waits-for-fifo-with-watermark",
+      "passed": true
+    },
+    {
+      "name": "global-mask-hides-retained-level",
+      "passed": true
+    },
+    {
+      "name": "fifo-write-does-not-complete-before-serial-time",
+      "passed": true
+    },
+    {
+      "name": "tx-clock-completion-with-empty-peer",
+      "passed": true
+    },
+    {
+      "name": "idle-has-no-watermark-storm",
+      "passed": true
+    },
+    {
+      "name": "partial-last-rx-fifo-status",
+      "passed": true,
+      "detail": "0xb0000002"
+    },
+    {
+      "name": "absent-peer-samples-zero-without-chip-id",
+      "passed": true
+    },
+    {
+      "name": "empty-fifo-read-sets-error",
+      "passed": true
+    },
+    {
+      "name": "internal-loopback-8-bit-known-data",
+      "passed": true
+    },
+    {
+      "name": "internal-loopback-8-bit-terminal-state",
+      "passed": true
+    },
+    {
+      "name": "internal-loopback-16-bit-known-data",
+      "passed": true
+    },
+    {
+      "name": "internal-loopback-16-bit-terminal-state",
+      "passed": true
+    },
+    {
+      "name": "internal-loopback-32-bit-known-data",
+      "passed": true
+    },
+    {
+      "name": "internal-loopback-32-bit-terminal-state",
+      "passed": true
+    },
+    {
+      "name": "fragmentation-retains-cs",
+      "passed": true
+    },
+    {
+      "name": "cs-deassert-command-completes",
+      "passed": true
+    },
+    {
+      "name": "cs-assert-command-completes",
+      "passed": true
+    },
+    {
+      "name": "force-default-returns-cs-idle",
+      "passed": true
+    },
+    {
+      "name": "command-overrun-preserves-running-command",
+      "passed": true
+    },
+    {
+      "name": "cancel-flushes-fifo-and-active-without-done",
+      "passed": true
+    },
+    {
+      "name": "abort-is-distinct-from-completion",
+      "passed": true
+    },
+    {
+      "name": "unknown-command-is-illegal-not-success",
+      "passed": true
+    },
+    {
+      "name": "unsupported-format-is-illegal-not-success",
+      "passed": true
+    },
+    {
+      "name": "fifo-overflow-retains-sixteen-words",
+      "passed": true
+    },
+    {
+      "name": "ro-reserved-gsi-width-and-unknown-writes-do-not-mutate",
+      "passed": true
+    },
+    {
+      "name": "strict-invalid-access-diagnostics",
+      "passed": true
+    },
+    {
+      "name": "se-clock-off-pauses-command-and-fifo",
+      "passed": true
+    },
+    {
+      "name": "vendor-init-and-fifo-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "clock-paused-fifo-migration-completed-paused",
+      "passed": true
+    },
+    {
+      "name": "clock-paused-fifo-qtest-clock-restored",
+      "passed": true
+    },
+    {
+      "name": "clock-paused-state-restored",
+      "passed": true
+    },
+    {
+      "name": "wrapper-restored-while-fifo-serial-clock-paused",
+      "passed": true
+    },
+    {
+      "name": "restored-clock-finishes-pending-word",
+      "passed": true
+    },
+    {
+      "name": "connected-stopped-source-does-not-complete",
+      "passed": true
+    },
+    {
+      "name": "source-return-resumes-transfer",
+      "passed": true
+    },
+    {
+      "name": "s-ahb-gate-denies-write-without-mutation",
+      "passed": true
+    },
+    {
+      "name": "dma-awaits-both-required-descriptors",
+      "passed": true
+    },
+    {
+      "name": "dma-not-done-before-first-clocked-word",
+      "passed": true
+    },
+    {
+      "name": "clock-paused-fifo-receiver-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "active-smmu-dma-migration-completed-paused",
+      "passed": true
+    },
+    {
+      "name": "active-smmu-dma-qtest-clock-restored",
+      "passed": true
+    },
+    {
+      "name": "translated-loopback-dma-restores-exact-data",
+      "passed": true
+    },
+    {
+      "name": "dma-real-terminal-status-and-residue",
+      "passed": true
+    },
+    {
+      "name": "dma-completion-raises-irq",
+      "passed": true
+    },
+    {
+      "name": "dma-w1c-lowers-irq",
+      "passed": true
+    },
+    {
+      "name": "absent-peer-real-rx-dma-is-zero",
+      "passed": true
+    },
+    {
+      "name": "smmu-fault-is-bus-error-without-success",
+      "passed": true
+    },
+    {
+      "name": "overflowing-dma-span-fails-before-access",
+      "passed": true
+    },
+    {
+      "name": "dma-length-mismatch-is-not-completion",
+      "passed": true
+    },
+    {
+      "name": "dma-fsm-reset-only-reports-reset-done",
+      "passed": true
+    },
+    {
+      "name": "reset-stalled-command-can-be-cancelled",
+      "passed": true
+    },
+    {
+      "name": "legacy-console-configured-before-shared-reset",
+      "passed": true
+    },
+    {
+      "name": "held-wrapper-reset-rejects-common-version-read",
+      "passed": true
+    },
+    {
+      "name": "released-wrapper-reset-restores-immutable-version",
+      "passed": true
+    },
+    {
+      "name": "shared-wrapper-reset-clears-fifo-engine-and-configuration",
+      "passed": true
+    },
+    {
+      "name": "shared-reset-retains-existing-console-destination",
+      "passed": true
+    },
+    {
+      "name": "idle-state-save",
+      "passed": true
+    },
+    {
+      "name": "active-smmu-dma-receiver-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "on-to-off-rejects-before-resume",
+      "passed": true
+    },
+    {
+      "name": "on-to-off-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "off-to-on-rejects-before-resume",
+      "passed": true
+    },
+    {
+      "name": "off-to-on-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "unused-active-direction-rejects-before-resume",
+      "passed": true
+    },
+    {
+      "name": "unused-active-direction-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "known-wire-profile-prefix",
+      "passed": true
+    },
+    {
+      "name": "pre-wrapper-profile-rejects-before-resume",
+      "passed": true
+    },
+    {
+      "name": "pre-wrapper-profile-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "fifo-count-outside-capacity-rejects-before-resume",
+      "passed": true
+    },
+    {
+      "name": "fifo-count-outside-capacity-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "reserved-cpol-state-rejects-before-resume",
+      "passed": true
+    },
+    {
+      "name": "reserved-cpol-state-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "armed-dma-without-command-rejects-before-resume",
+      "passed": true
+    },
+    {
+      "name": "armed-dma-without-command-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "rx-last-without-data-rejects-before-resume",
+      "passed": true
+    },
+    {
+      "name": "rx-last-without-data-expected-exit",
+      "passed": true,
+      "detail": 1
+    }
+  ],
+  "process_exits": [
+    {
+      "name": "default-off",
+      "exit_code": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "vendor-init-and-fifo",
+      "exit_code": 0,
+      "stderr_sha256": "b960ee9dc0af20f2a0420bffdd1913f5f040a4d6e158b59f49071dc04cf06082"
+    },
+    {
+      "name": "clock-paused-fifo-receiver",
+      "exit_code": 0,
+      "stderr_sha256": "d872d180a60b6eaf69e942d7ca136e2c58607f02e69f75a2e133e8743cf79fbd"
+    },
+    {
+      "name": "active-smmu-dma-receiver",
+      "exit_code": 0,
+      "stderr_sha256": "33c13606f0068bd4c4de4c31bd8bbd327545e7d486dcefcf1048bed09f292b3f"
+    },
+    {
+      "name": "on-to-off",
+      "exit_code": 1,
+      "stderr_sha256": "bfc55f85fbacd31adb099eeeaa23da264b50e6ec201eb6d574e5e13181a88502"
+    },
+    {
+      "name": "off-to-on",
+      "exit_code": 1,
+      "stderr_sha256": "fe057cc718e60cbab017ccf3c0031f93f6897b13cc4a3def10138dd41c02501d"
+    },
+    {
+      "name": "unused-active-direction",
+      "exit_code": 1,
+      "stderr_sha256": "1be8231d83ef49e3bb9af5c632a69ccb5ddd20a848ab712bf9fd0930bffec988"
+    },
+    {
+      "name": "pre-wrapper-profile",
+      "exit_code": 1,
+      "stderr_sha256": "cf95a04678323dce6abc12b7e2a576b33eb94e37275c26f3a4b3e7914388d13c"
+    },
+    {
+      "name": "fifo-count-outside-capacity",
+      "exit_code": 1,
+      "stderr_sha256": "1be8231d83ef49e3bb9af5c632a69ccb5ddd20a848ab712bf9fd0930bffec988"
+    },
+    {
+      "name": "reserved-cpol-state",
+      "exit_code": 1,
+      "stderr_sha256": "1be8231d83ef49e3bb9af5c632a69ccb5ddd20a848ab712bf9fd0930bffec988"
+    },
+    {
+      "name": "armed-dma-without-command",
+      "exit_code": 1,
+      "stderr_sha256": "1be8231d83ef49e3bb9af5c632a69ccb5ddd20a848ab712bf9fd0930bffec988"
+    },
+    {
+      "name": "rx-last-without-data",
+      "exit_code": 1,
+      "stderr_sha256": "1be8231d83ef49e3bb9af5c632a69ccb5ddd20a848ab712bf9fd0930bffec988"
+    }
+  ],
+  "native_observation": {
+    "same_candidate": true,
+    "kernel_log_sha256": "57456698334fbc76c4db43d4431516bac18dc4ddccefd2c6c4ac74cfd201d303",
+    "receipt_sha256": "3c1baf0381e626db2d8f5a010795064760068de3362d1af72e9ee1ebab011487",
+    "markers": {
+      "fifo-discovery": {
+        "line": 2591,
+        "guest_seconds": 10.44639
+      },
+      "chip-not-identified": {
+        "line": 2625,
+        "guest_seconds": 10.875757
+      },
+      "probe-einval": {
+        "line": 2626,
+        "guest_seconds": 10.890214
+      },
+      "driver-registration-returned": {
+        "line": 2627,
+        "guest_seconds": 10.890933
+      },
+      "rpmh-bus-not-responding": {
+        "line": 2825,
+        "guest_seconds": 21.232462
+      },
+      "later-msm-bus-init": {
+        "line": 2857,
+        "guest_seconds": 21.239598
+      },
+      "init-panic": {
+        "line": 2864,
+        "guest_seconds": 21.242945
+      }
+    },
+    "identification_register_groups": 3,
+    "identification_read_results": 15,
+    "each_six_byte_result_zero": true,
+    "probe_errno": -22,
+    "driver_init_finished_means_registration_only": true,
+    "fixed_source_audit": {
+      "source_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+      "driver_blob": "dc4217bac854ebe20695d9f136b46ca7d7296dfe",
+      "id_table_blob": "b2f48face5e6f49b5b581530c903c3a545a76e3a",
+      "id_entries": 36,
+      "all_zero_matching_entries": 0,
+      "all_entries_require_nonzero_masked_byte": true
+    },
+    "source_correlation_only_not_binary_equivalence": true,
+    "touchscreen_identified": false,
+    "android_userspace_reached": false,
+    "later_frontier": "RPMh BUS accelerator completion timeout; rpmh_rsc_debug and rpmh_write_batch in msm_bus_device_late_init, then init panic."
+  },
+  "private_inputs_used_by_fixture": false,
+  "attached_spi_peers": 0,
+  "limitations": [
+    "Reference 2.5.0 encoding is source-defined, not a physical silicon dump.",
+    "No touchscreen identity, firmware, touch events or physical sampling calibration.",
+    "FIFO formats remain canonical MSB 8/16/32; no GSI model.",
+    "Native failure is now later in the RPMh BUS initialization chain; no Android userspace claim."
+  ]
+}

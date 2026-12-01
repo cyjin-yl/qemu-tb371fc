@@ -49,9 +49,9 @@ GCC, RAM = 0x100000, 0x80010000
 VIDEO_AHB, CAMERA_AHB, DISP_AHB = GCC + 0xb004, GCC + 0xb008, GCC + 0xb00c
 NPU_CFG_AHB = GCC + 0x4d004
 RPMH, RPMH_BASE = "/machine/rpmh", 0x18200000
-COLLAPSE, HW_MODE, RETAIN, WAIT, POWER = 1, 2, 1 << 11, 15 << 12, 1 << 31
-WRITE_MASK, IDENTITY, VMSTATE_BYTES = 0xf803, 0x56444731, 142
-RETENTION_MASK, EXPECTED_CHECKS = 0x6001, 22
+COLLAPSE, HW_MODE, RETAIN, WAIT, POWER = 1, 2, 1 << 11, 0xfff << 12, 1 << 31
+WRITE_MASK, IDENTITY, VMSTATE_BYTES = 0xfff803, 0x56444731, 142
+RETENTION_MASK, EXPECTED_CHECKS = 0x7001, 22
 DEFAULT_MACHINE = (
     "tb371fc,gcc-boot-configured=off,ufs-enabled=off,"
     "rpmh-profile=off,rpmh-boot-configured=off"
@@ -304,7 +304,8 @@ def literal_four_domain_probe_is_readable_when_collapsed(r):
         assert r.read_domain(i) == COLLAPSE
         r.write_domain(i, r.read_domain(i) & ~(HW_MODE | 4))
         r.write_domain(i, control)
-        r.write_domain(i, r.read_domain(i) & ~(HW_MODE | 4))
+        r.write_domain(i, (r.read_domain(i) & ~0x00fff006) | 0x00282000)
+        controls[i] = RETAIN | COLLAPSE | 0x00282000
     check_state(r, oracle(controls))
     requested = [control & ~COLLAPSE for control in controls]
     write_controls(r, requested)
@@ -365,7 +366,7 @@ def reserved_bits_reject_atomically_without_changing_siblings(r):
     before = r.pure_snapshot()
     siblings = (r.camera_snapshot(), r.mdss_snapshot(), r.npu_snapshot())
     for domain, control in enumerate(controls):
-        for bit in (2, 3, 10, 16, 30):
+        for bit in (2, 3, 10, 24, 30):
             r.reject(domain, "unsupported-bits", write=True, value=control | (1 << bit))
             assert r.pure_snapshot() == before
             assert (r.camera_snapshot(), r.mdss_snapshot(), r.npu_snapshot()) == siblings
@@ -465,7 +466,7 @@ def access_shapes_and_unowned_videocc_holes_are_exact(r):
 
 def four_domain_controls_and_hardware_inputs_are_isolated(r):
     r.parent(True, True)
-    controls = [0x1800, 0x2801, 0x3803, 0x4802]
+    controls = [0x281800, 0x282801, 0x283803, 0x284802]
     known, requests = [True, False, True, False], [False, True, True, True]
     hardware_inputs(r, known, requests)
     write_controls(r, controls)
@@ -593,34 +594,39 @@ def video_ahb_retention_keeps_unknown_clock_and_neighbor_masks(r):
     before = r.pure_snapshot()
     for low in (0, 1):
         r.raw_write(VIDEO_AHB, low)
-        for bit in (1 << 13, 1 << 14):
+        for bit in (1 << 12, 1 << 13, 1 << 14):
             value = r.raw_read(VIDEO_AHB) | bit
             r.raw_write(VIDEO_AHB, value)
             assert r.raw_read(VIDEO_AHB) == value
-        for bit in (1 << 13, 1 << 14):
+        for bit in (1 << 12, 1 << 13, 1 << 14):
             value = r.raw_read(VIDEO_AHB) & ~bit
             r.raw_write(VIDEO_AHB, value)
             assert r.raw_read(VIDEO_AHB) == value
         assert r.raw_read(VIDEO_AHB) == low
-    for value in (0, 1, 0x2000, 0x2001, 0x4000, 0x4001, 0x6000, 0x6001):
+    for value in (0, 1, 0x1000, 0x1001, 0x2000, 0x2001, 0x3000, 0x3001,
+                  0x4000, 0x4001, 0x5000, 0x5001, 0x6000, 0x6001, 0x7000, 0x7001):
         r.raw_write(VIDEO_AHB, value)
         r.step(5000)
         assert r.raw_read(VIDEO_AHB) == value
         assert r.video_period() == r.video_period(True) == 0
         assert r.pure_snapshot() == before
-    for address, bad in ((VIDEO_AHB, 0x6003), (VIDEO_AHB, 0x7001),
-                         (VIDEO_AHB, 0x8001), (CAMERA_AHB, 0x6003),
-                         (DISP_AHB, 0x6003), (NPU_CFG_AHB, 0x7003)):
+    # All are CBCRs with bits 12..14; only the NPU neighbor has HWCG bit 1.
+    r.raw_write(CAMERA_AHB, 0x7001)
+    r.raw_write(DISP_AHB, 0x7001)
+    r.raw_write(NPU_CFG_AHB, 0x7003)
+    assert r.raw_read(CAMERA_AHB) == r.raw_read(DISP_AHB) == 0x7001
+    assert r.raw_read(NPU_CFG_AHB) == POWER | 0x7003
+    # Retain negative coverage for HWCG on non-HWCG branches and bits 11/15.
+    for address, bad in ((VIDEO_AHB, 0x7003), (VIDEO_AHB, 0x7801),
+                         (VIDEO_AHB, 0xf001), (CAMERA_AHB, 0x7003),
+                         (DISP_AHB, 0x7003), (NPU_CFG_AHB, 0x7803)):
         text = f"qcom-sm8250-gcc: unsupported write 0x{bad:08x} at 0x{address-GCC:x}"
         previous, old = r.diagnostic_count(text), r.raw_read(address)
         r.raw_write(address, bad)
         assert r.diagnostic_count(text) == previous + 1
         assert r.raw_read(address) == old
-    r.raw_write(CAMERA_AHB, 0x6001)
-    r.raw_write(DISP_AHB, 0x6001)
-    r.raw_write(NPU_CFG_AHB, 0x6003)
-    assert r.raw_read(CAMERA_AHB) == r.raw_read(DISP_AHB) == 0x6001
-    assert r.raw_read(NPU_CFG_AHB) == POWER | 0x6003
+    assert r.raw_read(CAMERA_AHB) == r.raw_read(DISP_AHB) == 0x7001
+    assert r.raw_read(NPU_CFG_AHB) == POWER | 0x7003
     assert r.raw_read(VIDEO_AHB) == RETENTION_MASK
     return {"vendor_binding_id": 205, "qemu_descriptor_id": 196,
             "external_parent_index": 79, "video_cbcr_status_fabricated": False,
@@ -729,7 +735,7 @@ def inspect_stream(path, snapshot, scenario, gcc_value):
         section.update(all_bytes_match_literal_source_scenario=True,
                        payload_sha256=hashlib.sha256(actual).hexdigest())
         sections["rpmh"] = section
-    section = unique_section(raw, "qcom-sm8250-gcc", 3, GCC_VMSTATE_BYTES)
+    section = unique_section(raw, "qcom-sm8250-gcc", 4, GCC_VMSTATE_BYTES)
     regs = {hex(offset): struct.unpack_from(">I", raw, section["payload_offset"] + offset)[0]
             for offset in (0xb004, 0xb008, 0xb00c, 0x4d004)}
     assert regs == {"0xb004": gcc_value, "0xb008": 0, "0xb00c": 0, "0x4d004": 0}, regs
@@ -822,7 +828,7 @@ def migration_checks(args, out, report):
     try:
         state = new("state-source", rpmh=True)
         state.run_one("mmcx.lvl", 1)
-        controls = [0x1800, 0x2801, 0x3803, 0x4802]
+        controls = [0x281800, 0x282801, 0x283803, 0x284802]
         known, requests = [True, False, True, False], [False, True, True, True]
         hardware_inputs(state, known, requests)
         write_controls(state, controls)
@@ -982,7 +988,7 @@ def migration_checks(args, out, report):
         for name, relative, width, old, xor, diagnostic in (
                 ("mvs0_address", 94, 8, ADDRESSES[2], 4,
                  f"{ADDRESSES[2]:x} != {ADDRESSES[2] ^ 4:x}"),
-                ("mvs0c_undeclared_hw_control", 58, 4, 0x1800, HW_MODE,
+                ("mvs0c_undeclared_hw_control", 58, 4, 0x281800, HW_MODE,
                  TYPE + ": invalid migrated video domain 0")):
             absolute = section["payload_offset"] + relative
             assert int.from_bytes(original[absolute:absolute + width], "big") == old
@@ -1037,7 +1043,7 @@ def main():
         "camera_vmstate_payload_bytes": 194, "mdss_vmstate_version": 1,
         "mdss_vmstate_payload_bytes": 64, "npu_vmstate_version": 1,
         "npu_vmstate_payload_bytes": 64, "modeled_timer_count": 0,
-        "modeled_clock_count": 0, "gcc_vmstate_version": 3,
+        "modeled_clock_count": 0, "gcc_vmstate_version": 4,
         "gcc_video_ahb_clock_id": 196, "gcc_video_ahb_write_mask": RETENTION_MASK,
         "gcc_video_ahb_external_parent_index": 79, "gcc_video_ahb_status_mask": 0,
         "actual_dt_sha256": DT_SHA256, "fixed_gdsc_driver_sha256": DRIVER_SHA256,

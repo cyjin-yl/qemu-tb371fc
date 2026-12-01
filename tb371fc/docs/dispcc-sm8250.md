@@ -8,7 +8,8 @@ an explicit diagnostic option:
 -global qcom-sm8250-dispcc.enabled-reference=on
 ```
 
-The QOM object is `/machine/dispcc`. The 130 supported words occupy 520 bytes
+The QOM object is `/machine/dispcc`. Without the optional
+[Lucid STATUS capability](dispcc-lucid-status.md), the 130 supported words occupy 520 bytes
 in 39 exact contiguous windows within the actual 128-KiB resource. A transparent
 container exports these leaves without handlers, storage or default responses
 in intervening holes. MDSS GDSCR `0x0af03000` remains owned by the existing

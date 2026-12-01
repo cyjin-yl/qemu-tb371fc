@@ -1,0 +1,34 @@
+{
+  "geni-empty-result.json.gz": {
+    "bytes": 317186,
+    "sha256": "c559d35b63bf180842865bd459aef39eb2be0506dfe80cf3b6ae4574160d964a",
+    "original_json_sha256": "84c509425bbca09ea430367e3b792f832ce2c754f00786b33f28fc699a746073"
+  },
+  "mm8013-result.json": {
+    "bytes": 15036,
+    "sha256": "3254c0c58ebc1a682737678adb7bd1cdc0889144730269166676dda9879a9cb1",
+    "original_json_sha256": "3254c0c58ebc1a682737678adb7bd1cdc0889144730269166676dda9879a9cb1"
+  },
+  "dio4480-result.json": {
+    "bytes": 10377,
+    "sha256": "2d7d1791b302214de79eab43f0e6a0c56d867fe507527fa5d7b730f59840ae1e",
+    "original_json_sha256": "2d7d1791b302214de79eab43f0e6a0c56d867fe507527fa5d7b730f59840ae1e"
+  },
+  "adreno-driver-vsfs-result.json": {
+    "bytes": 51951,
+    "sha256": "56a5c199819c1ca87d9f1f245ff3913f2f58ab5a7a72b8db03a03077f5e38c53",
+    "original_json_sha256": "56a5c199819c1ca87d9f1f245ff3913f2f58ab5a7a72b8db03a03077f5e38c53"
+  },
+  "README.md": {
+    "bytes": 2489,
+    "sha256": "79d6aa69de18d050bb36582ee8fc0969fe022a7c032d65adb22749863ca7a6c3"
+  },
+  "qualification.json": {
+    "bytes": 13747,
+    "sha256": "194e8ced839768ea0fd2014c5efa6a94de68081b5db65f2286e44014a041ac6c"
+  },
+  "ci-dwc3-debug.json": {
+    "bytes": 8512,
+    "sha256": "87fc6d1ca260972b612c701f2a6a92b2ac81b5148862a16772d1f40a2761d926"
+  }
+}

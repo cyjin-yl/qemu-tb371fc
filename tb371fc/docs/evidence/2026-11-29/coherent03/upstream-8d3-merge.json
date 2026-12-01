@@ -1,0 +1,19 @@
+{
+  "owner": "/root/qemu_devices",
+  "time": 1795926496.5407612,
+  "passed": true,
+  "commit": "f928836f154320caa71650e9bf0eed6fb279cb28",
+  "parents": [
+    "9d02157310cc7d39db30f5d72c4573a84599e0ba",
+    "8d3db2a3845344155e9a576267a154469be1a90e"
+  ],
+  "compiled_upstream_sources_byte_identical_to_premerge": true,
+  "restored_only_already_included_sources": [
+    "hw/misc/qcom-spmi-pmic-arb.c"
+  ],
+  "source_inclusion_receipt_sha256": "2ed773688322b2ca533a5524bf6e0c3722a22aab0d66b9b1dfb125143b913f3f",
+  "ci_unit_returncode": 0,
+  "ci_unit_tail": "......................................................\n----------------------------------------------------------------------\nRan 54 tests in 2.616s\n\nOK\n",
+  "workflow_qup_entry": "Existing integrated gate keeps the upstream QUP suite without a duplicate launch",
+  "stdout": "[feat/userspace-integrated-1248 f928836] Merge upstream PMIC, GDSC and QUP fixes already included in the validated board\n"
+}

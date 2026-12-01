@@ -1,0 +1,179 @@
+{
+  "schema": "tb371fc-native08-preparation-comparison-v1",
+  "draft_only": true,
+  "guest_started": false,
+  "remote_stage_performed": false,
+  "production_pin_status": "frozen-and-reviewed",
+  "production_source_expected": "5aed42114869f2fc63906529ad12ba9572e37ba2",
+  "reference_QEMU_is_not_B15": true,
+  "reference_raw_sha256": "4648a1c4aa48a865af10e389163cf6c48908e6f337f722c6fecd493cc7cd6deb",
+  "reference_docker_argv_sha256": "2fcf7c0cb6ff478d5700e91da1146f417a61a71ba78fd664c27db8f8c57c0a74",
+  "native07_guest_hardware_delta": [
+    {
+      "index": 2,
+      "native07": "tb371fc,kernel-load-base=0xa0000000,rpmh-profile=reference,rpmh-boot-configured=on,aop-profile=reference-qdss-vote,smem-profile=reference-empty,hyp-timer-ppi=10,spmi-profile=reference,geni-i2c-enabled=on,geni-i2c-native-se4=on,prng-virtual=on,stm-legacy-devarch-reference=on,psci-cpuidle-reference=on,usb-reference=on,sde-rsc-init-reference=off",
+      "reference_native03": "tb371fc,kernel-load-base=0xa0000000,rpmh-profile=reference,rpmh-boot-configured=on,aop-profile=reference-qdss-vote,smem-profile=reference-empty,hyp-timer-ppi=10,spmi-profile=reference,geni-i2c-enabled=on,geni-i2c-native-se4=on,prng-virtual=on,stm-legacy-devarch-reference=on,psci-cpuidle-reference=on,usb-reference=on,sde-rsc-init-reference=off,ktz8866-reference=on"
+    }
+  ],
+  "media_changes": {
+    "kernel": {
+      "native07_sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965",
+      "native08_sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859",
+      "changed": true
+    },
+    "initrd": {
+      "native07_sha256": "ddca5ac944634cebbdfb26e740893d8c6f52b5b2f332e5dd935b2f5576067ab5",
+      "native08_sha256": "ab1aa6e7747531cd4fdb12c37eb18b64d91fdeb7c72f48440ccb2f364d9e42ff",
+      "changed": true
+    },
+    "dtb": {
+      "native07_sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+      "native08_sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+      "changed": false
+    },
+    "rootfs": {
+      "native07_sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21",
+      "native08_sha256": "367d2feee318e908dd45d7a6465fd66e12c4a905618ff4eee0194b38b3c83b11",
+      "changed": true
+    }
+  },
+  "raw_reference_ns_used_exactly": true,
+  "public_summary_precision_differences": [
+    {
+      "role": "kernel",
+      "key": "mtime_ns",
+      "raw_exact_integer": 1796007103784815349,
+      "public_summary_integer": 1796007103784815400
+    },
+    {
+      "role": "kernel",
+      "key": "ctime_ns",
+      "raw_exact_integer": 1796007103784815349,
+      "public_summary_integer": 1796007103784815400
+    },
+    {
+      "role": "initrd",
+      "key": "mtime_ns",
+      "raw_exact_integer": 1796008303691637776,
+      "public_summary_integer": 1796008303691637800
+    },
+    {
+      "role": "initrd",
+      "key": "ctime_ns",
+      "raw_exact_integer": 1796008303691637776,
+      "public_summary_integer": 1796008303691637800
+    },
+    {
+      "role": "dtb",
+      "key": "mtime_ns",
+      "raw_exact_integer": 1795930675277548563,
+      "public_summary_integer": 1795930675277548500
+    },
+    {
+      "role": "dtb",
+      "key": "ctime_ns",
+      "raw_exact_integer": 1795930675277548563,
+      "public_summary_integer": 1795930675277548500
+    },
+    {
+      "role": "rootfs",
+      "key": "mtime_ns",
+      "raw_exact_integer": 1796008322540690102,
+      "public_summary_integer": 1796008322540690200
+    },
+    {
+      "role": "rootfs",
+      "key": "ctime_ns",
+      "raw_exact_integer": 1796008322540690102,
+      "public_summary_integer": 1796008322540690200
+    }
+  ],
+  "resource_comparison": {
+    "guest": "8 GiB / 8 APs in both",
+    "container": "2 CPU quota / 10 GiB / no swap / 128 pids / no network in both",
+    "tmpfs": "512 MiB rw,nosuid,nodev at /tmp in both",
+    "runtime_image_identical": true
+  },
+  "environment_alignment": {
+    "reference_explicit_environment": {
+      "TMPDIR": "/tmp/qemu-native-91bf03"
+    },
+    "native08_explicit_environment": {
+      "TMPDIR": "/tmp/qemu-native-9811-08"
+    },
+    "native07_extra_environment_removed": [
+      "PYTHONDONTWRITEBYTECODE=1",
+      "PYTHONNOUSERSITE=1",
+      "PYTHONOPTIMIZE=0",
+      "LC_ALL=C",
+      "LD_LIBRARY_PATH=/opt/qemu-libs"
+    ],
+    "pixman_same_bytes_sha256": "806ef6cd6ff8dace4332b8d611afe2f1c5ec0c1b743ea7ed0ebd48ed307618cd",
+    "native08_pixman_mount": "single file read-only at /usr/lib/x86_64-linux-gnu/libpixman-1.so.0",
+    "original_work_volume_readonly_restored": true,
+    "native07_init_wrapper_removed": true,
+    "native07_auto_rm_removed": true,
+    "native08_container_cleanup": "normal docker rm only after token/owner equality and stopped state; no force flag; any fallback stop is recorded as failure",
+    "mandatory_priority_delta": "native08 explicitly requires actual nice10 and best-effort IO7; original native03 did not capture an equivalent priority observation",
+    "path_and_observer_changes": "private container/output/QMP namespaces and B15 executable; native07 canonical 48 QOM reads and original EL0/EL1 guard retained, no original-native03 GPIO HMP query"
+  },
+  "old_libdir_inventory": {
+    "directory": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-android07/lib",
+    "recursive": false,
+    "entries": [
+      {
+        "name": "libpixman-1.so.0",
+        "regular_file": true,
+        "symlink": false
+      }
+    ],
+    "symlink_targets_followed": false,
+    "extra_dynamic_libraries_found": false,
+    "causal_claim": "No root-cause conclusion follows from the library-path difference."
+  },
+  "source_checks": {
+    "python_ast_parsed": 3,
+    "original_QMP_guard_AST_equal": true,
+    "original_AP_EL_guard_AST_equal": true,
+    "readonly_QOM_scope_equal": true,
+    "serial_acceptance_AST_equal": true,
+    "pending_production_rejected": "B15 freeze is still pending; do not launch",
+    "actual_frozen_production_contract_accepted": true
+  },
+  "input_payloads_read_during_preparation": false,
+  "new_runtime_diagnostic_reads": false,
+  "actual_B15_build": {
+    "source_commit": "5aed42114869f2fc63906529ad12ba9572e37ba2",
+    "source_tree": "c78eefc42b027bf80697524f07f309de89df3388",
+    "binary": {
+      "path": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build15",
+      "size": 70560592,
+      "sha256": "e9193a31b5722ac392327697a5629ec11e1cb54dce8e79aabe42ad27e051c106"
+    },
+    "build_receipt_sha256": "e2acf8ff0800d8c0df367ecf1843fea4d5a4a15054037e5590ad276ae69c1595",
+    "passed": true,
+    "source_unchanged": true,
+    "frozen_receipt_sha256": "584e6c8fa8db54a28a421965a05e6bbf2530e9f727052d6fb25bac5a1308dc5d"
+  },
+  "root_hash_reporting": {
+    "rootfs_hash_is_historical": true,
+    "root_digest_is_historical": true,
+    "root_payload_rehashed_by_this_run": false,
+    "source": "previously completed PR47 media-construction receipt"
+  },
+  "legacy_positive_gate": {
+    "reviewed_runner_sha256": "12bf8044dc41a768940ea28a1056f4dfbf4f768cea1a0872e6595442fd4f3274",
+    "actual_result_path": "/work/c9di15a/legacy-reset/result.json",
+    "actual_result_sha256": "77ebbfac53284ad53ac3b8a81708a3b9fa7ee9b4305a79f333511ffd823577bf",
+    "verified": {
+      "cleanup_records": 2,
+      "guest_cpu_executed": false,
+      "profiles": 2,
+      "qmp_quit_exit0": 2,
+      "rounds_per_profile": 2
+    },
+    "raw_result_read_by_this_sealer": false,
+    "basis": "Exact completed qualification runner and root independent acceptance; no repeated test"
+  },
+  "overall_qualification_barrier_at_seal": "still running; root owns the final native08 release"
+}

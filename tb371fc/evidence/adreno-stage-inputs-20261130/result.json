@@ -1,0 +1,72 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "command": [
+        "cc",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-I/work/gpu-vsfs-ir3-1130/stage-input-validation/snapshot/include",
+        "-I/work/gpu-vsfs-ir3-1130/stage-input-validation/snapshot/tb371fc/tests",
+        "/work/gpu-vsfs-ir3-1130/stage-input-validation/snapshot/hw/display/qcom-adreno-ir3.c",
+        "/work/gpu-vsfs-ir3-1130/stage-input-validation/snapshot/hw/display/qcom-adreno-raster.c",
+        "/work/gpu-vsfs-ir3-1130/repo/tb371fc/tests/test_adreno_raster_stage_inputs.c",
+        "-lm",
+        "-o",
+        "/work/gpu-vsfs-ir3-1130/stage-input-validation/test-stage-inputs"
+      ],
+      "returncode": 0,
+      "log": "/work/gpu-vsfs-ir3-1130/stage-input-validation/step-0.log"
+    },
+    {
+      "command": [
+        "/work/gpu-vsfs-ir3-1130/stage-input-validation/test-stage-inputs",
+        "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-code.bin",
+        "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/fs-code.bin",
+        "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-constants.bin",
+        "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/physical-rgba32ui.bin",
+        "/work/gpu-vsfs-ir3-1130/captures/mrt-001/rgba8.bin"
+      ],
+      "returncode": 0,
+      "log": "/work/gpu-vsfs-ir3-1130/stage-input-validation/step-1.log"
+    }
+  ],
+  "test_sha256": "39563c396327a62d99edb560ff2f4b2c73d659c341452483c063a0fe9171ad6b",
+  "source_snapshot": {
+    "source_root": "/work/dbd0-vsfs-20261130/repo",
+    "snapshot_root": "/work/gpu-vsfs-ir3-1130/stage-input-validation/snapshot",
+    "files": [
+      {
+        "path": "hw/display/qcom-adreno-ir3.c",
+        "sha256": "41b0787eecfabebd93156710ab210e7f4fdb4a2ab950150da5c7d947f16488d4"
+      },
+      {
+        "path": "hw/display/qcom-adreno-raster.c",
+        "sha256": "57bf1f1ef1591b1f3cde3c8949407c140ade4d78c54e48daae10f32e159fec97"
+      },
+      {
+        "path": "include/hw/display/qcom-adreno-ir3.h",
+        "sha256": "d0c622b9510c4dc6816270672e68d9291065d9550c127b3a23327cbad9caf6af"
+      },
+      {
+        "path": "include/hw/display/qcom-adreno-sp.h",
+        "sha256": "c58298b5b7e2f19e69a04d983f5a5bfb145aaeb27db5a43181decbe55f7c19c3"
+      },
+      {
+        "path": "include/hw/display/qcom-adreno-raster.h",
+        "sha256": "c861b8889e7a7ae6513daa634b4da0b3a4c567c35193554e5ba6e25635b33474"
+      },
+      {
+        "path": "tb371fc/tests/test_adreno_raster.c",
+        "sha256": "ae930932df8901df477225f5793c7b6c2a8effc2e95de86c849b1d63ae9d9bed"
+      },
+      {
+        "path": "tb371fc/tests/fixtures/adreno-a650-unorm8-captures.inc",
+        "sha256": "b297023fd78c3ef7aa77554b7cdefa99e1046bcceaf7a4e412829c5baa88f569"
+      }
+    ]
+  }
+}

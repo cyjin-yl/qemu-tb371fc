@@ -1,0 +1,30 @@
+{
+  "schema": "tb371fc-gpu-integration-validation-v1",
+  "passed": true,
+  "qemu": "/work/qemu-docbulk-gpu-0a68/qemu-system-aarch64-v6",
+  "qemu_sha256": "18733bdb2a5b15cb1e0a2add5159b4b346809105619f731fecb1688666d064ab",
+  "total_checks": 71,
+  "suites": [
+    {
+      "name": "gpu",
+      "passed": true,
+      "checks": 13,
+      "result": "/work/qemu-docbulk-gpu-0a68/gpu-qtest07/result.json"
+    },
+    {
+      "name": "apps",
+      "passed": true,
+      "checks": 26,
+      "result": "/work/qemu-docbulk-gpu-0a68/apps-qtest06/result.json"
+    },
+    {
+      "name": "llcc",
+      "passed": true,
+      "checks": 32,
+      "result": "/work/qemu-docbulk-gpu-0a68/llcc-qtest07/result.json"
+    }
+  ],
+  "candidate_qemu_sessions_closed_before_native_handoff": true,
+  "native_boot_result_included": false,
+  "recorded_at_utc": "2026-11-28T20:45:39.108358+00:00"
+}

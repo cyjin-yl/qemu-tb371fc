@@ -1,0 +1,48 @@
+[
+  {
+    "request": {
+      "execute": "qmp_capabilities",
+      "id": 1
+    },
+    "reply": {
+      "return": {},
+      "id": 1
+    }
+  },
+  {
+    "request": {
+      "execute": "migrate-incoming",
+      "id": 2,
+      "arguments": {
+        "uri": "unix:/work/gmu1130/lm-migration-001/sparse-valid/migrate.sock"
+      }
+    },
+    "reply": {
+      "return": {},
+      "id": 2
+    }
+  },
+  {
+    "request": {
+      "execute": "query-status",
+      "id": 3
+    },
+    "reply": {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 3
+    }
+  },
+  {
+    "request": {
+      "execute": "quit",
+      "id": 4
+    },
+    "reply": {
+      "return": {},
+      "id": 4
+    }
+  }
+]

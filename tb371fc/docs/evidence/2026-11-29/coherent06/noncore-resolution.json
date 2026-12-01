@@ -1,0 +1,92 @@
+{
+  "base": "8d3db2a3845344155e9a576267a154469be1a90e",
+  "ours": "e6f8b092755e0d793dc09961080887fd71bd9652",
+  "upstream": "6af27223cc5c7b2d5595c443702405bf2d26bff9",
+  "files": [
+    {
+      "path": ".github/workflows/tb371fc.yml",
+      "before_commit": "e6f8b092755e0d793dc09961080887fd71bd9652",
+      "before_sha256": "759c05649a6383863ee7be223ff9590b51f3a438b9a13561af80bd7109094564",
+      "after_sha256": "6f9c28aba36c69f10d23b4c5fa253def4b2f4b130fe434d5d912825dd0b7eb2c",
+      "bytes": 26365,
+      "changed_from_ours": true
+    },
+    {
+      "path": "tb371fc/tests/test_gcc_sm8250.py",
+      "before_commit": "e6f8b092755e0d793dc09961080887fd71bd9652",
+      "before_sha256": "252ec9d22e802a6ad7768185c79150ff4be0032e814554679a033fb062e6febe",
+      "after_sha256": "252ec9d22e802a6ad7768185c79150ff4be0032e814554679a033fb062e6febe",
+      "bytes": 45865,
+      "changed_from_ours": false
+    },
+    {
+      "path": "tb371fc/tests/test_usb_reference.py",
+      "before_commit": "e6f8b092755e0d793dc09961080887fd71bd9652",
+      "before_sha256": "331aea39248fdd175e05dac5cdd9a330decc3e1cae5a71835b86a501dc48bb1b",
+      "after_sha256": "bd45d6f749b3d9ac5782bcd3a0a218760d8a6b98c54a837b58cabf6f3a60d8c6",
+      "bytes": 47115,
+      "changed_from_ours": true
+    },
+    {
+      "path": "tb371fc/scripts/generate_gcc_sm8250.py",
+      "before_commit": "e6f8b092755e0d793dc09961080887fd71bd9652",
+      "before_sha256": "c1abf2e0751c12758c3adb6d6ce46e1f16fcbd79bafc43dca546759fca11f4ee",
+      "after_sha256": "8be8877e61889dcd6b744ac007751ed67c6ce234cd999983716f6d53e676aa49",
+      "bytes": 52150,
+      "changed_from_ours": true
+    },
+    {
+      "path": "tb371fc/docs/gcc-sm8250.md",
+      "before_commit": "e6f8b092755e0d793dc09961080887fd71bd9652",
+      "before_sha256": "76ab18757528c6a97b4af98a5a945923e66a9dd5bab0cf6016c4c75cbb28e48c",
+      "after_sha256": "3e41ddd747cdca3bb9c03c4a6bd663eb5cd82379d0338541f1531455aa9f061d",
+      "bytes": 40926,
+      "changed_from_ours": true
+    },
+    {
+      "path": "tb371fc/docs/usb-pmic-reference.md",
+      "before_commit": "e6f8b092755e0d793dc09961080887fd71bd9652",
+      "before_sha256": "fa60a82c65e4b7ec2a34bfdb375207a174ef4f14805e0693981d96a6b93daf8c",
+      "after_sha256": "5883a100834684b3c54b333ba22a74d55342872daeb193cfc7693f5e84a509b8",
+      "bytes": 17413,
+      "changed_from_ours": true
+    },
+    {
+      "path": "tb371fc/docs/usb-ssphy-tuning-registers.json",
+      "before_commit": "e6f8b092755e0d793dc09961080887fd71bd9652",
+      "before_sha256": null,
+      "after_sha256": "632b64f90fe712e6c8058237586da709015d3ec669a7b2565850f9580ea29f79",
+      "bytes": 2356,
+      "changed_from_ours": true
+    },
+    {
+      "path": "tb371fc/docs/usb-ssphy-tuning.md",
+      "before_commit": "e6f8b092755e0d793dc09961080887fd71bd9652",
+      "before_sha256": null,
+      "after_sha256": "17a14c3e8bae05b800ed29d021f1c06b7c4f8360f33b78e86800b0c9171974a7",
+      "bytes": 2806,
+      "changed_from_ours": true
+    }
+  ],
+  "usb_ordinary_expected_checks": 46,
+  "usb_debug_upstream_expected_checks": 48,
+  "cpu_poll_upstream_expected_checks": 7,
+  "usb_functions_changed_vs_ours": [
+    "dual_controller_capabilities_and_sparse_windows"
+  ],
+  "usb_migration_function_ast_unchanged": true,
+  "gcc_test_exact_ours": true,
+  "gcc_generator_ast_equal_ours": true,
+  "gcc_register_json_auto_exact_ours": true,
+  "workflow_new_commands": [
+    "test_cpu_poll_deadlines.py",
+    "test_usb_debug_reference.py"
+  ],
+  "workflow_usb_entry_count": 1,
+  "standalone_ufs_retention_ci_excluded": true,
+  "patch_sha256": "3e7d9bc1e626bf090ca31ca1311c269b9079b9796d5e8e9b9cbe5fa8cae0f5e3",
+  "runtime_validation": "pending new binary",
+  "supersedes_patch_sha256": "4f4ab4b2f778c913504d520b2daafcf571559700185d294ad6be32b9b6723fba",
+  "prior_preparation_failure": "The first delivery failed git apply --check because new-file mode headers were missing; no after files were copied and no active source was changed.",
+  "git_apply_check_and_roundtrip_passed": true
+}

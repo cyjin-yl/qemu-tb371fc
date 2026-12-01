@@ -1,0 +1,63 @@
+{
+  "binary_sha256": "aa38dd949c97e76a41bc84e70ba755283e723aced3163391bd801fe680ed7f7e",
+  "files": {
+    "build-result.json": {
+      "source": "/work/qemu-final-userspace-1248/coherent05/build-result.json",
+      "bytes": 13088,
+      "sha256": "dc9de9d1bef6c804bfacbf6afbf7ff9e839df3e417336f1ea8a93610ff6b6d9b"
+    },
+    "usb-device-suite.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c5g1/result.json",
+      "bytes": 26878,
+      "sha256": "277f9213da51abfa5227165272f0140790318075c3010762a5d65bb58e3b5fd7"
+    },
+    "usb-device-detail.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c5g1/usb/result.json",
+      "bytes": 6376,
+      "sha256": "1906aaf19f566e6821b286562be468a9c1873c9d29bd11c0c975c43e6e33ea81"
+    },
+    "native-result.json": {
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical05-native001/result.json",
+      "bytes": 66741,
+      "sha256": "c22bd9ce271af23dc7ddb4d791fdbbe1a88b57e059d3d5665c2d343306dcc0c2"
+    },
+    "usb-primary-source-review.json": {
+      "source": "/work/qemu-usb-primary-tuning-1248-review/review.json",
+      "bytes": 3698,
+      "sha256": "b57549c3da240a6f45ca09781c207c933dfd46510f8a026886c0cff650272c38"
+    },
+    "battery-consumer-readonly-observation.json": {
+      "source": "/work/qemu-native05-battery-review-1248/observation.json",
+      "bytes": 21181,
+      "sha256": "3e18c60e34b84857465d1a4fc4af089fc26aa98c559a17c069275ce5b1e21ef4"
+    },
+    "linux15-userspace-result.json": {
+      "source": "/work/qemu-final-userspace-1248/linux15-evidence/native-userspace-result.json",
+      "bytes": 12838,
+      "sha256": "5c4905d9ea6f4c51046cc6417d5dc7aed66464b4ef290c8613d4de8ae56274a7"
+    },
+    "linux15-console-handoff.json": {
+      "source": "/work/qemu-final-userspace-1248/linux15-evidence/console-handoff-observation.json",
+      "bytes": 3927,
+      "sha256": "af154cafe9bf50ee3ff4d7979021fee822a686c4652ab0e9f41cb26868d66112"
+    },
+    "linux15-bootargs.diff": {
+      "source": "/work/qemu-final-userspace-1248/linux14-evidence/linux15-bootargs.diff",
+      "bytes": 763,
+      "sha256": "5360f7bd6ae2a50493c2732a4fbf493d99f8e9a83c4368357d45cda32dc4ff3b"
+    },
+    "native-summary.json": {
+      "bytes": 5844,
+      "sha256": "ce40bae3489ef3c65094b973f6364054150fd00022b07d7fd3346fa686e220ae"
+    },
+    "README.md": {
+      "bytes": 4550,
+      "sha256": "9bbc454f50c143ba8a5ec3168982cdef584c9afc4acc0a5a9b9ac692ae9513e8"
+    }
+  },
+  "usb_checks": 46,
+  "linux_userspace_verified": true,
+  "stable_guest_seconds": 61.68,
+  "android_userspace_verified": false,
+  "standalone_ufs_retention_suite_executed": false
+}

@@ -1,0 +1,33 @@
+{
+  "tool": "/work/adreno-native-cf805-20261129/afuc-tools/out/src/freedreno/isa/ir3-disasm",
+  "tool_sha256": "b830f14c8d141c18b3c51b8907086ac823020e1251aa9639f6a852f498c485b8",
+  "chip_id": "0x06050002",
+  "stages": {
+    "vs": {
+      "argv": [
+        "/work/adreno-native-cf805-20261129/afuc-tools/out/src/freedreno/isa/ir3-disasm",
+        "-c",
+        "0x06050002",
+        "/work/gpu-vsfs-review-1130/native-fixture-disasm/vs.bin"
+      ],
+      "exit_code": 0,
+      "bytes": 128,
+      "sha256": "0aa60d591c013dde23076b68aac618acc640fa43d45a57ee3a48b05a7e35cd91",
+      "disasm": "  0[20044b04_00000000] (rpt3)mov.f32f32 r1.x, (r)r0.x\n  1[03000000_00000000] end\n  2[00000000_00000000] nop\n  3[00000000_00000000] nop\n  4[00000000_00000000] nop\n  5[00000000_00000000] nop\n  6[00000000_00000000] nop\n  7[00000000_00000000] nop\n  8[00000000_00000000] nop\n  9[00000000_00000000] nop\n 10[00000000_00000000] nop\n 11[00000000_00000000] nop\n 12[00000000_00000000] nop\n 13[00000000_00000000] nop\n 14[00000000_00000000] nop\n 15[00000000_00000000] nop\n",
+      "stderr": ""
+    },
+    "fs": {
+      "argv": [
+        "/work/adreno-native-cf805-20261129/afuc-tools/out/src/freedreno/isa/ir3-disasm",
+        "-c",
+        "0x06050002",
+        "/work/gpu-vsfs-review-1130/native-fixture-disasm/fs.bin"
+      ],
+      "exit_code": 0,
+      "bytes": 128,
+      "sha256": "c556b71ded7802bee767716e280e509975563814f0cc4281699ce1eb3acd5770",
+      "disasm": "  0[204cc002_00030000] mov.u32u32 r0.z, 0x30000\n  1[204cc003_00000006] mov.u32u32 r0.w, 6\n  2[204cc011_00000000] mov.u32u32 r4.y, 0\n  3[c0020011_04c08023] ldg.a.f32 r4.y, g[r0.z+(r4.y<<2)], 4\n  4[03000000_00000000] end\n  5[00000000_00000000] nop\n  6[00000000_00000000] nop\n  7[00000000_00000000] nop\n  8[00000000_00000000] nop\n  9[00000000_00000000] nop\n 10[00000000_00000000] nop\n 11[00000000_00000000] nop\n 12[00000000_00000000] nop\n 13[00000000_00000000] nop\n 14[00000000_00000000] nop\n 15[00000000_00000000] nop\n",
+      "stderr": ""
+    }
+  }
+}

@@ -20,6 +20,8 @@
 #include "migration/qemu-file.h"
 #include "trace.h"
 #include "ufs.h"
+#include "rpmb-native.h"
+#include "crypto.h"
 
 #define SCSI_COMMAND_FAIL (-1)
 
@@ -174,39 +176,126 @@ static void ufs_scsi_command_complete(SCSIRequest *scsi_req, size_t resid)
     UfsRequest *req = scsi_req->hba_private;
     int16_t status = scsi_req->status;
     uint32_t transfered_len = scsi_req->cmd.xfer - resid;
+    enum UtpOcsCodes ocs = UFS_OCS_SUCCESS;
 
-    assert(req != NULL);
-    req->sreq = NULL;
+    assert(req);
+    assert(req->sreq == scsi_req);
+
+    if (req->crypto.enabled &&
+        (req->crypto.failed ||
+         (status == GOOD &&
+          (req->crypto.data_offset != transfered_len ||
+           req->crypto.data_offset != req->crypto.transfer_len)))) {
+        req->crypto.failed = true;
+        req->crypto.failure_ocs = UFS_OCS_GENERAL_CRYPTO_ERROR;
+        ocs = req->crypto.failure_ocs;
+        trace_ufs_err_crypto_request(ocs, req->crypto.cci,
+                                     "incomplete encrypted transfer");
+    }
 
     /* WB / HID accounting should only happen for successful commands */
-    if (status == GOOD) {
+    if (ocs == UFS_OCS_SUCCESS && status == GOOD) {
         ufs_wb_process_write_req(req, transfered_len);
         ufs_hid_count_fragments(req);
     }
 
-    ufs_build_scsi_response_upiu(req, scsi_req->sense, scsi_req->sense_len,
-                                 transfered_len, status);
+    if (ocs == UFS_OCS_SUCCESS) {
+        ufs_build_scsi_response_upiu(req, scsi_req->sense,
+                                     scsi_req->sense_len, transfered_len,
+                                     status);
+    }
 
-    ufs_complete_req(req, UFS_REQUEST_SUCCESS);
-
-    scsi_req->hba_private = NULL;
-    scsi_req_unref(scsi_req);
-}
-
-static void ufs_scsi_command_cancelled(SCSIRequest *scsi_req)
-{
-    UfsRequest *req = scsi_req->hba_private;
-
-    assert(req != NULL);
     req->sreq = NULL;
     scsi_req->hba_private = NULL;
     scsi_req_unref(scsi_req);
+
+    ufs_complete_req(req, ocs);
+}
+
+static void ufs_scsi_command_cancel(SCSIRequest *scsi_req)
+{
+    UfsRequest *req = scsi_req->hba_private;
+    enum UtpOcsCodes ocs;
+
+    assert(req);
+    if (req->sreq != scsi_req) {
+        /* Reset/task-management/MCQ cleanup owns completion after detach. */
+        assert(!req->sreq);
+        scsi_req->hba_private = NULL;
+        scsi_req_unref(scsi_req);
+        return;
+    }
+
+    if (req->crypto.enabled) {
+        if (!req->crypto.failed) {
+            req->crypto.failed = true;
+            req->crypto.failure_ocs = UFS_OCS_GENERAL_CRYPTO_ERROR;
+            trace_ufs_err_crypto_request(req->crypto.failure_ocs,
+                                         req->crypto.cci,
+                                         "encrypted SCSI request cancelled");
+        }
+        ocs = req->crypto.failure_ocs;
+    } else {
+        ocs = UFS_OCS_INVALID_CMD_TABLE_ATTR;
+    }
+
+    req->sreq = NULL;
+    scsi_req->hba_private = NULL;
+    scsi_req_unref(scsi_req);
+
+    ufs_complete_req(req, ocs);
+}
+
+static void ufs_scsi_fail_crypto_request(UfsRequest *req,
+                                         SCSIRequest *scsi_req,
+                                         const char *reason)
+{
+    assert(req->sreq == scsi_req);
+    assert(scsi_req->enqueued);
+
+    req->crypto.failed = true;
+    req->crypto.failure_ocs = UFS_OCS_GENERAL_CRYPTO_ERROR;
+    trace_ufs_err_crypto_request(req->crypto.failure_ocs, req->crypto.cci,
+                                 reason);
+    scsi_req_cancel(scsi_req);
+}
+
+static void ufs_scsi_transfer_data(SCSIRequest *scsi_req, uint32_t len)
+{
+    UfsRequest *req = scsi_req->hba_private;
+    bool guest_to_device;
+
+    assert(req);
+    assert(req->sreq == scsi_req);
+
+    switch (scsi_req->cmd.mode) {
+    case SCSI_XFER_TO_DEV:
+        guest_to_device = true;
+        break;
+    case SCSI_XFER_FROM_DEV:
+        guest_to_device = false;
+        break;
+    default:
+        ufs_scsi_fail_crypto_request(req, scsi_req,
+                                     "invalid SCSI transfer direction");
+        return;
+    }
+
+    if (!ufs_crypto_process_chunk(req, scsi_req_get_buf(scsi_req), len,
+                                  guest_to_device)) {
+        ufs_scsi_fail_crypto_request(req, scsi_req,
+                                     "encrypted data transfer failed");
+        return;
+    }
+
+    scsi_req_continue(scsi_req);
 }
 
 static QEMUSGList *ufs_get_sg_list(SCSIRequest *scsi_req)
 {
     UfsRequest *req = scsi_req->hba_private;
-    return req->sg;
+
+    return req->crypto.enabled ? NULL : req->sg;
 }
 
 static void *ufs_load_request(QEMUFile *f, SCSIRequest *req)
@@ -223,9 +312,10 @@ static const struct SCSIBusInfo ufs_scsi_info = {
     .max_lun = UFS_MAX_LUS,
     .max_channel = 0,
 
+    .transfer_data = ufs_scsi_transfer_data,
     .get_sg_list = ufs_get_sg_list,
     .complete = ufs_scsi_command_complete,
-    .cancel = ufs_scsi_command_cancelled,
+    .cancel = ufs_scsi_command_cancel,
     .load_request = ufs_load_request,
 };
 
@@ -456,6 +546,25 @@ static UfsReqResult ufs_emulate_scsi_cmd(UfsLu *lu, UfsRequest *req)
                                    true);
         scsi_status = GOOD;
         break;
+    case UFS_RPMB_SECURITY_IN:
+    case UFS_RPMB_SECURITY_OUT:
+        if (lun == UFS_UPIU_RPMB_WLUN && req->hc->rpmb) {
+            uint32_t transferred = 0;
+            UfsReqResult ret = ufs_rpmb_security(req, &scsi_status, sense_buf,
+                                                &transferred);
+
+            if (ret != UFS_REQUEST_SUCCESS) {
+                return ret;
+            }
+            uint32_t sense_len = scsi_status == GOOD ? 0 : sizeof(sense_buf);
+
+            ufs_build_scsi_response_upiu(req, sense_buf, sense_len,
+                                         transferred, scsi_status);
+            return UFS_REQUEST_SUCCESS;
+        }
+        scsi_build_sense(sense_buf, SENSE_CODE(INVALID_OPCODE));
+        scsi_status = CHECK_CONDITION;
+        break;
     case START_STOP:
         /* TODO: Revisit it when Power Management is implemented */
         if (lun == UFS_UPIU_UFS_DEVICE_WLUN) {
@@ -468,7 +577,7 @@ static UfsReqResult ufs_emulate_scsi_cmd(UfsLu *lu, UfsRequest *req)
         scsi_status = CHECK_CONDITION;
     }
 
-    len = MIN(len, (int)req->data_len);
+    len = MIN((uint64_t)len, req->data_len);
     if (scsi_status == GOOD && len > 0 &&
         dma_buf_read(outbuf, len, NULL, req->sg, MEMTXATTRS_UNSPECIFIED) !=
             MEMTX_OK) {
@@ -482,11 +591,12 @@ static UfsReqResult ufs_emulate_scsi_cmd(UfsLu *lu, UfsRequest *req)
 
 static UfsReqResult ufs_process_scsi_cmd(UfsLu *lu, UfsRequest *req)
 {
+    enum UtpOcsCodes ocs;
+    SCSIRequest *scsi_req;
+    uint32_t len;
     uint8_t task_tag = req->req_upiu.header.task_tag;
     uint8_t *cdb = req->req_upiu.sc.cdb;
     uint8_t sync_cache_10[UFS_CDB_SIZE] = { SYNCHRONIZE_CACHE };
-    SCSIRequest *scsi_req;
-    uint32_t len;
 
     /*
      * Each ufs-lu has its own independent virtual SCSI bus. Therefore, we can't
@@ -509,13 +619,11 @@ static UfsReqResult ufs_process_scsi_cmd(UfsLu *lu, UfsRequest *req)
         cdb = sync_cache_10;
     }
 
-    scsi_req = scsi_req_new(lu->scsi_dev, task_tag, lu->lun, cdb, UFS_CDB_SIZE,
-                            req);
-
+    scsi_req = scsi_req_new(lu->scsi_dev, task_tag, lu->lun,
+                            cdb, UFS_CDB_SIZE, req);
     /*
-     * scsi-hd moves as many bytes as the SG list holds, and without an SG
-     * list it would call the transfer_data callback, which ufs-lu does not
-     * set. A UFS device moves what the CDB asks for, so fit the PRDT to the
+     * The plain scsi-hd DMA path moves as many bytes as the SG list holds.
+     * A UFS device moves what the CDB asks for, so fit the PRDT to the
      * transfer length, and fail a request whose PRDT describes less, a
      * missing PRDT included, with OCS MISMATCH DATA BUFFER SIZE, as
      * virtio-scsi fails a buffer that does not match the command. The
@@ -524,7 +632,7 @@ static UfsReqResult ufs_process_scsi_cmd(UfsLu *lu, UfsRequest *req)
      * data; its sense is already set, so let it through and the guest sees
      * the UA.
      */
-    if (!scsi_req->sense_len &&
+    if (!req->crypto.enabled && !scsi_req->sense_len &&
         !ufs_fit_data_buffer(req, scsi_req->cmd.xfer)) {
         scsi_req_unref(scsi_req);
         return UFS_REQUEST_MISMATCH_DATA_BUF;
@@ -532,8 +640,19 @@ static UfsReqResult ufs_process_scsi_cmd(UfsLu *lu, UfsRequest *req)
 
     req->sreq = scsi_req;
 
+    if (req->crypto.enabled) {
+        ocs = ufs_crypto_prepare_scsi_request(req, scsi_req);
+        if (ocs != UFS_OCS_SUCCESS) {
+            req->sreq = NULL;
+            scsi_req->hba_private = NULL;
+            scsi_req_unref(scsi_req);
+            ufs_complete_req(req, ocs);
+            return UFS_REQUEST_NO_COMPLETE;
+        }
+    }
+
     len = scsi_req_enqueue(scsi_req);
-    if (len) {
+    if (len && req->sreq == scsi_req) {
         scsi_req_continue(scsi_req);
     }
 

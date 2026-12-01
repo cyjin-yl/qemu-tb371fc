@@ -30,6 +30,37 @@ class ValidationError(RuntimeError):
     pass
 
 
+def inspect_tb371fc_cpus(qmp, cpus):
+    """Validate eight APs and the one private GMU M3, without hiding CPUs."""
+    by_index = {cpu['cpu-index']: cpu for cpu in cpus}
+    if len(cpus) != 9 or set(by_index) != set(range(9)):
+        raise ValidationError(f'expected eight APs and one GMU CPU: {cpus}')
+    applications = []
+    for index in range(8):
+        cpu = dict(by_index[index])
+        model = 'cortex-a55' if index < 4 else 'cortex-a77'
+        expected_props = {'socket-id': 0, 'core-id': index, 'thread-id': 0}
+        if (cpu['qom-path'] != f'/machine/cpu{index}' or
+                cpu['qom-type'] != model + '-arm-cpu' or
+                cpu.get('props') != expected_props):
+            raise ValidationError(f'application CPU identity mismatch: {cpu}')
+        cpu['mp-affinity'] = qmp.command(
+            'qom-get', {'path': cpu['qom-path'], 'property': 'mp-affinity'})
+        if cpu['mp-affinity'] != index << 8:
+            raise ValidationError(f'application CPU MPIDR mismatch: {cpu}')
+        applications.append(cpu)
+    auxiliary = dict(by_index[8])
+    if (auxiliary['qom-path'] != '/machine/gmu/armv7m/cpu' or
+            auxiliary['qom-type'] != 'cortex-m3-arm-cpu' or
+            auxiliary.get('props', {}) != {}):
+        raise ValidationError(f'unexpected auxiliary CPU: {auxiliary}')
+    auxiliary['start-powered-off'] = qmp.command(
+        'qom-get', {'path': auxiliary['qom-path'], 'property': 'start-powered-off'})
+    if auxiliary['start-powered-off'] is not True:
+        raise ValidationError(f'GMU CPU has inherited an AP startup policy: {auxiliary}')
+    return applications, auxiliary
+
+
 def number(cells: list[int]) -> int:
     value = 0
     for cell in cells:
@@ -346,6 +377,8 @@ def compare(profile: dict, observed: dict, runtime: dict) -> dict:
     required_checks = [item for item in checks if item['required']]
     return {
         'schema_version': 1, 'gate': 'implemented-platform-configuration',
+        'title': 'Paused QEMU DT/QOM configuration checks',
+        'physical_device_executed': False,
         'passed': all(item['passed'] for item in required_checks),
         'complete_emulation': False, 'hardware_equivalent': False,
         'checks': checks, 'deviations': [item for item in checks if not item['required'] and not item['passed']],
@@ -427,8 +460,11 @@ def runtime_capture(qemu: Path, fdtget: str, timeout: float, dtb_output: Path | 
                 qmp = QMP(socket_path, process, timeout)
                 runtime = {'version': qmp.command('query-version'),
                            'status': qmp.command('query-status'), 'cpus': qmp.command('query-cpus-fast')}
+                runtime['all_qmp_cpus'] = runtime['cpus']
+                runtime['cpus'], auxiliary = inspect_tb371fc_cpus(qmp, runtime['cpus'])
+                runtime['auxiliary_cpus'] = [auxiliary]
                 for cpu in runtime['cpus']:
-                    for prop in ('mp-affinity', 'midr', 'cntfrq'):
+                    for prop in ('midr', 'cntfrq'):
                         cpu[prop] = qmp.command('qom-get', {'path': cpu['qom-path'], 'property': prop})
                 qmp.command('dumpdtb', {'filename': str(dtb)})
                 if not dtb.is_file():

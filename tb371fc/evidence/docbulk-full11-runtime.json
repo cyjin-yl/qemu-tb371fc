@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "scope": "Source-correct UFS PCS reset retention on frozen full11, with actual component, migration and five unpatched Linux gates.",
+  "candidate": {
+    "label": "full11",
+    "source_tree_sha1": "eb27a37fcfb9e19cf008bf66de5f962445ad3adb",
+    "qemu_sha256": "40643f73aa50cfc5a20acfa2749b03c8d78c11055db517a3bafdebe565b69e03",
+    "build_receipt_sha256": "29f9f8e9d71144bcb477ae6b9059adbb2568dc8d2662f1505602d8705fdd10f1",
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false,
+    "integrated_machine_smoke_passed": true
+  },
+  "component": {
+    "evidence": "ufs-idle-retention-runtime.json",
+    "checks": 89,
+    "passed": true,
+    "raw_receipt_sha256": "95b448477ccde8a37970d4bf5611eeb9c26942aeedd38865feb90783d164d2d0",
+    "test_sha256": "83fd02b39a6b68762b276e0bb6f36eb1a0b07f186c111c433be131c8637e07fe"
+  },
+  "linux": {
+    "controller_receipt_sha256": "731c8322eb54e89293b3079ed753ac779d983380d01f3b595df2e2f74641fa63",
+    "scripts_unchanged": true,
+    "scripts_sha256": {
+      "tb371fc/scripts/ci_device_tests.py": "c1445e25537cc3c6e4d16114128d6b7011bbdf35eff05c78fc0c185ef7c3cb57",
+      "tb371fc/scripts/boot_smoke.py": "4889f2cdd2e3fd3331cc57f3bf1a6b6ed8894f87503283c7f404766919540f7d",
+      "tb371fc/evidence/android-arch-probe.json": "69c592e097069a779cc54eb38b823192b7de3ef18465eb49a3da35f4d496edf8"
+    },
+    "guest_check_count": 98,
+    "raw_receipt_sha256": "f995e2cd4b6c316884bac5285d32910f94c3cf90ed881e6c6c85f022102d58c7",
+    "summary": {
+      "passed": true,
+      "expected_gates": 5,
+      "passed_gates": 5,
+      "elapsed_seconds": 82.234,
+      "kernel_sha256": "c513268fb0727d289fdfc0f02637c53cf5f976cc836ea9c586763f5f584bce40",
+      "qemu_sha256": "40643f73aa50cfc5a20acfa2749b03c8d78c11055db517a3bafdebe565b69e03",
+      "runner_sha256": "c1445e25537cc3c6e4d16114128d6b7011bbdf35eff05c78fc0c185ef7c3cb57",
+      "qemu_unchanged": true
+    },
+    "gates": [
+      {
+        "name": "linux-console-userspace",
+        "started_utc": "2026-11-29T04:18:32.067088+00:00",
+        "timeout_seconds": 180,
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 8
+        },
+        "elapsed_seconds": 34.648,
+        "completed_utc": "2026-11-29T04:19:06.719343+00:00",
+        "log_sha256": {
+          "stdout.log": "6441bd46a4fd48aaa1f46d30dde4362a76d5f1d7a5f4551ce0dd7c04f5b789e6",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "linux-console-empty-ufs",
+        "started_utc": "2026-11-29T04:19:06.720610+00:00",
+        "timeout_seconds": 180,
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 8
+        },
+        "elapsed_seconds": 18.385,
+        "completed_utc": "2026-11-29T04:19:25.105799+00:00",
+        "log_sha256": {
+          "stdout.log": "62560508cc43c226557b992d4743e1906599983821cbc8266acd6961c329ed91",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "linux-ufs-smmu",
+        "started_utc": "2026-11-29T04:19:25.107077+00:00",
+        "timeout_seconds": 180,
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 19
+        },
+        "elapsed_seconds": 7.151,
+        "completed_utc": "2026-11-29T04:19:32.263686+00:00",
+        "log_sha256": {
+          "stdout.log": "7d5d1b4508b0e15acd49c6a7d742b185c96ed5f7064c53837f55cad84a58b125",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "linux-ufs-rpmh",
+        "started_utc": "2026-11-29T04:19:32.276693+00:00",
+        "timeout_seconds": 180,
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 23
+        },
+        "elapsed_seconds": 7.399,
+        "completed_utc": "2026-11-29T04:19:39.680882+00:00",
+        "log_sha256": {
+          "stdout.log": "e8fc88b61f892446449efd53746bab1eeb6754bb455a0ddcbb20bcc8d04138e8",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "linux-ufs-runtime-pm",
+        "started_utc": "2026-11-29T04:19:39.684509+00:00",
+        "timeout_seconds": 180,
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 40,
+          "verified_lengths": {
+            "host_observations": 3
+          }
+        },
+        "elapsed_seconds": 14.615,
+        "completed_utc": "2026-11-29T04:19:54.299612+00:00",
+        "log_sha256": {
+          "stdout.log": "7f02d01d39c2e791bad62b26c7bf653bbe83e0dadef30131443fd6d53308d26b",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    ]
+  },
+  "preserved_full10_regression": {
+    "evidence": "ufs-idle-retention-full10-runtime.json",
+    "component_checks_passed": 65,
+    "linux_gates_passed": 0,
+    "linux_gates_total": 5,
+    "accepted": false
+  },
+  "qualifications": [
+    "The complete upstream PHY power-off/on order exposed a real full10 model error. The correction preserves an already quiescent Hibern8 context across PCS SW_RESET while retaining destructive CFG1/HCE/BCR/device reset boundaries.",
+    "The 89 component checks and 98 Linux guest checks are separate executions on full11. They are not full12 or Android boot results.",
+    "No Linux kernel patch, changed boot fixture or forced-ready mechanism was used."
+  ]
+}

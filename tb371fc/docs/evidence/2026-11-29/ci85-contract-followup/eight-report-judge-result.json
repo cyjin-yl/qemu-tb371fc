@@ -1,0 +1,518 @@
+{
+  "contract_counts_fields_lengths_and_verdict_unchanged": true,
+  "fixture_output_paths_rebound_to_existing_reports": true,
+  "guest_started": false,
+  "judge_source_sha256": "56377808c4c23e3845bb700f7019ee1302ae89d63fe72f9ce2fe5eb752af0b65",
+  "passed": true,
+  "reports_checked": 8,
+  "results": [
+    {
+      "contract": {
+        "count_field": "checks",
+        "expected_count": 20,
+        "expected_lengths": {
+          "actual_stream_files": 8,
+          "checks": 20,
+          "corrupted_stream_rejections": 6,
+          "migration_sources": 2,
+          "migrations": 2,
+          "rejected_migrations": 2
+        },
+        "expected_values": {
+          "android_boot_passed": false,
+          "binary_unchanged": true,
+          "ddr_offset_modeled": false,
+          "expected_checks": 20,
+          "expected_completed_migrations": 2,
+          "expected_corrupted_stream_rejections": 6,
+          "expected_rejected_migrations": 2,
+          "expected_stream_files": 8,
+          "expected_unmodified_streams": 2,
+          "firmware_modeled": false,
+          "first_observation_qom_get_count": 17,
+          "guest_cpu_executed": false,
+          "input_clock_count": 0,
+          "irq_output_count": 0,
+          "mapped_bytes": 4,
+          "migration_destination_device_state_dirtied": false,
+          "migration_destination_ram_witness_dirtied": true,
+          "mutable_device_state": false,
+          "native_kernel_probe_observed": false,
+          "output_clock_count": 0,
+          "physical_base": 205455364,
+          "readonly_offset_register": true,
+          "ready_modeled": false,
+          "reference_enabled_by_default": false,
+          "reference_identity": 1381191473,
+          "register_count": 1,
+          "schema": "tb371fc-rpm-stats-offset-sm8250-v1",
+          "source_offset_value": 983112,
+          "sparse_window_count": 1,
+          "stats_payload_modeled": false,
+          "suite": "rpm-stats-offset-sm8250-reference",
+          "timer_count": 0,
+          "vmstate_minimum_version": 1,
+          "vmstate_payload_bytes": 24,
+          "vmstate_version": 1
+        },
+        "verdict": "passed"
+      },
+      "error": null,
+      "input_mode_binding_only": true,
+      "judge_passed": true,
+      "judge_result": {
+        "check_count": 20,
+        "verdict": true,
+        "verdict_field": "passed",
+        "verified_lengths": {
+          "actual_stream_files": 8,
+          "checks": 20,
+          "corrupted_stream_rejections": 6,
+          "migration_sources": 2,
+          "migrations": 2,
+          "rejected_migrations": 2
+        }
+      },
+      "name": "rpm-stats-offset-sm8250-reference",
+      "producer_test_sha256": null,
+      "report": {
+        "bytes": 50828,
+        "path": "/work/qemu-usb-npu-integration-1248/runtime-output/ci85stats2/rpmoffset/result.json",
+        "sha256": "7e95d7366df30b057e9aaf37028da42a469e192cf72ca1199696059f77453dcd"
+      },
+      "reported_qemu_sha256": null
+    },
+    {
+      "contract": {
+        "count_field": "checks",
+        "expected_count": 20,
+        "expected_lengths": {
+          "actual_stream_files": 8,
+          "checks": 20,
+          "corrupted_stream_rejections": 6,
+          "migration_sources": 2,
+          "migrations": 2,
+          "rejected_migrations": 2
+        },
+        "expected_values": {
+          "android_boot_passed": false,
+          "binary_unchanged": true,
+          "default_off_mapped_bytes": 0,
+          "expected_checks": 20,
+          "expected_completed_migrations": 2,
+          "expected_corrupted_stream_rejections": 6,
+          "expected_rejected_migrations": 2,
+          "expected_stream_files": 8,
+          "expected_unmodified_streams": 2,
+          "firmware_modeled": false,
+          "first_observation_qom_get_count": 17,
+          "guest_cpu_executed": false,
+          "input_clock_count": 0,
+          "irq_output_count": 0,
+          "mapped_bytes": 4,
+          "migration_destination_device_state_dirtied": false,
+          "migration_destination_ram_witness_dirtied": true,
+          "mutable_device_state": false,
+          "native_kernel_probe_observed": false,
+          "output_clock_count": 0,
+          "physical_base": 205455388,
+          "readonly_offset_register": true,
+          "ready_modeled": false,
+          "reference_enabled_by_default": false,
+          "reference_identity": 1146310449,
+          "reference_window_mapped_only_when_enabled": true,
+          "register_count": 1,
+          "rpm_offset_modeled": false,
+          "schema": "tb371fc-ddr-stats-offset-sm8250-v1",
+          "source_offset_value": 983224,
+          "sparse_window_count": 1,
+          "stats_payload_modeled": false,
+          "suite": "ddr-stats-offset-sm8250-reference",
+          "timer_count": 0,
+          "vmstate_minimum_version": 1,
+          "vmstate_payload_bytes": 24,
+          "vmstate_version": 1
+        },
+        "verdict": "passed"
+      },
+      "error": null,
+      "input_mode_binding_only": true,
+      "judge_passed": true,
+      "judge_result": {
+        "check_count": 20,
+        "verdict": true,
+        "verdict_field": "passed",
+        "verified_lengths": {
+          "actual_stream_files": 8,
+          "checks": 20,
+          "corrupted_stream_rejections": 6,
+          "migration_sources": 2,
+          "migrations": 2,
+          "rejected_migrations": 2
+        }
+      },
+      "name": "ddr-stats-offset-sm8250-reference",
+      "producer_test_sha256": null,
+      "report": {
+        "bytes": 53526,
+        "path": "/work/qemu-usb-npu-integration-1248/runtime-output/ci85stats2/ddroffset/result.json",
+        "sha256": "2277eb919d536a55e9a84af36c0c427ed69035244bdac4014e5f803d8e0f6bb5"
+      },
+      "reported_qemu_sha256": null
+    },
+    {
+      "contract": {
+        "count_field": "checks",
+        "expected_count": 29,
+        "expected_lengths": {
+          "corrupted_stream_rejections": 2,
+          "migration_sources": 3,
+          "migrations": 2,
+          "rejected_migrations": 2
+        },
+        "expected_values": {
+          "analog_power_modeled": false,
+          "android_boot_passed": false,
+          "binary_unchanged": true,
+          "camera_execution_observed": false,
+          "domain_count": 6,
+          "expected_checks": 29,
+          "expected_completed_migrations": 2,
+          "expected_corrupted_stream_rejections": 2,
+          "expected_rejected_migrations": 2,
+          "expected_stream_files": 5,
+          "expected_unmodified_streams": 3,
+          "gcc_camera_ahb_clock_id": 10,
+          "gcc_camera_ahb_write_mask": 28673,
+          "gcc_vmstate_version": 4,
+          "gpio_output_count": 12,
+          "guest_cpu_executed": false,
+          "hardware_mode_domain_mask": 3,
+          "mapped_bytes": 48,
+          "modeled_clock_count": 0,
+          "modeled_timer_count": 0,
+          "native_kernel_probe_observed": false,
+          "parent_resource_index": 3,
+          "reference_identity": 1128743985,
+          "register_count": 12,
+          "retention_effect_modeled": false,
+          "schema": "tb371fc-camera-gdsc-v1",
+          "sparse_window_count": 6,
+          "vmstate_payload_bytes": 194,
+          "vmstate_version": 1
+        },
+        "verdict": "passed"
+      },
+      "error": null,
+      "input_mode_binding_only": true,
+      "judge_passed": true,
+      "judge_result": {
+        "check_count": 29,
+        "verdict": true,
+        "verdict_field": "passed",
+        "verified_lengths": {
+          "corrupted_stream_rejections": 2,
+          "migration_sources": 3,
+          "migrations": 2,
+          "rejected_migrations": 2
+        }
+      },
+      "name": "camera-gdsc-reference",
+      "producer_test_sha256": null,
+      "report": {
+        "bytes": 69270,
+        "path": "/work/qemu-usb-npu-integration-1248/runtime-output/ci85gdsc1/camera/result.json",
+        "sha256": "31c69e848ea3e017d4c495baccd717ae3cf99cff893053c39e8c5984a45e877f"
+      },
+      "reported_qemu_sha256": null
+    },
+    {
+      "contract": {
+        "count_field": "checks",
+        "expected_count": 20,
+        "expected_lengths": {
+          "actual_stream_files": 6,
+          "corrupted_stream_rejections": 2,
+          "migration_sources": 4,
+          "migrations": 3,
+          "rejected_migrations": 2
+        },
+        "expected_values": {
+          "analog_power_modeled": false,
+          "android_boot_passed": false,
+          "binary_unchanged": true,
+          "camera_vmstate_payload_bytes": 194,
+          "camera_vmstate_version": 1,
+          "display_execution_observed": false,
+          "domain_count": 1,
+          "expected_checks": 20,
+          "expected_completed_migrations": 3,
+          "expected_corrupted_stream_rejections": 2,
+          "expected_rejected_migrations": 2,
+          "expected_stream_files": 6,
+          "expected_unmodified_streams": 4,
+          "gcc_display_ahb_clock_id": 23,
+          "gcc_display_ahb_write_mask": 28673,
+          "gcc_vmstate_version": 4,
+          "gpio_output_count": 2,
+          "guest_cpu_executed": false,
+          "mapped_bytes": 4,
+          "modeled_clock_count": 0,
+          "modeled_timer_count": 0,
+          "native_kernel_probe_observed": false,
+          "parent_output_intercepted": false,
+          "parent_resource_index": 3,
+          "reference_identity": 1296323377,
+          "register_count": 1,
+          "retention_effect_modeled": false,
+          "schema": "tb371fc-mdss-gdsc-v1",
+          "sparse_window_count": 1,
+          "vmstate_payload_bytes": 64,
+          "vmstate_version": 1
+        },
+        "verdict": "passed"
+      },
+      "error": null,
+      "input_mode_binding_only": true,
+      "judge_passed": true,
+      "judge_result": {
+        "check_count": 20,
+        "verdict": true,
+        "verdict_field": "passed",
+        "verified_lengths": {
+          "actual_stream_files": 6,
+          "corrupted_stream_rejections": 2,
+          "migration_sources": 4,
+          "migrations": 3,
+          "rejected_migrations": 2
+        }
+      },
+      "name": "mdss-gdsc-reference",
+      "producer_test_sha256": null,
+      "report": {
+        "bytes": 68994,
+        "path": "/work/qemu-usb-npu-integration-1248/runtime-output/ci85gdsc1/mdss/result.json",
+        "sha256": "f49d3bc84a9a9185d4aba5c6a8af4460b0af3633f849610219fb23ce9b2d8c25"
+      },
+      "reported_qemu_sha256": null
+    },
+    {
+      "contract": {
+        "count_field": "checks",
+        "expected_count": 21,
+        "expected_lengths": {
+          "actual_stream_files": 6,
+          "corrupted_stream_rejections": 2,
+          "migration_sources": 4,
+          "migrations": 3,
+          "rejected_migrations": 2
+        },
+        "expected_values": {
+          "analog_power_modeled": false,
+          "android_boot_passed": false,
+          "binary_unchanged": true,
+          "camera_vmstate_payload_bytes": 194,
+          "camera_vmstate_version": 1,
+          "domain_count": 1,
+          "domain_dt_flags": 1,
+          "expected_checks": 21,
+          "expected_completed_migrations": 3,
+          "expected_corrupted_stream_rejections": 2,
+          "expected_rejected_migrations": 2,
+          "expected_stream_files": 6,
+          "expected_unmodified_streams": 4,
+          "gcc_npu_cfg_ahb_clock_id": 42,
+          "gcc_npu_cfg_ahb_external_parent_index": 21,
+          "gcc_npu_cfg_ahb_status_mask": 4026531840,
+          "gcc_npu_cfg_ahb_write_mask": 28675,
+          "gcc_vmstate_version": 4,
+          "gpio_output_count": 2,
+          "guest_cpu_executed": false,
+          "hardware_mode_domain_mask": 0,
+          "mapped_bytes": 4,
+          "mdss_vmstate_payload_bytes": 64,
+          "mdss_vmstate_version": 1,
+          "modeled_clock_count": 0,
+          "modeled_timer_count": 0,
+          "native_kernel_probe_observed": false,
+          "npu_execution_observed": false,
+          "parent_output_intercepted": false,
+          "parent_power_connected": false,
+          "parent_resource_index": 4294967295,
+          "parent_supply_declared": false,
+          "reference_identity": 1313883953,
+          "register_count": 1,
+          "retention_effect_modeled": false,
+          "schema": "tb371fc-npu-gdsc-v1",
+          "sparse_window_count": 1,
+          "vmstate_payload_bytes": 64,
+          "vmstate_version": 1
+        },
+        "verdict": "passed"
+      },
+      "error": null,
+      "input_mode_binding_only": true,
+      "judge_passed": true,
+      "judge_result": {
+        "check_count": 21,
+        "verdict": true,
+        "verdict_field": "passed",
+        "verified_lengths": {
+          "actual_stream_files": 6,
+          "corrupted_stream_rejections": 2,
+          "migration_sources": 4,
+          "migrations": 3,
+          "rejected_migrations": 2
+        }
+      },
+      "name": "npu-gdsc-reference",
+      "producer_test_sha256": null,
+      "report": {
+        "bytes": 82090,
+        "path": "/work/qemu-usb-npu-integration-1248/runtime-output/ci85gdsc1/npu/result.json",
+        "sha256": "d1845c80678cf10345920c9aca26f2febaf9e4029d0feb42ea8c28f953cc2492"
+      },
+      "reported_qemu_sha256": null
+    },
+    {
+      "contract": {
+        "count_field": "checks",
+        "expected_count": 22,
+        "expected_lengths": {
+          "actual_stream_files": 6,
+          "corrupted_stream_rejections": 2,
+          "migration_sources": 4,
+          "migrations": 3,
+          "rejected_migrations": 2
+        },
+        "expected_values": {
+          "analog_power_modeled": false,
+          "android_boot_passed": false,
+          "binary_unchanged": true,
+          "camera_vmstate_payload_bytes": 194,
+          "camera_vmstate_version": 1,
+          "domain_count": 4,
+          "domain_dt_flags": [
+            1,
+            1,
+            3,
+            3
+          ],
+          "expected_checks": 22,
+          "expected_completed_migrations": 3,
+          "expected_corrupted_stream_rejections": 2,
+          "expected_rejected_migrations": 2,
+          "expected_stream_files": 6,
+          "expected_unmodified_streams": 4,
+          "fanout_consumer_count": 3,
+          "gcc_video_ahb_clock_id": 196,
+          "gcc_video_ahb_external_parent_index": 79,
+          "gcc_video_ahb_status_mask": 0,
+          "gcc_video_ahb_write_mask": 28673,
+          "gcc_vmstate_version": 4,
+          "gpio_output_count": 8,
+          "guest_cpu_executed": false,
+          "hardware_mode_domain_mask": 12,
+          "mapped_bytes": 16,
+          "mdss_vmstate_payload_bytes": 64,
+          "mdss_vmstate_version": 1,
+          "modeled_clock_count": 0,
+          "modeled_timer_count": 0,
+          "native_kernel_probe_observed": false,
+          "npu_parent_power_connected": false,
+          "npu_vmstate_payload_bytes": 64,
+          "npu_vmstate_version": 1,
+          "parent_output_intercepted": false,
+          "parent_power_connected": true,
+          "parent_resource_index": 3,
+          "parent_supply_declared": true,
+          "reference_identity": 1447315249,
+          "register_count": 4,
+          "retention_effect_modeled": false,
+          "schema": "tb371fc-video-gdsc-v1",
+          "sparse_window_count": 4,
+          "video_execution_observed": false,
+          "vmstate_payload_bytes": 142,
+          "vmstate_version": 1
+        },
+        "verdict": "passed"
+      },
+      "error": null,
+      "input_mode_binding_only": true,
+      "judge_passed": true,
+      "judge_result": {
+        "check_count": 22,
+        "verdict": true,
+        "verdict_field": "passed",
+        "verified_lengths": {
+          "actual_stream_files": 6,
+          "corrupted_stream_rejections": 2,
+          "migration_sources": 4,
+          "migrations": 3,
+          "rejected_migrations": 2
+        }
+      },
+      "name": "video-gdsc-reference",
+      "producer_test_sha256": null,
+      "report": {
+        "bytes": 108722,
+        "path": "/work/qemu-usb-npu-integration-1248/runtime-output/ci85gdsc1/video/result.json",
+        "sha256": "46611605b3b2305d1f8afe8f1640f803de26c30ddf014e3f7f8a7949f7df02ef"
+      },
+      "reported_qemu_sha256": null
+    },
+    {
+      "contract": {
+        "count_field": "checks",
+        "expected_count": 9,
+        "expected_lengths": {},
+        "expected_values": {},
+        "verdict": "success"
+      },
+      "error": null,
+      "input_mode_binding_only": true,
+      "judge_passed": true,
+      "judge_result": {
+        "check_count": 9,
+        "verdict": true,
+        "verdict_field": "success"
+      },
+      "name": "geni-clock-reset",
+      "producer_test_sha256": null,
+      "report": {
+        "bytes": 1362,
+        "path": "/work/qemu-usb-npu-integration-1248/runtime-output/c3g1/uart.stdout",
+        "sha256": "45ba91a89824795649a45f0c97c95ed6e3eff2c669d96657ed8e33fc125d5e92"
+      },
+      "reported_qemu_sha256": "1c3a2bc77051ef4615e768678af473a2329a9d6a16f1d6288d758b688b2b8950"
+    },
+    {
+      "contract": {
+        "count_field": "checks",
+        "expected_count": 65,
+        "expected_lengths": {},
+        "expected_values": {},
+        "verdict": "passed"
+      },
+      "error": null,
+      "input_mode_binding_only": true,
+      "judge_passed": true,
+      "judge_result": {
+        "check_count": 65,
+        "verdict": true,
+        "verdict_field": "passed"
+      },
+      "name": "ufs-register-dma",
+      "producer_test_sha256": "60f7ffb4095936352d40ff33ab530803e6b45849baae992e611cf189820a9c1c",
+      "report": {
+        "bytes": 19636,
+        "path": "/work/qemu-usb-npu-integration-1248/runtime-output/c3g1/ufs/result.json",
+        "sha256": "4aa768919ea3b95f2ef71e0dead80b801c50d7968d4afd64082f5e2a65d0741b"
+      },
+      "reported_qemu_sha256": "1c3a2bc77051ef4615e768678af473a2329a9d6a16f1d6288d758b688b2b8950"
+    }
+  ],
+  "schema": "tb371fc-ci85-eight-real-report-offline-judge-v1",
+  "source_or_reports_modified": false,
+  "verified_utc": "2026-11-29T06:10:53.527987+00:00"
+}

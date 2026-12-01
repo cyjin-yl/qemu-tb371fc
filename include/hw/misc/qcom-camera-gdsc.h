@@ -9,6 +9,7 @@ OBJECT_DECLARE_SIMPLE_TYPE(QcomCameraGdscState, QCOM_CAMERA_GDSC)
 
 #define QCOM_CAMERA_GDSC_DOMAINS 6
 #define QCOM_CAMERA_GDSC_REGISTER_BYTES 4
+#define QCOM_CAMERA_GDSC_WINDOW_BYTES 8
 
 typedef struct QcomCameraGdscDomainDesc {
     const char *name;
@@ -21,7 +22,9 @@ extern const QcomCameraGdscDomainDesc
 qcom_camera_gdsc_domains[QCOM_CAMERA_GDSC_DOMAINS];
 
 /*
- * Six independent, four-byte camera GDSCR windows from the pinned original DT.
+ * Six independent camera GDSCR + CFG_GDSCR windows. The control addresses
+ * come from the pinned original DT; Linux polls status at control + 4.
+ * Each word is four bytes; CFG_GDSCR is read-only power-up/down completion.
  * This type directly derives from SysBusDevice, not the existing GPU GDSC type.
  * The explicit enabled-reference profile starts every domain collapsed. No
  * clock, analog rail, camera execution, reset MMIO or transition time is modeled.

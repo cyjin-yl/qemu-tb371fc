@@ -6,6 +6,12 @@ The separate CPU job builds the `a77-test` configuration, which adds the
 generic loader needed by its isolated `-M none` instruction probes.
 Neither job depends on a production tablet Image or AOP firmware.
 
+The `live-machine-profile` case compares paused QEMU's DT/QOM configuration
+with a previously captured device profile. Its 20 required checks include
+machine state and version reporting; they are not 20 physical-device tests.
+That case is one entry in the component suite. Neither these checks nor the
+aggregate CI case count is a percentage of real hardware behavior covered.
+
 The workflow is an executable acceptance plan. Its presence does not mean a
 particular commit has passed. Each run publishes the actual per-gate verdict,
 command, stdout, stderr, input hashes and relevant fixture files. A missing
@@ -186,7 +192,7 @@ still apply to any future authorized consumer execution.
 
 ## Gates
 
-The current integration plan registers **98 gates: 93 component/parser gates
+The current integration plan registers **100 gates: 95 component/parser gates
 and five Linux integration gates**, plus separate active and runtime-suspended
 real-Linux UFS checkpoints and the A77/PCI UFS compatibility job. This union
 preserves the wholeboard reference peripherals and default-branch storage,
@@ -223,9 +229,12 @@ The original VIDEOCC 36-group/87+5 combination passed at c232d14e. The
 expanded 41-group VIDEOCC suite and DSI addition passed their own exact
 89+5 CI at 8e8e19a; three independent actual-artifact audits and the
 original-input diagnostic are linked below. DP subsequently passed its own
-91+5 at ed43749, four independent artifact audits and original-kernel
-continuation to the LLCC frontier. The LLCC addition requires its own 93+5
-receipt; registration in this plan is not a completed result.
+91+5 at `ed43749`, four independent artifact audits and original-kernel
+continuation to the LLCC frontier. The LLCC source `c02f3d7` then passed
+93+5, five independent artifact audits and one unchanged-original-input
+diagnostic to the SPSS mask store; it is merged in `7372681f`. The new
+SPSS addition requires its own 95+5 receipt; registration in this plan
+is not a completed result.
 The preceding 4cc source passed 81+5, but this new combination still needs its
 own actual compiled receipt and native original-input run.
 The archived
@@ -666,18 +675,69 @@ directions and each specific corrupted field must produce actual receiver
 failure diagnostics. The finite 1000 ns transition delay is a reference policy
 within the driver's 100 us polling budget, not measured silicon timing.
 
-This newly registered LLCC combination still requires its own compiled CI
-artifact, complete artifact review and subsequent original-input diagnostic.
+The exact LLCC source `c02f3d7` passed push run 45501927279 and PR run
+45501932082 attempt 2, both at 93+5. The push artifact 14973051830 was
+independently reviewed by the aggregate, LLCC, DP, DSI and DISPCC auditors.
+Initial path-join and transient HTTP 429 failures remain in the evidence;
+only the failed PR board job was rerun on unchanged source. Its successful
+A77 execution was carried forward, not executed a second time.
+
+That exact push binary completed one zero-LUN original-input diagnostic.
+The previous LLCC rejected read was absent; the next and only rejected
+access was a 32-bit SPSS mask store at `0x01881028`. No explicit LLCC
+probe-completion message, Android userspace, UI or boot completion was
+observed. The [qualified artifact and native evidence](https://github.com/cyjin-yl/qemu-tb371fc/tree/253e3b630bc7a4d2250dec6efcb36f764a605446/tb371fc/evidence/llcc-c02f3d7-ci-20261124-6a5)
+records those separate outcomes.
+
+
+## SPSS interrupt-mask control
+
+The `spss-irq-mask-sm8250-reference` gate registers 21 check groups, three
+completed migrations (unknown, driver-programmed `0xfcffffff`, and programmed
+zero), two directional profile rejections, and six single-bit corrupted-stream
+rejections. Four original streams and six mutated copies preserve the complete
+25-byte `SPM1` / version-1 state. The corruptions cover identity, physical base,
+window size, noncanonical programmed flag, nonzero unknown state, and a
+programmed disabled state. The model is default-off and has only one mapped
+4-byte word at `0x01881028`.
+
+The first post-load observation uses 18 pure QOM getters before further device
+MMIO or `cont`. A real pre-incoming device write and a RAM witness distinguish
+restored state from an untouched destination; getters add zero MMIO operations
+and zero execution commands. Explicitly programmed zero remains distinct from
+unknown zero. All reads are rejected. No IRQ, clock, timer, READY, firmware or
+PAS behavior is implied by the mask word.
+
+The `spss-irq-mask-source-generation` gate verifies the complete size, SHA-256
+and Git blob identity of two fixed public inputs and byte-compares the generated
+C include and JSON manifest. Its bounded fetch retry applies only to HTTP 429,
+HTTP 5xx and transport timeouts, at most three attempts with 1 s and 2 s delays.
+Source identity failures are final; there is no alternate URL or substituted
+cache. Prior source-generation gate contracts are unchanged; the shared
+shared downloader integrations are described below.
+
+These two registrations extended the public plan to 95 component plus 5 Linux
+cases. Exact source `54ec744` passed its push and PR board/A77 jobs, all six
+actual-artifact audits and a guarded original-input diagnostic. The
+[immutable CI and native evidence](https://github.com/cyjin-yl/qemu-tb371fc/tree/310fa06c7031bdbda063b3fe4e4f8689e37dde98/tb371fc/evidence/spss-54ec744-ci-20261125-6a5)
+records preserved inputs, absence of the prior SPSS invalid write, and the new
+RPM statistics read abort at `0x0c3f0004`. It does not establish an explicit
+SPSS probe-completion message or Android boot. The
+[before-SPSS native observation](../evidence/spss-irq-mask-20261124-6a5/native-frontier-before-spss.json)
+comes from the preceding qualified LLCC binary and is not evidence that this
+SPSS model had executed at that earlier point. Android acceptance remains unpassed.
 
 ## Public source download retries
 
-Source-generation gates fetch each immutable public input with at most three
-requests. Only temporary HTTP 408/429/500/502/503/504 and selected transport
+The GCC, CAMCC, DISPCC, VIDEOCC, DSI PLL, DP PLL, LLCC, RPM statistics offset and DDR statistics offset source-generation
+gates use the shared downloader for each immutable public input, with at most
+three requests. Only temporary HTTP 408/429/500/502/503/504 and selected transport
 failures are retried. Retry delays share a 30-second allowance per input; a
 server `Retry-After` exceeding the remaining allowance fails without an early
 retry. Certificate failures and permanent HTTP errors fail immediately.
 
-Each retry starts a complete new request, with the existing 512 KiB size bound.
+Each retry starts a complete new request within the verifier's input size bound.
+The shared default is 512 KiB; the RPM and DDR offset gates each set 256 KiB.
 Source SHA-256, Git blob and exact-size checks retain each verifier's existing
 contract outside the retry loop; identity mismatches are never retried. The
 existing 180-second source-generation process timeout and 60-second generator
@@ -691,3 +751,84 @@ the normal source-generation gates still verify the actual pinned upstream
 inputs and reproduce the committed tables. The host step also runs
 `test_ci_device_tests.py`, so changes to the acceptance harness are exercised
 before the QEMU build.
+
+## RPM statistics offset reference
+
+The `rpm-stats-offset-source-generation` gate verifies all four complete,
+pinned public sources before parsing. Vendor consumer and resource geometry
+are checked against the compatible-specific upstream SM8250 stats node and
+its driver data. The relative word is calculated as
+`0x0c3f0000 + 0x48 - 0x0c300000 = 0x000f0048`; both generated outputs must match
+committed bytes. Shared bounded source-download retries preserve whole-file
+size, SHA-256 and Git blob checks. Private original firmware is not a CI input.
+
+The `rpm-stats-offset-sm8250-reference` compiled gate requires 20 unique groups,
+two completed migrations, both directional profile rejections and six
+single-bit corrupted-stream rejections. It retains two original and six
+mutated streams, checking every byte of the 24-byte `RSO1` / version-1 payload.
+The fields are profile, identity, physical base, window size and offset word.
+All writes and invalid delivered reads fail; the enabled legal read is stable
+across reset and migration. The disabled profile returns errors and exposes
+an explicitly unknown placeholder through QOM.
+
+All 17 first-target observations are pure QOM getters before device MMIO or
+CPU continuation. The destination RAM witness is deliberately different before
+incoming and must restore from the source. The device itself has immutable
+configured state: neither the test nor its receipt claims to dirty nonexistent
+mutable firmware data. Adjacent offset words and the stats payload remain
+unmapped. No READY, IRQ, clock, timer, firmware execution or successful Android
+outcome is inferred from this reference interface.
+
+These additions extend the plan to 97 component plus five Linux gates. A
+normalized fingerprint separately preserves every field and the relative order
+of the preceding 100 gate contracts; the earlier 98-case preservation check
+also remains enforced. The new combined source still needs its own compiled
+CI receipts, actual-artifact audits and original-input diagnostic.
+
+The later exact RPM source `66d9e20` passed both public board/A77 runs and all
+seven actual-artifact audits, with its extra UFS observation. Its one guarded
+original-input diagnostic retained the original inputs and advanced to the
+DDR offset read at `0x0c3f001c`, where the kernel failed. Normal QMP cleanup
+was verified; Android userspace, UI and boot completion were not observed.
+The [immutable native append and earlier CI snapshot](https://github.com/cyjin-yl/qemu-tb371fc/tree/ec36e1d92d28da62882d3ad915e04c13738a7935/tb371fc/evidence/rpm-stats-offset-66d9e20-ci-20261125-6a5)
+retain those separate outcomes. Merge `420819d` has the same tree as that
+qualified RPM source and is the source parent for the following increment.
+
+## DDR statistics offset reference
+
+The `ddr-stats-offset-source-generation` gate verifies four complete public
+inputs and reproduces two complete outputs. The vendor revision remains
+`98719830b0de5584f5588bbe9f4c8304d97a64c6`; the independently pinned DDR
+upstream reference is `75f2c0b3690702c90863c2e138cb5520670845ea`. The existing
+RPM generation inputs and outputs remain unchanged. Matching the SM8250
+resource to `rpmh_data.ddr_stats_offset` derives
+`0x0c3f0000 + 0xb8 - 0x0c300000 = 0x000f00b8`. The source's 328-byte maximum
+DDR ABI span is a consistency check, not an actual record count or modeled
+payload. Whole-file identity failures remain final without retry or fallback.
+
+The `ddr-stats-offset-sm8250-reference` compiled gate requires 20 groups,
+two completed migrations, two profile rejections and six one-bit corruption
+rejections. It retains two original streams and six mutated copies, checking
+the complete 24-byte `DSO1` / version-1 state. There are five serialized fields:
+profile, identity, physical base, configured window size and offset word.
+Each successful destination must supply 17 first and 17 repeated pure QOM
+observations, with no device MMIO or continuation before those snapshots.
+The RAM witness is changed before incoming; immutable device state is not.
+
+The DDR default/off profile leaves its four-byte address **unmapped**. QOM
+identity and migration state still exist, while the active DDR leaf count is
+zero. This preserves the unchanged RPM test's generic-hole checks at
+`0x0c3f001c`. The enabled profile alone maps exactly four bytes there. The
+gate and its contract require `reference_window_mapped_only_when_enabled=true`
+and `default_off_mapped_bytes=0`, checking active mapping after migration and
+reset as well as actual disabled-access rejection. Post-load never enables or
+repairs a region. Invalid enabled transactions retain the strict device
+callback checks, separately from unassigned dispatch and its size splitting.
+
+These two registrations make 99 component plus five Linux gates. All 102
+preceding normalized contracts and their order are preserved, and the harness
+has 36 host unit methods. [The DDR contract](ddr-stats-offset-sm8250.md) and
+[local source-only verification](../evidence/ddr-stats-offset-20261125-6a5/source-validation.json)
+do not establish a compiled artifact or a new native result. This combined
+source requires its own public CI and exact-artifact qualification before any
+subsequent original-input diagnostic.

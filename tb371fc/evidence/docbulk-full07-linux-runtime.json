@@ -1,0 +1,539 @@
+{
+  "schema_version": 1,
+  "scope": "Reviewed reconciliation of five actual unpatched Linux 6.12.114 runtime gates on one immutable full07 binary; separate from Android.",
+  "candidate": {
+    "label": "full07",
+    "qemu_sha256": "cfa34bf0ba7a90ef39cfc09688fea3dbb704b5beca51ba88926bc30c1d4276b5",
+    "source_tree_sha1": "b207a63dc1d707eaffa8a6a64e7bf304bd10d37f",
+    "build_receipt_sha256": "34ea41f8f3d9fda24b116c32e424055f551e25fd57d2b8bb9efce9daa1f88a4d",
+    "source_snapshot_sha256": "39613389178fbd35c93a44106035c03639f901cdd02d0d96369a400f32535fc8",
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false
+  },
+  "kernel_sha256": "c513268fb0727d289fdfc0f02637c53cf5f976cc836ea9c586763f5f584bce40",
+  "passed": true,
+  "check_count": 98,
+  "gates": [
+    {
+      "name": "linux-console-userspace",
+      "passed": true,
+      "check_count": 8,
+      "guest_checks": [
+        "TB371FC_CHECK PASS procfs",
+        "TB371FC_CHECK PASS sysfs",
+        "TB371FC_CHECK PASS aarch64",
+        "TB371FC_CHECK PASS eight_online_cpus_psci",
+        "TB371FC_CHECK PASS timer_and_scheduler_progress",
+        "TB371FC_CHECK PASS fork_and_wait",
+        "TB371FC_CHECK PASS board_model",
+        "TB371FC_CHECK PASS arch_counter_probe"
+      ],
+      "runtime_receipt_sha256": "9c3a0f63bf1aaa84b1a806863c097e859f9d80b7d8e1cfd2df5fc11ab19393d9",
+      "origin": "full07-linux02 actual retry after restoring an already committed public fixture",
+      "guest_shutdown_observed": true,
+      "arch_counter_matches_native_frequency_and_progress": true,
+      "serial_sha256": "e93bd80a45fb4ac39b0fb33d438c96097f7066b6039fd5ddd63681c34acd8c2a",
+      "ufs_fixture": {
+        "populated": true,
+        "kind": "new synthetic empty 64 MiB disk",
+        "bytes": 67108864
+      }
+    },
+    {
+      "name": "linux-console-empty-ufs",
+      "passed": true,
+      "check_count": 8,
+      "guest_checks": [
+        "TB371FC_CHECK PASS procfs",
+        "TB371FC_CHECK PASS sysfs",
+        "TB371FC_CHECK PASS aarch64",
+        "TB371FC_CHECK PASS eight_online_cpus_psci",
+        "TB371FC_CHECK PASS timer_and_scheduler_progress",
+        "TB371FC_CHECK PASS fork_and_wait",
+        "TB371FC_CHECK PASS board_model",
+        "TB371FC_CHECK PASS arch_counter_probe"
+      ],
+      "runtime_receipt_sha256": "bece04993ed155ff12cd9a0028c859fc0a5eba1311a14033debfe72c729a35f1",
+      "origin": "full07-linux02 actual retry after restoring an already committed public fixture",
+      "guest_shutdown_observed": true,
+      "arch_counter_matches_native_frequency_and_progress": true,
+      "serial_sha256": "b794825f5b17ac3b22d263c1f97a04c185748de405dc73016016e2449bf7be99",
+      "ufs_fixture": {
+        "populated": false,
+        "kind": "none",
+        "bytes": 0
+      }
+    },
+    {
+      "name": "linux-ufs-smmu",
+      "passed": true,
+      "check_count": 19,
+      "guest_checks": [
+        [
+          "PASS",
+          "procfs"
+        ],
+        [
+          "PASS",
+          "sysfs"
+        ],
+        [
+          "PASS",
+          "devtmpfs"
+        ],
+        [
+          "PASS",
+          "qcom_host_driver"
+        ],
+        [
+          "PASS",
+          "qmp_phy_driver"
+        ],
+        [
+          "PASS",
+          "gcc_driver"
+        ],
+        [
+          "PASS",
+          "apps_smmu_driver"
+        ],
+        [
+          "PASS",
+          "kgsl_smmu_driver"
+        ],
+        [
+          "PASS",
+          "ufs_translated_dma_domain"
+        ],
+        [
+          "PASS",
+          "ufs_block_discovered"
+        ],
+        [
+          "PASS",
+          "logical_sector_4096"
+        ],
+        [
+          "PASS",
+          "capacity_64_mib"
+        ],
+        [
+          "PASS",
+          "direct_multiblock_write"
+        ],
+        [
+          "PASS",
+          "cache_flush"
+        ],
+        [
+          "PASS",
+          "direct_multiblock_read"
+        ],
+        [
+          "PASS",
+          "close_reopen_persistence"
+        ],
+        [
+          "PASS",
+          "scsi_read_capacity"
+        ],
+        [
+          "PASS",
+          "unsupported_scsi_rejected"
+        ],
+        [
+          "PASS",
+          "read_beyond_disk_is_eof"
+        ]
+      ],
+      "runtime_receipt_sha256": "7f8b7ed9e71743d870dc3686ad2bec5b0ed5961fd22476fabcf6691bdf448dd5",
+      "origin": "full07-linux01 original successful gate",
+      "host_verified_disk_payload": true
+    },
+    {
+      "name": "linux-ufs-rpmh",
+      "passed": true,
+      "check_count": 23,
+      "guest_checks": [
+        [
+          "PASS",
+          "procfs"
+        ],
+        [
+          "PASS",
+          "sysfs"
+        ],
+        [
+          "PASS",
+          "devtmpfs"
+        ],
+        [
+          "PASS",
+          "qcom_host_driver"
+        ],
+        [
+          "PASS",
+          "qmp_phy_driver"
+        ],
+        [
+          "PASS",
+          "gcc_driver"
+        ],
+        [
+          "PASS",
+          "apps_smmu_driver"
+        ],
+        [
+          "PASS",
+          "kgsl_smmu_driver"
+        ],
+        [
+          "PASS",
+          "ufs_translated_dma_domain"
+        ],
+        [
+          "PASS",
+          "rpmh_rsc_driver"
+        ],
+        [
+          "PASS",
+          "rpmh_clock_driver"
+        ],
+        [
+          "PASS",
+          "rpmh_xo_rate_19200000"
+        ],
+        [
+          "PASS",
+          "rpmh_completion_interrupt"
+        ],
+        [
+          "PASS",
+          "ufs_block_discovered"
+        ],
+        [
+          "PASS",
+          "logical_sector_4096"
+        ],
+        [
+          "PASS",
+          "capacity_64_mib"
+        ],
+        [
+          "PASS",
+          "direct_multiblock_write"
+        ],
+        [
+          "PASS",
+          "cache_flush"
+        ],
+        [
+          "PASS",
+          "direct_multiblock_read"
+        ],
+        [
+          "PASS",
+          "close_reopen_persistence"
+        ],
+        [
+          "PASS",
+          "scsi_read_capacity"
+        ],
+        [
+          "PASS",
+          "unsupported_scsi_rejected"
+        ],
+        [
+          "PASS",
+          "read_beyond_disk_is_eof"
+        ]
+      ],
+      "runtime_receipt_sha256": "791b97f833a01a6be83ae7a0def49c89dfcde03fe8ac33fc71aa35810e95ebcd",
+      "origin": "full07-linux01 original successful gate",
+      "host_verified_disk_payload": true
+    },
+    {
+      "name": "linux-ufs-runtime-pm",
+      "passed": true,
+      "check_count": 40,
+      "guest_checks": [
+        [
+          "PASS",
+          "procfs",
+          "0"
+        ],
+        [
+          "PASS",
+          "sysfs",
+          "0"
+        ],
+        [
+          "PASS",
+          "devtmpfs",
+          "0"
+        ],
+        [
+          "PASS",
+          "ufs_disk_open",
+          "0"
+        ],
+        [
+          "PASS",
+          "qcom_ufs_bound",
+          "0"
+        ],
+        [
+          "PASS",
+          "block_identity_before",
+          "0"
+        ],
+        [
+          "PASS",
+          "capacity_64mib_before",
+          "0"
+        ],
+        [
+          "PASS",
+          "sector_4096_before",
+          "0"
+        ],
+        [
+          "PASS",
+          "host_control_on",
+          "0"
+        ],
+        [
+          "PASS",
+          "lun_control_on",
+          "0"
+        ],
+        [
+          "PASS",
+          "host_active_before",
+          "0"
+        ],
+        [
+          "PASS",
+          "lun_active_before",
+          "0"
+        ],
+        [
+          "PASS",
+          "runtime_target_hibern8",
+          "0"
+        ],
+        [
+          "PASS",
+          "aligned_buffers",
+          "0"
+        ],
+        [
+          "PASS",
+          "write_before_suspend",
+          "0"
+        ],
+        [
+          "PASS",
+          "flush_before_suspend",
+          "0"
+        ],
+        [
+          "PASS",
+          "read_before_suspend",
+          "0"
+        ],
+        [
+          "PASS",
+          "control_tty",
+          "0"
+        ],
+        [
+          "PASS",
+          "baseline_ack",
+          "0"
+        ],
+        [
+          "PASS",
+          "scsi_autosuspend_enabled",
+          "22"
+        ],
+        [
+          "PASS",
+          "host_control_auto",
+          "22"
+        ],
+        [
+          "PASS",
+          "controller_runtime_suspended",
+          "22"
+        ],
+        [
+          "PASS",
+          "lun_runtime_suspended",
+          "22"
+        ],
+        [
+          "PASS",
+          "device_wlun_runtime_suspended",
+          "22"
+        ],
+        [
+          "PASS",
+          "controller_stays_suspended",
+          "22"
+        ],
+        [
+          "PASS",
+          "wake_ack",
+          "22"
+        ],
+        [
+          "PASS",
+          "suspended_immediately_before_io",
+          "22"
+        ],
+        [
+          "PASS",
+          "direct_read_wakes_and_preserves_payload",
+          "22"
+        ],
+        [
+          "PASS",
+          "controller_runtime_active_after_io",
+          "22"
+        ],
+        [
+          "PASS",
+          "lun_runtime_active_after_io",
+          "22"
+        ],
+        [
+          "PASS",
+          "write_after_resume",
+          "22"
+        ],
+        [
+          "PASS",
+          "flush_after_resume",
+          "22"
+        ],
+        [
+          "PASS",
+          "read_after_resume",
+          "22"
+        ],
+        [
+          "PASS",
+          "close_after_resume",
+          "22"
+        ],
+        [
+          "PASS",
+          "reopen_after_resume",
+          "22"
+        ],
+        [
+          "PASS",
+          "same_block_identity",
+          "22"
+        ],
+        [
+          "PASS",
+          "capacity_64mib_after",
+          "22"
+        ],
+        [
+          "PASS",
+          "reopened_original_payload",
+          "22"
+        ],
+        [
+          "PASS",
+          "reopened_new_payload",
+          "22"
+        ],
+        [
+          "PASS",
+          "final_close",
+          "22"
+        ]
+      ],
+      "runtime_receipt_sha256": "fe5dde075da59cc9e67bd45e78e319d7e057ee6114988b5656f9d5790ea8463b",
+      "origin": "full07-linux01 original successful gate",
+      "host_observations": [
+        {
+          "phase": "baseline",
+          "link_state": "active",
+          "clock_frequency_display": {
+            "rx1-sync-clk": "150 MHz",
+            "rx0-sync-clk": "150 MHz",
+            "tx-sync-clk": "150 MHz",
+            "qref-clk": "19.2 MHz",
+            "aggre-clk": "300 MHz",
+            "ice-core-clk": "0 Hz",
+            "phy-aux-clk": "19.2 MHz",
+            "ref-clk": "19.2 MHz",
+            "unipro-clk": "300 MHz",
+            "iface-clk": "100 MHz",
+            "core-clk": "300 MHz"
+          },
+          "qtree_sha256": "bd8f713c720b70406a627275a0c1b1595b95acbb10bd60d1e7a64adc07e2a6d2"
+        },
+        {
+          "phase": "suspended",
+          "link_state": "hibern8",
+          "clock_frequency_display": {
+            "rx1-sync-clk": "0 Hz",
+            "rx0-sync-clk": "0 Hz",
+            "tx-sync-clk": "0 Hz",
+            "qref-clk": "0 Hz",
+            "aggre-clk": "0 Hz",
+            "ice-core-clk": "0 Hz",
+            "phy-aux-clk": "0 Hz",
+            "ref-clk": "19.2 MHz",
+            "unipro-clk": "0 Hz",
+            "iface-clk": "0 Hz",
+            "core-clk": "0 Hz"
+          },
+          "qtree_sha256": "42c89cda2053a474df904753d108a1d7191b042d3a5dac6ab2aaab5e2d818114"
+        },
+        {
+          "phase": "after_io",
+          "link_state": "active",
+          "clock_frequency_display": {
+            "rx1-sync-clk": "150 MHz",
+            "rx0-sync-clk": "150 MHz",
+            "tx-sync-clk": "150 MHz",
+            "qref-clk": "19.2 MHz",
+            "aggre-clk": "300 MHz",
+            "ice-core-clk": "0 Hz",
+            "phy-aux-clk": "19.2 MHz",
+            "ref-clk": "19.2 MHz",
+            "unipro-clk": "300 MHz",
+            "iface-clk": "100 MHz",
+            "core-clk": "300 MHz"
+          },
+          "qtree_sha256": "bd8f713c720b70406a627275a0c1b1595b95acbb10bd60d1e7a64adc07e2a6d2"
+        }
+      ]
+    }
+  ],
+  "prior_failed_receipts_preserved": true,
+  "reconciliation": {
+    "original_suite_receipt_sha256": "5e4b23174b6064516a71686fc82243a6aac48c6984998dd88f37f1c67be6cdfa",
+    "original_suite_passed_gates": 3,
+    "original_failure": "The two console fixtures exited before launching a guest because the private checkout had not materialized tb371fc/evidence/android-arch-probe.json. The file already existed in the frozen b207 source tree.",
+    "restored_public_fixture": {
+      "path": "tb371fc/evidence/android-arch-probe.json",
+      "git_blob": "1bc8461dbb123f3b1cfb2a148355e8cc4baaf49a",
+      "sha256": "69c592e097069a779cc54eb38b823192b7de3ef18465eb49a3da35f4d496edf8"
+    },
+    "retried_only_failed_gates": true,
+    "retry_controller_receipt_sha256": "da1914d797e0afafc1ffbc4b93be86a9c643ddb8eb21dd2e5ee5e8f4396f6ae6",
+    "retry_controller_error": "Both underlying boot_smoke receipts passed. The outer controller incorrectly read checks instead of the declared guest_checks field and therefore reported zero. This reviewed aggregate uses the actual eight unique successful guest_checks in each raw receipt, normal exit, no validation errors and guest shutdown; original files are retained.",
+    "new_guest_run_for_reconciliation": false
+  },
+  "qemu_unchanged": true,
+  "private_inputs_used": false,
+  "android_userspace_attested": false
+}

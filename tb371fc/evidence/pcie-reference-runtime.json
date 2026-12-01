@@ -1,0 +1,1151 @@
+{
+  "schema_version": 1,
+  "scope": "Execute RC0 initialization, absent-endpoint cleanup and real migration.\n\nQTest drives the actual GCC/TLMM wires and the pinned public RC0 PHY sequence.\nNo Android, private device input, endpoint, Wi-Fi firmware or analog PHY is run.\n",
+  "vendor_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+  "started_utc": "2026-11-29T01:37:19.356773+00:00",
+  "qemu_sha256": "3bb399285414ade2445a85e44445bf255ab05d2291c1f94ed52fadec5cf3100a",
+  "test_sha256": "32abb2bc053769c44a8349bd054f00f9946116d278d544113a94d2a31d41e91f",
+  "baseline_sha256": "92f414741a39ac16a9b0ed717fdcaa9459bbeb22c40ead365406b62c2b1133f2",
+  "source_sha256": {
+    "hw/pci-host/qcom-sm8250-pcie.c": "07e5b24654f859805160c987dc18a87f49b6d412aa29989ac0c24aaf7d488457",
+    "hw/pci-host/qcom-sm8250-pcie-phy.inc": "aaecd36c3303b25d7b20f0274d4b5273d4cb840d1c2f85e3dac7f1497c55b116",
+    "include/hw/pci-host/qcom-sm8250-pcie.h": "cf3a97ea319a7706fc26636894e0ed1162c360f29ad762ab6fa8415504045cd0"
+  },
+  "helper_sha256": {
+    "test_ufs_sm8250.py": "a1c6fb5d1320e5b5c1bd59803c59601fdab84f7096f9e7f09db3b41640110a0c",
+    "test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+    "test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8"
+  },
+  "private_inputs_used": false,
+  "original_android_executed": false,
+  "physical_phy_calibration_claimed": false,
+  "endpoint_link_or_wifi_firmware_claimed": false,
+  "checks": [
+    {
+      "name": "pinned-public-sequence-has-99-distinct-registers",
+      "passed": true
+    },
+    {
+      "name": "default-profile-does-not-create-pcie-device",
+      "passed": true
+    },
+    {
+      "name": "default-off-state-saved-for-reverse-profile-rejection",
+      "passed": true
+    },
+    {
+      "name": "default-off-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "cold-phy-generates-no-pipe-clock",
+      "passed": true
+    },
+    {
+      "name": "powered-off-write-did-not-seed-device-type",
+      "passed": true
+    },
+    {
+      "name": "unknown-parent-rate-is-distinct-from-closed-cfg-gate",
+      "passed": true
+    },
+    {
+      "name": "all-vendor-parf-writes-read-back",
+      "passed": true
+    },
+    {
+      "name": "missing-zero-valued-phy-configuration-prevents-ready",
+      "passed": true
+    },
+    {
+      "name": "complete-configuration-does-not-complete-synchronously",
+      "passed": true
+    },
+    {
+      "name": "phy-event-stays-pending-before-deadline",
+      "passed": true
+    },
+    {
+      "name": "phy-parent-exists-before-consumer-pipe-gate",
+      "passed": true
+    },
+    {
+      "name": "real-gcc-pipe-gate-delivers-125mhz-and-pcs-ready",
+      "passed": true
+    },
+    {
+      "name": "asserted-phy-reset-stops-generated-clock",
+      "passed": true
+    },
+    {
+      "name": "writes-during-phy-reset-have-no-effect",
+      "passed": true
+    },
+    {
+      "name": "all-99-vendor-writes-and-readbacks-complete",
+      "passed": true
+    },
+    {
+      "name": "perst-low-keeps-ltssm-disabled",
+      "passed": true
+    },
+    {
+      "name": "vendor-gen3-call-to-read-only-id-is-harmless",
+      "passed": true
+    },
+    {
+      "name": "preset-writes-require-dbi-ro-write-enable",
+      "passed": true
+    },
+    {
+      "name": "vendor-preset-and-read-request-size-retained",
+      "passed": true
+    },
+    {
+      "name": "105ms-of-real-status-polls-never-invents-an-endpoint",
+      "passed": true
+    },
+    {
+      "name": "no-designware-forced-link-up-or-irq",
+      "passed": true
+    },
+    {
+      "name": "high-gpio-latch-without-output-enable-cannot-release-perst",
+      "passed": true
+    },
+    {
+      "name": "gpio-output-enable-qualifies-the-perst-wire",
+      "passed": true
+    },
+    {
+      "name": "absent-config-function-1-byte-access",
+      "passed": true
+    },
+    {
+      "name": "absent-config-function-2-byte-access",
+      "passed": true
+    },
+    {
+      "name": "absent-config-function-4-byte-access",
+      "passed": true
+    },
+    {
+      "name": "bounded-cfg0-translation-registers-retained",
+      "passed": true
+    },
+    {
+      "name": "active-iatu-window-cannot-be-partially-reprogrammed",
+      "passed": true
+    },
+    {
+      "name": "unsupported-iatu-memory-type-cannot-activate",
+      "passed": true
+    },
+    {
+      "name": "unknown-reserved-status-and-misaligned-writes-preserve-state",
+      "passed": true
+    },
+    {
+      "name": "strict-diagnostic-PARF-write-at-0x1004",
+      "passed": true
+    },
+    {
+      "name": "strict-diagnostic-PHY-write-at-0xf80",
+      "passed": true
+    },
+    {
+      "name": "strict-diagnostic-DBI-write-at-0x8c0",
+      "passed": true
+    },
+    {
+      "name": "strict-diagnostic-ELBI-write-at-0xc",
+      "passed": true
+    },
+    {
+      "name": "strict-diagnostic-iATU-write-at-0x1c",
+      "passed": true
+    },
+    {
+      "name": "ref-gate-loss-stops-phy-parent-and-consumer",
+      "passed": true
+    },
+    {
+      "name": "reopening-ref-requires-a-new-finite-init-event",
+      "passed": true
+    },
+    {
+      "name": "ref-restoration-resumes-ready-but-still-no-link",
+      "passed": true
+    },
+    {
+      "name": "connected-stopped-refgen-source-cannot-sustain-ready",
+      "passed": true
+    },
+    {
+      "name": "refgen-source-restoration-keeps-init-event-finite",
+      "passed": true
+    },
+    {
+      "name": "refgen-source-restoration-completes-digital-init",
+      "passed": true
+    },
+    {
+      "name": "master-gate-blocks-training-but-not-phy-parent",
+      "passed": true
+    },
+    {
+      "name": "master-gate-restores-detect-only",
+      "passed": true
+    },
+    {
+      "name": "slave-gate-blocks-training-but-not-phy-parent",
+      "passed": true
+    },
+    {
+      "name": "slave-gate-restores-detect-only",
+      "passed": true
+    },
+    {
+      "name": "slave-q2a-gate-blocks-training-but-not-phy-parent",
+      "passed": true
+    },
+    {
+      "name": "slave-q2a-gate-restores-detect-only",
+      "passed": true
+    },
+    {
+      "name": "pipe-consumer-gate-loss-does-not-stop-its-own-parent",
+      "passed": true
+    },
+    {
+      "name": "aux-vote-loss-stops-digital-phy",
+      "passed": true
+    },
+    {
+      "name": "aux-restoration-resumes-finite-init",
+      "passed": true
+    },
+    {
+      "name": "gated-cfg-write-is-rejected-without-losing-stored-register",
+      "passed": true
+    },
+    {
+      "name": "perst-assertion-disables-training-without-claiming-linkdown-irq",
+      "passed": true
+    },
+    {
+      "name": "phy-powerdown-immediate-readback-remains-accessible",
+      "passed": true
+    },
+    {
+      "name": "normal-failure-cleanup-reaches-powered-off-no-clock-state",
+      "passed": true
+    },
+    {
+      "name": "power-cycle-clears-core-phy-and-iatu-configuration",
+      "passed": true
+    },
+    {
+      "name": "same-deadline-gdsc-collapse-leaves-no-stale-pipe-output",
+      "passed": true,
+      "detail": {
+        "phy-pipe-clk": 0,
+        "pipe-clk": 0
+      }
+    },
+    {
+      "name": "same-deadline-collapse-really-removes-controller-power",
+      "passed": true
+    },
+    {
+      "name": "migration-source-has-a-pending-phy-event",
+      "passed": true
+    },
+    {
+      "name": "cold-source-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "pending-phy-external-qtest-clock-aligned",
+      "passed": true
+    },
+    {
+      "name": "pending-phy-both-qmp-migrations-complete",
+      "passed": true
+    },
+    {
+      "name": "migration-preserves-all-99-programmed-values",
+      "passed": true
+    },
+    {
+      "name": "migrated-event-does-not-complete-before-remaining-deadline",
+      "passed": true
+    },
+    {
+      "name": "migrated-event-completes-at-original-deadline",
+      "passed": true
+    },
+    {
+      "name": "pending-phy-receiver-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "ready-no-endpoint-external-qtest-clock-aligned",
+      "passed": true
+    },
+    {
+      "name": "ready-no-endpoint-both-qmp-migrations-complete",
+      "passed": true
+    },
+    {
+      "name": "ready-clock-and-no-endpoint-training-state-migrate-together",
+      "passed": true
+    },
+    {
+      "name": "core-reset-clears-configuration-and-rejects-held-reset-write",
+      "passed": true
+    },
+    {
+      "name": "large-virtual-clock-fixture-reaches-the-requested-time",
+      "passed": true
+    },
+    {
+      "name": "unrepresentable-full-delay-fails-closed-without-overflow",
+      "passed": true
+    },
+    {
+      "name": "ready-no-endpoint-receiver-expected-exit",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "off-profile-receiver-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "tb371fc/pcie-reference-config"
+      }
+    },
+    {
+      "name": "off-profile-receiver-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "on-profile-receiver-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "tb371fc/pcie-reference-config"
+      }
+    },
+    {
+      "name": "on-profile-receiver-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "reserved-phy-receiver-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "qcom-sm8250-pcie"
+      }
+    },
+    {
+      "name": "reserved-phy-receiver-expected-exit",
+      "passed": true,
+      "detail": 1
+    },
+    {
+      "name": "stale-powered-off-receiver-rejected-before-resume",
+      "passed": true,
+      "detail": {
+        "exit_code": 1,
+        "expected_diagnostic": "qcom-sm8250-pcie"
+      }
+    },
+    {
+      "name": "stale-powered-off-receiver-expected-exit",
+      "passed": true,
+      "detail": 1
+    }
+  ],
+  "processes": [
+    {
+      "name": "default-off",
+      "exit_code": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "cold-source",
+      "exit_code": 0,
+      "stderr_sha256": "67b9921a9a08c2a308d5098dc573d525167d0b32971a2bd570c16b5920875892"
+    },
+    {
+      "name": "pending-phy-receiver",
+      "exit_code": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "ready-no-endpoint-receiver",
+      "exit_code": 0,
+      "stderr_sha256": "d3db0812913043f4fdbc772a9f7658050a6094bcfe4f85a2b832d4d6a7c8e16a"
+    },
+    {
+      "name": "off-profile-receiver",
+      "exit_code": 1,
+      "stderr_sha256": "137024952897c982dff114891e627c63f3a1a839e7804a9e0a20e7ceb0745887"
+    },
+    {
+      "name": "on-profile-receiver",
+      "exit_code": 1,
+      "stderr_sha256": "1da041f4fec22d98b7397c164d0197b398db63809d1416fff09881f6c9003e1f"
+    },
+    {
+      "name": "reserved-phy-receiver",
+      "exit_code": 1,
+      "stderr_sha256": "c76cfb06917c467c1d5d561e37a99da5db4f9e6a881b452fe2064ac79bbba9e9"
+    },
+    {
+      "name": "stale-powered-off-receiver",
+      "exit_code": 1,
+      "stderr_sha256": "c76cfb06917c467c1d5d561e37a99da5db4f9e6a881b452fe2064ac79bbba9e9"
+    }
+  ],
+  "migrations": [
+    {
+      "name": "pending-phy",
+      "source": {
+        "status": "completed",
+        "setup-time": 2,
+        "downtime": 25,
+        "total-time": 37,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 303245,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 540.7606857142857,
+          "transferred": 2365828,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32774,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 8192,
+          "normal": 2
+        }
+      },
+      "receiver": {
+        "status": "completed"
+      },
+      "stream_sha256": "a72acc5f8284073908773232ef16e8c4b03eb248bbcf25495e35f2dd996b20a2",
+      "stream_bytes": 2365828,
+      "external_qtest_clock_ns": 126610000
+    },
+    {
+      "name": "ready-no-endpoint",
+      "source": {
+        "status": "completed",
+        "setup-time": 3,
+        "downtime": 24,
+        "total-time": 36,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 303245,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 573.5340606060605,
+          "transferred": 2365828,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32774,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 8192,
+          "normal": 2
+        }
+      },
+      "receiver": {
+        "status": "completed"
+      },
+      "stream_sha256": "f18999a2e54d3ab505cddfc1fda9f3506e2f1bf13f95eabd14dd6d83b5c7ec16",
+      "stream_bytes": 2365828,
+      "external_qtest_clock_ns": 127430000
+    }
+  ],
+  "passed": true,
+  "parf_init": [
+    {
+      "offset": "0x1000",
+      "write": 4,
+      "read": 4
+    },
+    {
+      "offset": "0x20",
+      "write": 0,
+      "read": 0
+    },
+    {
+      "offset": "0x40",
+      "write": 0,
+      "read": 0
+    },
+    {
+      "offset": "0x350",
+      "write": 0,
+      "read": 0
+    },
+    {
+      "offset": "0x0",
+      "write": 13918,
+      "read": 13918
+    },
+    {
+      "offset": "0x174",
+      "write": 16,
+      "read": 16
+    },
+    {
+      "offset": "0x22c",
+      "write": 0,
+      "read": 0
+    },
+    {
+      "offset": "0x22c",
+      "write": 2139148802,
+      "read": 2139148802
+    },
+    {
+      "offset": "0x358",
+      "write": 67108864,
+      "read": 67108864
+    },
+    {
+      "offset": "0x1a8",
+      "write": 2147483648,
+      "read": 2147483648
+    }
+  ],
+  "phy_init": [
+    {
+      "offset": "0x840",
+      "write": 3,
+      "read": 3
+    },
+    {
+      "offset": "0x94",
+      "write": 8,
+      "read": 8
+    },
+    {
+      "offset": "0x154",
+      "write": 52,
+      "read": 52
+    },
+    {
+      "offset": "0x16c",
+      "write": 8,
+      "read": 8
+    },
+    {
+      "offset": "0x58",
+      "write": 15,
+      "read": 15
+    },
+    {
+      "offset": "0xa4",
+      "write": 66,
+      "read": 66
+    },
+    {
+      "offset": "0x110",
+      "write": 36,
+      "read": 36
+    },
+    {
+      "offset": "0x11c",
+      "write": 3,
+      "read": 3
+    },
+    {
+      "offset": "0x118",
+      "write": 180,
+      "read": 180
+    },
+    {
+      "offset": "0x10c",
+      "write": 2,
+      "read": 2
+    },
+    {
+      "offset": "0x1bc",
+      "write": 17,
+      "read": 17
+    },
+    {
+      "offset": "0xbc",
+      "write": 130,
+      "read": 130
+    },
+    {
+      "offset": "0xd4",
+      "write": 3,
+      "read": 3
+    },
+    {
+      "offset": "0xd0",
+      "write": 85,
+      "read": 85
+    },
+    {
+      "offset": "0xcc",
+      "write": 85,
+      "read": 85
+    },
+    {
+      "offset": "0xb0",
+      "write": 26,
+      "read": 26
+    },
+    {
+      "offset": "0xac",
+      "write": 10,
+      "read": 10
+    },
+    {
+      "offset": "0xc4",
+      "write": 104,
+      "read": 104
+    },
+    {
+      "offset": "0xe0",
+      "write": 2,
+      "read": 2
+    },
+    {
+      "offset": "0xdc",
+      "write": 170,
+      "read": 170
+    },
+    {
+      "offset": "0xd8",
+      "write": 171,
+      "read": 171
+    },
+    {
+      "offset": "0xb8",
+      "write": 52,
+      "read": 52
+    },
+    {
+      "offset": "0xb4",
+      "write": 20,
+      "read": 20
+    },
+    {
+      "offset": "0x158",
+      "write": 1,
+      "read": 1
+    },
+    {
+      "offset": "0x74",
+      "write": 6,
+      "read": 6
+    },
+    {
+      "offset": "0x7c",
+      "write": 22,
+      "read": 22
+    },
+    {
+      "offset": "0x84",
+      "write": 54,
+      "read": 54
+    },
+    {
+      "offset": "0x78",
+      "write": 6,
+      "read": 6
+    },
+    {
+      "offset": "0x80",
+      "write": 22,
+      "read": 22
+    },
+    {
+      "offset": "0x88",
+      "write": 54,
+      "read": 54
+    },
+    {
+      "offset": "0x1b0",
+      "write": 30,
+      "read": 30
+    },
+    {
+      "offset": "0x1ac",
+      "write": 202,
+      "read": 202
+    },
+    {
+      "offset": "0x1b8",
+      "write": 24,
+      "read": 24
+    },
+    {
+      "offset": "0x1b4",
+      "write": 162,
+      "read": 162
+    },
+    {
+      "offset": "0x50",
+      "write": 7,
+      "read": 7
+    },
+    {
+      "offset": "0x10",
+      "write": 1,
+      "read": 1
+    },
+    {
+      "offset": "0x1c",
+      "write": 49,
+      "read": 49
+    },
+    {
+      "offset": "0x20",
+      "write": 1,
+      "read": 1
+    },
+    {
+      "offset": "0x24",
+      "write": 222,
+      "read": 222
+    },
+    {
+      "offset": "0x28",
+      "write": 7,
+      "read": 7
+    },
+    {
+      "offset": "0x30",
+      "write": 76,
+      "read": 76
+    },
+    {
+      "offset": "0x34",
+      "write": 6,
+      "read": 6
+    },
+    {
+      "offset": "0x29c",
+      "write": 18,
+      "read": 18
+    },
+    {
+      "offset": "0x284",
+      "write": 53,
+      "read": 53
+    },
+    {
+      "offset": "0x23c",
+      "write": 17,
+      "read": 17
+    },
+    {
+      "offset": "0x51c",
+      "write": 3,
+      "read": 3
+    },
+    {
+      "offset": "0x518",
+      "write": 28,
+      "read": 28
+    },
+    {
+      "offset": "0x524",
+      "write": 30,
+      "read": 30
+    },
+    {
+      "offset": "0x4e8",
+      "write": 0,
+      "read": 0
+    },
+    {
+      "offset": "0x4ec",
+      "write": 14,
+      "read": 14
+    },
+    {
+      "offset": "0x4f0",
+      "write": 74,
+      "read": 74
+    },
+    {
+      "offset": "0x4f4",
+      "write": 15,
+      "read": 15
+    },
+    {
+      "offset": "0x5b4",
+      "write": 4,
+      "read": 4
+    },
+    {
+      "offset": "0x434",
+      "write": 127,
+      "read": 127
+    },
+    {
+      "offset": "0x444",
+      "write": 112,
+      "read": 112
+    },
+    {
+      "offset": "0x510",
+      "write": 23,
+      "read": 23
+    },
+    {
+      "offset": "0x4d4",
+      "write": 4,
+      "read": 4
+    },
+    {
+      "offset": "0x4d8",
+      "write": 7,
+      "read": 7
+    },
+    {
+      "offset": "0x598",
+      "write": 212,
+      "read": 212
+    },
+    {
+      "offset": "0x59c",
+      "write": 84,
+      "read": 84
+    },
+    {
+      "offset": "0x5a0",
+      "write": 219,
+      "read": 219
+    },
+    {
+      "offset": "0x5a4",
+      "write": 59,
+      "read": 59
+    },
+    {
+      "offset": "0x5a8",
+      "write": 49,
+      "read": 49
+    },
+    {
+      "offset": "0x584",
+      "write": 36,
+      "read": 36
+    },
+    {
+      "offset": "0x588",
+      "write": 228,
+      "read": 228
+    },
+    {
+      "offset": "0x58c",
+      "write": 236,
+      "read": 236
+    },
+    {
+      "offset": "0x590",
+      "write": 59,
+      "read": 59
+    },
+    {
+      "offset": "0x594",
+      "write": 54,
+      "read": 54
+    },
+    {
+      "offset": "0x570",
+      "write": 63,
+      "read": 63
+    },
+    {
+      "offset": "0x574",
+      "write": 63,
+      "read": 63
+    },
+    {
+      "offset": "0x578",
+      "write": 255,
+      "read": 255
+    },
+    {
+      "offset": "0x57c",
+      "write": 127,
+      "read": 127
+    },
+    {
+      "offset": "0x580",
+      "write": 20,
+      "read": 20
+    },
+    {
+      "offset": "0x4fc",
+      "write": 0,
+      "read": 0
+    },
+    {
+      "offset": "0x4f8",
+      "write": 192,
+      "read": 192
+    },
+    {
+      "offset": "0x460",
+      "write": 48,
+      "read": 48
+    },
+    {
+      "offset": "0x464",
+      "write": 0,
+      "read": 0
+    },
+    {
+      "offset": "0x5bc",
+      "write": 12,
+      "read": 12
+    },
+    {
+      "offset": "0x4dc",
+      "write": 27,
+      "read": 27
+    },
+    {
+      "offset": "0x408",
+      "write": 12,
+      "read": 12
+    },
+    {
+      "offset": "0x414",
+      "write": 3,
+      "read": 3
+    },
+    {
+      "offset": "0x5b8",
+      "write": 48,
+      "read": 48
+    },
+    {
+      "offset": "0x9a4",
+      "write": 1,
+      "read": 1
+    },
+    {
+      "offset": "0xc90",
+      "write": 0,
+      "read": 0
+    },
+    {
+      "offset": "0xc40",
+      "write": 1,
+      "read": 1
+    },
+    {
+      "offset": "0xc48",
+      "write": 1,
+      "read": 1
+    },
+    {
+      "offset": "0xc50",
+      "write": 0,
+      "read": 0
+    },
+    {
+      "offset": "0xcb4",
+      "write": 51,
+      "read": 51
+    },
+    {
+      "offset": "0xcbc",
+      "write": 0,
+      "read": 0
+    },
+    {
+      "offset": "0xce0",
+      "write": 88,
+      "read": 88
+    },
+    {
+      "offset": "0xca4",
+      "write": 15,
+      "read": 15
+    },
+    {
+      "offset": "0x48",
+      "write": 144,
+      "read": 144
+    },
+    {
+      "offset": "0xc1c",
+      "write": 193,
+      "read": 193
+    },
+    {
+      "offset": "0x988",
+      "write": 119,
+      "read": 119
+    },
+    {
+      "offset": "0x998",
+      "write": 11,
+      "read": 11
+    },
+    {
+      "offset": "0x8dc",
+      "write": 13,
+      "read": 13
+    },
+    {
+      "offset": "0x9ec",
+      "write": 18,
+      "read": 18
+    },
+    {
+      "offset": "0x800",
+      "write": 0,
+      "read": 0
+    },
+    {
+      "offset": "0x844",
+      "write": 3,
+      "read": 3
+    }
+  ],
+  "link_poll": [
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    },
+    {
+      "elbi": 0,
+      "dll": 0,
+      "ltssm": 0
+    }
+  ],
+  "qemu_unchanged": true,
+  "test_unchanged": true,
+  "sources_unchanged": true,
+  "elapsed_seconds": 7.2198305649799295,
+  "raw_result_sha256": "97be827ce73221d1123f747cf910f0d0cf10571deb32de8c151a39dcc9724647"
+}

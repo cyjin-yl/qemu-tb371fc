@@ -7,7 +7,8 @@
 The existing [message SRAM](aop-msgram.md) remains ordinary writable,
 migratable RAM. Its default cold-zero/reset-retention behavior is unchanged.
 
-This profile implements a QMP transport and two logical clock votes. It is
+This profile implements a QMP transport and two logical clock votes. An
+additional explicit option enables the image load-state service below. It is
 not captured AOP firmware, a complete clock controller, a trace engine, or a
 physical frequency/power model. A passing native mailbox/clock probe would
 establish only this transport/service boundary.
@@ -45,8 +46,8 @@ of guest-writable SRAM ACK bytes:
 4. Only a connected channel with a new doorbell may consume a message.
    Payload publication precedes its nonzero 32-bit length. Length must be a
    multiple of four, fit the APSS mailbox, and contain a NUL terminator.
-5. A supported command updates its logical vote and named GPIO output before
-   the peer clears the APSS length and notifies IPCC.
+5. A supported command updates its logical vote (and, for clock votes, its
+   named GPIO output) before the peer clears the APSS length and notifies IPCC.
 
 The two supported resources are `qdss` and `qdss_ao`. Each independently
 accepts the exact driver command `{class: clock, res: RESOURCE, val: VALUE}`
@@ -67,6 +68,40 @@ They do not generate a new completion IRQ. `last-error` and
 `rejected-requests` record the refusal; `-d unimp` logs its category without
 dumping payload contents. The guest's own timeout cleanup may clear length;
 that is not an AOP acknowledgement.
+
+## Optional image load-state votes
+
+Add `-global qcom-aop-qmp-reference.image-load-state-reference=on` to the
+explicit reference profile to enable the six exact commands
+`{class: image, res: load_state, name: RESOURCE, val: VALUE}`. `RESOURCE` is
+`adsp`, `cdsp` or `slpi`; `VALUE` is `on` or `off`. The option defaults to off,
+so the existing QDSS-only profile still refuses every image command. It does
+not create a peer when `aop-profile=none`.
+
+Linux's `qcom_q6v5` driver sends these 64-byte, zero-padded requests during
+remote-processor preparation and releases a vote during cleanup. In the
+native Linux 6.12.114 run that motivated this change, the mailbox timeout
+occurred in this step before PAS authentication/reset and the remote ready
+wait. This service acknowledges the load-state vote through the existing
+SRAM/IPCC transaction. It does not authenticate firmware, execute a DSP,
+change physical power, publish an SMEM ready state, or raise a DSP ready IRQ.
+Advancing past the mailbox request therefore requires a separate native run
+to establish the next observed boundary.
+
+Read-only QOM properties `adsp-load-state`, `cdsp-load-state` and
+`slpi-load-state` expose the three independent accepted votes.
+`image-accepted-messages` counts successful image requests, which also count
+in the transport's `accepted-messages`. Repeated on/off requests are distinct
+transactions; repeated doorbells with an already cleared length do not replay
+one. Image requests never alter QDSS votes or their GPIO outputs. Unknown
+images, extra keys, alternate values and malformed packets remain unconsumed.
+
+Reference reset clears these votes and their counter. A channel close retains
+them. Peer VMState version 2 appends the enabled-mode marker, votes and counter;
+both directions of an enabled/disabled mode mismatch fail destination load.
+The loader initializes absent image fields for device-state version 1 and
+requires the destination service to be disabled. This compatibility handling
+is not a claim that arbitrary older whole-machine streams are compatible.
 
 The transport does not invent an error-response wire protocol. This limited
 service deliberately leaves unsupported requests to the guest timeout path.
@@ -119,6 +154,10 @@ physical mailbox initialization, clock frequencies, analog behavior or timing.
   OFF=0, DYNAMIC=1, and the additional unimplemented performance levels.
 - [Upstream qcom_aoss.c at 141b164b](https://github.com/torvalds/linux/blob/141b164bbe186423e295b139e40e8e2d11cf1341/drivers/soc/qcom/qcom_aoss.c):
   independent link/channel handshake and 64-byte QDSS off/on requests.
+- [Linux v6.12 qcom_q6v5.c](https://github.com/torvalds/linux/blob/v6.12/drivers/remoteproc/qcom_q6v5.c)
+  and [qcom_q6v5_pas.c](https://github.com/torvalds/linux/blob/v6.12/drivers/remoteproc/qcom_q6v5_pas.c):
+  exact image load-state command, on/off lifecycle and ADSP/CDSP/SLPI names;
+  the implementation was also checked against the actual 6.12.114 build source.
 - [Captured geometry](../evidence/aop-msgram-20261123/geometry.json):
   public allowlisted SRAM and IPCC route fields. No firmware mailbox size,
   offset or clock frequency is inferred from this inventory.
@@ -149,6 +188,15 @@ The tests observe actual named vote GPIO outputs where needed. They never
 intercept the IPCC IRQ; those cases inspect the real GIC pending state.
 QTest drives registers and shared RAM directly and does not execute the
 vendor CPU driver. Native driver validation remains a separate requirement.
+
+The independent opt-in image gate is
+`python3 tb371fc/tests/test_aop_load_state.py --qemu /path/to/qemu-system-aarch64
+--out /tmp/aop-image-test`. Its 13 groups cover seven protocol/state/IRQ cases,
+default-disabled refusal, three completed two-process migrations and two
+enabled-mode mismatch rejections. The migrations preserve accepted votes,
+a pending request with one virtual ns remaining and a masked real IPCC reply.
+This gate leaves the original 30-group QDSS and ten-group raw-SRAM gates intact
+and runs as its own public workflow step.
 
 ## Read-only production-kernel observation
 

@@ -1,0 +1,5 @@
+direct/fixed writes and 18-bit CP aperture preservation passed
+fixed-port reads and failed-read prefix preservation passed
+front-end transaction order, failed-prefix retention and no direct fallback passed
+unknown modes and command readback rejected without alias writes or publication
+PASS: native SQE tagged-register behavior

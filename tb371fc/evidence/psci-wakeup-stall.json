@@ -1,0 +1,322 @@
+{
+  "schema_version": 1,
+  "title": "Original-input full16 CPU7 wakeup stall observations",
+  "candidate": "full16",
+  "qemu_sha256": "873f4b7df8792c6d6338de936ab0248ac5bcee129d005d51cb745933f66db7a8",
+  "source_tree_sha1": "c53e4084371614892bb40f7496b917f0a8e43ef8",
+  "production_kernel_sha256": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+  "production_symbols_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+  "strict_observer_sha256": "9be3dbca2e89293d665987cf03d641d3d4a99ee40a4b43525ee45c3f229c900c",
+  "native026": {
+    "receipt_sha256": "9d27cc04800c9b7472f3b65317519b41aff89bc815a36c48b407a9fd50cbf28a",
+    "snapshot_indices": [
+      96,
+      144
+    ],
+    "task_diagnostic_sha256": [
+      "5580b2221b5fe411b7024ca3ce2d29b4cdfcd7a2ddddc39852f5b3bb85081a58",
+      "8c7021cb3b564500b5cf8f128248b49d029218e51101c57542a7cfa7e9417629"
+    ],
+    "modprobe_pid": 534,
+    "modprobe_state": 0,
+    "waiting_cpu": 6,
+    "target_cpu": 7,
+    "waiting_cpu_pc": [
+      "0xffffff8008190338",
+      "0xffffff8008190348"
+    ],
+    "waiting_symbol": "smp_call_function_many",
+    "waiting_symbol_offsets": [
+      "0x3c0",
+      "0x3d0"
+    ],
+    "waiting_cpu_x0_target": 7,
+    "csd_flags_register_x9": 3,
+    "callback_register_x21": "0xffffff8008190758",
+    "callback_symbol": "do_nothing",
+    "cpu7_pc": "0xffffff800809c994",
+    "cpu7_symbol": "__arm_smccc_smc+0x4",
+    "cpu7_lr": "0xffffff8008c8ee04",
+    "cpu7_lr_symbol": "__invoke_psci_fn_smc+0x34",
+    "cpu7_requested_state_x1": "0x40000004"
+  },
+  "native027": {
+    "receipt_sha256": "4e59d736ca6febec4678f066d742d9215f5fe36f50d0302745ff4269a71b19ce",
+    "snapshot_index": 96,
+    "task_diagnostic_sha256": "3a07365efb0a8bd6a0bf23942c7cec29ba9b0c6512d2b056c76d7905b897b53a",
+    "gic_diagnostic": {
+      "path": "printk-0096/gic-wakeup-readonly.json",
+      "sha256": "d3f8993860e033e01b2373be84e4d802ca9baaa1336464adb58de7fe9d30cfb9",
+      "complete": true,
+      "elapsed_seconds": 0.055330428993329406,
+      "gicd_ctlr": 83,
+      "redistributors": [
+        {
+          "cpu": 0,
+          "redistributor_base": "0x17a60000",
+          "values": {
+            "GICR_WAKER": 0,
+            "GICR_IGROUPR0": 4294967295,
+            "GICR_ISENABLER0": 1082261503,
+            "GICR_ISPENDR0": 1073741824,
+            "GICR_ISACTIVER0": 0,
+            "GICR_IPRIORITYR0": 2694881440
+          },
+          "processor_sleep": false,
+          "children_asleep": false,
+          "sgi1_group1": true,
+          "sgi1_enabled": true,
+          "sgi1_pending": false,
+          "sgi1_active": false,
+          "sgi1_priority": 160
+        },
+        {
+          "cpu": 1,
+          "redistributor_base": "0x17a80000",
+          "values": {
+            "GICR_WAKER": 0,
+            "GICR_IGROUPR0": 4294967295,
+            "GICR_ISENABLER0": 1082261503,
+            "GICR_ISPENDR0": 0,
+            "GICR_ISACTIVER0": 0,
+            "GICR_IPRIORITYR0": 2694881440
+          },
+          "processor_sleep": false,
+          "children_asleep": false,
+          "sgi1_group1": true,
+          "sgi1_enabled": true,
+          "sgi1_pending": false,
+          "sgi1_active": false,
+          "sgi1_priority": 160
+        },
+        {
+          "cpu": 2,
+          "redistributor_base": "0x17aa0000",
+          "values": {
+            "GICR_WAKER": 0,
+            "GICR_IGROUPR0": 4294967295,
+            "GICR_ISENABLER0": 1082261503,
+            "GICR_ISPENDR0": 0,
+            "GICR_ISACTIVER0": 0,
+            "GICR_IPRIORITYR0": 2694881440
+          },
+          "processor_sleep": false,
+          "children_asleep": false,
+          "sgi1_group1": true,
+          "sgi1_enabled": true,
+          "sgi1_pending": false,
+          "sgi1_active": false,
+          "sgi1_priority": 160
+        },
+        {
+          "cpu": 3,
+          "redistributor_base": "0x17ac0000",
+          "values": {
+            "GICR_WAKER": 0,
+            "GICR_IGROUPR0": 4294967295,
+            "GICR_ISENABLER0": 1082261503,
+            "GICR_ISPENDR0": 0,
+            "GICR_ISACTIVER0": 0,
+            "GICR_IPRIORITYR0": 2694881440
+          },
+          "processor_sleep": false,
+          "children_asleep": false,
+          "sgi1_group1": true,
+          "sgi1_enabled": true,
+          "sgi1_pending": false,
+          "sgi1_active": false,
+          "sgi1_priority": 160
+        },
+        {
+          "cpu": 4,
+          "redistributor_base": "0x17ae0000",
+          "values": {
+            "GICR_WAKER": 0,
+            "GICR_IGROUPR0": 4294967295,
+            "GICR_ISENABLER0": 1082261503,
+            "GICR_ISPENDR0": 0,
+            "GICR_ISACTIVER0": 0,
+            "GICR_IPRIORITYR0": 2694881440
+          },
+          "processor_sleep": false,
+          "children_asleep": false,
+          "sgi1_group1": true,
+          "sgi1_enabled": true,
+          "sgi1_pending": false,
+          "sgi1_active": false,
+          "sgi1_priority": 160
+        },
+        {
+          "cpu": 5,
+          "redistributor_base": "0x17b00000",
+          "values": {
+            "GICR_WAKER": 0,
+            "GICR_IGROUPR0": 4294967295,
+            "GICR_ISENABLER0": 1082261503,
+            "GICR_ISPENDR0": 1073741824,
+            "GICR_ISACTIVER0": 0,
+            "GICR_IPRIORITYR0": 2694881440
+          },
+          "processor_sleep": false,
+          "children_asleep": false,
+          "sgi1_group1": true,
+          "sgi1_enabled": true,
+          "sgi1_pending": false,
+          "sgi1_active": false,
+          "sgi1_priority": 160
+        },
+        {
+          "cpu": 6,
+          "redistributor_base": "0x17b20000",
+          "values": {
+            "GICR_WAKER": 0,
+            "GICR_IGROUPR0": 4294967295,
+            "GICR_ISENABLER0": 1082261503,
+            "GICR_ISPENDR0": 0,
+            "GICR_ISACTIVER0": 0,
+            "GICR_IPRIORITYR0": 2694881440
+          },
+          "processor_sleep": false,
+          "children_asleep": false,
+          "sgi1_group1": true,
+          "sgi1_enabled": true,
+          "sgi1_pending": false,
+          "sgi1_active": false,
+          "sgi1_priority": 160
+        },
+        {
+          "cpu": 7,
+          "redistributor_base": "0x17b40000",
+          "values": {
+            "GICR_WAKER": 6,
+            "GICR_IGROUPR0": 4294967295,
+            "GICR_ISENABLER0": 1082261503,
+            "GICR_ISPENDR0": 3,
+            "GICR_ISACTIVER0": 0,
+            "GICR_IPRIORITYR0": 2694881440
+          },
+          "processor_sleep": true,
+          "children_asleep": true,
+          "sgi1_group1": true,
+          "sgi1_enabled": true,
+          "sgi1_pending": true,
+          "sgi1_active": false,
+          "sgi1_priority": 160
+        }
+      ]
+    },
+    "selected_live_cpu_registers": [
+      {
+        "cpu": 5,
+        "PC": "ffffff8008084280",
+        "X00": "0000000000000007",
+        "X08": "ffffffc17fbe9b40",
+        "X09": "0000000000000003",
+        "X10": "ffffffc17fbe9b58",
+        "X21": "ffffff8008190758",
+        "X30": "ffffff8008190304",
+        "SP": "ffffff8019943c10",
+        "PSTATE": "00000000004003c5"
+      },
+      {
+        "cpu": 7,
+        "PC": "ffffff800809c994",
+        "X00": "0000000000000000",
+        "X08": "ffffff800ad13c98",
+        "X09": "ffffff8008c8edd0",
+        "X10": "ffffff8009396370",
+        "X21": "0000000000000080",
+        "X30": "ffffff8008c8ee04",
+        "SP": "ffffff800ad13c80",
+        "PSTATE": "0000000000c003c5"
+      }
+    ],
+    "matched_tasks": [
+      {
+        "task": "0xffffffc0008de740",
+        "pid": 1,
+        "tgid": 1,
+        "comm": "init",
+        "position": 1,
+        "tasks_next": "0xffffffc0008d93f0",
+        "tasks_prev": "0xffffff800a21c9f0",
+        "selection_reasons": [
+          "pid1"
+        ],
+        "state": 1,
+        "saved_pc": {
+          "address": "0xffffff800808ac58",
+          "symbol": "__switch_to",
+          "offset": "0x118"
+        },
+        "saved_fp": "0xffffff800805bbd0",
+        "saved_sp": "0xffffff800805bbd0",
+        "stack_stop_reason": "non-increasing-or-terminal-frame"
+      },
+      {
+        "task": "0xffffffc1555e0000",
+        "pid": 524,
+        "tgid": 524,
+        "comm": "init",
+        "position": 397,
+        "tasks_next": "0xffffffc157b4ddb0",
+        "tasks_prev": "0xffffffc156e1cef0",
+        "selection_reasons": [
+          "prior-native025-pid524"
+        ],
+        "state": 1,
+        "saved_pc": {
+          "address": "0xffffff800808ac58",
+          "symbol": "__switch_to",
+          "offset": "0x118"
+        },
+        "saved_fp": "0xffffff801992b870",
+        "saved_sp": "0xffffff801992b870",
+        "stack_stop_reason": "non-increasing-or-terminal-frame"
+      },
+      {
+        "task": "0xffffffc1566f0ec0",
+        "pid": 528,
+        "tgid": 528,
+        "comm": "modprobe",
+        "position": 399,
+        "tasks_next": "0xffffff800a21c9f0",
+        "tasks_prev": "0xffffffc157b4ddb0",
+        "selection_reasons": [
+          "comm-modprobe"
+        ],
+        "state": 0,
+        "saved_pc": {
+          "address": "0xffffff800808ac58",
+          "symbol": "__switch_to",
+          "offset": "0x118"
+        },
+        "saved_fp": "0xffffff80199439d0",
+        "saved_sp": "0xffffff80199439d0",
+        "stack_stop_reason": "non-increasing-or-terminal-frame"
+      }
+    ],
+    "waiting_cpu": 5,
+    "target_cpu": 7,
+    "modprobe_pid": 528,
+    "cpu5_pc_symbol": "__bp_harden_el1_vectors+0x280",
+    "cpu5_lr_symbol": "smp_call_function_many+0x38c",
+    "cpu7_pc_symbol": "__arm_smccc_smc+0x4"
+  },
+  "read_only_boundary": {
+    "guest_memory_written": false,
+    "guest_registers_written": false,
+    "extra_stop_or_cont": false,
+    "gic_reads_at_existing_snapshot": 49,
+    "gic_cpu_interface_group_enable_directly_read": false,
+    "saved_task_context_is_not_live_cpu_registers": true
+  },
+  "interpretation": "Repeated live register observations identify a synchronous cross-CPU wait for CPU7 while CPU7 remains at the retained PSCI SMC. The GIC snapshot shows ProcessorSleep and ChildrenAsleep, enabled/pending SGI1, and no active SGI1. The disabled CPU-interface group follows from the decoded production CPU-PM entry sequence and is not a direct register observation. The independent normal guest reproduces the same wake deficit. The new candidate results are recorded separately; these baseline observations alone do not establish the new candidate wake behavior or original-input progress.",
+  "qualifications": [
+    "CPU7 X0=0 was written before entering the old WFI helper and is not evidence that the SMC returned.",
+    "The native027 waiting CPU is temporarily in the exception vector; its LR and CSD registers identify the waiting context. Saved task FP/SP fields are not substituted for live CPU state.",
+    "Missing SOC word 0x2c still reports -107. Its getter returns a cached capacity on this error; these observations do not establish that it causes the synchronous CPU wait.",
+    "No battery measurement words were supplied in native026 or native027.",
+    "These are observations of the captured Magisk-containing Android inputs, with the existing six-LUN provenance qualifications preserved in the observation history."
+  ]
+}

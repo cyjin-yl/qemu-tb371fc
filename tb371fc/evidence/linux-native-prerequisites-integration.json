@@ -1,0 +1,58 @@
+{
+  "schema": "tb371fc-linux-prerequisites-integration-v1",
+  "scope": "Source integration and host plan checks only; combined compiled binary requires this PR own full CI",
+  "parents": {
+    "public_qup": "ab3a1bb87f8c4e88a859fc4010631d9967e20e0b",
+    "pmic_gdsc": "1793e504fbe5333f88204bd570cc4a442d705cc8"
+  },
+  "integration_commit": "5df331ed3a95ff2d98d2f017051edea6832c639b",
+  "plan_comparison": {
+    "cases": 116,
+    "components": 111,
+    "linux": 5,
+    "only_expected_changes": true,
+    "changes": [
+      {
+        "case": "camera-gdsc-reference",
+        "field": "expected_values.register_count",
+        "before": 6,
+        "after": 12
+      },
+      {
+        "case": "camera-gdsc-reference",
+        "field": "expected_values.mapped_bytes",
+        "before": 24,
+        "after": 48
+      },
+      {
+        "case": "spmi-pmic-arb",
+        "field": "expected_count",
+        "before": 25,
+        "after": 26
+      }
+    ],
+    "before_sha256": "908d98fbd594343f829a2c935f5ca27b1db61db721685282df9cb442b07875e3",
+    "after_sha256": "684236d15948ae6ce76935c78d12828c5e8efb3d348eadac19397c90582375c5"
+  },
+  "fingerprint_updates": {
+    "a84834bc7bcd1cd0671eaab5ae00fcb9f8e0c965035c59947bd89f3ba06c52f9": "78e16d38b01d6c490f18e61372d94f991752ddfcc69a97896a5240948e6f3f3d",
+    "1d1763e85072bf71deb927c330e78d7d9ea478b4aa7a7c30e56cc9571d877177": "19b52d58a7a4030461be225ffbcc7f7a92d6c9676c5d006f40126aed608c5d1a",
+    "15a5da806931cc7b8fd47b9ac6062f3536ff66b09005cfe45b73e292e9ddce6f": "ccdaffa853bf883be49e1d800aba8ddf56ec66389f5f68940d268fada9ee7759",
+    "da9d63b628036da42acf15b737c227329265ac87b3327fd0be7ac7d70d2795cb": "609ed7d66bac380f076e50acd03ab86c8842997263f72ced1ec7b75bcd2de137",
+    "02ab1e5f33c80a034dc6d293e01683c1d12b334b7edd34b864aaf9716d276c21": "961d6a74f8c67e6fa9a79efb2ad492adc6d18333ae437f375c77c7962e56c1f8",
+    "264339c22f9d0543d312bcd7b12c8f8c5b9fc8f39243f88ab93b679df8d33fa3": "70aa7cc1072e4f179cc0f7cb6e0774b3195793964f77d5a873f899b71c5a8dc6",
+    "f397e081d3c53f9e9a7e546d7696bd354432b04dfef6b9ac9047eb784b601246": "97155d12732d657c7c55bdc063baee181305050fbe2dd917c598be5542690e12",
+    "a4974e2a548a0dc6c85a5597e945970dd4495b34f52549497df950715f71a286": "aed0803a58751001fddcc8c5708b313e50a1d3ec194c672723920b825ca8c5c3",
+    "8eadfdb851da16d9bdba5d480683a766085013634fe70cb557946505501bee66": "3c1690bf7941c00e30f132c5c84493a0f4fdb101f5035c8b246f228a206bf485"
+  },
+  "host_regression": {
+    "tests": 54,
+    "skipped": 0,
+    "passed": true,
+    "first_preupdate_fingerprint_failures_retained": 9,
+    "final_log_sha256": "5a86c6d715477173eb0e4e703e6e44031193728570f69dc4eb88a279466588a7"
+  },
+  "model_runtime_inherited": false,
+  "native_linux_boot_verified": false,
+  "physical_device_verified": false
+}

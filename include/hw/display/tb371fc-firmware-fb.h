@@ -1,0 +1,14 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+#ifndef HW_DISPLAY_TB371FC_FIRMWARE_FB_H
+#define HW_DISPLAY_TB371FC_FIRMWARE_FB_H
+
+#define TYPE_TB371FC_FIRMWARE_FB "tb371fc-firmware-framebuffer"
+
+/* Existing TB371FC mainline simple-framebuffer handoff, not DPU registers. */
+#define TB371FC_FIRMWARE_FB_BASE   0x9c000000ULL
+#define TB371FC_FIRMWARE_FB_REGION 0x02300000ULL
+#define TB371FC_FIRMWARE_FB_WIDTH  2944
+#define TB371FC_FIRMWARE_FB_HEIGHT 1840
+#define TB371FC_FIRMWARE_FB_STRIDE (TB371FC_FIRMWARE_FB_WIDTH * 4)
+
+#endif

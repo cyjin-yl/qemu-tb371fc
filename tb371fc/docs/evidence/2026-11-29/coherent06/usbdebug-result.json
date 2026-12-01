@@ -1,0 +1,315 @@
+{
+  "checks": [
+    {
+      "name": "port0-cold-disabled-not-u0",
+      "passed": true
+    },
+    {
+      "name": "port0-single-bus-port-maps-and-atomic-rejection",
+      "passed": true
+    },
+    {
+      "name": "port0-opaque-traces-and-other-ip-layout-rejected",
+      "passed": true
+    },
+    {
+      "name": "port0-aligned-word-access-only",
+      "passed": true
+    },
+    {
+      "name": "port0-selector-range-and-read-only-link-state",
+      "passed": true
+    },
+    {
+      "name": "port1-cold-disabled-not-u0",
+      "passed": true
+    },
+    {
+      "name": "port1-single-bus-port-maps-and-atomic-rejection",
+      "passed": true
+    },
+    {
+      "name": "port1-opaque-traces-and-other-ip-layout-rejected",
+      "passed": true
+    },
+    {
+      "name": "port1-aligned-word-access-only",
+      "passed": true
+    },
+    {
+      "name": "port1-selector-range-and-read-only-link-state",
+      "passed": true
+    },
+    {
+      "name": "port0-finite-phy-then-host-rx-detect-without-peer",
+      "passed": true
+    },
+    {
+      "name": "port0-suspend-permission-is-not-link-success",
+      "passed": true
+    },
+    {
+      "name": "port0-u0-requires-explicit-peer-run-and-ready-ss",
+      "passed": true
+    },
+    {
+      "name": "port0-gen2-and-reserved-speed-writes-rejected-atomically",
+      "passed": true
+    },
+    {
+      "name": "port0-speed-and-peer-removal-are-live-observations",
+      "passed": true
+    },
+    {
+      "name": "port0-clock-and-reset-loss-never-leave-stale-u0",
+      "passed": true
+    },
+    {
+      "name": "port1-finite-phy-then-host-rx-detect-without-peer",
+      "passed": true
+    },
+    {
+      "name": "port1-suspend-permission-is-not-link-success",
+      "passed": true
+    },
+    {
+      "name": "port1-u0-requires-explicit-peer-run-and-ready-ss",
+      "passed": true
+    },
+    {
+      "name": "port1-gen2-and-reserved-speed-writes-rejected-atomically",
+      "passed": true
+    },
+    {
+      "name": "port1-speed-and-peer-removal-are-live-observations",
+      "passed": true
+    },
+    {
+      "name": "port1-clock-and-reset-loss-never-leave-stale-u0",
+      "passed": true
+    },
+    {
+      "name": "port0-fifo-depth-from-owned-endpoint-and-configured-ram",
+      "passed": true
+    },
+    {
+      "name": "port0-space-available-is-read-only-in-rmw",
+      "passed": true
+    },
+    {
+      "name": "port0-request-space-tracks-real-transfer-resource",
+      "passed": true
+    },
+    {
+      "name": "port0-synchronous-dma-does-not-invent-internal-queue-slots",
+      "passed": true
+    },
+    {
+      "name": "port0-clock-off-and-host-role-have-no-gadget-queue-capacity",
+      "passed": true
+    },
+    {
+      "name": "port1-fifo-depth-from-owned-endpoint-and-configured-ram",
+      "passed": true
+    },
+    {
+      "name": "port1-space-available-is-read-only-in-rmw",
+      "passed": true
+    },
+    {
+      "name": "port1-request-space-tracks-real-transfer-resource",
+      "passed": true
+    },
+    {
+      "name": "port1-synchronous-dma-does-not-invent-internal-queue-slots",
+      "passed": true
+    },
+    {
+      "name": "port1-clock-off-and-host-role-have-no-gadget-queue-capacity",
+      "passed": true
+    },
+    {
+      "name": "selectors-independent-and-real-system-reset-clears-derived-state",
+      "passed": true
+    },
+    {
+      "name": "real-file-migration-preserves-selectors-owned-transfer-and-derived-link",
+      "passed": true,
+      "sections": [
+        {
+          "name": "qcom-sm8250-usb",
+          "offset": 2356606
+        },
+        {
+          "name": "qcom-sm8250-usb",
+          "offset": 2377428
+        }
+      ]
+    },
+    {
+      "name": "migrated-owned-transfer-completes-and-releases-request-slot",
+      "passed": true
+    },
+    {
+      "name": "reject-corrupt-reserved-selector",
+      "passed": true,
+      "port": 0,
+      "no_resume": true
+    },
+    {
+      "name": "reject-corrupt-unknown-queue-type",
+      "passed": true,
+      "port": 1,
+      "no_resume": true
+    },
+    {
+      "name": "reject-corrupt-stored-read-only-space",
+      "passed": true,
+      "port": 0,
+      "no_resume": true
+    },
+    {
+      "name": "reject-corrupt-forged-link-status",
+      "passed": true,
+      "port": 1,
+      "no_resume": true
+    },
+    {
+      "name": "reject-corrupt-port-map-c138",
+      "passed": true,
+      "port": 0,
+      "no_resume": true
+    },
+    {
+      "name": "reject-corrupt-port-map-c13c",
+      "passed": true,
+      "port": 1,
+      "no_resume": true
+    },
+    {
+      "name": "reject-corrupt-port-map-c180",
+      "passed": true,
+      "port": 0,
+      "no_resume": true
+    },
+    {
+      "name": "reject-corrupt-port-map-c184",
+      "passed": true,
+      "port": 1,
+      "no_resume": true
+    },
+    {
+      "name": "reject-corrupt-port-map-c188",
+      "passed": true,
+      "port": 0,
+      "no_resume": true
+    },
+    {
+      "name": "reject-corrupt-port-map-c18c",
+      "passed": true,
+      "port": 1,
+      "no_resume": true
+    },
+    {
+      "name": "reject-corrupt-unsupported-speed-5",
+      "passed": true,
+      "port": 0,
+      "no_resume": true
+    },
+    {
+      "name": "reject-corrupt-unsupported-speed-6",
+      "passed": true,
+      "port": 1,
+      "no_resume": true
+    },
+    {
+      "name": "reject-corrupt-unsupported-speed-7",
+      "passed": true,
+      "port": 0,
+      "no_resume": true
+    }
+  ],
+  "processes": [
+    {
+      "name": "cold_and_sparse",
+      "returncode": 0
+    },
+    {
+      "name": "link_observations",
+      "returncode": 0
+    },
+    {
+      "name": "fifo_observations",
+      "returncode": 0
+    },
+    {
+      "name": "receiver",
+      "returncode": 0
+    },
+    {
+      "name": "source",
+      "returncode": 0
+    },
+    {
+      "name": "reserved-selector",
+      "returncode": 1
+    },
+    {
+      "name": "unknown-queue-type",
+      "returncode": 1
+    },
+    {
+      "name": "stored-read-only-space",
+      "returncode": 1
+    },
+    {
+      "name": "forged-link-status",
+      "returncode": 1
+    },
+    {
+      "name": "port-map-c138",
+      "returncode": 1
+    },
+    {
+      "name": "port-map-c13c",
+      "returncode": 1
+    },
+    {
+      "name": "port-map-c180",
+      "returncode": 1
+    },
+    {
+      "name": "port-map-c184",
+      "returncode": 1
+    },
+    {
+      "name": "port-map-c188",
+      "returncode": 1
+    },
+    {
+      "name": "port-map-c18c",
+      "returncode": 1
+    },
+    {
+      "name": "unsupported-speed-5",
+      "returncode": 1
+    },
+    {
+      "name": "unsupported-speed-6",
+      "returncode": 1
+    },
+    {
+      "name": "unsupported-speed-7",
+      "returncode": 1
+    }
+  ],
+  "qemu_sha256": "b9a67d8be85aaac728a6dccccd67ed36b4cea419783e45282ceb1530141816b3",
+  "test_sha256": "9ababedcdf8c4465e64d5c4c54b3f91bce260808f322d1598f963acbd2d5aebf",
+  "guest_cpu_executed": false,
+  "physical_usb_attested": false,
+  "android_boot_passed": false,
+  "expected_checks": 48,
+  "elapsed_seconds": 18.605202,
+  "binary_unchanged": true,
+  "passed": true
+}

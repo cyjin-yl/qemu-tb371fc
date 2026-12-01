@@ -1,0 +1,430 @@
+{
+  "schema": "tb371fc-usb-pmic-reference-runtime-v1",
+  "recorded_utc": "2026-11-28T22:59:57.835165+00:00",
+  "qemu_sha256": "8e93afba6bf638cfa2c0e9ed8eba64fdc9537b378486ee852ac4e89ebe1ce132",
+  "source_base_commit": "f8fae28e55ce44a264593337aee103ec7c197593",
+  "source_base_tree": "37d4580af2c0897d9fe96317a13b8fa83bc14c98",
+  "build": {
+    "method": "isolated incremental native object link",
+    "shared_object_source_commit": "33a0ed896a68ecfab2797154a9f559f2d5c2ab5e",
+    "shared_object_source_tree": "cbe4b2f83e969a80fe1ea231474be8181930396a",
+    "baseline_overlays": [
+      "GPU SMMUv500",
+      "LLCC corrected migration",
+      "CoreSight TMC/replicator/TPDM",
+      "GCC parentless opt-in and GDSC retain masks"
+    ],
+    "gcc_object_sha256": "54908fa2975f005eb3b35f55a3d6243181efaa8b31c2bf0b503d52fbc435d0e4",
+    "gcc_header_sha256": "e7b2447f4a9902156fc1b999f7d672311101da1a8627d93fe559c6ea69e1ee83",
+    "compiled_sources": [
+      {
+        "source": "hw/misc/qcom-pm8150-usb.c",
+        "source_sha256": "043493d9b89fb21054ce8b3efcef98ae2d593d50f246e3832b75259f24fd86e5",
+        "object_sha256": "abf48f1621eae309644ae78e8389e1b9554356bbd02eefc24e2c560f000f0a01",
+        "returncode": 0
+      },
+      {
+        "source": "hw/misc/qcom-spmi-pmic-arb.c",
+        "source_sha256": "9a0e8acf4f842a94494e80cf750bd681804a6236967347e5dc9b4d2b803f4b0f",
+        "object_sha256": "82663c44b58ba84c79ad5d33e5480dff94bf0d0a3566bc5308000949050532ad",
+        "returncode": 0
+      },
+      {
+        "source": "hw/usb/qcom-sm8250-usb.c",
+        "source_sha256": "5b8ab796094e83a210577cddd455bbed2b3f379078b473632f7f2815364412eb",
+        "object_sha256": "dd535663a17a9b16bd3aa5453d710fb7e5c70456d6fb4dd28b5097ef1afa1f9b",
+        "returncode": 0
+      },
+      {
+        "source": "hw/arm/lenovo-tb371fc.c",
+        "source_sha256": "b5f2e0dae57c001a3300b8162560c94cefe1604dbdcd8a3cb766a9dd3f78d184",
+        "object_sha256": "3713ed67c72b0521360383d7311d6a0f9f2631b1291d399e1a2cbe080f3cbae7",
+        "returncode": 0
+      }
+    ],
+    "link_elapsed_seconds": 8.943616239004768,
+    "link_returncode": 0,
+    "all_link_input_stats_unchanged": true,
+    "link_receipt_sha256": "f0856b063e7b1f902437f0f0c110ee192efa3b81b544260f4619f41ebc4fc839",
+    "added_objects": [
+      "qcom-sm8250-usb.c.o",
+      "qcom-pm8150-usb.c.o",
+      "bus.c.o",
+      "combined-packet.c.o",
+      "core.c.o",
+      "desc.c.o",
+      "desc-msos.c.o",
+      "libhw.c.o",
+      "pcap.c.o",
+      "hcd-xhci.c.o",
+      "hcd-xhci-sysbus.c.o"
+    ],
+    "explicit_objects": {
+      "lenovo-tb371fc.c.o": "3713ed67c72b0521360383d7311d6a0f9f2631b1291d399e1a2cbe080f3cbae7",
+      "qcom-spmi-pmic-arb.c.o": "82663c44b58ba84c79ad5d33e5480dff94bf0d0a3566bc5308000949050532ad",
+      "qcom-sm8250-gcc.c.o": "54908fa2975f005eb3b35f55a3d6243181efaa8b31c2bf0b503d52fbc435d0e4",
+      "hw_misc_arm-coresight-tmc.c.o": "8fed57a94dea65d6fd6610e81cd10fef1ff7349ae0e7a4f11d45d9857cd84d03",
+      "hw_misc_arm-coresight-replicator.c.o": "131969c5591826fb44fb3ad81561e211a79d1acd7c867578d8f5393927a08c1e",
+      "hw_misc_qcom-coresight-tpdm.c.o": "bfac315b4f32a775ea65c31ef404d4cb50752aa320b6bda5624ac1ac1de5d15c",
+      "qcom-sm8250-usb.c.o": "dd535663a17a9b16bd3aa5453d710fb7e5c70456d6fb4dd28b5097ef1afa1f9b",
+      "qcom-pm8150-usb.c.o": "abf48f1621eae309644ae78e8389e1b9554356bbd02eefc24e2c560f000f0a01",
+      "bus.c.o": "4a64eccff7d8f7758e62e03acb22138b5cead130e014b9a69bd8c1f01623c089",
+      "combined-packet.c.o": "fc14df579db169a377cd9335ca03e41e4837afa294dea1912c76512199b81edb",
+      "core.c.o": "5e3d805c39732a76eebb7ba1a5def1745d8d89c19677102521ff8bdfca105dd7",
+      "desc.c.o": "d2ea0a70d2e72230169cd41840a8d0387e7711cdcd7f1018ce316b337e2198b6",
+      "desc-msos.c.o": "17a355c41084afd184620f29af74e2ab82d713fb76d0f4ea379df977afbdaaf1",
+      "libhw.c.o": "ac6e88e142c2bf0eafc1958e8b52acd7bb44d50b6ae39b87247ade96eec9f96e",
+      "pcap.c.o": "2ccf216d21d54dda1f5f57fb25f8e9debcd8ddc1fba2429ebfc0c6bdf550e5c5",
+      "hcd-xhci.c.o": "ed448615ac7b0159cc73d947a69ebff3a76a0a1d191ebc5b0285f94d788c81b6",
+      "hcd-xhci-sysbus.c.o": "f8faf810c083f8059664396cca0fa1b72768a966130ac336028e1c035b204e6e"
+    }
+  },
+  "usb_pmic": {
+    "passed": true,
+    "passed_checks": 40,
+    "ordinary_checks": 31,
+    "migration_checks": 9,
+    "elapsed_seconds": 35.667,
+    "test_sha256": "2ecd58525012706549bc418e3dfcb34e12ee5552b5a653d403042bcff7dd0a95",
+    "binary_unchanged": true,
+    "checks": [
+      {
+        "name": "complete_reference_apid_and_revid",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "strict_unknown_spans_do_not_mutate",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "rtc_counter_enable_pause_and_programming",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "rtc_rollover_alarm_irq_and_clear",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "rtc_level_irq_requires_source_clear",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "adc_six_explicit_samples_and_exact_eoc",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "adc_snapshot_missing_sample_and_disable",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "adc_sids_and_calibration_control_are_independent",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "smb5_configuration_status_and_external_pins",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "smb5_no_automatic_bc12_or_aicl_success",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "smb5_watchdog_runs_on_virtual_time_and_cancels_without_vbus",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "pd_all_driver_irq_bits_are_configurable",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "pd_tx_timeout_and_explicit_goodcrc",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "pd_rx_ownership_filter_and_tx_collision",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "pd_signal_hard_reset_and_disable_cancel",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "pbs_pulse_skip_is_an_explicit_digital_input",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "pmic_reset_cancels_requests_and_preserves_external_pins",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "bc12_result_requires_the_selected_fixture_and_vbus",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "packet_inputs_require_explicit_test_profiles",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "dual_controller_capabilities_and_sparse_windows",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "controller_power_and_core_reset_gate_dma",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "primary_phy_requires_recipe_and_real_clock",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "secondary_phy_independent_and_reset_cancels_pending",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "dwc3_reset_generic_and_endpoint_commands_are_finite",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "dwc3_real_out_and_in_buffers_and_event_dma",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "dwc3_ring_wrap_mask_and_ack_bounds",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "dwc3_stall_chain_and_link_trb_ownership",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "dwc3_dma_fault_preserves_owned_trb_and_unrelated_ram",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "dual_ports_use_distinct_real_smmu_streams",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "qscratch_power_event_mask_and_w1c",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "xhci_host_uses_existing_command_and_event_dma_engine",
+        "passed": true,
+        "qemu_returncode": 0
+      },
+      {
+        "name": "pending_pmic_phy_endpoint_and_ram_roundtrip",
+        "passed": true,
+        "sections": {
+          "pmic": {
+            "name": "qcom-pm8150-usb",
+            "offset": 380111
+          },
+          "usb0": {
+            "name": "qcom-sm8250-usb",
+            "offset": 2346126
+          },
+          "usb1": {
+            "name": "qcom-sm8250-usb",
+            "offset": 2366948
+          }
+        }
+      },
+      {
+        "name": "pd_command_without_tx_mode_is_rejected",
+        "passed": true,
+        "destination_exit": 1
+      },
+      {
+        "name": "pd_disabled_while_pending_is_rejected",
+        "passed": true,
+        "destination_exit": 1
+      },
+      {
+        "name": "pd_zero_length_pending_is_rejected",
+        "passed": true,
+        "destination_exit": 1
+      },
+      {
+        "name": "phy_wide_byte_migration_is_rejected",
+        "passed": true,
+        "destination_exit": 1
+      },
+      {
+        "name": "phy_wrong_recipe_migration_is_rejected",
+        "passed": true,
+        "destination_exit": 1
+      },
+      {
+        "name": "adc_fixture_identity_mismatch_is_rejected",
+        "passed": true,
+        "destination_exit": 1
+      },
+      {
+        "name": "usb_enabled_to_disabled_is_rejected",
+        "passed": true,
+        "destination_exit": 1
+      },
+      {
+        "name": "usb_disabled_to_enabled_is_rejected",
+        "passed": true,
+        "destination_exit": 1
+      }
+    ],
+    "runtime_receipt_sha256": "517c0c6804b61d199f076b39efb59379ea311237322f5f58fc3055efee7f07d2"
+  },
+  "legacy_spmi": {
+    "passed": true,
+    "passed_checks": 25,
+    "elapsed_seconds": 19.965,
+    "test_sha256": "6086a22039b246ac6850d211e9a8fc4a8144b48d264b19cd14bf33330713c900",
+    "checks": [
+      {
+        "name": "reference_geometry_and_sparse_table",
+        "passed": true
+      },
+      {
+        "name": "identity_bytes_have_bounded_provenance",
+        "passed": true
+      },
+      {
+        "name": "unknown_identity_is_failure_without_partial_data",
+        "passed": true
+      },
+      {
+        "name": "read_only_identity_write_fails",
+        "passed": true
+      },
+      {
+        "name": "one_to_eight_byte_read_packing",
+        "passed": true
+      },
+      {
+        "name": "writes_change_real_irq_register_state",
+        "passed": true
+      },
+      {
+        "name": "completion_waits_and_uses_command_time_data",
+        "passed": true
+      },
+      {
+        "name": "concurrent_apid_observers_are_independent",
+        "passed": true
+      },
+      {
+        "name": "unsupported_opcodes_do_not_succeed",
+        "passed": true
+      },
+      {
+        "name": "malformed_command_and_page_boundary_fail",
+        "passed": true
+      },
+      {
+        "name": "missing_apids_never_acknowledge",
+        "passed": true
+      },
+      {
+        "name": "ownership_and_observer_ee_are_enforced",
+        "passed": true
+      },
+      {
+        "name": "invalid_write_span_is_atomic",
+        "passed": true
+      },
+      {
+        "name": "command_collision_reports_drop_without_mutation",
+        "passed": true
+      },
+      {
+        "name": "invalid_mmio_widths_and_read_only_registers",
+        "passed": true
+      },
+      {
+        "name": "linux_unmask_discards_disabled_stale_edge",
+        "passed": true
+      },
+      {
+        "name": "linux_edge_acknowledges_both_latches",
+        "passed": true
+      },
+      {
+        "name": "level_interrupt_reasserts_until_source_deasserts",
+        "passed": true
+      },
+      {
+        "name": "falling_and_both_edge_polarities",
+        "passed": true
+      },
+      {
+        "name": "peripheral_and_arbiter_enable_gates",
+        "passed": true
+      },
+      {
+        "name": "irq_bits_and_w1c_are_independent",
+        "passed": true
+      },
+      {
+        "name": "reset_cancels_pending_and_preserves_physical_input",
+        "passed": true
+      },
+      {
+        "name": "synthetic_endpoints_are_opt_in",
+        "passed": true,
+        "synthetic_peripherals_enabled": false
+      },
+      {
+        "name": "execution_environment_one_has_separate_ownership",
+        "passed": true,
+        "execution_environment": 1,
+        "irq_owner_apid": 5
+      },
+      {
+        "name": "migrate_pending_transaction_and_irq",
+        "passed": true,
+        "source_status": "completed",
+        "target_status": "completed",
+        "pending_data_and_irq_preserved": true,
+        "qtest_virtual_ns_at_transfer": 2400
+      }
+    ],
+    "runtime_receipt_sha256": "8c800b5e96e1a4a7c71955b227234578f22d9664e63f9e457c21e881520443d1"
+  },
+  "test_input_policy": "explicit synthetic ADC samples and test-only electrical/packet inputs; no physical ADC observations were used in these tests",
+  "all_test_processes_closed": true,
+  "guest_cpu_executed": false,
+  "native_kernel_probe_observed": false,
+  "physical_usb_attested": false,
+  "android_boot_passed": false,
+  "passed": true
+}

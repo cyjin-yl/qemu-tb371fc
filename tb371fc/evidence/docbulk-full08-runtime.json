@@ -1,0 +1,369 @@
+{
+  "schema_version": 1,
+  "scope": "Full08 source-backed GENI SPI wrapper and actual runtime validation; captured Android still stops in late RPMh bus initialization.",
+  "candidate": {
+    "label": "full08",
+    "qemu_sha256": "e52e6c33e00ae983b9471e9e21d4d3735545c7cd1ef05e038acc1cf03ba1b315",
+    "source_tree_sha1": "47a622788598d921e49b1c0f15f592a9464392cc",
+    "build_receipt_sha256": "e9fd4e715404a4ffd458baddcfe3b0c3afab1870d8198a16ed11c50b12c897c1",
+    "source_snapshot_sha256": "aaa93a1043e37807a6a313b39dfd93057a8d5e799a01b26844b971c3d5a17ba7",
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false
+  },
+  "build": {
+    "returncode": 0,
+    "elapsed_seconds": 169.2750140700373,
+    "integrated_machine_smoke_passed": true
+  },
+  "same_binary_component_checks": {
+    "passed": true,
+    "total": 97,
+    "suites": [
+      {
+        "name": "GENI SPI GSP2, wrapper version, FIFO, translated DMA and migration",
+        "checks": 97,
+        "evidence": "geni-spi-wrapper-runtime.json",
+        "raw_receipt_sha256": "09667f62ab1affcbe9aac8e3719eebf861cacad615a355dd4c64c24052714cf2",
+        "test_sha256": "f3e23fca8263c0bee413f92f84b6fbff55f5a4733229f5726d8c765920b9fe46"
+      }
+    ]
+  },
+  "same_source_host_unit_checks": {
+    "passed": true,
+    "total": 14,
+    "scope": "Host C unit binaries built normally from the frozen full08 source; no native QEMU reconfiguration or replacement",
+    "raw_receipt_sha256": "3b5578d7f494b0c94497eb313e0846597250a28b964c3ac1774f9956977eb5f3",
+    "build": {
+      "command": [
+        "ninja",
+        "-j",
+        "2",
+        "tests/unit/test-ufs-crypto",
+        "tests/unit/test-ufs-sg"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 35.87965532095404
+    },
+    "checks": [
+      {
+        "name": "test-ufs-crypto",
+        "returncode": 0,
+        "expected_checks": 6,
+        "actual_checks": 6,
+        "binary_sha256": "5ff266c96cc10e3b6daf061f1fd2dcabd797293b48394e86b3a3ff9a6041dafe",
+        "passed": true
+      },
+      {
+        "name": "test-ufs-sg",
+        "returncode": 0,
+        "expected_checks": 8,
+        "actual_checks": 8,
+        "binary_sha256": "332a4bffe04a5efc5cd6d0bb01972691ec8ecd43c563db9f44aa1eaf94cdf9dd",
+        "passed": true
+      }
+    ],
+    "source_unchanged": true,
+    "native_qemu_unchanged": true
+  },
+  "native_observation": {
+    "evidence": "docbulk-original-input-observation.json",
+    "candidate": "full08",
+    "outcome": "kernel-failure",
+    "first_fault_function": "rpmh_rsc_debug+0x52c/0x530",
+    "unsupported_resource": "ALC",
+    "address": "0x00050080",
+    "android_userspace_observed": false,
+    "unchanged_captured_inputs": true,
+    "original_luns": 6
+  },
+  "predecessor_public_ci": {
+    "candidate": "full06",
+    "head_sha": "000f08edbc0d2e9283ec985001650382f50ece2d",
+    "run_id": 46217330530,
+    "url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46217330530",
+    "cpu_job_conclusion": "success",
+    "board_job_conclusion": "success",
+    "claimed_as_full08_ci": false
+  },
+  "scope_qualifications": [
+    "Full07's 491 local checks and full06's public CI are retained separately, not counted as new full08 executions.",
+    "The 14 host C unit checks use separate test executables from the frozen full08 source; they are not 14 native-QEMU guest checks.",
+    "No Android userspace, boot completion, touch input, physical display or silicon conformance is claimed.",
+    "Later ALC model sources are excluded from this full08 publication.",
+    "The 41 PCI checks use a separate ARM virt/gcrypt companion built from full08's immutable source. They are not 41 additional native TB371FC binary checks."
+  ],
+  "same_source_pci_companion": {
+    "passed": true,
+    "total": 41,
+    "scope": "Independent ARM virt a77-test companion of full08 source, gcrypt enabled; shared UFS PCI regression, not native TB371FC equivalence.",
+    "source_tree_sha1": "47a622788598d921e49b1c0f15f592a9464392cc",
+    "companion_qemu_sha256": "69abb39692e295228a96449efb56c985d78bc43ea8ff5f6437f488057b21662f",
+    "qos_test_sha256": "1792b5ee3fbd48749ae4622ddb65f189ac52dbdf7f2fb143a611a933a20be3cc",
+    "runner_sha256": "5138195d0eff6aeb6fa69c70be3e2a95622a110f2a9fbb4869093d19f0ede71c",
+    "native_binary_reconfigured": false,
+    "native_binary_used_for_pci_tests": false,
+    "configure": {
+      "target": "aarch64-softmmu",
+      "devices": "a77-test",
+      "system": true,
+      "tcg": true,
+      "fdt": true,
+      "gcrypt": true,
+      "returncode": 0,
+      "elapsed_seconds": 259.43374720797874
+    },
+    "compile": {
+      "command": [
+        "ninja",
+        "-j",
+        "2",
+        "qemu-system-aarch64",
+        "tests/qtest/qos-test"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 477.4682389679947
+    },
+    "raw_controller_receipt_sha256": "587cb4681bd3d6b6b25c82989e941e8af792a545887cc20271b93f626b25f680",
+    "raw_runtime_receipt_sha256": "ea05c0be750cc77e801ea771b59cb8d82962923c4206d9682746085a85d46b9d",
+    "started_utc": "2026-11-29T03:58:24.502124+00:00",
+    "completed_utc": "2026-11-29T03:59:03.892457+00:00",
+    "elapsed_seconds": 39.379,
+    "checks": [
+      {
+        "name": "reg-read",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "reg-read-mcq",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "reg-read-crypto",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "reg-read-mcq-crypto",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "utrd-helpers",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-keyslots",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-hce-disabled",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-hce",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-reset",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "init",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-request-disabled",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-request-legacy",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-request-mcq",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-read-write-legacy",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-read-write-mcq",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-fragmented-prdt-legacy",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-fragmented-prdt-mcq",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-backend-errors-legacy",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-backend-errors-mcq",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-concurrent-legacy",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-concurrent-mcq",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-resource-limit",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-rekey-inflight",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-malicious-input",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-unencrypted-legacy",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "crypto-unencrypted-mcq",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-read-write",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "mcq-read-write",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "legacy-crypto-rejected",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "mcq-crypto-rejected",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "no-prdt",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "sync-cache",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "long-prdt",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "short-prdt",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "mcq-cq-wraparound",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "query-flag",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "query-attribute",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "query-desciptor",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "wb-init",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "wb-read-write",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "name": "hid",
+        "passed": true,
+        "exit_code": 0
+      }
+    ],
+    "generated_config_sha256": {
+      "config-host.h": "b48818b9e422fe4f58a1277149cec904c0e2964ee49784c4b2b6ac5ff7918277",
+      "aarch64-softmmu-config-devices.mak": "a2c9bdb70785a9aba272446a2084b278f7139ab26c9900e77f846eaf7917ebf8"
+    },
+    "frozen_inputs_sha256": {
+      "hw/ufs/ufs.c": "e1ac2e636c3ff3e253c1505c2b79f73f3ae9c9932b51df382e18e40023c5bbfc",
+      "hw/ufs/ufs.h": "db1c650a565d624e3f2e3471c3806eb303d3d48856433d5305c44d57ee5770e0",
+      "hw/ufs/lu.c": "9aaf7e7af9f5534692db571935faf1440d19e6b10f746c4d466d6773123c0d4a",
+      "hw/ufs/crypto.c": "baef20b5edfce8970e06396a241fa7dde0c49f0f81f1acf99a87e4c72897a6dc",
+      "hw/ufs/sg.c": "263fa1c19fa9b403bbd2bc9825d9418aeccd6a5d5519ae9dca801beb03be4749",
+      "hw/ufs/transform.c": "982da9aebd42a56afbb294ea9516bf23dc461d41a386a8fd45685dcea92c6925",
+      "hw/ufs/transfer.c": "480e39089dad27d88e316de08b048092ae0e2c5ee7ab791b5cd66e8632619216",
+      "include/block/ufs.h": "f9cd39b647ff6ef81c2db7bd583d97ee09d6d52d4bbfbb6378d9e96685463f31",
+      "target/arm/cpu.h": "4ae4ef9219a27afc4864e6bf9bb152d941f6e83ff7f6984ed5c089e141aafd74",
+      "tests/qtest/ufs-test.c": "271f734ae05637b90229589a03f53dbb7cf2d77a4003b201fb21ce820f091f34",
+      "tb371fc/scripts/run_ufs_pci_compat.py": "5138195d0eff6aeb6fa69c70be3e2a95622a110f2a9fbb4869093d19f0ede71c",
+      "configs/devices/aarch64-softmmu/a77-test.mak": "c08366b50735f397ac2912b98276b890280af62883ddbad5ba5e50436c5f07be"
+    },
+    "qemu_unchanged": true,
+    "qos_test_unchanged": true,
+    "native_qemu_unchanged": true,
+    "tracked_ufs_inputs_unchanged": true,
+    "prior_failed_fixture_attempt": {
+      "receipt_sha256": "c363ace44c29bc8cf9debbc381c125e9d11472ba89016c4ba8913b22f92eef3b",
+      "detail": "Companion binary basename included -pci-full08; qtest_get_arch parses the suffix after -system- as the architecture, so the runner listed zero tests. No PCI checks executed. This attempt uses the same binary bytes named qemu-system-aarch64.",
+      "checks_executed": 0,
+      "original_receipt_preserved": true
+    },
+    "private_inputs_used": false
+  }
+}
+

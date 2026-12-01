@@ -131,10 +131,13 @@ static bool llcc_recipe_valid(QcomSm8250LlccState *s, unsigned slice)
     unsigned a1 = llcc_attr_register(slice, 1);
     uint32_t flags = d->write_scid | (d->dis_cap << 1) | (d->retain << 2);
 
+    /*
+     * The shared masks have defined reset values. Linux regmap_update_bits()
+     * may omit writes that would leave those values unchanged; their current
+     * per-slice bits, rather than redundant write history, qualify the recipe.
+     * Nonzero requirements still need the corresponding register state.
+     */
     return s->enabled_reference && s->written[a0] && s->written[a1] &&
-           s->written[llcc_register(LLCC_WRSC)] &&
-           s->written[llcc_register(LLCC_CAD)] &&
-           s->written[llcc_register(LLCC_PCB)] &&
            s->regs[a0] == d->attr0 && s->regs[a1] == d->attr1 &&
            llcc_slice_flags(s, slice) == flags;
 }
@@ -199,10 +202,15 @@ static bool llcc_capture_valid(QcomSm8250LlccState *s, unsigned slice)
            (!llcc_activating(phase) || llcc_recipe_valid(s, slice));
 }
 
-static void llcc_timer(void *opaque)
+/*
+ * A CPU can observe MMIO after a virtual deadline but before the main loop
+ * dispatches its timer. Settle the same captured operation without advancing
+ * virtual time or bypassing recipe validation.
+ */
+static void llcc_complete_due(QcomSm8250LlccState *s)
 {
-    QcomSm8250LlccState *s = opaque;
     int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    bool completed = false;
     unsigned i;
 
     for (i = 0; i < LLCC_SLICES; i++) {
@@ -211,9 +219,17 @@ static void llcc_timer(void *opaque)
                 s->active[i] = s->phase[i] == LLCC_PENDING_ACTIVATE;
             }
             llcc_cancel(s, i);
+            completed = true;
         }
     }
-    llcc_schedule(s);
+    if (completed) {
+        llcc_schedule(s);
+    }
+}
+
+static void llcc_timer(void *opaque)
+{
+    llcc_complete_due(opaque);
 }
 
 static void llcc_command(QcomSm8250LlccState *s, unsigned slice,
@@ -291,6 +307,7 @@ static MemTxResult llcc_read(void *opaque, hwaddr address, uint64_t *value,
     d = &llcc_regs[reg];
     switch (d->kind) {
     case LLCC_REG_STATUS:
+        llcc_complete_due(s);
         *value = s->active[d->slice] ? 1 : 2;
         break;
     case LLCC_REG_COMMON_STATUS:
@@ -338,6 +355,8 @@ static MemTxResult llcc_write(void *opaque, hwaddr address, uint64_t value,
          value != 3 && value != 4 && value != 5)) {
         return llcc_reject(w, offset, "write", size, "unsupported-bits");
     }
+    /* A later valid write must not retroactively cancel an elapsed command. */
+    llcc_complete_due(s);
     changed = s->regs[reg] ^ value;
     if (changed && (d->kind == LLCC_REG_ATTR0 || d->kind == LLCC_REG_ATTR1)) {
         llcc_cancel(s, d->slice);
@@ -434,13 +453,21 @@ static int llcc_post_load(void *opaque, int version_id)
         if (!s->enabled_reference && (s->active[i] || phase)) {
             return llcc_bad_state("disabled state");
         }
-        /* A successful activation always leaves these programming credits. */
+        /*
+         * Activation writes both attributes and each global field whose
+         * required recipe value is nonzero. That history remains necessary
+         * if the guest later clears a global while the slice stays active.
+         * Fields required to be zero may retain their unwritten reset state.
+         */
         if (s->active[i] &&
             (!s->written[llcc_attr_register(i, 0)] ||
              !s->written[llcc_attr_register(i, 1)] ||
-             !s->written[llcc_register(LLCC_WRSC)] ||
-             !s->written[llcc_register(LLCC_CAD)] ||
-             !s->written[llcc_register(LLCC_PCB)])) {
+             (llcc_slices[i].write_scid &&
+              !s->written[llcc_register(LLCC_WRSC)]) ||
+             (llcc_slices[i].dis_cap &&
+              !s->written[llcc_register(LLCC_CAD)]) ||
+             (llcc_slices[i].retain &&
+              !s->written[llcc_register(LLCC_PCB)]))) {
             return llcc_bad_state("written");
         }
         if (phase == LLCC_IDLE) {

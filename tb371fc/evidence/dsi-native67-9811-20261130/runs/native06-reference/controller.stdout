@@ -1,0 +1,22 @@
+{"event": "progress", "wall_since_cont": 0.01563342398731038, "milestones": [], "log_bytes": 0, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 15.035321795963682, "milestones": [], "log_bytes": 170, "stop_reason": null}
+{"event": "milestone", "name": "linux_banner", "line": "[    0.000000] Linux version 6.12.114-tb371fc-research7-rpmh-clock (root@tb371fc-ssd-builder) (Debian clang version 19.1.7 (3+b1), Debian LLD 19.1.7) #1 SMP PREEMPT Sat Nov 28 23:24:59 UTC 2026", "wall_since_cont": 20.05396136600757}
+{"event": "milestone", "name": "early_suppliers_complete", "line": "[   13.331805] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=12.140809 kmod_exit=0 enforcing=1", "wall_since_cont": 20.606862676970195}
+{"event": "milestone", "name": "dsi_driver_seen", "line": "[   13.643776] msm_dsi ae96000.dsi: supply refgen not found, using dummy regulator", "wall_since_cont": 21.11178087501321}
+{"event": "milestone", "name": "systemd_seen", "line": "[   16.490327] systemd[1]: Successfully loaded SELinux policy in 2.843605s.", "wall_since_cont": 24.118197795003653}
+{"event": "progress", "wall_since_cont": 30.126411584962625, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 218993, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 45.157486683980096, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 218993, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 60.180968241998926, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 218993, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 75.2148720289697, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 218993, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 90.2287597740069, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 218993, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 105.25205301196547, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 218993, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 120.2703444060171, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 218993, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 135.2906894260086, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 218993, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 150.31422411696985, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 218993, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 165.36781711899675, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 218993, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 180.408183351974, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 218993, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 195.46092554496136, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 218993, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 210.47351126698777, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 218993, "stop_reason": null}
+{"event": "progress", "wall_since_cont": 225.48845535196597, "milestones": ["dsi_driver_seen", "early_suppliers_complete", "linux_banner", "systemd_seen"], "log_bytes": 218993, "stop_reason": null}
+{"passed": false, "serial_boot_success": false, "stop_reason": "observation-deadline", "first_kernel_failure": null, "observation_completed": true, "controller_error": null, "exit_code": 0, "normal_qmp_cleanup": true}
+{"passed": false, "error": null, "serial_boot_success": false, "normal_qmp_cleanup": true, "docker_exit_code": 1, "container_absent_after_cleanup": true, "errors": []}

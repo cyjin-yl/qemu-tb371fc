@@ -1,0 +1,311 @@
+{
+  "schema": "a650-es3-highp-mrt-v1",
+  "success": true,
+  "scope": "actual vendor GLES3; simultaneous highp outputs, raw program binary not yet decoded",
+  "probe_sha256": "a40087987ce3f2b53bb2261494f0f5524261dbc4ee1825410025a1c1977f79a0",
+  "vs": "#version 300 es\nprecision highp float;\nconst vec2 p[3] = vec2[3](vec2(-1.,-1.),vec2(3.,-1.),vec2(-1.,3.));\nvoid main(){gl_Position=vec4(p[gl_VertexID],0.,1.);}\n",
+  "fs": "#version 300 es\nprecision highp float;\nprecision highp int;\nuniform highp vec4 color;\nlayout(location=0) out highp vec4 unorm_color;\nlayout(location=1) out highp vec4 float_color;\nlayout(location=2) out highp uvec4 bit_color;\nvoid main(){unorm_color=color;float_color=color;bit_color=floatBitsToUint(color);}\n",
+  "pid": 32095,
+  "checks": [
+    {
+      "name": "display",
+      "passed": true,
+      "detail": "0x3000"
+    },
+    {
+      "name": "initialize",
+      "passed": true,
+      "detail": "0x3000"
+    },
+    {
+      "name": "GLES API",
+      "passed": true,
+      "detail": "0x3000"
+    },
+    {
+      "name": "ES3 config",
+      "passed": true,
+      "detail": "0x3000"
+    },
+    {
+      "name": "usable config",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "1x1 pbuffer",
+      "passed": true,
+      "detail": "0x3000"
+    },
+    {
+      "name": "ES3 context",
+      "passed": true,
+      "detail": "0x3000"
+    },
+    {
+      "name": "current",
+      "passed": true,
+      "detail": "0x3000"
+    },
+    {
+      "name": "physical A650",
+      "passed": true,
+      "detail": "Adreno (TM) 650"
+    },
+    {
+      "name": "float target supported",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "disabled dither/blend/depth/cull/scissor/coverage",
+      "passed": true,
+      "detail": "0x0"
+    },
+    {
+      "name": "three draw buffers",
+      "passed": true,
+      "detail": 8
+    },
+    {
+      "name": "vs compile",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "fs compile",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "link",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "uniform active",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "mixed MRT FBO complete",
+      "passed": true,
+      "detail": "0x8cd5"
+    },
+    {
+      "name": "draw setup",
+      "passed": true,
+      "detail": "0x0"
+    },
+    {
+      "name": "five bounded draws complete",
+      "passed": true,
+      "detail": "0x0"
+    },
+    {
+      "name": "rgba8 readback",
+      "passed": true,
+      "detail": "0x0"
+    },
+    {
+      "name": "rgba32f readback",
+      "passed": true,
+      "detail": "0x0"
+    },
+    {
+      "name": "rgba32ui readback",
+      "passed": true,
+      "detail": "0x0"
+    },
+    {
+      "name": "all exact highp/bit outputs",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "bounded retrievable binary",
+      "passed": true,
+      "detail": 1381
+    },
+    {
+      "name": "program binary retrieval",
+      "passed": true,
+      "detail": "0x0"
+    }
+  ],
+  "vendor": "Qualcomm",
+  "renderer": "Adreno (TM) 650",
+  "version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+  "glsl": "OpenGL ES GLSL ES 3.20",
+  "extensions": "GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_EGL_sync GL_OES_vertex_half_float GL_OES_framebuffer_object GL_OES_rgb8_rgba8 GL_OES_compressed_ETC1_RGB8_texture GL_AMD_compressed_ATC_texture GL_KHR_texture_compression_astc_ldr GL_KHR_texture_compression_astc_hdr GL_OES_texture_compression_astc GL_OES_texture_npot GL_EXT_texture_filter_anisotropic GL_EXT_texture_format_BGRA8888 GL_EXT_read_format_bgra GL_OES_texture_3D GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_QCOM_alpha_test GL_OES_depth24 GL_OES_packed_depth_stencil GL_OES_depth_texture GL_OES_depth_texture_cube_map GL_EXT_sRGB GL_OES_texture_float GL_OES_texture_float_linear GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_EXT_texture_type_2_10_10_10_REV GL_EXT_texture_sRGB_decode GL_EXT_texture_format_sRGB_override GL_OES_element_index_uint GL_EXT_copy_image GL_EXT_geometry_shader GL_EXT_tessellation_shader GL_OES_texture_stencil8 GL_EXT_shader_io_blocks GL_OES_shader_image_atomic GL_OES_sample_variables GL_EXT_texture_border_clamp GL_EXT_EGL_image_external_wrap_modes GL_EXT_multisampled_render_to_texture GL_EXT_multisampled_render_to_texture2 GL_OES_shader_multisample_interpolation GL_EXT_texture_cube_map_array GL_EXT_draw_buffers_indexed GL_EXT_gpu_shader5 GL_EXT_robustness GL_EXT_texture_buffer GL_EXT_shader_framebuffer_fetch GL_ARM_shader_framebuffer_fetch_depth_stencil GL_OES_texture_storage_multisample_2d_array GL_OES_sample_shading GL_OES_get_program_binary GL_EXT_debug_label GL_KHR_blend_equation_advanced GL_KHR_blend_equation_advanced_coherent GL_QCOM_tiled_rendering GL_ANDROID_extension_pack_es31a GL_EXT_primitive_bounding_box GL_OES_standard_derivatives GL_OES_vertex_array_object GL_EXT_disjoint_timer_query GL_KHR_debug GL_EXT_YUV_target GL_EXT_sRGB_write_control GL_EXT_texture_norm16 GL_EXT_discard_framebuffer GL_OES_surfaceless_context GL_OVR_multiview GL_OVR_multiview2 GL_EXT_texture_sRGB_R8 GL_KHR_no_error GL_EXT_debug_marker GL_OES_EGL_image_external_essl3 GL_OVR_multiview_multisampled_render_to_texture GL_EXT_buffer_storage GL_EXT_external_buffer GL_EXT_blit_framebuffer_params GL_EXT_clip_cull_distance GL_EXT_protected_textures GL_EXT_shader_non_constant_global_initializers GL_QCOM_texture_foveated GL_QCOM_texture_foveated_subsampled_layout GL_QCOM_shader_framebuffer_fetch_noncoherent GL_QCOM_shader_framebuffer_fetch_rate GL_EXT_memory_object GL_EXT_memory_object_fd GL_EXT_EGL_image_array GL_NV_shader_noperspective_interpolation GL_KHR_robust_buffer_access_behavior GL_EXT_EGL_image_storage GL_EXT_blend_func_extended GL_EXT_clip_control GL_OES_texture_view GL_EXT_fragment_invocation_density GL_QCOM_motion_estimation GL_QCOM_validate_shader_binary GL_QCOM_YUV_texture_gather ",
+  "cases": [
+    {
+      "id": "fractional_color",
+      "input_words": [
+        "3dcccccd",
+        "3f000000",
+        "3f666666",
+        "3f400000"
+      ],
+      "rgba8": [
+        26,
+        128,
+        230,
+        191
+      ],
+      "float_output_words": [
+        "3dcccccd",
+        "3f000000",
+        "3f666666",
+        "3f400000"
+      ],
+      "bit_output_words": [
+        "3dcccccd",
+        "3f000000",
+        "3f666666",
+        "3f400000"
+      ],
+      "float_exact": true,
+      "bits_exact": true
+    },
+    {
+      "id": "half_color",
+      "input_words": [
+        "3f000000",
+        "3f000000",
+        "3f000000",
+        "3f000000"
+      ],
+      "rgba8": [
+        128,
+        128,
+        128,
+        128
+      ],
+      "float_output_words": [
+        "3f000000",
+        "3f000000",
+        "3f000000",
+        "3f000000"
+      ],
+      "bit_output_words": [
+        "3f000000",
+        "3f000000",
+        "3f000000",
+        "3f000000"
+      ],
+      "float_exact": true,
+      "bits_exact": true
+    },
+    {
+      "id": "quant_base",
+      "input_words": [
+        "3e99999a",
+        "3f333333",
+        "3c20a0a1",
+        "3f7f7f7f"
+      ],
+      "rgba8": [
+        77,
+        179,
+        3,
+        255
+      ],
+      "float_output_words": [
+        "3e99999a",
+        "3f333333",
+        "3c20a0a1",
+        "3f7f7f7f"
+      ],
+      "bit_output_words": [
+        "3e99999a",
+        "3f333333",
+        "3c20a0a1",
+        "3f7f7f7f"
+      ],
+      "float_exact": true,
+      "bits_exact": true
+    },
+    {
+      "id": "quant_prev_ulp",
+      "input_words": [
+        "3e999999",
+        "3f333332",
+        "3c20a0a0",
+        "3f7f7f7e"
+      ],
+      "rgba8": [
+        77,
+        178,
+        3,
+        254
+      ],
+      "float_output_words": [
+        "3e999999",
+        "3f333332",
+        "3c20a0a0",
+        "3f7f7f7e"
+      ],
+      "bit_output_words": [
+        "3e999999",
+        "3f333332",
+        "3c20a0a0",
+        "3f7f7f7e"
+      ],
+      "float_exact": true,
+      "bits_exact": true
+    },
+    {
+      "id": "quant_next_ulp",
+      "input_words": [
+        "3e99999b",
+        "3f333334",
+        "3c20a0a2",
+        "3f7f7f80"
+      ],
+      "rgba8": [
+        77,
+        179,
+        3,
+        255
+      ],
+      "float_output_words": [
+        "3e99999b",
+        "3f333334",
+        "3c20a0a2",
+        "3f7f7f80"
+      ],
+      "bit_output_words": [
+        "3e99999b",
+        "3f333334",
+        "3c20a0a2",
+        "3f7f7f80"
+      ],
+      "float_exact": true,
+      "bits_exact": true
+    }
+  ],
+  "program_binary": {
+    "bytes": 1381,
+    "format": "0x8740",
+    "sha256": "e66fd7b261cb4468bd8ed1c4e6ccab038c62acb026118d2d17736428c90c2e1b"
+  },
+  "attachments": {
+    "rgba8": {
+      "bytes": 20,
+      "sha256": "6f42a3689e571a25bedb303889896a9ddc53bcf2e1fdb2a1d9b12771dd7394c0",
+      "hex": "1a80e6bf808080804db303ff4db203fe4db303ff"
+    },
+    "rgba32f": {
+      "bytes": 80,
+      "sha256": "cf494aa6ddc99547697ca050acfe292abecb843730564cb4bbb4e6407582493a",
+      "hex": "cdcccc3d0000003f6666663f0000403f0000003f0000003f0000003f0000003f9a99993e3333333fa1a0203c7f7f7f3f9999993e3233333fa0a0203c7e7f7f3f9b99993e3433333fa2a0203c807f7f3f"
+    },
+    "rgba32ui": {
+      "bytes": 80,
+      "sha256": "cf494aa6ddc99547697ca050acfe292abecb843730564cb4bbb4e6407582493a",
+      "hex": "cdcccc3d0000003f6666663f0000403f0000003f0000003f0000003f0000003f9a99993e3333333fa1a0203c7f7f7f3f9999993e3233333fa0a0203c7e7f7f3f9b99993e3433333fa2a0203c807f7f3f"
+    }
+  },
+  "elapsed_seconds": 0.105406
+}

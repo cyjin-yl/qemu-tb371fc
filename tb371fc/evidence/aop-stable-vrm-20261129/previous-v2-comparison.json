@@ -1,0 +1,162 @@
+{
+  "previous_sha256": "76c9133ad99e0bf0b08b122cbed2827f3aa17af69e38b016a135f464bad8f2f7",
+  "stable_sha256": "636e1a3fb11c28cec128241f128aabf196bb78c6de60f1ad18501e1ad7da180a",
+  "previous_records": 81,
+  "stable_records": 127,
+  "previous_only_names": [],
+  "changed_same_name_records": [
+    {
+      "name": "smpa4",
+      "previous": {
+        "name": "smpa4",
+        "slave": 4,
+        "version": 256,
+        "priority": [
+          0,
+          0
+        ],
+        "address": 319616,
+        "aux_hex": ""
+      },
+      "stable": {
+        "name": "smpa4",
+        "slave": 4,
+        "version": 256,
+        "priority": [
+          0,
+          0
+        ],
+        "address": 262144,
+        "aux_hex": "01000000"
+      }
+    },
+    {
+      "name": "ldoa9",
+      "previous": {
+        "name": "ldoa9",
+        "slave": 4,
+        "version": 256,
+        "priority": [
+          0,
+          0
+        ],
+        "address": 319856,
+        "aux_hex": ""
+      },
+      "stable": {
+        "name": "ldoa9",
+        "slave": 4,
+        "version": 256,
+        "priority": [
+          0,
+          0
+        ],
+        "address": 269312,
+        "aux_hex": "01000000"
+      }
+    },
+    {
+      "name": "ldoa6",
+      "previous": {
+        "name": "ldoa6",
+        "slave": 4,
+        "version": 256,
+        "priority": [
+          0,
+          0
+        ],
+        "address": 319808,
+        "aux_hex": ""
+      },
+      "stable": {
+        "name": "ldoa6",
+        "slave": 4,
+        "version": 256,
+        "priority": [
+          0,
+          0
+        ],
+        "address": 269056,
+        "aux_hex": "01000000"
+      }
+    },
+    {
+      "name": "ldoa17",
+      "previous": {
+        "name": "ldoa17",
+        "slave": 4,
+        "version": 256,
+        "priority": [
+          0,
+          0
+        ],
+        "address": 319984,
+        "aux_hex": ""
+      },
+      "stable": {
+        "name": "ldoa17",
+        "slave": 4,
+        "version": 256,
+        "priority": [
+          0,
+          0
+        ],
+        "address": 265472,
+        "aux_hex": "01000000"
+      }
+    },
+    {
+      "name": "smpc8",
+      "previous": {
+        "name": "smpc8",
+        "slave": 4,
+        "version": 256,
+        "priority": [
+          0,
+          0
+        ],
+        "address": 320128,
+        "aux_hex": ""
+      },
+      "stable": {
+        "name": "smpc8",
+        "slave": 4,
+        "version": 256,
+        "priority": [
+          0,
+          0
+        ],
+        "address": 263168,
+        "aux_hex": "01000000"
+      }
+    },
+    {
+      "name": "ldoa5",
+      "previous": {
+        "name": "ldoa5",
+        "slave": 4,
+        "version": 256,
+        "priority": [
+          0,
+          0
+        ],
+        "address": 319792,
+        "aux_hex": ""
+      },
+      "stable": {
+        "name": "ldoa5",
+        "slave": 4,
+        "version": 256,
+        "priority": [
+          0,
+          0
+        ],
+        "address": 268544,
+        "aux_hex": "01000000"
+      }
+    }
+  ],
+  "decision": "Use conditional stable reconstruction; no mixed file is produced",
+  "previous_profile": "Static AOP metadata, conditional clocks and six virtual supply addresses",
+  "stable_profile": "Static AOP metadata and VRM intersection under the documented enumeration assumptions"
+}

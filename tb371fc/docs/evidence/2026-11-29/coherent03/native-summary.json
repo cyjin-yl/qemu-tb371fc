@@ -1,0 +1,22 @@
+{
+  "six_lun_enumeration": [
+    "[    8.317402] scsi 0:0:0:0: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+    "[    8.327541] scsi 0:0:0:1: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+    "[    8.333344] scsi 0:0:0:2: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+    "[    8.338496] scsi 0:0:0:3: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+    "[    8.342901] scsi 0:0:0:4: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+    "[    8.347121] scsi 0:0:0:5: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+  ],
+  "first_kernel_failure": {
+    "source": "printk-0012/kernel-printk.log",
+    "line": 2429,
+    "text": "[   10.727155] Internal error: synchronous external abort: 96000250 [#1] PREEMPT SMP",
+    "guest_time_seconds": 10.727155
+  },
+  "kernel_log_sha256": "1704a5dc36f0a1e43b4b0c59122f0f03581b1b4c968a156ad6d4da52d4238789",
+  "previous_hibern8_uic_failure_observed": false,
+  "new_first_failure": "USB primary GDSCR write0x800 at GCC offset0xf004 rejected in gdsc_enable",
+  "subsequent_failure": "spss_probe reads unmapped physical0x780234",
+  "android_userspace_observed": false,
+  "standalone_gdsc_retention_suite_executed": false
+}

@@ -1,0 +1,553 @@
+{
+  "boot_completed_verified": false,
+  "cleanup": {
+    "child_reaped": true,
+    "errors": [],
+    "kill_sent": false,
+    "qemu_returncode": 0,
+    "quit_requested": true,
+    "terminate_sent": false
+  },
+  "command": [
+    "/work/qemu-canonical04-1248-20261129-01/qemu-system-aarch64",
+    "-M",
+    "tb371fc,kernel-load-base=0xa0000000,rpmh-profile=reference,rpmh-boot-configured=on,aop-profile=reference-qdss-vote,smem-profile=reference-empty,spmi-profile=reference,geni-i2c-enabled=on,prng-virtual=on,stm-legacy-devarch-reference=on,usb-reference=on,geni-i2c-native-se4=on,hyp-timer-ppi=10,psci-cpuidle-reference=on",
+    "-global",
+    "qcom-tcsr-mutex.boot-unlocked-reference=on",
+    "-global",
+    "qcom-refgen.boot-disabled-reference=on",
+    "-global",
+    "qcom-gpu-cx-gdsc.boot-collapsed-reference=on",
+    "-global",
+    "qcom-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-gpucc.enabled-reference=on",
+    "-global",
+    "qcom-noc-qos.enabled-reference=on",
+    "-global",
+    "qcom-smmuv500.enabled-reference=on",
+    "-global",
+    "qcom-smmuv500.reference-hw-version=0x02000000",
+    "-global",
+    "qcom-tsens24xx.enabled-reference=on",
+    "-global",
+    "qcom-tsens24xx.reference-boot-enable-mask=0xffff",
+    "-global",
+    "qcom-tsens24xx.reference-temperature-millicelsius=25000",
+    "-global",
+    "qcom-cpufreq-hw-epss.enabled-reference=on",
+    "-global",
+    "qcom-cpufreq-hw-epss.reference-boot-perf-index=0",
+    "-global",
+    "qcom-sm8250-rpmh.reference-wait-mask-reserved=on",
+    "-global",
+    "qcom-mdss-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-video-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dispcc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-videocc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dsi-pll.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dp-pll.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-llcc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-rpm-stats-offset.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-ddr-stats-offset.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-geni-hs.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-qce-bam.enabled-reference=on",
+    "-global",
+    "qcom-pdc.reference-version=0x20000",
+    "-accel",
+    "tcg,thread=multi",
+    "-m",
+    "8G",
+    "-smp",
+    "8",
+    "-display",
+    "none",
+    "-monitor",
+    "none",
+    "-nic",
+    "none",
+    "-serial",
+    "file:/work/r7-native-psci-init-1248-20261129-13/board-run-01/serial.log",
+    "-no-reboot",
+    "-S",
+    "-qmp",
+    "unix:/tmp/tb-stage2-socv23y1/qmp.sock,server=on,wait=off",
+    "-kernel",
+    "/work/r7-uart-icc-1248-20261129-01/artifacts/Image",
+    "-initrd",
+    "/work/r7-uart-icc-media-1248-20261129-02/initramfs-r7-uart-icc-same-build.img",
+    "-dtb",
+    "/work/r7-debug-uart-dtb-1248-20261129-02/board-debug-uart.dtb",
+    "-append",
+    "earlycon=qcom_geni,0xa90000 console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug keep_bootcon selinux=1 systemd.log_target=kmsg systemd.log_level=debug systemd.show_status=yes tb371fc.native-verify=1",
+    "-drive",
+    "file=/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4,if=none,format=raw,id=stage2-root,snapshot=on",
+    "-device",
+    "ufs-lu,bus=ufs0,drive=stage2-root,lun=0"
+  ],
+  "completed_utc": "2026-11-29T04:41:24.752097+00:00",
+  "cont_issued": false,
+  "controller_errors": [
+    "ValueError: native SE4 topology identity changed"
+  ],
+  "evidence_bindings": {
+    "corrected_bootargs_manifest": {
+      "bytes": 1084,
+      "path": "/work/r7-native-psci-init-1248-20261129-13/bootargs-diagnostic.json",
+      "sha256": "f212efd1d1704efc671a9e8886360999daad2baa81895f9d3d5a79fb176fca87"
+    },
+    "derived_debug_uart_dtb": {
+      "bytes": 2758,
+      "path": "/work/r7-debug-uart-dtb-1248-20261129-02/result.json",
+      "sha256": "f2aee6112ff3c47877858cf4863dcb40d33b4323ab27772c4e8fac36655e00ee"
+    },
+    "development_runner": {
+      "bytes": 9568,
+      "path": "/work/r7-native-psci-init-1248-20261129-13/run.py",
+      "sha256": "dea16a8ecf50fbb829c9015e3b6f7130ccaaa695b517f03df1ecf6f6a9651c0c"
+    },
+    "full_rootfs_bytes_hashed": 4294967296,
+    "initramfs_repack": {
+      "bytes": 1975,
+      "path": "/work/r7-init-bootstrap-1248-20261129-02/build-result.json",
+      "sha256": "2d57399772baa84d6c7be0b336a7fb5bd137f0eb64daac4fd92af2d31cbe485d"
+    },
+    "kernel_build": {
+      "bytes": 9883,
+      "path": "/work/r7-uart-icc-1248-20261129-01/validated-result.json",
+      "sha256": "ec92fe6bafaed4410b0e3801759e5acd04f6cf7075f970bb602a659ad6ae6b72"
+    },
+    "native_userspace_probe_root": {
+      "bytes": 6516,
+      "path": "/work/r7-native-userspace-proof-1248-01/result.json",
+      "sha256": "5fc799601325bae9cab41525c8a16312382cf52235c0fde05f4a5fe99abd19fd"
+    },
+    "old_frozen_contract_reused": false,
+    "old_qualification_claimed_for_new_artifacts": false,
+    "original_input_manifest": {
+      "bytes": 2131,
+      "path": "/work/native-board-reference-90de-20261129-01/prepared/input-manifest.json",
+      "sha256": "762514e0c3ee4dfd8a44fa7ae2ae38d9501a397c06baac49a44b5c861e16181d"
+    },
+    "qemu_runtime_libraries": {
+      "bytes": 536,
+      "path": "/work/qemu-psci-full02-1248-20261129-01/runtime-libraries.json",
+      "sha256": "f3b1b91075d6538a9ef0dae65f3d0686c1fb081669d3cec6b98189f55776f773"
+    },
+    "rootfs_fully_rehashed_for_this_run": true,
+    "runtime_source_snapshot": {
+      "bytes": 1837,
+      "path": "/work/r7-native-psci-init-1248-20261129-13/runtime-source.json",
+      "sha256": "e9b812ca57ed2b5dc60a25f4ba57921f6dc1a785972ab5cb3899fca765478a51"
+    },
+    "same_build_module_media": {
+      "bytes": 101254,
+      "path": "/work/r7-uart-icc-media-1248-20261129-02/result.json",
+      "sha256": "3b72378eecaf66fa1441e3b36766a3dfbf14585e89625646430adb387df439bf"
+    }
+  },
+  "exit_code": 1,
+  "exit_scope": "0 verifies the simulated layout and controller only; 3 preserves an observed kernel failure; neither is a boot pass",
+  "firmware_profile": "linux-native-reference-v2",
+  "hyp_timer_ppi": 10,
+  "input_profile": "r7-native-development-v1",
+  "inputs": {
+    "certificate": {
+      "bytes": 1324,
+      "path": "/work/r7-uart-icc-1248-20261129-01/artifacts/signing-cert.der",
+      "sha256": "82e040d201bfe1bf6247f64486f7149600c2fe1d78b01a53272b3506e5b19684"
+    },
+    "config": {
+      "bytes": 223490,
+      "path": "/work/r7-uart-icc-1248-20261129-01/artifacts/kernel.config",
+      "sha256": "58e6fe28260aba83236eb5865963fad6f51dfa321414291adae75335f102cbb5"
+    },
+    "dtb": {
+      "bytes": 126961,
+      "path": "/work/r7-debug-uart-dtb-1248-20261129-02/board-debug-uart.dtb",
+      "sha256": "c0df167f539e3f68d7aed019a27ac323109c276c016cf5db6ba67326c0e11e49"
+    },
+    "initrd": {
+      "bytes": 32410635,
+      "path": "/work/r7-uart-icc-media-1248-20261129-02/initramfs-r7-uart-icc-same-build.img",
+      "sha256": "51a76d026b9270dc232177418266b4a7765e06dd29f26920b9e97abf0c9a3a22"
+    },
+    "kernel": {
+      "bytes": 41228296,
+      "path": "/work/r7-uart-icc-1248-20261129-01/artifacts/Image",
+      "sha256": "932b52845cd593cce0dd5835f43176df074cb10e1224634c63f326368f9eac69"
+    },
+    "qemu": {
+      "bytes": 69115936,
+      "path": "/work/qemu-canonical04-1248-20261129-01/qemu-system-aarch64",
+      "sha256": "238253e3e566739054cdd6692526d932c06e6c1ae1800e03e2cccbf04cb6ae85"
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "path": "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4",
+      "sha256": "56df475d293effb8d1acadc9b3ce007757cf3fd01b2b6914fafae1e94ede3b7f"
+    }
+  },
+  "inputs_unchanged_after": true,
+  "interrupted_signal": null,
+  "kernel_bundle_qualification": {
+    "module_payloads_from_current_kernel_build": true,
+    "new_generic_vm_qualification": false,
+    "physical_hardware_tested": false,
+    "status": "development-build-bound"
+  },
+  "layout_gate_passed": false,
+  "native_boot_readiness": "blocked",
+  "observation_limit_seconds": 600,
+  "owner_native_linux_passes_added": 0,
+  "pdc_reference": true,
+  "pdc_reference_requested": false,
+  "physical_boot_verified": false,
+  "psci_cpuidle_reference": true,
+  "qemu_version": {
+    "package": "",
+    "qemu": {
+      "major": 11,
+      "micro": 3,
+      "minor": 1
+    }
+  },
+  "qmp_messages": [
+    {
+      "QMP": {
+        "capabilities": [
+          "oob"
+        ],
+        "version": {
+          "package": "",
+          "qemu": {
+            "major": 11,
+            "micro": 3,
+            "minor": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "stage2-1",
+      "return": {}
+    },
+    {
+      "id": "stage2-2",
+      "return": {
+        "package": "",
+        "qemu": {
+          "major": 11,
+          "micro": 3,
+          "minor": 1
+        }
+      }
+    },
+    {
+      "id": "stage2-3",
+      "return": {
+        "running": false,
+        "status": "prelaunch"
+      }
+    },
+    {
+      "id": "stage2-4",
+      "return": true
+    },
+    {
+      "id": "stage2-5",
+      "return": 10
+    },
+    {
+      "id": "stage2-6",
+      "return": 131072
+    },
+    {
+      "id": "stage2-7",
+      "return": 138
+    },
+    {
+      "id": "stage2-8",
+      "return": [
+        {
+          "cpu-index": 0,
+          "props": {
+            "core-id": 0,
+            "socket-id": 0,
+            "thread-id": 0
+          },
+          "qom-path": "/machine/cpu0",
+          "qom-type": "cortex-a55-arm-cpu",
+          "target": "aarch64",
+          "thread-id": 293192
+        },
+        {
+          "cpu-index": 1,
+          "props": {
+            "core-id": 1,
+            "socket-id": 0,
+            "thread-id": 0
+          },
+          "qom-path": "/machine/cpu1",
+          "qom-type": "cortex-a55-arm-cpu",
+          "target": "aarch64",
+          "thread-id": 293193
+        },
+        {
+          "cpu-index": 2,
+          "props": {
+            "core-id": 2,
+            "socket-id": 0,
+            "thread-id": 0
+          },
+          "qom-path": "/machine/cpu2",
+          "qom-type": "cortex-a55-arm-cpu",
+          "target": "aarch64",
+          "thread-id": 293194
+        },
+        {
+          "cpu-index": 3,
+          "props": {
+            "core-id": 3,
+            "socket-id": 0,
+            "thread-id": 0
+          },
+          "qom-path": "/machine/cpu3",
+          "qom-type": "cortex-a55-arm-cpu",
+          "target": "aarch64",
+          "thread-id": 293195
+        },
+        {
+          "cpu-index": 4,
+          "props": {
+            "core-id": 4,
+            "socket-id": 0,
+            "thread-id": 0
+          },
+          "qom-path": "/machine/cpu4",
+          "qom-type": "cortex-a77-arm-cpu",
+          "target": "aarch64",
+          "thread-id": 293196
+        },
+        {
+          "cpu-index": 5,
+          "props": {
+            "core-id": 5,
+            "socket-id": 0,
+            "thread-id": 0
+          },
+          "qom-path": "/machine/cpu5",
+          "qom-type": "cortex-a77-arm-cpu",
+          "target": "aarch64",
+          "thread-id": 293197
+        },
+        {
+          "cpu-index": 6,
+          "props": {
+            "core-id": 6,
+            "socket-id": 0,
+            "thread-id": 0
+          },
+          "qom-path": "/machine/cpu6",
+          "qom-type": "cortex-a77-arm-cpu",
+          "target": "aarch64",
+          "thread-id": 293198
+        },
+        {
+          "cpu-index": 7,
+          "props": {
+            "core-id": 7,
+            "socket-id": 0,
+            "thread-id": 0
+          },
+          "qom-path": "/machine/cpu7",
+          "qom-type": "cortex-a77-arm-cpu",
+          "target": "aarch64",
+          "thread-id": 293199
+        }
+      ]
+    },
+    {
+      "id": "stage2-9",
+      "return": "addr=0000000080900000 size=0x200000 mem=ram name=\"tb371fc.smem-reference-empty\"\r\naddr=00000000a0000000 size=0x000028 mem=ram name=\"bootloader\"\r\naddr=00000000a0200000 size=0x2751808 mem=ram name=\"/work/r7-uart-icc-1248-20261129-01/artifacts/Image\"\r\naddr=00000000a8000000 size=0x1ee8c0b mem=ram name=\"/work/r7-uart-icc-media-1248-20261129-02/initramfs-r7-uart-icc-same-build.img\"\r\naddr=00000000aa000000 size=0x042e02 mem=ram name=\"dtb\"\r\n"
+    },
+    {
+      "id": "stage2-10",
+      "return": {}
+    },
+    {
+      "id": "stage2-11",
+      "return": {}
+    },
+    {
+      "id": "stage2-12",
+      "return": {}
+    },
+    {
+      "id": "stage2-13",
+      "return": {}
+    },
+    {
+      "id": "stage2-14",
+      "return": {}
+    },
+    {
+      "id": "stage2-15",
+      "return": {}
+    },
+    {
+      "id": "stage2-16",
+      "return": {
+        "running": false,
+        "status": "prelaunch"
+      }
+    },
+    {
+      "id": "stage2-17",
+      "return": true
+    },
+    {
+      "id": "stage2-18",
+      "return": true
+    },
+    {
+      "id": "stage2-19",
+      "return": 1195979314
+    },
+    {
+      "id": "stage2-20",
+      "return": 10027008
+    },
+    {
+      "id": "stage2-21",
+      "return": 16384
+    },
+    {
+      "id": "stage2-22",
+      "return": 605
+    },
+    {
+      "id": "stage2-23",
+      "return": 0
+    },
+    {
+      "id": "stage2-24",
+      "return": 0
+    },
+    {
+      "data": {
+        "guest": false,
+        "reason": "host-qmp-quit"
+      },
+      "event": "SHUTDOWN",
+      "timestamp": {
+        "microseconds": 579381,
+        "seconds": 1795927284
+      }
+    },
+    {
+      "id": "stage2-25",
+      "return": {}
+    }
+  ],
+  "release": "6.12.114-tb371fc-research7-rpmh-clock",
+  "rootfs_snapshot_mode": true,
+  "run_seconds": 600,
+  "runtime_observation": {
+    "boot_completed_verified": false,
+    "fatal_detected": false,
+    "fatal_lines": [],
+    "logs": {
+      "qemu-stderr.log": {
+        "bytes": 0,
+        "matches": {
+          "call_trace": 0,
+          "fatal_exception": 0,
+          "kernel_banner": 0,
+          "panic": 0
+        },
+        "present": true,
+        "scan_complete": true,
+        "scanned_bytes": 0,
+        "scanned_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "qemu-stdout.log": {
+        "bytes": 0,
+        "matches": {
+          "call_trace": 0,
+          "fatal_exception": 0,
+          "kernel_banner": 0,
+          "panic": 0
+        },
+        "present": true,
+        "scan_complete": true,
+        "scanned_bytes": 0,
+        "scanned_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "serial.log": {
+        "bytes": 0,
+        "matches": {
+          "call_trace": 0,
+          "fatal_exception": 0,
+          "kernel_banner": 0,
+          "panic": 0
+        },
+        "present": true,
+        "scan_complete": true,
+        "scanned_bytes": 0,
+        "scanned_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "trace_lines": [],
+    "userspace_verified": false
+  },
+  "schema": "tb371fc-second-stage-qmp-run-v1",
+  "scope": "Paused simulated load gate and optional bounded board-model observation; no physical entry or userspace acceptance",
+  "source_identities": {
+    "boot_formats.py": {
+      "bytes": 17028,
+      "sha256": "b0936334329df6bab43fe47a5536c3cb4e279804163ffb880987530166c3d64e"
+    },
+    "derive_boot_candidate.py": {
+      "bytes": 17700,
+      "sha256": "b77daada7463320e68f1a4b52679da0a03be97cf60167095002582fc250dbd1c"
+    },
+    "launch_second_stage.py": {
+      "bytes": 44128,
+      "sha256": "da328f6408244b35c3bd6d5f8d16cbf5641178fe277ccf753f81c1f1b8ce4847"
+    },
+    "native_dt.py": {
+      "bytes": 27586,
+      "sha256": "d805f5f6be2ae96e2fb4555a7d7a380ea48f1ebb1a4918966ab75fc0c4828e9d"
+    },
+    "qualify_boot_bundle.py": {
+      "bytes": 16900,
+      "sha256": "5cd0c3f649ace02c1d8f7166ebefb3c9710f7d3eb7bb9f2b034cab5122eb7210"
+    },
+    "second_stage_firmware.py": {
+      "bytes": 8534,
+      "sha256": "cb006fe7e2c84e07712242a0e5e38f1f468fec5fb4260495d588f6f5a590066b"
+    },
+    "second_stage_inputs.py": {
+      "bytes": 10800,
+      "sha256": "60ba03d52a3582142fec0c44b7a1f99d2014d0208e64b4df394369a2f311134e"
+    },
+    "second_stage_layout.py": {
+      "bytes": 18946,
+      "sha256": "6505fa8fcabd5ec4b251040e86d939b0b3068383429ef6600c10b233453a1194"
+    }
+  },
+  "started_utc": "2026-11-29T04:41:21.955504+00:00",
+  "status": "failed",
+  "userspace_verified": false
+}

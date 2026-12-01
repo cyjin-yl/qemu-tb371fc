@@ -1,0 +1,55 @@
+{
+  "derived_from": "native/result.json and native/serial.log; raw originals preserved",
+  "native_result_sha256": "b6ab015d721bf10ff61c81a8d7e919866e65567e14d375021174866912431f7c",
+  "compiled_source_commit": "fa91c24b84947179a114abc7921f969011fe90bd",
+  "qualification_test_commit": "1fa7d8f86a3da9ec1dfd87e8097d9899e25d3fbb",
+  "binary_sha256": "9a5a5985965835dfbf47481426dc813596d964c54a7da95e7e6fa4e13f369ea5",
+  "actual_local_groups": 80,
+  "gpio_probe_zero": [
+    "c440000.spmi:pmic@0:gpio@c000",
+    "c440000.spmi:pmic@2:gpio@c000",
+    "c440000.spmi:pmic@4:gpio@c000",
+    "c440000.spmi:pmic@a:gpio@c000"
+  ],
+  "thermal_alarm_probe_zero": [
+    "c440000.spmi:pmic@0:temp-alarm@2400",
+    "c440000.spmi:pmic@2:temp-alarm@2400",
+    "c440000.spmi:pmic@4:temp-alarm@2400"
+  ],
+  "power_key_probe_zero": [
+    "c440000.spmi:pmic@0:pon@800:pwrkey",
+    "c440000.spmi:pmic@0:pon@800:resin"
+  ],
+  "aop_final": {
+    "accepted-messages": 79,
+    "adsp-load-state": false,
+    "cdsp-load-state": false,
+    "image-accepted-messages": 6,
+    "image-load-state-reference": true,
+    "last-error": "none",
+    "notification-pending": false,
+    "notifications": 82,
+    "rejected-requests": 0,
+    "slpi-load-state": false,
+    "state": "connected",
+    "work-pending": false
+  },
+  "dsp_runtime_started": false,
+  "dsp_remaining_result": "all three reach firmware initialization and fail with -5; authentication/reset and ready are not attested",
+  "thermal_measurement_passed": false,
+  "thermal_remaining_result": "ADC Invalid data:0x8000 remains; later thermal zones disable rather than invent a temperature",
+  "native_observation_completed": true,
+  "full_boot_acceptance_passed": false,
+  "generic_virt_acceptance_inherited": false,
+  "public_ci_binary": false,
+  "runtime_inputs_unchanged": true,
+  "cleanup": {
+    "child_reaped": true,
+    "errors": [],
+    "kill_sent": false,
+    "qemu_returncode": 0,
+    "quit_requested": true,
+    "terminate_sent": false
+  },
+  "formal_80_module_root_requalified": false
+}

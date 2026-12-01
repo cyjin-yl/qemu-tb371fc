@@ -88,6 +88,13 @@ struct arm_boot_info {
      * with g_free() when it has finished with it.) On failure, returns NULL.
      */
     void *(*get_dtb)(const struct arm_boot_info *info, int *size);
+    /*
+     * A board with a non-contiguous RAM map or memory-node metadata may
+     * replace the generic memory-node rewrite. The hook must describe the
+     * configured RAM in fdt; it runs before the remaining boot-time updates.
+     * NULL retains the generic memory/NUMA behavior.
+     */
+    void (*modify_dtb_memory)(const struct arm_boot_info *info, void *fdt);
     /* if a board needs to be able to modify a device tree provided by
      * the user it should implement this hook.
      */
@@ -102,6 +109,13 @@ struct arm_boot_info {
      * to EL3) then PSCI will not be enabled.
      */
     int psci_conduit;
+    /*
+     * Preserve a supplied /psci node's board metadata, phandle and children
+     * while replacing the PSCI ABI properties with QEMU's implementation.
+     * Boards with PSCI power-domain references must opt in explicitly.
+     * The default retains the historical whole-node replacement behavior.
+     */
+    bool preserve_psci_node;
     /* Used internally by arm_boot.c */
     int is_linux;
     hwaddr initrd_start;

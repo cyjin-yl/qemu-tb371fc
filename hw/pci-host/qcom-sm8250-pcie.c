@@ -1,0 +1,790 @@
+/*
+ * Qualcomm SM8250 RC0 digital initialization, with no attached endpoint.
+ * SPDX-License-Identifier: GPL-2.0-only
+ *
+ * Contract: Lenovo kernel 9d8abebf, pci-msm.c and kona-pcie.dtsi. The PHY
+ * whitelist covers that RC0 sequence. A bounded digital initialization event
+ * supplies the 125 MHz QMP PIPE interface specified by Linux v6.12. This is
+ * not an analog calibration, PCIe endpoint, Wi-Fi or secure firmware model.
+ *
+ * The existing DesignWare model forces link-up on several status reads and
+ * cannot represent this absent-endpoint configuration without changing its
+ * shared behavior. This device instead keeps XMLH/DLL down and never does DMA.
+ */
+#include "qemu/osdep.h"
+#include "hw/pci-host/qcom-sm8250-pcie.h"
+#include "hw/core/clock.h"
+#include "hw/core/irq.h"
+#include "hw/core/qdev-clock.h"
+#include "hw/core/resettable.h"
+#include "migration/vmstate.h"
+#include "qemu/log.h"
+#include "qemu/module.h"
+#include "qemu/timer.h"
+
+#define PHY_RESET 0x800
+#define PHY_STATUS 0x814
+#define PHY_POWER 0x840
+#define PHY_START 0x844
+#define PHY_NOT_READY BIT(6)
+#define PHY_DELAY_NS 1000000
+#define PHY_PIPE_HZ 125000000
+#define IATU_WINDOWS 8
+#define IATU_WORDS 7
+#define LTSSM_ENABLE BIT(8)
+#define LTSSM_DETECT_QUIET 0
+#define LTSSM_DISABLED 0x19
+#define IRQ_MASK UINT32_C(0x7ffffffe)
+
+typedef struct PciePhyRegister {
+    uint16_t offset;
+    uint8_t reference_value;
+} PciePhyRegister;
+
+#include "qcom-sm8250-pcie-phy.inc"
+
+typedef struct PcieRegister {
+    uint16_t offset;
+    uint32_t writable;
+    uint32_t reset;
+} PcieRegister;
+
+/* Full-width scalar fields stay full-width where the source gives no mask. */
+static const PcieRegister parf_registers[] = {
+    { 0x000, UINT32_MAX, 0 },          /* SYS_CTRL */
+    { 0x020, BIT(5), 0 },             /* PM_CTRL */
+    { 0x024, 0, 0 },                  /* PM_STTS: no low-power transition */
+    { 0x040, BIT(0), 1 },             /* PHY_CTRL: PHY held down */
+    { 0x174, BIT(4), 0 },             /* MHI_CLOCK_RESET_CTRL */
+    { 0x1a8, UINT32_MAX, 0 },          /* AXI_MSTR_WR_ADDR_HALT */
+    { 0x1b0, LTSSM_ENABLE, 0 },        /* LTSSM control; state is derived */
+    { 0x224, 0, 0 },                  /* INT_ALL_STATUS */
+    { 0x228, IRQ_MASK, 0 },            /* INT_ALL_CLEAR: W1C */
+    { 0x22c, IRQ_MASK, 0 },            /* INT_ALL_MASK */
+    { 0x230, 0, 0 },                  /* STATUS: flush acknowledgement */
+    { 0x2b0, BIT(1) | BIT(3), 0 },     /* CLKREQ_OVERRIDE */
+    { 0x350, UINT32_MAX, 0 },          /* DBI_BASE_ADDR */
+    { 0x358, UINT32_MAX, 0 },          /* SLV_ADDR_SPACE_SIZE */
+    { 0x1000, 7, 0 },                 /* DEVICE_TYPE: RC is 4 */
+};
+
+/* Supported root identity from the pinned pci-msm-rc driver, a reference ID. */
+static const PcieRegister dbi_registers[] = {
+    { 0x000, 0, 0x010817cb },          /* VID/DID, PCI writes ignored */
+    { 0x004, 0x000007ff, 0 },         /* COMMAND; no DMA without an EP */
+    { 0x008, 0, 0x06040000 },         /* PCI bridge class */
+    { 0x00c, 0x0000ffff, 0x00010000 }, /* header type 1 */
+    { 0x034, 0, 0x70 },              /* PCIe capability pointer */
+    { 0x070, 0, 0x00420010 },         /* v2 root port, no next capability */
+    { 0x078, 0x00007fff, 0 },         /* device control/status */
+    { 0x080, 0x0000ffff, 0 },         /* link control; DLL always inactive */
+    { 0x098, 0x0000ffff, 0 },         /* device control 2 */
+    { 0x0a0, 0x0000ffff, 3 },         /* target link speed: Gen3 */
+    { 0x154, UINT32_MAX, 0 },         /* Gen3 preset, guarded by RO_WR_EN */
+    { 0x710, UINT32_MAX, 0 },         /* port link control; no forced UP */
+    { 0x72c, 0, 0 },                 /* PHY debug: link-up bit stays zero */
+    { 0x80c, UINT32_MAX, 0 },         /* Gen2 control */
+    { 0x890, UINT32_MAX, 0 },         /* Gen3 related */
+    { 0x8a8, UINT32_MAX, 0 },         /* Gen3 EQ control */
+    { 0x8bc, BIT(0), 0 },            /* DBI RO write enable */
+};
+
+enum { PARF, PHY, DBI, ELBI, IATU, CONF, PCIE_BANKS };
+
+typedef struct PcieBank {
+    MemoryRegion memory;
+    QcomSm8250PcieState *s;
+    unsigned index;
+} PcieBank;
+
+struct QcomSm8250PcieState {
+    SysBusDevice parent_obj;
+    PcieBank bank[PCIE_BANKS];
+    Clock *clocks[QCOM_PCIE_CLOCKS];
+    Clock *pipe_out;
+    qemu_irq irq;
+    QEMUTimer *timer;
+    uint32_t profile;
+    uint32_t parf[ARRAY_SIZE(parf_registers)];
+    uint32_t dbi[ARRAY_SIZE(dbi_registers)];
+    uint32_t iatu[IATU_WINDOWS * IATU_WORDS];
+    uint8_t phy[ARRAY_SIZE(pcie_phy_registers)];
+    uint8_t seen[ARRAY_SIZE(pcie_phy_registers)];
+    uint8_t gates;
+    bool power;
+    bool core_reset;
+    bool phy_reset;
+    bool perst_n;
+    bool digital_ready;
+    bool flush_complete;
+    int64_t deadline;
+    bool updating;
+    bool update_pending;
+    bool loading;
+};
+
+static int register_index(const PcieRegister *table, size_t count, hwaddr off)
+{
+    for (size_t i = 0; i < count; i++) {
+        if (table[i].offset == off) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static int phy_index(hwaddr off)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(pcie_phy_registers); i++) {
+        if (pcie_phy_registers[i].offset == off) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static uint32_t parf_value(QcomSm8250PcieState *s, hwaddr off)
+{
+    int i = register_index(parf_registers, ARRAY_SIZE(parf_registers), off);
+
+    assert(i >= 0);
+    return s->parf[i];
+}
+
+static uint8_t phy_value(QcomSm8250PcieState *s, hwaddr off)
+{
+    int i = phy_index(off);
+
+    assert(i >= 0);
+    return s->phy[i];
+}
+
+static unsigned phy_mask(hwaddr off)
+{
+    return off == PHY_RESET ? 1 :
+           (off == PHY_POWER || off == PHY_START) ? 3 : 0xff;
+}
+
+static bool core_access(QcomSm8250PcieState *s)
+{
+    /* An unknown parent rate must not be mistaken for a closed local gate. */
+    return s->power && !s->core_reset && (s->gates & BIT(QCOM_PCIE_CFG));
+}
+
+static bool phy_eligible(QcomSm8250PcieState *s)
+{
+    const unsigned required = BIT(QCOM_PCIE_CFG) | BIT(QCOM_PCIE_AUX) |
+                              BIT(QCOM_PCIE_REF) | BIT(QCOM_PCIE_REFGEN);
+
+    if (!s->power || s->core_reset || s->phy_reset ||
+        (s->gates & required) != required ||
+        !clock_get_hz(s->clocks[QCOM_PCIE_REF]) ||
+        !clock_get_hz(s->clocks[QCOM_PCIE_AUX]) ||
+        !clock_get_hz(s->clocks[QCOM_PCIE_REFGEN]) ||
+        (parf_value(s, 0x040) & 1) || phy_value(s, PHY_RESET) ||
+        phy_value(s, PHY_POWER) != 3 || phy_value(s, PHY_START) != 3) {
+        return false;
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(s->seen); i++) {
+        if (!s->seen[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool pcs_ready(QcomSm8250PcieState *s)
+{
+    return s->digital_ready && (s->gates & BIT(QCOM_PCIE_PIPE)) &&
+           clock_get_hz(s->clocks[QCOM_PCIE_PIPE]);
+}
+
+static unsigned ltssm(QcomSm8250PcieState *s)
+{
+    const unsigned data_gates = BIT(QCOM_PCIE_MSTR) | BIT(QCOM_PCIE_SLV) |
+                                BIT(QCOM_PCIE_SLV_Q2A);
+
+    return core_access(s) && pcs_ready(s) && s->perst_n &&
+           (s->gates & data_gates) == data_gates &&
+           (parf_value(s, 0x1b0) & LTSSM_ENABLE) ?
+           LTSSM_DETECT_QUIET : LTSSM_DISABLED;
+}
+
+static void pcie_update_once(QcomSm8250PcieState *s)
+{
+    int64_t now;
+
+    now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    if (!phy_eligible(s)) {
+        s->digital_ready = false;
+        s->deadline = -1;
+    } else if (s->deadline >= 0 && s->deadline <= now) {
+        s->digital_ready = true;
+        s->deadline = -1;
+    } else if (!s->digital_ready && s->deadline < 0 &&
+               now <= INT64_MAX - PHY_DELAY_NS) {
+        s->deadline = now + PHY_DELAY_NS;
+    }
+    /* An unrepresentable complete delay fails closed, never wraps to READY. */
+    /* The consumer PIPE gate cannot be a prerequisite for its own parent. */
+    clock_update_hz(s->pipe_out, s->digital_ready ? PHY_PIPE_HZ : 0);
+    if (s->deadline >= 0) {
+        timer_mod(s->timer, s->deadline);
+    } else {
+        timer_del(s->timer);
+    }
+    /* No endpoint, packets or injected events: no interrupt can be pending. */
+    qemu_set_irq(s->irq, 0);
+}
+
+static void pcie_update(QcomSm8250PcieState *s)
+{
+    if (s->loading) {
+        return;
+    }
+    if (s->updating) {
+        s->update_pending = true;
+        return;
+    }
+    s->updating = true;
+    /* Publishing PIPE may synchronously complete a GCC power/clock event.
+     * Re-evaluate the resulting inputs instead of leaving the old output on.
+     * The finite board graph normally settles in two or three passes.
+     */
+    for (unsigned pass = 0; pass < QCOM_PCIE_CLOCKS + 2; pass++) {
+        s->update_pending = false;
+        pcie_update_once(s);
+        if (!s->update_pending) {
+            break;
+        }
+    }
+    if (s->update_pending) {
+        qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_PCIE
+                      ": clock feedback did not settle; stopping PHY\n");
+        s->digital_ready = false;
+        s->deadline = -1;
+        timer_del(s->timer);
+        clock_update_hz(s->pipe_out, 0);
+    }
+    s->update_pending = false;
+    s->updating = false;
+}
+
+static void pcie_timer(void *opaque)
+{
+    pcie_update(opaque);
+}
+
+static void pcie_clock(void *opaque, ClockEvent event)
+{
+    pcie_update(opaque);
+}
+
+static void clear_core(QcomSm8250PcieState *s)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(s->parf); i++) {
+        s->parf[i] = parf_registers[i].reset;
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(s->dbi); i++) {
+        s->dbi[i] = dbi_registers[i].reset;
+    }
+    memset(s->iatu, 0, sizeof(s->iatu));
+    s->flush_complete = false;
+}
+
+static void clear_phy(QcomSm8250PcieState *s)
+{
+    memset(s->phy, 0, sizeof(s->phy));
+    memset(s->seen, 0, sizeof(s->seen));
+    s->phy[phy_index(PHY_RESET)] = 1;
+    s->digital_ready = false;
+    s->deadline = -1;
+}
+
+static bool core_is_reset(QcomSm8250PcieState *s)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(s->parf); i++) {
+        if (s->parf[i] != parf_registers[i].reset) {
+            return false;
+        }
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(s->dbi); i++) {
+        if (s->dbi[i] != dbi_registers[i].reset) {
+            return false;
+        }
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(s->iatu); i++) {
+        if (s->iatu[i]) {
+            return false;
+        }
+    }
+    return !s->flush_complete;
+}
+
+static bool phy_is_reset(QcomSm8250PcieState *s)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(s->phy); i++) {
+        unsigned reset = pcie_phy_registers[i].offset == PHY_RESET ? 1 : 0;
+
+        if (s->seen[i] || s->phy[i] != reset) {
+            return false;
+        }
+    }
+    return !s->digital_ready && s->deadline == -1;
+}
+
+static void pcie_power(void *opaque, int n, int level)
+{
+    QcomSm8250PcieState *s = opaque;
+    bool on = !!level;
+
+    if (s->power && !on && !s->loading) {
+        clear_core(s);
+        clear_phy(s);
+    }
+    s->power = on;
+    pcie_update(s);
+}
+
+static void pcie_core_reset(void *opaque, int n, int level)
+{
+    QcomSm8250PcieState *s = opaque;
+
+    if (level && !s->core_reset && !s->loading) {
+        clear_core(s);
+    }
+    s->core_reset = !!level;
+    pcie_update(s);
+}
+
+static void pcie_phy_reset(void *opaque, int n, int level)
+{
+    QcomSm8250PcieState *s = opaque;
+
+    if (level && !s->phy_reset && !s->loading) {
+        clear_phy(s);
+    }
+    s->phy_reset = !!level;
+    pcie_update(s);
+}
+
+static void pcie_perst(void *opaque, int n, int level)
+{
+    QcomSm8250PcieState *s = opaque;
+
+    s->perst_n = !!level;
+    pcie_update(s);
+}
+
+static void pcie_gate(void *opaque, int n, int level)
+{
+    QcomSm8250PcieState *s = opaque;
+
+    s->gates = (s->gates & ~BIT(n)) | (level ? BIT(n) : 0);
+    pcie_update(s);
+}
+
+static MemTxResult invalid_access(PcieBank *b, hwaddr off, bool write)
+{
+    static const char *const names[] = {
+        "PARF", "PHY", "DBI", "ELBI", "iATU", "CONF",
+    };
+
+    qemu_log_mask(LOG_GUEST_ERROR,
+                  TYPE_QCOM_SM8250_PCIE ": rejected %s %s at 0x%" HWADDR_PRIx
+                  " (unknown, reserved, gated or invalid access)\n",
+                  names[b->index], write ? "write" : "read", off);
+    return MEMTX_ERROR;
+}
+
+static bool access_width(PcieBank *b, hwaddr off, unsigned size)
+{
+    bool config = b->index == DBI || b->index == CONF;
+
+    return config ? (size == 1 || size == 2 || size == 4) &&
+                    !(off & (size - 1)) && (off & 3) + size <= 4 :
+                    size == 4 && !(off & 3);
+}
+
+static bool iatu_valid(const uint32_t *v)
+{
+    if (v[0] & ~0x1f || v[1] & ~BIT(31)) {
+        return false;
+    }
+    if (!(v[1] & BIT(31))) {
+        return true; /* explicit staging, not an active address translation */
+    }
+    return (v[0] == 4 || v[0] == 5) && v[3] == 0 &&
+           v[2] >= QCOM_SM8250_PCIE_CONF_BASE &&
+           v[4] < QCOM_SM8250_PCIE_CONF_BASE + QCOM_SM8250_PCIE_CONF_SIZE &&
+           v[4] >= v[2] && !(v[2] & 0xfff) && (v[4] & 0xfff) == 0xfff &&
+           !(v[5] & 0xfff);
+}
+
+static MemTxResult pcie_read(void *opaque, hwaddr off, uint64_t *value,
+                             unsigned size, MemTxAttrs attrs)
+{
+    PcieBank *b = opaque;
+    QcomSm8250PcieState *s = b->s;
+    uint32_t v = 0;
+    hwaddr word = off & ~3ULL;
+    int i;
+
+    *value = 0;
+    pcie_update(s);
+    if (!access_width(b, off, size) || !core_access(s)) {
+        return invalid_access(b, off, false);
+    }
+    switch (b->index) {
+    case PARF:
+        i = register_index(parf_registers, ARRAY_SIZE(parf_registers), off);
+        if (i < 0) {
+            return invalid_access(b, off, false);
+        }
+        v = s->parf[i];
+        if (off == 0x1b0) {
+            v |= ltssm(s);
+        } else if (off == 0x230) {
+            v = s->flush_complete ? BIT(8) : 0;
+        }
+        break;
+    case PHY:
+        if (s->phy_reset) {
+            return invalid_access(b, off, false);
+        }
+        if (off == PHY_STATUS) {
+            v = pcs_ready(s) ? 0 : PHY_NOT_READY;
+            break;
+        }
+        i = phy_index(off);
+        if (i < 0) {
+            return invalid_access(b, off, false);
+        }
+        /* POWER_DOWN_CONTROL's immediate readback remains valid at zero. */
+        v = s->phy[i];
+        break;
+    case DBI:
+        i = register_index(dbi_registers, ARRAY_SIZE(dbi_registers), word);
+        if (i < 0) {
+            return invalid_access(b, off, false);
+        }
+        v = s->dbi[i];
+        break;
+    case ELBI:
+        if (off != 4 && off != 8) {
+            return invalid_access(b, off, false);
+        }
+        v = off == 8 ? ltssm(s) << 12 : 0;
+        break;
+    case IATU:
+        if ((off & 0x1ff) / 4 >= IATU_WORDS) {
+            return invalid_access(b, off, false);
+        }
+        v = s->iatu[(off / 0x200) * IATU_WORDS + (off & 0x1ff) / 4];
+        break;
+    case CONF:
+        /* Every BDF in this aperture is absent, standard PCI config result. */
+        v = UINT32_MAX;
+        break;
+    default:
+        g_assert_not_reached();
+    }
+    *value = (v >> ((off & 3) * 8)) &
+             (size == 4 ? UINT32_MAX : (1U << (size * 8)) - 1);
+    return MEMTX_OK;
+}
+
+static MemTxResult pcie_write(void *opaque, hwaddr off, uint64_t value,
+                              unsigned size, MemTxAttrs attrs)
+{
+    PcieBank *b = opaque;
+    QcomSm8250PcieState *s = b->s;
+    uint32_t v = value;
+    hwaddr word = off & ~3ULL;
+    int i;
+
+    pcie_update(s);
+    if (!access_width(b, off, size) || !core_access(s)) {
+        return invalid_access(b, off, true);
+    }
+    switch (b->index) {
+    case PARF:
+        i = register_index(parf_registers, ARRAY_SIZE(parf_registers), off);
+        if (i < 0 || !parf_registers[i].writable) {
+            return invalid_access(b, off, true);
+        }
+        if (off == 0x1b0) {
+            /* Read-only LTSSM state can accompany a normal RMW write. */
+            if (v & ~(LTSSM_ENABLE | BIT(10) | 0x3f)) {
+                return invalid_access(b, off, true);
+            }
+            if (v & BIT(10)) {
+                s->flush_complete = true; /* no outstanding TLPs */
+            }
+            v &= LTSSM_ENABLE;
+        }
+        if ((v & ~parf_registers[i].writable) ||
+            (off == 0x1000 && v != 0 && v != 4) ||
+            (off == 0x350 && v != 0) ||
+            (off == 0x358 && v != 0 && v != 0x4000000)) {
+            return invalid_access(b, off, true);
+        }
+        if (off == 0x228) {
+            break; /* no pending source exists in an absent-endpoint model */
+        }
+        s->parf[i] = v;
+        break;
+    case PHY:
+        i = phy_index(off);
+        if (s->phy_reset || i < 0 || (v & ~phy_mask(off))) {
+            return invalid_access(b, off, true);
+        }
+        s->phy[i] = v;
+        s->seen[i] = 1;
+        break;
+    case DBI: {
+        uint32_t mask = (size == 4 ? UINT32_MAX :
+                         (1U << (size * 8)) - 1) << ((off & 3) * 8);
+        uint32_t supplied = v << ((off & 3) * 8);
+
+        i = register_index(dbi_registers, ARRAY_SIZE(dbi_registers), word);
+        if (i < 0) {
+            return invalid_access(b, off, true);
+        }
+        if (!dbi_registers[i].writable) {
+            /* PCI config RO fields ignore writes. The vendor writes VID/DID. */
+            if (word < 0x100) {
+                break;
+            }
+            return invalid_access(b, off, true);
+        }
+        if (word == 0x154 &&
+            !(s->dbi[register_index(dbi_registers,
+                                   ARRAY_SIZE(dbi_registers), 0x8bc)] & 1)) {
+            return invalid_access(b, off, true);
+        }
+        if (word >= 0x100 && (supplied & ~dbi_registers[i].writable)) {
+            return invalid_access(b, off, true);
+        }
+        mask &= dbi_registers[i].writable;
+        s->dbi[i] = (s->dbi[i] & ~mask) | (supplied & mask);
+        break;
+    }
+    case ELBI:
+        /* ELBI_SYS_CTRL is unused in the fixed path; only its reset zero. */
+        if (off != 4 || v != 0) {
+            return invalid_access(b, off, true);
+        }
+        break;
+    case IATU: {
+        uint32_t copy[IATU_WORDS];
+        unsigned reg = (off & 0x1ff) / 4;
+        uint32_t *target = &s->iatu[(off / 0x200) * IATU_WORDS];
+
+        if (reg >= IATU_WORDS ||
+            ((target[1] & BIT(31)) && (reg != 1 || v != 0))) {
+            return invalid_access(b, off, true);
+        }
+        memcpy(copy, target, sizeof(copy));
+        copy[reg] = v;
+        if (!iatu_valid(copy)) {
+            return invalid_access(b, off, true);
+        }
+        memcpy(target, copy, sizeof(copy));
+        break;
+    }
+    case CONF:
+        break; /* a configuration write cannot instantiate an absent function */
+    default:
+        g_assert_not_reached();
+    }
+    pcie_update(s);
+    return MEMTX_OK;
+}
+
+static const MemoryRegionOps pcie_ops = {
+    .read_with_attrs = pcie_read,
+    .write_with_attrs = pcie_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+    .valid = { .min_access_size = 1, .max_access_size = 4, .unaligned = true },
+    .impl = { .min_access_size = 1, .max_access_size = 4, .unaligned = true },
+};
+
+static void pcie_reset(Object *obj, ResetType type)
+{
+    QcomSm8250PcieState *s = QCOM_SM8250_PCIE(obj);
+
+    clear_core(s);
+    clear_phy(s);
+    pcie_update(s);
+}
+
+static int pcie_pre_load(void *opaque)
+{
+    QcomSm8250PcieState *s = opaque;
+
+    s->loading = true;
+    timer_del(s->timer);
+    return 0;
+}
+
+static int pcie_post_load(void *opaque, int version_id)
+{
+    QcomSm8250PcieState *s = opaque;
+
+    if ((!s->power && (!core_is_reset(s) || !phy_is_reset(s))) ||
+        (s->core_reset && !core_is_reset(s)) ||
+        (s->phy_reset && !phy_is_reset(s))) {
+        return -EINVAL;
+    }
+
+    for (size_t i = 0; i < ARRAY_SIZE(s->parf); i++) {
+        if (s->parf[i] & ~parf_registers[i].writable) {
+            return -EINVAL;
+        }
+    }
+    if (parf_value(s, 0x350) ||
+        (parf_value(s, 0x358) && parf_value(s, 0x358) != 0x4000000) ||
+        (parf_value(s, 0x1000) && parf_value(s, 0x1000) != 4) ||
+        parf_value(s, 0x228)) {
+        return -EINVAL;
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(s->dbi); i++) {
+        uint32_t ro = ~dbi_registers[i].writable;
+
+        if ((s->dbi[i] & ro) != (dbi_registers[i].reset & ro)) {
+            return -EINVAL;
+        }
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(s->phy); i++) {
+        unsigned mask = phy_mask(pcie_phy_registers[i].offset);
+        unsigned reset = pcie_phy_registers[i].offset == PHY_RESET ? 1 : 0;
+
+        if ((s->phy[i] & ~mask) || s->seen[i] > 1 ||
+            (!s->seen[i] && s->phy[i] != reset)) {
+            return -EINVAL;
+        }
+    }
+    for (unsigned i = 0; i < IATU_WINDOWS; i++) {
+        if (!iatu_valid(&s->iatu[i * IATU_WORDS])) {
+            return -EINVAL;
+        }
+    }
+    if (s->deadline < -1 || (s->digital_ready && s->deadline != -1) ||
+        ((s->digital_ready || s->deadline >= 0) && !phy_eligible(s)) ||
+        (phy_eligible(s) && !s->digital_ready && s->deadline < 0 &&
+         qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) <= INT64_MAX - PHY_DELAY_NS)) {
+        return -EINVAL;
+    }
+    /* Inputs migrate separately from GCC. Restore output without callbacks. */
+    clock_set_hz(s->pipe_out, s->digital_ready ? PHY_PIPE_HZ : 0);
+    if (s->deadline >= 0) {
+        timer_mod(s->timer, s->deadline);
+    }
+    qemu_set_irq(s->irq, 0);
+    s->loading = false;
+    return 0;
+}
+
+static const VMStateDescription vmstate_pcie = {
+    .name = TYPE_QCOM_SM8250_PCIE,
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .pre_load = pcie_pre_load,
+    .post_load = pcie_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(profile, QcomSm8250PcieState),
+        VMSTATE_UINT32_ARRAY(parf, QcomSm8250PcieState,
+                             ARRAY_SIZE(parf_registers)),
+        VMSTATE_UINT32_ARRAY(dbi, QcomSm8250PcieState,
+                             ARRAY_SIZE(dbi_registers)),
+        VMSTATE_UINT32_ARRAY(iatu, QcomSm8250PcieState,
+                             IATU_WINDOWS * IATU_WORDS),
+        VMSTATE_UINT8_ARRAY(phy, QcomSm8250PcieState,
+                            ARRAY_SIZE(pcie_phy_registers)),
+        VMSTATE_UINT8_ARRAY(seen, QcomSm8250PcieState,
+                            ARRAY_SIZE(pcie_phy_registers)),
+        VMSTATE_UINT8(gates, QcomSm8250PcieState),
+        VMSTATE_BOOL(power, QcomSm8250PcieState),
+        VMSTATE_BOOL(core_reset, QcomSm8250PcieState),
+        VMSTATE_BOOL(phy_reset, QcomSm8250PcieState),
+        VMSTATE_BOOL(perst_n, QcomSm8250PcieState),
+        VMSTATE_BOOL(digital_ready, QcomSm8250PcieState),
+        VMSTATE_BOOL(flush_complete, QcomSm8250PcieState),
+        VMSTATE_INT64(deadline, QcomSm8250PcieState),
+        VMSTATE_ARRAY_CLOCK(clocks, QcomSm8250PcieState, QCOM_PCIE_CLOCKS),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static void pcie_init(Object *obj)
+{
+    QcomSm8250PcieState *s = QCOM_SM8250_PCIE(obj);
+    DeviceState *dev = DEVICE(obj);
+    static const char *const bank_names[] = {
+        "parf", "phy", "dbi", "elbi", "iatu", "conf",
+    };
+    static const uint64_t bank_sizes[] = {
+        QCOM_SM8250_PCIE_PARF_SIZE, QCOM_SM8250_PCIE_PHY_SIZE,
+        QCOM_SM8250_PCIE_DBI_SIZE, QCOM_SM8250_PCIE_ELBI_SIZE,
+        QCOM_SM8250_PCIE_IATU_SIZE, QCOM_SM8250_PCIE_CONF_SIZE,
+    };
+    static const char *const clock_names[] = {
+        "cfg-clk", "aux-clk", "mstr-clk", "slv-clk", "slv-q2a-clk",
+        "ref-clk", "refgen-clk", "pipe-clk",
+    };
+
+    s->profile = 0x82500001;
+    s->deadline = -1;
+    s->timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, pcie_timer, s);
+    for (unsigned i = 0; i < PCIE_BANKS; i++) {
+        s->bank[i].s = s;
+        s->bank[i].index = i;
+        memory_region_init_io(&s->bank[i].memory, obj, &pcie_ops, &s->bank[i],
+                              bank_names[i], bank_sizes[i]);
+        sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->bank[i].memory);
+    }
+    sysbus_init_irq(SYS_BUS_DEVICE(s), &s->irq);
+    for (unsigned i = 0; i < QCOM_PCIE_CLOCKS; i++) {
+        s->clocks[i] = qdev_init_clock_in(dev, clock_names[i], pcie_clock,
+                                         s, ClockUpdate);
+    }
+    s->pipe_out = qdev_init_clock_out(dev, "phy-pipe-clk");
+    qdev_init_gpio_in_named(dev, pcie_gate, "gate", QCOM_PCIE_CLOCKS);
+    qdev_init_gpio_in_named(dev, pcie_power, "power", 1);
+    qdev_init_gpio_in_named(dev, pcie_core_reset, "core-reset", 1);
+    qdev_init_gpio_in_named(dev, pcie_phy_reset, "phy-reset", 1);
+    qdev_init_gpio_in_named(dev, pcie_perst, "perst-n", 1);
+    clear_core(s);
+    clear_phy(s);
+}
+
+static void pcie_finalize(Object *obj)
+{
+    timer_free(QCOM_SM8250_PCIE(obj)->timer);
+}
+
+static void pcie_class_init(ObjectClass *klass, const void *data)
+{
+    DeviceClass *dc = DEVICE_CLASS(klass);
+    ResettableClass *rc = RESETTABLE_CLASS(klass);
+
+    dc->desc = "SM8250 RC0 digital initialization with an absent endpoint";
+    dc->vmsd = &vmstate_pcie;
+    rc->phases.enter = pcie_reset;
+}
+
+static const TypeInfo pcie_info = {
+    .name = TYPE_QCOM_SM8250_PCIE,
+    .parent = TYPE_SYS_BUS_DEVICE,
+    .instance_size = sizeof(QcomSm8250PcieState),
+    .instance_init = pcie_init,
+    .instance_finalize = pcie_finalize,
+    .class_init = pcie_class_init,
+};
+
+static void pcie_register_types(void)
+{
+    type_register_static(&pcie_info);
+}
+type_init(pcie_register_types)

@@ -1,0 +1,1 @@
+{"passed": false, "error": "RuntimeError: input stat identity differs: kernel", "serial_boot_success": null, "normal_qmp_cleanup": null, "docker_exit_code": null, "container_absent_after_cleanup": true, "errors": ["Post-verification: RuntimeError: input stat identity differs: kernel"]}

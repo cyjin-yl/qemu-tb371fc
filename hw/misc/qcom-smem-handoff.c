@@ -36,15 +36,19 @@ struct QcomSmemHandoffState {
 
     MemoryRegion *ram;
     bool reference_empty;
+    bool npu_reference;
     uint32_t saved_reference_empty;
+    uint32_t saved_npu_reference;
 };
 
-static void smem_build_reference(uint8_t *image)
+static void smem_build_reference(uint8_t *image, bool npu)
 {
     uint8_t *ptable = image + QCOM_SMEM_PTABLE_OFFSET;
     uint8_t *entry = ptable + SMEM_PTABLE_HEADER_SIZE;
     uint8_t *part = image + QCOM_SMEM_GLOBAL_OFFSET;
-    uint8_t *info = entry + SMEM_PTABLE_ENTRY_SIZE;
+    uint8_t *info = entry + SMEM_PTABLE_ENTRY_SIZE * (npu ? 2 : 1);
+    uint32_t global_size = QCOM_SMEM_GLOBAL_SIZE -
+                           (npu ? QCOM_NPU_SMEM_PART_SIZE : 0);
 
     QEMU_BUILD_BUG_ON(QCOM_SMEM_GLOBAL_OFFSET < SMEM_LEGACY_HEADER_SIZE);
     QEMU_BUILD_BUG_ON(QCOM_SMEM_GLOBAL_OFFSET % 0x1000);
@@ -60,10 +64,10 @@ static void smem_build_reference(uint8_t *image)
 
     memcpy(ptable, "$TOC", 4);
     stl_le_p(ptable + 4, 1);
-    stl_le_p(ptable + 8, 1);
+    stl_le_p(ptable + 8, npu ? 2 : 1);
 
     stl_le_p(entry, QCOM_SMEM_GLOBAL_OFFSET);
-    stl_le_p(entry + 4, QCOM_SMEM_GLOBAL_SIZE);
+    stl_le_p(entry + 4, global_size);
     stw_le_p(entry + 12, SMEM_GLOBAL_HOST);
     stw_le_p(entry + 14, SMEM_GLOBAL_HOST);
     stl_le_p(entry + 16, SMEM_REFERENCE_CACHELINE);
@@ -71,14 +75,46 @@ static void smem_build_reference(uint8_t *image)
     memcpy(part, "$PRT", 4);
     stw_le_p(part + 4, SMEM_GLOBAL_HOST);
     stw_le_p(part + 6, SMEM_GLOBAL_HOST);
-    stl_le_p(part + 8, QCOM_SMEM_GLOBAL_SIZE);
+    stl_le_p(part + 8, global_size);
     stl_le_p(part + 12, SMEM_PARTITION_HEADER_SIZE);
-    stl_le_p(part + 16, QCOM_SMEM_GLOBAL_SIZE);
+    stl_le_p(part + 16, global_size);
+
+    if (npu) {
+        uint8_t *private_entry = entry + SMEM_PTABLE_ENTRY_SIZE;
+        uint8_t *private_part = image + QCOM_NPU_SMEM_PART_OFFSET;
+        uint8_t *item = private_part + SMEM_PARTITION_HEADER_SIZE;
+        uint8_t *data = item + 16;
+
+        stl_le_p(private_entry, QCOM_NPU_SMEM_PART_OFFSET);
+        stl_le_p(private_entry + 4, QCOM_NPU_SMEM_PART_SIZE);
+        stw_le_p(private_entry + 12, 0); /* APPS */
+        stw_le_p(private_entry + 14, QCOM_NPU_SMEM_HOST);
+        stl_le_p(private_entry + 16, SMEM_REFERENCE_CACHELINE);
+        memcpy(private_part, "$PRT", 4);
+        stw_le_p(private_part + 4, 0);
+        stw_le_p(private_part + 6, QCOM_NPU_SMEM_HOST);
+        stl_le_p(private_part + 8, QCOM_NPU_SMEM_PART_SIZE);
+        stl_le_p(private_part + 12,
+                 SMEM_PARTITION_HEADER_SIZE + 16 + QCOM_NPU_SMP2P_ALIGNED);
+        stl_le_p(private_part + 16, QCOM_NPU_SMEM_PART_SIZE);
+        /* Only the remote-owned item is seeded; Linux allocates 616 itself. */
+        stw_le_p(item, 0xa5a5);
+        stw_le_p(item + 2, QCOM_NPU_SMEM_INBOUND);
+        stl_le_p(item + 4, QCOM_NPU_SMP2P_ALIGNED);
+        stw_le_p(item + 8, QCOM_NPU_SMP2P_ALIGNED - QCOM_NPU_SMP2P_BYTES);
+        stl_le_p(data, QCOM_NPU_SMP2P_MAGIC);
+        stl_le_p(data + 4, 1 | (1 << 8)); /* version 1, SSR_ACK feature */
+        stw_le_p(data + 8, QCOM_NPU_SMEM_HOST);
+        stw_le_p(data + 10, 0);
+        stw_le_p(data + 12, 16);
+        stw_le_p(data + 14, 1);
+        memcpy(data + 20, "slave-kernel", sizeof("slave-kernel"));
+    }
 
     memcpy(info, "SIII", 4);
     stl_le_p(info + 4, QCOM_SMEM_SIZE);
     stl_le_p(info + 8, QCOM_SMEM_BASE);
-    stw_le_p(info + 16, SMEM_REFERENCE_ITEMS);
+    stw_le_p(info + 16, npu ? QCOM_NPU_SMEM_ITEMS : SMEM_REFERENCE_ITEMS);
 }
 
 static int smem_pre_save(void *opaque)
@@ -86,6 +122,16 @@ static int smem_pre_save(void *opaque)
     QcomSmemHandoffState *s = opaque;
 
     s->saved_reference_empty = s->reference_empty;
+    s->saved_npu_reference = s->npu_reference;
+    return 0;
+}
+
+static int smem_pre_load(void *opaque)
+{
+    QcomSmemHandoffState *s = opaque;
+
+    /* v1 streams predate the optional NPU partition. */
+    s->saved_npu_reference = 0;
     return 0;
 }
 
@@ -98,17 +144,24 @@ static int smem_post_load(void *opaque, int version_id)
                      "destination", TYPE_QCOM_SMEM_HANDOFF);
         return -EINVAL;
     }
+    if (s->saved_npu_reference != s->npu_reference) {
+        error_report("%s: npu-reference differs between source and destination",
+                     TYPE_QCOM_SMEM_HANDOFF);
+        return -EINVAL;
+    }
     return 0;
 }
 
 static const VMStateDescription vmstate_smem = {
     .name = TYPE_QCOM_SMEM_HANDOFF,
-    .version_id = 1,
+    .version_id = 2,
     .minimum_version_id = 1,
     .pre_save = smem_pre_save,
+    .pre_load = smem_pre_load,
     .post_load = smem_post_load,
     .fields = (const VMStateField[]) {
         VMSTATE_UINT32(saved_reference_empty, QcomSmemHandoffState),
+        VMSTATE_UINT32_V(saved_npu_reference, QcomSmemHandoffState, 2),
         VMSTATE_END_OF_LIST()
     },
 };
@@ -119,6 +172,11 @@ static void smem_realize(DeviceState *dev, Error **errp)
     const uint64_t offset = QCOM_SMEM_BASE - QCOM_SMEM_RAM_BASE;
     g_autofree uint8_t *image = NULL;
 
+    if (s->npu_reference && !s->reference_empty) {
+        error_setg(errp, "%s: npu-reference requires reference-empty",
+                   TYPE_QCOM_SMEM_HANDOFF);
+        return;
+    }
     if (!s->reference_empty) {
         return;
     }
@@ -132,7 +190,7 @@ static void smem_realize(DeviceState *dev, Error **errp)
     }
 
     image = g_malloc0(QCOM_SMEM_SIZE);
-    smem_build_reference(image);
+    smem_build_reference(image, s->npu_reference);
     /*
      * ROM is a loader record, not a read-only memory mapping. The destination
      * remains MachineState.ram and is writable by the real guest SMEM driver.
@@ -147,6 +205,8 @@ static const Property smem_properties[] = {
                      TYPE_MEMORY_REGION, MemoryRegion *),
     DEFINE_PROP_BOOL("reference-empty", QcomSmemHandoffState,
                      reference_empty, false),
+    DEFINE_PROP_BOOL("npu-reference", QcomSmemHandoffState,
+                     npu_reference, false),
 };
 
 static void smem_class_init(ObjectClass *klass, const void *data)

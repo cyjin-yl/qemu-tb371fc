@@ -1,0 +1,1807 @@
+{
+  "passed": true,
+  "physical_execution": false,
+  "qemu_sha256": "2f43824ed7861b5553883b52ecbdb8d1c22a60c3b13fd8ae0ff53c49a73ed8ba",
+  "sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+  "scope": "Captured driver VS/FS through original SQE, HLSQ constants and real GPU DMA.\n\nThe supplied OEM SQE stays external. This diagnostic installs its original\nhandlers, without authenticating secure firmware startup. Shader bytes and\ncolor oracles come from the preserved physical program; the 8x8 target and\nnegative command streams are explicit diagnostic constructions. No physical\ndevice is accessed and no new physical acceptance is claimed by this test.\n",
+  "cases": [
+    {
+      "name": "fractional_color",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/00-fractional_color/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "bfb983c3c25289e6ac7edd29a9d4e0d2337a8b75084fb22a3885c774fd2de0e1",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 1.673,
+      "observed": {
+        "counters": {
+          "firmware-steps": 154,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 64,
+          "raster-instructions": 280,
+          "raster-color-bytes": 256,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 24,
+        "shadow_rptr": 24
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "90c6ecca561abcb28c928241b0334fbfa0b288e2cd004a58ab9f9b4d59998d0a"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "half_color",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/01-half_color/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "61ad55263c023de9698b05e34aec3a4503db9ef3320d087c61cb73db920d736f",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 1.067,
+      "observed": {
+        "counters": {
+          "firmware-steps": 154,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 64,
+          "raster-instructions": 280,
+          "raster-color-bytes": 256,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 24,
+        "shadow_rptr": 24
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "9b2d0347e687a987523eff9a35f2f572d2bb9396e723031d24fd3f15998b8552"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "quant_base",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/02-quant_base/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "b7ea101d743d36b5ba625a14b84437cd6b97c98b0eb8eabf61a08271ad4245cb",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 0.869,
+      "observed": {
+        "counters": {
+          "firmware-steps": 154,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 64,
+          "raster-instructions": 280,
+          "raster-color-bytes": 256,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 24,
+        "shadow_rptr": 24
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "2f0ab6d5f0274ec14af7a61d953fc69ea641d9a7953caab56f0e8b8cb9e13d29"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "quant_prev_ulp",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/03-quant_prev_ulp/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "ee89c89f7ede73ed5fa978411c9d1079c94b1b1def430e2ad87cfc7044770c82",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 0.916,
+      "observed": {
+        "counters": {
+          "firmware-steps": 154,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 64,
+          "raster-instructions": 280,
+          "raster-color-bytes": 256,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 24,
+        "shadow_rptr": 24
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "c8f99b5f13cad8da6437ebea1b0577a99e8065cacc03cfb6524ba2d9ed2ec03c"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "quant_next_ulp",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/04-quant_next_ulp/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "63cc8622b1955f7a026551d845e492cac74905adb9d8ad05abdedcc7b02b1d7f",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 0.966,
+      "observed": {
+        "counters": {
+          "firmware-steps": 154,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 64,
+          "raster-instructions": 280,
+          "raster-color-bytes": 256,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 24,
+        "shadow_rptr": 24
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "2f0ab6d5f0274ec14af7a61d953fc69ea641d9a7953caab56f0e8b8cb9e13d29"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "zero-vfd-step-register",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/05-zero-vfd-step-register/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "1ad7648c82029e05ab4f62417338548a1d53de61445d0e7abb6e9193544e8a04",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 1.017,
+      "observed": {
+        "counters": {
+          "firmware-steps": 154,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 64,
+          "raster-instructions": 280,
+          "raster-color-bytes": 256,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 24,
+        "shadow_rptr": 24
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "90c6ecca561abcb28c928241b0334fbfa0b288e2cd004a58ab9f9b4d59998d0a"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "two-draws-retain-loaded-constants",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/06-two-draws-retain-loaded-constants/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "2",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "bfb983c3c25289e6ac7edd29a9d4e0d2337a8b75084fb22a3885c774fd2de0e1",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 1.027,
+      "observed": {
+        "counters": {
+          "firmware-steps": 264,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 2,
+          "raster-fragments": 128,
+          "raster-instructions": 560,
+          "raster-color-bytes": 512,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 2,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 2,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 28,
+        "shadow_rptr": 28
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "90c6ecca561abcb28c928241b0334fbfa0b288e2cd004a58ab9f9b4d59998d0a"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 2,
+            "raster-fragments": 128,
+            "raster-instructions": 560
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "indirect-stage-constants",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/07-indirect-stage-constants/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "187296357654f11810c0cb562982896bb297aefe7d6a8c86deff29c000e31b05",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 1.018,
+      "observed": {
+        "counters": {
+          "firmware-steps": 148,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 64,
+          "raster-instructions": 280,
+          "raster-color-bytes": 256,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 12,
+        "shadow_rptr": 12
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "90c6ecca561abcb28c928241b0334fbfa0b288e2cd004a58ab9f9b4d59998d0a"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "nonzero-destination-retains-first-vector",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/08-nonzero-destination-retains-first-vector/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "add02f46ba6d577d5db5cbf07aa5c317de0db8801f7722f472facb232f2ef897",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 0.918,
+      "observed": {
+        "counters": {
+          "firmware-steps": 167,
+          "firmware-pc": 642,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 64,
+          "raster-instructions": 280,
+          "raster-color-bytes": 256,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 0,
+        "rbbm_interrupt": 0,
+        "rbbm_busy": 0,
+        "ring_rptr": 28,
+        "shadow_rptr": 28
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+          "passed": true,
+          "detail": "90c6ecca561abcb28c928241b0334fbfa0b288e2cd004a58ab9f9b4d59998d0a"
+        },
+        {
+          "name": "native-draw-completes-only-after-shaders-and-stores",
+          "passed": true,
+          "detail": {
+            "raster-draws": 1,
+            "raster-fragments": 64,
+            "raster-instructions": 280
+          }
+        },
+        {
+          "name": "real-color-write-byte-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "draw-does-not-invent-fence",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-front-end-draws-published-and-consumed",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-LABEL-rollovers-are-not-cache-flushes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-handler-returns-to-WAITIN",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "underdeclared-fs-registers",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/09-underdeclared-fs-registers/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "dc98ecf4856fdcbf3928b51707c92ff367582aef8ccc8a8436ba3affd930e6d5",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 0.87,
+      "observed": {
+        "counters": {
+          "firmware-steps": 127,
+          "firmware-pc": 635,
+          "firmware-instruction": 712966399,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 26,
+          "raster-color-bytes": 0,
+          "raster-faults": 1,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 3,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 6,
+        "rbbm_interrupt": 512,
+        "rbbm_busy": 8388612,
+        "ring_rptr": 24,
+        "shadow_rptr": 24
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "expected-native-fault",
+          "passed": true,
+          "detail": "0x6"
+        },
+        {
+          "name": "fault-preserves-entire-target",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-never-publishes-draw-completion",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-retains-busy-state",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "expected-raster-fault-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-reason:raster ir3-fault: stage=1",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-reason:pc=0x2",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "uninitialized-vs-constant-hole",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/10-uninitialized-vs-constant-hole/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "3268978c16a677d75234d1efbe899d945c1d5852f27d5df0e829a97fc0d5d736",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 0.866,
+      "observed": {
+        "counters": {
+          "firmware-steps": 125,
+          "firmware-pc": 635,
+          "firmware-instruction": 712966399,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 6,
+          "raster-color-bytes": 0,
+          "raster-faults": 1,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 3,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 6,
+        "rbbm_interrupt": 512,
+        "rbbm_busy": 8388612,
+        "ring_rptr": 20,
+        "shadow_rptr": 20
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "expected-native-fault",
+          "passed": true,
+          "detail": "0x6"
+        },
+        {
+          "name": "fault-preserves-entire-target",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-never-publishes-draw-completion",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-retains-busy-state",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "expected-raster-fault-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-reason:raster ir3-fault: stage=0",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-reason:pc=0x6",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "fs-constant-outside-allocation",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/11-fs-constant-outside-allocation/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "87515c8937653b3bb5662d6c2c81dc57760af067b5a618d5738005701b563ccc",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 0.866,
+      "observed": {
+        "counters": {
+          "firmware-steps": 127,
+          "firmware-pc": 635,
+          "firmware-instruction": 712966399,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 24,
+          "raster-color-bytes": 0,
+          "raster-faults": 1,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 3,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 6,
+        "rbbm_interrupt": 512,
+        "rbbm_busy": 8388612,
+        "ring_rptr": 24,
+        "shadow_rptr": 24
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "expected-native-fault",
+          "passed": true,
+          "detail": "0x6"
+        },
+        {
+          "name": "fault-preserves-entire-target",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-never-publishes-draw-completion",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-retains-busy-state",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "expected-raster-fault-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-reason:raster ir3-fault: stage=1",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-reason:pc=0x0",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "partial-direct-load-never-completes-draw",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/12-partial-direct-load-never-completes-draw/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "4ad6b79a8af73de799136754c8cc9a046646d78077c93c5455c1c5b4533159b8",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 1.067,
+      "observed": {
+        "counters": {
+          "firmware-steps": 125,
+          "firmware-pc": 635,
+          "firmware-instruction": 712966399,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 0,
+          "raster-color-bytes": 0,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 3,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 2,
+        "rbbm_interrupt": 512,
+        "rbbm_busy": 8388612,
+        "ring_rptr": 20,
+        "shadow_rptr": 20
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "expected-native-fault",
+          "passed": true,
+          "detail": "0x2"
+        },
+        {
+          "name": "fault-preserves-entire-target",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-never-publishes-draw-completion",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-retains-busy-state",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "expected-raster-fault-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-reason:GPU register write fault at DWORD 0x9840",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "direct-load-overrun-stops-at-data-port",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/13-direct-load-overrun-stops-at-data-port/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "3cd7da63ff050764d2a9dfb8b96c2f4cff472d91121814d51cd92d05d2ba08f2",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 1.069,
+      "observed": {
+        "counters": {
+          "firmware-steps": 28,
+          "firmware-pc": 206,
+          "firmware-instruction": 2619341318,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 0,
+          "raster-color-bytes": 0,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 0,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 0,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 2,
+        "rbbm_interrupt": 512,
+        "rbbm_busy": 8388612,
+        "ring_rptr": 10,
+        "shadow_rptr": 10
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "expected-native-fault",
+          "passed": true,
+          "detail": "0x2"
+        },
+        {
+          "name": "fault-preserves-entire-target",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-never-publishes-draw-completion",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-retains-busy-state",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "expected-raster-fault-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-reason:GPU register write fault at DWORD 0xb823",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "wrong-stage-rejected-at-geom-port",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/14-wrong-stage-rejected-at-geom-port/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "3f06f44a5e64b229d753fab08b2ff01feab1d6fe6d87ad129ff215daca1ff38c",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 0.918,
+      "observed": {
+        "counters": {
+          "firmware-steps": 23,
+          "firmware-pc": 203,
+          "firmware-instruction": 2550396934,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 0,
+          "raster-color-bytes": 0,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 0,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 0,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 2,
+        "rbbm_interrupt": 512,
+        "rbbm_busy": 8388612,
+        "ring_rptr": 2,
+        "shadow_rptr": 2
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "expected-native-fault",
+          "passed": true,
+          "detail": "0x2"
+        },
+        {
+          "name": "fault-preserves-entire-target",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-never-publishes-draw-completion",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-retains-busy-state",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "expected-raster-fault-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-reason:GPU register write fault at DWORD 0xb820",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "indirect-unmapped-source-fault",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/15-indirect-unmapped-source-fault/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "608d04e8b601e73659968a3d3287bbbb6973c7a193bb3aa0d18ebb45e58a9db4",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 0.868,
+      "observed": {
+        "counters": {
+          "firmware-steps": 25,
+          "firmware-pc": 212,
+          "firmware-instruction": 2550396934,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 0,
+          "raster-color-bytes": 0,
+          "raster-faults": 0,
+          "dma-faults": 1,
+          "frontend-issued-draws": 0,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 0,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 32,
+        "rbbm_interrupt": 512,
+        "rbbm_busy": 8388612,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "expected-native-fault",
+          "passed": true,
+          "detail": "0x20"
+        },
+        {
+          "name": "fault-preserves-entire-target",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-never-publishes-draw-completion",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-retains-busy-state",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "expected-raster-fault-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-reason:GPU register write fault at DWORD 0xb820",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "indirect-page-fault-after-four-words",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/16-indirect-page-fault-after-four-words/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "a0634b79288076bd6655e34eed485a4a7ff2ea7db67e140c45355f199acd4f05",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 0.969,
+      "observed": {
+        "counters": {
+          "firmware-steps": 25,
+          "firmware-pc": 212,
+          "firmware-instruction": 2550396934,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 0,
+          "raster-color-bytes": 0,
+          "raster-faults": 0,
+          "dma-faults": 1,
+          "frontend-issued-draws": 0,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 0,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 32,
+        "rbbm_interrupt": 512,
+        "rbbm_busy": 8388612,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "expected-native-fault",
+          "passed": true,
+          "detail": "0x20"
+        },
+        {
+          "name": "fault-preserves-entire-target",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-never-publishes-draw-completion",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-retains-busy-state",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "expected-raster-fault-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-reason:GPU register write fault at DWORD 0xb820",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "unsupported-indirect-granularity",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/17-unsupported-indirect-granularity/fixture.json",
+        "--mode",
+        "readwrite",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "134eab46ea29026772f8aedbacbb10450f4a8f6dd2a0bdeb21a8c9eb370337a2",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 0.973,
+      "observed": {
+        "counters": {
+          "firmware-steps": 25,
+          "firmware-pc": 212,
+          "firmware-instruction": 2550396934,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 0,
+          "raster-color-bytes": 0,
+          "raster-faults": 0,
+          "dma-faults": 0,
+          "frontend-issued-draws": 0,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 0,
+          "frontend-draw-words": 0,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 2,
+        "rbbm_interrupt": 512,
+        "rbbm_busy": 8388612,
+        "ring_rptr": 4,
+        "shadow_rptr": 4
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "expected-native-fault",
+          "passed": true,
+          "detail": "0x2"
+        },
+        {
+          "name": "fault-preserves-entire-target",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-never-publishes-draw-completion",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-retains-busy-state",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "expected-raster-fault-count",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "fault-reason:GPU register write fault at DWORD 0xb820",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "render-target-write-permission",
+      "command": [
+        "/usr/bin/python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/vsfs-r003/18-render-target-write-permission/fixture.json",
+        "--mode",
+        "readonly",
+        "--draws",
+        "1",
+        "--out",
+        "native"
+      ],
+      "fixture_sha256": "bfb983c3c25289e6ac7edd29a9d4e0d2337a8b75084fb22a3885c774fd2de0e1",
+      "passed": true,
+      "returncode": 0,
+      "seconds": 0.969,
+      "observed": {
+        "counters": {
+          "firmware-steps": 127,
+          "firmware-pc": 635,
+          "firmware-instruction": 712966399,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 28,
+          "raster-color-bytes": 0,
+          "raster-faults": 1,
+          "dma-faults": 1,
+          "frontend-issued-draws": 1,
+          "frontend-skipped-draws": 0,
+          "frontend-sequence": 1,
+          "frontend-draw-words": 3,
+          "context-rollovers": 0,
+          "cache-events": 0
+        },
+        "cp_interrupt": 32,
+        "rbbm_interrupt": 512,
+        "rbbm_busy": 8388612,
+        "ring_rptr": 24,
+        "shadow_rptr": 24
+      },
+      "checks": [
+        {
+          "name": "SMC-binds-real-CB2",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "original-draw-handler",
+          "passed": true,
+          "detail": "0x1e9"
+        },
+        {
+          "name": "SMMU-rejects-RB-color-write",
+          "passed": true,
+          "detail": "0x20"
+        },
+        {
+          "name": "fault-preserves-entire-target",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "failed-draw-never-completes",
+          "passed": true,
+          "detail": null
+        },
+        {
+          "name": "failed-first-byte-writes-no-pixels",
+          "passed": true,
+          "detail": null
+        }
+      ],
+      "error": null
+    }
+  ],
+  "passed_count": 19,
+  "case_count": 19
+}

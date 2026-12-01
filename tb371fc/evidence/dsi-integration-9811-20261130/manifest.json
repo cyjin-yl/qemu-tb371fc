@@ -1,0 +1,236 @@
+{
+  "aggregate_result_sha256": "39cb488db9ddde7eee087ebbd2e2d3e01f6ba3f3253fc23f9d10e28dc3e5b575",
+  "archiving_checks": {
+    "aggregate_before_after_inputs_identical": true,
+    "all_original_sizes_and_hashes_match_remote_reads": true,
+    "all_runner_receipts_equal_aggregate_suite_records": true,
+    "all_suite_result_hashes_match_aggregate": true,
+    "build13_to_build14_recorded_source_hash_changes": [
+      "hw/display/meson.build"
+    ],
+    "exported_fixture_file_count": 25,
+    "recorded_source_hash_count": 35,
+    "runtime_rerun_during_archiving": false
+  },
+  "binary": {
+    "path": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build14",
+    "sha256": "8581807bf459ecefcd832bec076f907bc6c265bb96b5b0db38597099bbf5f52c",
+    "size": 70504920
+  },
+  "content_file_count_excluding_manifest": 23,
+  "created_utc": "2026-11-30T03:15:00.236796+00:00",
+  "files": [
+    {
+      "byte_exact": false,
+      "path": "README.md",
+      "role": "derived explanatory summary",
+      "sha256": "3d82b20e14d0906ca5bd0bc2539753c361ed236cc8ac27a84f48c38fa4ef3c6a",
+      "size": 7456
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/qemu-completeness-9811-r3/build13-result.json",
+      "path": "build/build13-result.json",
+      "role": "original",
+      "sha256": "2b73fb3e983f2a91046982698ddf99491035eaf4bf3eff922cdc2092b44433c2",
+      "size": 9350
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/qemu-completeness-9811-r3/build14-result.json",
+      "path": "build/build14-result.json",
+      "role": "original",
+      "sha256": "8c9c15fcbb51d4fa6fee9dc40633b7e58cfe697b584e6c9fcde033f9201d82c2",
+      "size": 5337
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/qemu-completeness-9811-r3/frozen-build14.json",
+      "path": "build/frozen-build14.json",
+      "role": "original",
+      "sha256": "91f5e3b1e4daa41e61cf7fb16addee8d3b9451d9864ace6b4e5b8e878323704a",
+      "size": 534
+    },
+    {
+      "byte_exact": true,
+      "environment": "doesvm host",
+      "original_path": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/convergence01/qualification14a/controller.stdout",
+      "path": "controller/controller.stdout",
+      "role": "original",
+      "sha256": "a8cea21a33c05b2bfd2c71988744ba987e9a26408beb40d0ea1b0983a14238ff",
+      "size": 317
+    },
+    {
+      "byte_exact": true,
+      "environment": "doesvm host",
+      "original_path": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/convergence01/qualification14a/host-result.json",
+      "path": "controller/host-result.json",
+      "role": "original",
+      "sha256": "f48d16427e6bd7c140f0beb97585c9c4be641d8d5b5be9a9fa3c6c679af9f197",
+      "size": 1004
+    },
+    {
+      "byte_exact": true,
+      "environment": "doesvm host",
+      "original_path": "/tank/shared/projects/qemu-tb371fc/.git/completeness-9811-round3/convergence01/qualification14a/qualify_dsi_integration.py",
+      "path": "driver/qualify_dsi_integration.py",
+      "role": "original",
+      "sha256": "6efa71ce444b5f5b34a9b72963a330ba59b817b20d844e14244b0ffc613ba89c",
+      "size": 32170
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/fixture-manifest.json",
+      "path": "run/fixture-manifest.json",
+      "role": "original",
+      "sha256": "96255b4ab82e5d8522c0d464df2fff79769028d8dc538b4b77594a524aecc107",
+      "size": 4051
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/glink-runner.json",
+      "path": "run/glink-runner.json",
+      "role": "original",
+      "sha256": "9c528a9cee713ad172082eddaf2db51bb1dbdf5ae1cdcb5735ac32f6742fafd0",
+      "size": 12609
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/host-runner.json",
+      "path": "run/host-runner.json",
+      "role": "original",
+      "sha256": "aff03dfdf546cf5c3a3ed65ae3780a9205cef4cb73ffa595c65445c1affa5929",
+      "size": 27716
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/pll-runner.json",
+      "path": "run/pll-runner.json",
+      "role": "original",
+      "sha256": "d785ff5c0f1fbbc5cc056d81a35f0f8dfdbee8d2235aefd61630d7cef0a1aa35",
+      "size": 56509
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/reset-runner.json",
+      "path": "run/reset-runner.json",
+      "role": "original",
+      "sha256": "aa5e92c2046adbad959adb633be026687371844669c1090b72a6bd15cbd0b842",
+      "size": 4842
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/result.json",
+      "path": "run/result.json",
+      "role": "original",
+      "sha256": "39cb488db9ddde7eee087ebbd2e2d3e01f6ba3f3253fc23f9d10e28dc3e5b575",
+      "size": 131591
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/glink/contract.json",
+      "path": "suites/glink/contract.json",
+      "role": "original",
+      "sha256": "7a6c5bc0b4ada22e1a8dc85da7544f1b315eea3109f00598b960c6b99ee6fb28",
+      "size": 7079
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/glink/compile-command.json",
+      "path": "suites/glink/guest-compile.json",
+      "role": "original",
+      "sha256": "2281878218821d7d3d51eb9a587425191b855df530523b4e38ffc056da68b25a",
+      "size": 502
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/glink/result.json",
+      "path": "suites/glink/result.json",
+      "role": "original",
+      "sha256": "b1ef070ea72ca41eade2c64380d438ef85614567937e1dd549d714bd7bc3e282",
+      "size": 94991
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/glink/sources.json",
+      "path": "suites/glink/sources.json",
+      "role": "original",
+      "sha256": "cf894d6a9158c4ba3c3aa2ee4265228f83de837d66908fd370ce02ebac069165",
+      "size": 568
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/host/core-compile.json",
+      "path": "suites/host/core-compile.json",
+      "role": "original",
+      "sha256": "7e6d7d033f9d6f3d1e3d0d5d3431487c264ab8fa01212efaa234761fdc2efe26",
+      "size": 470
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/host/core-result.json",
+      "path": "suites/host/core-result.json",
+      "role": "original",
+      "sha256": "2dd328dc524661125ac45e043945e96795a3d3b2474b66e7fbf9ca3ce0ab71a2",
+      "size": 1849
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/host/compile.json",
+      "path": "suites/host/guest-compile.json",
+      "role": "original",
+      "sha256": "0a10b305e2d8678d490c8c45e8319fb861af6cac86e5fd5e1f151500f963131e",
+      "size": 347
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/host/result.json",
+      "path": "suites/host/result.json",
+      "role": "original",
+      "sha256": "881bd02c055b6d9c2be0fe7a040b15a60c3655fc665a4a4fd91950324d79da10",
+      "size": 20064
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/pll/result.json",
+      "path": "suites/pll/result.json",
+      "role": "original",
+      "sha256": "a8a3ca1423ee46b8642fc1b3bdc77cf27d03e5369e238daa2ea2633bfc7ae914",
+      "size": 277472
+    },
+    {
+      "byte_exact": true,
+      "environment": "CT102 / qemu-tb371fc-dev",
+      "original_path": "/work/c9di14a/reset/result.json",
+      "path": "suites/reset/result.json",
+      "role": "original",
+      "sha256": "1b5d2619f5eb66df39b221d4f4f572934a5ebe394d8d3aeb6e6c80ef183940c7",
+      "size": 1728
+    }
+  ],
+  "original_files_edited": false,
+  "raw_file_count": 22,
+  "raw_total_bytes": 691100,
+  "schema": "tb371fc-qualification-evidence-archive-v1",
+  "scope": "Original receipts for four B14 component suites; native Linux 05 is separate. No binaries or migration streams are embedded.",
+  "source_commit": "14c60678194de01cafa6a30575656f935bc8bea7",
+  "source_tree": "a2a77b04962b55f65f77d7081e4dacfa3ac8c46e"
+}

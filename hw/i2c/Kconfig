@@ -54,3 +54,19 @@ config PMBUS
 config BCM2835_I2C
     bool
     select I2C
+
+config MM8013_REFERENCE
+    bool
+    select I2C
+
+config DIO4480_REFERENCE
+    bool
+    select I2C
+
+config KTZ8866_REFERENCE
+    bool
+    select I2C
+
+config PS5169_REFERENCE
+    bool
+    depends on I2C

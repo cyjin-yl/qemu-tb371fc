@@ -144,6 +144,17 @@ static int tcg_init_machine(AccelState *as, MachineState *ms)
         g_assert_not_reached();
     }
 
+    /* Internal microcontrollers are real TCG CPUs, but do not belong to
+     * the application's -smp topology or its possible-CPU hotplug list. */
+    if (s->mttcg_enabled == ON_OFF_AUTO_ON) {
+        unsigned auxiliary = MACHINE_GET_CLASS(ms)->auxiliary_cpu_count;
+        if (max_threads > UINT_MAX - auxiliary) {
+            error_report("Too many auxiliary TCG CPUs");
+            return -EINVAL;
+        }
+        max_threads += auxiliary;
+    }
+
     qemu_add_vm_change_state_handler(tcg_vm_change_state, NULL);
 #endif
 

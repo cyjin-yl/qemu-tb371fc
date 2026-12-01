@@ -1,0 +1,166 @@
+{
+  "schema": "tb371fc-native67-evidence-manifest-v1",
+  "status": "both-observations-completed-serial-boot-not-reproduced",
+  "actual_guest_runs": 2,
+  "payload_count": 39,
+  "payload_bytes": 760013,
+  "manifest_self_hash_excluded": true,
+  "files": {
+    "README.md": {
+      "bytes": 6568,
+      "sha256": "45448487708e1f516d7b78944458da76f44dd89011119786a90aa453546e13ab"
+    },
+    "comparison.json": {
+      "bytes": 10237,
+      "sha256": "131c7f329072873d70e34cadcf95e9738cfc145dee4c4964ffad325c9b77f8e0"
+    },
+    "native06-reference/cleanup-readback.json": {
+      "bytes": 268,
+      "sha256": "e516b125ef4e73fc5138a1d6c6ecb98cc8041895e3fc5ee6720ecee726257633"
+    },
+    "native06-reference/controller-result.json": {
+      "bytes": 1056,
+      "sha256": "b56bd58793a5363596487554f8c0937fbba8e2d795c6d959e57be035314e09b5"
+    },
+    "native06-reference/controller.stdout": {
+      "bytes": 4231,
+      "sha256": "71ecf2eb44fd947a2edd0919be3f5b8c308969e9c571d4b7b560e6a62c19cc5e"
+    },
+    "native06-reference/launch-plan.json": {
+      "bytes": 6257,
+      "sha256": "caddbf3901813c1c6293212eee14b2bd10af75b3a1082bc5e842196778edbbe3"
+    },
+    "native06-reference/launch-result.json": {
+      "bytes": 1490,
+      "sha256": "3a7cd5e10524c1dbecd7106f57db3907a5ab495602462f6f44d20c00537d22ed"
+    },
+    "native06-reference/launcher-result.json": {
+      "bytes": 10195,
+      "sha256": "2c1896dfaceda8dcf01be40024c997334b59a385c39b706cbd224b8f6017b9ad"
+    },
+    "native06-reference/native05-plan.json": {
+      "bytes": 17362,
+      "sha256": "7613cd050dae72dc4645656b13cbaf73f689baab33f6f334db052d35d7ad2c64"
+    },
+    "native06-reference/normal-cleanup-check.json": {
+      "bytes": 395,
+      "sha256": "3227c10ed21ed7178c53400d68ec09684170b83a5121bf87383ff7001c7d9bc2"
+    },
+    "native06-reference/pr97-native-argv.json": {
+      "bytes": 3588,
+      "sha256": "4811a01c9683954fa4a968be3925476559ce274b92130dfd15b7f9a6a5a2cb71"
+    },
+    "native06-reference/pr97-native-linux.json": {
+      "bytes": 5720,
+      "sha256": "f92cee0a8f8b913e1fe3be57effec016743845b6779e37c2d81ef6e25ccb0823"
+    },
+    "native06-reference/result.json": {
+      "bytes": 32445,
+      "sha256": "650e65e6202689ebad89add08e7edf18c6ccab482267d3585e50aa5e41564f3b"
+    },
+    "native06-reference/scripts/controller.py": {
+      "bytes": 3091,
+      "sha256": "1f5e2a57bd63e2026b7d288870c4017c81a1cb7e6466813929a140f070a94c55"
+    },
+    "native06-reference/scripts/launch-native05.py": {
+      "bytes": 18054,
+      "sha256": "c7bdbcd5a510de1bc9ecf9bf5c076252607a25af55b716ae08eb35b2ceda92f8"
+    },
+    "native06-reference/scripts/observe.py": {
+      "bytes": 22279,
+      "sha256": "bac537089d1134113ba4d276d0890942bbdfcaea702720d66865cfab1620d052"
+    },
+    "native06-reference/sealed-plan.json": {
+      "bytes": 16718,
+      "sha256": "d421266c1c99cfa372b12dfff6a5f6c2de986966890923fb479e4a6e0fec0f5e"
+    },
+    "native06-reference/serial.log": {
+      "bytes": 218862,
+      "sha256": "da2eb0cbc4848e868306ca378132102fbe3f60e6d594ff9f9d7bb1ae7a2aec3b"
+    },
+    "native06-reference/source-log-statistics.json": {
+      "bytes": 6829,
+      "sha256": "307f614bcde7a401df6d00204faccf48a3af9bffd1551734264c8ece8df4e3cb"
+    },
+    "native06-reference/stage-result.json": {
+      "bytes": 1403,
+      "sha256": "7f762faafc8c61b3bc5de05556823d4109d3229fee487ec63df061689dda58e7"
+    },
+    "native07-b14/cleanup-readback.json": {
+      "bytes": 228,
+      "sha256": "4a49cf144971491807972ed6d84a6281fd58f04905135b4f51b87426ab6dc456"
+    },
+    "native07-b14/controller-result.json": {
+      "bytes": 1050,
+      "sha256": "25809b6169b242fdf290ecb3bcde1e6190fe9fa83c27d5a9438b487a83c99c82"
+    },
+    "native07-b14/controller.stdout": {
+      "bytes": 4231,
+      "sha256": "29db2598c270b01baf6cde35a21a20b975a6581e011f2af9be4d35c6133310c2"
+    },
+    "native07-b14/launch-plan.json": {
+      "bytes": 6184,
+      "sha256": "65c7dd486f0d395f92183ebf9cdaf21d85dc0c7b6d2fc3a4f3565b61b294524d"
+    },
+    "native07-b14/launch-result.json": {
+      "bytes": 1466,
+      "sha256": "1919dd8b3883e4a6a3db8682f028e16c6c0ab1a994a3e4cb6f87deb636e19d35"
+    },
+    "native07-b14/launcher-result.json": {
+      "bytes": 10049,
+      "sha256": "2a75fafec4cb0c2b61dd3ab08100f8d88c2f5f20c7a6a90677ed0ff4b0e19552"
+    },
+    "native07-b14/native05-plan.json": {
+      "bytes": 17418,
+      "sha256": "69009196aecdf3be1d208bf035ab446161aaed92c33dfc4894c1a29be03760d2"
+    },
+    "native07-b14/normal-cleanup-check.json": {
+      "bytes": 332,
+      "sha256": "db3222f693865956105140701fafa5f58b0b88731011352c14f9fa4a21b16d1a"
+    },
+    "native07-b14/pr97-native-argv.json": {
+      "bytes": 3588,
+      "sha256": "4811a01c9683954fa4a968be3925476559ce274b92130dfd15b7f9a6a5a2cb71"
+    },
+    "native07-b14/pr97-native-linux.json": {
+      "bytes": 5720,
+      "sha256": "f92cee0a8f8b913e1fe3be57effec016743845b6779e37c2d81ef6e25ccb0823"
+    },
+    "native07-b14/result.json": {
+      "bytes": 26914,
+      "sha256": "785eda1f1627add243d72fd79097a5711d9fe242b7836594afb025e408fb97e2"
+    },
+    "native07-b14/scripts/controller.py": {
+      "bytes": 3079,
+      "sha256": "fb0b66b76b4183ff5e832a321894de95abec8595c1b62e84ee480189994089b1"
+    },
+    "native07-b14/scripts/launch-native05.py": {
+      "bytes": 18008,
+      "sha256": "5ce885f0b17bf88d0e1c3633ce869e933c0a3ade7f88a32db6aba9aee617d194"
+    },
+    "native07-b14/scripts/observe.py": {
+      "bytes": 22279,
+      "sha256": "bac537089d1134113ba4d276d0890942bbdfcaea702720d66865cfab1620d052"
+    },
+    "native07-b14/sealed-plan.json": {
+      "bytes": 16774,
+      "sha256": "de2a7ac4aa17321f4f1aecdf42ccbb35dd91084330a24efbdf6e671532d9f82c"
+    },
+    "native07-b14/serial.log": {
+      "bytes": 219267,
+      "sha256": "2179abf580b7d0ee8fbacbef6b42505245ad5b726233aba4b46238434f9ff087"
+    },
+    "native07-b14/source-log-statistics.json": {
+      "bytes": 6827,
+      "sha256": "66b5103d95d90e4d4432e4357a95ffb457b3df9f7842fbc295bad1b1aa470568"
+    },
+    "native07-b14/stage-result.json": {
+      "bytes": 1478,
+      "sha256": "19850456750547806d0a65b0e5867bf39a7d7a3c0efe23a349d5035caad196d3"
+    },
+    "preparation-manifest.json": {
+      "bytes": 8073,
+      "sha256": "12dcbb660243608b22d308b88b493831e0ed93ab35880beb1292e9a8260b8554"
+    }
+  }
+}

@@ -1,0 +1,462 @@
+{
+  "schema_version": 1,
+  "scope": "Exercise UFS configuration descriptors over real SMMUv2/UTRD/UPIU DMA.",
+  "started_utc": "2026-11-29T03:02:10.304830+00:00",
+  "qemu_sha256": "cfa34bf0ba7a90ef39cfc09688fea3dbb704b5beca51ba88926bc30c1d4276b5",
+  "test_sha256": "8e9e29d471094c788ca450a554f0bc425e27045bb5e62ea5f961e3167ab11d6a",
+  "helper_sha256": {
+    "test_ufs_sm8250.py": "a1c6fb5d1320e5b5c1bd59803c59601fdab84f7096f9e7f09db3b41640110a0c",
+    "test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+    "test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8"
+  },
+  "private_inputs_used": false,
+  "physical_descriptor_capture_claimed": false,
+  "android_userspace_observed": false,
+  "checks": [
+    {
+      "name": "device-advertises-22-byte-header-26-byte-unit-record",
+      "passed": true
+    },
+    {
+      "name": "device-counts-configured-ordinary-lus",
+      "passed": true
+    },
+    {
+      "name": "geometry-allocation-unit-is-nonzero",
+      "passed": true
+    },
+    {
+      "name": "index-0-wire-length-and-idn",
+      "passed": true
+    },
+    {
+      "name": "index-0-header-configuration",
+      "passed": true
+    },
+    {
+      "name": "lun-0-derived-big-endian-config",
+      "passed": true,
+      "detail": {
+        "allocation_units": 16,
+        "logical_bytes": 67108864
+      }
+    },
+    {
+      "name": "lun-0-logical-and-scsi-capacity-unchanged",
+      "passed": true
+    },
+    {
+      "name": "lun-1-derived-big-endian-config",
+      "passed": true,
+      "detail": {
+        "allocation_units": 2,
+        "logical_bytes": 4198400
+      }
+    },
+    {
+      "name": "lun-1-logical-and-scsi-capacity-unchanged",
+      "passed": true
+    },
+    {
+      "name": "lun-2-derived-big-endian-config",
+      "passed": true,
+      "detail": {
+        "allocation_units": 2,
+        "logical_bytes": 4202496
+      }
+    },
+    {
+      "name": "lun-2-logical-and-scsi-capacity-unchanged",
+      "passed": true
+    },
+    {
+      "name": "lun-3-derived-big-endian-config",
+      "passed": true,
+      "detail": {
+        "allocation_units": 2,
+        "logical_bytes": 4206592
+      }
+    },
+    {
+      "name": "lun-3-logical-and-scsi-capacity-unchanged",
+      "passed": true
+    },
+    {
+      "name": "lun-4-derived-big-endian-config",
+      "passed": true,
+      "detail": {
+        "allocation_units": 2,
+        "logical_bytes": 4210688
+      }
+    },
+    {
+      "name": "lun-4-logical-and-scsi-capacity-unchanged",
+      "passed": true
+    },
+    {
+      "name": "lun-5-derived-big-endian-config",
+      "passed": true,
+      "detail": {
+        "allocation_units": 2,
+        "logical_bytes": 4214784
+      }
+    },
+    {
+      "name": "lun-5-logical-and-scsi-capacity-unchanged",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-6-configuration",
+      "passed": true
+    },
+    {
+      "name": "lun-7-derived-big-endian-config",
+      "passed": true,
+      "detail": {
+        "allocation_units": 2,
+        "logical_bytes": 4222976
+      }
+    },
+    {
+      "name": "lun-7-logical-and-scsi-capacity-unchanged",
+      "passed": true
+    },
+    {
+      "name": "index-1-wire-length-and-idn",
+      "passed": true
+    },
+    {
+      "name": "index-1-header-configuration",
+      "passed": true
+    },
+    {
+      "name": "lun-8-derived-big-endian-config",
+      "passed": true,
+      "detail": {
+        "allocation_units": 2,
+        "logical_bytes": 4227072
+      }
+    },
+    {
+      "name": "lun-8-logical-and-scsi-capacity-unchanged",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-9-configuration",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-10-configuration",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-11-configuration",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-12-configuration",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-13-configuration",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-14-configuration",
+      "passed": true
+    },
+    {
+      "name": "lun-15-derived-big-endian-config",
+      "passed": true,
+      "detail": {
+        "allocation_units": 2,
+        "logical_bytes": 4255744
+      }
+    },
+    {
+      "name": "lun-15-logical-and-scsi-capacity-unchanged",
+      "passed": true
+    },
+    {
+      "name": "index-2-wire-length-and-idn",
+      "passed": true
+    },
+    {
+      "name": "index-2-header-configuration",
+      "passed": true
+    },
+    {
+      "name": "lun-16-derived-big-endian-config",
+      "passed": true,
+      "detail": {
+        "allocation_units": 2,
+        "logical_bytes": 4259840
+      }
+    },
+    {
+      "name": "lun-16-logical-and-scsi-capacity-unchanged",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-17-configuration",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-18-configuration",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-19-configuration",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-20-configuration",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-21-configuration",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-22-configuration",
+      "passed": true
+    },
+    {
+      "name": "lun-23-derived-big-endian-config",
+      "passed": true,
+      "detail": {
+        "allocation_units": 2,
+        "logical_bytes": 4288512
+      }
+    },
+    {
+      "name": "lun-23-logical-and-scsi-capacity-unchanged",
+      "passed": true
+    },
+    {
+      "name": "index-3-wire-length-and-idn",
+      "passed": true
+    },
+    {
+      "name": "index-3-header-configuration",
+      "passed": true
+    },
+    {
+      "name": "lun-24-derived-big-endian-config",
+      "passed": true,
+      "detail": {
+        "allocation_units": 2,
+        "logical_bytes": 4292608
+      }
+    },
+    {
+      "name": "lun-24-logical-and-scsi-capacity-unchanged",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-25-configuration",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-26-configuration",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-27-configuration",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-28-configuration",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-29-configuration",
+      "passed": true
+    },
+    {
+      "name": "disabled-lun-30-configuration",
+      "passed": true
+    },
+    {
+      "name": "lun-31-derived-big-endian-config",
+      "passed": true,
+      "detail": {
+        "allocation_units": 2,
+        "logical_bytes": 4321280
+      }
+    },
+    {
+      "name": "lun-31-logical-and-scsi-capacity-unchanged",
+      "passed": true
+    },
+    {
+      "name": "requested-length-0-bounded",
+      "passed": true
+    },
+    {
+      "name": "requested-length-1-bounded",
+      "passed": true
+    },
+    {
+      "name": "requested-length-2-bounded",
+      "passed": true
+    },
+    {
+      "name": "requested-length-21-bounded",
+      "passed": true
+    },
+    {
+      "name": "requested-length-22-bounded",
+      "passed": true
+    },
+    {
+      "name": "requested-length-23-bounded",
+      "passed": true
+    },
+    {
+      "name": "requested-length-229-bounded",
+      "passed": true
+    },
+    {
+      "name": "requested-length-230-bounded",
+      "passed": true
+    },
+    {
+      "name": "requested-length-255-bounded",
+      "passed": true
+    },
+    {
+      "name": "requested-length-65535-bounded",
+      "passed": true
+    },
+    {
+      "name": "index-4-query-error-with-transport-success",
+      "passed": true
+    },
+    {
+      "name": "index-31-query-error-with-transport-success",
+      "passed": true
+    },
+    {
+      "name": "index-255-query-error-with-transport-success",
+      "passed": true
+    },
+    {
+      "name": "selector-1-query-error-with-transport-success",
+      "passed": true
+    },
+    {
+      "name": "selector-255-query-error-with-transport-success",
+      "passed": true
+    },
+    {
+      "name": "write-descriptor-explicitly-not-writeable",
+      "passed": true
+    },
+    {
+      "name": "rejected-provisioning-preserves-all-descriptors",
+      "passed": true
+    },
+    {
+      "name": "query-and-rejected-write-preserve-all-media",
+      "passed": true
+    },
+    {
+      "name": "system-reset-preserves-derived-configuration",
+      "passed": true
+    },
+    {
+      "name": "actual-quiescent-migration-save",
+      "passed": true
+    },
+    {
+      "name": "source-clean-exit",
+      "passed": true
+    },
+    {
+      "name": "actual-quiescent-migration-load",
+      "passed": true
+    },
+    {
+      "name": "migration-receiver-paused",
+      "passed": true
+    },
+    {
+      "name": "receiver-clock-restored",
+      "passed": true
+    },
+    {
+      "name": "post-migration-all-config-descriptors",
+      "passed": true
+    },
+    {
+      "name": "post-migration-real-scsi-capacity",
+      "passed": true
+    },
+    {
+      "name": "receiver-clean-exit",
+      "passed": true
+    },
+    {
+      "name": "completed-fixture-preserves-all-media",
+      "passed": true
+    }
+  ],
+  "migrations": [
+    {
+      "kind": "save",
+      "status": {
+        "status": "completed",
+        "setup-time": 3,
+        "downtime": 37,
+        "total-time": 54,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 331910,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 382.4986666666667,
+          "transferred": 2438429,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32767,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 36864,
+          "normal": 9
+        }
+      },
+      "stream_sha256": "4878f1eceaa70ccb47d6a500c7529e84e387ad54ce9f9e217e4d95cfcbebf476"
+    },
+    {
+      "kind": "load",
+      "status": {
+        "status": "completed"
+      },
+      "stream_sha256": "4878f1eceaa70ccb47d6a500c7529e84e387ad54ce9f9e217e4d95cfcbebf476"
+    }
+  ],
+  "passed": true,
+  "qemu_unchanged": true,
+  "test_unchanged": true,
+  "elapsed_seconds": 3.667800183990039,
+  "completed_utc": "2026-11-29T03:02:14.352625+00:00",
+  "candidate": {
+    "label": "full07",
+    "qemu_sha256": "cfa34bf0ba7a90ef39cfc09688fea3dbb704b5beca51ba88926bc30c1d4276b5",
+    "source_tree_sha1": "b207a63dc1d707eaffa8a6a64e7bf304bd10d37f",
+    "build_receipt_sha256": "34ea41f8f3d9fda24b116c32e424055f551e25fd57d2b8bb9efce9daa1f88a4d",
+    "source_snapshot_sha256": "39613389178fbd35c93a44106035c03639f901cdd02d0d96369a400f32535fc8",
+    "normal_ninja_dependency_build": true,
+    "foreign_object_overlay": false
+  },
+  "raw_result_sha256": "6dbb68a2143c06fc89078771a2ec3850af46769224b2bbf25378028b77941935",
+  "source_sha256": {
+    "hw/ufs/ufs.c": "e1ac2e636c3ff3e253c1505c2b79f73f3ae9c9932b51df382e18e40023c5bbfc",
+    "include/block/ufs.h": "f9cd39b647ff6ef81c2db7bd583d97ee09d6d52d4bbfbb6378d9e96685463f31"
+  }
+}

@@ -1,0 +1,282 @@
+[
+  {
+    "path": "hw/display/qcom-adreno-ir3.c",
+    "sha256": "41b0787eecfabebd93156710ab210e7f4fdb4a2ab950150da5c7d947f16488d4",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/hw/display/qcom-adreno-ir3.c"
+  },
+  {
+    "path": "include/hw/display/qcom-adreno-ir3.h",
+    "sha256": "d0c622b9510c4dc6816270672e68d9291065d9550c127b3a23327cbad9caf6af",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/include/hw/display/qcom-adreno-ir3.h"
+  },
+  {
+    "path": "tb371fc/tests/test_adreno_ir3_register_limits.c",
+    "sha256": "196f71de9aa8293bb8c9378da462c20eeb493f9cecfd4a738f45118c38c4ae10",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/tests/test_adreno_ir3_register_limits.c"
+  },
+  {
+    "path": "tb371fc/tests/test_adreno_ir3_captured.c",
+    "sha256": "cb43fca07977d4e8f77bf5ee05ff97a33dbdd278c81232f50823d8a0178802be",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/tests/test_adreno_ir3_captured.c"
+  },
+  {
+    "path": "tb371fc/tests/decode_adreno_a650_program.py",
+    "sha256": "e20237c42bd339465786dd42263990f186c0f13e70025b9c73875039b9b0423d",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/tests/decode_adreno_a650_program.py"
+  },
+  {
+    "path": "tb371fc/tests/make_adreno_driver_vsfs_fixtures.py",
+    "sha256": "4d14f1d6086d649e3f95f54c801d2321926ffebaf0073bfe6c8e08869971e4e2",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/tests/make_adreno_driver_vsfs_fixtures.py"
+  },
+  {
+    "path": "tb371fc/docs/a650-driver-vsfs-ir3.md",
+    "sha256": "97bcb70a9a211244fad5b25cadf1e283ee033ba0e4ff99c4ae6f5c5447de4f32",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/docs/a650-driver-vsfs-ir3.md"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/baseline.json",
+    "sha256": "a4558b1325388c078fc6f495b49cb69e7fea5ecf26129b471f00145441d8354c",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/baseline.json"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/build-and-test-001.py",
+    "sha256": "01379271db19fcf415c2f5893a30789edebbfadb8384bb47582270f6ca1656a4",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/build-and-test-001.py"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/build-and-test-002.py",
+    "sha256": "75a2a98b8c2b11eb9bab469087351e69086a804eee72ff5000731c77327f2102",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/build-and-test-002.py"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/build-and-test-003.py",
+    "sha256": "3614dd45cd3bfe92974895fccef6bc4863e84a74da42b0904589e7373118d910",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/build-and-test-003.py"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/fs-code.bin",
+    "sha256": "275568dc5f1da46cac344d0665ad2dd885675f81f4f7eea53e3bb680ed4589f0",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/fs-code.bin"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/fs-fetch-padded.bin",
+    "sha256": "cf0420f84fd7d48b2db3edeee7b9e2b113458839149380857f3da814b60ac812",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/fs-fetch-padded.bin"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/fs-native.disasm.txt.gz",
+    "sha256": "3ddc89dd3d473c01c76498c83502feb11dfbd75f98a709eb4396bce908db1282",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/fs-native.disasm.txt.gz"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/metadata.json",
+    "sha256": "fd2dc6989d1e575648202aa558182652160bb28f055389fd139f907fbbcb6cce",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/metadata.json"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/physical-result.json",
+    "sha256": "7c4e05918711fea411375ec4ccb4aa15645d055a5bcfe55ac5fc48bca3a75e1f",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/physical-result.json"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/physical-rgba32ui.bin",
+    "sha256": "cf494aa6ddc99547697ca050acfe292abecb843730564cb4bbb4e6407582493a",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/physical-rgba32ui.bin"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/program.bin",
+    "sha256": "e66fd7b261cb4468bd8ed1c4e6ccab038c62acb026118d2d17736428c90c2e1b",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/program.bin"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-code.bin",
+    "sha256": "7a889155cb7fb1d87dbd114e0bc30bbe5e18ede5bd7d244f28c19fb31f7d4eaa",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-code.bin"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-constants-valid.bin",
+    "sha256": "04abc8821a06e5a30937967d11ad10221cb5ac3b5273e434f1284ee87129a061",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-constants-valid.bin"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-constants.bin",
+    "sha256": "818d7685dc16251ea0eb69c192c1cc0f886f882087338267197c1e50a0b93226",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-constants.bin"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-live-prefix.disasm.txt.gz",
+    "sha256": "af59e314ceda672767950201daa39afcca0a683a71580c63e530114d3d54b063",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-live-prefix.disasm.txt.gz"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-secondary-1-code.bin",
+    "sha256": "7a889155cb7fb1d87dbd114e0bc30bbe5e18ede5bd7d244f28c19fb31f7d4eaa",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-secondary-1-code.bin"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-secondary-1-constants-valid.bin",
+    "sha256": "04abc8821a06e5a30937967d11ad10221cb5ac3b5273e434f1284ee87129a061",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-secondary-1-constants-valid.bin"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-secondary-1-constants.bin",
+    "sha256": "818d7685dc16251ea0eb69c192c1cc0f886f882087338267197c1e50a0b93226",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/captured-program/vs-secondary-1-constants.bin"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/fixture-generation.json",
+    "sha256": "74edf99910fca3fe42fb57c0539edf1952e1a69f076712c7bd387c3540c120fc",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/fixture-generation.json"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/generate-qemu-fixtures.log",
+    "sha256": "e6680abd0fdf3aaab4321cc7e64e77ae2533ff9be8b7f5a0243b005a76f54585",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/generate-qemu-fixtures.log"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/half-load-encodings.disasm.txt.gz",
+    "sha256": "b94f2a2664d7773d57264806aebcdd9dba2a3e0d8d45ad186b786f3d5b3c4011",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/half-load-encodings.disasm.txt.gz"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/ir3-dependency-audit.json",
+    "sha256": "16b0ec0c5e5343df7a09731493290bd84783ffea8c6fec9dca479cb2bbc2388f",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/ir3-dependency-audit.json"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/regression001-0.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/regression001-0.log"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/regression001-1.log",
+    "sha256": "363476265bd9b163f27ee923fe373589bc4cf6e6bd8711900a63578e668b7c6c",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/regression001-1.log"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/regression001-result.json",
+    "sha256": "05dc39844cd89329d12019a7ea3ec0e47cd1ee668e4389b88026ac1d59a76be6",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/regression001-result.json"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/text-archives.json",
+    "sha256": "8a94812d19466da398db7fffeb6aec35c0b9c10a9395ae969696d7c834de656e",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/text-archives.json"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/verification-summary.json",
+    "sha256": "28d61aba383dfe357d4b27bb200b5bf51733b7b1023603147dbc04edc04e2de5",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/verification-summary.json"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/verification002-0.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/verification002-0.log"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/verification002-1.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/verification002-1.log"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/verification002-2.log",
+    "sha256": "5e878c9e7243ad88803bf204e2223babd8a6d796fafb296bab021a3e93ab97ec",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/verification002-2.log"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/verification002-3.log",
+    "sha256": "e0c7059181ea34f643ca0f726c2ab713efd4070e1c348c83a22d3d3916031d10",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/verification002-3.log"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/verification002-result.json",
+    "sha256": "b872cee3dc9aa4268f0fab8bef1456b2df59e6c262c3a55a1fd605480086c1c9",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/verification002-result.json"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/verification003-0.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/verification003-0.log"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/verification003-1.log",
+    "sha256": "5e878c9e7243ad88803bf204e2223babd8a6d796fafb296bab021a3e93ab97ec",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/verification003-1.log"
+  },
+  {
+    "path": "tb371fc/evidence/adreno-ir3-vsfs-20261130/verification003-result.json",
+    "sha256": "9f31b011f2f27e50c2700477be6e3883db464816e7c3b7a576b67f8abdd01d1a",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/evidence/adreno-ir3-vsfs-20261130/verification003-result.json"
+  },
+  {
+    "path": "tb371fc/tests/fixtures/adreno-a650-driver-vsfs/fractional_color.json",
+    "sha256": "bfb983c3c25289e6ac7edd29a9d4e0d2337a8b75084fb22a3885c774fd2de0e1",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/tests/fixtures/adreno-a650-driver-vsfs/fractional_color.json"
+  },
+  {
+    "path": "tb371fc/tests/fixtures/adreno-a650-driver-vsfs/half_color.json",
+    "sha256": "61ad55263c023de9698b05e34aec3a4503db9ef3320d087c61cb73db920d736f",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/tests/fixtures/adreno-a650-driver-vsfs/half_color.json"
+  },
+  {
+    "path": "tb371fc/tests/fixtures/adreno-a650-driver-vsfs/manifest.json",
+    "sha256": "e6680abd0fdf3aaab4321cc7e64e77ae2533ff9be8b7f5a0243b005a76f54585",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/tests/fixtures/adreno-a650-driver-vsfs/manifest.json"
+  },
+  {
+    "path": "tb371fc/tests/fixtures/adreno-a650-driver-vsfs/quant_base.json",
+    "sha256": "b7ea101d743d36b5ba625a14b84437cd6b97c98b0eb8eabf61a08271ad4245cb",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/tests/fixtures/adreno-a650-driver-vsfs/quant_base.json"
+  },
+  {
+    "path": "tb371fc/tests/fixtures/adreno-a650-driver-vsfs/quant_next_ulp.json",
+    "sha256": "63cc8622b1955f7a026551d845e492cac74905adb9d8ad05abdedcc7b02b1d7f",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/tests/fixtures/adreno-a650-driver-vsfs/quant_next_ulp.json"
+  },
+  {
+    "path": "tb371fc/tests/fixtures/adreno-a650-driver-vsfs/quant_prev_ulp.json",
+    "sha256": "ee89c89f7ede73ed5fa978411c9d1079c94b1b1def430e2ad87cfc7044770c82",
+    "source": "/work/gpu-vsfs-ir3-1130/repo/tb371fc/tests/fixtures/adreno-a650-driver-vsfs/quant_prev_ulp.json"
+  },
+  {
+    "path": "tb371fc/tests/probes/gles_vsfs_joint_probe.py",
+    "sha256": "6b4cc5cde8e3a812338d887f1aae78673bc679a6a05c66210243a8a71ca2d5dc",
+    "source": "/work/gpu-vsfs-physical-1130/export/tb371fc/tests/probes/gles_vsfs_joint_probe.py"
+  },
+  {
+    "path": "tb371fc/tests/results/adreno-a650-vsfs-physical-20261130/README.md",
+    "sha256": "714669b3bf16b69e953044abca419e205551dead6421cf986fd60a0298ea0ee8",
+    "source": "/work/gpu-vsfs-physical-1130/export/tb371fc/tests/results/adreno-a650-vsfs-physical-20261130/README.md"
+  },
+  {
+    "path": "tb371fc/tests/results/adreno-a650-vsfs-physical-20261130/connection-observations-redacted.json",
+    "sha256": "51a9fa7be10b7529077816e27b15d45a65c70f4332223b5544c1d30469c9185b",
+    "source": "/work/gpu-vsfs-physical-1130/export/tb371fc/tests/results/adreno-a650-vsfs-physical-20261130/connection-observations-redacted.json"
+  },
+  {
+    "path": "tb371fc/tests/results/adreno-a650-vsfs-physical-20261130/constant-loader-review.json",
+    "sha256": "484c0a8f15cf347d43c4f806cada595d4936ea8fb1f921be1f35fcb0809fbbf7",
+    "source": "/work/gpu-vsfs-physical-1130/export/tb371fc/tests/results/adreno-a650-vsfs-physical-20261130/constant-loader-review.json"
+  },
+  {
+    "path": "tb371fc/tests/results/adreno-a650-vsfs-physical-20261130/offline-003/fragment.glsl",
+    "sha256": "d1ff6ab41607ff47e4951090bd9e1e2c63652f9b0e6b3b989a81ff788b7edd97",
+    "source": "/work/gpu-vsfs-physical-1130/export/tb371fc/tests/results/adreno-a650-vsfs-physical-20261130/offline-003/fragment.glsl"
+  },
+  {
+    "path": "tb371fc/tests/results/adreno-a650-vsfs-physical-20261130/offline-003/result.json",
+    "sha256": "d0c40928d90d09f5917b6b2f24f3a8a971e39f0d7bf17aaf71a57de81c489ec2",
+    "source": "/work/gpu-vsfs-physical-1130/export/tb371fc/tests/results/adreno-a650-vsfs-physical-20261130/offline-003/result.json"
+  },
+  {
+    "path": "tb371fc/tests/results/adreno-a650-vsfs-physical-20261130/offline-003/vertex.glsl",
+    "sha256": "b398206ec1c32f76e130f16a71c62d44b15c702542b8d79b90f98a8dc0d65fd4",
+    "source": "/work/gpu-vsfs-physical-1130/export/tb371fc/tests/results/adreno-a650-vsfs-physical-20261130/offline-003/vertex.glsl"
+  },
+  {
+    "path": "tb371fc/tests/results/adreno-a650-vsfs-physical-20261130/readiness.json",
+    "sha256": "e5c45d3a66fb4c1900cd17bf3089ada0084188f39d0a98661696521eb9b0d8f2",
+    "source": "/work/gpu-vsfs-physical-1130/export/tb371fc/tests/results/adreno-a650-vsfs-physical-20261130/readiness.json"
+  }
+]

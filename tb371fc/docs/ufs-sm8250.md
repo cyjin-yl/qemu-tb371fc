@@ -47,8 +47,11 @@ The QMP PHY requires its documented base programming addresses, power,
 released reset, start, auxiliary/reference clocks and reference clock gate.
 A virtual 10 microsecond interval separates programming from ready state.
 This interval establishes event ordering; it is not measured analog settling.
-Known programming register values are retained. Analog calibration validity,
-PLL jitter and electrical signal behavior are not simulated.
+Known programming register values are retained as bytes. The readiness check
+requires each base-table address to have been written; it does not validate
+calibration parameter values or table-write ordering. A byte-range-valid but
+physically incorrect calibration table can still reach ready. Analog
+calibration, PLL jitter and electrical signal behavior are not simulated.
 
 UIC commands complete asynchronously after a virtual one-microsecond ordering
 interval. Commands snapshot their arguments, change readiness, and deliver

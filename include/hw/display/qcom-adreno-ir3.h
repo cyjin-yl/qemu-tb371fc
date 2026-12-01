@@ -1,0 +1,149 @@
+/* SPDX-License-Identifier: MIT */
+#ifndef HW_QCOM_ADRENO_IR3_H
+#define HW_QCOM_ADRENO_IR3_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+/* A6xx per-fiber registers and read-only r48-r55 workgroup inputs. */
+#define ADRENO_IR3_GPRS 192
+#define ADRENO_IR3_SHARED_BASE 192
+#define ADRENO_IR3_SHARED_DWORDS 32
+
+typedef enum AdrenoIR3Status {
+    ADRENO_IR3_RUNNING,
+    ADRENO_IR3_END,
+    ADRENO_IR3_UNSUPPORTED,
+    ADRENO_IR3_BAD_ENCODING,
+    ADRENO_IR3_BAD_REGISTER,
+    ADRENO_IR3_BAD_CONSTANT,
+    ADRENO_IR3_BAD_BRANCH,
+    ADRENO_IR3_NUMERIC_RANGE,
+    ADRENO_IR3_BUDGET,
+    ADRENO_IR3_BAD_MEMORY,
+    ADRENO_IR3_WAIT_BARRIER,
+    ADRENO_IR3_GLOBAL_FAULT,
+    ADRENO_IR3_BACKEND_FAULT,
+} AdrenoIR3Status;
+
+typedef struct AdrenoIR3GlobalOps {
+    /* GPU virtual addresses; the owner performs translation and permissions. */
+    bool (*read)(void *opaque, uint64_t va, void *data, size_t bytes);
+    /*
+     * Report the actual committed prefix, including on failure. A successful
+     * transaction must report bytes_completed == bytes. No alignment or read
+     * permission is implied by a store, and the core does not roll back DMA.
+     */
+    bool (*write)(void *opaque, uint64_t va, const void *data, size_t bytes,
+                  size_t *bytes_completed);
+} AdrenoIR3GlobalOps;
+
+/* One linked scalar varying at the three vertices of the current triangle. */
+typedef struct AdrenoIR3Varying {
+    uint32_t vertex[3]; /* IEEE binary32 VS outputs, before interpolation. */
+} AdrenoIR3Varying;
+
+typedef struct AdrenoIR3State {
+    uint32_t r[ADRENO_IR3_GPRS];
+    uint16_t h[ADRENO_IR3_GPRS]; /* Used only with merged_regs == false. */
+    uint16_t address[2];
+    uint8_t predicate[4];
+    const uint32_t *constants;
+    size_t constant_dwords;
+    /* NULL: all supplied DWORDs are valid; otherwise one validity byte each. */
+    const uint8_t *constant_valid;
+    const AdrenoIR3Varying *varyings;
+    const uint8_t *varying_valid;
+    size_t varying_count;
+    bool varying_inputs_released;
+    uint64_t varying_components_read;
+    const uint32_t *shared_registers; /* Read-only HLSQ workgroup inputs, r48-r55. */
+    size_t shared_register_dwords;
+    uint8_t *local_memory;      /* Caller-owned workgroup storage, byte addressed. */
+    size_t local_bytes;
+    uint32_t local_access_limit; /* From SP_CS_CTRL_REG1; zero means strict bounds. */
+    struct AdrenoIR3State *workgroup;
+    size_t workgroup_fibers;
+    uint64_t barrier_pc;
+    uint64_t barrier_generation;
+    uint64_t local_store_instructions;
+    uint64_t local_bytes_written;
+    uint64_t local_redirected_stores;
+    const AdrenoIR3GlobalOps *global_ops;
+    void *global_opaque;
+    uint64_t global_load_instructions, global_store_instructions;
+    uint64_t global_bytes_read, global_bytes_written;
+    uint64_t global_fault_address;
+    size_t global_fault_bytes_completed;
+    bool global_fault_write;
+    uint64_t pc;                /* Instruction index, not byte offset. */
+    uint64_t executed;
+    uint64_t fault_instruction;
+    AdrenoIR3Status status;
+    bool merged_regs;
+    /* Per-fiber scalar limits; shared and special registers are separate. */
+    unsigned full_reg_count, half_reg_count;
+} AdrenoIR3State;
+
+void adreno_ir3_init(AdrenoIR3State *s, const uint32_t *constants,
+                     size_t constant_dwords, bool merged_regs);
+/*
+ * SP_*_CTRL_REG0 footprints count vec4 registers, not last register indices.
+ * Configure before execution and before writing VFD/system inputs through
+ * adreno_ir3_reg_write(). Merged half registers use twice the full scalar
+ * capacity; half_vec4 is ignored in that mode. Shared r48-r55 and a0/p0 do
+ * not consume this per-fiber allocation. Limits above the implemented GPR
+ * range fail without changing state. init() preserves the full standalone
+ * capacity until the owner explicitly supplies the hardware configuration.
+ */
+bool adreno_ir3_configure_registers(AdrenoIR3State *s, unsigned full_vec4,
+                                   unsigned half_vec4);
+/*
+ * Bind linked VS outputs for full-precision BARY.F. The caller owns the arrays.
+ * BARY.F source 2 selects a full-register I/J pair: weights of vertices 1/2;
+ * vertex 0 has weight 1-I-J. For smooth interpolation the rasterizer supplies
+ * normalized perspective-correct weights, so this core does not divide by W.
+ * NULL validity means every bound slot is initialized. This binding supplies
+ * values, never precomputed fragment colors. Bind before executing the fiber.
+ * Current scope excludes half BARY.F, FLAT.B, dynamic input-slot addressing,
+ * source-pair repeat, and dummy release reads without linked varying storage.
+ */
+bool adreno_ir3_bind_varyings(AdrenoIR3State *s,
+                              const AdrenoIR3Varying *varyings,
+                              const uint8_t *valid, size_t count);
+
+/* Bind every initialized fiber before execution; a subset cannot release bar. */
+bool adreno_ir3_bind_workgroup(AdrenoIR3State *fibers, size_t count,
+                               uint8_t *local_memory, size_t local_bytes);
+/* Current scope: CONSTANTRAMMODE=0 and documented A6xx shared-size addressing. */
+bool adreno_ir3_configure_shared(AdrenoIR3State *fiber, uint32_t sp_cs_ctrl_reg1);
+/* Returns false until every bound fiber reaches the same barrier generation. */
+bool adreno_ir3_release_barrier(AdrenoIR3State *fiber);
+bool adreno_ir3_reg_read(const AdrenoIR3State *s, unsigned reg,
+                         bool half, uint32_t *value);
+bool adreno_ir3_reg_write(AdrenoIR3State *s, unsigned reg,
+                          bool half, uint32_t value);
+AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
+                               size_t instruction_count);
+AdrenoIR3Status adreno_ir3_run(AdrenoIR3State *s, const uint8_t *code_le,
+                              size_t code_bytes, uint64_t instruction_budget);
+const char *adreno_ir3_status_name(AdrenoIR3Status status);
+
+/*
+ * Synchronous per-fiber cat0/1/2/3 execution and 32-bit STL with actual A6xx
+ * encodings, plus A6xx LDG/STG and LDG.A/STG.A through global_ops (1..4
+ * components; 16/32-bit loads and 8/16/32-bit stores). U8/U8_32 load extension
+ * remains unsupported. BAR.G yields
+ * until all explicitly bound workgroup fibers arrive; the caller drives this
+ * single-threaded scheduler interface. No texture/atomic instructions,
+ * shared-register writes, rasterization or draw completion is supplied here.
+ * STL validates its whole vector before writing caller-owned local storage.
+ * Global stores retain real DMA side effects on failure. Failed global loads
+ * leave all destination registers unchanged; global_fault_address identifies
+ * the requested load start or the first byte after a committed store prefix.
+ * Floating ALU operands/results are currently limited to finite normal
+ * numbers and signed zero. Unimplemented forms stop at the offending PC;
+ * a failed instruction commits no register or control-flow changes.
+ */
+#endif

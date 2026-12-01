@@ -1,0 +1,20 @@
+qemu-system-aarch64-lm002: gmu-harness: explicit diagnostic LM configuration input; not a hardware reset-value observation
+qemu-system-aarch64-lm002: gmu-harness: actual firmware status ready=00000000 hfi=00000001
+qemu-system-aarch64-lm002: gmu-harness: actual firmware status ready=00000100 hfi=00000001
+qemu-system-aarch64-lm002: gmu-harness: host HFI request header=00100201 dwords=2
+qemu-system-aarch64-lm002: gmu-harness: firmware HFI ACK header=00010401 request=00100201 result=00000000
+qemu-system-aarch64-lm002: gmu-harness: firmware HFI reply [00010401 00100201 00000000 20010008]
+qemu-system-aarch64-lm002: gmu-harness: actual Cortex-M3 boot and HFI FW_VER passed
+qemu-system-aarch64-lm002: gmu-harness: host HFI request header=00203b04 dwords=59
+qemu-system-aarch64-lm002: gmu-harness: firmware HFI ACK header=00110304 request=00203b04 result=00000000
+qemu-system-aarch64-lm002: gmu-harness: host HFI request header=0030a003 dwords=160
+qemu-system-aarch64-lm002: gmu-harness: firmware HFI ACK header=00210303 request=0030a003 result=00000000
+qemu-system-aarch64-lm002: gmu-harness: host HFI request header=00401107 dwords=17
+qemu-system-aarch64-lm002: gmu-harness: firmware HFI ACK header=00310307 request=00401107 result=00000000
+qemu-system-aarch64-lm002: gmu-harness: host HFI request header=0050040b dwords=4
+qemu-system-aarch64-lm002: gmu-harness: firmware HFI ACK header=0041030b request=0050040b result=00000000
+qemu-system-aarch64-lm002: gmu-harness: host HFI request header=0060040b dwords=4
+qemu-system-aarch64-lm002: gmu-harness: firmware HFI ACK header=0051030b request=0060040b result=00000000
+qemu-system-aarch64-lm002: gmu-harness: host HFI request header=0070040d dwords=4
+qemu-system-aarch64-lm002: gmu-harness: firmware HFI ACK header=0061030d request=0070040d result=00000000
+qemu-system-aarch64-lm002: gmu-harness: host HFI request header=0080020e dwords=2
