@@ -123,6 +123,12 @@ def run_case(qemu, sqe, fixture, out, readonly, native_program=None, draws=1,
             assert len(data) == region["size"]
             write_va(va, data)
 
+        for page_hex, permission in fixture.get("page_permissions", {}).items():
+            page = int(page_hex, 16)
+            assert page in pages and page % 0x1000 == 0
+            assert permission in (0x743, 0x7c3)
+            permissions[page] = permission
+
         # Actual three-level AArch64 4 KiB page tables, including >4 GiB IOVAs.
         tables = {(): (TABLES, bytearray(0x1000))}
         for page, pa in sorted(pages.items()):
@@ -239,8 +245,32 @@ def run_case(qemu, sqe, fixture, out, readonly, native_program=None, draws=1,
             "rbbm_busy": regr(0x210), "ring_rptr": regr(0x806),
             "shadow_rptr": struct.unpack("<I", read_va(SHADOWVA, 4))[0],
         }
+        extra_actual = {}
+        for name, expected_hex in fixture.get("extra_render_targets", {}).items():
+            assert name.isidentifier()
+            region = next(item for item in regions if item["name"] == name)
+            data = read_va(int(region["gpu_va_hex"], 16), region["size"])
+            extra_actual[name] = data
+            (out / (name + ".bin")).write_bytes(data)
+            expected_bytes = bytes.fromhex(expected_hex)
+            check("MRT-full-target-and-padding:" + name,
+                  data == expected_bytes, hashlib.sha256(data).hexdigest())
+        mrt_fault = fixture.get("expected_mrt_fault")
         expected_fault = fixture.get("expected_fault")
-        if expected_fault:
+        if mrt_fault:
+            check("MRT-fault-preserves-actual-prefix",
+                  actual == bytes.fromhex(mrt_fault["primary_hex"]))
+            check("MRT-SMMU-fault-is-precise",
+                  (r.r(cb + 0x60) | (r.r(cb + 0x64) << 32)) ==
+                  int(mrt_fault["address"], 16))
+            check("MRT-fault-does-not-complete-fragment-or-draw",
+                  prop("raster-draws") == 0 and prop("raster-fragments") == 0 and
+                  prop("raster-faults") == 1 and prop("dma-faults") == 1)
+            check("MRT-fault-retains-actual-write-byte-count",
+                  prop("raster-color-bytes") == mrt_fault["color_bytes"])
+            check("MRT-fault-retains-busy-state",
+                  bool(regr(0x823) & (1 << 5)) and regr(0x210) != 0)
+        elif expected_fault:
             check("expected-native-fault",
                   regr(0x823) & expected_fault["cp_interrupt_mask"] ==
                   expected_fault["cp_interrupt_mask"], hex(regr(0x823)))
