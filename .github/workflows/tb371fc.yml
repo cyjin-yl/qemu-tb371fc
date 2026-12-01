@@ -78,6 +78,35 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B tb371fc/tests/test_ktz8866_reference.py --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" --out "$RUNNER_TEMP/tb371fc-results/ktz8866" 2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ktz8866.log"
+      - name: Check PS5169 handoff, terminal RX prefix, GENI DMA and migration identity
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_ps5169_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/ps5169" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ps5169.log"
+          python3 - "$RUNNER_TEMP/tb371fc-results/ps5169/result.json" <<'PYPS'
+          import hashlib, json, sys
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          r = json.loads(path.read_text())
+          assert r['schema'] == 'tb371fc-ps5169-reference-v1' and r['passed']
+          assert r['check_count'] == len(r['checks']) == 13 and all(c['passed'] for c in r['checks'])
+          assert not r['guest_cpu_executed'] and not r['physical_capture_used'] and not r['electrical_link_claimed']
+          assert r['fixture']['source'] == 'synthetic explicit input' and r['fixture']['revision'] == 0xbeef
+          rejected = {'migration-different-seed', 'migration-different-initial-power'}
+          successful = {'unpowered-without-fixture', 'unpowered-with-fixture', 'default-off', 'powered', 'migration-target'}
+          assert len(r['cleanup']) == 7
+          assert {c['fixture'] for c in r['cleanup']} == successful | rejected
+          assert all(c['actually_waited_and_reaped'] and c['exit_code'] == c['expected_exit_code'] == int(c['fixture'] in rejected) and not c['forced_terminate'] and not c['forced_kill'] for c in r['cleanup'])
+          assert all(c['counters']['cont'] == int(c['fixture'] in successful) for c in r['cleanup'])
+          assert len(r['rejected_migrations']) == 2
+          assert {c['fixture'] for c in r['rejected_migrations']} == rejected
+          assert all(c['migration_sha256'] == r['migration_sha256'] and not c['contents_modified'] and c['specific_diagnostic_observed'] and c['exit_code'] == 1 and c['no_cont'] and c['no_device_or_ram_commands'] for c in r['rejected_migrations'])
+          stream = path.parent / 'ps5169-idle.mig'
+          assert stream.is_file() and stream.stat().st_size > 0
+          assert hashlib.sha256(stream.read_bytes()).hexdigest() == r['migration_sha256']
+          PYPS
       - name: Check authenticated RPMB frames and durable backend failures
         run: |
           set -euo pipefail
@@ -639,6 +668,7 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.qcow2
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.raw
             !${{ runner.temp }}/tb371fc-results/dsi-host/**/*.mig
+            !${{ runner.temp }}/tb371fc-results/ps5169/*.mig
             !${{ runner.temp }}/tb371fc-results/pm8150-rtc-time/**/*.mig
             !${{ runner.temp }}/tb371fc-results/nt36532-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/geni-i2c-native-se4/*.migration
