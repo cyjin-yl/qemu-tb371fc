@@ -1,0 +1,122 @@
+{
+  "DSI_HOST_SANITIZERS": null,
+  "command": [
+    "/usr/bin/python3",
+    "-u",
+    "-B",
+    "/work/c16b/r/source/tb371fc/tests/test_dsi_host_legacy_reset.py",
+    "--qemu",
+    "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build14",
+    "--out",
+    "/work/c16b/r/legacy-reset-b14"
+  ],
+  "driver_failure_cleanup": [],
+  "exit_code": 1,
+  "expected_script_exit_code": 1,
+  "finished_epoch": 1796018498.7914662,
+  "name": "legacy-reset-b14",
+  "passed": true,
+  "pid": 121,
+  "process_sampling": {
+    "complete_event_trace": false,
+    "method": "read-only known PID descendant sampling",
+    "observed": [
+      {
+        "argv": [],
+        "first_observed_epoch": 1796018485.1547723,
+        "ionice": {
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": "best-effort: prio 7"
+        },
+        "is_qemu": false,
+        "last_observed_epoch": 1796018498.7815604,
+        "nice": 10,
+        "pgid": 121,
+        "pid": 121,
+        "ppid": 9,
+        "start_ticks": 47010981,
+        "state": "R"
+      },
+      {
+        "argv": [
+          "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build14",
+          "-machine",
+          "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off",
+          "-accel",
+          "qtest",
+          "-m",
+          "128M",
+          "-smp",
+          "8",
+          "-S",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-serial",
+          "null",
+          "-serial",
+          "null",
+          "-d",
+          "unimp,guest_errors,invalid_mem",
+          "-qmp",
+          "unix:/tmp/dsih-xmcgz8t_/m,server=on,wait=off",
+          "-qtest",
+          "unix:/tmp/dsih-xmcgz8t_/t,server=on,wait=off",
+          "-qtest-log",
+          "/work/c16b/r/legacy-reset-b14/legacy-globals/qtest-server.log",
+          "-global",
+          "qcom-mdss-gdsc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dispcc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-mdss-ubwc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dsi-host.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dsi-pll.enabled-reference=on"
+        ],
+        "first_observed_epoch": 1796018496.6015108,
+        "ionice": {
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": "best-effort: prio 7"
+        },
+        "is_qemu": true,
+        "last_observed_epoch": 1796018497.8161936,
+        "nice": 10,
+        "pgid": 121,
+        "pid": 123,
+        "ppid": 121,
+        "start_ticks": 47012124,
+        "state": "R"
+      }
+    ],
+    "observed_qemu_count": 1,
+    "remaining_observed_same_identity": [],
+    "unobserved_short_lived_children_not_claimed": true
+  },
+  "result_path": "/work/c16b/r/legacy-reset-b14/result.json",
+  "result_sha256": "b30c830199c3c6c59e149fb4594d0c2cd6795c9faf10d4a54569cea5d40d5823",
+  "sanitizer_environment": {
+    "ASAN_OPTIONS": null,
+    "LSAN_OPTIONS": null,
+    "UBSAN_OPTIONS": null
+  },
+  "started_epoch": 1796018485.1469462,
+  "stderr": "/work/c16b/r/legacy-reset-b14.stderr",
+  "stderr_sha256": "92b252ff52af0067d5918652ee7b26e219659dcf43567048fd4fd1d33de937eb",
+  "stdout": "/work/c16b/r/legacy-reset-b14.stdout",
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "verified": {
+    "cleanup_records": 1,
+    "exception": "AssertionError: (0, True)",
+    "expected_behavioral_failure_verified": true,
+    "failure_predicate": "reset_attempt: RESET readback == int(accepted)",
+    "guest_cpu_executed": false,
+    "qmp_quit_exit0": 1,
+    "raw_fixture_passed": false,
+    "raw_script_exit_code": 1
+  }
+}

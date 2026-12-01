@@ -1,0 +1,265 @@
+{
+  "aggregate_passed": true,
+  "aggregate_sha256": "556f463c72f4aa587fe1f6f839f253e33c3ebf95371ee8b2de1bc7627d564abf",
+  "command": [
+    "/usr/bin/python3",
+    "-u",
+    "-B",
+    "/work/qemu-completeness-9811-r3/qualification16b/qualify_dsi_integration.py",
+    "--build-number",
+    "16",
+    "--source-commit",
+    "dc52cafc008eeba1d3e1389970a3f7b6e8529d02",
+    "--source-tree",
+    "bc64f4d0e363bed62c74bc55d0261dfb2a9758a1",
+    "--binary-sha256",
+    "d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd",
+    "--binary-size",
+    "70595672",
+    "--build-receipt-sha256",
+    "a96f799d31b313422559e9098c0b71d62ce1ad4832b1e22ee046fd1e1a0a86a7",
+    "--out",
+    "/work/c16b/r"
+  ],
+  "controller_signals_sent": false,
+  "driver_alive_at_record": false,
+  "driver_exit_code": 0,
+  "driver_returncode_at_record": 0,
+  "driver_sha256": "9e30cbe0ce53d1974dfe614134c4070d5d7e905787a7410ea62847c15e9da7db",
+  "driver_waited_and_reaped": true,
+  "finished_epoch": 1796018901.011676,
+  "fixture_manifest_sha256": "f71d018181289a7a57bbbb47c362049a7eb8dc38f837defc6a578ffa7632a663",
+  "independent_absence": {
+    "all_processes": [
+      {
+        "argv": [
+          "/sbin/docker-init",
+          "--",
+          "ionice",
+          "-c2",
+          "-n7",
+          "nice",
+          "-n10",
+          "python3",
+          "-u",
+          "-B",
+          "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+          "--plan",
+          "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+          "--plan-sha256",
+          "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+        ],
+        "comm": "docker-init",
+        "pid": 1,
+        "ppid": 0,
+        "start_ticks": 47000644,
+        "state": "S",
+        "threads": 1
+      },
+      {
+        "argv": [
+          "python3",
+          "-u",
+          "-B",
+          "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+          "--plan",
+          "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+          "--plan-sha256",
+          "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+        ],
+        "comm": "python3",
+        "pid": 7,
+        "ppid": 1,
+        "start_ticks": 47000756,
+        "state": "R",
+        "threads": 1
+      }
+    ],
+    "checked_before_container_exit": true,
+    "epoch": 1796018898.8295386,
+    "known_identity_count": 96,
+    "known_identity_remaining": [],
+    "remaining_except_init_and_wrapper": [],
+    "signals_sent": false
+  },
+  "inputs_after": {
+    "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20": "c3d1cec07ff0d9f4c3abb67d5d828d4cfcda57c87837f0398efdafe3e01bd92c",
+    "/usr/lib/x86_64-linux-gnu/libgpg-error.so.0": "0f791efb82fb4a48f2704bd2bebc509e97d91aeec6102f7148a9dadca1cb7594",
+    "/work/qemu-completeness-9811-r3/build16-result.json": "a96f799d31b313422559e9098c0b71d62ce1ad4832b1e22ee046fd1e1a0a86a7",
+    "/work/qemu-completeness-9811-r3/frozen-build16.json": "a8b40c17b44710d37483837b2f56598e60efbb31f90b557bf1e321edfad10aad",
+    "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build16": "d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd",
+    "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py": "91f4c31741533e7062e28cc70be48d89c021031f8b2a5600c7042fe4967cfa1e",
+    "/work/qemu-completeness-9811-r3/qualification16b/qualify_dsi_integration.py": "9e30cbe0ce53d1974dfe614134c4070d5d7e905787a7410ea62847c15e9da7db"
+  },
+  "inputs_before": {
+    "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20": "c3d1cec07ff0d9f4c3abb67d5d828d4cfcda57c87837f0398efdafe3e01bd92c",
+    "/usr/lib/x86_64-linux-gnu/libgpg-error.so.0": "0f791efb82fb4a48f2704bd2bebc509e97d91aeec6102f7148a9dadca1cb7594",
+    "/work/qemu-completeness-9811-r3/build16-result.json": "a96f799d31b313422559e9098c0b71d62ce1ad4832b1e22ee046fd1e1a0a86a7",
+    "/work/qemu-completeness-9811-r3/frozen-build16.json": "a8b40c17b44710d37483837b2f56598e60efbb31f90b557bf1e321edfad10aad",
+    "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build16": "d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd",
+    "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py": "91f4c31741533e7062e28cc70be48d89c021031f8b2a5600c7042fe4967cfa1e",
+    "/work/qemu-completeness-9811-r3/qualification16b/qualify_dsi_integration.py": "9e30cbe0ce53d1974dfe614134c4070d5d7e905787a7410ea62847c15e9da7db"
+  },
+  "native_os_launched": false,
+  "owned_driver_pid": 9,
+  "passed": true,
+  "plan_sha256": "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe",
+  "priority": {
+    "ionice": "best-effort: prio 7",
+    "ionice_exit_code": 0,
+    "ionice_stderr": "",
+    "nice": 10,
+    "pid": 7
+  },
+  "processes_before": [
+    {
+      "argv": [
+        "/sbin/docker-init",
+        "--",
+        "ionice",
+        "-c2",
+        "-n7",
+        "nice",
+        "-n10",
+        "python3",
+        "-u",
+        "-B",
+        "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+        "--plan",
+        "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+        "--plan-sha256",
+        "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+      ],
+      "comm": "docker-init",
+      "pid": 1,
+      "ppid": 0,
+      "start_ticks": 47000644,
+      "state": "S",
+      "threads": 1
+    },
+    {
+      "argv": [
+        "python3",
+        "-u",
+        "-B",
+        "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+        "--plan",
+        "/work/qemu-completeness-9811-r3/qualification16b/final-plan.json",
+        "--plan-sha256",
+        "03ce3fc7b168c2166bce4dec86f39728b73bc5990e29ee3c28ca010ef6968afe"
+      ],
+      "comm": "python3",
+      "pid": 7,
+      "ppid": 1,
+      "start_ticks": 47000756,
+      "state": "R",
+      "threads": 1
+    }
+  ],
+  "resource_event_delta": {
+    "memory.events": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "pids.events": {
+      "max": 0
+    }
+  },
+  "resources_after": {
+    "cgroup": "0::/\n",
+    "epoch": 1796018898.8301296,
+    "values": {
+      "cpu.max": "400000 100000\n",
+      "memory.current": "13598720\n",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+      "memory.max": "4294967296\n",
+      "memory.peak": "2765516800\n",
+      "memory.swap.current": "0\n",
+      "memory.swap.max": "2147483648\n",
+      "pids.current": "2\n",
+      "pids.events": "max 0\n",
+      "pids.max": "768\n",
+      "pids.peak": "100\n"
+    }
+  },
+  "resources_before": {
+    "cgroup": "0::/\n",
+    "epoch": 1796018400.3544466,
+    "values": {
+      "cpu.max": "400000 100000\n",
+      "memory.current": "13406208\n",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+      "memory.max": "4294967296\n",
+      "memory.peak": "15945728\n",
+      "memory.swap.current": "0\n",
+      "memory.swap.max": "2147483648\n",
+      "pids.current": "2\n",
+      "pids.events": "max 0\n",
+      "pids.max": "768\n",
+      "pids.peak": "6\n"
+    }
+  },
+  "sanitizer_environment": {
+    "ASAN_OPTIONS": {
+      "present": false,
+      "value": null
+    },
+    "LSAN_OPTIONS": {
+      "present": false,
+      "value": null
+    },
+    "UBSAN_OPTIONS": {
+      "present": false,
+      "value": null
+    }
+  },
+  "schema": "tb371fc-qualification16b-container-v1",
+  "started_epoch": 1796018396.595763,
+  "suite_results": [
+    {
+      "exit_code": 0,
+      "name": "legacy-reset",
+      "passed": true
+    },
+    {
+      "exit_code": 1,
+      "name": "legacy-reset-b14",
+      "passed": true
+    },
+    {
+      "exit_code": 0,
+      "name": "host",
+      "passed": true
+    },
+    {
+      "exit_code": 0,
+      "name": "reset",
+      "passed": true
+    },
+    {
+      "exit_code": 0,
+      "name": "pll",
+      "passed": true
+    },
+    {
+      "exit_code": 0,
+      "name": "glink",
+      "passed": true
+    },
+    {
+      "exit_code": 0,
+      "name": "ktz",
+      "passed": true
+    },
+    {
+      "exit_code": 0,
+      "name": "ps",
+      "passed": true
+    }
+  ]
+}

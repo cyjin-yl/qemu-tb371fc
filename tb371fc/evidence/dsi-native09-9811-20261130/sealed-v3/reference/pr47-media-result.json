@@ -1,0 +1,446 @@
+{
+  "active_module_namespace": {
+    "directories": 65,
+    "files": 98
+  },
+  "actual_native_dtb_unchanged": true,
+  "archive_contract": {
+    "all_owner_ids_zero": true,
+    "modes_types_and_links_exact": true,
+    "paths": 574,
+    "regular_files": 409
+  },
+  "base_root": {
+    "historical_hash_window_utc": [
+      "2026-11-29T15:19:40.271301Z",
+      "2026-11-29T15:19:51.819214Z"
+    ],
+    "historical_sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21",
+    "path": "/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4",
+    "source_full_hash_recomputed": false,
+    "stat_before_and_after": {
+      "bytes": 4294967296,
+      "ctime_ns": 1795925925775631765,
+      "device": 53,
+      "inode": 4436060,
+      "mtime_ns": 1795925925775631765
+    }
+  },
+  "bootstrap_build": {
+    "bytes": 5007,
+    "path": "/work/continue-91bf-linux/early-suppliers-display01/build-result.json",
+    "sha256": "7e77943cf5593954552b0c694b1e6cb6197634bbe15c11d74aecc96aa8ad0bb5"
+  },
+  "commands": [
+    {
+      "argv": [
+        "/usr/bin/qemu-aarch64",
+        "/work/fedora-system-integration-v1/rootfs/usr/sbin/ldconfig",
+        "-X",
+        "-r",
+        "/work/native-display-media-91bf-02/initramfs-tree"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T03:11:33.350805+00:00",
+      "name": "target-ldconfig",
+      "pid": 368302,
+      "started_utc": "2026-11-30T03:11:33.138820+00:00"
+    },
+    {
+      "argv": [
+        "/work/fedora-proot-src/src/proot",
+        "-0",
+        "-r",
+        "/work/fedora-system-integration-v1/rootfs",
+        "-q",
+        "/usr/bin/qemu-aarch64",
+        "-b",
+        "/work/native-display-media-91bf-02/root-replacements:/tb371fc-new-media",
+        "-b",
+        "/dev/null",
+        "-b",
+        "/dev/zero",
+        "-b",
+        "/dev/random",
+        "-b",
+        "/dev/urandom",
+        "-w",
+        "/",
+        "/usr/sbin/depmod",
+        "-a",
+        "-b",
+        "/tb371fc-new-media",
+        "6.12.114-tb371fc-research7-rpmh-clock"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T03:11:34.337735+00:00",
+      "name": "root-depmod",
+      "pid": 368304,
+      "started_utc": "2026-11-30T03:11:33.535531+00:00"
+    },
+    {
+      "argv": [
+        "/work/fedora-proot-src/src/proot",
+        "-0",
+        "-r",
+        "/work/fedora-system-integration-v1/rootfs",
+        "-q",
+        "/usr/bin/qemu-aarch64",
+        "-b",
+        "/work/native-display-media-91bf-02/initramfs-tree:/tb371fc-new-media",
+        "-b",
+        "/dev/null",
+        "-b",
+        "/dev/zero",
+        "-b",
+        "/dev/random",
+        "-b",
+        "/dev/urandom",
+        "-w",
+        "/",
+        "/usr/sbin/depmod",
+        "-a",
+        "-b",
+        "/tb371fc-new-media",
+        "6.12.114-tb371fc-research7-rpmh-clock"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T03:11:34.741807+00:00",
+      "name": "initramfs-depmod",
+      "pid": 368307,
+      "started_utc": "2026-11-30T03:11:34.337889+00:00"
+    },
+    {
+      "argv": [
+        "cpio",
+        "--null",
+        "-o",
+        "-H",
+        "newc",
+        "--owner",
+        "0:0",
+        "--quiet"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T03:11:35.123354+00:00",
+      "name": "pack-early",
+      "pid": 368310,
+      "started_utc": "2026-11-30T03:11:34.838417+00:00",
+      "stdin": {
+        "bytes": 2,
+        "sha256": "075d3ddf5a3a826e13a92288e853bc4b2cb17fb05367ae865f401a4bb11f05ce"
+      }
+    },
+    {
+      "argv": [
+        "cpio",
+        "--null",
+        "-o",
+        "-H",
+        "newc",
+        "--owner",
+        "0:0",
+        "--quiet"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T03:11:39.561114+00:00",
+      "name": "pack-main",
+      "pid": 368311,
+      "started_utc": "2026-11-30T03:11:35.156089+00:00",
+      "stdin": {
+        "bytes": 23708,
+        "sha256": "24123894fef5aedaa940dc41f123fcf559f105a5b0e28e6afaf5ac6be717d053"
+      }
+    },
+    {
+      "argv": [
+        "gzip",
+        "-n",
+        "-c",
+        "/work/native-display-media-91bf-02/main.cpio"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T03:11:43.671335+00:00",
+      "name": "gzip-new-main",
+      "pid": 368312,
+      "started_utc": "2026-11-30T03:11:39.561181+00:00"
+    },
+    {
+      "argv": [
+        "debugfs",
+        "-f",
+        "-",
+        "/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T03:11:46.973189+00:00",
+      "name": "source-inodes",
+      "pid": 368313,
+      "started_utc": "2026-11-30T03:11:45.522194+00:00",
+      "stdin": {
+        "bytes": 16389,
+        "sha256": "ec7de2d626c9041bf36720cf4f64cb80ec52d77b4a0b002ee2785f7787bcef3e"
+      }
+    },
+    {
+      "argv": [
+        "debugfs",
+        "-f",
+        "-",
+        "/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T03:11:47.186799+00:00",
+      "name": "source-context-bytes",
+      "pid": 368314,
+      "started_utc": "2026-11-30T03:11:46.985662+00:00",
+      "stdin": {
+        "bytes": 20328,
+        "sha256": "bfe9a5171a48befd2c77b920ea0823354d8a94c734455c43a599a3568bb89e1b"
+      }
+    },
+    {
+      "argv": [
+        "cp",
+        "--no-clobber",
+        "--reflink=auto",
+        "--sparse=always",
+        "--preserve=mode,timestamps",
+        "/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4",
+        "/work/native-display-media-91bf-02/fedora45-native-display.ext4"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T03:11:53.412591+00:00",
+      "name": "copy-root-image",
+      "pid": 368315,
+      "started_utc": "2026-11-30T03:11:47.191590+00:00"
+    },
+    {
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "-",
+        "/work/native-display-media-91bf-02/fedora45-native-display.ext4"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T03:12:02.657016+00:00",
+      "name": "write-owned-root-image",
+      "pid": 368316,
+      "started_utc": "2026-11-30T03:12:01.001609+00:00",
+      "stdin": {
+        "bytes": 97050,
+        "sha256": "8d659f8e080b3e8525d0afca664e435bdc5d35d99e1c18557dd3ccd650c45252"
+      }
+    },
+    {
+      "argv": [
+        "debugfs",
+        "-f",
+        "-",
+        "/work/native-display-media-91bf-02/fedora45-native-display.ext4"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T03:12:03.672827+00:00",
+      "name": "readback-owned-root-image",
+      "pid": 368317,
+      "started_utc": "2026-11-30T03:12:02.669550+00:00",
+      "stdin": {
+        "bytes": 53881,
+        "sha256": "045b0b6f8ac527302adebff00dca699b7e8bc3064a32f63471886bec38b9482f"
+      }
+    },
+    {
+      "argv": [
+        "/usr/sbin/e2fsck",
+        "-fn",
+        "/work/native-display-media-91bf-02/fedora45-native-display.ext4"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T03:12:04.930641+00:00",
+      "name": "root-fsck",
+      "pid": 368318,
+      "started_utc": "2026-11-30T03:12:04.277751+00:00"
+    },
+    {
+      "argv": [
+        "/usr/sbin/blkid",
+        "-p",
+        "-s",
+        "LABEL",
+        "-o",
+        "value",
+        "/work/native-display-media-91bf-02/fedora45-native-display.ext4"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T03:12:05.242503+00:00",
+      "name": "root-label",
+      "pid": 368319,
+      "started_utc": "2026-11-30T03:12:04.930763+00:00"
+    }
+  ],
+  "complete": true,
+  "copied_base_verification": {
+    "bytes": 4294967296,
+    "sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21"
+  },
+  "copied_base_verified_before_any_image_write": true,
+  "dtb": {
+    "bytes": 126965,
+    "path": "/work/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+    "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+    "stat": {
+      "bytes": 126965,
+      "ctime_ns": 1795930675277548563,
+      "device": 53,
+      "inode": 4440803,
+      "mtime_ns": 1795930675277548563
+    }
+  },
+  "elapsed_seconds": 40.747971316974144,
+  "finished_utc": "2026-11-30T03:12:12.962638+00:00",
+  "guest_executed": false,
+  "image": {
+    "bytes": 41236488,
+    "path": "/work/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+    "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859",
+    "stat": {
+      "bytes": 41236488,
+      "ctime_ns": 1796007103784815349,
+      "device": 53,
+      "inode": 4744703,
+      "mtime_ns": 1796007103784815349
+    }
+  },
+  "initrd": {
+    "bytes": 32535916,
+    "path": "/work/native-display-media-91bf-02/initramfs-native-display.img",
+    "sha256": "ab1aa6e7747531cd4fdb12c37eb18b64d91fdeb7c72f48440ccb2f364d9e42ff",
+    "stat": {
+      "bytes": 32535916,
+      "ctime_ns": 1796008303691637776,
+      "device": 53,
+      "inode": 4750277,
+      "mtime_ns": 1796008303691637776
+    }
+  },
+  "initrd_inventory": {
+    "included_module_count": 24,
+    "modules_builtin_sha256": "8e48e26ff595ec1e6b647ab5115735325a2953a0b3649ad1c0ac21871a8ab8c0",
+    "modules_dep_sha256": "81fa0519d4bd6590149609a6e94d35fa58b6bba9fc376466c43ca173d00a3654",
+    "suppliers": [
+      {
+        "dependency_closure": [
+          {
+            "bytes": 106065,
+            "path": "kernel/drivers/regulator/qcom-rpmh-regulator.ko",
+            "sha256": "8b890f65a75ce414e82cabfa0dec7cb38a814a5fc42a1980df3139c4e20dbea9"
+          }
+        ],
+        "kind": "signed-loadable",
+        "name": "qcom_rpmh_regulator",
+        "path": "kernel/drivers/regulator/qcom-rpmh-regulator.ko"
+      },
+      {
+        "dependency_closure": [
+          {
+            "bytes": 17337,
+            "path": "kernel/drivers/interconnect/qcom/icc-bcm-voter.ko",
+            "sha256": "2edc751e980dcaaf8c18adbf4aa409021e15e76759f3e389614f5809243d86c9"
+          },
+          {
+            "bytes": 17297,
+            "path": "kernel/drivers/interconnect/qcom/icc-rpmh.ko",
+            "sha256": "2329680bae34b16cb9862dcec1fac2c20661ef8d9dafe60428e97392e05b1596"
+          },
+          {
+            "bytes": 7209,
+            "path": "kernel/drivers/interconnect/qcom/interconnect_qcom.ko",
+            "sha256": "99a9fc45d5a3c67813d9d6e676b58ecf4ea5881e39be3876d8a6c981a8779d43"
+          },
+          {
+            "bytes": 96769,
+            "path": "kernel/drivers/interconnect/qcom/qnoc-sm8250.ko",
+            "sha256": "2e70c6e14b471a32a3313167043dc7ba353362562c41c8312f31045e9e50b13c"
+          }
+        ],
+        "kind": "signed-loadable",
+        "name": "qnoc_sm8250",
+        "path": "kernel/drivers/interconnect/qcom/qnoc-sm8250.ko"
+      },
+      {
+        "dependency_closure": [
+          {
+            "bytes": 49585,
+            "path": "kernel/drivers/clk/qcom/dispcc-sm8250.ko",
+            "sha256": "54d432a01a84065a5e94564223bc429a7ebb1c112d5285adf80f6dccb1366534"
+          }
+        ],
+        "kind": "signed-loadable",
+        "name": "dispcc_sm8250",
+        "path": "kernel/drivers/clk/qcom/dispcc-sm8250.ko"
+      }
+    ]
+  },
+  "kernel_build": {
+    "bytes": 36127,
+    "path": "/work/r7-rpmh-clock-display-91bf-01/build-result.json",
+    "sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b"
+  },
+  "module_signature_runtime_verified": false,
+  "old_initramfs_archives_read": false,
+  "old_native_acceptance_inherited": false,
+  "policy_sha256": "250a1e13c712ac62ec60638fd208062cb1164a809a5e12b3cb6f85206b698f75",
+  "public_signing_certificate": {
+    "bytes": 1324,
+    "sha256": "8415f5828f7eaa932637a66f6c3e54c1d1ab31e6d093ac8b71fa86b3d5114893"
+  },
+  "recipe": {
+    "bytes": 38380,
+    "sha256": "53354a2ceb186308c4ae4596f90e6ab8a47e6d8621c2916ba57bc1ea6ec90efa"
+  },
+  "required_kernel_arguments": [
+    "rdinit=/init.tmpfs",
+    "rd.tb371fc.tmpfs-root=1",
+    "rd.tb371fc.early-selinux=1",
+    "module.sig_enforce=1",
+    "enforcing=1"
+  ],
+  "root_module_count": 84,
+  "root_replacements": {
+    "bytes": 43288,
+    "sha256": "1ac94ac1d5b837bdddc5bf0fb059415c339de30755c49400a11689994320e033"
+  },
+  "rootfs": {
+    "bytes": 4294967296,
+    "label": "tb371fc-r7-f45",
+    "path": "/work/native-display-media-91bf-02/fedora45-native-display.ext4",
+    "sha256": "367d2feee318e908dd45d7a6465fd66e12c4a905618ff4eee0194b38b3c83b11",
+    "stat": {
+      "bytes": 4294967296,
+      "ctime_ns": 1796008322540690102,
+      "device": 53,
+      "inode": 4752210,
+      "mtime_ns": 1796008322540690102
+    }
+  },
+  "schema": "tb371fc-native-display-media-v1",
+  "source_whitelist": {
+    "bytes": 75436,
+    "sha256": "05ba45b3633167f7f02b760587123cb6550a472ab79801effe12cd48b59d0352"
+  },
+  "started_utc": "2026-11-30T03:11:32.213685+00:00"
+}

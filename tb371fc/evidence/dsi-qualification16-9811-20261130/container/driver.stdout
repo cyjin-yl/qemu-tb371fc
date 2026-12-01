@@ -1,0 +1,9 @@
+{"error": null, "exit_code": 0, "passed": true, "suite": "legacy-reset"}
+{"error": null, "exit_code": 1, "passed": true, "suite": "legacy-reset-b14"}
+{"error": null, "exit_code": 0, "passed": true, "suite": "host"}
+{"error": null, "exit_code": 0, "passed": true, "suite": "reset"}
+{"error": null, "exit_code": 0, "passed": true, "suite": "pll"}
+{"error": null, "exit_code": 0, "passed": true, "suite": "glink"}
+{"error": null, "exit_code": 0, "passed": true, "suite": "ktz"}
+{"error": null, "exit_code": 0, "passed": true, "suite": "ps"}
+{"passed": true, "result": "/work/c16b/r/result.json"}

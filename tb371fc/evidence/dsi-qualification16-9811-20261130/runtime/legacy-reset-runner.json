@@ -1,0 +1,134 @@
+{
+  "DSI_HOST_SANITIZERS": null,
+  "command": [
+    "/usr/bin/python3",
+    "-u",
+    "-B",
+    "/work/c16b/r/source/tb371fc/tests/test_dsi_host_legacy_reset.py",
+    "--qemu",
+    "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build16",
+    "--out",
+    "/work/c16b/r/legacy-reset"
+  ],
+  "driver_failure_cleanup": [],
+  "exit_code": 0,
+  "expected_script_exit_code": 0,
+  "finished_epoch": 1796018485.1073503,
+  "name": "legacy-reset",
+  "passed": true,
+  "pid": 93,
+  "process_sampling": {
+    "complete_event_trace": false,
+    "method": "read-only known PID descendant sampling",
+    "observed": [
+      {
+        "argv": [],
+        "first_observed_epoch": 1796018474.4844394,
+        "ionice": {
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": "best-effort: prio 7"
+        },
+        "is_qemu": false,
+        "last_observed_epoch": 1796018484.126985,
+        "nice": 10,
+        "pgid": 93,
+        "pid": 93,
+        "ppid": 9,
+        "start_ticks": 47009914,
+        "state": "R"
+      },
+      {
+        "argv": [],
+        "first_observed_epoch": 1796018479.3483405,
+        "ionice": {
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": "best-effort: prio 7"
+        },
+        "is_qemu": false,
+        "last_observed_epoch": 1796018482.3463547,
+        "nice": 10,
+        "pgid": 93,
+        "pid": 95,
+        "ppid": 93,
+        "start_ticks": 47010399,
+        "state": "R"
+      },
+      {
+        "argv": [
+          "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build16",
+          "-machine",
+          "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off,dsi-host-reference=on",
+          "-accel",
+          "qtest",
+          "-m",
+          "128M",
+          "-smp",
+          "8",
+          "-S",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-serial",
+          "null",
+          "-serial",
+          "null",
+          "-d",
+          "unimp,guest_errors,invalid_mem",
+          "-qmp",
+          "unix:/tmp/dsih-p5w_gqb9/m,server=on,wait=off",
+          "-qtest",
+          "unix:/tmp/dsih-p5w_gqb9/t,server=on,wait=off",
+          "-qtest-log",
+          "/work/c16b/r/legacy-reset/strict-machine-conflicting-global/qtest-server.log",
+          "-global",
+          "qcom-mdss-gdsc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dispcc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-mdss-ubwc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dsi-host.legacy-sw-reset-reference=on"
+        ],
+        "first_observed_epoch": 1796018482.4269068,
+        "ionice": {
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": "best-effort: prio 7"
+        },
+        "is_qemu": true,
+        "last_observed_epoch": 1796018483.6415496,
+        "nice": 10,
+        "pgid": 93,
+        "pid": 108,
+        "ppid": 93,
+        "start_ticks": 47010705,
+        "state": "R"
+      }
+    ],
+    "observed_qemu_count": 1,
+    "remaining_observed_same_identity": [],
+    "unobserved_short_lived_children_not_claimed": true
+  },
+  "result_path": "/work/c16b/r/legacy-reset/result.json",
+  "result_sha256": "03816d012189b601f78e82d4a56b7551acf676d73cb0eee5125844f35d96d722",
+  "sanitizer_environment": {
+    "ASAN_OPTIONS": null,
+    "LSAN_OPTIONS": null,
+    "UBSAN_OPTIONS": null
+  },
+  "started_epoch": 1796018474.474999,
+  "stderr": "/work/c16b/r/legacy-reset.stderr",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout": "/work/c16b/r/legacy-reset.stdout",
+  "stdout_sha256": "2e922f914e5cd36b4266f07831e3da55db5a04c662f4b178fa7a30302f87bbde",
+  "verified": {
+    "cleanup_records": 2,
+    "guest_cpu_executed": false,
+    "profiles": 2,
+    "qmp_quit_exit0": 2,
+    "rounds_per_profile": 2
+  }
+}

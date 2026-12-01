@@ -1,0 +1,32 @@
+{
+  "ct_observation": {
+    "aggregate_sha256": "a382b889cc12aa878365f01c4314e181b4e1a2a9c851ac7ca0a0014d71000d17",
+    "epoch": 1796016803.7664993,
+    "exact_binary_and_own_output_qemu": [],
+    "inspection_only": true,
+    "known_process_count": 90,
+    "known_same_pid_and_start_ticks_remaining": [],
+    "observed_qemu_count": 64,
+    "qemu_ionice_all_2_7": false,
+    "qemu_priority_all_nice_10": true,
+    "schema": "tb371fc-qualification16a-independent-ct-cleanup-v1",
+    "signals_sent": false
+  },
+  "host_observation": {
+    "admission_pid": 1151509,
+    "admission_pid_exists": false,
+    "controller_exit_code": 1,
+    "controller_signals_sent": false,
+    "epoch": 1796017101.5854812,
+    "inspection_only": true,
+    "pct_client_reaped": true,
+    "pct_pid": 1151516,
+    "pct_pid_exists": false,
+    "qualification_window_exists": false,
+    "schema": "qualification16a-independent-host-cleanup-v1",
+    "tmux_query_rc": 0
+  },
+  "inspection_only": true,
+  "schema": "tb371fc-qualification16a-independent-cleanup-v1",
+  "signals_sent": false
+}

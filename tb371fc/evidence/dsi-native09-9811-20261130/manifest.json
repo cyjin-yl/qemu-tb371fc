@@ -1,0 +1,221 @@
+{
+  "schema": "tb371fc-native09-public-evidence-manifest-v1",
+  "files": {
+    "README.md": {
+      "bytes": 9572,
+      "sha256": "f5d507edb7e617c48545a43f1bf342c5b05b89a907e22217dfe3620a706fb14c"
+    },
+    "qualification.json": {
+      "bytes": 13329,
+      "sha256": "80b414471ccc5c77f0293750e4640d4b0122e895d5723e9b39e593b42862d1a4"
+    },
+    "raw/collection-manifest.json": {
+      "bytes": 3428,
+      "sha256": "f45a7503878e97f3581b52aba009adacd00a025a02eaaacccbf4621896528932"
+    },
+    "raw/ct/collection.json": {
+      "bytes": 1612,
+      "sha256": "ba14fba5ebbb9eab63340f02267340bed0a6be33f021fd5022740a8c08a7d91a"
+    },
+    "raw/ct/docker.stdout": {
+      "bytes": 4522,
+      "sha256": "39bb5faed832c2e4d066d212752eb8e48f3896acbf84c29e1e4d9779adb4ef59"
+    },
+    "raw/ct/launch-plan.json": {
+      "bytes": 6298,
+      "sha256": "42a6567f7a81ef6adeeb751ab8534170c66cd6ae3add300f280ec3d9b3eeee33"
+    },
+    "raw/ct/launcher-result.json": {
+      "bytes": 10528,
+      "sha256": "026baa794fad7803f35e28806b8cc9d6f82fbe574a54f3699724380e1881a14a"
+    },
+    "raw/ct/result.json": {
+      "bytes": 30149,
+      "sha256": "cb84cd4f7485e9f301acb54586e2c12a759b9caccb654322a6fbe01c2a565ffb"
+    },
+    "raw/ct/runtime/qemu.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw/ct/runtime/qemu.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw/ct/runtime/serial.log": {
+      "bytes": 293659,
+      "sha256": "e520024ab7855eabd429583f272d32ac5b3177f7d62760cc54ab586181a800e8"
+    },
+    "raw/ct/sealed-plan.json": {
+      "bytes": 21331,
+      "sha256": "131bb7ac49bb58e4f166ec16bdab773853194f3cd3f7f6750dbf0bfe9bb87409"
+    },
+    "raw/host/admission-start.json": {
+      "bytes": 88,
+      "sha256": "16063acd026c5a2fda3a1d2e0c64432280decfeb61577700f024c76f6122b191"
+    },
+    "raw/host/admission.stdout": {
+      "bytes": 4880,
+      "sha256": "773dcc0666882708fcaf7c6528038b4bb19edbefb44b4e77d7208c881afa94b2"
+    },
+    "raw/host/controller.py": {
+      "bytes": 3155,
+      "sha256": "13a6e090eb3d10431c4df815607c52307d8d3d9fb21a332df3df2a4a6968e92a"
+    },
+    "raw/host/controller.stdout": {
+      "bytes": 4688,
+      "sha256": "a8b42086a109f27cb6a15c17a900fdeb1b1751192487a22086efd5897cc8a059"
+    },
+    "raw/host/ct-stage.stdout": {
+      "bytes": 4826,
+      "sha256": "7841d0068dd8c4e2af49bc027ce1ad0a3aab67f594346c8526f7d928a1554e1d"
+    },
+    "raw/host/host-result.json": {
+      "bytes": 1168,
+      "sha256": "1f7256b6e10b065ab9026ab36624da88d2b33985a07b9594a6d57dc25b0bb077"
+    },
+    "raw/host/launch-attempt.json": {
+      "bytes": 1000,
+      "sha256": "c747fbb602a4fbd0a5431085e4b4961c9338cfabe8ec68b92cc98427529eae91"
+    },
+    "raw/host/manifest.json": {
+      "bytes": 12405,
+      "sha256": "65b4fe15082761497ff7fba605564aa1f28b27c966a7fc1cb964dc55dc21040b"
+    },
+    "raw/host/runtime-release.json": {
+      "bytes": 1290,
+      "sha256": "25bd3ca7efe23ed1f08f521fc0abb5b15b3301f8ca82b2b32df135f4492fa73d"
+    },
+    "raw/host/stage-release.json": {
+      "bytes": 704,
+      "sha256": "2253280364d76a82d7a49f6ca63e8686e55a0c27319859992375a17f49149bfa"
+    },
+    "raw/host/stage-result.json": {
+      "bytes": 6311,
+      "sha256": "7bfebc7cee47f2be80e626a99d57954524e2e2dd59c82657fc4c8e0b8fd4a544"
+    },
+    "raw/host/tmux-final-state.json": {
+      "bytes": 165,
+      "sha256": "b190868d2561c69334b4db9e5c011055628ec759a58218b3c6cbf662d2011161"
+    },
+    "raw/host/tmux-final.txt": {
+      "bytes": 110,
+      "sha256": "f7ec35078fff5d110648ef8a74ef6d84347f985542372c53f8e32315ad6cf9d3"
+    },
+    "raw/host/tmux-launch.json": {
+      "bytes": 2048,
+      "sha256": "f11e5ea93e822427ea5b221b8e76f23032e8d96a389df2f769e116db6845539c"
+    },
+    "sealed-v3/README.md": {
+      "bytes": 3783,
+      "sha256": "78b4c7848d22f36a6bb6e1390b98c6c18c27b7eaba56149146e69b7e0802fa18"
+    },
+    "sealed-v3/comparison.json": {
+      "bytes": 2094,
+      "sha256": "129ae7e4df56b64751266e3e6260c1620d20a87c3d38abcab0177ff579508ba4"
+    },
+    "sealed-v3/controller.py": {
+      "bytes": 3155,
+      "sha256": "13a6e090eb3d10431c4df815607c52307d8d3d9fb21a332df3df2a4a6968e92a"
+    },
+    "sealed-v3/launch-native09.py": {
+      "bytes": 17397,
+      "sha256": "0d11df04dcc6c70768f200dd01201c68b84d2a48878a24678d825a61dee6c0a1"
+    },
+    "sealed-v3/manifest.json": {
+      "bytes": 12405,
+      "sha256": "65b4fe15082761497ff7fba605564aa1f28b27c966a7fc1cb964dc55dc21040b"
+    },
+    "sealed-v3/native09-plan.json": {
+      "bytes": 19102,
+      "sha256": "d2af7f5ea585374b1cbb96f80fd7406659a81bb1ba9863f3240bc63ee7cdb405"
+    },
+    "sealed-v3/native09-versus-native08.patch": {
+      "bytes": 17147,
+      "sha256": "2c26ce66532c8e1f899d591bb69bfefa47bd7bf7a525e872c638e92a89cb95ec"
+    },
+    "sealed-v3/native09_contract.py": {
+      "bytes": 11660,
+      "sha256": "293350731f66f0c4d9fb7fa67c28f93e1dc3a779fdb85409b38bd476c7436627"
+    },
+    "sealed-v3/observe.py": {
+      "bytes": 22476,
+      "sha256": "e805a4af53269672668a416f3743d94a8aa7a0f2f120b38d01ce3f0ef4e80ee7"
+    },
+    "sealed-v3/reference/build16-result.json": {
+      "bytes": 15373,
+      "sha256": "a96f799d31b313422559e9098c0b71d62ce1ad4832b1e22ee046fd1e1a0a86a7"
+    },
+    "sealed-v3/reference/controller-result.json": {
+      "bytes": 3230,
+      "sha256": "0eeea2baf904542b6832090a99d79e55370c5030b132095680029c70e716369f"
+    },
+    "sealed-v3/reference/frozen-build16.json": {
+      "bytes": 534,
+      "sha256": "a8b40c17b44710d37483837b2f56598e60efbb31f90b557bf1e321edfad10aad"
+    },
+    "sealed-v3/reference/native03-docker-argv.json": {
+      "bytes": 1545,
+      "sha256": "2fcf7c0cb6ff478d5700e91da1146f417a61a71ba78fd664c27db8f8c57c0a74"
+    },
+    "sealed-v3/reference/native03-input-preflight.json": {
+      "bytes": 8333,
+      "sha256": "8772866cf85fb853f14feb4872aebc289d912ed45b91ccc9e917470455e4af2f"
+    },
+    "sealed-v3/reference/native03-plan.json": {
+      "bytes": 11668,
+      "sha256": "26b2720b781db33ba49e6473a5e40a401e98d180dcfe4b046e45f4e4b18a980d"
+    },
+    "sealed-v3/reference/native03-result.json": {
+      "bytes": 58255,
+      "sha256": "4648a1c4aa48a865af10e389163cf6c48908e6f337f722c6fecd493cc7cd6deb"
+    },
+    "sealed-v3/reference/native03-sealed-plan.json": {
+      "bytes": 25585,
+      "sha256": "366651cbbf5f4c5eff6f7e2ad306efbe23eaced4ba6f486c31eb8ead1ddd3cd9"
+    },
+    "sealed-v3/reference/native07-plan.json": {
+      "bytes": 17418,
+      "sha256": "69009196aecdf3be1d208bf035ab446161aaed92c33dfc4894c1a29be03760d2"
+    },
+    "sealed-v3/reference/native08-manifest.json": {
+      "bytes": 13337,
+      "sha256": "6a736eff50a647aae01ecbc79a31ef689b73e5987a3fc10812a6d495be036502"
+    },
+    "sealed-v3/reference/native08-plan.json": {
+      "bytes": 19373,
+      "sha256": "a1b75d7b5ee7fb1732e24f268c527bad7e5cad6ea90450d108fc4fc8088ff5af"
+    },
+    "sealed-v3/reference/native08-result.json": {
+      "bytes": 30520,
+      "sha256": "d8ff8e555d3dbb7b10c6de49cad938ba6918685ce6dc5353004eac38eed4734b"
+    },
+    "sealed-v3/reference/pr45-native-display.config": {
+      "bytes": 391,
+      "sha256": "70f4f0c6f580a470e2ac44cd27d6b6a35fc10ac9b030f4bf5d9bd5c32f5203ef"
+    },
+    "sealed-v3/reference/pr47-build-result.json": {
+      "bytes": 36127,
+      "sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b"
+    },
+    "sealed-v3/reference/pr47-media-result.json": {
+      "bytes": 13236,
+      "sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713"
+    },
+    "sealed-v3/reference/pr47-native03-summary.json": {
+      "bytes": 11846,
+      "sha256": "a7a53c8fc60415b2bfb2f4ca38f4d723b6d5fe82c673a75076ccd82903bdb0e4"
+    },
+    "sealed-v3/reference/source-before-build.json": {
+      "bytes": 5716,
+      "sha256": "6c84f902233a251de1f1898d1260ef278afc1bfa16998bcdfd537fb65d91ae37"
+    },
+    "sealed-v3/reference/source-watch.json": {
+      "bytes": 5219,
+      "sha256": "d07c83d7936df50ee8d1ebf3969f183a3110b65c9bf9a528c272b56caa16991a"
+    },
+    "serial-observations.json": {
+      "bytes": 8923,
+      "sha256": "b0a0f8b30fa588703e1715541048b6c80332248f6fbbf3e938a7dddcfc1dd715"
+    }
+  }
+}

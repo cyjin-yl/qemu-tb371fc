@@ -1,0 +1,358 @@
+{
+  "schema": "tb371fc-native09-qualification-v1",
+  "executed_once": true,
+  "runtime_passed": true,
+  "launcher_passed": true,
+  "host_controller_passed": true,
+  "production": {
+    "build": 16,
+    "source_commit": "dc52cafc008eeba1d3e1389970a3f7b6e8529d02",
+    "source_tree": "bc64f4d0e363bed62c74bc55d0261dfb2a9758a1",
+    "qemu": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build16",
+    "sha256": "d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd",
+    "size": 70595672,
+    "build_receipt": "/work/qemu-completeness-9811-r3/build16-result.json",
+    "build_receipt_sha256": "a96f799d31b313422559e9098c0b71d62ce1ad4832b1e22ee046fd1e1a0a86a7",
+    "frozen_receipt": "/work/qemu-completeness-9811-r3/frozen-build16.json",
+    "frozen_receipt_sha256": "a8b40c17b44710d37483837b2f56598e60efbb31f90b557bf1e321edfad10aad"
+  },
+  "raw_receipts": {
+    "raw/ct/result.json": {
+      "bytes": 30149,
+      "sha256": "cb84cd4f7485e9f301acb54586e2c12a759b9caccb654322a6fbe01c2a565ffb"
+    },
+    "raw/ct/launcher-result.json": {
+      "bytes": 10528,
+      "sha256": "026baa794fad7803f35e28806b8cc9d6f82fbe574a54f3699724380e1881a14a"
+    },
+    "raw/host/host-result.json": {
+      "bytes": 1168,
+      "sha256": "1f7256b6e10b065ab9026ab36624da88d2b33985a07b9594a6d57dc25b0bb077"
+    },
+    "raw/ct/runtime/serial.log": {
+      "bytes": 293659,
+      "sha256": "e520024ab7855eabd429583f272d32ac5b3177f7d62760cc54ab586181a800e8"
+    }
+  },
+  "release": {
+    "record": "raw/host/runtime-release.json",
+    "qualification_run": "qualification16b",
+    "qualification_aggregate_sha256": "556f463c72f4aa587fe1f6f839f253e33c3ebf95371ee8b2de1bc7627d564abf",
+    "sealed_manifest_sha256": "65b4fe15082761497ff7fba605564aa1f28b27c966a7fc1cb964dc55dc21040b",
+    "sealed_plan_sha256": "d2af7f5ea585374b1cbb96f80fd7406659a81bb1ba9863f3240bc63ee7cdb405",
+    "prior_qualification16a_remains_failed": true
+  },
+  "comparison_to_native08": {
+    "same_media_tuple": true,
+    "same_hardware_arguments": true,
+    "same_resource_environment_contract": true,
+    "argv_changes": [
+      {
+        "index": 22,
+        "before": "unix:/tmp/qemu-native-9811-08/m,server=on,wait=off",
+        "after": "unix:/tmp/qemu-native-9811-09/m,server=on,wait=off"
+      }
+    ],
+    "production_build_before": 15,
+    "production_build_after": 16,
+    "ps5169_option_added": false,
+    "performance_comparison": false
+  },
+  "milestones": {
+    "linux_banner": {
+      "line": "[    0.000000] Linux version 6.12.114-tb371fc-research7-rpmh-clock (root@tb371fc-ssd-builder) (Debian clang version 19.1.7 (3+b1), Debian LLD 19.1.7) #1 SMP PREEMPT Mon Nov 30 02:49:59 UTC 2026",
+      "wall_since_cont": 24.105039953952655
+    },
+    "early_suppliers_complete": {
+      "line": "[   14.214514] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=13.519229 kmod_exit=0 enforcing=1",
+      "wall_since_cont": 25.162724476947915
+    },
+    "systemd_seen": {
+      "line": "[   17.473948] systemd[1]: Successfully loaded SELinux policy in 2.941217s.",
+      "wall_since_cont": 25.16406082699541
+    },
+    "dsi_driver_seen": {
+      "line": "[   17.696418] msm_dsi ae96000.dsi: supply refgen not found, using dummy regulator",
+      "wall_since_cont": 25.16815180395497
+    },
+    "multi_user_target": {
+      "line": "[  OK  ] Reached target multi-user.target - Multi-User System.",
+      "wall_since_cont": 165.41415877599502
+    },
+    "login_prompt": {
+      "line": "tb371fc-research7-vm login:",
+      "wall_since_cont": 168.45630434295163
+    }
+  },
+  "guest_observation_wall_seconds": 240.4103925799718,
+  "stop_reason": "observation-deadline",
+  "first_kernel_failure_present": false,
+  "errors": [],
+  "qemu_scheduling": {
+    "pid": 7,
+    "nice": 10,
+    "ionice_returncode": 0,
+    "ionice": "best-effort: prio 7",
+    "ionice_stderr": ""
+  },
+  "cgroup": {
+    "memory.max": "10737418240",
+    "memory.swap.max": "0",
+    "cpu.max": "200000 100000",
+    "pids.max": "128"
+  },
+  "read_only_input_mounts": {
+    "kernel": true,
+    "initrd": true,
+    "dtb": true,
+    "rootfs": true
+  },
+  "input_preflight": {
+    "inputs": {
+      "kernel": {
+        "path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+        "stat": {
+          "bytes": 41236488,
+          "mtime_ns": 1796007103784815349,
+          "ctime_ns": 1796007103784815349,
+          "device": 53,
+          "inode": 4744703
+        },
+        "fresh_full_hash": true,
+        "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859"
+      },
+      "initrd": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/initramfs-native-display.img",
+        "stat": {
+          "bytes": 32535916,
+          "mtime_ns": 1796008303691637776,
+          "ctime_ns": 1796008303691637776,
+          "device": 53,
+          "inode": 4750277
+        },
+        "fresh_full_hash": true,
+        "sha256": "ab1aa6e7747531cd4fdb12c37eb18b64d91fdeb7c72f48440ccb2f364d9e42ff"
+      },
+      "dtb": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+        "stat": {
+          "bytes": 126965,
+          "mtime_ns": 1795930675277548563,
+          "ctime_ns": 1795930675277548563,
+          "device": 53,
+          "inode": 4440803
+        },
+        "fresh_full_hash": true,
+        "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+      },
+      "rootfs": {
+        "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/fedora45-native-display.ext4",
+        "stat": {
+          "bytes": 4294967296,
+          "mtime_ns": 1796008322540690102,
+          "ctime_ns": 1796008322540690102,
+          "device": 53,
+          "inode": 4752210
+        },
+        "fresh_full_hash": false,
+        "construction_receipt_sha256": "367d2feee318e908dd45d7a6465fd66e12c4a905618ff4eee0194b38b3c83b11",
+        "content_hash_source": "PR47 media-result.json; no new root payload read"
+      }
+    },
+    "rootfs_fresh_full_hash": false,
+    "media_receipt_sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713",
+    "checked_epoch": 1796019215.6008172
+  },
+  "rootfs_hash_is_historical": true,
+  "root_payload_rehashed_by_this_run": false,
+  "input_hash_provenance": {
+    "kind": "current-native-display-media-construction",
+    "media_receipt": {
+      "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/media-result.json",
+      "bytes": 13236,
+      "sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713",
+      "stat": {
+        "device": 53,
+        "inode": 4752853,
+        "bytes": 13236,
+        "mtime_ns": 1796008332962271931,
+        "ctime_ns": 1796008332962271931
+      }
+    },
+    "media_started_utc": "2026-11-30T03:11:32.213685+00:00",
+    "media_finished_utc": "2026-11-30T03:12:12.962638+00:00",
+    "reviewed_recipe_sha256": "53354a2ceb186308c4ae4596f90e6ab8a47e6d8621c2916ba57bc1ea6ec90efa",
+    "reviewed_whitelist_sha256": "05ba45b3633167f7f02b760587123cb6550a472ab79801effe12cd48b59d0352",
+    "kernel_build_sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b",
+    "bootstrap_build_sha256": "7e77943cf5593954552b0c694b1e6cb6197634bbe15c11d74aecc96aa8ad0bb5",
+    "preflight_full_input_hashes": false,
+    "note": "Input digests come from this completed media construction. Preflight hashes only small metadata/source files and compares fresh input stats; it does not read input payloads."
+  },
+  "root_drive_snapshot_on": true,
+  "inputs_metadata_unchanged": true,
+  "binary_unchanged": true,
+  "launcher_inputs_unchanged": true,
+  "launcher_production_unchanged": true,
+  "cleanup": {
+    "quit_acknowledged": true,
+    "actually_waited_and_reaped": true,
+    "exit_code": 0,
+    "forced_cleanup": false,
+    "terminate_sent": false,
+    "kill_sent": false,
+    "normal_qmp_cleanup": true
+  },
+  "container_cleanup": {
+    "docker_exit_code": 0,
+    "docker_client_reaped": true,
+    "normal_container_remove": {
+      "returncode": 0,
+      "stdout": "11678123414a6b8cbd180cc2efcf35efb9861fa5f4f52b1e06eeddf6a32af932\n",
+      "stderr": "",
+      "force": false
+    },
+    "container_absent_after_cleanup": true,
+    "forced_container_stop": false,
+    "forced_docker_client_terminate": false,
+    "forced_docker_client_kill": false
+  },
+  "host_cleanup": {
+    "exit_code": 0,
+    "pct_client_reaped": true,
+    "controller_signals_sent": false
+  },
+  "independent_final_container_absence": {
+    "returncode": 1,
+    "stdout": "[]\n",
+    "stderr": "error: no such object: tb371fc-r7-native-display-9811-09\n"
+  },
+  "display": {
+    "frame_verified": false,
+    "final_qom": {
+      "started_monotonic": 471098.861450672,
+      "atomic": false,
+      "qom": {
+        "/machine/dsi-host0": {
+          "enabled-reference": true,
+          "phase": 0,
+          "phy-ready": 0,
+          "power-known": 1,
+          "power-on": 1,
+          "completed-transfers": 0,
+          "successful-dma-bytes": 0,
+          "dma-faults": 0,
+          "bta-timeouts": 0,
+          "packets-transmitted": 0,
+          "wire-bytes-transmitted": 0,
+          "last-error": ""
+        },
+        "/machine/dsi-host1": {
+          "enabled-reference": true,
+          "phase": 0,
+          "phy-ready": 0,
+          "power-known": 1,
+          "power-on": 1,
+          "completed-transfers": 0,
+          "successful-dma-bytes": 0,
+          "dma-faults": 0,
+          "bta-timeouts": 0,
+          "packets-transmitted": 0,
+          "wire-bytes-transmitted": 0,
+          "last-error": ""
+        },
+        "/machine/dsi-pll": {
+          "enabled-reference": true,
+          "power-known": true,
+          "power-on": true,
+          "last-xo-period": 223696213333,
+          "bank0-pll-locked": false,
+          "bank0-digital-ready": false,
+          "bank0-config-complete": false,
+          "bank0-recipe-valid": false,
+          "bank0-configured-vco-hz": 0,
+          "bank0-active-vco-hz": 0,
+          "bank1-pll-locked": false,
+          "bank1-digital-ready": false,
+          "bank1-config-complete": false,
+          "bank1-recipe-valid": false,
+          "bank1-configured-vco-hz": 0,
+          "bank1-active-vco-hz": 0
+        },
+        "/machine/mdss-gdsc": {
+          "parent-known": true,
+          "parent-on": true,
+          "domain0.state-known": true,
+          "domain0.powered": true
+        },
+        "/machine/mdss-ubwc": {
+          "register-accessible": true,
+          "configuration-matches-sm8250": true,
+          "irq-level": false,
+          "child-level-bits": 0
+        }
+      },
+      "errors": [],
+      "finished_monotonic": 471098.914826022
+    },
+    "dpu_frame_count_observed": false,
+    "scope": "Read-only canonical 48 QOM fields; DPU console/frame count was not queried or enabled by this argv. No OS frame/panel acknowledgement inferred."
+  },
+  "register_diagnostic": {
+    "requested": false,
+    "errors": []
+  },
+  "strict_80_module_verifier": {
+    "requested": false,
+    "evaluated": false,
+    "passed": false,
+    "reason": "Exact PR47 argv uses its separately paired 84-built/24-initramfs-module media; no 80-module verifier is requested."
+  },
+  "module_media_scope": "PR47 paired media: 84 built / 24 initramfs modules according to preserved construction receipt; this run does not count or qualify every module at runtime.",
+  "host_mmio_writes": false,
+  "host_irq_injection": false,
+  "qom_set": false,
+  "logs": {
+    "runtime/serial.log": {
+      "bytes": 293659,
+      "sha256": "e520024ab7855eabd429583f272d32ac5b3177f7d62760cc54ab586181a800e8",
+      "newline_count": 3900,
+      "line_count": 4207
+    },
+    "runtime/qmp.jsonl": {
+      "bytes": 26073,
+      "sha256": "c84c186fd84f2d437ae4aff48899bf6ccd419a3b7485a4985cad9b00fab8ef20",
+      "newline_count": 210,
+      "line_count": 210,
+      "json_records": 210
+    },
+    "runtime/mmio.log": {
+      "bytes": 365,
+      "sha256": "ec3be3cd8eecc33f984d5a174d245b8337cc05080b20e74231554ffa2505f40e",
+      "newline_count": 5,
+      "line_count": 5
+    },
+    "runtime/qemu.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "newline_count": 0,
+      "line_count": 0
+    },
+    "runtime/qemu.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "newline_count": 0,
+      "line_count": 0
+    },
+    "docker.stdout": {
+      "bytes": 4522,
+      "sha256": "39bb5faed832c2e4d066d212752eb8e48f3896acbf84c29e1e4d9779adb4ef59",
+      "newline_count": 23,
+      "line_count": 23
+    }
+  },
+  "collection_notes": [
+    "container.json is an optional one-shot startup capture in the frozen launcher; it was not produced. Final token-scoped non-force removal and independent exact-container absence are recorded.",
+    "The first read-only archive export exceeded the relay stdout limit and was not decodable. Collection was repeated without a guest execution, preserving all original result bytes; the fixed archive was transferred in three bounded chunks and its complete SHA256 verified.",
+    "log_bytes_at_stop counts serial plus MMIO bytes (294024); the complete serial alone is 293659 bytes."
+  ]
+}

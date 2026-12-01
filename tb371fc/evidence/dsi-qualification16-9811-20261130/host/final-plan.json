@@ -1,0 +1,80 @@
+{
+  "attempt": "qualification16b",
+  "binary": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build16",
+  "binary_sha256": "d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd",
+  "binary_size": 70595672,
+  "binding_complete": true,
+  "build_receipt": "/work/qemu-completeness-9811-r3/build16-result.json",
+  "build_receipt_sha256": "a96f799d31b313422559e9098c0b71d62ce1ad4832b1e22ee046fd1e1a0a86a7",
+  "container_name": "tb371fc-qualification16b-9811",
+  "ct_output_parent": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b",
+  "ct_stage": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-completeness-9811-r3/qualification16b",
+  "ct_work": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data",
+  "driver": "/work/qemu-completeness-9811-r3/qualification16b/qualify_dsi_integration.py",
+  "driver_sha256": "9e30cbe0ce53d1974dfe614134c4070d5d7e905787a7410ea62847c15e9da7db",
+  "environment_manifest_ct": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-completeness-9811-r3/qualification16b/environment.json",
+  "environment_manifest_sha256": "7ba24b39f665bbd351224fed8383ec6565b15b8104e0e288625dcf8311c1f410",
+  "environment_preflight_executed_qualification": false,
+  "fixture_input_count": 32,
+  "fixture_manifest_sha256": "f71d018181289a7a57bbbb47c362049a7eb8dc38f837defc6a578ffa7632a663",
+  "frozen_receipt": "/work/qemu-completeness-9811-r3/frozen-build16.json",
+  "frozen_receipt_sha256": "a8b40c17b44710d37483837b2f56598e60efbb31f90b557bf1e321edfad10aad",
+  "image_id": "sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34",
+  "inside_stage": "/work/qemu-completeness-9811-r3/qualification16b",
+  "libraries": [
+    {
+      "ct_path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20",
+      "sha256": "c3d1cec07ff0d9f4c3abb67d5d828d4cfcda57c87837f0398efdafe3e01bd92c",
+      "size": 1689752,
+      "target": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20"
+    },
+    {
+      "ct_path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0",
+      "sha256": "0f791efb82fb4a48f2704bd2bebc509e97d91aeec6102f7148a9dadca1cb7594",
+      "size": 170056,
+      "target": "/usr/lib/x86_64-linux-gnu/libgpg-error.so.0"
+    }
+  ],
+  "out": "/work/c16b/r",
+  "output_parent": "/work/c16b",
+  "prior_failed_attempt_preserved": "qualification16a",
+  "production_and_fixture_changes": false,
+  "resources": {
+    "NanoCpus": 4000000000,
+    "actual_priority": {
+      "ionice": "best-effort: prio 7",
+      "nice": 10
+    },
+    "cpus": 4,
+    "init": true,
+    "memory_bytes": 4294967296,
+    "memory_swap_bytes": 6442450944,
+    "network": "none",
+    "pids_limit": 768,
+    "read_only_rootfs": true,
+    "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,size=536870912"
+    }
+  },
+  "root_runtime_release_required": true,
+  "schema": "tb371fc-qualification16b-plan-v1",
+  "scripts": {
+    "container_runner.py": "91f4c31741533e7062e28cc70be48d89c021031f8b2a5600c7042fe4967cfa1e",
+    "controller.py": "559b6de88725a7eddc596cd71860965be81bc8bc7c57482db0b2c0ecfb9ad4ec",
+    "launch_container16b.py": "02499e5dcd3833d7622574118fc2c903bb71f358c69a05091eff86a5bafabe7c",
+    "qualify_dsi_integration.py": "9e30cbe0ce53d1974dfe614134c4070d5d7e905787a7410ea62847c15e9da7db"
+  },
+  "source_commit": "dc52cafc008eeba1d3e1389970a3f7b6e8529d02",
+  "source_tree": "bc64f4d0e363bed62c74bc55d0261dfb2a9758a1",
+  "suite_order": [
+    "legacy-reset",
+    "legacy-reset-b14",
+    "host",
+    "reset",
+    "pll",
+    "glink",
+    "ktz",
+    "ps"
+  ],
+  "token": "qualification16b-9811-52f366fb1f79400571dc1017"
+}

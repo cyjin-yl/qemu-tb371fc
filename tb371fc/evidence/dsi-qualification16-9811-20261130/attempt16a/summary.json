@@ -1,0 +1,204 @@
+{
+  "aggregate_sha256": "a382b889cc12aa878365f01c4314e181b4e1a2a9c851ac7ca0a0014d71000d17",
+  "attempt": "qualification16a",
+  "binary": {
+    "path": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build16",
+    "sha256": "d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd",
+    "size": 70595672
+  },
+  "build_source_count": 49,
+  "cleanup": {
+    "controller_signals_sent": false,
+    "host_client_reaped": true,
+    "host_controller_exit_code": 1,
+    "pll_command_records": 35,
+    "raw_cleanup_records": 27,
+    "raw_exit0": 25,
+    "raw_expected_incoming_exit1": 2,
+    "remaining_exact_binary_and_own_output_qemu": [],
+    "remaining_known_pid_and_start_ticks": [],
+    "reset_command_records": 2,
+    "reset_pll_qmp_only_cleanup_claimed": false
+  },
+  "completed_invocations": 8,
+  "controller_result_sha256": "bed10a4a095e88f27b7d17231e3e924ca3d7e827602811ee81becb553ccc2b1c",
+  "duration_seconds": 188.5185956954956,
+  "expected_verdicts_satisfied": 7,
+  "fixture_input_count": 32,
+  "independent_cleanup_sha256": "ab059be9aeebd5e369c9de7626668e2b54122b10c88ce02e348a5baf5880960a",
+  "inputs_before_after_equal": true,
+  "migration_stream_entities_included": false,
+  "native_os_acceptance_claimed": false,
+  "passed": false,
+  "physical_usb_dp_or_display_claimed": false,
+  "pll": {
+    "completed_same_profile_migrations": 3,
+    "error": "[Errno 104] Connection reset by peer",
+    "expected_check_count": 36,
+    "incoming_stream_load_reached": false,
+    "passed": false,
+    "passed_check_count": 30,
+    "profile_rejection_assertion_reached": false,
+    "target_qmp_log_bytes": 0,
+    "target_qtest_log_bytes": 0,
+    "target_stderr": "qemu: qemu_thread_create: Resource temporarily unavailable\n"
+  },
+  "resource_diagnosis": {
+    "before_failure_cgroup_counter_sample_available": false,
+    "foreign_processes_signaled": false,
+    "limits_changed": false,
+    "not_our_known_processes_git_zombies": 591,
+    "pids_events_max": 3,
+    "pids_max": 768,
+    "pids_peak": 768,
+    "post_run_pids_current": [
+      676,
+      677
+    ]
+  },
+  "scheduling": {
+    "all_io_2_7_claimed": false,
+    "io_2_7_samples": 63,
+    "io_none_0_samples": 1,
+    "nice_10_samples": 64,
+    "observed_qemu": 64
+  },
+  "schema": "tb371fc-dsi-qualification16a-summary-v1",
+  "source_commit": "dc52cafc008eeba1d3e1389970a3f7b6e8529d02",
+  "source_tree": "bc64f4d0e363bed62c74bc55d0261dfb2a9758a1",
+  "suites": [
+    {
+      "name": "legacy-reset",
+      "qualification_passed": true,
+      "raw_result_sha256": "44529ad7739ae8d567d99c5fec6db5db1f95e0450d7b9251d3a7461495aafb81",
+      "script_exit_code": 0,
+      "verified": {
+        "cleanup_records": 2,
+        "guest_cpu_executed": false,
+        "profiles": 2,
+        "qmp_quit_exit0": 2,
+        "rounds_per_profile": 2
+      }
+    },
+    {
+      "name": "legacy-reset-b14",
+      "qualification_passed": true,
+      "raw_result_sha256": "21e68e699e16eb204c73bfd46143f09f14c2cf7f9d603d2145be1ec13f8bac41",
+      "script_exit_code": 1,
+      "verified": {
+        "cleanup_records": 1,
+        "exception": "AssertionError: (0, True)",
+        "expected_behavioral_failure_verified": true,
+        "failure_predicate": "reset_attempt: RESET readback == int(accepted)",
+        "guest_cpu_executed": false,
+        "qmp_quit_exit0": 1,
+        "raw_fixture_passed": false,
+        "raw_script_exit_code": 1
+      }
+    },
+    {
+      "name": "host",
+      "qualification_passed": true,
+      "raw_result_sha256": "7e5f9aea437b0d3480a3417a76b6c0e86e121d832d459cb3f3ff042bf2d044cd",
+      "script_exit_code": 0,
+      "verified": {
+        "cleanup_records": 9,
+        "core_checks": 26,
+        "expected_incoming_exit1": 2,
+        "legacy_comparisons": 1,
+        "qemu_checks": 27,
+        "qmp_quit_exit0": 7,
+        "tcg_mailbox": [
+          3574650128,
+          1,
+          0,
+          3,
+          16,
+          524288,
+          0
+        ]
+      }
+    },
+    {
+      "name": "reset",
+      "qualification_passed": true,
+      "raw_result_sha256": "e99bfa4030aee297551e722802537e8591d71a7c7a396841b1acb91ed0e39f1c",
+      "script_exit_code": 0,
+      "verified": {
+        "checks": 3,
+        "cleanup_semantics": "Original CameraRig.close uses terminate/wait and optional kill fallback; no per-child cleanup receipt or event trace is supplied.",
+        "qmp_quit_or_no_terminate_claimed": false,
+        "recorded_fixture_commands": 2
+      }
+    },
+    {
+      "name": "pll",
+      "qualification_passed": false,
+      "raw_result_sha256": "3705f7a6aa86466e21082309f4f57417f81893478f424485325b95c011d0ab78",
+      "script_exit_code": 1,
+      "verified": {}
+    },
+    {
+      "name": "glink",
+      "qualification_passed": true,
+      "raw_result_sha256": "5ca61fb1452c207fafa107f8a3007626f3aae0804d5a51fac92c8dd3b7f45d6b",
+      "script_exit_code": 0,
+      "verified": {
+        "checks": 9,
+        "cleanup_records": 5,
+        "normal_streams": 3,
+        "qmp_quit_exit0": 5,
+        "remote_peer_acceptance_verified": false
+      }
+    },
+    {
+      "name": "ktz",
+      "qualification_passed": true,
+      "raw_result_sha256": "5f90f10bd4d58aeba3e2c7995afbba4ed0aab6da697bd5a541e92169b5d0dcb6",
+      "script_exit_code": 0,
+      "verified": {
+        "analog_display_output_claimed": false,
+        "checks": 20,
+        "cleanup_records": 5,
+        "guest_cpu_executed": false,
+        "qmp_quit_exit0": 5,
+        "stream_files": {
+          "ktz-active.mig": {
+            "sha256": "fe8f5fc1f3774b02248bba2cc566ce643a343d853b0225f6df7d401972376c29",
+            "size": 3731199
+          },
+          "ktz-idle.mig": {
+            "sha256": "c16d411915cdcc637d546f8b5fb47dead8a9da08f365ad0455e8a92ebbb71f68",
+            "size": 3731199
+          }
+        }
+      }
+    },
+    {
+      "name": "ps",
+      "qualification_passed": true,
+      "raw_result_sha256": "1bc73d5764fa073525f32035ca59142f736e0e4f1322d20899d7a9d958c6d37a",
+      "script_exit_code": 0,
+      "verified": {
+        "checks": 11,
+        "cleanup_records": 5,
+        "electrical_link_claimed": false,
+        "guest_cpu_executed": false,
+        "handoff": {
+          "path": "/work/c9di16a/ps/synthetic-handoff.bin",
+          "revision": 48879,
+          "sha256": "076161a2387e62d3e9379734d0230d0ab0f77a9b7378d986a93b72e060cf593c",
+          "source": "synthetic explicit input"
+        },
+        "physical_capture_used": false,
+        "qmp_quit_exit0": 5,
+        "stream_files": {
+          "ps5169-idle.mig": {
+            "sha256": "f3fd147a8827d0bdb9a9224dcd51e3edb6fb1a10bd84eab7077c4d4c46fcf715",
+            "size": 3728378
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "qemu": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build16",
+  "sha256": "d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd",
+  "size": 70595672,
+  "source_commit": "dc52cafc008eeba1d3e1389970a3f7b6e8529d02",
+  "source_tree": "bc64f4d0e363bed62c74bc55d0261dfb2a9758a1",
+  "source_unchanged": true,
+  "build_receipt": "/work/qemu-completeness-9811-r3/build16-result.json",
+  "build_receipt_sha256": "a96f799d31b313422559e9098c0b71d62ce1ad4832b1e22ee046fd1e1a0a86a7",
+  "frozen_epoch": 1796016135.4147892
+}

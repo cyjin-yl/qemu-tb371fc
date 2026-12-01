@@ -1,0 +1,359 @@
+{
+  "schema": "tb371fc-qualification16b-environment-v1",
+  "qualification_executed": false,
+  "native_executed": false,
+  "qemu_executed_by_environment_preflight": false,
+  "new_image_built": false,
+  "existing_dev_modified": false,
+  "provider_writable_layer_copied": false,
+  "runtime_image": {
+    "id": "sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34",
+    "historical_tag": "tb371fc-406f/ssd-root:acl-recovery-02",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "architecture": "amd64"
+  },
+  "clean_library_provider": {
+    "image_id": "sha256:d1f611966704c5fa8bc44447234dda7e652541f226e75b8621893536638ce40b",
+    "historical_tag": "tb371fc/build-env:20261123",
+    "source": "fresh container from immutable clean image; exact two regular files copied with docker cp after metadata process exited",
+    "raw_receipt": "raw/provider-libs.json",
+    "raw_receipt_sha256": "54bacab7b604984503ceb71b477f9243bff4ad9ae8f9a447e263429ae9544200",
+    "packages": {
+      "rc": 0,
+      "stdout": "libgcrypt20\t1.11.0-7+deb13u1\nlibgpg-error0\t1.51-4\n",
+      "stderr": ""
+    },
+    "cleanup": {
+      "state_before": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-11-30T05:46:23.90583481Z",
+        "FinishedAt": "2026-11-30T05:46:34.780179792Z"
+      },
+      "normal_rm": {
+        "rc": 0,
+        "stdout": "098f8cb4faba64660696d06e5675f7deca121df957f89e1f2b81970e2ccb62e3\n",
+        "stderr": ""
+      },
+      "absent": true
+    }
+  },
+  "mounts": {
+    "input": {
+      "type": "bind",
+      "source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data",
+      "target": "/work",
+      "read_only": true
+    },
+    "output": {
+      "type": "bind",
+      "source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b",
+      "target": "/work/c16b",
+      "read_only": false,
+      "parent_creation": "exclusive, by qualification16b stage owner",
+      "parent_absent_at_environment_collection": true,
+      "actual_out": "/work/c16b/r",
+      "actual_out_must_not_exist": true,
+      "original_dev_raw_receipt": "/work/c16b/r/result.json",
+      "ct_raw_receipt": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b/r/result.json"
+    },
+    "libraries": [
+      {
+        "type": "bind",
+        "source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20",
+        "target": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20",
+        "read_only": true,
+        "size": 1689752,
+        "sha256": "c3d1cec07ff0d9f4c3abb67d5d828d4cfcda57c87837f0398efdafe3e01bd92c",
+        "source_mode": "0444",
+        "soname": "libgcrypt.so.20",
+        "needed": [
+          "libgpg-error.so.0",
+          "libc.so.6"
+        ],
+        "provider_image_id": "sha256:d1f611966704c5fa8bc44447234dda7e652541f226e75b8621893536638ce40b",
+        "provider_realpath": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.5.0"
+      },
+      {
+        "type": "bind",
+        "source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0",
+        "target": "/usr/lib/x86_64-linux-gnu/libgpg-error.so.0",
+        "read_only": true,
+        "size": 170056,
+        "sha256": "0f791efb82fb4a48f2704bd2bebc509e97d91aeec6102f7148a9dadca1cb7594",
+        "source_mode": "0444",
+        "soname": "libgpg-error.so.0",
+        "needed": [
+          "libc.so.6"
+        ],
+        "provider_image_id": "sha256:d1f611966704c5fa8bc44447234dda7e652541f226e75b8621893536638ce40b",
+        "provider_realpath": "/usr/lib/x86_64-linux-gnu/libgpg-error.so.0.38.0"
+      }
+    ]
+  },
+  "resources": {
+    "cpus": 4,
+    "NanoCpus": 4000000000,
+    "memory_bytes": 4294967296,
+    "memory_swap_bytes": 6442450944,
+    "pids_limit": 768,
+    "network": "none",
+    "init": true,
+    "read_only_rootfs": true,
+    "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,size=536870912"
+    },
+    "actual_priority": {
+      "nice": 10,
+      "ionice": "best-effort: prio 7"
+    }
+  },
+  "container_name": "tb371fc-qualification16b-9811",
+  "controller_owner": "/root/qemu_devices",
+  "ct_stage_directory": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/qemu-completeness-9811-r3/qualification16b",
+  "inside_stage_directory": "/work/qemu-completeness-9811-r3/qualification16b",
+  "container_runner": "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py",
+  "driver": {
+    "inside_path": "/work/qemu-completeness-9811-r3/qualification16b/qualify_dsi_integration.py",
+    "bytes": 48567,
+    "sha256": "9e30cbe0ce53d1974dfe614134c4070d5d7e905787a7410ea62847c15e9da7db",
+    "fixture_snapshot_files": 32,
+    "fixture_and_assertion_changes": false,
+    "original_cli_out_replaced_only_with": "/work/c16b/r",
+    "fixed_source_commit": "dc52cafc008eeba1d3e1389970a3f7b6e8529d02",
+    "fixed_source_tree": "bc64f4d0e363bed62c74bc55d0261dfb2a9758a1",
+    "frozen_binary_sha256": "d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd",
+    "frozen_receipt_sha256": "a8b40c17b44710d37483837b2f56598e60efbb31f90b557bf1e321edfad10aad",
+    "freeze_existing_required": true
+  },
+  "environment_policy": {
+    "ASAN_OPTIONS": "must be absent; do not silently unset or override",
+    "LSAN_OPTIONS": "must be absent; do not silently unset or override",
+    "UBSAN_OPTIONS": "must be absent; do not silently unset or override",
+    "DSI_HOST_SANITIZERS": "only unchanged driver host child sets address,undefined",
+    "LD_LIBRARY_PATH": "not set; exact libraries bind at default system SONAME paths",
+    "PYTHONDONTWRITEBYTECODE": "1 allowed; invoke Python with -B",
+    "foreign_environment_forwarded": false
+  },
+  "preflight": {
+    "raw_receipt": "raw/probe-ssd-with-libs.json",
+    "raw_receipt_sha256": "3e5b5b399f6d28636b0c9ea4ee9ecbfe40522e9545d33ebdeae426a3c0549eb9",
+    "raw_receipt_bytes": 18140,
+    "passed": true,
+    "all_three_frozen_binaries_ldd_resolved": true,
+    "probe_commands_only": "program version/metadata, readelf/ldd and file hashing; no QEMU main, compiler test build, fixture or guest executed",
+    "container_absent": true,
+    "actual_priority": {
+      "nice": 10,
+      "ionice": "best-effort: prio 7"
+    },
+    "fresh_cgroup": {
+      "pids.current": "2\n",
+      "pids.max": "768\n",
+      "pids.peak": "6\n",
+      "pids.events": "max 0\n"
+    },
+    "mountinfo": [
+      "7694 7074 0:169 / / ro,relatime - overlay overlay rw,lowerdir=/tank/docker/doescontainer/docker/overlay2/l/MIRVHGWMCYWBKTNUY4ZAM6NKBY:/tank/docker/doescontainer/docker/overlay2/l/RAXPDWYJP7VI4VUGKBYGZVVIKU:/tank/docker/doescontainer/docker/overlay2/l/XKLTJUBFUJ3MDBATLVM3YHH5N2,upperdir=/tank/docker/doescontainer/docker/overlay2/8336eb78c302d96117a1b8a07eecdf3c74ab81fdad4e9d1a6f052175c8637e4b/diff,workdir=/tank/docker/doescontainer/docker/overlay2/8336eb78c302d96117a1b8a07eecdf3c74ab81fdad4e9d1a6f052175c8637e4b/work,redirect_dir=nofollow,userxattr",
+      "7705 7694 0:60 /docker/volumes/qemu-tb371fc-build/_data /work ro,noatime master:525 - zfs tank/docker/doescontainer rw,xattr,posixacl,casesensitive",
+      "7709 7694 0:60 /docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20 /usr/lib/x86_64-linux-gnu/libgcrypt.so.20 ro,noatime master:525 - zfs tank/docker/doescontainer rw,xattr,posixacl,casesensitive",
+      "7710 7694 0:60 /docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0 /usr/lib/x86_64-linux-gnu/libgpg-error.so.0 ro,noatime master:525 - zfs tank/docker/doescontainer rw,xattr,posixacl,casesensitive"
+    ]
+  },
+  "toolchain": {
+    "python": "3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0]",
+    "versions": {
+      "git": {
+        "rc": 0,
+        "stdout": "git version 2.47.3\n",
+        "stderr": ""
+      },
+      "cc": {
+        "rc": 0,
+        "stdout": "cc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+        "stderr": ""
+      },
+      "aarch64-linux-gnu-gcc": {
+        "rc": 0,
+        "stdout": "aarch64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+        "stderr": ""
+      },
+      "ionice": {
+        "rc": 0,
+        "stdout": "ionice from util-linux 2.41.5\n",
+        "stderr": ""
+      },
+      "aarch64-linux-gnu-as": {
+        "rc": 0,
+        "stdout": "GNU assembler (GNU Binutils for Debian) 2.44\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or later.\nThis program has absolutely no warranty.\nThis assembler was configured for a target of `aarch64-linux-gnu'.\n",
+        "stderr": ""
+      },
+      "aarch64-linux-gnu-ld": {
+        "rc": 0,
+        "stdout": "GNU ld (GNU Binutils for Debian) 2.44\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or (at your option) a later version.\nThis program has absolutely no warranty.\n",
+        "stderr": ""
+      },
+      "aarch64-linux-gnu-objcopy": {
+        "rc": 0,
+        "stdout": "GNU objcopy (GNU Binutils for Debian) 2.44\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or (at your option) any later version.\nThis program has absolutely no warranty.\n",
+        "stderr": ""
+      }
+    },
+    "packages": {
+      "rc": 0,
+      "stdout": "binutils-aarch64-linux-gnu\t2.44-3\ngcc\t4:14.2.0-1\ngcc-14\t14.2.0-19\ngcc-14-aarch64-linux-gnu\t14.2.0-19cross1\ngcc-aarch64-linux-gnu\t4:14.2.0-1\nlibasan8\t14.2.0-19\nlibc6\t2.41-12+deb13u5\nlibc6-dev\t2.41-12+deb13u5\nlibc6-dev-arm64-cross\t2.41-11cross1\nlibubsan1\t14.2.0-19\n",
+      "stderr": ""
+    },
+    "executables": {
+      "python3": {
+        "resolved_path": "/usr/bin/python3.13",
+        "size": 6832784,
+        "sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9"
+      },
+      "git": {
+        "resolved_path": "/usr/bin/git",
+        "size": 4082768,
+        "sha256": "356db14e102d68a1a37d8a1ac577dfd678d45d46e92f468bef8b7154e7bfdc60"
+      },
+      "cc": {
+        "resolved_path": "/usr/bin/x86_64-linux-gnu-gcc-14",
+        "size": 1162264,
+        "sha256": "a23ecab8ff08f09ad8c80602c2c5df7f49e09c25905cb8975902e101bf72635f"
+      },
+      "gcc": {
+        "resolved_path": "/usr/bin/x86_64-linux-gnu-gcc-14",
+        "size": 1162264,
+        "sha256": "a23ecab8ff08f09ad8c80602c2c5df7f49e09c25905cb8975902e101bf72635f"
+      },
+      "aarch64-linux-gnu-gcc": {
+        "resolved_path": "/usr/bin/aarch64-linux-gnu-gcc-14",
+        "size": 1899904,
+        "sha256": "fb743ca27a77466c91da66047eec879a615993feaabd860aaf3750e7b222b131"
+      },
+      "aarch64-linux-gnu-as": {
+        "resolved_path": "/usr/bin/aarch64-linux-gnu-as",
+        "size": 1146008,
+        "sha256": "4e623869baaf4e0e165573b095f0aedaf47fe26f000ea8f3288e1c1a582cc644"
+      },
+      "aarch64-linux-gnu-ld": {
+        "resolved_path": "/usr/bin/aarch64-linux-gnu-ld.bfd",
+        "size": 2467176,
+        "sha256": "bdb57a3334f460af5921b65de134f128642325a2087ff716dafd0adbfcc0778a"
+      },
+      "aarch64-linux-gnu-objcopy": {
+        "resolved_path": "/usr/bin/aarch64-linux-gnu-objcopy",
+        "size": 192344,
+        "sha256": "80f9027f7aa9c6b85515a049a25d99845cad74d13f18d4b4da8ca9523891c157"
+      },
+      "readelf": {
+        "resolved_path": "/usr/bin/x86_64-linux-gnu-readelf",
+        "size": 777864,
+        "sha256": "4a387d80a70e6e97ef940a666fab59d5c38e7cf19ff907192fa983cb8505a7de"
+      },
+      "objcopy": {
+        "resolved_path": "/usr/bin/x86_64-linux-gnu-objcopy",
+        "size": 159568,
+        "sha256": "403f90bbd5d26c8ab9a2ad51f56255b812e8858a83aa8740ee71791071ddb580"
+      },
+      "nice": {
+        "resolved_path": "/usr/bin/nice",
+        "size": 43432,
+        "sha256": "9ba5d23b139162566b8bbd827ec879dac3aa985afe47365c074234dda94a00f6"
+      },
+      "ionice": {
+        "resolved_path": "/usr/bin/ionice",
+        "size": 35208,
+        "sha256": "400e53836968ced833b6d7d7dd09419e27b5404d7ae796d37a53c570bf559e2d"
+      },
+      "ldd": {
+        "resolved_path": "/usr/bin/ldd",
+        "size": 5356,
+        "sha256": "61ebb570e8f97e3b4799db100b2031f5cdf18a3652f4cc2747948477b599b64a"
+      }
+    },
+    "sanitizer_libraries": {
+      "libasan.so": {
+        "resolved_path": "/usr/lib/x86_64-linux-gnu/libasan.so.8.0.0",
+        "size": 10825952,
+        "sha256": "f5c57422d80671ced6cffe350f92c8ab9bec23fda9b155658aac630d2bc2a240"
+      },
+      "libubsan.so": {
+        "resolved_path": "/usr/lib/x86_64-linux-gnu/libubsan.so.1.0.0",
+        "size": 3377640,
+        "sha256": "c3912c88d4d1d3772d44c2a77fcda85ebf2790e6efc3602f9489a4e23f4899e2"
+      }
+    },
+    "sanitizer_environment": {
+      "ASAN_OPTIONS": {
+        "present": false,
+        "value": null
+      },
+      "LSAN_OPTIONS": {
+        "present": false,
+        "value": null
+      },
+      "UBSAN_OPTIONS": {
+        "present": false,
+        "value": null
+      }
+    }
+  },
+  "lifecycle": [
+    "Root reviews fixed environment and qemu_devices final controller/plan before any qualification starts.",
+    "Stage must reject a preexisting private output parent and preserve original driver9e30/frozen inputs. Create only the new parent; leave its r child absent.",
+    "Launch a new named container with --init, network none, readonly root and /work, same quotas; apply nice10 and IO2:7 inside the actual container entry.",
+    "Keep original eight suite order, counts, rejection requirements and each fixture cleanup; do not relabel legacy SIGTERM cleanup as QMP quit.",
+    "Retain original failed16a receipts. On any16b failure preserve raw result and exact owned process state, with no automatic second run.",
+    "After actual container exits, collect inspect/state/result raw bytes, confirm expected own token/name/image, then normal non-force rm; do not mutate dev, quotas or foreign processes.",
+    "Root releases native09 only after actual16b eight-suite pass and cleanup."
+  ],
+  "runtime_launch_authorized_by_this_environment_file": false,
+  "docker_argv_prefix": [
+    "docker",
+    "run",
+    "--init",
+    "--name",
+    "tb371fc-qualification16b-9811",
+    "--network",
+    "none",
+    "--read-only",
+    "--cpus",
+    "4",
+    "--memory",
+    "4294967296",
+    "--memory-swap",
+    "6442450944",
+    "--pids-limit",
+    "768",
+    "--tmpfs",
+    "/tmp:rw,nosuid,nodev,size=536870912",
+    "--mount",
+    "type=bind,source=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data,destination=/work,readonly",
+    "--mount",
+    "type=bind,source=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c16b,destination=/work/c16b",
+    "--mount",
+    "type=bind,source=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20,destination=/usr/lib/x86_64-linux-gnu/libgcrypt.so.20,readonly",
+    "--mount",
+    "type=bind,source=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0,destination=/usr/lib/x86_64-linux-gnu/libgpg-error.so.0,readonly"
+  ],
+  "docker_argv_suffix_without_final_runner_arguments": [
+    "sha256:ba5ea0c295177aa69615d447928c6d89397aa4984e7af9f6955135b638bdbb34",
+    "nice",
+    "-n10",
+    "ionice",
+    "-c2",
+    "-n7",
+    "python3",
+    "-B",
+    "-u",
+    "/work/qemu-completeness-9811-r3/qualification16b/container_runner.py"
+  ],
+  "docker_argv_finalization": "qemu_devices adds its exact owner label/token, reviewed final runner arguments and controller capture; no --rm for actual qualification so terminal inspect is preserved."
+}

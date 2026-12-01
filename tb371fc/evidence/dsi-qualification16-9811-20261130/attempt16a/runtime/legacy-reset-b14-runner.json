@@ -1,0 +1,131 @@
+{
+  "DSI_HOST_SANITIZERS": null,
+  "command": [
+    "/usr/bin/python3",
+    "-u",
+    "-B",
+    "/work/c9di16a/source/tb371fc/tests/test_dsi_host_legacy_reset.py",
+    "--qemu",
+    "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build14",
+    "--out",
+    "/work/c9di16a/legacy-reset-b14"
+  ],
+  "driver_failure_cleanup": [],
+  "exit_code": 1,
+  "expected_script_exit_code": 1,
+  "finished_epoch": 1796016479.874761,
+  "name": "legacy-reset-b14",
+  "passed": true,
+  "pid": 380691,
+  "process_sampling": {
+    "complete_event_trace": false,
+    "method": "read-only known PID descendant sampling",
+    "observed": [
+      {
+        "argv": [
+          "/usr/bin/python3",
+          "-u",
+          "-B",
+          "/work/c9di16a/source/tb371fc/tests/test_dsi_host_legacy_reset.py",
+          "--qemu",
+          "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build14",
+          "--out",
+          "/work/c9di16a/legacy-reset-b14"
+        ],
+        "first_observed_epoch": 1796016477.9300833,
+        "ionice": {
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": "best-effort: prio 7"
+        },
+        "is_qemu": false,
+        "last_observed_epoch": 1796016479.8669164,
+        "nice": 10,
+        "pgid": 380691,
+        "pid": 380691,
+        "ppid": 380575,
+        "start_ticks": 46810258,
+        "state": "R"
+      },
+      {
+        "argv": [
+          "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build14",
+          "-machine",
+          "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off",
+          "-accel",
+          "qtest",
+          "-m",
+          "128M",
+          "-smp",
+          "8",
+          "-S",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-serial",
+          "null",
+          "-serial",
+          "null",
+          "-d",
+          "unimp,guest_errors,invalid_mem",
+          "-qmp",
+          "unix:/tmp/dsih-qme_m7nm/m,server=on,wait=off",
+          "-qtest",
+          "unix:/tmp/dsih-qme_m7nm/t,server=on,wait=off",
+          "-qtest-log",
+          "/work/c9di16a/legacy-reset-b14/legacy-globals/qtest-server.log",
+          "-global",
+          "qcom-mdss-gdsc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dispcc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-mdss-ubwc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dsi-host.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dsi-pll.enabled-reference=on"
+        ],
+        "first_observed_epoch": 1796016478.5746677,
+        "ionice": {
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": "best-effort: prio 7"
+        },
+        "is_qemu": true,
+        "last_observed_epoch": 1796016479.4645207,
+        "nice": 10,
+        "pgid": 380691,
+        "pid": 380693,
+        "ppid": 380691,
+        "start_ticks": 46810317,
+        "state": "R"
+      }
+    ],
+    "observed_qemu_count": 1,
+    "remaining_observed_same_identity": [],
+    "unobserved_short_lived_children_not_claimed": true
+  },
+  "result_path": "/work/c9di16a/legacy-reset-b14/result.json",
+  "result_sha256": "21e68e699e16eb204c73bfd46143f09f14c2cf7f9d603d2145be1ec13f8bac41",
+  "sanitizer_environment": {
+    "ASAN_OPTIONS": null,
+    "LSAN_OPTIONS": null,
+    "UBSAN_OPTIONS": null
+  },
+  "started_epoch": 1796016477.9270866,
+  "stderr": "/work/c9di16a/legacy-reset-b14.stderr",
+  "stderr_sha256": "849767b6a4be7e7cc5dde1bff726b0220e769851735ba5f0256c50958ef8ec12",
+  "stdout": "/work/c9di16a/legacy-reset-b14.stdout",
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "verified": {
+    "cleanup_records": 1,
+    "exception": "AssertionError: (0, True)",
+    "expected_behavioral_failure_verified": true,
+    "failure_predicate": "reset_attempt: RESET readback == int(accepted)",
+    "guest_cpu_executed": false,
+    "qmp_quit_exit0": 1,
+    "raw_fixture_passed": false,
+    "raw_script_exit_code": 1
+  }
+}

@@ -1,0 +1,1 @@
+{"admission_pid": 1151509, "admission_pid_exists": false, "controller_exit_code": 1, "controller_signals_sent": false, "epoch": 1796017101.5854812, "inspection_only": true, "pct_client_reaped": true, "pct_pid": 1151516, "pct_pid_exists": false, "qualification_window_exists": false, "schema": "qualification16a-independent-host-cleanup-v1", "tmux_query_rc": 0}

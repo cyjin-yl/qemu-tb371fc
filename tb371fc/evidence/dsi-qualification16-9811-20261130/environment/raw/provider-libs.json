@@ -1,0 +1,145 @@
+{
+  "schema": "tb371fc-qualification16b-clean-library-provider-v1",
+  "started_epoch": 1796017580.3625078,
+  "image": "sha256:d1f611966704c5fa8bc44447234dda7e652541f226e75b8621893536638ce40b",
+  "create_argv": [
+    "docker",
+    "create",
+    "--init",
+    "--name",
+    "tb371fc-qualification16b-clean-libs-9811",
+    "--label",
+    "tb371fc.owner=9811-qualification16b-clean-libs",
+    "--network",
+    "none",
+    "--read-only",
+    "--cpus",
+    "4",
+    "--memory",
+    "4294967296",
+    "--memory-swap",
+    "6442450944",
+    "--pids-limit",
+    "768",
+    "sha256:d1f611966704c5fa8bc44447234dda7e652541f226e75b8621893536638ce40b",
+    "python3",
+    "-B",
+    "-c",
+    "from pathlib import Path\nimport hashlib,json,subprocess,re\nout={'libraries':{},'qemu_executed':False}\nfor soname in ['libgcrypt.so.20','libgpg-error.so.0']:\n path=Path('/lib/x86_64-linux-gnu')/soname; real=path.resolve(strict=True)\n b=real.read_bytes();p=subprocess.run(['readelf','-d',str(real)],capture_output=True,text=True,timeout=5);assert p.returncode==0,p.stderr\n needed=re.findall(r'\\(NEEDED\\).*?\\[(.*?)\\]',p.stdout);sn=re.findall(r'\\(SONAME\\).*?\\[(.*?)\\]',p.stdout);assert sn==[soname],sn\n l=subprocess.run(['ldd',str(real)],capture_output=True,text=True,timeout=5);assert l.returncode==0 and 'not found' not in l.stdout+l.stderr\n out['libraries'][soname]={'requested_path':str(path),'resolved_path':str(real),'symlink_target':str(path.readlink()) if path.is_symlink() else None,'size':len(b),'sha256':hashlib.sha256(b).hexdigest(),'soname':sn[0],'needed':needed,'readelf_dynamic':p.stdout,'ldd':l.stdout}\np=subprocess.run(['dpkg-query','-W','-f=${Package}\\t${Version}\\n','libgcrypt20','libgpg-error0'],capture_output=True,text=True,timeout=5);out['packages']={'rc':p.returncode,'stdout':p.stdout,'stderr':p.stderr}\nprint(json.dumps(out))"
+  ],
+  "qemu_executed": false,
+  "passed": true,
+  "copied": [
+    {
+      "soname": "libgcrypt.so.20",
+      "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgcrypt.so.20",
+      "size": 1689752,
+      "sha256": "c3d1cec07ff0d9f4c3abb67d5d828d4cfcda57c87837f0398efdafe3e01bd92c",
+      "source_realpath": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.5.0",
+      "mode": "0444"
+    },
+    {
+      "soname": "libgpg-error.so.0",
+      "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/c9811-qualification16b-prep/runtime-libs/libgpg-error.so.0",
+      "size": 170056,
+      "sha256": "0f791efb82fb4a48f2704bd2bebc509e97d91aeec6102f7148a9dadca1cb7594",
+      "source_realpath": "/usr/lib/x86_64-linux-gnu/libgpg-error.so.0.38.0",
+      "mode": "0444"
+    }
+  ],
+  "cleanup": {
+    "state_before": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 0,
+      "Error": "",
+      "StartedAt": "2026-11-30T05:46:23.90583481Z",
+      "FinishedAt": "2026-11-30T05:46:34.780179792Z"
+    },
+    "normal_rm": {
+      "rc": 0,
+      "stdout": "098f8cb4faba64660696d06e5675f7deca121df957f89e1f2b81970e2ccb62e3\n",
+      "stderr": ""
+    },
+    "absent": true
+  },
+  "create": {
+    "rc": 0,
+    "stdout": "098f8cb4faba64660696d06e5675f7deca121df957f89e1f2b81970e2ccb62e3\n",
+    "stderr": ""
+  },
+  "container_id": "098f8cb4faba64660696d06e5675f7deca121df957f89e1f2b81970e2ccb62e3",
+  "inspect_command": {
+    "rc": 0,
+    "stdout": "{\"libraries\": {\"libgcrypt.so.20\": {\"requested_path\": \"/lib/x86_64-linux-gnu/libgcrypt.so.20\", \"resolved_path\": \"/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.5.0\", \"symlink_target\": \"libgcrypt.so.20.5.0\", \"size\": 1689752, \"sha256\": \"c3d1cec07ff0d9f4c3abb67d5d828d4cfcda57c87837f0398efdafe3e01bd92c\", \"soname\": \"libgcrypt.so.20\", \"needed\": [\"libgpg-error.so.0\", \"libc.so.6\"], \"readelf_dynamic\": \"\\nDynamic section at offset 0x196898 contains 30 entries:\\n  Tag        Type                         Name/Value\\n 0x0000000000000001 (NEEDED)             Shared library: [libgpg-error.so.0]\\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\\n 0x000000000000000e (SONAME)             Library soname: [libgcrypt.so.20]\\n 0x000000000000000c (INIT)               0x10000\\n 0x000000000000000d (FINI)               0x13c1ec\\n 0x0000000000000019 (INIT_ARRAY)         0x192130\\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\\n 0x000000000000001a (FINI_ARRAY)         0x192138\\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\\n 0x000000006ffffef5 (GNU_HASH)           0x260\\n 0x0000000000000005 (STRTAB)             0x2728\\n 0x0000000000000006 (SYMTAB)             0xa00\\n 0x000000000000000a (STRSZ)              5044 (bytes)\\n 0x000000000000000b (SYMENT)             24 (bytes)\\n 0x0000000000000003 (PLTGOT)             0x196ab8\\n 0x0000000000000002 (PLTRELSZ)           2040 (bytes)\\n 0x0000000000000014 (PLTREL)             RELA\\n 0x0000000000000017 (JMPREL)             0xf328\\n 0x0000000000000007 (RELA)               0x3e38\\n 0x0000000000000008 (RELASZ)             46320 (bytes)\\n 0x0000000000000009 (RELAENT)            24 (bytes)\\n 0x000000006ffffffc (VERDEF)             0x3d50\\n 0x000000006ffffffd (VERDEFNUM)          2\\n 0x000000000000001e (FLAGS)              BIND_NOW\\n 0x000000006ffffffb (FLAGS_1)            Flags: NOW\\n 0x000000006ffffffe (VERNEED)            0x3d88\\n 0x000000006fffffff (VERNEEDNUM)         2\\n 0x000000006ffffff0 (VERSYM)             0x3adc\\n 0x000000006ffffff9 (RELACOUNT)          1925\\n 0x0000000000000000 (NULL)               0x0\\n\", \"ldd\": \"\\tlinux-vdso.so.1 (0x00007a2f1aab3000)\\n\\tlibgpg-error.so.0 => /lib/x86_64-linux-gnu/libgpg-error.so.0 (0x00007a2f1a8e0000)\\n\\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007a2f1a6ec000)\\n\\t/lib64/ld-linux-x86-64.so.2 (0x00007a2f1aab5000)\\n\"}, \"libgpg-error.so.0\": {\"requested_path\": \"/lib/x86_64-linux-gnu/libgpg-error.so.0\", \"resolved_path\": \"/usr/lib/x86_64-linux-gnu/libgpg-error.so.0.38.0\", \"symlink_target\": \"libgpg-error.so.0.38.0\", \"size\": 170056, \"sha256\": \"0f791efb82fb4a48f2704bd2bebc509e97d91aeec6102f7148a9dadca1cb7594\", \"soname\": \"libgpg-error.so.0\", \"needed\": [\"libc.so.6\"], \"readelf_dynamic\": \"\\nDynamic section at offset 0x28a60 contains 29 entries:\\n  Tag        Type                         Name/Value\\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\\n 0x000000000000000e (SONAME)             Library soname: [libgpg-error.so.0]\\n 0x000000000000000c (INIT)               0x5000\\n 0x000000000000000d (FINI)               0x1c240\\n 0x0000000000000019 (INIT_ARRAY)         0x286a8\\n 0x000000000000001b (INIT_ARRAYSZ)       16 (bytes)\\n 0x000000000000001a (FINI_ARRAY)         0x286b8\\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\\n 0x000000006ffffef5 (GNU_HASH)           0x260\\n 0x0000000000000005 (STRTAB)             0x2248\\n 0x0000000000000006 (SYMTAB)             0x7c0\\n 0x000000000000000a (STRSZ)              4005 (bytes)\\n 0x000000000000000b (SYMENT)             24 (bytes)\\n 0x0000000000000003 (PLTGOT)             0x28c70\\n 0x0000000000000002 (PLTRELSZ)           2400 (bytes)\\n 0x0000000000000014 (PLTREL)             RELA\\n 0x0000000000000017 (JMPREL)             0x3db8\\n 0x0000000000000007 (RELA)               0x3500\\n 0x0000000000000008 (RELASZ)             2232 (bytes)\\n 0x0000000000000009 (RELAENT)            24 (bytes)\\n 0x000000006ffffffc (VERDEF)             0x3428\\n 0x000000006ffffffd (VERDEFNUM)          2\\n 0x000000000000001e (FLAGS)              BIND_NOW\\n 0x000000006ffffffb (FLAGS_1)            Flags: NOW\\n 0x000000006ffffffe (VERNEED)            0x3460\\n 0x000000006fffffff (VERNEEDNUM)         1\\n 0x000000006ffffff0 (VERSYM)             0x31ee\\n 0x000000006ffffff9 (RELACOUNT)          83\\n 0x0000000000000000 (NULL)               0x0\\n\", \"ldd\": \"\\tlinux-vdso.so.1 (0x00007acceea2d000)\\n\\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007accee803000)\\n\\t/lib64/ld-linux-x86-64.so.2 (0x00007acceea2f000)\\n\"}}, \"qemu_executed\": false, \"packages\": {\"rc\": 0, \"stdout\": \"libgcrypt20\\t1.11.0-7+deb13u1\\nlibgpg-error0\\t1.51-4\\n\", \"stderr\": \"\"}}\n",
+    "stderr": ""
+  },
+  "provider": {
+    "libraries": {
+      "libgcrypt.so.20": {
+        "requested_path": "/lib/x86_64-linux-gnu/libgcrypt.so.20",
+        "resolved_path": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.5.0",
+        "symlink_target": "libgcrypt.so.20.5.0",
+        "size": 1689752,
+        "sha256": "c3d1cec07ff0d9f4c3abb67d5d828d4cfcda57c87837f0398efdafe3e01bd92c",
+        "soname": "libgcrypt.so.20",
+        "needed": [
+          "libgpg-error.so.0",
+          "libc.so.6"
+        ],
+        "readelf_dynamic": "\nDynamic section at offset 0x196898 contains 30 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libgpg-error.so.0]\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000000e (SONAME)             Library soname: [libgcrypt.so.20]\n 0x000000000000000c (INIT)               0x10000\n 0x000000000000000d (FINI)               0x13c1ec\n 0x0000000000000019 (INIT_ARRAY)         0x192130\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x192138\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x260\n 0x0000000000000005 (STRTAB)             0x2728\n 0x0000000000000006 (SYMTAB)             0xa00\n 0x000000000000000a (STRSZ)              5044 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x196ab8\n 0x0000000000000002 (PLTRELSZ)           2040 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0xf328\n 0x0000000000000007 (RELA)               0x3e38\n 0x0000000000000008 (RELASZ)             46320 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffc (VERDEF)             0x3d50\n 0x000000006ffffffd (VERDEFNUM)          2\n 0x000000000000001e (FLAGS)              BIND_NOW\n 0x000000006ffffffb (FLAGS_1)            Flags: NOW\n 0x000000006ffffffe (VERNEED)            0x3d88\n 0x000000006fffffff (VERNEEDNUM)         2\n 0x000000006ffffff0 (VERSYM)             0x3adc\n 0x000000006ffffff9 (RELACOUNT)          1925\n 0x0000000000000000 (NULL)               0x0\n",
+        "ldd": "\tlinux-vdso.so.1 (0x00007a2f1aab3000)\n\tlibgpg-error.so.0 => /lib/x86_64-linux-gnu/libgpg-error.so.0 (0x00007a2f1a8e0000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007a2f1a6ec000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007a2f1aab5000)\n"
+      },
+      "libgpg-error.so.0": {
+        "requested_path": "/lib/x86_64-linux-gnu/libgpg-error.so.0",
+        "resolved_path": "/usr/lib/x86_64-linux-gnu/libgpg-error.so.0.38.0",
+        "symlink_target": "libgpg-error.so.0.38.0",
+        "size": 170056,
+        "sha256": "0f791efb82fb4a48f2704bd2bebc509e97d91aeec6102f7148a9dadca1cb7594",
+        "soname": "libgpg-error.so.0",
+        "needed": [
+          "libc.so.6"
+        ],
+        "readelf_dynamic": "\nDynamic section at offset 0x28a60 contains 29 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000000e (SONAME)             Library soname: [libgpg-error.so.0]\n 0x000000000000000c (INIT)               0x5000\n 0x000000000000000d (FINI)               0x1c240\n 0x0000000000000019 (INIT_ARRAY)         0x286a8\n 0x000000000000001b (INIT_ARRAYSZ)       16 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x286b8\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x260\n 0x0000000000000005 (STRTAB)             0x2248\n 0x0000000000000006 (SYMTAB)             0x7c0\n 0x000000000000000a (STRSZ)              4005 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x28c70\n 0x0000000000000002 (PLTRELSZ)           2400 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x3db8\n 0x0000000000000007 (RELA)               0x3500\n 0x0000000000000008 (RELASZ)             2232 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffc (VERDEF)             0x3428\n 0x000000006ffffffd (VERDEFNUM)          2\n 0x000000000000001e (FLAGS)              BIND_NOW\n 0x000000006ffffffb (FLAGS_1)            Flags: NOW\n 0x000000006ffffffe (VERNEED)            0x3460\n 0x000000006fffffff (VERNEEDNUM)         1\n 0x000000006ffffff0 (VERSYM)             0x31ee\n 0x000000006ffffff9 (RELACOUNT)          83\n 0x0000000000000000 (NULL)               0x0\n",
+        "ldd": "\tlinux-vdso.so.1 (0x00007acceea2d000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007accee803000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007acceea2f000)\n"
+      }
+    },
+    "qemu_executed": false,
+    "packages": {
+      "rc": 0,
+      "stdout": "libgcrypt20\t1.11.0-7+deb13u1\nlibgpg-error0\t1.51-4\n",
+      "stderr": ""
+    }
+  },
+  "container_after_metadata": {
+    "Image": "sha256:d1f611966704c5fa8bc44447234dda7e652541f226e75b8621893536638ce40b",
+    "state": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 0,
+      "Error": "",
+      "StartedAt": "2026-11-30T05:46:23.90583481Z",
+      "FinishedAt": "2026-11-30T05:46:34.780179792Z"
+    },
+    "HostConfig": {
+      "Init": true,
+      "NetworkMode": "none",
+      "ReadonlyRootfs": true,
+      "Memory": 4294967296,
+      "MemorySwap": 6442450944,
+      "NanoCpus": 4000000000,
+      "PidsLimit": 768
+    }
+  },
+  "finished_epoch": 1796017598.3866215
+}

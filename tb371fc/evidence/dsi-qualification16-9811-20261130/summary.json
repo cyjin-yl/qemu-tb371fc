@@ -1,0 +1,213 @@
+{
+  "aggregate_sha256": "556f463c72f4aa587fe1f6f839f253e33c3ebf95371ee8b2de1bc7627d564abf",
+  "binary_and_migration_payloads_included": false,
+  "binary_sha256": "d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd",
+  "binary_size": 70595672,
+  "boundaries": {
+    "android_boot_attested": false,
+    "disk_snapshot_ab_experiment_executed": false,
+    "native_linux_userspace_attested": false,
+    "native_os_launched": false,
+    "physical_display_attested": false,
+    "physical_usb_dp_aux_attested": false,
+    "remote_glink_acceptance_attested": false,
+    "strict_80_module_verifier_executed": false
+  },
+  "build_receipt_sha256": "a96f799d31b313422559e9098c0b71d62ce1ad4832b1e22ee046fd1e1a0a86a7",
+  "build_source_hashes": 49,
+  "canonical_attempt": "qualification16b",
+  "cleanup_summary": "independent-cleanup.json",
+  "counts": {
+    "genuine_b10_comparisons": 1,
+    "genuine_b14_negative_controls": 1,
+    "host_core_asan_ubsan_checks": 26,
+    "host_qemu_checks": 27,
+    "ktz8866_checks": 20,
+    "legacy_pll_checks": 36,
+    "legacy_reset_checks": 3,
+    "legacy_reset_profiles": 2,
+    "legacy_reset_rounds_per_profile": 2,
+    "pll_completed_migrations": 3,
+    "pll_corrupted_stream_rejections": 4,
+    "pll_profile_rejections": 2,
+    "pll_stream_files_recorded": 8,
+    "ps5169_checks": 11,
+    "spss_glink_checks": 9
+  },
+  "driver_identical_to_16a": true,
+  "driver_sha256": "9e30cbe0ce53d1974dfe614134c4070d5d7e905787a7410ea62847c15e9da7db",
+  "duration_seconds": 494.9998993873596,
+  "environment_change": "Fresh fixed-image init-managed container at the same caps; explicit read-only two-library closure. No source, fixture, validator or quota increase.",
+  "expected_verdicts_passed": 8,
+  "finished_epoch": 1796018896.8433044,
+  "fixture_inputs": 32,
+  "fixture_manifest_identical_to_16a": true,
+  "freeze_receipt_sha256": "a8b40c17b44710d37483837b2f56598e60efbb31f90b557bf1e321edfad10aad",
+  "host_core_sanitizers": "address,undefined",
+  "inputs_unchanged_before_after": true,
+  "passed": true,
+  "previous_attempt": {
+    "file_count_including_manifest": 154,
+    "first_failure": "PLL reject-profile-on_to_off target could not create a thread before QMP greeting/migrate-incoming.",
+    "manifest_sha256": "f1111981e3a512a79713a1827544c7e1f8d1b5e23b7ab00c9176102c43fb7d3a",
+    "original_bytes_preserved": true,
+    "passed": false,
+    "path": "attempt16a"
+  },
+  "ps5169": {
+    "active_or_cross_profile_migration_claimed": false,
+    "check_count": 11,
+    "electrical_link_claimed": false,
+    "matching_profile_idle_migration_sha256": "fcd3275c7b2eabb66d114c9f97e38a0e085ed8eb6475f8a27a8671a6dd270229",
+    "physical_capture_used": false,
+    "synthetic_handoff": {
+      "path": "/work/c16b/r/ps/synthetic-handoff.bin",
+      "revision": 48879,
+      "sha256": "076161a2387e62d3e9379734d0230d0ab0f77a9b7378d986a93b72e060cf593c",
+      "source": "synthetic explicit input"
+    }
+  },
+  "resource_after": {
+    "cgroup": "0::/\n",
+    "epoch": 1796018898.8301296,
+    "values": {
+      "cpu.max": "400000 100000\n",
+      "memory.current": "13598720\n",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+      "memory.max": "4294967296\n",
+      "memory.peak": "2765516800\n",
+      "memory.swap.current": "0\n",
+      "memory.swap.max": "2147483648\n",
+      "pids.current": "2\n",
+      "pids.events": "max 0\n",
+      "pids.max": "768\n",
+      "pids.peak": "100\n"
+    }
+  },
+  "resource_before": {
+    "cgroup": "0::/\n",
+    "epoch": 1796018400.3544466,
+    "values": {
+      "cpu.max": "400000 100000\n",
+      "memory.current": "13406208\n",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+      "memory.max": "4294967296\n",
+      "memory.peak": "15945728\n",
+      "memory.swap.current": "0\n",
+      "memory.swap.max": "2147483648\n",
+      "pids.current": "2\n",
+      "pids.events": "max 0\n",
+      "pids.max": "768\n",
+      "pids.peak": "6\n"
+    }
+  },
+  "resource_event_delta": {
+    "memory.events": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "pids.events": {
+      "max": 0
+    }
+  },
+  "resource_limits": {
+    "cpus": 4,
+    "init": true,
+    "memory_bytes": 4294967296,
+    "memory_swap_total_bytes": 6442450944,
+    "network": "none",
+    "pids": 768,
+    "private_writable_parent": "/work/c16b",
+    "rootfs_readonly": true,
+    "source_mount_readonly": true
+  },
+  "sanitizer_environment": {
+    "ASAN_OPTIONS": {
+      "present": false,
+      "value": null
+    },
+    "LSAN_OPTIONS": {
+      "present": false,
+      "value": null
+    },
+    "UBSAN_OPTIONS": {
+      "present": false,
+      "value": null
+    }
+  },
+  "schema": "tb371fc-qualification16-combined-evidence-v1",
+  "source_commit": "dc52cafc008eeba1d3e1389970a3f7b6e8529d02",
+  "source_tree": "bc64f4d0e363bed62c74bc55d0261dfb2a9758a1",
+  "started_epoch": 1796018401.843405,
+  "suite_invocations": [
+    {
+      "expected_verdict_passed": true,
+      "name": "legacy-reset",
+      "raw_result": "runtime/legacy-reset/result.json",
+      "raw_result_passed": true,
+      "raw_result_sha256": "03816d012189b601f78e82d4a56b7551acf676d73cb0eee5125844f35d96d722",
+      "script_exit_code": 0
+    },
+    {
+      "expected_verdict_passed": true,
+      "name": "legacy-reset-b14",
+      "raw_result": "runtime/legacy-reset-b14/result.json",
+      "raw_result_passed": false,
+      "raw_result_sha256": "b30c830199c3c6c59e149fb4594d0c2cd6795c9faf10d4a54569cea5d40d5823",
+      "script_exit_code": 1
+    },
+    {
+      "expected_verdict_passed": true,
+      "name": "host",
+      "raw_result": "runtime/host/result.json",
+      "raw_result_passed": true,
+      "raw_result_sha256": "6c384728ec084bc999da4197f5ae9a048ad7bc804b021c4589e660a799721bf4",
+      "script_exit_code": 0
+    },
+    {
+      "expected_verdict_passed": true,
+      "name": "reset",
+      "raw_result": "runtime/reset/result.json",
+      "raw_result_passed": true,
+      "raw_result_sha256": "f9d570c74389258cf9e22421837f73a180dc900ecc4edbbf631ddbd4dd944d79",
+      "script_exit_code": 0
+    },
+    {
+      "expected_verdict_passed": true,
+      "name": "pll",
+      "raw_result": "runtime/pll/result.json",
+      "raw_result_passed": true,
+      "raw_result_sha256": "1eb3d5adb4dde9b4aca006be795f89edf50a64b058a69ccc93d1d0af1bb06de2",
+      "script_exit_code": 0
+    },
+    {
+      "expected_verdict_passed": true,
+      "name": "glink",
+      "raw_result": "runtime/glink/result.json",
+      "raw_result_passed": true,
+      "raw_result_sha256": "6a332e75648a9f3104f8fd83018dc93edf86edcf8249d50f14b7da3cdc2f6e69",
+      "script_exit_code": 0
+    },
+    {
+      "expected_verdict_passed": true,
+      "name": "ktz",
+      "raw_result": "runtime/ktz/result.json",
+      "raw_result_passed": true,
+      "raw_result_sha256": "cffc076410422f85671dee8110b227da9c917ad01e7c9531fe58e73156eb9466",
+      "script_exit_code": 0
+    },
+    {
+      "expected_verdict_passed": true,
+      "name": "ps",
+      "raw_result": "runtime/ps/result.json",
+      "raw_result_passed": true,
+      "raw_result_sha256": "9f691118cec00b0c35509c069a51a1ed754502fc5b10b80b0f3a34a8975ce305",
+      "script_exit_code": 0
+    }
+  ]
+}

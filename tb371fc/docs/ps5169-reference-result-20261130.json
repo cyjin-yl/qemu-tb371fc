@@ -1,0 +1,150 @@
+{
+  "schema": "tb371fc-ps5169-reference-evidence-v1",
+  "source_base_commit": "dccd7bd7c15b47a3b74cd5c735ceca061bb37a8a",
+  "source_blobs": {
+    "hw/arm/lenovo-tb371fc.c": "71ad945c42d94bed479884fc89e22494deee3fbb",
+    "hw/misc/qcom-sm8250-geni-i2c.c": "378d027a31445efdbfe68a2150ef426ce3deb932",
+    "hw/i2c/ps5169-reference.c": "af978c6f991a4ad6a5fd84a02153246b0505b82e",
+    "hw/i2c/Kconfig": "b413065275b9d671ec94cb161de1f2999a21313b",
+    "hw/i2c/meson.build": "f9e151218034666a3c5384d28f6d7ebd2b00c640",
+    "hw/arm/Kconfig": "4f2a922152a4d015a32d05a34311472fdf507378",
+    "tb371fc/tests/test_ps5169_reference.py": "b1d8ef07f187ad92b0fb0a59b56489c1d9d34f99"
+  },
+  "source_sha256": {
+    "hw/arm/lenovo-tb371fc.c": "bd1c0bdde2a5f26bf837cea720728141c9c8302ba08ced6fd718f52ecd3378d2",
+    "hw/misc/qcom-sm8250-geni-i2c.c": "dc2bd6e82149d0d93e859070bea0df78295c4f02562462aaea26d941f10fb393",
+    "hw/i2c/ps5169-reference.c": "473fc0f44c2f76b309a062a508ce399604609972179761600d78c8a56746acf1",
+    "hw/i2c/Kconfig": "4e862c57788fa32f23ae37580450831074ca9b08a3bd33a9438032e3aba72e69",
+    "hw/i2c/meson.build": "b0d169ef8acf4300740b4864f5ae76fe7a9491749ea5e9cc21debe3912a0453d",
+    "hw/arm/Kconfig": "48b709c56a7b01fe444996fe51efa639adb98b902b914c15562a73046a5429a6",
+    "tb371fc/tests/test_ps5169_reference.py": "e95851e2785b990fb801bb18154adfecfee4835d161b5f317237bf5ad4347592"
+  },
+  "incremental_build": {
+    "passed": true,
+    "completed": true,
+    "sources": {
+      "hw/misc/qcom-sm8250-geni-i2c.c": "dc2bd6e82149d0d93e859070bea0df78295c4f02562462aaea26d941f10fb393"
+    },
+    "objects": {
+      "hw/misc/qcom-sm8250-geni-i2c.c": {
+        "path": "/work/continue-aadb-ps5169/build002/hw_misc_qcom-sm8250-geni-i2c.c.o",
+        "sha256": "19e2c5a7f0c0b2a5c8529bb5d09d37c4aa59a7be46287b5b8cd0fcc7da6fded2"
+      }
+    },
+    "baseline_build": "/work/continue-91bf/build",
+    "baseline_binary_sha256": "ddd50c108721ab7d3879cefc83a488cfc8f184f2dedcaaa470d217b511526b61",
+    "baseline_source_commit": "739b2ec474a4300897dee7ac8018a0702a23036b",
+    "inherited_objects": {
+      "hw/arm/lenovo-tb371fc.c": {
+        "path": "/work/continue-aadb-ps5169/build001/hw_arm_lenovo-tb371fc.c.o",
+        "sha256": "8f980debf76cb064594c474221e431a8eca722de315343cf4787eac64a98cb61"
+      },
+      "hw/misc/qcom-sm8250-geni-i2c.c": {
+        "path": "/work/continue-aadb-ps5169/build001/hw_misc_qcom-sm8250-geni-i2c.c.o",
+        "sha256": "b8bc3412aa54ab716d639f099def4ebad1e31c20a5c373aaa8c378a39041e088"
+      },
+      "hw/i2c/ps5169-reference.c": {
+        "path": "/work/continue-aadb-ps5169/build001/hw_i2c_ps5169-reference.c.o",
+        "sha256": "7f7461707b7f6aaadee7b8b9ff83d4b17af083b394296b030f81a3c5084f5c38"
+      }
+    },
+    "source_objects_unchanged": true,
+    "binary": "/work/continue-aadb-ps5169/build002/qemu-system-aarch64",
+    "binary_sha256": "b51a07a0bdc4f34574637e44baa7501129240b9da6135a266b36bbece3f56b2c",
+    "binary_bytes": 70580312,
+    "link_input_count": 604
+  },
+  "qtest": {
+    "check_count": 11,
+    "checks": [
+      {
+        "name": "unpowered-without-fixture-address-nack",
+        "passed": true
+      },
+      {
+        "name": "unpowered-with-fixture-address-nack",
+        "passed": true
+      },
+      {
+        "name": "default-machine-preserves-empty-bus",
+        "passed": true
+      },
+      {
+        "name": "actual-repeated-start-and-combined-id-revision-reads",
+        "passed": true
+      },
+      {
+        "name": "route-aux-hpd-writes-preserve-eq-gain-lfps-fixture",
+        "passed": true
+      },
+      {
+        "name": "unknown-address-register-and-readonly-write-nack",
+        "passed": true
+      },
+      {
+        "name": "overlong-write-nacks-after-only-the-accepted-register-byte",
+        "passed": true
+      },
+      {
+        "name": "unsupported-read-span-aborts-without-fabricated-byte-or-done",
+        "passed": true
+      },
+      {
+        "name": "explicit-power-loss-rejects-address-and-rehandoff-restores-input",
+        "passed": true
+      },
+      {
+        "name": "real-se-dma-uses-wrapper1-sid43-and-exact-guest-byte-counts",
+        "passed": true
+      },
+      {
+        "name": "matching-fixture-migration-preserves-registers-and-continues-i2c",
+        "passed": true
+      }
+    ],
+    "clock_ns": 3352500,
+    "elapsed_seconds": 7.219729,
+    "electrical_link_claimed": false,
+    "fixture": {
+      "path": "/work/continue-aadb-ps5169/qtest003/synthetic-handoff.bin",
+      "revision": 48879,
+      "sha256": "076161a2387e62d3e9379734d0230d0ab0f77a9b7378d986a93b72e060cf593c",
+      "source": "synthetic explicit input"
+    },
+    "guest_cpu_executed": false,
+    "migration_sha256": "0238abe36d334d5fa3cf8655ad14cf8a7ff11363235b6148b324871c7491ca82",
+    "passed": true,
+    "physical_capture_used": false,
+    "qemu_sha256": "b51a07a0bdc4f34574637e44baa7501129240b9da6135a266b36bbece3f56b2c",
+    "schema": "tb371fc-ps5169-reference-v1",
+    "started_utc": "2026-11-30T03:26:12.900473+00:00",
+    "receipt_sha256": "4ad9483908ba88c5633967241a339419c97119fd94f0e0917d832e3b320ef1c0",
+    "all_children_reaped": true,
+    "forced_cleanup": false
+  },
+  "native": {
+    "kernel_release": "6.12.114-tb371fc-research7-rpmh-clock",
+    "image_sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859",
+    "module_sha256": "e5eccc1700e622249e322dd907aeb05f69dc4df9c2f412f47d4ee4ed72710776",
+    "initramfs_sha256": "40e132493e4af4959f51623cefe985fb78fe01eda8657e825a4d7f21d49fbc21",
+    "runtime_dtb_sha256": "9247c393f60ecd25eb44877c79d67e6ddcda3d3046d92b341f875c3f06441faa",
+    "serial_sha256": "9b455dea2ebf50a6a8b7e338312d945d4d15d0cbf10c351983e2202b85baf3a5",
+    "driver_bound_observed": true,
+    "device": "9-0028",
+    "driver_basename": "ps5169",
+    "supplier_and_driver_finit_module_results": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "module_sig_enforce_argument_observed": true,
+    "diagnostic_clk_ignore_unused": true,
+    "diagnostic_completed": false,
+    "diagnostic_passed": false,
+    "timeout_exit_code": 124,
+    "physical_device_used": false
+  }
+}

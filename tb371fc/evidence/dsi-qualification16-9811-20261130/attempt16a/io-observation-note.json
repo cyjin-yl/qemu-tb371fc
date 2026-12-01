@@ -1,0 +1,61 @@
+{
+  "schema": "qualification16a-io-observation-v1",
+  "non_2_7_samples": [
+    {
+      "suite": "pll",
+      "record": {
+        "argv": [
+          "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build16",
+          "-machine",
+          "tb371fc,gcc-boot-configured=off,ufs-enabled=off,rpmh-profile=off,rpmh-boot-configured=off",
+          "-accel",
+          "qtest",
+          "-m",
+          "128M",
+          "-smp",
+          "8",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-serial",
+          "null",
+          "-S",
+          "-d",
+          "unimp,guest_errors,invalid_mem",
+          "-qmp",
+          "unix:/tmp/dsipll-2orspcce/m,server=on,wait=off",
+          "-global",
+          "qcom-mdss-gdsc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dispcc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dsi-pll.enabled-reference=off",
+          "-qtest",
+          "unix:/tmp/dsipll-2orspcce/t,server=on,wait=off",
+          "-qtest-log",
+          "/dev/null",
+          "-incoming",
+          "defer"
+        ],
+        "first_observed_epoch": 1796016595.6456535,
+        "ionice": {
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": "none: prio 0"
+        },
+        "is_qemu": true,
+        "last_observed_epoch": 1796016595.6585438,
+        "nice": 10,
+        "pgid": 380885,
+        "pid": 381354,
+        "ppid": 380885,
+        "start_ticks": 46822022,
+        "state": "R"
+      }
+    }
+  ],
+  "sampled_state_must_not_be_assumed_atomic_with_ioprio_query": true,
+  "all_qemu_io_2_7_claimed": false,
+  "interpretation": "The sole differing sample is the target that aborted before the QMP greeting with qemu_thread_create EAGAIN; it is retained exactly and not relabeled as IO 2:7."
+}

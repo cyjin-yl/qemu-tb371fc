@@ -218,3 +218,27 @@ command line selects the legacy host/PLL profiles. Its packet/DMA counters
 remain zero and the PHYs are not ready, so userspace acceptance does not
 establish strict-profile PHY lock or a displayed frame. Changing the media
 also prevents attributing the improvement solely to the reset-policy fix.
+
+## B16 fixed-PS integration qualification
+
+The [completed B16 component qualification](../evidence/dsi-qualification16-9811-20261130/README.md)
+binds source `dc52cafc008eeba1d3e1389970a3f7b6e8529d02`, tree
+`bc64f4d0e363bed62c74bc55d0261dfb2a9758a1`, to frozen executable SHA-256
+`d402c2564fa75eccf8f9273b0f1389ee9289cba7a0c0ab0cb1028d5e9aa1b1fd`.
+It combines the accepted DSI/KTZ implementation with fixed PS merge
+`efbd6e1a5b1064568b001e89df6e36ee6529bc4b`; no DIO candidate is included.
+
+Clean-container attempt 16b passed all eight expected invocation verdicts:
+the original seven B15 suites plus PS5169's original eleven-check fixture.
+The host retained all 26 ASan/UBSan core checks, 27 QEMU checks and the genuine
+B10 comparison. The genuine B14 negative-control result remains raw
+`passed=false`; its exact RESET assertion is the required negative outcome.
+The [earlier failed 16a attempt](../evidence/dsi-qualification16-9811-20261130/attempt16a/README.md)
+is preserved without changing its result. The cleaner runtime addresses an
+observed thread-resource failure without changing the binary, fixtures or
+resource quotas; it is not a new model fix.
+
+This is component qualification. PS5169 covers explicit digital handoff
+registers and GENI byte transport, not a physical USB/DP/AUX link. Native OS
+acceptance, strict module verification, native PHY lock and displayed frames
+remain separately identified observations.
