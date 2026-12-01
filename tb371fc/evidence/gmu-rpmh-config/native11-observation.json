@@ -1,0 +1,380 @@
+{
+  "binary_sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2",
+  "fatal_serial_matches": [],
+  "fault_grace": {
+    "activated": false,
+    "configured_max_seconds": 8
+  },
+  "final_qom": {
+    "/machine/dp-host": {
+      "accepted-reads": 0,
+      "accepted-writes": 0,
+      "aux-control": 0,
+      "aux-go-attempts": 0,
+      "aux-hz": 0,
+      "aux-limits": 0,
+      "aux-resets": 0,
+      "aux-transport-bound": false,
+      "enabled-reference": true,
+      "hpd-control": 0,
+      "hpd-mask": 0,
+      "hpd-pending": 0,
+      "hpd-reftimer": 0,
+      "hpd-source-bound": false,
+      "hpd-state": 0,
+      "iface-hz": 19200000,
+      "irq-level": false,
+      "irq1-enable": 0,
+      "irq1-pending": 0,
+      "irq2-enable": 0,
+      "irq2-pending": 0,
+      "last-error": "",
+      "power-known": true,
+      "power-on": true,
+      "reference-identity": 1146112049,
+      "rejected-accesses": 0,
+      "software-resets": 0,
+      "sw-reset": 0,
+      "timeout-count": 0
+    },
+    "/machine/dsi-host0": {
+      "busy": false,
+      "cancellations": 0,
+      "dma-faults": 0,
+      "enabled-reference": true,
+      "failures": 0,
+      "last-error": "",
+      "packets": 0,
+      "payload-bytes": 0,
+      "phy-ready": false,
+      "successful-dma-bytes": 0,
+      "transactions": 0,
+      "transport-bound": false
+    },
+    "/machine/dsi-host1": {
+      "busy": false,
+      "cancellations": 0,
+      "dma-faults": 0,
+      "enabled-reference": true,
+      "failures": 0,
+      "last-error": "",
+      "packets": 0,
+      "payload-bytes": 0,
+      "phy-ready": false,
+      "successful-dma-bytes": 0,
+      "transactions": 0,
+      "transport-bound": false
+    },
+    "/machine/dsi-pll": {
+      "bank0-active-vco-hz": 0,
+      "bank0-config-complete": false,
+      "bank0-configured-vco-hz": 0,
+      "bank0-digital-ready": false,
+      "bank0-pll-locked": false,
+      "bank0-recipe-valid": false,
+      "bank1-active-vco-hz": 0,
+      "bank1-config-complete": false,
+      "bank1-configured-vco-hz": 0,
+      "bank1-digital-ready": false,
+      "bank1-pll-locked": false,
+      "bank1-recipe-valid": false,
+      "enabled-reference": true,
+      "last-xo-period": 223696213333,
+      "power-known": true,
+      "power-on": true
+    },
+    "/machine/gmu-rpmh-config": {
+      "accepted-writes": 0,
+      "ack-source-bound": false,
+      "enabled-reference": true,
+      "latched-config-words-hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "reference-identity": 1196573489,
+      "rejected-reads": 0,
+      "rejected-writes": 0,
+      "sequencer-execution-modeled": false,
+      "valid-write-mask": 0
+    },
+    "/machine/ktz8866-se11": {
+      "analog-output-modeled": false,
+      "backlight-enable-bit": false,
+      "brightness-lsb": 7,
+      "brightness-msb": 255,
+      "enable-register": 63,
+      "hwen-high": true,
+      "i2c-ready": true,
+      "latched-brightness-code": 2047,
+      "ready-at-ns": 123473084812,
+      "register-writes": 0,
+      "rx-bytes": 0,
+      "sink-enable-mask": 63,
+      "software-resets": 0,
+      "tx-bytes": 0,
+      "vin-present": true
+    },
+    "/machine/ktz8866-se5": {
+      "analog-output-modeled": false,
+      "backlight-enable-bit": false,
+      "brightness-lsb": 7,
+      "brightness-msb": 255,
+      "enable-register": 63,
+      "hwen-high": true,
+      "i2c-ready": true,
+      "latched-brightness-code": 2047,
+      "ready-at-ns": 123473084692,
+      "register-writes": 0,
+      "rx-bytes": 0,
+      "sink-enable-mask": 63,
+      "software-resets": 0,
+      "tx-bytes": 0,
+      "vin-present": true
+    },
+    "/machine/qfprom-gpu": {
+      "accepted-word-reads": 0,
+      "bound-speed-bin-word": "0x40000000",
+      "mainline-word-mode": true,
+      "rejected-word-reads": 0,
+      "rejected-word-writes": 0
+    }
+  },
+  "guest_observation_wall_seconds": 240.30833182297647,
+  "initial_gmu": {
+    "accepted-writes": 0,
+    "ack-source-bound": false,
+    "enabled-reference": true,
+    "latched-config-words-hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "reference-identity": 1196573489,
+    "rejected-reads": 0,
+    "rejected-writes": 0,
+    "sequencer-execution-modeled": false,
+    "valid-write-mask": 0
+  },
+  "input_post_stat": {
+    "dtb": {
+      "metadata_unchanged": true,
+      "stat": {
+        "bytes": 126965,
+        "ctime_ns": 1795930675277548563,
+        "device": 53,
+        "inode": 4440803,
+        "mtime_ns": 1795930675277548563
+      }
+    },
+    "initrd": {
+      "metadata_unchanged": true,
+      "stat": {
+        "bytes": 32535916,
+        "ctime_ns": 1796008303691637776,
+        "device": 53,
+        "inode": 4750277,
+        "mtime_ns": 1796008303691637776
+      }
+    },
+    "kernel": {
+      "metadata_unchanged": true,
+      "stat": {
+        "bytes": 41236488,
+        "ctime_ns": 1796007103784815349,
+        "device": 53,
+        "inode": 4744703,
+        "mtime_ns": 1796007103784815349
+      }
+    },
+    "rootfs": {
+      "metadata_unchanged": true,
+      "stat": {
+        "bytes": 4294967296,
+        "ctime_ns": 1796008322540690102,
+        "device": 53,
+        "inode": 4752210,
+        "mtime_ns": 1796008322540690102
+      }
+    }
+  },
+  "inputs": {
+    "dtb": {
+      "bytes": 126965,
+      "host_path": "/tank/hot/tb371fc-build-20261123/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+      "original_path": "/work/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+      "runtime_path": "/inputs/board.dtb",
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+    },
+    "initrd": {
+      "bytes": 32535916,
+      "host_path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/initramfs-native-display.img",
+      "original_path": "/work/native-display-media-91bf-02/initramfs-native-display.img",
+      "runtime_path": "/inputs/initrd.img",
+      "sha256": "ab1aa6e7747531cd4fdb12c37eb18b64d91fdeb7c72f48440ccb2f364d9e42ff"
+    },
+    "kernel": {
+      "bytes": 41236488,
+      "host_path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+      "original_path": "/work/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+      "runtime_path": "/inputs/Image",
+      "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859"
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "host_path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/fedora45-native-display.ext4",
+      "original_path": "/work/native-display-media-91bf-02/fedora45-native-display.ext4",
+      "runtime_path": "/inputs/rootfs.ext4",
+      "sha256": "367d2feee318e908dd45d7a6465fd66e12c4a905618ff4eee0194b38b3c83b11"
+    }
+  },
+  "inputs_metadata_unchanged": true,
+  "lifecycle": {
+    "actually_waited_and_reaped": true,
+    "cont_acknowledged": 1,
+    "cont_requested": 1,
+    "exit_code": 0,
+    "forced_cleanup": false,
+    "observation_completed": true,
+    "quit_acknowledged": true,
+    "started_utc": "2026-11-30T09:56:04.807154+00:00",
+    "stop_reason": "observation-deadline"
+  },
+  "native09_media_inputs_identical": true,
+  "observer_wall_seconds": 245.04848977801157,
+  "preflight_input_metadata": {
+    "dtb": {
+      "bytes": 126965,
+      "ctime_ns": 1795930675277548563,
+      "device": 53,
+      "inode": 4440803,
+      "mtime_ns": 1795930675277548563
+    },
+    "initrd": {
+      "bytes": 32535916,
+      "ctime_ns": 1796008303691637776,
+      "device": 53,
+      "inode": 4750277,
+      "mtime_ns": 1796008303691637776
+    },
+    "kernel": {
+      "bytes": 41236488,
+      "ctime_ns": 1796007103784815349,
+      "device": 53,
+      "inode": 4744703,
+      "mtime_ns": 1796007103784815349
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "ctime_ns": 1796008322540690102,
+      "device": 53,
+      "inode": 4752210,
+      "mtime_ns": 1796008322540690102
+    }
+  },
+  "projection_only": true,
+  "qmp_command_counts": {
+    "cont": 1,
+    "human-monitor-command": 10,
+    "qmp_capabilities": 1,
+    "qom-get": 374,
+    "query-cpus-fast": 1,
+    "query-status": 1,
+    "quit": 1,
+    "stop": 1
+  },
+  "readonly_hmp_commands": [
+    "info registers",
+    "xp /2wx 0x0f536000"
+  ],
+  "schema": "tb371fc-gmu-rpmh-native11-observation-v1",
+  "scope": {
+    "configuration_path_exercised": false,
+    "fresh_full_media_hashes_recomputed": false,
+    "gpu_display_success_demonstrated": false,
+    "host_irq_injection": false,
+    "host_mmio_writes": false,
+    "interpretation": "Serial login was reached, but primary KTZ -ENXIO and panel deferral left the configuration path unexercised. Terminal HWEN/I2C readiness does not prove admission at the earlier transfer.",
+    "native09_fault_crossing_demonstrated": false,
+    "new_guest_probes": false,
+    "qom_set": false
+  },
+  "selected_serial_lines": [
+    {
+      "line": 4051,
+      "text": "[  113.789642] tb371fc-ktz8866 5-0011: error -ENXIO: failed to initialize synchronized backlight"
+    },
+    {
+      "line": 4053,
+      "text": "[  114.084566] probe of 5-0011 returned 6 after 1426451 usecs"
+    },
+    {
+      "line": 4054,
+      "text": "[  114.170290] tb371fc-ktz8866 11-0011: registered secondary TB371FC backlight half"
+    },
+    {
+      "line": 4057,
+      "text": "[  114.461083] probe of 11-0011 returned 0 after 303764 usecs"
+    },
+    {
+      "line": 4065,
+      "text": "[  115.257356] probe of ae94000.dsi.0 returned 517 after 381627 usecs"
+    },
+    {
+      "line": 4156,
+      "text": "[\u001b[0;32m  OK  \u001b[0m] Reached target \u001b[0;1;39mmulti-user.target\u001b[0m - Multi-User System."
+    },
+    {
+      "line": 4158,
+      "text": "[\u001b[0;32m  OK  \u001b[0m] Reached target \u001b[0;1;39mgraphical.target\u001b[0m - Graphical Interface."
+    },
+    {
+      "line": 4170,
+      "text": "tb371fc-research7-vm login: [  141.618959] audit: type=1131 audit(1792195327.223:62): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager-dispatcher comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'"
+    }
+  ],
+  "snapshot_errors": {
+    "final": [],
+    "initial": []
+  },
+  "source_commit": "f7c481a7f1a1a0896e56f7b3bd03866422b8ad5a",
+  "source_files": {
+    "binding-result.json": {
+      "bytes": 8974,
+      "path": "/work/continue-91bf/native11/binding-result.json",
+      "sha256": "df3613e25a7823e222001d83d41233d4ca3daef25cf5841ff658a5d04c328fce"
+    },
+    "input-preflight.json": {
+      "bytes": 11452,
+      "path": "/work/continue-91bf/native11/input-preflight.json",
+      "sha256": "50afac19d8b9da0fdccf07979abbe7ac089902ed6f2386098a5143c0313ee9e4"
+    },
+    "plan.json": {
+      "bytes": 30148,
+      "path": "/work/continue-91bf/native11/plan.json",
+      "sha256": "a6d1c0249507eebb4a7b35cca790a0ffb1c9793fc1d1b763ac5a17501f3a7966"
+    },
+    "result.json": {
+      "bytes": 75564,
+      "path": "/work/continue-91bf/native11/result.json",
+      "sha256": "f61cdc76038334bd739706de125f5b927d041c0159ca6afa749be6019fcdb5e6"
+    },
+    "runtime/mmio.log": {
+      "bytes": 365,
+      "path": "/work/continue-91bf/native11/runtime/mmio.log",
+      "sha256": "ec3be3cd8eecc33f984d5a174d245b8337cc05080b20e74231554ffa2505f40e"
+    },
+    "runtime/qemu.stderr": {
+      "bytes": 0,
+      "path": "/work/continue-91bf/native11/runtime/qemu.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runtime/qmp.jsonl": {
+      "bytes": 106311,
+      "path": "/work/continue-91bf/native11/runtime/qmp.jsonl",
+      "sha256": "3de31badf858037c9297885811c987d9ec6fffe9c7eadae2bf31c2a90cfa8da7"
+    },
+    "runtime/serial.log": {
+      "bytes": 292345,
+      "path": "/work/continue-91bf/native11/runtime/serial.log",
+      "sha256": "a7a38538f94fe2d57006183a6d79a75af6cb7f5a80d2376bea2110140ebfd6d3"
+    },
+    "sealed-plan.json": {
+      "bytes": 49676,
+      "path": "/work/continue-91bf/native11/sealed-plan.json",
+      "sha256": "9151e7c794926d523b239fee05b16a5f12ed750b9711aabd8ad143037912f2eb"
+    }
+  }
+}

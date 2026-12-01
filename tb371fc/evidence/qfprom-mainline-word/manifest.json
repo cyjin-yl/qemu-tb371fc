@@ -1,0 +1,40 @@
+{
+  "schema": "tb371fc-qfprom-mainline-word-evidence-manifest-v1",
+  "compiled_source": "7347635032bdffeea0dbb203276657e116440005",
+  "compiled_tree": "94a85da434d075588636e4137a3b859f86dc0673",
+  "fixture_commit": "f840c7da356ce36b6bd2e994e86651fb0122ebbc",
+  "binary_sha256": "f2625fdfbca1b3262c800191420610fdfd79712779c46f48d9e1308f60dfa903",
+  "files": [
+    {
+      "path": "build.json",
+      "bytes": 1475,
+      "sha256": "1ac487d99e500ae8cea93169aee9e8ed2bfb14a233e1ba4d5432e099d4c8a763"
+    },
+    {
+      "path": "word-component.json",
+      "bytes": 7716,
+      "sha256": "c8fd0bd43b216e7fec7ac552e76835b846e2e50ca8d5dd140ed2ca604aaa8d24"
+    },
+    {
+      "path": "legacy-regression.json",
+      "bytes": 3952,
+      "sha256": "60a02eeb947c13d11189a448034be18abbf40ad3bd643ffafc5a5c259699f59b"
+    },
+    {
+      "path": "native06-offline-diagnosis.json",
+      "bytes": 4801,
+      "sha256": "6d134700f01167ffd181bad1499fd78d4dfbba3cb57023bda31f4596dd06d55a"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4818,
+      "sha256": "a153878bb7bfe6ee11bdda960147bf93838d5f342362de4fb6cf4ada573312b0"
+    }
+  ],
+  "fixture_sha256": "a32386b518a6813638d7c2064209b20bb01817d30eb8d1a5825a49b66d823ce2",
+  "policy_sha256": "7aede0d7ee51979955c975313d8ab6c677b9a81cd727b4e0a006ecd06cd97367",
+  "native_word_runtime_included": false,
+  "raw_migration_streams_or_qcow2_included": false,
+  "full_cpu_or_qom_dumps_included": false,
+  "physical_fuse_capture_claimed": false
+}

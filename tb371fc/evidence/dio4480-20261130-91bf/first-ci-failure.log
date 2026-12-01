@@ -1,0 +1,8 @@
+2026-11-30T04:03:02.8147330Z [36;1mpython3 -B tb371fc/tests/test_dio4480_reference.py \[0m
+2026-11-30T04:03:02.8147639Z [36;1m  --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \[0m
+2026-11-30T04:03:02.8147941Z [36;1m  --out "$RUNNER_TEMP/tb371fc-results/dio4480" \[0m
+2026-11-30T04:03:02.8148246Z [36;1m  2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dio4480.log"[0m
+2026-11-30T04:03:02.8173218Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-30T04:03:02.8173480Z ##[endgroup]
+2026-11-30T04:03:03.3996401Z {"passed": false, "check_count": 3, "elapsed_seconds": 0.519955, "failure": "Traceback (most recent call last):\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_dio4480_reference.py\", line 592, in main\n    run(args, out, report)\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_dio4480_reference.py\", line 290, in run\n    assert read(r, 5, 2, failure=FAILURE | GP0, accepted=1) == b'\\x60'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_dio4480_reference.py\", line 170, in read\n    data = drain(r, count, complete=not failure)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/qemu-tb371fc/qemu-tb371fc/tb371fc/tests/test_dio4480_reference.py\", line 138, in drain\n    assert status & 0xffffff == (count + 3) // 4, hex(status)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 0x0\n"}
+2026-11-30T04:03:03.4089648Z ##[error]Process completed with exit code 1.

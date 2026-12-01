@@ -1,0 +1,43 @@
+{
+  "schema": "tb371fc-qfprom-word-build-projection-v1",
+  "raw_receipts": [
+    {
+      "file": "build-qfprom-word-result.json",
+      "bytes": 6144,
+      "sha256": "e4bb9422a1d6a86b7889792e8bfb548b87ae2b83788b6b702f214e741c684d2d"
+    },
+    {
+      "file": "native-qfprom-word-binary-archive.json",
+      "bytes": 852,
+      "sha256": "757ba44617878cbda16385476e5d5406df5e152097b1dce54d68fed08200be47"
+    }
+  ],
+  "source_commit": "7347635032bdffeea0dbb203276657e116440005",
+  "source_parent": "808d67eddd293b3375e1fbce8d66dbc7fcc8c324",
+  "source_tree": "94a85da434d075588636e4137a3b859f86dc0673",
+  "production_paths": [
+    "hw/arm/lenovo-tb371fc.c",
+    "hw/misc/qcom-sm8250-qfprom-gpu.c",
+    "include/hw/misc/qcom-sm8250-qfprom-gpu.h"
+  ],
+  "build_target": "qemu-system-aarch64",
+  "build_parallel_jobs": 2,
+  "build_started_utc": "2026-11-30T06:39:40.262987+00:00",
+  "build_finished_utc": "2026-11-30T06:43:10.291568+00:00",
+  "build_exit_code": 0,
+  "build_child_reaped": true,
+  "forced_cleanup": false,
+  "source_unchanged": true,
+  "binary": {
+    "bytes": 70644344,
+    "sha256": "f2625fdfbca1b3262c800191420610fdfd79712779c46f48d9e1308f60dfa903"
+  },
+  "archive_mode": "0555",
+  "independent_archive_inode": true,
+  "previous_archive_stat_unchanged": true,
+  "build_log": {
+    "bytes": 275,
+    "sha256": "5579e4e0077e5a64cb310f42a3ff069369b0c972b81fbf7b941af3c5cea4ad59"
+  },
+  "claim_scope": "Actual complete target build; no guest result inferred."
+}

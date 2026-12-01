@@ -1,0 +1,418 @@
+{
+  "build_argv": [
+    "nice",
+    "-n",
+    "10",
+    "ionice",
+    "-c",
+    "2",
+    "-n",
+    "7",
+    "ninja",
+    "-j2",
+    "qemu-system-aarch64"
+  ],
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/work/continue-91bf/gmu-rpmh-build-source",
+        "rev-parse",
+        "HEAD"
+      ],
+      "child_reaped": true,
+      "cwd": "/work/continue-91bf",
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T08:50:51.317303+00:00",
+      "forced_cleanup": false,
+      "label": "before-head",
+      "log": {
+        "bytes": 41,
+        "path": "/work/continue-91bf/gmu-rpmh-build02/01-before-head.log",
+        "sha256": "0cd50539ab0ee01d8d78fec340128f73d47ebe0a5b198385a16c0f333e9da5ce",
+        "stat": {
+          "ctime_ns": 1796028651015857312,
+          "dev": 60,
+          "ino": 21930379,
+          "mode": 420,
+          "mtime_ns": 1796028651015857312,
+          "size": 41
+        }
+      },
+      "log_path": "/work/continue-91bf/gmu-rpmh-build02/01-before-head.log",
+      "pid": 386954,
+      "seconds": 1.627564,
+      "started_utc": "2026-11-30T08:50:49.689729+00:00"
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/work/continue-91bf/gmu-rpmh-build-source",
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "child_reaped": true,
+      "cwd": "/work/continue-91bf",
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T08:50:55.336789+00:00",
+      "forced_cleanup": false,
+      "label": "before-tree",
+      "log": {
+        "bytes": 41,
+        "path": "/work/continue-91bf/gmu-rpmh-build02/02-before-tree.log",
+        "sha256": "01f9f5d3c25dca78dbf6880fec1ec2a8285251b2acb19830c0ec884d5b469c8a",
+        "stat": {
+          "ctime_ns": 1796028654910047409,
+          "dev": 60,
+          "ino": 21922405,
+          "mode": 420,
+          "mtime_ns": 1796028654910047409,
+          "size": 41
+        }
+      },
+      "log_path": "/work/continue-91bf/gmu-rpmh-build02/02-before-tree.log",
+      "pid": 386955,
+      "seconds": 4.004497,
+      "started_utc": "2026-11-30T08:50:51.332305+00:00"
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/work/continue-91bf/gmu-rpmh-build-source",
+        "status",
+        "--porcelain"
+      ],
+      "child_reaped": true,
+      "cwd": "/work/continue-91bf",
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T08:50:57.340704+00:00",
+      "forced_cleanup": false,
+      "label": "before-status",
+      "log": {
+        "bytes": 0,
+        "path": "/work/continue-91bf/gmu-rpmh-build02/03-before-status.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stat": {
+          "ctime_ns": 1796028655337068255,
+          "dev": 60,
+          "ino": 21927782,
+          "mode": 420,
+          "mtime_ns": 1796028655337068255,
+          "size": 0
+        }
+      },
+      "log_path": "/work/continue-91bf/gmu-rpmh-build02/03-before-status.log",
+      "pid": 386956,
+      "seconds": 2.00309,
+      "started_utc": "2026-11-30T08:50:55.337617+00:00"
+    },
+    {
+      "argv": [
+        "/work/continue-91bf/gmu-rpmh-build-source/configure",
+        "--target-list=aarch64-softmmu",
+        "--with-devices-aarch64=tb371fc",
+        "--without-default-devices",
+        "--without-default-features",
+        "--enable-system",
+        "--enable-tcg",
+        "--enable-fdt",
+        "--enable-gcrypt",
+        "--enable-pixman",
+        "--disable-docs",
+        "--disable-tools",
+        "--disable-guest-agent"
+      ],
+      "child_reaped": true,
+      "cwd": "/work/continue-91bf/build-gmu-rpmh02",
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T08:53:46.648020+00:00",
+      "forced_cleanup": false,
+      "label": "configure",
+      "log": {
+        "bytes": 25116,
+        "path": "/work/continue-91bf/gmu-rpmh-build02/04-configure.log",
+        "sha256": "b88f008e11a9c2b0d1c2189c208da9f79751569ee036019b62b811ec06d27335",
+        "stat": {
+          "ctime_ns": 1796028824455323850,
+          "dev": 60,
+          "ino": 21922149,
+          "mode": 420,
+          "mtime_ns": 1796028824455323850,
+          "size": 25116
+        }
+      },
+      "log_path": "/work/continue-91bf/gmu-rpmh-build02/04-configure.log",
+      "pid": 386983,
+      "seconds": 168.275849,
+      "started_utc": "2026-11-30T08:50:58.384611+00:00"
+    },
+    {
+      "argv": [
+        "/work/continue-91bf/build-gmu-rpmh02/pyvenv/bin/python3",
+        "-B",
+        "-m",
+        "pip",
+        "list",
+        "--format=json"
+      ],
+      "child_reaped": true,
+      "cwd": "/work/continue-91bf/build-gmu-rpmh02",
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T08:53:50.177530+00:00",
+      "forced_cleanup": false,
+      "label": "python-build-packages",
+      "log": {
+        "bytes": 905,
+        "path": "/work/continue-91bf/gmu-rpmh-build02/05-python-build-packages.log",
+        "sha256": "2ee7832baca0e74c0afef71b5bde1bb2fd8622a22720fb38255ae9293f27c9e1",
+        "stat": {
+          "ctime_ns": 1796028829965592836,
+          "dev": 60,
+          "ino": 21933703,
+          "mode": 420,
+          "mtime_ns": 1796028829965592836,
+          "size": 905
+        }
+      },
+      "log_path": "/work/continue-91bf/gmu-rpmh-build02/05-python-build-packages.log",
+      "pid": 388145,
+      "seconds": 3.502801,
+      "started_utc": "2026-11-30T08:53:46.674747+00:00"
+    },
+    {
+      "argv": [
+        "nice",
+        "-n",
+        "10",
+        "ionice",
+        "-c",
+        "2",
+        "-n",
+        "7",
+        "ninja",
+        "-j2",
+        "qemu-system-aarch64"
+      ],
+      "child_reaped": true,
+      "cwd": "/work/continue-91bf/build-gmu-rpmh02",
+      "exit_code": 1,
+      "finished_utc": "2026-11-30T08:59:18.854824+00:00",
+      "forced_cleanup": false,
+      "label": "build",
+      "log": {
+        "bytes": 116561,
+        "path": "/work/continue-91bf/gmu-rpmh-build02/06-build.log",
+        "sha256": "3f7dff05d8ce5948bbb29baa8782dff2034a421ae1bdcdc8f97f7685ff9f4c38",
+        "stat": {
+          "ctime_ns": 1796029158425316739,
+          "dev": 60,
+          "ino": 21933705,
+          "mode": 420,
+          "mtime_ns": 1796029158425316739,
+          "size": 116561
+        }
+      },
+      "log_path": "/work/continue-91bf/gmu-rpmh-build02/06-build.log",
+      "pid": 388146,
+      "seconds": 328.85419,
+      "started_utc": "2026-11-30T08:53:50.178584+00:00"
+    }
+  ],
+  "configure_delta": "Restore the original qualified configure download policy; first attempt forced offline and lacked wheel.",
+  "dependencies": [
+    {
+      "bytes": 80438,
+      "path": "/work/continue-91bf/gmu-rpmh-build01/dependency-berkeley-softfloat-3.json",
+      "sha256": "8eb9c5eddbac2fddeaa857a119d16dfd1d34f42a063c725c1c370d9951a1e47d",
+      "stat": {
+        "ctime_ns": 1796028375953689978,
+        "dev": 60,
+        "ino": 21927277,
+        "mode": 420,
+        "mtime_ns": 1796028375953689978,
+        "size": 80438
+      }
+    },
+    {
+      "bytes": 34574,
+      "path": "/work/continue-91bf/gmu-rpmh-build01/dependency-berkeley-testfloat-3.json",
+      "sha256": "9b5de370dac1ce79575210964e20fe92c30a03cd3923479e5665fd25facf6c07",
+      "stat": {
+        "ctime_ns": 1796028379363453234,
+        "dev": 60,
+        "ino": 21927464,
+        "mode": 420,
+        "mtime_ns": 1796028379363453234,
+        "size": 34574
+      }
+    },
+    {
+      "bytes": 2862,
+      "path": "/work/continue-91bf/gmu-rpmh-build01/dependency-keycodemapdb.json",
+      "sha256": "c16cdb39be37aad9fef585d45baeb62f790331104e5c46d5c2964f5c5db8c570",
+      "stat": {
+        "ctime_ns": 1796028380189395888,
+        "dev": 60,
+        "ino": 21927568,
+        "mode": 420,
+        "mtime_ns": 1796028380189395888,
+        "size": 2862
+      }
+    }
+  ],
+  "elapsed_seconds": 586.180498,
+  "error": "RuntimeError: command failed: build",
+  "finished_utc": "2026-11-30T08:59:19.093199+00:00",
+  "forced_cleanup": false,
+  "guest_executed": false,
+  "limits": {
+    "jobs": 2,
+    "min_free_bytes": 5368709120,
+    "own_process_groups_only": true,
+    "seconds": 3600,
+    "stage_log_bytes": 67108864
+  },
+  "old_binary_stat_before": {
+    "ctime_ns": 1796020992547688586,
+    "dev": 60,
+    "ino": 21770470,
+    "mode": 365,
+    "mtime_ns": 1796020992461683938,
+    "size": 70644344
+  },
+  "passed": false,
+  "previous_failed_attempt": {
+    "bytes": 12042,
+    "path": "/work/continue-91bf/gmu-rpmh-build01/result.json",
+    "sha256": "c1f9a7ee65025646aab13063a29d1d97003a376cec8cc9c01c29eefbca5a5d85",
+    "stat": {
+      "ctime_ns": 1796028408836406889,
+      "dev": 60,
+      "ino": 21926451,
+      "mode": 420,
+      "mtime_ns": 1796028408836406889,
+      "size": 12042
+    }
+  },
+  "production_manifest": {
+    "bytes": 1448,
+    "path": "/work/continue-91bf/gmu-rpmh-production01-manifest.json",
+    "sha256": "2e92afa207d15a800bbf975513fb27dcdfb5682cfb2ee478aa7f3fba565c8937",
+    "stat": {
+      "ctime_ns": 1796028148203502968,
+      "dev": 60,
+      "ino": 21906412,
+      "mode": 420,
+      "mtime_ns": 1796028148203502968,
+      "size": 1448
+    }
+  },
+  "recipe": {
+    "bytes": 10440,
+    "path": "/work/continue-91bf/gmu-rpmh-build02/build.py",
+    "sha256": "62983862288a5137690e1f9bf57a5e2c7271d1c54b10417ac9c47296aaf243fd",
+    "stat": {
+      "ctime_ns": 1796028571205961351,
+      "dev": 60,
+      "ino": 21927744,
+      "mode": 420,
+      "mtime_ns": 1796028571205961351,
+      "size": 10440
+    }
+  },
+  "remaining_free_bytes": 8893825548288,
+  "schema": "tb371fc-gmu-rpmh-isolated-build-v1",
+  "source_before": {
+    "clean": true,
+    "commit": "261f7c567d5f07c2c2526108533412a8c79007d7",
+    "production_files": {
+      "hw/arm/lenovo-tb371fc.c": {
+        "bytes": 209563,
+        "path": "/work/continue-91bf/gmu-rpmh-build-source/hw/arm/lenovo-tb371fc.c",
+        "sha256": "c7f87bb8b7dc1351c578d3fdc64cd161f575d5bd3de71399d4ca843268ec466f",
+        "stat": {
+          "ctime_ns": 1796028354020212848,
+          "dev": 60,
+          "ino": 21911064,
+          "mode": 420,
+          "mtime_ns": 1796028354020212848,
+          "size": 209563
+        }
+      },
+      "hw/arm/tb371fc-gmu.c": {
+        "bytes": 34538,
+        "path": "/work/continue-91bf/gmu-rpmh-build-source/hw/arm/tb371fc-gmu.c",
+        "sha256": "5f53ce95c7ac1c2cdd26e7a78fd5834033d44f0b25753a6d37f209dae8938110",
+        "stat": {
+          "ctime_ns": 1796028354154203545,
+          "dev": 60,
+          "ino": 21911117,
+          "mode": 420,
+          "mtime_ns": 1796028354154203545,
+          "size": 34538
+        }
+      },
+      "hw/misc/meson.build": {
+        "bytes": 12233,
+        "path": "/work/continue-91bf/gmu-rpmh-build-source/hw/misc/meson.build",
+        "sha256": "64418f6714ffd5d43751bbe72050b650383ff5d105958d488cc3b25e39d9dd77",
+        "stat": {
+          "ctime_ns": 1796028355481111416,
+          "dev": 60,
+          "ino": 21911928,
+          "mode": 420,
+          "mtime_ns": 1796028355481111416,
+          "size": 12233
+        }
+      },
+      "hw/misc/qcom-sm8250-gmu-rpmh-config.c": {
+        "bytes": 8044,
+        "path": "/work/continue-91bf/gmu-rpmh-build-source/hw/misc/qcom-sm8250-gmu-rpmh-config.c",
+        "sha256": "3bdbe1b7a049768c93622cfb245b19d3217648b931a329dff9f253c476a06470",
+        "stat": {
+          "ctime_ns": 1796028355873084201,
+          "dev": 60,
+          "ino": 21911665,
+          "mode": 420,
+          "mtime_ns": 1796028355873084201,
+          "size": 8044
+        }
+      },
+      "include/hw/arm/tb371fc-gmu.h": {
+        "bytes": 1077,
+        "path": "/work/continue-91bf/gmu-rpmh-build-source/include/hw/arm/tb371fc-gmu.h",
+        "sha256": "648bc5bd138006668afe5fa1f2c37e96462312bde6f89fd15eb4edc519ac70b0",
+        "stat": {
+          "ctime_ns": 1796028358662890501,
+          "dev": 60,
+          "ino": 21913338,
+          "mode": 420,
+          "mtime_ns": 1796028358662890501,
+          "size": 1077
+        }
+      },
+      "include/hw/misc/qcom-sm8250-gmu-rpmh-config.h": {
+        "bytes": 924,
+        "path": "/work/continue-91bf/gmu-rpmh-build-source/include/hw/misc/qcom-sm8250-gmu-rpmh-config.h",
+        "sha256": "f10c45237136e35af9a03f212df8d0d675c1ca465596b6ca77bcba22a46b9dde",
+        "stat": {
+          "ctime_ns": 1796028359010866340,
+          "dev": 60,
+          "ino": 21913765,
+          "mode": 420,
+          "mtime_ns": 1796028359010866340,
+          "size": 924
+        }
+      }
+    },
+    "tree": "cfec91cff4b6a3103fa9252cc858622859b7a443"
+  },
+  "source_clone_reused_from_completed_failed_configure": true,
+  "source_commit": "261f7c567d5f07c2c2526108533412a8c79007d7",
+  "source_parent": "ddbcf75d9cb4e2c1a2b82b04c5099b1abf8a0114",
+  "source_tree": "cfec91cff4b6a3103fa9252cc858622859b7a443",
+  "started_utc": "2026-11-30T08:49:32.919268+00:00"
+}

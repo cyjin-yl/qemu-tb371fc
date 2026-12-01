@@ -21,4 +21,7 @@ OBJECT_DECLARE_SIMPLE_TYPE(TB371FCGMUState, TB371FC_GMU)
 #define TB371FC_GMU_HOST_BASE UINT64_C(0x03d6a000)
 #define TB371FC_GMU_HOST_SIZE UINT64_C(0x00030000)
 
+/* Board-only pre-realize guard binding; no independently writable QOM flag. */
+void tb371fc_gmu_set_rpmh_config_reference(DeviceState *dev, bool enabled);
+
 #endif

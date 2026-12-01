@@ -1,0 +1,246 @@
+{
+  "schema": "tb371fc-qfprom-word-component-projection-v1",
+  "raw_receipts": [
+    {
+      "file": "qfprom-word-qtest-01/result.json",
+      "bytes": 140504,
+      "sha256": "22edd8d78534538d88a5bca6adb1626f5f495b5eb95592809a67ced9a8f1aa6f"
+    },
+    {
+      "file": "qfprom-word-qtest-wrapper01-result.json",
+      "bytes": 8805,
+      "sha256": "4a7ab223496cb16e00a749d37154595b473a8e738412ac7ebaf113ae390a4118"
+    }
+  ],
+  "source_commit": "7347635032bdffeea0dbb203276657e116440005",
+  "fixture_commit": "f840c7da356ce36b6bd2e994e86651fb0122ebbc",
+  "binary": {
+    "bytes": 70644344,
+    "sha256": "f2625fdfbca1b3262c800191420610fdfd79712779c46f48d9e1308f60dfa903"
+  },
+  "old_binary": {
+    "bytes": 70632760,
+    "sha256": "1b12c5b0490d68abaee34d2aba4f3ea9adc3f79298bdbf09cebdc9385345d5bb"
+  },
+  "fixture": {
+    "bytes": 29325,
+    "sha256": "a32386b518a6813638d7c2064209b20bb01817d30eb8d1a5825a49b66d823ce2"
+  },
+  "transport_sha256": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c",
+  "retained_fixture_sha256": "72398647440424d1d8ea826c44c2ba8d20c0e0e3c773b6fff70e70712ca8a5be",
+  "passed": true,
+  "checks": [
+    "complete-word-read-and-count",
+    "invalid-width-offset-and-write-rejections",
+    "slope-and-neighbors-unmapped",
+    "all-properties-immutable",
+    "reset-preserves-identity-clears-counters",
+    "outgoing-word-migration-blocked",
+    "second-complete-word",
+    "explicit-complete-zero",
+    "explicit-complete-all-ones",
+    "disabled-word",
+    "empty-word",
+    "short-word",
+    "overflow-word",
+    "missing-prefix",
+    "uppercase-prefix",
+    "uppercase-digit",
+    "invalid-digit",
+    "negative-word",
+    "leading-space",
+    "trailing-space",
+    "unbound-word",
+    "decimal-word",
+    "word-plus-byte",
+    "word-plus-slope",
+    "word-plus-both",
+    "only-migratable-rejected",
+    "default-off-v1-source",
+    "legacy-byte-v1-source",
+    "default-off-v1-restored",
+    "default-off-source-to-word-rejected",
+    "legacy-byte-v1-restored",
+    "legacy-byte-source-to-word-rejected",
+    "word-savevm-rejected",
+    "word-loadvm-v1-rejected",
+    "all-owned-processes-reaped-without-forced-cleanup"
+  ],
+  "check_count": 35,
+  "admission_rejections": 16,
+  "access_rejections": 76,
+  "runtime_seconds": 31.092195011035074,
+  "synthetic_complete_words": [
+    "0x89abcdef",
+    "0x76543210",
+    "0x00000000",
+    "0xffffffff"
+  ],
+  "first_read": {
+    "address": 7881112,
+    "after": {
+      "accepted-word-reads": 1,
+      "bound-isense-slope-word": "UNBOUND",
+      "bound-speed-bin-byte": "UNBOUND",
+      "bound-speed-bin-word": "0x89abcdef",
+      "enabled": true,
+      "mainline-word-mode": true,
+      "rejected-word-reads": 0,
+      "rejected-word-writes": 0
+    },
+    "decoded_speed_bin": 4,
+    "value": 2309737967,
+    "width": 4
+  },
+  "preserved_read_after_rejections": {
+    "address": 7881112,
+    "after": {
+      "accepted-word-reads": 2,
+      "bound-isense-slope-word": "UNBOUND",
+      "bound-speed-bin-byte": "UNBOUND",
+      "bound-speed-bin-word": "0x89abcdef",
+      "enabled": true,
+      "mainline-word-mode": true,
+      "rejected-word-reads": 50,
+      "rejected-word-writes": 26
+    },
+    "decoded_speed_bin": 4,
+    "value": 2309737967,
+    "width": 4
+  },
+  "reset_read": {
+    "address": 7881112,
+    "after": {
+      "accepted-word-reads": 1,
+      "bound-isense-slope-word": "UNBOUND",
+      "bound-speed-bin-byte": "UNBOUND",
+      "bound-speed-bin-word": "0x89abcdef",
+      "enabled": true,
+      "mainline-word-mode": true,
+      "rejected-word-reads": 0,
+      "rejected-word-writes": 0
+    },
+    "decoded_speed_bin": 4,
+    "value": 2309737967,
+    "width": 4
+  },
+  "mapping": [
+    [
+      7881104,
+      7881135,
+      "qcom-sm8250-qfprom-gpu.speed-bin-guard"
+    ]
+  ],
+  "immutable_property_count": 15,
+  "only_migratable_rejection": {
+    "diagnostic": "qcom-sm8250-qfprom-gpu: mainline word migration and snapshots are unsupported",
+    "exit": 1,
+    "name": "only-migratable-rejected",
+    "protocols_not_opened": true
+  },
+  "outgoing_migration_rejection": {
+    "class": "GenericError",
+    "desc": "qcom-sm8250-qfprom-gpu: mainline word migration and snapshots are unsupported"
+  },
+  "savevm_rejection": "Error: qcom-sm8250-qfprom-gpu: mainline word migration and snapshots are unsupported\r\n",
+  "loadvm_rejection": {
+    "hmp_response": "Error: error while loading state for instance 0x0 of device 'qcom-sm8250-qfprom-gpu': pre load hook failed for: 'qcom-sm8250-qfprom-gpu', version_id: 1, minimum version_id: 1: qcom-sm8250-qfprom-gpu: mainline word migration and snapshots are unsupported\r\n",
+    "unrelated_ram_unchanged_claimed": false
+  },
+  "genuine_old_comparisons": [
+    {
+      "mode": "default-off",
+      "current_to_genuine_old_completed": true,
+      "genuine_old_to_current_completed": true,
+      "genuine_old_to_word_rejected": true,
+      "word_api_absent_in_old_binary": true,
+      "wire_version": 1,
+      "wire_payload_bytes": 9,
+      "payload_hex": "514746000000000000",
+      "payload_sha256": "96122c8fe85d55eac8284933e8a2857c3910c76df31a4f54ae1f1b207d8f08e2",
+      "current_and_genuine_old_payloads_identical": true
+    },
+    {
+      "mode": "legacy-byte",
+      "current_to_genuine_old_completed": true,
+      "genuine_old_to_current_completed": true,
+      "genuine_old_to_word_rejected": true,
+      "word_api_absent_in_old_binary": true,
+      "wire_version": 1,
+      "wire_payload_bytes": 9,
+      "payload_hex": "51474601a591c35a2d",
+      "payload_sha256": "5b4590f5fc1cae1af92ff98c6f7faee077b251b100e153b32045f83106858796",
+      "current_and_genuine_old_payloads_identical": true
+    }
+  ],
+  "genuine_old_comparison_count": 2,
+  "processes": {
+    "count": 34,
+    "exit_code_counts": {
+      "0": 13,
+      "1": 21
+    },
+    "all_expected_exit_codes": true,
+    "all_actually_waited_and_reaped": true,
+    "forced_terminate": false,
+    "forced_kill": false,
+    "preexisting_processes_signalled": false,
+    "cont_commands": 0,
+    "guest_ram_qtest_accesses": 0,
+    "irq_events": 0,
+    "actual_child_inventory": [
+      "component",
+      "decimal-word",
+      "default-off-genuine-old",
+      "default-off-old-to-current",
+      "default-off-old-to-word",
+      "default-off-receiver",
+      "default-off-source",
+      "default-off-word-incoming",
+      "disabled-word",
+      "empty-word",
+      "explicit-complete-all-ones",
+      "explicit-complete-zero",
+      "invalid-digit",
+      "leading-space",
+      "legacy-byte-genuine-old",
+      "legacy-byte-old-to-current",
+      "legacy-byte-old-to-word",
+      "legacy-byte-receiver",
+      "legacy-byte-source",
+      "legacy-byte-word-incoming",
+      "missing-prefix",
+      "negative-word",
+      "only-migratable-rejected",
+      "overflow-word",
+      "second-complete-word",
+      "short-word",
+      "snapshot-rejections",
+      "trailing-space",
+      "unbound-word",
+      "uppercase-digit",
+      "uppercase-prefix",
+      "word-plus-both",
+      "word-plus-byte",
+      "word-plus-slope"
+    ]
+  },
+  "execution_wrapper": {
+    "passed": true,
+    "child_exit_code": 0,
+    "child_reaped": true,
+    "forced_cleanup": false,
+    "input_count": 9,
+    "all_input_hashes_and_stats_unchanged": true,
+    "started_utc": "2026-11-30T06:55:08.810141+00:00",
+    "finished_utc": "2026-11-30T06:55:47.896591+00:00"
+  },
+  "all_three_binary_or_fixture_identities_unchanged": true,
+  "guest_cpu_executed": false,
+  "native_kernel_executed": false,
+  "physical_fuse_capture": false,
+  "native_value_selected_by_fixture": false,
+  "gpu_functionality_or_calibration_proven": false,
+  "qtest_ok_is_memtx_result": false,
+  "unrelated_ram_untouched_on_failed_incoming_claimed": false
+}
