@@ -729,10 +729,18 @@ config ARMSSE
     select SSE_TIMER
 
 config LENOVO_TB371FC
-    # SDHC2 is instantiated only by its explicit board reference property.
     bool
+    select TB371FC_FIRMWARE_FB if PIXMAN
     depends on TCG && AARCH64
+    select ARM_V7M
+    select QCOM_SM8250_USB
+    select QCOM_EUD
+    select QCOM_AOSS_STATS
+    select QCOM_SM8250_PCIE
     select QCOM_SM8250_SDHCI
+    select QCOM_SM8250_GENI_SPI
+    select NT36532_REFERENCE
+    select QCOM_SM8250_SPSS_UTILS
     select ARM_GIC
     # QEMU 11.1.3 links the ARM TCG GICv5 CPU interface unconditionally.
     # This satisfies its symbols; the TB371FC board still creates GICv3.
@@ -740,11 +748,12 @@ config LENOVO_TB371FC
     select DEVICE_TREE
     select GENERIC_LOADER
     select QCOM_GENI_UART
-    select QCOM_SM8250_GENI_SPI
     select QCOM_SM8250_GCC
+    select QCOM_SM8250_PCIE_EMPTY
     select QCOM_SM8250_GPUCC
     select QCOM_SM8250_NPUCC
     select QCOM_SM8250_CAMCC
+    select QCOM_DPU_LINEAR if PIXMAN
     select QCOM_SM8250_DISPCC
     select QCOM_SM8250_VIDEOCC
     select QCOM_SM8250_DSI_PLL
@@ -768,7 +777,6 @@ config LENOVO_TB371FC
     select QCOM_IPCC
     select QCOM_QSEE_IRQ
     select QCOM_SM8250_SPSS_IRQ_MASK
-    select QCOM_SM8250_SPSS_UTILS
     select QCOM_SM8250_RPM_STATS_OFFSET
     select QCOM_SM8250_DDR_STATS_OFFSET
     select QCOM_SM8250_QCE_BAM
@@ -788,6 +796,9 @@ config LENOVO_TB371FC
     select QCOM_SM8250_QFPROM_GPU
     select QCOM_SM8250_GENI_I2C
     select MM8013_REFERENCE
+    select KTZ8866_REFERENCE
+    select PS5169_REFERENCE
+    select DIO4480_REFERENCE
     select QCOM_TB371FC_TLMM
 
 config ARM_SMMUV2

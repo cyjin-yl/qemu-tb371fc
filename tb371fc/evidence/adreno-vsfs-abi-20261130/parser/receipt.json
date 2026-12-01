@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "python3",
+    "/work/gpu-vsfs-review-1130/publish/tb371fc/evidence/adreno-vsfs-abi-20261130/parser/validate_a650_program.py",
+    "--decoder",
+    "/work/gpu-vsfs-review-1130/decode_a650_program.py",
+    "--capture",
+    "/work/gpu-color-1130/repo/tb371fc/tests/results/adreno-a650-unorm8-20261130/mrt-001/program.bin",
+    "--payload-dir",
+    "/work/gpu-vsfs-review-1130/captured-mrt-program"
+  ],
+  "exit_code": 0
+}

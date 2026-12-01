@@ -1,0 +1,90 @@
+{
+  "passed": true,
+  "readonly": true,
+  "checks": [
+    {
+      "name": "SMC-binds-real-CB2",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "SMMU-rejects-RB-color-write",
+      "passed": true,
+      "detail": "0x20"
+    },
+    {
+      "name": "fault-preserves-entire-target",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "failed-draw-never-completes",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "failed-first-byte-writes-no-pixels",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "scope": "diagnostic authored AFUC -> native VS/FS -> SMMU",
+  "requested_draws": 1,
+  "bootstrap_initialized_control": {},
+  "command": [
+    "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+    "-M",
+    "tb371fc,eud-reference=off",
+    "-accel",
+    "tcg,thread=single",
+    "-m",
+    "128M",
+    "-smp",
+    "8",
+    "-S",
+    "-display",
+    "none",
+    "-serial",
+    "null",
+    "-monitor",
+    "none",
+    "-qtest",
+    "unix:/work/dbd0-r1130b/authored-ro/readonly/vm/qtest,server=on,wait=off",
+    "-qtest-log",
+    "/dev/null",
+    "-qmp",
+    "unix:/work/dbd0-r1130b/authored-ro/readonly/vm/qmp,server=on,wait=off",
+    "-device",
+    "loader,file=/work/dbd0-r1130b/authored-ro/readonly/smc-mailbox.bin,addr=0x80200000,cpu-num=0,force-raw=on",
+    "-d",
+    "in_asm,unimp,guest_errors",
+    "-D",
+    "/work/dbd0-r1130b/authored-ro/readonly/vm/tcg.log"
+  ],
+  "authored_afuc_sha256": "9c2e7753064f16ac8a97831d17c233423fc199d8027f630f9487b9ee24841647",
+  "render_target_sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827",
+  "observed": {
+    "counters": {
+      "firmware-steps": 15,
+      "firmware-pc": 14,
+      "firmware-instruction": 2283732992,
+      "raster-draws": 0,
+      "raster-fragments": 0,
+      "raster-instructions": 11,
+      "raster-color-bytes": 0,
+      "raster-faults": 1,
+      "dma-faults": 1,
+      "frontend-issued-draws": 0,
+      "frontend-skipped-draws": 0,
+      "frontend-sequence": 0,
+      "frontend-draw-words": 0,
+      "context-rollovers": 0,
+      "cache-events": 0
+    },
+    "cp_interrupt": 32,
+    "rbbm_interrupt": 512,
+    "rbbm_busy": 8388612,
+    "ring_rptr": 0,
+    "shadow_rptr": 0
+  }
+}

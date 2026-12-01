@@ -39,10 +39,10 @@ CAMERA = "/machine/camera-gdsc"
 ADDRESS, GCC, RAM = 0x0af03000, 0x100000, 0x80010000
 DISP_AHB, CAMERA_AHB = GCC + 0xb00c, GCC + 0xb008
 RPMH, RPMH_BASE = "/machine/rpmh", 0x18200000
-COLLAPSE, HW_MODE, RETAIN, WAIT, POWER = 1, 2, 1 << 11, 15 << 12, 1 << 31
-WRITE_MASK, IDENTITY, VMSTATE_BYTES = 0xf803, 0x4d445331, 64
+COLLAPSE, HW_MODE, RETAIN, WAIT, POWER = 1, 2, 1 << 11, 0xfff << 12, 1 << 31
+WRITE_MASK, IDENTITY, VMSTATE_BYTES = 0xfff803, 0x4d445331, 64
 REGION = TYPE + ".mdss-core-control"
-RETENTION_MASK = 0x6001
+RETENTION_MASK = 0x7001
 EXPECTED_CHECKS = 20
 DEFAULT_MACHINE = (
     "tb371fc,gcc-boot-configured=off,ufs-enabled=off,"
@@ -249,7 +249,9 @@ def literal_probe_enable_disable_and_readonly_power_rmw(r):
     r.parent(True, True)
     control = 0x5000 | RETAIN | COLLAPSE
     r.write_control(control)
-    r.write_control(r.read_control() & ~(HW_MODE | 4))
+    # dispcc-sm8250 programs rest/few/clk waits 2/2/15.
+    r.write_control((r.read_control() & ~0x00fff006) | 0x0022f000)
+    control = RETAIN | COLLAPSE | 0x0022f000
     assert r.read_control() == control
     r.write_control(r.read_control() & ~COLLAPSE)
     assert r.last_clock == 0 and r.read_control() == (control & ~COLLAPSE) | POWER
@@ -286,7 +288,7 @@ def reserved_bits_reject_atomically_without_changing_camera(r):
     value = RETAIN | 0xa000 | HW_MODE
     r.write_control(value)
     before, camera = r.pure_snapshot(), r.camera_snapshot()
-    for bit in (2, 3, 10, 16, 30):
+    for bit in (2, 3, 10, 24, 30):
         r.reject("unsupported-bits", write=True, value=value | (1 << bit))
         assert r.pure_snapshot() == before and r.camera_snapshot() == camera
     r.write_control(value | POWER)
@@ -480,31 +482,38 @@ def display_ahb_retention_storage_keeps_unknown_clock_and_neighbors_strict(r):
     before = r.pure_snapshot()
     for enabled in (0, 1):
         r.raw_write(DISP_AHB, enabled)
-        for bit in (1 << 13, 1 << 14):
+        for bit in (1 << 12, 1 << 13, 1 << 14):
             value = r.raw_read(DISP_AHB) | bit
             r.raw_write(DISP_AHB, value)
             assert r.raw_read(DISP_AHB) == value
-        for bit in (1 << 13, 1 << 14):
+        for bit in (1 << 12, 1 << 13, 1 << 14):
             value = r.raw_read(DISP_AHB) & ~bit
             r.raw_write(DISP_AHB, value)
             assert r.raw_read(DISP_AHB) == value
         assert r.raw_read(DISP_AHB) == enabled
-    for value in (0, 1, 0x2000, 0x2001, 0x4000, 0x4001, 0x6000, 0x6001):
+    for value in (0, 1, 0x1000, 0x1001, 0x2000, 0x2001, 0x3000, 0x3001,
+                  0x4000, 0x4001, 0x5000, 0x5001, 0x6000, 0x6001, 0x7000, 0x7001):
         r.raw_write(DISP_AHB, value)
         r.step(5000)
         assert r.raw_read(DISP_AHB) == value
         assert r.display_period() == r.display_period(True) == 0
         assert r.pure_snapshot() == before
-    for address, bad in ((DISP_AHB, 0x7001), (DISP_AHB, 0x8001),
-                         (GCC + 0xb004, 0x7001), (GCC + 0x4d004, 0x7003)):
+    # Both neighbors are real CBCRs; NPU additionally implements HWCG bit 1.
+    for address, value in ((GCC + 0xb004, 0x7001), (GCC + 0x4d004, 0x7003)):
+        old_status = r.raw_read(address) & 0xf0000000
+        r.raw_write(address, value)
+        assert r.raw_read(address) == old_status | value
+    # Reject actual reserved bits 11/15, not the supported CBCR bit 12.
+    for address, bad in ((DISP_AHB, 0x7801), (DISP_AHB, 0xf001),
+                         (GCC + 0xb004, 0x7801), (GCC + 0x4d004, 0x7803)):
         text = f"qcom-sm8250-gcc: unsupported write 0x{bad:08x} at 0x{address-GCC:x}"
         previous, old = r.diagnostic_count(text), r.raw_read(address)
         r.raw_write(address, bad)
         assert r.diagnostic_count(text) == previous + 1
         assert r.raw_read(address) == old
-    r.raw_write(CAMERA_AHB, 0x6001)
-    assert r.raw_read(CAMERA_AHB) == 0x6001
-    assert r.raw_read(DISP_AHB) == 0x6001
+    r.raw_write(CAMERA_AHB, 0x7001)
+    assert r.raw_read(CAMERA_AHB) == 0x7001
+    assert r.raw_read(DISP_AHB) == RETENTION_MASK
     return {"vendor_binding_id": 24, "qemu_descriptor_id": 23,
             "external_parent_index": 10, "invented_frequency": False}
 
@@ -600,7 +609,7 @@ def inspect_stream(path, snapshot, scenario, gcc_value):
         section.update(all_bytes_match_literal_source_scenario=True,
                        payload_sha256=hashlib.sha256(actual).hexdigest())
         sections["rpmh"] = section
-    section = unique_section(raw, "qcom-sm8250-gcc", 3, GCC_VMSTATE_BYTES)
+    section = unique_section(raw, "qcom-sm8250-gcc", 4, GCC_VMSTATE_BYTES)
     regs = {hex(offset): struct.unpack_from(">I", raw, section["payload_offset"] + offset)[0]
             for offset in (0xb004, 0xb008, 0xb00c)}
     assert regs == {"0xb004": 0, "0xb008": 0, "0xb00c": gcc_value}, regs
@@ -692,13 +701,13 @@ def migration_checks(args, out, report):
         state = new("state-source", rpmh=True)
         state.run_one("mmcx.lvl", 1)
         state.hardware(True, True)
-        state.write_control(0x5803)
+        state.write_control(0x225803)
         state.raw_write(0x0ad07004, 0)  # The independent camera also requests mmcx.
         state.raw_write(DISP_AHB, RETENTION_MASK)
         state.step(137)
         state_path = out / "mdss-state.bin"
         saved_state = save_source(state, state_path,
-                                 oracle(0x5803, True, True, True, True),
+                                 oracle(0x225803, True, True, True, True),
                                  "state", RETENTION_MASK)
         report["migration_sources"].append(saved_state)
         target = new("state-target", rpmh=True, incoming=True)
@@ -716,13 +725,13 @@ def migration_checks(args, out, report):
         target.monitor("cont")
         target.step(1)
         assert target.resource("mmcx.lvl") == 1
-        check_state(target, oracle(0x5803, True, True, True, True))
+        check_state(target, oracle(0x225803, True, True, True, True))
         assert target.qom("domain0.powered", CAMERA) is True
         target.run_one("mmcx.lvl", 0)
-        check_state(target, oracle(0x5803, True, False, True, True))
+        check_state(target, oracle(0x225803, True, False, True, True))
         assert target.qom("domain0.powered", CAMERA) is False
         target.run_one("mmcx.lvl", 2)
-        check_state(target, oracle(0x5803, True, True, True, True))
+        check_state(target, oracle(0x225803, True, True, True, True))
         assert target.qom("domain0.powered", CAMERA) is True
         assert target.raw_read(DISP_AHB) == RETENTION_MASK
         assert target.display_period() == target.display_period(True) == 0
@@ -830,7 +839,8 @@ def migration_checks(args, out, report):
         section = saved_state["sections"]["mdss"]
         for name, relative, width, old, xor, diagnostic in (
                 ("domain_address", 42, 8, ADDRESS, 4, f"{ADDRESS:x} != {ADDRESS ^ 4:x}"),
-                ("control", 58, 4, 0x5803, 4, TYPE + ": invalid migrated mdss domain 0")):
+                ("control", 58, 4, 0x225803, 4,
+                 TYPE + ": invalid migrated mdss domain 0")):
             absolute = section["payload_offset"] + relative
             assert int.from_bytes(original[absolute:absolute + width], "big") == old
             mutated = bytearray(original)
@@ -879,7 +889,7 @@ def main():
         "mapped_bytes": 4, "gpio_output_count": 2, "parent_resource_index": 3,
         "reference_identity": IDENTITY, "camera_vmstate_version": 1,
         "camera_vmstate_payload_bytes": 194, "modeled_timer_count": 0,
-        "modeled_clock_count": 0, "gcc_vmstate_version": 3,
+        "modeled_clock_count": 0, "gcc_vmstate_version": 4,
         "gcc_display_ahb_clock_id": 23, "gcc_display_ahb_write_mask": RETENTION_MASK,
         "actual_dt_sha256": DT_SHA256, "fixed_gdsc_driver_sha256": DRIVER_SHA256,
         "reference_command_db_sha256": PROFILE["command_db_sha256"],

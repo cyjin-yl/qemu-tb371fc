@@ -1,3 +1,5 @@
+> **Historical branch report.** This document records the pre-integration `11e00` implementation and its original runtime observations. For current emulator behavior and the retained replacement models, see [the integration note](stockboot-11e00-integration.md). Original source: [`e33e65fb`](https://github.com/cyjin-yl/qemu-tb371fc/tree/e33e65fbecf4ef58c9569e0995ef4fcd7f2a1530).
+
 # MM8013 independent original-consumer review
 
 This review binds the opt-in reference-101 device and its GENI FIFO test to the actual TB371FC consumer. It does not claim that the synthetic reference values measure a physical battery or that a new guest boot has passed.

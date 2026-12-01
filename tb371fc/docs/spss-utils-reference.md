@@ -1,5 +1,9 @@
 # SPSS utilities: explicit emulation with no Secure Processor
 
+Historical runtime results below belong to the pinned full06/full18/full19 candidates.
+The targeted mainline integration and its separate validation are described in
+[spss-mainline-integration.md](spss-mainline-integration.md).
+
 The optional `tb371fc,spss-emulation-reference=absent` machine profile supplies
 the four read-only words used by the original `qcom,spss-utils` probe. It selects
 the vendor driver's existing **no SPU in emulation** path. The default is
@@ -163,22 +167,12 @@ only its own children. It executes no guest CPU and does not attach private
 Android inputs. A passing fixture is a digital component result; original
 kernel progress and any later boot failure are reported separately.
 
-## Original boot continuation integration (2026-11-29)
+### Recorded component run
 
-The root11e00 SDHC2 continuation reached this driver at physical `0x00780234`
-and aborted before first-stage init. The existing explicit reference is reused
-without changing its four values or source contract. The integration keeps the
-three zero-valued fuse words synthetic and selects the existing `nospss` path
-with TCSR emulation word 1; no physical fuse capture is asserted.
-
-The combined candidate also carries the primary USB GDSCR retain-FF correction.
-Its SHA256 is `26315b0dedf3ee8f0eafed0348b6381d29783c5ab916892cc539e3998344307d`.
-All 28 SPSS checks pass against that linked candidate, as do the 19 GCC register
-and 5 migration groups. The actual combined receipt is
-`/work/qemu-sdhci-11e00/build03/spss/result.json`; source transfer provenance is
-`/work/qemu-sdhci-11e00/spss-integration01/manifest.json`.
-
-The separate original-kernel continuation uses
-`sdhci2-reference=on,spss-emulation-reference=absent` with the sealed original
-kernel, ramdisk, full DT, bootargs and six backing LUNs under fresh overlays.
-Component checks are not a claim that Android init or userspace executed.
+The immutable full06 candidate passed all **28 checks**, including two matching
+file save/load pairs and nine rejected migration receivers checked after exit
+and QMP drain. Candidate and fixture hashes remained unchanged. The
+[public runtime receipt](https://github.com/cyjin-yl/qemu-tb371fc/blob/b2705408fdd5c67753b098fcbb1201a681d504b8/tb371fc/evidence/spss-utils-reference-runtime.json) records
+the exact binary, source snapshot, separately hashed test overlay, access
+diagnostics and cleanup results. This is a QTest component run; it does not
+execute the production driver, secure firmware or Android.

@@ -1,0 +1,104 @@
+{
+  "unit": {
+    "argv": [
+      "python3",
+      "test_adreno_physical_runner.py",
+      "-v"
+    ],
+    "cwd": "/work/gpu-vsfs-review-1130/template-upgrade/repo/tb371fc/tests",
+    "exit_code": 0
+  },
+  "materialized": [
+    {
+      "manifest": "adreno-a650-physical-cases.json",
+      "argv": [
+        "python3",
+        "/work/gpu-vsfs-review-1130/template-upgrade/repo/tb371fc/tests/make_adreno_physical_fixtures.py",
+        "--base",
+        "/work/gpu-vsfs-review-1130/template-upgrade/repo/tb371fc/tests/fixtures/adreno-a650-triangle.json",
+        "--cases",
+        "/work/gpu-vsfs-review-1130/template-upgrade/repo/tb371fc/tests/fixtures/adreno-a650-physical-cases.json",
+        "--out",
+        "/work/gpu-vsfs-review-1130/template-upgrade/validation001/adreno-a650-physical-cases"
+      ],
+      "exit_code": 0,
+      "manifest_sha256": "c8df35191ac547bc6692fec812ff717f0d2e204dc412b7e50a5858220016c272",
+      "cases": 6,
+      "base_fixture_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+      "original_base_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+      "base_template_upgrade": {
+        "id": "a650-triangle-fs-allocation-schedule-v1",
+        "historical_fixture": "adreno-a650-triangle-167c7be.json",
+        "historical_commit": "167c7be88f28438ddd0c270bd2b5ac6c1c581cdb",
+        "original_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+        "current_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+        "validation": "historical SHA256 plus byte-exact constrained derivation",
+        "physical_oracle_unchanged": true
+      },
+      "index_sha256": "985b370e47d981b2720ca691160e32b3f1cf8a983e429d9624e509e08fb234a4"
+    },
+    {
+      "manifest": "adreno-a650-physical-edges.json",
+      "argv": [
+        "python3",
+        "/work/gpu-vsfs-review-1130/template-upgrade/repo/tb371fc/tests/make_adreno_physical_fixtures.py",
+        "--base",
+        "/work/gpu-vsfs-review-1130/template-upgrade/repo/tb371fc/tests/fixtures/adreno-a650-triangle.json",
+        "--cases",
+        "/work/gpu-vsfs-review-1130/template-upgrade/repo/tb371fc/tests/fixtures/adreno-a650-physical-edges.json",
+        "--out",
+        "/work/gpu-vsfs-review-1130/template-upgrade/validation001/adreno-a650-physical-edges"
+      ],
+      "exit_code": 0,
+      "manifest_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+      "cases": 17,
+      "base_fixture_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+      "original_base_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+      "base_template_upgrade": {
+        "id": "a650-triangle-fs-allocation-schedule-v1",
+        "historical_fixture": "adreno-a650-triangle-167c7be.json",
+        "historical_commit": "167c7be88f28438ddd0c270bd2b5ac6c1c581cdb",
+        "original_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+        "current_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+        "validation": "historical SHA256 plus byte-exact constrained derivation",
+        "physical_oracle_unchanged": true
+      },
+      "index_sha256": "89263f3412f730501602b9cf9c76634977496b0b633b6aff9957b35eb6971b1d"
+    },
+    {
+      "manifest": "adreno-a650-physical-quantization.json",
+      "argv": [
+        "python3",
+        "/work/gpu-vsfs-review-1130/template-upgrade/repo/tb371fc/tests/make_adreno_physical_fixtures.py",
+        "--base",
+        "/work/gpu-vsfs-review-1130/template-upgrade/repo/tb371fc/tests/fixtures/adreno-a650-triangle.json",
+        "--cases",
+        "/work/gpu-vsfs-review-1130/template-upgrade/repo/tb371fc/tests/fixtures/adreno-a650-physical-quantization.json",
+        "--out",
+        "/work/gpu-vsfs-review-1130/template-upgrade/validation001/adreno-a650-physical-quantization"
+      ],
+      "exit_code": 0,
+      "manifest_sha256": "77db82ae7a6d769fda19dfe08ab0bc34f75397152c020b6385f3f29febed3cda",
+      "cases": 3,
+      "base_fixture_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+      "original_base_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+      "base_template_upgrade": {
+        "id": "a650-triangle-fs-allocation-schedule-v1",
+        "historical_fixture": "adreno-a650-triangle-167c7be.json",
+        "historical_commit": "167c7be88f28438ddd0c270bd2b5ac6c1c581cdb",
+        "original_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+        "current_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+        "validation": "historical SHA256 plus byte-exact constrained derivation",
+        "physical_oracle_unchanged": true
+      },
+      "index_sha256": "7281a03008058b759861309fde7ab183a4b85cec1c09e178c446257deca9ae57"
+    }
+  ],
+  "unchanged_physical_manifests": {
+    "tb371fc/tests/fixtures/adreno-a650-physical-cases.json": "c8df35191ac547bc6692fec812ff717f0d2e204dc412b7e50a5858220016c272",
+    "tb371fc/tests/fixtures/adreno-a650-physical-edges.json": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+    "tb371fc/tests/fixtures/adreno-a650-physical-quantization.json": "77db82ae7a6d769fda19dfe08ab0bc34f75397152c020b6385f3f29febed3cda"
+  },
+  "current_canonical_fixture_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+  "scope": "Preparation/oracle integrity checks; no GPU execution in these unit tests."
+}

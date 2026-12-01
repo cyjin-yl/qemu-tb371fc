@@ -7,22 +7,28 @@
  * kernel's finite consumer functions. Instance placement comes from the
  * complete original DT. See tb371fc/docs/geni-i2c-reference-policy.json.
  *
- * The default empty-bus profile keeps its original address-NACK behavior.
- * The separate fifo-reference opt-in connects a QEMU I2C bus, implements
- * packed-byte FIFO transfers and STOP_STRETCH/repeated START, and obtains
- * ACK/data from attached I2C slaves. It adds no DMA or electrical timing.
- * See tb371fc/docs/mm8013-reference.md for the FIFO consumer/source pins.
+ * This is an explicit virtual profile: protocol 3, version 0, sixteen
+ * 32-bit FIFO words, idle pulled-up pins, and no attached peripheral.
+ * Address commands fail synchronously with CMD_FAILURE | GP_IRQ_1 (NACK).
+ * In the original GI21 profile there is no successful payload, electrical timing,
+ * DMA guest-memory access, GSI engine, or emulated child response.
  *
  * The consumer submits M_CMD0 before DMA setup. Descriptor writes therefore
  * only retain metadata; they cannot initiate or finish a transfer. DMA FSM
  * reset reports RESET_DONE, never DMA_DONE. The reference consumer's ignored
  * reset wait may expire; no success bit is fabricated to avoid that wait.
  *
+ * The explicit data profile adds real I2C FIFO/SE-DMA byte transport and finite
+ * clock-derived timing. Its presence is bound by a checked subsection in
+ * addition to the numeric profile. Empty-bus GI22 and disabled GI21 retain
+ * their default topology contracts; no firmware is executed.
  * The existing UART/HS implementation and migration ABI are independent.
  */
 #include "qemu/osdep.h"
-#include "hw/misc/qcom-sm8250-geni-i2c.h"
 #include "hw/i2c/i2c.h"
+#include "system/dma.h"
+#include "qemu/timer.h"
+#include "hw/misc/qcom-sm8250-geni-i2c.h"
 #include "hw/core/clock.h"
 #include "hw/core/irq.h"
 #include "hw/core/qdev-clock.h"
@@ -37,39 +43,27 @@
 
 #include "qcom-sm8250-geni-i2c-data.inc"
 
-/*
- * The original DT disables this I2C node; the retained Linux DT enables it.
- * Keep the frozen nine-instance table and its migration order unchanged.
- */
-static const QcomGeniI2CInstance geni_i2c_native_se4 = {
-    .id = 4, .base = UINT64_C(0x00990000), .spi = 605, .wrapper = 0,
-    .se_clock = "gcc_qupv3_wrap0_s4_clk",
-    .m_ahb_clock = "gcc_qupv3_wrap_0_m_ahb_clk",
-    .s_ahb_clock = "gcc_qupv3_wrap_0_s_ahb_clk",
-    .se_clock_index = 95, .m_ahb_clock_index = 131,
-    .s_ahb_clock_index = 132, .reset_index = 24,
-};
-
-const QcomGeniI2CInstance *qcom_geni_i2c_native_se4_instance(void)
-{
-    return &geni_i2c_native_se4;
-}
-
 #define BIT32(n) (UINT32_C(1) << (n))
 #define M_DONE BIT32(0)
 #define M_OVERRUN BIT32(1)
+#define M_GP0 BIT32(9)
+#define M_RX_WM BIT32(26)
+#define M_RX_LAST BIT32(27)
+#define M_TX_WM BIT32(30)
+#define DMA_DONE BIT32(0)
+#define DMA_EOT BIT32(1)
+#define DMA_SBE BIT32(2)
+#define DATA_PROFILE_ID UINT32_C(0x47493232)
+#define KTZ_PROFILE_ID UINT32_C(0x47493235)
+#define DIO_PROFILE_ID UINT32_C(0x47493237)
+#define PS_PROFILE_ID UINT32_C(0x47493236)
 #define M_ILLEGAL BIT32(2)
 #define M_FAILURE BIT32(3)
 #define M_CANCEL BIT32(4)
 #define M_ABORT BIT32(5)
 #define M_NACK BIT32(10)
-#define M_RX_WATERMARK BIT32(26)
-#define M_RX_LAST BIT32(27)
-#define M_TX_WATERMARK BIT32(30)
 #define DMA_RESET_DONE BIT32(3)
 #define M_STATUS_MASK UINT32_C(0x0000043c)
-#define M_FIFO_STATUS_MASK (M_STATUS_MASK | M_DONE | M_OVERRUN | \
-                            M_RX_WATERMARK | M_RX_LAST | M_TX_WATERMARK)
 #define M_ENABLE_MASK UINT32_C(0xffc07fff)
 #define S_ENABLE_MASK UINT32_C(0x0fc07f3f)
 #define DMA_TX_ENABLE_MASK UINT32_C(0x0000400f)
@@ -158,6 +152,17 @@ typedef struct QcomGeniI2CProfile {
     QcomGeniI2CState *owner;
 } QcomGeniI2CProfile;
 
+typedef struct GeniI2CData {
+    bool active, held, reading, stretch, dma, tx_armed, rx_armed, rx_last;
+    uint8_t address, opcode, tx_byte;
+    uint32_t tx_goal, rx_goal, tx_done, rx_done, rx_count;
+    uint8_t rx_fifo[64];
+    uint64_t tx_address, rx_address;
+    int64_t deadline;
+    uint64_t byte_ns, tx_payload_bytes, rx_payload_bytes;
+    uint64_t dma_read_bytes, dma_write_bytes;
+} GeniI2CData;
+
 struct QcomGeniI2CState {
     SysBusDevice parent_obj;
     MemoryRegion mmio;
@@ -165,19 +170,19 @@ struct QcomGeniI2CState {
     Clock *se_clk;
     Clock *m_ahb;
     Clock *s_ahb;
-    bool enabled;
+    bool data_reference, data_loaded;
+    bool ktz8866_reference;
+    bool dio4480_reference;
+    bool ps5169_reference;
+    QcomGeniI2CRxReady rx_ready;
+    void *rx_ready_opaque;
     bool native_se4_topology;
-    bool fifo_reference;
     I2CBus *bus;
-    bool command_active;
-    bool stop_stretch;
-    uint8_t active_address;
-    uint32_t tx_remaining;
-    uint8_t rx_fifo[QCOM_GENI_I2C_FIFO_WORDS * 4];
-    uint32_t rx_count;
-    uint32_t rx_position;
-    uint64_t tx_payload_bytes;
-    uint64_t rx_payload_bytes;
+    MemoryRegion *dma_mr;
+    AddressSpace dma_as;
+    QEMUTimer *timer;
+    GeniI2CData data;
+    bool enabled;
     uint32_t instance_id;
     const QcomGeniI2CInstance *instance;
     uint32_t regs[QCOM_GENI_I2C_REGISTER_COUNT];
@@ -188,35 +193,13 @@ struct QcomGeniI2CState {
     bool ready;
     bool loading;
     bool profile_seen;
-    bool fifo_state_seen;
     QcomGeniI2CProfile wire;
     uint8_t reset_wire;
     uint64_t input_periods[3];
     VMChangeStateEntry *vmchange;
 };
 
-static const QcomGeniI2CInstance *geni_i2c_instance(QcomGeniI2CState *s)
-{
-    const QcomGeniI2CInstance *instance =
-        qcom_geni_i2c_instance_by_id(s->instance_id);
-
-    if (!instance && s->native_se4_topology &&
-        s->instance_id == geni_i2c_native_se4.id) {
-        instance = &geni_i2c_native_se4;
-    }
-    return instance;
-}
-
-static uint32_t geni_i2c_profile_identity(QcomGeniI2CState *s)
-{
-    if (s->fifo_reference) {
-        return s->native_se4_topology ?
-            QCOM_GENI_I2C_NATIVE_SE4_FIFO_PROFILE_ID :
-            QCOM_GENI_I2C_FIFO_PROFILE_ID;
-    }
-    return s->native_se4_topology ? QCOM_GENI_I2C_NATIVE_SE4_PROFILE_ID :
-                                   QCOM_GENI_I2C_PROFILE_ID;
-}
+static void geni_i2c_data_status(QcomGeniI2CState *s);
 
 static bool geni_i2c_bus_available(QcomGeniI2CState *s)
 {
@@ -245,37 +228,8 @@ static bool geni_i2c_irq_level(QcomGeniI2CState *s)
 
 static void geni_i2c_update_irq(QcomGeniI2CState *s)
 {
-    if (s->fifo_reference) {
-        /* Watermarks are level conditions; W1C cannot erase their cause. */
-        s->regs[I_M_STATUS] &= ~(M_TX_WATERMARK | M_RX_WATERMARK);
-        if (s->command_active && s->tx_remaining && s->regs[I_TX_WM] &&
-            s->tx_count < s->regs[I_TX_WM]) {
-            s->regs[I_M_STATUS] |= M_TX_WATERMARK;
-        }
-        if (DIV_ROUND_UP(s->rx_count - s->rx_position, 4) >
-            s->regs[I_RX_WM]) {
-            s->regs[I_M_STATUS] |= M_RX_WATERMARK;
-        }
-    }
+    geni_i2c_data_status(s);
     qemu_set_irq(s->irq, geni_i2c_irq_level(s));
-}
-
-static uint32_t geni_i2c_status_mask(QcomGeniI2CState *s)
-{
-    return s->fifo_reference ? M_FIFO_STATUS_MASK : M_STATUS_MASK;
-}
-
-static unsigned geni_i2c_slave_count(QcomGeniI2CState *s)
-{
-    BusChild *child;
-    unsigned count = 0;
-
-    if (s->bus) {
-        QTAILQ_FOREACH(child, &BUS(s->bus)->children, sibling) {
-            count++;
-        }
-    }
-    return count;
 }
 
 static int geni_i2c_register_index(hwaddr offset)
@@ -329,128 +283,320 @@ static void geni_i2c_clear_fifo(QcomGeniI2CState *s)
     s->tx_count = 0;
 }
 
-static void geni_i2c_end_bus(QcomGeniI2CState *s, bool abort)
+/* Optional GI22 byte transport. GI21 takes none of these data paths. */
+static uint32_t geni_i2c_mask(QcomGeniI2CState *s, unsigned index)
+{
+    if (s->data_reference) {
+        if (index == I_M_STATUS) {
+            return M_STATUS_MASK | M_DONE | M_OVERRUN | M_GP0 |
+                   M_RX_WM | M_RX_LAST | M_TX_WM;
+        }
+        if (index == I_DMA_TX_STATUS || index == I_DMA_RX_STATUS) {
+            return DMA_RESET_DONE | DMA_DONE | DMA_EOT | DMA_SBE;
+        }
+    }
+    return geni_i2c_registers[index].mask;
+}
+static void geni_i2c_data_release(QcomGeniI2CState *s)
 {
     if (s->bus && i2c_bus_busy(s->bus)) {
-        if (abort) {
-            /* Discard a slave's incomplete/staged write before STOP. */
-            i2c_nack(s->bus);
-        }
         i2c_end_transfer(s->bus);
     }
-    s->active_address = 0;
+    s->data.held = false;
+    s->data.address = 0;
 }
-
-static void geni_i2c_fifo_abort(QcomGeniI2CState *s)
+static void geni_i2c_data_status(QcomGeniI2CState *s)
 {
-    geni_i2c_end_bus(s, true);
-    s->command_active = false;
-    s->stop_stretch = false;
-    s->tx_remaining = 0;
-    s->rx_count = s->rx_position = 0;
-    memset(s->rx_fifo, 0, sizeof(s->rx_fifo));
-    geni_i2c_clear_fifo(s);
-}
-
-static void geni_i2c_fifo_done(QcomGeniI2CState *s)
-{
-    if (!s->stop_stretch) {
-        geni_i2c_end_bus(s, false);
+    GeniI2CData *d = &s->data;
+    if (!s->data_reference) {
+        return;
     }
-    s->command_active = false;
-    s->tx_remaining = 0;
-    s->regs[I_M_STATUS] |= M_DONE;
-}
-
-static void geni_i2c_fifo_tx(QcomGeniI2CState *s)
-{
-    while (s->command_active && s->tx_remaining && s->tx_count) {
-        uint32_t word = s->tx_fifo[0];
-        unsigned bytes = MIN(s->tx_remaining, 4);
-
-        memmove(s->tx_fifo, s->tx_fifo + 1,
-                (s->tx_count - 1) * sizeof(s->tx_fifo[0]));
-        s->tx_fifo[--s->tx_count] = 0;
-        for (unsigned i = 0; i < bytes; i++) {
-            if (i2c_send(s->bus, (word >> (8 * i)) & 0xff)) {
-                s->regs[I_M_STATUS] |= M_FAILURE | M_NACK;
-                geni_i2c_fifo_abort(s);
-                return;
-            }
-            s->tx_payload_bytes++;
-            s->tx_remaining--;
+    s->regs[I_M_STATUS] &= ~(M_TX_WM | M_RX_WM | M_RX_LAST);
+    if (!d->dma) {
+        if (d->active && !d->reading && s->regs[I_TX_WM] &&
+            d->tx_done < d->tx_goal && s->tx_count <= s->regs[I_TX_WM]) {
+            s->regs[I_M_STATUS] |= M_TX_WM;
+        }
+        if (d->rx_count && d->rx_count / 4 > s->regs[I_RX_WM]) {
+            s->regs[I_M_STATUS] |= M_RX_WM;
+        }
+        if (d->rx_count && d->rx_last) {
+            s->regs[I_M_STATUS] |= M_RX_LAST;
         }
     }
-    if (s->command_active && !s->tx_remaining) {
-        geni_i2c_fifo_done(s);
+}
+static void geni_i2c_data_stop(QcomGeniI2CState *s, uint32_t status)
+{
+    GeniI2CData *d = &s->data;
+    timer_del(s->timer);
+    d->deadline = -1;
+    d->active = false;
+    d->tx_armed = d->rx_armed = false;
+    d->tx_byte = 0;
+    geni_i2c_clear_fifo(s);
+    /* Publish only bytes already received before a terminal FIFO error.
+     * Without LAST, a short partial word is invisible yet blocks M_CMD. */
+    if (!d->dma) {
+        d->rx_last = d->rx_count != 0;
+    }
+    if (s->data.held) {
+        i2c_nack(s->bus);
+    }
+    geni_i2c_data_release(s);
+    s->regs[I_M_STATUS] |= status;
+    geni_i2c_update_irq(s);
+}
+static void geni_i2c_data_clear(QcomGeniI2CState *s)
+{
+    if (!s->data_reference) {
+        return;
+    }
+    timer_del(s->timer);
+    if (s->data.held) {
+        i2c_nack(s->bus);
+    }
+    geni_i2c_data_release(s);
+    memset(&s->data, 0, sizeof(s->data));
+    s->data.deadline = -1;
+}
+static bool geni_i2c_data_work(QcomGeniI2CState *s)
+{
+    GeniI2CData *d = &s->data;
+    if (!d->active || !geni_i2c_engine_available(s)) {
+        return false;
+    }
+    if (d->opcode == 4) {
+        return true;
+    }
+    if (d->reading) {
+        return d->rx_done == d->rx_goal ||
+               (d->dma ? d->rx_armed : d->rx_count < sizeof(d->rx_fifo));
+    }
+    return d->tx_done == d->tx_goal ||
+           (d->dma ? d->tx_armed : s->tx_count != 0);
+}
+static void geni_i2c_data_schedule(QcomGeniI2CState *s, int64_t base)
+{
+    GeniI2CData *d = &s->data;
+    if (!s->data_reference || s->loading) {
+        return;
+    }
+    if (!geni_i2c_data_work(s)) {
+        timer_del(s->timer);
+        d->deadline = -1;
+    } else if (d->deadline < 0) {
+        if (!d->byte_ns || d->byte_ns > INT64_MAX ||
+            base > INT64_MAX - (int64_t)d->byte_ns) {
+            geni_i2c_data_stop(s, M_FAILURE | M_ILLEGAL);
+            return;
+        }
+        d->deadline = base + d->byte_ns;
+        timer_mod(s->timer, d->deadline);
+    }
+    geni_i2c_update_irq(s);
+}
+static bool geni_i2c_data_dma(QcomGeniI2CState *s, bool tx, uint8_t *byte)
+{
+    GeniI2CData *d = &s->data;
+    uint64_t base = tx ? d->tx_address : d->rx_address;
+    uint32_t done = tx ? d->tx_done : d->rx_done;
+    MemTxAttrs attrs = { .memory = true };
+    MemTxResult result;
+    if (base > UINT64_MAX - done) {
+        result = MEMTX_ERROR;
+    } else if (tx) {
+        result = dma_memory_read(&s->dma_as, base + done, byte, 1, attrs);
+    } else {
+        result = dma_memory_write(&s->dma_as, base + done, byte, 1, attrs);
+    }
+    if (result != MEMTX_OK) {
+        s->regs[tx ? I_DMA_TX_STATUS : I_DMA_RX_STATUS] |= DMA_SBE;
+        geni_i2c_data_stop(s, M_FAILURE | M_GP0);
+        return false;
+    }
+    if (tx) {
+        d->dma_read_bytes++;
+    } else {
+        d->dma_write_bytes++;
+    }
+    return true;
+}
+
+static void geni_i2c_data_tick(void *opaque)
+{
+    QcomGeniI2CState *s = opaque;
+    GeniI2CData *d = &s->data;
+    int64_t previous = d->deadline;
+    uint8_t byte;
+    d->deadline = -1;
+    if (!geni_i2c_data_work(s)) {
+        geni_i2c_update_irq(s);
+        return;
+    }
+    if (d->opcode != 4 && !d->reading && d->tx_done < d->tx_goal) {
+        if (d->dma) {
+            if (!geni_i2c_data_dma(s, true, &byte)) {
+                return;
+            }
+        } else {
+            byte = s->tx_fifo[0] >> (d->tx_byte * 8);
+        }
+        if (i2c_send(s->bus, byte)) {
+            geni_i2c_data_stop(s, M_FAILURE | M_NACK);
+            return;
+        }
+        d->tx_done++;
+        d->tx_payload_bytes++;
+        if (!d->dma && (++d->tx_byte == 4 || d->tx_done == d->tx_goal)) {
+            s->tx_count--;
+            memmove(s->tx_fifo, s->tx_fifo + 1,
+                    s->tx_count * sizeof(*s->tx_fifo));
+            s->tx_fifo[s->tx_count] = 0;
+            d->tx_byte = 0;
+        }
+    } else if (d->opcode != 4 && d->reading && d->rx_done < d->rx_goal) {
+        if (s->rx_ready && !s->rx_ready(s->rx_ready_opaque)) {
+            qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_GENI_I2C
+                          ": reference RX abort: endpoint unavailable\n");
+            geni_i2c_data_stop(s, M_FAILURE | M_GP0);
+            return;
+        }
+        byte = i2c_recv(s->bus);
+        if (d->dma) {
+            if (!geni_i2c_data_dma(s, false, &byte)) {
+                return;
+            }
+        } else {
+            d->rx_fifo[d->rx_count++] = byte;
+        }
+        d->rx_done++;
+        d->rx_payload_bytes++;
+    }
+    if (d->opcode == 3 && !d->reading && d->tx_done == d->tx_goal) {
+        if (i2c_start_recv(s->bus, d->address)) {
+            geni_i2c_data_stop(s, M_FAILURE | M_NACK);
+            return;
+        }
+        d->reading = true;
+    }
+    if (d->opcode == 4 || (d->tx_done == d->tx_goal &&
+                           d->rx_done == d->rx_goal)) {
+        d->active = false;
+        if (d->reading) {
+            i2c_nack(s->bus);
+        }
+        if (!d->stretch) {
+            geni_i2c_data_release(s);
+        }
+        if (d->dma) {
+            if (d->tx_goal) {
+                s->regs[I_DMA_TX_STATUS] |= DMA_DONE |
+                    (s->regs[I_DMA_TX_ATTR] ? DMA_EOT : 0);
+            }
+            if (d->rx_goal) {
+                s->regs[I_DMA_RX_STATUS] |= DMA_DONE | DMA_EOT;
+            }
+        } else {
+            s->regs[I_M_STATUS] |= M_DONE;
+            d->rx_last = d->rx_count != 0;
+        }
+        d->tx_armed = d->rx_armed = false;
+        geni_i2c_clear_fifo(s);
+        d->tx_byte = 0;
+    }
+    geni_i2c_data_schedule(s, previous);
+}
+
+static void geni_i2c_data_observe(QcomGeniI2CState *s)
+{
+    int64_t now;
+    unsigned limit = 65536;
+    if (!s->data_reference || s->loading) {
+        return;
+    }
+    now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    while (limit-- && s->data.deadline >= 0 && s->data.deadline <= now) {
+        timer_del(s->timer);
+        geni_i2c_data_tick(s);
     }
 }
 
-static void geni_i2c_fifo_command(QcomGeniI2CState *s, uint32_t value)
+static void geni_i2c_data_command(QcomGeniI2CState *s, uint32_t value)
 {
-    uint32_t opcode = value >> 27;
-    uint32_t params = value & UINT32_C(0x07ffffff);
-    uint8_t address = (params >> 9) & 0x7f;
-    uint32_t length = opcode == 2 ? s->regs[I_RX_LEN] : s->regs[I_TX_LEN];
-    bool configured = (s->regs[I_M_CLK_CFG] & 1) &&
-                      (s->regs[I_M_CLK_CFG] & UINT32_C(0x0000fff0));
-
-    if (s->command_active || s->rx_position < s->rx_count) {
-        s->regs[I_M_STATUS] |= M_FAILURE | M_OVERRUN;
+    GeniI2CData *d = &s->data;
+    unsigned opcode = value >> 27, address = (value >> 9) & 0x7f;
+    unsigned divider = (s->regs[I_M_CLK_CFG] >> 4) & 0xfff;
+    unsigned cycle = s->regs[I_SCL_COUNTERS] & 0x3ff;
+    uint64_t hz = clock_get_hz(s->se_clk), clocks;
+    uint32_t tx = (opcode == 1 || opcode == 3) ? s->regs[I_TX_LEN] : 0;
+    uint32_t rx = (opcode == 2 || opcode == 3) ? s->regs[I_RX_LEN] : 0;
+    if (d->active) {
+        s->regs[I_M_STATUS] |= M_OVERRUN;
         geni_i2c_update_irq(s);
         return;
     }
     s->regs[I_M_CMD] = value;
-    if (!configured || !address ||
-        (params & ~UINT32_C(0x0000fe04)) ||
-        (opcode != 1 && opcode != 2 && opcode != 4) ||
-        s->regs[I_DMA_MODE] ||
-        (opcode != 4 && length > sizeof(s->rx_fifo)) ||
-        (opcode != 4 &&
-         (s->regs[opcode == 2 ? I_RX_PACK0 : I_TX_PACK0] != PACK_CFG0 ||
-          s->regs[opcode == 2 ? I_RX_PACK1 : I_TX_PACK1] != PACK_CFG1))) {
-        s->regs[I_M_STATUS] |= M_FAILURE | M_ILLEGAL;
-        geni_i2c_fifo_abort(s);
-        geni_i2c_update_irq(s);
+    if (opcode < 1 || opcode > 4 ||
+        (value & UINT32_C(0x07ff01fb)) || !address ||
+        !(s->regs[I_M_CLK_CFG] & 1) || !divider || !cycle || !hz ||
+        tx > UINT16_MAX ||
+        ((s->ktz8866_reference || s->dio4480_reference ||
+          s->ps5169_reference) && !s->rx_ready) ||
+        ((opcode == 2 || opcode == 3) &&
+         (!rx || rx > (s->ktz8866_reference ? 1 : 2))) || d->rx_count ||
+        ((tx || rx) && (s->regs[I_TX_PACK0] != PACK_CFG0 ||
+         s->regs[I_TX_PACK1] != PACK_CFG1 ||
+         s->regs[I_RX_PACK0] != PACK_CFG0 ||
+         s->regs[I_RX_PACK1] != PACK_CFG1))) {
+        geni_i2c_data_stop(s, M_FAILURE | M_ILLEGAL);
         return;
     }
-    /* QEMU's I2C core retains its current slave across repeated START. */
-    if (i2c_bus_busy(s->bus) && address != s->active_address) {
-        s->regs[I_M_STATUS] |= M_FAILURE | M_NACK;
-        geni_i2c_fifo_abort(s);
-        geni_i2c_update_irq(s);
-        return;
+    if (d->held && d->address != address) {
+        /* QEMU core retains current_devs across repeated START: rescan. */
+        geni_i2c_data_release(s);
     }
-    s->rx_count = s->rx_position = 0;
-    memset(s->rx_fifo, 0, sizeof(s->rx_fifo));
     if (i2c_start_transfer(s->bus, address, opcode == 2)) {
-        s->regs[I_M_STATUS] |= M_FAILURE | M_NACK;
-        geni_i2c_fifo_abort(s);
-        geni_i2c_update_irq(s);
+        geni_i2c_data_stop(s, M_FAILURE | M_NACK);
         return;
     }
-    s->command_active = true;
-    s->active_address = address;
-    s->stop_stretch = params & BIT32(2);
-    if (opcode == 1) {
-        s->tx_remaining = length;
-        /* Usually empty here: the real driver enables TX_WM after M_CMD. */
-        geni_i2c_fifo_tx(s);
-    } else if (opcode == 2) {
-        for (unsigned i = 0; i < length; i++) {
-            s->rx_fifo[i] = i2c_recv(s->bus);
-            s->rx_payload_bytes++;
-        }
-        s->rx_count = length;
-        i2c_nack(s->bus);
-        if (length) {
-            s->regs[I_M_STATUS] |= M_RX_LAST;
-        }
-        geni_i2c_fifo_done(s);
-    } else {
-        geni_i2c_fifo_done(s);
+    d->active = d->held = true;
+    d->reading = opcode == 2;
+    d->stretch = (value & 4) != 0;
+    d->dma = s->regs[I_DMA_MODE] != 0;
+    d->address = address;
+    d->opcode = opcode;
+    d->tx_goal = tx;
+    d->rx_goal = rx;
+    d->tx_done = d->rx_done = d->tx_byte = 0;
+    d->tx_armed = d->rx_armed = d->rx_last = false;
+    d->tx_address = d->rx_address = 0;
+    clocks = UINT64_C(9000000000) * divider * cycle;
+    d->byte_ns = clocks / hz + (clocks % hz != 0);
+    d->byte_ns = MAX(d->byte_ns, UINT64_C(1));
+    d->deadline = -1;
+    geni_i2c_data_schedule(s, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
+}
+
+static void geni_i2c_data_arm(QcomGeniI2CState *s, bool tx)
+{
+    GeniI2CData *d = &s->data;
+    unsigned low = tx ? I_DMA_TX_PTR_L : I_DMA_RX_PTR_L;
+    uint32_t len = s->regs[tx ? I_DMA_TX_LEN : I_DMA_RX_LEN];
+    if (!d->active || !d->dma) {
+        return;
     }
-    geni_i2c_update_irq(s);
+    if (len != (tx ? d->tx_goal : d->rx_goal) || !len ||
+        (tx ? d->tx_armed : d->rx_armed)) {
+        geni_i2c_data_stop(s, M_FAILURE | M_ILLEGAL);
+        return;
+    }
+    if (tx) {
+        d->tx_address = s->regs[low] | ((uint64_t)s->regs[low + 1] << 32);
+        d->tx_armed = true;
+    } else {
+        d->rx_address = s->regs[low] | ((uint64_t)s->regs[low + 1] << 32);
+        d->rx_armed = true;
+    }
 }
 
 /*
@@ -467,8 +613,8 @@ static void geni_i2c_address_command(QcomGeniI2CState *s, uint32_t value)
     bool configured = (s->regs[I_M_CLK_CFG] & 1) &&
                       (s->regs[I_M_CLK_CFG] & UINT32_C(0x0000fff0));
 
-    if (s->fifo_reference) {
-        geni_i2c_fifo_command(s, value);
+    if (s->data_reference) {
+        geni_i2c_data_command(s, value);
         return;
     }
     s->regs[I_M_CMD] = value;
@@ -488,6 +634,7 @@ static MemTxResult geni_i2c_read(void *opaque, hwaddr offset,
     int index;
 
     *value = 0;
+    geni_i2c_data_observe(s);
     if (size != 4 || (offset & 3)) {
         return geni_i2c_reject(s, offset, size, false, "access-shape");
     }
@@ -499,25 +646,51 @@ static MemTxResult geni_i2c_read(void *opaque, hwaddr offset,
         *value = s->regs[index];
         return MEMTX_OK;
     }
+    if (s->data_reference) {
+        GeniI2CData *d = &s->data;
+        switch (offset) {
+        case 0x040: *value = d->active; return MEMTX_OK;
+        case 0x804:
+            *value = d->rx_last ? (d->rx_count + 3) / 4 : d->rx_count / 4;
+            if (d->rx_last && d->rx_count) {
+                *value |= BIT32(31) | ((d->rx_count % 4) << 28);
+            }
+            return MEMTX_OK;
+        case 0xc54: *value = d->tx_done; return MEMTX_OK;
+        case 0xd54: *value = d->rx_done; return MEMTX_OK;
+        case 0xe40:
+            *value = d->active && d->dma ? (d->reading ? 2 : 1) : 0;
+            return MEMTX_OK;
+        case 0x780:
+            if (d->rx_count >= 4 || (d->rx_last && d->rx_count)) {
+                unsigned n = MIN(d->rx_count, 4);
+                for (unsigned i = 0; i < n; i++) {
+                    *value |= (uint32_t)d->rx_fifo[i] << (8 * i);
+                }
+                d->rx_count -= n;
+                memmove(d->rx_fifo, d->rx_fifo + n, d->rx_count);
+                memset(d->rx_fifo + d->rx_count, 0, sizeof(d->rx_fifo) - d->rx_count);
+                if (!d->rx_count) {
+                    d->rx_last = false;
+                }
+                geni_i2c_data_schedule(s, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
+                return MEMTX_OK;
+            }
+            break;
+        }
+    }
     switch (offset) {
     case 0x000: /* virtual main configuration revision */
     case 0x004: /* virtual secondary configuration revision */
+    case 0x040: /* no outstanding sequencer command */
     case 0x064: /* FIFO interface available; no GSI-only advertisement */
     case 0x604: /* command-control requests are self-clearing */
     case 0x630: /* unused secondary sequencer */
     case 0x640: /* no secondary status generated */
+    case 0x804: /* RX FIFO empty; no RX_LAST or valid-byte flags */
     case 0xc54: /* no DMA TX payload was transferred */
     case 0xd54: /* no DMA RX payload was transferred */
     case 0xe40: /* no DMA engine active */
-        return MEMTX_OK;
-    case 0x040:
-        *value = s->command_active ? BIT32(0) : 0;
-        return MEMTX_OK;
-    case 0x804:
-        if (s->rx_position < s->rx_count) {
-            *value = BIT32(31) | ((s->rx_count % 4) << 28) |
-                     DIV_ROUND_UP(s->rx_count - s->rx_position, 4);
-        }
         return MEMTX_OK;
     case 0x068:
     case 0x06c:
@@ -534,15 +707,7 @@ static MemTxResult geni_i2c_read(void *opaque, hwaddr offset,
         *value = QCOM_GENI_I2C_HW_PARAM;
         return MEMTX_OK;
     case 0x780:
-        if (s->rx_position == s->rx_count) {
-            return geni_i2c_reject(s, offset, size, false, "rx-fifo-empty");
-        }
-        for (unsigned i = 0; i < 4 && s->rx_position < s->rx_count; i++) {
-            *value |= (uint32_t)s->rx_fifo[s->rx_position] << (8 * i);
-            s->rx_fifo[s->rx_position++] = 0;
-        }
-        geni_i2c_update_irq(s);
-        return MEMTX_OK;
+        return geni_i2c_reject(s, offset, size, false, "rx-fifo-empty");
     default:
         return geni_i2c_reject(s, offset, size, false, "unknown-register");
     }
@@ -556,6 +721,8 @@ static MemTxResult geni_i2c_write(void *opaque, hwaddr offset,
     uint32_t word = value;
     int index;
 
+    geni_i2c_data_observe(s);
+
     if (size != 4 || (offset & 3)) {
         return geni_i2c_reject(s, offset, size, true, "access-shape");
     }
@@ -564,10 +731,6 @@ static MemTxResult geni_i2c_write(void *opaque, hwaddr offset,
     }
     if ((offset == 0x600 || offset == 0x604 ||
          offset == 0xc58 || offset == 0xd58) &&
-        !geni_i2c_engine_available(s)) {
-        return geni_i2c_reject(s, offset, size, true, "engine-unavailable");
-    }
-    if (s->fifo_reference && s->command_active && offset == 0x700 &&
         !geni_i2c_engine_available(s)) {
         return geni_i2c_reject(s, offset, size, true, "engine-unavailable");
     }
@@ -582,6 +745,17 @@ static MemTxResult geni_i2c_write(void *opaque, hwaddr offset,
             geni_i2c_address_command(s, word);
             return MEMTX_OK;
         default:
+            if (s->data_reference && s->data.active &&
+                index != I_M_EN && index != I_S_EN && index != I_TX_WM &&
+                index != I_RX_WM && index != I_RX_RFR_WM && index != I_IRQ_EN &&
+                !(index >= I_DMA_TX_PTR_L && index <= I_DMA_RX_EN)) {
+                return geni_i2c_reject(s, offset, size, true, "command-active");
+            }
+            if (s->data_reference && s->data.active &&
+                ((s->data.tx_armed && index >= I_DMA_TX_PTR_L && index <= I_DMA_TX_LEN) ||
+                 (s->data.rx_armed && index >= I_DMA_RX_PTR_L && index <= I_DMA_RX_LEN))) {
+                return geni_i2c_reject(s, offset, size, true, "dma-armed");
+            }
             if (!geni_i2c_format_supported(index, word)) {
                 return geni_i2c_reject(s, offset, size, true,
                                        "unsupported-format");
@@ -590,7 +764,13 @@ static MemTxResult geni_i2c_write(void *opaque, hwaddr offset,
              * In particular SE_IRQ_EN=UINT32_MAX is a source-supported
              * enable-all request; reserved bits do not become state.
              */
-            s->regs[index] = word & geni_i2c_registers[index].mask;
+            s->regs[index] = word & geni_i2c_mask(s, index);
+            if (s->data_reference) {
+                if (index == I_DMA_TX_LEN || index == I_DMA_RX_LEN) {
+                    geni_i2c_data_arm(s, index == I_DMA_TX_LEN);
+                }
+                geni_i2c_data_schedule(s, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
+            }
             geni_i2c_update_irq(s);
             return MEMTX_OK;
         }
@@ -602,10 +782,11 @@ static MemTxResult geni_i2c_write(void *opaque, hwaddr offset,
                                    "unsupported-control");
         }
         if (word) {
-            if (s->fifo_reference) {
-                geni_i2c_fifo_abort(s);
-                s->regs[I_M_STATUS] &= ~(M_TX_WATERMARK |
-                                         M_RX_WATERMARK | M_RX_LAST);
+            if (s->data_reference) {
+                geni_i2c_data_stop(s, 0);
+                memset(s->data.rx_fifo, 0, sizeof(s->data.rx_fifo));
+                s->data.rx_count = 0;
+                s->data.rx_last = false;
             }
             geni_i2c_clear_fifo(s);
         }
@@ -619,7 +800,7 @@ static MemTxResult geni_i2c_write(void *opaque, hwaddr offset,
         }
         break;
     case 0x618:
-        s->regs[I_M_STATUS] &= ~(word & geni_i2c_status_mask(s));
+        s->regs[I_M_STATUS] &= ~(word & geni_i2c_mask(s, I_M_STATUS));
         break;
     case 0x648:
         /* The initialization sequence clears this unused secondary view. */
@@ -629,12 +810,9 @@ static MemTxResult geni_i2c_write(void *opaque, hwaddr offset,
             return geni_i2c_reject(s, offset, size, true, "tx-fifo-full");
         }
         s->tx_fifo[s->tx_count++] = word;
-        if (s->fifo_reference) {
-            geni_i2c_fifo_tx(s);
-        }
         break;
     case 0xc44:
-        s->regs[I_DMA_TX_STATUS] &= ~(word & DMA_RESET_DONE);
+        s->regs[I_DMA_TX_STATUS] &= ~(word & geni_i2c_mask(s, I_DMA_TX_STATUS));
         break;
     case 0xc4c:
         s->regs[I_DMA_TX_EN] |= word & DMA_TX_ENABLE_MASK;
@@ -647,6 +825,9 @@ static MemTxResult geni_i2c_write(void *opaque, hwaddr offset,
             return geni_i2c_reject(s, offset, size, true,
                                    "unsupported-dma-reset");
         }
+        if (s->data_reference) {
+            geni_i2c_data_stop(s, M_ABORT);
+        }
         s->regs[I_DMA_TX_PTR_L] = 0;
         s->regs[I_DMA_TX_PTR_H] = 0;
         s->regs[I_DMA_TX_ATTR] = 0;
@@ -654,7 +835,7 @@ static MemTxResult geni_i2c_write(void *opaque, hwaddr offset,
         s->regs[I_DMA_TX_STATUS] |= DMA_RESET_DONE;
         break;
     case 0xd44:
-        s->regs[I_DMA_RX_STATUS] &= ~(word & DMA_RESET_DONE);
+        s->regs[I_DMA_RX_STATUS] &= ~(word & geni_i2c_mask(s, I_DMA_RX_STATUS));
         break;
     case 0xd4c:
         s->regs[I_DMA_RX_EN] |= word & DMA_RX_ENABLE_MASK;
@@ -667,6 +848,9 @@ static MemTxResult geni_i2c_write(void *opaque, hwaddr offset,
             return geni_i2c_reject(s, offset, size, true,
                                    "unsupported-dma-reset");
         }
+        if (s->data_reference) {
+            geni_i2c_data_stop(s, M_ABORT);
+        }
         s->regs[I_DMA_RX_PTR_L] = 0;
         s->regs[I_DMA_RX_PTR_H] = 0;
         s->regs[I_DMA_RX_ATTR] = 0;
@@ -677,6 +861,7 @@ static MemTxResult geni_i2c_write(void *opaque, hwaddr offset,
         return geni_i2c_reject(s, offset, size, true,
                                "read-only-or-unknown-register");
     }
+    geni_i2c_data_schedule(s, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
     geni_i2c_update_irq(s);
     return MEMTX_OK;
 }
@@ -697,11 +882,7 @@ static const MemoryRegionOps geni_i2c_ops = {
 
 static void geni_i2c_clear_functional_state(QcomGeniI2CState *s)
 {
-    if (s->fifo_reference) {
-        geni_i2c_fifo_abort(s);
-        s->tx_payload_bytes = 0;
-        s->rx_payload_bytes = 0;
-    }
+    geni_i2c_data_clear(s);
     memset(s->regs, 0, sizeof(s->regs));
     geni_i2c_clear_fifo(s);
 }
@@ -721,6 +902,10 @@ static void geni_i2c_clock_changed(void *opaque, ClockEvent event)
     QcomGeniI2CState *s = opaque;
 
     if (s->ready && !s->loading && runstate_is_running()) {
+        if (s->data_reference && (s->data.active || s->data.held)) {
+            /* No success on lost or changed transport timing. */
+            geni_i2c_data_stop(s, M_FAILURE | M_GP0);
+        }
         /* Restoring clocks never submits, retries, or finishes a command. */
         geni_i2c_update_irq(s);
     }
@@ -759,6 +944,25 @@ static void geni_i2c_vm_change(void *opaque, bool running, RunState state)
     geni_i2c_update_irq(s);
 }
 
+static uint32_t geni_i2c_profile_identity(const QcomGeniI2CState *s)
+{
+    /* Preserve the existing MM8013 GI22 data ABI, independent of topology. */
+    if (s->ps5169_reference) {
+        return PS_PROFILE_ID;
+    }
+    if (s->dio4480_reference) {
+        return DIO_PROFILE_ID;
+    }
+    if (s->ktz8866_reference) {
+        return KTZ_PROFILE_ID;
+    }
+    if (s->data_reference) {
+        return DATA_PROFILE_ID;
+    }
+    return s->enabled ? QCOM_GENI_I2C_PROFILE_ID :
+                        QCOM_GENI_I2C_LEGACY_PROFILE_ID;
+}
+
 static QcomGeniI2CProfile geni_i2c_expected_profile(QcomGeniI2CState *s)
 {
     QcomGeniI2CProfile p = {
@@ -776,7 +980,7 @@ static QcomGeniI2CProfile geni_i2c_expected_profile(QcomGeniI2CState *s)
         .fifo_words = QCOM_GENI_I2C_FIFO_WORDS,
         .fifo_bits = QCOM_GENI_I2C_FIFO_BITS,
         .ios_idle = QCOM_GENI_I2C_IOS_IDLE,
-        .slave_count = geni_i2c_slave_count(s),
+        .slave_count = s->data_reference ? 1 : 0,
         .owner = s,
     };
     return p;
@@ -838,11 +1042,6 @@ static int geni_i2c_pre_save(void *opaque)
                      ": cannot save an unvalidated or unsettled reset state");
         return -EINVAL;
     }
-    if (s->command_active || (s->bus && i2c_bus_busy(s->bus))) {
-        error_report(TYPE_QCOM_SM8250_GENI_I2C
-                     ": cannot migrate an unfinished FIFO I2C transaction");
-        return -EBUSY;
-    }
     s->wire = geni_i2c_expected_profile(s);
     s->reset_wire = s->reset_held;
     s->input_periods[0] = clock_get(s->se_clk);
@@ -856,10 +1055,151 @@ static int geni_i2c_pre_load(void *opaque)
     QcomGeniI2CState *s = opaque;
 
     s->loading = true;
+    s->data_loaded = false;
+    memset(&s->data, 0, sizeof(s->data));
+    s->data.deadline = -1;
+    if (s->timer) {
+        timer_del(s->timer);
+    }
     s->profile_seen = false;
-    s->fifo_state_seen = false;
     qemu_set_irq(s->irq, 0);
     return 0;
+}
+
+static bool geni_i2c_data_needed(void *opaque)
+{
+    return QCOM_SM8250_GENI_I2C(opaque)->data_reference;
+}
+
+static int geni_i2c_data_loaded(void *opaque, int version_id)
+{
+    QcomGeniI2CState *s = opaque;
+    if (!s->data_reference || s->data_loaded) {
+        error_report(TYPE_QCOM_SM8250_GENI_I2C ": invalid data subsection");
+        return -EINVAL;
+    }
+    s->data_loaded = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_geni_i2c_data = {
+    .name = TYPE_QCOM_SM8250_GENI_I2C "/data-v1",
+    .version_id = 1, .minimum_version_id = 1,
+    .needed = geni_i2c_data_needed,
+    .post_load = geni_i2c_data_loaded,
+    .fields = (const VMStateField[]) {
+        VMSTATE_BOOL(data.active, QcomGeniI2CState),
+        VMSTATE_BOOL(data.held, QcomGeniI2CState),
+        VMSTATE_BOOL(data.reading, QcomGeniI2CState),
+        VMSTATE_BOOL(data.stretch, QcomGeniI2CState),
+        VMSTATE_BOOL(data.dma, QcomGeniI2CState),
+        VMSTATE_BOOL(data.tx_armed, QcomGeniI2CState),
+        VMSTATE_BOOL(data.rx_armed, QcomGeniI2CState),
+        VMSTATE_BOOL(data.rx_last, QcomGeniI2CState),
+        VMSTATE_UINT8(data.address, QcomGeniI2CState),
+        VMSTATE_UINT8(data.opcode, QcomGeniI2CState),
+        VMSTATE_UINT8(data.tx_byte, QcomGeniI2CState),
+        VMSTATE_UINT32(data.tx_goal, QcomGeniI2CState),
+        VMSTATE_UINT32(data.rx_goal, QcomGeniI2CState),
+        VMSTATE_UINT32(data.tx_done, QcomGeniI2CState),
+        VMSTATE_UINT32(data.rx_done, QcomGeniI2CState),
+        VMSTATE_UINT32(data.rx_count, QcomGeniI2CState),
+        VMSTATE_UINT8_ARRAY(data.rx_fifo, QcomGeniI2CState, 64),
+        VMSTATE_UINT64(data.tx_address, QcomGeniI2CState),
+        VMSTATE_UINT64(data.rx_address, QcomGeniI2CState),
+        VMSTATE_INT64(data.deadline, QcomGeniI2CState),
+        VMSTATE_UINT64(data.byte_ns, QcomGeniI2CState),
+        VMSTATE_UINT64(data.tx_payload_bytes, QcomGeniI2CState),
+        VMSTATE_UINT64(data.rx_payload_bytes, QcomGeniI2CState),
+        VMSTATE_UINT64(data.dma_read_bytes, QcomGeniI2CState),
+        VMSTATE_UINT64(data.dma_write_bytes, QcomGeniI2CState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static bool geni_i2c_data_valid(QcomGeniI2CState *s)
+{
+    GeniI2CData *d = &s->data;
+    if (s->data_reference != s->data_loaded) {
+        return false;
+    }
+    if (!s->data_reference) {
+        return true;
+    }
+    if (d->deadline < -1 || d->tx_goal > UINT16_MAX ||
+        d->rx_goal > UINT16_MAX || d->tx_done > d->tx_goal ||
+        d->rx_done > d->rx_goal || d->rx_count > sizeof(d->rx_fifo) ||
+        d->rx_count > d->rx_done || d->tx_byte > 3 ||
+        (d->tx_byte && (!s->tx_count || d->dma || !d->active)) ||
+        d->opcode > 4 ||
+        ((d->opcode == 2 || d->opcode == 4) && d->tx_goal) ||
+        ((d->opcode == 1 || d->opcode == 4) && d->rx_goal) ||
+        (d->rx_last && (!d->rx_count || d->active || d->dma)) ||
+        (!d->held && (d->address || s->bus->saved_address != 0xff)) ||
+        (d->held && (!d->address || d->address > 127 ||
+                    s->bus->saved_address != d->address)) ||
+        (!d->active && (d->deadline != -1 || d->tx_armed || d->rx_armed)) ||
+        (d->held && !d->active && (!d->stretch ||
+         d->tx_done != d->tx_goal || d->rx_done != d->rx_goal)) ||
+        (d->dma && (d->rx_count || d->rx_last || d->tx_byte))) {
+        return false;
+    }
+    for (unsigned i = d->rx_count; i < sizeof(d->rx_fifo); i++) {
+        if (d->rx_fifo[i]) {
+            return false;
+        }
+    }
+    if ((!s->enabled || s->reset_wire) &&
+        (d->active || d->held || d->rx_count || d->opcode || d->tx_goal ||
+         d->rx_goal || d->tx_done || d->rx_done || d->byte_ns ||
+         d->reading || d->stretch || d->dma || d->tx_address || d->rx_address ||
+         d->tx_payload_bytes || d->rx_payload_bytes || d->dma_read_bytes ||
+         d->dma_write_bytes)) {
+        return false;
+    }
+    if (d->active) {
+        int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+        unsigned divider = (s->regs[I_M_CLK_CFG] >> 4) & 0xfff;
+        unsigned cycle = s->regs[I_SCL_COUNTERS] & 0x3ff;
+        uint64_t hz = clock_get_hz(s->se_clk), clocks;
+        if (!d->held || !d->opcode || !divider || !cycle || !hz ||
+            !clock_get(s->m_ahb) || !clock_get(s->s_ahb) ||
+            d->opcode != (s->regs[I_M_CMD] >> 27) ||
+            d->address != ((s->regs[I_M_CMD] >> 9) & 127) ||
+            d->stretch != !!(s->regs[I_M_CMD] & 4) ||
+            d->dma != !!s->regs[I_DMA_MODE] ||
+            !(s->regs[I_M_CLK_CFG] & 1) ||
+            (s->regs[I_M_CMD] & UINT32_C(0x07ff01fb)) ||
+            ((d->opcode == 1 || d->opcode == 3) &&
+             d->tx_goal != s->regs[I_TX_LEN]) ||
+            ((d->opcode == 2 || d->opcode == 3) &&
+              (d->rx_goal != s->regs[I_RX_LEN] || !d->rx_goal ||
+               d->rx_goal > (s->ktz8866_reference ? 1 : 2))) ||
+            (d->tx_byte != ((!d->dma && !d->reading && d->tx_done < d->tx_goal) ?
+                           d->tx_done % 4 : 0)) ||
+            ((d->tx_goal || d->rx_goal) &&
+             (s->regs[I_TX_PACK0] != PACK_CFG0 || s->regs[I_TX_PACK1] != PACK_CFG1 ||
+              s->regs[I_RX_PACK0] != PACK_CFG0 || s->regs[I_RX_PACK1] != PACK_CFG1)) ||
+            (d->opcode == 2 && !d->reading) ||
+            ((d->opcode == 1 || d->opcode == 4) && d->reading) ||
+            (d->opcode == 3 && d->reading && d->tx_done != d->tx_goal) ||
+            (d->tx_armed && (!d->dma || !d->tx_goal ||
+             s->regs[I_DMA_TX_LEN] != d->tx_goal ||
+             d->tx_address != (s->regs[I_DMA_TX_PTR_L] |
+              ((uint64_t)s->regs[I_DMA_TX_PTR_H] << 32)))) ||
+            (d->rx_armed && (!d->dma || !d->rx_goal ||
+             s->regs[I_DMA_RX_LEN] != d->rx_goal ||
+             d->rx_address != (s->regs[I_DMA_RX_PTR_L] |
+              ((uint64_t)s->regs[I_DMA_RX_PTR_H] << 32))))) {
+            return false;
+        }
+        clocks = UINT64_C(9000000000) * divider * cycle;
+        if (d->byte_ns != MAX(UINT64_C(1), clocks / hz + (clocks % hz != 0)) ||
+            (d->deadline > now && (uint64_t)d->deadline - (uint64_t)now > d->byte_ns)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 static int geni_i2c_post_load(void *opaque, int version_id)
@@ -868,17 +1208,13 @@ static int geni_i2c_post_load(void *opaque, int version_id)
     Clock *clocks[] = { s->se_clk, s->m_ahb, s->s_ahb };
     unsigned i;
 
-    if (!s->profile_seen || (s->fifo_reference && !s->fifo_state_seen) ||
-        s->reset_wire > 1 ||
+    if (!s->profile_seen || s->reset_wire > 1 ||
         s->reset_wire != s->reset_input ||
         s->tx_count > QCOM_GENI_I2C_FIFO_WORDS) {
         goto invalid;
     }
     for (i = 0; i < ARRAY_SIZE(geni_i2c_registers); i++) {
-        uint32_t mask = i == I_M_STATUS ? geni_i2c_status_mask(s) :
-                                        geni_i2c_registers[i].mask;
-
-        if ((s->regs[i] & ~mask) ||
+        if ((s->regs[i] & ~geni_i2c_mask(s, i)) ||
             !geni_i2c_format_supported(i, s->regs[i]) ||
             ((!s->enabled || s->reset_wire) && s->regs[i])) {
             goto invalid;
@@ -900,8 +1236,20 @@ static int geni_i2c_post_load(void *opaque, int version_id)
             goto invalid;
         }
     }
+    if (!geni_i2c_data_valid(s)) {
+        goto invalid;
+    }
     s->reset_held = s->reset_wire;
     s->loading = false;
+    if (s->data_reference) {
+        if (geni_i2c_data_work(s) != (s->data.deadline >= 0)) {
+            s->loading = true;
+            goto invalid;
+        }
+        if (s->data.deadline >= 0) {
+            timer_mod(s->timer, s->data.deadline);
+        }
+    }
     geni_i2c_update_irq(s);
     return 0;
 
@@ -909,52 +1257,6 @@ invalid:
     error_report(TYPE_QCOM_SM8250_GENI_I2C ": invalid migration state");
     return -EINVAL;
 }
-
-static bool geni_i2c_fifo_needed(void *opaque)
-{
-    return ((QcomGeniI2CState *)opaque)->fifo_reference;
-}
-
-static int geni_i2c_fifo_post_load(void *opaque, int version_id)
-{
-    QcomGeniI2CState *s = opaque;
-
-    if (!s->fifo_reference || s->rx_count > sizeof(s->rx_fifo) ||
-        s->rx_position > s->rx_count ||
-        (s->rx_position != s->rx_count && (s->rx_position & 3)) ||
-        (s->regs[I_M_STATUS] & M_TX_WATERMARK) ||
-        (s->reset_wire && (s->rx_count || s->tx_payload_bytes ||
-                           s->rx_payload_bytes))) {
-        return -EINVAL;
-    }
-    for (unsigned i = 0; i < sizeof(s->rx_fifo); i++) {
-        if ((i < s->rx_position || i >= s->rx_count) && s->rx_fifo[i]) {
-            return -EINVAL;
-        }
-    }
-    s->command_active = false;
-    s->stop_stretch = false;
-    s->tx_remaining = 0;
-    s->fifo_state_seen = true;
-    return 0;
-}
-
-static const VMStateDescription vmstate_geni_i2c_fifo = {
-    .name = TYPE_QCOM_SM8250_GENI_I2C "/fifo",
-    .version_id = 1,
-    .minimum_version_id = 1,
-    .needed = geni_i2c_fifo_needed,
-    .post_load = geni_i2c_fifo_post_load,
-    .fields = (const VMStateField[]) {
-        VMSTATE_UINT8_ARRAY(rx_fifo, QcomGeniI2CState,
-                            QCOM_GENI_I2C_FIFO_WORDS * 4),
-        VMSTATE_UINT32(rx_count, QcomGeniI2CState),
-        VMSTATE_UINT32(rx_position, QcomGeniI2CState),
-        VMSTATE_UINT64(tx_payload_bytes, QcomGeniI2CState),
-        VMSTATE_UINT64(rx_payload_bytes, QcomGeniI2CState),
-        VMSTATE_END_OF_LIST()
-    },
-};
 
 static const VMStateDescription vmstate_geni_i2c = {
     .name = TYPE_QCOM_SM8250_GENI_I2C,
@@ -976,9 +1278,8 @@ static const VMStateDescription vmstate_geni_i2c = {
         VMSTATE_UINT64_ARRAY(input_periods, QcomGeniI2CState, 3),
         VMSTATE_END_OF_LIST()
     },
-    .subsections = (const VMStateDescription * const []) {
-        &vmstate_geni_i2c_fifo,
-        NULL
+    .subsections = (const VMStateDescription * const[]) {
+        &vmstate_geni_i2c_data, NULL
     },
 };
 
@@ -987,16 +1288,19 @@ enum {
     GET_MAIN_REVISION, GET_SECONDARY_REVISION, GET_CONFIG_REVISION,
     GET_FIFO_WORDS, GET_FIFO_BITS, GET_IOS_IDLE, GET_TX_COUNT,
     GET_SE_PERIOD, GET_M_PERIOD, GET_S_PERIOD, GET_VMSTATE_BYTES,
-    GET_PROFILE_BYTES, GET_ZERO, GET_SLAVES, GET_TX_BYTES, GET_RX_BYTES,
+    GET_PROFILE_BYTES, GET_ZERO,
     GET_IRQ_LEVEL, GET_RESET_HELD, GET_BUS_AVAILABLE, GET_ENGINE_AVAILABLE,
-    GET_FALSE, GET_TRUE, GET_ACTIVE,
+    GET_FALSE, GET_TRUE, GET_ATTACHED, GET_TX_BYTES, GET_RX_BYTES,
+    GET_DMA_READ, GET_DMA_WRITE, GET_ACTIVE, GET_DATA, GET_HELD, GET_READING,
+    GET_TX_PROGRESS, GET_RX_PROGRESS,
 };
 
 static void geni_i2c_get_uint(Object *obj, Visitor *v, const char *name,
                               void *opaque, Error **errp)
 {
     QcomGeniI2CState *s = QCOM_SM8250_GENI_I2C(obj);
-    const QcomGeniI2CInstance *instance = geni_i2c_instance(s);
+    const QcomGeniI2CInstance *instance =
+        qcom_geni_i2c_instance_by_id(s->instance_id);
     uint64_t value;
 
     switch ((uintptr_t)opaque) {
@@ -1013,17 +1317,19 @@ static void geni_i2c_get_uint(Object *obj, Visitor *v, const char *name,
     case GET_FIFO_WORDS: value = QCOM_GENI_I2C_FIFO_WORDS; break;
     case GET_FIFO_BITS: value = QCOM_GENI_I2C_FIFO_BITS; break;
     case GET_IOS_IDLE: value = QCOM_GENI_I2C_IOS_IDLE; break;
+    case GET_TX_PROGRESS: value = s->data.tx_done; break;
+    case GET_RX_PROGRESS: value = s->data.rx_done; break;
+    case GET_ATTACHED: value = s->data_reference ? 1 : 0; break;
+    case GET_TX_BYTES: value = s->data.tx_payload_bytes; break;
+    case GET_RX_BYTES: value = s->data.rx_payload_bytes; break;
+    case GET_DMA_READ: value = s->data.dma_read_bytes; break;
+    case GET_DMA_WRITE: value = s->data.dma_write_bytes; break;
     case GET_TX_COUNT: value = s->tx_count; break;
     case GET_SE_PERIOD: value = clock_get(s->se_clk); break;
     case GET_M_PERIOD: value = clock_get(s->m_ahb); break;
     case GET_S_PERIOD: value = clock_get(s->s_ahb); break;
-    case GET_VMSTATE_BYTES:
-        value = QCOM_GENI_I2C_VMSTATE_BYTES + (s->fifo_reference ? 88 : 0);
-        break;
+    case GET_VMSTATE_BYTES: value = QCOM_GENI_I2C_VMSTATE_BYTES; break;
     case GET_PROFILE_BYTES: value = QCOM_GENI_I2C_PROFILE_BYTES; break;
-    case GET_SLAVES: value = geni_i2c_slave_count(s); break;
-    case GET_TX_BYTES: value = s->tx_payload_bytes; break;
-    case GET_RX_BYTES: value = s->rx_payload_bytes; break;
     default: g_assert_not_reached();
     }
     visit_type_uint64(v, name, &value, errp);
@@ -1040,7 +1346,10 @@ static void geni_i2c_get_bool(Object *obj, Visitor *v, const char *name,
     case GET_RESET_HELD: value = s->reset_held; break;
     case GET_BUS_AVAILABLE: value = geni_i2c_bus_available(s); break;
     case GET_ENGINE_AVAILABLE: value = geni_i2c_engine_available(s); break;
-    case GET_ACTIVE: value = s->command_active; break;
+    case GET_ACTIVE: value = s->data.active; break;
+    case GET_DATA: value = s->data_reference; break;
+    case GET_HELD: value = s->data.held; break;
+    case GET_READING: value = s->data.reading; break;
     case GET_FALSE: value = false; break;
     case GET_TRUE: value = true; break;
     default: g_assert_not_reached();
@@ -1052,15 +1361,11 @@ static char *geni_i2c_profile_name(Object *obj, Error **errp)
 {
     QcomGeniI2CState *s = QCOM_SM8250_GENI_I2C(obj);
 
-    if (!s->enabled) {
-        return g_strdup("disabled");
-    }
-    if (s->fifo_reference) {
-        return g_strdup(s->native_se4_topology ?
-                        "fifo-i2c-native-se4-v1" : "fifo-i2c-v1");
-    }
-    return g_strdup(s->native_se4_topology ?
-                    "empty-bus-native-se4-v1" : "empty-bus-v1");
+    return g_strdup(s->ps5169_reference ? "ps5169-bus-v1" :
+                    s->dio4480_reference ? "dio4480-bus-v1" :
+                    s->ktz8866_reference ? "ktz8866-bus-v1" :
+                    s->data_reference ? "data-bus-v1" :
+                    s->enabled ? "empty-bus-v2" : "disabled");
 }
 
 static char *geni_i2c_registers_hex(Object *obj, Error **errp)
@@ -1105,16 +1410,18 @@ static void geni_i2c_add_pure_properties(Object *obj)
         { "s-ahb-clock-period", GET_S_PERIOD },
         { "vmstate-bytes", GET_VMSTATE_BYTES },
         { "profile-wire-bytes", GET_PROFILE_BYTES },
-        { "attached-slaves", GET_SLAVES }, { "tx-payload-bytes", GET_TX_BYTES },
-        { "rx-payload-bytes", GET_RX_BYTES }, { "dma-read-bytes", GET_ZERO },
-        { "dma-write-bytes", GET_ZERO },
+        { "tx-progress", GET_TX_PROGRESS }, { "rx-progress", GET_RX_PROGRESS },
+        { "attached-slaves", GET_ATTACHED }, { "tx-payload-bytes", GET_TX_BYTES },
+        { "rx-payload-bytes", GET_RX_BYTES }, { "dma-read-bytes", GET_DMA_READ },
+        { "dma-write-bytes", GET_DMA_WRITE },
     }, bools[] = {
         { "irq-level", GET_IRQ_LEVEL }, { "reset-held", GET_RESET_HELD },
         { "bus-available", GET_BUS_AVAILABLE },
         { "engine-available", GET_ENGINE_AVAILABLE },
+        { "bus-held", GET_HELD }, { "read-phase", GET_READING },
         { "command-active", GET_ACTIVE }, { "firmware-executed", GET_FALSE },
         { "physical-state-captured", GET_FALSE },
-        { "dma-data-modeled", GET_FALSE }, { "address-phase-modeled", GET_TRUE },
+        { "dma-data-modeled", GET_DATA }, { "address-phase-modeled", GET_TRUE },
     };
     unsigned i;
 
@@ -1132,10 +1439,18 @@ static void geni_i2c_add_pure_properties(Object *obj)
 }
 
 static const Property geni_i2c_properties[] = {
-    DEFINE_PROP_BOOL("enabled-reference", QcomGeniI2CState, enabled, false),
-    DEFINE_PROP_BOOL("fifo-reference", QcomGeniI2CState, fifo_reference, false),
     DEFINE_PROP_BOOL("native-se4-topology", QcomGeniI2CState,
                      native_se4_topology, false),
+    DEFINE_PROP_BOOL("data-reference", QcomGeniI2CState, data_reference, false),
+    DEFINE_PROP_BOOL("ktz8866-reference", QcomGeniI2CState,
+                     ktz8866_reference, false),
+    DEFINE_PROP_BOOL("dio4480-reference", QcomGeniI2CState,
+                     dio4480_reference, false),
+    DEFINE_PROP_BOOL("ps5169-reference", QcomGeniI2CState,
+                     ps5169_reference, false),
+    DEFINE_PROP_LINK("dma-memory", QcomGeniI2CState, dma_mr,
+                     TYPE_MEMORY_REGION, MemoryRegion *),
+    DEFINE_PROP_BOOL("enabled-reference", QcomGeniI2CState, enabled, false),
     DEFINE_PROP_UINT32("instance-id", QcomGeniI2CState, instance_id, UINT32_MAX),
 };
 
@@ -1146,15 +1461,10 @@ static void geni_i2c_realize(DeviceState *dev, Error **errp)
     QEMU_BUILD_BUG_ON(I_REGISTER_COUNT != QCOM_GENI_I2C_REGISTER_COUNT);
     QEMU_BUILD_BUG_ON(ARRAY_SIZE(geni_i2c_registers) !=
                       QCOM_GENI_I2C_REGISTER_COUNT);
-    s->instance = geni_i2c_instance(s);
+    s->instance = qcom_geni_i2c_instance_by_id(s->instance_id);
     if (!s->instance) {
         error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
-                   ": instance-id must name an original-DT enabled instance");
-        return;
-    }
-    if (s->fifo_reference && !s->enabled) {
-        error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
-                   ": fifo-reference requires enabled-reference");
+                   ": instance-id must name a declared reference instance");
         return;
     }
     if (!clock_has_source(s->se_clk) || !clock_has_source(s->m_ahb) ||
@@ -1163,8 +1473,32 @@ static void geni_i2c_realize(DeviceState *dev, Error **errp)
                    ": explicit SE, M-AHB and S-AHB clock inputs are required");
         return;
     }
-    if (s->fifo_reference) {
+    if (s->native_se4_topology && !s->enabled) {
+        error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
+                   ": native SE4 topology requires enabled explicit selection");
+        return;
+    }
+    unsigned byte_profiles = s->ktz8866_reference + s->dio4480_reference +
+                             s->ps5169_reference;
+    if (byte_profiles > 1 || (byte_profiles && !s->data_reference)) {
+        error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
+                   ": endpoint reference requires one exclusive byte transport");
+        return;
+    }
+    if (s->data_reference) {
+        bool valid_instance = s->ps5169_reference ? s->instance_id == 9 :
+            s->dio4480_reference ? s->instance_id == 19 :
+            s->ktz8866_reference ?
+            (s->instance_id == 5 || s->instance_id == 11) : s->instance_id == 3;
+        if (!s->enabled || !valid_instance || !s->dma_mr) {
+            error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
+                       ": data reference requires its enabled SE and explicit DMA space");
+            return;
+        }
         s->bus = i2c_init_bus(dev, "i2c");
+        address_space_init(&s->dma_as, s->dma_mr, TYPE_QCOM_SM8250_GENI_I2C "-dma");
+        s->timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, geni_i2c_data_tick, s);
+        s->data.deadline = -1;
     }
     s->wire = geni_i2c_expected_profile(s);
     s->ready = true;
@@ -1198,6 +1532,10 @@ static void geni_i2c_finalize(Object *obj)
 {
     QcomGeniI2CState *s = QCOM_SM8250_GENI_I2C(obj);
 
+    if (s->timer) {
+        timer_free(s->timer);
+        address_space_destroy(&s->dma_as);
+    }
     if (s->vmchange) {
         qemu_del_vm_change_state_handler(s->vmchange);
     }
@@ -1207,12 +1545,21 @@ static void geni_i2c_class_init(ObjectClass *klass, const void *data)
 {
     DeviceClass *dc = DEVICE_CLASS(klass);
 
-    dc->desc = "SM8250 GENI I2C reference controller "
-               "(optional FIFO bus, no DMA)";
+    dc->desc = "SM8250 GENI I2C optional reference byte transport";
     dc->realize = geni_i2c_realize;
     dc->vmsd = &vmstate_geni_i2c;
     device_class_set_legacy_reset(dc, geni_i2c_reset);
     device_class_set_props(dc, geni_i2c_properties);
+}
+
+void qcom_geni_i2c_bind_rx_ready(QcomGeniI2CState *s,
+                                QcomGeniI2CRxReady callback, void *opaque)
+{
+    assert((s->ktz8866_reference || s->dio4480_reference ||
+            s->ps5169_reference) &&
+           callback && !s->rx_ready);
+    s->rx_ready = callback;
+    s->rx_ready_opaque = opaque;
 }
 
 static const TypeInfo geni_i2c_type = {

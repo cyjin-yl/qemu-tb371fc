@@ -101,6 +101,10 @@ struct ArmSMMUv2State {
     uint32_t num_context_banks;
     uint32_t num_smrs;
     uint32_t aarch64_granules;
+    uint32_t boot_identity_sid;
+    bool boot_identity_loaded;
+    uint32_t boot_stream_sid, boot_stream_mask, boot_stream_index, boot_stream_cb;
+    uint32_t migrated_boot_stream[4];
     uint32_t gr0[WORDS];
     uint32_t gr1[WORDS];
     uint32_t cb[MAX_CB][WORDS];
@@ -874,14 +878,99 @@ static void smmuv2_reset_hold(Object *obj, ResetType type)
     for (i = 0; i < s->num_smrs; i++) {
         s->gr0[S2CR_BASE / 4 + i] = 2 << 16;
     }
+    if (s->boot_identity_sid != UINT32_MAX) {
+        unsigned smr = s->num_smrs - 1, cb = s->num_context_banks - 1;
+
+        /*
+         * Explicit direct-kernel firmware-handoff reference. Reserve a
+         * standard TRANS entry and a disabled stage-1 context. A guest
+         * handoff scanner can retain both, and all subsequent accesses use
+         * normal SMR/S2CR/context semantics. This is no permanent SID bypass.
+         */
+        s->gr0[SMR_BASE / 4 + smr] = BIT32(31) | s->boot_identity_sid;
+        s->gr0[S2CR_BASE / 4 + smr] = cb;
+        s->gr1[cb] = 1 << 16;                 /* S1_TRANS_S2_BYPASS */
+        s->gr1[(0x800 + cb * 4) / 4] = 1;    /* AArch64 context */
+    }
+    s->boot_identity_loaded = false;
+    if (s->boot_stream_sid != UINT32_MAX) {
+        /*
+         * Optional firmware handoff, not a silicon reset value. The ordinary
+         * stream matcher and context-bank code remain authoritative. A
+         * disabled stage-1 context provides architectural identity bypass;
+         * later software may replace, translate, fault or remove the stream.
+         */
+        s->gr0[SMR_BASE / 4 + s->boot_stream_index] =
+            BIT32(31) | (s->boot_stream_mask << 16) | s->boot_stream_sid;
+        s->gr0[S2CR_BASE / 4 + s->boot_stream_index] = s->boot_stream_cb;
+        s->gr1[s->boot_stream_cb] = 1 << 16; /* S1 TRANS, S2 BYPASS */
+        s->gr1[(0x800 + s->boot_stream_cb * 4) / 4] = 1; /* AArch64 */
+        /* SCTLR.M stays clear, just as the driver handoff reset expects. */
+    }
     smmuv2_update_irqs(s);
     qemu_mutex_unlock(&s->lock);
     smmuv2_invalidate(s);
 }
 
+static int smmuv2_pre_save(void *opaque)
+{
+    ArmSMMUv2State *s = opaque;
+
+    s->migrated_boot_stream[0] = s->boot_stream_sid;
+    s->migrated_boot_stream[1] = s->boot_stream_mask;
+    s->migrated_boot_stream[2] = s->boot_stream_index;
+    s->migrated_boot_stream[3] = s->boot_stream_cb;
+    return 0;
+}
+
+static int smmuv2_pre_load(void *opaque)
+{
+    ArmSMMUv2State *s = opaque;
+
+    s->boot_identity_loaded = false;
+    /* Older/off streams omit the optional configuration subsection. */
+    s->migrated_boot_stream[0] = UINT32_MAX;
+    s->migrated_boot_stream[1] = 0;
+    s->migrated_boot_stream[2] = 0;
+    s->migrated_boot_stream[3] = 0;
+    return 0;
+}
+
+static bool smmuv2_boot_stream_needed(void *opaque)
+{
+    ArmSMMUv2State *s = opaque;
+
+    return s->boot_stream_sid != UINT32_MAX;
+}
+
+static const VMStateDescription vmstate_smmuv2_boot_stream = {
+    .name = TYPE_ARM_SMMUV2 "/boot-stream-handoff",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = smmuv2_boot_stream_needed,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_ARRAY(migrated_boot_stream, ArmSMMUv2State, 4),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static int smmuv2_post_load(void *opaque, int version)
 {
     ArmSMMUv2State *s = opaque;
+
+    if ((s->boot_identity_sid != UINT32_MAX) != s->boot_identity_loaded) {
+        error_report("arm-smmuv2: boot identity profile does not match "
+                     "incoming state");
+        return -EINVAL;
+    }
+    if (s->migrated_boot_stream[0] != s->boot_stream_sid ||
+        s->migrated_boot_stream[1] != s->boot_stream_mask ||
+        s->migrated_boot_stream[2] != s->boot_stream_index ||
+        s->migrated_boot_stream[3] != s->boot_stream_cb) {
+        error_report("arm-smmuv2: boot-stream-handoff profile mismatch");
+        return -EINVAL;
+    }
+    /* Restore guest registers as sent; never reapply the reset handoff. */
 
     /* Version 2 could only expose 4K; do not change its guest-visible IDR2. */
     if (version < 3 && s->aarch64_granules != GRANULE_4K) {
@@ -894,11 +983,40 @@ static int smmuv2_post_load(void *opaque, int version)
     return 0;
 }
 
+static bool smmuv2_boot_identity_needed(void *opaque)
+{
+    ArmSMMUv2State *s = opaque;
+
+    return s->boot_identity_sid != UINT32_MAX;
+}
+
+static int smmuv2_boot_identity_post_load(void *opaque, int version)
+{
+    ArmSMMUv2State *s = opaque;
+
+    s->boot_identity_loaded = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_smmuv2_boot_identity = {
+    .name = TYPE_ARM_SMMUV2 "/boot-identity-reference",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = smmuv2_boot_identity_needed,
+    .post_load = smmuv2_boot_identity_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(boot_identity_sid, ArmSMMUv2State),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_smmuv2 = {
     .name = TYPE_ARM_SMMUV2,
     /* Version 1 did not identify the geometry; it cannot be checked safely. */
     .version_id = 3,
     .minimum_version_id = 2,
+    .pre_save = smmuv2_pre_save,
+    .pre_load = smmuv2_pre_load,
     .post_load = smmuv2_post_load,
     .fields = (const VMStateField[]) {
         VMSTATE_UINT32_EQUAL(mmio_size, ArmSMMUv2State),
@@ -909,6 +1027,11 @@ static const VMStateDescription vmstate_smmuv2 = {
         VMSTATE_UINT32_ARRAY(gr1, ArmSMMUv2State, WORDS),
         VMSTATE_UINT32_2DARRAY(cb, ArmSMMUv2State, MAX_CB, WORDS),
         VMSTATE_END_OF_LIST()
+    },
+    .subsections = (const VMStateDescription * const []) {
+        &vmstate_smmuv2_boot_identity,
+        &vmstate_smmuv2_boot_stream,
+        NULL,
     },
 };
 
@@ -930,6 +1053,31 @@ static void smmuv2_realize(DeviceState *dev, Error **errp)
         (s->aarch64_granules & ~GRANULE_MASK)) {
         error_setg(errp, "arm-smmuv2 aarch64-granules must include 4K (bit 0) "
                    "and may include 16K (bit 1) and 64K (bit 2)");
+        return;
+    }
+    if (s->boot_identity_sid != UINT32_MAX && s->boot_identity_sid >= 0x8000) {
+        error_setg(errp, "arm-smmuv2 boot-identity-sid must be a 15-bit SID "
+                   "or 0xffffffff (disabled)");
+        return;
+    }
+    if (s->boot_identity_sid != UINT32_MAX &&
+        s->boot_stream_sid != UINT32_MAX) {
+        error_setg(errp, "arm-smmuv2: boot identity and boot stream "
+                   "handoff profiles are mutually exclusive");
+        return;
+    }
+    if (s->boot_stream_sid == UINT32_MAX) {
+        if (s->boot_stream_mask || s->boot_stream_index || s->boot_stream_cb) {
+            error_setg(errp, "arm-smmuv2: disabled boot stream requires zero "
+                       "mask/index/context");
+            return;
+        }
+    } else if (s->boot_stream_sid >= 0x8000 ||
+               s->boot_stream_mask >= 0x8000 ||
+               (s->boot_stream_sid & s->boot_stream_mask) ||
+               s->boot_stream_index >= s->num_smrs ||
+               s->boot_stream_cb >= s->num_context_banks) {
+        error_setg(errp, "arm-smmuv2: invalid boot stream handoff geometry");
         return;
     }
     if (!s->memory) {
@@ -980,6 +1128,13 @@ static const Property smmuv2_properties[] = {
     DEFINE_PROP_UINT32("num-smrs", ArmSMMUv2State, num_smrs, 128),
     DEFINE_PROP_UINT32("aarch64-granules", ArmSMMUv2State, aarch64_granules,
                        GRANULE_4K),
+    DEFINE_PROP_UINT32("boot-identity-sid", ArmSMMUv2State, boot_identity_sid,
+                       UINT32_MAX),
+    DEFINE_PROP_UINT32("boot-stream-id", ArmSMMUv2State, boot_stream_sid,
+                       UINT32_MAX),
+    DEFINE_PROP_UINT32("boot-stream-mask", ArmSMMUv2State, boot_stream_mask, 0),
+    DEFINE_PROP_UINT32("boot-stream-index", ArmSMMUv2State, boot_stream_index, 0),
+    DEFINE_PROP_UINT32("boot-context-bank", ArmSMMUv2State, boot_stream_cb, 0),
     DEFINE_PROP_LINK("memory", ArmSMMUv2State, memory,
                      TYPE_MEMORY_REGION, MemoryRegion *),
 };

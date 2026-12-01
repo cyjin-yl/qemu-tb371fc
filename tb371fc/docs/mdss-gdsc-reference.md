@@ -73,9 +73,11 @@ the GDSCR. The display RPMh RSC at `0x0af20000` keeps its existing owner.
 | HW_CONTROL | 1 | Selects the separately supplied hardware request and its knowledge flag. |
 | RETAIN_FF | 11 | Stores the software request without claiming retained hardware contents. |
 | CLK_DIS_WAIT | 12..15 | Stores the field without inventing latency. |
+| EN_FEW_WAIT | 16..19 | Stores the field without inferring latency |
+| EN_REST_WAIT | 20..23 | Stores the field without inferring latency |
 | POWER_ON | 31 | Derived, read-only feedback; ordinary read/modify/write may carry it through. |
 
-The writable mask is `0x0000f803`. A write containing any other non-status
+The writable mask is `0x00fff803`. A write containing any other non-status
 bit returns a transaction error and leaves the old control unchanged.
 The fixed driver's probe reads the word, clears HW_CONTROL and SW_OVERRIDE,
 then writes it back. SW_OVERRIDE is not implemented as an independent mode;
@@ -156,7 +158,7 @@ exactly 64 bytes; fixed-width integers are big endian on the migration wire.
 | 16 | 4 | Total mapped bytes 4 |
 | 20 | 4 | Parent resource index 3 |
 | 24 | 4 | Cold control 1 |
-| 28 | 4 | Write mask `0xf803` |
+| 28 | 4 | Write mask `0xfff803` |
 | 32 | 4 | Power feedback mask `0x80000000` |
 | 36..37 | 2 | Parent-known and parent-on inputs |
 | 38 | 4 | Domain ID 0 |
@@ -206,3 +208,13 @@ GDSCR at0x0af03000; the MDSS device, parent fanout and64-byte v1 section remain
 unchanged. The compiled DISPCC gate must enable both devices and verify actual
 MDSS MMIO/QOM ownership. The MDSS negative test now expects the disabled
 DISPCC-specific rejection at0x0af00000; adjacent MDSS holes remain unassigned.
+
+## Linux 6.12 initialization fields
+
+The [shared initialization contract](gdsc-linux-init.md) describes the source-backed
+three-field wait configuration and the compiled MMIO regression sequences. The
+fields are stored and migrated without changing the reference power predicate,
+provider knowledge, reset policy, or latency. The serialized static write mask
+is now `0x00fff803`; existing `VMSTATE_UINT32_EQUAL` checks reject a stream from
+the prior mask instead of silently normalizing its contract. No migration wire
+field is added.

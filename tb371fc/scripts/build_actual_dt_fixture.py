@@ -40,7 +40,7 @@ PINNED_INPUTS = {
     "tests/guest-init-actual-dt.c": "4c884da703dcde0fc33912ac8e0484422984b82f592fbd89e5f8f845ee7d9840",
     "tests/guest-result.h": "0087f4feaaddb78762685fc2810e010a0edee9cb23386bff62584e5f1af133c3",
     "tests/arch-probe.S": "b976d2cc83c8782d0832c27f42df3491459d01d4dd164c97e10b50d90147125f",
-    "scripts/boot_smoke_gdb.py": "93e046b915b71cd74198e8dd518564c4c0e7ea85b75a29966f08c42a8897b737",
+    "scripts/boot_smoke_gdb.py": "e2fbeb4d46379ace3e4fba7a63a0af69849907f76de0bf6d09d6737350851a6c",
     "scripts/boot_smoke.py": "4889f2cdd2e3fd3331cc57f3bf1a6b6ed8894f87503283c7f404766919540f7d",
     "scripts/boot_verdict.py": "e0505903c5f52986a8650ffa38933db183501bca416e9876fac4560b08537cdf",
     "scripts/boot_verdict_actual_dt.py": "2e1a7d8d7e60abbede54385cba11ed1e50067b5f209ab119d15739e537b989ef",

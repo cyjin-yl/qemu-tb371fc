@@ -1,0 +1,1533 @@
+{
+  "schema": "tb371fc-gpu-alignment-validation-v1",
+  "base_commit": "fb269d665caafb2337d53fc569471778ef0e25f7",
+  "binary_sha256": "8f5dbd589a2c1b7c788a4639d9c022abc36a0f41acf7b62a2b4fe4bbdea5dd90",
+  "source_sha256": {
+    "hw/display/qcom-adreno-ir3.c": "aa5af5eecadf0c865ce5aa219db39b821357338aafccfbeec62292656b2db984",
+    "hw/display/qcom-adreno-raster.c": "f638177987aadbd6655005dfca86caa2c2c2812efb09637628c56d31ac279351",
+    "hw/misc/qcom-sm8250-rpmh.c": "2cd0ceae34ec891fd67fb131bd329adb61325b5d062cf69bb19e84777085a71f",
+    "hw/arm/lenovo-tb371fc.c": "a546659baad97d4f69c2f251e750e702c7e6a96eb923922803806b2f61fb3e7b",
+    "hw/arm/qcom-adreno-sqe.c": "c201bb8d40bcdcc6688b659ac57aa057d270661935133498b2c63928b9e0c4ed",
+    "hw/arm/tb371fc-gmu-harness.c": "9d3fbad8de74d26e9b3108ea4818091a847184566901262ee6972411d67b0843",
+    "include/hw/misc/qcom-sm8250-rpmh.h": "836ad09ee2ea06768f20c259c173c94bf93757f2cb76fcd1aff839cd27a7ee17"
+  },
+  "build": {
+    "changed_objects": 6,
+    "reused_objects": 581,
+    "source_objects_unchanged": true,
+    "method": "Compile changed objects and all affected RPMh header dependents, relink existing complete QEMU objects in the development container; not a clean full build."
+  },
+  "runtime": {
+    "completed": true,
+    "binary_sha256": "8f5dbd589a2c1b7c788a4639d9c022abc36a0f41acf7b62a2b4fe4bbdea5dd90",
+    "runs": [
+      {
+        "name": "gpu-rsc",
+        "returncode": 0,
+        "seconds": 14.974
+      },
+      {
+        "name": "apps",
+        "returncode": 0,
+        "seconds": 19.319
+      },
+      {
+        "name": "apps-migration",
+        "returncode": 0,
+        "seconds": 2.027
+      },
+      {
+        "name": "display",
+        "returncode": 0,
+        "seconds": 8.05
+      },
+      {
+        "name": "display-migration",
+        "returncode": 0,
+        "seconds": 1.933
+      },
+      {
+        "name": "compute",
+        "returncode": 0,
+        "seconds": 2.77
+      },
+      {
+        "name": "physical-oracle",
+        "returncode": 1,
+        "seconds": 24.085
+      },
+      {
+        "name": "raster-readonly",
+        "returncode": 0,
+        "seconds": 0.866
+      }
+    ]
+  },
+  "rsc": {
+    "gpu-rsc": {
+      "success": true,
+      "expected_checks": 13,
+      "checks": [
+        {
+          "test": "ten_banks_and_no_false_sequencer_registers",
+          "status": "pass"
+        },
+        {
+          "test": "all_ten_tcs_execute_only_after_trigger_and_deadline",
+          "status": "pass"
+        },
+        {
+          "test": "five_voters_aggregate_and_release_independently",
+          "status": "pass"
+        },
+        {
+          "test": "bcm_staging_and_commit_are_per_gpu_voter",
+          "status": "pass"
+        },
+        {
+          "test": "gpu_completion_irq_is_independent_of_apps_and_display",
+          "status": "pass"
+        },
+        {
+          "test": "unsupported_gpu_command_never_acks_or_votes",
+          "status": "pass"
+        },
+        {
+          "test": "response_and_wait_bits_control_command_completion",
+          "status": "pass"
+        },
+        {
+          "test": "busy_writes_are_rejected_and_cancel_preserves_completed_prefix",
+          "status": "pass"
+        },
+        {
+          "test": "reserved_masks_and_invalid_control_do_not_trigger",
+          "status": "pass"
+        },
+        {
+          "test": "reset_clears_gpu_votes_pending_irqs_and_commands",
+          "status": "pass"
+        },
+        {
+          "test": "gpu_state_and_timer_migration",
+          "status": "pass"
+        },
+        {
+          "test": "legacy_to_gpu",
+          "status": "pass"
+        },
+        {
+          "test": "unused_gpu_to_legacy",
+          "status": "pass"
+        }
+      ],
+      "scope": "GPU ten-TCS MMIO, five-voter digital resource aggregation and migration; no GPU sequencer or CM3 IRQ route"
+    },
+    "apps": {
+      "success": true,
+      "expected_checks": 22,
+      "checks": [
+        {
+          "test": "identity_geometry_and_explicit_handoff",
+          "status": "pass"
+        },
+        {
+          "test": "exact_reference_command_db_and_read_only_mapping",
+          "status": "pass"
+        },
+        {
+          "test": "timer_not_early_and_mask_pending_w1c",
+          "status": "pass"
+        },
+        {
+          "test": "sparse_multicommand_ordered_vrm_state",
+          "status": "pass"
+        },
+        {
+          "test": "independent_drv_vote_aggregation_and_release",
+          "status": "pass"
+        },
+        {
+          "test": "vrm_clock_enable_offset_and_input_divider",
+          "status": "pass"
+        },
+        {
+          "test": "bcm_staging_commit_and_release",
+          "status": "pass"
+        },
+        {
+          "test": "explicit_sleep_wake_tcs_do_not_run_on_programming",
+          "status": "pass"
+        },
+        {
+          "test": "cancellation_retains_only_completed_commands",
+          "status": "pass"
+        },
+        {
+          "test": "busy_programming_is_rejected",
+          "status": "pass"
+        },
+        {
+          "test": "unknown_resource_has_no_false_ack",
+          "status": "pass"
+        },
+        {
+          "test": "unsupported_read_opcode_has_no_ack",
+          "status": "pass"
+        },
+        {
+          "test": "malformed_message_length_has_no_ack",
+          "status": "pass"
+        },
+        {
+          "test": "arc_level_outside_aux_mapping_has_no_ack",
+          "status": "pass"
+        },
+        {
+          "test": "invalid_vrm_field_value_and_mode_have_no_ack",
+          "status": "pass"
+        },
+        {
+          "test": "reserved_bcm_bits_have_no_ack",
+          "status": "pass"
+        },
+        {
+          "test": "no_enabled_commands_and_unknown_mmio_are_diagnosed",
+          "status": "pass"
+        },
+        {
+          "test": "response_not_requested_completes_tcs_after_issue",
+          "status": "pass"
+        },
+        {
+          "test": "guest_reset_clears_votes_pending_irq_and_execution",
+          "status": "pass"
+        },
+        {
+          "test": "external_file_profile_uses_loaded_resource_address",
+          "status": "pass"
+        },
+        {
+          "test": "external_aux_only_alias_and_zero_width_bcm_are_valid",
+          "status": "pass"
+        },
+        {
+          "test": "malformed_external_databases_are_rejected",
+          "status": "pass"
+        }
+      ],
+      "scope": "Typed digital TCS/ARC/VRM/BCM behavior; synthetic addresses and aux; no AOP firmware, analog PMIC or full-board equivalence"
+    },
+    "apps-migration": {
+      "success": true,
+      "expected_checks": 5,
+      "checks": [
+        {
+          "check": "actual_process_to_process_transfer",
+          "status": "pass"
+        },
+        {
+          "check": "votes_pending_irq_and_mask_preserved",
+          "status": "pass"
+        },
+        {
+          "check": "staged_bcm_and_stalled_request_not_falsely_completed",
+          "status": "pass"
+        },
+        {
+          "check": "remaining_command_resumes_at_controlled_deadline",
+          "status": "pass"
+        },
+        {
+          "check": "staged_vote_commit_and_stall_recovery_continue",
+          "status": "pass"
+        }
+      ],
+      "scope": "Typed digital TCS/ARC/VRM/BCM behavior; synthetic addresses and aux; no AOP firmware, analog PMIC or full-board equivalence"
+    },
+    "display": {
+      "success": true,
+      "expected_checks": 11,
+      "checks": [
+        {
+          "test": "frame_geometry_matches_independent_dt_layout",
+          "status": "pass"
+        },
+        {
+          "test": "active_request_borrows_display_wake_tcs",
+          "status": "pass"
+        },
+        {
+          "test": "four_voter_aggregation_and_independent_release",
+          "status": "pass"
+        },
+        {
+          "test": "frame_irq_masks_pending_and_w1c_are_independent",
+          "status": "pass"
+        },
+        {
+          "test": "bcm_commits_are_per_voter_with_shared_aggregation",
+          "status": "pass"
+        },
+        {
+          "test": "explicit_display_sleep_wake_uses_only_two_banks",
+          "status": "pass"
+        },
+        {
+          "test": "highest_command_and_invalid_frame_boundaries",
+          "status": "pass"
+        },
+        {
+          "test": "cancel_preserves_completed_command_but_not_unfinished_one",
+          "status": "pass"
+        },
+        {
+          "test": "unsupported_display_request_stalls_without_false_ack",
+          "status": "pass"
+        },
+        {
+          "test": "guest_reset_clears_both_frames_and_all_votes",
+          "status": "pass"
+        },
+        {
+          "test": "real_gic_spi129_mask_pending_clear_and_deassert",
+          "status": "pass"
+        }
+      ],
+      "scope": "Two controller geometries, four voters and one digital service; synthetic command-db; no whole-board migration, AOP firmware or SDE sequencer equivalence"
+    },
+    "display-migration": {
+      "success": true,
+      "expected_checks": 6,
+      "checks": [
+        {
+          "check": "actual_process_transfer_v2",
+          "status": "pass"
+        },
+        {
+          "check": "both_frames_pending_masks_and_votes_preserved",
+          "status": "pass"
+        },
+        {
+          "check": "deadline_and_shared_vote_release_after_load",
+          "status": "pass"
+        },
+        {
+          "check": "independent_staged_bcm_votes_survive_and_commit",
+          "status": "pass"
+        },
+        {
+          "check": "stalled_request_is_not_acknowledged_and_recovers",
+          "status": "pass"
+        },
+        {
+          "check": "display_sleep_wake_remains_operational_after_load",
+          "status": "pass"
+        }
+      ],
+      "scope": "Two controller geometries, four voters and one digital service; synthetic command-db; no whole-board migration, AOP firmware or SDE sequencer equivalence"
+    }
+  },
+  "physical": {
+    "scope": {
+      "native": "authored AFUC -> hand-authored native VS/FS IR3 -> SMMU color writes",
+      "physical": "saved Adreno 650 driver-compiled GLES glReadPixels, lower-left RGBA8",
+      "geometry": "same exact float32 vertices and fixed orange input; compare all visible bytes and native target padding",
+      "color": "GLSL ES 1.00 gl_FragColor is mediump; native fixture exports f32; compiled physical IR3 was not captured",
+      "limits": "no original CP_DRAW/secure startup, texture, depth, blend, MSAA, UBWC, Android display or acceleration acceptance"
+    },
+    "manifests": [
+      {
+        "manifest": "adreno-a650-physical-cases.json",
+        "base_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+        "cases_sha256": "c8df35191ac547bc6692fec812ff717f0d2e204dc412b7e50a5858220016c272",
+        "case_count": 6
+      },
+      {
+        "manifest": "adreno-a650-physical-edges.json",
+        "base_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+        "cases_sha256": "cb967744ac63910eb331110f36b6511e68344889851c494f4ecf379003dddbc9",
+        "case_count": 17
+      },
+      {
+        "manifest": "adreno-a650-physical-quantization.json",
+        "base_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+        "cases_sha256": "77db82ae7a6d769fda19dfe08ab0bc34f75397152c020b6385f3f29febed3cda",
+        "case_count": 3
+      }
+    ],
+    "counts": {
+      "selected": 26,
+      "excluded": 0,
+      "geometry": 21,
+      "color_diagnostics": 5,
+      "completed": 26,
+      "passed": 22,
+      "failed": 4,
+      "timed_out": 0
+    },
+    "complete": true,
+    "passed": false,
+    "cases": [
+      {
+        "case_id": "baseline",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 4,
+          "raster-instructions": 26,
+          "raster-color-bytes": 16,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508",
+          "expected_target_sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "clockwise",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 4,
+          "raster-instructions": 26,
+          "raster-color-bytes": 16,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508",
+          "expected_target_sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "translated",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 4,
+          "raster-instructions": 26,
+          "raster-color-bytes": 16,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "94b075e4843472d4f778c8e0baf56fd17c7be1cac5c4f735f97a32a499bebfbf",
+          "expected_target_sha256": "94b075e4843472d4f778c8e0baf56fd17c7be1cac5c4f735f97a32a499bebfbf",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "window_boundary",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 28,
+          "raster-instructions": 146,
+          "raster-color-bytes": 112,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "0f99c0b0992b99f68911b22eb82e81f0a323fcc4d1a30b3fb7670ec07fe11a9c",
+          "expected_target_sha256": "0f99c0b0992b99f68911b22eb82e81f0a323fcc4d1a30b3fb7670ec07fe11a9c",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "fractional_geometry",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 17,
+          "raster-instructions": 91,
+          "raster-color-bytes": 68,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "193cc8220bddb80c071ae27c81899fa8ab9affa8ec79a8d1210fcf9e9b427086",
+          "expected_target_sha256": "193cc8220bddb80c071ae27c81899fa8ab9affa8ec79a8d1210fcf9e9b427086",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "fractional_color",
+        "class": "color_precision_diagnostic",
+        "passed": false,
+        "counters": {
+          "firmware-steps": 15,
+          "firmware-pc": 14,
+          "firmware-instruction": 2283732992,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 11,
+          "raster-color-bytes": 0,
+          "raster-faults": 1,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827",
+          "expected_target_sha256": "059424c96f187028e99c6c171b7602b5dfb2c91bdbceb3a483f9b72cba58099f",
+          "full_target_match": false,
+          "visible_match": false,
+          "pixel_differences": [
+            {
+              "x": 2,
+              "y": 2,
+              "actual": [
+                165,
+                165,
+                165,
+                165
+              ],
+              "physical": [
+                26,
+                128,
+                230,
+                191
+              ]
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "actual": [
+                165,
+                165,
+                165,
+                165
+              ],
+              "physical": [
+                26,
+                128,
+                230,
+                191
+              ]
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "actual": [
+                165,
+                165,
+                165,
+                165
+              ],
+              "physical": [
+                26,
+                128,
+                230,
+                191
+              ]
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "actual": [
+                165,
+                165,
+                165,
+                165
+              ],
+              "physical": [
+                26,
+                128,
+                230,
+                191
+              ]
+            }
+          ],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "diag_desc_0_ccw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 21,
+          "raster-instructions": 111,
+          "raster-color-bytes": 84,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "bfbc54fd9ca97fb8bc94bf6828e9b1c288e921929255b09e0d60d0a7a7cf6b66",
+          "expected_target_sha256": "bfbc54fd9ca97fb8bc94bf6828e9b1c288e921929255b09e0d60d0a7a7cf6b66",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "diag_desc_0_cw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 21,
+          "raster-instructions": 111,
+          "raster-color-bytes": 84,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "bfbc54fd9ca97fb8bc94bf6828e9b1c288e921929255b09e0d60d0a7a7cf6b66",
+          "expected_target_sha256": "bfbc54fd9ca97fb8bc94bf6828e9b1c288e921929255b09e0d60d0a7a7cf6b66",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "diag_desc_1_ccw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 15,
+          "raster-instructions": 81,
+          "raster-color-bytes": 60,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "492aa145e2acb3d1f57a840d4b032b371757856cd3a862763f94cc8388d15013",
+          "expected_target_sha256": "492aa145e2acb3d1f57a840d4b032b371757856cd3a862763f94cc8388d15013",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "diag_desc_1_cw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 15,
+          "raster-instructions": 81,
+          "raster-color-bytes": 60,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "492aa145e2acb3d1f57a840d4b032b371757856cd3a862763f94cc8388d15013",
+          "expected_target_sha256": "492aa145e2acb3d1f57a840d4b032b371757856cd3a862763f94cc8388d15013",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "diag_asc_0_ccw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 21,
+          "raster-instructions": 111,
+          "raster-color-bytes": 84,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "045e4c830a7ccf6eb7470f92bbfd3f63c0f92e2a0c63e0b24d47d9ba671a5ca0",
+          "expected_target_sha256": "045e4c830a7ccf6eb7470f92bbfd3f63c0f92e2a0c63e0b24d47d9ba671a5ca0",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "diag_asc_0_cw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 21,
+          "raster-instructions": 111,
+          "raster-color-bytes": 84,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "045e4c830a7ccf6eb7470f92bbfd3f63c0f92e2a0c63e0b24d47d9ba671a5ca0",
+          "expected_target_sha256": "045e4c830a7ccf6eb7470f92bbfd3f63c0f92e2a0c63e0b24d47d9ba671a5ca0",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "diag_asc_1_ccw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 15,
+          "raster-instructions": 81,
+          "raster-color-bytes": 60,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "1719360e6bfa83f1bac74f90a404cb25a0c9d714c41e80f40a3e287ca28023ed",
+          "expected_target_sha256": "1719360e6bfa83f1bac74f90a404cb25a0c9d714c41e80f40a3e287ca28023ed",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "diag_asc_1_cw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 15,
+          "raster-instructions": 81,
+          "raster-color-bytes": 60,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "1719360e6bfa83f1bac74f90a404cb25a0c9d714c41e80f40a3e287ca28023ed",
+          "expected_target_sha256": "1719360e6bfa83f1bac74f90a404cb25a0c9d714c41e80f40a3e287ca28023ed",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "horizontal_0_ccw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 6,
+          "raster-instructions": 36,
+          "raster-color-bytes": 24,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "e57ad04ac7f08cb9b0d1dbcc6e66f4196af77fad07f889be598266fde7e8f4a1",
+          "expected_target_sha256": "e57ad04ac7f08cb9b0d1dbcc6e66f4196af77fad07f889be598266fde7e8f4a1",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "horizontal_0_cw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 6,
+          "raster-instructions": 36,
+          "raster-color-bytes": 24,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "e57ad04ac7f08cb9b0d1dbcc6e66f4196af77fad07f889be598266fde7e8f4a1",
+          "expected_target_sha256": "e57ad04ac7f08cb9b0d1dbcc6e66f4196af77fad07f889be598266fde7e8f4a1",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "horizontal_1_ccw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 12,
+          "raster-instructions": 66,
+          "raster-color-bytes": 48,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "106d446bb484b865e0c20a25a841e868e69a11f7fd28c191f5a42433e88e3537",
+          "expected_target_sha256": "106d446bb484b865e0c20a25a841e868e69a11f7fd28c191f5a42433e88e3537",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "horizontal_1_cw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 12,
+          "raster-instructions": 66,
+          "raster-color-bytes": 48,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "106d446bb484b865e0c20a25a841e868e69a11f7fd28c191f5a42433e88e3537",
+          "expected_target_sha256": "106d446bb484b865e0c20a25a841e868e69a11f7fd28c191f5a42433e88e3537",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "vertical_0_ccw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 9,
+          "raster-instructions": 51,
+          "raster-color-bytes": 36,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "4b5d57b3d96e9afeb6f8c561c99111f911dd1c0e3820393f4478c5f164d1fe0c",
+          "expected_target_sha256": "4b5d57b3d96e9afeb6f8c561c99111f911dd1c0e3820393f4478c5f164d1fe0c",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "vertical_0_cw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 9,
+          "raster-instructions": 51,
+          "raster-color-bytes": 36,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "4b5d57b3d96e9afeb6f8c561c99111f911dd1c0e3820393f4478c5f164d1fe0c",
+          "expected_target_sha256": "4b5d57b3d96e9afeb6f8c561c99111f911dd1c0e3820393f4478c5f164d1fe0c",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "vertical_1_ccw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 9,
+          "raster-instructions": 51,
+          "raster-color-bytes": 36,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "dcec6984ec9718b58dec22ae17dbef5174b52e1e3fc0c007756441681cc0e3a7",
+          "expected_target_sha256": "dcec6984ec9718b58dec22ae17dbef5174b52e1e3fc0c007756441681cc0e3a7",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "vertical_1_cw",
+        "class": "geometry_fixed_orange",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 9,
+          "raster-instructions": 51,
+          "raster-color-bytes": 36,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "dcec6984ec9718b58dec22ae17dbef5174b52e1e3fc0c007756441681cc0e3a7",
+          "expected_target_sha256": "dcec6984ec9718b58dec22ae17dbef5174b52e1e3fc0c007756441681cc0e3a7",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "half_color",
+        "class": "color_precision_diagnostic",
+        "passed": false,
+        "counters": {
+          "firmware-steps": 15,
+          "firmware-pc": 14,
+          "firmware-instruction": 2283732992,
+          "raster-draws": 0,
+          "raster-fragments": 0,
+          "raster-instructions": 11,
+          "raster-color-bytes": 0,
+          "raster-faults": 1,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827",
+          "expected_target_sha256": "a004f33fbcfe956c9da2d27e0f2a9bb34e45116211f598bc8b5216d2a59eaf7b",
+          "full_target_match": false,
+          "visible_match": false,
+          "pixel_differences": [
+            {
+              "x": 2,
+              "y": 2,
+              "actual": [
+                165,
+                165,
+                165,
+                165
+              ],
+              "physical": [
+                128,
+                128,
+                128,
+                128
+              ]
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "actual": [
+                165,
+                165,
+                165,
+                165
+              ],
+              "physical": [
+                128,
+                128,
+                128,
+                128
+              ]
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "actual": [
+                165,
+                165,
+                165,
+                165
+              ],
+              "physical": [
+                128,
+                128,
+                128,
+                128
+              ]
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "actual": [
+                165,
+                165,
+                165,
+                165
+              ],
+              "physical": [
+                128,
+                128,
+                128,
+                128
+              ]
+            }
+          ],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "quant_base",
+        "class": "color_precision_diagnostic",
+        "passed": false,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 4,
+          "raster-instructions": 26,
+          "raster-color-bytes": 16,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "12c3c83f204ecc44d8b9f43a8deefc1eed68f6466c9788dd04adaf2425641442",
+          "expected_target_sha256": "a88f24224c998a0e0564991eb019b53886ed109a9c2b3a19270a3ee51a2bf488",
+          "full_target_match": false,
+          "visible_match": false,
+          "pixel_differences": [
+            {
+              "x": 2,
+              "y": 2,
+              "actual": [
+                77,
+                178,
+                3,
+                254
+              ],
+              "physical": [
+                77,
+                179,
+                3,
+                255
+              ]
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "actual": [
+                77,
+                178,
+                3,
+                254
+              ],
+              "physical": [
+                77,
+                179,
+                3,
+                255
+              ]
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "actual": [
+                77,
+                178,
+                3,
+                254
+              ],
+              "physical": [
+                77,
+                179,
+                3,
+                255
+              ]
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "actual": [
+                77,
+                178,
+                3,
+                254
+              ],
+              "physical": [
+                77,
+                179,
+                3,
+                255
+              ]
+            }
+          ],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "quant_prev_ulp",
+        "class": "color_precision_diagnostic",
+        "passed": false,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 4,
+          "raster-instructions": 26,
+          "raster-color-bytes": 16,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "57a196595c14df412490a60ce88e96784d0b3f6a621c1502f1551b2a67692d9d",
+          "expected_target_sha256": "12c3c83f204ecc44d8b9f43a8deefc1eed68f6466c9788dd04adaf2425641442",
+          "full_target_match": false,
+          "visible_match": false,
+          "pixel_differences": [
+            {
+              "x": 2,
+              "y": 2,
+              "actual": [
+                76,
+                178,
+                2,
+                254
+              ],
+              "physical": [
+                77,
+                178,
+                3,
+                254
+              ]
+            },
+            {
+              "x": 3,
+              "y": 2,
+              "actual": [
+                76,
+                178,
+                2,
+                254
+              ],
+              "physical": [
+                77,
+                178,
+                3,
+                254
+              ]
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "actual": [
+                76,
+                178,
+                2,
+                254
+              ],
+              "physical": [
+                77,
+                178,
+                3,
+                254
+              ]
+            },
+            {
+              "x": 2,
+              "y": 3,
+              "actual": [
+                76,
+                178,
+                2,
+                254
+              ],
+              "physical": [
+                77,
+                178,
+                3,
+                254
+              ]
+            }
+          ],
+          "padding_differences": []
+        }
+      },
+      {
+        "case_id": "quant_next_ulp",
+        "class": "color_precision_diagnostic",
+        "passed": true,
+        "counters": {
+          "firmware-steps": 24,
+          "firmware-pc": 24,
+          "firmware-instruction": 2552170502,
+          "raster-draws": 1,
+          "raster-fragments": 4,
+          "raster-instructions": 26,
+          "raster-color-bytes": 16,
+          "raster-faults": 0,
+          "dma-faults": 0
+        },
+        "comparison": {
+          "actual_target_sha256": "a88f24224c998a0e0564991eb019b53886ed109a9c2b3a19270a3ee51a2bf488",
+          "expected_target_sha256": "a88f24224c998a0e0564991eb019b53886ed109a9c2b3a19270a3ee51a2bf488",
+          "full_target_match": true,
+          "visible_match": true,
+          "pixel_differences": [],
+          "padding_differences": []
+        }
+      }
+    ]
+  },
+  "additional": [
+    {
+      "name": "invalid-cli-attempt-not-gpu-test",
+      "returncode": 2,
+      "seconds": 0.816,
+      "counts_as_validation": false
+    },
+    {
+      "name": "runner-integrity",
+      "returncode": 0,
+      "seconds": 7.783
+    }
+  ],
+  "gmu_core_fw_start": {
+    "started_utc": "2026-11-29T13:21:03.713858+00:00",
+    "command": [
+      "/work/dbd0-gpu-20261129/qemu-system-aarch64-dbd0-002",
+      "-M",
+      "tb371fc-gmu-harness,hfi-commands=/work/native-gmu-cf805-20261129/hfi-startup-commands.bin,rpmh-cmd-db=/work/aop-stable-vrm-0a68/stable-vrm.bin",
+      "-accel",
+      "tcg,thread=single",
+      "-m",
+      "64M",
+      "-kernel",
+      "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_gmu.bin",
+      "-display",
+      "none",
+      "-serial",
+      "none",
+      "-monitor",
+      "none",
+      "-no-reboot",
+      "-no-shutdown",
+      "-S",
+      "-qmp",
+      "unix:/work/dbd0-gpu-20261129/gmu-core-001/qmp.sock,server=on,wait=off",
+      "-d",
+      "guest_errors,unimp,int",
+      "-D",
+      "/work/dbd0-gpu-20261129/gmu-core-001/trace.log"
+    ],
+    "inputs": {
+      "firmware": {
+        "path": "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_gmu.bin",
+        "sha256": "df79fa8482fcc7587bb239b9c9e2b24bce4729893b990fe3f82b30da8175b01c",
+        "bytes": 41548
+      },
+      "hfi": {
+        "path": "/work/native-gmu-cf805-20261129/hfi-startup-commands.bin",
+        "sha256": "6e30089f8ad228a5f67fe21687644c1d30914dd82b6af08df879d2a445e3a6ae",
+        "bytes": 1000
+      },
+      "cmd_db": {
+        "path": "/work/aop-stable-vrm-0a68/stable-vrm.bin",
+        "sha256": "636e1a3fb11c28cec128241f128aabf196bb78c6de60f1ad18501e1ad7da180a",
+        "bytes": 131072
+      },
+      "qemu": {
+        "path": "/work/dbd0-gpu-20261129/qemu-system-aarch64-dbd0-002",
+        "sha256": "8f5dbd589a2c1b7c788a4639d9c022abc36a0f41acf7b62a2b4fe4bbdea5dd90",
+        "bytes": 69957760
+      }
+    },
+    "timeout_seconds": 45.0,
+    "cmd_db_provenance": {
+      "source": "original-AOP allocator/encoder/insertion conditional reconstruction",
+      "live_command_db_captured": false,
+      "reconstructed_table_complete": false,
+      "evidence": "/work/aop-stable-vrm-0a68/stable-replay.json"
+    },
+    "baseline": {
+      "run": "/work/native-gmu-cf805-20261129/firmware-run-012-exception",
+      "fault_address": "0x440e0d30",
+      "cfsr": "0x00008200",
+      "current_handler_pc": "0x00000506",
+      "core_fw_start_acked": false
+    },
+    "diagnostics": "-no-shutdown preserves state after harness shutdown; no guest writes",
+    "success": false,
+    "qmp_greeting": {
+      "QMP": {
+        "version": {
+          "qemu": {
+            "micro": 3,
+            "minor": 1,
+            "major": 11
+          },
+          "package": ""
+        },
+        "capabilities": [
+          "oob"
+        ]
+      }
+    },
+    "termination_reason": "guest_fault",
+    "snapshot": {
+      "registers": "\r\nCPU#0\r\nR00=00008000 R01=1807e640 R02=ffffffe0 R03=00008200\r\nR04=10005f88 R05=00000000 R06=0015f670 R07=00000000\r\nR08=00157314 R09=99999999 R10=10004e9c R11=bbbbbbbb\r\nR12=00000000 R13=10007a30 R14=000004cb R15=00000506\r\nXPSR=41000005 -Z-- T handler\r\nFPSCR: 00000000\r\n",
+      "scb_fault_status": "e000ed28: 0x00008200 0x00000000 0x00000000 0x00000000\r\ne000ed38: 0x1807e598\r\n",
+      "hfi_queue_headers": "60001000: 0x00000000 0x00000036 0x00000006 0x0000000c\r\n60001010: 0x00000004 0x00000004 0x00000001 0x600010e0\r\n60001020: 0x00000a00 0x00000400 0x00000000 0x00000000\r\n60001030: 0x00000000 0x00000000 0x00000000 0x00000000\r\n60001040: 0x00000104 0x00000104 0x00000001 0x600020e0\r\n60001050: 0x00000a01 0x00000400 0x00000000 0x00000000\r\n60001060: 0x00000000 0x00000000 0x00000000 0x00000000\r\n60001070: 0x0000001c 0x0000001c 0x00000001 0x600030e0\r\n60001080: 0x00002802 0x00000400 0x00000000 0x00000000\r\n60001090: 0x00000000 0x00000000 0x00000000 0x00000000\r\n600010a0: 0x00000000 0x00000000 0x00000000 0x600040e0\r\n600010b0: 0x00001403 0x00000400 0x00000000 0x00000000\r\n600010c0: 0x00000000 0x00000000 0x00000000 0x00000000\r\n600010d0: 0x00000000 0x00000000\r\n",
+      "hfi_message_queue": "600020e0: 0x00010401 0x00100201 0x00000000 0x20010008\r\n600020f0: 0x00110304 0x00203b04 0x00000000 0x00000000\r\n60002100: 0x00210303 0x0030a003 0x00000000 0x00000000\r\n60002110: 0x00310307 0x00401107 0x00000000 0x00000000\r\n60002120: 0x0041030b 0x0050040b 0x00000000 0x00000000\r\n60002130: 0x0051030b 0x0060040b 0x00000000 0x00000000\r\n60002140: 0x0061030d 0x0070040d 0x00000000 0x00000000\r\n60002150: 0x00000000 0x00000000 0x00000000 0x00000000\r\n60002160: 0x00000000 0x00000000 0x00000000 0x00000000\r\n60002170: 0x00000000 0x00000000 0x00000000 0x00000000\r\n60002180: 0x00000000 0x00000000 0x00000000 0x00000000\r\n60002190: 0x00000000 0x00000000 0x00000000 0x00000000\r\n600021a0: 0x00000000 0x00000000 0x00000000 0x00000000\r\n600021b0: 0x00000000 0x00000000 0x00000000 0x00000000\r\n600021c0: 0x00000000 0x00000000 0x00000000 0x00000000\r\n600021d0: 0x00000000 0x00000000 0x00000000 0x00000000\r\n",
+      "current_pc": "0x00000506",
+      "cfsr": "0x00008200",
+      "bfar": "0x1807e598",
+      "bfar_valid": true
+    },
+    "qemu_returncode": 0,
+    "wall_seconds": 0.179391,
+    "requests": [
+      "0x00100201",
+      "0x00203b04",
+      "0x0030a003",
+      "0x00401107",
+      "0x0050040b",
+      "0x0060040b",
+      "0x0070040d",
+      "0x0080020e"
+    ],
+    "acks": [
+      {
+        "header": "0x00010401",
+        "request": "0x00100201",
+        "command": "FW_VER",
+        "result": "0x00000000"
+      },
+      {
+        "header": "0x00110304",
+        "request": "0x00203b04",
+        "command": "PERF_TBL",
+        "result": "0x00000000"
+      },
+      {
+        "header": "0x00210303",
+        "request": "0x0030a003",
+        "command": "BW_VOTE_TBL",
+        "result": "0x00000000"
+      },
+      {
+        "header": "0x00310307",
+        "request": "0x00401107",
+        "command": "ACD_TBL",
+        "result": "0x00000000"
+      },
+      {
+        "header": "0x0041030b",
+        "request": "0x0050040b",
+        "command": "FEATURE_CTRL",
+        "result": "0x00000000"
+      },
+      {
+        "header": "0x0051030b",
+        "request": "0x0060040b",
+        "command": "FEATURE_CTRL",
+        "result": "0x00000000"
+      },
+      {
+        "header": "0x0061030d",
+        "request": "0x0070040d",
+        "command": "LM_CS0",
+        "result": "0x00000000"
+      }
+    ],
+    "ack_count": 7,
+    "all_expected_requests": true,
+    "all_matching_success_acks": false,
+    "firmware_version_passed": true,
+    "startup_sequence_passed": false,
+    "core_fw_start_acked": false,
+    "firmware_version_reply": [
+      "00010401 00100201 00000000 20010008"
+    ],
+    "fault_detected": true,
+    "fault_addresses": [
+      "0x1807e598"
+    ],
+    "old_fault_address_recurred": false,
+    "harness_timeout": false,
+    "last_harness_lines": [
+      "qemu-system-aarch64-dbd0-002: gmu-harness: firmware HFI ACK header=00010401 request=00100201 result=00000000",
+      "qemu-system-aarch64-dbd0-002: gmu-harness: firmware HFI reply [00010401 00100201 00000000 20010008]",
+      "qemu-system-aarch64-dbd0-002: gmu-harness: actual Cortex-M3 boot and HFI FW_VER passed",
+      "qemu-system-aarch64-dbd0-002: gmu-harness: host HFI request header=00203b04 dwords=59",
+      "qemu-system-aarch64-dbd0-002: gmu-harness: firmware HFI ACK header=00110304 request=00203b04 result=00000000",
+      "qemu-system-aarch64-dbd0-002: gmu-harness: host HFI request header=0030a003 dwords=160",
+      "qemu-system-aarch64-dbd0-002: gmu-harness: firmware HFI ACK header=00210303 request=0030a003 result=00000000",
+      "qemu-system-aarch64-dbd0-002: gmu-harness: host HFI request header=00401107 dwords=17",
+      "qemu-system-aarch64-dbd0-002: gmu-harness: firmware HFI ACK header=00310307 request=00401107 result=00000000",
+      "qemu-system-aarch64-dbd0-002: gmu-harness: host HFI request header=0050040b dwords=4",
+      "qemu-system-aarch64-dbd0-002: gmu-harness: firmware HFI ACK header=0041030b request=0050040b result=00000000",
+      "qemu-system-aarch64-dbd0-002: gmu-harness: host HFI request header=0060040b dwords=4",
+      "qemu-system-aarch64-dbd0-002: gmu-harness: firmware HFI ACK header=0051030b request=0060040b result=00000000",
+      "qemu-system-aarch64-dbd0-002: gmu-harness: host HFI request header=0070040d dwords=4",
+      "qemu-system-aarch64-dbd0-002: gmu-harness: firmware HFI ACK header=0061030d request=0070040d result=00000000",
+      "qemu-system-aarch64-dbd0-002: gmu-harness: host HFI request header=0080020e dwords=2"
+    ],
+    "exit_code_alone_is_not_success": true
+  },
+  "artifacts_sha256": {
+    "dbd0-gpu-20261129/verification007/build007.json": "7a5dc614ae42281eee61f10025eb57f9369770b1e8918a5642cf722404fee807",
+    "dbd0-r6/physical/summary.json": "faf2ca2ff6bd5af1a14798b5e52621a59222935074b1a406638c43c2f40cc533",
+    "dbd0-r6/gpu-rsc.log": "c7fd3d2ded75c12c1892bb2c7903bebd1def338362492c1dee6146b1c47bbfcc",
+    "dbd0-gpu-20261129/gmu-core-001/result.json": "34b93e48f4f6f5d430ed3639026424be91756d8096a68b603cdec1cf3e537c3f"
+  },
+  "original_draw": {
+    "passed": false,
+    "checks": [
+      {
+        "name": "SMC-binds-real-CB2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "original-draw-handler",
+        "passed": true,
+        "detail": "0x1e9"
+      },
+      {
+        "name": "native-VS-FS-produce-exact-RGBA-and-padding",
+        "passed": false,
+        "detail": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827"
+      }
+    ],
+    "scope": "diagnostic original CP_DRAW -> native VS/FS -> SMMU",
+    "sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+    "render_target_sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827",
+    "observed": {
+      "counters": {
+        "firmware-steps": 64,
+        "firmware-pc": 615,
+        "firmware-instruction": 2818703397,
+        "raster-draws": 0,
+        "raster-fragments": 0,
+        "raster-instructions": 0,
+        "raster-color-bytes": 0,
+        "raster-faults": 0,
+        "dma-faults": 0
+      },
+      "cp_interrupt": 2,
+      "rbbm_interrupt": 512,
+      "rbbm_busy": 8388612,
+      "ring_rptr": 4,
+      "shadow_rptr": 4
+    },
+    "returncode": 1
+  },
+  "post_validation_comment_only_edits": [
+    {
+      "path": "hw/arm/tb371fc-gmu-harness.c",
+      "change": "Correct chip-ID comment to captured DT ID and vendor encoding; gmu_write_reg value is unchanged.",
+      "published_sha256": "f535914d0093aa4857e5b83713cfe41b004d4fe490176fdf3a12ed5cebd37d04"
+    },
+    {
+      "path": "include/hw/display/qcom-adreno-raster.h",
+      "change": "Update API comment for the measured edge rule; no declaration or ABI change."
+    }
+  ],
+  "public_gmu_reproduction": {
+    "runner_sha256": "70e1285154057fb9c90e18701ab7d077a9dd2cc8792efe6f511222461a73f148",
+    "result_sha256": "ef194a216cc0cbf601eeb02bd8ab4c9bd1e670e8fa30b97b71136e159c3f68ec",
+    "evidence_directory": "tb371fc/evidence/gmu-core-public-002",
+    "success": false,
+    "ack_count": 7,
+    "unsupported_cm3_accesses": [
+      {
+        "direction": "read",
+        "register": "0x1f966",
+        "host_address": "0x3d7e598",
+        "logged_value": "0x0",
+        "instruction_pc": "0x000079ee"
+      }
+    ],
+    "fault_addresses": [
+      "0x1807e598"
+    ],
+    "same_inputs_and_boundary_as_first_run": true
+  }
+}

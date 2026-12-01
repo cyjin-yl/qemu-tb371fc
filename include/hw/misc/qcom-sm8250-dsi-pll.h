@@ -25,6 +25,8 @@ OBJECT_DECLARE_SIMPLE_TYPE(QcomSm8250DsiPllState, QCOM_SM8250_DSI_PLL)
 #define DSI_PLL_SOURCE_VARIANT 0x00000401U
 #define DSI_PLL_LOCK_REFERENCE_CYCLES 64
 #define DSI_PLL_BIAS_SETTLE_NS 250
+#define DSI_PHY_WORDS_PER_BANK 62
+#define DSI_PHY_WORDS (DSI_PLL_BANKS * DSI_PHY_WORDS_PER_BANK)
 
 typedef struct QcomDsiPllWindowDef {
     uint32_t offset, size;
@@ -49,6 +51,20 @@ struct QcomSm8250DsiPllState {
     QEMUTimer *timer;
 
     bool enabled_reference;
+    bool mainline_phy_reference;
+    bool phy_guard_registered;
+    Error *phy_migration_blocker;
+    uint8_t reference_phy_revision;
+    MemoryRegion phy_iomem[DSI_PHY_WORDS];
+    QcomDsiPllWindow phy_windows[DSI_PHY_WORDS];
+    uint8_t phy_regs[DSI_PHY_WORDS];
+    uint8_t phy_written[DSI_PHY_WORDS];
+    /* Host-owned reset levels; enabled hosts block state transfer.
+     * Keep this local input state out of the legacy PLL VMState format. */
+    uint8_t phy_reset[DSI_PLL_BANKS];
+    uint8_t refgen_ready[DSI_PLL_BANKS];
+    int64_t refgen_deadline[DSI_PLL_BANKS];
+    qemu_irq phy_ready_out[DSI_PLL_BANKS];
     bool ready, publishing;
     uint32_t reference_profile, reference_identity, source_variant;
     uint32_t bank_count, words_per_bank, register_count, clock_count;

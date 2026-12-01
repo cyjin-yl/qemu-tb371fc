@@ -1,0 +1,994 @@
+{
+  "schema_version": 1,
+  "kind": "sm8250-ufs-reference-clock-migration",
+  "owner": "/root/xnu_chain",
+  "started_utc": "2026-11-29T01:37:32.332856+00:00",
+  "passed": true,
+  "qemu": "/work/qemu-usb-npu-integration-1248/full07/qemu-system-aarch64-full07",
+  "qemu_sha256": "246dd021536f3543e42da78330b2b7dd82ace5c2887cc67af42878253e633769",
+  "source_hashes": {
+    "/work/qemu-ufs-reference-migration-1248/test_ufs_reference_migration.py": "9c9103fbaec9013606e0e6a76c578a95d08815968c8627511931ab58308665dc",
+    "/work/qemu-usb-npu-integration-1248/full07/source/tb371fc/tests/test_ufs_migration.py": "1f5f87ed9d525294de0e9425950b6512665b6dd058c2c1073499fbb53e56519f",
+    "/work/qemu-usb-npu-integration-1248/full07/source/tb371fc/tests/test_ufs_sm8250.py": "60f7ffb4095936352d40ff33ab530803e6b45849baae992e611cf189820a9c1c",
+    "/work/qemu-usb-npu-integration-1248/full07/source/tb371fc/tests/test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8",
+    "/work/qemu-usb-npu-integration-1248/full07/source/tb371fc/docs/ufs-qmp-registers.json": "274142ee69586bd1ffa07c2a7dc24e4a378db9871886c508423484bfdb045939",
+    "/work/qemu-usb-npu-integration-1248/full07/source/hw/ufs/qcom-sm8250-ufs.c": "9d4766a933f1bf13494ca975b9362eb0a0fa115b453ec45a8dc073a6292ecad6",
+    "/work/qemu-usb-npu-integration-1248/full07/source/hw/ufs/qcom-sm8250-ufs-migration.inc": "e2884278d32e00d014d9eb103866d00e9d5d96bf2648b730a696bebc9d949e80",
+    "/work/qemu-usb-npu-integration-1248/full07/source/include/block/ufs.h": "bb51d0175e9744bf07d39afea2d289bae796565e76ca9308e6e22a84ee45616a"
+  },
+  "wire_layout": {
+    "vmstate_qcom_ufs_reg": 908,
+    "vmstate_qcom_ufs_wb": 96,
+    "attributes": 309,
+    "flags": 255,
+    "profile": 44,
+    "core_tail": 22,
+    "vendor": 1634,
+    "cfg1": 1854
+  },
+  "expected_bad_state": "accept",
+  "checks": [
+    {
+      "name": "pwm-started-with-qref-never-enabled-and-cfg1-ref-off",
+      "passed": true,
+      "detail": {
+        "clock_periods": {
+          "qref-clk": 0,
+          "ref-clk": 223696213333,
+          "phy-aux-clk": 223696213333
+        },
+        "cfg1": 0,
+        "phy_ready": 1,
+        "hcs": 15,
+        "hce": 1,
+        "hw_version": 1073741824,
+        "vendor_d0": 64,
+        "vendor_cc": 0,
+        "pa_pwrmode": 85
+      }
+    },
+    {
+      "name": "pwm-source-translated-nop-write-read-flush",
+      "passed": true,
+      "detail": {
+        "nop_ocs": 0,
+        "nop_response": 32,
+        "lba": 4,
+        "bytes": 4096,
+        "data_sha256": "4e441a3533bb2c10cd5649981d395744213e09a336746b5a3458fee4057205ec",
+        "iova": 131072,
+        "physical": 2147614720,
+        "par": 18374686481819240448,
+        "host_media_match": true
+      }
+    },
+    {
+      "name": "pwm-no-ref-qmp-completed-and-state-preserved",
+      "passed": true,
+      "detail": {
+        "name": "pwm-no-ref",
+        "source": {
+          "status": "completed",
+          "setup-time": 3,
+          "downtime": 44,
+          "total-time": 60,
+          "ram": {
+            "total": 134250496,
+            "postcopy-requests": 0,
+            "dirty-sync-count": 2,
+            "multifd-bytes": 0,
+            "pages-per-second": 0,
+            "downtime-bytes": 331910,
+            "page-size": 4096,
+            "remaining": 0,
+            "postcopy-bytes": 0,
+            "mbps": 340.06877192982455,
+            "transferred": 2422990,
+            "dirty-sync-missed-zero-copy": 0,
+            "precopy-bytes": 0,
+            "duplicate": 32767,
+            "dirty-pages-rate": 0,
+            "normal-bytes": 36864,
+            "normal": 9
+          }
+        },
+        "target": {
+          "status": "completed"
+        },
+        "external_qtest_clock_ns": 300000,
+        "before": {
+          "clock_periods": {
+            "qref-clk": 0,
+            "ref-clk": 223696213333,
+            "phy-aux-clk": 223696213333
+          },
+          "cfg1": 0,
+          "phy_ready": 1,
+          "hcs": 15,
+          "hce": 1,
+          "hw_version": 1073741824,
+          "vendor_d0": 64,
+          "vendor_cc": 0
+        },
+        "after": {
+          "clock_periods": {
+            "qref-clk": 0,
+            "ref-clk": 223696213333,
+            "phy-aux-clk": 223696213333
+          },
+          "cfg1": 0,
+          "phy_ready": 1,
+          "hcs": 15,
+          "hce": 1,
+          "hw_version": 1073741824,
+          "vendor_d0": 64,
+          "vendor_cc": 0
+        },
+        "stream": "/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/pwm-no-ref.migration",
+        "stream_sha256": "9ad47ee3984061387585c945673f76dc2c7927545f495f4e59e28863bf1ecbf2",
+        "stream_bytes": 2422990
+      }
+    },
+    {
+      "name": "pwm-receiver-translated-nop-write-read-flush",
+      "passed": true,
+      "detail": {
+        "nop_ocs": 0,
+        "nop_response": 32,
+        "lba": 5,
+        "bytes": 4096,
+        "data_sha256": "58be9dcfed7bf2a7b8532db8d230ef18074cd26f851f579e77c64add0fe25473",
+        "iova": 131072,
+        "physical": 2147614720,
+        "par": 18374686481819240448,
+        "host_media_match": true
+      }
+    },
+    {
+      "name": "hs-active-with-cfg1-only-and-qref-zero",
+      "passed": true,
+      "detail": {
+        "clock_periods": {
+          "qref-clk": 0,
+          "ref-clk": 223696213333,
+          "phy-aux-clk": 223696213333
+        },
+        "cfg1": 67108864,
+        "phy_ready": 1,
+        "hcs": 271,
+        "hce": 1,
+        "hw_version": 1073741824,
+        "vendor_d0": 64,
+        "vendor_cc": 0,
+        "pa_pwrmode": 17
+      }
+    },
+    {
+      "name": "hs-source-translated-nop-write-read-flush",
+      "passed": true,
+      "detail": {
+        "nop_ocs": 0,
+        "nop_response": 32,
+        "lba": 8,
+        "bytes": 4096,
+        "data_sha256": "4e441a3533bb2c10cd5649981d395744213e09a336746b5a3458fee4057205ec",
+        "iova": 131072,
+        "physical": 2147614720,
+        "par": 18374686481819240448,
+        "host_media_match": true
+      }
+    },
+    {
+      "name": "hs-cfg1-only-qmp-completed-and-state-preserved",
+      "passed": true,
+      "detail": {
+        "name": "hs-cfg1-only",
+        "source": {
+          "status": "completed",
+          "setup-time": 3,
+          "downtime": 26,
+          "total-time": 38,
+          "ram": {
+            "total": 134250496,
+            "postcopy-requests": 0,
+            "dirty-sync-count": 2,
+            "multifd-bytes": 0,
+            "pages-per-second": 0,
+            "downtime-bytes": 331910,
+            "page-size": 4096,
+            "remaining": 0,
+            "postcopy-bytes": 0,
+            "mbps": 553.8262857142856,
+            "transferred": 2422990,
+            "dirty-sync-missed-zero-copy": 0,
+            "precopy-bytes": 0,
+            "duplicate": 32767,
+            "dirty-pages-rate": 0,
+            "normal-bytes": 36864,
+            "normal": 9
+          }
+        },
+        "target": {
+          "status": "completed"
+        },
+        "external_qtest_clock_ns": 320000,
+        "before": {
+          "clock_periods": {
+            "qref-clk": 0,
+            "ref-clk": 223696213333,
+            "phy-aux-clk": 223696213333
+          },
+          "cfg1": 67108864,
+          "phy_ready": 1,
+          "hcs": 271,
+          "hce": 1,
+          "hw_version": 1073741824,
+          "vendor_d0": 64,
+          "vendor_cc": 0
+        },
+        "after": {
+          "clock_periods": {
+            "qref-clk": 0,
+            "ref-clk": 223696213333,
+            "phy-aux-clk": 223696213333
+          },
+          "cfg1": 67108864,
+          "phy_ready": 1,
+          "hcs": 271,
+          "hce": 1,
+          "hw_version": 1073741824,
+          "vendor_d0": 64,
+          "vendor_cc": 0
+        },
+        "stream": "/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/hs-cfg1-only.migration",
+        "stream_sha256": "8b87d92e588674bb5e83b097199df063077a87ff3afaa4ac59c8198e165586f7",
+        "stream_bytes": 2422990
+      }
+    },
+    {
+      "name": "hs-receiver-translated-nop-write-read-flush",
+      "passed": true,
+      "detail": {
+        "nop_ocs": 0,
+        "nop_response": 32,
+        "lba": 9,
+        "bytes": 4096,
+        "data_sha256": "58be9dcfed7bf2a7b8532db8d230ef18074cd26f851f579e77c64add0fe25473",
+        "iova": 131072,
+        "physical": 2147614720,
+        "par": 18374686481819240448,
+        "host_media_match": true
+      }
+    },
+    {
+      "name": "hs-hibern8-allows-external-ref-off-with-pcs-still-ready",
+      "passed": true,
+      "detail": {
+        "clock_periods": {
+          "qref-clk": 0,
+          "ref-clk": 223696213333,
+          "phy-aux-clk": 223696213333
+        },
+        "cfg1": 0,
+        "phy_ready": 1,
+        "hcs": 271,
+        "hce": 1,
+        "hw_version": 1073741824,
+        "vendor_d0": 64,
+        "vendor_cc": 0
+      }
+    },
+    {
+      "name": "hs-hibern8-ref-off-qmp-completed-and-state-preserved",
+      "passed": true,
+      "detail": {
+        "name": "hs-hibern8-ref-off",
+        "source": {
+          "status": "completed",
+          "setup-time": 2,
+          "downtime": 25,
+          "total-time": 38,
+          "ram": {
+            "total": 134250496,
+            "postcopy-requests": 0,
+            "dirty-sync-count": 2,
+            "multifd-bytes": 0,
+            "pages-per-second": 0,
+            "downtime-bytes": 331910,
+            "page-size": 4096,
+            "remaining": 0,
+            "postcopy-bytes": 0,
+            "mbps": 538.4422222222222,
+            "transferred": 2422990,
+            "dirty-sync-missed-zero-copy": 0,
+            "precopy-bytes": 0,
+            "duplicate": 32767,
+            "dirty-pages-rate": 0,
+            "normal-bytes": 36864,
+            "normal": 9
+          }
+        },
+        "target": {
+          "status": "completed"
+        },
+        "external_qtest_clock_ns": 440000,
+        "before": {
+          "clock_periods": {
+            "qref-clk": 0,
+            "ref-clk": 223696213333,
+            "phy-aux-clk": 223696213333
+          },
+          "cfg1": 0,
+          "phy_ready": 1,
+          "hcs": 271,
+          "hce": 1,
+          "hw_version": 1073741824,
+          "vendor_d0": 64,
+          "vendor_cc": 0
+        },
+        "after": {
+          "clock_periods": {
+            "qref-clk": 0,
+            "ref-clk": 223696213333,
+            "phy-aux-clk": 223696213333
+          },
+          "cfg1": 0,
+          "phy_ready": 1,
+          "hcs": 271,
+          "hce": 1,
+          "hw_version": 1073741824,
+          "vendor_d0": 64,
+          "vendor_cc": 0
+        },
+        "stream": "/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/hs-hibern8-ref-off.migration",
+        "stream_sha256": "18549fbf1d65912b9b65bc1f98dd9055fcc56c1789b468c9aa5ed02caf21f5b9",
+        "stream_bytes": 2422990
+      }
+    },
+    {
+      "name": "restored-hibern8-rejects-exit-and-doorbell-before-ref-restored",
+      "passed": true,
+      "detail": {
+        "uic_exit_result": [
+          10,
+          0
+        ]
+      }
+    },
+    {
+      "name": "hibern8-receiver-after-ref-restoration-translated-nop-write-read-flush",
+      "passed": true,
+      "detail": {
+        "nop_ocs": 0,
+        "nop_response": 32,
+        "lba": 12,
+        "bytes": 4096,
+        "data_sha256": "4e441a3533bb2c10cd5649981d395744213e09a336746b5a3458fee4057205ec",
+        "iova": 131072,
+        "physical": 2147614720,
+        "par": 18374686481819240448,
+        "host_media_match": true
+      }
+    },
+    {
+      "name": "actual-hs-stream-mutated-at-only-cfg1-bit26",
+      "passed": true,
+      "detail": {
+        "original": "/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/hs-cfg1-only.migration",
+        "original_sha256": "8b87d92e588674bb5e83b097199df063077a87ff3afaa4ac59c8198e165586f7",
+        "tampered": "/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/bad-cfg1.migration",
+        "tampered_sha256": "710c21a90a23f8bd7c1f8c1c435d51590ff65de914b518eb9efe645cccd4d81e",
+        "stream_bytes": 2422990,
+        "section_body_offset": 2172556,
+        "cfg1_body_offset": 1854,
+        "absolute_offset": 2174410,
+        "original_word": 67108864,
+        "tampered_word": 0,
+        "changed_bytes": 1,
+        "changed_bits": 1,
+        "only_change": "vendor CFG1[26] cleared",
+        "anchors": {
+          "hcs": {
+            "body_offset": 92,
+            "wire_value": 271,
+            "live_value": 271
+          },
+          "hce": {
+            "body_offset": 96,
+            "wire_value": 1,
+            "live_value": 1
+          },
+          "cfg1": {
+            "body_offset": 1854,
+            "wire_value": 67108864,
+            "live_value": 67108864
+          },
+          "hw_version": {
+            "body_offset": 1862,
+            "wire_value": 1073741824,
+            "live_value": 1073741824
+          },
+          "vendor_d0": {
+            "body_offset": 1842,
+            "wire_value": 64,
+            "live_value": 64
+          },
+          "vendor_cc": {
+            "body_offset": 1838,
+            "wire_value": 0,
+            "live_value": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "old-binary-accepted-active-hs-stream-with-external-ref-absent",
+      "passed": true,
+      "detail": {
+        "observed": "accepted",
+        "query_migrate": {
+          "status": "completed"
+        },
+        "initial_status": {
+          "status": "inmigrate",
+          "running": false
+        },
+        "final_status": {
+          "status": "paused",
+          "running": false
+        },
+        "cfg1": 0,
+        "hcs": 271,
+        "stream": "/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/bad-cfg1.migration",
+        "stream_sha256": "710c21a90a23f8bd7c1f8c1c435d51590ff65de914b518eb9efe645cccd4d81e"
+      }
+    }
+  ],
+  "migrations": [
+    {
+      "name": "pwm-no-ref",
+      "source": {
+        "status": "completed",
+        "setup-time": 3,
+        "downtime": 44,
+        "total-time": 60,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 331910,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 340.06877192982455,
+          "transferred": 2422990,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32767,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 36864,
+          "normal": 9
+        }
+      },
+      "target": {
+        "status": "completed"
+      },
+      "external_qtest_clock_ns": 300000,
+      "before": {
+        "clock_periods": {
+          "qref-clk": 0,
+          "ref-clk": 223696213333,
+          "phy-aux-clk": 223696213333
+        },
+        "cfg1": 0,
+        "phy_ready": 1,
+        "hcs": 15,
+        "hce": 1,
+        "hw_version": 1073741824,
+        "vendor_d0": 64,
+        "vendor_cc": 0
+      },
+      "after": {
+        "clock_periods": {
+          "qref-clk": 0,
+          "ref-clk": 223696213333,
+          "phy-aux-clk": 223696213333
+        },
+        "cfg1": 0,
+        "phy_ready": 1,
+        "hcs": 15,
+        "hce": 1,
+        "hw_version": 1073741824,
+        "vendor_d0": 64,
+        "vendor_cc": 0
+      },
+      "stream": "/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/pwm-no-ref.migration",
+      "stream_sha256": "9ad47ee3984061387585c945673f76dc2c7927545f495f4e59e28863bf1ecbf2",
+      "stream_bytes": 2422990
+    },
+    {
+      "name": "hs-cfg1-only",
+      "source": {
+        "status": "completed",
+        "setup-time": 3,
+        "downtime": 26,
+        "total-time": 38,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 331910,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 553.8262857142856,
+          "transferred": 2422990,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32767,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 36864,
+          "normal": 9
+        }
+      },
+      "target": {
+        "status": "completed"
+      },
+      "external_qtest_clock_ns": 320000,
+      "before": {
+        "clock_periods": {
+          "qref-clk": 0,
+          "ref-clk": 223696213333,
+          "phy-aux-clk": 223696213333
+        },
+        "cfg1": 67108864,
+        "phy_ready": 1,
+        "hcs": 271,
+        "hce": 1,
+        "hw_version": 1073741824,
+        "vendor_d0": 64,
+        "vendor_cc": 0
+      },
+      "after": {
+        "clock_periods": {
+          "qref-clk": 0,
+          "ref-clk": 223696213333,
+          "phy-aux-clk": 223696213333
+        },
+        "cfg1": 67108864,
+        "phy_ready": 1,
+        "hcs": 271,
+        "hce": 1,
+        "hw_version": 1073741824,
+        "vendor_d0": 64,
+        "vendor_cc": 0
+      },
+      "stream": "/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/hs-cfg1-only.migration",
+      "stream_sha256": "8b87d92e588674bb5e83b097199df063077a87ff3afaa4ac59c8198e165586f7",
+      "stream_bytes": 2422990
+    },
+    {
+      "name": "hs-hibern8-ref-off",
+      "source": {
+        "status": "completed",
+        "setup-time": 2,
+        "downtime": 25,
+        "total-time": 38,
+        "ram": {
+          "total": 134250496,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 331910,
+          "page-size": 4096,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 538.4422222222222,
+          "transferred": 2422990,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 32767,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 36864,
+          "normal": 9
+        }
+      },
+      "target": {
+        "status": "completed"
+      },
+      "external_qtest_clock_ns": 440000,
+      "before": {
+        "clock_periods": {
+          "qref-clk": 0,
+          "ref-clk": 223696213333,
+          "phy-aux-clk": 223696213333
+        },
+        "cfg1": 0,
+        "phy_ready": 1,
+        "hcs": 271,
+        "hce": 1,
+        "hw_version": 1073741824,
+        "vendor_d0": 64,
+        "vendor_cc": 0
+      },
+      "after": {
+        "clock_periods": {
+          "qref-clk": 0,
+          "ref-clk": 223696213333,
+          "phy-aux-clk": 223696213333
+        },
+        "cfg1": 0,
+        "phy_ready": 1,
+        "hcs": 271,
+        "hce": 1,
+        "hw_version": 1073741824,
+        "vendor_d0": 64,
+        "vendor_cc": 0
+      },
+      "stream": "/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/hs-hibern8-ref-off.migration",
+      "stream_sha256": "18549fbf1d65912b9b65bc1f98dd9055fcc56c1789b468c9aa5ed02caf21f5b9",
+      "stream_bytes": 2422990
+    }
+  ],
+  "processes": [
+    {
+      "name": "p0",
+      "pid": 2698,
+      "started_utc": "2026-11-29T01:37:33.615288+00:00",
+      "command": [
+        "/work/qemu-usb-npu-integration-1248/full07/qemu-system-aarch64-full07",
+        "-M",
+        "tb371fc",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/p0/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/p0/qmp,server=on,wait=off",
+        "-blockdev",
+        "driver=file,node-name=file0,filename=/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/disk.raw",
+        "-blockdev",
+        "driver=raw,node-name=disk0,file=file0",
+        "-device",
+        "ufs-lu,bus=ufs0,drive=disk0,lun=0",
+        "-d",
+        "unimp,guest_errors",
+        "-S"
+      ],
+      "qmp_connected": true,
+      "initial_status": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "exit_code": 0,
+      "reaped": true,
+      "finished_utc": "2026-11-29T01:37:34.104283+00:00",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "p1",
+      "pid": 2711,
+      "started_utc": "2026-11-29T01:37:34.735527+00:00",
+      "command": [
+        "/work/qemu-usb-npu-integration-1248/full07/qemu-system-aarch64-full07",
+        "-M",
+        "tb371fc",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/p1/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/p1/qmp,server=on,wait=off",
+        "-blockdev",
+        "driver=file,node-name=file0,filename=/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/disk.raw",
+        "-blockdev",
+        "driver=raw,node-name=disk0,file=file0",
+        "-device",
+        "ufs-lu,bus=ufs0,drive=disk0,lun=0",
+        "-d",
+        "unimp,guest_errors",
+        "-S",
+        "-incoming",
+        "defer"
+      ],
+      "qmp_connected": true,
+      "initial_status": {
+        "status": "inmigrate",
+        "running": false
+      },
+      "exit_code": 0,
+      "reaped": true,
+      "finished_utc": "2026-11-29T01:37:35.035791+00:00",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "h0",
+      "pid": 2723,
+      "started_utc": "2026-11-29T01:37:35.656755+00:00",
+      "command": [
+        "/work/qemu-usb-npu-integration-1248/full07/qemu-system-aarch64-full07",
+        "-M",
+        "tb371fc",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/h0/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/h0/qmp,server=on,wait=off",
+        "-blockdev",
+        "driver=file,node-name=file0,filename=/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/disk.raw",
+        "-blockdev",
+        "driver=raw,node-name=disk0,file=file0",
+        "-device",
+        "ufs-lu,bus=ufs0,drive=disk0,lun=0",
+        "-d",
+        "unimp,guest_errors",
+        "-S"
+      ],
+      "qmp_connected": true,
+      "initial_status": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "exit_code": 0,
+      "reaped": true,
+      "finished_utc": "2026-11-29T01:37:35.978931+00:00",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "h1",
+      "pid": 2736,
+      "started_utc": "2026-11-29T01:37:36.661014+00:00",
+      "command": [
+        "/work/qemu-usb-npu-integration-1248/full07/qemu-system-aarch64-full07",
+        "-M",
+        "tb371fc",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/h1/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/h1/qmp,server=on,wait=off",
+        "-blockdev",
+        "driver=file,node-name=file0,filename=/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/disk.raw",
+        "-blockdev",
+        "driver=raw,node-name=disk0,file=file0",
+        "-device",
+        "ufs-lu,bus=ufs0,drive=disk0,lun=0",
+        "-d",
+        "unimp,guest_errors",
+        "-S",
+        "-incoming",
+        "defer"
+      ],
+      "qmp_connected": true,
+      "initial_status": {
+        "status": "inmigrate",
+        "running": false
+      },
+      "exit_code": 0,
+      "reaped": true,
+      "finished_utc": "2026-11-29T01:37:36.996202+00:00",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "s1",
+      "pid": 2749,
+      "started_utc": "2026-11-29T01:37:37.693115+00:00",
+      "command": [
+        "/work/qemu-usb-npu-integration-1248/full07/qemu-system-aarch64-full07",
+        "-M",
+        "tb371fc",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/s1/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/s1/qmp,server=on,wait=off",
+        "-blockdev",
+        "driver=file,node-name=file0,filename=/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/disk.raw",
+        "-blockdev",
+        "driver=raw,node-name=disk0,file=file0",
+        "-device",
+        "ufs-lu,bus=ufs0,drive=disk0,lun=0",
+        "-d",
+        "unimp,guest_errors",
+        "-S",
+        "-incoming",
+        "defer"
+      ],
+      "qmp_connected": true,
+      "initial_status": {
+        "status": "inmigrate",
+        "running": false
+      },
+      "exit_code": 0,
+      "reaped": true,
+      "finished_utc": "2026-11-29T01:37:37.988619+00:00",
+      "stderr_sha256": "734d3d3f0a68b574af00a1ccb655512c9aaa53ea14b38d993e9606a17d866bd5"
+    },
+    {
+      "name": "b1",
+      "pid": 2761,
+      "started_utc": "2026-11-29T01:37:38.763135+00:00",
+      "command": [
+        "/work/qemu-usb-npu-integration-1248/full07/qemu-system-aarch64-full07",
+        "-M",
+        "tb371fc",
+        "-accel",
+        "qtest",
+        "-m",
+        "128M",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-qtest",
+        "unix:/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/b1/qtest,server=on,wait=off",
+        "-qtest-log",
+        "/dev/null",
+        "-qmp",
+        "unix:/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/b1/qmp,server=on,wait=off",
+        "-blockdev",
+        "driver=file,node-name=file0,filename=/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/disk.raw",
+        "-blockdev",
+        "driver=raw,node-name=disk0,file=file0",
+        "-device",
+        "ufs-lu,bus=ufs0,drive=disk0,lun=0",
+        "-d",
+        "unimp,guest_errors",
+        "-S",
+        "-incoming",
+        "defer"
+      ],
+      "qmp_connected": true,
+      "initial_status": {
+        "status": "inmigrate",
+        "running": false
+      },
+      "exit_code": 0,
+      "reaped": true,
+      "finished_utc": "2026-11-29T01:37:38.968540+00:00",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "limits": [
+    "One 128 MiB QTest guest at a time; sources exit before receivers start.",
+    "Fresh 64 MiB test media; no original LUNs are opened.",
+    "Only quiescent legacy queues and translated DMA are exercised.",
+    "The external QTest clock is aligned explicitly after a successful load.",
+    "Media bytes remain in the shared test disk; the stream does not transfer them.",
+    "No firmware, Android, complete board or physical hardware claim."
+  ],
+  "disk": {
+    "path": "/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/disk.raw",
+    "bytes": 67108864,
+    "initial_sha256": "3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351",
+    "final_sha256": "20724231c2fc881028664736b13171b26c8bab4a86f541befa6e1e4f1b31498e"
+  },
+  "mutation": {
+    "original": "/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/hs-cfg1-only.migration",
+    "original_sha256": "8b87d92e588674bb5e83b097199df063077a87ff3afaa4ac59c8198e165586f7",
+    "tampered": "/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/bad-cfg1.migration",
+    "tampered_sha256": "710c21a90a23f8bd7c1f8c1c435d51590ff65de914b518eb9efe645cccd4d81e",
+    "stream_bytes": 2422990,
+    "section_body_offset": 2172556,
+    "cfg1_body_offset": 1854,
+    "absolute_offset": 2174410,
+    "original_word": 67108864,
+    "tampered_word": 0,
+    "changed_bytes": 1,
+    "changed_bits": 1,
+    "only_change": "vendor CFG1[26] cleared",
+    "anchors": {
+      "hcs": {
+        "body_offset": 92,
+        "wire_value": 271,
+        "live_value": 271
+      },
+      "hce": {
+        "body_offset": 96,
+        "wire_value": 1,
+        "live_value": 1
+      },
+      "cfg1": {
+        "body_offset": 1854,
+        "wire_value": 67108864,
+        "live_value": 67108864
+      },
+      "hw_version": {
+        "body_offset": 1862,
+        "wire_value": 1073741824,
+        "live_value": 1073741824
+      },
+      "vendor_d0": {
+        "body_offset": 1842,
+        "wire_value": 64,
+        "live_value": 64
+      },
+      "vendor_cc": {
+        "body_offset": 1838,
+        "wire_value": 0,
+        "live_value": 0
+      }
+    }
+  },
+  "bad_state": {
+    "observed": "accepted",
+    "query_migrate": {
+      "status": "completed"
+    },
+    "initial_status": {
+      "status": "inmigrate",
+      "running": false
+    },
+    "final_status": {
+      "status": "paused",
+      "running": false
+    },
+    "cfg1": 0,
+    "hcs": 271,
+    "stream": "/work/qemu-usb-npu-integration-1248/runtime-output/ufs-reference-migration-1248/old001/bad-cfg1.migration",
+    "stream_sha256": "710c21a90a23f8bd7c1f8c1c435d51590ff65de914b518eb9efe645cccd4d81e"
+  },
+  "finished_utc": "2026-11-29T01:37:38.969437+00:00",
+  "binary_unchanged": true,
+  "source_unchanged": true
+}

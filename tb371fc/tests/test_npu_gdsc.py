@@ -43,10 +43,10 @@ MDSS, MDSS_ADDRESS = "/machine/mdss-gdsc", 0x0af03000
 NPUCC, NPUCC_BASE = "/machine/npucc", 0x09980000
 PARENT_RESOURCE = 0xffffffff
 RPMH, RPMH_BASE = "/machine/rpmh", 0x18200000
-COLLAPSE, HW_MODE, RETAIN, WAIT, POWER = 1, 2, 1 << 11, 15 << 12, 1 << 31
-WRITE_MASK, IDENTITY, VMSTATE_BYTES = 0xf803, 0x4e504731, 64
+COLLAPSE, HW_MODE, RETAIN, WAIT, POWER = 1, 2, 1 << 11, 0xfff << 12, 1 << 31
+WRITE_MASK, IDENTITY, VMSTATE_BYTES = 0xfff803, 0x4e504731, 64
 REGION = TYPE + ".npu-core-control"
-RETENTION_MASK = 0x6003
+RETENTION_MASK = 0x7003
 EXPECTED_CHECKS = 21
 DEFAULT_MACHINE = (
     "tb371fc,gcc-boot-configured=off,ufs-enabled=off,"
@@ -269,7 +269,9 @@ def literal_native_probe_is_readable_collapsed_without_supplier(r):
     assert r.read_control() == COLLAPSE
     r.write_control(r.read_control() & ~(HW_MODE | 4))
     check_state(r, oracle())
-    control = 0x5000 | RETAIN | COLLAPSE
+    # The shared register fields are exercised without claiming a mainline
+    # NPU driver exists or that a parent supplier has appeared.
+    control = 0x282000 | RETAIN | COLLAPSE
     r.write_control(control)
     r.write_control(r.read_control() & ~(HW_MODE | 4))
     check_state(r, oracle(control))
@@ -314,7 +316,7 @@ def reserved_bits_reject_atomically_without_changing_sibling_domains(r):
     value = RETAIN | 0xa000
     r.write_control(value)
     before, camera, mdss = r.pure_snapshot(), r.camera_snapshot(), r.mdss_snapshot()
-    for bit in (2, 3, 10, 16, 30):
+    for bit in (2, 3, 10, 24, 30):
         r.reject("unsupported-bits", write=True, value=value | (1 << bit))
         assert r.pure_snapshot() == before
         assert r.camera_snapshot() == camera and r.mdss_snapshot() == mdss
@@ -545,33 +547,36 @@ def npu_cfg_ahb_retention_preserves_hwcg_status_and_unknown_frequency(r):
     before = r.pure_snapshot()
     for low in (0, 1, 2, 3):
         r.raw_write(NPU_CFG_AHB, low)
-        for bit in (1 << 13, 1 << 14):
+        for bit in (1 << 12, 1 << 13, 1 << 14):
             value = r.raw_read(NPU_CFG_AHB) | bit
             r.raw_write(NPU_CFG_AHB, value)
             assert r.raw_read(NPU_CFG_AHB) == value
-        for bit in (1 << 13, 1 << 14):
+        for bit in (1 << 12, 1 << 13, 1 << 14):
             value = r.raw_read(NPU_CFG_AHB) & ~bit
             r.raw_write(NPU_CFG_AHB, value)
             assert r.raw_read(NPU_CFG_AHB) == value
         assert r.raw_read(NPU_CFG_AHB) == POWER | low
-    for retained, low in itertools.product((0, 0x2000, 0x4000, 0x6000), range(4)):
+    for retained, low in itertools.product(range(0, 0x8000, 0x1000), range(4)):
         value = retained | low
         r.raw_write(NPU_CFG_AHB, value)
         r.step(5000)
         assert r.raw_read(NPU_CFG_AHB) == POWER | value
         assert r.cfg_period() == r.cfg_period(True) == 0
         assert r.pure_snapshot() == before
-    for address, bad in ((NPU_CFG_AHB, 0x7003), (NPU_CFG_AHB, 0x8003),
-                         (GCC + 0xb004, 0x7001), (DISP_AHB, 0x6003),
-                         (CAMERA_AHB, 0x6003)):
+    # These three neighbors support the same CBCR flags but no HWCG bit 1.
+    for address in (GCC + 0xb004, CAMERA_AHB, DISP_AHB):
+        r.raw_write(address, 0x7001)
+        assert r.raw_read(address) == 0x7001
+    # Bits 11/15 are reserved; bit 1 is also reserved on camera/display.
+    for address, bad in ((NPU_CFG_AHB, 0x7803), (NPU_CFG_AHB, 0xf003),
+                         (GCC + 0xb004, 0x7801), (DISP_AHB, 0x7003),
+                         (CAMERA_AHB, 0x7003)):
         text = f"qcom-sm8250-gcc: unsupported write 0x{bad:08x} at 0x{address-GCC:x}"
         previous, old = r.diagnostic_count(text), r.raw_read(address)
         r.raw_write(address, bad)
         assert r.diagnostic_count(text) == previous + 1
         assert r.raw_read(address) == old
-    r.raw_write(CAMERA_AHB, 0x6001)
-    r.raw_write(DISP_AHB, 0x6001)
-    assert r.raw_read(CAMERA_AHB) == r.raw_read(DISP_AHB) == 0x6001
+    assert r.raw_read(CAMERA_AHB) == r.raw_read(DISP_AHB) == 0x7001
     assert r.raw_read(NPU_CFG_AHB) == POWER | RETENTION_MASK
     return {"qemu_descriptor_id": 42, "external_parent_index": 21,
             "readonly_cbcr_off": POWER, "invented_frequency": False}
@@ -674,7 +679,7 @@ def inspect_stream(path, snapshot, scenario, gcc_value):
         section.update(all_bytes_match_literal_source_scenario=True,
                        payload_sha256=hashlib.sha256(actual).hexdigest())
         sections["rpmh"] = section
-    section = unique_section(raw, "qcom-sm8250-gcc", 3, GCC_VMSTATE_BYTES)
+    section = unique_section(raw, "qcom-sm8250-gcc", 4, GCC_VMSTATE_BYTES)
     regs = {hex(offset): struct.unpack_from(">I", raw, section["payload_offset"] + offset)[0]
             for offset in (0xb004, 0xb008, 0xb00c, 0x4d004)}
     assert regs == {"0xb004": 0, "0xb008": 0, "0xb00c": 0, "0x4d004": gcc_value}, regs
@@ -767,13 +772,13 @@ def migration_checks(args, out, report):
         unknown.run_one("mmcx.lvl", 1)
         unknown.parent(False, True)
         unknown.hardware(False, True)
-        unknown.write_control(0x5800)
+        unknown.write_control(0x285800)
         unknown.raw_write(0x0ad07004, 0)
         unknown.raw_write(MDSS_ADDRESS, 0)
         unknown.raw_write(NPU_CFG_AHB, RETENTION_MASK)
         unknown.step(137)
         unknown_path = out / "npu-unknown-parent.bin"
-        expected = oracle(0x5800, False, True, False, True)
+        expected = oracle(0x285800, False, True, False, True)
         saved_unknown = save_source(unknown, unknown_path, expected, "state", RETENTION_MASK)
         report["migration_sources"].append(saved_unknown)
         target = new("unknown-target", rpmh=True, incoming=True, group="state-known")
@@ -800,9 +805,9 @@ def migration_checks(args, out, report):
         target.run_one("mmcx.lvl", 2)
         assert_no_npu_supplier(target, expected, True)
         target.parent(True, True)
-        check_state(target, oracle(0x5800, True, True, False, True))
+        check_state(target, oracle(0x285800, True, True, False, True))
         target.parent(True, False)
-        check_state(target, oracle(0x5800, True, False, False, True))
+        check_state(target, oracle(0x285800, True, False, False, True))
         assert target.cfg_period() == target.cfg_period(True) == 0
         restored.update(continued_after_restore=True,
                         stale_target_parent_command_discarded=True,
@@ -813,11 +818,11 @@ def migration_checks(args, out, report):
         state = new("known-on-source")
         state.parent(True, True)
         state.hardware(True, False)
-        state.write_control(0x4800)
+        state.write_control(0x284800)
         state.raw_write(NPU_CFG_AHB, RETENTION_MASK)
         state_path = out / "npu-known-on-fixture.bin"
         saved_state = save_source(state, state_path,
-                                 oracle(0x4800, True, True, True, False),
+                                 oracle(0x284800, True, True, True, False),
                                  "unknown", RETENTION_MASK)
         report["migration_sources"].append(saved_state)
         known_target = new("known-on-target", incoming=True)
@@ -829,12 +834,12 @@ def migration_checks(args, out, report):
                           known_target, state_path, saved_state, first)
         known_target.monitor("cont")
         known_target.step(1000)
-        check_state(known_target, oracle(0x4800, True, True, True, False))
+        check_state(known_target, oracle(0x284800, True, True, True, False))
         known_target.expect_line(True, True)
         known_target.parent(True, False)
-        check_state(known_target, oracle(0x4800, True, False, True, False))
+        check_state(known_target, oracle(0x284800, True, False, True, False))
         known_target.parent(False, False)
-        check_state(known_target, oracle(0x4800, False, False, True, False))
+        check_state(known_target, oracle(0x284800, False, False, True, False))
         known_target.write_control(0x4801)
         check_state(known_target, oracle(0x4801, False, False, True, False))
         assert known_target.raw_read(NPU_CFG_AHB) == POWER | RETENTION_MASK
@@ -918,7 +923,7 @@ def migration_checks(args, out, report):
         section = saved_state["sections"]["npu"]
         for name, relative, width, old, xor, diagnostic in (
                 ("domain_address", 42, 8, ADDRESS, 4, f"{ADDRESS:x} != {ADDRESS ^ 4:x}"),
-                ("undeclared_hw_control", 58, 4, 0x4800, HW_MODE,
+                ("undeclared_hw_control", 58, 4, 0x284800, HW_MODE,
                  TYPE + ": invalid migrated npu domain 0")):
             absolute = section["payload_offset"] + relative
             assert int.from_bytes(original[absolute:absolute + width], "big") == old
@@ -971,7 +976,7 @@ def main():
         "reference_identity": IDENTITY, "camera_vmstate_version": 1,
         "camera_vmstate_payload_bytes": 194, "mdss_vmstate_version": 1,
         "mdss_vmstate_payload_bytes": 64, "modeled_timer_count": 0,
-        "modeled_clock_count": 0, "gcc_vmstate_version": 3,
+        "modeled_clock_count": 0, "gcc_vmstate_version": 4,
         "gcc_npu_cfg_ahb_clock_id": 42, "gcc_npu_cfg_ahb_write_mask": RETENTION_MASK,
         "gcc_npu_cfg_ahb_external_parent_index": 21,
         "gcc_npu_cfg_ahb_status_mask": 0xf0000000,

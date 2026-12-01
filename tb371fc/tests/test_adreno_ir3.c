@@ -1,0 +1,766 @@
+/*
+ * SPDX-License-Identifier: MIT
+ * Instruction fixtures from Mesa 25.1.9 src/freedreno/ir3/tests/disasm.c:
+ * Copyright © 2016 Broadcom
+ * Copyright © 2020 Google LLC
+ *
+ * These are fixed native machine words, not an encoder shared with the core.
+ * Expected arithmetic results are separate from the decoding implementation.
+ */
+#include "hw/display/qcom-adreno-ir3.h"
+
+#include <inttypes.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define END UINT64_C(0x0300000000000000)
+#define CHECK(c) do { if (!(c)) { \
+    fprintf(stderr, "%s:%d: %s\n", __func__, __LINE__, #c); abort(); \
+} } while (0)
+
+static uint32_t constants[2048];
+static unsigned passed;
+
+static void init(AdrenoIR3State *s)
+{
+    memset(constants, 0, sizeof(constants));
+    adreno_ir3_init(s, constants, 2048, true);
+}
+
+static uint32_t reg(const AdrenoIR3State *s, unsigned index, bool half)
+{
+    uint32_t value;
+    CHECK(adreno_ir3_reg_read(s, index, half, &value));
+    return value;
+}
+
+static AdrenoIR3Status run(AdrenoIR3State *s, const uint64_t *code,
+                           size_t count, uint64_t budget)
+{
+    uint8_t bytes[1024];
+    CHECK(count <= sizeof(bytes) / 8);
+    for (size_t i = 0; i < count; i++) {
+        for (unsigned j = 0; j < 8; j++) {
+            bytes[i * 8 + j] = code[i] >> (j * 8);
+        }
+    }
+    return adreno_ir3_run(s, bytes, count * 8, budget);
+}
+
+static void single(AdrenoIR3State *s, uint64_t word)
+{
+    const uint64_t code[] = { word, END };
+    AdrenoIR3Status status = run(s, code, 2, 16);
+    if (status != ADRENO_IR3_END) {
+        fprintf(stderr, "status=%s pc=%" PRIu64 " word=%016" PRIx64 "\n",
+                adreno_ir3_status_name(status), s->pc, s->fault_instruction);
+    }
+    CHECK(status == ADRENO_IR3_END);
+    CHECK(s->pc == 1 && s->executed == 2);
+}
+
+static void moves_and_merged_halves(void)
+{
+    AdrenoIR3State s;
+    init(&s);
+    constants[32] = 0x3fc00000;
+    single(&s, UINT64_C(0x2024400000000020)); /* mov.f32f32 r0.x,c8.x */
+    CHECK(s.r[0] == 0x3fc00000);
+
+    init(&s);
+    s.r[2] = 0xaaaa1111;
+    single(&s, UINT64_C(0x205100050000ffff)); /* mov.s16s16 hr1.y,-1 */
+    CHECK(s.r[2] == 0xffff1111 && reg(&s, 5, true) == 0xffff);
+
+    init(&s);
+    const uint64_t half_code[] = {
+        UINT64_C(0x2040000500003900), /* hr1.y = 0.625 */
+        UINT64_C(0x2040000600003800), /* hr1.z = 0.5 */
+        END,
+    };
+    CHECK(run(&s, half_code, 3, 16) == ADRENO_IR3_END);
+    CHECK(reg(&s, 5, true) == 0x3900 && reg(&s, 6, true) == 0x3800);
+    CHECK(s.r[2] == 0x39000000 && s.r[3] == 0x3800);
+
+    init(&s);
+    s.merged_regs = false;
+    s.r[0] = 0x12348001;
+    single(&s, UINT64_C(0x2015000000000000)); /* cov.s32s16 hr0.x,r0.x */
+    CHECK(s.h[0] == 0x8001 && s.r[0] == 0x12348001);
+    passed++;
+}
+
+static void relative_and_repeat(void)
+{
+    AdrenoIR3State s;
+    init(&s);
+    s.address[0] = 3;
+    constants[20] = 0xdeadbeef;
+    s.r[8] = 0xabcd1234;
+    const uint64_t code[] = {
+        UINT64_C(0x2015600400000c11), /* mov.s32s32 r1.x,c<a0.x+17> */
+        UINT64_C(0x2017400400000008), /* mov.s32s32 r<a0.x+4>,r2.x */
+        END,
+    };
+    CHECK(run(&s, code, 3, 16) == ADRENO_IR3_END);
+    CHECK(s.r[4] == 0xdeadbeef && s.r[7] == 0xabcd1234);
+
+    init(&s);
+    constants[1040] = 0x3f800000;
+    constants[1041] = 0x40000000;
+    single(&s, UINT64_C(0x2024490500000410)); /* (rpt1)mov r1.y,(r)c260.x */
+    CHECK(s.r[5] == 0x3f800000 && s.r[6] == 0x40000000);
+    passed++;
+}
+
+static void float_and_integer_alu(void)
+{
+    AdrenoIR3State s;
+    init(&s);
+    s.r[8] = 0x40600000; /* 3.5 */
+    single(&s, UINT64_C(0x4010000768030008)); /* add.f r1.w,r2.x,-2.0 */
+    CHECK(s.r[7] == 0x3fc00000); /* 1.5 */
+
+    init(&s);
+    CHECK(adreno_ir3_reg_write(&s, 4, true, 0x3a00)); /* 0.75 */
+    single(&s, UINT64_C(0x506000042c030004)); /* mul.f hr1.x,hr1.x,h(2) */
+    CHECK(reg(&s, 4, true) == 0x3e00); /* 1.5 */
+
+    init(&s);
+    CHECK(adreno_ir3_reg_write(&s, 0, true, 5));
+    single(&s, UINT64_C(0x4228080727ff0000)); /* add.s hr1.w,hr0.x,h(-1) */
+    CHECK(reg(&s, 7, true) == 4);
+
+    init(&s);
+    s.r[1] = 0x7fffffff;
+    s.r[4] = 9;
+    single(&s, UINT64_C(0x42380c0100040001)); /* (sat)add.s r0.y,r0.y,r1.x */
+    CHECK(s.r[1] == 0x7fffffff);
+    passed++;
+}
+
+static void cat2_source_precision_and_conversion(void)
+{
+    /*
+     * Fixed words encoded from Mesa 25.1.9 ir3-cat2.xml. The independent
+     * result contract is ir3.h ir3_output_conv_type/src_type/dst_type and
+     * ir3_cf.c: operate/saturate in source precision, then convert.
+     * MUL24's 32-bit product is explicitly excluded from ordinary folding.
+     * No device, shader hash or test pattern is recognized by the executor.
+     */
+    static const struct {
+        const char *name;
+        uint64_t word;
+        bool src_half, dst_half;
+        uint32_t a, b, expected;
+    } cases[] = {
+        { "add.u wrap then widen", UINT64_C(0x4200400400010000),
+          true, false, 0xffffu, 0x1u, 0x0u },
+        { "add.s sign extension", UINT64_C(0x4220400400010000),
+          true, false, 0x7fffu, 0x1u, 0xffff8000u },
+        { "sub.u wrap then widen", UINT64_C(0x4240400400010000),
+          true, false, 0x0u, 0x1u, 0xffffu },
+        { "sub.s sign extension", UINT64_C(0x4260400400010000),
+          true, false, 0x8000u, 0x1u, 0x7fffu },
+        { "not.b result width", UINT64_C(0x43c0400400010000),
+          true, false, 0x0u, 0x0u, 0xffffu },
+        { "shl.b result width", UINT64_C(0x46c0400400010000),
+          true, false, 0x8000u, 0x1u, 0x0u },
+        { "ashr.b zero extension", UINT64_C(0x4700400400010000),
+          true, false, 0x8000u, 0x1u, 0xc000u },
+        { "mull.u result width", UINT64_C(0x4640400400010000),
+          true, false, 0xffffu, 0xffffu, 0x1u },
+        { "mul.u24 wide product", UINT64_C(0x4600400400010000),
+          true, false, 0xffffu, 0x2u, 0x1fffeu },
+        { "mul.s24 half inputs", UINT64_C(0x4620400400010000),
+          true, false, 0xffffu, 0x2u, 0x1fffeu },
+        { "mul.s24 signed full inputs", UINT64_C(0x4630000400010000),
+          false, false, 0xffffffu, 0x2u, 0xfffffffeu },
+        { "sat add.u before widening", UINT64_C(0x4200440400010000),
+          true, false, 0xffffu, 0x1u, 0xffffu },
+        { "sat add.s before widening", UINT64_C(0x4220440400010000),
+          true, false, 0x7fffu, 0x1u, 0x7fffu },
+        { "sat sub.u before widening", UINT64_C(0x4240440400010000),
+          true, false, 0x0u, 0x1u, 0x0u },
+        { "sat sub.s before widening", UINT64_C(0x4260440400010000),
+          true, false, 0x8000u, 0x1u, 0xffff8000u },
+        { "sat add.u before narrowing", UINT64_C(0x4210440400010000),
+          false, true, 0xffffu, 0x1u, 0x0u },
+        { "sat add.s before narrowing", UINT64_C(0x4230440400010000),
+          false, true, 0x7fffffffu, 0x1u, 0xffffu },
+        { "sat sub.s before narrowing", UINT64_C(0x4270440400010000),
+          false, true, 0x80000000u, 0x1u, 0x0u },
+        { "sat sub.u before narrowing", UINT64_C(0x4250440400010000),
+          false, true, 0x0u, 0x1u, 0x0u },
+        { "half add.f tie-even down", UINT64_C(0x4000400400010000),
+          true, false, 0x3c00u, 0x1000u, 0x3f800000u },
+        { "half add.f tie-even up", UINT64_C(0x4000400400010000),
+          true, false, 0x3c01u, 0x1000u, 0x3f804000u },
+        { "half mul.f then widen", UINT64_C(0x4060400400010000),
+          true, false, 0x3c01u, 0x3c01u, 0x3f804000u },
+        { "full add.f then narrow", UINT64_C(0x4010400400010000),
+          false, true, 0x3f800000u, 0x3a000000u, 0x3c00u },
+        { "full add.u still wraps", UINT64_C(0x4210000400010000),
+          false, false, 0xffffffffu, 0x1u, 0x0u },
+    };
+    for (unsigned merged = 0; merged < 2; merged++) {
+        for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+            AdrenoIR3State s;
+            adreno_ir3_init(&s, NULL, 0, merged);
+            CHECK(adreno_ir3_reg_write(&s, 0, cases[i].src_half, cases[i].a));
+            CHECK(adreno_ir3_reg_write(&s, 1, cases[i].src_half, cases[i].b));
+            s.r[95] = 0xa650cafe;
+            s.h[191] = 0xface;
+            single(&s, cases[i].word);
+            uint32_t actual = reg(&s, 4, cases[i].dst_half);
+            if (actual != cases[i].expected) {
+                fprintf(stderr, "%s merged=%u word=%016" PRIx64
+                        " actual=%08" PRIx32 " expected=%08" PRIx32 "\n",
+                        cases[i].name, merged, cases[i].word,
+                        actual, cases[i].expected);
+            }
+            CHECK(actual == cases[i].expected);
+            CHECK(reg(&s, 0, cases[i].src_half) == cases[i].a);
+            CHECK(reg(&s, 1, cases[i].src_half) == cases[i].b);
+            CHECK(s.r[95] == 0xa650cafe && s.h[191] == 0xface);
+        }
+    }
+    passed++;
+}
+
+static void native_multiply_add(void)
+{
+    AdrenoIR3State s;
+    init(&s);
+    constants[48] = 0x40000000; /* 2 */
+    constants[49] = 0x40e00000; /* 7 */
+    s.r[4] = 0x40400000;       /* 3 */
+    single(&s, UINT64_C(0x6382000510315030)); /* mad.f32 r1.y,-c12.x,r1.x,c12.y */
+    CHECK(s.r[5] == 0x3f800000); /* -2*3 + 7 = 1 */
+
+    init(&s);
+    constants[48] = 0xbf800001; /* Source negation produces 1 + 2^-23. */
+    constants[49] = 0xbf800000; /* -1 */
+    s.r[4] = 0x3f7ffffe;       /* 1 - 2^-23 */
+    single(&s, UINT64_C(0x6382000510315030));
+    /* Unfused a6xx MAD rounds the product to 1, then subtracts 1.
+     * A host fused fmaf would instead return -2^-46. */
+    CHECK(s.r[5] == 0);
+
+    init(&s);
+    constants[0] = 0x01000003;
+    s.r[10] = 4;
+    s.r[9] = 5;
+    single(&s, UINT64_C(0x6205000900091000)); /* mad.u24 r2.y,c0.x,r2.z,r2.y */
+    CHECK(s.r[9] == 17);
+    passed++;
+}
+
+static void select_and_bit_operations(void)
+{
+    AdrenoIR3State s;
+    init(&s);
+    constants[153] = 0x12345678;
+    constants[154] = 0xabcdef00;
+    s.r[9] = 1;
+    s.r[10] = 0;
+    single(&s, UINT64_C(0x64848109109a9099));
+    CHECK(s.r[9] == 0x12345678 && s.r[10] == 0xabcdef00);
+
+    init(&s);
+    s.r[9] = 0x12345678;
+    single(&s, UINT64_C(0x4670000900000009)); /* bfrev.b r2.y,r2.y */
+    CHECK(s.r[9] == 0x1e6a2c48);
+
+    init(&s);
+    constants[32] = 0x80000000;
+    single(&s, UINT64_C(0x46b0000100001020)); /* clz.b r0.y,c8.x */
+    CHECK(s.r[1] == 0);
+    init(&s);
+    single(&s, UINT64_C(0x46b0000100001020));
+    CHECK(s.r[1] == UINT32_MAX);
+    passed++;
+}
+
+static void predicate_control_flow(void)
+{
+    AdrenoIR3State s;
+    const uint64_t code[] = {
+        UINT64_C(0x42b400f820010004), /* cmps.s.eq p0.x,r1.x,1 */
+        UINT64_C(0x0080000000000004), /* br p0.x,#4 */
+        UINT64_C(0x2044400000000000), /* mov.f32f32 r0.x,0 */
+        END,
+        0,                         /* nop */
+        UINT64_C(0x2044400040000000), /* mov.f32f32 r0.x,2 */
+        END,
+    };
+    init(&s);
+    s.r[4] = 1;
+    CHECK(run(&s, code, 7, 16) == ADRENO_IR3_END);
+    CHECK(s.r[0] == 0x40000000 && s.pc == 6 && s.executed == 4);
+    init(&s);
+    s.r[0] = 0xdeadbeef;
+    CHECK(run(&s, code, 7, 16) == ADRENO_IR3_END);
+    CHECK(s.r[0] == 0 && s.pc == 3 && s.executed == 4);
+
+    init(&s);
+    CHECK(adreno_ir3_reg_write(&s, 9, true, 3));
+    single(&s, UINT64_C(0x438000f820010009)); /* and.b p0.x,hr2.y,h(1) */
+    CHECK(s.predicate[0] == 1);
+    passed++;
+}
+
+static void typed_conversion_rounding(void)
+{
+    /* These additional fixed encodings follow ir3-cat1.xml's type and ROUND
+     * fields. Unlike the other fixtures, they are not copied disasm cases. */
+    AdrenoIR3State s;
+    init(&s);
+    single(&s, UINT64_C(0x20cc400001000001)); /* cov.u32f32 even: 16777217 */
+    CHECK(s.r[0] == 0x4b800000); /* 16777216 */
+    init(&s);
+    single(&s, UINT64_C(0x214c400001000001)); /* cov.u32f32 toward +infinity */
+    CHECK(s.r[0] == 0x4b800001); /* 16777218 */
+    init(&s);
+    single(&s, UINT64_C(0x204540003fe00000)); /* cov.f32s32 toward zero: 1.75 */
+    CHECK(s.r[0] == 1);
+    init(&s);
+    single(&s, UINT64_C(0x20c540003fe00000)); /* cov.f32s32 even: 1.75 */
+    CHECK(s.r[0] == 2);
+    init(&s);
+    single(&s, UINT64_C(0x204400003f801001)); /* cov.f32f16 toward zero */
+    CHECK(reg(&s, 0, true) == 0x3c00);
+    init(&s);
+    single(&s, UINT64_C(0x20c400003f801001)); /* cov.f32f16 even */
+    CHECK(reg(&s, 0, true) == 0x3c01);
+    init(&s);
+    single(&s, UINT64_C(0x2040400000003e00)); /* cov.f16f32 1.5 */
+    CHECK(s.r[0] == 0x3fc00000);
+    passed++;
+}
+
+static void unsupported_and_fault_atomicity(void)
+{
+    AdrenoIR3State s;
+    const uint64_t unknown[] = {
+        UINT64_C(0x204440003f800000), /* mov 1 */
+        UINT64_C(0x8010000a00000003), /* Real rcp encoding; not implemented. */
+        END,
+    };
+    init(&s);
+    CHECK(run(&s, unknown, 3, 16) == ADRENO_IR3_UNSUPPORTED);
+    CHECK(s.pc == 1 && s.executed == 1 && s.r[0] == 0x3f800000);
+    CHECK(s.fault_instruction == unknown[1] && s.r[10] == 0);
+
+    init(&s);
+    s.constant_dwords = 1041;
+    s.r[5] = 0x11223344;
+    constants[1040] = 0xffffffff;
+    CHECK(adreno_ir3_step(&s, UINT64_C(0x2024490500000410), 2) ==
+          ADRENO_IR3_BAD_CONSTANT);
+    CHECK(s.r[5] == 0x11223344 && s.pc == 0 && s.executed == 0);
+
+    init(&s);
+    s.r[8] = 1; /* Subnormal input: not guessed or flushed silently. */
+    s.r[7] = 0x12345678;
+    CHECK(adreno_ir3_step(&s, UINT64_C(0x4010000768030008), 2) ==
+          ADRENO_IR3_NUMERIC_RANGE);
+    CHECK(s.r[7] == 0x12345678 && s.pc == 0);
+    passed++;
+}
+
+static void branch_bounds_and_budget(void)
+{
+    AdrenoIR3State s;
+    init(&s);
+    s.predicate[0] = 1;
+    CHECK(adreno_ir3_step(&s, UINT64_C(0x00800000fffffffc), 5) ==
+          ADRENO_IR3_BAD_BRANCH);
+    CHECK(s.pc == 0 && s.executed == 0);
+
+    init(&s);
+    s.predicate[0] = 1;
+    const uint64_t loop[] = {
+        UINT64_C(0x0080000000000004), 0, 0, 0,
+        UINT64_C(0x00800000fffffffc),
+    };
+    CHECK(run(&s, loop, 5, 3) == ADRENO_IR3_BUDGET);
+    CHECK(s.pc == 4 && s.executed == 3);
+    passed++;
+}
+
+static void local_stores_and_bounds(void)
+{
+    AdrenoIR3State s;
+    uint8_t memory[48], before[48];
+
+    memset(memory, 0xa5, sizeof(memory));
+    init(&s);
+    CHECK(adreno_ir3_bind_workgroup(&s, 1, memory, sizeof(memory)));
+    s.r[2] = 4;
+    s.r[4] = 0x12345678;
+    single(&s, UINT64_C(0xc106050001800008)); /* stl.u32 l[r0.z],r1.x,1 */
+    CHECK(!memcmp(memory + 4, "\x78\x56\x34\x12", 4));
+    CHECK(memory[3] == 0xa5 && memory[8] == 0xa5);
+    CHECK(s.local_store_instructions == 1 && s.local_bytes_written == 4);
+
+    init(&s);
+    CHECK(adreno_ir3_bind_workgroup(&s, 1, memory, sizeof(memory)));
+    s.r[11] = 0;
+    s.r[0] = 0x3f800000;
+    s.r[1] = 0x80000000;
+    s.r[2] = 0x7fc01234; /* Stores preserve even bits outside ALU float scope. */
+    s.r[3] = 0xffffffff;
+    single(&s, UINT64_C(0xc102171004800000)); /* stl.f32 l[r2.w+16],r0.x,4 */
+    CHECK(!memcmp(memory + 16, "\x00\x00\x80\x3f\x00\x00\x00\x80"
+                              "\x34\x12\xc0\x7f\xff\xff\xff\xff", 16));
+    CHECK(memory[15] == 0xa5 && memory[32] == 0xa5);
+
+    memcpy(before, memory, sizeof(memory));
+    init(&s);
+    CHECK(adreno_ir3_bind_workgroup(&s, 1, memory, sizeof(memory)));
+    s.r[3] = sizeof(memory) - 12;
+    CHECK(adreno_ir3_step(&s, UINT64_C(0xc106070004800008), 1) ==
+          ADRENO_IR3_BAD_MEMORY);
+    CHECK(!memcmp(memory, before, sizeof(memory)));
+    CHECK(s.pc == 0 && s.executed == 0 && s.local_bytes_written == 0);
+
+    init(&s);
+    CHECK(adreno_ir3_bind_workgroup(&s, 1, memory, sizeof(memory)));
+    /* XML encoding: a four-component source starting at the final GPR. */
+    CHECK(adreno_ir3_step(&s, UINT64_C(0xc10601000480017e), 1) ==
+          ADRENO_IR3_BAD_REGISTER);
+    CHECK(!memcmp(memory, before, sizeof(memory)));
+    CHECK(s.local_store_instructions == 0);
+
+    init(&s);
+    CHECK(adreno_ir3_step(&s, UINT64_C(0xc106050001800008), 1) ==
+          ADRENO_IR3_BAD_MEMORY);
+    passed++;
+}
+
+static void workgroup_barrier(void)
+{
+    AdrenoIR3State s[2];
+    uint8_t memory[4];
+    const uint64_t modern[] = { UINT64_C(0xf042000000000000), END };
+    const uint64_t legacy[] = { UINT64_C(0xe040000000000000), END };
+
+    init(&s[0]);
+    init(&s[1]);
+    CHECK(adreno_ir3_bind_workgroup(s, 2, memory, sizeof(memory)));
+    CHECK(run(&s[0], modern, 2, 16) == ADRENO_IR3_WAIT_BARRIER);
+    CHECK(s[0].pc == 1 && s[0].executed == 1 && s[0].barrier_pc == 0);
+    CHECK(!adreno_ir3_release_barrier(&s[0]));
+    CHECK(!adreno_ir3_bind_workgroup(s, 1, memory, sizeof(memory)));
+    CHECK(run(&s[1], legacy, 2, 16) == ADRENO_IR3_WAIT_BARRIER);
+    CHECK(adreno_ir3_release_barrier(&s[1]));
+    CHECK(s[0].barrier_generation == 1 && s[1].barrier_generation == 1);
+    CHECK(run(&s[0], modern, 2, 16) == ADRENO_IR3_END);
+    CHECK(run(&s[1], legacy, 2, 16) == ADRENO_IR3_END);
+    CHECK(s[0].executed == 2 && s[1].executed == 2);
+
+    init(&s[0]);
+    init(&s[1]);
+    CHECK(adreno_ir3_bind_workgroup(s, 2, memory, sizeof(memory)));
+    CHECK(run(&s[0], legacy, 2, 16) == ADRENO_IR3_WAIT_BARRIER);
+    CHECK(run(&s[1], legacy, 2, 16) == ADRENO_IR3_WAIT_BARRIER);
+    s[1].barrier_pc = 1; /* Divergent barriers cannot release one another. */
+    CHECK(!adreno_ir3_release_barrier(&s[0]));
+    passed++;
+}
+
+static void a6xx_shared_limit(void)
+{
+    AdrenoIR3State s;
+    uint8_t memory[2048 + 16];
+    memset(memory, 0xa5, sizeof(memory));
+    init(&s);
+    CHECK(adreno_ir3_bind_workgroup(&s, 1, memory, sizeof(memory)));
+    CHECK(adreno_ir3_configure_shared(&s, 1)); /* (1 + 1) KiB */
+    s.r[3] = 2048;
+    s.r[4] = 0x12345678;
+    single(&s, UINT64_C(0xc106070004800008));
+    CHECK(!memcmp(memory, "\x78\x56\x34\x12", 4));
+    CHECK(memory[16] == 0xa5 && memory[2048] == 0xa5);
+    CHECK(s.local_redirected_stores == 1);
+
+    init(&s);
+    CHECK(adreno_ir3_bind_workgroup(&s, 1, memory, sizeof(memory)));
+    CHECK(adreno_ir3_configure_shared(&s, 1));
+    s.r[3] = 2044; /* Unknown vector-boundary case must not be guessed. */
+    CHECK(adreno_ir3_step(&s, UINT64_C(0xc106070004800008), 1) ==
+          ADRENO_IR3_BAD_MEMORY);
+    CHECK(s.local_redirected_stores == 0 && memory[2044] == 0xa5);
+    passed++;
+}
+
+typedef struct GlobalMemory {
+    uint64_t base, last_va;
+    uint8_t data[128], permissions[128]; /* Bit 0: read, bit 1: write. */
+    unsigned reads, writes;
+    size_t last_bytes;
+} GlobalMemory;
+
+static bool global_read(void *opaque, uint64_t va, void *data, size_t bytes)
+{
+    GlobalMemory *m = opaque;
+    m->reads++;
+    m->last_va = va;
+    m->last_bytes = bytes;
+    for (size_t i = 0; i < bytes; i++) {
+        if (va < m->base || va - m->base >= sizeof(m->data) ||
+            i >= sizeof(m->data) - (size_t)(va - m->base) ||
+            !(m->permissions[va - m->base + i] & 1)) {
+            return false;
+        }
+        ((uint8_t *)data)[i] = m->data[va - m->base + i];
+    }
+    return true;
+}
+
+static bool global_write(void *opaque, uint64_t va, const void *data, size_t bytes,
+                          size_t *completed)
+{
+    GlobalMemory *m = opaque;
+    m->writes++;
+    m->last_va = va;
+    m->last_bytes = bytes;
+    *completed = 0;
+    for (size_t i = 0; i < bytes; i++) {
+        if (va < m->base || va - m->base >= sizeof(m->data) ||
+            i >= sizeof(m->data) - (size_t)(va - m->base) ||
+            !(m->permissions[va - m->base + i] & 2)) {
+            return false;
+        }
+        m->data[va - m->base + i] = ((const uint8_t *)data)[i];
+        (*completed)++;
+    }
+    return true;
+}
+
+static const AdrenoIR3GlobalOps memory_ops = {
+    .read = global_read, .write = global_write,
+};
+
+static void global_init(AdrenoIR3State *s, GlobalMemory *m, uint64_t base)
+{
+    init(s);
+    memset(m, 0, sizeof(*m));
+    m->base = base;
+    memset(m->data, 0xa5, sizeof(m->data));
+    memset(m->permissions, 3, sizeof(m->permissions));
+    s->global_ops = &memory_ops;
+    s->global_opaque = m;
+}
+
+static void address_pair(AdrenoIR3State *s, unsigned low, uint64_t va)
+{
+    s->r[low] = va;
+    s->r[low + 1] = va >> 32;
+}
+
+static void global_native_vectors(void)
+{
+    AdrenoIR3State s;
+    GlobalMemory m;
+    const uint64_t base = UINT64_C(0x234560100);
+    global_init(&s, &m, base);
+    address_pair(&s, 2, base);
+    s.r[33] = 0x12345678;
+    s.r[34] = 0x80000000;
+    s.r[35] = 0x7fc01234;
+    memset(m.permissions, 2, sizeof(m.permissions)); /* Write-only, no RMW. */
+    single(&s, UINT64_C(0xc0ca050503800042)); /* stg.s32 g[r0.z+5],r8.y,3 */
+    CHECK(!memcmp(m.data + 5, "\x78\x56\x34\x12\x00\x00\x00\x80"
+                              "\x34\x12\xc0\x7f", 12));
+    CHECK(m.data[4] == 0xa5 && m.data[17] == 0xa5 && !m.reads);
+    CHECK(s.global_store_instructions == 1 && s.global_bytes_written == 12);
+
+    global_init(&s, &m, base);
+    address_pair(&s, 2, base);
+    s.r[17] = 1; /* Destination aliases the address index; read it before loads. */
+    memcpy(m.data + 4, "\x78\x56\x34\x12\x00\x00\x00\x80"
+                        "\x34\x12\xc0\x7f\xff\xff\xff\xff", 16);
+    single(&s, UINT64_C(0xc002001104c08023)); /* ldg.a.f32 r4.y,g[r0.z+r4.y*4],4 */
+    CHECK(s.r[17] == 0x12345678 && s.r[18] == 0x80000000);
+    CHECK(s.r[19] == 0x7fc01234 && s.r[20] == UINT32_MAX);
+    CHECK(s.global_load_instructions == 1 && s.global_bytes_read == 16);
+    CHECK(m.last_va == base + 4 && m.last_bytes == 16);
+
+    global_init(&s, &m, base);
+    address_pair(&s, 6, base);
+    memcpy(m.data + 7, "\x44\x33\x22\x11", 4);
+    single(&s, UINT64_C(0xc00600060181800f)); /* ldg.u32 r1.z,g[r1.z+7],1 */
+    CHECK(s.r[6] == 0x11223344 && m.last_va == base + 7);
+    passed++;
+}
+
+static void global_64bit_and_signed_offsets(void)
+{
+    AdrenoIR3State s;
+    GlobalMemory m;
+    global_init(&s, &m, UINT64_C(0x20ffffffe3));
+    address_pair(&s, 6, UINT64_C(0x100000003));
+    s.r[11] = UINT32_MAX;
+    memcpy(m.data, "\x12\x34\x56\x78", 4);
+    single(&s, UINT64_C(0xc006000601c1b017)); /* ldg.a.u32 ...,r2.w<<5 */
+    CHECK(m.last_va == UINT64_C(0x20ffffffe3) && s.r[6] == 0x78563412);
+
+    global_init(&s, &m, UINT64_C(0x60000000d));
+    address_pair(&s, 8, UINT64_C(0x200000001));
+    s.r[4] = 0x40000000;
+    s.r[20] = 0xfeedface;
+    single(&s, UINT64_C(0xc0d6110401802628)); /* stg.a.u32 ...,((r1.x<<2)+3)<<2 */
+    CHECK(m.last_va == UINT64_C(0x60000000d));
+    CHECK(!memcmp(m.data, "\xce\xfa\xed\xfe", 4));
+
+    global_init(&s, &m, UINT64_C(0x100000000));
+    address_pair(&s, 2, m.base + 7);
+    s.r[33] = 0x12345678;
+    /* XML signed -7 encoding, independently checked with Mesa ir3-disasm. */
+    single(&s, UINT64_C(0xc0ca05f903803e42));
+    CHECK(m.last_va == m.base && m.last_bytes == 12 && m.data[0] == 0x78);
+
+    global_init(&s, &m, UINT64_C(0x100000000));
+    address_pair(&s, 6, m.base + 7);
+    memcpy(m.data, "\xef\xbe\xad\xde", 4);
+    single(&s, UINT64_C(0xc00600060181bff3)); /* ldg.u32 r1.z,g[r1.z-7],1 */
+    CHECK(m.last_va == m.base && s.r[6] == 0xdeadbeef);
+    passed++;
+}
+
+static void global_half_and_byte_storage(void)
+{
+    AdrenoIR3State s;
+    GlobalMemory m;
+    global_init(&s, &m, UINT64_C(0x345670135));
+    address_pair(&s, 3, m.base - 308);
+    s.r[1] = 0xaaaa5555;
+    m.data[0] = 0x34;
+    m.data[1] = 0x12;
+    single(&s, UINT64_C(0xc00400030180c269)); /* ldg.u16 hr0.w,g[r0.w+308],1 */
+    CHECK(s.r[1] == 0x12345555 && s.global_bytes_read == 2);
+
+    global_init(&s, &m, UINT64_C(0x345670135));
+    address_pair(&s, 6, m.base - 6);
+    s.r[11] = 3;
+    s.r[3] = 0xbeef0000;
+    m.data[0] = 0x12;
+    m.data[1] = 0x7e;
+    single(&s, UINT64_C(0xc000000601c18017)); /* ldg.a.f16 hr1.z,g[r1.z+r2.w*2],1 */
+    CHECK(s.r[3] == 0xbeef7e12); /* Raw half NaN bits, not float conversion. */
+
+    global_init(&s, &m, UINT64_C(0x345670135));
+    s.merged_regs = false;
+    address_pair(&s, 0, m.base);
+    s.h[0] = 0x7e12;
+    s.h[1] = 0x8000;
+    single(&s, UINT64_C(0xc0c0010002800000)); /* stg.f16 g[r0.x],hr0.x,2 */
+    CHECK(!memcmp(m.data, "\x12\x7e\x00\x80", 4) && m.data[4] == 0xa5);
+
+    global_init(&s, &m, UINT64_C(0x345670135));
+    address_pair(&s, 2, m.base - 3);
+    s.r[46] = 3;
+    CHECK(adreno_ir3_reg_write(&s, 33, true, 0x12ab));
+    single(&s, UINT64_C(0xc0dc052e01800042)); /* stg.a.u8 g[r0.z+r11.z],hr8.y,1 */
+    CHECK(m.data[0] == 0xab && m.data[1] == 0xa5 && s.global_bytes_written == 1);
+
+    global_init(&s, &m, UINT64_C(0x345670135));
+    address_pair(&s, 2, m.base - 3);
+    s.r[46] = 3;
+    s.r[33] = 0x123456cd;
+    single(&s, UINT64_C(0xc0de052e01800042)); /* stg.a.u8_32 ...,r8.y,1 */
+    CHECK(m.data[0] == 0xcd && m.data[1] == 0xa5 && m.last_bytes == 1);
+    passed++;
+}
+
+static void global_faults_and_partial_writes(void)
+{
+    AdrenoIR3State s;
+    GlobalMemory m;
+    const uint64_t base = UINT64_C(0x234560100);
+    global_init(&s, &m, base);
+    address_pair(&s, 4, base);
+    s.r[6] = 0;
+    s.r[2] = 0x12345678;
+    s.r[3] = 0xdeadbeef;
+    m.permissions[3] = 1;
+    CHECK(adreno_ir3_step(&s, UINT64_C(0xc0d2090602800004), 1) ==
+          ADRENO_IR3_GLOBAL_FAULT);
+    CHECK(!memcmp(m.data, "\x78\x56\x34", 3) && m.data[3] == 0xa5);
+    CHECK(s.global_bytes_written == 3 && !s.global_store_instructions);
+    CHECK(s.global_fault_address == base + 3 && s.global_fault_bytes_completed == 3);
+    CHECK(s.global_fault_write && !s.executed && !s.pc && s.r[2] == 0x12345678);
+    CHECK(adreno_ir3_step(&s, END, 1) == ADRENO_IR3_GLOBAL_FAULT && m.writes == 1);
+
+    global_init(&s, &m, base);
+    address_pair(&s, 2, base);
+    s.r[17] = 0;
+    s.r[18] = 0x12345678;
+    m.permissions[6] = 2; /* Callback copied a prefix; architectural load does not. */
+    CHECK(adreno_ir3_step(&s, UINT64_C(0xc002001104c08023), 1) ==
+          ADRENO_IR3_GLOBAL_FAULT);
+    CHECK(s.r[17] == 0 && s.r[18] == 0x12345678 && !s.r[19] && !s.r[20]);
+    CHECK(!s.global_bytes_read && !s.executed && s.global_fault_address == base);
+
+    global_init(&s, &m, base);
+    address_pair(&s, 6, base + sizeof(m.data) - 2);
+    CHECK(adreno_ir3_step(&s, UINT64_C(0xc006000601818001), 1) ==
+          ADRENO_IR3_GLOBAL_FAULT);
+    CHECK(!s.global_load_instructions && s.r[6] == (uint32_t)(base + 126));
+
+    global_init(&s, &m, base);
+    address_pair(&s, 6, 3);
+    CHECK(adreno_ir3_step(&s, UINT64_C(0xc00600060181bff3), 1) == ADRENO_IR3_BAD_MEMORY);
+    CHECK(!m.reads && !s.executed);
+
+    global_init(&s, &m, base);
+    address_pair(&s, 2, UINT64_MAX - 12);
+    CHECK(adreno_ir3_step(&s, UINT64_C(0xc0ca050503800042), 1) == ADRENO_IR3_BAD_MEMORY);
+    CHECK(!m.writes && !s.global_bytes_written);
+
+    global_init(&s, &m, base);
+    address_pair(&s, 6, UINT64_MAX - 3);
+    s.r[11] = 1;
+    CHECK(adreno_ir3_step(&s, UINT64_C(0xc006000601c18017), 1) == ADRENO_IR3_BAD_MEMORY);
+    CHECK(!m.reads);
+
+    const uint64_t unsupported[] = {
+        UINT64_C(0xc016001000b001a1), /* ldg.k, not ordinary destination GPRs. */
+        UINT64_C(0xc416000202000001), /* Actual A6xx atomic.g.add. */
+        UINT64_C(0xc00c000601818001), /* U8 load extension remains unimplemented. */
+        UINT64_C(0xc006000605818001), /* Five-component encoding outside this scope. */
+    };
+    for (unsigned i = 0; i < sizeof(unsupported) / sizeof(unsupported[0]); i++) {
+        global_init(&s, &m, base);
+        CHECK(adreno_ir3_step(&s, unsupported[i], 1) == ADRENO_IR3_UNSUPPORTED);
+        CHECK(!m.reads && !m.writes && !s.executed);
+    }
+    passed++;
+}
+
+int main(void)
+{
+    moves_and_merged_halves();
+    relative_and_repeat();
+    float_and_integer_alu();
+    cat2_source_precision_and_conversion();
+    native_multiply_add();
+    select_and_bit_operations();
+    predicate_control_flow();
+    typed_conversion_rounding();
+    unsupported_and_fault_atomicity();
+    branch_bounds_and_budget();
+    local_stores_and_bounds();
+    workgroup_barrier();
+    a6xx_shared_limit();
+    global_native_vectors();
+    global_64bit_and_signed_offsets();
+    global_half_and_byte_storage();
+    global_faults_and_partial_writes();
+    printf("IR3 native execution: %u groups passed; original A6xx words, "
+           "register results, bounded faults, no renderer claim\n", passed);
+    return 0;
+}

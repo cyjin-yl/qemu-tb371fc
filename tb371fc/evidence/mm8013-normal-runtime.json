@@ -1,0 +1,361 @@
+{
+  "check_count": 20,
+  "checks": [
+    {
+      "name": "explicit-data-profile",
+      "passed": true
+    },
+    {
+      "name": "control-0008-returns-unknown-0000",
+      "passed": true
+    },
+    {
+      "name": "configured-word-06",
+      "passed": true,
+      "word": 3000
+    },
+    {
+      "name": "configured-word-08",
+      "passed": true,
+      "word": 4000
+    },
+    {
+      "name": "configured-word-14",
+      "passed": true,
+      "word": 65526
+    },
+    {
+      "name": "configured-word-2c",
+      "passed": true,
+      "word": 80
+    },
+    {
+      "name": "configured-word-30",
+      "passed": true,
+      "word": 4430
+    },
+    {
+      "name": "pointer-survives-stop",
+      "passed": true
+    },
+    {
+      "name": "combined-write-read-little-endian",
+      "passed": true
+    },
+    {
+      "name": "charge-voltage-complete-word-commit",
+      "passed": true,
+      "word": 4640
+    },
+    {
+      "iova": 65536,
+      "name": "translated-dma-tx-complete-word",
+      "passed": true,
+      "physical": 2147549184,
+      "sid": 1443
+    },
+    {
+      "iova": 131072,
+      "name": "translated-dma-rx-word-and-unchanged-tail",
+      "passed": true,
+      "physical": 2147614720,
+      "sid": 1443
+    },
+    {
+      "name": "save-normal-active-read",
+      "passed": true
+    },
+    {
+      "name": "resume-normal-active-read-without-duplicate-byte",
+      "passed": true
+    },
+    {
+      "name": "mutable-charge-word-survives-checkpoint",
+      "passed": true
+    },
+    {
+      "name": "selected-control-survives-checkpoint",
+      "passed": true
+    },
+    {
+      "name": "save-normal-idle-state",
+      "passed": true
+    },
+    {
+      "name": "resume-idle-state-and-perform-fresh-words",
+      "passed": true
+    },
+    {
+      "name": "both-streams-unchanged-through-loads",
+      "passed": true
+    },
+    {
+      "name": "all-owned-processes-quit-and-reaped",
+      "passed": true,
+      "processes": 3
+    }
+  ],
+  "cleanup": [
+    {
+      "fixture": "active-target",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "quit_sent": true,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "forced_terminate": false,
+      "forced_kill": false,
+      "actually_waited_and_reaped": true,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ],
+      "signals_to_preexisting_processes": false,
+      "unexpected_qtest_drain_lines": [],
+      "counters": {
+        "cont": 1,
+        "device_mmio": 104,
+        "gcc_mmio": 0,
+        "memory": 104,
+        "qom_get": 17,
+        "qom_set": 0,
+        "qtest": 121,
+        "ram": 0
+      },
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "channel_termination": {
+        "qmp": {
+          "terminal": "eof",
+          "error": null
+        },
+        "qtest": {
+          "terminal": "eof",
+          "error": null
+        }
+      }
+    },
+    {
+      "fixture": "idle-target",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "quit_sent": true,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "forced_terminate": false,
+      "forced_kill": false,
+      "actually_waited_and_reaped": true,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ],
+      "signals_to_preexisting_processes": false,
+      "unexpected_qtest_drain_lines": [],
+      "counters": {
+        "cont": 1,
+        "device_mmio": 76,
+        "gcc_mmio": 0,
+        "memory": 76,
+        "qom_get": 9,
+        "qom_set": 0,
+        "qtest": 87,
+        "ram": 0
+      },
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "channel_termination": {
+        "qmp": {
+          "terminal": "eof",
+          "error": null
+        },
+        "qtest": {
+          "terminal": "eof",
+          "error": null
+        }
+      }
+    },
+    {
+      "fixture": "source",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "quit_sent": true,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "forced_terminate": false,
+      "forced_kill": false,
+      "actually_waited_and_reaped": true,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ],
+      "signals_to_preexisting_processes": false,
+      "unexpected_qtest_drain_lines": [],
+      "counters": {
+        "cont": 1,
+        "device_mmio": 662,
+        "gcc_mmio": 3,
+        "memory": 683,
+        "qom_get": 71,
+        "qom_set": 0,
+        "qtest": 756,
+        "ram": 8
+      },
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "channel_termination": {
+        "qmp": {
+          "terminal": "eof",
+          "error": null
+        },
+        "qtest": {
+          "terminal": "eof",
+          "error": null
+        }
+      }
+    }
+  ],
+  "elapsed_seconds": 3.909401,
+  "finished_utc": "2026-11-29T05:50:01.598536+00:00",
+  "guest_cpu_executed": false,
+  "input_hashes_unchanged": true,
+  "machine": "tb371fc,ufs-enabled=off,gcc-boot-configured=off,mm8013-reference=on",
+  "malformed_streams_tested": false,
+  "passed": true,
+  "physical_samples_claimed": false,
+  "qemu_sha256": "873f4b7df8792c6d6338de936ab0248ac5bcee129d005d51cb745933f66db7a8",
+  "schema": "tb371fc-mm8013-normal-transactions-v1",
+  "sources_sha256": {
+    "geni_i2c_test_contract.py": "6854fe6bb58ae212070bc3b62d7d3998d5c015c635f1e29f9a67bc391cbd2509",
+    "geni_i2c_test_transport.py": "776fd48faa5a22c79830ea270e97df2d76f95f80250beb61ca9cbdaa1192348f",
+    "qce_bam_test_transport.py": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c",
+    "test_geni_i2c_sm8250.py": "8c4608e685b9db7c1fb5adda4fddad878a9a7b20fed136b8fcebdbc1a1b316a4",
+    "test_mm8013_normal.py": "d0a9c049450cea571f50b846be4d5e94931c56748168d440738583d473538360"
+  },
+  "started_utc": "2026-11-29T05:49:57.683958+00:00",
+  "streams": [
+    {
+      "bytes": 2386999,
+      "clock_ns": 2400000,
+      "file": "active-read.mig",
+      "migration": {
+        "downtime": 30,
+        "ram": {
+          "dirty-pages-rate": 0,
+          "dirty-sync-count": 2,
+          "dirty-sync-missed-zero-copy": 0,
+          "downtime-bytes": 323720,
+          "duplicate": 32769,
+          "mbps": 489.6408205128205,
+          "multifd-bytes": 0,
+          "normal": 7,
+          "normal-bytes": 28672,
+          "page-size": 4096,
+          "pages-per-second": 0,
+          "postcopy-bytes": 0,
+          "postcopy-requests": 0,
+          "precopy-bytes": 0,
+          "remaining": 0,
+          "total": 134250496,
+          "transferred": 2386999
+        },
+        "setup-time": 3,
+        "status": "completed",
+        "total-time": 42
+      },
+      "sha256": "e4f8a7b256b6adc2ce0ef0f9f7b3cf3e9d236160e4d5a126644230f93cd66858",
+      "stream_modified": false
+    },
+    {
+      "bytes": 2386999,
+      "clock_ns": 2900000,
+      "file": "idle.mig",
+      "migration": {
+        "downtime": 27,
+        "ram": {
+          "dirty-pages-rate": 0,
+          "dirty-sync-count": 2,
+          "dirty-sync-missed-zero-copy": 0,
+          "downtime-bytes": 323720,
+          "duplicate": 32769,
+          "mbps": 516.1078918918919,
+          "multifd-bytes": 0,
+          "normal": 7,
+          "normal-bytes": 28672,
+          "page-size": 4096,
+          "pages-per-second": 0,
+          "postcopy-bytes": 0,
+          "postcopy-requests": 0,
+          "precopy-bytes": 0,
+          "remaining": 0,
+          "total": 134250496,
+          "transferred": 2386999
+        },
+        "setup-time": 3,
+        "status": "completed",
+        "total-time": 40
+      },
+      "sha256": "7131b3e161933ebe9ae5efd32cea474ac352b80838256892f45c2e5d79ae8faf",
+      "stream_modified": false
+    }
+  ],
+  "synthetic_test_samples": "06=0bb8;08=0fa0;14=fff6;2c=0050;30=114e",
+  "raw_receipt_sha256": "a68c758cafb4f45acc5d45e5d647599c76b70ab7c1607327fa919e88b4324142",
+  "retained_fixture_failures": [
+    {
+      "attempt": "normal001",
+      "passed": false,
+      "completed_checks": 10,
+      "raw_receipt_sha256": "4e5626e0e8bd824316bc2e7f25110ae8b5ff442a0927b517eb38585f3c7e4481",
+      "reason": "The fixture incorrectly waited for FIFO M_CMD_DONE after DMA. The vendor consumer and model use the corresponding DMA status DONE bit.",
+      "qemu_changed_to_correct_fixture": false
+    },
+    {
+      "attempt": "normal002",
+      "passed": false,
+      "completed_checks": 12,
+      "raw_receipt_sha256": "93d0580619e722eccc98f3cae4f36b99c43e91dfd453427cd87e47224284dbf9",
+      "reason": "The fixture used clock_step 0 to query time, but this QTest requires a positive advance. The accepted fixture records actual clock_step/clock_set replies.",
+      "qemu_changed_to_correct_fixture": false
+    }
+  ],
+  "coverage_limit": "Only normal valid word operations and QEMU-produced unmodified streams were executed by this suite. A broader concurrent task was stopped by platform safety review with the generic reason possible cybersecurity risk; no specific command was identified. That task was not resumed or counted as passed. Malformed new-profile migration runtime coverage remains unverified."
+}

@@ -1,0 +1,140 @@
+{
+  "schema": "tb371fc-native05-pr97-regression-summary-v1",
+  "actual_attempt": "native05c",
+  "production": {
+    "build": 14,
+    "source_commit": "14c60678194de01cafa6a30575656f935bc8bea7",
+    "source_tree": "a2a77b04962b55f65f77d7081e4dacfa3ac8c46e",
+    "qemu": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build14",
+    "sha256": "8581807bf459ecefcd832bec076f907bc6c265bb96b5b0db38597099bbf5f52c",
+    "size": 70504920,
+    "build_receipt": "/work/qemu-completeness-9811-r3/build14-result.json",
+    "build_receipt_sha256": "8c9c15fcbb51d4fa6fee9dc40633b7e58cfe697b584e6c9fcde033f9201d82c2",
+    "frozen_receipt": "/work/qemu-completeness-9811-r3/frozen-build14.json",
+    "frozen_receipt_sha256": "91f5e3b1e4daa41e61cf7fb16addee8d3b9451d9864ace6b4e5b8e878323704a"
+  },
+  "readback_raw_receipts": {
+    "result.json": "febd4b5c53457d9142f78dc9b5853b000ccb7e49fcd37bb3a583c45a32b4cbcb",
+    "launcher-result.json": "b1657a92b1902f4e0e9156150879149dd1e0d9b29f7cb9860c3a844471019f44",
+    "controller-result.json": "52a9341213f05676c8509a0df165455c1d4d934267d4ac46bb01caeab70bad60",
+    "launch-plan.json": "2fc0376681b83fb924c8061f7d7e5c80a4bfdce9a770be995f26f4f999c1cd02",
+    "sealed-plan.json": "acf2c63fce96a1100e04a88689183b02ea3929fd7f8b366c80322632aec4e504"
+  },
+  "passed": false,
+  "observation_completed": true,
+  "serial_boot_success": false,
+  "observation_wall_seconds": 240.97733952698763,
+  "stop_reason": "observation-deadline",
+  "milestones": {
+    "linux_banner": {
+      "line": "[    0.000000] Linux version 6.12.114-tb371fc-research7-rpmh-clock (root@tb371fc-ssd-builder) (Debian clang version 19.1.7 (3+b1), Debian LLD 19.1.7) #1 SMP PREEMPT Sat Nov 28 23:24:59 UTC 2026",
+      "wall_since_cont": 21.588781527010724
+    },
+    "early_suppliers_complete": {
+      "line": "[   12.053998] TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=11.627699 kmod_exit=0 enforcing=1",
+      "wall_since_cont": 22.663369067013264
+    },
+    "dsi_driver_seen": {
+      "line": "[   14.318749] msm_dsi ae96000.dsi: supply refgen not found, using dummy regulator",
+      "wall_since_cont": 23.168572712980676
+    },
+    "systemd_seen": {
+      "line": "[   15.601202] systemd[1]: Successfully loaded SELinux policy in 3.343745s.",
+      "wall_since_cont": 24.171179194003344
+    }
+  },
+  "missing_serial_milestones": [
+    "multi_user_target",
+    "login_prompt"
+  ],
+  "strict_80_module_verifier": {
+    "requested": false,
+    "evaluated": false,
+    "passed": false,
+    "reason": "Exact PR97 argv does not request the paired 80-module native verifier."
+  },
+  "display_frame_verified": false,
+  "qom_completeness": {
+    "initial_qom": {
+      "observed_fields": 48,
+      "expected_fields": 48,
+      "complete": true,
+      "errors": [],
+      "atomic": false,
+      "started_monotonic": 460343.016451102,
+      "finished_monotonic": 460343.050513928
+    },
+    "final_qom": {
+      "observed_fields": 48,
+      "expected_fields": 48,
+      "complete": true,
+      "errors": [],
+      "atomic": false,
+      "started_monotonic": 460584.028374984,
+      "finished_monotonic": 460584.066183551
+    }
+  },
+  "input_stat_identity_matches_pr97_preflight_and_current_pre_post": true,
+  "input_fresh_sha256_matches": {
+    "kernel": true,
+    "initrd": true,
+    "dtb": true
+  },
+  "root_sha256_is_historical": true,
+  "argv_difference_indices": [
+    0,
+    18,
+    22,
+    38
+  ],
+  "cleanup": {
+    "qemu_exit_code": 0,
+    "qemu_actually_waited_and_reaped": true,
+    "normal_qmp_cleanup": true,
+    "quit_acknowledged": true,
+    "forced_cleanup": false,
+    "container_absent_after_cleanup": true,
+    "docker_client_reaped": true,
+    "pct_client_reaped": true,
+    "docker_exit_code": 1,
+    "controller_exit_code": 1,
+    "wrapper_failure_reason": "Completed observation did not observe multi-user and login; not a cleanup error."
+  },
+  "qemu_scheduling": {
+    "pid": 8,
+    "nice": 10,
+    "ionice_returncode": 0,
+    "ionice": "best-effort: prio 7",
+    "ionice_stderr": ""
+  },
+  "cgroup": {
+    "memory.max": "10737418240",
+    "memory.swap.max": "0",
+    "cpu.max": "200000 100000",
+    "pids.max": "128"
+  },
+  "input_readonly_mounts": {
+    "kernel": true,
+    "initrd": true,
+    "dtb": true,
+    "rootfs": true
+  },
+  "log_statistics_file": "source-log-statistics.json",
+  "interpretation": [
+    "PR97 published multi-user/login were wall times since cont, not guest-kernel times.",
+    "This B14 observation did not reproduce those milestones within the same 240-second bound.",
+    "Host probes in this observation returned 517; PHY and MDSS probes returned 0.",
+    "Final PLL recipe/configuration/lock were false and host PHY readiness/transfer counts were zero. These samples do not prove configuration or restore never ran.",
+    "No cause of missing later userspace is established by this bounded observation."
+  ],
+  "failed_preflights": {
+    "native05": {
+      "guest_started": false,
+      "reason": "Docker absence diagnostic case mismatch; preserved unmodified."
+    },
+    "native05b": {
+      "guest_started": false,
+      "reason": "Plan nanoseconds rounded by JavaScript Number during preparation; exact PR97 integer metadata restored, checks preserved."
+    }
+  }
+}

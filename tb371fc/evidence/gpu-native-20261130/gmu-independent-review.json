@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "reviewer": "/root/sqe_draw_1130",
+  "source_root": "/work/gmu1130/lm-frozen002/repo",
+  "scope": "Independent read-only review of disabled LM configuration, explicit diagnostic initial state, migration, and input/error paths.",
+  "conclusion": "No confirmed production bug requiring this integration to be blocked.",
+  "review_method": {
+    "static_source_review": true,
+    "production_files_modified": false,
+    "tests_rerun": false,
+    "existing_tests_read": [
+      "tb371fc/tests/test_gmu_lm_config.py",
+      "tb371fc/tests/test_gmu_lm_migration.py"
+    ],
+    "limitation": "This review does not claim new runtime verification or observed silicon reset values."
+  },
+  "reviewed_files": [
+    {
+      "path": "hw/arm/tb371fc-gmu.c",
+      "sha256": "b7724243e892f4533432536477e4bef5a32683c64080be6d08decc8dd802d72a"
+    },
+    {
+      "path": "hw/arm/tb371fc-gmu-harness.c",
+      "sha256": "1b39a26af4a9222d42fbc1d1f8625a65afd076f34195099770f74be5008a4746"
+    },
+    {
+      "path": "tb371fc/tests/test_gmu_core_fw_start.py",
+      "sha256": "02ee7505d88b52feead11c42da437c7903caf57324ce32ac88eaf597dfdf15f1"
+    },
+    {
+      "path": "tb371fc/tests/test_gmu_lm_config.py",
+      "sha256": "596228c2019905cf36e37d3d1bfd5f853f149a30874b2ee07fe25229b7d0403f"
+    },
+    {
+      "path": "tb371fc/tests/test_gmu_lm_migration.py",
+      "sha256": "d5bc54f89d1ff709f40fefd2762fa2a50f9a5acdb48a9400e4d032d66ed023e0"
+    }
+  ],
+  "confirmations": [
+    {
+      "locations": [
+        "hw/arm/tb371fc-gmu.c:347-354",
+        "hw/arm/tb371fc-gmu.c:539-561"
+      ],
+      "finding": "Each of six words has an independent valid bit. Successful writes, including zero, establish validity. Bit 0 enables in the first two words and nonzero third-word writes return MEMTX_ERROR before changing stored values or validity."
+    },
+    {
+      "locations": [
+        "hw/arm/tb371fc-gmu.c:317-332",
+        "hw/arm/tb371fc-gmu.c:347-351",
+        "hw/arm/tb371fc-gmu.c:708-714"
+      ],
+      "finding": "Default and reset clear validity. Uninitialized reads still return MEMTX_ERROR; zeroing the returned-value slot is not a successful readback contract."
+    },
+    {
+      "locations": [
+        "hw/arm/tb371fc-gmu.c:683-688",
+        "hw/arm/tb371fc-gmu-harness.c:248-298",
+        "hw/arm/tb371fc-gmu-harness.c:523-570"
+      ],
+      "finding": "MMIO access widths are limited to four bytes. The harness validates exactly six LE32 words and disabled-state constraints before configuration, checks every MMIO write result, and configures before releasing CM3."
+    },
+    {
+      "locations": [
+        "hw/arm/tb371fc-gmu-harness.c:285-286",
+        "hw/arm/tb371fc-gmu-harness.c:710-714",
+        "tb371fc/tests/test_gmu_core_fw_start.py:225-230",
+        "tb371fc/tests/test_gmu_core_fw_start.py:260"
+      ],
+      "finding": "Logs, property description and result metadata explicitly identify a conditional diagnostic input. silicon_reset_values_observed is false; the fixture does not change device reset defaults."
+    },
+    {
+      "locations": [
+        "hw/arm/tb371fc-gmu.c:733-804",
+        "/work/qemu-native-adreno-cf805-001/migration/vmstate.c:352",
+        "/work/qemu-native-adreno-cf805-001/migration/vmstate.c:414-419"
+      ],
+      "finding": "Main VMState v2 field order and types remain unchanged. Validity uses an optional subsection; pre_load clears stale destination validity. QEMU loads subsections before the main post_load, which rejects invalid masks and unsupported values in valid words.",
+      "compatibility_boundary": "Legacy v2 compatibility applies when no LM state is valid. Valid LM state requires a receiver supporting the new subsection."
+    },
+    {
+      "locations": [
+        "tb371fc/tests/test_gmu_core_fw_start.py:210-244",
+        "tb371fc/tests/test_gmu_core_fw_start.py:335-340"
+      ],
+      "finding": "The fixture path and hash are required together, with exact size and value validation before QEMU launch. Success still requires matching real success ACKs, startup markers and absence of fault/timeout; process exit alone is insufficient."
+    }
+  ],
+  "low_priority_boundaries": [
+    {
+      "severity": "low",
+      "category": "local diagnostic input robustness",
+      "locations": [
+        "hw/arm/tb371fc-gmu-harness.c:258-263",
+        "tb371fc/tests/test_gmu_core_fw_start.py:216-220"
+      ],
+      "finding": "The full fixture file is read before the exact 24-byte check; the runner also hashes it before rejecting a wrong size. A very large incorrect input therefore incurs its I/O and allocation cost before rejection.",
+      "correctness_boundary": "Wrong-sized data is rejected before configuration and is not decoded past its validated size.",
+      "minimal_future_improvement": "Bound the read to 25 bytes and require exactly 24 bytes followed by EOF; the runner may reject an incorrect regular-file size before hashing.",
+      "disposition": "Nonblocking; keep this integration's frozen production code unchanged."
+    }
+  ]
+}

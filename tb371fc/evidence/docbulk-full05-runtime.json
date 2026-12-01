@@ -1,0 +1,354 @@
+{
+  "schema_version": 1,
+  "candidate": "full05",
+  "qemu_sha256": "3bb399285414ade2445a85e44445bf255ab05d2291c1f94ed52fadec5cf3100a",
+  "source_tree_sha1": "cbd7522a44f0cc441b3da89ad49130d9242f8cc9",
+  "build_receipt_sha256": "b3047f11f6814d8dde18ec6913be393cbb9a24e144864a3f48e87f7f1b44eb67",
+  "integrated_machine_smoke_passed": true,
+  "gcc_usb_ice_scm": {
+    "checks": [
+      {
+        "name": "gcc-registers",
+        "returncode": 0,
+        "elapsed_seconds": 19.783325771975797,
+        "script_sha256": "c9a58a835de027f3d1c342ce315aa362c69e664cc61b3ed9d7ab29a91dafcee6",
+        "script_unchanged": true,
+        "passed": true,
+        "check_count": 19,
+        "expected_count": 19
+      },
+      {
+        "name": "gcc-migration",
+        "returncode": 0,
+        "elapsed_seconds": 2.5095817830297165,
+        "script_sha256": "c9a58a835de027f3d1c342ce315aa362c69e664cc61b3ed9d7ab29a91dafcee6",
+        "script_unchanged": true,
+        "passed": true,
+        "check_count": 5,
+        "expected_count": 5
+      },
+      {
+        "name": "usb-reference",
+        "returncode": 0,
+        "elapsed_seconds": 38.23860899696592,
+        "script_sha256": "a4e7656a5c485f92e54f373e08d16f6a11605eafff920ff2591d7ddc8b043c5c",
+        "script_unchanged": true,
+        "passed": true,
+        "check_count": 40,
+        "expected_count": 40
+      },
+      {
+        "name": "ufs-ice-reference",
+        "returncode": 0,
+        "elapsed_seconds": 4.089761823997833,
+        "script_sha256": "31b72a6ee3ca04104396ff5cf066f603636201bdd55505494bf7680b3fc30709",
+        "script_unchanged": true,
+        "passed": true,
+        "check_count": 26,
+        "expected_count": 26
+      },
+      {
+        "name": "ufs-scm-reference",
+        "returncode": 0,
+        "elapsed_seconds": 5.504627899033949,
+        "script_sha256": "41acfdb4b5f1b88947d5407f7ba5c35564fc5adbb5773e1169f8c66a346b2a70",
+        "script_unchanged": true,
+        "passed": true,
+        "check_count": 58,
+        "expected_count": 58
+      }
+    ],
+    "passed": true,
+    "runtime_receipt_sha256": "7f9ec3fb1877cb4c920933092d0b49c34e762939e13684abbbdd50c98cf1d72b"
+  },
+  "pcie": {
+    "passed": true,
+    "check_count": 81,
+    "runtime_receipt_sha256": "97be827ce73221d1123f747cf910f0d0cf10571deb32de8c151a39dcc9724647",
+    "test_sha256": "32abb2bc053769c44a8349bd054f00f9946116d278d544113a94d2a31d41e91f",
+    "source_sha256": {
+      "hw/pci-host/qcom-sm8250-pcie.c": "07e5b24654f859805160c987dc18a87f49b6d412aa29989ac0c24aaf7d488457",
+      "hw/pci-host/qcom-sm8250-pcie-phy.inc": "aaecd36c3303b25d7b20f0274d4b5273d4cb840d1c2f85e3dac7f1497c55b116",
+      "include/hw/pci-host/qcom-sm8250-pcie.h": "cf3a97ea319a7706fc26636894e0ed1162c360f29ad762ab6fa8415504045cd0"
+    },
+    "endpoint_present": false,
+    "link_up_claimed": false
+  },
+  "ufs_qref_handoff": {
+    "passed": true,
+    "check_count": 47,
+    "runtime_receipt_sha256": "f7a8b2ad93d9de4fd686e540f1eeb3989b800d77284f449fd32d7d944d7afc6e",
+    "test_sha256": "377f5568f5873bb5585eed69feee3a58b01e89f6d47b5b8015b58e49bd4a934d"
+  },
+  "android_userspace_observed": false,
+  "physical_phy_calibration_claimed": false,
+  "private_paths_excluded": true,
+  "clean_linux": {
+    "passed": true,
+    "gate_count": 5,
+    "check_count": 98,
+    "runtime_receipt_sha256": "84010ac6838d2e67e51fced070541b6f664c28fcc85995b1714665adb77afbb6",
+    "kernel_sha256": "c513268fb0727d289fdfc0f02637c53cf5f976cc836ea9c586763f5f584bce40",
+    "kernel_version": "6.12.114",
+    "source_tar_sha256": "7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3",
+    "kernel_patches_applied": [],
+    "runner_sha256": "c1445e25537cc3c6e4d16114128d6b7011bbdf35eff05c78fc0c185ef7c3cb57",
+    "qemu_unchanged": true,
+    "gates": [
+      {
+        "name": "linux-console-userspace",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 8
+        },
+        "elapsed_seconds": 27.912,
+        "log_sha256": {
+          "stdout.log": "a1fc2a091b17586f78b3106827efbaa13a1bc47bda70230d6191ce9fa6b7cb1c",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "linux-console-empty-ufs",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 8
+        },
+        "elapsed_seconds": 19.418,
+        "log_sha256": {
+          "stdout.log": "5aacb0dc175a38bc7140ba6747d9c1a0f1bb919bb1b792e9ce96ea14fd326167",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "linux-ufs-smmu",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 19
+        },
+        "elapsed_seconds": 7.111,
+        "log_sha256": {
+          "stdout.log": "e390464d6af4c65ecfcc608ab1c9f55dd05a0b7f04f20459fe52e5f2dd637670",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "linux-ufs-rpmh",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 23
+        },
+        "elapsed_seconds": 7.031,
+        "log_sha256": {
+          "stdout.log": "874f7388da6d40240da31505a26e959b555cdfb10f5e48c18a59b9042d61241a",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "linux-ufs-runtime-pm",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 40,
+          "verified_lengths": {
+            "host_observations": 3
+          }
+        },
+        "elapsed_seconds": 11.166,
+        "log_sha256": {
+          "stdout.log": "f7f447c4878ac122f8f64ee7d445bb5b8440ccafa0645589b17b6cbb12c02d45",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    ],
+    "runtime_checkout_commit": "f8fae28e55ce44a264593337aee103ec7c197593",
+    "runtime_checkout_dirty": true,
+    "compiled_source_identity": "The candidate source_tree_sha1 above identifies the built QEMU; runtime_checkout_commit identifies only the runner checkout."
+  },
+  "gdsc": {
+    "passed": true,
+    "gate_count": 7,
+    "check_count": 181,
+    "runtime_receipt_sha256": "79b7f8bbc4350788b48672bf02147437cb24d9df360486cc2a36242c0193a430",
+    "qemu_unchanged": true,
+    "test_inputs_unchanged": true,
+    "test_input_sha256": {
+      "tb371fc/scripts/npu_gdsc_pending_ci_contract.py": "f16a8c79ff3060b97bff4fe4007747e71c78a79456135b73f147783258fe1a9c",
+      "tb371fc/tests/test_video_gdsc.py": "c56935839bbfd272368fce3b50631b07a0cd7a18d789c1336b5ffdf0e370b5e7",
+      "tb371fc/scripts/ci_device_tests.py": "c1445e25537cc3c6e4d16114128d6b7011bbdf35eff05c78fc0c185ef7c3cb57",
+      "tb371fc/tests/test_gpu_cx_gdsc.py": "ceb86f7b96556020f4224e2d82970e032b917f644103cbc6eb179287d7ea0033",
+      "tb371fc/tests/test_npu_gdsc_pending.py": "4ae3843a76f0c251d8a6d7379ce172b68bffd6bdcb0dc76645892b8b36e0ce6a",
+      "tb371fc/tests/test_gpu_gx_gdsc.py": "f475c29b07ece90a4a4e3c79fc22294697bfade4f32207ae1f83a9c3793eea85",
+      "tb371fc/tests/test_npu_gdsc.py": "bd42a583a70a028dd01a70de391c6b1727fed026251a9e4d5667c0447b28f1d6",
+      "tb371fc/tests/test_mdss_gdsc.py": "9996aaf31f0c9ec422917c169cece635ce208f26d6ec82aa6eecbd1a2a5c4daa",
+      "tb371fc/tests/npu_gdsc_pending_test_contract.py": "11f0a0fc37b50f9471c6c41b0bae3f312a2a0a0eebe8e66ba04d442044b5f592",
+      "tb371fc/tests/test_camera_gdsc.py": "78b3bf59d4a43c44b186b7c277ef44e51716d740077806909ebe8437b475138d"
+    },
+    "gates": [
+      {
+        "name": "gpu-gx-gdsc",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 37,
+          "verified_lengths": {
+            "migrations": 12,
+            "migration_attempts": 12
+          }
+        },
+        "elapsed_seconds": 46.617,
+        "log_sha256": {
+          "stdout.log": "6d5cfa8f32edf509420619b6486e3252e197dd886b3853194dcf77f84b8d169e",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "gpu-cx-gdsc",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 26,
+          "verified_lengths": {
+            "migrations": 8,
+            "migration_attempts": 9
+          }
+        },
+        "elapsed_seconds": 39.887,
+        "log_sha256": {
+          "stdout.log": "5099484f9021c8c381637daa038b3a547aa239223c7296b965c19dfcc1183dcb",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "camera-gdsc-reference",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 29,
+          "verified_lengths": {
+            "migrations": 2,
+            "rejected_migrations": 2,
+            "corrupted_stream_rejections": 2,
+            "migration_sources": 3
+          }
+        },
+        "elapsed_seconds": 46.68,
+        "log_sha256": {
+          "stdout.log": "7a012535e5d82f8d696537e9bf62a25d338a03a5d2d3223f6fcc0b1d14f2a97f",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "mdss-gdsc-reference",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 20,
+          "verified_lengths": {
+            "migrations": 3,
+            "rejected_migrations": 2,
+            "corrupted_stream_rejections": 2,
+            "migration_sources": 4,
+            "actual_stream_files": 6
+          }
+        },
+        "elapsed_seconds": 33.999,
+        "log_sha256": {
+          "stdout.log": "df82bcc8859622ac17a339c77e1ae0e4b54bc9287af278940db443c7d67f16e9",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "npu-gdsc-reference",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 21,
+          "verified_lengths": {
+            "migrations": 3,
+            "rejected_migrations": 2,
+            "corrupted_stream_rejections": 2,
+            "migration_sources": 4,
+            "actual_stream_files": 6
+          }
+        },
+        "elapsed_seconds": 41.704,
+        "log_sha256": {
+          "stdout.log": "720542cd42f9fac54f3c801e099d8cf50767ca86f942db21c0ae9aada166107d",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "video-gdsc-reference",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 22,
+          "verified_lengths": {
+            "migrations": 3,
+            "rejected_migrations": 2,
+            "corrupted_stream_rejections": 2,
+            "migration_sources": 4,
+            "actual_stream_files": 6
+          }
+        },
+        "elapsed_seconds": 49.513,
+        "log_sha256": {
+          "stdout.log": "f9125c23bc770a90a168c5db32fc8a60ff8a3a2c6105df537d54dda3e3660755",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "npu-gdsc-pending-reference",
+        "passed": true,
+        "exit_code": 0,
+        "verified": {
+          "verdict_field": "passed",
+          "verdict": true,
+          "check_count": 26,
+          "verified_lengths": {
+            "migration_sources": 6,
+            "migrations": 4,
+            "rejected_migrations": 4,
+            "corrupted_streams": 3,
+            "corrupted_stream_rejections": 3,
+            "actual_stream_files": 9,
+            "process_cleanup": 26
+          }
+        },
+        "elapsed_seconds": 32.359,
+        "log_sha256": {
+          "stdout.log": "47f1b81ee5db814c3c8bb764db004e0d9c9eeb499d590bcae5ca207eec817a1c",
+          "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    ],
+    "fixture_change_scope": "Four existing CBCR fixtures now exercise source-backed retention bit 12. Reserved bit 15 and unsupported HWCG rejection, expected case counts, and migration assertions remain."
+  },
+  "public_ci_all_green_claimed": false
+}

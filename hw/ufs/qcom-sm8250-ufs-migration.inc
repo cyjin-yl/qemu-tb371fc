@@ -65,6 +65,20 @@ static bool qcom_ufs_migration_config(QcomSm8250UfsState *s, Error **errp)
     qcom_ufs_hash_u64(sum, u->params.mcq);
     qcom_ufs_hash_u64(sum, u->params.wb_max_size);
     qcom_ufs_hash_u64(sum, u->params.wb_min_size);
+    if (u->params.crypto) {
+        /* Preserve the historical off-profile digest and bind opt-in state. */
+        qcom_ufs_hash_u64(sum, UINT64_C(0x43525950544f5246));
+        qcom_ufs_hash_u64(sum, u->crypto.num_slots);
+        qcom_ufs_hash_u64(sum, u->crypto.config_base);
+        qcom_ufs_hash_u64(sum, s->scm_raw_key_reference);
+    }
+    if (s->embedded_ref_clock) {
+        /* Preserve the old/default digest. Bind the explicit profile identity
+         * before any dynamic state is read, including in the off->on case.
+         */
+        qcom_ufs_hash_u64(sum, UINT64_C(0x454d424544524546)); /* EMBEDREF */
+        qcom_ufs_hash_u64(sum, 1);
+    }
     /* These packed descriptors already store multibyte fields in wire order. */
     g_checksum_update(sum, (const uint8_t *)&u->device_desc,
                       sizeof(u->device_desc));
@@ -99,6 +113,12 @@ static bool qcom_ufs_quiescent(QcomSm8250UfsState *s, Error **errp)
 {
     UfsHc *u = &s->ufs;
     unsigned i;
+
+    if (ufs_crypto_has_slot_state(u)) {
+        error_setg(errp, "SM8250 UFS migration requires empty crypto slots; "
+                   "evict active keys and clear staged configuration first");
+        return false;
+    }
 
     if (u->params.mcq || u->reg.config || u->reg.mcqconfig || u->resetting ||
         u->reg.utrldbr || u->reg.utmrldbr) {
@@ -146,6 +166,25 @@ static bool qcom_ufs_migration_valid(QcomSm8250UfsState *s, Error **errp)
         s->phy_aux_clk, s->aggre_clk, s->qref_clk, s->sync_clk[0],
         s->sync_clk[1], s->sync_clk[2] };
 
+    if (!qcom_ufs_ice_test_bus_valid(s->ice_test_bus_ctrl) ||
+        (s->ice_test_bus_ctrl &&
+         (!u->params.crypto || s->reset_held ||
+          (!s->power_on && !qcom_ufs_retention_qualified(s))))) {
+        error_setg(errp, "SM8250 UFS migration: invalid ICE debug state");
+        return false;
+    }
+    if (u->params.crypto &&
+        ((s->ice_adv_ctrl & ~QCOM_UFS_ICE_ADV_MASK) ||
+         (s->ice_irq_mask & ~QCOM_UFS_ICE_IRQ_MASK) ||
+         (s->ice_bist != 0 && s->ice_bist != 1 &&
+          s->ice_bist != QCOM_UFS_ICE_BIST_BUSY) ||
+         s->ice_clk->multiplier != 1 || s->ice_clk->divider != 1 ||
+         timer_pending(s->ice_timer) !=
+             (qcom_ufs_ice_can_run(s) &&
+              s->ice_bist == QCOM_UFS_ICE_BIST_BUSY))) {
+        error_setg(errp, "SM8250 UFS migration: inconsistent ICE reference");
+        return false;
+    }
     for (i = 0; i < ARRAY_SIZE(inputs); i++) {
         if (inputs[i]->multiplier != 1 || inputs[i]->divider != 1) {
             error_setg(errp, "SM8250 UFS migration: invalid input clock ratio");
@@ -153,12 +192,23 @@ static bool qcom_ufs_migration_valid(QcomSm8250UfsState *s, Error **errp)
         }
     }
 
+    if (s->power_on != s->provider_power_on ||
+        (!s->power_on && (u->reg.hce || s->link != LINK_DOWN) &&
+         !qcom_ufs_retention_qualified(s)) ||
+        s->migrated_gdsc_retain_ff != s->gdsc_retain_ff) {
+        error_setg(errp, "SM8250 UFS migration: inconsistent GDSC retention state");
+        return false;
+    }
+
     if (s->link > LINK_HIBERN8 || s->link < LINK_DOWN ||
         u->link_hibern8 != (s->link == LINK_HIBERN8) ||
         (u->reg.hcs & linked) != (s->link == LINK_DOWN ? 0 : linked) ||
         (s->link != LINK_DOWN && (!(u->reg.hce & 1) ||
-                                  s->device_reset_held)) ||
+                                  s->device_reset_held ||
+                                  (s->vendor[V_CFG1 / 4] & UFS_PHY_RESET))) ||
         (s->link == LINK_ACTIVE && !s->phy_ready) ||
+        (s->link == LINK_ACTIVE && qcom_ufs_link_is_hs(s) &&
+         !qcom_ufs_device_ref_running(s)) ||
         (s->phy_ready && !qcom_ufs_phy_can_start(s)) ||
         timer_pending(s->phy_timer) !=
             (qcom_ufs_phy_can_start(s) && !s->phy_ready) ||
@@ -207,7 +257,7 @@ static bool qcom_ufs_migration_valid(QcomSm8250UfsState *s, Error **errp)
         }
     }
     for (i = 0; i < PHY_WORDS; i++) {
-        if (s->phy_regs[i] > 0xff ||
+        if (!qcom_ufs_phy_value_valid(i * 4, s->phy_regs[i]) ||
             ((!qcom_ufs_phy_reg(i * 4) || i * 4 == PHY_READY) &&
              (s->phy_regs[i] || s->phy_written[i]))) {
             error_setg(errp, "SM8250 UFS migration: invalid PHY word %u", i);
@@ -223,12 +273,7 @@ static bool qcom_ufs_migration_valid(QcomSm8250UfsState *s, Error **errp)
         }
         if (!qcom_ufs_dme_writable(e->id) ||
             qcom_ufs_dme_default(s, e->id, e->selector, &initial) ||
-            ((e->id == 0x1560 || e->id == 0x1580) &&
-             (!e->value || e->value > 2)) ||
-            ((e->id == 0x1568 || e->id == 0x1583) &&
-             (!e->value || e->value > 4)) ||
-            (e->id == 0x156a && e->value != 1 && e->value != 2) ||
-            (e->id == 0x1571 && !qcom_ufs_valid_power_mode(e->value))) {
+            !qcom_ufs_dme_value_valid(e->id, e->value)) {
             error_setg(errp, "SM8250 UFS migration: invalid DME entry %u", i);
             return false;
         }
@@ -255,7 +300,9 @@ static bool qcom_ufs_pre_save(void *opaque, Error **errp)
 {
     QcomSm8250UfsState *s = opaque;
 
-    return qcom_ufs_quiescent(s, errp) &&
+    s->migrated_gdsc_retain_ff = s->gdsc_retain_ff;
+    return ufs_rpmb_migration_allowed(&s->ufs, errp) &&
+           qcom_ufs_quiescent(s, errp) &&
            qcom_ufs_migration_valid(s, errp) &&
            qcom_ufs_migration_config(s, errp);
 }
@@ -264,9 +311,24 @@ static bool qcom_ufs_pre_load(void *opaque, Error **errp)
 {
     QcomSm8250UfsState *s = opaque;
 
+    /* RPMB backing files cannot be snapshotted by a device migration. */
+    if (!ufs_rpmb_migration_allowed(&s->ufs, errp)) {
+        return false;
+    }
+    if (ufs_crypto_has_slot_state(&s->ufs)) {
+        error_setg(errp, "SM8250 UFS migration target has crypto slot state");
+        return false;
+    }
     s->initialized = false;
+    s->migrated_gdsc_retain_ff = 0;
+    s->gdsc_retention_loaded = false;
     s->auto_hibern8_active = false;
+    s->ice_loaded = false;
+    s->ice_debug_loaded = false;
+    s->ice_test_bus_ctrl = 0;
+    s->ufs.crypto.general_enable = false;
     timer_del(s->ahit_timer);
+    timer_del(s->ice_timer);
     return qcom_ufs_migration_config(s, errp);
 }
 
@@ -275,11 +337,17 @@ static bool qcom_ufs_post_load(void *opaque, int version_id, Error **errp)
     QcomSm8250UfsState *s = opaque;
 
     s->initialized = true;
+    if (s->ufs.params.crypto && !s->ice_loaded) {
+        error_setg(errp, "SM8250 UFS migration: missing ICE reference state");
+        s->initialized = false;
+        return false;
+    }
     if (!qcom_ufs_quiescent(s, errp) || !qcom_ufs_migration_valid(s, errp)) {
         s->initialized = false;
         return false;
     }
     /* Request/BH pointers are the new instance's idle allocations. */
+    qcom_ufs_update_ice(s);
     qcom_ufs_symbols(s);
     qcom_ufs_irq(s);
     return true;
@@ -330,7 +398,8 @@ static const VMStateDescription vmstate_qcom_ufs_reg = {
         VMSTATE_UINT32_ARRAY(rsvd7, UfsReg, 4),
         VMSTATE_UINT32_ARRAY(rsvd8, UfsReg, 16),
         VMSTATE_UINT32_EQUAL(ccap, UfsReg),
-        VMSTATE_UINT32_ARRAY(rsvd9, UfsReg, 127),
+        VMSTATE_UINT32_EQUAL(crypto_cap[0], UfsReg),
+        VMSTATE_UINT32_ARRAY(rsvd9, UfsReg, 126),
         VMSTATE_UINT32(config, UfsReg),
         VMSTATE_UINT32_ARRAY(rsvd10, UfsReg, 3),
         VMSTATE_UINT32_ARRAY(rsvd11, UfsReg, 28),
@@ -491,6 +560,115 @@ static const VMStateDescription vmstate_qcom_ufs_ahit = {
     },
 };
 
+
+static bool qcom_ufs_ice_needed(void *opaque)
+{
+    QcomSm8250UfsState *s = opaque;
+
+    return s->ufs.params.crypto;
+}
+
+static bool qcom_ufs_ice_post_load(void *opaque, int version_id, Error **errp)
+{
+    QcomSm8250UfsState *s = opaque;
+
+    s->ice_loaded = true;
+    return true;
+}
+
+/*
+ * Key and staged configuration bytes are never serialized. pre_save rejects
+ * any such slot state; only an empty engine and its digital controls migrate.
+ */
+static const VMStateDescription vmstate_qcom_ufs_ice = {
+    .name = TYPE_QCOM_SM8250_UFS "/ice-reference",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = qcom_ufs_ice_needed,
+    .post_load_errp = qcom_ufs_ice_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(ice_adv_ctrl, QcomSm8250UfsState),
+        VMSTATE_UINT32(ice_irq_mask, QcomSm8250UfsState),
+        VMSTATE_UINT32(ice_bist, QcomSm8250UfsState),
+        VMSTATE_CLOCK(ice_clk, QcomSm8250UfsState),
+        VMSTATE_TIMER_PTR(ice_timer, QcomSm8250UfsState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static bool qcom_ufs_retention_needed(void *opaque)
+{
+    return QCOM_SM8250_UFS(opaque)->gdsc_retain_ff;
+}
+
+static bool qcom_ufs_retention_post_load(void *opaque, int version_id,
+                                          Error **errp)
+{
+    QcomSm8250UfsState *s = opaque;
+
+    if (s->gdsc_retention_loaded || s->migrated_gdsc_retain_ff != 1) {
+        error_setg(errp, "SM8250 UFS migration: invalid GDSC retention subsection");
+        return false;
+    }
+    s->gdsc_retention_loaded = true;
+    return true;
+}
+
+/*
+ * GCC already migrates GDSCR[11] and redrives this GPIO before the UFS state.
+ * Keep the v1 main body unchanged. A nonzero retention selection requires
+ * this subsection, so an old receiver cannot silently accept retained state.
+ */
+static const VMStateDescription vmstate_qcom_ufs_retention = {
+    .name = TYPE_QCOM_SM8250_UFS "/gdsc-retention",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = qcom_ufs_retention_needed,
+    .post_load_errp = qcom_ufs_retention_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT8(migrated_gdsc_retain_ff, QcomSm8250UfsState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static bool qcom_ufs_ice_debug_needed(void *opaque)
+{
+    QcomSm8250UfsState *s = opaque;
+
+    return s->ice_test_bus_ctrl != 0;
+}
+
+static bool qcom_ufs_ice_debug_post_load(void *opaque, int version_id,
+                                       Error **errp)
+{
+    QcomSm8250UfsState *s = opaque;
+
+    if (s->ice_debug_loaded || !s->ufs.params.crypto ||
+        !s->ice_test_bus_ctrl ||
+        !qcom_ufs_ice_test_bus_valid(s->ice_test_bus_ctrl)) {
+        error_setg(errp, "SM8250 UFS migration: invalid ICE debug subsection");
+        return false;
+    }
+    s->ice_debug_loaded = true;
+    return true;
+}
+
+/* Preserve the existing ICE/v1 wire. Old streams naturally have selector zero;
+ * only a guest-selected nonzero debug mux needs this four-byte extension.
+ * No test-bus result, counter, hardware key or key material is serialized.
+ */
+static const VMStateDescription vmstate_qcom_ufs_ice_debug = {
+    .name = TYPE_QCOM_SM8250_UFS "/ice-debug",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = qcom_ufs_ice_debug_needed,
+    .post_load_errp = qcom_ufs_ice_debug_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(ice_test_bus_ctrl, QcomSm8250UfsState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_qcom_ufs = {
     .name = TYPE_QCOM_SM8250_UFS,
     .version_id = 1,
@@ -534,6 +712,9 @@ static const VMStateDescription vmstate_qcom_ufs = {
     },
     .subsections = (const VMStateDescription * const[]) {
         &vmstate_qcom_ufs_ahit,
+        &vmstate_qcom_ufs_retention,
+        &vmstate_qcom_ufs_ice,
+        &vmstate_qcom_ufs_ice_debug,
         NULL
     },
 };

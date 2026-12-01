@@ -1,0 +1,61 @@
+{
+  "kind": "local-qemu-candidate",
+  "base_commit": "6af27223cc5c7b2d5595c443702405bf2d26bff9",
+  "source_commit": "3d0d50201f2e84f3e94c0badeec2afa0d1cd3bb9",
+  "source_tree": "34b20a263098adc183259de0ff734b749b793d02",
+  "binary_path": "/work/qemu-mdss-b1eed-01/build001/qemu-system-aarch64",
+  "binary_sha256": "8f6a4cde346e9c58a4ce329ee0bd412c048c0877d03fd2f31d6e27c32cc3f384",
+  "public_ci_binary": false,
+  "qualification": {
+    "passed": true,
+    "binary_unchanged": true,
+    "report_path": "/work/qemu-mdss-b1eed-01/attempt001/result.json",
+    "report_sha256": "f493b69e700695d0c26fb000273655775e75b8ca7b637c4de852256bceff88b1",
+    "test_reports": [
+      {
+        "name": "pmic",
+        "path": "/work/qemu-mdss-b1eed-01/attempt001/t/pmic/result.json",
+        "bytes": 3065,
+        "sha256": "a6f1db94d36267275aebdd550d83ec05903ca445631dd4b050cdb4434d6c9855",
+        "expected_groups": 11
+      },
+      {
+        "name": "aop-image",
+        "path": "/work/qemu-mdss-b1eed-01/attempt001/t/aop-image/result.json",
+        "bytes": 5903,
+        "sha256": "c36481460256442390018d1d74da6e473488c23ac0aad1686cf56873c237e4cd",
+        "expected_groups": 13
+      },
+      {
+        "name": "aop-old",
+        "path": "/work/qemu-mdss-b1eed-01/attempt001/t/aop-old/result.json",
+        "bytes": 11266,
+        "sha256": "e7fc634ff4d44d1d1439497dcda4b669bf84d15687257a52379cfd2a556fa892",
+        "expected_groups": 30
+      },
+      {
+        "name": "spmi-old",
+        "path": "/work/qemu-mdss-b1eed-01/attempt001/t/spmi-old/result.json",
+        "bytes": 3145,
+        "sha256": "318fda7b336b85c3df99d80079f4e0feb33fbaeb661daeace72d869361dca693",
+        "expected_groups": 26
+      },
+      {
+        "name": "mdss-ubwc",
+        "path": "/work/qemu-mdss-b1eed-01/attempt001/t/mdss-ubwc/result.json",
+        "bytes": 29241,
+        "sha256": "0571a0692975feee882090412aa248ea39a22ea6aa6017b550c62e4dd28873d4",
+        "expected_groups": 12
+      },
+      {
+        "name": "display-provider-regression",
+        "path": "/work/qemu-mdss-b1eed-01/attempt001/t/display-provider-regression/result.json",
+        "bytes": 26802,
+        "sha256": "6dae36d091dcfdcbd0f8c286e614680d0c1be221390a07f0cddaa0da884f868d",
+        "expected_groups": 10
+      }
+    ],
+    "groups": 102,
+    "provider_regressions_are_subset": true
+  }
+}

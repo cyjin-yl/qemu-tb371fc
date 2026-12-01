@@ -113,3 +113,7 @@ config GT64120
     select PCI
     select EMPTY_SLOT
     select I8259
+
+config QCOM_SM8250_PCIE
+    bool
+    select PCI

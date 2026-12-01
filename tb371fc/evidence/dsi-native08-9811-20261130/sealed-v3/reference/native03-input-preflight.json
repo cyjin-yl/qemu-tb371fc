@@ -1,0 +1,213 @@
+{
+  "schema": "tb371fc-native03-input-preflight-v1",
+  "checked_utc": "2026-11-30T03:20:30.850209+00:00",
+  "passed": true,
+  "inputs": {
+    "kernel": {
+      "path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+      "original_path": "/work/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+      "runtime_path": "/inputs/Image",
+      "bytes": 41236488,
+      "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859",
+      "stat": {
+        "device": 53,
+        "inode": 4744703,
+        "bytes": 41236488,
+        "mtime_ns": 1796007103784815349,
+        "ctime_ns": 1796007103784815349
+      },
+      "fresh_full_hash": false,
+      "metadata_matches_media_receipt": true,
+      "content_hash_source": "completed current media-construction receipt"
+    },
+    "initrd": {
+      "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/initramfs-native-display.img",
+      "original_path": "/work/native-display-media-91bf-02/initramfs-native-display.img",
+      "runtime_path": "/inputs/initrd.img",
+      "bytes": 32535916,
+      "sha256": "ab1aa6e7747531cd4fdb12c37eb18b64d91fdeb7c72f48440ccb2f364d9e42ff",
+      "stat": {
+        "device": 53,
+        "inode": 4750277,
+        "bytes": 32535916,
+        "mtime_ns": 1796008303691637776,
+        "ctime_ns": 1796008303691637776
+      },
+      "fresh_full_hash": false,
+      "metadata_matches_media_receipt": true,
+      "content_hash_source": "completed current media-construction receipt"
+    },
+    "rootfs": {
+      "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/fedora45-native-display.ext4",
+      "original_path": "/work/native-display-media-91bf-02/fedora45-native-display.ext4",
+      "runtime_path": "/inputs/rootfs.ext4",
+      "bytes": 4294967296,
+      "sha256": "367d2feee318e908dd45d7a6465fd66e12c4a905618ff4eee0194b38b3c83b11",
+      "stat": {
+        "device": 53,
+        "inode": 4752210,
+        "bytes": 4294967296,
+        "mtime_ns": 1796008322540690102,
+        "ctime_ns": 1796008322540690102
+      },
+      "fresh_full_hash": false,
+      "metadata_matches_media_receipt": true,
+      "content_hash_source": "completed current media-construction receipt"
+    },
+    "dtb": {
+      "path": "/tank/hot/tb371fc-build-20261123/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+      "original_path": "/work/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+      "runtime_path": "/inputs/board.dtb",
+      "bytes": 126965,
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+      "stat": {
+        "device": 53,
+        "inode": 4440803,
+        "bytes": 126965,
+        "mtime_ns": 1795930675277548563,
+        "ctime_ns": 1795930675277548563
+      },
+      "fresh_full_hash": false,
+      "metadata_matches_media_receipt": true,
+      "content_hash_source": "completed current media-construction receipt"
+    }
+  },
+  "rootfs_fresh_full_hash": false,
+  "any_fresh_input_content_hash": false,
+  "input_payloads_read": false,
+  "old_initramfs_archives_read": false,
+  "guest_started": false,
+  "media_receipt": {
+    "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/media-result.json",
+    "bytes": 13236,
+    "sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713",
+    "stat": {
+      "device": 53,
+      "inode": 4752853,
+      "bytes": 13236,
+      "mtime_ns": 1796008332962271931,
+      "ctime_ns": 1796008332962271931
+    }
+  },
+  "input_hash_provenance": {
+    "kind": "current-native-display-media-construction",
+    "media_receipt": {
+      "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/media-result.json",
+      "bytes": 13236,
+      "sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713",
+      "stat": {
+        "device": 53,
+        "inode": 4752853,
+        "bytes": 13236,
+        "mtime_ns": 1796008332962271931,
+        "ctime_ns": 1796008332962271931
+      }
+    },
+    "media_started_utc": "2026-11-30T03:11:32.213685+00:00",
+    "media_finished_utc": "2026-11-30T03:12:12.962638+00:00",
+    "reviewed_recipe_sha256": "53354a2ceb186308c4ae4596f90e6ab8a47e6d8621c2916ba57bc1ea6ec90efa",
+    "reviewed_whitelist_sha256": "05ba45b3633167f7f02b760587123cb6550a472ab79801effe12cd48b59d0352",
+    "kernel_build_sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b",
+    "bootstrap_build_sha256": "7e77943cf5593954552b0c694b1e6cb6197634bbe15c11d74aecc96aa8ad0bb5",
+    "preflight_full_input_hashes": false,
+    "note": "Input digests come from this completed media construction. Preflight hashes only small metadata/source files and compares fresh input stats; it does not read input payloads."
+  },
+  "metadata_identities": {
+    "recipe": {
+      "path": "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/repo/scripts/research/system-kernel/research7-rpmh-clock/build_native_display_media.py",
+      "bytes": 38380,
+      "sha256": "53354a2ceb186308c4ae4596f90e6ab8a47e6d8621c2916ba57bc1ea6ec90efa",
+      "stat": {
+        "device": 53,
+        "inode": 4737331,
+        "bytes": 38380,
+        "mtime_ns": 1796008288506790019,
+        "ctime_ns": 1796008288506790019
+      }
+    },
+    "source_whitelist": {
+      "path": "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/repo/scripts/research/system-kernel/research7-rpmh-clock/native-display-initramfs-sources.json",
+      "bytes": 75436,
+      "sha256": "05ba45b3633167f7f02b760587123cb6550a472ab79801effe12cd48b59d0352",
+      "stat": {
+        "device": 53,
+        "inode": 4736525,
+        "bytes": 75436,
+        "mtime_ns": 1796007485358950952,
+        "ctime_ns": 1796007485358950952
+      }
+    },
+    "kernel_build": {
+      "path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-display-91bf-01/build-result.json",
+      "bytes": 36127,
+      "sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b",
+      "stat": {
+        "device": 53,
+        "inode": 4745628,
+        "bytes": 36127,
+        "mtime_ns": 1796007175349769513,
+        "ctime_ns": 1796007175349769513
+      }
+    },
+    "bootstrap_build": {
+      "path": "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/early-suppliers-display01/build-result.json",
+      "bytes": 5007,
+      "sha256": "7e77943cf5593954552b0c694b1e6cb6197634bbe15c11d74aecc96aa8ad0bb5",
+      "stat": {
+        "device": 53,
+        "inode": 4733359,
+        "bytes": 5007,
+        "mtime_ns": 1796006023750119085,
+        "ctime_ns": 1796006023750119085
+      }
+    },
+    "root_replacements": {
+      "path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/root-replacements.json",
+      "bytes": 43288,
+      "sha256": "1ac94ac1d5b837bdddc5bf0fb059415c339de30755c49400a11689994320e033",
+      "stat": {
+        "device": 53,
+        "inode": 4749108,
+        "bytes": 43288,
+        "mtime_ns": 1796008325275842804,
+        "ctime_ns": 1796008325275842804
+      }
+    }
+  },
+  "plan_identity": {
+    "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/native03/plan.json",
+    "bytes": 11668,
+    "sha256": "26b2720b781db33ba49e6473a5e40a401e98d180dcfe4b046e45f4e4b18a980d",
+    "stat": {
+      "device": 60,
+      "inode": 21588165,
+      "bytes": 11668,
+      "mtime_ns": 1796008636971319146,
+      "ctime_ns": 1796008636971319146
+    }
+  },
+  "observer_identity": {
+    "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/native03/observe.py",
+    "bytes": 14580,
+    "sha256": "702240dbfce2ab897341402271ec6606ceab0cdeacb13a87c8495e034bd7469a",
+    "stat": {
+      "device": 60,
+      "inode": 21588164,
+      "bytes": 14580,
+      "mtime_ns": 1796007638817518414,
+      "ctime_ns": 1796007638817518414
+    }
+  },
+  "preflight_script_identity": {
+    "path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/native03/preflight.py",
+    "bytes": 14907,
+    "sha256": "79203f22d3f502ad03e1c48d7876020a58fc57dbda031bd0fd90db4024ff4631",
+    "stat": {
+      "device": 60,
+      "inode": 21598588,
+      "bytes": 14907,
+      "mtime_ns": 1796008636972319202,
+      "ctime_ns": 1796008636972319202
+    }
+  }
+}

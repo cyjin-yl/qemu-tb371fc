@@ -1,0 +1,18 @@
+{
+  "base": "6af27223cc5c7b2d5595c443702405bf2d26bff9",
+  "commit": "fa91c24b84947179a114abc7921f969011fe90bd",
+  "tree": "b4507932aff69027c1323ae9e49660f3632ddd7c",
+  "aop_reviewed_commit": "6b027bf841e593858ddaebf6ab1c416c7387dade",
+  "files": {
+    ".github/workflows/tb371fc.yml": "660aa7023ab16626bb47a3639ff317e9a0904702d700b780f0cc632aa5c1f9a3",
+    "hw/misc/meson.build": "7adedc310599c65e0c649bb5b28c94112397ecc60d834c2d16bfce51c45a5ddc",
+    "hw/misc/qcom-aop-qmp.c": "c4cc1cf6a6b6121cb419c1580427eec7dc28ff44f1e621be4f91539e5f2b42fa",
+    "hw/misc/qcom-pm8150-io.c": "e795a745cfe165dfdd1d1d3591bd4b0753bdec4cb86bfdf89eeaa274d3f191dd",
+    "hw/misc/qcom-spmi-pmic-arb.c": "451c207f601a571e0449fea0d87c66128bb8f0ac7c45dbefbe5e4ecdcb573aeb",
+    "include/hw/misc/qcom-pm8150-io.h": "13ab704ace23289be27a25a457cb276c20f9d14377bd0fdcb7a4143755dfdbf0",
+    "tb371fc/docs/aop-reference-peer.md": "5c594ee983cf75063e53fa2f4e868e8f37e8b579c23bf380da1871f5439a1db3",
+    "tb371fc/docs/pm8150-io-reference.md": "30ce408e3009480921686257ba6a9359fb6145056884c51e6a8da6fb1ece7c13",
+    "tb371fc/tests/test_aop_load_state.py": "52b0f6e8781a27b10db9f762f1bd38fd8139287bd5c12f673fc5500d5c867fee",
+    "tb371fc/tests/test_pm8150_io.py": "58b90752cb870a2b8fe5572aa7aded0cd3abc4a981a3f2a029f3f71b1e75adbb"
+  }
+}

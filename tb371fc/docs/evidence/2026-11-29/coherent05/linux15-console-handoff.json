@@ -1,0 +1,88 @@
+{
+  "bootargs_diff": {
+    "bytes": 763,
+    "path": "/work/r7-native-psci-init-1248-20261129-15/bootargs.diff",
+    "sha256": "5360f7bd6ae2a50493c2732a4fbf493d99f8e9a83c4368357d45cda32dc4ff3b"
+  },
+  "bootargs_removed": [
+    "keep_bootcon"
+  ],
+  "causal_limit": "Bootconsole disable and three intact samples are observed in this run. QEMU also changed from coherent04 to coherent05, so this is not proof that keep_bootcon alone caused the Linux14 corruption.",
+  "claim_limit": "Three read-only responses across the stated guest-uptime interval on the simulated native development board. No continuous-service, graphical-rendering, physical-tablet, Android-userspace or XNU-userspace claim.",
+  "collector": {
+    "bytes": 8322,
+    "path": "/work/r7-native-psci-init-1248-20261129-15/collect-native-userspace.py",
+    "sha256": "c982d3ad0ff864dc84cc9ee97b7b527d1f90f4222eef744fcc7c2d6b2ff134cb"
+  },
+  "console_messages": [
+    "[    0.000000] printk: legacy bootconsole [qcom_geni0] enabled",
+    "[    4.702197] printk: legacy console [ttyMSM0] enabled",
+    "[    4.702197] printk: legacy console [ttyMSM0] enabled",
+    "[    4.703257] printk: legacy bootconsole [qcom_geni0] disabled",
+    "[    4.703257] printk: legacy bootconsole [qcom_geni0] disabled"
+  ],
+  "created_utc": "2026-11-29T05:12:58.598805+00:00",
+  "guest_uptime_samples_seconds": [
+    76.22,
+    107.09,
+    137.9
+  ],
+  "launcher": {
+    "bytes": 133372,
+    "path": "/work/r7-native-psci-init-1248-20261129-15/board-run-01/result.json",
+    "sha256": "d0c919812f9913d3ea64e421c114879025f8886643637c9d797f28816468bd1b"
+  },
+  "native_userspace_verified": true,
+  "nul_bytes": 0,
+  "old_qemu": {
+    "bytes": 69115936,
+    "path": "/work/qemu-canonical04-1248-20261129-01/qemu-system-aarch64",
+    "sha256": "238253e3e566739054cdd6692526d932c06e6c1ae1800e03e2cccbf04cb6ae85"
+  },
+  "other_bootargs_unchanged_from_linux14": true,
+  "previous_collector": {
+    "bytes": 8322,
+    "path": "/work/r7-native-psci-init-1248-20261129-14/collect-native-userspace.py",
+    "sha256": "80b53b98087d29d1868ac839d231989063003d7048c72aada2fcd82076ca2272"
+  },
+  "previous_linux14_qualified": false,
+  "previous_strict_failure": {
+    "bytes": 1762,
+    "path": "/work/r7-native-psci-init-1248-20261129-15/previous-strict-collector-execution.json",
+    "sha256": "80d5dcb41b2156438a372f1576b2ec24d8a933ae7e2931124d18c4e44b1e3b48"
+  },
+  "qemu": {
+    "bytes": 69115600,
+    "path": "/work/qemu-canonical05-1248-20261129-01/qemu-system-aarch64",
+    "sha256": "aa38dd949c97e76a41bc84e70ba755283e723aced3163391bd801fe680ed7f7e"
+  },
+  "qualified_run": "linux15-canonical05",
+  "records_parser_ast_unchanged_from_linux14": true,
+  "same_non_qemu_input_identities": {
+    "certificate": true,
+    "config": true,
+    "dtb": true,
+    "initrd": true,
+    "kernel": true,
+    "rootfs": true
+  },
+  "schema": "tb371fc-native-console-handoff-observation-v1",
+  "scope_note": "The unchanged collector retains an old coherent02 scope display string. Its expected binary assertion, input manifest, launcher input and this receipt all bind coherent05 aa38dd949c97e76a41bc84e70ba755283e723aced3163391bd801fe680ed7f7e. No historical receipt was rewritten.",
+  "serial": {
+    "bytes": 2442020,
+    "path": "/work/r7-native-psci-init-1248-20261129-15/board-run-01/serial.log",
+    "sha256": "879abb8574cb4d003a574dfc1242fee7982a00cc9f6daade26e0ac870d17fd5b"
+  },
+  "stable_guest_seconds": 61.68,
+  "strict_collector_execution": {
+    "bytes": 1123,
+    "path": "/work/r7-native-psci-init-1248-20261129-15/collector-execution.json",
+    "sha256": "d0f1c5f251c39ea93a044660791826b85f88d988fdd44ff18d414efb5ea66857"
+  },
+  "strict_collector_result": {
+    "bytes": 12838,
+    "path": "/work/r7-native-psci-init-1248-20261129-15/native-userspace-result.json",
+    "sha256": "5c4905d9ea6f4c51046cc6417d5dc7aed66464b4ef290c8613d4de8ae56274a7"
+  },
+  "strict_collector_returncode": 0
+}

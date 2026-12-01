@@ -16,6 +16,7 @@ and [upstream SM8250 GPUCC driver][gpucc]:
 | Resource | Address | Implemented requests |
 | --- | --- | --- |
 | GX GDSCR | `0x03d9100c` | Collapse, explicit hardware-request selection, retention/wait configuration; qualified read-only power bit |
+| GX CFG_GDSCR | `0x03d91010` | Read-only derived power-up complete bit16 / power-down complete bit15 |
 | GX domain control | `0x03d91508` | Clamp bit 0 and GMEM reset bit 4 |
 | GX block reset | `0x03d91008` | Block reset bit 0 |
 
@@ -86,7 +87,7 @@ not implemented memory retention or inferred transition delays. Parent
 changes preserve control/isolation/reset requests. They do not implement
 physical brownout retention.
 
-Supported aligned 32-bit writes accept GDSCR bits 0, 1, 11, and 15:12; the
+Supported aligned 32-bit writes accept GDSCR bits 0, 1, 11, 15:12, 19:16, and 23:20; the
 read-only power bit can be carried through RMW but cannot force feedback.
 Unsupported fields, including software override, reject the entire access.
 Domain/reset words reject unsupported bits. Subword accesses reaching a
@@ -133,3 +134,18 @@ GPU acceleration, or whole-device equivalence follows from this gate.
 [dt]: https://android.googlesource.com/kernel/msm-extra/devicetree/+/refs/heads/android-msm-bramble-4.19-android11-qpr1/qcom/kona.dtsi
 [driver]: https://android.googlesource.com/kernel/msm/+/b6410c3f75259c0ca2df45a01838d2e46272723e/drivers/clk/qcom/gdsc-regulator.c
 [gpucc]: https://linux.googlesource.com/linux/kernel/git/torvalds/linux/+/aaed66fadba2d2de8fe0daa0aa3eac827d2076b9/drivers/clk/qcom/gpucc-sm8250.c
+
+## Linux 6.12 initialization and completion
+
+The [shared initialization contract](gdsc-linux-init.md) sources the three wait
+fields and `POLL_CFG_GDSCR` from the exact Linux driver. CFG_GDSCR is a separate
+four-byte read-only window, derived from the same known power state as GDSCR.
+Known-on returns `0x10000`, known-off returns `0x8000`, and unknown or disabled
+reads reject the transaction. Writes reject without mutation. The pre-existing
+optional HW_STATUS window remains unmapped; it is not used as CFG_GDSCR.
+
+The new view adds no stored state or VMState field. The same process-migration
+cases check both status encodings after load; wait fields remain in the existing
+control word. An old destination rejects controls containing the new wait bits
+through its old mask. Cross-version migrations have not been executed by this
+change.

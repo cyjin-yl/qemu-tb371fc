@@ -1,354 +1,620 @@
 /*
- * SM8250 SDHC2 v5 register layout and power interrupt controller.
- * SPDX-License-Identifier: GPL-2.0-or-later
+ * SM8250 SDCC2: existing SDHCI engine plus the MCI-removed MSM interface.
+ * SPDX-License-Identifier: GPL-2.0-only
  *
- * The command, FIFO, DMA, card and host interrupt paths are QEMU's SDHCI
- * implementation.  This device adds the documented Qualcomm v5 register
- * layout.  It is an explicit digital reference profile, not a measured
- * SDHC revision or analogue DLL model.  No card is created by the board.
+ * Contract: Lenovo kernel 9d8abebf, sdhci-msm.c and kona.dtsi. The reference
+ * board has no SD card. Power requests are acknowledged by guest software;
+ * neither a request nor an acknowledgement inserts a card. DLL registers
+ * retain digital configuration, but this device does not claim analog lock.
  */
 #include "qemu/osdep.h"
-#include "qapi/error.h"
-#include "qemu/log.h"
-#include "qemu/module.h"
+#include "hw/sd/qcom-sm8250-sdhci.h"
+#include "hw/core/clock.h"
 #include "hw/core/irq.h"
 #include "hw/core/qdev-clock.h"
 #include "hw/core/qdev-properties.h"
-#include "hw/sd/qcom-sm8250-sdhci.h"
 #include "migration/vmstate.h"
+#include "qapi/error.h"
+#include "qemu/bitops.h"
+#include "qemu/log.h"
+#include "qemu/module.h"
+#include "qemu/timer.h"
 #include "sdhci-internal.h"
 
-#define DLL_CONFIG          0x200
-#define DLL_STATUS          0x208
-#define VENDOR_SPEC         0x20c
-#define VENDOR_FUNC2        0x210
-#define ADMA_ERR_ADDR0      0x214
-#define ADMA_ERR_ADDR1      0x218
-#define VENDOR_CAP0         0x21c
-#define DDR_200_CFG         0x224
-#define PWR_STATUS          0x240
-#define PWR_MASK            0x244
-#define PWR_CLEAR           0x248
-#define PWR_CTL             0x24c
-#define VENDOR_SPEC3        0x250
-#define DLL_CONFIG2         0x254
-#define DLL_CONFIG3         0x258
-#define DDR_CONFIG          0x25c
-#define MCI_FIFO_CNT        0x308
-#define MCI_VERSION         0x318
-#define MCI_GENERICS        0x320
-#define MCI_STATUS          0x324
-#define IP_CATALOG          0x328
-#define TESTBUS_CONFIG      0x32c
-#define SDCC_DEBUG          0x358
-#define MCI_DATA_CNT        0x35c
-#define DLL_USR_CTL         0x388
+/* An explicit reference personality, not a captured silicon revision. */
+#define REFERENCE_CORE_VERSION UINT32_C(0x10000071)
+/* QEMU's implemented v3 ADMA2/SDMA, 64-bit bus, four-bit removable slot. */
+#define REFERENCE_CAPS UINT32_C(0x116834b4)
+#define CAPS_OVERRIDE (BIT(25) | BIT(26) | BIT(28))
+#define BUS_OFF BIT(0)
+#define BUS_ON BIT(1)
+#define IO_LOW BIT(2)
+#define IO_HIGH BIT(3)
+#define PWR_BUS_MASK (BUS_OFF | BUS_ON)
+#define PWR_IO_MASK (IO_LOW | IO_HIGH)
+#define PWR_ALL (PWR_BUS_MASK | PWR_IO_MASK)
+#define VENDOR_SPEC 0x20c
+#define VENDOR_FUNC2 0x210
+#define VENDOR_CAPS 0x21c
+#define PWR_STATUS 0x240
+#define PWR_MASK 0x244
+#define PWR_CLEAR 0x248
+#define PWR_CTL 0x24c
+#define FUNC2_RESET_REQ BIT(21)
+#define SDCC_HOSTCTL2_MASK UINT16_C(0x80ff)
 
-#define BUS_OFF             BIT(0)
-#define BUS_ON              BIT(1)
-#define IO_LOW              BIT(2)
-#define IO_HIGH             BIT(3)
-#define PWR_BITS            0xf
-#define DLL_EN              BIT(16)
-#define DLL_PDN             BIT(29)
-#define DLL_RST             BIT(30)
-#define DLL_LOCK            BIT(7)
-#define DDR_DLL_LOCK        BIT(11)
-#define HC_SW_RST_REQ       BIT(21)
-#define HOSTCTL2_1V8        BIT(3)
+typedef struct MsmRegister {
+    uint16_t offset;
+    uint32_t writable;
+    uint32_t reset;
+} MsmRegister;
 
-static void qcom_sdhci_power_update(QcomSm8250SdhciState *s)
-{
-    qemu_set_irq(s->power_irq,
-                 !!(s->regs[PWR_STATUS / 4] & s->regs[PWR_MASK / 4]));
-}
-
-static uint32_t qcom_sdhci_dll_status(QcomSm8250SdhciState *s)
-{
-    uint32_t cfg = s->regs[DLL_CONFIG / 4];
-    bool locked = (cfg & DLL_EN) && !(cfg & (DLL_PDN | DLL_RST)) &&
-                  clock_get_hz(s->core_clk);
-
-    /* Digital lock follows its actual input and enable/reset state. */
-    if (!locked) {
-        return 0;
-    }
-    return DLL_LOCK | ((s->regs[DDR_200_CFG / 4] & BIT(0)) ? DDR_DLL_LOCK : 0);
-}
-
-static bool qcom_sdhci_vendor_rw(hwaddr addr)
-{
-    switch (addr) {
-    case DLL_CONFIG:
-    case VENDOR_SPEC:
-    case VENDOR_FUNC2:
-    case VENDOR_CAP0:
-    case DDR_200_CFG:
-    case VENDOR_SPEC3:
-    case DLL_CONFIG2:
-    case DLL_CONFIG3:
-    case DDR_CONFIG:
-    case TESTBUS_CONFIG:
-    case DLL_USR_CTL:
-        return true;
-    default:
-        return false;
-    }
-}
-
-static bool qcom_sdhci_accepts(void *opaque, hwaddr addr, unsigned size,
-                             bool is_write, MemTxAttrs attrs)
-{
-    if (addr < SDHC_REGISTERS_MAP_SIZE) {
-        return (size == 1 || size == 2 || size == 4) &&
-               !(addr & (size - 1)) && addr + size <= SDHC_REGISTERS_MAP_SIZE;
-    }
-    /* Both the vendor 4.19 and upstream drivers use byte power accesses. */
-    if (addr == PWR_STATUS || addr == PWR_MASK ||
-        addr == PWR_CLEAR || addr == PWR_CTL) {
-        return (size == 1 || size == 4) &&
-               (!is_write || addr != PWR_STATUS);
-    }
-    if (size != 4 || (addr & 3)) {
-        return false;
-    }
-    if (qcom_sdhci_vendor_rw(addr)) {
-        return true;
-    }
-    switch (addr) {
-    case DLL_STATUS:
-    case ADMA_ERR_ADDR0:
-    case ADMA_ERR_ADDR1:
-    case MCI_FIFO_CNT:
-    case MCI_VERSION:
-    case MCI_GENERICS:
-    case MCI_STATUS:
-    case IP_CATALOG:
-    case SDCC_DEBUG:
-    case MCI_DATA_CNT:
-        return !is_write;
-    default:
-        return false;
-    }
-}
-
-static MemTxResult qcom_sdhci_read(void *opaque, hwaddr addr, uint64_t *value,
-                                 unsigned size, MemTxAttrs attrs)
-{
-    QcomSm8250SdhciState *s = opaque;
-
-    if (addr < SDHC_REGISTERS_MAP_SIZE) {
-        return memory_region_dispatch_read(&s->sdhci.iomem, addr, value,
-                                            size_memop(size) | MO_LE, attrs);
-    }
-    switch (addr) {
-    case DLL_STATUS:
-        *value = qcom_sdhci_dll_status(s);
-        break;
-    case MCI_VERSION:
-        *value = s->reference_core_version;
-        break;
-    case MCI_GENERICS:
-        *value = BIT(29); /* switchable I/O signalling voltage */
-        break;
-    case MCI_DATA_CNT:
-        *value = s->sdhci.data_count;
-        break;
-    case MCI_FIFO_CNT:
-    case MCI_STATUS:
-    case IP_CATALOG:
-    case SDCC_DEBUG:
-    case ADMA_ERR_ADDR0:
-    case ADMA_ERR_ADDR1:
-    case PWR_CLEAR:
-        *value = 0;
-        break;
-    default:
-        *value = s->regs[addr / 4];
-        break;
-    }
-    return MEMTX_OK;
-}
-
-static MemTxResult qcom_sdhci_write(void *opaque, hwaddr addr, uint64_t value,
-                                  unsigned size, MemTxAttrs attrs)
-{
-    QcomSm8250SdhciState *s = opaque;
-    uint32_t val = value;
-
-    if (addr < SDHC_REGISTERS_MAP_SIZE) {
-        uint8_t old_power = s->requested_power;
-        bool old_1v8 = s->requested_1v8;
-        MemTxResult ret = memory_region_dispatch_write(&s->sdhci.iomem,
-                              addr, value, size_memop(size) | MO_LE, attrs);
-
-        if (ret != MEMTX_OK) {
-            return ret;
-        }
-        /*
-         * The Qualcomm power request goes to the PMIC even with no card.
-         * Generic SDHCI filters its own POWER_ON in that case; using the
-         * filtered value here would lose the request and deadlock the
-         * vendor driver's power completion wait.
-         */
-        if (addr <= SDHC_PWRCON && addr + size > SDHC_PWRCON) {
-            s->requested_power = (value >> (8 * (SDHC_PWRCON - addr))) & 0xf;
-        }
-        if (addr <= 0x3e && addr + size > 0x3e) {
-            s->requested_1v8 = !!((value >> (8 * (0x3e - addr))) & HOSTCTL2_1V8);
-        }
-        if (addr <= 0x2f && addr + size > 0x2f &&
-            ((value >> (8 * (0x2f - addr))) & BIT(0))) {
-            s->requested_power = 0;
-            s->requested_1v8 = false;
-        }
-        if ((old_power ^ s->requested_power) & SDHC_POWER_ON) {
-            s->regs[PWR_STATUS / 4] |= (s->requested_power & SDHC_POWER_ON) ?
-                                       BUS_ON : BUS_OFF;
-        }
-        if (old_1v8 != s->requested_1v8) {
-            s->regs[PWR_STATUS / 4] |= s->requested_1v8 ?
-                                       IO_LOW : IO_HIGH;
-        }
-        qcom_sdhci_power_update(s);
-        return MEMTX_OK;
-    }
-    switch (addr) {
-    case PWR_MASK:
-        s->regs[addr / 4] = val & PWR_BITS;
-        qcom_sdhci_power_update(s);
-        break;
-    case PWR_CLEAR:
-        s->regs[PWR_STATUS / 4] &= ~(val & PWR_BITS);
-        qcom_sdhci_power_update(s);
-        break;
-    case PWR_CTL:
-        /* ACK results do not clear pending status; CLEAR is independently W1C. */
-        s->regs[addr / 4] = val & PWR_BITS;
-        break;
-    case VENDOR_FUNC2:
-        s->regs[addr / 4] = val & ~HC_SW_RST_REQ;
-        break;
-    case VENDOR_CAP0:
-        s->regs[addr / 4] = val;
-        s->sdhci.capareg = (s->sdhci.capareg & ~UINT64_C(0xffffffff)) | val;
-        break;
-    default:
-        s->regs[addr / 4] = val;
-        break;
-    }
-    return MEMTX_OK;
-}
-
-static const MemoryRegionOps qcom_sdhci_ops = {
-    .read_with_attrs = qcom_sdhci_read,
-    .write_with_attrs = qcom_sdhci_write,
-    .endianness = DEVICE_LITTLE_ENDIAN,
-    .valid = {
-        .min_access_size = 1,
-        .max_access_size = 4,
-        .unaligned = false,
-        .accepts = qcom_sdhci_accepts,
-    },
-    .impl = { .min_access_size = 1, .max_access_size = 4 },
+/* Only defined v5 registers, not a RAM or catch-all RAZ vendor aperture. */
+static const MsmRegister msm_registers[] = {
+    { 0x200, 0x67ffffff, 0 },      /* DLL_CONFIG: HSR low16, phase, clock/reset */
+    { 0x208, 0, 0 },               /* DLL_STATUS: no analog lock/calibration */
+    { VENDOR_SPEC, 0x003d8bde, 0xa1c },
+    { VENDOR_FUNC2, BIT(20) | BIT(21) | BIT(25), 0 },
+    { 0x214, 0, 0 },               /* ADMA error address, low */
+    { 0x218, 0, 0 },               /* ADMA error address, high */
+    { VENDOR_CAPS, UINT32_MAX, REFERENCE_CAPS },
+    { 0x224, BIT(0) | BIT(1) | BIT(6), 0 }, /* DDR_200_CFG */
+    { PWR_STATUS, 0, 0 },
+    { PWR_MASK, PWR_ALL, 0 },
+    { PWR_CLEAR, PWR_ALL, 0 },
+    { PWR_CTL, PWR_ALL, 0 },
+    { 0x250, BIT(3) | BIT(10) | BIT(13) | BIT(14), BIT(14) },
+    { 0x254, BIT(0) | (0xff << 10) | BIT(18) | BIT(21), 0 },
+    { 0x258, BIT(1) | BIT(4), 0x10 }, /* DLL_CONFIG3 */
+    /* Full HSR words where the source does not define a narrower field. */
+    { 0x25c, UINT32_MAX, 0x80040873 }, /* DDR_CONFIG */
+    { 0x308, 0, 0 },               /* MCI_FIFO_CNT */
+    { 0x318, 0, REFERENCE_CORE_VERSION },
+    { 0x320, 0, BIT(29) },         /* GENERICS: switchable signaling voltage */
+    { 0x324, 0, 0 },               /* MCI_STATUS */
+    { 0x328, 0, 0 },               /* IP_CATALOG: optional debug IP absent */
+    { 0x32c, BIT(31) | 0x7f, 0 }, /* TESTBUS selector, no debug instrumentation */
+    { 0x358, 0, 0 },               /* unimplemented testbus data is unavailable */
+    { 0x35c, 0, 0 },               /* MCI_DATA_CNT */
+    { 0x388, UINT32_MAX, 0x10800 }, /* DLL_USR_CTL, full HSR word */
 };
 
-static void qcom_sdhci_reset(DeviceState *dev)
-{
-    QcomSm8250SdhciState *s = QCOM_SM8250_SDHCI(dev);
+struct QcomSm8250SdhciState {
+    SDHCIState parent_obj;
+    MemoryRegion vendor;
+    const MemoryRegionOps *generic_ops;
+    Clock *clocks[QCOM_SDCC2_CLOCKS];
+    qemu_irq power_irq;
+    qemu_irq card_present;
+    uint32_t profile;
+    uint32_t regs[ARRAY_SIZE(msm_registers)];
+    uint8_t gates;
+    bool reset_asserted;
+    bool loading;
+};
 
-    memset(s->regs, 0, sizeof(s->regs));
-    s->regs[VENDOR_SPEC / 4] = 0xa1c;
-    s->regs[DLL_CONFIG / 4] = DLL_PDN;
-    s->regs[DLL_CONFIG3 / 4] = 0x10;
-    s->regs[DLL_USR_CTL / 4] = 0x10800;
-    s->regs[DDR_CONFIG / 4] = 0x80040873;
-    s->regs[VENDOR_CAP0 / 4] = SDHC_CAPAB_REG_DEFAULT;
-    s->sdhci.capareg = SDHC_CAPAB_REG_DEFAULT;
-    s->requested_power = 0;
-    s->requested_1v8 = false;
-    qcom_sdhci_power_update(s);
+struct QcomSm8250SdhciClass {
+    DeviceClass parent_class;
+    DeviceRealize parent_realize;
+    DeviceReset parent_reset;
+};
+
+static int msm_index(hwaddr offset)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(msm_registers); i++) {
+        if (msm_registers[i].offset == offset) {
+            return i;
+        }
+    }
+    return -1;
 }
 
-static int qcom_sdhci_post_load(void *opaque, int version_id)
+static uint32_t *msm_reg(QcomSm8250SdhciState *s, hwaddr offset)
+{
+    int i = msm_index(offset);
+
+    assert(i >= 0);
+    return &s->regs[i];
+}
+
+static bool msm_core_running(QcomSm8250SdhciState *s)
+{
+    return !s->reset_asserted && (s->gates & BIT(QCOM_SDCC2_CORE)) &&
+           clock_get_hz(s->clocks[QCOM_SDCC2_CORE]) != 0;
+}
+
+static bool msm_accessible(QcomSm8250SdhciState *s)
+{
+    /* The AHB branch has no known parent rate; its real gate is sufficient. */
+    return !s->reset_asserted && (s->gates & BIT(QCOM_SDCC2_IFACE));
+}
+
+static void msm_hc_irq(SDHCIState *h)
+{
+    /* Same latched and wakeup conditions as generic SDHCI's slot interrupt. */
+    qemu_set_irq(h->irq, (h->norintsts & h->norintsigen) ||
+                          (h->errintsts & h->errintsigen) ||
+                ((h->norintsts & SDHC_NIS_INSERT) &&
+                 (h->wakcon & SDHC_WKUP_ON_INS)) ||
+                ((h->norintsts & SDHC_NIS_REMOVE) &&
+                 (h->wakcon & SDHC_WKUP_ON_RMV)));
+}
+
+static void msm_sync(QcomSm8250SdhciState *s)
+{
+    SDHCIState *h = &s->parent_obj;
+
+    if (s->loading || !DEVICE(s)->realized) {
+        return;
+    }
+    if (msm_core_running(s) && (h->clkcon & SDHC_CLOCK_INT_EN)) {
+        h->clkcon |= SDHC_CLOCK_INT_STABLE;
+    } else {
+        h->clkcon &= ~SDHC_CLOCK_INT_STABLE;
+    }
+    if (!SDHC_CLOCK_IS_ON(h->clkcon)) {
+        if (timer_pending(h->transfer_timer) ||
+            (h->prnsts & (SDHC_DOING_READ | SDHC_DOING_WRITE))) {
+            /* A stopped producer cannot continue a pending DMA callback. */
+            timer_del(h->transfer_timer);
+            h->prnsts &= ~(SDHC_SPACE_AVAILABLE | SDHC_DATA_AVAILABLE |
+                           SDHC_DOING_READ | SDHC_DOING_WRITE |
+                           SDHC_DATA_INHIBIT | SDHC_DAT_LINE_ACTIVE);
+            h->data_count = 0;
+            h->stopped_state = 0;
+            if (h->errintstsen & BIT(4)) { /* standard data timeout */
+                h->errintsts |= BIT(4);
+                h->norintsts |= SDHC_NIS_ERR;
+            }
+            msm_hc_irq(h);
+        }
+    }
+    qemu_set_irq(s->power_irq,
+                 !!(*msm_reg(s, PWR_STATUS) & *msm_reg(s, PWR_MASK)));
+    qemu_set_irq(s->card_present, sdbus_get_inserted(&h->sdbus));
+}
+
+static void msm_request(QcomSm8250SdhciState *s, uint32_t request)
+{
+    uint32_t domain = request & PWR_BUS_MASK ? PWR_BUS_MASK : PWR_IO_MASK;
+
+    *msm_reg(s, PWR_STATUS) = (*msm_reg(s, PWR_STATUS) & ~domain) | request;
+    /* The request does not acknowledge its own success. */
+    *msm_reg(s, PWR_CTL) &= ~domain;
+}
+
+static MemTxResult msm_bad(hwaddr off, bool write)
+{
+    qemu_log_mask(LOG_GUEST_ERROR,
+                  TYPE_QCOM_SM8250_SDHCI ": invalid %s @0x%" HWADDR_PRIx "\n",
+                  write ? "write" : "read", off);
+    return MEMTX_ERROR;
+}
+
+static bool msm_size_ok(hwaddr off, unsigned size)
+{
+    return (size == 1 || size == 2 || size == 4) && !(off & (size - 1)) &&
+           (off & 3) + size <= 4;
+}
+
+static bool msm_standard_reg(hwaddr off)
+{
+    return (off & ~3) <= 0x5c || (off & ~3) == SDHC_SLOT_INT_STATUS;
+}
+
+static MemTxResult msm_standard_read(void *opaque, hwaddr off, uint64_t *v,
+                                     unsigned size, MemTxAttrs attrs)
 {
     QcomSm8250SdhciState *s = opaque;
 
-    if ((s->regs[PWR_STATUS / 4] | s->regs[PWR_MASK / 4] |
-         s->regs[PWR_CTL / 4] | s->requested_power) & ~PWR_BITS) {
-        return -EINVAL;
+    *v = 0;
+    if (!msm_size_ok(off, size) || !msm_standard_reg(off) ||
+        !msm_accessible(s)) {
+        return msm_bad(off, false);
     }
-    s->sdhci.capareg = (s->sdhci.capareg & ~UINT64_C(0xffffffff)) |
-                       s->regs[VENDOR_CAP0 / 4];
-    qcom_sdhci_power_update(s);
+    msm_sync(s);
+    if ((off & ~3) == SDHC_BDATA &&
+        (!msm_core_running(s) || !sdbus_get_inserted(&s->parent_obj.sdbus))) {
+        return msm_bad(off, false);
+    }
+    if ((off & ~3) == SDHC_FEAER) {
+        return MEMTX_OK; /* Standard force-event write strobes. */
+    }
+    *v = s->generic_ops->read(&s->parent_obj, off, size);
+    return MEMTX_OK;
+}
+
+static MemTxResult msm_standard_write(void *opaque, hwaddr off, uint64_t v,
+                                      unsigned size, MemTxAttrs attrs)
+{
+    QcomSm8250SdhciState *s = opaque;
+    SDHCIState *h = &s->parent_obj;
+    uint8_t old_power = h->pwrcon;
+    uint16_t old_hostctl2 = h->hostctl2;
+    unsigned shift = (off & 3) * 8;
+    uint32_t mask, value;
+    uint16_t no_media_blksize = 0;
+    bool no_media_data = false, no_media_data_issued = false;
+
+    if (!msm_size_ok(off, size) || !msm_standard_reg(off) ||
+        !msm_accessible(s)) {
+        return msm_bad(off, true);
+    }
+    mask = MAKE_64BIT_MASK(shift, size * 8);
+    value = v << shift;
+    msm_sync(s);
+    if ((off & ~3) == SDHC_BDATA &&
+        (!msm_core_running(s) || !sdbus_get_inserted(&h->sdbus))) {
+        return msm_bad(off, true);
+    }
+    if ((off & ~3) == SDHC_SYSAD &&
+        (!msm_core_running(s) || !sdbus_get_inserted(&h->sdbus))) {
+        /* Address configuration is legal; absence cannot trigger SDMA. */
+        h->sdmasysad = (h->sdmasysad & ~mask) | value;
+        return MEMTX_OK;
+    }
+    if ((off & ~3) == SDHC_TRNMOD && (mask & 0xff000000) &&
+        !sdbus_get_inserted(&h->sdbus)) {
+        uint16_t command = (h->cmdreg & ~(mask >> 16)) | (value >> 16);
+
+        if ((command & (SDHC_CMD_DATA_PRESENT | SDHC_CMD_RESPONSE)) ==
+            SDHC_CMD_DATA_PRESENT && (h->blksize & 0xfff)) {
+            /*
+             * A no-response command may be clocked, but an empty slot has
+             * no data producer. Reuse generic command/register handling
+             * with its data engine suppressed; retain the guest's block
+             * size and report a data timeout, never a completed transfer.
+             * Valid no-card state cannot have a pending data callback.
+             */
+            if (timer_pending(h->transfer_timer)) {
+                return msm_bad(off, true);
+            }
+            no_media_data = true;
+            no_media_blksize = h->blksize;
+            no_media_data_issued = SDHC_CLOCK_IS_ON(h->clkcon) &&
+                !(h->prnsts & SDHC_DATA_INHIBIT) && !h->stopped_state;
+            h->blksize = 0;
+        }
+    }
+    s->generic_ops->write(h, off, v, size);
+    if (no_media_data) {
+        h->blksize = no_media_blksize;
+        if (no_media_data_issued && (h->errintstsen & BIT(4))) {
+            h->errintsts |= BIT(4); /* standard data timeout */
+            h->norintsts |= SDHC_NIS_ERR;
+            msm_hc_irq(h);
+        }
+    }
+
+    if ((off & ~3) == SDHC_HOSTCTL && (mask & 0xff00)) {
+        /* MSM keeps the requested value while the guest handles PWRCTL. */
+        h->pwrcon = (value >> 8) & 0xf;
+        if ((old_power ^ h->pwrcon) & SDHC_POWER_ON) {
+            msm_request(s, h->pwrcon & SDHC_POWER_ON ? BUS_ON : BUS_OFF);
+        }
+    }
+    if ((off & ~3) == SDHC_ACMD12ERRSTS) {
+        /* No analog tuning result is manufactured by selecting a clock. */
+        h->hostctl2 &= SDCC_HOSTCTL2_MASK &
+                       ~R_SDHC_HOSTCTL2_SAMPLING_CLKSEL_MASK;
+        if ((old_hostctl2 ^ h->hostctl2) & R_SDHC_HOSTCTL2_V18_ENA_MASK) {
+            msm_request(s, h->hostctl2 & R_SDHC_HOSTCTL2_V18_ENA_MASK ?
+                        IO_LOW : IO_HIGH);
+        }
+    }
+    if ((off & ~3) == SDHC_CLKCON && (mask & 0xff000000)) {
+        uint8_t reset = value >> 24;
+
+        if ((reset & 7) == (SDHC_RESET_CMD | SDHC_RESET_DATA)) {
+            s->generic_ops->write(h, SDHC_SWRST, SDHC_RESET_CMD, 1);
+            s->generic_ops->write(h, SDHC_SWRST, SDHC_RESET_DATA, 1);
+        }
+        if (reset & SDHC_RESET_ALL) {
+            if (reset != SDHC_RESET_ALL) {
+                s->generic_ops->write(h, SDHC_SWRST, SDHC_RESET_ALL, 1);
+            }
+            if (old_power & SDHC_POWER_ON) {
+                msm_request(s, BUS_OFF);
+            }
+            qemu_set_irq(h->irq, 0);
+        }
+    }
+    msm_sync(s);
+    return MEMTX_OK;
+}
+
+static bool msm_caps_valid(uint32_t value)
+{
+    return (value & ~CAPS_OVERRIDE) == (REFERENCE_CAPS & ~CAPS_OVERRIDE);
+}
+
+static MemTxResult msm_vendor_read(void *opaque, hwaddr offset, uint64_t *v,
+                                   unsigned size, MemTxAttrs attrs)
+{
+    QcomSm8250SdhciState *s = opaque;
+    hwaddr off = offset + QCOM_SM8250_SDCC2_STANDARD_SIZE;
+    int i = msm_index(off & ~3);
+    uint32_t value;
+
+    *v = 0;
+    if (i < 0 || !msm_size_ok(off, size) || !msm_accessible(s)) {
+        return msm_bad(off, false);
+    }
+    msm_sync(s);
+    value = s->regs[i];
+    if ((off & ~3) == 0x214 && s->parent_obj.admaerr) {
+        value = s->parent_obj.admasysaddr;
+    } else if ((off & ~3) == 0x218 && s->parent_obj.admaerr) {
+        value = s->parent_obj.admasysaddr >> 32;
+    }
+    *v = (value >> ((off & 3) * 8)) & MAKE_64BIT_MASK(0, size * 8);
+    return MEMTX_OK;
+}
+
+static MemTxResult msm_vendor_write(void *opaque, hwaddr offset, uint64_t v,
+                                    unsigned size, MemTxAttrs attrs)
+{
+    QcomSm8250SdhciState *s = opaque;
+    SDHCIState *h = &s->parent_obj;
+    hwaddr off = offset + QCOM_SM8250_SDCC2_STANDARD_SIZE;
+    int i = msm_index(off & ~3);
+    uint32_t value, mask;
+
+    if (i < 0 || !msm_size_ok(off, size) || !msm_accessible(s) ||
+        !msm_registers[i].writable) {
+        return msm_bad(off, true);
+    }
+    mask = MAKE_64BIT_MASK((off & 3) * 8, size * 8);
+    value = (s->regs[i] & ~mask) | ((uint32_t)v << ((off & 3) * 8));
+    if ((value & ~msm_registers[i].writable) !=
+        (msm_registers[i].reset & ~msm_registers[i].writable) ||
+        ((off & ~3) == VENDOR_CAPS && !msm_caps_valid(value))) {
+        return msm_bad(off, true);
+    }
+    switch (off & ~3) {
+    case PWR_CLEAR:
+        *msm_reg(s, PWR_STATUS) &= ~value;
+        break;
+    case VENDOR_CAPS:
+        s->regs[i] = value;
+        h->capareg = (h->capareg & UINT64_C(0xffffffff00000000)) | value;
+        break;
+    case VENDOR_FUNC2:
+        /* Digital host reset strobe; no media or DLL calibration result. */
+        if (value & FUNC2_RESET_REQ) {
+            uint8_t old_power = h->pwrcon;
+
+            s->generic_ops->write(h, SDHC_SWRST, SDHC_RESET_ALL, 1);
+            if (old_power & SDHC_POWER_ON) {
+                msm_request(s, BUS_OFF);
+            }
+            qemu_set_irq(h->irq, 0);
+        }
+        s->regs[i] = value & ~FUNC2_RESET_REQ;
+        break;
+    default:
+        s->regs[i] = value;
+        break;
+    }
+    msm_sync(s);
+    return MEMTX_OK;
+}
+
+static const MemoryRegionOps msm_standard_ops = {
+    .read_with_attrs = msm_standard_read,
+    .write_with_attrs = msm_standard_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+    .valid = { .min_access_size = 1, .max_access_size = 4, .unaligned = true },
+    .impl = { .min_access_size = 1, .max_access_size = 4, .unaligned = true },
+};
+
+static const MemoryRegionOps msm_vendor_ops = {
+    .read_with_attrs = msm_vendor_read,
+    .write_with_attrs = msm_vendor_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+    .valid = { .min_access_size = 1, .max_access_size = 4, .unaligned = true },
+    .impl = { .min_access_size = 1, .max_access_size = 4, .unaligned = true },
+};
+
+static void msm_reset(DeviceState *dev)
+{
+    QcomSm8250SdhciState *s = QCOM_SM8250_SDHCI(dev);
+    QcomSm8250SdhciClass *k = QCOM_SM8250_SDHCI_GET_CLASS(s);
+
+    k->parent_reset(dev);
+    for (size_t i = 0; i < ARRAY_SIZE(msm_registers); i++) {
+        s->regs[i] = msm_registers[i].reset;
+    }
+    s->parent_obj.capareg = REFERENCE_CAPS;
+    qemu_set_irq(s->parent_obj.irq, 0);
+    msm_sync(s);
+}
+
+static void msm_gate(void *opaque, int n, int level)
+{
+    QcomSm8250SdhciState *s = opaque;
+
+    s->gates = deposit32(s->gates, n, 1, !!level);
+    msm_sync(s);
+}
+
+static void msm_clock(void *opaque, ClockEvent event)
+{
+    msm_sync(opaque);
+}
+
+static void msm_reset_input(void *opaque, int n, int level)
+{
+    QcomSm8250SdhciState *s = opaque;
+
+    if (level && !s->reset_asserted && DEVICE(s)->realized && !s->loading) {
+        msm_reset(DEVICE(s));
+    }
+    s->reset_asserted = !!level;
+    msm_sync(s);
+}
+
+static int msm_pre_load(void *opaque)
+{
+    QcomSm8250SdhciState *s = opaque;
+
+    s->loading = true;
     return 0;
 }
 
-static const VMStateDescription vmstate_qcom_sdhci = {
+static bool msm_standard_reset_clean(SDHCIState *h)
+{
+    /* Generic power-on reset clears these writable fields, not FIFO bytes. */
+    return !(h->sdmasysad || h->blksize || h->blkcnt || h->argument ||
+             h->trnmod || h->cmdreg || h->rspreg[0] || h->rspreg[1] ||
+             h->rspreg[2] || h->rspreg[3] || h->hostctl1 || h->pwrcon ||
+             h->blkgap || h->wakcon || h->clkcon || h->timeoutcon ||
+             h->admaerr || h->norintsts || h->errintsts ||
+             h->norintstsen || h->errintstsen || h->norintsigen ||
+             h->errintsigen || h->acmd12errsts || h->hostctl2 ||
+             h->admasysaddr || h->data_count || h->stopped_state);
+}
+
+static int msm_post_load(void *opaque, int version_id)
+{
+    QcomSm8250SdhciState *s = opaque;
+    SDHCIState *h = &s->parent_obj;
+
+    for (size_t i = 0; i < ARRAY_SIZE(msm_registers); i++) {
+        uint32_t ro = ~msm_registers[i].writable;
+
+        if (msm_registers[i].offset == PWR_STATUS) {
+            ro = ~(uint32_t)PWR_ALL;
+        }
+        if ((s->regs[i] & ro) != (msm_registers[i].reset & ro) ||
+            (s->reset_asserted && s->regs[i] != msm_registers[i].reset)) {
+            return -EINVAL;
+        }
+    }
+    if (s->gates & ~3 || !msm_caps_valid(*msm_reg(s, VENDOR_CAPS)) ||
+        *msm_reg(s, PWR_CLEAR) ||
+        (*msm_reg(s, VENDOR_FUNC2) & FUNC2_RESET_REQ) ||
+        ((*msm_reg(s, PWR_STATUS) & PWR_BUS_MASK) == PWR_BUS_MASK) ||
+        ((*msm_reg(s, PWR_STATUS) & PWR_IO_MASK) == PWR_IO_MASK) ||
+        h->pwrcon & ~0xf || h->hostctl2 & ~SDCC_HOSTCTL2_MASK ||
+        (h->hostctl2 & R_SDHC_HOSTCTL2_SAMPLING_CLKSEL_MASK) ||
+        (!!(h->prnsts & SDHC_CARD_PRESENT) != sdbus_get_inserted(&h->sdbus)) ||
+        h->pending_insert_state || h->buf_maxsz != 512 ||
+        h->data_count >= h->buf_maxsz ||
+        (h->blksize & 0xfff) > h->buf_maxsz || h->stopped_state > 2 ||
+        (!sdbus_get_inserted(&h->sdbus) &&
+         (h->data_count || h->stopped_state ||
+          timer_pending(h->insert_timer) || timer_pending(h->transfer_timer) ||
+          (h->prnsts & (SDHC_CMD_INHIBIT | SDHC_SPACE_AVAILABLE |
+                       SDHC_DATA_AVAILABLE |
+                       SDHC_DOING_READ | SDHC_DOING_WRITE |
+                       SDHC_DATA_INHIBIT | SDHC_DAT_LINE_ACTIVE)))) ||
+        ((h->clkcon & SDHC_CLOCK_INT_STABLE) &&
+         (!(h->clkcon & SDHC_CLOCK_INT_EN) || !msm_core_running(s))) ||
+        (s->reset_asserted && !msm_standard_reset_clean(h))) {
+        return -EINVAL;
+    }
+    h->capareg = *msm_reg(s, VENDOR_CAPS);
+    s->loading = false;
+    /* Re-drive the generic latched HC interrupt and the separate power IRQ. */
+    msm_hc_irq(h);
+    msm_sync(s);
+    return 0;
+}
+
+static const VMStateDescription msm_vmstate = {
     .name = TYPE_QCOM_SM8250_SDHCI,
     .version_id = 1,
     .minimum_version_id = 1,
-    .post_load = qcom_sdhci_post_load,
+    .pre_load = msm_pre_load,
+    .post_load = msm_post_load,
     .fields = (const VMStateField[]) {
-        VMSTATE_UINT32_ARRAY(regs, QcomSm8250SdhciState, 0x400 / 4),
-        VMSTATE_UINT8(requested_power, QcomSm8250SdhciState),
-        VMSTATE_BOOL(requested_1v8, QcomSm8250SdhciState),
-        VMSTATE_END_OF_LIST(),
+        VMSTATE_UINT32_EQUAL(profile, QcomSm8250SdhciState),
+        VMSTATE_UINT32_ARRAY(regs, QcomSm8250SdhciState,
+                             ARRAY_SIZE(msm_registers)),
+        VMSTATE_UINT8(gates, QcomSm8250SdhciState),
+        VMSTATE_BOOL(reset_asserted, QcomSm8250SdhciState),
+        VMSTATE_ARRAY_CLOCK(clocks, QcomSm8250SdhciState, QCOM_SDCC2_CLOCKS),
+        VMSTATE_STRUCT(parent_obj, QcomSm8250SdhciState, 1,
+                        sdhci_vmstate, SDHCIState),
+        /* Generic v1 state predates Host Control 2. */
+        VMSTATE_UINT16(parent_obj.hostctl2, QcomSm8250SdhciState),
+        VMSTATE_END_OF_LIST()
     },
 };
 
-static void qcom_sdhci_realize(DeviceState *dev, Error **errp)
+static void msm_realize(DeviceState *dev, Error **errp)
 {
+    ERRP_GUARD();
     QcomSm8250SdhciState *s = QCOM_SM8250_SDHCI(dev);
-    SysBusDevice *sbd = SYS_BUS_DEVICE(dev);
+    QcomSm8250SdhciClass *k = QCOM_SM8250_SDHCI_GET_CLASS(s);
+    SDHCIState *h = &s->parent_obj;
 
-    if (!sysbus_realize(SYS_BUS_DEVICE(&s->sdhci), errp)) {
+    if (h->capareg != REFERENCE_CAPS || h->sd_spec_version != 3 ||
+        h->uhs_mode != UHS_I || h->pending_insert_quirk) {
+        error_setg(errp, TYPE_QCOM_SM8250_SDHCI ": incompatible reference profile");
         return;
     }
-    memory_region_init_io(&s->mmio, OBJECT(s), &qcom_sdhci_ops, s,
-                           TYPE_QCOM_SM8250_SDHCI, 0x1000);
-    sysbus_init_mmio(sbd, &s->mmio);
-    sysbus_pass_irq(sbd, SYS_BUS_DEVICE(&s->sdhci));
-    sysbus_init_irq(sbd, &s->power_irq);
+    k->parent_realize(dev, errp);
+    if (*errp) {
+        return;
+    }
+    /* Parent realize installs the standard bank and HC IRQ first. */
+    sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->vendor);
+    sysbus_init_irq(SYS_BUS_DEVICE(s), &s->power_irq);
 }
 
-static void qcom_sdhci_init(Object *obj)
+static void msm_init(Object *obj)
 {
     QcomSm8250SdhciState *s = QCOM_SM8250_SDHCI(obj);
+    SDHCIState *h = &s->parent_obj;
+    DeviceState *dev = DEVICE(obj);
+    static const char *const names[] = { "iface-clk", "core-clk" };
 
-    object_initialize_child(obj, "sdhci", &s->sdhci, TYPE_SYSBUS_SDHCI);
-    qdev_prop_set_uint8(DEVICE(&s->sdhci), "sd-spec-version", 3);
-    qdev_prop_set_uint8(DEVICE(&s->sdhci), "uhs", UHS_I);
-    s->iface_clk = qdev_init_clock_in(DEVICE(s), "iface-clk", NULL, NULL, 0);
-    s->core_clk = qdev_init_clock_in(DEVICE(s), "core-clk", NULL, NULL, 0);
+    s->profile = 0x82500201;
+    s->generic_ops = h->io_ops;
+    h->io_ops = &msm_standard_ops;
+    qdev_prop_set_uint8(dev, "sd-spec-version", 3);
+    qdev_prop_set_uint8(dev, "uhs", UHS_I);
+    qdev_prop_set_uint64(dev, "capareg", REFERENCE_CAPS);
+    memory_region_init_io(&s->vendor, obj, &msm_vendor_ops, s,
+                          "sdcc2-vendor", QCOM_SM8250_SDCC2_VENDOR_SIZE);
+    for (unsigned i = 0; i < QCOM_SDCC2_CLOCKS; i++) {
+        s->clocks[i] = qdev_init_clock_in(dev, names[i], msm_clock,
+                                         s, ClockUpdate);
+    }
+    qdev_init_gpio_in_named(dev, msm_gate, "gate", QCOM_SDCC2_CLOCKS);
+    qdev_init_gpio_in_named(dev, msm_reset_input, "reset", 1);
+    qdev_init_gpio_out_named(dev, &s->card_present, "card-present", 1);
+    for (size_t i = 0; i < ARRAY_SIZE(msm_registers); i++) {
+        s->regs[i] = msm_registers[i].reset;
+    }
 }
 
-static const Property qcom_sdhci_properties[] = {
-    DEFINE_PROP_UINT32("reference-core-version", QcomSm8250SdhciState,
-                       reference_core_version, 0x10000034),
-};
-
-static void qcom_sdhci_class_init(ObjectClass *klass, const void *data)
+static void msm_class_init(ObjectClass *klass, const void *data)
 {
     DeviceClass *dc = DEVICE_CLASS(klass);
+    QcomSm8250SdhciClass *k = QCOM_SM8250_SDHCI_CLASS(klass);
 
-    dc->desc = "SM8250 SDHC2 digital reference controller";
-    dc->realize = qcom_sdhci_realize;
-    device_class_set_legacy_reset(dc, qcom_sdhci_reset);
-    device_class_set_props(dc, qcom_sdhci_properties);
-    dc->vmsd = &vmstate_qcom_sdhci;
+    device_class_set_parent_realize(dc, msm_realize, &k->parent_realize);
+    k->parent_reset = dc->legacy_reset;
+    device_class_set_legacy_reset(dc, msm_reset);
+    dc->vmsd = &msm_vmstate;
+    dc->user_creatable = false;
+    dc->desc = "SM8250 SDCC2 digital reference controller";
 }
 
-static const TypeInfo qcom_sdhci_info = {
+static const TypeInfo msm_type_info = {
     .name = TYPE_QCOM_SM8250_SDHCI,
-    .parent = TYPE_SYS_BUS_DEVICE,
+    .parent = TYPE_SYSBUS_SDHCI,
     .instance_size = sizeof(QcomSm8250SdhciState),
-    .instance_init = qcom_sdhci_init,
-    .class_init = qcom_sdhci_class_init,
+    .class_size = sizeof(QcomSm8250SdhciClass),
+    .instance_init = msm_init,
+    .class_init = msm_class_init,
 };
 
-static void qcom_sdhci_register_types(void)
+static void msm_register_types(void)
 {
-    type_register_static(&qcom_sdhci_info);
+    type_register_static(&msm_type_info);
 }
-type_init(qcom_sdhci_register_types)
+type_init(msm_register_types)

@@ -1,24 +1,22 @@
-/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* SPDX-License-Identifier: GPL-2.0-only */
 #ifndef HW_SD_QCOM_SM8250_SDHCI_H
 #define HW_SD_QCOM_SM8250_SDHCI_H
 
-#include "hw/core/clock.h"
 #include "hw/sd/sdhci.h"
 
 #define TYPE_QCOM_SM8250_SDHCI "qcom-sm8250-sdhci"
-OBJECT_DECLARE_SIMPLE_TYPE(QcomSm8250SdhciState, QCOM_SM8250_SDHCI)
+OBJECT_DECLARE_TYPE(QcomSm8250SdhciState, QcomSm8250SdhciClass,
+                    QCOM_SM8250_SDHCI)
 
-struct QcomSm8250SdhciState {
-    SysBusDevice parent_obj;
-    SDHCIState sdhci;
-    MemoryRegion mmio;
-    qemu_irq power_irq;
-    Clock *iface_clk;
-    Clock *core_clk;
-    uint32_t regs[0x400 / sizeof(uint32_t)];
-    uint32_t reference_core_version;
-    uint8_t requested_power;
-    bool requested_1v8;
+#define QCOM_SM8250_SDCC2_BASE UINT64_C(0x08804000)
+#define QCOM_SM8250_SDCC2_SIZE 0x1000
+#define QCOM_SM8250_SDCC2_STANDARD_SIZE 0x100
+#define QCOM_SM8250_SDCC2_VENDOR_SIZE 0xf00
+
+enum {
+    QCOM_SDCC2_IFACE,
+    QCOM_SDCC2_CORE,
+    QCOM_SDCC2_CLOCKS,
 };
 
 #endif

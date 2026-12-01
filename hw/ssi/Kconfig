@@ -35,3 +35,4 @@ config ALLWINNER_A10_SPI
 
 config QCOM_SM8250_GENI_SPI
     bool
+    select SSI

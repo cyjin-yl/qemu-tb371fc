@@ -390,6 +390,37 @@ static const VMStateDescription vmstate_gt_exact_frequency = {
     }
 };
 
+static bool tb371fc_psci_wakeup_needed(void *opaque)
+{
+    return ARM_CPU(opaque)->tb371fc_psci_cpuidle_reference;
+}
+
+static int tb371fc_psci_wakeup_loaded(void *opaque, int version_id)
+{
+    ARMCPU *cpu = opaque;
+
+    if (!cpu->tb371fc_psci_cpuidle_reference ||
+        cpu->tb371fc_psci_wakeup_received) {
+        error_report("Incoming CPU PSCI WakeRequest profile mismatch");
+        return -EINVAL;
+    }
+    cpu->tb371fc_psci_wakeup_received = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_tb371fc_psci_wakeup = {
+    .name = "cpu/tb371fc-psci-wakeup",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = tb371fc_psci_wakeup_needed,
+    .post_load = tb371fc_psci_wakeup_loaded,
+    .fields = (const VMStateField[]) {
+        /* The GIC input level is derived, not a second migrated truth. */
+        VMSTATE_BOOL(tb371fc_psci_retained_wait, ARMCPU),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static bool tb371fc_ras_zero_records_needed(void *opaque)
 {
     return ARM_CPU(opaque)->tb371fc_ras_zero_records_compat;
@@ -1122,6 +1153,8 @@ static int cpu_pre_load(void *opaque)
 
     cpu->gt_cntfrq_exact_received = false;
     cpu->tb371fc_ras_zero_records_received = false;
+    cpu->tb371fc_psci_wakeup_received = false;
+    qatomic_set(&cpu->tb371fc_psci_retained_wait, false);
 
     /*
      * In an inbound migration where on the source FPSCR/FPSR/FPCR are 0,
@@ -1223,6 +1256,20 @@ static int cpu_post_load(void *opaque, int version_id)
         error_report("Incoming CPU RAS zero-records mode differs from "
                      "destination");
         return -EINVAL;
+    }
+
+    if (cpu->tb371fc_psci_cpuidle_reference !=
+        cpu->tb371fc_psci_wakeup_received) {
+        error_report("Incoming CPU PSCI WakeRequest profile mismatch");
+        return -EINVAL;
+    }
+    if (cpu->tb371fc_psci_retained_wait) {
+        if (cpu->power_state != PSCI_ON || !CPU(cpu)->halted) {
+            error_report("Incoming CPU PSCI retained wait is not halted/on");
+            return -EINVAL;
+        }
+        /* get_power() restores ON without a halt reason. */
+        env->halt_reason = HALT_WFI;
     }
 
     /*
@@ -1441,6 +1488,7 @@ const VMStateDescription vmstate_arm_cpu = {
         &vmstate_wfxt_timer,
         &vmstate_gt_exact_frequency,
         &vmstate_tb371fc_ras_zero_records,
+        &vmstate_tb371fc_psci_wakeup,
         &vmstate_hyp_timer,
         &vmstate_syndrome64,
         &vmstate_pstate64,

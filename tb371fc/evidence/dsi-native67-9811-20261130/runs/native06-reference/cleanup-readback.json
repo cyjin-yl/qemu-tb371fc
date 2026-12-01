@@ -1,0 +1,11 @@
+{
+  "checked_epoch": 1796010843.3266742,
+  "ct_returncode": 0,
+  "ct_stderr": "",
+  "container_inspection": {
+    "returncode": 1,
+    "stdout": "[]\n",
+    "stderr": "error: no such object: tb371fc-r7-native-display-9811-06\n"
+  },
+  "exact_container_absent": true
+}

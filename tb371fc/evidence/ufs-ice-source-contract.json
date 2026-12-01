@@ -1,0 +1,56 @@
+{
+  "vendor_repository": "tem423/android_kernel_lenovo_tb371fc",
+  "vendor_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+  "table_counts": {
+    "phy_cal_table_rate_A": 76,
+    "phy_cal_table_rate_A_no_g4": 78,
+    "phy_cal_table_2nd_lane": 45,
+    "phy_cal_table_2nd_lane_no_g4": 41,
+    "phy_cal_table_rate_B": 1
+  },
+  "prior_registers": 133,
+  "required_registers": 111,
+  "unknown_table_offsets": [],
+  "missing_required_g4": [],
+  "missing_required_no_g4": [],
+  "added_operational_control": {
+    "offset": 3400,
+    "mask": 2,
+    "required": false
+  },
+  "added_mibs": [
+    {
+      "id": 36868,
+      "mask": 511
+    },
+    {
+      "id": 40971,
+      "mask": 1023
+    }
+  ],
+  "scope": "Source-table/register comparison only; no claim of physical calibration or Android execution",
+  "regenerated_registers": 134,
+  "generated_sha256": "17c614222d06960402156800ed327988be04e1f268c08bfe298df85520f1115a",
+  "source_blobs": [
+    {
+      "path": "drivers/phy/qualcomm/phy-qcom-qmp-ufs.c",
+      "blob": "ca943ce4c8a9ea46725680c41b9217c0d51e00d8",
+      "url": "https://raw.githubusercontent.com/gregkh/linux/v6.12.114/drivers/phy/qualcomm/phy-qcom-qmp-ufs.c"
+    },
+    {
+      "path": "drivers/phy/qualcomm/phy-qcom-qmp-qserdes-com-v4.h",
+      "blob": "b0e3298d990df1ee0e5f8c0a1c3233f9305be99f",
+      "url": "https://raw.githubusercontent.com/gregkh/linux/v6.12.114/drivers/phy/qualcomm/phy-qcom-qmp-qserdes-com-v4.h"
+    },
+    {
+      "path": "drivers/phy/qualcomm/phy-qcom-qmp-qserdes-txrx-v4.h",
+      "blob": "6ee3bec9ac4a2719c89c99e40d47bd287b8f2da6",
+      "url": "https://raw.githubusercontent.com/gregkh/linux/v6.12.114/drivers/phy/qualcomm/phy-qcom-qmp-qserdes-txrx-v4.h"
+    },
+    {
+      "path": "drivers/phy/qualcomm/phy-qcom-qmp-pcs-ufs-v4.h",
+      "blob": "a1c7d3d171504fc903e6f64a85ae08078dc2722c",
+      "url": "https://raw.githubusercontent.com/gregkh/linux/v6.12.114/drivers/phy/qualcomm/phy-qcom-qmp-pcs-ufs-v4.h"
+    }
+  ]
+}

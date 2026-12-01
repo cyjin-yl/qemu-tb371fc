@@ -170,6 +170,7 @@ system_ss.add(when: 'CONFIG_SBSA_REF', if_true: files('sbsa_ec.c'))
 system_ss.add(when: 'CONFIG_LASI', if_true: files('lasi.c'))
 
 system_ss.add(when: 'CONFIG_QCOM_SM8250_GCC', if_true: files('qcom-sm8250-gcc.c'))
+system_ss.add(when: 'CONFIG_QCOM_SM8250_PCIE_EMPTY', if_true: files('qcom-sm8250-pcie-empty.c'))
 system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-sm8250-prng.c', 'arm-coresight-tmc.c', 'arm-coresight-replicator.c', 'arm-coresight-funnel.c', 'arm-coresight-stm.c', 'arm-coresight-etm.c', 'qcom-coresight-tpda.c', 'qcom-coresight-tpdm.c', 'qcom-sm8250-sde-rsc.c'))
 system_ss.add(when: 'CONFIG_QCOM_SM8250_GPUCC', if_true: files('qcom-sm8250-gpucc.c'))
 system_ss.add(when: 'CONFIG_QCOM_SM8250_NPUCC', if_true: files('qcom-sm8250-npucc.c'))
@@ -190,17 +191,21 @@ system_ss.add(when: 'CONFIG_QCOM_SM8250_RPM_STATS_OFFSET', if_true: files('qcom-
 system_ss.add(when: 'CONFIG_QCOM_SM8250_DDR_STATS_OFFSET', if_true: files('qcom-sm8250-ddr-stats-offset.c'))
 system_ss.add(when: 'CONFIG_QCOM_SM8250_QCE_BAM', if_true: files('qcom-sm8250-qce-bam.c'))
 system_ss.add(when: 'CONFIG_QCOM_TCSR_MUTEX', if_true: files('qcom-tcsr-mutex.c'))
-system_ss.add(when: 'CONFIG_QCOM_SMEM_HANDOFF', if_true: files('qcom-smem-handoff.c'))
+system_ss.add(when: 'CONFIG_QCOM_SMEM_HANDOFF', if_true: files('qcom-smem-handoff.c', 'qcom-npu-smp2p.c'))
 system_ss.add(when: 'CONFIG_QCOM_AOP_MSGRAM', if_true: files('qcom-aop-msgram.c', 'qcom-aop-qmp.c'))
 system_ss.add(when: 'CONFIG_QCOM_REFGEN', if_true: files('qcom-refgen.c'))
 system_ss.add(when: 'CONFIG_QCOM_GPU_CX_GDSC', if_true: files('qcom-gpu-cx-gdsc.c'))
 system_ss.add(when: 'CONFIG_QCOM_SPMI_PMIC_ARB', if_true: files('qcom-spmi-pmic-arb.c'))
+system_ss.add(when: 'CONFIG_QCOM_SPMI_PMIC_ARB', if_true: files('qcom-pm8150-usb.c'))
+system_ss.add(when: 'CONFIG_QCOM_SPMI_PMIC_ARB', if_true: files('qcom-pm8150-io.c'))
 system_ss.add(when: 'CONFIG_QCOM_SM8250_SPMI_DEBUG_FUSE', if_true: files('qcom-sm8250-spmi-debug-fuse.c'))
 system_ss.add(when: 'CONFIG_QCOM_SM8250_QFPROM_GPU', if_true: files('qcom-sm8250-qfprom-gpu.c'))
 
 system_ss.add(when: 'CONFIG_QCOM_GDSC', if_true: files('qcom-gdsc.c'))
 system_ss.add(when: 'CONFIG_QCOM_CAMERA_GDSC', if_true: files('qcom-camera-gdsc.c'))
 system_ss.add(when: 'CONFIG_QCOM_MDSS_GDSC', if_true: files('qcom-mdss-gdsc.c'))
+system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-sm8250-mdss-ubwc.c'))
+system_ss.add(when: 'CONFIG_LENOVO_TB371FC', if_true: files('qcom-sm8250-mdss-rsc.c'))
 system_ss.add(when: 'CONFIG_QCOM_NPU_GDSC', if_true: files('qcom-npu-gdsc.c'))
 system_ss.add(when: 'CONFIG_QCOM_VIDEO_GDSC', if_true: files('qcom-video-gdsc.c'))
 system_ss.add(when: 'CONFIG_QCOM_NOC_QOS', if_true: files('qcom-noc-qos.c'))
@@ -213,3 +218,9 @@ system_ss.add(when: 'CONFIG_QCOM_DEVFREQ_FW', if_true: files('qcom-devfreq-fw.c'
 
 system_ss.add(when: 'CONFIG_QCOM_NOC_SBM', if_true: files('qcom-noc-sbm.c'))
 system_ss.add(when: 'CONFIG_QCOM_SM8250_GENI_I2C', if_true: files('qcom-sm8250-geni-i2c.c'))
+
+system_ss.add(when: 'CONFIG_QCOM_EUD', if_true: files('qcom-eud.c'))
+
+system_ss.add(when: 'CONFIG_QCOM_AOSS_STATS', if_true: files('qcom-aoss-stats.c'))
+
+system_ss.add(when: 'CONFIG_QCOM_SM8250_SPSS_UTILS', if_true: files('qcom-sm8250-spss-utils.c'))

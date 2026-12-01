@@ -119,17 +119,30 @@ def identity_bytes_have_bounded_provenance(r):
     assert r.transfer(0, 2, 4) == bytes([0, 3, 0x51, 0x1e])
 
 
+def linux_pmic_probe_reads_complete_reference_identity(r):
+    # Linux 6.12.114 pmic_spmi_load_revid(): five independent byte reads.
+    # The subtype-specific PM8941/PM8226/PM8110 corrections do not apply.
+    for apid, subtype, major in ((0, 0x1e, 3), (1, 0x20, 1),
+                                 (2, 0x1f, 1), (3, 0x24, 1)):
+        for offset, expected in ((4, 0x51), (5, subtype), (1, 0),
+                                 (2, 0), (3, major)):
+            assert r.transfer(apid, offset, 1) == bytes([expected])
+        assert r.transfer(apid, 1, 5) == bytes([0, 0, major, 0x51, subtype])
+
+
 def unknown_identity_is_failure_without_partial_data(r):
-    r.transfer(0, 2, 4)
-    for apid, offset, length in ((0, 0, 1), (0, 1, 4), (0, 4, 3),
-                                 (1, 2, 4), (2, 3, 1), (3, 0xf2, 1)):
-        r.transfer(apid, offset, length, expected=FAILURE)
+    for apid in range(4):
+        r.transfer(apid, 1, 5)
+        for offset, length in ((0, 1), (0, 5), (4, 3), (6, 1), (0xf2, 1)):
+            r.transfer(apid, offset, length, expected=FAILURE)
 
 
 def read_only_identity_write_fails(r):
     for apid in range(4):
         r.transfer(apid, 4, 2, b"\xaa\xbb", expected=FAILURE)
+        r.transfer(apid, 1, 5, b"\xaa" * 5, expected=FAILURE)
     identity_bytes_have_bounded_provenance(r)
+    linux_pmic_probe_reads_complete_reference_identity(r)
 
 
 def one_to_eight_byte_read_packing(r):
@@ -357,6 +370,7 @@ def reset_cancels_pending_and_preserves_physical_input(r):
     assert r.read_bytes(0x10, 4) == b"\x01\0\0\0"
     assert r.read_bytes(0x15) == r.read_bytes(0x18) == b"\0"
     r.irq_level(False)
+    linux_pmic_probe_reads_complete_reference_identity(r)
 
 
 def synthetic_endpoints_are_opt_in(args, directory):
@@ -368,6 +382,7 @@ def synthetic_endpoints_are_opt_in(args, directory):
         assert r.get(CORE + 0x900 + 4 * TEST_APID) == 0
         r.transfer(TEST_APID, 0, 8, expected=FAILURE)
         identity_bytes_have_bounded_provenance(r)
+        linux_pmic_probe_reads_complete_reference_identity(r)
         return {"synthetic_peripherals_enabled": False}
     finally:
         if r:
@@ -404,6 +419,7 @@ def migrate_pending_transaction_and_irq(args, directory):
     td.mkdir()
     try:
         source, target = SpmiRig(args, sd), SpmiRig(args, td, incoming=True)
+        linux_pmic_probe_reads_complete_reference_identity(source)
         source.configure_irq()
         source.input(0, 1)
         source.irq_level(True)
@@ -431,8 +447,10 @@ def migrate_pending_transaction_and_irq(args, directory):
         assert target.read_bytes(0x10) == b"\x01"
         assert target.read_bytes(0x15) == b"\0"
         assert target.read_bytes(0x18) == b"\x01"
+        linux_pmic_probe_reads_complete_reference_identity(target)
         return {"source_status": sm["status"], "target_status": tm["status"],
                 "pending_data_and_irq_preserved": True,
+                "reference_identity_preserved": True,
                 "qtest_virtual_ns_at_transfer": now}
     finally:
         if source:
@@ -454,6 +472,7 @@ def main():
     a.out.mkdir(parents=True, exist_ok=False)
     tests = [reference_geometry_and_sparse_table,
              identity_bytes_have_bounded_provenance,
+             linux_pmic_probe_reads_complete_reference_identity,
              unknown_identity_is_failure_without_partial_data,
              read_only_identity_write_fails, one_to_eight_byte_read_packing,
              writes_change_real_irq_register_state,

@@ -1,0 +1,54 @@
+{
+  "copied_from_git_objects": true,
+  "git_commit": "ecf3257baddceef534521f011bb0d184d128f54a",
+  "files": {
+    "boot_formats.py": {
+      "bytes": 17028,
+      "sha256": "b0936334329df6bab43fe47a5536c3cb4e279804163ffb880987530166c3d64e"
+    },
+    "boot_rootfs.py": {
+      "bytes": 15876,
+      "sha256": "6bcfb231179f2c2495e45d93cd4b6503c7f6408c5901ce1898533d2e8ad8a806"
+    },
+    "derive_boot_candidate.py": {
+      "bytes": 17700,
+      "sha256": "b77daada7463320e68f1a4b52679da0a03be97cf60167095002582fc250dbd1c"
+    },
+    "derive_second_stage_dtb.py": {
+      "bytes": 8488,
+      "sha256": "b397f68b753e04d386e6deedeec63685477559fbc55c499cbf70eb9535cafec0"
+    },
+    "launch_second_stage.py": {
+      "bytes": 44128,
+      "sha256": "da328f6408244b35c3bd6d5f8d16cbf5641178fe277ccf753f81c1f1b8ce4847"
+    },
+    "native_dt.py": {
+      "bytes": 27586,
+      "sha256": "d805f5f6be2ae96e2fb4555a7d7a380ea48f1ebb1a4918966ab75fc0c4828e9d"
+    },
+    "prepare_r7_second_stage_inputs.py": {
+      "bytes": 7607,
+      "sha256": "73a3ff90472672a550f4a59a711b1ff43bf15e9bebdbca55367757ae99bd7840"
+    },
+    "qualify_boot_bundle.py": {
+      "bytes": 16900,
+      "sha256": "5cd0c3f649ace02c1d8f7166ebefb3c9710f7d3eb7bb9f2b034cab5122eb7210"
+    },
+    "second_stage_firmware.py": {
+      "bytes": 8534,
+      "sha256": "cb006fe7e2c84e07712242a0e5e38f1f468fec5fb4260495d588f6f5a590066b"
+    },
+    "second_stage_inputs.py": {
+      "bytes": 10800,
+      "sha256": "60ba03d52a3582142fec0c44b7a1f99d2014d0208e64b4df394369a2f311134e"
+    },
+    "second_stage_layout.py": {
+      "bytes": 18946,
+      "sha256": "6505fa8fcabd5ec4b251040e86d939b0b3068383429ef6600c10b233453a1194"
+    },
+    "second_stage_r7_inputs.py": {
+      "bytes": 54748,
+      "sha256": "772b3dc2f19f8a3f125bdb6977e4860279063dfa4356eea80d02d87a51408ddf"
+    }
+  }
+}

@@ -18,7 +18,9 @@
 #include "qemu/osdep.h"
 #include "qapi/error.h"
 #include "qemu/module.h"
+#include "hw/core/irq.h"
 #include "hw/intc/arm_gicv3.h"
+#include "hw/core/irq.h"
 #include "gicv3_internal.h"
 
 static bool irqbetter(GICv3CPUState *cs, int irq, uint8_t prio, bool nmi)
@@ -136,6 +138,53 @@ static uint32_t gicr_int_pending(GICv3CPUState *cs)
     pend &= grpmask;
 
     return pend;
+}
+
+/*
+ * A power controller consumes WakeRequest before CPU-interface delivery.
+ * Reuse the distributor/redistributor enables and pending/active rules, but
+ * neither ICC_IGRPEN nor ICC_PMR: the CPU interface may already be asleep.
+ * E1NWF is RAZ/WI in this model, so 1-of-N SPIs cannot request power-up.
+ */
+static bool gicv3_wake_pending(GICv3CPUState *cs)
+{
+    GICv3State *s = cs->gic;
+
+    if (gicr_int_pending(cs)) {
+        return true;
+    }
+    for (int base = GIC_INTERNAL; base < s->num_irq; base += 32) {
+        uint32_t pending = gicd_int_pending(s, base);
+
+        while (pending) {
+            int irq = base + ctz32(pending);
+
+            pending &= pending - 1;
+            if (!(s->gicd_irouter[irq] & (1ULL << 31)) &&
+                s->gicd_irouter_target[irq] == cs) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+void gicv3_update_wake_request(GICv3CPUState *cs)
+{
+    /* Unconnected machines retain the existing interrupt and stream policy. */
+    if (!cs->gic->wakeup_reference || !cs->parent_wake_request) {
+        return;
+    }
+    if (!(cs->gicr_waker & GICR_WAKER_ProcessorSleep)) {
+        cs->wake_request_latched = false;
+    } else if (!cs->wake_request_latched && gicv3_wake_pending(cs)) {
+        /*
+         * Hold a wake request until the guest completes the WAKER handshake,
+         * even if another CPU withdraws the original pending interrupt.
+         */
+        cs->wake_request_latched = true;
+    }
+    qemu_set_irq(cs->parent_wake_request, cs->wake_request_latched);
 }
 
 static bool gicv3_get_priority(GICv3CPUState *cs, bool is_redist, int irq,
@@ -411,6 +460,13 @@ static void arm_gicv3_post_load(GICv3State *s)
     gicv3_full_update_noirqset(s);
     /* Repopulate the cache of GICv3CPUState pointers for target CPUs */
     gicv3_cache_all_target_cpustates(s);
+    if (s->wakeup_reference) {
+        /* Re-evaluate routed SPIs using the restored target cache. */
+        gicv3_full_update_noirqset(s);
+    }
+    for (i = 0; i < s->num_cpu; i++) {
+        gicv3_update_wake_request(&s->cpu[i]);
+    }
 }
 
 static const MemoryRegionOps gic_ops[] = {

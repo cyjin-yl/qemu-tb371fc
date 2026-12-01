@@ -35,7 +35,9 @@ the development container:
 python3 tb371fc/scripts/generate_gcc_sm8250.py /work/clean-linux/source/linux-6.12.114 \
   --vendor-gcc /work/source-evidence/gcc-kona.c \
   --vendor-branch /work/source-evidence/clk-branch.c \
-  --vendor-gdsc /work/source-evidence/gdsc-regulator.c
+  --vendor-gdsc /work/source-evidence/gdsc-regulator.c \
+  --vendor-ufs /work/source-evidence/ufs-qcom.c \
+  --vendor-dts /work/source-evidence/kona.dtsi
 ```
 
 The GPL-2.0-only license and upstream table attribution are retained because the
@@ -66,8 +68,8 @@ The Lenovo community 4.19 candidate source at commit
 `9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1` was also checked:
 
 - [gcc-kona.c](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/clk/qcom/gcc-kona.c)
-  agrees on the console RCG `0x1e4d0`, branch `0x1e4cc`, and vote register
-  `0x52010` bit 8. Its `lucid_vco` table provides the model's accepted
+  agrees on the console wrapper 1 SE4 RCG `0x184d0`, branch `0x184cc`,
+  and vote register `0x52008` bit 26. Its `lucid_vco` table provides the model's accepted
   249.6 MHz to 2 GHz digital configuration range. Its SHA-256 is
   `ed208678508c983d0989f1f135fac898c5a9a91c14af1fa42cd7ea2f24cd14cd`.
 - [clk-rpmh.c](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/clk/qcom/clk-rpmh.c)
@@ -125,7 +127,7 @@ python3 tb371fc/tests/test_gcc_cpuss.py \
   --qemu /work/build/qemu-system-aarch64 --out /work/new-gcc-cpuss
 ```
 
-The generation gate retrieves only the five pinned public source files,
+The generation gate retrieves only the nine pinned public source files,
 checks their hashes, invokes the generator, and requires byte-identical C
 descriptors and JSON manifest. It retains all inputs, outputs and hashes.
 
@@ -194,9 +196,9 @@ python3 tb371fc/tests/test_gcc_usb_mux.py \
 The mux gate requires 15 groups covering independent nonzero PHY inputs, the shared test input,
 XO and undefined selection, loss/change of a selected source, local/remote
 branch votes, reserved-bit rejection, reset, and the absence of test controls
-in a paused TCG process. It transfers real v3 state between processes and
+in a paused TCG process. It transfers real v4 state between processes and
 checks input/selector/vote restoration and subsequent clock changes. A
-separate snapshot with only its GCC header advertised as version 2 must be
+separate snapshot with only its GCC header advertised as version 3 must be
 rejected before fields are decoded. It does not execute an older QEMU binary
 or prove native USB functionality.
 
@@ -356,8 +358,8 @@ record the following read-only observations:
   from a successful digital clock transition.
 
 The machine exposes a configurable `bootstrap-fabric-hz` value, currently
-**100 MHz**, solely to supply wrapper 2's M/S AHB parent inputs for the direct
-Linux entry configuration. That number is a declared bootstrap assumption; it
+**100 MHz**, supplying the console wrapper 1's M/S AHB parent inputs for the
+direct Linux entry configuration. That number is a declared bootstrap assumption; it
 was not measured on the tablet. Other unknown external branch parents remain
 unconnected. Apart from the two GPU fabric gate-status cases above, their
 branches remain stopped even if software sets enable.
@@ -436,58 +438,26 @@ establish that an entire peripheral or NoC is modeled.
 
 ## GDSCR retain-FF request fields
 
-The fixed [Kona regulator driver](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gdsc-regulator.c)
-defines GDSCR bit 11 as `RETAIN_FF_ENABLE_MASK` and selects it with
-`qcom,retain-regs`. Its enable sequence clears software collapse, polls
-`PWR_ON`, then writes the retain request using its earlier local register
-value. A cold enable can therefore write `0x800`, without the read-only
-`PWR_ON` bit. Disable sets collapse by read/modify/write and preserves the
-retain request.
+The fixed [Kona regulator driver](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gdsc-regulator.c) defines GDSCR bit 11 as `RETAIN_FF_ENABLE_MASK` and selects it with `qcom,retain-regs`. Its enable sequence clears software collapse, polls `PWR_ON`, then writes the retain request using its earlier local register value. A cold enable can write `0x800` without the read-only `PWR_ON` bit. Disable sets collapse by read/modify/write and preserves the request.
 
-The generator binds that definition to these four existing words and
-validates their names, binding indices, offsets and upstream power-state
-declarations against the pinned input files:
+The generator parses every GCC regulator in the fixed [Lenovo Kona DT](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona.dtsi). Each explicit `qcom,retain-regs` declaration must match its existing descriptor name, regulator name, physical address, four-byte size and binding ID. This source-bound class contains six words:
 
 | Domain | GCC offset | Board PA | Existing power GPIO |
 | --- | --- | --- | ---: |
-| UFS PHY, already supported | `0x77004` | `0x00177004` | 4 |
+| PCIe0 | `0x6b004` | `0x0016b004` | 0 |
+| PCIe1 | `0x8d004` | `0x0018d004` | 1 |
+| PCIe2 | `0x6004` | `0x00106004` | 2 |
+| UFS PHY | `0x77004` | `0x00177004` | 4 |
 | USB primary | `0xf004` | `0x0010f004` | 5 |
 | USB secondary | `0x10004` | `0x00110004` | 6 |
-| PCIe0 | `0x6b004` | `0x0016b004` | 0 |
 
-USB primary, USB secondary and PCIe0 accept bit 11: their writable mask becomes
-`0x00fff807`, with status mask `0x80000000` unchanged. Their existing
-`PWRSTS_RET_ON` source metadata does not add a new emulated power state.
-The other seven GDSCs still reject bit 11. Register count, GPIO and Clock
-geometry, and the generic GCC power transition implementation are unchanged.
+Each has writable mask `0x00fff807` and unchanged status mask `0x80000000`. The full06 increment adds only bit 11 for the three previously missing domains: PCIe1, PCIe2 and USB primary. Existing `PWRSTS_RET_ON` metadata does not add an emulated power state. Four TBU nodes omit the retain property; UFS-card has no regulator node in this pinned DT. Those five domains still reject bit 11. Register count, GPIO/Clock geometry and the generic power transition implementation remain unchanged.
 
-This is stored digital request state. Setting it while collapsed leaves power
-off; normal enable/disable still needs XO and the existing virtual deadline.
-Autonomous hardware control and unknown bits remain rejected. No retained
-peripheral payload, USB link, PCIe link, physical power or electrical retention
-behavior is established.
+This is digital request state. Setting it while collapsed leaves power off; normal enable/disable still needs XO and the existing virtual deadline. Autonomous hardware control and unknown bits remain rejected. No retained payload, USB/PCIe link, physical power or electrical retention behavior is established.
 
-The existing 19-group GCC suite exercises each of the four domains through
-the enable/poll/retain sequence, delayed disable/re-enable, explicit clearing,
-power GPIO observations, sibling isolation, reset, mixed unknown-bit writes
-and adjacent holes. Its existing 5-group process migration suite transfers
-all four nonzero retain requests with pending power deadlines, then checks
-restoration and continued switching. The generation gate still verifies two
-byte-exact generated outputs from the same five pinned sources.
+The existing 19-group GCC suite exercises all six domains through enable/poll/retain, delayed disable/re-enable, explicit clearing, power GPIO observations, sibling isolation, reset, mixed unknown-bit writes and adjacent holes. Its five-group process migration suite transfers all six nonzero requests with pending power deadlines, then checks restoration and continued switching. The generation gate verifies two byte-exact outputs from nine pinned public sources. Published full05 receipts keep their original three-domain scope; six-domain runtime results belong to the subsequent frozen candidate.
 
-The register array already carries these bits in GCC VMState v3, so this
-increment adds no serialized fields or version change. An older receiving
-binary that lacks the retain mask bit for a saved word will reject a nonzero retain request
-in that word; equal layout does not establish unrestricted compatibility
-between historical binaries. These component checks do not establish an
-original-kernel or Android boot result.
-
-The original Android `stock01` continuation on 2026-11-29 reached USB
-`gdsc_enable` after the SDHC2 probe and issued `0x800` at physical
-`0x0010f004`. The earlier mask rejected that exact request. Adding the primary
-USB domain changes only this write-mask bit; the generated domain geometry,
-power-state declarations and transition algorithm stay identical. The source
-generator validates the same five pinned inputs before emitting the new table.
+The existing register array carries these bits in GCC VMState v3, so no serialized field or version changes. An older receiving binary that lacks a mask bit rejects a nonzero request in that word; equal layout does not imply unrestricted historical compatibility. These component checks do not establish an original-kernel or Android boot result.
 
 ## Cold state and firmware handoff are separate configurations
 
@@ -498,29 +468,45 @@ are explicit model defaults, **not captured silicon power-on values**.
 
 The TB371FC machine's `gcc-boot-configured` property defaults to **true** for
 its declared direct-Linux firmware handoff. This initializes GPLL0 to 600 MHz,
-its documented even divider to 300 MHz, and wrapper 2 SE4 to 7.3728 MHz with
+its documented even divider to 300 MHz, and wrapper 1 SE4 to 7.3728 MHz with
 M=384, N=15625 and HID=1. It enables the UART, M_AHB and S_AHB HLOS votes.
 This is derived from the driver's clock table and the existing console setup;
 it is not a copy of a captured stock bootloader register image.
 
 The machine connects the UART to the actual GCC outputs
-`gcc_qupv3_wrap2_s4_clk`, `gcc_qupv3_wrap_2_m_ahb_clk`, and
-`gcc_qupv3_wrap_2_s_ahb_clk`, and reset output 26 to the GENI reset input.
+`gcc_qupv3_wrap1_s4_clk`, `gcc_qupv3_wrap_1_m_ahb_clk`, and
+`gcc_qupv3_wrap_1_s_ahb_clk`, and reset output 25 to the GENI reset input.
+Both the captured vendor DT (`qcom,qup_uart@a90000`, clocks 114/134/135)
+and the mainline DT (`geniqup@ac0000/serial@a90000`, clocks 113/133/134)
+identify these same named clocks; the binding numbers differ. The firmware
+handoff programs RCG 114 at `0x184d0` and vote bits 26/20/21 at `0x52008`.
+Wrapper 1 reset fans out to the console and that wrapper's I2C engines when
+the I2C profile is enabled; wrapper 2 reset does not reset the console.
+Historical binaries incorrectly attached this console to wrapper 2. Their
+runtime/migration receipts remain tied to those binaries; the updated tests
+claim migration only between matching corrected binaries.
 [GENI clock/reset behavior](geni-uart.md#clock-and-reset-inputs) explains what
 those connections do. Other downstream device connections must be assessed
 individually.
 
 ## Migration and verification
 
-**The GCC stream now requires VMState version 3. Versions 1 and 2 are rejected.**
+**The GCC stream requires VMState v4/min4. Versions 1, 2 and 3 are rejected.**
 The earlier CPUSS supplement changed the serialized external-clock array
-from 84 entries to 83 and required v2. The USB mux supplement preserves all
-83 slots and names, but adds a separately serialized shared test Clock input,
-so it requires v3/min3. The minimum version is checked before decoding any
-GCC fields. The CPUSS and mux gates respectively test explicit v1 and v2
-header rejection against actual v3 snapshots. Historical v1/v2 receipts
-remain evidence for their original binaries; they do not establish
-cross-version compatibility.
+from 84 entries to 83 and required v2. The USB mux supplement retained those
+83 slots and names but added a shared test Clock input, requiring v3.
+Version 4 keeps the v3 payload layout and deliberately breaks compatibility
+with the old WRAP2 console wiring and firmware clock seed. Clock periods and
+GCC register validation do not identify the provider/consumer topology. This
+version gate covers the default board with PSCI reference disabled; it does
+not depend on a PSCI profile mismatch.
+
+The minimum version is checked before decoding any GCC fields. The CPUSS and
+mux gates reuse their existing cases to test explicit v1 and v3 header
+rejection against actual v4 snapshots. No old binary is executed by these
+header-relabeling negative cases. Earlier v3 statements and historical
+receipts describe their original device supplements and binaries; they do
+not establish compatibility with the current WRAP1 board.
 
 VMState retains programming, active divider/PLL state, votes, power state and
 pending transition deadlines. Incoming state is validated and output clocks and
@@ -593,3 +579,198 @@ clock/reset suite passed 6/6 and its paused-clock migration passed 4/4. The UART
 correction concerns its idle FIFO watermark; no GCC register semantics were
 changed for that fix. See the [component receipts](../evidence/expansion-20261123/revalidation-4/summary.json).
 The earlier receipts retain their original binary hashes and scope.
+
+## UFS CBCR flag requests
+
+The pinned Lenovo [UFS consumer](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/scsi/ufs/ufs-qcom.c)
+calls ufs_qcom_force_mem_config() before HCE power-up. It traverses the HBA
+clock list, retains memory for core_clk_ice (and the supported HW_CTL alias),
+clears that request for other clocks, then clears peripheral retention and
+peripheral-off requests. Its [Kona clock list](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona.dtsi)
+has eight GCC consumers and one RPMh CXO consumer. The RPMh reference clock does
+not acquire a GCC register through this supplement.
+
+The pinned [branch provider](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/clk-branch.c)
+defines set/clear pairs for PERIPH_OFF bit 12, RETAIN_PERIPH bit 13 and
+RETAIN_MEM bit 14. Both ordinary and HW_CTL branch operations delegate these
+requests to their CBCR. The generator validates every UFS declaration in the
+matching [GCC provider](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/94304e12a3509eac7b3716bf574ce0b1fcaacbae/drivers/clk/qcom/gcc-kona.c):
+29 clock registrations share 19 existing control words. The Lenovo copies of
+these two provider files are byte-identical to the existing OnePlus pins.
+
+| Branch family | Card CBCR | PHY CBCR |
+|---|---:|---:|
+| AXI | 0x75010 | 0x77010 |
+| AHB | 0x75018 | 0x77018 |
+| TX symbol 0 | 0x7501c | 0x7701c |
+| RX symbol 0 | 0x75020 | 0x77020 |
+| UniPro core | 0x7505c | 0x7705c |
+| ICE core | 0x75064 | 0x77064 |
+| PHY auxiliary | 0x7509c | 0x7709c |
+| RX symbol 1 | 0x750b8 | 0x770b8 |
+| Aggregate AXI | 0x750cc | 0x770cc |
+
+The remaining reference gate is gcc_ufs_1x_clkref_en at 0x8c000.
+All offsets are relative to GCC. The three request fields add write mask
+0x7000; existing software enable, HWCG, derived status and surrounding
+register masks remain intact. These are digital request bits. They do not
+synthesize a source frequency, change a stopped parent's qualification,
+preserve physical SRAM, or imply analog retention behavior.
+
+Existing sparse GCC storage carries the fields through reset and migration.
+The GCC QTest cases exercise set/clear RMW for all 19 words, software/HWCG
+preservation, stopped clocks, reserved-bit atomic rejection, reset, and
+process-to-process migration of mixed field values. The existing 19 ordinary
+case and five migration verdict structure is retained. Regeneration now
+requires --vendor-ufs and --vendor-dts in addition to the five prior inputs;
+the UFS supplement binds those seven inputs. The current full CBCR generator
+also requires `--vendor-usb` and `--vendor-usb-dts`; its public verifier fetches
+and hashes all nine pins and compares both output files byte for byte.
+
+## USB reference parentless gates
+
+The optional parentless-gate-reference device property reuses PR76 full12's
+source-derived category: 81 modeled Kona branch declarations have no CCF
+parent, including primary/secondary USB sleep clocks. The integrated board enables it with an explicitly selected
+`usb-reference`, `npu-smp2p-reference`, `pcie-reference` or `sdcc2-reference`
+profile. A requested gate in this category may report
+open when no external provider is connected, while its numeric rate remains
+unknown/zero. A connected stopped source and named PHY inputs stay closed.
+Default behavior of all other gates is preserved.
+
+The property is serialized in an optional, checked GCC subsection. Main
+version 4 and the corrected WRAP1 console wiring remain mandatory. Different
+on/off profiles reject migration. Reentrant clock changes are settled through
+the existing rate/update logic without recursive propagation; a finite retry
+continues at a later virtual tick if needed.
+
+Primary USB GDSCR at GCC+0xf004 additionally accepts the source-defined
+RETAIN_FF bit11, matching PR81. That earlier increment extended the three-word retention allowlist to four.
+The combined tree retains the later source-bound six-domain request mask
+described below; status bits, reserved bits, transition prerequisites and
+the unknown-rate boundary remain unchanged.
+
+### Combined candidate validation
+
+The full04 candidate built from source tree 738c997ce7353f2d2bf8210ba840a7fe948faa9f passed the existing GCC
+19-case QTest suite and five process-migration verdicts with the UFS field
+vectors above. The same binary also passed USB 40, UFS ICE 26 and actual TCG
+SCM 58 checks. Seven public source downloads matched their fixed hashes and
+reproduced both generated GCC files byte for byte. This is register/protocol
+validation; native Android boot observations are recorded separately.
+
+The sanitized receipt is [gcc-ufs-cbcr-runtime.json](../evidence/gcc-ufs-cbcr-runtime.json).
+
+
+## Complete registered CBCR flag class
+
+The same pinned branch callback is shared by more than the UFS consumers.
+The generator now follows each registered Kona clk_branch through its actual
+clk_ops.set_flags callback and explicit halt_reg to an existing modeled
+control word. It validates 151 supported logical registrations, including
+10 HW_CTL aliases, covering 141 existing CBCR addresses. All have the same
+bit 12 PERIPH_OFF, bit 13 RETAIN_PERIPH and bit 14 RETAIN_MEM set/clear
+contract. Five probe-only control words retain their existing lack of modeled
+HALT status; request bits do not add a status interpretation.
+
+Four registered GPLL source gates are excluded because their declarations
+omit halt_reg: the GPU and NPU main/divided source gates. A zero-initialized C
+field is not treated as a control register at PLL MODE offset zero. The
+parser also requires registration, the implemented callback and a matching
+modeled branch, so a future unknown operation or address cannot silently
+expand the MMIO whitelist.
+
+This extends only request masks at already known addresses. The 200 clock
+descriptors, 83 external inputs, 462-register address set, 45 reset lines,
+11 power domains and all status masks remain unchanged. Software enable,
+shared votes, HW_CTL and shared reset fields survive request RMWs. Invalid
+bit 15 remains an atomic error. RCG command and BCR reset words do not gain
+CBCR fields, and numeric clock availability does not depend on retention
+requests. Existing sparse register storage transports the bits without a
+new register-array migration format.
+
+The pinned Lenovo [USB wrapper driver](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/usb/dwc3/dwc3-msm.c)
+sets memory and peripheral retention in dwc3_msm_resume(). Its suspend path
+clears those requests when it is not in host mode and VBUS is inactive.
+The [Kona USB clock lists](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/arch/arm64/boot/dts/vendor/qcom/kona-usb.dtsi)
+bind core_clk to GCC_USB30_PRIM_MASTER_CLK at offset 0xf010 and
+GCC_USB30_SEC_MASTER_CLK at offset 0x10010. These two consumer bindings and
+both set/clear pairs are checked in the generation contract alongside the
+existing UFS clock list. The manifest records every supported branch,
+callback, address, alias, excluded declaration and consumer source hash.
+
+The generator additionally requires --vendor-usb and --vendor-usb-dts for
+these two pinned inputs. The public verification gate downloads and hashes
+all nine sources, regenerates both data outputs and compares exact bytes.
+The real GCC QTest suite enumerates all 141 words: flag-only writes, local
+and voted enable requests, each set/clear bit, existing status and frequency
+preservation, invalid mixed writes, both USB consumer sequences and reset.
+Actual process migration carries a nonzero flag combination at every word,
+then clears/restores each destination word and checks the output periods.
+These are tests against the compiled device, not a replacement register
+implementation. Runtime receipts remain separate from test definitions.
+
+## Derived gate outputs and explicit qref handoff
+
+GCC exports branch-open GPIOs indexed by its 200 clock descriptors. A branch
+output is the logical inverse of the existing branch-off predicate; other
+clock kinds always output zero. A parentless reference gate may report an
+open digital gate with an unknown zero numeric rate. A connected source that
+has stopped, and named PHY parents without a source, remain closed. The
+PCIe board profile enables the same explicit parentless-gate-reference
+policy as USB and NPU; it does not rely on either other profile being on.
+The PCIe consumer gets both its eight Clock inputs and the corresponding
+derived gate outputs. AUX, reference and REFGEN clocks still need real
+nonzero reference inputs where the device contract requires them.
+
+GCC updates handle synchronous consumer/PHY feedback with a bounded pending
+pass. A fallback may schedule the next virtual tick only while that tick is
+representable; it never wraps INT64_MAX or schedules an endless saturated
+instant. Output state is derived after reset and migration, not serialized
+as a second independent source of truth.
+
+The machine and GCC property ufs-qref-handoff defaults off. When explicitly
+selected, reset starts only the existing 0x8c000 reference gate request at
+bit 0. It supplies no new frequency, skips no PHY prerequisite and leaves
+later guest writes authoritative. Software writing zero still removes the
+reference; loading a snapshot preserves a software-cleared zero rather than
+reapplying the reset default. A configuration subsection plus pre_load and
+post_load comparison rejects both migration directions when the property
+differs, including an off stream without that subsection.
+
+This is an inferred firmware-handoff policy, not a measured tablet reset
+value. The captured/vendor PHY clock list lacks qref, while the mainline
+SM8250 description explicitly includes GCC_UFS_1X_CLKREF_EN; the saved native
+diagnostic observed this gate off with XO, PHY_AUX, power and calibration
+otherwise present. The dedicated UFS qref test uses the fixed vendor recipe,
+checks absent prerequisites and software gate shutdown, and validates the
+handoff/reset/migration contract. Source evidence and observation limits are
+recorded in [ufs-qref-handoff-diagnosis.json](../evidence/ufs-qref-handoff-diagnosis.json).
+
+
+### Complete branch-class runtime validation
+
+The frozen full05 candidate (source tree
+cbd7522a44f0cc441b3da89ad49130d9242f8cc9, binary SHA-256
+3bb399285414ade2445a85e44445bf255ab05d2291c1f94ed52fadec5cf3100a)
+passed all 19 GCC groups and five real process-migration verdicts. The
+141-address request matrix is inside those GCC groups; it is not counted as
+141 additional independent suite verdicts. Nonzero request fields survived
+transfer at every address, and the destination could clear and restore each
+field while preserving output periods. The derived gate checks also passed
+for absent sources, stopped UART PLL, local/remote requests, unknown-rate GPU
+gates and non-branch outputs.
+
+The same candidate passed USB 40, UFS ICE 26 and actual TCG UFS SCM 58 checks,
+for 148 checks across these five suites. The binary and each test script were
+unchanged during their runs. Nine freshly retrieved public source inputs
+matched their pinned hashes and reproduced both generated files byte for
+byte. The source-bound GDSC expectation update for newly valid bit 12 is a
+separate fixture-only followup and does not change this binary.
+
+The sanitized source/generation/runtime receipt is
+[gcc-registered-cbcr-runtime.json](../evidence/gcc-registered-cbcr-runtime.json).
+
+## Measured six-domain retain regression
+
+The full06 source tree `51a884225eb2367954ce8435ad024faa893fb0f6` and binary `f9c07e78d9f8a953df870ec0c04eda1c1ecd88a1c608773935ae734da8744ee4` passed all 19 GCC ordinary groups and five actual file-migration groups. These runs include all six source-declared retain-regs domains and the 141-address CBCR matrix. All nine public input hashes and both generated outputs reproduced exactly. Earlier full05 evidence retains its three-domain scope. See [the full06 component receipt](../evidence/gcc-usb-full06-runtime.json).

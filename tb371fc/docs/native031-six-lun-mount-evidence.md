@@ -1,3 +1,5 @@
+> **Historical branch report.** This document records the pre-integration `11e00` implementation and its original runtime observations. For current emulator behavior and the retained replacement models, see [the integration note](stockboot-11e00-integration.md). Original source: [`e33e65fb`](https://github.com/cyjin-yl/qemu-tb371fc/tree/e33e65fbecf4ef58c9569e0995ef4fcd7f2a1530).
+
 # native031: six-LUN mount evidence
 
 This read-only review confirms guest enumeration of all six regular LUNs, partition discovery on every disk, creation of the five Android logical partitions, and explicit successful mounts of the five system filesystems and metadata. **A userdata /data mount remains unverified.**

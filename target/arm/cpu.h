@@ -1033,6 +1033,10 @@ struct ArchCPU {
 
     /* Static TB371FC TCG policy; no independent CPU QOM toggle. */
     bool tb371fc_psci_cpuidle_reference;
+    /* WakeRequest is a GIC-owned input, not an architectural IRQ. */
+    bool tb371fc_psci_wake_request;
+    bool tb371fc_psci_retained_wait;
+    bool tb371fc_psci_wakeup_received;
 
     /* For v8M, initial value of the Secure VTOR */
     uint32_t init_svtor;

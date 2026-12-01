@@ -133,6 +133,9 @@ struct GICv3CPUState {
     qemu_irq parent_vfiq;
     qemu_irq parent_nmi;
     qemu_irq parent_vnmi;
+    qemu_irq parent_wake_request;
+    bool wake_request_latched;
+    bool wake_request_seen;
 
     /* Redistributor */
     uint32_t level;                  /* Current IRQ level */
@@ -243,6 +246,11 @@ struct GICv3State {
     bool force_8bit_prio;
     bool irq_reset_nonsecure;
     bool gicd_no_migration_shift_bug;
+
+    /* Optional emulated platform power-controller interface. */
+    bool wakeup_reference;
+    bool wakeup_received;
+    uint32_t wakeup_profile;
 
     int dev_fd; /* kvm device fd if backed by kvm vgic support */
     Error *migration_blocker;

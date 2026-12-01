@@ -1,0 +1,182 @@
+{
+  "aggregate_sha256": "15bf83eb75bee3b51623244b2b17e07c7e79c464cf2b3daf98db829e9ff2b07f",
+  "all_sampled_qemu_ionice": "best-effort: prio 7",
+  "all_sampled_qemu_nice": 10,
+  "binary": {
+    "mode": "0o555",
+    "path": "/work/qemu-completeness-9811-r3/qemu-system-aarch64-build15",
+    "sha256": "e9193a31b5722ac392327697a5629ec11e1cb54dce8e79aabe42ad27e051c106",
+    "size": 70560592,
+    "symlink": false
+  },
+  "build_receipt_sha256": "e2acf8ff0800d8c0df367ecf1843fea4d5a4a15054037e5590ad276ae69c1595",
+  "component_invocations": 7,
+  "component_invocations_passed": 7,
+  "controller_result_sha256": "06aa305f12eeb3af16df8d1516662d0339bead3de2efa280d7aa8b4bd3083ed1",
+  "controller_signals_sent": false,
+  "driver_failure_cleanup_actions": [],
+  "driver_sha256": "5b3061ccdf4502347e999ba045843c03926f99407a67ab05a67ecef626a7a89e",
+  "duration_seconds": 215.2296895980835,
+  "frozen_receipt_sha256": "584e6c8fa8db54a28a421965a05e6bbf2530e9f727052d6fb25bac5a1308dc5d",
+  "host_controller_exit_code": 0,
+  "host_pct_client_reaped": true,
+  "independent_cleanup_sha256": "39c390a5799ddd89a3d958a5d3049e9cd95b5474ea84b8e5a44f91992e3e5653",
+  "independent_exact_binary_own_output_remaining": [],
+  "independent_known_identity_remaining": [],
+  "passed": true,
+  "sampled_processes_total": 89,
+  "sampled_qemu_processes": 64,
+  "sampling_is_complete_event_trace": false,
+  "sanitizer_environment": {
+    "ASAN_OPTIONS": {
+      "present": false,
+      "value": null
+    },
+    "LSAN_OPTIONS": {
+      "present": false,
+      "value": null
+    },
+    "UBSAN_OPTIONS": {
+      "present": false,
+      "value": null
+    }
+  },
+  "schema": "tb371fc-dsi-qualification15-summary-v1",
+  "scope": {
+    "analog_backlight_claimed": false,
+    "component_tcg_probes_execute_guest_instructions": true,
+    "native_os_guest_started": false,
+    "physical_panel_verified": false,
+    "secure_runtime_validated": false
+  },
+  "skipped_invocations": 0,
+  "source_binary_receipts_unchanged": true,
+  "source_commit": "5aed42114869f2fc63906529ad12ba9572e37ba2",
+  "source_tree": "c78eefc42b027bf80697524f07f309de89df3388",
+  "suites": [
+    {
+      "fixture_script_exit_code": 0,
+      "name": "legacy-reset",
+      "qualification_passed": true,
+      "raw_result_path": "runtime/legacy-reset/result.json",
+      "raw_result_sha256": "77ebbfac53284ad53ac3b8a81708a3b9fa7ee9b4305a79f333511ffd823577bf",
+      "verified": {
+        "cleanup_records": 2,
+        "guest_cpu_executed": false,
+        "profiles": 2,
+        "qmp_quit_exit0": 2,
+        "rounds_per_profile": 2
+      }
+    },
+    {
+      "fixture_script_exit_code": 1,
+      "name": "legacy-reset-b14",
+      "qualification_passed": true,
+      "raw_result_path": "runtime/legacy-reset-b14/result.json",
+      "raw_result_sha256": "95cf7cd89f036708ce55ddf33376778f2a1c7793207bcccd4bf3266ae50b1a01",
+      "verified": {
+        "cleanup_records": 1,
+        "exception": "AssertionError: (0, True)",
+        "expected_behavioral_failure_verified": true,
+        "failure_predicate": "reset_attempt: RESET readback == int(accepted)",
+        "guest_cpu_executed": false,
+        "qmp_quit_exit0": 1,
+        "raw_fixture_passed": false,
+        "raw_script_exit_code": 1
+      }
+    },
+    {
+      "fixture_script_exit_code": 0,
+      "name": "host",
+      "qualification_passed": true,
+      "raw_result_path": "runtime/host/result.json",
+      "raw_result_sha256": "d792cc0deac40ac209ad2a66c1820031cab68e054fcf9b38fb4b6afcc5487fd8",
+      "verified": {
+        "cleanup_records": 9,
+        "core_checks": 26,
+        "expected_incoming_exit1": 2,
+        "legacy_comparisons": 1,
+        "qemu_checks": 27,
+        "qmp_quit_exit0": 7,
+        "tcg_mailbox": [
+          3574650128,
+          1,
+          0,
+          3,
+          16,
+          524288,
+          0
+        ]
+      }
+    },
+    {
+      "fixture_script_exit_code": 0,
+      "name": "reset",
+      "qualification_passed": true,
+      "raw_result_path": "runtime/reset/result.json",
+      "raw_result_sha256": "61fe3924c9e8825b58ee95ecaf58e4ae9469d7e25ef58da937230d9721a56b78",
+      "verified": {
+        "checks": 3,
+        "cleanup_semantics": "Original CameraRig.close uses terminate/wait and optional kill fallback; no per-child cleanup receipt or event trace is supplied.",
+        "qmp_quit_or_no_terminate_claimed": false,
+        "recorded_fixture_commands": 2
+      }
+    },
+    {
+      "fixture_script_exit_code": 0,
+      "name": "pll",
+      "qualification_passed": true,
+      "raw_result_path": "runtime/pll/result.json",
+      "raw_result_sha256": "bd8c597d1022ce538e2f8e48d4062f93646e747dd1b300d557bae60817e73fd5",
+      "verified": {
+        "checks": 36,
+        "cleanup_semantics": "Original CameraRig.close uses terminate/wait and optional kill fallback; no per-child cleanup receipt or event trace is supplied.",
+        "completed_migrations": 3,
+        "fixture_source_commit_is_historical_hardware_source_not_build_identity": true,
+        "profile_rejections": 2,
+        "qmp_quit_or_no_terminate_claimed": false,
+        "recorded_fixture_commands": 40,
+        "single_bit_stream_rejections": 4,
+        "stream_files": 8
+      }
+    },
+    {
+      "fixture_script_exit_code": 0,
+      "name": "glink",
+      "qualification_passed": true,
+      "raw_result_path": "runtime/glink/result.json",
+      "raw_result_sha256": "876802a648b15be00c25ab247fc6c4172f64830e69d86345189949f390bb04d3",
+      "verified": {
+        "checks": 9,
+        "cleanup_records": 5,
+        "normal_streams": 3,
+        "qmp_quit_exit0": 5,
+        "remote_peer_acceptance_verified": false
+      }
+    },
+    {
+      "fixture_script_exit_code": 0,
+      "name": "ktz",
+      "qualification_passed": true,
+      "raw_result_path": "runtime/ktz/result.json",
+      "raw_result_sha256": "1237c70578656e9b39a2dbc644f1fa888c89fd942ce13560f8513ceb8ba59f5b",
+      "verified": {
+        "analog_display_output_claimed": false,
+        "checks": 20,
+        "cleanup_records": 5,
+        "guest_cpu_executed": false,
+        "qmp_quit_exit0": 5,
+        "stream_files": {
+          "ktz-active.mig": {
+            "sha256": "b7bf9cdf110ffea28302e4d50c88a88efa5ed43a82adbe3e8f3cd22d76c5ba85",
+            "size": 3731199
+          },
+          "ktz-idle.mig": {
+            "sha256": "0c3bf1fc4928dda8090c6feb31aae4f2b4bd52b3c2c6a1507a8dafb121a874b5",
+            "size": 3731199
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "schema": "tb371fc-native-vsfs-independent-review-v1",
+  "validated_utc": "2026-11-30T03:29:23.628155+00:00",
+  "source_commit": "63ae197fbc02f070bf914dab8314bfb761727c09",
+  "reference_source_sha256": "6b4cc5cde8e3a812338d887f1aae78673bc679a6a05c66210243a8a71ca2d5dc",
+  "capture_utc": "2026-11-30T02:40:37.216606+00:00",
+  "new_physical_execution": false,
+  "scope": "Independent revalidation of existing physical Adreno 650 captures using the exact committed Python oracle. Does not establish QEMU raster or Android display readiness.",
+  "checks_per_case": 9,
+  "cases": [
+    {
+      "phase": "source",
+      "case": "identity",
+      "checks": {
+        "shader_sources_exact": true,
+        "vertices_exact": true,
+        "transform_feedback_exact": true,
+        "rgba8_exact": true,
+        "float_exports_finite": true,
+        "float_error_bounded": true,
+        "background_untouched": true,
+        "mrt_inverse_swizzle_bit_identity": true,
+        "source_binary_outputs_equal": true
+      },
+      "passed": true,
+      "covered_pixels": 28,
+      "max_float_error": 0,
+      "rgba8_sha256": "053a2784ae167f594c36c83071e692a1909382e11330d9f8c78d604c23f8e8c2"
+    },
+    {
+      "phase": "source",
+      "case": "vertex_transform",
+      "checks": {
+        "shader_sources_exact": true,
+        "vertices_exact": true,
+        "transform_feedback_exact": true,
+        "rgba8_exact": true,
+        "float_exports_finite": true,
+        "float_error_bounded": true,
+        "background_untouched": true,
+        "mrt_inverse_swizzle_bit_identity": true,
+        "source_binary_outputs_equal": true
+      },
+      "passed": true,
+      "covered_pixels": 6,
+      "max_float_error": 0,
+      "rgba8_sha256": "a681dc52b4024042ac0096b0e4ce62597606474b0468b660705b45ccd0ba946b"
+    },
+    {
+      "phase": "source",
+      "case": "varying_inputs",
+      "checks": {
+        "shader_sources_exact": true,
+        "vertices_exact": true,
+        "transform_feedback_exact": true,
+        "rgba8_exact": true,
+        "float_exports_finite": true,
+        "float_error_bounded": true,
+        "background_untouched": true,
+        "mrt_inverse_swizzle_bit_identity": true,
+        "source_binary_outputs_equal": true
+      },
+      "passed": true,
+      "covered_pixels": 28,
+      "max_float_error": 0,
+      "rgba8_sha256": "ade4909efdfd3bf8c69e5b7063a947b0ccde269f65549316eb8ae17ed8405393"
+    },
+    {
+      "phase": "source",
+      "case": "fragment_uniforms",
+      "checks": {
+        "shader_sources_exact": true,
+        "vertices_exact": true,
+        "transform_feedback_exact": true,
+        "rgba8_exact": true,
+        "float_exports_finite": true,
+        "float_error_bounded": true,
+        "background_untouched": true,
+        "mrt_inverse_swizzle_bit_identity": true,
+        "source_binary_outputs_equal": true
+      },
+      "passed": true,
+      "covered_pixels": 28,
+      "max_float_error": 0,
+      "rgba8_sha256": "571f428d3f1cb65d72d503e38bbd00cf16ace084ce9258983bb4665df07a7300"
+    },
+    {
+      "phase": "source",
+      "case": "combined_reflection",
+      "checks": {
+        "shader_sources_exact": true,
+        "vertices_exact": true,
+        "transform_feedback_exact": true,
+        "rgba8_exact": true,
+        "float_exports_finite": true,
+        "float_error_bounded": true,
+        "background_untouched": true,
+        "mrt_inverse_swizzle_bit_identity": true,
+        "source_binary_outputs_equal": true
+      },
+      "passed": true,
+      "covered_pixels": 10,
+      "max_float_error": 0,
+      "rgba8_sha256": "448b87577190bf62f7c3e6e297e5060618bcf29fae0599856bcedca468ae2923"
+    },
+    {
+      "phase": "source",
+      "case": "perspective_w",
+      "checks": {
+        "shader_sources_exact": true,
+        "vertices_exact": true,
+        "transform_feedback_exact": true,
+        "rgba8_exact": true,
+        "float_exports_finite": true,
+        "float_error_bounded": true,
+        "background_untouched": true,
+        "mrt_inverse_swizzle_bit_identity": true,
+        "source_binary_outputs_equal": true
+      },
+      "passed": true,
+      "covered_pixels": 28,
+      "max_float_error": 5.960464477539063e-8,
+      "rgba8_sha256": "78b2038724e1ebf9878ee5f0ec226358c54064ed28bf9f502df3cbc54b8a0871"
+    },
+    {
+      "phase": "binary",
+      "case": "identity",
+      "checks": {
+        "shader_sources_exact": true,
+        "vertices_exact": true,
+        "transform_feedback_exact": true,
+        "rgba8_exact": true,
+        "float_exports_finite": true,
+        "float_error_bounded": true,
+        "background_untouched": true,
+        "mrt_inverse_swizzle_bit_identity": true,
+        "source_binary_outputs_equal": true
+      },
+      "passed": true,
+      "covered_pixels": 28,
+      "max_float_error": 0,
+      "rgba8_sha256": "053a2784ae167f594c36c83071e692a1909382e11330d9f8c78d604c23f8e8c2"
+    },
+    {
+      "phase": "binary",
+      "case": "vertex_transform",
+      "checks": {
+        "shader_sources_exact": true,
+        "vertices_exact": true,
+        "transform_feedback_exact": true,
+        "rgba8_exact": true,
+        "float_exports_finite": true,
+        "float_error_bounded": true,
+        "background_untouched": true,
+        "mrt_inverse_swizzle_bit_identity": true,
+        "source_binary_outputs_equal": true
+      },
+      "passed": true,
+      "covered_pixels": 6,
+      "max_float_error": 0,
+      "rgba8_sha256": "a681dc52b4024042ac0096b0e4ce62597606474b0468b660705b45ccd0ba946b"
+    },
+    {
+      "phase": "binary",
+      "case": "varying_inputs",
+      "checks": {
+        "shader_sources_exact": true,
+        "vertices_exact": true,
+        "transform_feedback_exact": true,
+        "rgba8_exact": true,
+        "float_exports_finite": true,
+        "float_error_bounded": true,
+        "background_untouched": true,
+        "mrt_inverse_swizzle_bit_identity": true,
+        "source_binary_outputs_equal": true
+      },
+      "passed": true,
+      "covered_pixels": 28,
+      "max_float_error": 0,
+      "rgba8_sha256": "ade4909efdfd3bf8c69e5b7063a947b0ccde269f65549316eb8ae17ed8405393"
+    },
+    {
+      "phase": "binary",
+      "case": "fragment_uniforms",
+      "checks": {
+        "shader_sources_exact": true,
+        "vertices_exact": true,
+        "transform_feedback_exact": true,
+        "rgba8_exact": true,
+        "float_exports_finite": true,
+        "float_error_bounded": true,
+        "background_untouched": true,
+        "mrt_inverse_swizzle_bit_identity": true,
+        "source_binary_outputs_equal": true
+      },
+      "passed": true,
+      "covered_pixels": 28,
+      "max_float_error": 0,
+      "rgba8_sha256": "571f428d3f1cb65d72d503e38bbd00cf16ace084ce9258983bb4665df07a7300"
+    },
+    {
+      "phase": "binary",
+      "case": "combined_reflection",
+      "checks": {
+        "shader_sources_exact": true,
+        "vertices_exact": true,
+        "transform_feedback_exact": true,
+        "rgba8_exact": true,
+        "float_exports_finite": true,
+        "float_error_bounded": true,
+        "background_untouched": true,
+        "mrt_inverse_swizzle_bit_identity": true,
+        "source_binary_outputs_equal": true
+      },
+      "passed": true,
+      "covered_pixels": 10,
+      "max_float_error": 0,
+      "rgba8_sha256": "448b87577190bf62f7c3e6e297e5060618bcf29fae0599856bcedca468ae2923"
+    },
+    {
+      "phase": "binary",
+      "case": "perspective_w",
+      "checks": {
+        "shader_sources_exact": true,
+        "vertices_exact": true,
+        "transform_feedback_exact": true,
+        "rgba8_exact": true,
+        "float_exports_finite": true,
+        "float_error_bounded": true,
+        "background_untouched": true,
+        "mrt_inverse_swizzle_bit_identity": true,
+        "source_binary_outputs_equal": true
+      },
+      "passed": true,
+      "covered_pixels": 28,
+      "max_float_error": 5.960464477539063e-8,
+      "rgba8_sha256": "78b2038724e1ebf9878ee5f0ec226358c54064ed28bf9f502df3cbc54b8a0871"
+    }
+  ],
+  "passed": true,
+  "capture_archive": "native-capture.tar.gz"
+}

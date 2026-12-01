@@ -1,0 +1,63 @@
+{
+  "passed": true,
+  "physical_execution": false,
+  "qemu": "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+  "qemu_sha256": "2f43824ed7861b5553883b52ecbdb8d1c22a60c3b13fd8ae0ff53c49a73ed8ba",
+  "tests": [
+    {
+      "name": "original-label-double",
+      "argv": [
+        "python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--fixture",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/fixtures/adreno-a650-triangle.json",
+        "--out",
+        "/work/vsfs-reg003/label-double",
+        "--draws",
+        "2",
+        "--label-tracking"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "seconds": 6.181781942024827
+    },
+    {
+      "name": "authored-readonly",
+      "argv": [
+        "python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_raster_afuc.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--fixture",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/fixtures/adreno-a650-triangle.json",
+        "--out",
+        "/work/vsfs-reg003/authored-ro",
+        "--mode",
+        "readonly"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "seconds": 0.9162011580192484
+    },
+    {
+      "name": "original-compute",
+      "argv": [
+        "python3",
+        "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/test_adreno_a650_native.py",
+        "--qemu",
+        "/work/dbd0-vsfs-20261130/build003/qemu-system-aarch64",
+        "--sqe",
+        "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_sqe.fw",
+        "--out",
+        "/work/vsfs-reg003/compute"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "seconds": 1.7711716730264015
+    }
+  ]
+}

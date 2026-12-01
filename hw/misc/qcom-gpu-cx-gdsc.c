@@ -21,8 +21,13 @@
 #define GDSCR_PWR_ON       (1U << 31)
 #define GDSCR_COLLAPSE     (1U << 0)
 #define GDSCR_RETAIN_FF    (1U << 11)
+/* Wait fields are latched requests, not a measured transition delay. */
 #define GDSCR_CLK_DIS_WAIT 0x0000f000U
-#define GDSCR_WRITABLE     (GDSCR_COLLAPSE | GDSCR_RETAIN_FF | GDSCR_CLK_DIS_WAIT)
+#define GDSCR_EN_FEW_WAIT  0x000f0000U
+#define GDSCR_EN_REST_WAIT 0x00f00000U
+#define GDSCR_WRITABLE     (GDSCR_COLLAPSE | GDSCR_RETAIN_FF | \
+                           GDSCR_CLK_DIS_WAIT | GDSCR_EN_FEW_WAIT | \
+                           GDSCR_EN_REST_WAIT)
 
 typedef enum GdscTruth {
     GDSC_UNKNOWN = -1,
@@ -175,6 +180,18 @@ static void gdsc_timer(void *opaque)
     gdsc_outputs(s);
 }
 
+/*
+ * A TCG CPU can observe an elapsed deadline before the main-loop callback.
+ * Complete only an already-due request through the same input validator;
+ * this never advances virtual time or assumes a missing parent supply.
+ */
+static void gdsc_sync_due(QcomGpuCxGdscState *s)
+{
+    if (s->pending && qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) >= s->deadline) {
+        gdsc_timer(s);
+    }
+}
+
 static void gdsc_parent_on(void *opaque, int line, int level)
 {
     QcomGpuCxGdscState *s = opaque;
@@ -230,6 +247,7 @@ static MemTxResult gdsc_read(void *opaque, hwaddr addr, uint64_t *value,
     if (addr != 0 || size != 4) {
         return gdsc_bad_access(window, addr, size, false, 0);
     }
+    gdsc_sync_due(s);
     /*
      * Parent availability is a digital transition input. It is not used
      * to invent an MMIO bus gate. A partial unknown register is still
@@ -265,6 +283,7 @@ static MemTxResult gdsc_write(void *opaque, hwaddr addr, uint64_t value,
         (value & ~(uint64_t)(GDSCR_WRITABLE | GDSCR_PWR_ON))) {
         return gdsc_bad_access(window, addr, size, true, value);
     }
+    gdsc_sync_due(s);
     s->control = value & GDSCR_WRITABLE;
     s->control_known = true;
     gdsc_recompute(s);

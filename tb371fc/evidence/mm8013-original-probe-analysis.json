@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "title": "Original captured MM8013 probe failure and neutral BATID acceptance",
+  "scope": "Read-only static instruction analysis of the unchanged captured kernel, corroborated by strict native failure receipts. This records a guest-driver failure boundary and a transport contract; it does not alter the guest or attest an implemented MM8013 endpoint.",
+  "inputs": {
+    "kernel_sha256": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+    "kallsyms_sha256": "e32ef8e07019bd35105f7e2ddd6b7f47b9c23d828575afa6858b0ade37c49ab0",
+    "dtb_sha256": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+    "kernel_release": "4.19.157-perf+",
+    "kernel_image_disassembly_adjust_vma": "0xffffff8008080000"
+  },
+  "actual_dt_contract": {
+    "controller_path": "/soc/i2c@98c000",
+    "controller_compatible": "qcom,i2c-geni",
+    "register_base": "0x0098c000",
+    "register_length": "0x4000",
+    "interrupt_spi": 604,
+    "child_compatible": "mitsumi,mm8013c06",
+    "slave_address": "0x55"
+  },
+  "functions": {
+    "mm8013_probe": {
+      "address": "0xffffff8008beb478",
+      "size": "0x428"
+    },
+    "hq_batt_id_get": {
+      "address": "0xffffff8008beb310",
+      "size": "0xf0"
+    },
+    "global_chip_pointer_address": "0xffffff800a4f4b28"
+  },
+  "failure_analysis": {
+    "steps": [
+      "The probe allocates 160 bytes, publishes the chip pointer globally, records the client pointer and registers the bms power supply before its device-access check.",
+      "The control transaction writes SMBus word command 0x0008 to register 0x00 and then reads register 0x00, with up to three attempts.",
+      "A negative final read reaches 0xffffff8008beb7f0 and branches to the shared failure path at 0xffffff8008beb550.",
+      "That failure path clears clientdata and frees the object at 0xffffff8008beb560, but does not clear the already-published global pointer.",
+      "hq_batt_id_get subsequently dereferences the global object and I2C client without a NULL/lifetime check. Native runs 022 and 023 fault in i2c_smbus_write_word_data through this callback."
+    ],
+    "qualification": "The static lifetime defect and observed callback crashes are correlated evidence. The precise freed-memory reuse differs between attempts; this is not a claim that every missing-device boot deterministically crashes."
+  },
+  "neutral_id_contract": {
+    "command_register": "0x00",
+    "command_word": "0x0008",
+    "unknown_response_word": "0x0000",
+    "success_proof": [
+      "0xffffff8008beb7a8 tests the final read's sign bit and branches to 0xffffff8008beb7f4 for a nonnegative value.",
+      "At 0xffffff8008beb7f4, CBNZ skips the zero-result log path only for a nonzero response. A zero response continues via 0xffffff8008beb808 to the shared successful initialization path at 0xffffff8008beb82c.",
+      "The work/timer setup completes and 0xffffff8008beb894 sets the probe return value to zero.",
+      "The callback maps words 0x0101 through 0x0103 to known battery enums; other nonnegative values retain the unknown enum. No measured battery identity is inferred from accepting zero."
+    ],
+    "boundary": "Unknown response zero is an explicit neutral reference identity. It must not be relabeled as a measured battery ID, gauge silicon DEVICE_TYPE or synthetic voltage/SOC reading."
+  },
+  "selected_original_probe_instructions": [
+    "ffffff8008beb50c:\tf90596e0 \tstr\tx0, [x23, #2856]",
+    "ffffff8008beb514:\tb00061e1 \tadrp\tx1, 0xffffff8009828000",
+    "ffffff8008beb518:\tf9000013 \tstr\tx19, [x0]",
+    "ffffff8008beb51c:\tf9006e60 \tstr\tx0, [x19, #216]",
+    "ffffff8008beb530:\t97ff2fb0 \tbl\t0xffffff8008bb73f0",
+    "ffffff8008beb558:\tf94596e0 \tldr\tx0, [x23, #2856]",
+    "ffffff8008beb55c:\tf9006e7f \tstr\txzr, [x19, #216]",
+    "ffffff8008beb560:\t97daaa3e \tbl\t0xffffff8008295e58",
+    "ffffff8008beb7a0:\t97fc4506 \tbl\t0xffffff8008afcbb8",
+    "ffffff8008beb7a4:\t2a0003f5 \tmov\tw21, w0",
+    "ffffff8008beb7a8:\t36f80260 \ttbz\tw0, #31, 0xffffff8008beb7f4",
+    "ffffff8008beb7e8:\tf00080a1 \tadrp\tx1, 0xffffff8009c02000",
+    "ffffff8008beb7ec:\t91106421 \tadd\tx1, x1, #0x419",
+    "ffffff8008beb7f0:\t17ffff58 \tb\t0xffffff8008beb550",
+    "ffffff8008beb7f4:\t35000155 \tcbnz\tw21, 0xffffff8008beb81c",
+    "ffffff8008beb7f8:\t90007f40 \tadrp\tx0, 0xffffff8009bd3000",
+    "ffffff8008beb7fc:\t12800001 \tmov\tw1, #0xffffffff            \t// #-1",
+    "ffffff8008beb800:\t91151400 \tadd\tx0, x0, #0x545",
+    "ffffff8008beb804:\t2a1f03e2 \tmov\tw2, wzr",
+    "ffffff8008beb808:\t14000009 \tb\t0xffffff8008beb82c",
+    "ffffff8008beb82c:\t97d58ed3 \tbl\t0xffffff800814f378",
+    "ffffff8008beb830:\tf94596e8 \tldr\tx8, [x23, #2856]",
+    "ffffff8008beb894:\t2a1f03f5 \tmov\tw21, wzr",
+    "ffffff8008beb898:\t17ffff37 \tb\t0xffffff8008beb574"
+  ],
+  "native_correlations": [
+    {
+      "run": "native-full022",
+      "receipt_sha256": "0af1e215c20584d6d7852684591577545feb605897423c38f18702ee10e37213",
+      "kernel_log_sha256": "d41df785685699d3eaadf405d8fa648c248266e0439d64664dbf8618afc0b29e",
+      "first_fault_guest_seconds": 9.174777,
+      "pc": "i2c_smbus_write_word_data+0x28",
+      "lr": "hq_batt_id_get+0x34",
+      "probe_error": -107
+    },
+    {
+      "run": "native-full023",
+      "receipt_sha256": "97d6d4e2600602c174410bc8364aafb459031c71b1d1a261ae13601fb62c67b3",
+      "kernel_log_sha256": "6b18cbbfc52c9f5385a3e91ed3c1b05be314f84c80a3037ceb3db36f5448fc4a",
+      "first_fault_guest_seconds": 7.170089,
+      "pc": "i2c_smbus_write_word_data+0x40",
+      "lr": "hq_batt_id_get+0x34",
+      "probe_error": -107
+    },
+    {
+      "run": "native-full024",
+      "receipt_sha256": "5e4552797d19d50af05282df3b3e3807b78b1b8c6843b1021dfe0b0c63c915f0",
+      "probe_error": -107,
+      "android_second_stage_observed": true,
+      "kernel_failure_observed": false,
+      "qualification": "The same missing-device probe can coexist with a bounded successful userspace observation. This does not repair or disprove the lifetime defect."
+    }
+  ],
+  "source_qualification": [
+    "The fixed 9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1 vendor tree used for other models does not contain this MM8013 consumer.",
+    "Related community MM8013 sources contain later fallback, cache, retry and probe-order changes. They inform register naming but are not treated as exact source for this captured kernel.",
+    "Missing measurements require explicit unavailable behavior unless a separately identified input provides them. Source-level software fallback defaults are not physical gauge samples."
+  ],
+  "guest_patched": false,
+  "guest_memory_written": false,
+  "physical_device_changed": false
+}
+

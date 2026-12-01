@@ -68,9 +68,41 @@ class RasRig(Rig):
             require('QMP' in greeting, 'QMP greeting')
             self.monitor('qmp_capabilities')
             self.peers['qtest'] = self.connect('t', 'qtest')
+            put_json(self.directory / 'cpu-topology.json', self.cpu_topology())
         except BaseException:
             self.close()
             raise
+
+    def cpu_topology(self):
+        cpus = self.monitor('query-cpus-fast')
+        require(type(cpus) is list and len(cpus) == 9, 'eight APs and one GMU CPU')
+        require(all(type(row['cpu-index']) is int for row in cpus), 'integer CPU indexes')
+        by_index = {row['cpu-index']: row for row in cpus}
+        require(set(by_index) == set(range(9)), 'exact unique CPU instances')
+        mpidrs = []
+        for index in range(8):
+            row = by_index[index]
+            path = f'/machine/cpu{index}'
+            model = 'cortex-a55-arm-cpu' if index < 4 else 'cortex-a77-arm-cpu'
+            require(row['qom-path'] == path and row['qom-type'] == model and
+                    row.get('props') == {'socket-id': 0, 'core-id': index, 'thread-id': 0},
+                    'exact application CPU identity')
+            mpidr = self.monitor('qom-get', {'path': path, 'property': 'mp-affinity'})
+            require(type(mpidr) is int and mpidr == index << 8, 'application MPIDR')
+            mpidrs.append(mpidr)
+        gmu = by_index[8]
+        path = '/machine/gmu/armv7m/cpu'
+        require(gmu['qom-path'] == path and gmu['qom-type'] == 'cortex-m3-arm-cpu' and
+                gmu.get('props', {}) == {}, 'unique private GMU M3 identity')
+        powered_off = self.monitor('qom-get', {'path': path, 'property': 'start-powered-off'})
+        require(powered_off is True, 'GMU startup remains powered off')
+        rows = self.monitor('qom-list', {'path': path})
+        properties = {row['name']: row['type'] for row in rows}
+        require(len(rows) == len(properties) and
+                not {CPU_PROP, PROFILE_PROP}.intersection(properties),
+                'GMU exposes no application RAS properties')
+        return {'all_qmp_cpus': cpus, 'application_mpidrs': mpidrs,
+                'gmu_start_powered_off': powered_off, 'gmu_property_types': properties}
 
     def snapshot(self):
         result = []

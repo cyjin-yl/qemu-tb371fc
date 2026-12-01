@@ -1,0 +1,943 @@
+{
+  "schema": "adreno-a650-physical-cases-v1",
+  "viewport": {
+    "width": 8,
+    "height": 8,
+    "origin": "lower-left",
+    "format": "RGBA8_UNORM",
+    "initial_byte": 165
+  },
+  "qemu_fixture": "adreno-a650-triangle.json",
+  "qemu_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+  "scope": [
+    "Three vec4 vertices, native fixture VFD fetch and palette loads; shader binaries and all QEMU register state unchanged.",
+    "Physical side uses standard driver-compiled GLES with equivalent position/color semantics, not identical IR3.",
+    "No texture, blend, depth, stencil, MSAA, UBWC acceptance or complete Android rendering claim."
+  ],
+  "cases": [
+    {
+      "id": "baseline",
+      "description": "Original tiny CCW triangle.",
+      "vertices": [
+        [
+          -0.5,
+          -0.5,
+          0.0,
+          1.0
+        ],
+        [
+          0.5,
+          -0.5,
+          0.0,
+          1.0
+        ],
+        [
+          -0.5,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000000bf000000bf000000000000803f0000003f000000bf000000000000803f000000bf00000000000000000000803f",
+          "initial_sha256": "653747a6b7fea1ee746db33f8bcd0fa0dfe86fc2d40078bf95b71569679e9b9e"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "ab837d5d460507d1c10b66f0f7e006a7f76cf292814fd7cfe14cc44e03b4abc9",
+        "changed_pixels": [
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "raw_bytes": 256,
+        "capture_result_relative_path": "physical-suite-001/baseline/result.json"
+      }
+    },
+    {
+      "id": "clockwise",
+      "description": "Same triangle with reversed winding; culling remains disabled.",
+      "vertices": [
+        [
+          -0.5,
+          -0.5,
+          0.0,
+          1.0
+        ],
+        [
+          -0.5,
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          0.5,
+          -0.5,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000000bf000000bf000000000000803f000000bf00000000000000000000803f0000003f000000bf000000000000803f",
+          "initial_sha256": "ea153f87c917a3e7973f01ed8fce89381ee5c5be760ed093ea0d1cfba50518d1"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "ab837d5d460507d1c10b66f0f7e006a7f76cf292814fd7cfe14cc44e03b4abc9",
+        "changed_pixels": [
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "raw_bytes": 256,
+        "capture_result_relative_path": "physical-suite-001/clockwise/result.json"
+      }
+    },
+    {
+      "id": "translated",
+      "description": "Translate the baseline by (+.25,+.25) in clip-space.",
+      "vertices": [
+        [
+          -0.25,
+          -0.25,
+          0.0,
+          1.0
+        ],
+        [
+          0.75,
+          -0.25,
+          0.0,
+          1.0
+        ],
+        [
+          -0.25,
+          0.25,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000080be000080be000000000000803f0000403f000080be000000000000803f000080be0000803e000000000000803f",
+          "initial_sha256": "035f1f0eb6dca9b895242dd8ec82dbfa6153ced85a6d45a317501e1df45d582a"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "d69403b465282d5b17befc4bf2185fb997188a91453a39f4d7cd915a1e500c6c",
+        "changed_pixels": [
+          {
+            "x": 3,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "raw_bytes": 256,
+        "capture_result_relative_path": "physical-suite-001/translated/result.json"
+      }
+    },
+    {
+      "id": "window_boundary",
+      "description": "Triangle reaches three viewport corners; diagonal crosses sample centers.",
+      "vertices": [
+        [
+          -1.0,
+          -1.0,
+          0.0,
+          1.0
+        ],
+        [
+          1.0,
+          -1.0,
+          0.0,
+          1.0
+        ],
+        [
+          -1.0,
+          1.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000080bf000080bf000000000000803f0000803f000080bf000000000000803f000080bf0000803f000000000000803f",
+          "initial_sha256": "3dfc76083e2618f134336249d76fc3b93b27808a9fcebcd0c157bcb0fffb75cd"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "684fd0d63d8dc0af90c5090cf79236f0ae7724e454245ab26de0f3d36bfc5551",
+        "changed_pixels": [
+          {
+            "x": 0,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 6,
+            "y": 0,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 0,
+            "y": 6,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "raw_bytes": 256,
+        "capture_result_relative_path": "physical-suite-001/window_boundary/result.json"
+      }
+    },
+    {
+      "id": "fractional_geometry",
+      "description": "Slanted triangle with fractional pixel-space vertices.",
+      "vertices": [
+        [
+          -0.8125,
+          -0.6875,
+          0.0,
+          1.0
+        ],
+        [
+          0.6875,
+          -0.3125,
+          0.0,
+          1.0
+        ],
+        [
+          -0.4375,
+          0.8125,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        1.0,
+        0.25,
+        0.0,
+        1.0
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000050bf000030bf000000000000803f0000303f0000a0be000000000000803f0000e0be0000503f000000000000803f",
+          "initial_sha256": "6317fca85c8ff50fd4ceebf5a10662adb19109711a2c86e9a9a911b3e6a46130"
+        },
+        "palette": {
+          "initial_hex": "0000803f0000803e000000000000803f",
+          "initial_sha256": "0f38ee3341d595c9116fcafdfac339c42f70a34312b58121eeb786f49bc850fc"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5ff4000ffa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "07e1daaa81b3ddd5eebe53d0c3d070d729f8f3348adf28c0df4f2e3f59c44a76",
+        "changed_pixels": [
+          {
+            "x": 1,
+            "y": 1,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 2,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 1,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 5,
+            "y": 3,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 4,
+            "y": 4,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 3,
+            "y": 5,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          },
+          {
+            "x": 2,
+            "y": 6,
+            "rgba": [
+              255,
+              64,
+              0,
+              255
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "raw_bytes": 256,
+        "capture_result_relative_path": "physical-suite-001/fractional_geometry/result.json"
+      }
+    },
+    {
+      "id": "fractional_color",
+      "description": "Baseline geometry with independent fractional RGBA channels.",
+      "vertices": [
+        [
+          -0.5,
+          -0.5,
+          0.0,
+          1.0
+        ],
+        [
+          0.5,
+          -0.5,
+          0.0,
+          1.0
+        ],
+        [
+          -0.5,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "color": [
+        0.1,
+        0.5,
+        0.9,
+        0.75
+      ],
+      "qemu_region_overrides": {
+        "vertices": {
+          "initial_hex": "000000bf000000bf000000000000803f0000003f000000bf000000000000803f000000bf00000000000000000000803f",
+          "initial_sha256": "653747a6b7fea1ee746db33f8bcd0fa0dfe86fc2d40078bf95b71569679e9b9e"
+        },
+        "palette": {
+          "initial_hex": "cdcccc3d0000003f6666663f0000403f",
+          "initial_sha256": "dc79de59d169bddcf1f8abbe8630bfb158053269ca8a22e40edb1f62a4390f4c"
+        }
+      },
+      "physical_reference": {
+        "rgba8_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a51a80e6bf1a80e6bf1a80e6bfa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a51a80e6bfa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "rgba8_sha256": "e0b9a3bf4d0991c4318bcd53f2f2bde38bf1f851412023d3b22970f52d76658d",
+        "changed_pixels": [
+          {
+            "x": 2,
+            "y": 2,
+            "rgba": [
+              26,
+              128,
+              230,
+              191
+            ]
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "rgba": [
+              26,
+              128,
+              230,
+              191
+            ]
+          },
+          {
+            "x": 4,
+            "y": 2,
+            "rgba": [
+              26,
+              128,
+              230,
+              191
+            ]
+          },
+          {
+            "x": 2,
+            "y": 3,
+            "rgba": [
+              26,
+              128,
+              230,
+              191
+            ]
+          }
+        ],
+        "gl_renderer": "Adreno (TM) 650",
+        "gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+        "source_sha256": "f07574fa1dbc2dfb48514b5ed85b57df9115b8346531a3827796520f533df098",
+        "raw_bytes": 256,
+        "capture_result_relative_path": "physical-suite-001/fractional_color/result.json"
+      }
+    }
+  ],
+  "physical_device": {
+    "model": "TB371FC",
+    "gpu_chip_id": "0x06050002",
+    "kgsl_gpu_model": "Adreno650v3",
+    "android_build": "ZUI_16.0.474_241129_PRC",
+    "kernel": "4.19.157-perf+"
+  },
+  "capture_inputs_sha256": "f036d29ea0e0443960caa0d12f6322cdbdc2747de627537ad3a1ec1198bad8b0"
+}

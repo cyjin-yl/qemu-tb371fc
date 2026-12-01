@@ -35,7 +35,8 @@ LEGACY_DYNAMIC = ('registers-hex', 'tx-fifo-hex', 'rx-fifo-hex',
 def identity(instance, enabled):
     number, base, spi, wrapper, *_ = instance_row(instance)
     return {'profile': PROFILE if enabled else 'disabled', 'enabled-reference': enabled,
-            'reference-identity': PROFILE_ID, 'instance-id': number,
+            'reference-identity': PROFILE_ID if enabled else LEGACY_PROFILE_ID,
+            'instance-id': number,
             'instance-id-readonly': number,
             'physical-base': base, 'window-bytes': WINDOW_BYTES,
             'interrupt-spi': spi, 'wrapper-index': wrapper,
@@ -83,7 +84,7 @@ def state(r, instance):
 
 
 def world(r):
-    return {str(row[0]): state(r, row[0]) for row in INSTANCES}
+    return {str(row[0]): state(r, row[0]) for row in instance_rows(r.enabled)}
 
 
 def pure_twice(r, label='first-pure-observation'):
@@ -91,7 +92,7 @@ def pure_twice(r, label='first-pure-observation'):
     first, second = world(r), world(r)
     after = dict(r.count)
     assert first == second
-    assert after['qom_get'] - before['qom_get'] == 2 * len(GETTERS) * len(INSTANCES)
+    assert after['qom_get'] - before['qom_get'] == 2 * len(GETTERS) * len(instance_rows(r.enabled))
     assert {k: v for k, v in before.items() if k != 'qom_get'} == {
         k: v for k, v in after.items() if k != 'qom_get'}
     assert before['memory'] == after['memory'] == before['cont'] == after['cont'] == 0
@@ -285,7 +286,7 @@ def case_off(r):
     return {'mapping': mapping, 'rejected_unmapped_operations': operations}
 
 
-def case_cold_nine(r):
+def case_cold_instances(r):
     mapping = mappings(r)
     initial = world(r)
     assert all(not any(register_values(s).values()) for s in initial.values())
@@ -492,7 +493,7 @@ def case_irq_masks_and_clocks(r):
 
 def case_strict_access(r):
     init = init_all(r)
-    # Seed all nine functional states so a rejected transaction cannot pass by
+    # Seed all enabled functional states so a rejected transaction cannot pass by
     # accidentally clearing an already-zero register/FIFO or another instance.
     for number, *_ in INSTANCES:
         r.write(number, TX_LEN, 0x10203000 | number)
@@ -547,7 +548,7 @@ def case_strict_access(r):
             'readonly_properties': property_errors,
             'typed_transaction_widths': [1, 2, 4, 8],
             'arbitrary_bulk_buffer_atomicity_claimed': False,
-            'all_nine_states_unchanged_per_rejection': True}
+            'all_instance_states_unchanged_per_rejection': True}
 
 
 def case_ahb_gating(r):
@@ -562,13 +563,14 @@ def case_ahb_gating(r):
         set_vote(r, vote, mask, False)
         r.check_irq(False)
         stopped = world(r)
-        assert_only_changed(original, stopped, {1, 3, 5})
-        for number in (1, 3, 5):
+        assert_only_changed(original, stopped, {1, 3, 4, 5})
+        for number in (1, 3, 4, 5):
             assert stopped[str(number)][field] == 0
             assert register_values(stopped[str(number)]) == register_values(original[str(number)])
             assert stopped[str(number)]['tx-fifo-hex'] == original[str(number)]['tx-fifo-hex']
         checks = [reject(r, 1, FW_MAIN, reason='bus-unavailable'),
                   reject(r, 3, TX_LEN, value=55, reason='bus-unavailable'),
+                  reject(r, 4, FW_MAIN, reason='bus-unavailable'),
                   reject(r, 5, M_CMD, value=command_value(1, 0x28), reason='bus-unavailable')]
         set_vote(r, vote, mask, True)
         r.check_irq(True)
@@ -583,7 +585,7 @@ def case_ahb_gating(r):
 def case_shared_reset(r):
     init = init_all(r)
     set_vote(r, 0x52008, 1 << 16, True)  # existing HS SE clock
-    set_vote(r, 0x52010, 1 << 8, True)   # existing console UART SE clock
+    set_vote(r, 0x52008, 1 << 26, True)  # console: wrapper 1 SE4
     legacy_cold = legacy_world(r)
     r.intercept(1)
     rows = []
@@ -611,7 +613,7 @@ def case_shared_reset(r):
             assert not any(register_values(s).values()) and s['tx-fifo-hex'] == '0' * 128
         if wrapper == 0:
             r.check_irq(False)
-        selected = '/machine/uart-hs' if wrapper == 0 else '/machine/uart' if wrapper == 2 else None
+        selected = '/machine/uart-hs' if wrapper == 0 else '/machine/uart' if wrapper == 1 else None
         for path in old_before:
             if path != selected:
                 assert old_held[path] == old_before[path]
@@ -647,7 +649,8 @@ def locate_sections(raw, enabled, expected):
     """Locate every FULL section for this exact type, not other machine data.
 
     qdev + sysbus + parent BusClass + savevm prove the ordinary vmsd idstr and
-    auto instance IDs 0..8. dev->id is not used as an assumed migration prefix.
+    auto instance IDs in realization order (off: 0..8; on: 0..9). dev->id is
+    not used as an assumed migration prefix.
     Same-name START or different-version/instance duplicates are not ignored.
     """
     assert type(raw) is bytes and raw[:8] == b'QEVM\x00\x00\x00\x03'
@@ -662,9 +665,9 @@ def locate_sections(raw, enabled, expected):
         header = position - 5
         if header >= 8 and raw[header] in (1, 4):
             locations.append((header, position + len(needle)))
-    assert len(locations) == len(INSTANCES), locations
+    assert len(locations) == len(instance_rows(enabled)), locations
     result, ids = [], set()
-    for order, ((header, fields), (instance, *_)) in enumerate(zip(locations, INSTANCES)):
+    for order, ((header, fields), (instance, *_)) in enumerate(zip(locations, instance_rows(enabled))):
         assert raw[header] == 4, 'This ordinary vmsd must use SECTION_FULL'
         section_id = struct.unpack_from('>I', raw, header + 1)[0]
         saved_instance, version = struct.unpack_from('>II', raw, fields)
@@ -703,7 +706,7 @@ def save_stream(r, path):
     sections = locate_sections(raw, r.enabled, before)
     result = {'file': path.name, 'bytes': len(raw), 'sha256': sha(path),
               'snapshot': before, 'sections': sections, 'query_migrate': migration,
-              'query_status': status, 'all_nine_payload_bytes': 9 * VMSTATE_BYTES,
+              'query_status': status, 'all_instance_payload_bytes': len(instance_rows(r.enabled)) * VMSTATE_BYTES,
               'whole_machine_payload_oracle_claimed': False}
     put_json(Path(str(path) + '.sections.json'), result)
     return result
@@ -733,7 +736,7 @@ def seed_migration_state(r):
         r.write(number, DMA_TX_EN_SET, 7)
         r.write(number, DMA_RX_EN_SET, 7)
         r.write(number, M_CMD, command_value(1, 0x28, True))
-    # Distinct canonical state classes in a single nine-instance save.
+    # Distinct canonical state classes in a single complete enabled save.
     r.write(3, M_CLEAR, CLEAR_ALL)
     r.write(3, DMA_TX_RESET, 1)
     r.write(3, DMA_TX_EN_SET, DMA_RESET_DONE)
@@ -819,7 +822,10 @@ def reject_stream(r, path, diagnostic, pre=None, instance=1):
 
 
 def mutation_specs():
-    rows = [('guard-' + name, 'on', offset, size, 'flip-one-bit', None, 'profile')
+    # The existing identity case rejects the old nine-instance on profile.
+    rows = [('guard-' + name, 'on', offset, size,
+             'replace' if name == 'identity' else 'flip-one-bit',
+             LEGACY_PROFILE_ID if name == 'identity' else None, 'profile')
             for name, offset, size in GUARD_FIELD_OFFSETS]
     for index, (offset, mask) in enumerate(zip(REGISTER_ORDER, REGISTER_MASKS)):
         if mask != 0xffffffff:
@@ -874,7 +880,7 @@ NORMAL_CASES = (
     ('default-off', None, False, 'qtest', False, case_off),
     ('explicit-off', False, False, 'qtest', False, case_off),
     ('paused-tcg-observer', True, False, 'tcg', False, mappings),
-    ('cold-nine-instances', True, True, 'qtest', False, case_cold_nine),
+    ('cold-enabled-instances', True, True, 'qtest', False, case_cold_instances),
     ('fifo-address-nack', True, True, 'qtest', False, case_fifo_nack),
     ('dma-address-nack', True, True, 'qtest', False, case_dma_nack),
     ('fifo-capacity-control', True, True, 'qtest', False, case_fifo_capacity_and_controls),
@@ -972,7 +978,7 @@ def run_cases(args, out, report):
         report['roundtrips'].append({'mode': mode, 'source': seed['source'],
                                      'return_stream': target['return_stream'],
                                      'final': returned['final'],
-                                     'full_nine_section_roundtrip': True,
+                                     'full_instance_section_roundtrip': True,
                                      'mutable_fields_and_provider_periods_preserved': True})
 
     # Cross-mode rejection uses a genuinely saved cold enabled source, with no
@@ -1042,7 +1048,9 @@ def main():
         'binary': {'path': str(qemu), 'bytes': qemu.stat().st_size, 'sha256': sha(qemu)},
         'source_profile': {
             'name': PROFILE, 'identity': PROFILE_ID, 'protocol': 3,
-            'instances': [x[0] for x in INSTANCES], 'instance_count': 9,
+            'instances': [x[0] for x in INSTANCES], 'instance_count': 10,
+            'off_instances': [x[0] for x in LEGACY_INSTANCES],
+            'off_identity': LEGACY_PROFILE_ID, 'off_instance_count': 9,
             'window_bytes': WINDOW_BYTES, 'fifo_words': FIFO_WORDS,
             'fifo_word_bits': FIFO_WORD_BITS, 'ios_idle': IOS_IDLE,
             'attached_slaves': 0, 'vmstate_bytes_per_instance': VMSTATE_BYTES,

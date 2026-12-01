@@ -1,0 +1,77 @@
+{
+  "schema": "a650-vsfs-connection-observations-redacted-v1",
+  "created_at_utc": "2026-11-30T02:36:56.470Z",
+  "scope": "Exact relay responses from bounded current-session Windows reads. Addresses and account paths are retained for internal provenance; no device writes or shell commands were sent through ADB.",
+  "responses": {
+    "vsfs_windows_transport_initial": {
+      "content": [
+        {
+          "type": "text",
+          "text": "exit_code: 0\nstdout:\n\r\n\u001b[32;1mPath\u001b[0m\r\n\u001b[32;1m----\u001b[0m\r\n<user-profile>\r\n\r\n\u001b[32;1mId   : \u001b[0m18572\r\n\u001b[32;1mPath : \u001b[0m\r\n\r\n\r\n\nstderr:\n"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    },
+    "vsfs_windows_transport_paths": {
+      "content": [
+        {
+          "type": "text",
+          "text": "exit_code: 0\nstdout:\n\r\n\u001b[32;1mProcessId\u001b[0m\u001b[32;1m ExecutablePath\u001b[0m\u001b[32;1m CommandLine\u001b[0m\r\n\u001b[32;1m---------\u001b[0m \u001b[32;1m--------------\u001b[0m \u001b[32;1m-----------\u001b[0m\r\n    18572                \r\n\r\n\nstderr:\n"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    },
+    "vsfs_windows_adb_files": {
+      "content": [
+        {
+          "type": "text",
+          "text": "tool timed out after 19999ms (running)"
+        }
+      ],
+      "structuredContent": {
+        "error_code": "INVALID_ARGUMENT"
+      },
+      "isError": true
+    },
+    "vsfs_windows_adb_socket": {
+      "content": [
+        {
+          "type": "text",
+          "text": "exit_code: 0\nstdout:\n\r\n\u001b[32;1mName  \u001b[0m\u001b[32;1m Source\u001b[0m\r\n\u001b[32;1m----  \u001b[0m \u001b[32;1m------\u001b[0m\r\nrg.exe <msys-user-profile>\\AppData\\Local\\Microsoft\\WinGet\\Links\\rg.exe\r\n       \r\n       \r\n       \r\n       \r\n       \r\n       \r\n\r\n\nstderr:\n"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    },
+    "vsfs_windows_adb_socket_json": {
+      "content": [
+        {
+          "type": "text",
+          "text": "exit_code: 2\nstdout:\n[{\"State\":100,\"LocalAddress\":\"0.0.0.0\",\"LocalPort\":59798,\"RemoteAddress\":\"0.0.0.0\",\"RemotePort\":0},{\"State\":100,\"LocalAddress\":\"0.0.0.0\",\"LocalPort\":49744,\"RemoteAddress\":\"0.0.0.0\",\"RemotePort\":0},{\"State\":5,\"LocalAddress\":\"<transport-address>\",\"LocalPort\":59798,\"RemoteAddress\":\"<transport-address>\",\"RemotePort\":5555},{\"State\":5,\"LocalAddress\":\"127.0.0.1\",\"LocalPort\":49744,\"RemoteAddress\":\"127.0.0.1\",\"RemotePort\":49743},{\"State\":5,\"LocalAddress\":\"127.0.0.1\",\"LocalPort\":49743,\"RemoteAddress\":\"127.0.0.1\",\"RemotePort\":49744},{\"State\":2,\"LocalAddress\":\"127.0.0.1\",\"LocalPort\":5037,\"RemoteAddress\":\"0.0.0.0\",\"RemotePort\":0}]\r\n\nstderr:\n"
+        }
+      ],
+      "structuredContent": {
+        "error_code": "INVALID_ARGUMENT"
+      },
+      "isError": true
+    },
+    "vsfs_windows_host_devices": {
+      "content": [
+        {
+          "type": "text",
+          "text": "exit_code: 0\nstdout:\n{\"status\":\"OKAY\",\"devices\":\"<transport-address>:5555       device product:redroid_x86_64 model:redroid12_x86_64 device:redroid_x86_64 transport_id:3\\n\"}\r\n\nstderr:\n"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    }
+  },
+  "redactions": [
+    "Non-loopback/non-unspecified IPv4 addresses replaced by <transport-address>.",
+    "Windows account directory names replaced by placeholders.",
+    "Original responses retained in the source workspace; originals SHA256 recorded here."
+  ],
+  "originals_sha256": "951fd6700b8cdc9dcec500b99161470b8cb53a927bf66e7c9129d6f6007a6e05"
+}

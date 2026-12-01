@@ -1,0 +1,381 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-30",
+  "base_commit": "3142cebdd40c6b53e89eb9d26d572f73eeb764e1",
+  "component_regression_passed": true,
+  "full_android_gpu_startup_passed": false,
+  "binary": {
+    "path": "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+    "sha256": "435ec988e62aab84144b4119a188dd678bd04156fc47ab859122370b56bd7ae9",
+    "build_type": "incremental object replacement and relink; unchanged inherited objects"
+  },
+  "production_source_sha256": {
+    "hw/arm/qcom-adreno-sqe.c": "2b41e133fc0b2467c53c75ee3126cf2a1f5e2518fec323a1dba266f913c9e815",
+    "hw/arm/qcom-adreno-a650.c": "3e76eddb6d5a06b33adeba6c17a7eaf62bbc5810ca3d4067b539efb0d4a1beab",
+    "include/hw/arm/qcom-adreno-sqe.h": "9238c7635f48a321486038eaf09f64b4a2356d4ee907270305aa8e598a9f528f",
+    "hw/display/qcom-adreno-raster.c": "b86f9938783ead60f8764a9db7c512e95548ff71b0cf4481006c369ced34d644",
+    "hw/arm/tb371fc-gmu.c": "b7724243e892f4533432536477e4bef5a32683c64080be6d08decc8dd802d72a",
+    "hw/arm/tb371fc-gmu-harness.c": "1b39a26af4a9222d42fbc1d1f8625a65afd076f34195099770f74be5008a4746"
+  },
+  "suite_count": 12,
+  "suite_results": [
+    {
+      "name": "lm-mmio",
+      "test_sha256": "596228c2019905cf36e37d3d1bfd5f853f149a30874b2ee07fe25229b7d0403f",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 1.679
+    },
+    {
+      "name": "lm-migration",
+      "test_sha256": "d5bc54f89d1ff709f40fefd2762fa2a50f9a5acdb48a9400e4d032d66ed023e0",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 7.055
+    },
+    {
+      "name": "gmu-default-frontier",
+      "test_sha256": "02ee7505d88b52feead11c42da437c7903caf57324ce32ac88eaf597dfdf15f1",
+      "passed": true,
+      "expected_returncode": 1,
+      "returncode": 1,
+      "frontier_checks": {
+        "no_startup_success": true,
+        "seven_real_acks": true,
+        "guest_fault": true,
+        "not_runner_error_or_timeout": true,
+        "exact_unsupported_read": true,
+        "fault_address": true,
+        "architectural_bus_fault": true,
+        "no_injected_lm_state": true
+      },
+      "firmware_startup_passed": false,
+      "seconds": 1.022
+    },
+    {
+      "name": "gmu-conditional-frontier",
+      "test_sha256": "02ee7505d88b52feead11c42da437c7903caf57324ce32ac88eaf597dfdf15f1",
+      "passed": true,
+      "expected_returncode": 1,
+      "returncode": 1,
+      "frontier_checks": {
+        "no_startup_success": true,
+        "seven_real_acks": true,
+        "guest_fault": true,
+        "not_runner_error_or_timeout": true,
+        "exact_unsupported_read": true,
+        "fault_address": true,
+        "architectural_bus_fault": true,
+        "explicit_conditional_input": true,
+        "six_original_firmware_stores": true
+      },
+      "firmware_startup_passed": false,
+      "seconds": 0.517
+    },
+    {
+      "name": "gpu-rsc",
+      "test_sha256": "b7ae758f854aa01ea33b55ea537b7464711d6019abce0df79e40c314178b588a",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 13.326
+    },
+    {
+      "name": "unorm8-evidence",
+      "test_sha256": "78544e7e38760d3af7eb76bbc94a1ec06fd9861b62f04b851a378359f9d6a6f8",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 0.734
+    },
+    {
+      "name": "original-physical26",
+      "test_sha256": "d4d185a361fd99a0a7fb5e22b14775071db2d6691bbb048ace171014def2ae63",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 25.857
+    },
+    {
+      "name": "original-double",
+      "test_sha256": "4b544cf4a1a1602fd815025c851ce1b098f1993e797d6a82ded25d88259f12b1",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 1.777
+    },
+    {
+      "name": "original-label-double",
+      "test_sha256": "4b544cf4a1a1602fd815025c851ce1b098f1993e797d6a82ded25d88259f12b1",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 1.829
+    },
+    {
+      "name": "authored-physical26",
+      "test_sha256": "d4d185a361fd99a0a7fb5e22b14775071db2d6691bbb048ace171014def2ae63",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 30.244
+    },
+    {
+      "name": "authored-readonly",
+      "test_sha256": "80fe52ef4b352f3546ffa0178a87cd7d9c91d75c758128b2918852a66a11d215",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 1.071
+    },
+    {
+      "name": "original-compute",
+      "test_sha256": "a09a029762c626a133bccb78cdd2f2fb7b7291abca9e31c4877ae58ef38d9900",
+      "passed": true,
+      "expected_returncode": 0,
+      "returncode": 0,
+      "seconds": 1.872
+    }
+  ],
+  "physical_comparisons": {
+    "original26": {
+      "counts": {
+        "selected": 26,
+        "excluded": 0,
+        "geometry": 21,
+        "color_diagnostics": 5,
+        "completed": 26,
+        "passed": 26,
+        "failed": 0,
+        "timed_out": 0
+      },
+      "execution_path": "original_cp_draw_handler",
+      "result": "../../evidence/gpu-native-20261130/original26-summary.json"
+    },
+    "authored26": {
+      "counts": {
+        "selected": 26,
+        "excluded": 0,
+        "geometry": 21,
+        "color_diagnostics": 5,
+        "completed": 26,
+        "passed": 26,
+        "failed": 0,
+        "timed_out": 0
+      },
+      "execution_path": "authored_afuc",
+      "result": "../../evidence/gpu-native-20261130/authored26-summary.json"
+    }
+  },
+  "original_double_draw": {
+    "counters": {
+      "firmware-steps": 223,
+      "firmware-pc": 642,
+      "firmware-instruction": 2552170502,
+      "raster-draws": 2,
+      "raster-fragments": 8,
+      "raster-instructions": 52,
+      "raster-color-bytes": 32,
+      "raster-faults": 0,
+      "dma-faults": 0,
+      "frontend-issued-draws": 2,
+      "frontend-skipped-draws": 0,
+      "frontend-sequence": 2,
+      "frontend-draw-words": 0,
+      "context-rollovers": 0,
+      "cache-events": 0
+    },
+    "cp_interrupt": 0,
+    "rbbm_interrupt": 0,
+    "rbbm_busy": 0,
+    "ring_rptr": 8,
+    "shadow_rptr": 8
+  },
+  "original_readonly_draw": {
+    "counters": {
+      "firmware-steps": 86,
+      "firmware-pc": 635,
+      "firmware-instruction": 712966399,
+      "raster-draws": 0,
+      "raster-fragments": 0,
+      "raster-instructions": 11,
+      "raster-color-bytes": 0,
+      "raster-faults": 1,
+      "dma-faults": 1,
+      "frontend-issued-draws": 1,
+      "frontend-skipped-draws": 0,
+      "frontend-sequence": 1,
+      "frontend-draw-words": 3,
+      "context-rollovers": 0,
+      "cache-events": 0
+    },
+    "cp_interrupt": 32,
+    "rbbm_interrupt": 512,
+    "rbbm_busy": 8388612,
+    "ring_rptr": 4,
+    "shadow_rptr": 4
+  },
+  "original_label_double_draw": {
+    "counters": {
+      "firmware-steps": 268,
+      "firmware-pc": 642,
+      "firmware-instruction": 2552170502,
+      "raster-draws": 2,
+      "raster-fragments": 8,
+      "raster-instructions": 52,
+      "raster-color-bytes": 32,
+      "raster-faults": 0,
+      "dma-faults": 0,
+      "frontend-issued-draws": 2,
+      "frontend-skipped-draws": 0,
+      "frontend-sequence": 2,
+      "frontend-draw-words": 0,
+      "context-rollovers": 1,
+      "cache-events": 0
+    },
+    "cp_interrupt": 0,
+    "rbbm_interrupt": 0,
+    "rbbm_busy": 0,
+    "ring_rptr": 8,
+    "shadow_rptr": 8
+  },
+  "lm_mmio": {
+    "passed": true,
+    "checks": 8
+  },
+  "lm_migration": {
+    "passed": true,
+    "cases": 4
+  },
+  "gpu_rsc": {
+    "passed": true,
+    "checks": 13
+  },
+  "gmu_original_firmware": {
+    "gmu-default": {
+      "success": false,
+      "conditional_initial_state": false,
+      "ack_count": 7,
+      "core_fw_start_acked": false,
+      "termination_reason": "guest_fault",
+      "unsupported_cm3_accesses": [
+        {
+          "direction": "read",
+          "register": "0x1f966",
+          "host_address": "0x3d7e598",
+          "logged_value": "0x0",
+          "instruction_pc": "0x000079ee"
+        }
+      ],
+      "fault_addresses": [
+        "0x1807e598"
+      ],
+      "lm_configuration_writes": [],
+      "snapshot": {
+        "current_pc": "0x00000506",
+        "cfsr": "0x00008200",
+        "bfar": "0x1807e598",
+        "bfar_valid": true
+      }
+    },
+    "gmu-conditional": {
+      "success": false,
+      "conditional_initial_state": true,
+      "ack_count": 7,
+      "core_fw_start_acked": false,
+      "termination_reason": "guest_fault",
+      "unsupported_cm3_accesses": [
+        {
+          "direction": "read",
+          "register": "0x1f8d0",
+          "host_address": "0x3d7e340",
+          "logged_value": "0x0",
+          "instruction_pc": "0x00006b7a"
+        }
+      ],
+      "fault_addresses": [
+        "0x1807e340"
+      ],
+      "lm_configuration_writes": [
+        {
+          "register": "0x1f966",
+          "value": "0x00000000",
+          "instruction_pc": "0x00000000"
+        },
+        {
+          "register": "0x1f967",
+          "value": "0x00000000",
+          "instruction_pc": "0x00000000"
+        },
+        {
+          "register": "0x1f968",
+          "value": "0x00000000",
+          "instruction_pc": "0x00000000"
+        },
+        {
+          "register": "0x1f969",
+          "value": "0xffffffff",
+          "instruction_pc": "0x00000000"
+        },
+        {
+          "register": "0x1f96a",
+          "value": "0xffffffff",
+          "instruction_pc": "0x00000000"
+        },
+        {
+          "register": "0x1f96b",
+          "value": "0xffffffff",
+          "instruction_pc": "0x00000000"
+        },
+        {
+          "register": "0x1f966",
+          "value": "0x0001000c",
+          "instruction_pc": "0x00007a02"
+        },
+        {
+          "register": "0x1f967",
+          "value": "0x000c1606",
+          "instruction_pc": "0x00007a1a"
+        },
+        {
+          "register": "0x1f968",
+          "value": "0x00000000",
+          "instruction_pc": "0x00007a26"
+        },
+        {
+          "register": "0x1f969",
+          "value": "0x07060706",
+          "instruction_pc": "0x00007a40"
+        },
+        {
+          "register": "0x1f96a",
+          "value": "0x07a108a7",
+          "instruction_pc": "0x00007a5a"
+        },
+        {
+          "register": "0x1f96b",
+          "value": "0xffffffff",
+          "instruction_pc": "0x00007a6c"
+        }
+      ],
+      "snapshot": {
+        "current_pc": "0x00000506",
+        "cfsr": "0x00008200",
+        "bfar": "0x1807e340",
+        "bfar_valid": true
+      }
+    }
+  },
+  "scope_limits": [
+    "Original packet handlers run through an explicit diagnostic bootstrap, not authenticated ZAP startup.",
+    "Shaders are bounded native hand-authored IR3 VS/FS; no claim of complete Android driver shader support.",
+    "GMU explicit LM input is caller-supplied conditional state, not measured silicon reset values.",
+    "Both GMU startup runs return runner status 1 and remain success=false; regression checks verify their fault frontiers only.",
+    "Textures, depth, blending, MSAA, UBWC, DPU/DSI scanout and full preemption remain unsupported or unestablished.",
+    "No new physical-Vulkan backend or performance validation is claimed."
+  ],
+  "evidence_directory": "../../evidence/gpu-native-20261130",
+  "raw_runtime_archive_sha256": "94208e5cc5844bc0439cadf8e14c5429a9a87b9bfd44928463286f793a36d7ff"
+}

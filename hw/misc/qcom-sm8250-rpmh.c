@@ -1,5 +1,5 @@
 /*
- * Qualcomm SM8250 APPS/display RSC and shared typed RPMh resource service.
+ * Qualcomm SM8250 APPS/display/GPU RSC and shared typed RPMh resource service.
  *
  * SPDX-License-Identifier: GPL-2.0-only
  *
@@ -25,6 +25,7 @@
 
 #define APPS_TCS_BASE           0xd00
 #define DISPLAY_TCS_BASE        0x1c00
+#define GPU_TCS_BASE            0xd00
 #define TCS_STRIDE              0x2a0
 #define CMD_BASE                0x30
 #define CMD_STRIDE              0x14
@@ -63,6 +64,27 @@ typedef struct RpmhResourceDesc {
 #include "qcom-sm8250-rpmh-data.inc"
 
 /*
+ * kona-bus.dtsi declares ALC for both APPS and display. Its address and BCM
+ * metadata must come from the supplied command-db, just like the other BCMs.
+ * Keep the generated 98-resource synthetic database and old indices intact.
+ * No synthetic ALC address, clock output or physical latency is supplied.
+ */
+static const RpmhResourceDesc rpmh_alc_resource = {
+    .name = "ALC",
+    .kind = RPMH_BCM,
+    .clock = "",
+};
+
+static const RpmhResourceDesc *rpmh_desc(unsigned index)
+{
+    if (index < RPMH_LEGACY_RESOURCES) {
+        return &rpmh_resources[index];
+    }
+    assert(index == RPMH_ALC_RESOURCE);
+    return &rpmh_alc_resource;
+}
+
+/*
  * Geometry comes from the captured TB371FC live DT. Capability values describe
  * the implemented digital model, not sampled silicon register/reset values.
  */
@@ -77,12 +99,13 @@ typedef struct RpmhDrvLayout {
 
 static const RpmhDrvLayout apps_layout = {
     .tcs_base = APPS_TCS_BASE,
-    .tcs_count = RPMH_TCS_PER_DRV,
+    .tcs_count = RPMH_LEGACY_TCS_PER_DRV,
     .sleep_first = 2,
     .wake_first = 5,
     .low_power_count = 3,
-    .child_config = ((uint32_t)RPMH_COMMANDS << 27) | (RPMH_TCS_PER_DRV << 12) |
-                    (RPMH_TCS_PER_DRV << 6) | RPMH_TCS_PER_DRV,
+    .child_config = ((uint32_t)RPMH_COMMANDS << 27) |
+                    (RPMH_LEGACY_TCS_PER_DRV << 12) |
+                    (RPMH_LEGACY_TCS_PER_DRV << 6) | RPMH_LEGACY_TCS_PER_DRV,
 };
 
 static const RpmhDrvLayout display_layout = {
@@ -94,9 +117,26 @@ static const RpmhDrvLayout display_layout = {
     .child_config = ((uint32_t)RPMH_COMMANDS << 27) | 2,
 };
 
+/*
+ * Qualcomm's graphics driver documents ten TCS from the A650 family onward.
+ * a6xx_reg.h defines their STATUS DWORDs 0x346..0x92e, stride 0xa8:
+ * byte base 0xd00 + n * 0x2a0 + STATUS 0x18. The earlier TB371FC vendor
+ * version polls only TCS0..3, which does not establish a four-TCS limit.
+ * a6xx_complete_rpmh_votes() waits for each idle bit. Only explicit AMC
+ * submissions are modeled here;
+ * RSC/PDC sequencer execution and sleep/wake assignments remain unsupported.
+ */
+static const RpmhDrvLayout gpu_layout = {
+    .tcs_base = GPU_TCS_BASE,
+    .tcs_count = RPMH_GPU_TCS_PER_DRV,
+};
+
 static const RpmhDrvLayout *rpmh_layout(unsigned voter)
 {
     assert(voter < RPMH_VOTERS);
+    if (voter == RPMH_GPU_DRV) {
+        return &gpu_layout;
+    }
     return voter == RPMH_DISPLAY_DRV ? &display_layout : &apps_layout;
 }
 
@@ -119,7 +159,7 @@ static uint32_t rpmh_aggregate(QcomSm8250RpmhState *s, unsigned res,
 
 static bool rpmh_enabled(QcomSm8250RpmhState *s, unsigned res)
 {
-    switch (rpmh_resources[res].kind) {
+    switch (rpmh_desc(res)->kind) {
     case RPMH_ARC:
         return rpmh_aggregate(s, res, 0) != 0;
     case RPMH_VRM_CLOCK:
@@ -152,11 +192,11 @@ static void rpmh_outputs(QcomSm8250RpmhState *s)
             continue;
         }
         if (enabled) {
-            if (rpmh_resources[i].kind == RPMH_BCM) {
+            if (rpmh_desc(i)->kind == RPMH_BCM) {
                 hz = (uint64_t)rpmh_aggregate(s, i, 1) *
                      s->resources[i].unit * 1000;
             } else {
-                hz = clock_get_hz(s->xo_board) / rpmh_resources[i].divider;
+                hz = clock_get_hz(s->xo_board) / rpmh_desc(i)->divider;
             }
         }
         clock_update_hz(s->clocks[i], hz);
@@ -195,7 +235,7 @@ static int rpmh_find_resource(QcomSm8250RpmhState *s, uint32_t address,
 
     for (i = 0; i < RPMH_RESOURCES; i++) {
         QcomRpmhResource *r = &s->resources[i];
-        RpmhResourceKind kind = rpmh_resources[i].kind;
+        RpmhResourceKind kind = rpmh_desc(i)->kind;
         unsigned span = (kind == RPMH_VRM_CLOCK ||
                          kind == RPMH_VRM_REGULATOR) ? 16 : 4;
         if (r->present && address >= r->address &&
@@ -210,7 +250,7 @@ static int rpmh_find_resource(QcomSm8250RpmhState *s, uint32_t address,
 static bool rpmh_value_valid(QcomSm8250RpmhState *s, unsigned i,
                               unsigned field, uint32_t value)
 {
-    const RpmhResourceDesc *desc = &rpmh_resources[i];
+    const RpmhResourceDesc *desc = rpmh_desc(i);
 
     switch (desc->kind) {
     case RPMH_ARC:
@@ -249,7 +289,7 @@ static bool rpmh_apply(QcomSm8250RpmhState *s, unsigned drv,
         return false;
     }
     r = &s->resources[index];
-    if (rpmh_resources[index].kind != RPMH_BCM) {
+    if (rpmh_desc(index)->kind != RPMH_BCM) {
         r->votes[drv][field] = cmd->data;
     } else {
         r->staged[drv] = cmd->data & ~BCM_COMMIT;
@@ -259,7 +299,7 @@ static bool rpmh_apply(QcomSm8250RpmhState *s, unsigned drv,
             for (i = 0; i < RPMH_RESOURCES; i++) {
                 QcomRpmhResource *b = &s->resources[i];
                 uint32_t v = b->staged[drv];
-                if (rpmh_resources[i].kind == RPMH_BCM && b->present &&
+                if (rpmh_desc(i)->kind == RPMH_BCM && b->present &&
                     b->vcd == r->vcd && b->dirty[drv]) {
                     b->votes[drv][0] = (v & BCM_VALID) ? (v >> 14) & 0x3fff : 0;
                     b->votes[drv][1] = (v & BCM_VALID) ? v & 0x3fff : 0;
@@ -355,7 +395,7 @@ static void rpmh_reconcile_sleep(QcomSm8250RpmhState *s, unsigned drv)
     bool level = s->sleep_request[drv];
     unsigned t, first = level ? layout->sleep_first : layout->wake_first;
 
-    if (!s->ready || s->drv[drv].sleeping == level) {
+    if (drv == RPMH_GPU_DRV || !s->ready || s->drv[drv].sleeping == level) {
         return;
     }
     for (t = 0; t < layout->tcs_count; t++) {
@@ -401,6 +441,13 @@ static MemTxResult rpmh_read(void *opaque, hwaddr addr, uint64_t *value,
 
     *value = 0;
     if (size != 4 || (addr & 3)) {
+        return rpmh_bad_access(drv, addr, false, 0);
+    }
+    if (drv - drv->owner->drv == RPMH_GPU_DRV && addr < GPU_TCS_BASE) {
+        /*
+         * GPU RSC status/sequence registers are not APPS version/capability
+         * registers. Unknown accesses cannot obtain unrelated success bits.
+         */
         return rpmh_bad_access(drv, addr, false, 0);
     }
     switch (addr) {
@@ -493,6 +540,9 @@ static MemTxResult rpmh_write(void *opaque, hwaddr addr, uint64_t value,
     if (size != 4 || (addr & 3)) {
         return rpmh_bad_access(drv, addr, true, value);
     }
+    if (voter == RPMH_GPU_DRV && addr < GPU_TCS_BASE) {
+        return rpmh_bad_access(drv, addr, true, value);
+    }
     switch (addr) {
     case 0x38:
         /* PDC/architectural-counter wake routing is not implemented. */
@@ -552,7 +602,8 @@ static MemTxResult rpmh_write(void *opaque, hwaddr addr, uint64_t value,
         if (value & ~WAIT_COMMAND_MASK) {
             uint32_t raw = value;
 
-            if (reg != 0x10 || !s->reference_wait_mask_reserved) {
+            if (reg != 0x10 || !s->reference_wait_mask_reserved ||
+                voter == RPMH_GPU_DRV) {
                 return rpmh_bad_access(drv, addr, true, value);
             }
             /*
@@ -658,7 +709,7 @@ static void rpmh_reference_db(QcomSm8250RpmhState *s)
     for (group = 0; group < 3; group++) {
         unsigned slave = group + 3, count = 0, h, a;
         uint8_t *header = db + 8 + group * 16;
-        for (i = 0; i < RPMH_RESOURCES; i++) {
+        for (i = 0; i < RPMH_LEGACY_RESOURCES; i++) {
             count += rpmh_slave(rpmh_resources[i].kind) == slave;
         }
         h = cursor;
@@ -669,7 +720,7 @@ static void rpmh_reference_db(QcomSm8250RpmhState *s)
         stw_le_p(header + 4, a - DB_HEADER_SIZE);
         stw_le_p(header + 6, count);
         stw_le_p(header + 8, 0x100);
-        for (i = 0; i < RPMH_RESOURCES; i++) {
+        for (i = 0; i < RPMH_LEGACY_RESOURCES; i++) {
             const RpmhResourceDesc *desc = &rpmh_resources[i];
             unsigned len = 0, k;
             if (rpmh_slave(desc->kind) != slave) {
@@ -774,7 +825,7 @@ static bool rpmh_parse_db(QcomSm8250RpmhState *s, size_t size, Error **errp)
             g_hash_table_insert(names, g_steal_pointer(&name), seen);
             for (i = 0; i < RPMH_RESOURCES; i++) {
                 QcomRpmhResource *r = &s->resources[i];
-                const RpmhResourceDesc *desc = &rpmh_resources[i];
+                const RpmhResourceDesc *desc = rpmh_desc(i);
                 unsigned k;
                 if (strncmp(desc->name, (const char *)e, 8)) {
                     continue;
@@ -845,8 +896,8 @@ static bool rpmh_parse_db(QcomSm8250RpmhState *s, size_t size, Error **errp)
             if (s->resources[j].present &&
                 s->resources[i].address == s->resources[j].address) {
                 error_setg(errp, "RPMh aliases between modeled resources "
-                           "are unsupported: %s / %s", rpmh_resources[i].name,
-                           rpmh_resources[j].name);
+                           "are unsupported: %s / %s", rpmh_desc(i)->name,
+                           rpmh_desc(j)->name);
                 return false;
             }
         }
@@ -854,12 +905,29 @@ static bool rpmh_parse_db(QcomSm8250RpmhState *s, size_t size, Error **errp)
     return true;
 }
 
+static void rpmh_reset_drv(QcomSm8250RpmhState *s, unsigned d)
+{
+    QcomRpmhDrv *drv = &s->drv[d];
+
+    drv->irq_status = drv->irq_enable = 0;
+    drv->wake_hi = drv->wake_lo = 0;
+    drv->sleeping = false;
+    s->sleep_request[d] = false;
+    memset(drv->tcs, 0, sizeof(drv->tcs));
+    for (unsigned t = 0; t < RPMH_TCS_PER_DRV; t++) {
+        drv->tcs[t].deadline = -1;
+        drv->tcs[t].cursor = -1;
+    }
+}
+
 static void rpmh_reset(DeviceState *dev)
 {
     QcomSm8250RpmhState *s = QCOM_SM8250_RPMH(dev);
-    unsigned d, t, i;
+    unsigned d, i;
 
     timer_del(s->timer);
+    s->bcm_alc_incoming_policy = 0;
+    s->bcm_alc_incoming_seen = false;
     s->wait_reserved_incoming_policy = 0;
     s->wait_reserved_incoming_seen = false;
     s->wait_reserved_masked_writes = 0;
@@ -867,16 +935,7 @@ static void rpmh_reset(DeviceState *dev)
     s->wait_reserved_last_tcs = 0;
     s->wait_reserved_last_raw = 0;
     for (d = 0; d < RPMH_VOTERS; d++) {
-        QcomRpmhDrv *drv = &s->drv[d];
-        drv->irq_status = drv->irq_enable = 0;
-        drv->wake_hi = drv->wake_lo = 0;
-        drv->sleeping = false;
-        s->sleep_request[d] = false;
-        memset(drv->tcs, 0, sizeof(drv->tcs));
-        for (t = 0; t < RPMH_TCS_PER_DRV; t++) {
-            drv->tcs[t].deadline = -1;
-            drv->tcs[t].cursor = -1;
-        }
+        rpmh_reset_drv(s, d);
     }
     for (i = 0; i < RPMH_RESOURCES; i++) {
         QcomRpmhResource *r = &s->resources[i];
@@ -916,6 +975,29 @@ static int rpmh_pre_load(void *opaque)
     /* No input-clock callback or timer may publish partially loaded state. */
     s->ready = false;
     timer_del(s->timer);
+    /*
+     * Old snapshots have neither a GPU voter nor the two added TCS slots.
+     * Reset all volatile bank state before loading the unchanged legacy wire
+     * fields and the optional GPU subsection. Keep the MMIO and IRQ objects.
+     */
+    for (unsigned d = 0; d < RPMH_VOTERS; d++) {
+        rpmh_reset_drv(s, d);
+    }
+    s->gpu_incoming_seen = false;
+    for (unsigned i = 0; i < RPMH_RESOURCES; i++) {
+        QcomRpmhResource *r = &s->resources[i];
+        memset(r->votes[RPMH_GPU_DRV], 0, sizeof(r->votes[RPMH_GPU_DRV]));
+        r->staged[RPMH_GPU_DRV] = 0;
+        r->dirty[RPMH_GPU_DRV] = false;
+    }
+    s->bcm_alc_incoming_policy = 0;
+    s->bcm_alc_incoming_seen = false;
+    memset(s->resources[RPMH_ALC_RESOURCE].votes, 0,
+           sizeof(s->resources[RPMH_ALC_RESOURCE].votes));
+    memset(s->resources[RPMH_ALC_RESOURCE].staged, 0,
+           sizeof(s->resources[RPMH_ALC_RESOURCE].staged));
+    memset(s->resources[RPMH_ALC_RESOURCE].dirty, 0,
+           sizeof(s->resources[RPMH_ALC_RESOURCE].dirty));
     s->wait_reserved_incoming_policy = 0;
     s->wait_reserved_incoming_seen = false;
     s->wait_reserved_masked_writes = 0;
@@ -932,7 +1014,7 @@ static bool rpmh_wait_reserved_diagnostics_valid(QcomSm8250RpmhState *s)
                !s->wait_reserved_last_raw;
     }
     return s->reference_wait_mask_reserved &&
-           s->wait_reserved_last_voter < RPMH_VOTERS &&
+           s->wait_reserved_last_voter < RPMH_LEGACY_VOTERS &&
            s->wait_reserved_last_tcs <
                rpmh_layout(s->wait_reserved_last_voter)->tcs_count &&
            (s->wait_reserved_last_raw & ~WAIT_COMMAND_MASK);
@@ -943,7 +1025,17 @@ static int rpmh_post_load(void *opaque, int version_id)
     QcomSm8250RpmhState *s = opaque;
     unsigned d, t, i, f;
 
-    /* Check the optional policy before restoring any outputs or timers. */
+    /* Check optional identities before restoring any outputs or timers. */
+    if (s->bcm_alc_incoming_seen != s->resources[RPMH_ALC_RESOURCE].present ||
+        s->bcm_alc_incoming_policy !=
+            (s->resources[RPMH_ALC_RESOURCE].present ? 1U : 0U)) {
+        error_report(TYPE_QCOM_SM8250_RPMH
+                     ": BCM ALC migration profile mismatch "
+                     "(configured=%u incoming=%" PRIu32 " present=%u)",
+                     s->resources[RPMH_ALC_RESOURCE].present,
+                     s->bcm_alc_incoming_policy, s->bcm_alc_incoming_seen);
+        return -EINVAL;
+    }
     if (s->wait_reserved_incoming_seen != s->reference_wait_mask_reserved ||
         s->wait_reserved_incoming_policy !=
             (s->reference_wait_mask_reserved ? 1U : 0U)) {
@@ -966,11 +1058,14 @@ static int rpmh_post_load(void *opaque, int version_id)
     for (i = 0; i < RPMH_RESOURCES; i++) {
         QcomRpmhResource *r = &s->resources[i];
         for (d = 0; d < RPMH_VOTERS; d++) {
-            if (rpmh_resources[i].kind == RPMH_BCM) {
+            if (rpmh_desc(i)->kind == RPMH_BCM) {
                 if (r->votes[d][0] > 0x3fff || r->votes[d][1] > 0x3fff ||
                     r->votes[d][2] > 1 || r->votes[d][3] ||
                     (!r->votes[d][2] && (r->votes[d][0] || r->votes[d][1])) ||
                     (r->staged[d] & ~(BCM_MASK & ~BCM_COMMIT))) {
+                    error_report(TYPE_QCOM_SM8250_RPMH
+                                 ": invalid incoming BCM state for %s voter %u",
+                                 rpmh_desc(i)->name, d);
                     return -EINVAL;
                 }
             } else {
@@ -1001,6 +1096,11 @@ static int rpmh_post_load(void *opaque, int version_id)
         }
         if ((drv->irq_enable | drv->irq_status) & ~rpmh_irq_mask(d) ||
             drv->wake_hi & ~0xffffffU) {
+            return -EINVAL;
+        }
+        if (d == RPMH_GPU_DRV && (drv->wake_hi || drv->wake_lo ||
+            drv->sleeping || s->sleep_request[d])) {
+            /* GPU low-power sequencing has no implemented wire contract. */
             return -EINVAL;
         }
         for (t = 0; t < RPMH_TCS_PER_DRV; t++) {
@@ -1091,8 +1191,9 @@ static const VMStateDescription vmstate_rpmh_drv = {
         VMSTATE_UINT32(wake_hi, QcomRpmhDrv),
         VMSTATE_UINT32(wake_lo, QcomRpmhDrv),
         VMSTATE_BOOL(sleeping, QcomRpmhDrv),
-        VMSTATE_STRUCT_ARRAY(tcs, QcomRpmhDrv, RPMH_TCS_PER_DRV, 1,
-                             vmstate_rpmh_tcs, QcomRpmhTcs),
+        VMSTATE_STRUCT_SUB_ARRAY(tcs, QcomRpmhDrv, 0,
+                                 RPMH_LEGACY_TCS_PER_DRV, 1,
+                                 vmstate_rpmh_tcs, QcomRpmhTcs),
         VMSTATE_END_OF_LIST()
     },
 };
@@ -1102,9 +1203,70 @@ static const VMStateDescription vmstate_rpmh_resource = {
     .version_id = 2,
     .minimum_version_id = 2,
     .fields = (const VMStateField[]) {
-        VMSTATE_UINT32_2DARRAY(votes, QcomRpmhResource, RPMH_VOTERS, 4),
-        VMSTATE_UINT32_ARRAY(staged, QcomRpmhResource, RPMH_VOTERS),
-        VMSTATE_BOOL_ARRAY(dirty, QcomRpmhResource, RPMH_VOTERS),
+        /* Keep the pre-GPU wire layout: four consecutive four-word votes. */
+        VMSTATE_UINT32_SUB_ARRAY(votes[0], QcomRpmhResource, 0,
+                                 RPMH_LEGACY_VOTERS * 4),
+        VMSTATE_UINT32_SUB_ARRAY(staged, QcomRpmhResource, 0,
+                                 RPMH_LEGACY_VOTERS),
+        VMSTATE_BOOL_SUB_ARRAY(dirty, QcomRpmhResource, 0,
+                               RPMH_LEGACY_VOTERS),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static bool rpmh_bcm_alc_needed(void *opaque)
+{
+    QcomSm8250RpmhState *s = opaque;
+
+    return s->resources[RPMH_ALC_RESOURCE].present;
+}
+
+static int rpmh_bcm_alc_pre_save(void *opaque)
+{
+    QcomSm8250RpmhState *s = opaque;
+
+    s->bcm_alc_incoming_policy = 1;
+    return 0;
+}
+
+static int rpmh_bcm_alc_pre_load(void *opaque)
+{
+    QcomSm8250RpmhState *s = opaque;
+
+    if (s->bcm_alc_incoming_seen) {
+        error_report(TYPE_QCOM_SM8250_RPMH
+                     ": duplicate BCM ALC migration subsection");
+        return -EINVAL;
+    }
+    s->bcm_alc_incoming_seen = true;
+    return 0;
+}
+
+static int rpmh_bcm_alc_post_load(void *opaque, int version_id)
+{
+    QcomSm8250RpmhState *s = opaque;
+
+    if (s->bcm_alc_incoming_policy != 1) {
+        error_report(TYPE_QCOM_SM8250_RPMH
+                     ": invalid BCM ALC subsection policy %" PRIu32,
+                     s->bcm_alc_incoming_policy);
+        return -EINVAL;
+    }
+    return 0;
+}
+
+static const VMStateDescription vmstate_rpmh_bcm_alc = {
+    .name = TYPE_QCOM_SM8250_RPMH "/bcm-alc",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = rpmh_bcm_alc_needed,
+    .pre_save = rpmh_bcm_alc_pre_save,
+    .pre_load = rpmh_bcm_alc_pre_load,
+    .post_load = rpmh_bcm_alc_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(bcm_alc_incoming_policy, QcomSm8250RpmhState),
+        VMSTATE_STRUCT(resources[RPMH_ALC_RESOURCE], QcomSm8250RpmhState, 1,
+                       vmstate_rpmh_resource, QcomRpmhResource),
         VMSTATE_END_OF_LIST()
     },
 };
@@ -1169,6 +1331,89 @@ static const VMStateDescription vmstate_rpmh_wait_reserved = {
     },
 };
 
+static bool rpmh_gpu_needed(void *opaque)
+{
+    QcomSm8250RpmhState *s = opaque;
+    QcomRpmhDrv *drv = &s->drv[RPMH_GPU_DRV];
+
+    if (drv->irq_enable || drv->irq_status) {
+        return true;
+    }
+    for (unsigned t = 0; t < RPMH_TCS_PER_DRV; t++) {
+        if (!rpmh_tcs_is_reset(&drv->tcs[t])) {
+            return true;
+        }
+    }
+    for (unsigned i = 0; i < RPMH_RESOURCES; i++) {
+        const QcomRpmhResource *r = &s->resources[i];
+        if (r->staged[RPMH_GPU_DRV] || r->dirty[RPMH_GPU_DRV]) {
+            return true;
+        }
+        for (unsigned f = 0; f < 4; f++) {
+            if (r->votes[RPMH_GPU_DRV][f]) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static const VMStateDescription vmstate_rpmh_gpu_drv = {
+    .name = TYPE_QCOM_SM8250_RPMH "/gpu-drv",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(irq_enable, QcomRpmhDrv),
+        VMSTATE_UINT32(irq_status, QcomRpmhDrv),
+        VMSTATE_UINT32(wake_hi, QcomRpmhDrv),
+        VMSTATE_UINT32(wake_lo, QcomRpmhDrv),
+        VMSTATE_BOOL(sleeping, QcomRpmhDrv),
+        VMSTATE_STRUCT_ARRAY(tcs, QcomRpmhDrv, RPMH_GPU_TCS_PER_DRV, 1,
+                             vmstate_rpmh_tcs, QcomRpmhTcs),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static const VMStateDescription vmstate_rpmh_gpu_resource = {
+    .name = TYPE_QCOM_SM8250_RPMH "/gpu-resource",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_ARRAY(votes[RPMH_GPU_DRV], QcomRpmhResource, 4),
+        VMSTATE_UINT32(staged[RPMH_GPU_DRV], QcomRpmhResource),
+        VMSTATE_BOOL(dirty[RPMH_GPU_DRV], QcomRpmhResource),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static int rpmh_gpu_pre_load(void *opaque)
+{
+    QcomSm8250RpmhState *s = opaque;
+
+    if (s->gpu_incoming_seen) {
+        error_report(TYPE_QCOM_SM8250_RPMH
+                     ": duplicate GPU voter migration subsection");
+        return -EINVAL;
+    }
+    s->gpu_incoming_seen = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_rpmh_gpu = {
+    .name = TYPE_QCOM_SM8250_RPMH "/gpu-voter",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = rpmh_gpu_needed,
+    .pre_load = rpmh_gpu_pre_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_STRUCT(drv[RPMH_GPU_DRV], QcomSm8250RpmhState, 1,
+                       vmstate_rpmh_gpu_drv, QcomRpmhDrv),
+        VMSTATE_STRUCT_ARRAY(resources, QcomSm8250RpmhState, RPMH_RESOURCES, 1,
+                             vmstate_rpmh_gpu_resource, QcomRpmhResource),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_rpmh = {
     .name = TYPE_QCOM_SM8250_RPMH,
     .version_id = 3,
@@ -1178,17 +1423,21 @@ static const VMStateDescription vmstate_rpmh = {
     .fields = (const VMStateField[]) {
         VMSTATE_BUFFER(digest, QcomSm8250RpmhState),
         VMSTATE_UINT64_EQUAL(command_latency_ns, QcomSm8250RpmhState),
-        VMSTATE_STRUCT_ARRAY(drv, QcomSm8250RpmhState, RPMH_VOTERS, 1,
-                             vmstate_rpmh_drv, QcomRpmhDrv),
-        VMSTATE_STRUCT_ARRAY(resources, QcomSm8250RpmhState, RPMH_RESOURCES, 1,
-                             vmstate_rpmh_resource, QcomRpmhResource),
+        VMSTATE_STRUCT_SUB_ARRAY(drv, QcomSm8250RpmhState, 0,
+                                 RPMH_LEGACY_VOTERS, 1,
+                                 vmstate_rpmh_drv, QcomRpmhDrv),
+        VMSTATE_STRUCT_SUB_ARRAY(resources, QcomSm8250RpmhState, 0,
+                                 RPMH_LEGACY_RESOURCES, 1,
+                                 vmstate_rpmh_resource, QcomRpmhResource),
         VMSTATE_CLOCK(xo_board, QcomSm8250RpmhState),
-        VMSTATE_BOOL_ARRAY_V(sleep_request, QcomSm8250RpmhState,
-                             RPMH_VOTERS, 3),
+        VMSTATE_SUB_ARRAY(sleep_request, QcomSm8250RpmhState, 0,
+                          RPMH_LEGACY_VOTERS, 3, vmstate_info_bool, bool),
         VMSTATE_END_OF_LIST()
     },
     .subsections = (const VMStateDescription * const []) {
         &vmstate_rpmh_wait_reserved,
+        &vmstate_rpmh_bcm_alc,
+        &vmstate_rpmh_gpu,
         NULL
     },
 };
@@ -1364,7 +1613,7 @@ static void rpmh_init(Object *obj)
     };
     unsigned i, f;
 
-    QEMU_BUILD_BUG_ON(ARRAY_SIZE(rpmh_resources) != RPMH_RESOURCES);
+    QEMU_BUILD_BUG_ON(ARRAY_SIZE(rpmh_resources) != RPMH_LEGACY_RESOURCES);
     /* Preserve existing MMIO0..2 and command-db MMIO3 indices. */
     for (i = 0; i < RPMH_DRVS; i++) {
         rpmh_init_drv(s, i);
@@ -1374,12 +1623,13 @@ static void rpmh_init(Object *obj)
                           RPMH_CMD_DB_SIZE);
     sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->command_db_region);
     rpmh_init_drv(s, RPMH_DISPLAY_DRV);
+    rpmh_init_drv(s, RPMH_GPU_DRV);
     qdev_init_gpio_out_named(dev, s->power, "power", RPMH_RESOURCES);
-    qdev_init_gpio_in_named(dev, rpmh_sleep, "sleep", RPMH_VOTERS);
+    qdev_init_gpio_in_named(dev, rpmh_sleep, "sleep", RPMH_LEGACY_VOTERS);
     s->xo_board = qdev_init_clock_in(dev, "xo-board", rpmh_clock_changed,
                                      s, ClockUpdate);
     for (i = 0; i < RPMH_RESOURCES; i++) {
-        const RpmhResourceDesc *desc = &rpmh_resources[i];
+        const RpmhResourceDesc *desc = rpmh_desc(i);
         if (desc->clock[0]) {
             s->clocks[i] = qdev_init_clock_out(dev, desc->clock);
         }
