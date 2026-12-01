@@ -1,0 +1,1132 @@
+{
+  "schema": "tb371fc-full14-qsee-userspace-review-v1",
+  "kind": "read-only source and captured-input review; no new guest, model, or qualification run",
+  "observation": {
+    "native_run": "native-full024",
+    "qemu_sha256": "7a7311db6c666941ecd572c8cc964b1b4e4b0017acd9e26aace82046130951c4",
+    "source_tree_sha1": "03604f3062930c69c0e88846459bfc0c8c543716",
+    "started_utc": "2026-11-29T04:50:40.142191+00:00",
+    "finished_utc": "2026-11-29T04:53:44.187304+00:00",
+    "observation_seconds": 120.601,
+    "stop_reason": "time-bound",
+    "first_kernel_failure": null,
+    "qemu_returncode": 0,
+    "qmp_shutdown_normal": true,
+    "core_input_sha256": {
+      "kernel": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+      "initrd": "563f4b334f8470155c6a451395342f7044b70e79b480a886c7641960f534f596",
+      "dtb": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+      "bootargs": "63c5738bb0c67419dd7efa0c585156499d163479d01b421203c0b51756fc6732"
+    },
+    "android_userspace_observed": true,
+    "android_boot_completed_observed": false,
+    "factory_provenance_verified": false,
+    "snapshot_consistent": false
+  },
+  "observation_pins": {
+    "receipt_sha256": "5e4552797d19d50af05282df3b3e3807b78b1b8c6843b1021dfe0b0c63c915f0",
+    "kernel_log_sha256": "2985a84230d89fa90045033e7ec902901eec1b32e8ef20219d13a2c371167145",
+    "selected_log": [
+      {
+        "line": 707,
+        "text": "[    4.971206] scm_call failed: func id 0x42000603, ret: -1, syscall returns: 0x1, 0xa, 0x0"
+      },
+      {
+        "line": 708,
+        "text": "[    4.971329] QSEECOM: qseecom_init_control: qseecom.qsee_version = 0x1"
+      },
+      {
+        "line": 709,
+        "text": "[    4.971352] QSEECOM: qseecom_init_control: Failed to get QSEE version info -95"
+      },
+      {
+        "line": 710,
+        "text": "[    4.971910] qseecom: probe of 82400000.qseecom failed with error -95"
+      },
+      {
+        "line": 2785,
+        "text": "[    8.422424] Run /init as init process"
+      },
+      {
+        "line": 2788,
+        "text": "[    9.075830] init: init first stage started!"
+      },
+      {
+        "line": 2968,
+        "text": "[   56.051054] init: init second stage started!"
+      },
+      {
+        "line": 4197,
+        "text": "[   87.338262] init: starting service 'vendor.keymaster-4-1'..."
+      },
+      {
+        "line": 4200,
+        "text": "[   87.429134] init: processing action (init) from (/vendor/etc/init/qseecomd.rc:5)"
+      }
+    ]
+  },
+  "qsee_failure": {
+    "smc64": "0x42000603",
+    "argument_info": 1,
+    "feature_id": 10,
+    "transport_return": -1,
+    "raw_output_x1_x2_x3": [
+      1,
+      10,
+      0
+    ],
+    "linux_error": -95,
+    "version_one_is_valid": false,
+    "interpretation": "Full14 board EUD/UFS providers decline GET_FEATURE_VERSION. PSCI fallback writes only x0=-1. x1=arginfo=1 and x2=feature=10 remain. The driver logs desc.ret[0] before checking its remapped -EOPNOTSUPP result.",
+    "device_cleanup": "qseecom_probe exits through qseecom_deinit_dev, deleting the cdev/device/class."
+  },
+  "init_rc": {
+    "guest_path": "/vendor/etc/init/qseecomd.rc",
+    "inode": 665,
+    "size": 280,
+    "sha256": "baae5cd3a786819cc931058a92d9fa72fb3728a0989defd1c7eea5612904769f",
+    "operative_lines": [
+      {
+        "line": 5,
+        "text": "on init"
+      },
+      {
+        "line": 6,
+        "text": "    wait /dev/qseecom"
+      },
+      {
+        "line": 7,
+        "text": "    start vendor.qseecomd"
+      }
+    ]
+  },
+  "snapshot_limits": {
+    "identical_last_logs": [
+      "printk-0088",
+      "printk-0089"
+    ],
+    "final_cpu_summary": "snapshot0088: all8 cpu_do_idle. snapshot0089: CPU0 memcpy under timekeeping_update, CPU1-7 idle.",
+    "last_pid1_stack_sample": "printk-0072: schedule_hrtimeout_range_clock under epoll_pwait; earlier than the qseecomd init action.",
+    "pid1_stack_sha256": "63e81822e3de2dd0e41e274cbc7e20a705a2cd5595c3302d37eada314c1fe3c3",
+    "conclusion": "No final PID1 wait stack and no timeout observation; the time-bound stop is not evidence of a permanent hang."
+  },
+  "original_dt": {
+    "dt_sha256": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+    "nodes": {
+      "/soc/qseecom@82400000": {
+        "compatible": {
+          "hex": "71636f6d2c71736565636f6d00",
+          "string": "qcom,qseecom"
+        },
+        "reg": {
+          "hex": "8240000003a00000",
+          "string": null
+        },
+        "reg-names": {
+          "hex": "7365636170702d726567696f6e00",
+          "string": "secapp-region"
+        },
+        "memory-region": {
+          "hex": "0000005f",
+          "string": "\u0000\u0000\u0000_"
+        },
+        "qcom,hlos-num-ce-hw-instances": {
+          "hex": "00000001",
+          "string": null
+        },
+        "qcom,hlos-ce-hw-instance": {
+          "hex": "00000000",
+          "string": ""
+        },
+        "qcom,qsee-ce-hw-instance": {
+          "hex": "00000000",
+          "string": ""
+        },
+        "qcom,disk-encrypt-pipe-pair": {
+          "hex": "00000002",
+          "string": null
+        },
+        "qcom,support-fde": {
+          "hex": "",
+          "string": null
+        },
+        "qcom,no-clock-support": {
+          "hex": "",
+          "string": null
+        },
+        "qcom,fde-key-size": {
+          "hex": "",
+          "string": null
+        },
+        "qcom,appsbl-qseecom-support": {
+          "hex": "",
+          "string": null
+        },
+        "qcom,commonlib64-loaded-by-uefi": {
+          "hex": "",
+          "string": null
+        },
+        "qcom,qsee-reentrancy-support": {
+          "hex": "00000002",
+          "string": null
+        },
+        "phandle": {
+          "hex": "0000036f",
+          "string": null
+        }
+      },
+      "/soc/qcom,ion/qcom,ion-heap@27": {
+        "reg": {
+          "hex": "0000001b",
+          "string": null
+        },
+        "memory-region": {
+          "hex": "0000005f",
+          "string": "\u0000\u0000\u0000_"
+        },
+        "qcom,ion-heap-type": {
+          "hex": "444d4100",
+          "string": "DMA"
+        }
+      },
+      "/soc/qcom,ion/qcom,ion-heap@19": {
+        "reg": {
+          "hex": "00000013",
+          "string": null
+        },
+        "memory-region": {
+          "hex": "00000160",
+          "string": null
+        },
+        "qcom,ion-heap-type": {
+          "hex": "444d4100",
+          "string": "DMA"
+        }
+      },
+      "/reserved-memory/qseecom_region": {
+        "compatible": {
+          "hex": "7368617265642d646d612d706f6f6c00",
+          "string": "shared-dma-pool"
+        },
+        "alloc-ranges": {
+          "hex": "000000000000000000000000ffffffff",
+          "string": null
+        },
+        "reusable": {
+          "hex": "",
+          "string": null
+        },
+        "alignment": {
+          "hex": "0000000000400000",
+          "string": "\u0000\u0000\u0000\u0000\u0000@"
+        },
+        "size": {
+          "hex": "0000000001400000",
+          "string": null
+        },
+        "phandle": {
+          "hex": "0000005f",
+          "string": "\u0000\u0000\u0000_"
+        }
+      },
+      "/reserved-memory/qseecom_ta_region": {
+        "compatible": {
+          "hex": "7368617265642d646d612d706f6f6c00",
+          "string": "shared-dma-pool"
+        },
+        "alloc-ranges": {
+          "hex": "000000000000000000000000ffffffff",
+          "string": null
+        },
+        "reusable": {
+          "hex": "",
+          "string": null
+        },
+        "alignment": {
+          "hex": "0000000000400000",
+          "string": "\u0000\u0000\u0000\u0000\u0000@"
+        },
+        "size": {
+          "hex": "0000000001000000",
+          "string": null
+        },
+        "phandle": {
+          "hex": "00000160",
+          "string": null
+        }
+      }
+    }
+  },
+  "mandatory_probe_contract": {
+    "required_smc": [
+      {
+        "call": "0x42000603",
+        "feature": 10,
+        "semantic": "implemented QSEE protocol feature/version query"
+      }
+    ],
+    "optional_smc": [
+      {
+        "call": "0x42000603",
+        "feature": 15,
+        "semantic": "whitelist capability; unsupported keeps whitelist_support false"
+      }
+    ],
+    "actual_dt_skips": [
+      "qcom,no-clock-support skips QSEE CE clocks",
+      "no qcom,support-bus-scaling skips bus setup",
+      "qcom,appsbl-qseecom-support skips app-region notification"
+    ],
+    "remaining_kernel_prerequisites": [
+      "normal cdev/DMA/CMA setup",
+      "CE metadata allocation",
+      "two worker kthreads",
+      "ION heap discovery; qtee_shmbridge registration is a no-op when its earlier enable is unsupported"
+    ],
+    "bootloader_assumptions": [
+      "appsbl marks cmnlib loaded",
+      "qcom,commonlib64-loaded-by-uefi marks cmnlib64 loaded"
+    ],
+    "bootloader_assumptions_satisfied_by_direct_kernel_boot": false
+  },
+  "smc_macro_derivation": {
+    "source_sha256": "14c85750d716a2f7ac3d8c43f12a73a654bffac7a5ea27e5de0405dd886b17c1",
+    "formula": "((owner & 0x3f) << 24) | ((service & 0xff) << 8) | (command & 0xff); add bit30 for SMC64",
+    "calls": [
+      {
+        "macro": "TZ_INFO_IS_SVC_AVAILABLE_ID",
+        "owner": 2,
+        "service": 6,
+        "command": 1,
+        "smc32_yielding": "0x2000601",
+        "smc64_yielding": "0x42000601",
+        "parameter_id": "0x1",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_INFO_IS_SVC_AVAILABLE_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_INFO_GET_FEATURE_VERSION_ID",
+        "owner": 2,
+        "service": 6,
+        "command": 3,
+        "smc32_yielding": "0x2000603",
+        "smc64_yielding": "0x42000603",
+        "parameter_id": "0x1",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_INFO_GET_FEATURE_VERSION_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_OS_APP_START_ID",
+        "owner": 50,
+        "service": 1,
+        "command": 1,
+        "smc32_yielding": "0x32000101",
+        "smc64_yielding": "0x72000101",
+        "parameter_id": "0x3",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_VAL",
+          "TZ_SYSCALL_PARAM_TYPE_VAL",
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_OS_APP_START_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_OS_APP_SHUTDOWN_ID",
+        "owner": 50,
+        "service": 1,
+        "command": 2,
+        "smc32_yielding": "0x32000102",
+        "smc64_yielding": "0x72000102",
+        "parameter_id": "0x1",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_OS_APP_SHUTDOWN_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_OS_APP_LOOKUP_ID",
+        "owner": 50,
+        "service": 1,
+        "command": 3,
+        "smc32_yielding": "0x32000103",
+        "smc64_yielding": "0x72000103",
+        "parameter_id": "0x22",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_BUF_RW",
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_OS_APP_LOOKUP_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_OS_APP_GET_STATE_ID",
+        "owner": 50,
+        "service": 1,
+        "command": 4,
+        "smc32_yielding": "0x32000104",
+        "smc64_yielding": "0x72000104",
+        "parameter_id": "0x1",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_OS_APP_GET_STATE_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_OS_APP_REGION_NOTIFICATION_ID",
+        "owner": 50,
+        "service": 1,
+        "command": 5,
+        "smc32_yielding": "0x32000105",
+        "smc64_yielding": "0x72000105",
+        "parameter_id": "0x22",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_BUF_RW",
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_OS_APP_REGION_NOTIFICATION_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_OS_LOAD_SERVICES_IMAGE_ID",
+        "owner": 50,
+        "service": 1,
+        "command": 7,
+        "smc32_yielding": "0x32000107",
+        "smc64_yielding": "0x72000107",
+        "parameter_id": "0x3",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_VAL",
+          "TZ_SYSCALL_PARAM_TYPE_VAL",
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_OS_LOAD_SERVICES_IMAGE_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_OS_REGISTER_LISTENER_ID",
+        "owner": 50,
+        "service": 2,
+        "command": 1,
+        "smc32_yielding": "0x32000201",
+        "smc64_yielding": "0x72000201",
+        "parameter_id": "0x83",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_VAL",
+          "TZ_SYSCALL_PARAM_TYPE_BUF_RW",
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_OS_REGISTER_LISTENER_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_OS_REGISTER_LISTENER_SMCINVOKE_ID",
+        "owner": 50,
+        "service": 2,
+        "command": 6,
+        "smc32_yielding": "0x32000206",
+        "smc64_yielding": "0x72000206",
+        "parameter_id": "0x83",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_VAL",
+          "TZ_SYSCALL_PARAM_TYPE_BUF_RW",
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_OS_REGISTER_LISTENER_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_OS_DEREGISTER_LISTENER_ID",
+        "owner": 50,
+        "service": 2,
+        "command": 2,
+        "smc32_yielding": "0x32000202",
+        "smc64_yielding": "0x72000202",
+        "parameter_id": "0x1",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_OS_DEREGISTER_LISTENER_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_OS_LISTENER_RESPONSE_HANDLER_ID",
+        "owner": 50,
+        "service": 2,
+        "command": 3,
+        "smc32_yielding": "0x32000203",
+        "smc64_yielding": "0x72000203",
+        "parameter_id": "0x2",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_VAL",
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_OS_LISTENER_RESPONSE_HANDLER_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_APP_QSAPP_SEND_DATA_ID",
+        "owner": 48,
+        "service": 0,
+        "command": 1,
+        "smc32_yielding": "0x30000001",
+        "smc64_yielding": "0x70000001",
+        "parameter_id": "0x885",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_VAL",
+          "TZ_SYSCALL_PARAM_TYPE_BUF_RW",
+          "TZ_SYSCALL_PARAM_TYPE_VAL",
+          "TZ_SYSCALL_PARAM_TYPE_BUF_RW",
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_APP_QSAPP_SEND_DATA_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_OS_CONTINUE_BLOCKED_REQUEST_ID",
+        "owner": 50,
+        "service": 2,
+        "command": 4,
+        "smc32_yielding": "0x32000204",
+        "smc64_yielding": "0x72000204",
+        "parameter_id": "0x1",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_OS_CONTINUE_BLOCKED_REQUEST_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_OS_RPMB_PROVISION_KEY_ID",
+        "owner": 50,
+        "service": 4,
+        "command": 1,
+        "smc32_yielding": "0x32000401",
+        "smc64_yielding": "0x72000401",
+        "parameter_id": "0x1",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_OS_RPMB_PROVISION_KEY_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_OS_RPMB_ERASE_ID",
+        "owner": 50,
+        "service": 4,
+        "command": 2,
+        "smc32_yielding": "0x32000402",
+        "smc64_yielding": "0x72000402",
+        "parameter_id": "0x0",
+        "parameter_kinds": [],
+        "parameter_macro": "TZ_OS_RPMB_ERASE_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_OS_RPMB_CHECK_PROV_STATUS_ID",
+        "owner": 50,
+        "service": 4,
+        "command": 3,
+        "smc32_yielding": "0x32000403",
+        "smc64_yielding": "0x72000403",
+        "parameter_id": "0x0",
+        "parameter_kinds": [],
+        "parameter_macro": "TZ_OS_RPMB_CHECK_PROV_STATUS_ID_PARAM_ID"
+      },
+      {
+        "macro": "TZ_OS_KS_GEN_KEY_ID",
+        "owner": 50,
+        "service": 5,
+        "command": 1,
+        "smc32_yielding": "0x32000501",
+        "smc64_yielding": "0x72000501",
+        "parameter_id": "0x22",
+        "parameter_kinds": [
+          "TZ_SYSCALL_PARAM_TYPE_BUF_RW",
+          "TZ_SYSCALL_PARAM_TYPE_VAL"
+        ],
+        "parameter_macro": "TZ_OS_KS_GEN_KEY_ID_PARAM_ID"
+      }
+    ]
+  },
+  "daemon_contract": {
+    "qseecomd_sha256": "4d00ea20d90e5d499b2eb0508a99ac8287e0baeb981bdc668cbb003655e195c1",
+    "qseecomd_table_virtual": "0x5308",
+    "qseecomd_table_stride": 56,
+    "listener_table": [
+      {
+        "index": 0,
+        "name": "RPMB system services",
+        "listener_id": "0x2000",
+        "library": "librpmb.so",
+        "start": "rpmb_start",
+        "close": "rpmb_close",
+        "init": "rpmb_init_service"
+      },
+      {
+        "index": 1,
+        "name": "SSD system services",
+        "listener_id": "0x3000",
+        "library": "libssd.so",
+        "start": "ssd_start",
+        "close": "ssd_close",
+        "init": "ssd_init_service"
+      },
+      {
+        "index": 2,
+        "name": "secure UI services",
+        "listener_id": "0x4000",
+        "library": "libsecureui.so",
+        "start": "secure_ui_start",
+        "close": "secure_ui_close",
+        "init": ""
+      },
+      {
+        "index": 3,
+        "name": "time services",
+        "listener_id": "0xb",
+        "library": "libdrmtime.so",
+        "start": "atime_start",
+        "close": "atime_close",
+        "init": ""
+      },
+      {
+        "index": 4,
+        "name": "file system services",
+        "listener_id": "0xa",
+        "library": "libdrmfs.so",
+        "start": "fs_start",
+        "close": "fs_close",
+        "init": ""
+      },
+      {
+        "index": 5,
+        "name": "gpfile system services",
+        "listener_id": "0x7000",
+        "library": "libdrmfs.so",
+        "start": "gpfs_start",
+        "close": "gpfs_close",
+        "init": ""
+      },
+      {
+        "index": 6,
+        "name": "interrupt services",
+        "listener_id": "0x9000",
+        "library": "libqisl.so",
+        "start": "qisl_start",
+        "close": "",
+        "init": ""
+      },
+      {
+        "index": 7,
+        "name": "secure processor services",
+        "listener_id": "0xb000",
+        "library": "libspl.so",
+        "start": "spl_start",
+        "close": "spl_stop",
+        "init": ""
+      },
+      {
+        "index": 8,
+        "name": "gp request cancellation services",
+        "listener_id": "0x1100",
+        "library": "libGPreqcancel.so",
+        "start": "gp_reqcancel_start",
+        "close": "gp_reqcancel_close",
+        "init": ""
+      },
+      {
+        "index": 9,
+        "name": "output protection service listener",
+        "listener_id": "0xc000",
+        "library": "libops.so",
+        "start": "ops_start",
+        "close": "ops_close",
+        "init": ""
+      }
+    ],
+    "keymaster_library_sha256": "b680f108dd88fe36f8e3dbee0c322dcef22716ade4a646dc5eaf519b0d6e49f0",
+    "keymaster_constructor_sha256": "d4f3f90da7b56440f7b30b7edf57de870d6842af6ff893b55037be8636104ff6",
+    "keymaster_constants": {
+      "0x187b": "/vendor/firmware_mnt/image",
+      "0x18ad": "vendor.sys.listeners.registered",
+      "0x19b2": "keymaster64",
+      "0x1a21": "keymaster"
+    },
+    "qualification": "ELF RELATIVE relocations and fixed callsite constants; static only, no daemon execution."
+  },
+  "selected_elf": {
+    "/bin/qseecomd": {
+      "size": 20680,
+      "sha256": "4d00ea20d90e5d499b2eb0508a99ac8287e0baeb981bdc668cbb003655e195c1",
+      "class": 64,
+      "needed": [
+        "libcutils.so",
+        "libutils.so",
+        "liblog.so",
+        "libQSEEComAPI.so",
+        "libdrmfs.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    "/lib64/libQSEEComAPI.so": {
+      "size": 40824,
+      "sha256": "9eb8f64786212d93fb213732f5309e7190605e4858b357270a1c06aa3a7b0a6f",
+      "class": 64,
+      "needed": [
+        "libion.so",
+        "libcutils.so",
+        "libutils.so",
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    "/lib64/librpmb.so": {
+      "size": 42336,
+      "sha256": "55067bc7775b61d2b7a36e7149d19563b0904e51b867933bc78f42daf87ea5ea",
+      "class": 64,
+      "needed": [
+        "libutils.so",
+        "libQSEEComAPI.so",
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    "/lib64/libssd.so": {
+      "size": 11280,
+      "sha256": "c7c96d3031f3f6e359716de52557efd34c361e41b32e5af801eeed45651e92da",
+      "class": 64,
+      "needed": [
+        "libutils.so",
+        "libcutils.so",
+        "libdiag.so",
+        "liblog.so",
+        "libQSEEComAPI.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    "/lib64/libkeymasterdeviceutils.so": {
+      "size": 19840,
+      "sha256": "b680f108dd88fe36f8e3dbee0c322dcef22716ade4a646dc5eaf519b0d6e49f0",
+      "class": 64,
+      "needed": [
+        "libion.so",
+        "libcutils.so",
+        "libQSEEComAPI.so",
+        "liblog.so",
+        "libcrypto.so",
+        "libspcom.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    }
+  },
+  "rpmb_boundary": {
+    "producer_result_sha256": "662aaa7b21a85b5d8ca34c1c9f22c727e40f784a21cad9e6322541ba77aa2055",
+    "producer_scope": "six regular UFS LUNs; excludes well-known LUNs and RPMB",
+    "storage_manifest_sha256": "2e63caa62a65bb3dc1fcb99a3b86100001f8b154731d099e57c6cadf8b1ad9c9",
+    "supplied_luns": [
+      {
+        "descriptor": {
+          "logical_block_count": 30693376,
+          "logical_block_size_exponent": 12
+        },
+        "format": "raw",
+        "logical_block_count": 30693376,
+        "logical_block_size": 4096,
+        "lun": 0,
+        "readonly_original": true,
+        "sha256": "26bd4f9ef2849939ceef061fe6eb932a494816ce3ced53ab50ae866ffac616ed",
+        "size": 125720068096
+      },
+      {
+        "descriptor": {
+          "logical_block_count": 2048,
+          "logical_block_size_exponent": 12
+        },
+        "format": "raw",
+        "logical_block_count": 2048,
+        "logical_block_size": 4096,
+        "lun": 1,
+        "readonly_original": true,
+        "sha256": "a8c8cca1088a61deef8e1c859b60edac7403a72bec70ace756b142233a880c62",
+        "size": 8388608
+      },
+      {
+        "descriptor": {
+          "logical_block_count": 2048,
+          "logical_block_size_exponent": 12
+        },
+        "format": "raw",
+        "logical_block_count": 2048,
+        "logical_block_size": 4096,
+        "lun": 2,
+        "readonly_original": true,
+        "sha256": "1a4e833928802a27025931ea1e42807af30845afe283601be9d789a0b2cc8d6a",
+        "size": 8388608
+      },
+      {
+        "descriptor": {
+          "logical_block_count": 8192,
+          "logical_block_size_exponent": 12
+        },
+        "format": "raw",
+        "logical_block_count": 8192,
+        "logical_block_size": 4096,
+        "lun": 3,
+        "readonly_original": true,
+        "sha256": "8db33409a712ab168affe1c1b45e41ac0d11f3c240491c665797d251bb37cb49",
+        "size": 33554432
+      },
+      {
+        "descriptor": {
+          "logical_block_count": 524288,
+          "logical_block_size_exponent": 12
+        },
+        "format": "raw",
+        "logical_block_count": 524288,
+        "logical_block_size": 4096,
+        "lun": 4,
+        "readonly_original": true,
+        "sha256": "851754fe6beac70fd4c2f8948fab7f412d27f42a319ae77b710169f6ccb64a49",
+        "size": 2147483648
+      },
+      {
+        "descriptor": {
+          "logical_block_count": 8192,
+          "logical_block_size_exponent": 12
+        },
+        "format": "raw",
+        "logical_block_count": 8192,
+        "logical_block_size": 4096,
+        "lun": 5,
+        "readonly_original": true,
+        "sha256": "2971d0d1abc700528d65b817587ea5b8acfca8ae6830068b07078f9cf1c3cdb3",
+        "size": 33554432
+      }
+    ],
+    "pinned_kernel_rpmb_wlun": "0xc4",
+    "rpmb_payload_supplied": false,
+    "qualification": "This is evidence about the supplied capture, not a claim that the physical device lacks RPMB. No authentication key, write counter, or authenticated RPMB frames were obtained."
+  },
+  "available_firmware_assets": {
+    "inventory_sha256": "61b798daab8d109ac5f5cb3b9336b183369745e5f18ce8e18d885ef4dcb84fe3",
+    "raw_open_mode": "O_RDONLY",
+    "raw_identity_unchanged": true,
+    "bytes_read": 200192,
+    "partitions": [
+      {
+        "name": "tz_a",
+        "offset": 548864,
+        "size": 4194304,
+        "first_512_sha256": "b51f88922bb199687df7c623568e9049e9e986b04beaa6af2e728c1f124092c0",
+        "elf_header_present": true
+      },
+      {
+        "name": "modem_a",
+        "offset": 13131776,
+        "size": 414187520,
+        "first_512_sha256": "1511da546a065cbe2cf0234e3930cb0a41c25ed0f2204656a167e32420b72934",
+        "elf_header_present": false
+      },
+      {
+        "name": "keymaster_a",
+        "offset": 534274048,
+        "size": 524288,
+        "first_512_sha256": "64a3681ac005ac23aeb2f1f365bfa5c0ce2863ec990164b76160eb499234685c",
+        "elf_header_present": true
+      },
+      {
+        "name": "cmnlib_a",
+        "offset": 635461632,
+        "size": 524288,
+        "first_512_sha256": "fc23212560efb4d084d566f0df8a1e7361615395b0ba8b93525674602be3d5dd",
+        "elf_header_present": true
+      },
+      {
+        "name": "cmnlib64_a",
+        "offset": 635985920,
+        "size": 524288,
+        "first_512_sha256": "fe8cbd68634f7632bfbeb955febc9086ded57b32f0bfc86ef06ccb9d4406ac68",
+        "elf_header_present": true
+      },
+      {
+        "name": "uefisecapp_a",
+        "offset": 661954560,
+        "size": 2097152,
+        "first_512_sha256": "1f48986e23345c3a2d11cb3b61f0acb9aff116637e34b9994f7579bec613f830",
+        "elf_header_present": true
+      }
+    ],
+    "fat16_image_directory_sha256": "8b3545cd7d80ba1032cbf0f575c4d9e1e1c63c8efc93aea514ca6dfe8437685c",
+    "image_file_count": 303,
+    "selected_files": [
+      {
+        "name": "cmnlib.b00",
+        "directory": false,
+        "cluster": 1504,
+        "size": 244
+      },
+      {
+        "name": "cmnlib.b01",
+        "directory": false,
+        "cluster": 1505,
+        "size": 19984
+      },
+      {
+        "name": "cmnlib.b02",
+        "directory": false,
+        "cluster": 1507,
+        "size": 347220
+      },
+      {
+        "name": "cmnlib.b03",
+        "directory": false,
+        "cluster": 1529,
+        "size": 2968
+      },
+      {
+        "name": "cmnlib.b04",
+        "directory": false,
+        "cluster": 1530,
+        "size": 144
+      },
+      {
+        "name": "cmnlib.b05",
+        "directory": false,
+        "cluster": 1531,
+        "size": 23744
+      },
+      {
+        "name": "cmnlib.mdt",
+        "directory": false,
+        "cluster": 1533,
+        "size": 20228
+      },
+      {
+        "name": "cmnlib64.b00",
+        "directory": false,
+        "cluster": 1535,
+        "size": 400
+      },
+      {
+        "name": "cmnlib64.b01",
+        "directory": false,
+        "cluster": 1536,
+        "size": 19984
+      },
+      {
+        "name": "cmnlib64.b02",
+        "directory": false,
+        "cluster": 1538,
+        "size": 447488
+      },
+      {
+        "name": "cmnlib64.b03",
+        "directory": false,
+        "cluster": 1566,
+        "size": 5136
+      },
+      {
+        "name": "cmnlib64.b04",
+        "directory": false,
+        "cluster": 1567,
+        "size": 288
+      },
+      {
+        "name": "cmnlib64.b05",
+        "directory": false,
+        "cluster": 1568,
+        "size": 32832
+      },
+      {
+        "name": "cmnlib64.mdt",
+        "directory": false,
+        "cluster": 1571,
+        "size": 20384
+      },
+      {
+        "name": "securemm.b00",
+        "directory": false,
+        "cluster": 3241,
+        "size": 512
+      },
+      {
+        "name": "securemm.b01",
+        "directory": false,
+        "cluster": 3242,
+        "size": 6952
+      },
+      {
+        "name": "securemm.b02",
+        "directory": false,
+        "cluster": 3243,
+        "size": 72812
+      },
+      {
+        "name": "securemm.b03",
+        "directory": false,
+        "cluster": 3248,
+        "size": 179
+      },
+      {
+        "name": "securemm.b04",
+        "directory": false,
+        "cluster": 3249,
+        "size": 9696
+      },
+      {
+        "name": "securemm.b05",
+        "directory": false,
+        "cluster": 3250,
+        "size": 528
+      },
+      {
+        "name": "securemm.b06",
+        "directory": false,
+        "cluster": 3251,
+        "size": 304
+      },
+      {
+        "name": "securemm.b07",
+        "directory": false,
+        "cluster": 3252,
+        "size": 10065
+      },
+      {
+        "name": "securemm.mdt",
+        "directory": false,
+        "cluster": 3253,
+        "size": 7464
+      },
+      {
+        "name": "widevine.mbn",
+        "directory": false,
+        "cluster": 4315,
+        "size": 176805
+      }
+    ],
+    "mdt_headers": [
+      {
+        "name": "cmnlib.mdt",
+        "size": 20228,
+        "sha256": "78bc677bda57995fd3f8f45701a0c3f5514f0258b804b7a6335ebd67a5bf5c6b",
+        "elf_header_present": true
+      },
+      {
+        "name": "cmnlib64.mdt",
+        "size": 20384,
+        "sha256": "a732f290adf369bd2714cadef64396a28738e3581e3a20c1c85543b7ec8d1d6b",
+        "elf_header_present": true
+      },
+      {
+        "name": "securemm.mdt",
+        "size": 7464,
+        "sha256": "599196a1e1798b65645f6d34860745cb351e0e9a34c8f5a8a8b49672f2cddfeb",
+        "elf_header_present": true
+      }
+    ],
+    "keymaster_named_file_in_observed_modem_image_directory": false,
+    "qualification": "Directory and selected MDT bytes only. No .bXX payload verification, signature authentication, TA loading, EL3/secure-EL1 execution, RPMB/key extraction, journal replay, or raw write."
+  },
+  "capture_receipts": {
+    "vendor_rc_exact_remote_bytes_sha256": "6557a845ee337d286a2057dc5fb6fb960aa5727f9488d5f4a46a5db1e2226d73",
+    "vendor_elf01_sha256": "1b55ec145d0d0410c76bad7819c5394187560f1a37ac13f90f0f4b9a032500ab",
+    "vendor_elf02_sha256": "e0fdb4e6125a8b91e1b6e9f4ce2227d9b9a305e574fe45ecebe586ffbb9ac296",
+    "lun_seal_sha256": "66cc09f062735e9919b235c992d071adae68daa4d2425e7a6a080402661aa1ff",
+    "raw_read_bytes_rc_elf01_elf02_fat": [
+      166593,
+      937232,
+      1626408,
+      200192
+    ],
+    "raw_full_hash_repeated": false,
+    "representation_note": "An earlier local JSON parse rounded nanosecond identity integers. The original remote receipts were not changed; exact bytes were reacquired. This published record omits host identities/paths."
+  },
+  "source_pins": [
+    {
+      "repository": "tem423/android_kernel_lenovo_tb371fc",
+      "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+      "path": "drivers/misc/qseecom.c",
+      "sha256": "8d633de8d3b1a2f18c5b42fae3e7ecb9c76fe0f6913267eabf99310ccdc13555",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/misc/qseecom.c"
+    },
+    {
+      "repository": "tem423/android_kernel_lenovo_tb371fc",
+      "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+      "path": "drivers/soc/qcom/scm.c",
+      "sha256": "329771672cfb21c6987ca71b72a58e62659139a921d8fa2e5b91b4bec159eb77",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/soc/qcom/scm.c"
+    },
+    {
+      "repository": "tem423/android_kernel_lenovo_tb371fc",
+      "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+      "path": "drivers/soc/qcom/qtee_shmbridge.c",
+      "sha256": "6c44e3b52c8c9379d9ef01b3dc602135fab9e2ddfcff7cb8c1404f8d4cd59fa4",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/soc/qcom/qtee_shmbridge.c"
+    },
+    {
+      "repository": "tem423/android_kernel_lenovo_tb371fc",
+      "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+      "path": "include/soc/qcom/qseecomi.h",
+      "sha256": "14c85750d716a2f7ac3d8c43f12a73a654bffac7a5ea27e5de0405dd886b17c1",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/include/soc/qcom/qseecomi.h"
+    },
+    {
+      "repository": "tem423/android_kernel_lenovo_tb371fc",
+      "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+      "path": "include/uapi/linux/qseecom.h",
+      "sha256": "203c76d43129154049e207bd5a81d0871460a7b67ec1e64a3b31fc44ffc27f91",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/include/uapi/linux/qseecom.h"
+    },
+    {
+      "repository": "tem423/android_kernel_lenovo_tb371fc",
+      "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+      "path": "drivers/scsi/ufs/ufs.h",
+      "sha256": "aed304386da13da56f3b70f78fa006895ce6bd498cb9fd517371caaa31a2ce16",
+      "url": "https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/scsi/ufs/ufs.h"
+    },
+    {
+      "repository": "aosp-mirror/platform_system_core",
+      "ref": "android-14.0.0_r1",
+      "path": "init/builtins.cpp",
+      "sha256": "427b1404daed750b3f725a5db37713f33a56a5bcff72491cb64d691452a23c32",
+      "url": "https://github.com/aosp-mirror/platform_system_core/blob/android-14.0.0_r1/init/builtins.cpp",
+      "qualification": "Reference wait implementation; not an exact source/binary identity assertion for the captured init."
+    }
+  ],
+  "frozen_model_source_pins": [
+    {
+      "source_tree_sha1": "03604f3062930c69c0e88846459bfc0c8c543716",
+      "path": "target/arm/tcg/psci.c",
+      "sha256": "6dca33718bec0c81f70e9113998441574073e895df2df8ca87c59c8b32859f9f"
+    },
+    {
+      "source_tree_sha1": "03604f3062930c69c0e88846459bfc0c8c543716",
+      "path": "hw/misc/qcom-eud.c",
+      "sha256": "c97a2d7d3229a76f32f7018e88684472068508bac3a9f52ae7d35af136244b2f"
+    },
+    {
+      "source_tree_sha1": "03604f3062930c69c0e88846459bfc0c8c543716",
+      "path": "include/hw/core/smccc-provider.h",
+      "sha256": "b689398d2a43e547b947efca722a73a63349a34eb69f60c5465179bf9bac0f29"
+    },
+    {
+      "source_tree_sha1": "03604f3062930c69c0e88846459bfc0c8c543716",
+      "path": "hw/arm/lenovo-tb371fc.c",
+      "sha256": "aca099bef6a8c436bb6320ab04761f1957e6d34bcc734ee8529c531ce5e1ac8a"
+    },
+    {
+      "source_tree_sha1": "03604f3062930c69c0e88846459bfc0c8c543716",
+      "path": "hw/ufs/qcom-sm8250-ufs-ice.inc",
+      "sha256": "8cdd04803c4ed7d434324ed2f9e3499f64f61dc6fa75581dbc4177fe599ec6b1"
+    }
+  ],
+  "implementation_status": "No QSEE code or new native run. A future opt-in transport reference may implement bounded capabilities and listener memory lifetimes while honestly rejecting absent TAs and keys. It cannot certify the original daemon, RPMB, Keymaster, or encrypted userdata."
+}

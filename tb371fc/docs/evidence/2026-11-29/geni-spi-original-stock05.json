@@ -1,0 +1,39 @@
+{
+  "scope": "Original six-LUN followup05 with first qualified SPI controller",
+  "binary_sha256": "e175aad227696570327076d81daab6a28bef2e79cda457173781abd08b3c53a3",
+  "kernel_executed": true,
+  "android_userspace_observed": false,
+  "outcome": "kernel-failure",
+  "kernel_panicked": true,
+  "qemu_returncode": 0,
+  "qemu_exit_means_boot_success": false,
+  "runner_returncode": 2,
+  "resource_interrupted": null,
+  "owned_qemu_after": [],
+  "original_inputs_preserved": true,
+  "sealed_file_identities_unchanged": true,
+  "base_files_opened_read_only": true,
+  "selected_printk": [
+    "[    9.000636] [NVT-ts] nvt_ts_probe 2473: mode=0, max_speed_hz=9600000",
+    "[    9.004476] Internal error: synchronous external abort: 96000210 [#1] PREEMPT SMP",
+    "[    9.005149] pc : get_se_proto+0x4/0x10",
+    "[    9.005168] lr : spi_geni_prepare_transfer_hardware+0x1c4/0x608",
+    "[    9.008286] Kernel panic - not syncing: Attempted to kill init! exitcode=0x0000000b"
+  ],
+  "selected_qemu_log": [
+    "qcom-sm8250-geni-spi: rejected read at offset 0x68"
+  ],
+  "next_diagnosis": "The new MMIO device was reached but its clock/reset availability guard rejected the first firmware-revision read. Original vendor clock bindings must be reconciled with board providers; controller qtest success alone did not prove native probe success.",
+  "receipt_sha256": {
+    "prepare.json": "c38857971f79e20ef5a74094d7a72435e03e5f4a18c850cc42c4d27bb50097de",
+    "configuration.json": "d0dc3ab376002c1ebd1c506e47c1bcb8afc0b42013afb469948a6283db9a0ad4",
+    "argv.json": "25cdc7a27aa0786d0df55d504f546bb1c75ca2d1b9d3f61a76a820d8eab16ac6",
+    "runner-result.json": "812a9710c42294abd930975256e422307dcfbf5f5d456c8e981763c9bf69b6c7",
+    "native001/result.json": "a6694bd5132954de2de5e7997994578bc9ed5f2dde54ba66b87d01a2a89def7e",
+    "native001/qemu.log": "a188aface2542d14f90f7c3e522ada5140051ec91ea83dc09e27e47864174b26"
+  },
+  "latest_printk": {
+    "path": "/work/qemu-sdhci-11e00/stock05/native001/printk-0011/kernel-printk.log",
+    "sha256": "60de40e9292b924a59f7b67892569ae7d8742b4f293f040dfe06fdd9da38401c"
+  }
+}

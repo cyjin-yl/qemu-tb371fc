@@ -1,0 +1,64 @@
+{
+  "scope": "Correct native Kona wrapper2 SPI wiring and independent clock-order checks",
+  "public_base": "8ef3f046223e24e901862722a6de6268a603e875",
+  "diagnostic_binary_sha256": "b399159594c988fc75e3292b410690b88d53c95b2955ee2f4bccea86ee92b01c",
+  "diagnostic_base_binary_sha256": "e175aad227696570327076d81daab6a28bef2e79cda457173781abd08b3c53a3",
+  "build_receipt_sha256": "a8d32e5f038e70853e83d11eba8809aad374f21825963b565f64b1a80a6cff7a",
+  "source_ready_sha256": "b156b94e3c864321cccbe00e7725a4ddc7b238aa0fb59743e7c33ec707b451c7",
+  "public_board_before_sha256": "26f66c7f5fbd58a145b8d22ee4458e66e1714876d384e65c28f55962fc8b7ff9",
+  "public_board_after_sha256": "f6202697b065fe9da7de32c7dc943fcbeac89bbb1214522ffeeb07aaecd561d9",
+  "diagnostic_board_sha256": "c1da74052a0249ab9599542a529b30a56966675e5304658090a5b17d0079acf9",
+  "gates": [
+    {
+      "name": "spi",
+      "passed": true,
+      "returncode": 0,
+      "test_sha256": "c419e521fdca0a0b94fa16342cad674376b7b499a6375fb19bbb82d142e0e8e3",
+      "result_path": "/work/qemu-sdhci-11e00/build07/spi/result.json",
+      "result_sha256": "e8ec29ffa8cbcdcdd88f02b63cc3b6a0a7497b19a5ebe16bbb6efdd5a237bf85",
+      "check_count": 13
+    },
+    {
+      "name": "geni-default",
+      "passed": true,
+      "returncode": 0,
+      "test_sha256": "9bc829601c4eb3bb56f1688e4fa38705f47742a33e7d774861f30dc5e0181298",
+      "result_path": "/work/qemu-sdhci-11e00/build07/geni-default/result.json",
+      "result_sha256": "c272d4e726b6b706128033edaa9fa06bdd8e7c6d4b7c5931391e3ba4a13c6fcf",
+      "check_count": 11
+    },
+    {
+      "name": "mm8013",
+      "passed": true,
+      "returncode": 0,
+      "test_sha256": "ab7660deba34aaf7bd2d80ab10f4a57f4f7d69acfa40362c286477e05acd3f68",
+      "result_path": "/work/qemu-sdhci-11e00/build07/mm8013/result.json",
+      "result_sha256": "3fa219fd14c45b706df11f306365e47e4a5e190a91f560fc46cb4c46a0850322",
+      "check_count": 3
+    }
+  ],
+  "all_qualification_and_seal_flags_passed": true,
+  "binding_clock_ids": [
+    120,
+    136,
+    137
+  ],
+  "provider_indices": [
+    119,
+    135,
+    136
+  ],
+  "vote_register": "0x52010",
+  "clock_vote_masks_se_m_s": [
+    "0x10",
+    "0x4",
+    "0x2"
+  ],
+  "reset_index": 26,
+  "reset_register": "0x1e000",
+  "board_topology_profile": 2,
+  "controller_transfer_semantics_changed": false,
+  "strict_mmio_guards_retained": true,
+  "public_adaptation": "Preserves the older public console/reset26 and unconditional wrapper2 parents. Adds only the same strict four-byte version-word contract under the SPI option. Clean public build is a separate workflow gate.",
+  "android_userspace_proven_by_qtest": false
+}

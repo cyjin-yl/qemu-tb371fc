@@ -1,0 +1,602 @@
+{
+  "schema": "ufs-11e.native031-mount-evidence.v1",
+  "scope": "Read-only, sanitized extraction from the completed native-full031 observation. No new guest, target build, CI query, original-media access or hashing, and no owner-input change.",
+  "observation": {
+    "run": "native-full031",
+    "binary_sha256": "a8122d00b3148e967674a816f71ea55faf1c7fd024f3f327f45af35b7b10b3eb",
+    "result_sha256": "20a93414e6f7234773a56dacbc9eb3bff37ecb38c9dee6447aaa9b8486a0d5de",
+    "stop_reason": "log-size-bound",
+    "first_kernel_failure": null,
+    "source": "printk-0129/kernel-printk.log",
+    "source_sha256": "19e4619cc8049c87665cc387109e85760bfb5d37c886391ddc3a5c112d77b8c5",
+    "bytes": 467567,
+    "lines": 6628,
+    "last_guest_time_seconds": 128.713684,
+    "serial_log_bytes": 0,
+    "console_log_exists": false,
+    "caveat": "The observer reached its log-size bound and then shut down QEMU normally. This is neither a kernel-hang verdict nor proof of completed Android boot."
+  },
+  "method": {
+    "all_mount_related_matches_examined": 93,
+    "all_block_matches_examined": 27,
+    "all_metadata_userdata_vold_checkpoint_matches_examined": 59,
+    "success_rule": "Require an explicit __mount(source=...,target=...,type=...)=0: Success for each persistent mount claim. A scheduled mount, support query, unmount, or mount_all --early completion does not prove /data mounted.",
+    "sanitization": "Only selected non-identifying log lines are included. No boot arguments, device identifiers, UUIDs, command-line manifests, or media contents are exported.",
+    "source_limit": "Absence of a success record means unverified within this captured log, not proof that a later mount would fail."
+  },
+  "regular_luns": [
+    {
+      "lun": 0,
+      "device": "sda",
+      "inquiry_line": 923,
+      "device_binding_line": 989,
+      "partition_scan_line": 1495,
+      "observed_partitions": 15
+    },
+    {
+      "lun": 1,
+      "device": "sdb",
+      "inquiry_line": 930,
+      "device_binding_line": 987,
+      "partition_scan_line": 1494,
+      "observed_partitions": 2
+    },
+    {
+      "lun": 2,
+      "device": "sdc",
+      "inquiry_line": 940,
+      "device_binding_line": 997,
+      "partition_scan_line": 1493,
+      "observed_partitions": 2
+    },
+    {
+      "lun": 3,
+      "device": "sdd",
+      "inquiry_line": 946,
+      "device_binding_line": 991,
+      "partition_scan_line": 1496,
+      "observed_partitions": 4
+    },
+    {
+      "lun": 4,
+      "device": "sde",
+      "inquiry_line": 955,
+      "device_binding_line": 993,
+      "partition_scan_line": 1499,
+      "observed_partitions": 59
+    },
+    {
+      "lun": 5,
+      "device": "sdf",
+      "inquiry_line": 962,
+      "device_binding_line": 995,
+      "partition_scan_line": 1497,
+      "observed_partitions": 9
+    }
+  ],
+  "partition_scan_limit": "These lines prove guest partition discovery on all six disks. They do not independently validate GPT CRCs, every partition's contents, or filesystems on every LUN.",
+  "logical_partition_creation": [
+    {
+      "name": "odm_a",
+      "device": "/dev/block/dm-0",
+      "line": 3059
+    },
+    {
+      "name": "product_a",
+      "device": "/dev/block/dm-1",
+      "line": 3060
+    },
+    {
+      "name": "system_a",
+      "device": "/dev/block/dm-2",
+      "line": 3061
+    },
+    {
+      "name": "system_ext_a",
+      "device": "/dev/block/dm-3",
+      "line": 3062
+    },
+    {
+      "name": "vendor_a",
+      "device": "/dev/block/dm-4",
+      "line": 3063
+    }
+  ],
+  "logical_mapping_limit": "The log directly proves creation of the named logical partitions and the target mounts below. It does not expose the complete dm-0..4 to dm-8..12 table chain or super physical extents. Super is a logical-partition container, not a filesystem claimed mounted here.",
+  "metadata_sequence": [
+    {
+      "line": 2952,
+      "guest_time_seconds": 12.819519,
+      "operation": "check_fs mount(/metadata)",
+      "returncode": -1,
+      "error": "No such file or directory"
+    },
+    {
+      "line": 2953,
+      "guest_time_seconds": 12.82348,
+      "operation": "e2fsck launched on /dev/block/sda11"
+    },
+    {
+      "line": 2965,
+      "guest_time_seconds": 13.082067,
+      "operation": "e2fsck journal recovery"
+    },
+    {
+      "line": 3018,
+      "guest_time_seconds": 15.814684,
+      "operation": "e2fsck reports filesystem modified"
+    },
+    {
+      "line": 3028,
+      "guest_time_seconds": 16.139741,
+      "operation": "e2fsck returned status",
+      "raw_status": "0x100"
+    },
+    {
+      "line": 3038,
+      "guest_time_seconds": 16.638573,
+      "operation": "final __mount(/metadata,ext4)",
+      "returncode": 0
+    }
+  ],
+  "successful_persistent_mounts": [
+    {
+      "line": 3038,
+      "guest_time_seconds": 16.638573,
+      "source": "/dev/block/by-name/metadata",
+      "target": "/metadata",
+      "filesystem": "ext4",
+      "returncode": 0
+    },
+    {
+      "line": 3095,
+      "guest_time_seconds": 18.869117,
+      "source": "/dev/block/dm-8",
+      "target": "/system",
+      "filesystem": "ext4",
+      "returncode": 0
+    },
+    {
+      "line": 3128,
+      "guest_time_seconds": 20.89755,
+      "source": "/dev/block/dm-9",
+      "target": "/system_ext",
+      "filesystem": "ext4",
+      "returncode": 0
+    },
+    {
+      "line": 3140,
+      "guest_time_seconds": 21.143797,
+      "source": "/dev/block/dm-10",
+      "target": "/product",
+      "filesystem": "ext4",
+      "returncode": 0
+    },
+    {
+      "line": 3152,
+      "guest_time_seconds": 21.526516,
+      "source": "/dev/block/dm-11",
+      "target": "/vendor",
+      "filesystem": "ext4",
+      "returncode": 0
+    },
+    {
+      "line": 3162,
+      "guest_time_seconds": 21.860333,
+      "source": "/dev/block/dm-12",
+      "target": "/odm",
+      "filesystem": "ext4",
+      "returncode": 0
+    },
+    {
+      "line": 6224,
+      "guest_time_seconds": 113.828616,
+      "source": "/dev/block/bootdevice/by-name/persist",
+      "target": "/mnt/vendor/persist",
+      "filesystem": "ext4",
+      "returncode": 0
+    },
+    {
+      "line": 6240,
+      "guest_time_seconds": 114.076599,
+      "source": "/dev/block/bootdevice/by-name/modem_a",
+      "target": "/vendor/firmware_mnt",
+      "filesystem": "vfat",
+      "returncode": 0
+    },
+    {
+      "line": 6247,
+      "guest_time_seconds": 114.355522,
+      "source": "/dev/block/bootdevice/by-name/dsp_a",
+      "target": "/vendor/dsp",
+      "filesystem": "ext4",
+      "returncode": 0
+    },
+    {
+      "line": 6265,
+      "guest_time_seconds": 114.653149,
+      "source": "/dev/block/bootdevice/by-name/bluetooth_a",
+      "target": "/vendor/bt_firmware",
+      "filesystem": "vfat",
+      "returncode": 0
+    }
+  ],
+  "service_and_checkpoint": [
+    {
+      "claim": "vold process started",
+      "line": 6119,
+      "guest_time_seconds": 109.560407,
+      "pid": 583,
+      "status": "observed"
+    },
+    {
+      "claim": "mount_all --early completed",
+      "line": 6268,
+      "guest_time_seconds": 114.764054,
+      "status": "succeeded",
+      "scope": "Early fstab only; not a userdata mount claim."
+    },
+    {
+      "claim": "vdc checkpoint markBootAttempt child exited",
+      "line": 6343,
+      "guest_time_seconds": 118.724917,
+      "returncode": 0,
+      "status": "observed"
+    },
+    {
+      "claim": "vdc checkpoint needsCheckpoint called",
+      "line": 6583,
+      "guest_time_seconds": 126.615282,
+      "status": "invoked; return and result not observed"
+    }
+  ],
+  "unverified": [
+    "A successful userdata or /data mount, including any F2FS mount.",
+    "Encryption-key availability, metadata-encryption or file-encryption unlock, user credential access, or RPMB operation.",
+    "The return/result of needsCheckpoint, checkpoint completion or commit, and a completed Android boot.",
+    "Pristine factory provenance or an atomic physical-device snapshot."
+  ],
+  "rejected_false_positive": {
+    "source_line": 6165,
+    "text": "[  111.435271] init: [libfs_mgr] umount_retry(): unmount(/mnt/vendor/persist) succeeded",
+    "reason": "This is an unmount, not mount success. The earlier readonly-followup.json stages.android_filesystem_mount field selected this line; this addendum supersedes that field without rewriting its historical receipt.",
+    "actual_persist_final_mount_line": 6224
+  },
+  "evidence": [
+    {
+      "line": 923,
+      "guest_time_seconds": 6.533918,
+      "text": "[    6.533918] scsi 0:0:0:0: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+    },
+    {
+      "line": 930,
+      "guest_time_seconds": 6.545784,
+      "text": "[    6.545784] scsi 0:0:0:1: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+    },
+    {
+      "line": 940,
+      "guest_time_seconds": 6.554352,
+      "text": "[    6.554352] scsi 0:0:0:2: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+    },
+    {
+      "line": 946,
+      "guest_time_seconds": 6.560611,
+      "text": "[    6.560611] scsi 0:0:0:3: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+    },
+    {
+      "line": 955,
+      "guest_time_seconds": 6.580593,
+      "text": "[    6.580593] scsi 0:0:0:4: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+    },
+    {
+      "line": 962,
+      "guest_time_seconds": 6.59237,
+      "text": "[    6.592370] scsi 0:0:0:5: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+    },
+    {
+      "line": 987,
+      "guest_time_seconds": 6.651178,
+      "text": "[    6.651178] sd 0:0:0:1: [sdb] Write Protect is off"
+    },
+    {
+      "line": 989,
+      "guest_time_seconds": 6.651514,
+      "text": "[    6.651514] sd 0:0:0:0: [sda] Write Protect is off"
+    },
+    {
+      "line": 991,
+      "guest_time_seconds": 6.651956,
+      "text": "[    6.651956] sd 0:0:0:3: [sdd] Write Protect is off"
+    },
+    {
+      "line": 993,
+      "guest_time_seconds": 6.654893,
+      "text": "[    6.654893] sd 0:0:0:4: [sde] Write Protect is off"
+    },
+    {
+      "line": 995,
+      "guest_time_seconds": 6.658271,
+      "text": "[    6.658271] sd 0:0:0:5: [sdf] Write Protect is off"
+    },
+    {
+      "line": 997,
+      "guest_time_seconds": 6.664272,
+      "text": "[    6.664272] sd 0:0:0:2: [sdc] Write Protect is off"
+    },
+    {
+      "line": 1493,
+      "guest_time_seconds": 7.515924,
+      "text": "[    7.515924]  sdc: sdc1 sdc2"
+    },
+    {
+      "line": 1494,
+      "guest_time_seconds": 7.515936,
+      "text": "[    7.515936]  sdb: sdb1 sdb2"
+    },
+    {
+      "line": 1495,
+      "guest_time_seconds": 7.518901,
+      "text": "[    7.518901]  sda: sda1 sda2 sda3 sda4 sda5 sda6 sda7 sda8 sda9 sda10 sda11 sda12 sda13 sda14 sda15"
+    },
+    {
+      "line": 1496,
+      "guest_time_seconds": 7.519783,
+      "text": "[    7.519783]  sdd: sdd1 sdd2 sdd3 sdd4"
+    },
+    {
+      "line": 1497,
+      "guest_time_seconds": 7.520065,
+      "text": "[    7.520065]  sdf: sdf1 sdf2 sdf3 sdf4 sdf5 sdf6 sdf7 sdf8 sdf9"
+    },
+    {
+      "line": 1499,
+      "guest_time_seconds": 7.528401,
+      "text": "[    7.528401]  sde: sde1 sde2 sde3 sde4 sde5 sde6 sde7 sde8 sde9 sde10 sde11 sde12 sde13 sde14 sde15 sde16 sde17 sde18 sde19 sde20 sde21 sde22 sde23 sde24 sde25 sde26 sde27 sde28 sde29 sde30 sde31 sde32 sde33 sde34 sde35 sde36 sde37 sde38 sde39 sde40 sde41 sde42 sde43 sde44 sde45 sde46 sde47 sde48 sde49 sde50 sde51 sde52 sde53 sde54 sde55 sde56 sde57 sde58 sde59"
+    },
+    {
+      "line": 2952,
+      "guest_time_seconds": 12.819519,
+      "text": "[   12.819519] init: [libfs_mgr]check_fs(): mount(/dev/block/by-name/metadata,/metadata,ext4)=-1: No such file or directory"
+    },
+    {
+      "line": 2953,
+      "guest_time_seconds": 12.82348,
+      "text": "[   12.823480] init: [libfs_mgr]Running /system/bin/e2fsck on /dev/block/sda11"
+    },
+    {
+      "line": 2965,
+      "guest_time_seconds": 13.082067,
+      "text": "[   13.082067] e2fsck: /dev/block/by-name/metadata: recovering journal"
+    },
+    {
+      "line": 3018,
+      "guest_time_seconds": 15.814684,
+      "text": "[   15.814684] e2fsck: /dev/block/by-name/metadata: ***** FILE SYSTEM WAS MODIFIED *****"
+    },
+    {
+      "line": 3028,
+      "guest_time_seconds": 16.139741,
+      "text": "[   16.139741] init: [libfs_mgr]e2fsck returned status 0x100"
+    },
+    {
+      "line": 3037,
+      "guest_time_seconds": 16.637273,
+      "text": "[   16.637273] EXT4-fs (sda11): mounted filesystem with ordered data mode. Opts: discard"
+    },
+    {
+      "line": 3038,
+      "guest_time_seconds": 16.638573,
+      "text": "[   16.638573] init: [libfs_mgr]__mount(source=/dev/block/by-name/metadata,target=/metadata,type=ext4)=0: Success"
+    },
+    {
+      "line": 3059,
+      "guest_time_seconds": 17.400089,
+      "text": "[   17.400089] init: [libfs_mgr]Created logical partition odm_a on device /dev/block/dm-0"
+    },
+    {
+      "line": 3060,
+      "guest_time_seconds": 17.419864,
+      "text": "[   17.419864] init: [libfs_mgr]Created logical partition product_a on device /dev/block/dm-1"
+    },
+    {
+      "line": 3061,
+      "guest_time_seconds": 17.430396,
+      "text": "[   17.430396] init: [libfs_mgr]Created logical partition system_a on device /dev/block/dm-2"
+    },
+    {
+      "line": 3062,
+      "guest_time_seconds": 17.443412,
+      "text": "[   17.443412] init: [libfs_mgr]Created logical partition system_ext_a on device /dev/block/dm-3"
+    },
+    {
+      "line": 3063,
+      "guest_time_seconds": 17.454214,
+      "text": "[   17.454214] init: [libfs_mgr]Created logical partition vendor_a on device /dev/block/dm-4"
+    },
+    {
+      "line": 3095,
+      "guest_time_seconds": 18.869117,
+      "text": "[   18.869117] init: [libfs_mgr]__mount(source=/dev/block/dm-8,target=/system,type=ext4)=0: Success"
+    },
+    {
+      "line": 3128,
+      "guest_time_seconds": 20.89755,
+      "text": "[   20.897550] init: [libfs_mgr]__mount(source=/dev/block/dm-9,target=/system_ext,type=ext4)=0: Success"
+    },
+    {
+      "line": 3140,
+      "guest_time_seconds": 21.143797,
+      "text": "[   21.143797] init: [libfs_mgr]__mount(source=/dev/block/dm-10,target=/product,type=ext4)=0: Success"
+    },
+    {
+      "line": 3152,
+      "guest_time_seconds": 21.526516,
+      "text": "[   21.526516] init: [libfs_mgr]__mount(source=/dev/block/dm-11,target=/vendor,type=ext4)=0: Success"
+    },
+    {
+      "line": 3162,
+      "guest_time_seconds": 21.860333,
+      "text": "[   21.860333] init: [libfs_mgr]__mount(source=/dev/block/dm-12,target=/odm,type=ext4)=0: Success"
+    },
+    {
+      "line": 6119,
+      "guest_time_seconds": 109.560407,
+      "text": "[  109.560407] init: ... started service 'vold' has pid 583"
+    },
+    {
+      "line": 6120,
+      "guest_time_seconds": 109.561407,
+      "text": "[  109.561407] init: Command 'start vold' action=early-fs (/system/etc/init/hw/init.rc:587) took 54ms and succeeded"
+    },
+    {
+      "line": 6162,
+      "guest_time_seconds": 111.260298,
+      "text": "[  111.260298] init: [libfs_mgr] check_fs(): mount(/dev/block/bootdevice/by-name/persist,/mnt/vendor/persist,ext4)=0: Success"
+    },
+    {
+      "line": 6165,
+      "guest_time_seconds": 111.435271,
+      "text": "[  111.435271] init: [libfs_mgr] umount_retry(): unmount(/mnt/vendor/persist) succeeded"
+    },
+    {
+      "line": 6224,
+      "guest_time_seconds": 113.828616,
+      "text": "[  113.828616] init: [libfs_mgr] __mount(source=/dev/block/bootdevice/by-name/persist,target=/mnt/vendor/persist,type=ext4)=0: Success"
+    },
+    {
+      "line": 6240,
+      "guest_time_seconds": 114.076599,
+      "text": "[  114.076599] init: [libfs_mgr] __mount(source=/dev/block/bootdevice/by-name/modem_a,target=/vendor/firmware_mnt,type=vfat)=0: Success"
+    },
+    {
+      "line": 6247,
+      "guest_time_seconds": 114.355522,
+      "text": "[  114.355522] init: [libfs_mgr] __mount(source=/dev/block/bootdevice/by-name/dsp_a,target=/vendor/dsp,type=ext4)=0: Success"
+    },
+    {
+      "line": 6265,
+      "guest_time_seconds": 114.653149,
+      "text": "[  114.653149] init: [libfs_mgr] __mount(source=/dev/block/bootdevice/by-name/bluetooth_a,target=/vendor/bt_firmware,type=vfat)=0: Success"
+    },
+    {
+      "line": 6268,
+      "guest_time_seconds": 114.764054,
+      "text": "[  114.764054] init: Command 'mount_all /vendor/etc/fstab.qcom --early' action=fs (/vendor/etc/init/hw/init.target.rc:58) took 5188ms and succeeded"
+    },
+    {
+      "line": 6304,
+      "guest_time_seconds": 116.455161,
+      "text": "[  116.455161] init: ... started service 'exec 4 (/system/bin/vdc checkpoint markBootAttempt)' has pid 603"
+    },
+    {
+      "line": 6338,
+      "guest_time_seconds": 118.395906,
+      "text": "[  118.395906] vdc: Waited 0ms for vold"
+    },
+    {
+      "line": 6343,
+      "guest_time_seconds": 118.724917,
+      "text": "[  118.724917] init: Service 'exec 4 (/system/bin/vdc checkpoint markBootAttempt)' (pid 603) exited with status 0 waiting took 2.354000 seconds"
+    },
+    {
+      "line": 6583,
+      "guest_time_seconds": 126.615282,
+      "text": "[  126.615282] init: Calling: /system/bin/vdc checkpoint needsCheckpoint"
+    }
+  ],
+  "publication_context": {
+    "archive_destination": {
+      "repository": "cyjin-yl/qemu-tb371fc",
+      "pull_request": 84,
+      "scope": "Documentation and sanitized evidence only; existing model code and tests are unchanged."
+    },
+    "full19_ci": {
+      "source_commit": "b2705408fdd5c67753b098fcbb1201a681d504b8",
+      "run_id": 46240224004,
+      "url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46240224004",
+      "status": "completed",
+      "conclusion": "success",
+      "status_observed_utc": "2026-11-29T08:46:00Z",
+      "status_source_review_sha256": "883f8435e082c0b87af8a5b51b20e44380a68d794a02184e03a95c447ba101a0",
+      "queried_again_for_this_archive": false
+    },
+    "full19_runtime": {
+      "run": "native-full031",
+      "binary_sha256": "a8122d00b3148e967674a816f71ea55faf1c7fd024f3f327f45af35b7b10b3eb",
+      "result_sha256": "20a93414e6f7234773a56dacbc9eb3bff37ecb38c9dee6447aaa9b8486a0d5de"
+    },
+    "pr76_publication_boundary": {
+      "pull_request": 76,
+      "profile_at_the_recorded_publication_check": "full18",
+      "full19_promoted_to_this_pr": false,
+      "note": "The full19 CI and runtime observation above must not be attributed to PR76 as a promoted full19 revision."
+    },
+    "source_mount_review": {
+      "markdown_sha256": "2662b3cd032b812b1dff64866b7ccc2dadebb5d15832d64dcf13122c2df736f3",
+      "json_sha256": "612a66db7d530836c75da964dc813fb25ef1cfc95fd7acbf0be8219545cbfc87",
+      "existing_evidence_fields_preserved": true
+    }
+  },
+  "guest_cow_and_backing_policy": {
+    "observed_guest_message": "Write Protect is off",
+    "meaning": "The guest sees a writable per-LUN QCOW2 COW view. Original raw backing-file protection is a separate host input-policy property.",
+    "evidence_scope": "Existing sealed native031 input_verification and overlay_creation records, also retained by the prior read-only review; no new media access or rehash for this archive.",
+    "source_result_sha256": "20a93414e6f7234773a56dacbc9eb3bff37ecb38c9dee6447aaa9b8486a0d5de",
+    "source_readonly_review_sha256": "31875fdb908169cc35ba8e4d4339c2df6f1a6e0dd3b2a56e587f5fb46eb7234b",
+    "recorded_review_fields": {
+      "original_luns_attached": 6,
+      "base_files_opened_read_only": true,
+      "overlays": "Fresh per-LUN QCOW2 overlays",
+      "bound_inputs_unchanged": true,
+      "prior_hash_qualification_only": true
+    },
+    "original_media_opened_or_rehashed_for_this_archive": false,
+    "guest_devices_claimed_read_only": false,
+    "selected_existing_result_fields": {
+      "input_verification": {
+        "method": "pinned prior full-hash completion plus current raw-file identities",
+        "raw_hash_recomputed_this_attempt": false,
+        "historical_complete_hash_receipt_verified": true,
+        "post_hash_immutability_certified": false
+      },
+      "base_files_opened_read_only": true,
+      "original_luns_attached": 6,
+      "bound_inputs_unchanged": true,
+      "overlay_creation": [
+        {
+          "lun": 0,
+          "create_returncode": 0,
+          "create_stderr": ""
+        },
+        {
+          "lun": 1,
+          "create_returncode": 0,
+          "create_stderr": ""
+        },
+        {
+          "lun": 2,
+          "create_returncode": 0,
+          "create_stderr": ""
+        },
+        {
+          "lun": 3,
+          "create_returncode": 0,
+          "create_stderr": ""
+        },
+        {
+          "lun": 4,
+          "create_returncode": 0,
+          "create_stderr": ""
+        },
+        {
+          "lun": 5,
+          "create_returncode": 0,
+          "create_stderr": ""
+        }
+      ],
+      "snapshot_consistent": false,
+      "factory_provenance_verified": false
+    },
+    "verification_limit": "Prior completed-hash qualification and current raw-file identity checks support this boot diagnostic; they are not a fresh full-LUN content verification or certification of post-hash immutability."
+  }
+}

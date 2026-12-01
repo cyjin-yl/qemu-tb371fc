@@ -1,0 +1,51 @@
+{
+  "scope": "GENI SE8 empty-bus SPI reference and its independent qualification",
+  "public_source_base": "c52801c5606587e9395e48323489059400f92631",
+  "public_board_preimage_sha256": "08f384fedf403cc0b82132c5143483440fed98b63ba19f901ea36be1d6bfca7f",
+  "public_board_postimage_sha256": "26f66c7f5fbd58a145b8d22ee4458e66e1714876d384e65c28f55962fc8b7ff9",
+  "diagnostic_board_sha256": "22f02ea3279fd9abfa717690d4d0907208a591d7aa3048a270ba34211b9f5757",
+  "diagnostic_binary_sha256": "e175aad227696570327076d81daab6a28bef2e79cda457173781abd08b3c53a3",
+  "diagnostic_base_binary_sha256": "5da632223457712160e056beae603d6e6e3675a486c2cf389db1fbd37eecae4c",
+  "build_receipt_sha256": "8c52863969925836d2d2c317d03b48a11e0251d52df0296c0c2e0cf8546e5413",
+  "source": {
+    "hw/ssi/qcom-sm8250-geni-spi.c": "0abe25d38872bbc39231f6b7b5a3b13e2ed070b92d99c8a7f224e494b4bcb53f",
+    "include/hw/ssi/qcom-sm8250-geni-spi.h": "251e8f979f54cdd6baa48dc98c04e6393673db891c7b5446627d9d0459b61f33"
+  },
+  "gates": [
+    {
+      "name": "spi",
+      "passed": true,
+      "returncode": 0,
+      "test_sha256": "43c5aceb794fd429c039c7ea37f144a9b40bc1a7da543399f10ff3ef4ff27415",
+      "result_path": "/work/qemu-sdhci-11e00/build06/spi/result.json",
+      "result_sha256": "45b6e15eb32d94bb8d0d730d18b87afc9ba1fc1cab75f42619b1af5b8626e524",
+      "check_count": 11
+    },
+    {
+      "name": "geni-default",
+      "passed": true,
+      "returncode": 0,
+      "test_sha256": "9bc829601c4eb3bb56f1688e4fa38705f47742a33e7d774861f30dc5e0181298",
+      "result_path": "/work/qemu-sdhci-11e00/build06/geni-default/result.json",
+      "result_sha256": "962d5098338de949a35c6b4303c60ed289c8dd82dc89bfb41ef01e2e72674670",
+      "check_count": 11
+    },
+    {
+      "name": "mm8013",
+      "passed": true,
+      "returncode": 0,
+      "test_sha256": "ab7660deba34aaf7bd2d80ab10f4a57f4f7d69acfa40362c286477e05acd3f68",
+      "result_path": "/work/qemu-sdhci-11e00/build06/mm8013/result.json",
+      "result_sha256": "6a2536899080d68c09d781df3ef4c15c8183c5aa65a73c713e5b76723d3507e2",
+      "check_count": 3
+    }
+  ],
+  "all_qualification_and_seal_flags_passed": true,
+  "runtime_default": "off; no SPI child or MMIO mapping",
+  "enabled_profile": "empty-spi-pullup-v1",
+  "attached_spi_peripherals": 0,
+  "dma_payload_implemented": false,
+  "android_userspace_proven_by_qtest": false,
+  "source_integration_note": "The public board receives only the reviewed SPI wiring. The diagnostic board also contains the previously qualified UFS retention patch; that unrelated patch is not copied over the public board. The public board keeps qcom_geni_i2c_instance_at rather than the diagnostic native-SE4 accessor.",
+  "clean_public_build": "A separate workflow result is required; diagnostic incremental qualification is not presented as a clean public-source build."
+}

@@ -1,0 +1,118 @@
+{
+  "dtb": "/work/physical-usb-cf805-20261129/six-lun-assembly-001/prepared/full.dtb",
+  "sha256": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+  "nodes": {
+    "/soc/spi@880000": {
+      "compatible": [
+        "qcom,spi-geni"
+      ],
+      "reg": [
+        "0x880000",
+        "0x4000"
+      ],
+      "reg-names": [
+        "se_phys"
+      ],
+      "clock-names": [
+        "se-clk",
+        "m-ahb",
+        "s-ahb"
+      ],
+      "clocks": [
+        "0x16",
+        "0x78",
+        "0x16",
+        "0x88",
+        "0x16",
+        "0x89"
+      ],
+      "interrupts": [
+        "0x0",
+        "0x175",
+        "0x4"
+      ],
+      "spi-max-frequency": [
+        "0x2faf080"
+      ],
+      "qcom,wrapper-core": [
+        "0x2c0"
+      ],
+      "dmas": [
+        "0x2c3",
+        "0x0",
+        "0x0",
+        "0x1",
+        "0x40",
+        "0x0",
+        "0x2c3",
+        "0x1",
+        "0x0",
+        "0x1",
+        "0x40",
+        "0x0"
+      ],
+      "dma-names": [
+        "tx",
+        "rx"
+      ],
+      "status": [
+        "ok"
+      ]
+    },
+    "/soc/spi@880000/novatek@0": {
+      "compatible": [
+        "novatek,NVT-ts-spi"
+      ],
+      "reg": [
+        "0x0"
+      ],
+      "status": [
+        "ok"
+      ],
+      "spi-max-frequency": [
+        "0x927c00"
+      ],
+      "novatek,reset-gpio": [
+        "0x65",
+        "0x38",
+        "0x0"
+      ],
+      "novatek,irq-gpio": [
+        "0x65",
+        "0x44",
+        "0x2001"
+      ]
+    },
+    "/soc/qcom,qupv3_2_geni_se@8c0000": {
+      "compatible": [
+        "qcom,qupv3-geni-se"
+      ],
+      "reg": [
+        "0x8c0000",
+        "0x2000"
+      ]
+    }
+  },
+  "binding_clock_ids": [
+    120,
+    136,
+    137
+  ],
+  "qemu_provider_indices": [
+    119,
+    135,
+    136
+  ],
+  "reset_provider_index": 26,
+  "qemu_register_base": "0x880000",
+  "gic_spi": 373,
+  "typed_decode_note": "String properties decoded by DT property type; numeric cells are big-endian u32, including zero-valued reg and GPIO flags.",
+  "qom_path": "/machine/geni-spi-wrap2-s0",
+  "clock_binding_source": {
+    "path": "include/dt-bindings/clock/qcom,gcc-kona.h",
+    "commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
+    "sha256": "ec7b2a775a7f96a543c064c7fc733fb83ffa7e3dae3c4bb517200627ae5f7fed"
+  },
+  "supersedes_derived_clock_mapping_sha256": "353b2936054367e57162bf0b3d823683c505b846e50c82f71f6ed16d5699a1c8",
+  "raw_dtb_node_data_unchanged": true
+}
