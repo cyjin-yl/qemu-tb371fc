@@ -9,6 +9,7 @@
 #include "test_adreno_raster.c"
 #undef main
 #include "fixtures/adreno-a650-joint-capture.h"
+#include <math.h>
 
 static uint32_t constants[2][32];
 static uint8_t constants_valid[2][32], padded_fs[256];
@@ -175,12 +176,291 @@ static void joint_rejects_missing_inputs(void)
     }
 }
 
+
+/* Real three-attachment capture: one FS execution exports independent vectors.
+ * Extra targets use different row strides from RGBA8, including padding and
+ * guards; the capture is never used to initialize an active pixel. */
+typedef struct MRTFixture {
+    Fixture *base;
+    uint8_t rgba32f[2048], rgba32ui[2048];
+    Region extra[2];
+    unsigned writes;
+} MRTFixture;
+
+static bool mrt_read_reg(void *opaque, uint32_t reg, uint32_t *value)
+{
+    return read_reg(((MRTFixture *)opaque)->base, reg, value);
+}
+
+static bool mrt_read_gpu(void *opaque, uint64_t va, void *data, size_t bytes,
+                         AdrenoSPAccessIntent intent, uint32_t *checked)
+{
+    return read_gpu(((MRTFixture *)opaque)->base, va, data, bytes, intent, checked);
+}
+
+static bool mrt_write_gpu(void *opaque, uint64_t va, const void *data,
+                          size_t bytes, AdrenoSPAccessIntent intent,
+                          uint32_t *checked, size_t *completed)
+{
+    MRTFixture *m = opaque;
+    for (unsigned i = 0; i < 2; i++) {
+        Region *r = &m->extra[i];
+        if (va < r->base || va - r->base >= r->size) { continue; }
+        CHECK(intent == ADRENO_SP_DATA_WRITE);
+        *checked = ADRENO_SP_CHECKED_WRITE;
+        *completed = 0;
+        m->writes++;
+        size_t offset = va - r->base;
+        for (size_t j = 0; j < bytes; j++) {
+            if (!r->writable || j >= r->size - offset ||
+                offset + j >= r->writable_until) {
+                return false;
+            }
+            r->data[offset+j] = ((const uint8_t *)data)[j];
+            (*completed)++;
+        }
+        return true;
+    }
+    return write_gpu(m->base, va, data, bytes, intent, checked, completed);
+}
+
+static const AdrenoSPOps mrt_ops = {
+    .read_reg = mrt_read_reg, .read_gpu = mrt_read_gpu,
+    .write_gpu = mrt_write_gpu, .shader_constants = joint_constants,
+};
+
+static MRTFixture *mrt_fixture(const JointCase *c, bool merged)
+{
+    MRTFixture *m = calloc(1, sizeof(*m));
+    CHECK(m);
+    m->base = joint_fixture(c, merged);
+    memset(m->rgba32f, 0xa5, sizeof(m->rgba32f));
+    memset(m->rgba32ui, 0xa5, sizeof(m->rgba32ui));
+    uint8_t *data[] = {m->rgba32f, m->rgba32ui};
+    for (unsigned i = 0; i < 2; i++) {
+        uint64_t va = COLOR_VA + (i+1) * 0x2000;
+        m->extra[i] = (Region){va, data[i], 2048, 2048, false, true};
+        uint32_t rb = 0x8820 + (i+1)*8;
+        m->base->reg[rb] = 0x7e0;
+        m->base->reg[rb+2] = i ? 0x83 : 0x82;
+        m->base->reg[rb+3] = 3; /* 192 bytes, 128 pixels + 64 padding. */
+        m->base->reg[rb+4] = 24;
+        va_reg(m->base, rb+5, va);
+        m->base->reg[0xa98f+i] = (i+1)*4;
+        m->base->reg[0xa997+i] = i ? 0x283 : 0x82;
+    }
+    m->base->reg[0x880c] = m->base->reg[0xa98d] = 3;
+    m->base->reg[0x880d] = m->base->reg[0xa98b] = 0xfff;
+    return m;
+}
+
+static void mrt_free(MRTFixture *m)
+{
+    free(m->base);
+    free(m);
+}
+
+static void mrt_draw(MRTFixture *m, AdrenoRasterStatus expected,
+                      AdrenoRasterResult *r)
+{
+    const AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterStatus actual = adreno_raster_draw(&mrt_ops, m, &limits, r);
+    if (actual != expected) {
+        fprintf(stderr, "MRT status=%s expected=%s reg=%x value=%x addr=%"PRIx64"\n",
+                adreno_raster_status_name(actual), adreno_raster_status_name(expected),
+                r->fault_register, r->fault_register_value, r->fault_address);
+    }
+    CHECK(actual == expected);
+}
+
+static uint32_t mrt_word(const uint8_t *p)
+{
+    return p[0] | ((uint32_t)p[1]<<8) | ((uint32_t)p[2]<<16) |
+           ((uint32_t)p[3]<<24);
+}
+
+static float mrt_float(uint32_t bits)
+{
+    float f;
+    memcpy(&f, &bits, sizeof(f));
+    return f;
+}
+
+static void all_canary(const uint8_t *data, size_t bytes)
+{
+    for (size_t i = 0; i < bytes; i++) { CHECK(data[i] == 0xa5); }
+}
+
+static void native_mrt_draws(void)
+{
+    unsigned draws = 0, total_fragments = 0, float_differences = 0, ui_differences = 0;
+    for (unsigned merged = 0; merged < 2; merged++) {
+        for (unsigned n = 0; n < sizeof(joint_cases)/sizeof(joint_cases[0]); n++) {
+            const JointCase *c = &joint_cases[n];
+            MRTFixture *m = mrt_fixture(c, merged);
+            AdrenoRasterResult r;
+            mrt_draw(m, ADRENO_RASTER_COMPLETE, &r);
+            unsigned fragments = 0, fd = 0, ud = 0;
+            for (unsigned y = 0; y < 8; y++) {
+                CHECK(!memcmp(m->base->colors+y*64, c->rgba8+y*32, 32));
+                all_canary(m->base->colors+y*64+32, 32);
+                for (unsigned x = 0; x < 8; x++) {
+                    bool covered = memcmp(c->rgba8+(y*8+x)*4, "\xa5\xa5\xa5\xa5", 4);
+                    uint8_t *f = m->rgba32f+y*192+x*16;
+                    uint8_t *u = m->rgba32ui+y*192+x*16;
+                    if (!covered) {
+                        all_canary(f,16); all_canary(u,16);
+                        continue;
+                    }
+                    fragments++;
+                    const unsigned permutation[] = {2,3,0,1};
+                    for (unsigned k = 0; k < 4; k++) {
+                        uint32_t actual = mrt_word(f+k*4);
+                        uint32_t physical = mrt_word(c->rgba32f+(y*8+x)*16+k*4);
+                        fd += actual != physical;
+                        CHECK(isfinite(mrt_float(actual)) && isfinite(mrt_float(physical)));
+                        CHECK(fabs((double)mrt_float(actual)-mrt_float(physical)) <= 0x1p-20);
+                        uint32_t integer = mrt_word(u+k*4);
+                        uint32_t physical_ui = mrt_word(c->rgba32ui+(y*8+x)*16+k*4);
+                        ud += integer != physical_ui;
+                        CHECK(integer == mrt_word(f+permutation[k]*4));
+                        CHECK(physical_ui == mrt_word(c->rgba32f+(y*8+x)*16+
+                                                     permutation[k]*4));
+                    }
+                }
+                all_canary(m->rgba32f+y*192+128,64);
+                all_canary(m->rgba32ui+y*192+128,64);
+            }
+            all_canary(m->rgba32f+1536,512); all_canary(m->rgba32ui+1536,512);
+            CHECK(r.vertices_completed == 3 && r.triangles_completed == 1);
+            CHECK(r.fragments_completed == fragments);
+            CHECK(r.instructions == 33 + 20*fragments); /* No FS rerun per MRT. */
+            CHECK(r.color_bytes_written == 36*fragments);
+            CHECK(m->base->writes == fragments && m->writes == 2*fragments);
+            bool perspective = !strcmp(c->name,"perspective_w");
+            CHECK(fd == (perspective ? 12 : 0) && ud == (perspective ? 12 : 0));
+            printf("native MRT %-20s merged=%u fragments=%u float_diffs=%u ui_diffs=%u\n",
+                   c->name,merged,fragments,fd,ud);
+            draws++; total_fragments += fragments;
+            float_differences += fd; ui_differences += ud;
+            mrt_free(m);
+        }
+    }
+    CHECK(draws == 12 && total_fragments == 256);
+    CHECK(float_differences == 24 && ui_differences == 24);
+}
+
+static void mrt_memory_failures(void)
+{
+    for (unsigned n = 0; n < 4; n++) {
+        MRTFixture *m = mrt_fixture(&joint_cases[0], true);
+        size_t prefix = 0;
+        unsigned target = n == 3;
+        if (n == 0 || n == 3) {
+            m->extra[target].writable = false;
+        } else {
+            prefix = n == 1 ? 6 : 8;
+            m->extra[0].writable_until = prefix;
+            if (n == 2) { /* A 16-byte pixel crosses the modeled permission page. */
+                m->extra[0].base = COLOR_VA+0x2ff8;
+                va_reg(m->base,0x882d,m->extra[0].base);
+            }
+        }
+        AdrenoRasterResult r;
+        mrt_draw(m,ADRENO_RASTER_MEMORY_FAULT,&r);
+        CHECK(!r.fragments_completed && !r.triangles_completed);
+        CHECK(r.color_bytes_written == 4 + (target ? 16 : prefix));
+        CHECK(r.fault_write && r.fault_bytes_completed == prefix);
+        CHECK(r.fault_address == m->extra[target].base+prefix);
+        CHECK(!memcmp(m->base->colors,joint_cases[0].rgba8,4));
+        all_canary(m->base->colors+4,sizeof(m->base->colors)-4);
+        size_t written_f = target ? 16 : prefix;
+        CHECK(!memcmp(m->rgba32f,joint_cases[0].rgba32f,written_f));
+        all_canary(m->rgba32f+written_f,sizeof(m->rgba32f)-written_f);
+        all_canary(m->rgba32ui,sizeof(m->rgba32ui));
+        mrt_free(m);
+    }
+}
+
+static void mrt_state_and_bounds(void)
+{
+    for (unsigned n = 0; n < 6; n++) {
+        MRTFixture *m = mrt_fixture(&joint_cases[0], false);
+        switch (n) {
+        case 0: m->base->reg[0xa997] = 0x83; break; /* Export/storage mismatch. */
+        case 1: m->base->reg[0x880d] = m->base->reg[0xa98b] = 0xff7; break;
+        case 2: va_reg(m->base,0x882d,COLOR_VA); break; /* Aliased targets. */
+        case 3: va_reg(m->base,0x882d,UINT64_MAX-16); break;
+        case 4: m->base->reg[0xa98d] = 4; break;
+        default: m->base->reg[0x882a] = 0x84; break; /* Unsupported signed format. */
+        }
+        AdrenoRasterResult r;
+        mrt_draw(m,ADRENO_RASTER_UNSUPPORTED_STATE,&r);
+        CHECK(!r.instructions && !r.color_bytes_written && !r.fragments_completed);
+        all_canary(m->base->colors,sizeof(m->base->colors));
+        all_canary(m->rgba32f,sizeof(m->rgba32f));all_canary(m->rgba32ui,sizeof(m->rgba32ui));
+        mrt_free(m);
+    }
+    for (unsigned n = 0; n < 2; n++) {
+        MRTFixture *m = mrt_fixture(&joint_cases[0], false);
+        m->base->reg[n ? 0x882b : 0x882c] = n ? 1 : 3;
+        AdrenoRasterResult r;
+        mrt_draw(m,ADRENO_RASTER_MEMORY_FAULT,&r);
+        unsigned complete = n ? 4 : 0;
+        if (!n) {
+            for (unsigned x=0;x<8;x++) {
+                complete += memcmp(joint_cases[0].rgba8+x*4,"\xa5\xa5\xa5\xa5",4) != 0;
+            }
+        }
+        CHECK(r.fragments_completed == complete && !r.triangles_completed);
+        CHECK(r.color_bytes_written == complete*36+4);
+        CHECK(r.fault_address == m->extra[0].base && r.fault_write);
+        all_canary(m->rgba32f+(n ? 64 : 192),sizeof(m->rgba32f)-(n ? 64 : 192));
+        mrt_free(m);
+    }
+}
+
+static void mrt_disabled_and_eighth(void)
+{
+    for (unsigned eighth = 0; eighth < 2; eighth++) {
+        MRTFixture *m = mrt_fixture(&joint_cases[0], false);
+        Fixture *f = m->base;
+        if (eighth) {
+            for (unsigned off=0;off<7;off++) { f->reg[0x8858+off]=f->reg[0x8830+off]; }
+            f->reg[0xa995]=8;f->reg[0xa99d]=0x283;
+            f->reg[0x880c]=f->reg[0xa98d]=8;
+            f->reg[0x880d]=f->reg[0xa98b]=0xf000000f;
+            CHECK(adreno_raster_register_known(0x885e));
+            CHECK(adreno_raster_register_known(0xa99d));
+        } else {
+            f->reg[0x880d]=f->reg[0xa98b]=0xf0f;
+        }
+        for (unsigned off=0;off<7;off++) { f->present[0x8828+off]=false; }
+        f->present[0xa98f]=f->present[0xa997]=false;
+        AdrenoRasterResult r;
+        mrt_draw(m,ADRENO_RASTER_COMPLETE,&r);
+        CHECK(r.color_bytes_written==r.fragments_completed*20);
+        CHECK(r.instructions==33+r.fragments_completed*20);
+        all_canary(m->rgba32f,sizeof(m->rgba32f));
+        for(unsigned y=0;y<8;y++) {
+            CHECK(!memcmp(m->rgba32ui+y*192,joint_cases[0].rgba32ui+y*128,128));
+            all_canary(m->rgba32ui+y*192+128,64);
+        }
+        all_canary(m->rgba32ui+1536,512);
+        mrt_free(m);
+    }
+}
+
 int main(void)
 {
     int result = legacy_raster_main();
     if (result) { return result; }
     native_joint_draws();
     joint_rejects_missing_inputs();
-    puts("A650 native VS -> VFD/VPC -> perspective BARY.F -> FS -> DMA: PASS");
+    native_mrt_draws();
+    mrt_memory_failures();
+    mrt_state_and_bounds();
+    mrt_disabled_and_eighth();
+    puts("A650 native VS -> VFD/VPC -> perspective BARY.F -> FS -> MRT DMA: PASS");
     return 0;
 }

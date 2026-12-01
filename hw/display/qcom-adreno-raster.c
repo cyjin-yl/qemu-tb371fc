@@ -34,12 +34,9 @@ static const RegisterRule rules[] = {
     { 0x8802, UINT32_MAX, 0 }, { 0x8803, UINT32_MAX, 4 },
     { 0x8804, UINT32_MAX, 0 },
     { 0x8809, ~UINT32_C(0x401), 0 }, { 0x880a, UINT32_MAX, 0 },
-    { 0x880b, UINT32_MAX, 0 }, { 0x880c, UINT32_MAX, 1 },
-    { 0x880d, UINT32_MAX, 15 },          /* Exactly MRT0 RGBA. */
+    { 0x880b, UINT32_MAX, 0 },
     { 0x880e, UINT32_MAX, 0 }, { 0x880f, UINT32_MAX, 0 }, /* No dither/sRGB. */
     { 0x8810, UINT32_MAX, 0 },
-    { 0x8820, ~UINT32_C(0x78), 0x780 }, /* All components, blend/ROP disabled. */
-    { 0x8822, UINT32_MAX, 0x30 },        /* RGBA8_UNORM, LINEAR, WZYX swap. */
     { 0x8864, 0x100, 0 },              /* No alpha test. */
     { 0x8865, 0xffff, 0 },              /* No blend/dual color/alpha coverage. */
     { 0x8871, ~UINT32_C(0x1c), 0 },     /* Depth test/write/read/clamp/bounds off. */
@@ -60,9 +57,8 @@ static const RegisterRule rules[] = {
     { 0xa83b, UINT32_MAX, 0 }, { 0xa863, UINT32_MAX, 0 }, { 0xa894, UINT32_MAX, 0 },
     { 0xa981, UINT32_MAX, 0 }, { 0xa982, UINT32_MAX, 0 },
     { 0xa989, ~UINT32_C(0x100), 0 },    /* No SP blend/dual color/coverage. */
-    { 0xa98a, UINT32_MAX, 0 }, { 0xa98b, UINT32_MAX, 15 },
+    { 0xa98a, UINT32_MAX, 0 },
     { 0xa98c, UINT32_MAX, 0xfcfcfc00 }, /* No depth/samplemask/stencil outputs. */
-    { 0xa98d, UINT32_MAX, 1 }, { 0xa996, UINT32_MAX, 0x30 },
     { 0xab04, UINT32_MAX, 0x100 },
     { 0xb300, UINT32_MAX, 0 }, { 0xb301, UINT32_MAX, 4 },
     { 0xb307, UINT32_MAX, 0 }, { 0xb4d1, UINT32_MAX, 0 },
@@ -76,16 +72,18 @@ static const RegisterRule rules[] = {
 static const uint32_t variable_regs[] = {
     0x8010, 0x8011, 0x8012, 0x8013, 0x8014, 0x8015,
     0x80b0, 0x80b1, 0x80d0, 0x80d1, 0x80f0, 0x80f1,
-    0x8823, 0x8824, 0x8825, 0x8826, 0x9301, 0x9b01,
+    0x880c, 0x880d, 0x9301, 0x9b01,
     0x9e0b, 0x9e0c, 0x9e0d, 0x9e1c,
     0xa000, 0xa001, 0xa009, 0xa00e, 0xa00f, 0xa010, 0xa011, 0xa012, 0xa013,
     0xa090, 0xa091, 0xa0d0, 0xa800, 0xa803, 0xa813, 0xa81c, 0xa81d, 0xa824,
-    0xa980, 0xa983, 0xa984, 0xa98e, 0xab05, 0xb980,
+    0xa980, 0xa983, 0xa984, 0xa98b, 0xa98d, 0xab05, 0xb980,
 };
 
 bool adreno_raster_register_known(uint32_t reg)
 {
-    if ((reg >= 0xa010 && reg <= 0xa0ef) ||
+    if ((reg >= 0x8820 && reg <= 0x885f && (reg & 7) != 7) ||
+        (reg >= 0xa98e && reg <= 0xa99d) ||
+        (reg >= 0xa010 && reg <= 0xa0ef) ||
         (reg >= 0xa802 && reg <= 0xa81a) ||
         (reg >= 0x9200 && reg <= 0x920f) ||
         (reg >= 0x9212 && reg <= 0x9215) || reg == 0x9304) {
@@ -126,17 +124,25 @@ typedef struct VertexAttribute {
     unsigned fetch, components, reg, offset;
 } VertexAttribute;
 
+typedef struct ColorTarget {
+    uint64_t base, array_pitch;
+    uint32_t pitch;
+    unsigned reg, pixel_bytes, format;
+    bool enabled;
+} ColorTarget;
+
 typedef struct RasterConfig {
     Shader shader[2];
-    uint64_t color_base, array_pitch;
+    ColorTarget color[8];
+    uint32_t color_count;
     uint32_t index_offset, instance_offset;
     unsigned fetch_count, attribute_count, varying_count, bary_reg;
     VertexFetch fetch[32];
     VertexAttribute attribute[32];
     unsigned varying_source[RASTER_VARYINGS];
     uint8_t varying_valid[RASTER_VARYINGS];
-    uint32_t pitch, count, clip_control, add_offset;
-    unsigned position_reg, color_reg, vertexid_reg, instanceid_reg;
+    uint32_t count, clip_control, add_offset;
+    unsigned position_reg, vertexid_reg, instanceid_reg;
     int32_t xmin, ymin, xmax, ymax;
     float viewport[6];
 } RasterConfig;
@@ -414,9 +420,99 @@ static bool configure(RasterRun *run)
         }
         c->varying_valid[i] = 1;
     }
-    READ(0xa98e, c->color_reg);
-    if (c->color_reg > ADRENO_IR3_GPRS - 4) { /* Half outputs deferred. */
-        return state_fault(run, 0xa98e, c->color_reg);
+    uint32_t sp_count, rb_components, sp_components;
+    READ(0x880c, c->color_count);
+    READ(0xa98d, sp_count);
+    READ(0x880d, rb_components);
+    READ(0xa98b, sp_components);
+    if (!c->color_count || c->color_count > 8) {
+        return state_fault(run, 0x880c, c->color_count);
+    }
+    if (sp_count != c->color_count) {
+        return state_fault(run, 0xa98d, sp_count);
+    }
+    if (sp_components != rb_components) {
+        return state_fault(run, 0xa98b, sp_components);
+    }
+    uint32_t component_mask = c->color_count == 8 ? UINT32_MAX :
+                              (UINT32_C(1) << (c->color_count * 4)) - 1;
+    if (!rb_components || (rb_components & ~component_mask)) {
+        return state_fault(run, 0x880d, rb_components);
+    }
+    bool first_color = true;
+    for (unsigned i = 0; i < c->color_count; i++) {
+        ColorTarget *target = &c->color[i];
+        unsigned components = (rb_components >> (i * 4)) & 15;
+        if (!components) {
+            continue; /* Disabled attachments consume neither exports nor DMA. */
+        }
+        if (components != 15) {
+            return state_fault(run, 0x880d, rb_components);
+        }
+        target->enabled = true;
+        uint32_t rb = 0x8820 + i * 8;
+        READ(rb, value);
+        if ((value & ~UINT32_C(0x78)) != 0x780) {
+            return state_fault(run, rb, value);
+        }
+        READ(rb + 2, value);
+        /* Native linear RGBA8, RGBA32F and RGBA32UI, with WZYX swap.
+         * Tiled, UBWC, other swizzles and converted integer formats are
+         * rejected instead of aliasing a different storage layout. */
+        if (value != 0x30 && value != 0x82 && value != 0x83) {
+            return state_fault(run, rb + 2, value);
+        }
+        target->format = value;
+        target->pixel_bytes = value == 0x30 ? 4 : 16;
+        READ(0xa996 + i, value);
+        uint32_t export_format = target->format |
+                                 (target->format == 0x83 ? 0x200 : 0);
+        if (value != export_format) {
+            return state_fault(run, 0xa996 + i, value);
+        }
+        READ(0xa98e + i, target->reg);
+        if (target->reg > ADRENO_IR3_GPRS - 4) {
+            return state_fault(run, 0xa98e + i, target->reg);
+        }
+        if (!read_va(run, rb + 5, &target->base)) {
+            return false;
+        }
+        READ(rb + 3, value);
+        if (!value || value >> 16) {
+            return state_fault(run, rb + 3, value);
+        }
+        target->pitch = value << 6;
+        READ(rb + 4, value);
+        if (!value || value >> 29) {
+            return state_fault(run, rb + 4, value);
+        }
+        target->array_pitch = (uint64_t)value << 6;
+        if (target->array_pitch < target->pitch ||
+            target->array_pitch - 1 > UINT64_MAX - target->base) {
+            return state_fault(run, rb + 4, value);
+        }
+        /* Reject overlapping GPU VA spans. Distinct VAs may still map to
+         * the same physical storage through the DMA callback's translation;
+         * this check cannot detect that aliasing or establish silicon write
+         * ordering for it. Physical aliases are outside the validated subset. */
+        for (unsigned j = 0; j < i; j++) {
+            const ColorTarget *previous = &c->color[j];
+            if (previous->enabled &&
+                target->base <= previous->base + previous->array_pitch - 1 &&
+                previous->base <= target->base + target->array_pitch - 1) {
+                return state_fault(run, rb + 5, (uint32_t)target->base);
+            }
+        }
+        if (first_color) {
+            run->r->color_va = target->base;
+            run->r->color_pitch = target->pitch;
+            run->r->color_array_pitch = target->array_pitch;
+            c->xmin = c->ymin = 0;
+            c->xmax = target->pitch / target->pixel_bytes - 1;
+            c->ymax = target->array_pitch / target->pitch > 16384 ? 16383 :
+                      target->array_pitch / target->pitch - 1;
+            first_color = false;
+        }
     }
     const uint32_t obj[] = { 0xa81c, 0xa983 }, lengths[] = { 0xa824, 0xab05 };
     for (unsigned i = 0; i < 2; i++) {
@@ -450,29 +546,6 @@ static bool configure(RasterRun *run)
     }
     run->r->vertex_shader_va = c->shader[0].va;
     run->r->fragment_shader_va = c->shader[1].va;
-    if (!read_va(run, 0x8825, &c->color_base)) {
-        return false;
-    }
-    READ(0x8823, value);
-    if (!value || value >> 16) {
-        return state_fault(run, 0x8823, value);
-    }
-    c->pitch = value << 6;
-    READ(0x8824, value);
-    if (!value || value >> 29) {
-        return state_fault(run, 0x8824, value);
-    }
-    c->array_pitch = (uint64_t)value << 6;
-    if (c->array_pitch < c->pitch || c->array_pitch - 1 > UINT64_MAX - c->color_base) {
-        return state_fault(run, 0x8824, value);
-    }
-    run->r->color_va = c->color_base;
-    run->r->color_pitch = c->pitch;
-    run->r->color_array_pitch = c->array_pitch;
-    c->xmin = c->ymin = 0;
-    c->xmax = c->pitch / 4 - 1;
-    c->ymax = c->array_pitch / c->pitch > 16384 ? 16383 :
-              c->array_pitch / c->pitch - 1;
     const uint32_t scissors[] = { 0x80b0, 0x80d0, 0x80f0 };
     for (unsigned i = 0; i < 3; i++) {
         uint32_t tl, br;
@@ -673,7 +746,7 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
 {
     RasterConfig *c = &run->config;
     AdrenoIR3State s;
-    uint8_t pixel[4];
+    uint8_t pixel[16];
     run->r->fault_x = x;
     run->r->fault_y = y;
     if (run->r->fragments_completed >= run->limits->max_fragments) {
@@ -723,54 +796,67 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
     if (!shader_run(run, &s, ADRENO_RASTER_FRAGMENT)) {
         return false;
     }
-    for (unsigned i = 0; i < 4; i++) {
-        uint32_t bits;
-        if (!adreno_ir3_reg_read(&s, c->color_reg + i, false, &bits)) {
-            return register_fault(run);
+    /* The FS runs once. Each MRT selects its own native export vector and
+     * storage format; expected readback data never enters this path. */
+    for (unsigned target_index = 0; target_index < c->color_count; target_index++) {
+        const ColorTarget *target = &c->color[target_index];
+        if (!target->enabled) {
+            continue;
         }
-        double value = bits_float(bits);
-        if (!isfinite(value)) {
-            return fail(run, ADRENO_RASTER_COLOR_CONVERSION_FAULT);
+        for (unsigned i = 0; i < 4; i++) {
+            uint32_t bits;
+            if (!adreno_ir3_reg_read(&s, target->reg + i, false, &bits)) {
+                return register_fault(run);
+            }
+            if (target->format != 0x30) {
+                /* RGBA32F exports the native binary32 bits. RGBA32UI exports
+                 * the native uint32 bits, without a host float conversion. */
+                for (unsigned b = 0; b < 4; b++) {
+                    pixel[i * 4 + b] = bits >> (b * 8);
+                }
+                continue;
+            }
+            double value = bits_float(bits);
+            if (!isfinite(value)) {
+                return fail(run, ADRENO_RASTER_COLOR_CONVERSION_FAULT);
+            }
+            if (value <= 0) {
+                pixel[i] = 0;
+            } else if (value >= 1) {
+                pixel[i] = 255;
+            } else {
+                /* Measured A650 F32 -> RGBA8 mapping; retain the physical
+                 * 0x010101 / 2^24 transition rule from adreno-a650-unorm8.md.
+                 * This describes observable conversion, not silicon ALU. */
+                double scaled = value / 0x1.0101p-8;
+                pixel[i] = (uint8_t)floor(scaled + 0.5);
+            }
         }
-        if (value <= 0) {
-            pixel[i] = 0;
-        } else if (value >= 1) {
-            pixel[i] = 255;
-        } else {
-            /*
-             * Measured A650 F32 -> RGBA8 mapping: the normalized step is
-             * 0x010101 / 2^24 (three copies of an 8-bit code), with half
-             * steps selecting the higher code.  This is an observable
-             * conversion model, not a claim about the silicon arithmetic.
-             *
-             * The physical ES3 highp/MRT capture checks all 255 transition
-             * neighborhoods and preserves the same F32 bits at float and
-             * integer outputs.  Its FS contains only F32 vector moves.
-             * See tb371fc/docs/adreno-a650-unorm8.md.  Using 1/255 instead
-             * selects the wrong code for captured adjacent-F32 inputs.
-             */
-            double scaled = value / 0x1.0101p-8;
-            pixel[i] = (uint8_t)floor(scaled + 0.5);
+        uint64_t row_offset = (uint64_t)x * target->pixel_bytes;
+        uint64_t offset = (uint64_t)y * target->pitch + row_offset;
+        run->r->stage = ADRENO_RASTER_COLOR_WRITE;
+        if (row_offset >= target->pitch ||
+            target->pixel_bytes > target->pitch - row_offset ||
+            offset > target->array_pitch ||
+            target->pixel_bytes > target->array_pitch - offset) {
+            run->r->fault_address = target->base;
+            run->r->fault_write = true;
+            return fail(run, ADRENO_RASTER_MEMORY_FAULT);
         }
-    }
-    uint64_t offset = (uint64_t)y * c->pitch + (uint64_t)x * 4;
-    run->r->stage = ADRENO_RASTER_COLOR_WRITE;
-    if (offset > c->array_pitch || sizeof(pixel) > c->array_pitch - offset) {
-        run->r->fault_address = c->color_base;
-        return fail(run, ADRENO_RASTER_MEMORY_FAULT);
-    }
-    uint64_t va = c->color_base + offset;
-    size_t completed = 0;
-    bool ok = data_write(run, va, pixel, sizeof(pixel), &completed);
-    if (completed > sizeof(pixel)) {
-        return fail(run, ADRENO_RASTER_MEMORY_FAULT);
-    }
-    run->r->color_bytes_written += completed;
-    if (!ok || completed != sizeof(pixel)) {
-        run->r->fault_address = completed < sizeof(pixel) ? va + completed : va;
-        run->r->fault_write = true;
-        run->r->fault_bytes_completed = completed;
-        return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+        uint64_t va = target->base + offset;
+        size_t completed = 0;
+        bool ok = data_write(run, va, pixel, target->pixel_bytes, &completed);
+        if (completed > target->pixel_bytes) {
+            return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+        }
+        run->r->color_bytes_written += completed;
+        if (!ok || completed != target->pixel_bytes) {
+            run->r->fault_address = completed < target->pixel_bytes ?
+                                    va + completed : va;
+            run->r->fault_write = true;
+            run->r->fault_bytes_completed = completed;
+            return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+        }
     }
     run->r->fragments_completed++;
     return true;
