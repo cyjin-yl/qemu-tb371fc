@@ -1,0 +1,1506 @@
+{
+  "schema_version": 1,
+  "suite": "GPU CX GDSC normal/votable actual QTest",
+  "expected_checks": 26,
+  "migration_expected_checks": 8,
+  "expected_migration_attempts": 9,
+  "migration_attempts": [
+    {
+      "attempt": 1,
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/18/source",
+      "uri": "unix:/tmp/qgdsc-migration-65pp65jv/m",
+      "request_sent": true,
+      "request_accepted": true,
+      "expected_receiver_outcome": "completed",
+      "receiver_outcome": "completed",
+      "sender_status": "completed",
+      "receiver_state_verified": true
+    },
+    {
+      "attempt": 2,
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/19/source",
+      "uri": "unix:/tmp/qgdsc-migration-1m51265j/m",
+      "request_sent": true,
+      "request_accepted": true,
+      "expected_receiver_outcome": "completed",
+      "receiver_outcome": "completed",
+      "sender_status": "completed",
+      "receiver_state_verified": true
+    },
+    {
+      "attempt": 3,
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/20/source",
+      "uri": "unix:/tmp/qgdsc-migration-5u76dliy/m",
+      "request_sent": true,
+      "request_accepted": true,
+      "expected_receiver_outcome": "completed",
+      "receiver_outcome": "completed",
+      "sender_status": "completed",
+      "receiver_state_verified": true
+    },
+    {
+      "attempt": 4,
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/21/source",
+      "uri": "unix:/tmp/qgdsc-migration-dtz31vcb/m",
+      "request_sent": true,
+      "request_accepted": true,
+      "expected_receiver_outcome": "completed",
+      "receiver_outcome": "completed",
+      "sender_status": "completed",
+      "receiver_state_verified": true
+    },
+    {
+      "attempt": 5,
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/22/first",
+      "uri": "unix:/tmp/qgdsc-migration-wm6arvb2/m",
+      "request_sent": true,
+      "request_accepted": true,
+      "expected_receiver_outcome": "completed",
+      "receiver_outcome": "completed",
+      "sender_status": "completed",
+      "receiver_state_verified": true
+    },
+    {
+      "attempt": 6,
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/22/second",
+      "uri": "unix:/tmp/qgdsc-migration-sklnvg1a/m",
+      "request_sent": true,
+      "request_accepted": true,
+      "expected_receiver_outcome": "completed",
+      "receiver_outcome": "completed",
+      "sender_status": "completed",
+      "receiver_state_verified": true
+    },
+    {
+      "attempt": 7,
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/23/source",
+      "uri": "unix:/tmp/qgdsc-reject-ri3tl1__/m",
+      "request_sent": true,
+      "request_accepted": true,
+      "expected_receiver_outcome": "rejected",
+      "receiver_outcome": "rejected",
+      "sender_status": "completed",
+      "destination_exit": 1,
+      "rejection_diagnostic": "reset profile or transition-ns differs between source and destination"
+    },
+    {
+      "attempt": 8,
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/24/source",
+      "uri": "unix:/tmp/qgdsc-reject-9xsj_gvi/m",
+      "request_sent": true,
+      "request_accepted": true,
+      "expected_receiver_outcome": "rejected",
+      "receiver_outcome": "rejected",
+      "sender_status": "failed",
+      "destination_exit": 1,
+      "rejection_diagnostic": "reset profile or transition-ns differs between source and destination"
+    },
+    {
+      "attempt": 9,
+      "source": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/25/source",
+      "uri": "unix:/tmp/qgdsc-reject-970jxj0r/m",
+      "request_sent": true,
+      "request_accepted": true,
+      "expected_receiver_outcome": "rejected",
+      "receiver_outcome": "rejected",
+      "sender_status": "completed",
+      "destination_exit": 1,
+      "rejection_diagnostic": "reset profile or transition-ns differs between source and destination"
+    }
+  ],
+  "passed": true,
+  "all_passed": true,
+  "success": true,
+  "checks": [
+    {
+      "test": "default_unknown_is_not_initialized_by_time",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": null,
+        "intercepted_output": "state-known",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-fc6g588s/m",
+          "qtest": "/tmp/qgdsc-fc6g588s/t"
+        }
+      },
+      "seconds": 0.8571,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/00"
+    },
+    {
+      "test": "explicit_reference_does_not_assume_parent_on",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": true,
+        "intercepted_output": "state-known",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-e2gykn5u/m",
+          "qtest": "/tmp/qgdsc-e2gykn5u/t"
+        }
+      },
+      "seconds": 0.848,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/01"
+    },
+    {
+      "test": "all_three_valued_and_or_combinations",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "truth_table": [
+          {
+            "parent": null,
+            "external": null,
+            "software": null,
+            "expected": null
+          },
+          {
+            "parent": null,
+            "external": null,
+            "software": false,
+            "expected": null
+          },
+          {
+            "parent": null,
+            "external": null,
+            "software": true,
+            "expected": null
+          },
+          {
+            "parent": null,
+            "external": false,
+            "software": null,
+            "expected": null
+          },
+          {
+            "parent": null,
+            "external": false,
+            "software": false,
+            "expected": false
+          },
+          {
+            "parent": null,
+            "external": false,
+            "software": true,
+            "expected": null
+          },
+          {
+            "parent": null,
+            "external": true,
+            "software": null,
+            "expected": null
+          },
+          {
+            "parent": null,
+            "external": true,
+            "software": false,
+            "expected": null
+          },
+          {
+            "parent": null,
+            "external": true,
+            "software": true,
+            "expected": null
+          },
+          {
+            "parent": false,
+            "external": null,
+            "software": null,
+            "expected": false
+          },
+          {
+            "parent": false,
+            "external": null,
+            "software": false,
+            "expected": false
+          },
+          {
+            "parent": false,
+            "external": null,
+            "software": true,
+            "expected": false
+          },
+          {
+            "parent": false,
+            "external": false,
+            "software": null,
+            "expected": false
+          },
+          {
+            "parent": false,
+            "external": false,
+            "software": false,
+            "expected": false
+          },
+          {
+            "parent": false,
+            "external": false,
+            "software": true,
+            "expected": false
+          },
+          {
+            "parent": false,
+            "external": true,
+            "software": null,
+            "expected": false
+          },
+          {
+            "parent": false,
+            "external": true,
+            "software": false,
+            "expected": false
+          },
+          {
+            "parent": false,
+            "external": true,
+            "software": true,
+            "expected": false
+          },
+          {
+            "parent": true,
+            "external": null,
+            "software": null,
+            "expected": null
+          },
+          {
+            "parent": true,
+            "external": null,
+            "software": false,
+            "expected": null
+          },
+          {
+            "parent": true,
+            "external": null,
+            "software": true,
+            "expected": true
+          },
+          {
+            "parent": true,
+            "external": false,
+            "software": null,
+            "expected": null
+          },
+          {
+            "parent": true,
+            "external": false,
+            "software": false,
+            "expected": false
+          },
+          {
+            "parent": true,
+            "external": false,
+            "software": true,
+            "expected": true
+          },
+          {
+            "parent": true,
+            "external": true,
+            "software": null,
+            "expected": true
+          },
+          {
+            "parent": true,
+            "external": true,
+            "software": false,
+            "expected": true
+          },
+          {
+            "parent": true,
+            "external": true,
+            "software": true,
+            "expected": true
+          }
+        ],
+        "reference": false,
+        "intercepted_output": "state-known",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-slzjv_u4/m",
+          "qtest": "/tmp/qgdsc-slzjv_u4/t"
+        }
+      },
+      "seconds": 1.3669,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/02"
+    },
+    {
+      "test": "two_windows_change_only_at_feedback_deadline",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": true,
+        "intercepted_output": "power-on",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-9n4xiw88/m",
+          "qtest": "/tmp/qgdsc-9n4xiw88/t"
+        }
+      },
+      "seconds": 0.9345,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/03"
+    },
+    {
+      "test": "parent_off_preserves_request_and_mmio_access",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": true,
+        "intercepted_output": "power-on",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-kc48nevh/m",
+          "qtest": "/tmp/qgdsc-kc48nevh/t"
+        }
+      },
+      "seconds": 0.9027,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/04"
+    },
+    {
+      "test": "unknown_parent_cancels_pending_on_without_late_success",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": true,
+        "intercepted_output": "state-known",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-4k_i1f6d/m",
+          "qtest": "/tmp/qgdsc-4k_i1f6d/t"
+        }
+      },
+      "seconds": 0.9497,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/05"
+    },
+    {
+      "test": "known_parent_off_cancels_pending_enable",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": true,
+        "intercepted_output": "power-on",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-w2fvnuha/m",
+          "qtest": "/tmp/qgdsc-w2fvnuha/t"
+        }
+      },
+      "seconds": 0.9323,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/06"
+    },
+    {
+      "test": "repeated_votes_and_config_do_not_postpone_deadline",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": true,
+        "intercepted_output": "power-on",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-aby68p0g/m",
+          "qtest": "/tmp/qgdsc-aby68p0g/t"
+        }
+      },
+      "seconds": 0.8692,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/07"
+    },
+    {
+      "test": "reverse_and_reenable_cancel_old_transition",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": true,
+        "intercepted_output": "power-on",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-kxzegz4c/m",
+          "qtest": "/tmp/qgdsc-kxzegz4c/t"
+        }
+      },
+      "seconds": 0.8804,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/08"
+    },
+    {
+      "test": "external_vote_keeps_power_without_hlos_vote",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": true,
+        "intercepted_output": "power-on",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-9bu840cq/m",
+          "qtest": "/tmp/qgdsc-9bu840cq/t"
+        }
+      },
+      "seconds": 0.9555,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/09"
+    },
+    {
+      "test": "validity_tracks_unknown_votes_with_hlos_dominance",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": true,
+        "intercepted_output": "state-known",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-m8ujue8e/m",
+          "qtest": "/tmp/qgdsc-m8ujue8e/t"
+        }
+      },
+      "seconds": 0.9275,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/10"
+    },
+    {
+      "test": "retain_and_clock_wait_config_are_latched_without_new_power_vote",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": true,
+        "intercepted_output": "power-on",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-7iveqjd8/m",
+          "qtest": "/tmp/qgdsc-7iveqjd8/t"
+        }
+      },
+      "seconds": 0.9284,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/11"
+    },
+    {
+      "test": "status_window_is_read_only_and_power_bit_cannot_be_forged",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": true,
+        "intercepted_output": "power-on",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-2bu4hv9z/m",
+          "qtest": "/tmp/qgdsc-2bu4hv9z/t"
+        }
+      },
+      "seconds": 0.8696,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/12"
+    },
+    {
+      "test": "unsupported_modes_and_bits_preserve_request_timer_and_feedback",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": true,
+        "intercepted_output": "power-on",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-xli7rlgb/m",
+          "qtest": "/tmp/qgdsc-xli7rlgb/t"
+        }
+      },
+      "seconds": 0.9134,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/13"
+    },
+    {
+      "test": "invalid_subword_accesses_do_not_initialize_or_mutate",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": false,
+        "intercepted_output": "state-known",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-cq9o9nxf/m",
+          "qtest": "/tmp/qgdsc-cq9o9nxf/t"
+        }
+      },
+      "seconds": 0.9236,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/14"
+    },
+    {
+      "test": "reset_cancels_old_timer_and_preserves_held_external_input",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": true,
+        "intercepted_output": "power-on",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-nw2swmyu/m",
+          "qtest": "/tmp/qgdsc-nw2swmyu/t"
+        }
+      },
+      "seconds": 0.9404,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/15"
+    },
+    {
+      "test": "default_reset_restores_unknown_control_without_erasing_inputs",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "reference": false,
+        "intercepted_output": "state-known",
+        "rpmh_fixture": false,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-95931bt_/m",
+          "qtest": "/tmp/qgdsc-95931bt_/t"
+        }
+      },
+      "seconds": 0.913,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/16"
+    },
+    {
+      "test": "actual_shared_rpmh_cx_votes_drive_parent_and_feedback",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "cx_address": 253968,
+        "rpmh_power_gpio": 1,
+        "apps_and_display_share_resource": true,
+        "reference": true,
+        "intercepted_output": "power-on",
+        "rpmh_fixture": true,
+        "sockets": {
+          "qmp": "/tmp/qgdsc-07_adcph/m",
+          "qtest": "/tmp/qgdsc-07_adcph/t"
+        }
+      },
+      "seconds": 1.0223,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/17"
+    },
+    {
+      "test": "migration_unknown",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "source_state": {
+          "control": 0,
+          "control-known": false,
+          "state-known": false,
+          "power-on": false,
+          "transition-pending": false,
+          "transition-deadline-ns": -1,
+          "parent-known": false,
+          "parent-on": false,
+          "external-known": false,
+          "external-vote": false
+        },
+        "source_transfer": {
+          "status": "completed",
+          "setup-time": 3,
+          "downtime": 26,
+          "total-time": 37,
+          "ram": {
+            "total": 134250496,
+            "postcopy-requests": 0,
+            "dirty-sync-count": 2,
+            "multifd-bytes": 0,
+            "pages-per-second": 0,
+            "downtime-bytes": 303245,
+            "page-size": 4096,
+            "remaining": 0,
+            "postcopy-bytes": 0,
+            "mbps": 555.9510588235294,
+            "transferred": 2362792,
+            "dirty-sync-missed-zero-copy": 0,
+            "precopy-bytes": 0,
+            "duplicate": 32774,
+            "dirty-pages-rate": 0,
+            "normal-bytes": 8192,
+            "normal": 2
+          }
+        },
+        "virtual_ns": 1,
+        "migration_uri": "unix:/tmp/qgdsc-migration-65pp65jv/m",
+        "source_sockets": {
+          "qmp": "/tmp/qgdsc-t_pcvezo/m",
+          "qtest": "/tmp/qgdsc-t_pcvezo/t"
+        },
+        "destination_sockets": {
+          "qmp": "/tmp/qgdsc-vbj6xbwg/m",
+          "qtest": "/tmp/qgdsc-vbj6xbwg/t"
+        }
+      },
+      "seconds": 1.6947,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/18"
+    },
+    {
+      "test": "migration_pending_on",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "source_state": {
+          "control": 2629632,
+          "control-known": true,
+          "state-known": true,
+          "power-on": false,
+          "transition-pending": true,
+          "transition-deadline-ns": 2000,
+          "parent-known": true,
+          "parent-on": true,
+          "external-known": true,
+          "external-vote": false
+        },
+        "source_transfer": {
+          "status": "completed",
+          "setup-time": 2,
+          "downtime": 28,
+          "total-time": 40,
+          "ram": {
+            "total": 134250496,
+            "postcopy-requests": 0,
+            "dirty-sync-count": 2,
+            "multifd-bytes": 0,
+            "pages-per-second": 0,
+            "downtime-bytes": 303245,
+            "page-size": 4096,
+            "remaining": 0,
+            "postcopy-bytes": 0,
+            "mbps": 497.4298947368421,
+            "transferred": 2362792,
+            "dirty-sync-missed-zero-copy": 0,
+            "precopy-bytes": 0,
+            "duplicate": 32774,
+            "dirty-pages-rate": 0,
+            "normal-bytes": 8192,
+            "normal": 2
+          }
+        },
+        "virtual_ns": 1501,
+        "migration_uri": "unix:/tmp/qgdsc-migration-1m51265j/m",
+        "source_sockets": {
+          "qmp": "/tmp/qgdsc-rerod16v/m",
+          "qtest": "/tmp/qgdsc-rerod16v/t"
+        },
+        "destination_sockets": {
+          "qmp": "/tmp/qgdsc-4sd8oxp1/m",
+          "qtest": "/tmp/qgdsc-4sd8oxp1/t"
+        }
+      },
+      "seconds": 1.7432,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/19"
+    },
+    {
+      "test": "migration_pending_off",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "source_state": {
+          "control": 2629633,
+          "control-known": true,
+          "state-known": true,
+          "power-on": true,
+          "transition-pending": true,
+          "transition-deadline-ns": 3000,
+          "parent-known": true,
+          "parent-on": true,
+          "external-known": true,
+          "external-vote": false
+        },
+        "source_transfer": {
+          "status": "completed",
+          "setup-time": 2,
+          "downtime": 24,
+          "total-time": 36,
+          "ram": {
+            "total": 134250496,
+            "postcopy-requests": 0,
+            "dirty-sync-count": 2,
+            "multifd-bytes": 0,
+            "pages-per-second": 0,
+            "downtime-bytes": 303245,
+            "page-size": 4096,
+            "remaining": 0,
+            "postcopy-bytes": 0,
+            "mbps": 555.9510588235294,
+            "transferred": 2362792,
+            "dirty-sync-missed-zero-copy": 0,
+            "precopy-bytes": 0,
+            "duplicate": 32774,
+            "dirty-pages-rate": 0,
+            "normal-bytes": 8192,
+            "normal": 2
+          }
+        },
+        "virtual_ns": 2501,
+        "migration_uri": "unix:/tmp/qgdsc-migration-5u76dliy/m",
+        "source_sockets": {
+          "qmp": "/tmp/qgdsc-voaw6_sj/m",
+          "qtest": "/tmp/qgdsc-voaw6_sj/t"
+        },
+        "destination_sockets": {
+          "qmp": "/tmp/qgdsc-qce6cs9q/m",
+          "qtest": "/tmp/qgdsc-qce6cs9q/t"
+        }
+      },
+      "seconds": 1.7814,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/20"
+    },
+    {
+      "test": "migration_external",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "source_state": {
+          "control": 2629633,
+          "control-known": true,
+          "state-known": true,
+          "power-on": true,
+          "transition-pending": false,
+          "transition-deadline-ns": -1,
+          "parent-known": true,
+          "parent-on": true,
+          "external-known": true,
+          "external-vote": true
+        },
+        "source_transfer": {
+          "status": "completed",
+          "setup-time": 3,
+          "downtime": 28,
+          "total-time": 41,
+          "ram": {
+            "total": 134250496,
+            "postcopy-requests": 0,
+            "dirty-sync-count": 2,
+            "multifd-bytes": 0,
+            "pages-per-second": 0,
+            "downtime-bytes": 303245,
+            "page-size": 4096,
+            "remaining": 0,
+            "postcopy-bytes": 0,
+            "mbps": 497.4298947368421,
+            "transferred": 2362792,
+            "dirty-sync-missed-zero-copy": 0,
+            "precopy-bytes": 0,
+            "duplicate": 32774,
+            "dirty-pages-rate": 0,
+            "normal-bytes": 8192,
+            "normal": 2
+          }
+        },
+        "virtual_ns": 2001,
+        "migration_uri": "unix:/tmp/qgdsc-migration-dtz31vcb/m",
+        "source_sockets": {
+          "qmp": "/tmp/qgdsc-mvmq2hsf/m",
+          "qtest": "/tmp/qgdsc-mvmq2hsf/t"
+        },
+        "destination_sockets": {
+          "qmp": "/tmp/qgdsc-_tm9fb11/m",
+          "qtest": "/tmp/qgdsc-_tm9fb11/t"
+        }
+      },
+      "seconds": 1.746,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/21"
+    },
+    {
+      "test": "migration_actual_rpmh_and_gdsc_pending_in_two_stages",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "transfers": [
+          {
+            "source_state": {
+              "control": 0,
+              "control-known": true,
+              "state-known": true,
+              "power-on": false,
+              "transition-pending": false,
+              "transition-deadline-ns": -1,
+              "parent-known": true,
+              "parent-on": false,
+              "external-known": true,
+              "external-vote": false
+            },
+            "source_transfer": {
+              "status": "completed",
+              "setup-time": 4,
+              "downtime": 33,
+              "total-time": 47,
+              "ram": {
+                "total": 134250496,
+                "postcopy-requests": 0,
+                "dirty-sync-count": 2,
+                "multifd-bytes": 0,
+                "pages-per-second": 0,
+                "downtime-bytes": 303245,
+                "page-size": 4096,
+                "remaining": 0,
+                "postcopy-bytes": 0,
+                "mbps": 443.59311627906976,
+                "transferred": 2384313,
+                "dirty-sync-missed-zero-copy": 0,
+                "precopy-bytes": 0,
+                "duplicate": 32774,
+                "dirty-pages-rate": 0,
+                "normal-bytes": 8192,
+                "normal": 2
+              }
+            },
+            "virtual_ns": 1401,
+            "migration_uri": "unix:/tmp/qgdsc-migration-wm6arvb2/m",
+            "source_sockets": {
+              "qmp": "/tmp/qgdsc-al6v3ial/m",
+              "qtest": "/tmp/qgdsc-al6v3ial/t"
+            },
+            "destination_sockets": {
+              "qmp": "/tmp/qgdsc-1mqi2q10/m",
+              "qtest": "/tmp/qgdsc-1mqi2q10/t"
+            }
+          },
+          {
+            "source_state": {
+              "control": 0,
+              "control-known": true,
+              "state-known": true,
+              "power-on": false,
+              "transition-pending": true,
+              "transition-deadline-ns": 3000,
+              "parent-known": true,
+              "parent-on": true,
+              "external-known": true,
+              "external-vote": false
+            },
+            "source_transfer": {
+              "status": "completed",
+              "setup-time": 3,
+              "downtime": 24,
+              "total-time": 35,
+              "ram": {
+                "total": 134250496,
+                "postcopy-requests": 0,
+                "dirty-sync-count": 2,
+                "multifd-bytes": 0,
+                "pages-per-second": 0,
+                "downtime-bytes": 303245,
+                "page-size": 4096,
+                "remaining": 0,
+                "postcopy-bytes": 0,
+                "mbps": 596.07825,
+                "transferred": 2384313,
+                "dirty-sync-missed-zero-copy": 0,
+                "precopy-bytes": 0,
+                "duplicate": 32774,
+                "dirty-pages-rate": 0,
+                "normal-bytes": 8192,
+                "normal": 2
+              }
+            },
+            "virtual_ns": 2401,
+            "migration_uri": "unix:/tmp/qgdsc-migration-sklnvg1a/m",
+            "source_sockets": {
+              "qmp": "/tmp/qgdsc-1mqi2q10/m",
+              "qtest": "/tmp/qgdsc-1mqi2q10/t"
+            },
+            "destination_sockets": {
+              "qmp": "/tmp/qgdsc-crcn927r/m",
+              "qtest": "/tmp/qgdsc-crcn927r/t"
+            }
+          }
+        ],
+        "scope": "actual shared RPMh output; two process transfers"
+      },
+      "seconds": 2.7121,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/22"
+    },
+    {
+      "test": "migration_unknown_to_reference_profile_rejected",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "source_reference": false,
+        "destination_reference": true,
+        "source_delay_ns": 1000,
+        "destination_delay_ns": 1000,
+        "source_transfer": {
+          "status": "completed",
+          "setup-time": 2,
+          "downtime": 25,
+          "total-time": 38,
+          "ram": {
+            "total": 134250496,
+            "postcopy-requests": 0,
+            "dirty-sync-count": 2,
+            "multifd-bytes": 0,
+            "pages-per-second": 0,
+            "downtime-bytes": 303245,
+            "page-size": 4096,
+            "remaining": 0,
+            "postcopy-bytes": 0,
+            "mbps": 525.0648888888888,
+            "transferred": 2362792,
+            "dirty-sync-missed-zero-copy": 0,
+            "precopy-bytes": 0,
+            "duplicate": 32774,
+            "dirty-pages-rate": 0,
+            "normal-bytes": 8192,
+            "normal": 2
+          }
+        },
+        "destination_exit": 1,
+        "rejection_diagnostic": "reset profile or transition-ns differs between source and destination",
+        "migration_uri": "unix:/tmp/qgdsc-reject-ri3tl1__/m",
+        "source_sockets": {
+          "qmp": "/tmp/qgdsc-qc9495zt/m",
+          "qtest": "/tmp/qgdsc-qc9495zt/t"
+        },
+        "destination_sockets": {
+          "qmp": "/tmp/qgdsc-rviij1wg/m",
+          "qtest": "/tmp/qgdsc-rviij1wg/t"
+        }
+      },
+      "seconds": 1.8744,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/23"
+    },
+    {
+      "test": "migration_reference_to_unknown_profile_rejected",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "source_reference": true,
+        "destination_reference": false,
+        "source_delay_ns": 1000,
+        "destination_delay_ns": 1000,
+        "source_transfer": {
+          "status": "failed",
+          "error-desc": "Failed to flush QEMUFile: Unable to write to socket: Broken pipe"
+        },
+        "destination_exit": 1,
+        "rejection_diagnostic": "reset profile or transition-ns differs between source and destination",
+        "migration_uri": "unix:/tmp/qgdsc-reject-9xsj_gvi/m",
+        "source_sockets": {
+          "qmp": "/tmp/qgdsc-psmt0u0y/m",
+          "qtest": "/tmp/qgdsc-psmt0u0y/t"
+        },
+        "destination_sockets": {
+          "qmp": "/tmp/qgdsc-v_wu6wun/m",
+          "qtest": "/tmp/qgdsc-v_wu6wun/t"
+        }
+      },
+      "seconds": 1.6095,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/24"
+    },
+    {
+      "test": "migration_transition_delay_mismatch_rejected",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "source_reference": true,
+        "destination_reference": true,
+        "source_delay_ns": 1000,
+        "destination_delay_ns": 2000,
+        "source_transfer": {
+          "status": "completed",
+          "setup-time": 3,
+          "downtime": 30,
+          "total-time": 42,
+          "ram": {
+            "total": 134250496,
+            "postcopy-requests": 0,
+            "dirty-sync-count": 2,
+            "multifd-bytes": 0,
+            "pages-per-second": 0,
+            "downtime-bytes": 303245,
+            "page-size": 4096,
+            "remaining": 0,
+            "postcopy-bytes": 0,
+            "mbps": 484.67528205128207,
+            "transferred": 2362792,
+            "dirty-sync-missed-zero-copy": 0,
+            "precopy-bytes": 0,
+            "duplicate": 32774,
+            "dirty-pages-rate": 0,
+            "normal-bytes": 8192,
+            "normal": 2
+          }
+        },
+        "destination_exit": 1,
+        "rejection_diagnostic": "reset profile or transition-ns differs between source and destination",
+        "migration_uri": "unix:/tmp/qgdsc-reject-970jxj0r/m",
+        "source_sockets": {
+          "qmp": "/tmp/qgdsc-b0kq5pht/m",
+          "qtest": "/tmp/qgdsc-b0kq5pht/t"
+        },
+        "destination_sockets": {
+          "qmp": "/tmp/qgdsc-t7wcq9ae/m",
+          "qtest": "/tmp/qgdsc-t7wcq9ae/t"
+        }
+      },
+      "seconds": 1.8074,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/25"
+    }
+  ],
+  "migrations": [
+    {
+      "test": "migration_unknown",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "source_state": {
+          "control": 0,
+          "control-known": false,
+          "state-known": false,
+          "power-on": false,
+          "transition-pending": false,
+          "transition-deadline-ns": -1,
+          "parent-known": false,
+          "parent-on": false,
+          "external-known": false,
+          "external-vote": false
+        },
+        "source_transfer": {
+          "status": "completed",
+          "setup-time": 3,
+          "downtime": 26,
+          "total-time": 37,
+          "ram": {
+            "total": 134250496,
+            "postcopy-requests": 0,
+            "dirty-sync-count": 2,
+            "multifd-bytes": 0,
+            "pages-per-second": 0,
+            "downtime-bytes": 303245,
+            "page-size": 4096,
+            "remaining": 0,
+            "postcopy-bytes": 0,
+            "mbps": 555.9510588235294,
+            "transferred": 2362792,
+            "dirty-sync-missed-zero-copy": 0,
+            "precopy-bytes": 0,
+            "duplicate": 32774,
+            "dirty-pages-rate": 0,
+            "normal-bytes": 8192,
+            "normal": 2
+          }
+        },
+        "virtual_ns": 1,
+        "migration_uri": "unix:/tmp/qgdsc-migration-65pp65jv/m",
+        "source_sockets": {
+          "qmp": "/tmp/qgdsc-t_pcvezo/m",
+          "qtest": "/tmp/qgdsc-t_pcvezo/t"
+        },
+        "destination_sockets": {
+          "qmp": "/tmp/qgdsc-vbj6xbwg/m",
+          "qtest": "/tmp/qgdsc-vbj6xbwg/t"
+        }
+      },
+      "seconds": 1.6947,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/18"
+    },
+    {
+      "test": "migration_pending_on",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "source_state": {
+          "control": 2629632,
+          "control-known": true,
+          "state-known": true,
+          "power-on": false,
+          "transition-pending": true,
+          "transition-deadline-ns": 2000,
+          "parent-known": true,
+          "parent-on": true,
+          "external-known": true,
+          "external-vote": false
+        },
+        "source_transfer": {
+          "status": "completed",
+          "setup-time": 2,
+          "downtime": 28,
+          "total-time": 40,
+          "ram": {
+            "total": 134250496,
+            "postcopy-requests": 0,
+            "dirty-sync-count": 2,
+            "multifd-bytes": 0,
+            "pages-per-second": 0,
+            "downtime-bytes": 303245,
+            "page-size": 4096,
+            "remaining": 0,
+            "postcopy-bytes": 0,
+            "mbps": 497.4298947368421,
+            "transferred": 2362792,
+            "dirty-sync-missed-zero-copy": 0,
+            "precopy-bytes": 0,
+            "duplicate": 32774,
+            "dirty-pages-rate": 0,
+            "normal-bytes": 8192,
+            "normal": 2
+          }
+        },
+        "virtual_ns": 1501,
+        "migration_uri": "unix:/tmp/qgdsc-migration-1m51265j/m",
+        "source_sockets": {
+          "qmp": "/tmp/qgdsc-rerod16v/m",
+          "qtest": "/tmp/qgdsc-rerod16v/t"
+        },
+        "destination_sockets": {
+          "qmp": "/tmp/qgdsc-4sd8oxp1/m",
+          "qtest": "/tmp/qgdsc-4sd8oxp1/t"
+        }
+      },
+      "seconds": 1.7432,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/19"
+    },
+    {
+      "test": "migration_pending_off",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "source_state": {
+          "control": 2629633,
+          "control-known": true,
+          "state-known": true,
+          "power-on": true,
+          "transition-pending": true,
+          "transition-deadline-ns": 3000,
+          "parent-known": true,
+          "parent-on": true,
+          "external-known": true,
+          "external-vote": false
+        },
+        "source_transfer": {
+          "status": "completed",
+          "setup-time": 2,
+          "downtime": 24,
+          "total-time": 36,
+          "ram": {
+            "total": 134250496,
+            "postcopy-requests": 0,
+            "dirty-sync-count": 2,
+            "multifd-bytes": 0,
+            "pages-per-second": 0,
+            "downtime-bytes": 303245,
+            "page-size": 4096,
+            "remaining": 0,
+            "postcopy-bytes": 0,
+            "mbps": 555.9510588235294,
+            "transferred": 2362792,
+            "dirty-sync-missed-zero-copy": 0,
+            "precopy-bytes": 0,
+            "duplicate": 32774,
+            "dirty-pages-rate": 0,
+            "normal-bytes": 8192,
+            "normal": 2
+          }
+        },
+        "virtual_ns": 2501,
+        "migration_uri": "unix:/tmp/qgdsc-migration-5u76dliy/m",
+        "source_sockets": {
+          "qmp": "/tmp/qgdsc-voaw6_sj/m",
+          "qtest": "/tmp/qgdsc-voaw6_sj/t"
+        },
+        "destination_sockets": {
+          "qmp": "/tmp/qgdsc-qce6cs9q/m",
+          "qtest": "/tmp/qgdsc-qce6cs9q/t"
+        }
+      },
+      "seconds": 1.7814,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/20"
+    },
+    {
+      "test": "migration_external",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "source_state": {
+          "control": 2629633,
+          "control-known": true,
+          "state-known": true,
+          "power-on": true,
+          "transition-pending": false,
+          "transition-deadline-ns": -1,
+          "parent-known": true,
+          "parent-on": true,
+          "external-known": true,
+          "external-vote": true
+        },
+        "source_transfer": {
+          "status": "completed",
+          "setup-time": 3,
+          "downtime": 28,
+          "total-time": 41,
+          "ram": {
+            "total": 134250496,
+            "postcopy-requests": 0,
+            "dirty-sync-count": 2,
+            "multifd-bytes": 0,
+            "pages-per-second": 0,
+            "downtime-bytes": 303245,
+            "page-size": 4096,
+            "remaining": 0,
+            "postcopy-bytes": 0,
+            "mbps": 497.4298947368421,
+            "transferred": 2362792,
+            "dirty-sync-missed-zero-copy": 0,
+            "precopy-bytes": 0,
+            "duplicate": 32774,
+            "dirty-pages-rate": 0,
+            "normal-bytes": 8192,
+            "normal": 2
+          }
+        },
+        "virtual_ns": 2001,
+        "migration_uri": "unix:/tmp/qgdsc-migration-dtz31vcb/m",
+        "source_sockets": {
+          "qmp": "/tmp/qgdsc-mvmq2hsf/m",
+          "qtest": "/tmp/qgdsc-mvmq2hsf/t"
+        },
+        "destination_sockets": {
+          "qmp": "/tmp/qgdsc-_tm9fb11/m",
+          "qtest": "/tmp/qgdsc-_tm9fb11/t"
+        }
+      },
+      "seconds": 1.746,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/21"
+    },
+    {
+      "test": "migration_actual_rpmh_and_gdsc_pending_in_two_stages",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "transfers": [
+          {
+            "source_state": {
+              "control": 0,
+              "control-known": true,
+              "state-known": true,
+              "power-on": false,
+              "transition-pending": false,
+              "transition-deadline-ns": -1,
+              "parent-known": true,
+              "parent-on": false,
+              "external-known": true,
+              "external-vote": false
+            },
+            "source_transfer": {
+              "status": "completed",
+              "setup-time": 4,
+              "downtime": 33,
+              "total-time": 47,
+              "ram": {
+                "total": 134250496,
+                "postcopy-requests": 0,
+                "dirty-sync-count": 2,
+                "multifd-bytes": 0,
+                "pages-per-second": 0,
+                "downtime-bytes": 303245,
+                "page-size": 4096,
+                "remaining": 0,
+                "postcopy-bytes": 0,
+                "mbps": 443.59311627906976,
+                "transferred": 2384313,
+                "dirty-sync-missed-zero-copy": 0,
+                "precopy-bytes": 0,
+                "duplicate": 32774,
+                "dirty-pages-rate": 0,
+                "normal-bytes": 8192,
+                "normal": 2
+              }
+            },
+            "virtual_ns": 1401,
+            "migration_uri": "unix:/tmp/qgdsc-migration-wm6arvb2/m",
+            "source_sockets": {
+              "qmp": "/tmp/qgdsc-al6v3ial/m",
+              "qtest": "/tmp/qgdsc-al6v3ial/t"
+            },
+            "destination_sockets": {
+              "qmp": "/tmp/qgdsc-1mqi2q10/m",
+              "qtest": "/tmp/qgdsc-1mqi2q10/t"
+            }
+          },
+          {
+            "source_state": {
+              "control": 0,
+              "control-known": true,
+              "state-known": true,
+              "power-on": false,
+              "transition-pending": true,
+              "transition-deadline-ns": 3000,
+              "parent-known": true,
+              "parent-on": true,
+              "external-known": true,
+              "external-vote": false
+            },
+            "source_transfer": {
+              "status": "completed",
+              "setup-time": 3,
+              "downtime": 24,
+              "total-time": 35,
+              "ram": {
+                "total": 134250496,
+                "postcopy-requests": 0,
+                "dirty-sync-count": 2,
+                "multifd-bytes": 0,
+                "pages-per-second": 0,
+                "downtime-bytes": 303245,
+                "page-size": 4096,
+                "remaining": 0,
+                "postcopy-bytes": 0,
+                "mbps": 596.07825,
+                "transferred": 2384313,
+                "dirty-sync-missed-zero-copy": 0,
+                "precopy-bytes": 0,
+                "duplicate": 32774,
+                "dirty-pages-rate": 0,
+                "normal-bytes": 8192,
+                "normal": 2
+              }
+            },
+            "virtual_ns": 2401,
+            "migration_uri": "unix:/tmp/qgdsc-migration-sklnvg1a/m",
+            "source_sockets": {
+              "qmp": "/tmp/qgdsc-1mqi2q10/m",
+              "qtest": "/tmp/qgdsc-1mqi2q10/t"
+            },
+            "destination_sockets": {
+              "qmp": "/tmp/qgdsc-crcn927r/m",
+              "qtest": "/tmp/qgdsc-crcn927r/t"
+            }
+          }
+        ],
+        "scope": "actual shared RPMh output; two process transfers"
+      },
+      "seconds": 2.7121,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/22"
+    },
+    {
+      "test": "migration_unknown_to_reference_profile_rejected",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "source_reference": false,
+        "destination_reference": true,
+        "source_delay_ns": 1000,
+        "destination_delay_ns": 1000,
+        "source_transfer": {
+          "status": "completed",
+          "setup-time": 2,
+          "downtime": 25,
+          "total-time": 38,
+          "ram": {
+            "total": 134250496,
+            "postcopy-requests": 0,
+            "dirty-sync-count": 2,
+            "multifd-bytes": 0,
+            "pages-per-second": 0,
+            "downtime-bytes": 303245,
+            "page-size": 4096,
+            "remaining": 0,
+            "postcopy-bytes": 0,
+            "mbps": 525.0648888888888,
+            "transferred": 2362792,
+            "dirty-sync-missed-zero-copy": 0,
+            "precopy-bytes": 0,
+            "duplicate": 32774,
+            "dirty-pages-rate": 0,
+            "normal-bytes": 8192,
+            "normal": 2
+          }
+        },
+        "destination_exit": 1,
+        "rejection_diagnostic": "reset profile or transition-ns differs between source and destination",
+        "migration_uri": "unix:/tmp/qgdsc-reject-ri3tl1__/m",
+        "source_sockets": {
+          "qmp": "/tmp/qgdsc-qc9495zt/m",
+          "qtest": "/tmp/qgdsc-qc9495zt/t"
+        },
+        "destination_sockets": {
+          "qmp": "/tmp/qgdsc-rviij1wg/m",
+          "qtest": "/tmp/qgdsc-rviij1wg/t"
+        }
+      },
+      "seconds": 1.8744,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/23"
+    },
+    {
+      "test": "migration_reference_to_unknown_profile_rejected",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "source_reference": true,
+        "destination_reference": false,
+        "source_delay_ns": 1000,
+        "destination_delay_ns": 1000,
+        "source_transfer": {
+          "status": "failed",
+          "error-desc": "Failed to flush QEMUFile: Unable to write to socket: Broken pipe"
+        },
+        "destination_exit": 1,
+        "rejection_diagnostic": "reset profile or transition-ns differs between source and destination",
+        "migration_uri": "unix:/tmp/qgdsc-reject-9xsj_gvi/m",
+        "source_sockets": {
+          "qmp": "/tmp/qgdsc-psmt0u0y/m",
+          "qtest": "/tmp/qgdsc-psmt0u0y/t"
+        },
+        "destination_sockets": {
+          "qmp": "/tmp/qgdsc-v_wu6wun/m",
+          "qtest": "/tmp/qgdsc-v_wu6wun/t"
+        }
+      },
+      "seconds": 1.6095,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/24"
+    },
+    {
+      "test": "migration_transition_delay_mismatch_rejected",
+      "status": "pass",
+      "passed": true,
+      "detail": {
+        "source_reference": true,
+        "destination_reference": true,
+        "source_delay_ns": 1000,
+        "destination_delay_ns": 2000,
+        "source_transfer": {
+          "status": "completed",
+          "setup-time": 3,
+          "downtime": 30,
+          "total-time": 42,
+          "ram": {
+            "total": 134250496,
+            "postcopy-requests": 0,
+            "dirty-sync-count": 2,
+            "multifd-bytes": 0,
+            "pages-per-second": 0,
+            "downtime-bytes": 303245,
+            "page-size": 4096,
+            "remaining": 0,
+            "postcopy-bytes": 0,
+            "mbps": 484.67528205128207,
+            "transferred": 2362792,
+            "dirty-sync-missed-zero-copy": 0,
+            "precopy-bytes": 0,
+            "duplicate": 32774,
+            "dirty-pages-rate": 0,
+            "normal-bytes": 8192,
+            "normal": 2
+          }
+        },
+        "destination_exit": 1,
+        "rejection_diagnostic": "reset profile or transition-ns differs between source and destination",
+        "migration_uri": "unix:/tmp/qgdsc-reject-970jxj0r/m",
+        "source_sockets": {
+          "qmp": "/tmp/qgdsc-b0kq5pht/m",
+          "qtest": "/tmp/qgdsc-b0kq5pht/t"
+        },
+        "destination_sockets": {
+          "qmp": "/tmp/qgdsc-t7wcq9ae/m",
+          "qtest": "/tmp/qgdsc-t7wcq9ae/t"
+        }
+      },
+      "seconds": 1.8074,
+      "directory": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx/25"
+    }
+  ],
+  "qemu": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64",
+  "qemu_sha256": "b9a67d8be85aaac728a6dccccd67ed36b4cea419783e45282ceb1530141816b3",
+  "test_sha256": "ceb86f7b96556020f4224e2d82970e032b917f644103cbc6eb179287d7ea0033",
+  "transport_sha256": "08754321c8bd6e361ea33f722bd0a4c813419e053618f4d4a48a9dd1bffaa1bf",
+  "machine": "tb371fc,ufs-enabled=off",
+  "qom_path": "/machine/gpu-cx-gdsc",
+  "output": "/work/qemu-usb-npu-integration-1248/runtime-output/c6g1/gpucx",
+  "socket_directories_retained": true,
+  "scope": "Two four-byte register windows; digital reference feedback; three-valued parent/votes; UFS disabled for component migration; no analogue/GPU/full-board claim",
+  "completed_migration_attempts": 6,
+  "rejected_migration_attempts": 3,
+  "completed_checks": 26,
+  "passed_checks": 26
+}

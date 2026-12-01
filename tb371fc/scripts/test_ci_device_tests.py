@@ -13,11 +13,9 @@ import unittest
 
 import ci_device_tests as ci
 
-# Historical plan fingerprints include SPMI's 26 checks and the camera GDSC's
-# six paired control/CFG windows; other retained fields and order are unchanged.
-# Compared with d55df46, only six expected GCC version fields change from 3
-# to 4 for the corrected WRAP1 topology. Historical case membership, ordering
-# and every other planned field (including GI21) remain unchanged.
+# Plan fingerprints combine SPMI's 26 checks and camera's six paired
+# control/CFG windows with upstream GCC v4 and GI22-on/GI21-off I2C.
+# The remaining contract fields and case order are unchanged.
 
 
 class VerdictTests(unittest.TestCase):
@@ -175,6 +173,9 @@ class VerdictTests(unittest.TestCase):
                          ["regular"])
 
 
+# Historical plan fingerprints include the reviewed GENI/UFS count refresh
+# and four GDSC CBCR write-mask updates. All other case fields and ordering
+# remain exact.
 class PlanTests(unittest.TestCase):
     def test_integrated_plan_keeps_both_tbu_contracts_and_rpmh_v3(self):
         args = SimpleNamespace(suite="components", qemu=Path("/test/qemu"),
@@ -183,6 +184,8 @@ class PlanTests(unittest.TestCase):
         cases = {case.name: case for case in plan}
         self.assertEqual(len(plan), 111)
         self.assertEqual(len(cases), len(plan))
+        self.assertEqual(cases["geni-clock-reset"].expected_count, 9)
+        self.assertEqual(cases["ufs-register-dma"].expected_count, 65)
         self.assertEqual(cases["tbu-reference-ecats"].expected_count, 17)
         self.assertEqual(cases["smmuv500-reference"].expected_count, 36)
         self.assertEqual(cases["ufs-register-dma"].expected_count, 65)
@@ -675,7 +678,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(len(retained), 98)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True,
                                                 separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(fingerprint, "8e6ea81c78d50149ad4e3a4c42aa2044e0d41f67bb2b271695b280890d0a175b")
+        self.assertEqual(fingerprint, "236cf17162708a517e96043c3aa82c4ef9347caa202de8011d70c406fdeda431")
 
 
 
@@ -796,7 +799,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(len(retained), 100)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True,
                                                 separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(fingerprint, "3657f711cdad5e8c8488017068fed5c4e17937bd0b747d10fc8716d1b7cf8cd0")
+        self.assertEqual(fingerprint, "f3e2936eebaebc2c9dff845cea2e426c359d62369c331a32077c84545fdd399d")
 
 
     def test_ddr_stats_offset_contract_and_prior_102_contracts(self):
@@ -927,7 +930,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(len(retained), 102)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True,
                                                 separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(fingerprint, "1c3b56dd111ce0cefea8c36fa21551bf1e2d92f5097eedfc63f05ceef520a75a")
+        self.assertEqual(fingerprint, "0a79a2016adabe1fd08f97415f8e55de023316738737d876606a60039ee991f6")
 
 
 class GeniContractTests(unittest.TestCase):
@@ -1106,7 +1109,7 @@ class GeniContractTests(unittest.TestCase):
         retained = [normalize(vars(case)) for case in cases if case.name not in additions]
         self.assertEqual(len(retained), 104)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(fingerprint, "6d2be794cd66ae24b5c2dc6641d0ce6df8c2180a06f0b419263145b10ddcf871")
+        self.assertEqual(fingerprint, "091b9389a052c62f2217cd1cb4f412a9f2126c78069e8e4483e18387c65c8f63")
 
     def test_source_cache_is_scoped_to_the_run_and_recorded(self):
         fixture = self.root / "cache-run" / "01"
@@ -1147,7 +1150,7 @@ class QceContractTests(unittest.TestCase):
         retained = [normalize(vars(case)) for case in self.plan if case.name not in additions]
         self.assertEqual(len(retained), 107)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(fingerprint, "33ea7376a81b1a50f96e792cc71012515bfb59012e217b3cfc6edd75cbc6be3a")
+        self.assertEqual(fingerprint, "a7ff0dc55fd96e647c9d6dbbe2462639efbe756f3e54f4b17258e393e5749891")
         self.args.suite = "linux"
         self.assertEqual(len(ci.plan(self.args, Path("/test/runtime"))), 5)
 
@@ -1254,8 +1257,8 @@ class SpmiDebugFuseContractTests(unittest.TestCase):
             return value
         normalized = [normalize(vars(case)) for case in self.plan]
         fingerprint = lambda rows: hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-        self.assertEqual(fingerprint(normalized[:110]), '7195db3b370769bf65f1db7b0820d87d1766cdcde2541a2151cdb3865dfc4bef')
-        self.assertEqual(fingerprint(normalized[:111]), 'fb0a44ee02ab03334d61be3f990dd9e636dfe8a7b49b02267c33b770353ea6e2')
+        self.assertEqual(fingerprint(normalized[:110]), 'de4474c56b57e3e2e71be51da6b1c0c7ffabefc2e52509d958dd9334eabcff21')
+        self.assertEqual(fingerprint(normalized[:111]), 'f5943d583961e83de60bc571a6dfdeb7de30a4254895fc2fc173d10475455425')
         self.assertEqual(self.case.expected_count, 22)
         self.assertEqual(self.case.expected_lengths, {'admission_rejections':8, 'access_rejections':21,
                          'migrations':3, 'rejected_migrations':4, 'corrupted_stream_rejections':2,
@@ -1390,7 +1393,7 @@ class GeniI2cContractTests(unittest.TestCase):
             return value
         prefix = [normalize(vars(case)) for case in self.plan[:111]]
         fingerprint = hashlib.sha256(json.dumps(prefix, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(fingerprint, "fb0a44ee02ab03334d61be3f990dd9e636dfe8a7b49b02267c33b770353ea6e2")
+        self.assertEqual(fingerprint, "f5943d583961e83de60bc571a6dfdeb7de30a4254895fc2fc173d10475455425")
         for suite, count in (("components", 111), ("linux", 5)):
             args = SimpleNamespace(suite=suite, qemu=Path("/test/qemu"),
                                    build_dir=Path("/test/build"), kernel=None)
@@ -1419,7 +1422,7 @@ class GeniI2cContractTests(unittest.TestCase):
 
         # Independently written literal profile and dynamic state; not read from C.
         state = {
-            "reference-identity": 0x47493231, "instance-id-readonly": 1,
+            "reference-identity": 0x47493232, "instance-id-readonly": 1,
             "instance-id": 1, "physical-base": 0x984000, "window-bytes": 0x4000,
             "interrupt-spi": 602, "wrapper-index": 0,
             "main-fw-revision": 0x300, "secondary-fw-revision": 0x300,
@@ -1433,7 +1436,7 @@ class GeniI2cContractTests(unittest.TestCase):
             "bus-available": False, "engine-available": False, "command-active": False,
             "firmware-executed": False, "physical-state-captured": False,
             "dma-data-modeled": False, "address-phase-modeled": True,
-            "profile": "empty-bus-v1", "registers-hex": "00" * 148,
+            "profile": "empty-bus-v2", "registers-hex": "00" * 148,
             "tx-fifo-hex": "00" * 64,
         }
         self.assertEqual(len(state), 38)
@@ -1452,7 +1455,7 @@ class GeniI2cContractTests(unittest.TestCase):
         self.assertEqual((actual_registers[0x610], actual_registers[0x614],
                           actual_registers[0xe1c]), (0x408, 8, 4))
         profile = bytes.fromhex(
-            "00000001 47493231 00000001 0000000000984000 00004000 "
+            "00000001 47493232 00000001 0000000000984000 00004000 "
             "0000025a 00000000 00000300 00000300 00000000 00000000 "
             "00000010 00000020 00000003 00000000")
         expected_wire = (profile + bytes.fromhex(state["registers-hex"])
@@ -1462,6 +1465,18 @@ class GeniI2cContractTests(unittest.TestCase):
         self.assertEqual(len(profile), 64)
         self.assertEqual(len(expected_wire), 305)
         self.assertEqual(f.wire(1, True, state), expected_wire)
+        self.assertEqual([x[0] for x in f.instance_rows(False)],
+                         [1, 3, 5, 9, 11, 13, 15, 16, 19])
+        self.assertEqual([x[0] for x in f.instance_rows(True)],
+                         [1, 3, 5, 9, 11, 13, 15, 16, 19, 4])
+        self.assertEqual(f.wire(1, False, state)[:8],
+                         bytes.fromhex("00000000 47493231"))
+        self.assertEqual(f.mutation_rule("guard-identity"),
+                         ("on", 1, 4, 4, "replace", 0x47493231))
+        old_profile = copy.deepcopy(state)
+        old_profile["reference-identity"] = 0x47493231
+        with self.assertRaises(ValueError):
+            f.state(old_profile, 1, True)
         for field, bad in (("tx-count", True), ("irq-level", False),
                            ("dma-read-bytes", 1), ("registers-hex", "00" * 147),
                            ("tx-fifo-hex", "44332211" + "00" * 56 + "00000001")):
@@ -1490,9 +1505,13 @@ class GeniI2cContractTests(unittest.TestCase):
         for index, name in enumerate(f.CHECKS):
             code = int(name in f.NEGATIVE)
             counts = {key: 0 for key in f.COUNTERS}
-            counts.update(qom_get=684, cont=int(name in f.RUNNING))
+            enabled = name not in ("default-off", "explicit-off", "migration-source-off",
+                                   "migration-target-off", "migration-return-off",
+                                   "on-to-off", "state-disabled-functional")
+            counts.update(qom_get=760 if enabled else 684,
+                          cont=int(name in f.RUNNING))
             if name in ("default-off", "explicit-off"):
-                counts.update(memory=18, device_mmio=18)
+                counts.update(memory=20, device_mmio=20)
             events = ([{"action": "raise", "number": 0},
                        {"action": "lower", "number": 0}] if name in raised else [])
             row = {"fixture": name, "expected_exit_code": code, "exit_code": code,
@@ -1570,7 +1589,7 @@ class NpuGdscPendingContractTests(unittest.TestCase):
             return value
         prefix = [normalize(vars(case)) for case in self.plan[:112]]
         fingerprint = hashlib.sha256(json.dumps(prefix, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(fingerprint, "045e5eea9e3f78be59b577e7246d20a7864f889e4f4c8caacba673e01cee40fc")
+        self.assertEqual(fingerprint, "5114b4ccb8bed3435df072cb76f7c1fe1e22df706d855ded07debb6aa40ae76b")
         for suite, count in (("components", 111), ("linux", 5)):
             args = SimpleNamespace(suite=suite, qemu=Path("/test/qemu"),
                                    build_dir=Path("/test/build"), kernel=None)
@@ -1698,7 +1717,7 @@ class RasZeroRecordsContractTests(unittest.TestCase):
             row["kind"] = case.result if case.result in ("exit", "stdout", "tap") else "file"
             prefix.append(row)
         actual = hashlib.sha256(json.dumps(prefix, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        self.assertEqual(actual, "c4d4bf3fed8cf3b96ca925099112910ee4f012cfec5c540e05e51e669ea75249")
+        self.assertEqual(actual, "a699d09aad25a8fd5c21276a0972c106e0667044073453ad50b1d32179180b24")
         for suite, count in (("components", 111), ("linux", 5)):
             args = SimpleNamespace(suite=suite, qemu=Path("/test/qemu"),
                                    build_dir=Path("/test/build"), kernel=None)

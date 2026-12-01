@@ -73,7 +73,7 @@ static bool qcom_ufs_migration_config(QcomSm8250UfsState *s, Error **errp)
         qcom_ufs_hash_u64(sum, s->scm_raw_key_reference);
     }
     if (s->embedded_ref_clock) {
-        /* Preserve the old/default digest. Bind the alternate PHY topology
+        /* Preserve the old/default digest. Bind the explicit profile identity
          * before any dynamic state is read, including in the off->on case.
          */
         qcom_ufs_hash_u64(sum, UINT64_C(0x454d424544524546)); /* EMBEDREF */
@@ -169,7 +169,7 @@ static bool qcom_ufs_migration_valid(QcomSm8250UfsState *s, Error **errp)
     if (!qcom_ufs_ice_test_bus_valid(s->ice_test_bus_ctrl) ||
         (s->ice_test_bus_ctrl &&
          (!u->params.crypto || s->reset_held ||
-          (!s->power_on && !s->retention_active)))) {
+          (!s->power_on && !qcom_ufs_retention_qualified(s))))) {
         error_setg(errp, "SM8250 UFS migration: invalid ICE debug state");
         return false;
     }
@@ -192,14 +192,11 @@ static bool qcom_ufs_migration_valid(QcomSm8250UfsState *s, Error **errp)
         }
     }
 
-    if ((s->retention_active &&
-         (s->power_on || !qcom_ufs_retention_eligible(s) ||
-          s->phy_ready || timer_pending(s->phy_timer) ||
-          timer_pending(s->uic_timer) || timer_pending(s->ahit_timer) ||
-          timer_pending(s->ice_timer))) ||
-        (!s->power_on && (u->reg.hce & 1) && !s->retention_active) ||
-        (s->reset_held && ((u->reg.hce & 1) || s->retention_active))) {
-        error_setg(errp, "SM8250 UFS migration: inconsistent idle retention state");
+    if (s->power_on != s->provider_power_on ||
+        (!s->power_on && (u->reg.hce || s->link != LINK_DOWN) &&
+         !qcom_ufs_retention_qualified(s)) ||
+        s->migrated_gdsc_retain_ff != s->gdsc_retain_ff) {
+        error_setg(errp, "SM8250 UFS migration: inconsistent GDSC retention state");
         return false;
     }
 
@@ -210,6 +207,8 @@ static bool qcom_ufs_migration_valid(QcomSm8250UfsState *s, Error **errp)
                                   s->device_reset_held ||
                                   (s->vendor[V_CFG1 / 4] & UFS_PHY_RESET))) ||
         (s->link == LINK_ACTIVE && !s->phy_ready) ||
+        (s->link == LINK_ACTIVE && qcom_ufs_link_is_hs(s) &&
+         !qcom_ufs_device_ref_running(s)) ||
         (s->phy_ready && !qcom_ufs_phy_can_start(s)) ||
         timer_pending(s->phy_timer) !=
             (qcom_ufs_phy_can_start(s) && !s->phy_ready) ||
@@ -301,6 +300,7 @@ static bool qcom_ufs_pre_save(void *opaque, Error **errp)
 {
     QcomSm8250UfsState *s = opaque;
 
+    s->migrated_gdsc_retain_ff = s->gdsc_retain_ff;
     return ufs_rpmb_migration_allowed(&s->ufs, errp) &&
            qcom_ufs_quiescent(s, errp) &&
            qcom_ufs_migration_valid(s, errp) &&
@@ -311,7 +311,7 @@ static bool qcom_ufs_pre_load(void *opaque, Error **errp)
 {
     QcomSm8250UfsState *s = opaque;
 
-    /* Also reject old snapshots lacking any RPMB section on this target. */
+    /* RPMB backing files cannot be snapshotted by a device migration. */
     if (!ufs_rpmb_migration_allowed(&s->ufs, errp)) {
         return false;
     }
@@ -320,12 +320,12 @@ static bool qcom_ufs_pre_load(void *opaque, Error **errp)
         return false;
     }
     s->initialized = false;
+    s->migrated_gdsc_retain_ff = 0;
+    s->gdsc_retention_loaded = false;
     s->auto_hibern8_active = false;
     s->ice_loaded = false;
     s->ice_debug_loaded = false;
     s->ice_test_bus_ctrl = 0;
-    s->retention_active = false;
-    s->retention_loaded = false;
     s->ufs.crypto.general_enable = false;
     timer_del(s->ahit_timer);
     timer_del(s->ice_timer);
@@ -598,37 +598,35 @@ static const VMStateDescription vmstate_qcom_ufs_ice = {
 
 static bool qcom_ufs_retention_needed(void *opaque)
 {
-    QcomSm8250UfsState *s = opaque;
-
-    return s->retention_active;
+    return QCOM_SM8250_UFS(opaque)->gdsc_retain_ff;
 }
 
 static bool qcom_ufs_retention_post_load(void *opaque, int version_id,
-                                        Error **errp)
+                                          Error **errp)
 {
     QcomSm8250UfsState *s = opaque;
 
-    if (s->retention_loaded || !s->retention_active) {
-        error_setg(errp, "SM8250 UFS migration: invalid idle retention subsection");
+    if (s->gdsc_retention_loaded || s->migrated_gdsc_retain_ff != 1) {
+        error_setg(errp, "SM8250 UFS migration: invalid GDSC retention subsection");
         return false;
     }
-    s->retention_loaded = true;
+    s->gdsc_retention_loaded = true;
     return true;
 }
 
-/* Existing v1 fields stay unchanged. Only an actually collapsed retained
- * state needs this extension. The enable input is derived again by GCC from
- * its already migrated GDSCR before its power output is published.
+/*
+ * GCC already migrates GDSCR[11] and redrives this GPIO before the UFS state.
+ * Keep the v1 main body unchanged. A nonzero retention selection requires
+ * this subsection, so an old receiver cannot silently accept retained state.
  */
 static const VMStateDescription vmstate_qcom_ufs_retention = {
-    .name = TYPE_QCOM_SM8250_UFS "/idle-retention",
+    .name = TYPE_QCOM_SM8250_UFS "/gdsc-retention",
     .version_id = 1,
     .minimum_version_id = 1,
     .needed = qcom_ufs_retention_needed,
     .post_load_errp = qcom_ufs_retention_post_load,
     .fields = (const VMStateField[]) {
-        VMSTATE_UINT32_EQUAL(retention_policy, QcomSm8250UfsState),
-        VMSTATE_BOOL(retention_active, QcomSm8250UfsState),
+        VMSTATE_UINT8(migrated_gdsc_retain_ff, QcomSm8250UfsState),
         VMSTATE_END_OF_LIST()
     },
 };
@@ -714,8 +712,8 @@ static const VMStateDescription vmstate_qcom_ufs = {
     },
     .subsections = (const VMStateDescription * const[]) {
         &vmstate_qcom_ufs_ahit,
-        &vmstate_qcom_ufs_ice,
         &vmstate_qcom_ufs_retention,
+        &vmstate_qcom_ufs_ice,
         &vmstate_qcom_ufs_ice_debug,
         NULL
     },

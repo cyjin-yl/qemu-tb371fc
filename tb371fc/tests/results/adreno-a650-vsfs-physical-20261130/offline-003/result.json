@@ -1,0 +1,691 @@
+{
+  "schema": "a650-joint-vsfs-offline-check-v1",
+  "passed": true,
+  "physical_execution": false,
+  "source_sha256": "6b4cc5cde8e3a812338d887f1aae78673bc679a6a05c66210243a8a71ca2d5dc",
+  "scope": "Python/analytic-input checks only; EGL/GLES loading, shader compile/link, transform feedback, actual readback and binary reload have not run.",
+  "cases": [
+    {
+      "id": "identity",
+      "inputs": {
+        "scale": [
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0
+        ],
+        "colors": [
+          [
+            0.125,
+            0.25,
+            0.5
+          ],
+          [
+            0.625,
+            0.125,
+            0.25
+          ],
+          [
+            0.25,
+            0.75,
+            0.125
+          ]
+        ],
+        "gates": [
+          0.0,
+          1.0,
+          0.5
+        ],
+        "clip_w": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_gain": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_bias": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fragment_gain": [
+          0.75,
+          0.5,
+          0.75
+        ],
+        "fragment_bias": 0.0625,
+        "threshold": 0.421875,
+        "id": "identity"
+      },
+      "covered_pixels": 28,
+      "branch_counts": [
+        12,
+        16
+      ],
+      "minimum_branch_threshold_distance": 0.015625,
+      "minimum_quantization_boundary_distance": 1.1473894119262695e-05,
+      "vertex_words": [
+        "bf800000",
+        "bf800000",
+        "3e000000",
+        "3e800000",
+        "3f000000",
+        "00000000",
+        "3f800000",
+        "3f800000",
+        "bf800000",
+        "3f200000",
+        "3e000000",
+        "3e800000",
+        "3f800000",
+        "3f800000",
+        "bf800000",
+        "3f800000",
+        "3e800000",
+        "3f400000",
+        "3e000000",
+        "3f000000",
+        "3f800000"
+      ],
+      "expected_clip_positions": [
+        [
+          -1.0,
+          -1.0,
+          0.0,
+          1.0
+        ],
+        [
+          1.0,
+          -1.0,
+          0.0,
+          1.0
+        ],
+        [
+          -1.0,
+          1.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "expected_vs_sha256": "29daa9464cf3f5e06afb3cc4bc17e5704be6aa602adf6c88feea43acda15d582",
+      "expected_rgba8_sha256": "053a2784ae167f594c36c83071e692a1909382e11330d9f8c78d604c23f8e8c2"
+    },
+    {
+      "id": "vertex_transform",
+      "inputs": {
+        "scale": [
+          0.5,
+          0.5
+        ],
+        "offset": [
+          -0.25,
+          0.25
+        ],
+        "colors": [
+          [
+            0.125,
+            0.25,
+            0.5
+          ],
+          [
+            0.625,
+            0.125,
+            0.25
+          ],
+          [
+            0.25,
+            0.75,
+            0.125
+          ]
+        ],
+        "gates": [
+          0.0,
+          1.0,
+          0.5
+        ],
+        "clip_w": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_gain": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_bias": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fragment_gain": [
+          0.75,
+          0.5,
+          0.75
+        ],
+        "fragment_bias": 0.0625,
+        "threshold": 0.421875,
+        "id": "vertex_transform"
+      },
+      "covered_pixels": 6,
+      "branch_counts": [
+        2,
+        4
+      ],
+      "minimum_branch_threshold_distance": 0.015625,
+      "minimum_quantization_boundary_distance": 0.000183790922164917,
+      "vertex_words": [
+        "bf800000",
+        "bf800000",
+        "3e000000",
+        "3e800000",
+        "3f000000",
+        "00000000",
+        "3f800000",
+        "3f800000",
+        "bf800000",
+        "3f200000",
+        "3e000000",
+        "3e800000",
+        "3f800000",
+        "3f800000",
+        "bf800000",
+        "3f800000",
+        "3e800000",
+        "3f400000",
+        "3e000000",
+        "3f000000",
+        "3f800000"
+      ],
+      "expected_clip_positions": [
+        [
+          -0.75,
+          -0.25,
+          0.0,
+          1.0
+        ],
+        [
+          0.25,
+          -0.25,
+          0.0,
+          1.0
+        ],
+        [
+          -0.75,
+          0.75,
+          0.0,
+          1.0
+        ]
+      ],
+      "expected_vs_sha256": "ca0e71bf2187a7e430a840be0a887ef17271fc2b65390e60c096149524869f23",
+      "expected_rgba8_sha256": "a681dc52b4024042ac0096b0e4ce62597606474b0468b660705b45ccd0ba946b"
+    },
+    {
+      "id": "varying_inputs",
+      "inputs": {
+        "scale": [
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0
+        ],
+        "colors": [
+          [
+            0.75,
+            0.125,
+            0.25
+          ],
+          [
+            0.125,
+            0.625,
+            0.875
+          ],
+          [
+            0.5,
+            0.25,
+            0.125
+          ]
+        ],
+        "gates": [
+          1.0,
+          0.25,
+          0.0
+        ],
+        "clip_w": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_gain": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_bias": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fragment_gain": [
+          0.75,
+          0.5,
+          0.75
+        ],
+        "fragment_bias": 0.0625,
+        "threshold": 0.4296875,
+        "id": "varying_inputs"
+      },
+      "covered_pixels": 28,
+      "branch_counts": [
+        15,
+        13
+      ],
+      "minimum_branch_threshold_distance": 0.0078125,
+      "minimum_quantization_boundary_distance": 1.5288591384887695e-05,
+      "vertex_words": [
+        "bf800000",
+        "bf800000",
+        "3f400000",
+        "3e000000",
+        "3e800000",
+        "3f800000",
+        "3f800000",
+        "3f800000",
+        "bf800000",
+        "3e000000",
+        "3f200000",
+        "3f600000",
+        "3e800000",
+        "3f800000",
+        "bf800000",
+        "3f800000",
+        "3f000000",
+        "3e800000",
+        "3e000000",
+        "00000000",
+        "3f800000"
+      ],
+      "expected_clip_positions": [
+        [
+          -1.0,
+          -1.0,
+          0.0,
+          1.0
+        ],
+        [
+          1.0,
+          -1.0,
+          0.0,
+          1.0
+        ],
+        [
+          -1.0,
+          1.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "expected_vs_sha256": "771e9b6559090f1e37996bfc7f933328750472405a122d01f4c4669b0774fea0",
+      "expected_rgba8_sha256": "ade4909efdfd3bf8c69e5b7063a947b0ccde269f65549316eb8ae17ed8405393"
+    },
+    {
+      "id": "fragment_uniforms",
+      "inputs": {
+        "scale": [
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0
+        ],
+        "colors": [
+          [
+            0.125,
+            0.25,
+            0.5
+          ],
+          [
+            0.625,
+            0.125,
+            0.25
+          ],
+          [
+            0.25,
+            0.75,
+            0.125
+          ]
+        ],
+        "gates": [
+          0.0,
+          1.0,
+          0.5
+        ],
+        "clip_w": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_gain": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_bias": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fragment_gain": [
+          0.5,
+          0.875,
+          0.625
+        ],
+        "fragment_bias": 0.03125,
+        "threshold": 0.609375,
+        "id": "fragment_uniforms"
+      },
+      "covered_pixels": 28,
+      "branch_counts": [
+        22,
+        6
+      ],
+      "minimum_branch_threshold_distance": 0.015625,
+      "minimum_quantization_boundary_distance": 1.3381242752075195e-05,
+      "vertex_words": [
+        "bf800000",
+        "bf800000",
+        "3e000000",
+        "3e800000",
+        "3f000000",
+        "00000000",
+        "3f800000",
+        "3f800000",
+        "bf800000",
+        "3f200000",
+        "3e000000",
+        "3e800000",
+        "3f800000",
+        "3f800000",
+        "bf800000",
+        "3f800000",
+        "3e800000",
+        "3f400000",
+        "3e000000",
+        "3f000000",
+        "3f800000"
+      ],
+      "expected_clip_positions": [
+        [
+          -1.0,
+          -1.0,
+          0.0,
+          1.0
+        ],
+        [
+          1.0,
+          -1.0,
+          0.0,
+          1.0
+        ],
+        [
+          -1.0,
+          1.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "expected_vs_sha256": "29daa9464cf3f5e06afb3cc4bc17e5704be6aa602adf6c88feea43acda15d582",
+      "expected_rgba8_sha256": "571f428d3f1cb65d72d503e38bbd00cf16ace084ce9258983bb4665df07a7300"
+    },
+    {
+      "id": "combined_reflection",
+      "inputs": {
+        "scale": [
+          -0.5,
+          0.5
+        ],
+        "offset": [
+          0.25,
+          -0.25
+        ],
+        "colors": [
+          [
+            0.75,
+            0.125,
+            0.25
+          ],
+          [
+            0.125,
+            0.625,
+            0.875
+          ],
+          [
+            0.5,
+            0.25,
+            0.125
+          ]
+        ],
+        "gates": [
+          1.0,
+          0.25,
+          0.0
+        ],
+        "clip_w": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_gain": [
+          0.5,
+          0.75,
+          0.5
+        ],
+        "vertex_bias": [
+          0.125,
+          0.03125,
+          0.25
+        ],
+        "fragment_gain": [
+          0.75,
+          0.5,
+          0.875
+        ],
+        "fragment_bias": 0.015625,
+        "threshold": 0.421875,
+        "id": "combined_reflection"
+      },
+      "covered_pixels": 10,
+      "branch_counts": [
+        7,
+        3
+      ],
+      "minimum_branch_threshold_distance": 0.015625,
+      "minimum_quantization_boundary_distance": 3.0606985092163086e-05,
+      "vertex_words": [
+        "bf800000",
+        "bf800000",
+        "3f400000",
+        "3e000000",
+        "3e800000",
+        "3f800000",
+        "3f800000",
+        "3f800000",
+        "bf800000",
+        "3e000000",
+        "3f200000",
+        "3f600000",
+        "3e800000",
+        "3f800000",
+        "bf800000",
+        "3f800000",
+        "3f000000",
+        "3e800000",
+        "3e000000",
+        "00000000",
+        "3f800000"
+      ],
+      "expected_clip_positions": [
+        [
+          0.75,
+          -0.75,
+          0.0,
+          1.0
+        ],
+        [
+          -0.25,
+          -0.75,
+          0.0,
+          1.0
+        ],
+        [
+          0.75,
+          0.25,
+          0.0,
+          1.0
+        ]
+      ],
+      "expected_vs_sha256": "7f5477d398d866d2aee24cc0c12180b973d81cdebf4b31e31ae1c13b01578c36",
+      "expected_rgba8_sha256": "448b87577190bf62f7c3e6e297e5060618bcf29fae0599856bcedca468ae2923"
+    },
+    {
+      "id": "perspective_w",
+      "inputs": {
+        "scale": [
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0
+        ],
+        "colors": [
+          [
+            0.125,
+            0.25,
+            0.5
+          ],
+          [
+            0.625,
+            0.125,
+            0.25
+          ],
+          [
+            0.25,
+            0.75,
+            0.125
+          ]
+        ],
+        "gates": [
+          0.0,
+          1.0,
+          0.5
+        ],
+        "clip_w": [
+          1.0,
+          2.0,
+          4.0
+        ],
+        "vertex_gain": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_bias": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fragment_gain": [
+          0.75,
+          0.5,
+          0.75
+        ],
+        "fragment_bias": 0.0625,
+        "threshold": 0.421875,
+        "id": "perspective_w"
+      },
+      "covered_pixels": 28,
+      "branch_counts": [
+        18,
+        10
+      ],
+      "minimum_branch_threshold_distance": 0.00835755467414856,
+      "minimum_quantization_boundary_distance": 1.2695789337158203e-05,
+      "vertex_words": [
+        "bf800000",
+        "bf800000",
+        "3e000000",
+        "3e800000",
+        "3f000000",
+        "00000000",
+        "3f800000",
+        "3f800000",
+        "bf800000",
+        "3f200000",
+        "3e000000",
+        "3e800000",
+        "3f800000",
+        "40000000",
+        "bf800000",
+        "3f800000",
+        "3e800000",
+        "3f400000",
+        "3e000000",
+        "3f000000",
+        "40800000"
+      ],
+      "expected_clip_positions": [
+        [
+          -1.0,
+          -1.0,
+          0.0,
+          1.0
+        ],
+        [
+          2.0,
+          -2.0,
+          0.0,
+          2.0
+        ],
+        [
+          -4.0,
+          4.0,
+          0.0,
+          4.0
+        ]
+      ],
+      "expected_vs_sha256": "f1d0bc295438b7ebfa0d916e9c2e54e3791d27e6324e080df23fffd54507c5da",
+      "expected_rgba8_sha256": "78b2038724e1ebf9878ee5f0ec226358c54064ed28bf9f502df3cbc54b8a0871"
+    }
+  ],
+  "perspective_distinguishes_screen_linear": true,
+  "output_swizzles": {
+    "rgba8": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "rgba32f": [
+      3,
+      2,
+      1,
+      0
+    ],
+    "rgba32ui": [
+      1,
+      0,
+      3,
+      2
+    ]
+  },
+  "distinct_mrt_exports": true
+}

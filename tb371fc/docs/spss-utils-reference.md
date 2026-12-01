@@ -1,5 +1,9 @@
 # SPSS utilities: explicit emulation with no Secure Processor
 
+Historical runtime results below belong to the pinned full06/full18/full19 candidates.
+The targeted mainline integration and its separate validation are described in
+[spss-mainline-integration.md](spss-mainline-integration.md).
+
 The optional `tb371fc,spss-emulation-reference=absent` machine profile supplies
 the four read-only words used by the original `qcom,spss-utils` probe. It selects
 the vendor driver's existing **no SPU in emulation** path. The default is
@@ -168,7 +172,7 @@ kernel progress and any later boot failure are reported separately.
 The immutable full06 candidate passed all **28 checks**, including two matching
 file save/load pairs and nine rejected migration receivers checked after exit
 and QMP drain. Candidate and fixture hashes remained unchanged. The
-[public runtime receipt](../evidence/spss-utils-reference-runtime.json) records
+[public runtime receipt](https://github.com/cyjin-yl/qemu-tb371fc/blob/b2705408fdd5c67753b098fcbb1201a681d504b8/tb371fc/evidence/spss-utils-reference-runtime.json) records
 the exact binary, source snapshot, separately hashed test overlay, access
 diagnostics and cleanup results. This is a QTest component run; it does not
 execute the production driver, secure firmware or Android.

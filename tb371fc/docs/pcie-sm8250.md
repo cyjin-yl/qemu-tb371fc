@@ -152,6 +152,32 @@ RC1/RC2, analog status/calibration monitors, an external PCIe fabric, endpoint
 enumeration, Wi-Fi firmware or Android userspace. A new original-input boot is
 needed to establish the next native frontier after the controlled suite passes.
 
+## Combined-tree profile selection
+
+The independently prepared combined tree retains this RC0 model and the
+existing two-port `pcie-empty-reference` model. Both options default to off;
+enabling both is rejected before either model is instantiated. Their register
+and PHY contracts remain distinct. The always-present board migration profile
+is 0 for off, 1 for this RC0 model and 2 for the two-port empty model. New streams
+bind both selection directions. The existing, always-present GCC section
+also binds this selection through an optional nonzero-profile subsection.
+Its pre-load defaults a missing subsection to zero. Thus older both-off streams
+can load into both-off targets, while a missing legacy selection cannot silently
+enable either model. Old active empty-port streams lacking that binding are not
+certified as compatible. A real full07 both-off stream was rejected by the
+canonical camera GDSC mapped-byte profile before reaching the selection guard;
+this is an independent whole-machine ABI boundary, not a PCIe test success.
+The profile-selection gate instead removes exactly the zero-valued board
+section from a current, otherwise unchanged off stream. That stream must load
+into both-off and fail both enabled selections with the specific GCC diagnostic.
+Ordinary current cross-profile streams must fail at the board guard. Optional
+legacy-binary testing remains a separate whole-machine compatibility check.
+See `evidence/2026-11-29/migration-compatibility/` for the original failure. No
+old whole-machine migration qualification is inferred from fault injection.
+
+The standalone acceptance above belongs to its stated frozen owner binary.
+The combined tree requires a new compile and new runtime reports; the older
+binary's report is not inherited by this integration.
 
 ### Executed acceptance
 

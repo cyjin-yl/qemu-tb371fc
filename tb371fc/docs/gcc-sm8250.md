@@ -68,8 +68,8 @@ The Lenovo community 4.19 candidate source at commit
 `9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1` was also checked:
 
 - [gcc-kona.c](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/clk/qcom/gcc-kona.c)
-  agrees on the wrapper 1 SE4 RCG `0x184d0`, branch `0x184cc`, and vote register
-  `0x52008` bit 26. Its `lucid_vco` table provides the model's accepted
+  agrees on the console wrapper 1 SE4 RCG `0x184d0`, branch `0x184cc`,
+  and vote register `0x52008` bit 26. Its `lucid_vco` table provides the model's accepted
   249.6 MHz to 2 GHz digital configuration range. Its SHA-256 is
   `ed208678508c983d0989f1f135fac898c5a9a91c14af1fa42cd7ea2f24cd14cd`.
 - [clk-rpmh.c](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/clk/qcom/clk-rpmh.c)
@@ -476,6 +476,15 @@ it is not a copy of a captured stock bootloader register image.
 The machine connects the UART to the actual GCC outputs
 `gcc_qupv3_wrap1_s4_clk`, `gcc_qupv3_wrap_1_m_ahb_clk`, and
 `gcc_qupv3_wrap_1_s_ahb_clk`, and reset output 25 to the GENI reset input.
+Both the captured vendor DT (`qcom,qup_uart@a90000`, clocks 114/134/135)
+and the mainline DT (`geniqup@ac0000/serial@a90000`, clocks 113/133/134)
+identify these same named clocks; the binding numbers differ. The firmware
+handoff programs RCG 114 at `0x184d0` and vote bits 26/20/21 at `0x52008`.
+Wrapper 1 reset fans out to the console and that wrapper's I2C engines when
+the I2C profile is enabled; wrapper 2 reset does not reset the console.
+Historical binaries incorrectly attached this console to wrapper 2. Their
+runtime/migration receipts remain tied to those binaries; the updated tests
+claim migration only between matching corrected binaries.
 [GENI clock/reset behavior](geni-uart.md#clock-and-reset-inputs) explains what
 those connections do. Other downstream device connections must be assessed
 individually.
@@ -612,10 +621,34 @@ Existing sparse GCC storage carries the fields through reset and migration.
 The GCC QTest cases exercise set/clear RMW for all 19 words, software/HWCG
 preservation, stopped clocks, reserved-bit atomic rejection, reset, and
 process-to-process migration of mixed field values. The existing 19 ordinary
-case and five migration verdict structure is retained. The UFS increment
-added --vendor-ufs and --vendor-dts to the five prior inputs. The complete
-branch-class increment below also adds two USB inputs; the current public
-verifier hashes all nine pins and compares both output files byte for byte.
+case and five migration verdict structure is retained. Regeneration now
+requires --vendor-ufs and --vendor-dts in addition to the five prior inputs;
+the UFS supplement binds those seven inputs. The current full CBCR generator
+also requires `--vendor-usb` and `--vendor-usb-dts`; its public verifier fetches
+and hashes all nine pins and compares both output files byte for byte.
+
+## USB reference parentless gates
+
+The optional parentless-gate-reference device property reuses PR76 full12's
+source-derived category: 81 modeled Kona branch declarations have no CCF
+parent, including primary/secondary USB sleep clocks. The integrated board enables it with an explicitly selected
+`usb-reference`, `npu-smp2p-reference`, `pcie-reference` or `sdcc2-reference`
+profile. A requested gate in this category may report
+open when no external provider is connected, while its numeric rate remains
+unknown/zero. A connected stopped source and named PHY inputs stay closed.
+Default behavior of all other gates is preserved.
+
+The property is serialized in an optional, checked GCC subsection. Main
+version 4 and the corrected WRAP1 console wiring remain mandatory. Different
+on/off profiles reject migration. Reentrant clock changes are settled through
+the existing rate/update logic without recursive propagation; a finite retry
+continues at a later virtual tick if needed.
+
+Primary USB GDSCR at GCC+0xf004 additionally accepts the source-defined
+RETAIN_FF bit11, matching PR81. That earlier increment extended the three-word retention allowlist to four.
+The combined tree retains the later source-bound six-domain request mask
+described below; status bits, reserved bits, transition prerequisites and
+the unknown-rate boundary remain unchanged.
 
 ### Combined candidate validation
 

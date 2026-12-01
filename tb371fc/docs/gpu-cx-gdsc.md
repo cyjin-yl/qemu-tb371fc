@@ -306,3 +306,19 @@ restart a pending transition. `transition-ns` remains the explicit reference
 delay. Existing QTest cases cover the cold sequence, external-power RMW with
 bit31 carried through, and timing fields preserved across actual process
 migrations. New code and tests alone do not establish a passing native run.
+
+## MMIO deadline consistency
+
+A legal status/control read and a fully validated control write first settle
+an already elapsed pending transition through the existing timer validator.
+This neither advances virtual time nor changes the reference delay: parent,
+external and software votes must still resolve to the same known pending
+target. Invalid widths, addresses, status writes and unsupported control
+bits remain rejected before this synchronization. GPIO callbacks, QOM
+observations and the migration format are unchanged.
+
+The shared CPU busy-poll fixture did not reproduce a GPU timeout in its
+257-operation old-binary sample; its parent-off negative control did time out.
+This change therefore establishes deadline observability, not a demonstrated
+cause of the four R7 GPU warnings. Any claim that those warnings are resolved
+requires the actual R7 run with the new binary.

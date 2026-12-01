@@ -1,0 +1,1367 @@
+{
+  "owner": "/root/qemu_devices",
+  "started": 1795934854.3464444,
+  "finished": 1795934886.0039659,
+  "returncode": 2,
+  "command": [
+    "python3",
+    "/work/lun-consumption-20261129/run_preverified_android.py",
+    "run",
+    "--seal",
+    "/work/lun-consumption-20261129/verified-six-luns.json",
+    "--scripts-dir",
+    "/work/qemu-source-binding-cf805/tb371fc/scripts",
+    "--qemu",
+    "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64",
+    "--qemu-img",
+    "/usr/bin/qemu-img",
+    "--machine",
+    "tb371fc,rpmh-profile=file,rpmh-cmd-db=/work/aop-stable-vrm-0a68/stable-vrm.bin,spmi-profile=reference,smem-profile=reference-empty,aop-profile=reference-qdss-vote,geni-i2c-enabled=on,spmi-debug-fuse-enabled=on,spmi-debug-fuse-word=0x01000000,ras-zero-records-compat=on,dsu-pmu-cycle-only=on,prng-virtual=on,sde-rsc-init-reference=on,qfprom-gpu-enabled=on,qfprom-gpu-speed-bin-byte=0x40,qfprom-gpu-isense-slope-word=0x00000000,gpu-smmuv500-reference=on,ufs-enabled=on,ufs-crypto-reference=on,ufs-scm-raw-key-reference=off,usb-reference=on,npu-smp2p-reference=on,psci-cpuidle-reference=on,stm-legacy-devarch-reference=on,pcie-empty-reference=on,ufs-boot-handoff-reference=on,eud-reference=on,sdcc2-reference=on",
+    "--out",
+    "/work/qemu-usb-npu-integration-1248/runtime-output/canonical06-native001",
+    "--seconds",
+    "120",
+    "--snapshot-interval",
+    "1",
+    "--stop-on-kernel-failure",
+    "--trace-interrupts",
+    "--legacy-printk-symbols",
+    "/work/kernel-symbols/production-4.19.157.kallsyms",
+    "--symbols-kernel-sha256",
+    "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
+    "--global-property",
+    "qcom-refgen.boot-disabled-reference=on",
+    "--global-property",
+    "qcom-tcsr-mutex.boot-unlocked-reference=on",
+    "--global-property",
+    "qcom-gpu-cx-gdsc.boot-collapsed-reference=on",
+    "--global-property",
+    "qcom-gdsc.enabled-reference=on",
+    "--global-property",
+    "qcom-sm8250-gpucc.enabled-reference=on",
+    "--global-property",
+    "qcom-sm8250-npucc.enabled-reference=on",
+    "--global-property",
+    "qcom-noc-qos.enabled-reference=on",
+    "--global-property",
+    "qcom-smmuv500.enabled-reference=on",
+    "--global-property",
+    "qcom-smmuv500.reference-hw-version=0x02000000",
+    "--global-property",
+    "qcom-tsens24xx.enabled-reference=on",
+    "--global-property",
+    "qcom-tsens24xx.reference-boot-enable-mask=0xffff",
+    "--global-property",
+    "qcom-tsens24xx.reference-temperature-millicelsius=25000",
+    "--global-property",
+    "qcom-cpufreq-hw-epss.enabled-reference=on",
+    "--global-property",
+    "qcom-cpufreq-hw-epss.reference-boot-perf-index=0",
+    "--global-property",
+    "qcom-devfreq-fw.enabled-reference=on",
+    "--global-property",
+    "qcom-devfreq-fw.reference-boot-perf-index=0",
+    "--global-property",
+    "qcom-noc-sbm.enabled-reference=on",
+    "--global-property",
+    "qcom-sm8250-rpmh.reference-wait-mask-reserved=on",
+    "--global-property",
+    "qcom-camera-gdsc.enabled-reference=on",
+    "--global-property",
+    "qcom-mdss-gdsc.enabled-reference=on",
+    "--global-property",
+    "qcom-npu-gdsc.enabled-reference=on",
+    "--global-property",
+    "qcom-video-gdsc.enabled-reference=on",
+    "--global-property",
+    "qcom-sm8250-camcc.enabled-reference=on",
+    "--global-property",
+    "qcom-sm8250-dispcc.enabled-reference=on",
+    "--global-property",
+    "qcom-sm8250-videocc.enabled-reference=on",
+    "--global-property",
+    "qcom-sm8250-dsi-pll.enabled-reference=on",
+    "--global-property",
+    "qcom-sm8250-dp-pll.enabled-reference=on",
+    "--global-property",
+    "qcom-sm8250-llcc.enabled-reference=on",
+    "--global-property",
+    "qcom-sm8250-spss-irq-mask.enabled-reference=on",
+    "--global-property",
+    "qcom-sm8250-rpm-stats-offset.enabled-reference=on",
+    "--global-property",
+    "qcom-sm8250-ddr-stats-offset.enabled-reference=on",
+    "--global-property",
+    "qcom-sm8250-geni-hs.enabled-reference=on",
+    "--global-property",
+    "qcom-sm8250-qce-bam.enabled-reference=on",
+    "--global-property",
+    "qcom-npu-gdsc.unknown-feedback-pending=on",
+    "--global-property",
+    "qcom-pm8150-usb.adc-samples=2:1e:3106,2:7:5ce,2:4f:35f2,2:99:1,2:83:4bb6,2:9:53b9",
+    "--configuration-evidence",
+    "/work/qemu-usb-npu-integration-1248/runtime-output/canonical06-native001.configuration.json"
+  ],
+  "binary_unchanged": true,
+  "configuration_unchanged": true,
+  "resource_interrupted": null,
+  "resource_outcome": "completed-within-resource-boundary",
+  "peak_sampled_memcg_bytes": 1938800640,
+  "before": {
+    "time": 1795934853.6672895,
+    "qemu": [],
+    "memory_current": 19443712,
+    "memory_max": "8589934592",
+    "memory_events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "after": {
+    "time": 1795934886.0037646,
+    "qemu": [],
+    "memory_current": 24072192,
+    "memory_max": "8589934592",
+    "memory_events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "samples": [
+    {
+      "time": 1795934854.3480299,
+      "qemu": [],
+      "memory_current": 20000768,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934854.8544958,
+      "qemu": [],
+      "memory_current": 31424512,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934855.3567307,
+      "qemu": [],
+      "memory_current": 31977472,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934855.8588023,
+      "qemu": [],
+      "memory_current": 35385344,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934856.3602018,
+      "qemu": [],
+      "memory_current": 35647488,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934856.8620493,
+      "qemu": [],
+      "memory_current": 35639296,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934857.3641505,
+      "qemu": [],
+      "memory_current": 35651584,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934857.8652918,
+      "qemu": [],
+      "memory_current": 35414016,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934858.3662322,
+      "qemu": [],
+      "memory_current": 40185856,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934858.8673553,
+      "qemu": [],
+      "memory_current": 40042496,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934859.3697734,
+      "qemu": [],
+      "memory_current": 40300544,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934859.871527,
+      "qemu": [],
+      "memory_current": 48693248,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934860.3726435,
+      "qemu": [],
+      "memory_current": 41816064,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934860.873712,
+      "qemu": [],
+      "memory_current": 43585536,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934861.3747098,
+      "qemu": [],
+      "memory_current": 47595520,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934861.8758562,
+      "qemu": [],
+      "memory_current": 41021440,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934862.3769495,
+      "qemu": [],
+      "memory_current": 41807872,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934862.878294,
+      "qemu": [],
+      "memory_current": 45629440,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934863.3796086,
+      "qemu": [],
+      "memory_current": 46968832,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934863.8809597,
+      "qemu": [],
+      "memory_current": 46362624,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934864.382228,
+      "qemu": [],
+      "memory_current": 46301184,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934864.8837893,
+      "qemu": [],
+      "memory_current": 45527040,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934865.3851793,
+      "qemu": [],
+      "memory_current": 44830720,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934865.886376,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 120384,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 168669184,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934866.3877351,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 168132,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 217001984,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934866.8888988,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 565736,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 624988160,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934867.3903189,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 878992,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 946159616,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934867.8916144,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 967920,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1037721600,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934868.393033,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 983196,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1054011392,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934868.8944943,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1003744,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1074323456,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934869.395934,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1046792,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1126219776,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934869.8973262,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1089364,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1169612800,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934870.3995774,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1096464,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1177653248,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934870.9010608,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1100952,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1180512256,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934871.402784,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1123080,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1203052544,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934871.9042745,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1130764,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1210605568,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934872.405719,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1175276,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1256247296,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934872.9069376,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1180968,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1262223360,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934873.4084256,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1184176,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1265049600,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934873.9114938,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1224960,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1306333184,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934874.4127858,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1295636,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1379237888,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934874.9141548,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1402152,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1488891904,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934875.4704876,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1537996,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1627680768,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934875.9718,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1603488,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1694081024,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934876.4732556,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1676448,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1770266624,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934876.9749372,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1752652,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1847787520,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934877.476112,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1766716,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1863155712,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934877.9774075,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1777648,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1875308544,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934878.4788039,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1784132,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1881133056,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934878.9804368,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1797620,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1894486016,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934879.481804,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1806248,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1904910336,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934879.983197,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1810472,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1908113408,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934880.4853063,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1813916,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1913016320,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934880.9876626,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1816220,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1914007552,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934881.4898765,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1819168,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1915084800,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934881.991204,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1823028,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1919356928,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934882.4934564,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1831940,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1929281536,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934882.9949973,
+      "qemu": [
+        {
+          "pid": 15314,
+          "ppid": 15272,
+          "comm": "qemu-system-aar",
+          "rss_kib": 1840976,
+          "exe": "/work/qemu-final-userspace-1248/coherent06/qemu-system-aarch64"
+        }
+      ],
+      "memory_current": 1938800640,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934883.496349,
+      "qemu": [],
+      "memory_current": 956956672,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934883.9976118,
+      "qemu": [],
+      "memory_current": 54218752,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934884.4993196,
+      "qemu": [],
+      "memory_current": 54513664,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934885.0010667,
+      "qemu": [],
+      "memory_current": 54464512,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    {
+      "time": 1795934885.5022807,
+      "qemu": [],
+      "memory_current": 55926784,
+      "memory_max": "8589934592",
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    }
+  ]
+}

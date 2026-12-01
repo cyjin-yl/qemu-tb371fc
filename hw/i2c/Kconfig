@@ -59,6 +59,10 @@ config MM8013_REFERENCE
     bool
     select I2C
 
+config DIO4480_REFERENCE
+    bool
+    select I2C
+
 config KTZ8866_REFERENCE
     bool
     select I2C

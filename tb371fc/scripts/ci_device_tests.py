@@ -293,7 +293,7 @@ def plan(args, runtime):
                          "native_kernel_probe_observed": False},
                expected_lengths={"migrations": 1, "rejected_migrations": 1})
         device("geni-clock-reset", "test_geni_clock_reset.py",
-               output="--work-dir", verdict="success", count=6)
+               output="--work-dir", verdict="success", count=9)
         device("geni-clock-migration", "test_geni_clock_reset.py",
                "--migration-only", output="--work-dir", verdict="success", count=4)
         device("mpm2-sleep-counter", "test_mpm2_sleep_counter.py",
@@ -1027,7 +1027,7 @@ def plan(args, runtime):
                          'modeled_clock_count': 0,
                          'gcc_vmstate_version': 4,
                          'gcc_camera_ahb_clock_id': 10,
-                         'gcc_camera_ahb_write_mask': 0x7001,
+                         'gcc_camera_ahb_write_mask': 28673,
                          'guest_cpu_executed': False,
                          'native_kernel_probe_observed': False,
                          'camera_execution_observed': False,

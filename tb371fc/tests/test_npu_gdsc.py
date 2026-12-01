@@ -46,7 +46,6 @@ RPMH, RPMH_BASE = "/machine/rpmh", 0x18200000
 COLLAPSE, HW_MODE, RETAIN, WAIT, POWER = 1, 2, 1 << 11, 0xfff << 12, 1 << 31
 WRITE_MASK, IDENTITY, VMSTATE_BYTES = 0xfff803, 0x4e504731, 64
 REGION = TYPE + ".npu-core-control"
-# CBCR flags: PERIPH_OFF (12), RETAIN_PERIPH (13), RETAIN_MEM (14).
 RETENTION_MASK = 0x7003
 EXPECTED_CHECKS = 21
 DEFAULT_MACHINE = (
@@ -564,16 +563,19 @@ def npu_cfg_ahb_retention_preserves_hwcg_status_and_unknown_frequency(r):
         assert r.raw_read(NPU_CFG_AHB) == POWER | value
         assert r.cfg_period() == r.cfg_period(True) == 0
         assert r.pure_snapshot() == before
-    for address, bad in ((NPU_CFG_AHB, 0x8003), (NPU_CFG_AHB, 0xf003),
-                         (GCC + 0xb004, 0x8001), (DISP_AHB, 0x7003),
+    # These three neighbors support the same CBCR flags but no HWCG bit 1.
+    for address in (GCC + 0xb004, CAMERA_AHB, DISP_AHB):
+        r.raw_write(address, 0x7001)
+        assert r.raw_read(address) == 0x7001
+    # Bits 11/15 are reserved; bit 1 is also reserved on camera/display.
+    for address, bad in ((NPU_CFG_AHB, 0x7803), (NPU_CFG_AHB, 0xf003),
+                         (GCC + 0xb004, 0x7801), (DISP_AHB, 0x7003),
                          (CAMERA_AHB, 0x7003)):
         text = f"qcom-sm8250-gcc: unsupported write 0x{bad:08x} at 0x{address-GCC:x}"
         previous, old = r.diagnostic_count(text), r.raw_read(address)
         r.raw_write(address, bad)
         assert r.diagnostic_count(text) == previous + 1
         assert r.raw_read(address) == old
-    r.raw_write(CAMERA_AHB, 0x7001)
-    r.raw_write(DISP_AHB, 0x7001)
     assert r.raw_read(CAMERA_AHB) == r.raw_read(DISP_AHB) == 0x7001
     assert r.raw_read(NPU_CFG_AHB) == POWER | RETENTION_MASK
     return {"qemu_descriptor_id": 42, "external_parent_index": 21,

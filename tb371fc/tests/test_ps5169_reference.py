@@ -16,7 +16,7 @@ from types import SimpleNamespace
 
 from geni_i2c_test_contract import *
 from geni_i2c_test_transport import file_channels, put_json, sha, verify_i2c_cleanup
-from test_geni_i2c_sm8250 import set_vote, run_operations
+from test_geni_i2c_sm8250 import set_vote, run_operations, reject_stream
 from test_mm8013_normal import NormalRig
 from test_ktz8866_reference import configure, mode, clear, finish, smmu
 
@@ -104,8 +104,9 @@ def run(args, out, report):
     def check(name, **details):
         report['checks'].append({'name': name, 'passed': True, **details})
 
-    def rig(name, *, props=(), incoming=False, machine=MACHINE, enabled=None):
-        fixtures[name] = 1
+    def rig(name, *, props=(), incoming=False, machine=MACHINE, enabled=None,
+            expected_cont=1):
+        fixtures[name] = expected_cont
         return NormalRig(SimpleNamespace(qemu=args.qemu, machine=machine),
                          out / name, incoming=incoming, extra_globals=props,
                          enabled=enabled)
@@ -222,6 +223,44 @@ def run(args, out, report):
         check('matching-fixture-migration-preserves-registers-and-continues-i2c')
     finally:
         r.close()
+    # Both targets consume the exact QEMU-produced stream. Changing one
+    # writable seed byte isolates fixture identity from read-only register
+    # validation; changing initial power isolates that immutable property
+    # from the runtime powered state carried by the stream.
+    different_seed = bytearray(seed)
+    different_seed[0x50] ^= 1
+    assert [i for i in range(256) if different_seed[i] != seed[i]] == [0x50]
+    assert different_seed[0xac:0xb0] == seed[0xac:0xb0]
+    different_image = out / 'synthetic-handoff-different-seed.bin'
+    different_image.write_bytes(different_seed)
+    diagnostic = 'ps5169-reference: incompatible fixture or invalid state'
+    report['rejected_migrations'] = []
+    for name, target_image, initial_power in (
+            ('migration-different-seed', different_image, True),
+            ('migration-different-initial-power', image, False)):
+        assert sha(saved) == report['migration_sha256']
+        props = ['ps5169-reference.handoff-file=' + str(target_image),
+                 'ps5169-reference.firmware-powered=' +
+                 ('on' if initial_power else 'off')]
+        r = rig(name, props=props, incoming=True, expected_cont=0)
+        try:
+            pre = {'reference_identity': r.qom(SE, 'reference-identity'),
+                   'handoff_loaded': ep(r, 'handoff-loaded'),
+                   'powered': ep(r, 'powered'),
+                   'i2c_ready': ep(r, 'i2c-ready'),
+                   'handoff_sha256': sha(target_image),
+                   'initial_firmware_powered': initial_power}
+            assert pre['reference_identity'] == 0x47493236
+            assert pre['handoff_loaded']
+            assert pre['powered'] == pre['i2c_ready'] == initial_power
+            receipt = reject_stream(r, saved, diagnostic, pre=pre, instance=SE)
+            assert sha(saved) == report['migration_sha256']
+            report['rejected_migrations'].append({
+                'fixture': name, 'migration_sha256': sha(saved),
+                'contents_modified': False, **receipt})
+            check(name + '-postload-rejected')
+        finally:
+            r.close()
     report['cleanup'] = verify_i2c_cleanup(out, fixtures)
 
 

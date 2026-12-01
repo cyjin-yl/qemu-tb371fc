@@ -1,0 +1,73 @@
+{
+  "binary_sha256": "db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7",
+  "passed": true,
+  "profile_rejections": [
+    {
+      "argv": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc,ufs-boot-handoff-reference=on,ufs-smmu-handoff=on",
+        "-accel",
+        "tcg,thread=single",
+        "-m",
+        "128M",
+        "-smp",
+        "8",
+        "-S",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none"
+      ],
+      "timed_out": false,
+      "forced_cleanup": false,
+      "pid": 371613,
+      "exit_code": 1,
+      "reaped": true,
+      "seconds": 0.03,
+      "log_sha256": "1acb2fc0568c6c50a10618ce6dc002b978866327f7978a890e045316208c214a",
+      "name": "board-handoff-conflict",
+      "expected_diagnostic": "select only one UFS SMMU handoff profile",
+      "passed": true
+    },
+    {
+      "argv": [
+        "/work/qemu-core-ci-2d858/qemu-system-aarch64",
+        "-M",
+        "tb371fc",
+        "-global",
+        "arm-smmuv2.boot-identity-sid=224",
+        "-global",
+        "arm-smmuv2.boot-stream-id=224",
+        "-accel",
+        "tcg,thread=single",
+        "-m",
+        "128M",
+        "-smp",
+        "8",
+        "-S",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none"
+      ],
+      "timed_out": false,
+      "forced_cleanup": false,
+      "pid": 371615,
+      "exit_code": 1,
+      "reaped": true,
+      "seconds": 0.064,
+      "log_sha256": "3dbe613b9fa5830cfc4c483fd81a0fdab71d16c0ccf189ae81f8c9495d1ba2aa",
+      "name": "device-handoff-conflict",
+      "expected_diagnostic": "boot identity and boot stream handoff profiles are mutually exclusive",
+      "passed": true
+    }
+  ],
+  "initial_wrapper_failure": "board diagnostic wording expectation; original core001 receipt retained",
+  "initial_core_receipt_sha256": "d9b575489498af3199e9e65a84873a950a8711d5efa597ff9aa1b87f4b87902f",
+  "binary_unchanged": true
+}

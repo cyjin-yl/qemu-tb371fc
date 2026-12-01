@@ -1,0 +1,2768 @@
+{
+  "compressed_sha256": "e66fd7b261cb4468bd8ed1c4e6ccab038c62acb026118d2d17736428c90c2e1b",
+  "inflated_sha256": "be655193d8acba4c0004c4bd42211dfd55d4d76695a023cfa5eed66949a68535",
+  "compressed_bytes": 1381,
+  "inflated_bytes": 10716,
+  "magic": "0xb10bcace",
+  "format": "0x8000000b",
+  "source": "Mesa 25.1.9 src/freedreno/decode/pgmdump2.c",
+  "top_table": {
+    "offset": 80,
+    "count": 10,
+    "stride": 32,
+    "provenance": "validated capture-format extension"
+  },
+  "top_descriptors": [
+    {
+      "index": 0,
+      "type": 2,
+      "offset": 576,
+      "size": 2304,
+      "count": 1,
+      "unknown": [
+        112,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 1,
+      "type": 4,
+      "offset": 2880,
+      "size": 128,
+      "count": 5,
+      "unknown": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 2,
+      "type": 2,
+      "offset": 3876,
+      "size": 2952,
+      "count": 1,
+      "unknown": [
+        176,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 3,
+      "type": 4,
+      "offset": 6828,
+      "size": 128,
+      "count": 3,
+      "unknown": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 4,
+      "type": 2,
+      "offset": 7456,
+      "size": 2952,
+      "count": 1,
+      "unknown": [
+        240,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 5,
+      "type": 4,
+      "offset": 10408,
+      "size": 128,
+      "count": 0,
+      "unknown": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 6,
+      "type": 5,
+      "offset": 10500,
+      "size": 216,
+      "count": 1,
+      "unknown": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 7,
+      "type": 9,
+      "offset": 10484,
+      "size": 16,
+      "count": 1,
+      "unknown": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 8,
+      "type": 10,
+      "offset": 504,
+      "size": 72,
+      "count": 1,
+      "unknown": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 9,
+      "type": 3,
+      "offset": 400,
+      "size": 97,
+      "count": 1,
+      "unknown": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "name": "fs",
+      "kind": "fs",
+      "offset": 576,
+      "size": 2304,
+      "raw_header": [
+        32,
+        10,
+        1,
+        6,
+        3,
+        48,
+        57
+      ],
+      "descriptor_offset": 48,
+      "descriptor_count": 57,
+      "blocks": [
+        {
+          "index": 0,
+          "type": 0,
+          "type_name": "entry_point",
+          "relative_offset": 1192,
+          "absolute_offset": 1768,
+          "size": 8,
+          "count": 1,
+          "unknown": 0,
+          "sha256": "b16b9db64d8f0c56ede400d181b7a87e619309483f7e228fcae9e398095159c6"
+        },
+        {
+          "index": 1,
+          "type": 1,
+          "type_name": "config",
+          "relative_offset": 1200,
+          "absolute_offset": 1776,
+          "size": 80,
+          "count": 1,
+          "unknown": 80,
+          "sha256": "a43b610adf1d8544f11e64b73304882d6e8341eb8cf875a30aacfc5a30aa2d40"
+        },
+        {
+          "index": 2,
+          "type": 2,
+          "type_name": "input",
+          "relative_offset": 1280,
+          "absolute_offset": 1856,
+          "size": 0,
+          "count": 0,
+          "unknown": 168
+        },
+        {
+          "index": 3,
+          "type": 3,
+          "type_name": "output",
+          "relative_offset": 1280,
+          "absolute_offset": 1856,
+          "size": 504,
+          "count": 3,
+          "unknown": 168,
+          "sha256": "86583ed313b6636854df49ac9ca1438702f4393c1754b9adf9b4b8041d3679cf"
+        },
+        {
+          "index": 4,
+          "type": 4,
+          "type_name": "unknown",
+          "relative_offset": 1784,
+          "absolute_offset": 2360,
+          "size": 0,
+          "count": 0,
+          "unknown": 168
+        },
+        {
+          "index": 5,
+          "type": 5,
+          "type_name": "unknown",
+          "relative_offset": 1784,
+          "absolute_offset": 2360,
+          "size": 40,
+          "count": 1,
+          "unknown": 40,
+          "sha256": "5931bd536c4550294a212c6fc8d3c1bee75da817980ba0b671c8603dafb36238"
+        },
+        {
+          "index": 6,
+          "type": 6,
+          "type_name": "constant",
+          "relative_offset": 1824,
+          "absolute_offset": 2400,
+          "size": 0,
+          "count": 0,
+          "unknown": 40
+        },
+        {
+          "index": 7,
+          "type": 7,
+          "type_name": "unknown",
+          "relative_offset": 1824,
+          "absolute_offset": 2400,
+          "size": 0,
+          "count": 0,
+          "unknown": 40
+        },
+        {
+          "index": 8,
+          "type": 8,
+          "type_name": "internal_input",
+          "relative_offset": 1824,
+          "absolute_offset": 2400,
+          "size": 0,
+          "count": 0,
+          "unknown": 168
+        },
+        {
+          "index": 9,
+          "type": 9,
+          "type_name": "unknown",
+          "relative_offset": 1824,
+          "absolute_offset": 2400,
+          "size": 0,
+          "count": 0,
+          "unknown": 200
+        },
+        {
+          "index": 10,
+          "type": 10,
+          "type_name": "shader",
+          "relative_offset": 1824,
+          "absolute_offset": 2400,
+          "size": 32,
+          "count": 4,
+          "unknown": 8,
+          "sha256": "275568dc5f1da46cac344d0665ad2dd885675f81f4f7eea53e3bb680ed4589f0"
+        },
+        {
+          "index": 11,
+          "type": 11,
+          "type_name": "unknown",
+          "relative_offset": 1856,
+          "absolute_offset": 2432,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 12,
+          "type": 12,
+          "type_name": "unknown",
+          "relative_offset": 1856,
+          "absolute_offset": 2432,
+          "size": 0,
+          "count": 0,
+          "unknown": 16
+        },
+        {
+          "index": 13,
+          "type": 13,
+          "type_name": "unknown",
+          "relative_offset": 1856,
+          "absolute_offset": 2432,
+          "size": 48,
+          "count": 1,
+          "unknown": 48,
+          "sha256": "bc15b4ecbc52b1000b25d33de8aa3ea80273d508269b38a2371747f0df50bd92"
+        },
+        {
+          "index": 14,
+          "type": 14,
+          "type_name": "unknown",
+          "relative_offset": 1904,
+          "absolute_offset": 2480,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 15,
+          "type": 15,
+          "type_name": "unknown",
+          "relative_offset": 1904,
+          "absolute_offset": 2480,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 16,
+          "type": 16,
+          "type_name": "unknown",
+          "relative_offset": 1904,
+          "absolute_offset": 2480,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 17,
+          "type": 17,
+          "type_name": "unknown",
+          "relative_offset": 1904,
+          "absolute_offset": 2480,
+          "size": 0,
+          "count": 0,
+          "unknown": 24
+        },
+        {
+          "index": 18,
+          "type": 18,
+          "type_name": "unknown",
+          "relative_offset": 1904,
+          "absolute_offset": 2480,
+          "size": 0,
+          "count": 0,
+          "unknown": 24
+        },
+        {
+          "index": 19,
+          "type": 19,
+          "type_name": "unknown",
+          "relative_offset": 1904,
+          "absolute_offset": 2480,
+          "size": 0,
+          "count": 0,
+          "unknown": 8
+        },
+        {
+          "index": 20,
+          "type": 20,
+          "type_name": "unknown",
+          "relative_offset": 1904,
+          "absolute_offset": 2480,
+          "size": 168,
+          "count": 1,
+          "unknown": 168,
+          "sha256": "fca14f5cf6bdf7fd607af00ed0d712469bad4158130b6e953365dc8ece7cbb30"
+        },
+        {
+          "index": 21,
+          "type": 21,
+          "type_name": "unknown",
+          "relative_offset": 2072,
+          "absolute_offset": 2648,
+          "size": 0,
+          "count": 0,
+          "unknown": 44
+        },
+        {
+          "index": 22,
+          "type": 22,
+          "type_name": "unknown",
+          "relative_offset": 2072,
+          "absolute_offset": 2648,
+          "size": 0,
+          "count": 0,
+          "unknown": 12
+        },
+        {
+          "index": 23,
+          "type": 23,
+          "type_name": "unknown",
+          "relative_offset": 2072,
+          "absolute_offset": 2648,
+          "size": 0,
+          "count": 0,
+          "unknown": 56
+        },
+        {
+          "index": 24,
+          "type": 24,
+          "type_name": "unknown",
+          "relative_offset": 2072,
+          "absolute_offset": 2648,
+          "size": 0,
+          "count": 0,
+          "unknown": 28
+        },
+        {
+          "index": 25,
+          "type": 25,
+          "type_name": "unknown",
+          "relative_offset": 2072,
+          "absolute_offset": 2648,
+          "size": 48,
+          "count": 1,
+          "unknown": 48,
+          "sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1"
+        },
+        {
+          "index": 26,
+          "type": 26,
+          "type_name": "unknown",
+          "relative_offset": 2120,
+          "absolute_offset": 2696,
+          "size": 0,
+          "count": 0,
+          "unknown": 68
+        },
+        {
+          "index": 27,
+          "type": 27,
+          "type_name": "unknown",
+          "relative_offset": 2120,
+          "absolute_offset": 2696,
+          "size": 168,
+          "count": 1,
+          "unknown": 168,
+          "sha256": "e3c2af35d1dfc500e16f826a071cc311bf55003a3de77de7ea3376c6b6fa2857"
+        },
+        {
+          "index": 28,
+          "type": 28,
+          "type_name": "unknown",
+          "relative_offset": 2288,
+          "absolute_offset": 2864,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 29,
+          "type": 29,
+          "type_name": "unknown",
+          "relative_offset": 2288,
+          "absolute_offset": 2864,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 30,
+          "type": 30,
+          "type_name": "unknown",
+          "relative_offset": 2288,
+          "absolute_offset": 2864,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 31,
+          "type": 31,
+          "type_name": "unknown",
+          "relative_offset": 2288,
+          "absolute_offset": 2864,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 32,
+          "type": 32,
+          "type_name": "unknown",
+          "relative_offset": 2288,
+          "absolute_offset": 2864,
+          "size": 0,
+          "count": 0,
+          "unknown": 16
+        },
+        {
+          "index": 33,
+          "type": 33,
+          "type_name": "unknown",
+          "relative_offset": 2288,
+          "absolute_offset": 2864,
+          "size": 0,
+          "count": 0,
+          "unknown": 16
+        },
+        {
+          "index": 34,
+          "type": 34,
+          "type_name": "unknown",
+          "relative_offset": 2288,
+          "absolute_offset": 2864,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 35,
+          "type": 35,
+          "type_name": "unknown",
+          "relative_offset": 2288,
+          "absolute_offset": 2864,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 36,
+          "type": 36,
+          "type_name": "unknown",
+          "relative_offset": 2288,
+          "absolute_offset": 2864,
+          "size": 8,
+          "count": 1,
+          "unknown": 8,
+          "sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+        },
+        {
+          "index": 37,
+          "type": 37,
+          "type_name": "unknown",
+          "relative_offset": 2296,
+          "absolute_offset": 2872,
+          "size": 0,
+          "count": 0,
+          "unknown": 16
+        },
+        {
+          "index": 38,
+          "type": 38,
+          "type_name": "unknown",
+          "relative_offset": 2296,
+          "absolute_offset": 2872,
+          "size": 0,
+          "count": 1,
+          "unknown": 0
+        },
+        {
+          "index": 39,
+          "type": 39,
+          "type_name": "unknown",
+          "relative_offset": 2296,
+          "absolute_offset": 2872,
+          "size": 0,
+          "count": 0,
+          "unknown": 100
+        },
+        {
+          "index": 40,
+          "type": 40,
+          "type_name": "unknown",
+          "relative_offset": 2296,
+          "absolute_offset": 2872,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 41,
+          "type": 41,
+          "type_name": "unknown",
+          "relative_offset": 2296,
+          "absolute_offset": 2872,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 42,
+          "type": 42,
+          "type_name": "unknown",
+          "relative_offset": 2296,
+          "absolute_offset": 2872,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 43,
+          "type": 43,
+          "type_name": "unknown",
+          "relative_offset": 2296,
+          "absolute_offset": 2872,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 44,
+          "type": 44,
+          "type_name": "unknown",
+          "relative_offset": 2296,
+          "absolute_offset": 2872,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 45,
+          "type": 45,
+          "type_name": "unknown",
+          "relative_offset": 2296,
+          "absolute_offset": 2872,
+          "size": 0,
+          "count": 0,
+          "unknown": 20
+        },
+        {
+          "index": 46,
+          "type": 46,
+          "type_name": "unknown",
+          "relative_offset": 2296,
+          "absolute_offset": 2872,
+          "size": 8,
+          "count": 1,
+          "unknown": 8,
+          "sha256": "8870e385c1a1053d900027a97d06bee381a2b2c19cfdab9b4012e31221d9f799"
+        },
+        {
+          "index": 47,
+          "type": 47,
+          "type_name": "unknown",
+          "relative_offset": 2304,
+          "absolute_offset": 2880,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 48,
+          "type": 48,
+          "type_name": "unknown",
+          "relative_offset": 2304,
+          "absolute_offset": 2880,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 49,
+          "type": 49,
+          "type_name": "unknown",
+          "relative_offset": 2304,
+          "absolute_offset": 2880,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 50,
+          "type": 50,
+          "type_name": "unknown",
+          "relative_offset": 2304,
+          "absolute_offset": 2880,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 51,
+          "type": 51,
+          "type_name": "unknown",
+          "relative_offset": 2304,
+          "absolute_offset": 2880,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 52,
+          "type": 52,
+          "type_name": "unknown",
+          "relative_offset": 2304,
+          "absolute_offset": 2880,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 53,
+          "type": 53,
+          "type_name": "unknown",
+          "relative_offset": 2304,
+          "absolute_offset": 2880,
+          "size": 0,
+          "count": 0,
+          "unknown": 24
+        },
+        {
+          "index": 54,
+          "type": 54,
+          "type_name": "unknown",
+          "relative_offset": 2304,
+          "absolute_offset": 2880,
+          "size": 0,
+          "count": 0,
+          "unknown": 8
+        },
+        {
+          "index": 55,
+          "type": 55,
+          "type_name": "unknown",
+          "relative_offset": 2304,
+          "absolute_offset": 2880,
+          "size": 0,
+          "count": 0,
+          "unknown": 4
+        },
+        {
+          "index": 56,
+          "type": 56,
+          "type_name": "unknown",
+          "relative_offset": 2304,
+          "absolute_offset": 2880,
+          "size": 0,
+          "count": 0,
+          "unknown": 12
+        }
+      ],
+      "constants": [],
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "bit_color",
+          "offset": 1856,
+          "bytes": 168,
+          "raw_words": [
+            1601464674,
+            1869377379,
+            114,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2147483650,
+            0,
+            0,
+            0,
+            5,
+            0,
+            0,
+            1,
+            2,
+            3,
+            0,
+            0,
+            4,
+            0,
+            15,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "binding_decoded": false
+        },
+        {
+          "name": "float_color",
+          "offset": 2024,
+          "bytes": 168,
+          "raw_words": [
+            1634692198,
+            1868783476,
+            7499628,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2147483649,
+            0,
+            0,
+            2,
+            1,
+            0,
+            0,
+            1,
+            2,
+            3,
+            0,
+            0,
+            4,
+            0,
+            15,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "binding_decoded": false
+        },
+        {
+          "name": "unorm_color",
+          "offset": 2192,
+          "bytes": 168,
+          "raw_words": [
+            1919905397,
+            1868783469,
+            7499628,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2147483648,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            2,
+            3,
+            0,
+            0,
+            4,
+            0,
+            15,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "binding_decoded": false
+        }
+      ],
+      "internal_inputs": [],
+      "register_binding_caveat": "IO descriptors retain unknown fields; no MMIO register binding was captured",
+      "config": {
+        "full_vec4_registers": 3,
+        "half_vec4_registers": 0,
+        "raw_words": [
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          4,
+          0,
+          3328,
+          12,
+          0,
+          4,
+          0,
+          0,
+          16,
+          131136,
+          2,
+          0,
+          0,
+          0
+        ],
+        "source": "Mesa 25.1.9 src/freedreno/decode/pgmdump2.c: shader_config"
+      },
+      "code": {
+        "offset": 2400,
+        "bytes": 32,
+        "instruction_slots": 4,
+        "sha256": "275568dc5f1da46cac344d0665ad2dd885675f81f4f7eea53e3bb680ed4589f0",
+        "file": "fs-code.bin",
+        "padded_file": "fs-fetch-padded.bin",
+        "padding_provenance": "added zero tail for 128-byte QEMU fetch blocks; original code prefix unchanged"
+      }
+    },
+    {
+      "name": "vs",
+      "kind": "vs",
+      "offset": 3876,
+      "size": 2952,
+      "raw_header": [
+        32,
+        10,
+        0,
+        6,
+        3,
+        48,
+        57
+      ],
+      "descriptor_offset": 48,
+      "descriptor_count": 57,
+      "blocks": [
+        {
+          "index": 0,
+          "type": 0,
+          "type_name": "entry_point",
+          "relative_offset": 1192,
+          "absolute_offset": 5068,
+          "size": 8,
+          "count": 1,
+          "unknown": 0,
+          "sha256": "b16b9db64d8f0c56ede400d181b7a87e619309483f7e228fcae9e398095159c6"
+        },
+        {
+          "index": 1,
+          "type": 1,
+          "type_name": "config",
+          "relative_offset": 1200,
+          "absolute_offset": 5076,
+          "size": 80,
+          "count": 1,
+          "unknown": 80,
+          "sha256": "72a345b92380693aef5f616ccdd6d90708ff2a84fc815069898bb8d87bf83c0f"
+        },
+        {
+          "index": 2,
+          "type": 2,
+          "type_name": "input",
+          "relative_offset": 1280,
+          "absolute_offset": 5156,
+          "size": 168,
+          "count": 1,
+          "unknown": 168,
+          "sha256": "e261aa6c7140d1ec2e78f1ed15a0c7e17ab6c6eb1ba236393f30b1b262c4b7f0"
+        },
+        {
+          "index": 3,
+          "type": 3,
+          "type_name": "output",
+          "relative_offset": 1448,
+          "absolute_offset": 5324,
+          "size": 168,
+          "count": 1,
+          "unknown": 168,
+          "sha256": "486af675b931c5d2e31304fb510bb24ee4ddbe42599ca04defd01dc3ada185a2"
+        },
+        {
+          "index": 4,
+          "type": 4,
+          "type_name": "unknown",
+          "relative_offset": 1616,
+          "absolute_offset": 5492,
+          "size": 0,
+          "count": 0,
+          "unknown": 168
+        },
+        {
+          "index": 5,
+          "type": 5,
+          "type_name": "unknown",
+          "relative_offset": 1616,
+          "absolute_offset": 5492,
+          "size": 40,
+          "count": 1,
+          "unknown": 40,
+          "sha256": "b464666b5a09b7d2e57d1deab4949236c878299c84e870f101fb563809cea4b2"
+        },
+        {
+          "index": 6,
+          "type": 6,
+          "type_name": "constant",
+          "relative_offset": 1656,
+          "absolute_offset": 5532,
+          "size": 320,
+          "count": 8,
+          "unknown": 40,
+          "sha256": "d684feedce9658a5057f1ed5e089ded6a86b34804ed4c2b2145816ab4a6eedbe"
+        },
+        {
+          "index": 7,
+          "type": 7,
+          "type_name": "unknown",
+          "relative_offset": 1976,
+          "absolute_offset": 5852,
+          "size": 0,
+          "count": 0,
+          "unknown": 40
+        },
+        {
+          "index": 8,
+          "type": 8,
+          "type_name": "internal_input",
+          "relative_offset": 1976,
+          "absolute_offset": 5852,
+          "size": 0,
+          "count": 0,
+          "unknown": 168
+        },
+        {
+          "index": 9,
+          "type": 9,
+          "type_name": "unknown",
+          "relative_offset": 1976,
+          "absolute_offset": 5852,
+          "size": 0,
+          "count": 0,
+          "unknown": 200
+        },
+        {
+          "index": 10,
+          "type": 10,
+          "type_name": "shader",
+          "relative_offset": 1976,
+          "absolute_offset": 5852,
+          "size": 512,
+          "count": 64,
+          "unknown": 8,
+          "sha256": "7a889155cb7fb1d87dbd114e0bc30bbe5e18ede5bd7d244f28c19fb31f7d4eaa"
+        },
+        {
+          "index": 11,
+          "type": 11,
+          "type_name": "unknown",
+          "relative_offset": 2488,
+          "absolute_offset": 6364,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 12,
+          "type": 12,
+          "type_name": "unknown",
+          "relative_offset": 2488,
+          "absolute_offset": 6364,
+          "size": 0,
+          "count": 0,
+          "unknown": 16
+        },
+        {
+          "index": 13,
+          "type": 13,
+          "type_name": "unknown",
+          "relative_offset": 2488,
+          "absolute_offset": 6364,
+          "size": 48,
+          "count": 1,
+          "unknown": 48,
+          "sha256": "2f982c0ae898bd2c268fecffe9efd89520493e1d3a0647a451205059e417af76"
+        },
+        {
+          "index": 14,
+          "type": 14,
+          "type_name": "unknown",
+          "relative_offset": 2536,
+          "absolute_offset": 6412,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 15,
+          "type": 15,
+          "type_name": "unknown",
+          "relative_offset": 2536,
+          "absolute_offset": 6412,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 16,
+          "type": 16,
+          "type_name": "unknown",
+          "relative_offset": 2536,
+          "absolute_offset": 6412,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 17,
+          "type": 17,
+          "type_name": "unknown",
+          "relative_offset": 2536,
+          "absolute_offset": 6412,
+          "size": 0,
+          "count": 0,
+          "unknown": 24
+        },
+        {
+          "index": 18,
+          "type": 18,
+          "type_name": "unknown",
+          "relative_offset": 2536,
+          "absolute_offset": 6412,
+          "size": 0,
+          "count": 0,
+          "unknown": 24
+        },
+        {
+          "index": 19,
+          "type": 19,
+          "type_name": "unknown",
+          "relative_offset": 2536,
+          "absolute_offset": 6412,
+          "size": 0,
+          "count": 0,
+          "unknown": 8
+        },
+        {
+          "index": 20,
+          "type": 20,
+          "type_name": "unknown",
+          "relative_offset": 2536,
+          "absolute_offset": 6412,
+          "size": 168,
+          "count": 1,
+          "unknown": 168,
+          "sha256": "944d5187d3eba5c1795ccc4a275dfaeda250d58aba99f26ab05475680732d96b"
+        },
+        {
+          "index": 21,
+          "type": 21,
+          "type_name": "unknown",
+          "relative_offset": 2704,
+          "absolute_offset": 6580,
+          "size": 0,
+          "count": 0,
+          "unknown": 44
+        },
+        {
+          "index": 22,
+          "type": 22,
+          "type_name": "unknown",
+          "relative_offset": 2704,
+          "absolute_offset": 6580,
+          "size": 0,
+          "count": 0,
+          "unknown": 12
+        },
+        {
+          "index": 23,
+          "type": 23,
+          "type_name": "unknown",
+          "relative_offset": 2704,
+          "absolute_offset": 6580,
+          "size": 0,
+          "count": 0,
+          "unknown": 56
+        },
+        {
+          "index": 24,
+          "type": 24,
+          "type_name": "unknown",
+          "relative_offset": 2704,
+          "absolute_offset": 6580,
+          "size": 0,
+          "count": 0,
+          "unknown": 28
+        },
+        {
+          "index": 25,
+          "type": 25,
+          "type_name": "unknown",
+          "relative_offset": 2704,
+          "absolute_offset": 6580,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 26,
+          "type": 26,
+          "type_name": "unknown",
+          "relative_offset": 2704,
+          "absolute_offset": 6580,
+          "size": 0,
+          "count": 0,
+          "unknown": 68
+        },
+        {
+          "index": 27,
+          "type": 27,
+          "type_name": "unknown",
+          "relative_offset": 2704,
+          "absolute_offset": 6580,
+          "size": 168,
+          "count": 1,
+          "unknown": 168,
+          "sha256": "e3c2af35d1dfc500e16f826a071cc311bf55003a3de77de7ea3376c6b6fa2857"
+        },
+        {
+          "index": 28,
+          "type": 28,
+          "type_name": "unknown",
+          "relative_offset": 2872,
+          "absolute_offset": 6748,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 29,
+          "type": 29,
+          "type_name": "unknown",
+          "relative_offset": 2872,
+          "absolute_offset": 6748,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 30,
+          "type": 30,
+          "type_name": "unknown",
+          "relative_offset": 2872,
+          "absolute_offset": 6748,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 31,
+          "type": 31,
+          "type_name": "unknown",
+          "relative_offset": 2872,
+          "absolute_offset": 6748,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 32,
+          "type": 32,
+          "type_name": "unknown",
+          "relative_offset": 2872,
+          "absolute_offset": 6748,
+          "size": 0,
+          "count": 0,
+          "unknown": 16
+        },
+        {
+          "index": 33,
+          "type": 33,
+          "type_name": "unknown",
+          "relative_offset": 2872,
+          "absolute_offset": 6748,
+          "size": 64,
+          "count": 4,
+          "unknown": 16,
+          "sha256": "e88909e4c8bf8c564a57992d650a76898a4d8658cad8939ae6a974ba0c7a550b"
+        },
+        {
+          "index": 34,
+          "type": 34,
+          "type_name": "unknown",
+          "relative_offset": 2936,
+          "absolute_offset": 6812,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 35,
+          "type": 35,
+          "type_name": "unknown",
+          "relative_offset": 2936,
+          "absolute_offset": 6812,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 36,
+          "type": 36,
+          "type_name": "unknown",
+          "relative_offset": 2936,
+          "absolute_offset": 6812,
+          "size": 8,
+          "count": 1,
+          "unknown": 8,
+          "sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+        },
+        {
+          "index": 37,
+          "type": 37,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 6820,
+          "size": 0,
+          "count": 0,
+          "unknown": 16
+        },
+        {
+          "index": 38,
+          "type": 38,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 6820,
+          "size": 0,
+          "count": 1,
+          "unknown": 0
+        },
+        {
+          "index": 39,
+          "type": 39,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 6820,
+          "size": 0,
+          "count": 0,
+          "unknown": 100
+        },
+        {
+          "index": 40,
+          "type": 40,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 6820,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 41,
+          "type": 41,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 6820,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 42,
+          "type": 42,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 6820,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 43,
+          "type": 43,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 6820,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 44,
+          "type": 44,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 6820,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 45,
+          "type": 45,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 6820,
+          "size": 0,
+          "count": 0,
+          "unknown": 20
+        },
+        {
+          "index": 46,
+          "type": 46,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 6820,
+          "size": 8,
+          "count": 1,
+          "unknown": 8,
+          "sha256": "8870e385c1a1053d900027a97d06bee381a2b2c19cfdab9b4012e31221d9f799"
+        },
+        {
+          "index": 47,
+          "type": 47,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 6828,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 48,
+          "type": 48,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 6828,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 49,
+          "type": 49,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 6828,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 50,
+          "type": 50,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 6828,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 51,
+          "type": 51,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 6828,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 52,
+          "type": 52,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 6828,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 53,
+          "type": 53,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 6828,
+          "size": 0,
+          "count": 0,
+          "unknown": 24
+        },
+        {
+          "index": 54,
+          "type": 54,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 6828,
+          "size": 0,
+          "count": 0,
+          "unknown": 8
+        },
+        {
+          "index": 55,
+          "type": 55,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 6828,
+          "size": 0,
+          "count": 0,
+          "unknown": 4
+        },
+        {
+          "index": 56,
+          "type": 56,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 6828,
+          "size": 0,
+          "count": 0,
+          "unknown": 12
+        }
+      ],
+      "constants": [
+        {
+          "offset": 5532,
+          "scalar_regid": 0,
+          "value": 3212836864,
+          "value_hex": "0xbf800000",
+          "raw_words": [
+            3212836864,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "offset": 5572,
+          "scalar_regid": 1,
+          "value": 1077936128,
+          "value_hex": "0x40400000",
+          "raw_words": [
+            1077936128,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "offset": 5612,
+          "scalar_regid": 2,
+          "value": 3212836864,
+          "value_hex": "0xbf800000",
+          "raw_words": [
+            3212836864,
+            0,
+            0,
+            0,
+            2,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "offset": 5652,
+          "scalar_regid": 3,
+          "value": 3212836864,
+          "value_hex": "0xbf800000",
+          "raw_words": [
+            3212836864,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "offset": 5692,
+          "scalar_regid": 4,
+          "value": 3212836864,
+          "value_hex": "0xbf800000",
+          "raw_words": [
+            3212836864,
+            0,
+            0,
+            0,
+            4,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "offset": 5732,
+          "scalar_regid": 5,
+          "value": 1077936128,
+          "value_hex": "0x40400000",
+          "raw_words": [
+            1077936128,
+            0,
+            0,
+            0,
+            5,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "offset": 5772,
+          "scalar_regid": 6,
+          "value": 0,
+          "value_hex": "0x00000000",
+          "raw_words": [
+            0,
+            0,
+            0,
+            0,
+            6,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "offset": 5812,
+          "scalar_regid": 7,
+          "value": 1065353216,
+          "value_hex": "0x3f800000",
+          "raw_words": [
+            1065353216,
+            0,
+            0,
+            0,
+            7,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "inputs": [
+        {
+          "name": "gl_VertexID",
+          "offset": 5156,
+          "bytes": 168,
+          "raw_words": [
+            1449094247,
+            1702130277,
+            4475256,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3489660928,
+            1,
+            0,
+            0,
+            5,
+            0,
+            0,
+            4,
+            4,
+            4,
+            0,
+            0,
+            1,
+            139,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "binding_decoded": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "gl_Position",
+          "offset": 5324,
+          "bytes": 168,
+          "raw_words": [
+            1348430951,
+            1953067887,
+            7237481,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3489660928,
+            268435460,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            2,
+            3,
+            0,
+            0,
+            4,
+            152,
+            15,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "binding_decoded": false
+        }
+      ],
+      "internal_inputs": [],
+      "register_binding_caveat": "IO descriptors retain unknown fields; no MMIO register binding was captured",
+      "config": {
+        "full_vec4_registers": 1,
+        "half_vec4_registers": 1,
+        "raw_words": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          2,
+          0,
+          10498,
+          4,
+          1,
+          9,
+          0,
+          0,
+          16,
+          65600,
+          2,
+          0,
+          0,
+          0
+        ],
+        "source": "Mesa 25.1.9 src/freedreno/decode/pgmdump2.c: shader_config"
+      },
+      "code": {
+        "offset": 5852,
+        "bytes": 512,
+        "instruction_slots": 64,
+        "sha256": "7a889155cb7fb1d87dbd114e0bc30bbe5e18ede5bd7d244f28c19fb31f7d4eaa",
+        "file": "vs-code.bin"
+      },
+      "constant_image": {
+        "file": "vs-constants.bin",
+        "valid_file": "vs-constants-valid.bin",
+        "scalar_count": 8,
+        "missing_words_are_unknown": true
+      }
+    },
+    {
+      "name": "vs-secondary-1",
+      "kind": "vs",
+      "offset": 7456,
+      "size": 2952,
+      "raw_header": [
+        32,
+        10,
+        0,
+        6,
+        3,
+        48,
+        57
+      ],
+      "descriptor_offset": 48,
+      "descriptor_count": 57,
+      "blocks": [
+        {
+          "index": 0,
+          "type": 0,
+          "type_name": "entry_point",
+          "relative_offset": 1192,
+          "absolute_offset": 8648,
+          "size": 8,
+          "count": 1,
+          "unknown": 0,
+          "sha256": "b16b9db64d8f0c56ede400d181b7a87e619309483f7e228fcae9e398095159c6"
+        },
+        {
+          "index": 1,
+          "type": 1,
+          "type_name": "config",
+          "relative_offset": 1200,
+          "absolute_offset": 8656,
+          "size": 80,
+          "count": 1,
+          "unknown": 80,
+          "sha256": "46f0523035167343e6e37f0d23f498bdc5cde0953629913fdb5d9b48a1e68ffa"
+        },
+        {
+          "index": 2,
+          "type": 2,
+          "type_name": "input",
+          "relative_offset": 1280,
+          "absolute_offset": 8736,
+          "size": 168,
+          "count": 1,
+          "unknown": 168,
+          "sha256": "e261aa6c7140d1ec2e78f1ed15a0c7e17ab6c6eb1ba236393f30b1b262c4b7f0"
+        },
+        {
+          "index": 3,
+          "type": 3,
+          "type_name": "output",
+          "relative_offset": 1448,
+          "absolute_offset": 8904,
+          "size": 168,
+          "count": 1,
+          "unknown": 168,
+          "sha256": "486af675b931c5d2e31304fb510bb24ee4ddbe42599ca04defd01dc3ada185a2"
+        },
+        {
+          "index": 4,
+          "type": 4,
+          "type_name": "unknown",
+          "relative_offset": 1616,
+          "absolute_offset": 9072,
+          "size": 0,
+          "count": 0,
+          "unknown": 168
+        },
+        {
+          "index": 5,
+          "type": 5,
+          "type_name": "unknown",
+          "relative_offset": 1616,
+          "absolute_offset": 9072,
+          "size": 40,
+          "count": 1,
+          "unknown": 40,
+          "sha256": "b464666b5a09b7d2e57d1deab4949236c878299c84e870f101fb563809cea4b2"
+        },
+        {
+          "index": 6,
+          "type": 6,
+          "type_name": "constant",
+          "relative_offset": 1656,
+          "absolute_offset": 9112,
+          "size": 320,
+          "count": 8,
+          "unknown": 40,
+          "sha256": "d684feedce9658a5057f1ed5e089ded6a86b34804ed4c2b2145816ab4a6eedbe"
+        },
+        {
+          "index": 7,
+          "type": 7,
+          "type_name": "unknown",
+          "relative_offset": 1976,
+          "absolute_offset": 9432,
+          "size": 0,
+          "count": 0,
+          "unknown": 40
+        },
+        {
+          "index": 8,
+          "type": 8,
+          "type_name": "internal_input",
+          "relative_offset": 1976,
+          "absolute_offset": 9432,
+          "size": 0,
+          "count": 0,
+          "unknown": 168
+        },
+        {
+          "index": 9,
+          "type": 9,
+          "type_name": "unknown",
+          "relative_offset": 1976,
+          "absolute_offset": 9432,
+          "size": 0,
+          "count": 0,
+          "unknown": 200
+        },
+        {
+          "index": 10,
+          "type": 10,
+          "type_name": "shader",
+          "relative_offset": 1976,
+          "absolute_offset": 9432,
+          "size": 512,
+          "count": 64,
+          "unknown": 8,
+          "sha256": "7a889155cb7fb1d87dbd114e0bc30bbe5e18ede5bd7d244f28c19fb31f7d4eaa"
+        },
+        {
+          "index": 11,
+          "type": 11,
+          "type_name": "unknown",
+          "relative_offset": 2488,
+          "absolute_offset": 9944,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 12,
+          "type": 12,
+          "type_name": "unknown",
+          "relative_offset": 2488,
+          "absolute_offset": 9944,
+          "size": 0,
+          "count": 0,
+          "unknown": 16
+        },
+        {
+          "index": 13,
+          "type": 13,
+          "type_name": "unknown",
+          "relative_offset": 2488,
+          "absolute_offset": 9944,
+          "size": 48,
+          "count": 1,
+          "unknown": 48,
+          "sha256": "2f982c0ae898bd2c268fecffe9efd89520493e1d3a0647a451205059e417af76"
+        },
+        {
+          "index": 14,
+          "type": 14,
+          "type_name": "unknown",
+          "relative_offset": 2536,
+          "absolute_offset": 9992,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 15,
+          "type": 15,
+          "type_name": "unknown",
+          "relative_offset": 2536,
+          "absolute_offset": 9992,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 16,
+          "type": 16,
+          "type_name": "unknown",
+          "relative_offset": 2536,
+          "absolute_offset": 9992,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 17,
+          "type": 17,
+          "type_name": "unknown",
+          "relative_offset": 2536,
+          "absolute_offset": 9992,
+          "size": 0,
+          "count": 0,
+          "unknown": 24
+        },
+        {
+          "index": 18,
+          "type": 18,
+          "type_name": "unknown",
+          "relative_offset": 2536,
+          "absolute_offset": 9992,
+          "size": 0,
+          "count": 0,
+          "unknown": 24
+        },
+        {
+          "index": 19,
+          "type": 19,
+          "type_name": "unknown",
+          "relative_offset": 2536,
+          "absolute_offset": 9992,
+          "size": 0,
+          "count": 0,
+          "unknown": 8
+        },
+        {
+          "index": 20,
+          "type": 20,
+          "type_name": "unknown",
+          "relative_offset": 2536,
+          "absolute_offset": 9992,
+          "size": 168,
+          "count": 1,
+          "unknown": 168,
+          "sha256": "944d5187d3eba5c1795ccc4a275dfaeda250d58aba99f26ab05475680732d96b"
+        },
+        {
+          "index": 21,
+          "type": 21,
+          "type_name": "unknown",
+          "relative_offset": 2704,
+          "absolute_offset": 10160,
+          "size": 0,
+          "count": 0,
+          "unknown": 44
+        },
+        {
+          "index": 22,
+          "type": 22,
+          "type_name": "unknown",
+          "relative_offset": 2704,
+          "absolute_offset": 10160,
+          "size": 0,
+          "count": 0,
+          "unknown": 12
+        },
+        {
+          "index": 23,
+          "type": 23,
+          "type_name": "unknown",
+          "relative_offset": 2704,
+          "absolute_offset": 10160,
+          "size": 0,
+          "count": 0,
+          "unknown": 56
+        },
+        {
+          "index": 24,
+          "type": 24,
+          "type_name": "unknown",
+          "relative_offset": 2704,
+          "absolute_offset": 10160,
+          "size": 0,
+          "count": 0,
+          "unknown": 28
+        },
+        {
+          "index": 25,
+          "type": 25,
+          "type_name": "unknown",
+          "relative_offset": 2704,
+          "absolute_offset": 10160,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 26,
+          "type": 26,
+          "type_name": "unknown",
+          "relative_offset": 2704,
+          "absolute_offset": 10160,
+          "size": 0,
+          "count": 0,
+          "unknown": 68
+        },
+        {
+          "index": 27,
+          "type": 27,
+          "type_name": "unknown",
+          "relative_offset": 2704,
+          "absolute_offset": 10160,
+          "size": 168,
+          "count": 1,
+          "unknown": 168,
+          "sha256": "e3c2af35d1dfc500e16f826a071cc311bf55003a3de77de7ea3376c6b6fa2857"
+        },
+        {
+          "index": 28,
+          "type": 28,
+          "type_name": "unknown",
+          "relative_offset": 2872,
+          "absolute_offset": 10328,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 29,
+          "type": 29,
+          "type_name": "unknown",
+          "relative_offset": 2872,
+          "absolute_offset": 10328,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 30,
+          "type": 30,
+          "type_name": "unknown",
+          "relative_offset": 2872,
+          "absolute_offset": 10328,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 31,
+          "type": 31,
+          "type_name": "unknown",
+          "relative_offset": 2872,
+          "absolute_offset": 10328,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 32,
+          "type": 32,
+          "type_name": "unknown",
+          "relative_offset": 2872,
+          "absolute_offset": 10328,
+          "size": 0,
+          "count": 0,
+          "unknown": 16
+        },
+        {
+          "index": 33,
+          "type": 33,
+          "type_name": "unknown",
+          "relative_offset": 2872,
+          "absolute_offset": 10328,
+          "size": 64,
+          "count": 4,
+          "unknown": 16,
+          "sha256": "e88909e4c8bf8c564a57992d650a76898a4d8658cad8939ae6a974ba0c7a550b"
+        },
+        {
+          "index": 34,
+          "type": 34,
+          "type_name": "unknown",
+          "relative_offset": 2936,
+          "absolute_offset": 10392,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 35,
+          "type": 35,
+          "type_name": "unknown",
+          "relative_offset": 2936,
+          "absolute_offset": 10392,
+          "size": 0,
+          "count": 0,
+          "unknown": 48
+        },
+        {
+          "index": 36,
+          "type": 36,
+          "type_name": "unknown",
+          "relative_offset": 2936,
+          "absolute_offset": 10392,
+          "size": 8,
+          "count": 1,
+          "unknown": 8,
+          "sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+        },
+        {
+          "index": 37,
+          "type": 37,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 10400,
+          "size": 0,
+          "count": 0,
+          "unknown": 16
+        },
+        {
+          "index": 38,
+          "type": 38,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 10400,
+          "size": 0,
+          "count": 1,
+          "unknown": 0
+        },
+        {
+          "index": 39,
+          "type": 39,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 10400,
+          "size": 0,
+          "count": 0,
+          "unknown": 100
+        },
+        {
+          "index": 40,
+          "type": 40,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 10400,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 41,
+          "type": 41,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 10400,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 42,
+          "type": 42,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 10400,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 43,
+          "type": 43,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 10400,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 44,
+          "type": 44,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 10400,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 45,
+          "type": 45,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 10400,
+          "size": 0,
+          "count": 0,
+          "unknown": 20
+        },
+        {
+          "index": 46,
+          "type": 46,
+          "type_name": "unknown",
+          "relative_offset": 2944,
+          "absolute_offset": 10400,
+          "size": 8,
+          "count": 1,
+          "unknown": 8,
+          "sha256": "8870e385c1a1053d900027a97d06bee381a2b2c19cfdab9b4012e31221d9f799"
+        },
+        {
+          "index": 47,
+          "type": 47,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 10408,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 48,
+          "type": 48,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 10408,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 49,
+          "type": 49,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 10408,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 50,
+          "type": 50,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 10408,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 51,
+          "type": 51,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 10408,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 52,
+          "type": 52,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 10408,
+          "size": 0,
+          "count": 0,
+          "unknown": 0
+        },
+        {
+          "index": 53,
+          "type": 53,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 10408,
+          "size": 0,
+          "count": 0,
+          "unknown": 24
+        },
+        {
+          "index": 54,
+          "type": 54,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 10408,
+          "size": 0,
+          "count": 0,
+          "unknown": 8
+        },
+        {
+          "index": 55,
+          "type": 55,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 10408,
+          "size": 0,
+          "count": 0,
+          "unknown": 4
+        },
+        {
+          "index": 56,
+          "type": 56,
+          "type_name": "unknown",
+          "relative_offset": 2952,
+          "absolute_offset": 10408,
+          "size": 0,
+          "count": 0,
+          "unknown": 12
+        }
+      ],
+      "constants": [
+        {
+          "offset": 9112,
+          "scalar_regid": 0,
+          "value": 3212836864,
+          "value_hex": "0xbf800000",
+          "raw_words": [
+            3212836864,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "offset": 9152,
+          "scalar_regid": 1,
+          "value": 1077936128,
+          "value_hex": "0x40400000",
+          "raw_words": [
+            1077936128,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "offset": 9192,
+          "scalar_regid": 2,
+          "value": 3212836864,
+          "value_hex": "0xbf800000",
+          "raw_words": [
+            3212836864,
+            0,
+            0,
+            0,
+            2,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "offset": 9232,
+          "scalar_regid": 3,
+          "value": 3212836864,
+          "value_hex": "0xbf800000",
+          "raw_words": [
+            3212836864,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "offset": 9272,
+          "scalar_regid": 4,
+          "value": 3212836864,
+          "value_hex": "0xbf800000",
+          "raw_words": [
+            3212836864,
+            0,
+            0,
+            0,
+            4,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "offset": 9312,
+          "scalar_regid": 5,
+          "value": 1077936128,
+          "value_hex": "0x40400000",
+          "raw_words": [
+            1077936128,
+            0,
+            0,
+            0,
+            5,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "offset": 9352,
+          "scalar_regid": 6,
+          "value": 0,
+          "value_hex": "0x00000000",
+          "raw_words": [
+            0,
+            0,
+            0,
+            0,
+            6,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "offset": 9392,
+          "scalar_regid": 7,
+          "value": 1065353216,
+          "value_hex": "0x3f800000",
+          "raw_words": [
+            1065353216,
+            0,
+            0,
+            0,
+            7,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "inputs": [
+        {
+          "name": "gl_VertexID",
+          "offset": 8736,
+          "bytes": 168,
+          "raw_words": [
+            1449094247,
+            1702130277,
+            4475256,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3489660928,
+            1,
+            0,
+            0,
+            5,
+            0,
+            0,
+            4,
+            4,
+            4,
+            0,
+            0,
+            1,
+            139,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "binding_decoded": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "gl_Position",
+          "offset": 8904,
+          "bytes": 168,
+          "raw_words": [
+            1348430951,
+            1953067887,
+            7237481,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3489660928,
+            268435460,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            2,
+            3,
+            0,
+            0,
+            4,
+            152,
+            15,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "binding_decoded": false
+        }
+      ],
+      "internal_inputs": [],
+      "register_binding_caveat": "IO descriptors retain unknown fields; no MMIO register binding was captured",
+      "config": {
+        "full_vec4_registers": 1,
+        "half_vec4_registers": 1,
+        "raw_words": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          2,
+          0,
+          10562,
+          4,
+          1,
+          9,
+          0,
+          0,
+          16,
+          65600,
+          2,
+          0,
+          0,
+          0
+        ],
+        "source": "Mesa 25.1.9 src/freedreno/decode/pgmdump2.c: shader_config"
+      },
+      "code": {
+        "offset": 9432,
+        "bytes": 512,
+        "instruction_slots": 64,
+        "sha256": "7a889155cb7fb1d87dbd114e0bc30bbe5e18ede5bd7d244f28c19fb31f7d4eaa",
+        "file": "vs-secondary-1-code.bin"
+      },
+      "constant_image": {
+        "file": "vs-secondary-1-constants.bin",
+        "valid_file": "vs-secondary-1-constants-valid.bin",
+        "scalar_count": 8,
+        "missing_words_are_unknown": true
+      }
+    }
+  ],
+  "input": "/work/gpu-color-1130/repo/tb371fc/tests/results/adreno-a650-unorm8-20261130/mrt-001/program.bin",
+  "artifacts": {
+    "fs-code.bin": {
+      "bytes": 32,
+      "sha256": "275568dc5f1da46cac344d0665ad2dd885675f81f4f7eea53e3bb680ed4589f0"
+    },
+    "fs-fetch-padded.bin": {
+      "bytes": 128,
+      "sha256": "cf0420f84fd7d48b2db3edeee7b9e2b113458839149380857f3da814b60ac812"
+    },
+    "vs-code.bin": {
+      "bytes": 512,
+      "sha256": "7a889155cb7fb1d87dbd114e0bc30bbe5e18ede5bd7d244f28c19fb31f7d4eaa"
+    },
+    "vs-constants.bin": {
+      "bytes": 32,
+      "sha256": "818d7685dc16251ea0eb69c192c1cc0f886f882087338267197c1e50a0b93226"
+    },
+    "vs-constants-valid.bin": {
+      "bytes": 8,
+      "sha256": "04abc8821a06e5a30937967d11ad10221cb5ac3b5273e434f1284ee87129a061"
+    },
+    "vs-secondary-1-code.bin": {
+      "bytes": 512,
+      "sha256": "7a889155cb7fb1d87dbd114e0bc30bbe5e18ede5bd7d244f28c19fb31f7d4eaa"
+    },
+    "vs-secondary-1-constants.bin": {
+      "bytes": 32,
+      "sha256": "818d7685dc16251ea0eb69c192c1cc0f886f882087338267197c1e50a0b93226"
+    },
+    "vs-secondary-1-constants-valid.bin": {
+      "bytes": 8,
+      "sha256": "04abc8821a06e5a30937967d11ad10221cb5ac3b5273e434f1284ee87129a061"
+    }
+  },
+  "vertex_variants_identical": {
+    "code": true,
+    "constants": true
+  }
+}

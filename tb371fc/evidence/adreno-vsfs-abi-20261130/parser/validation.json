@@ -1,0 +1,57 @@
+{
+  "input_sha256": "e66fd7b261cb4468bd8ed1c4e6ccab038c62acb026118d2d17736428c90c2e1b",
+  "parser_sha256": "e20237c42bd339465786dd42263990f186c0f13e70025b9c73875039b9b0423d",
+  "test_sha256": "76fc4dd04bc24f64c4fca3a18058f75a990bbec093f34abba495400a9cac2d48",
+  "positive_exact_stage_payloads": 3,
+  "negative_cases": [
+    {
+      "name": "truncated_zlib",
+      "rejected": true,
+      "error": "invalid or non-exact zlib envelope",
+      "input_sha256": "49029b1bc44f236135ecb9d783ad2c3d5715114f7400503ab237ffbfaf551a1f"
+    },
+    {
+      "name": "trailing_zlib_stream",
+      "rejected": true,
+      "error": "invalid or non-exact zlib envelope",
+      "input_sha256": "f66d6f2e70a8782c7fd26be470cb9c573a0107af78d84b57d2b17be5eb5efa3b"
+    },
+    {
+      "name": "declared_size_over_limit",
+      "rejected": true,
+      "error": "uncompressed size outside limit",
+      "input_sha256": "1fddc2dc5891e2aca8a3a078d6fd50561188bfd6b8471e313f3047e378ca3be3"
+    },
+    {
+      "name": "unsupported_program_version",
+      "rejected": true,
+      "error": "unrecognized capture format",
+      "input_sha256": "862fc63fa316183ef10722edaaa74d30b17b60aa3e05a9621156257291b6cfb5"
+    },
+    {
+      "name": "top_table_out_of_bounds",
+      "rejected": true,
+      "error": "invalid top-level descriptor table",
+      "input_sha256": "ced818083ff97714181ddc45604aff791fae3b06265fe0998960347b30c6ed55"
+    },
+    {
+      "name": "shader_table_out_of_bounds",
+      "rejected": true,
+      "error": "invalid shader descriptor table",
+      "input_sha256": "06bf768d51c47491401f3c508dd378798e85a025193f22d0e8efdaa238451c91"
+    },
+    {
+      "name": "code_payload_out_of_bounds",
+      "rejected": true,
+      "error": "invalid inner block bounds/count",
+      "input_sha256": "5501d9acefd44227feee2cce2a0cf23b2600c46e1f1c73ae03761ef4a3e40f74"
+    },
+    {
+      "name": "code_count_stride_mismatch",
+      "rejected": true,
+      "error": "invalid inner block bounds/count",
+      "input_sha256": "465da7f5743beb51dbc667eed5ae29e5ecd4603740a6556120577af856149ba3"
+    }
+  ],
+  "passed": true
+}

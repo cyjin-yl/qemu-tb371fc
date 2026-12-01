@@ -1,0 +1,64 @@
+{
+  "pcie": {
+    "result": "/work/qemu-usb-npu-integration-1248/runtime-output/c1g1/pcieprofile/result.json",
+    "result_sha256": "0403e65f074c2882f3a3b80c3050430f5b17ffe3b92d713e36bc07f39653ad76",
+    "passed": false,
+    "checks_before_failure": 1,
+    "traceback": "Traceback (most recent call last):\n  File \"/work/qemu-final-userspace-1248/coherent01/source/tb371fc/tests/test_pcie_profile_selection.py\", line 171, in main\n    incoming = wait_migration(r)\n  File \"/work/qemu-final-userspace-1248/coherent01/source/tb371fc/tests/test_geni_migration.py\", line 34, in wait_migration\n    state = rig.monitor('query-migrate')\n  File \"/work/qemu-final-userspace-1248/coherent01/source/tb371fc/tests/test_ufs_sm8250.py\", line 82, in monitor\n    r=json.loads(self.m.readline())\n                 ~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/socket.py\", line 719, in readinto\n    return self._sock.recv_into(b)\n           ~~~~~~~~~~~~~~~~~~~~^^^\nConnectionResetError: [Errno 104] Connection reset by peer\n",
+    "stderr": "/work/qemu-usb-npu-integration-1248/runtime-output/c1g1/pcieprofile/p1/qemu.stderr",
+    "stderr_sha256": "8fccf1b7fdbdeca994a12d92548e9b1e19aab1f515cba4fe86ab17a84d99b1a6",
+    "diagnostic": "qemu-system-aarch64: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-camera-gdsc': 30 != 18\n",
+    "failure_stage": "old unchanged normal stream load before target bad/missing-section guard"
+  },
+  "ufs": {
+    "result": "/work/qemu-usb-npu-integration-1248/runtime-output/c1g1/ufsref/result.json",
+    "result_sha256": "fb18bbfc7d1b15bde197867d90283306acf723f101a69d041b29e3bcf5bc5da0",
+    "passed": false,
+    "checks_before_failure": 13,
+    "traceback": "Traceback (most recent call last):\n  File \"/work/qemu-final-userspace-1248/coherent01/source/tb371fc/tests/test_ufs_reference_migration.py\", line 394, in main\n    migrated = wait_migration(r)\n  File \"/work/qemu-final-userspace-1248/coherent01/source/tb371fc/tests/test_geni_migration.py\", line 34, in wait_migration\n    state = rig.monitor('query-migrate')\n  File \"/work/qemu-final-userspace-1248/coherent01/source/tb371fc/tests/test_ufs_sm8250.py\", line 82, in monitor\n    r=json.loads(self.m.readline())\n                 ~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/socket.py\", line 719, in readinto\n    return self._sock.recv_into(b)\n           ~~~~~~~~~~~~~~~~~~~~^^^\nConnectionResetError: [Errno 104] Connection reset by peer\n",
+    "stderr": "/work/qemu-usb-npu-integration-1248/runtime-output/c1g1/ufsref/x1/qemu.stderr",
+    "stderr_sha256": "8fccf1b7fdbdeca994a12d92548e9b1e19aab1f515cba4fe86ab17a84d99b1a6",
+    "diagnostic": "qemu-system-aarch64: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-camera-gdsc': 30 != 18\n",
+    "failure_stage": "old unchanged normal stream load before target bad/missing-section guard"
+  },
+  "camera_field": "VMSTATE_UINT32_EQUAL(mapped_bytes)",
+  "camera_hex_diagnostic": "30 != 18",
+  "camera_wire": {
+    "canonical": {
+      "path": "/work/qemu-usb-npu-integration-1248/runtime-output/c1g1/ufsref/hs-cfg1-only.migration",
+      "sha256": "172cba2d11847f54c970ba56e8e335a09c409e643d8573110c477c3615c775d1",
+      "body_offset": 2166138,
+      "fields": {
+        "enabled_profile": 0,
+        "reference_identity": 1128743985,
+        "domain_count": 6,
+        "register_bytes": 4,
+        "mapped_bytes": 48,
+        "parent_resource_index": 3,
+        "cold_control": 1,
+        "control_write_mask": 16775171,
+        "power_status_mask": 2147483648
+      }
+    },
+    "full07": {
+      "path": "/work/qemu-usb-npu-integration-1248/runtime-output/c1g1/pcieprofile/legacy-default-off.migration",
+      "sha256": "7cc9fdfabcf4408426e159cf4a7a9dedcf5c2f734dc71cc00a7beef4cf137695",
+      "body_offset": 2137118,
+      "fields": {
+        "enabled_profile": 0,
+        "reference_identity": 1128743985,
+        "domain_count": 6,
+        "register_bytes": 4,
+        "mapped_bytes": 24,
+        "parent_resource_index": 3,
+        "cold_control": 1,
+        "control_write_mask": 16775171,
+        "power_status_mask": 2147483648
+      }
+    }
+  },
+  "old_whole_machine_compatibility_verified": false,
+  "camera_guard_relaxed": false,
+  "ufs_same_version_gate": "Run unchanged test_ufs_reference_migration.py with --expected-bad-state reject and without --prior-result; 14 expected checks.",
+  "pcie_same_version_gate": "Run new fixture without --legacy-qemu arguments; 17 expected checks including three selection saves/loads, six cross-profile rejects, same-version board-section omission, off load and two exact GCC rejects."
+}

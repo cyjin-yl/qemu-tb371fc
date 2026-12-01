@@ -95,6 +95,17 @@ static int gicv3_post_load(void *opaque, int version_id)
     }
     gicv3_gicd_no_migration_shift_bug_post_load(s);
 
+    for (int i = 0; i < s->num_cpu; i++) {
+        GICv3CPUState *cs = &s->cpu[i];
+
+        if (!!cs->parent_wake_request != cs->wake_request_seen ||
+            (cs->wake_request_latched &&
+             !(cs->gicr_waker & GICR_WAKER_ProcessorSleep))) {
+            error_report("GICv3: inconsistent incoming WakeRequest state");
+            return -EINVAL;
+        }
+    }
+
     if (c->post_load) {
         c->post_load(s);
     }
@@ -132,6 +143,9 @@ static int vmstate_gicv3_cpu_pre_load(void *opaque)
     * our reset value).
     */
     cs->icc_sre_el1 = 0x7;
+    cs->wake_request_latched = false;
+    cs->wake_request_seen = false;
+    qemu_set_irq(cs->parent_wake_request, 0);
     return 0;
 }
 
@@ -190,6 +204,37 @@ static const VMStateDescription vmstate_gicv3_cpu_nmi = {
     }
 };
 
+static bool gicv3_cpu_wake_request_needed(void *opaque)
+{
+    GICv3CPUState *cs = opaque;
+
+    return cs->parent_wake_request != NULL;
+}
+
+static int gicv3_cpu_wake_request_loaded(void *opaque, int version_id)
+{
+    GICv3CPUState *cs = opaque;
+
+    if (!cs->parent_wake_request || cs->wake_request_seen) {
+        error_report("GICv3: unexpected or duplicate incoming WakeRequest state");
+        return -EINVAL;
+    }
+    cs->wake_request_seen = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_gicv3_cpu_wake_request = {
+    .name = "arm_gicv3_cpu/wake-request",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = gicv3_cpu_wake_request_needed,
+    .post_load = gicv3_cpu_wake_request_loaded,
+    .fields = (const VMStateField[]) {
+        VMSTATE_BOOL(wake_request_latched, GICv3CPUState),
+        VMSTATE_END_OF_LIST()
+    }
+};
+
 static const VMStateDescription vmstate_gicv3_cpu = {
     .name = "arm_gicv3_cpu",
     .version_id = 1,
@@ -223,6 +268,7 @@ static const VMStateDescription vmstate_gicv3_cpu = {
         &vmstate_gicv3_cpu_sre_el1,
         &vmstate_gicv3_gicv4,
         &vmstate_gicv3_cpu_nmi,
+        &vmstate_gicv3_cpu_wake_request,
         NULL
     }
 };
@@ -366,12 +412,6 @@ void gicv3_init_irqs_and_mmio(GICv3State *s, qemu_irq_handler handler,
     i = s->num_irq - GIC_INTERNAL + GIC_INTERNAL * s->num_cpu;
     qdev_init_gpio_in(DEVICE(s), handler, i);
 
-    if (s->wakeup_reference) {
-        s->wake_request = g_new0(qemu_irq, s->num_cpu);
-        qdev_init_gpio_out_named(DEVICE(s), s->wake_request, "wake-request",
-                                s->num_cpu);
-    }
-
     for (i = 0; i < s->num_cpu; i++) {
         sysbus_init_irq(sbd, &s->cpu[i].parent_irq);
     }
@@ -389,6 +429,10 @@ void gicv3_init_irqs_and_mmio(GICv3State *s, qemu_irq_handler handler,
     }
     for (i = 0; i < s->num_cpu; i++) {
         sysbus_init_irq(sbd, &s->cpu[i].parent_vnmi);
+    }
+    for (i = 0; i < s->num_cpu; i++) {
+        qdev_init_gpio_out_named(DEVICE(s), &s->cpu[i].parent_wake_request,
+                                 "wake-request", 1);
     }
 
     memory_region_init_io(&s->iomem_dist, OBJECT(s), ops, s,
@@ -423,7 +467,7 @@ static void arm_gicv3_common_realize(DeviceState *dev, Error **errp)
         error_setg(errp, "wakeup-reference requires the emulated GICv3");
         return;
     }
-    s->wakeup_profile = s->wakeup_reference ? 1 : 0;
+    s->wakeup_profile = s->wakeup_reference ? 2 : 0;
 
     /*
      * This GIC device supports only revisions 3 and 4. The GICv1/v2
@@ -582,6 +626,8 @@ static void arm_gicv3_common_reset_hold(Object *obj, ResetType type)
         cs->gicr_nsacr = 0;
         memset(cs->gicr_ipriorityr, 0, sizeof(cs->gicr_ipriorityr));
 
+        cs->wake_request_latched = false;
+        qemu_set_irq(cs->parent_wake_request, 0);
         cs->hppi.prio = 0xff;
         cs->hppi.nmi = false;
         cs->hpplpi.prio = 0xff;
@@ -633,11 +679,6 @@ static void arm_gicv3_common_reset_hold(Object *obj, ResetType type)
         }
     }
     s->gicd_no_migration_shift_bug = true;
-    if (s->wakeup_reference) {
-        for (i = 0; i < s->num_cpu; i++) {
-            qemu_set_irq(s->wake_request[i], 0);
-        }
-    }
 }
 
 static void arm_gic_common_linux_init(ARMLinuxBootIf *obj,
@@ -691,20 +732,12 @@ static void arm_gicv3_common_class_init(ObjectClass *klass, const void *data)
     albifc->arm_linux_init = arm_gic_common_linux_init;
 }
 
-static void arm_gicv3_common_finalize(Object *obj)
-{
-    GICv3State *s = ARM_GICV3_COMMON(obj);
-
-    g_free(s->wake_request);
-}
-
 static const TypeInfo arm_gicv3_common_type = {
     .name = TYPE_ARM_GICV3_COMMON,
     .parent = TYPE_SYS_BUS_DEVICE,
     .instance_size = sizeof(GICv3State),
     .class_size = sizeof(ARMGICv3CommonClass),
     .class_init = arm_gicv3_common_class_init,
-    .instance_finalize = arm_gicv3_common_finalize,
     .abstract = true,
     .interfaces = (const InterfaceInfo[]) {
         { TYPE_ARM_LINUX_BOOT_IF },

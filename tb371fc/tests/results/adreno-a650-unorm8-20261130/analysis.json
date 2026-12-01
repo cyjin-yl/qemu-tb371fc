@@ -1,0 +1,2084 @@
+{
+  "passed": true,
+  "physical_boundary_scalars": 1275,
+  "physical_original_color_scalars": 20,
+  "physical_clamp_and_interior_scalars": 16,
+  "physical_padding_scalars": 1,
+  "physical_vector_count": 328,
+  "all_float_and_integer_exports_exact": true,
+  "legacy_color_cases_reproduced": 5,
+  "step": {
+    "rational": "0x010101 / 2^24",
+    "binary32_word": "3b808080",
+    "hexadecimal_literal": "0x1.0101p-8"
+  },
+  "candidate_models_with_identical_thresholds": [
+    "replicated_step_division_binary64",
+    "next_scale_binary64",
+    "next_input_binary64"
+  ],
+  "model_domain_nonnegative_binary32_words_inclusive": [
+    "00000000",
+    "3f800000"
+  ],
+  "model_domain_word_count": 1065353217,
+  "proof_scope": "Monotone candidate models partition the complete binary32 domain at the same 255 first-high words; hardware was sampled at 1275 boundary neighbors, not exhaustively over that domain.",
+  "hardware_scope": "Observed A650 RGBA8 mapping with dithering/blending/MSAA disabled, full-width shader exports; no claim about actual internal arithmetic or other formats.",
+  "program_binary_sha256": "e66fd7b261cb4468bd8ed1c4e6ccab038c62acb026118d2d17736428c90c2e1b",
+  "program_inflated_sha256": "be655193d8acba4c0004c4bd42211dfd55d4d76695a023cfa5eed66949a68535",
+  "fragment_offset_in_inflated_binary": "0x960",
+  "fragment_words": [
+    "20244b0000000000",
+    "20044b0400000000",
+    "20044b0800000000",
+    "0300000000000000"
+  ],
+  "fragment_decoded": [
+    "(rpt3)mov.f32f32 r0.x, (r)c0.x",
+    "(rpt3)mov.f32f32 r1.x, (r)r0.x",
+    "(rpt3)mov.f32f32 r2.x, (r)r0.x",
+    "end"
+  ],
+  "thresholds": [
+    {
+      "low_code": 0,
+      "last_low_word": "3b00807f",
+      "first_high_word": "3b008080",
+      "midpoint_numerator": 65793,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 1,
+      "last_low_word": "3bc0c0bf",
+      "first_high_word": "3bc0c0c0",
+      "midpoint_numerator": 197379,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 2,
+      "last_low_word": "3c20a09f",
+      "first_high_word": "3c20a0a0",
+      "midpoint_numerator": 328965,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 3,
+      "last_low_word": "3c60e0df",
+      "first_high_word": "3c60e0e0",
+      "midpoint_numerator": 460551,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 4,
+      "last_low_word": "3c90908f",
+      "first_high_word": "3c909090",
+      "midpoint_numerator": 592137,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 5,
+      "last_low_word": "3cb0b0af",
+      "first_high_word": "3cb0b0b0",
+      "midpoint_numerator": 723723,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 6,
+      "last_low_word": "3cd0d0cf",
+      "first_high_word": "3cd0d0d0",
+      "midpoint_numerator": 855309,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 7,
+      "last_low_word": "3cf0f0ef",
+      "first_high_word": "3cf0f0f0",
+      "midpoint_numerator": 986895,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 8,
+      "last_low_word": "3d088887",
+      "first_high_word": "3d088888",
+      "midpoint_numerator": 1118481,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 9,
+      "last_low_word": "3d189897",
+      "first_high_word": "3d189898",
+      "midpoint_numerator": 1250067,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 10,
+      "last_low_word": "3d28a8a7",
+      "first_high_word": "3d28a8a8",
+      "midpoint_numerator": 1381653,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 11,
+      "last_low_word": "3d38b8b7",
+      "first_high_word": "3d38b8b8",
+      "midpoint_numerator": 1513239,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 12,
+      "last_low_word": "3d48c8c7",
+      "first_high_word": "3d48c8c8",
+      "midpoint_numerator": 1644825,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 13,
+      "last_low_word": "3d58d8d7",
+      "first_high_word": "3d58d8d8",
+      "midpoint_numerator": 1776411,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 14,
+      "last_low_word": "3d68e8e7",
+      "first_high_word": "3d68e8e8",
+      "midpoint_numerator": 1907997,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 15,
+      "last_low_word": "3d78f8f7",
+      "first_high_word": "3d78f8f8",
+      "midpoint_numerator": 2039583,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 16,
+      "last_low_word": "3d848483",
+      "first_high_word": "3d848484",
+      "midpoint_numerator": 2171169,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 17,
+      "last_low_word": "3d8c8c8b",
+      "first_high_word": "3d8c8c8c",
+      "midpoint_numerator": 2302755,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 18,
+      "last_low_word": "3d949493",
+      "first_high_word": "3d949494",
+      "midpoint_numerator": 2434341,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 19,
+      "last_low_word": "3d9c9c9b",
+      "first_high_word": "3d9c9c9c",
+      "midpoint_numerator": 2565927,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 20,
+      "last_low_word": "3da4a4a3",
+      "first_high_word": "3da4a4a4",
+      "midpoint_numerator": 2697513,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 21,
+      "last_low_word": "3dacacab",
+      "first_high_word": "3dacacac",
+      "midpoint_numerator": 2829099,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 22,
+      "last_low_word": "3db4b4b3",
+      "first_high_word": "3db4b4b4",
+      "midpoint_numerator": 2960685,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 23,
+      "last_low_word": "3dbcbcbb",
+      "first_high_word": "3dbcbcbc",
+      "midpoint_numerator": 3092271,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 24,
+      "last_low_word": "3dc4c4c3",
+      "first_high_word": "3dc4c4c4",
+      "midpoint_numerator": 3223857,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 25,
+      "last_low_word": "3dcccccb",
+      "first_high_word": "3dcccccc",
+      "midpoint_numerator": 3355443,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 26,
+      "last_low_word": "3dd4d4d3",
+      "first_high_word": "3dd4d4d4",
+      "midpoint_numerator": 3487029,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 27,
+      "last_low_word": "3ddcdcdb",
+      "first_high_word": "3ddcdcdc",
+      "midpoint_numerator": 3618615,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 28,
+      "last_low_word": "3de4e4e3",
+      "first_high_word": "3de4e4e4",
+      "midpoint_numerator": 3750201,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 29,
+      "last_low_word": "3dececeb",
+      "first_high_word": "3dececec",
+      "midpoint_numerator": 3881787,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 30,
+      "last_low_word": "3df4f4f3",
+      "first_high_word": "3df4f4f4",
+      "midpoint_numerator": 4013373,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 31,
+      "last_low_word": "3dfcfcfb",
+      "first_high_word": "3dfcfcfc",
+      "midpoint_numerator": 4144959,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 32,
+      "last_low_word": "3e028281",
+      "first_high_word": "3e028282",
+      "midpoint_numerator": 4276545,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 33,
+      "last_low_word": "3e068685",
+      "first_high_word": "3e068686",
+      "midpoint_numerator": 4408131,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 34,
+      "last_low_word": "3e0a8a89",
+      "first_high_word": "3e0a8a8a",
+      "midpoint_numerator": 4539717,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 35,
+      "last_low_word": "3e0e8e8d",
+      "first_high_word": "3e0e8e8e",
+      "midpoint_numerator": 4671303,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 36,
+      "last_low_word": "3e129291",
+      "first_high_word": "3e129292",
+      "midpoint_numerator": 4802889,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 37,
+      "last_low_word": "3e169695",
+      "first_high_word": "3e169696",
+      "midpoint_numerator": 4934475,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 38,
+      "last_low_word": "3e1a9a99",
+      "first_high_word": "3e1a9a9a",
+      "midpoint_numerator": 5066061,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 39,
+      "last_low_word": "3e1e9e9d",
+      "first_high_word": "3e1e9e9e",
+      "midpoint_numerator": 5197647,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 40,
+      "last_low_word": "3e22a2a1",
+      "first_high_word": "3e22a2a2",
+      "midpoint_numerator": 5329233,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 41,
+      "last_low_word": "3e26a6a5",
+      "first_high_word": "3e26a6a6",
+      "midpoint_numerator": 5460819,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 42,
+      "last_low_word": "3e2aaaa9",
+      "first_high_word": "3e2aaaaa",
+      "midpoint_numerator": 5592405,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 43,
+      "last_low_word": "3e2eaead",
+      "first_high_word": "3e2eaeae",
+      "midpoint_numerator": 5723991,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 44,
+      "last_low_word": "3e32b2b1",
+      "first_high_word": "3e32b2b2",
+      "midpoint_numerator": 5855577,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 45,
+      "last_low_word": "3e36b6b5",
+      "first_high_word": "3e36b6b6",
+      "midpoint_numerator": 5987163,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 46,
+      "last_low_word": "3e3abab9",
+      "first_high_word": "3e3ababa",
+      "midpoint_numerator": 6118749,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 47,
+      "last_low_word": "3e3ebebd",
+      "first_high_word": "3e3ebebe",
+      "midpoint_numerator": 6250335,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 48,
+      "last_low_word": "3e42c2c1",
+      "first_high_word": "3e42c2c2",
+      "midpoint_numerator": 6381921,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 49,
+      "last_low_word": "3e46c6c5",
+      "first_high_word": "3e46c6c6",
+      "midpoint_numerator": 6513507,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 50,
+      "last_low_word": "3e4acac9",
+      "first_high_word": "3e4acaca",
+      "midpoint_numerator": 6645093,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 51,
+      "last_low_word": "3e4ececd",
+      "first_high_word": "3e4ecece",
+      "midpoint_numerator": 6776679,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 52,
+      "last_low_word": "3e52d2d1",
+      "first_high_word": "3e52d2d2",
+      "midpoint_numerator": 6908265,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 53,
+      "last_low_word": "3e56d6d5",
+      "first_high_word": "3e56d6d6",
+      "midpoint_numerator": 7039851,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 54,
+      "last_low_word": "3e5adad9",
+      "first_high_word": "3e5adada",
+      "midpoint_numerator": 7171437,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 55,
+      "last_low_word": "3e5ededd",
+      "first_high_word": "3e5edede",
+      "midpoint_numerator": 7303023,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 56,
+      "last_low_word": "3e62e2e1",
+      "first_high_word": "3e62e2e2",
+      "midpoint_numerator": 7434609,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 57,
+      "last_low_word": "3e66e6e5",
+      "first_high_word": "3e66e6e6",
+      "midpoint_numerator": 7566195,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 58,
+      "last_low_word": "3e6aeae9",
+      "first_high_word": "3e6aeaea",
+      "midpoint_numerator": 7697781,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 59,
+      "last_low_word": "3e6eeeed",
+      "first_high_word": "3e6eeeee",
+      "midpoint_numerator": 7829367,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 60,
+      "last_low_word": "3e72f2f1",
+      "first_high_word": "3e72f2f2",
+      "midpoint_numerator": 7960953,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 61,
+      "last_low_word": "3e76f6f5",
+      "first_high_word": "3e76f6f6",
+      "midpoint_numerator": 8092539,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 62,
+      "last_low_word": "3e7afaf9",
+      "first_high_word": "3e7afafa",
+      "midpoint_numerator": 8224125,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 63,
+      "last_low_word": "3e7efefd",
+      "first_high_word": "3e7efefe",
+      "midpoint_numerator": 8355711,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 64,
+      "last_low_word": "3e818180",
+      "first_high_word": "3e818181",
+      "midpoint_numerator": 8487297,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 65,
+      "last_low_word": "3e838382",
+      "first_high_word": "3e838383",
+      "midpoint_numerator": 8618883,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 66,
+      "last_low_word": "3e858584",
+      "first_high_word": "3e858585",
+      "midpoint_numerator": 8750469,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 67,
+      "last_low_word": "3e878786",
+      "first_high_word": "3e878787",
+      "midpoint_numerator": 8882055,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 68,
+      "last_low_word": "3e898988",
+      "first_high_word": "3e898989",
+      "midpoint_numerator": 9013641,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 69,
+      "last_low_word": "3e8b8b8a",
+      "first_high_word": "3e8b8b8b",
+      "midpoint_numerator": 9145227,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 70,
+      "last_low_word": "3e8d8d8c",
+      "first_high_word": "3e8d8d8d",
+      "midpoint_numerator": 9276813,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 71,
+      "last_low_word": "3e8f8f8e",
+      "first_high_word": "3e8f8f8f",
+      "midpoint_numerator": 9408399,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 72,
+      "last_low_word": "3e919190",
+      "first_high_word": "3e919191",
+      "midpoint_numerator": 9539985,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 73,
+      "last_low_word": "3e939392",
+      "first_high_word": "3e939393",
+      "midpoint_numerator": 9671571,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 74,
+      "last_low_word": "3e959594",
+      "first_high_word": "3e959595",
+      "midpoint_numerator": 9803157,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 75,
+      "last_low_word": "3e979796",
+      "first_high_word": "3e979797",
+      "midpoint_numerator": 9934743,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 76,
+      "last_low_word": "3e999998",
+      "first_high_word": "3e999999",
+      "midpoint_numerator": 10066329,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 77,
+      "last_low_word": "3e9b9b9a",
+      "first_high_word": "3e9b9b9b",
+      "midpoint_numerator": 10197915,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 78,
+      "last_low_word": "3e9d9d9c",
+      "first_high_word": "3e9d9d9d",
+      "midpoint_numerator": 10329501,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 79,
+      "last_low_word": "3e9f9f9e",
+      "first_high_word": "3e9f9f9f",
+      "midpoint_numerator": 10461087,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 80,
+      "last_low_word": "3ea1a1a0",
+      "first_high_word": "3ea1a1a1",
+      "midpoint_numerator": 10592673,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 81,
+      "last_low_word": "3ea3a3a2",
+      "first_high_word": "3ea3a3a3",
+      "midpoint_numerator": 10724259,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 82,
+      "last_low_word": "3ea5a5a4",
+      "first_high_word": "3ea5a5a5",
+      "midpoint_numerator": 10855845,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 83,
+      "last_low_word": "3ea7a7a6",
+      "first_high_word": "3ea7a7a7",
+      "midpoint_numerator": 10987431,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 84,
+      "last_low_word": "3ea9a9a8",
+      "first_high_word": "3ea9a9a9",
+      "midpoint_numerator": 11119017,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 85,
+      "last_low_word": "3eababaa",
+      "first_high_word": "3eababab",
+      "midpoint_numerator": 11250603,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 86,
+      "last_low_word": "3eadadac",
+      "first_high_word": "3eadadad",
+      "midpoint_numerator": 11382189,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 87,
+      "last_low_word": "3eafafae",
+      "first_high_word": "3eafafaf",
+      "midpoint_numerator": 11513775,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 88,
+      "last_low_word": "3eb1b1b0",
+      "first_high_word": "3eb1b1b1",
+      "midpoint_numerator": 11645361,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 89,
+      "last_low_word": "3eb3b3b2",
+      "first_high_word": "3eb3b3b3",
+      "midpoint_numerator": 11776947,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 90,
+      "last_low_word": "3eb5b5b4",
+      "first_high_word": "3eb5b5b5",
+      "midpoint_numerator": 11908533,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 91,
+      "last_low_word": "3eb7b7b6",
+      "first_high_word": "3eb7b7b7",
+      "midpoint_numerator": 12040119,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 92,
+      "last_low_word": "3eb9b9b8",
+      "first_high_word": "3eb9b9b9",
+      "midpoint_numerator": 12171705,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 93,
+      "last_low_word": "3ebbbbba",
+      "first_high_word": "3ebbbbbb",
+      "midpoint_numerator": 12303291,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 94,
+      "last_low_word": "3ebdbdbc",
+      "first_high_word": "3ebdbdbd",
+      "midpoint_numerator": 12434877,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 95,
+      "last_low_word": "3ebfbfbe",
+      "first_high_word": "3ebfbfbf",
+      "midpoint_numerator": 12566463,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 96,
+      "last_low_word": "3ec1c1c0",
+      "first_high_word": "3ec1c1c1",
+      "midpoint_numerator": 12698049,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 97,
+      "last_low_word": "3ec3c3c2",
+      "first_high_word": "3ec3c3c3",
+      "midpoint_numerator": 12829635,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 98,
+      "last_low_word": "3ec5c5c4",
+      "first_high_word": "3ec5c5c5",
+      "midpoint_numerator": 12961221,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 99,
+      "last_low_word": "3ec7c7c6",
+      "first_high_word": "3ec7c7c7",
+      "midpoint_numerator": 13092807,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 100,
+      "last_low_word": "3ec9c9c8",
+      "first_high_word": "3ec9c9c9",
+      "midpoint_numerator": 13224393,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 101,
+      "last_low_word": "3ecbcbca",
+      "first_high_word": "3ecbcbcb",
+      "midpoint_numerator": 13355979,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 102,
+      "last_low_word": "3ecdcdcc",
+      "first_high_word": "3ecdcdcd",
+      "midpoint_numerator": 13487565,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 103,
+      "last_low_word": "3ecfcfce",
+      "first_high_word": "3ecfcfcf",
+      "midpoint_numerator": 13619151,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 104,
+      "last_low_word": "3ed1d1d0",
+      "first_high_word": "3ed1d1d1",
+      "midpoint_numerator": 13750737,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 105,
+      "last_low_word": "3ed3d3d2",
+      "first_high_word": "3ed3d3d3",
+      "midpoint_numerator": 13882323,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 106,
+      "last_low_word": "3ed5d5d4",
+      "first_high_word": "3ed5d5d5",
+      "midpoint_numerator": 14013909,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 107,
+      "last_low_word": "3ed7d7d6",
+      "first_high_word": "3ed7d7d7",
+      "midpoint_numerator": 14145495,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 108,
+      "last_low_word": "3ed9d9d8",
+      "first_high_word": "3ed9d9d9",
+      "midpoint_numerator": 14277081,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 109,
+      "last_low_word": "3edbdbda",
+      "first_high_word": "3edbdbdb",
+      "midpoint_numerator": 14408667,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 110,
+      "last_low_word": "3edddddc",
+      "first_high_word": "3edddddd",
+      "midpoint_numerator": 14540253,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 111,
+      "last_low_word": "3edfdfde",
+      "first_high_word": "3edfdfdf",
+      "midpoint_numerator": 14671839,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 112,
+      "last_low_word": "3ee1e1e0",
+      "first_high_word": "3ee1e1e1",
+      "midpoint_numerator": 14803425,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 113,
+      "last_low_word": "3ee3e3e2",
+      "first_high_word": "3ee3e3e3",
+      "midpoint_numerator": 14935011,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 114,
+      "last_low_word": "3ee5e5e4",
+      "first_high_word": "3ee5e5e5",
+      "midpoint_numerator": 15066597,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 115,
+      "last_low_word": "3ee7e7e6",
+      "first_high_word": "3ee7e7e7",
+      "midpoint_numerator": 15198183,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 116,
+      "last_low_word": "3ee9e9e8",
+      "first_high_word": "3ee9e9e9",
+      "midpoint_numerator": 15329769,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 117,
+      "last_low_word": "3eebebea",
+      "first_high_word": "3eebebeb",
+      "midpoint_numerator": 15461355,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 118,
+      "last_low_word": "3eededec",
+      "first_high_word": "3eededed",
+      "midpoint_numerator": 15592941,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 119,
+      "last_low_word": "3eefefee",
+      "first_high_word": "3eefefef",
+      "midpoint_numerator": 15724527,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 120,
+      "last_low_word": "3ef1f1f0",
+      "first_high_word": "3ef1f1f1",
+      "midpoint_numerator": 15856113,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 121,
+      "last_low_word": "3ef3f3f2",
+      "first_high_word": "3ef3f3f3",
+      "midpoint_numerator": 15987699,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 122,
+      "last_low_word": "3ef5f5f4",
+      "first_high_word": "3ef5f5f5",
+      "midpoint_numerator": 16119285,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 123,
+      "last_low_word": "3ef7f7f6",
+      "first_high_word": "3ef7f7f7",
+      "midpoint_numerator": 16250871,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 124,
+      "last_low_word": "3ef9f9f8",
+      "first_high_word": "3ef9f9f9",
+      "midpoint_numerator": 16382457,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 125,
+      "last_low_word": "3efbfbfa",
+      "first_high_word": "3efbfbfb",
+      "midpoint_numerator": 16514043,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 126,
+      "last_low_word": "3efdfdfc",
+      "first_high_word": "3efdfdfd",
+      "midpoint_numerator": 16645629,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 127,
+      "last_low_word": "3efffffe",
+      "first_high_word": "3effffff",
+      "midpoint_numerator": 16777215,
+      "midpoint_denominator": 33554432,
+      "pattern": "LHHHH"
+    },
+    {
+      "low_code": 128,
+      "last_low_word": "3f010100",
+      "first_high_word": "3f010101",
+      "midpoint_numerator": 16908801,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 129,
+      "last_low_word": "3f020201",
+      "first_high_word": "3f020202",
+      "midpoint_numerator": 17040387,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 130,
+      "last_low_word": "3f030302",
+      "first_high_word": "3f030303",
+      "midpoint_numerator": 17171973,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 131,
+      "last_low_word": "3f040403",
+      "first_high_word": "3f040404",
+      "midpoint_numerator": 17303559,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 132,
+      "last_low_word": "3f050504",
+      "first_high_word": "3f050505",
+      "midpoint_numerator": 17435145,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 133,
+      "last_low_word": "3f060605",
+      "first_high_word": "3f060606",
+      "midpoint_numerator": 17566731,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 134,
+      "last_low_word": "3f070706",
+      "first_high_word": "3f070707",
+      "midpoint_numerator": 17698317,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 135,
+      "last_low_word": "3f080807",
+      "first_high_word": "3f080808",
+      "midpoint_numerator": 17829903,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 136,
+      "last_low_word": "3f090908",
+      "first_high_word": "3f090909",
+      "midpoint_numerator": 17961489,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 137,
+      "last_low_word": "3f0a0a09",
+      "first_high_word": "3f0a0a0a",
+      "midpoint_numerator": 18093075,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 138,
+      "last_low_word": "3f0b0b0a",
+      "first_high_word": "3f0b0b0b",
+      "midpoint_numerator": 18224661,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 139,
+      "last_low_word": "3f0c0c0b",
+      "first_high_word": "3f0c0c0c",
+      "midpoint_numerator": 18356247,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 140,
+      "last_low_word": "3f0d0d0c",
+      "first_high_word": "3f0d0d0d",
+      "midpoint_numerator": 18487833,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 141,
+      "last_low_word": "3f0e0e0d",
+      "first_high_word": "3f0e0e0e",
+      "midpoint_numerator": 18619419,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 142,
+      "last_low_word": "3f0f0f0e",
+      "first_high_word": "3f0f0f0f",
+      "midpoint_numerator": 18751005,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 143,
+      "last_low_word": "3f10100f",
+      "first_high_word": "3f101010",
+      "midpoint_numerator": 18882591,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 144,
+      "last_low_word": "3f111110",
+      "first_high_word": "3f111111",
+      "midpoint_numerator": 19014177,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 145,
+      "last_low_word": "3f121211",
+      "first_high_word": "3f121212",
+      "midpoint_numerator": 19145763,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 146,
+      "last_low_word": "3f131312",
+      "first_high_word": "3f131313",
+      "midpoint_numerator": 19277349,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 147,
+      "last_low_word": "3f141413",
+      "first_high_word": "3f141414",
+      "midpoint_numerator": 19408935,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 148,
+      "last_low_word": "3f151514",
+      "first_high_word": "3f151515",
+      "midpoint_numerator": 19540521,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 149,
+      "last_low_word": "3f161615",
+      "first_high_word": "3f161616",
+      "midpoint_numerator": 19672107,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 150,
+      "last_low_word": "3f171716",
+      "first_high_word": "3f171717",
+      "midpoint_numerator": 19803693,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 151,
+      "last_low_word": "3f181817",
+      "first_high_word": "3f181818",
+      "midpoint_numerator": 19935279,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 152,
+      "last_low_word": "3f191918",
+      "first_high_word": "3f191919",
+      "midpoint_numerator": 20066865,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 153,
+      "last_low_word": "3f1a1a19",
+      "first_high_word": "3f1a1a1a",
+      "midpoint_numerator": 20198451,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 154,
+      "last_low_word": "3f1b1b1a",
+      "first_high_word": "3f1b1b1b",
+      "midpoint_numerator": 20330037,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 155,
+      "last_low_word": "3f1c1c1b",
+      "first_high_word": "3f1c1c1c",
+      "midpoint_numerator": 20461623,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 156,
+      "last_low_word": "3f1d1d1c",
+      "first_high_word": "3f1d1d1d",
+      "midpoint_numerator": 20593209,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 157,
+      "last_low_word": "3f1e1e1d",
+      "first_high_word": "3f1e1e1e",
+      "midpoint_numerator": 20724795,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 158,
+      "last_low_word": "3f1f1f1e",
+      "first_high_word": "3f1f1f1f",
+      "midpoint_numerator": 20856381,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 159,
+      "last_low_word": "3f20201f",
+      "first_high_word": "3f202020",
+      "midpoint_numerator": 20987967,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 160,
+      "last_low_word": "3f212120",
+      "first_high_word": "3f212121",
+      "midpoint_numerator": 21119553,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 161,
+      "last_low_word": "3f222221",
+      "first_high_word": "3f222222",
+      "midpoint_numerator": 21251139,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 162,
+      "last_low_word": "3f232322",
+      "first_high_word": "3f232323",
+      "midpoint_numerator": 21382725,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 163,
+      "last_low_word": "3f242423",
+      "first_high_word": "3f242424",
+      "midpoint_numerator": 21514311,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 164,
+      "last_low_word": "3f252524",
+      "first_high_word": "3f252525",
+      "midpoint_numerator": 21645897,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 165,
+      "last_low_word": "3f262625",
+      "first_high_word": "3f262626",
+      "midpoint_numerator": 21777483,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 166,
+      "last_low_word": "3f272726",
+      "first_high_word": "3f272727",
+      "midpoint_numerator": 21909069,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 167,
+      "last_low_word": "3f282827",
+      "first_high_word": "3f282828",
+      "midpoint_numerator": 22040655,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 168,
+      "last_low_word": "3f292928",
+      "first_high_word": "3f292929",
+      "midpoint_numerator": 22172241,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 169,
+      "last_low_word": "3f2a2a29",
+      "first_high_word": "3f2a2a2a",
+      "midpoint_numerator": 22303827,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 170,
+      "last_low_word": "3f2b2b2a",
+      "first_high_word": "3f2b2b2b",
+      "midpoint_numerator": 22435413,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 171,
+      "last_low_word": "3f2c2c2b",
+      "first_high_word": "3f2c2c2c",
+      "midpoint_numerator": 22566999,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 172,
+      "last_low_word": "3f2d2d2c",
+      "first_high_word": "3f2d2d2d",
+      "midpoint_numerator": 22698585,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 173,
+      "last_low_word": "3f2e2e2d",
+      "first_high_word": "3f2e2e2e",
+      "midpoint_numerator": 22830171,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 174,
+      "last_low_word": "3f2f2f2e",
+      "first_high_word": "3f2f2f2f",
+      "midpoint_numerator": 22961757,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 175,
+      "last_low_word": "3f30302f",
+      "first_high_word": "3f303030",
+      "midpoint_numerator": 23093343,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 176,
+      "last_low_word": "3f313130",
+      "first_high_word": "3f313131",
+      "midpoint_numerator": 23224929,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 177,
+      "last_low_word": "3f323231",
+      "first_high_word": "3f323232",
+      "midpoint_numerator": 23356515,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 178,
+      "last_low_word": "3f333332",
+      "first_high_word": "3f333333",
+      "midpoint_numerator": 23488101,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 179,
+      "last_low_word": "3f343433",
+      "first_high_word": "3f343434",
+      "midpoint_numerator": 23619687,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 180,
+      "last_low_word": "3f353534",
+      "first_high_word": "3f353535",
+      "midpoint_numerator": 23751273,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 181,
+      "last_low_word": "3f363635",
+      "first_high_word": "3f363636",
+      "midpoint_numerator": 23882859,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 182,
+      "last_low_word": "3f373736",
+      "first_high_word": "3f373737",
+      "midpoint_numerator": 24014445,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 183,
+      "last_low_word": "3f383837",
+      "first_high_word": "3f383838",
+      "midpoint_numerator": 24146031,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 184,
+      "last_low_word": "3f393938",
+      "first_high_word": "3f393939",
+      "midpoint_numerator": 24277617,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 185,
+      "last_low_word": "3f3a3a39",
+      "first_high_word": "3f3a3a3a",
+      "midpoint_numerator": 24409203,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 186,
+      "last_low_word": "3f3b3b3a",
+      "first_high_word": "3f3b3b3b",
+      "midpoint_numerator": 24540789,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 187,
+      "last_low_word": "3f3c3c3b",
+      "first_high_word": "3f3c3c3c",
+      "midpoint_numerator": 24672375,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 188,
+      "last_low_word": "3f3d3d3c",
+      "first_high_word": "3f3d3d3d",
+      "midpoint_numerator": 24803961,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 189,
+      "last_low_word": "3f3e3e3d",
+      "first_high_word": "3f3e3e3e",
+      "midpoint_numerator": 24935547,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 190,
+      "last_low_word": "3f3f3f3e",
+      "first_high_word": "3f3f3f3f",
+      "midpoint_numerator": 25067133,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 191,
+      "last_low_word": "3f40403f",
+      "first_high_word": "3f404040",
+      "midpoint_numerator": 25198719,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 192,
+      "last_low_word": "3f414140",
+      "first_high_word": "3f414141",
+      "midpoint_numerator": 25330305,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 193,
+      "last_low_word": "3f424241",
+      "first_high_word": "3f424242",
+      "midpoint_numerator": 25461891,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 194,
+      "last_low_word": "3f434342",
+      "first_high_word": "3f434343",
+      "midpoint_numerator": 25593477,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 195,
+      "last_low_word": "3f444443",
+      "first_high_word": "3f444444",
+      "midpoint_numerator": 25725063,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 196,
+      "last_low_word": "3f454544",
+      "first_high_word": "3f454545",
+      "midpoint_numerator": 25856649,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 197,
+      "last_low_word": "3f464645",
+      "first_high_word": "3f464646",
+      "midpoint_numerator": 25988235,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 198,
+      "last_low_word": "3f474746",
+      "first_high_word": "3f474747",
+      "midpoint_numerator": 26119821,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 199,
+      "last_low_word": "3f484847",
+      "first_high_word": "3f484848",
+      "midpoint_numerator": 26251407,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 200,
+      "last_low_word": "3f494948",
+      "first_high_word": "3f494949",
+      "midpoint_numerator": 26382993,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 201,
+      "last_low_word": "3f4a4a49",
+      "first_high_word": "3f4a4a4a",
+      "midpoint_numerator": 26514579,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 202,
+      "last_low_word": "3f4b4b4a",
+      "first_high_word": "3f4b4b4b",
+      "midpoint_numerator": 26646165,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 203,
+      "last_low_word": "3f4c4c4b",
+      "first_high_word": "3f4c4c4c",
+      "midpoint_numerator": 26777751,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 204,
+      "last_low_word": "3f4d4d4c",
+      "first_high_word": "3f4d4d4d",
+      "midpoint_numerator": 26909337,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 205,
+      "last_low_word": "3f4e4e4d",
+      "first_high_word": "3f4e4e4e",
+      "midpoint_numerator": 27040923,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 206,
+      "last_low_word": "3f4f4f4e",
+      "first_high_word": "3f4f4f4f",
+      "midpoint_numerator": 27172509,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 207,
+      "last_low_word": "3f50504f",
+      "first_high_word": "3f505050",
+      "midpoint_numerator": 27304095,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 208,
+      "last_low_word": "3f515150",
+      "first_high_word": "3f515151",
+      "midpoint_numerator": 27435681,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 209,
+      "last_low_word": "3f525251",
+      "first_high_word": "3f525252",
+      "midpoint_numerator": 27567267,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 210,
+      "last_low_word": "3f535352",
+      "first_high_word": "3f535353",
+      "midpoint_numerator": 27698853,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 211,
+      "last_low_word": "3f545453",
+      "first_high_word": "3f545454",
+      "midpoint_numerator": 27830439,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 212,
+      "last_low_word": "3f555554",
+      "first_high_word": "3f555555",
+      "midpoint_numerator": 27962025,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 213,
+      "last_low_word": "3f565655",
+      "first_high_word": "3f565656",
+      "midpoint_numerator": 28093611,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 214,
+      "last_low_word": "3f575756",
+      "first_high_word": "3f575757",
+      "midpoint_numerator": 28225197,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 215,
+      "last_low_word": "3f585857",
+      "first_high_word": "3f585858",
+      "midpoint_numerator": 28356783,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 216,
+      "last_low_word": "3f595958",
+      "first_high_word": "3f595959",
+      "midpoint_numerator": 28488369,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 217,
+      "last_low_word": "3f5a5a59",
+      "first_high_word": "3f5a5a5a",
+      "midpoint_numerator": 28619955,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 218,
+      "last_low_word": "3f5b5b5a",
+      "first_high_word": "3f5b5b5b",
+      "midpoint_numerator": 28751541,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 219,
+      "last_low_word": "3f5c5c5b",
+      "first_high_word": "3f5c5c5c",
+      "midpoint_numerator": 28883127,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 220,
+      "last_low_word": "3f5d5d5c",
+      "first_high_word": "3f5d5d5d",
+      "midpoint_numerator": 29014713,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 221,
+      "last_low_word": "3f5e5e5d",
+      "first_high_word": "3f5e5e5e",
+      "midpoint_numerator": 29146299,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 222,
+      "last_low_word": "3f5f5f5e",
+      "first_high_word": "3f5f5f5f",
+      "midpoint_numerator": 29277885,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 223,
+      "last_low_word": "3f60605f",
+      "first_high_word": "3f606060",
+      "midpoint_numerator": 29409471,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 224,
+      "last_low_word": "3f616160",
+      "first_high_word": "3f616161",
+      "midpoint_numerator": 29541057,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 225,
+      "last_low_word": "3f626261",
+      "first_high_word": "3f626262",
+      "midpoint_numerator": 29672643,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 226,
+      "last_low_word": "3f636362",
+      "first_high_word": "3f636363",
+      "midpoint_numerator": 29804229,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 227,
+      "last_low_word": "3f646463",
+      "first_high_word": "3f646464",
+      "midpoint_numerator": 29935815,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 228,
+      "last_low_word": "3f656564",
+      "first_high_word": "3f656565",
+      "midpoint_numerator": 30067401,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 229,
+      "last_low_word": "3f666665",
+      "first_high_word": "3f666666",
+      "midpoint_numerator": 30198987,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 230,
+      "last_low_word": "3f676766",
+      "first_high_word": "3f676767",
+      "midpoint_numerator": 30330573,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 231,
+      "last_low_word": "3f686867",
+      "first_high_word": "3f686868",
+      "midpoint_numerator": 30462159,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 232,
+      "last_low_word": "3f696968",
+      "first_high_word": "3f696969",
+      "midpoint_numerator": 30593745,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 233,
+      "last_low_word": "3f6a6a69",
+      "first_high_word": "3f6a6a6a",
+      "midpoint_numerator": 30725331,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 234,
+      "last_low_word": "3f6b6b6a",
+      "first_high_word": "3f6b6b6b",
+      "midpoint_numerator": 30856917,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 235,
+      "last_low_word": "3f6c6c6b",
+      "first_high_word": "3f6c6c6c",
+      "midpoint_numerator": 30988503,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 236,
+      "last_low_word": "3f6d6d6c",
+      "first_high_word": "3f6d6d6d",
+      "midpoint_numerator": 31120089,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 237,
+      "last_low_word": "3f6e6e6d",
+      "first_high_word": "3f6e6e6e",
+      "midpoint_numerator": 31251675,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 238,
+      "last_low_word": "3f6f6f6e",
+      "first_high_word": "3f6f6f6f",
+      "midpoint_numerator": 31383261,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 239,
+      "last_low_word": "3f70706f",
+      "first_high_word": "3f707070",
+      "midpoint_numerator": 31514847,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 240,
+      "last_low_word": "3f717170",
+      "first_high_word": "3f717171",
+      "midpoint_numerator": 31646433,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 241,
+      "last_low_word": "3f727271",
+      "first_high_word": "3f727272",
+      "midpoint_numerator": 31778019,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 242,
+      "last_low_word": "3f737372",
+      "first_high_word": "3f737373",
+      "midpoint_numerator": 31909605,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 243,
+      "last_low_word": "3f747473",
+      "first_high_word": "3f747474",
+      "midpoint_numerator": 32041191,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 244,
+      "last_low_word": "3f757574",
+      "first_high_word": "3f757575",
+      "midpoint_numerator": 32172777,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 245,
+      "last_low_word": "3f767675",
+      "first_high_word": "3f767676",
+      "midpoint_numerator": 32304363,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 246,
+      "last_low_word": "3f777776",
+      "first_high_word": "3f777777",
+      "midpoint_numerator": 32435949,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 247,
+      "last_low_word": "3f787877",
+      "first_high_word": "3f787878",
+      "midpoint_numerator": 32567535,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 248,
+      "last_low_word": "3f797978",
+      "first_high_word": "3f797979",
+      "midpoint_numerator": 32699121,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 249,
+      "last_low_word": "3f7a7a79",
+      "first_high_word": "3f7a7a7a",
+      "midpoint_numerator": 32830707,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 250,
+      "last_low_word": "3f7b7b7a",
+      "first_high_word": "3f7b7b7b",
+      "midpoint_numerator": 32962293,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 251,
+      "last_low_word": "3f7c7c7b",
+      "first_high_word": "3f7c7c7c",
+      "midpoint_numerator": 33093879,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 252,
+      "last_low_word": "3f7d7d7c",
+      "first_high_word": "3f7d7d7d",
+      "midpoint_numerator": 33225465,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 253,
+      "last_low_word": "3f7e7e7d",
+      "first_high_word": "3f7e7e7e",
+      "midpoint_numerator": 33357051,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    },
+    {
+      "low_code": 254,
+      "last_low_word": "3f7f7f7e",
+      "first_high_word": "3f7f7f7f",
+      "midpoint_numerator": 33488637,
+      "midpoint_denominator": 33554432,
+      "pattern": "LLHHH"
+    }
+  ]
+}

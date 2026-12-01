@@ -1,0 +1,127 @@
+{
+  "binary_sha256": "246dd021536f3543e42da78330b2b7dd82ace5c2887cc67af42878253e633769",
+  "script_sha256": "6ebfb2c3dbdeef0e48c56714cca7875c82e982faa1a5012950d344f067cb66d5",
+  "expected_malformed_behavior": "reject",
+  "passed": true,
+  "checks": [
+    {
+      "name": "normal_snapshot",
+      "expected_reject": false,
+      "passed": true,
+      "loaded": true,
+      "qemu_returncode": 0,
+      "child_reaped": true
+    },
+    {
+      "name": "power_off_retains_calibration",
+      "expected_reject": true,
+      "passed": true,
+      "migration_error": "ConnectionResetError(104, 'Connection reset by peer')",
+      "stderr": "qemu-system-aarch64-full07: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-sm8250-pcie-empty': post load hook failed for: qcom-sm8250-pcie-empty, version_id: 1, minimum_version: 1, ret: -22\n",
+      "qemu_returncode": 1,
+      "child_reaped": true
+    },
+    {
+      "name": "phy_reset_retains_calibration",
+      "expected_reject": true,
+      "passed": true,
+      "migration_error": "ConnectionResetError(104, 'Connection reset by peer')",
+      "stderr": "qemu-system-aarch64-full07: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-sm8250-pcie-empty': post load hook failed for: qcom-sm8250-pcie-empty, version_id: 1, minimum_version: 1, ret: -22\n",
+      "qemu_returncode": 1,
+      "child_reaped": true
+    },
+    {
+      "name": "unwritten_word_has_value",
+      "expected_reject": true,
+      "passed": true,
+      "migration_error": "ConnectionResetError(104, 'Connection reset by peer')",
+      "stderr": "qemu-system-aarch64-full07: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-sm8250-pcie-empty': post load hook failed for: qcom-sm8250-pcie-empty, version_id: 1, minimum_version: 1, ret: -22\n",
+      "qemu_returncode": 1,
+      "child_reaped": true
+    },
+    {
+      "name": "core_reset_retains_control",
+      "expected_reject": true,
+      "passed": true,
+      "migration_error": "ConnectionResetError(104, 'Connection reset by peer')",
+      "stderr": "qemu-system-aarch64-full07: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-sm8250-pcie-empty': post load hook failed for: qcom-sm8250-pcie-empty, version_id: 1, minimum_version: 1, ret: -22\n",
+      "qemu_returncode": 1,
+      "child_reaped": true
+    },
+    {
+      "name": "qualified_without_ready_or_deadline",
+      "expected_reject": true,
+      "passed": true,
+      "migration_error": "ConnectionResetError(104, 'Connection reset by peer')",
+      "stderr": "qemu-system-aarch64-full07: load of migration failed: Invalid argument: error while loading state for instance 0x0 of device 'qcom-sm8250-pcie-empty': post load hook failed for: qcom-sm8250-pcie-empty, version_id: 1, minimum_version: 1, ret: -22\n",
+      "qemu_returncode": 1,
+      "child_reaped": true
+    }
+  ],
+  "guest_cpu_executed": false,
+  "normal_snapshot_sha256": "5cc8b85384f86eba37288bdb5dbafb4364b39a554aa1b1bba69a6e7e4cb03f00",
+  "mutations": [
+    {
+      "name": "power_off_retains_calibration",
+      "snapshot": "/work/qemu-usb-npu-integration-1248/runtime-output/pcie-malformed-full07-001/power_off_retains_calibration.migration",
+      "sha256": "1fda36a82e0997c885e12aefcca67d648dc98fb63aec9c75a30a596eacf8ee8f",
+      "changed_offsets": [
+        2144688,
+        2144689
+      ],
+      "section": "qcom-sm8250-pcie-empty",
+      "instance": 0,
+      "payload_offset": 2143898
+    },
+    {
+      "name": "phy_reset_retains_calibration",
+      "snapshot": "/work/qemu-usb-npu-integration-1248/runtime-output/pcie-malformed-full07-001/phy_reset_retains_calibration.migration",
+      "sha256": "268f20dd4d7d1968fd99475378f616660e2c630a409a0345bd3123ad3fe8ab15",
+      "changed_offsets": [
+        2144687,
+        2144689
+      ],
+      "section": "qcom-sm8250-pcie-empty",
+      "instance": 0,
+      "payload_offset": 2143898
+    },
+    {
+      "name": "unwritten_word_has_value",
+      "snapshot": "/work/qemu-usb-npu-integration-1248/runtime-output/pcie-malformed-full07-001/unwritten_word_has_value.migration",
+      "sha256": "906dc7d2e2d71b00b590d224a593e85cebd85bf2bb36338a3017d5a4fc62684f",
+      "changed_offsets": [
+        2144562,
+        2144689
+      ],
+      "section": "qcom-sm8250-pcie-empty",
+      "instance": 0,
+      "payload_offset": 2143898
+    },
+    {
+      "name": "core_reset_retains_control",
+      "snapshot": "/work/qemu-usb-npu-integration-1248/runtime-output/pcie-malformed-full07-001/core_reset_retains_control.migration",
+      "sha256": "82ec47e788ed3ebbe9d500d0e5f8bd5eb3871a2dbd7c37593fbffb0bf50d559b",
+      "changed_offsets": [
+        2143904,
+        2143905,
+        2144686,
+        2144689
+      ],
+      "section": "qcom-sm8250-pcie-empty",
+      "instance": 0,
+      "payload_offset": 2143898
+    },
+    {
+      "name": "qualified_without_ready_or_deadline",
+      "snapshot": "/work/qemu-usb-npu-integration-1248/runtime-output/pcie-malformed-full07-001/qualified_without_ready_or_deadline.migration",
+      "sha256": "1150916467d699e0237e97cf37a836ba696a35bff8ce0322b1b53865798fbcde",
+      "changed_offsets": [
+        2144689
+      ],
+      "section": "qcom-sm8250-pcie-empty",
+      "instance": 0,
+      "payload_offset": 2143898
+    }
+  ],
+  "binary_unchanged": true
+}

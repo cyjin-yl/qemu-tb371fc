@@ -1,0 +1,69 @@
+{
+  "kind": "normal-console-handoff-hypothesis",
+  "source_run": "/work/r7-native-psci-init-1248-20261129-14",
+  "previous_run_qualified": false,
+  "serial": {
+    "bytes": 4537373,
+    "sha256": "e4b10a4894c36d8e5fcbf1abf81ff6cab1fe3f2615a1d561c876ddbaa7d15d00"
+  },
+  "console_lines": [
+    "[    0.000000] printk: legacy bootconsole [qcom_geni0] enabled",
+    "[    0.019301] printk: legacy console [tty0] enabled",
+    "[    5.170095] printk: legacy console [ttyMSM0] enabled",
+    "[    5.170095] printk: legacy console [ttyMSM0] enabled",
+    "[   74.777494] systemd-vconsole-setup[389]: Sysfs UTF-8 flag enabled",
+    "[   74.777494] systemd-vconsole-setup[389]: Sysfs UTF-8 flag enabled",
+    "[   74.807889] systemd-vconsole-setup[389]: UTF-8 kbdmode enabled on /dev/tty1",
+    "[   74.807889] systemd-vconsole-setup[389]: UTF-8 kbdmode enabled on /dev/tty1"
+  ],
+  "bootconsole_disable_observed": false,
+  "nul_bytes": 19,
+  "nul_runs": [
+    {
+      "offset": 2664724,
+      "bytes": 3,
+      "context_latin1": "ce ready for processing (SEQNUM=3672, ACTION=add, UUID=0849b38e-0688-4fa5-bceb-0\u0000\u0000\u0000[   59.071179] systemd-udevd[299]: gpio-keys: Device is queued (SEQNUM=3673, ACTION=add, UUID=a7aa7f79-fe2f-4144-9608-8a"
+    },
+    {
+      "offset": 2675117,
+      "bytes": 1,
+      "context_latin1": ": Processing device (SEQNUM=3677, ACTION=add, UUID=b74919c3-3aa8-4700-99b6-fe9db\u0000[   59.237025] (udev-worker)[338]: psci-cpuidle: Processing device (SEQNUM=3678, ACTION=add, UUID=f4f2767d-998a-45c6-bab"
+    },
+    {
+      "offset": 3447909,
+      "bytes": 2,
+      "context_latin1": "48]: gpiochip0: sd-device-monitor(worker): Passed 468 byte to netlink monitor.\r\n\u0000\u0000 /ru[   67.254856] (udev-worker)[341]: cpu0: Processing device (SEQNUM=3993, ACTION=add, UUID=364ce3e6-5ba2-4e13-ad1a-1d"
+    },
+    {
+      "offset": 3453602,
+      "bytes": 3,
+      "context_latin1": "00,0001,0002,0003,0004,0005,0006,0007,0008,0009,000A,000B,000C,000F,0010,0014\"\r\n\u0000\u0000\u000024[   67.309579] (udev-worker)[341]: cpu0: No entry found from hwdb.\r\n[   67.309579] (udev-worker)[341]: cpu0: No entry "
+    },
+    {
+      "offset": 3482581,
+      "bytes": 2,
+      "context_latin1": "71131a2-896f-4219-bfd8-031bf05411cb)\r\n[   67.476402] (udev-worker)[318]: cpu6: D\u0000\u0000[   67.481708] (udev-worker)[310]: mc: Device processed (SEQNUM=4001, ACTION=add, UUID=239226ce-f182-4c72-9d57-ab43380af"
+    },
+    {
+      "offset": 3504337,
+      "bytes": 2,
+      "context_latin1": "245msystemd-logind.service: Followed source symlker)[351]:7381': \"PROCESSED=1\"\r\n\u0000\u0000inks /run/systemd/sessions -> /run/[   67.805343] (udev-worker)[348]: memory37: Device processed (SEQNUM=4023, ACTION=ad"
+    },
+    {
+      "offset": 4439647,
+      "bytes": 3,
+      "context_latin1": ".659960] systeker.service\": {\"ActiveState\": \"active\", \"Id\": \"dbus-broker.servim\n\u0000\u0000\u0000ce\", \"MainPID\": \"352\", \"Result\": \"success\", \"SubState\": \"running\"}, \"graphical.target\": {\"ActiveState\": \"active\", \"Id\": "
+    },
+    {
+      "offset": 4536165,
+      "bytes": 3,
+      "context_latin1": "2.671780] systemd-journald[269]: Compressed data object 1484 -> 591 using zstd\r\n\u0000\u0000\u0000ng\"}, \"systemd-udevd.service\": {\"ActiveState\": \"active\", \"Id\": \"systemd-udevd.service\", \"Maing\"}}, \"uptime_seconds\": 142"
+    }
+  ],
+  "hypothesis": "Concurrent legacy bootconsole and registered GENI console may corrupt the shared UART stream. This is not yet a causal result.",
+  "next_bootarg_delta": [
+    "remove keep_bootcon"
+  ],
+  "parser_relaxed": false,
+  "damaged_records_repaired": false
+}

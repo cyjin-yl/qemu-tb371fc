@@ -110,6 +110,14 @@ typedef struct AdrenoSPOps {
     AdrenoSPStatus (*execute_workgroup)(void *opaque,
         const AdrenoSPConfig *config, AdrenoSPGroupStorage *storage,
         const uint8_t *shader, uint64_t *budget, struct AdrenoSPResult *result);
+    /*
+     * Native HLSQ constant storage, indexed by CP_LOAD_STATE6 state block
+     * (8 = VS, 12 = FS). Each validity byte describes one initialized DWORD;
+     * uninitialized holes must never become implicit zero constants. Storage
+     * remains owned by the device and stable for the synchronous draw.
+     */
+    bool (*shader_constants)(void *opaque, unsigned state_block,
+        const uint32_t **values, const uint8_t **valid, size_t *capacity);
 } AdrenoSPOps;
 
 typedef struct AdrenoSPLimits {

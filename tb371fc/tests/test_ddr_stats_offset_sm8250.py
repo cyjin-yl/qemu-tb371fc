@@ -395,63 +395,50 @@ def reset_retains_enabled_layout_without_firmware_data(r):
 def exact_single_leaf_and_unmodeled_neighbors(r):
     mapping = active_mapping(r, "mtree.txt")
     before = r.world()
-    # RPM's separate offset at 0xc3f0004 is deliberately not called a hole.
     holes = (0x0c3f0000, BASE - 4, BASE + 4)
+    inactive_records = (0x0c3f00b8, 0x0c3f00bc, 0x0c3f01fc)
+    # The separate AOSS model reserves these record windows even when off.
+    # They must remain inaccessible, with its exact disabled/read-only errors.
+    def aoss_state():
+        return {name: r.monitor("qom-get", {
+                    "path": "/machine/aoss-stats", "property": name})
+                for name in ("enabled-profile", "last-event-ticks")}
+
+    aoss_before = aoss_state()
+    assert aoss_before == {"enabled-profile": 0, "last-event-ticks": 0}, aoss_before
     observations = []
-    for address in holes:
-        old = core_diagnostics(r.log_path.read_text(errors="replace"))
-        r.raw_read(address)
-        r.raw_write(address, 0xa55a5aa5)
-        added = core_diagnostics(r.log_path.read_text(errors="replace"))[len(old):]
-        assert added == [(op, address, 4, "(null)", "rejected")
-                         for op in ("read", "write")], added
-        assert r.world() == before
-        observations.append({"address": address, "actual_core_rejections": added})
-    # Include the final word of the maximum DDR ABI span. With the AOSS
-    # profile off, neither its header nor its absent entries supply data.
-    payload_base, payload_region = 0x0c3f00b8, 2
-    payload_addresses = (payload_base, payload_base + 4, 0x0c3f01fc)
-    # The independent AOSS child is always present. Its disabled payload
-    # windows reject in the device callback, not in the unassigned-memory
-    # handler. Enabling an offset provider must not enable that child.
-    aoss_path = "/machine/aoss-stats"
-    aoss_fields = ("enabled-reference", "enabled-profile", "last-event-ticks")
-    aoss_before = {key: r.qom(key, aoss_path) for key in aoss_fields}
-    assert aoss_before == {"enabled-reference": False,
-                           "enabled-profile": 0, "last-event-ticks": 0}
-    payload_observations = []
-    for address in payload_addresses:
+    for address in holes + inactive_records:
         old_log = r.log_path.read_text(errors="replace")
-        old_core = core_diagnostics(old_log)
+        old = core_diagnostics(old_log)
         r.raw_read(address)
         r.raw_write(address, 0xa55a5aa5)
-        after_log = r.log_path.read_text(errors="replace")
-        added_core = core_diagnostics(after_log)[len(old_core):]
-        assert added_core == [], added_core
-        expected = [
-            f"qcom-aoss-stats: rejected read region={payload_region} "
-            f"offset={address - payload_base:#x} size=4 (reference-disabled)",
-            f"qcom-aoss-stats: rejected write region={payload_region} "
-            f"offset={address - payload_base:#x} size=4 (read-only-records)",
-        ]
-        added_device = [line for line in after_log[len(old_log):].splitlines()
-                        if line.startswith("qcom-aoss-stats: rejected ")]
-        assert added_device == expected, added_device
+        new_log = r.log_path.read_text(errors="replace")
+        added = core_diagnostics(new_log)[len(old):]
+        region = "qcom-aoss-stats.2" if address in inactive_records else "(null)"
+        expected_core = ([] if address in inactive_records else
+                         [(op, address, 4, "(null)", "rejected")
+                          for op in ("read", "write")])
+        assert added == expected_core, added
+        if address in inactive_records:
+            offset = address - 0x0c3f00b8
+            model_lines = [line for line in new_log[len(old_log):].splitlines()
+                           if line.startswith("qcom-aoss-stats: rejected")]
+            assert model_lines == [
+                f"qcom-aoss-stats: rejected read region=2 offset={offset:#x} "
+                "size=4 (reference-disabled)",
+                f"qcom-aoss-stats: rejected write region=2 offset={offset:#x} "
+                "size=4 (read-only-records)"], model_lines
         assert r.world() == before
-        assert {key: r.qom(key, aoss_path) for key in aoss_fields} == aoss_before
-        payload_observations.append({
-            "address": address, "actual_device_rejections": added_device,
-            "actual_core_rejections": added_core,
-            "independent_payload_profile_enabled": False,
-            "offset_and_payload_state_unchanged": True,
-            "error_numeric_value_used_as_oracle": False,
-        })
-    return {"exact_leaves": 1, "mapped_bytes": 4, "active_mapping": mapping,
-            "true_holes": list(holes),
-            "hole_observations": observations, "rpm_offset_added": False,
-            "statistics_payload_added": False,
-            "independent_payload_profile_enabled": False,
-            "disabled_payload_observations": payload_observations}
+        assert aoss_state() == aoss_before
+        observations.append({"address": address, "actual_core_rejections": added,
+                             "expected_region": region})
+    return {"exact_leaves": 1, "mapped_bytes": 4, "true_holes": list(holes),
+            "inactive_aoss_record_addresses": list(inactive_records),
+            "inactive_aoss_profile_verified": True,
+            "aoss_state_before": aoss_before, "aoss_state_after": aoss_state(),
+            "hole_observations": observations, "active_mapping": mapping, "rpm_offset_added": False,
+            "statistics_payload_added": False}
+
 
 def runtime_observers_are_readonly_and_time_has_no_effect(r):
     before = r.world()

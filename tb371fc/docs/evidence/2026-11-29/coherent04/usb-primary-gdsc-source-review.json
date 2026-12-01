@@ -1,0 +1,93 @@
+{
+  "schema": "tb371fc-usb-primary-retain-independent-review-v1",
+  "owner": "/root/xnu_chain",
+  "created": 1795926727.3465786,
+  "passed": true,
+  "runtime_qualification": false,
+  "runtime_pending": "coherent04 actual GCC and USB suites",
+  "source_result_sha256": "393becac04766ef498184a8b66f5d481b78dccd75214574810c1071c936ef024",
+  "before_commit": "f00f44c446255e95389328fc4abd862515f7e67b",
+  "after_commit": "f928836f154320caa71650e9bf0eed6fb279cb28",
+  "before": {
+    "tb371fc/scripts/generate_gcc_sm8250.py": "d4f41559d400d49b6e70dfadd74b369ea248a67bcddc68a05b435207df61afe3",
+    "tb371fc/tests/test_gcc_sm8250.py": "c9a58a835de027f3d1c342ce315aa362c69e664cc61b3ed9d7ab29a91dafcee6",
+    "hw/misc/qcom-sm8250-gcc-data.inc": "8d5636d40abffc1b22ae1a19ed415f69ebded3cb888c613ee69ccfc60efba741",
+    "tb371fc/docs/gcc-sm8250-registers.json": "34412d3e05ce54599130285586dae95334e8031315c072b2ca3d38df54a2ccdf"
+  },
+  "after": {
+    "tb371fc/scripts/generate_gcc_sm8250.py": "c1abf2e0751c12758c3adb6d6ce46e1f16fcbd79bafc43dca546759fca11f4ee",
+    "tb371fc/tests/test_gcc_sm8250.py": "252ec9d22e802a6ad7768185c79150ff4be0032e814554679a033fb062e6febe",
+    "hw/misc/qcom-sm8250-gcc-data.inc": "82b0710d8fb59ad76fbece18f7acf98356f99b335e9f6bc434ff3abf208091cb",
+    "tb371fc/docs/gcc-sm8250-registers.json": "bd86f81945d392eab935a0d3e2c7094df70768ddd31a19812727addb256759da"
+  },
+  "nine_pinned_inputs_pre_post": {
+    "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/gcc-kona.c": "ed208678508c983d0989f1f135fac898c5a9a91c14af1fa42cd7ea2f24cd14cd",
+    "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/clk-branch.c": "375830dc9cd0ecbc12ea018eee1d260d8ba724dc52f1ac8b3589a07bc75d08aa",
+    "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/gdsc-regulator.c": "41acd7aa326c656db5b9dbe57c5fe05f1783abf8a299aaf9f8d4c58b9ecea3d2",
+    "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/ufs-qcom.c": "5914361ac55598d1e2ffb6105bbe161d93536aba7144310cc67cb94d400ac739",
+    "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/kona.dtsi": "165d219cd6f0d9cebe9b75af145e508fd9b1ca78138d8517cdbc19217fa6bd8e",
+    "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/dwc3-msm.c": "4bb1b6325e760bb18a40e9bd6645b8c82a4f40c45947b574bf1eb7635b5c148b",
+    "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/kona-usb.dtsi": "d89473bae977e911fdbd1f7a8b57508d0af0318068df253e526ddb71e17d5c18",
+    "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/linux-6.12.114/drivers/clk/qcom/gcc-sm8250.c": "b3b3865de3a297f906d5562a720d8d304538cef3c8d3703dee026cfd6dba06c8",
+    "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/linux-6.12.114/include/dt-bindings/clock/qcom,gcc-sm8250.h": "34682c01e5b21bb13db125afa3504c73606c294c23cfb3a96f6ea52cdffd2ff7"
+  },
+  "generation": {
+    "command": [
+      "python3",
+      "-B",
+      "/work/qemu-usb-primary-retain-1248/after/tb371fc/scripts/generate_gcc_sm8250.py",
+      "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/linux-6.12.114",
+      "--vendor-gcc",
+      "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/gcc-kona.c",
+      "--vendor-branch",
+      "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/clk-branch.c",
+      "--vendor-gdsc",
+      "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/gdsc-regulator.c",
+      "--vendor-ufs",
+      "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/ufs-qcom.c",
+      "--vendor-dts",
+      "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/kona.dtsi",
+      "--vendor-usb",
+      "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/dwc3-msm.c",
+      "--vendor-usb-dts",
+      "/work/qemu-gcc-ufs-retention-0a68/verify12/inputs/kona-usb.dtsi",
+      "--output-root",
+      "/work/qemu-usb-primary-retain-1248-review/regenerated"
+    ],
+    "returncode": 0,
+    "started": 1795926727.0789783,
+    "generated_sha256": {
+      "hw/misc/qcom-sm8250-gcc-data.inc": "82b0710d8fb59ad76fbece18f7acf98356f99b335e9f6bc434ff3abf208091cb",
+      "tb371fc/docs/gcc-sm8250-registers.json": "bd86f81945d392eab935a0d3e2c7094df70768ddd31a19812727addb256759da"
+    },
+    "exact_equal_after": true
+  },
+  "c_delta": {
+    "only_changed_offset": 61444,
+    "domain": 5,
+    "mask_before": 16773127,
+    "mask_after": 16775175,
+    "xor": 2048,
+    "unchanged_readonly_status_mask": 2147483648,
+    "all_other_c_bytes_equal": true
+  },
+  "test_domain_matrix_functions": [
+    "cold_defaults",
+    "software_power_transition",
+    "reset_cancels_pending_transitions",
+    "unsupported_registers_are_diagnosed",
+    "migration"
+  ],
+  "negative_domains_still_reject": [
+    577540,
+    24580,
+    479236,
+    512080,
+    512088,
+    512084,
+    512108
+  ],
+  "review_conclusion": "Source-bounded digital retain request bit only. No new power/clock state, retained payload, MMIO address, ABI field, or migration layout is introduced. Existing transition, reset and migration checks gain primary USB domain5. No blocking review findings.",
+  "active_source_mutated": false,
+  "guest_started": false
+}

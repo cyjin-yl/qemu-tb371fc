@@ -40,6 +40,7 @@
 #define V_HW_VERSION    0xe4
 #define V_CFG2          0xe0
 #define UFS_PHY_RESET   BIT(1)
+#define UFS_DEV_REF_EN  BIT(26)
 #define PHY_READY_NS    10000
 #define UIC_COMPLETE_NS 1000
 #define AHIT_TIMER_MASK 0x3ff
@@ -85,8 +86,11 @@ struct QcomSm8250UfsState {
     uint32_t uic_cmd, uic_args[3];
     QcomUfsLink link;
     bool power_on, reset_held, device_reset_held;
-    bool retention_enabled, retention_active, retention_loaded;
-    uint32_t retention_policy;
+    /* GPIO-derived supply level is not overwritten by incoming VMState. */
+    bool provider_power_on;
+    bool gdsc_retain_ff;
+    uint8_t migrated_gdsc_retain_ff;
+    bool gdsc_retention_loaded;
     bool phy_ready, initialized, uic_busy;
     bool auto_hibern8, auto_hibern8_active;
     bool embedded_ref_clock;
@@ -110,6 +114,7 @@ static void qcom_ufs_core_irq(void *opaque, int n, int level)
     QcomSm8250UfsState *s = opaque;
 
     qcom_ufs_update_ahit(s);
+    /* Retained status does not drive an unpowered/reset host interrupt. */
     qemu_set_irq(s->irq, level && s->power_on && !s->reset_held);
 }
 
@@ -133,9 +138,44 @@ static bool qcom_ufs_host_running(QcomSm8250UfsState *s)
 
 #include "qcom-sm8250-ufs-ice.inc"
 
+static bool qcom_ufs_power_mode_is_hs(uint32_t value)
+{
+    unsigned tx = value & 0xf, rx = (value >> 4) & 0xf;
+
+    return tx == 1 || tx == 4 || rx == 1 || rx == 4;
+}
+
+static bool qcom_ufs_link_is_hs(QcomSm8250UfsState *s)
+{
+    unsigned i;
+
+    for (i = 0; i < DME_VALUES; i++) {
+        QcomUfsDmeValue *e = &s->dme[i];
+
+        if (e->used && e->id == 0x1571 && !e->selector && !e->peer) {
+            return qcom_ufs_power_mode_is_hs(e->value);
+        }
+    }
+    return false; /* Link startup is PWM/SLOWAUTO. */
+}
+
+static bool qcom_ufs_device_ref_running(QcomSm8250UfsState *s)
+{
+    /*
+     * Mainline requests the GCC qref gate. The captured major-3 vendor
+     * driver controls the device reference through UFS_CFG1[26] instead.
+     * This output is needed for HS, not for the PHY's internal PCS or PWM.
+     * Neither request supplies an absent reference oscillator.
+     */
+    return clock_get_hz(s->ref_clk) &&
+           (clock_get_hz(s->qref_clk) ||
+            (s->vendor[V_CFG1 / 4] & UFS_DEV_REF_EN));
+}
+
 static bool qcom_ufs_link_running(QcomSm8250UfsState *s)
 {
     return qcom_ufs_host_running(s) && s->phy_ready &&
+           (!qcom_ufs_link_is_hs(s) || qcom_ufs_device_ref_running(s)) &&
            !s->device_reset_held && clock_get_hz(s->sync_clk[0]) &&
            clock_get_hz(s->sync_clk[1]) && clock_get_hz(s->sync_clk[2]);
 }
@@ -169,15 +209,17 @@ static bool qcom_ufs_queues_idle(QcomSm8250UfsState *s)
     return true;
 }
 
-static bool qcom_ufs_retention_eligible(QcomSm8250UfsState *s)
+/*
+ * The captured vdd-hba GDSC has qcom,retain-regs. Its real GDSCR[11]
+ * request permits the driver's idle Hibern8 power-collapse sequence.
+ * This does not preserve an active transfer or replace a controller reset.
+ */
+static bool qcom_ufs_retention_qualified(QcomSm8250UfsState *s)
 {
-    /* Fixed vendor idle gating retains the GDSC's FFs, not an active link
-     * or an in-flight request. HCE/BCR/device reset remain destructive.
-     */
-    return s->retention_enabled && !s->reset_held &&
+    return s->gdsc_retain_ff && !s->reset_held &&
            !s->device_reset_held && (s->ufs.reg.hce & 1) &&
-           s->link == LINK_HIBERN8 && !s->uic_busy &&
-           qcom_ufs_queues_idle(s);
+           s->link == LINK_HIBERN8 && qcom_ufs_queues_idle(s) &&
+           !s->uic_busy && !timer_pending(s->uic_timer);
 }
 
 static bool qcom_ufs_ahit_idle(QcomSm8250UfsState *s)
@@ -234,7 +276,6 @@ static bool qcom_ufs_phy_can_start(QcomSm8250UfsState *s)
     if (!s->initialized || !s->power_on || s->reset_held ||
         (s->vendor[V_CFG1 / 4] & UFS_PHY_RESET) ||
         !clock_get_hz(s->ref_clk) || !clock_get_hz(s->phy_aux_clk) ||
-        (!s->embedded_ref_clock && !clock_get_hz(s->qref_clk)) ||
         !(s->phy_regs[PHY_POWER / 4] & 1) ||
         (s->phy_regs[PHY_RESET / 4] & 1) ||
         !(s->phy_regs[PHY_START / 4] & 1)) {
@@ -272,7 +313,6 @@ static void qcom_ufs_drop_link(QcomSm8250UfsState *s)
     s->link = LINK_DOWN;
     s->ufs.link_hibern8 = false;
     s->auto_hibern8_active = false;
-    s->retention_active = false;
     s->ufs.reg.hcs &= ~(R_HCS_DP_MASK | R_HCS_UTRLRDY_MASK |
                          R_HCS_UTMRLRDY_MASK);
 }
@@ -311,6 +351,11 @@ static void qcom_ufs_update_phy(QcomSm8250UfsState *s)
     } else if (!s->phy_ready && !timer_pending(s->phy_timer)) {
         timer_mod(s->phy_timer,
                    qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + PHY_READY_NS);
+    }
+    /* A lost external HS reference drops the active link, not the PCS. */
+    if (s->link == LINK_ACTIVE && qcom_ufs_link_is_hs(s) &&
+        !qcom_ufs_device_ref_running(s)) {
+        qcom_ufs_drop_link(s);
     }
 }
 
@@ -614,6 +659,10 @@ static int qcom_ufs_dme_access(QcomSm8250UfsState *s, bool write, bool peer,
         return 0;
     }
     if (id == 0x1571 && (s->link != LINK_ACTIVE || !s->phy_ready)) {
+        return UFS_UIC_CMD_RESULT_DME_FAILURE;
+    }
+    if (id == 0x1571 && !peer && qcom_ufs_power_mode_is_hs(*value) &&
+        !qcom_ufs_device_ref_running(s)) {
         return UFS_UIC_CMD_RESULT_DME_FAILURE;
     }
     if (!entry) {
@@ -935,7 +984,6 @@ static void qcom_ufs_reset_state(QcomSm8250UfsState *s)
     s->phy_ready = false;
     s->link = LINK_DOWN;
     s->auto_hibern8_active = false;
-    s->retention_active = false;
     memset(s->vendor, 0, sizeof(s->vendor));
     memset(s->phy_regs, 0, sizeof(s->phy_regs));
     memset(s->phy_written, 0, sizeof(s->phy_written));
@@ -966,41 +1014,40 @@ static void qcom_ufs_reset_input(void *opaque, int n, int level)
     qcom_ufs_update_phy(s);
 }
 
-static void qcom_ufs_power_input(void *opaque, int n, int level)
-{
-    QcomSm8250UfsState *s = opaque;
-
-    s->power_on = level;
-    if (!level && s->initialized) {
-        if (qcom_ufs_retention_eligible(s)) {
-            s->retention_active = true;
-            timer_del(s->phy_timer);
-            timer_del(s->uic_timer);
-            timer_del(s->ahit_timer);
-            timer_del(s->ice_timer);
-            s->phy_ready = false;
-            qcom_ufs_symbols(s);
-        } else {
-            qcom_ufs_reset_state(s);
-        }
-    } else if (level) {
-        s->retention_active = false;
-    }
-    qcom_ufs_update_ice(s);
-    qcom_ufs_update_phy(s);
-    qcom_ufs_update_ahit(s);
-    qcom_ufs_irq(s);
-}
-
 static void qcom_ufs_retention_input(void *opaque, int n, int level)
 {
     QcomSm8250UfsState *s = opaque;
+    bool lost = s->gdsc_retain_ff && !level;
 
-    s->retention_enabled = level;
-    if (!level && s->retention_active && s->initialized) {
-        /* Losing retention while collapsed cannot be undone by power-on. */
+    s->gdsc_retain_ff = !!level;
+    if (lost && !s->power_on && s->initialized &&
+        s->link == LINK_HIBERN8) {
+        /* Clearing retention while collapsed cannot revive the old context. */
         qcom_ufs_reset_state(s);
     }
+}
+
+static void qcom_ufs_power_input(void *opaque, int n, int level)
+{
+    QcomSm8250UfsState *s = opaque;
+    bool falling = s->power_on && !level;
+    bool retain = falling && qcom_ufs_retention_qualified(s);
+
+    s->provider_power_on = !!level;
+    s->power_on = !!level;
+    if (falling && s->initialized && !retain) {
+        qcom_ufs_reset_state(s);
+    }
+    /*
+     * A qualified collapse keeps HCI/vendor/DME and PHY configuration, but
+     * removes PCS/symbol readiness, PHY/AHIT/ICE timers and engine admission.
+     * Real clock/PHY restoration still precedes Hibern8 exit. Duplicate GPIO
+     * levels from GCC reevaluation are not additional power-loss edges.
+     */
+    qcom_ufs_update_phy(s);
+    qcom_ufs_update_ice(s);
+    qcom_ufs_update_ahit(s);
+    qcom_ufs_irq(s);
 }
 
 static void qcom_ufs_device_reset_input(void *opaque, int n, int level)
@@ -1106,8 +1153,7 @@ static void qcom_ufs_init(Object *obj)
     object_property_add_str(obj, "link-state", qcom_ufs_get_link_state, NULL);
     qdev_init_gpio_in_named(dev, qcom_ufs_reset_input, "reset", 1);
     qdev_init_gpio_in_named(dev, qcom_ufs_power_input, "power", 1);
-    qdev_init_gpio_in_named(dev, qcom_ufs_retention_input, "retention", 1);
-    s->retention_policy = 1;
+    qdev_init_gpio_in_named(dev, qcom_ufs_retention_input, "retain-regs", 1);
     qdev_init_gpio_in_named(dev, qcom_ufs_device_reset_input,
                             "device-reset", 1);
     s->core_clk = qdev_init_clock_in(dev, "core-clk",
@@ -1151,8 +1197,10 @@ static void qcom_ufs_finalize(Object *obj)
 
 static const Property qcom_ufs_properties[] = {
     DEFINE_PROP_BOOL("auto-hibern8", QcomSm8250UfsState, auto_hibern8, true),
-    /* Explicit 2019 Kona embedded topology; the default retains the
-     * upstream three-clock contract. No GCC gate or output is overridden.
+    /* Preserve the explicit embedded profile's construction/migration identity.
+     * PCS readiness uses real XO/AUX inputs in either profile; external HS
+     * reference still requires the live qref gate or the real CFG1 output.
+     * This legacy selector never supplies a clock or forces PHY/link state.
      */
     DEFINE_PROP_BOOL("embedded-ref-clock", QcomSm8250UfsState,
                      embedded_ref_clock, false),

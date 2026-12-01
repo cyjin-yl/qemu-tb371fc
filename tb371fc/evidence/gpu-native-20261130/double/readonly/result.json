@@ -1,0 +1,104 @@
+{
+  "passed": true,
+  "readonly": true,
+  "checks": [
+    {
+      "name": "SMC-binds-real-CB2",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "original-draw-handler",
+      "passed": true,
+      "detail": "0x1e9"
+    },
+    {
+      "name": "SMMU-rejects-RB-color-write",
+      "passed": true,
+      "detail": "0x20"
+    },
+    {
+      "name": "fault-preserves-entire-target",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "failed-draw-never-completes",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "failed-first-byte-writes-no-pixels",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "scope": "diagnostic original CP_DRAW -> native VS/FS -> SMMU",
+  "requested_draws": 2,
+  "bootstrap_initialized_control": {},
+  "command": [
+    "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+    "-M",
+    "tb371fc,eud-reference=off",
+    "-accel",
+    "tcg,thread=single",
+    "-m",
+    "128M",
+    "-smp",
+    "8",
+    "-S",
+    "-display",
+    "none",
+    "-serial",
+    "null",
+    "-monitor",
+    "none",
+    "-qtest",
+    "unix:/work/dbd0-r1130b/double/readonly/vm/qtest,server=on,wait=off",
+    "-qtest-log",
+    "/dev/null",
+    "-qmp",
+    "unix:/work/dbd0-r1130b/double/readonly/vm/qmp,server=on,wait=off",
+    "-device",
+    "loader,file=/work/dbd0-r1130b/double/readonly/smc-mailbox.bin,addr=0x80200000,cpu-num=0,force-raw=on",
+    "-d",
+    "in_asm,unimp,guest_errors",
+    "-D",
+    "/work/dbd0-r1130b/double/readonly/vm/tcg.log"
+  ],
+  "sqe_sha256": "b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487",
+  "diagnostic_bootstrap_dwords": [
+    "0x88020038",
+    "0xa8020060",
+    "0x880201e9",
+    "0xa8020061",
+    "0xd8000000",
+    "0x981f0806"
+  ],
+  "diagnostic_sqe_sha256": "32ae84dea8dc0c02587b171b5302705a8ac75c1fc7db73d337da1e438a158b20",
+  "render_target_sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827",
+  "observed": {
+    "counters": {
+      "firmware-steps": 86,
+      "firmware-pc": 635,
+      "firmware-instruction": 712966399,
+      "raster-draws": 0,
+      "raster-fragments": 0,
+      "raster-instructions": 11,
+      "raster-color-bytes": 0,
+      "raster-faults": 1,
+      "dma-faults": 1,
+      "frontend-issued-draws": 1,
+      "frontend-skipped-draws": 0,
+      "frontend-sequence": 1,
+      "frontend-draw-words": 3,
+      "context-rollovers": 0,
+      "cache-events": 0
+    },
+    "cp_interrupt": 32,
+    "rbbm_interrupt": 512,
+    "rbbm_busy": 8388612,
+    "ring_rptr": 4,
+    "shadow_rptr": 4
+  }
+}

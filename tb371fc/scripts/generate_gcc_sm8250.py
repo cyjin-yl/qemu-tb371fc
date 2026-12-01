@@ -659,7 +659,8 @@ def main():
         raise ValueError('unexpected UFS PHY GDSC register or power states')
     retain_ff_extra = []
     for name, expected_id, expected_reg in (
-            ('pcie_0_gdsc', 0, 0x6b004), ('usb30_sec_gdsc', 6, 0x10004)):
+            ('pcie_0_gdsc', 0, 0x6b004), ('usb30_prim_gdsc', 5, 0xf004),
+            ('usb30_sec_gdsc', 6, 0x10004)):
         domain = next(d for d in gdscs if d['name'] == name)
         if (domain['id'], domain['reg'], domain['retention']) != (
                 expected_id, expected_reg, True):

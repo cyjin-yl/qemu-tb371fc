@@ -65,9 +65,12 @@
   "captured_kernel_sha256": "ef9e7b5cdb9ef3c66977a04d6b6e21cf83e83f2f45476390c861827d1bb1cf0f",
   "captured_function": "msm_ssphy_qmp_init",
   "captured_fault_offset": "0x504",
-  "captured_semantics": "Optional TX tuning writes, then DRV/PRE/POST1 readback before PCS start and readiness poll; captured function differs from public mirror",
+  "captured_semantics": "Optional TX tuning writes, then DRV/PRE/POST1 readback before PCS start and readiness poll; captured function differs from public mirror; optional writes mask the value with AND 0x3f",
   "physical_reset_values_attested": false,
   "analog_signal_quality_modeled": false,
   "ready_alias": false,
-  "scope": "Exact sparse tuning latches; existing PLL recipe, clocks, reset, power and finite PHY-ready conditions unchanged"
+  "scope": "Exact sparse tuning latches; existing PLL recipe, clocks, reset, power and finite PHY-ready conditions unchanged",
+  "modeled_value_bits": 6,
+  "modeled_write_mask": 63,
+  "modeled_reserved_bits_rejected": true
 }

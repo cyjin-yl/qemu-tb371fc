@@ -10,6 +10,8 @@
 #include "qemu/osdep.h"
 #include "hw/misc/qcom-eud.h"
 #include "hw/core/irq.h"
+#include "hw/core/clock.h"
+#include "hw/core/qdev-clock.h"
 #include "hw/core/resettable.h"
 #include "hw/core/smccc-provider.h"
 #include "migration/vmstate.h"
@@ -42,6 +44,7 @@ struct QcomEudState {
     SysBusDevice parent_obj;
     MemoryRegion registers;
     MemoryRegion mode_status;
+    Clock *ahb_clk;
     qemu_irq irq;
 
     uint32_t csr_enable;
@@ -58,8 +61,14 @@ struct QcomEudState {
 
 static void eud_update_irq(QcomEudState *s)
 {
-    qemu_set_irq(s->irq, s->csr_enable && s->mode_enable &&
+    qemu_set_irq(s->irq, clock_get_hz(s->ahb_clk) &&
+                 s->csr_enable && s->mode_enable &&
                  (s->interrupt_pending & s->interrupt_mask));
+}
+
+static void eud_clock_changed(void *opaque, ClockEvent event)
+{
+    eud_update_irq(opaque);
 }
 
 static MemTxResult eud_reject(hwaddr offset, unsigned size, bool write,
@@ -79,6 +88,9 @@ static MemTxResult eud_read(void *opaque, hwaddr offset, uint64_t *value,
     *value = 0;
     if (size != 4 || (offset & 3)) {
         return eud_reject(offset, size, false, "unaligned-or-width");
+    }
+    if (!clock_get_hz(s->ahb_clk)) {
+        return eud_reject(offset, size, false, "ahb-clock-stopped");
     }
     switch (offset) {
     case EUD_INT_MASK:
@@ -143,6 +155,9 @@ static MemTxResult eud_write(void *opaque, hwaddr offset, uint64_t value,
 
     if (size != 4 || (offset & 3) || value > UINT32_MAX) {
         return eud_reject(offset, size, true, "unaligned-or-width");
+    }
+    if (!clock_get_hz(s->ahb_clk)) {
+        return eud_reject(offset, size, true, "ahb-clock-stopped");
     }
     switch (offset) {
     case EUD_INT_MASK:
@@ -368,10 +383,11 @@ static int eud_post_load(void *opaque, int version_id)
 
 static const VMStateDescription vmstate_eud = {
     .name = TYPE_QCOM_EUD,
-    .version_id = 1,
-    .minimum_version_id = 1,
+    .version_id = 2,
+    .minimum_version_id = 2,
     .post_load = eud_post_load,
     .fields = (const VMStateField[]) {
+        VMSTATE_CLOCK(ahb_clk, QcomEudState),
         VMSTATE_UINT32(csr_enable, QcomEudState),
         VMSTATE_UINT32(mode_enable, QcomEudState),
         VMSTATE_UINT32(interrupt_mask, QcomEudState),
@@ -392,6 +408,8 @@ static void eud_init(Object *obj)
 {
     QcomEudState *s = QCOM_EUD(obj);
 
+    s->ahb_clk = qdev_init_clock_in(DEVICE(s), "ahb-clk",
+                                   eud_clock_changed, s, ClockUpdate);
     memory_region_init_io(&s->registers, obj, &eud_ops, s,
                           TYPE_QCOM_EUD ".control", QCOM_EUD_SIZE);
     sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->registers);

@@ -1,332 +1,449 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Real SE4 MMIO/IRQ and bidirectional opt-in topology migration checks."""
-from __future__ import annotations
+"""Actual QTest coverage for the native SE4 compatibility alias and GI22.
 
+Reuses the established transport and independent empty-bus register contract.
+The extra controller has no attached slave, successful transfer or DMA payload.
+"""
 import argparse
+import copy
+import hashlib
 import json
 from pathlib import Path
-import re
+import struct
 import subprocess
-import tempfile
 import traceback
 
-from geni_i2c_test_contract import (cold_operations, command_value,
-                                   FW_MAIN, M_CMD, M_STATUS, M_CLEAR, TX_LEN,
-                                   NACK)
-from test_geni_migration import wait_migration
-from test_geni_spi_sm8250 import clocks_on as spi_clocks_on
-from test_nt36532_reference import TouchRig
-from test_ufs_sm8250 import connect, sha
+from geni_i2c_test_contract import (
+    INSTANCES, LEGACY_INSTANCES, GETTERS, PROFILE_ID, LEGACY_PROFILE_ID,
+    TYPE, WINDOW_BYTES, FW_REVISION,
+    FIFO_WORDS, FIFO_WORD_BITS, IOS_IDLE, VMSTATE_BYTES, REGISTER_ORDER,
+    REGISTER_MASKS, cold_operations, command_value, register_values,
+    M_CMD, M_STATUS, M_CLEAR, TX_LEN, TX_FIFO, DMA_MODE, DMA_TX_PTR_L,
+    DMA_TX_LEN, DMA_TX_RESET, DMA_TX_STATUS, DMA_RESET_DONE, NACK, DONE,
+    FW_MAIN, CLEAR_ALL,
+)
+from geni_i2c_test_transport import I2CRig, file_channels, put_json, sha, verify_i2c_cleanup
+from test_geni_i2c_sm8250 import strict_leaves, device_diagnostics, core_diagnostics
 
 if not __debug__:
-    raise SystemExit("Run without -O: assertions are acceptance checks")
+    raise SystemExit("Run this acceptance without Python -O.")
 
-LEGACY = {1, 3, 5, 9, 11, 13, 15, 16, 19}
-SE4 = 0x990000
-GCC = 0x100000
-GI21, GI22, GI23, GI24 = 0x47493231, 0x47493232, 0x47493233, 0x47493234
-QUP2_VERSION, VERSION = 0x8c0004, 0x20050000
+HISTORICAL_GI41 = 0x47493431
+LEGACY_IDS = tuple(row[0] for row in LEGACY_INSTANCES)
+assert INSTANCES[-1] == (4, 0x990000, 605, 0, 95, 0x52008, 1 << 14)
+BASE, VOTE, SE, M_AHB, S_AHB = 0x990000, 0x152008, 1 << 14, 1 << 6, 1 << 7
+BCR = 0x117000
+PERIOD = 1_000_000_000 << 32
+MACHINE = "tb371fc,ufs-enabled=off,gcc-boot-configured=off"
 
 
-class SE4Rig(TouchRig):
-    def __init__(self, qemu, directory, *, native=False, enabled=True,
-                 peers=True, incoming=False):
-        self.d = directory
-        self.irq, self.events, self.connections = {}, [], []
-        self.clock_ns = 0
-        self.runtime = tempfile.TemporaryDirectory(prefix="se4-")
-        run = Path(self.runtime.name)
-        self.log = (directory / "qemu.stderr").open("wb")
-        machine = "tb371fc,ufs-enabled=off,gcc-boot-configured=off"
-        if enabled:
-            machine += ",geni-i2c-enabled=on"
-        if native:
-            machine += ",geni-i2c-native-se4=on"
-        if peers:
-            machine += ",mm8013-reference=on,geni-spi-reference=on,nt36532-reference=on"
-        self.cmd = [str(qemu), "-M", machine, "-accel", "qtest", "-m", "128M",
-                    "-display", "none", "-serial", "null", "-monitor", "none",
-                    "-qtest", f"unix:{run}/qtest,server=on,wait=off",
-                    "-qtest-log", "/dev/null", "-qmp",
-                    f"unix:{run}/qmp,server=on,wait=off", "-S",
-                    "-d", "unimp,guest_errors,invalid_mem"]
-        if incoming:
-            self.cmd += ["-incoming", "defer"]
-        self.p = subprocess.Popen(self.cmd, stdin=subprocess.DEVNULL,
-                                  stdout=subprocess.DEVNULL, stderr=self.log)
-        try:
-            q = connect(run / "qtest", self.p)
-            self.connections.append(q)
-            self.q = q.makefile("rwb", buffering=0)
-            m = connect(run / "qmp", self.p)
-            self.connections.append(m)
-            self.m = m.makefile("rwb", buffering=0)
-            assert "QMP" in json.loads(self.m.readline())
-            self.monitor("qmp_capabilities")
-            if native:
-                self.command("irq_intercept_out /machine/geni-i2c-se4 sysbus-irq")
-        except BaseException:
-            self.close()
-            raise
+def path(number):
+    assert number in LEGACY_IDS + (4,)
+    return "/machine/geni-i2c-se" + str(number)
 
-    def i2c_prop(self, instance, name):
-        return self.monitor("qom-get", {"path": f"/machine/geni-i2c-se{instance}",
-                                        "property": name})
 
-    def instances(self):
-        return {int(x["name"].removeprefix("geni-i2c-se")) for x in
-                self.monitor("qom-list", {"path": "/machine"})
-                if x["name"].startswith("geni-i2c-se")}
+class NativeRig(I2CRig):
+    def __init__(self, args, directory, *, native=False, enabled=True,
+                 incoming=False, hs=False):
+        cloned = copy.copy(args)
+        cloned.machine = args.machine + (",geni-i2c-native-se4=on" if native else "")
+        self.native = native
+        super().__init__(cloned, directory, enabled=enabled, incoming=incoming, hs=hs)
 
-    def cold_se4(self):
-        # Published native SE4 fixture: WRAP0 S4 vote bit14, M/S bits6/7.
-        self.w(GCC + 0x52008, self.r(GCC + 0x52008) | 0x40c0)
-        self.step()
-        assert self.i2c_prop(4, "engine-available")
-        for op in cold_operations():
-            values = self.command(op.command(SE4))
-            if op.direction == "read":
-                assert len(values) == 1 and int(values[0], 0) == op.value
+    def qt(self, command):
+        fields = command.split()
+        if fields[0] in ("readb", "readw", "readl", "readq", "read",
+                         "writeb", "writew", "writel", "writeq", "write"):
+            address = int(fields[1], 0)
+            if BASE <= address < BASE + WINDOW_BYTES:
+                self.count["device_mmio"] += 1
+        return super().qt(command)
+
+    def qom(self, number, prop):
+        return self.monitor("qom-get", {"path": path(number), "property": prop})
+
+    def intercept(self, number):
+        assert not self.intercepted
+        self.qt("irq_intercept_out " + path(number) + " sysbus-irq")
+        self.intercepted = True
+        self.intercepted_instance = number
+
+    def read_abs(self, address):
+        return int(self.qt(f"readl {address:#x}")[0], 0)
+
+    def write_abs(self, address, value):
+        self.qt(f"writel {address:#x} {value:#x}")
+
+    def read_extra(self, offset):
+        return self.read_abs(BASE + offset)
+
+    def write_extra(self, offset, value):
+        self.write_abs(BASE + offset, value)
+
+    def gate(self, mask, enable):
+        old = self.read_abs(VOTE)
+        self.write_abs(VOTE, old | mask if enable else old & ~mask)
+
+
+def rows(r):
+    return INSTANCES if r.enabled else LEGACY_INSTANCES
+
+
+def world(r):
+    result = {}
+    for number, base, spi, wrapper, *_ in rows(r):
+        value = {key: r.qom(number, key) for key in GETTERS}
+        assert value["reference-identity"] == (PROFILE_ID if r.enabled else LEGACY_PROFILE_ID)
+        profile = "empty-bus-v2"
+        assert value["profile"] == (profile if r.enabled else "disabled")
+        assert value["instance-id"] == value["instance-id-readonly"] == number
+        assert (value["physical-base"], value["window-bytes"],
+                value["interrupt-spi"], value["wrapper-index"]) == (base, WINDOW_BYTES, spi, wrapper)
+        assert value["main-fw-revision"] == value["secondary-fw-revision"] == FW_REVISION
+        assert value["fifo-words"] == FIFO_WORDS and value["fifo-word-bits"] == FIFO_WORD_BITS
+        assert value["vmstate-bytes"] == 305 and value["profile-wire-bytes"] == 64
+        assert all(value[key] == 0 for key in (
+            "attached-slaves", "tx-payload-bytes", "rx-payload-bytes",
+            "dma-read-bytes", "dma-write-bytes"))
+        assert not value["physical-state-captured"] and not value["firmware-executed"]
+        values = register_values(value)
+        assert all(not (values[o] & ~mask) for o, mask in zip(REGISTER_ORDER, REGISTER_MASKS))
+        result[str(number)] = value
+    return result
+
+
+def mapping(r):
+    tree = r.monitor("human-monitor-command", {"command-line": "info mtree -f"})
+    (r.directory / "mtree.txt").write_text(tree)
+    leaves = strict_leaves(tree)
+    actual = [x for x in leaves if x[2] == TYPE]
+    expected = [(base, base + WINDOW_BYTES - 1, TYPE) for _, base, *_ in rows(r)] if r.enabled else []
+    assert sorted(actual) == sorted(expected), (actual, expected)
+    children = r.monitor("qom-list", {"path": "/machine"})
+    names = {item["name"] for item in children if item["name"].startswith("geni-i2c-se")}
+    assert names == {"geni-i2c-se" + str(row[0]) for row in rows(r)}
+    assert [x for x in leaves if x[0] <= BASE <= x[1]] == (
+        [(BASE, BASE + WINDOW_BYTES - 1, TYPE)] if r.enabled else [])
+    return actual
+
+
+def initialize_extra(r):
+    assert r.enabled
+    r.gate(SE | M_AHB | S_AHB, True)
+    assert r.qom(4, "se-clock-period") == PERIOD // 19_200_000
+    assert r.qom(4, "m-ahb-clock-period") == r.qom(4, "s-ahb-clock-period") == PERIOD // 100_000_000
+    before = r.stderr()
+    for op in cold_operations():
+        answer = r.qt(op.command(BASE))
+        if op.direction == "read":
+            assert len(answer) == 1 and int(answer[0], 0) == op.value, (op, answer)
+    assert r.stderr() == before
+    assert r.read_extra(FW_MAIN) == 0x300
+
+
+def reject_access(r, command, expected_reason):
+    before = world(r)
+    old = device_diagnostics(r.stderr())
+    r.qt(command)
+    assert world(r) == before
+    added = device_diagnostics(r.stderr())[len(old):]
+    assert len(added) == 1 and "instance=4 " in added[0] and expected_reason in added[0], added
+
+
+def unmapped(r, address):
+    before, old = world(r), r.stderr()
+    command = f"readl {address:#x}"
+    r.qt(command)
+    assert world(r) == before
+    assert device_diagnostics(r.stderr()) == device_diagnostics(old)
+    added = core_diagnostics(r.stderr())[len(core_diagnostics(old)):]
+    assert added == [("read", address, 4, "(null)", "rejected")], added
+    return {"command": command, "actual_core_rejection": added, "state_unchanged": True}
+
+
+def original_case(r):
+    mapped, observed = mapping(r), world(r)
+    assert len(mapped) == 10 and observed["4"]["reference-identity"] == PROFILE_ID
+    return {"mapping": mapped, "world": observed,
+            "enabled_without_alias_already_includes_se4": True}
+
+
+def controller_case(r):
+    mapped = mapping(r)
+    assert len(mapped) == 10
+    r.start_qtest()
+    initialize_extra(r)
+    r.intercept(4)
+    r.write_extra(TX_LEN, 4)
+    r.write_extra(TX_FIFO, 0x44332211)
+    r.write_extra(M_CMD, command_value(1, 0x28))
+    assert r.read_extra(M_STATUS) == NACK and not r.read_extra(M_STATUS) & DONE
+    r.check_irq(True)
+    pending = r.read_extra(M_STATUS)
+    r.gate(SE, False)
+    r.check_irq(False)
+    assert r.read_extra(M_STATUS) == pending
+    r.gate(SE, True)
+    r.check_irq(True)
+    for mask, field in ((M_AHB, "m-ahb-clock-period"), (S_AHB, "s-ahb-clock-period")):
+        r.gate(mask, False)
+        assert r.qom(4, field) == 0
+        r.check_irq(False)
+        reject_access(r, f"writel {BASE + TX_LEN:#x} 0x55", "bus-unavailable")
+        r.gate(mask, True)
+        assert r.read_extra(M_STATUS) == pending
+        r.check_irq(True)
+    for command, reason in (
+        (f"readb {BASE + FW_MAIN:#x}", "access-shape"),
+        (f"readq {BASE + FW_MAIN:#x}", "access-shape"),
+        (f"readl {BASE + FW_MAIN + 2:#x}", "access-shape"),
+        (f"writel {BASE + FW_MAIN:#x} 0x55", "read-only-or-unknown-register"),
+        (f"readl {BASE + 0x100:#x}", "unknown-register"),
+    ):
+        reject_access(r, command, reason)
+    # SE5 immediately follows the new window and is an existing controller.
+    r.write(5, TX_LEN, 0x66)
+    assert r.read(5, TX_LEN) == 0x66 and r.read_extra(TX_LEN) == 4
+    assert r.read(5, FW_MAIN) == FW_REVISION
+    # The separate, disabled SE2 window remains unmapped.
+    neighbor = unmapped(r, 0x988068)
+    r.write_extra(M_CLEAR, CLEAR_ALL)
+    r.write_extra(DMA_MODE, 1)
+    r.write_extra(DMA_TX_PTR_L, 0x81020000)
+    r.write_extra(DMA_TX_LEN, 8)
+    r.write_extra(M_CMD, command_value(1, 0x29, True))
+    assert r.read_extra(M_STATUS) == NACK
+    assert r.read_extra(DMA_TX_STATUS) == 0
+    r.write_extra(DMA_TX_RESET, 1)
+    assert r.read_extra(DMA_TX_STATUS) == DMA_RESET_DONE
+    final = world(r)
+    error = r.raw_monitor("qom-set", {"path": "/machine", "property": "geni-i2c-native-se4", "value": False})
+    assert "error" in error and world(r) == final
+    return {"mapped": mapped, "fifo_and_dma_commands_nack": True,
+            "actual_irq_gate_restore": True, "dma_reset_only": True,
+            "unknown_accesses_unchanged": True, "native_option_immutable": True,
+            "adjacent_existing_se5_not_aliased": True,
+            "other_se2_window_unmapped": neighbor}
+
+
+def reset_case(r):
+    mapping(r)
+    r.start_qtest()
+    initialize_extra(r)
+    # All wrapper 0 AHB consumers share the actual two provider outputs.
+    r.write_extra(TX_LEN, 91)
+    r.write_extra(TX_FIFO, 0xdeadbeef)
+    uart_before = r.monitor("qom-get", {"path": "/machine/uart", "property": "registers-hex"})
+    r.write_abs(BCR, 1)
+    held = world(r)
+    for number in (1, 3, 5, 4):
+        assert held[str(number)]["reset-held"]
+        assert not any(register_values(held[str(number)]).values())
+    for number in (9, 11, 13, 15, 16, 19):
+        assert not held[str(number)]["reset-held"]
+    assert r.monitor("qom-get", {"path": "/machine/uart-hs", "property": "reset-held"})
+    assert not r.monitor("qom-get", {"path": "/machine/uart", "property": "reset-held"})
+    assert r.monitor("qom-get", {"path": "/machine/uart", "property": "registers-hex"}) == uart_before
+    r.write_abs(BCR, 0)
+    assert not r.qom(4, "reset-held") and r.qom(4, "tx-count") == 0
+    r.write_extra(TX_LEN, 57)
+    for other in (0x118000, 0x11e000):
+        r.write_abs(other, 1)
+        assert not r.qom(4, "reset-held") and r.read_extra(TX_LEN) == 57
+        r.write_abs(other, 0)
+    return {"wrapper0_resets": [1, 3, 5, 4], "hs_reset_shared": True,
+            "console_wrapper1_unchanged": True, "wrapper1_and2_do_not_reset_se4": True}
+
+
+def wire(row, enabled, native, value):
+    number, base, spi, wrapper, *_ = row
+    profile = struct.pack(">IIIQ11I", int(enabled), PROFILE_ID if enabled else LEGACY_PROFILE_ID,
+                          number, base, WINDOW_BYTES, spi, wrapper,
+                          FW_REVISION, FW_REVISION, 0, 0, FIFO_WORDS, FIFO_WORD_BITS, IOS_IDLE, 0)
+    return (profile + bytes.fromhex(value["registers-hex"]) +
+            bytes.fromhex(value["tx-fifo-hex"]) +
+            struct.pack(">IB3Q", value["tx-count"], int(value["reset-held"]),
+                        value["se-clock-period"], value["m-ahb-clock-period"], value["s-ahb-clock-period"]))
+
+
+def stream_sections(raw, r, saved):
+    marker = bytes((len(TYPE),)) + TYPE.encode()
+    locations = []
+    start = 0
+    while True:
+        offset = raw.find(marker, start)
+        if offset < 0:
+            break
+        start = offset + 1
+        if offset >= 5 and raw[offset - 5] in (1, 4):
+            locations.append((offset - 5, offset + len(marker)))
+    assert len(locations) == len(rows(r)), locations
+    result = []
+    for index, ((header, fields), row) in enumerate(zip(locations, rows(r))):
+        assert raw[header] == 4
+        instance, version = struct.unpack_from(">II", raw, fields)
+        assert (instance, version) == (index, 1)
+        payload = fields + 8
+        expected = wire(row, r.enabled, r.native, saved[str(row[0])])
+        assert len(expected) == VMSTATE_BYTES
+        assert raw[payload:payload + VMSTATE_BYTES] == expected, row[0]
+        result.append({"instance": row[0], "stream_index": instance, "payload_offset": payload})
+    return result
+
+
+def save(r, filename):
+    saved = world(r)
+    r.monitor("stop")
+    assert not r.monitor("query-status")["running"]
+    r.monitor("migrate", file_channels(filename))
+    migration = r.migrate_wait()
+    assert r.monitor("query-status")["status"] == "postmigrate"
+    assert world(r) == saved
+    sections = stream_sections(filename.read_bytes(), r, saved)
+    return {"path": str(filename), "sha256": sha(filename),
+            "snapshot": saved, "sections": sections, "migration": migration}
+
+
+def reject_stream(r, filename):
+    r.intercept(4 if r.enabled else 1)
+    r.check_irq(False)
+    before = dict(r.count)
+    r.expected_exit = 1
+    error = None
+    try:
+        r.monitor("migrate-incoming", file_channels(filename))
+    except (AssertionError, OSError, EOFError, TimeoutError) as exc:
+        error = str(exc)
+    assert r.wait_exit(30) == 1
+    message = r.stderr()
+    assert message.count(TYPE + ": invalid migration profile") == 1, message
+    assert "load of migration failed" in message.lower()
+    assert r.count == before and r.count["memory"] == r.count["cont"] == 0
+    assert not any(x["action"] == "raise" for x in r.irq_events)
+    return {"exit_code": 1, "specific_profile_guard_rejection": True,
+            "no_guest_mmio_or_cont": True, "command_error": error}
+
+
+def load_equivalent(r, filename, expected):
+    first = world(r)
+    before = dict(r.count)
+    r.monitor("migrate-incoming", file_channels(filename))
+    migration = r.migrate_wait()
+    assert not r.monitor("query-status")["running"]
+    assert world(r) == expected
+    assert r.count["memory"] == r.count["cont"] == 0
+    return {"migration": migration, "identical_loaded_device_state": True,
+            "alias_does_not_change_wire_profile": True, "preload": first,
+            "counters_before_incoming": before}
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--qemu", type=Path, required=True)
-    p.add_argument("--out", type=Path, required=True)
-    p.add_argument("--legacy-qemu", type=Path,
-                   help="Optional frozen GI23 binary for actual revision comparisons")
-    args = p.parse_args()
-    args.qemu, args.out = args.qemu.resolve(), args.out.resolve()
-    if args.legacy_qemu:
-        args.legacy_qemu = args.legacy_qemu.resolve()
-    args.out.mkdir(parents=True, exist_ok=False)
-    result = {"qemu_sha256": sha(args.qemu), "test_sha256": sha(__file__),
-              "passed": False, "checks": [], "processes": [],
-              "legacy_revision_requested": bool(args.legacy_qemu),
-              "legacy_revision_tested": False}
-    if args.legacy_qemu:
-        result["legacy_qemu_sha256"] = sha(args.legacy_qemu)
-    r = None
-
-    def check(name, ok, detail=None):
-        result["checks"].append({"name": name, "passed": bool(ok), "detail": detail})
-        assert ok, name
-
-    def start(name, **kwargs):
-        nonlocal r
-        assert r is None
-        d = args.out / name
-        d.mkdir()
-        r = SE4Rig(kwargs.pop("qemu", args.qemu), d, **kwargs)
-        result["processes"].append({"name": name, "pid": r.p.pid, "command": r.cmd})
-        return r
-
-    def close(expected=0):
-        nonlocal r
-        old, r = r, None
-        old.close()
-        result["processes"][-1]["exit_code"] = old.p.returncode
-        check(old.d.name + "-exit", old.p.returncode == expected, old.p.returncode)
-
-    def save(name):
-        stream = args.out / (name + ".migration")
-        clock = r.clock_ns
-        r.monitor("migrate", {"uri": "file:" + str(stream)})
-        check(name + "-saved", wait_migration(r)["status"] == "completed")
-        result.setdefault("streams", {})[name] = {"sha256": sha(stream), "clock": clock}
-        return stream, clock
-
-    def load(stream, clock):
-        r.monitor("migrate-incoming", {"uri": "file:" + str(stream)})
-        check(r.d.name + "-loaded", wait_migration(r)["status"] == "completed")
-        r.monitor("cont")
-        r.clock_ns = int(r.command(f"clock_set {clock}")[0], 0)
-        r.monitor("stop")
-
-    def reject_stream(name, stream, native, **kwargs):
-        start(name, native=native, incoming=True, **kwargs)
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--qemu", required=True)
+    ap.add_argument("--out", required=True, type=Path)
+    args = ap.parse_args()
+    args.qemu = str(Path(args.qemu).resolve())
+    args.machine = MACHINE
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    report = {"schema": "tb371fc-geni-i2c-native-se4-alias-compiled-v2", "passed": False,
+              "binary": {"path": args.qemu, "sha256": sha(Path(args.qemu))},
+              "checks": [], "guest_cpu_executed": False, "native_kernel_boot_claimed": False,
+              "attached_peripheral_or_successful_payload_claimed": False}
+    expected_cleanup = {}
+    def fixture(name, callback, **options):
+        r = NativeRig(args, out / name, **options)
         try:
-            r.monitor("migrate-incoming", {"uri": "file:" + str(stream)})
-        except (OSError, ValueError, AssertionError) as error:
-            result["processes"][-1]["qmp_load_error"] = str(error)
-        code = r.p.wait(timeout=10)
-        text = (r.d / "qemu.stderr").read_text(errors="replace")
-        check(name + "-profile-rejected", code == 1 and "invalid migration profile" in text,
-              text[-1500:])
-        close(expected=code)
-
-    def reject_mmio(name, command, diagnostic):
-        # qtest's OK is not a MemTxResult: require a fresh, exact MMIO error.
-        path = r.d / "qemu.stderr"
-        before = path.stat().st_size
-        returned = r.command(command)
-        r.monitor("query-status")
-        text = path.read_bytes()[before:].decode(errors="replace")
-        check(name, re.search(diagnostic, text, re.I) is not None,
-              {"command": command, "qtest_returned": returned, "diagnostic": text})
-
-    def absent_word(name, address):
-        reject_mmio(name, f"readl {address:#x}",
-                    rf"Invalid read at addr 0x{address:x}, size 4\b")
-
-    def neighbors(name):
-        absent_word(name + "-lower-neighbor-unmapped", QUP2_VERSION - 4)
-        absent_word(name + "-upper-neighbor-unmapped", QUP2_VERSION + 4)
-
-    try:
-        bad = subprocess.run([str(args.qemu), "-M", "tb371fc,ufs-enabled=off,geni-i2c-native-se4=on",
-                              "-accel", "qtest", "-m", "128M", "-display", "none", "-serial", "null",
-                              "-monitor", "none", "-S"], capture_output=True, text=True, timeout=10)
-        check("native-requires-enabled-controller", bad.returncode != 0 and
-              "geni-i2c-native-se4 requires geni-i2c-enabled=on" in bad.stderr)
-        start("default-disabled", enabled=False, peers=False)
-        check("default-nine-disabled-gi21", r.instances() == LEGACY and all(
-            not r.i2c_prop(i, "enabled-reference") and
-            r.i2c_prop(i, "reference-identity") == GI21 for i in LEGACY))
-        close()
-
-        start("legacy-with-peers")
-        check("enabled-still-nine", r.instances() == LEGACY)
-        check("legacy-gi21-and-mm8013-gi22-unchanged", all(
-            r.i2c_prop(i, "reference-identity") == (GI22 if i == 3 else GI21)
-            for i in LEGACY) and r.i2c_prop(3, "profile") == "data-bus-v1")
-        off_stream, off_clock = save("native-off")
-        close()
-        reject_stream("off-to-on", off_stream, True)
-        start("legacy-receiver", incoming=True)
-        load(off_stream, off_clock)
-        check("legacy-migration-preserves-nine", r.instances() == LEGACY)
-        close()
-
-        start("legacy-without-spi", peers=False)
-        absent_word("legacy-gi21-no-new-qup2-version", QUP2_VERSION)
-        neighbors("legacy-gi21")
-        close()
-
-        start("native-without-spi", native=True, peers=False)
-        check("native-version-needs-no-spi-device", not any(
-            x["name"] == "geni-spi-se14" for x in
-            r.monitor("qom-list", {"path": "/machine"})))
-        version = r.r(QUP2_VERSION)
-        check("native-original-qup2-version-read", version == VERSION,
-              {"address": hex(QUP2_VERSION), "value": hex(version)})
-        check("native-reference-version-with-se-clock-stopped",
-              not r.i2c_prop(15, "engine-available") and
-              r.r(QUP2_VERSION) == VERSION)
-        neighbors("native-i2c-only")
-        for width, suffix in ((1, "b"), (2, "w")):
-            reject_mmio(f"native-version-rejects-read-{width}",
-                        f"read{suffix} {QUP2_VERSION:#x}",
-                        rf"Invalid read at addr 0x0, size {width}\b.*"
-                        r"tb371fc.synthetic-qup-i2c-version")
-        reject_mmio("native-version-rejects-write", f"writel {QUP2_VERSION:#x} 0x55",
-                    r"rejected reference QUP version write at 0x8c0004 size=4 \(read-only\)")
-        check("native-version-remains-immutable", r.r(QUP2_VERSION) == VERSION)
-        native_only_stream, native_only_clock = save("native-no-spi")
-        close()
-        start("native-no-spi-receiver", native=True, peers=False, incoming=True)
-        load(native_only_stream, native_only_clock)
-        check("native-no-spi-migration-preserves-version", r.r(QUP2_VERSION) == VERSION)
-        close()
-
-        if args.legacy_qemu:
-            start("old-native-source", qemu=args.legacy_qemu, native=True, peers=False)
-            check("old-binary-really-has-gi23", r.i2c_prop(1, "reference-identity") == GI23)
-            absent_word("old-binary-original-qup2-read-is-rejected", QUP2_VERSION)
-            old_native_stream, _ = save("old-native-gi23")
-            close()
-            reject_stream("gi23-to-gi24", old_native_stream, True, peers=False)
-            reject_stream("gi24-to-gi23", native_only_stream, True, peers=False,
-                          qemu=args.legacy_qemu)
-            result["legacy_revision_tested"] = True
-
-        start("native-with-peers", native=True)
-        check("native-ten-instances", r.instances() == LEGACY | {4})
-        check("native-profiles-do-not-reuse-gi22-empty-bus", all(
-            r.i2c_prop(i, "reference-identity") == (GI22 if i == 3 else GI24)
-            for i in LEGACY | {4}) and r.i2c_prop(3, "profile") == "data-bus-v1")
-        expected = {"physical-base": SE4, "window-bytes": 0x4000,
-                    "interrupt-spi": 605, "wrapper-index": 0, "attached-slaves": 0,
-                    "dma-data-modeled": False}
-        check("source-bound-se4-geometry", all(r.i2c_prop(4, k) == v
-              for k, v in expected.items()), expected)
-        r.cold_se4()
-        check("real-se4-mmio-version", r.r(SE4 + FW_MAIN) == 0x300)
-        r.w(SE4 + TX_LEN, 1)
-        r.w(SE4 + M_CMD, command_value(1, 0x28))
-        check("real-se4-nack-irq", r.r(SE4 + M_STATUS) == NACK and
-              r.i2c_prop(4, "irq-level") and r.irq.get(0) is True)
-        r.w(SE4 + M_CLEAR, NACK)
-        check("real-se4-irq-ack", r.r(SE4 + M_STATUS) == 0 and
-              not r.i2c_prop(4, "irq-level") and r.irq.get(0) is False)
-        spi_clocks_on(r)
-        check("native-spi-keeps-existing-version-owner", r.r(QUP2_VERSION) == VERSION)
-        neighbors("native-with-spi")
-        reject_mmio("spi-version-stays-read-only", f"writel {QUP2_VERSION:#x} 0x55",
-                    r"qcom-sm8250-geni-spi: rejected wrapper write offset=0x0 size=4")
-        for width, suffix in ((1, "b"), (2, "w")):
-            reject_mmio(f"spi-version-rejects-read-{width}",
-                        f"read{suffix} {QUP2_VERSION:#x}",
-                        rf"qcom-sm8250-geni-spi: rejected wrapper read offset=0x0 size={width}\b")
-        vote = r.r(GCC + 0x52010)
-        r.w(GCC + 0x52010, vote & ~(1 << 4))
-        r.step()
-        check("spi-version-readable-with-se-clock-stopped",
-              r.monitor("qom-get", {"path": "/machine/geni-spi-se14/se-clk",
-                        "property": "qtest-clock-period"}) == 0 and
-              r.r(QUP2_VERSION) == VERSION)
-        r.w(GCC + 0x52010, vote)
-        r.step()
-        for bit in (1, 2):
-            r.w(GCC + 0x52010, vote & ~(1 << bit))
-            r.step()
-            reject_mmio(f"spi-version-still-requires-ahb-{bit}",
-                        f"readl {QUP2_VERSION:#x}",
-                        r"qcom-sm8250-geni-spi: rejected wrapper read offset=0x0 size=4")
-            r.w(GCC + 0x52010, vote)
-            r.step()
-            check(f"spi-version-recovers-after-ahb-{bit}", r.r(QUP2_VERSION) == VERSION)
-        check("nt-spi-coexists", r.nread(0x1fb104, 6) == bytes.fromhex("ffffff326503"))
-        r.monitor("cont")
-        r.w(GCC + 0x17000, 1)
-        check("wrapper0-reset-includes-se4-and-mm8013",
-              r.i2c_prop(4, "reset-held") and r.i2c_prop(3, "reset-held"))
-        r.w(GCC + 0x17000, 0)
-        r.monitor("stop")
-        check("wrapper0-reset-releases-both", not r.i2c_prop(4, "reset-held") and
-              not r.i2c_prop(3, "reset-held"))
-        check("wrapper0-reset-leaves-nt-spi-working", r.nread(0x1fb104, 6) ==
-              bytes.fromhex("ffffff326503"))
-        r.cold_se4()
-        r.w(SE4 + TX_LEN, 1)
-        r.w(SE4 + M_CMD, command_value(1, 0x28))
-        on_stream, on_clock = save("native-on")
-        close()
-        start("native-receiver", native=True, incoming=True)
-        load(on_stream, on_clock)
-        check("native-migration-restores-se4-pending-irq",
-              r.instances() == LEGACY | {4} and r.r(SE4 + M_STATUS) == NACK and
-              r.i2c_prop(4, "irq-level") and r.irq.get(0) is True)
-        r.w(SE4 + M_CLEAR, NACK)
-        check("migrated-se4-irq-can-be-acked", r.r(SE4 + M_STATUS) == 0 and
-              not r.i2c_prop(4, "irq-level") and r.irq.get(0) is False)
-        check("native-migration-keeps-mm8013-data-profile", r.i2c_prop(3, "reference-identity") == GI22)
-        close()
-        reject_stream("on-to-off", on_stream, False)
-        if args.legacy_qemu:
-            check("legacy-binary-unchanged", sha(args.legacy_qemu) ==
-                  result["legacy_qemu_sha256"])
-        result["passed"] = True
-    except BaseException:
-        result["error"] = traceback.format_exc()
-    finally:
-        if r:
+            value = callback(r)
+            report["checks"].append({"name": name, "passed": True, "details": value})
+            return value
+        finally:
+            expected_cleanup[name] = r.expected_cont
             r.close()
-        (args.out / "result.json").write_text(json.dumps(result, indent=2) + "\n")
-    print(json.dumps({"passed": result["passed"], "checks": len(result["checks"]),
-                      "result": str(args.out / "result.json")}))
-    return 0 if result["passed"] else 1
+    try:
+        fixture("original-disabled", lambda r: {"mapping": mapping(r), "world": world(r)}, enabled=False)
+        fixture("enabled-includes-se4", original_case)
+        fixture("native-controller", controller_case, native=True)
+        fixture("native-shared-reset", reset_case, native=True, hs=True)
+        native_path, original_path = out / "native.migration", out / "original.migration"
+        def native_source(r):
+            r.start_qtest()
+            initialize_extra(r)
+            r.intercept(4)
+            r.write_extra(M_CMD, command_value(1, 0x28))
+            r.check_irq(True)
+            r.write_extra(TX_FIFO, 0x12345678)
+            r.gate(SE, False)
+            r.check_irq(False)
+            return save(r, native_path)
+        native = fixture("native-source", native_source, native=True)
+        original = fixture("original-source", lambda r: save(r, original_path))
+        assert [x["instance"] for x in native["sections"]] == list(LEGACY_IDS) + [4]
+        assert [x["instance"] for x in original["sections"]] == list(LEGACY_IDS) + [4]
+        def roundtrip(r):
+            before = dict(r.count)
+            first = world(r)
+            r.intercept(4)
+            r.monitor("migrate-incoming", file_channels(native_path))
+            migration = r.migrate_wait()
+            assert not r.monitor("query-status")["running"]
+            assert world(r) == native["snapshot"]
+            assert r.count["memory"] == r.count["cont"] == 0
+            r.start_qtest()
+            r.gate(SE, True)
+            r.check_irq(True)
+            assert r.read_extra(M_STATUS) == NACK and r.qom(4, "tx-count") == 1
+            assert r.qom(4, "tx-payload-bytes") == r.qom(4, "dma-write-bytes") == 0
+            return {"migration": migration, "identical_first_state": True,
+                    "clock_restore_preserves_nack_and_fifo": True,
+                    "no_device_mmio_before_first_state": True, "before": before}
+        fixture("native-target", roundtrip, native=True, incoming=True)
+        fixture("alias-to-enabled-same-profile",
+                lambda r: load_equivalent(r, native_path, native["snapshot"]), incoming=True)
+        fixture("enabled-to-alias-same-profile",
+                lambda r: load_equivalent(r, original_path, original["snapshot"]),
+                native=True, incoming=True)
+        old_identity = bytearray(native_path.read_bytes())
+        for section in native["sections"]:
+            identity_at = section["payload_offset"] + 4
+            assert struct.unpack_from(">I", old_identity, identity_at)[0] == PROFILE_ID
+            struct.pack_into(">I", old_identity, identity_at, HISTORICAL_GI41)
+        old_path = out / "same-version-historical-gi41-identity.migration"
+        old_path.write_bytes(old_identity)
+        report["gi41_fault_injection"] = {
+            "source_sha256": sha(native_path), "mutant_sha256": sha(old_path),
+            "identity_only_changed": True, "instances": len(native["sections"]),
+            "whole_legacy_machine_compatibility_claimed": False}
+        fixture("historical-gi41-identity-rejected",
+                lambda r: reject_stream(r, old_path), native=True, incoming=True)
+        changed = bytearray(native_path.read_bytes())
+        offset = native["sections"][-1]["payload_offset"] + 24
+        changed[offset + 3] ^= 1
+        bad = out / "native-extra-spi-corrupt.migration"
+        bad.write_bytes(changed)
+        fixture("native-extra-profile-rejected", lambda r: reject_stream(r, bad), native=True, incoming=True)
+        command = [args.qemu, "-machine", MACHINE + ",geni-i2c-native-se4=on",
+                   "-accel", "qtest", "-m", "128M", "-display", "none",
+                   "-serial", "none", "-monitor", "none", "-S"]
+        invalid = subprocess.run(command, capture_output=True, text=True, timeout=10)
+        (out / "invalid-option.stderr").write_text(invalid.stderr)
+        assert invalid.returncode == 1 and "geni-i2c-native-se4 requires geni-i2c-enabled=on" in invalid.stderr
+        report["checks"].append({"name": "native-requires-enabled", "passed": True,
+                                 "exit_code": invalid.returncode})
+        report["cleanup"] = verify_i2c_cleanup(out, expected_cleanup)
+        report["expected_checks"] = 12
+        assert len(report["checks"]) == report["expected_checks"]
+        assert sha(Path(args.qemu)) == report["binary"]["sha256"]
+        report["passed"] = True
+    except BaseException as exc:
+        report["error"] = str(exc)
+        report["traceback"] = traceback.format_exc()
+    finally:
+        put_json(out / "result.json", report)
+    print(json.dumps({"passed": report["passed"], "checks": len(report["checks"]),
+                      "error": report.get("error")}, sort_keys=True))
+    return 0 if report["passed"] else 1
 
 
 if __name__ == "__main__":

@@ -39,7 +39,6 @@ COLLAPSE, HW_MODE, RETAIN, WAIT, POWER = 1, 2, 1 << 11, 0xfff << 12, 1 << 31
 WRITE_MASK, IDENTITY = 0xfff803, 0x43474431
 VMSTATE_BYTES, EXPECTED_CHECKS = 194, 29
 GCC_VMSTATE_BYTES = 645271
-# CBCR flags: PERIPH_OFF (12), RETAIN_PERIPH (13), RETAIN_MEM (14).
 GCC_RETENTION_MASK = 0x7001
 DOMAIN_NAMES = ("bps", "ipe", "sbi", "ife0", "ife1", "titan-top")
 ADDRESSES = (0x0ad07004, 0x0ad08004, 0x0ad09004,
@@ -785,7 +784,7 @@ def real_rpmh_mmcx_parent_and_wrong_resource_votes(r):
 
 
 def gcc_camera_ahb_retention_bits_have_independent_literal_rmw(r):
-    # Fixed clk-branch.c: PERIPH_OFF=bit12, RETAIN_PERIPH=bit13, MEM=bit14.
+    # Fixed clk-branch.c CBCR flags occupy bits 12..14.
     for enabled in (0, 1):
         r.raw_write(CAMERA_AHB, enabled)
         for bit in (1 << 12, 1 << 13, 1 << 14):
@@ -800,8 +799,8 @@ def gcc_camera_ahb_retention_bits_have_independent_literal_rmw(r):
             assert r.raw_read(CAMERA_AHB) == value
             assert r.raw_read(CAMERA_AHB) & 1 == enabled
         assert r.raw_read(CAMERA_AHB) == enabled
-    r.raw_write(CAMERA_AHB, 0x7001)
-    # Clearing only the branch vote leaves all three CBCR request fields.
+    r.raw_write(CAMERA_AHB, GCC_RETENTION_MASK)
+    # Clearing only the branch vote leaves all three CBCR flag fields.
     r.raw_write(CAMERA_AHB, r.raw_read(CAMERA_AHB) & ~1)
     assert r.raw_read(CAMERA_AHB) == 0x7000
 
@@ -822,12 +821,13 @@ def gcc_camera_ahb_unknown_parent_and_real_clock_remain_zero(r):
 
 
 def gcc_retention_reserved_bits_and_neighbor_permissions_remain_strict(r):
-    r.raw_write(CAMERA_AHB, 0x7001)
-    for address in (GCC + 0xb004, GCC + 0xb00c):
-        r.raw_write(address, 1)
-        assert r.raw_read(address) & 1 == 1
-    for address, bad in ((CAMERA_AHB, 0x7003), (CAMERA_AHB, 0x8001),
-                         (GCC + 0xb004, 0x8001), (GCC + 0xb00c, 0x8001)):
+    # Camera, video and display are real CBCRs with the same 0x7001 mask.
+    for address in (CAMERA_AHB, GCC + 0xb004, GCC + 0xb00c):
+        r.raw_write(address, GCC_RETENTION_MASK)
+        assert r.raw_read(address) == GCC_RETENTION_MASK
+    # Bits 11 and 15 remain reserved even when every supported flag is set.
+    for address, bad in ((CAMERA_AHB, 0x7801), (CAMERA_AHB, 0xf001),
+                         (GCC + 0xb004, 0x7801), (GCC + 0xb00c, 0x7801)):
         line = (f"qcom-sm8250-gcc: unsupported write 0x{bad:08x} "
                 f"at 0x{address - GCC:x}")
         count = r.diagnostic_count(line)
@@ -835,7 +835,7 @@ def gcc_retention_reserved_bits_and_neighbor_permissions_remain_strict(r):
         r.raw_write(address, bad)
         assert r.diagnostic_count(line) == count + 1, line
         assert [r.raw_read(x) for x in (GCC + 0xb004, CAMERA_AHB, GCC + 0xb00c)] == before
-    assert r.raw_read(CAMERA_AHB) == 0x7001
+    assert r.raw_read(CAMERA_AHB) == GCC_RETENTION_MASK
 
 
 ORDINARY = [

@@ -1,0 +1,766 @@
+{
+  "baseline_only": false,
+  "checks": [
+    {
+      "name": "default-original-format-and-real-timer-standby-unchanged",
+      "passed": true
+    },
+    {
+      "name": "eight-cpu-features-pc-only-mode-and-immutable-selection",
+      "passed": true
+    },
+    {
+      "name": "exact-states-u32-abi-and-actual-timer-gic-wakeup",
+      "passed": true
+    },
+    {
+      "name": "closed-group-sleep-pmr-and-vhe-hyp-timer-wake",
+      "passed": true
+    },
+    {
+      "name": "disabled-distributor-individual-and-active-pending-do-not-wake",
+      "passed": true
+    },
+    {
+      "name": "real-other-cpu-sgi-wakes-closed-gic-without-injecting-an-irq",
+      "passed": true
+    },
+    {
+      "name": "psci-off-stays-off-with-a-latched-wake-and-new-pending-sgi",
+      "passed": true
+    },
+    {
+      "name": "reset-preserves-static-policy-and-restarts-eight-cpus",
+      "passed": true
+    },
+    {
+      "name": "closed-gic-standby-migrates-and-wakes-at-retained-caller",
+      "passed": true
+    },
+    {
+      "name": "withdrawn-pending-latch-survives-process-migration-until-guest-wakes",
+      "passed": true
+    },
+    {
+      "name": "reset-clears-latched-request-and-requires-a-new-real-event",
+      "passed": true
+    },
+    {
+      "name": "migration-profile-mismatch-old-identity-and-contradictory-latch-rejected",
+      "passed": true
+    }
+  ],
+  "context_loss_verified": false,
+  "migrations": [
+    {
+      "bytes": 3744191,
+      "path": "/work/qemu-core-ci-2d858/core001/test_psci_cpuidle/streams/off.mig",
+      "sha256": "677f74f571d2b1f016b93fbb00d5627faf62404a380c5ad77265c475650c2fe4"
+    },
+    {
+      "bytes": 3747001,
+      "path": "/work/qemu-core-ci-2d858/core001/test_psci_cpuidle/streams/on.mig",
+      "sha256": "9c3cbddb2dee5ddbd4cbe87cb02f13b350d4d4b0a903f7cb913d609491cb54ea"
+    },
+    {
+      "bytes": 3747001,
+      "path": "/work/qemu-core-ci-2d858/core001/test_psci_cpuidle/streams/latched.mig",
+      "sha256": "a9ef8c93c23ecfcebec3bc93335cc3660f5745f60f1612deee024fbcca262b6d"
+    },
+    {
+      "bytes": 3747001,
+      "path": "/work/qemu-core-ci-2d858/core001/test_psci_cpuidle/streams/awake.mig",
+      "sha256": "aec1333d08b9815765aa66767d239096ee97d6839d5ba2d6b30327dd2beb98ed"
+    },
+    {
+      "bytes": 3747001,
+      "mutation_offset": 1222193,
+      "path": "/work/qemu-core-ci-2d858/core001/test_psci_cpuidle/streams/contradictory.mig",
+      "purpose": "latch-without-sleep",
+      "sha256": "6c013ff0673b13819b39fc8feb80cee00fbd7aa8bfeeb2d0e622ad32eca4469d",
+      "synthetic_wire_mutation": true
+    },
+    {
+      "bytes": 3747034,
+      "mutation_offset": 1222193,
+      "path": "/work/qemu-core-ci-2d858/core001/test_psci_cpuidle/streams/duplicate-wake.mig",
+      "purpose": "old-profile-identity",
+      "sha256": "3cd39747176664402e1b4bc755b42bbe91d8946e44c717a7b3f88b592d129d9c",
+      "synthetic_wire_mutation": true
+    },
+    {
+      "bytes": 3747001,
+      "mutation_offset": 1226726,
+      "path": "/work/qemu-core-ci-2d858/core001/test_psci_cpuidle/streams/old-profile.mig",
+      "purpose": "old-profile-identity",
+      "sha256": "a9e5e958a7794fa4467c0073a2cc6a8d73df21e26ed5113dd51c282ef4db8b02",
+      "synthetic_wire_mutation": true
+    },
+    {
+      "bytes": 3747001,
+      "mutation_offset": 1226726,
+      "path": "/work/qemu-core-ci-2d858/core001/test_psci_cpuidle/streams/old-retained-profile.mig",
+      "purpose": "old-profile-identity",
+      "sha256": "2fb32cf931c9c8fd5d7e4d010cf6dca99a904c0a8b429acbf5f30c0e4d306167",
+      "synthetic_wire_mutation": true
+    }
+  ],
+  "passed": true,
+  "physical_idle_verified": false,
+  "probe_sha256": "8d7fa8b8897578a12ec42e2ed2dec2e5d7864dd5bca17adf58b56c2234a2bb40",
+  "processes": [
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 161
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "contradictory",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 370565,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 281,
+          "complete_after_actual_wait": true,
+          "sha256": "1fbf1de7a3455e69680d32eb5ad994543890c7b6d4a105d7b53043fdbf6007a4"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 30
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 161
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "duplicate-wake",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 370569,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 387,
+          "complete_after_actual_wait": true,
+          "sha256": "7b6cd2e3b4b7105b0a3ad2103d2ec705d09ac1c126dba4a7e47e83b22f0d1d49"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 30
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 2,
+        "device_mmio": 0,
+        "memory": 92,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 92,
+        "ram": 90
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 2699
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 30446
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "latched-target",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 370552,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 2,
+        "device_mmio": 0,
+        "memory": 316,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 316,
+        "ram": 314
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 3086
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 86223
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "off",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 370531,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 161
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "off-to-on",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 370561,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 276,
+          "complete_after_actual_wait": true,
+          "sha256": "eaf5c7f39aed9ce2ca27c69fffe8ce3315741132a069ccc01c1eabd1ad79797c"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 30
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 161
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "old-profile",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 370573,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 156,
+          "complete_after_actual_wait": true,
+          "sha256": "2bdd0844f3e8f3762b9b8a9063ac64dc7315042376dff4dc5190c7669bb2597b"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 30
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 161
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "old-retained-profile",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 370577,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 156,
+          "complete_after_actual_wait": true,
+          "sha256": "346a5263c4f21b9e42c12dd9a5c7f46c6c4006deffa5d1df3df3b659b433a9d4"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 30
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 161
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "on-to-off",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 370557,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 387,
+          "complete_after_actual_wait": true,
+          "sha256": "7b6cd2e3b4b7105b0a3ad2103d2ec705d09ac1c126dba4a7e47e83b22f0d1d49"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 30
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 2,
+        "device_mmio": 0,
+        "memory": 785,
+        "qom_get": 0,
+        "qom_set": 1,
+        "qtest": 785,
+        "ram": 771
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 3198
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 261356
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "source",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 370536,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 1,
+        "device_mmio": 0,
+        "memory": 78,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 78,
+        "ram": 77
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 2252
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 33344
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "target",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 370541,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    }
+  ],
+  "qemu_sha256": "db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7",
+  "schema": "tb371fc-psci-cpuidle-reference-test-v2",
+  "scope": "SMC negotiation, retained standby and independent latched GIC wake"
+}

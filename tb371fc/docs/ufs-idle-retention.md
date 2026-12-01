@@ -15,13 +15,13 @@ The Linux v6.12.114 path also constrains this boundary. Its [QMP UFS driver](htt
 
 ## Digital behavior
 
-GCC derives `power-retain` from the existing GDSCR bit 11 and publishes it before `power`, including reset and migration restoration. The board connects only UFS domain 4 to the wrapper's `retention` input. The new GPIO has no independent GCC migration state, clock rate or forced-ready behavior.
+GCC derives `retain-regs[4]` from the existing UFS GDSCR bit 11 and publishes it before `power`, including reset and migration restoration. The board connects this output to the wrapper's `retain-regs` input. The GPIO has no independent GCC migration state, clock rate or forced-ready behavior. The older integration-only `power-retain`/`retention` wiring is not connected in parallel.
 
 Retention requires the input, enabled HCE, a Hibern8 link, no active UIC command, idle request queues and deasserted host/device resets. On qualified collapse the wrapper keeps the HCI configuration, saved PHY configuration and protocol state. It cancels readiness/completion timers, withdraws PHY symbol clocks and suppresses the external IRQ while the domain is off. Actual register access remains power/clock gated. Power restoration does not reapply a firmware initial state: the saved PHY configuration must still satisfy its real clock and control conditions, followed by the finite readiness interval.
 
 A Hibern8 exit admitted during that genuine PHY wake interval waits for its already pending readiness event. Missing calibration, a stopped required clock or asserted reset does not gain a ready indication or successful exit. Clearing retention while collapsed discards the saved state. Collapse without retention, while active, or during an outstanding command performs the existing cold reset. HCE disable, GCC BCR and device reset remain destructive. PCS SW_RESET removes PHY readiness and symbol clocks; an already quiescent Hibern8 protocol context survives it, while an active link is discarded. The separate CFG1 PHY reset discards the established link without clearing the separate host-controller configuration.
 
-Only an actually collapsed retained phase emits the optional `qcom-sm8250-ufs/idle-retention` migration subsection. Existing version-1 fields are unchanged; ordinary legacy streams keep their prior layout. The subsection fixes policy 1 and validates the retained phase against the restored GDSC input, HCE, Hibern8 state, quiescent queues and absent ready/completion timers. Duplicate, false or contradictory retained phases are rejected before resume. Restoring a stream never applies a new reset or handoff policy to its saved state.
+The optional `qcom-sm8250-ufs/gdsc-retention` subsection carries exactly one byte, `1`, whenever GDSCR bit 11 is selected, including powered and pending-command states. The version-1 main body is unchanged. This serializes the actual register-retention request, not a synthetic retained-phase flag. Post-load compares it with the independently restored GCC GPIO; an actually collapsed enabled controller must additionally satisfy the HCE, Hibern8, reset, queue and timer invariants. Missing, duplicate, zero, non-Boolean or contradictory selections are rejected before resume. Restoring a stream never applies a new reset or handoff policy to saved state. The former integration-only five-byte `idle-retention` format is not accepted as an alias.
 
 ## Exact diagnostic apertures
 
@@ -36,7 +36,33 @@ Only an actually collapsed retained phase emits the optional `qcom-sm8250-ufs/id
 
 Aligned 32-bit reads of existing calibration/control leaves return their actual modeled values, including dynamic PCS_READY. Other words within these source-declared dump ranges return explicitly logged inactive diagnostic zero. They do not become writable calibration leaves, provide analog measurements, or satisfy any readiness predicate. Unknown words outside the six ranges and unsupported access sizes remain rejected; normal PHY power/clock access checks still apply.
 
-## Runtime validation
+## Current acceptance
+
+The integrated suite uses the canonical `retain-regs` GPIO and one-byte
+`gdsc-retention` wire. It verifies both retained-off and powered pending-exit
+streams, then rejects missing, duplicate, zero, non-Boolean and independently
+contradictory requests. The cold injection control leaves the actual GCC
+retention request clear. A powered HCE-disabled controller may legitimately
+select retention; that alone does not claim that a collapse retained a link.
+
+The finite-failure clock control stops actual PHY AUX, which cancels the PCS
+readiness event. The separate embedded-profile suite checks HS reference loss.
+Internal PCS/PWM readiness no longer depends on the external qref gate.
+
+The integrated production tree `f49c88f914bcf96533a359f8e843a8fcbecb1012`
+passed **90/90 current checks**, three actual migration receipts and all five
+malformed-stream rejections on verified CI binary SHA-256
+`db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7`.
+The first attempt stopped at check 63 because an overlooked old assertion
+expected no subsection in a powered PCS-reset state whose GDSCR[11] was set.
+The one-byte canonical request was correctly present. The test now checks the
+actual request, powered phase and exact one-byte payload; C and binary bytes
+were not changed, no check was removed, and the failed receipt was preserved.
+See [the integration receipt](../evidence/ufs-mainline-integration-20261130.json)
+for both test identities, every accepted check and raw-result hashes. The
+archived counts below describe historical binaries and remain unchanged.
+
+## Historical runtime validation
 
 The frozen full09 negative control passed 10 checks and distinguishes a successful clock/analog-power-only Hibern8 cycle from the same sequence with GDSCR `0x801` collapse: the latter loses HCE, HCS, list configuration and PHY programming in the previous implementation. The first full10 implementation passed 65 dedicated checks, including two actual migrations and five malformed-stream rejections, but subsequently failed all five Linux v6.12.114 gates during idle ungating. Its incorrect PCS-reset handling discarded the Hibern8 state and returned DME_FAILURE on exit. That candidate, the initial component results, the Linux failures and a focused upstream-sequence negative control are preserved.
 

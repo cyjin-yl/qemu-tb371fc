@@ -1,0 +1,1451 @@
+{
+  "additional_reference_machine_properties": [
+    "spmi-profile=reference",
+    "geni-i2c-enabled=on",
+    "prng-virtual=on",
+    "stm-legacy-devarch-reference=on",
+    "psci-cpuidle-reference=on",
+    "usb-reference=on"
+  ],
+  "additional_reference_scope": "USB controller/PHY/PMIC use the candidate digital reference profile with no attached test peer, test-host or ADC sample. Synthetic SPMI v5/APID identity subset, empty I2C buses returning NACK, host-entropy virtual PRNG and legacy STM reserved DEVARCH zero. No analog PMIC/peripheral/trace fidelity. Corresponding nodes are enabled in the supplied R7 DT. PSCI accepts the two R7 extended power states with retained-context standby and independent sticky GIC WakeRequest; no physical power-down or context-loss fidelity.",
+  "block_graph_before": [
+    {
+      "device": "stage2-root",
+      "inserted": {
+        "active": true,
+        "backing_file": "/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4",
+        "backing_file_depth": 1,
+        "bps": 0,
+        "bps_rd": 0,
+        "bps_wr": 0,
+        "cache": {
+          "direct": false,
+          "no-flush": true,
+          "writeback": true
+        },
+        "children": [
+          {
+            "child": "backing",
+            "node-name": "#block141"
+          },
+          {
+            "child": "file",
+            "node-name": "#block528"
+          }
+        ],
+        "detect_zeroes": "off",
+        "drv": "qcow2",
+        "encrypted": false,
+        "file": "json:{\"backing\": {\"driver\": \"raw\", \"file\": {\"driver\": \"file\", \"filename\": \"/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4\"}}, \"driver\": \"qcow2\", \"file\": {\"driver\": \"file\", \"filename\": \"/work/tmp/vl.RRXFZ3\"}}",
+        "image": {
+          "actual-size": 12800,
+          "backing-image": {
+            "actual-size": 719999488,
+            "dirty-flag": false,
+            "filename": "/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4",
+            "format": "raw",
+            "limits": {
+              "max-iov": 1024,
+              "min-mem-alignment": 1,
+              "opt-mem-alignment": 4096,
+              "request-alignment": 1
+            },
+            "virtual-size": 4294967296
+          },
+          "cluster-size": 65536,
+          "dirty-flag": false,
+          "filename": "json:{\"backing\": {\"driver\": \"raw\", \"file\": {\"driver\": \"file\", \"filename\": \"/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4\"}}, \"driver\": \"qcow2\", \"file\": {\"driver\": \"file\", \"filename\": \"/work/tmp/vl.RRXFZ3\"}}",
+          "format": "qcow2",
+          "format-specific": {
+            "data": {
+              "compat": "1.1",
+              "compression-type": "zlib",
+              "corrupt": false,
+              "extended-l2": false,
+              "lazy-refcounts": false,
+              "refcount-bits": 16
+            },
+            "type": "qcow2"
+          },
+          "limits": {
+            "discard-alignment": 65536,
+            "max-iov": 1024,
+            "min-mem-alignment": 1,
+            "opt-mem-alignment": 4096,
+            "request-alignment": 1,
+            "write-zeroes-alignment": 65536
+          },
+          "virtual-size": 4294967296
+        },
+        "iops": 0,
+        "iops_rd": 0,
+        "iops_wr": 0,
+        "node-name": "#block695",
+        "ro": false,
+        "write_threshold": 0
+      },
+      "locked": false,
+      "qdev": "/machine/peripheral-anon/device[0]/scsi.0/ufs-scsi",
+      "removable": false,
+      "type": "unknown"
+    }
+  ],
+  "blockstats_after": [
+    {
+      "backing": {
+        "node-name": "#block141",
+        "parent": {
+          "driver-specific": {
+            "discard-bytes-ok": 0,
+            "discard-nb-failed": 0,
+            "discard-nb-ok": 0,
+            "driver": "file"
+          },
+          "node-name": "#block096",
+          "stats": {
+            "account_failed": false,
+            "account_invalid": false,
+            "failed_flush_operations": 0,
+            "failed_rd_operations": 0,
+            "failed_unmap_operations": 0,
+            "failed_wr_operations": 0,
+            "failed_zone_append_operations": 0,
+            "flush_operations": 0,
+            "flush_total_time_ns": 0,
+            "invalid_flush_operations": 0,
+            "invalid_rd_operations": 0,
+            "invalid_unmap_operations": 0,
+            "invalid_wr_operations": 0,
+            "invalid_zone_append_operations": 0,
+            "rd_bytes": 0,
+            "rd_merged": 0,
+            "rd_operations": 0,
+            "rd_total_time_ns": 0,
+            "timed_stats": [],
+            "unmap_bytes": 0,
+            "unmap_merged": 0,
+            "unmap_operations": 0,
+            "unmap_total_time_ns": 0,
+            "wr_bytes": 0,
+            "wr_highest_offset": 0,
+            "wr_merged": 0,
+            "wr_operations": 0,
+            "wr_total_time_ns": 0,
+            "zone_append_bytes": 0,
+            "zone_append_merged": 0,
+            "zone_append_operations": 0,
+            "zone_append_total_time_ns": 0
+          }
+        },
+        "stats": {
+          "account_failed": false,
+          "account_invalid": false,
+          "failed_flush_operations": 0,
+          "failed_rd_operations": 0,
+          "failed_unmap_operations": 0,
+          "failed_wr_operations": 0,
+          "failed_zone_append_operations": 0,
+          "flush_operations": 0,
+          "flush_total_time_ns": 0,
+          "invalid_flush_operations": 0,
+          "invalid_rd_operations": 0,
+          "invalid_unmap_operations": 0,
+          "invalid_wr_operations": 0,
+          "invalid_zone_append_operations": 0,
+          "rd_bytes": 0,
+          "rd_merged": 0,
+          "rd_operations": 0,
+          "rd_total_time_ns": 0,
+          "timed_stats": [],
+          "unmap_bytes": 0,
+          "unmap_merged": 0,
+          "unmap_operations": 0,
+          "unmap_total_time_ns": 0,
+          "wr_bytes": 0,
+          "wr_highest_offset": 0,
+          "wr_merged": 0,
+          "wr_operations": 0,
+          "wr_total_time_ns": 0,
+          "zone_append_bytes": 0,
+          "zone_append_merged": 0,
+          "zone_append_operations": 0,
+          "zone_append_total_time_ns": 0
+        }
+      },
+      "device": "stage2-root",
+      "node-name": "#block695",
+      "parent": {
+        "driver-specific": {
+          "discard-bytes-ok": 0,
+          "discard-nb-failed": 0,
+          "discard-nb-ok": 0,
+          "driver": "file"
+        },
+        "node-name": "#block528",
+        "stats": {
+          "account_failed": false,
+          "account_invalid": false,
+          "failed_flush_operations": 0,
+          "failed_rd_operations": 0,
+          "failed_unmap_operations": 0,
+          "failed_wr_operations": 0,
+          "failed_zone_append_operations": 0,
+          "flush_operations": 0,
+          "flush_total_time_ns": 0,
+          "invalid_flush_operations": 0,
+          "invalid_rd_operations": 0,
+          "invalid_unmap_operations": 0,
+          "invalid_wr_operations": 0,
+          "invalid_zone_append_operations": 0,
+          "rd_bytes": 0,
+          "rd_merged": 0,
+          "rd_operations": 0,
+          "rd_total_time_ns": 0,
+          "timed_stats": [],
+          "unmap_bytes": 0,
+          "unmap_merged": 0,
+          "unmap_operations": 0,
+          "unmap_total_time_ns": 0,
+          "wr_bytes": 0,
+          "wr_highest_offset": 7077888,
+          "wr_merged": 0,
+          "wr_operations": 0,
+          "wr_total_time_ns": 0,
+          "zone_append_bytes": 0,
+          "zone_append_merged": 0,
+          "zone_append_operations": 0,
+          "zone_append_total_time_ns": 0
+        }
+      },
+      "qdev": "/machine/peripheral-anon/device[0]/scsi.0/ufs-scsi",
+      "stats": {
+        "account_failed": true,
+        "account_invalid": true,
+        "failed_flush_operations": 0,
+        "failed_rd_operations": 0,
+        "failed_unmap_operations": 0,
+        "failed_wr_operations": 0,
+        "failed_zone_append_operations": 0,
+        "flush_operations": 34,
+        "flush_total_time_ns": 48629565,
+        "idle_time_ns": 40852621930,
+        "invalid_flush_operations": 0,
+        "invalid_rd_operations": 0,
+        "invalid_unmap_operations": 0,
+        "invalid_wr_operations": 0,
+        "invalid_zone_append_operations": 0,
+        "rd_bytes": 78209024,
+        "rd_merged": 0,
+        "rd_operations": 4133,
+        "rd_total_time_ns": 3045579741,
+        "timed_stats": [],
+        "unmap_bytes": 0,
+        "unmap_merged": 0,
+        "unmap_operations": 0,
+        "unmap_total_time_ns": 0,
+        "wr_bytes": 6479872,
+        "wr_highest_offset": 2285899776,
+        "wr_merged": 0,
+        "wr_operations": 256,
+        "wr_total_time_ns": 426753474,
+        "zone_append_bytes": 0,
+        "zone_append_merged": 0,
+        "zone_append_operations": 0,
+        "zone_append_total_time_ns": 0
+      }
+    }
+  ],
+  "blockstats_before": [
+    {
+      "backing": {
+        "node-name": "#block141",
+        "parent": {
+          "driver-specific": {
+            "discard-bytes-ok": 0,
+            "discard-nb-failed": 0,
+            "discard-nb-ok": 0,
+            "driver": "file"
+          },
+          "node-name": "#block096",
+          "stats": {
+            "account_failed": false,
+            "account_invalid": false,
+            "failed_flush_operations": 0,
+            "failed_rd_operations": 0,
+            "failed_unmap_operations": 0,
+            "failed_wr_operations": 0,
+            "failed_zone_append_operations": 0,
+            "flush_operations": 0,
+            "flush_total_time_ns": 0,
+            "invalid_flush_operations": 0,
+            "invalid_rd_operations": 0,
+            "invalid_unmap_operations": 0,
+            "invalid_wr_operations": 0,
+            "invalid_zone_append_operations": 0,
+            "rd_bytes": 0,
+            "rd_merged": 0,
+            "rd_operations": 0,
+            "rd_total_time_ns": 0,
+            "timed_stats": [],
+            "unmap_bytes": 0,
+            "unmap_merged": 0,
+            "unmap_operations": 0,
+            "unmap_total_time_ns": 0,
+            "wr_bytes": 0,
+            "wr_highest_offset": 0,
+            "wr_merged": 0,
+            "wr_operations": 0,
+            "wr_total_time_ns": 0,
+            "zone_append_bytes": 0,
+            "zone_append_merged": 0,
+            "zone_append_operations": 0,
+            "zone_append_total_time_ns": 0
+          }
+        },
+        "stats": {
+          "account_failed": false,
+          "account_invalid": false,
+          "failed_flush_operations": 0,
+          "failed_rd_operations": 0,
+          "failed_unmap_operations": 0,
+          "failed_wr_operations": 0,
+          "failed_zone_append_operations": 0,
+          "flush_operations": 0,
+          "flush_total_time_ns": 0,
+          "invalid_flush_operations": 0,
+          "invalid_rd_operations": 0,
+          "invalid_unmap_operations": 0,
+          "invalid_wr_operations": 0,
+          "invalid_zone_append_operations": 0,
+          "rd_bytes": 0,
+          "rd_merged": 0,
+          "rd_operations": 0,
+          "rd_total_time_ns": 0,
+          "timed_stats": [],
+          "unmap_bytes": 0,
+          "unmap_merged": 0,
+          "unmap_operations": 0,
+          "unmap_total_time_ns": 0,
+          "wr_bytes": 0,
+          "wr_highest_offset": 0,
+          "wr_merged": 0,
+          "wr_operations": 0,
+          "wr_total_time_ns": 0,
+          "zone_append_bytes": 0,
+          "zone_append_merged": 0,
+          "zone_append_operations": 0,
+          "zone_append_total_time_ns": 0
+        }
+      },
+      "device": "stage2-root",
+      "node-name": "#block695",
+      "parent": {
+        "driver-specific": {
+          "discard-bytes-ok": 0,
+          "discard-nb-failed": 0,
+          "discard-nb-ok": 0,
+          "driver": "file"
+        },
+        "node-name": "#block528",
+        "stats": {
+          "account_failed": false,
+          "account_invalid": false,
+          "failed_flush_operations": 0,
+          "failed_rd_operations": 0,
+          "failed_unmap_operations": 0,
+          "failed_wr_operations": 0,
+          "failed_zone_append_operations": 0,
+          "flush_operations": 0,
+          "flush_total_time_ns": 0,
+          "invalid_flush_operations": 0,
+          "invalid_rd_operations": 0,
+          "invalid_unmap_operations": 0,
+          "invalid_wr_operations": 0,
+          "invalid_zone_append_operations": 0,
+          "rd_bytes": 0,
+          "rd_merged": 0,
+          "rd_operations": 0,
+          "rd_total_time_ns": 0,
+          "timed_stats": [],
+          "unmap_bytes": 0,
+          "unmap_merged": 0,
+          "unmap_operations": 0,
+          "unmap_total_time_ns": 0,
+          "wr_bytes": 0,
+          "wr_highest_offset": 0,
+          "wr_merged": 0,
+          "wr_operations": 0,
+          "wr_total_time_ns": 0,
+          "zone_append_bytes": 0,
+          "zone_append_merged": 0,
+          "zone_append_operations": 0,
+          "zone_append_total_time_ns": 0
+        }
+      },
+      "qdev": "/machine/peripheral-anon/device[0]/scsi.0/ufs-scsi",
+      "stats": {
+        "account_failed": true,
+        "account_invalid": true,
+        "failed_flush_operations": 0,
+        "failed_rd_operations": 0,
+        "failed_unmap_operations": 0,
+        "failed_wr_operations": 0,
+        "failed_zone_append_operations": 0,
+        "flush_operations": 0,
+        "flush_total_time_ns": 0,
+        "invalid_flush_operations": 0,
+        "invalid_rd_operations": 0,
+        "invalid_unmap_operations": 0,
+        "invalid_wr_operations": 0,
+        "invalid_zone_append_operations": 0,
+        "rd_bytes": 0,
+        "rd_merged": 0,
+        "rd_operations": 0,
+        "rd_total_time_ns": 0,
+        "timed_stats": [],
+        "unmap_bytes": 0,
+        "unmap_merged": 0,
+        "unmap_operations": 0,
+        "unmap_total_time_ns": 0,
+        "wr_bytes": 0,
+        "wr_highest_offset": 0,
+        "wr_merged": 0,
+        "wr_operations": 0,
+        "wr_total_time_ns": 0,
+        "zone_append_bytes": 0,
+        "zone_append_merged": 0,
+        "zone_append_operations": 0,
+        "zone_append_total_time_ns": 0
+      }
+    }
+  ],
+  "boot_acceptance_passed": false,
+  "bootargs": "console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait selinux=1 enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug",
+  "cleanup": {
+    "child_reaped": true,
+    "errors": [],
+    "kill_sent": false,
+    "qemu_returncode": 0,
+    "quit_requested": true,
+    "terminate_sent": false
+  },
+  "command": [
+    "/work/qemu-r7-model-completion-cf805-001/qemu-system-aarch64",
+    "-M",
+    "tb371fc,kernel-load-base=0xa0000000,rpmh-profile=reference,rpmh-boot-configured=on,aop-profile=reference-qdss-vote,smem-profile=reference-empty,hyp-timer-ppi=10,spmi-profile=reference,geni-i2c-enabled=on,prng-virtual=on,stm-legacy-devarch-reference=on,psci-cpuidle-reference=on,usb-reference=on",
+    "-global",
+    "qcom-tcsr-mutex.boot-unlocked-reference=on",
+    "-accel",
+    "tcg,thread=multi",
+    "-m",
+    "8G",
+    "-smp",
+    "8",
+    "-display",
+    "none",
+    "-monitor",
+    "none",
+    "-nic",
+    "none",
+    "-serial",
+    "file:/work/native-pgtable-diagnostic-cf805-01/r7-gpu-cx-parent-01/serial.log",
+    "-no-reboot",
+    "-S",
+    "-qmp",
+    "unix:/work/native-pgtable-diagnostic-cf805-01/r7-gpu-cx-parent-01/qmp.sock,server=on,wait=off",
+    "-kernel",
+    "/work/r7-rpmh-clock-psci-domain-cf805-01/artifacts/Image",
+    "-initrd",
+    "/work/fedora-r7-system-oomd-journal-cf805-01/initramfs-production-qualified.img",
+    "-dtb",
+    "/work/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+    "-append",
+    "console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait selinux=1 enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug",
+    "-drive",
+    "file=/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4,if=none,format=raw,id=stage2-root,snapshot=on",
+    "-device",
+    "ufs-lu,bus=ufs0,drive=stage2-root,lun=0",
+    "-d",
+    "guest_errors,unimp",
+    "-D",
+    "/work/native-pgtable-diagnostic-cf805-01/r7-gpu-cx-parent-01/mmio.log",
+    "-global",
+    "qcom-pdc.reference-version=0x20000",
+    "-global",
+    "qcom-refgen.boot-disabled-reference=on",
+    "-global",
+    "qcom-gpu-cx-gdsc.boot-collapsed-reference=on",
+    "-global",
+    "qcom-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-gpucc.enabled-reference=on",
+    "-global",
+    "qcom-noc-qos.enabled-reference=on",
+    "-global",
+    "qcom-smmuv500.enabled-reference=on",
+    "-global",
+    "qcom-smmuv500.reference-hw-version=0x02000000",
+    "-global",
+    "qcom-tsens24xx.enabled-reference=on",
+    "-global",
+    "qcom-tsens24xx.reference-boot-enable-mask=0xffff",
+    "-global",
+    "qcom-tsens24xx.reference-temperature-millicelsius=25000",
+    "-global",
+    "qcom-cpufreq-hw-epss.enabled-reference=on",
+    "-global",
+    "qcom-cpufreq-hw-epss.reference-boot-perf-index=0",
+    "-global",
+    "qcom-sm8250-rpmh.reference-wait-mask-reserved=on",
+    "-global",
+    "qcom-mdss-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-video-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dispcc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-videocc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dsi-pll.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dp-pll.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-llcc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-rpm-stats-offset.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-ddr-stats-offset.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-geni-hs.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-qce-bam.enabled-reference=on"
+  ],
+  "comparison": {
+    "baseline": "r7-model-completion-01",
+    "changed_inputs": [
+      "dtb"
+    ],
+    "command_delta_verified": true,
+    "physical_idle_acceptance": false,
+    "purpose": "observe whether the normal GPUCC RPMh CX parent-domain request resolves the four GPU GDSC warnings without forcing supply state or performance values",
+    "same_bootargs": true,
+    "same_machine_options": true,
+    "same_other_five_input_bytes": true
+  },
+  "cont_issued": true,
+  "diagnostic_only": true,
+  "early_allocator_check_passed": true,
+  "early_boot_marker_sources": "serial plus captured printk text fragments",
+  "eight_cpus_observed": true,
+  "explicit_memblock_observed": false,
+  "files": {
+    "config": {
+      "bytes": 223490,
+      "path": "/work/r7-rpmh-clock-psci-domain-cf805-01/artifacts/kernel.config",
+      "sha256": "cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f"
+    },
+    "dtb": {
+      "bytes": 126965,
+      "path": "/work/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+    },
+    "initrd": {
+      "bytes": 32536094,
+      "path": "/work/fedora-r7-system-oomd-journal-cf805-01/initramfs-production-qualified.img",
+      "sha256": "897222f21a9d513631d0ef7348ad4b4a16f91d932daf3c7de9418e5df6a333d9"
+    },
+    "kernel": {
+      "bytes": 41103368,
+      "path": "/work/r7-rpmh-clock-psci-domain-cf805-01/artifacts/Image",
+      "sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965"
+    },
+    "qemu": {
+      "bytes": 67138552,
+      "path": "/work/qemu-r7-model-completion-cf805-001/qemu-system-aarch64",
+      "sha256": "741a232435a0f958cff1d8a4a6abcd9f0b920a1a991a16fb15c0d99ecd1fe201"
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "path": "/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4",
+      "sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21"
+    }
+  },
+  "finished_utc": "2026-11-29T05:42:10.579943+00:00",
+  "generic_virt_acceptance_inherited": false,
+  "gpu_after": {
+    "captured_utc": "2026-11-29T05:42:09.527325+00:00",
+    "errors": {},
+    "guest_paused": true,
+    "label": "final-paused",
+    "properties": {
+      "/machine/gpu-cx-gdsc": {
+        "control": 2629633,
+        "control-known": true,
+        "external-known": true,
+        "external-vote": false,
+        "parent-known": true,
+        "parent-on": true,
+        "power-on": false,
+        "state": "off",
+        "state-known": true,
+        "transition-deadline-ns": -1,
+        "transition-pending": false
+      },
+      "/machine/rpmh": {
+        "res.cx.lvl.address": 253968,
+        "res.cx.lvl.enabled": 1,
+        "res.cx.lvl.present": 1,
+        "res.cx.lvl.value": 11
+      }
+    },
+    "read_only_qom": true
+  },
+  "gpu_before": {
+    "captured_utc": "2026-11-29T05:39:09.267231+00:00",
+    "errors": {},
+    "guest_paused": true,
+    "label": "initial-paused",
+    "properties": {
+      "/machine/gpu-cx-gdsc": {
+        "control": 1,
+        "control-known": true,
+        "external-known": true,
+        "external-vote": false,
+        "parent-known": true,
+        "parent-on": false,
+        "power-on": false,
+        "state": "pending-off",
+        "state-known": false,
+        "transition-deadline-ns": 1000,
+        "transition-pending": true
+      },
+      "/machine/rpmh": {
+        "res.cx.lvl.address": 253968,
+        "res.cx.lvl.enabled": 0,
+        "res.cx.lvl.present": 1,
+        "res.cx.lvl.value": 0
+      }
+    },
+    "read_only_qom": true
+  },
+  "guest_panic_observed": false,
+  "i2c_fault_address_translations": [],
+  "image_layout": {
+    "header": {
+      "efi_entry_verified": false,
+      "endianness": "little",
+      "flags": 10,
+      "image_size": 58589184,
+      "page_size": 4096,
+      "pe_header_offset": 0,
+      "placement_anywhere_in_48bit_range": true,
+      "stored_bytes": 41103368,
+      "text_offset": 0
+    },
+    "pool_bytes": 16834560,
+    "pool_in_permanent_bss": true,
+    "symbols": {
+      "__bss_start": "0xffff800082733008",
+      "__bss_stop": "0xffff8000837c37a0",
+      "__init_begin": "0xffff800082360000",
+      "__init_end": "0xffff8000824e0000",
+      "_end": "0xffff8000837e0000",
+      "_text": "0xffff800080000000",
+      "rodata_full": "0xffff800081c8b000",
+      "tb371fc_early_pgtable_pool": "0xffff80008273b000",
+      "tb371fc_early_pgtable_pool_used": "0xffff80008273a004"
+    }
+  },
+  "last_serial_lines": [
+    "[\u001b[0;32m  OK  \u001b[0m] Started \u001b[0;1;39msystemd-hostnamed.service\u001b[0m - Hostname Service.",
+    "",
+    "[   60.475521] audit: type=1130 audit(1792195249.723:46): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-hostnamed comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[\u001b[0;32m  OK  \u001b[0m] Finished \u001b[0;1;39msystemd-vconsole-setup.service\u001b[0m - Virtual Console Setup.",
+    "",
+    "[   60.513287] audit: type=1130 audit(1792195249.759:47): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-vconsole-setup comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "         Starting \u001b[0;1;39mNetworkManager-dispatcher\u2026\u001b[0manager Script Dispatcher Service...",
+    "",
+    "[\u001b[0;32m  OK  \u001b[0m] Started \u001b[0;1;39mNetworkManager.service\u001b[0m - Network Manager.",
+    "",
+    "[   61.331947] audit: type=1130 audit(1792195250.579:48): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[\u001b[0;32m  OK  \u001b[0m] Reached target \u001b[0;1;39mnetwork.target\u001b[0m - Network.",
+    "",
+    "         Starting \u001b[0;1;39mNetworkManager-wait-onlin\u2026ce\u001b[0m - Network Manager Wait Online...",
+    "",
+    "         Starting \u001b[0;1;39msystemd-user-sessions.service\u001b[0m - Permit User Sessions...",
+    "",
+    "[\u001b[0;32m  OK  \u001b[0m] Started \u001b[0;1;39mNetworkManager-dispatcher.\u2026\u001b[0m Manager Script Dispatcher Service.",
+    "",
+    "[   61.647597] audit: type=1130 audit(1792195250.891:49): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager-dispatcher comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[\u001b[0;32m  OK  \u001b[0m] Finished \u001b[0;1;39msystemd-user-sessions.service\u001b[0m - Permit User Sessions.",
+    "",
+    "[   61.832935] audit: type=1130 audit(1792195251.079:50): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-user-sessions comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[\u001b[0;32m  OK  \u001b[0m] Started \u001b[0;1;39mserial-getty@ttyMSM0.service\u001b[0m - Serial Getty on ttyMSM0.",
+    "",
+    "[   61.945650] audit: type=1130 audit(1792195251.191:51): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=serial-getty@ttyMSM0 comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[\u001b[0;32m  OK  \u001b[0m] Reached target \u001b[0;1;39mgetty.target\u001b[0m - Login Prompts.",
+    "",
+    "[\u001b[0;32m  OK  \u001b[0m] Reached target \u001b[0;1;39mmulti-user.target\u001b[0m - Multi-User System.",
+    "",
+    "[\u001b[0;32m  OK  \u001b[0m] Reached target \u001b[0;1;39mgraphical.target\u001b[0m - Graphical Interface.",
+    "",
+    "[\u001b[0;32m  OK  \u001b[0m] Finished \u001b[0;1;39mNetworkManager-wait-onlin\u2026vice\u001b[0m - Network Manager Wait Online.",
+    "",
+    "[\u001b[0;32m  OK  \u001b[0m] Reached target \u001b[0;1;39mnetwork-online.target\u001b[0m - Network is Online.",
+    "",
+    "\u001b[!p\u001b]104\u001b\\\u001b[0m\u001b[?7h\u001b[1G\u001b[0J\u001b7\u001b[32766;32766H\u001b[6n\u001b8\u001b[!p\u001b]104\u001b\\\u001b[0m\u001b[?7h\u001b[1G\u001b[0J\u001b7\u001b[32766;32766H\u001b[6n\u001b8\u001b]3008;start=7d19a7e47d2f4153b4657336bf798034;user=root;hostname=tb371fc-research7-vm;machineid=6da4798048844f0787c7a952c90f010b;bootid=dfb5fdaf8f894a3fab010585afa3cef7;pid=423;pidfdid=723;comm=(agetty);servicename=serial-getty@ttyMSM0.service;invocationid=bf69146970ec49f89ea15522634d3da6;type=service\u001b\\\u001bP+q6E616D65\u001b\\",
+    "",
+    "Fedora Linux 45 (Container Image)",
+    "Kernel 6.12.114-tb371fc-research7-rpmh-clock on aarch64 (ttyMSM0)",
+    "",
+    "tb371fc-research7-vm login: [   71.701870] kauditd_printk_skb: 1 callbacks suppressed",
+    "[   71.701915] audit: type=1131 audit(1792195260.951:53): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager-dispatcher comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[   90.667713] audit: type=1131 audit(1792195279.915:54): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-hostnamed comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'",
+    "[   90.901915] audit: type=1334 audit(1792195280.151:55): prog-id=61 op=UNLOAD"
+  ],
+  "layout": {
+    "complete_loaded_payloads_verified": true,
+    "cpu_count": 8,
+    "final_dtb": {
+      "bytes": 273930,
+      "sha256": "28ec3a0be4a6f37d3429ff85ee2d117c232102a64979ac9341f652b4f4022ec6"
+    },
+    "header": {
+      "efi_entry_verified": false,
+      "endianness": "little",
+      "flags": 10,
+      "image_size": 58589184,
+      "page_size": 4096,
+      "pe_header_offset": 0,
+      "placement_anywhere_in_48bit_range": true,
+      "stored_bytes": 41103368,
+      "text_offset": 0
+    },
+    "hyp_timer_configuration": {
+      "checked_while_paused": true,
+      "configured_intid": 26,
+      "observed_ppi": 10,
+      "property": "hyp-timer-ppi",
+      "qom_path": "/machine",
+      "requested_ppi": 10,
+      "scope": "machine property readback only"
+    },
+    "input_dtb": {
+      "bytes": 126965,
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+    },
+    "loaded_initrd": {
+      "bytes": 32536094,
+      "sha256": "897222f21a9d513631d0ef7348ad4b4a16f91d932daf3c7de9418e5df6a333d9"
+    },
+    "loaded_kernel": {
+      "bytes": 41103368,
+      "sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965"
+    },
+    "memory_bytes_read": 76145712,
+    "observed": {
+      "bootargs": "console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait selinux=1 enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug",
+      "dtb_address": 2852126720,
+      "initramfs_address": 2818572288,
+      "kernel_address": 2686451712,
+      "loader_reserved": [
+        {
+          "size": 2097152,
+          "start": 2156920832
+        },
+        {
+          "size": 40,
+          "start": 2684354560
+        }
+      ],
+      "ram": [
+        {
+          "size": 1001390080,
+          "start": 2147483648
+        },
+        {
+          "size": 7516192768,
+          "start": 3221225472
+        }
+      ]
+    },
+    "paused_status": {
+      "running": false,
+      "status": "prelaunch"
+    },
+    "reference_firmware": {
+      "aop_firmware_executed": false,
+      "complete_regions_verified": true,
+      "expectation_source_commit": "6287cd9a41e5114de6cf3a4ac38b0fd85872ee06",
+      "measured_regions": {
+        "aop-msgram": {
+          "bytes": 4096,
+          "sha256": "7710db6e1ce6a491cfcc437385464af84fa2bcf272c65575171d88f7dd4fa2a4",
+          "start": 204472320
+        },
+        "command-db": {
+          "bytes": 131072,
+          "sha256": "416efcf69817cc7b0465a33724bace31e576040b3ec775e0a184a2d051f8c6f8",
+          "start": 2156265472
+        },
+        "smem": {
+          "bytes": 2097152,
+          "sha256": "ffb04af24ae4463ce841fee8f340ae0b1da5c7c72d102784a8689bc1cd904a3d",
+          "start": 2156920832
+        }
+      },
+      "memory_bytes_read": 2232320,
+      "owner_native_linux_passes_added": 0,
+      "physical_boot_verified": false,
+      "physical_firmware_verified": false,
+      "profile": "linux-reference-v1",
+      "remote_firmware_services_verified": false,
+      "schema": "tb371fc-linux-reference-firmware-v1",
+      "smem_memreserve_added": true,
+      "smem_rom": {
+        "memory": "ram",
+        "name": "tb371fc.smem-reference-empty",
+        "size": 2097152,
+        "start": 2156920832
+      },
+      "status": "paused_reference_bytes_verified",
+      "synthetic_firmware": true,
+      "userspace_verified": false
+    },
+    "rom_entries": [
+      {
+        "memory": "ram",
+        "name": "tb371fc.smem-reference-empty",
+        "size": 2097152,
+        "start": 2156920832
+      },
+      {
+        "memory": "ram",
+        "name": "bootloader",
+        "size": 40,
+        "start": 2684354560
+      },
+      {
+        "memory": "ram",
+        "name": "/work/r7-rpmh-clock-psci-domain-cf805-01/artifacts/Image",
+        "size": 41103368,
+        "start": 2686451712
+      },
+      {
+        "memory": "ram",
+        "name": "/work/fedora-r7-system-oomd-journal-cf805-01/initramfs-production-qualified.img",
+        "size": 32536094,
+        "start": 2818572288
+      },
+      {
+        "memory": "ram",
+        "name": "dtb",
+        "size": 273930,
+        "start": 2852126720
+      }
+    ],
+    "validation": {
+      "actual_payload_bytes_verified_by_this_function": false,
+      "arm64_header": {
+        "efi_entry_verified": false,
+        "endianness": "little",
+        "flags": 10,
+        "image_size": 58589184,
+        "page_size": 4096,
+        "pe_header_offset": 0,
+        "placement_anywhere_in_48bit_range": true,
+        "stored_bytes": 41103368,
+        "text_offset": 0
+      },
+      "command_line": {
+        "built_in_fallback": "\"cgroup_disable=pressure\"",
+        "fallback_overridden": true,
+        "final_bootargs": "console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait selinux=1 enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug",
+        "kernel_cmdline_mode": "from_bootloader",
+        "module_enforcement_runtime_verified": false,
+        "module_signature_force_configured": false,
+        "required_argument": "module.sig_enforce=1"
+      },
+      "dtb_fixups": {
+        "final_memory_nodes": [
+          "/memory@80000000"
+        ],
+        "input_memory_nodes": [
+          "/memory@80000000"
+        ],
+        "memreserve_additions": [
+          {
+            "size": 2097152,
+            "start": 2156920832
+          }
+        ],
+        "property_changes": [
+          {
+            "after": {
+              "bytes": 223,
+              "sha256": "3a711b030dd611ef454aa7c6d0511571aa9da4f4cbb4b71ba1f9f871b3144df5"
+            },
+            "before": {
+              "bytes": 57,
+              "sha256": "0d6a4f3c58d473425b42e6484aa6b4e14ed10c6a6e28e1fe16a86f2a72ad6eb5"
+            },
+            "path": "/chosen",
+            "property": "bootargs"
+          },
+          {
+            "after": {
+              "bytes": 8,
+              "sha256": "7ff44ed8fd9ddb2ca2513aa17fb8bf7153e8729d5a456fc32d9b098f10a1b73e"
+            },
+            "before": null,
+            "path": "/chosen",
+            "property": "linux,initrd-end"
+          },
+          {
+            "after": {
+              "bytes": 8,
+              "sha256": "0506814d16037895a3e9f6753c09606a09cc790543e726872f6bad4dacd75c8b"
+            },
+            "before": null,
+            "path": "/chosen",
+            "property": "linux,initrd-start"
+          },
+          {
+            "after": {
+              "bytes": 35,
+              "sha256": "0f8dca7fec79cba3c8a07fc28f25044be70b0684110681d80e66ca191f1112d2"
+            },
+            "before": {
+              "bytes": 13,
+              "sha256": "5f806182e6a09b1ad7e6bb8447007a1425dcbe25deacb8aae87f14ea0713eb0d"
+            },
+            "path": "/psci",
+            "property": "compatible"
+          },
+          {
+            "after": {
+              "bytes": 4,
+              "sha256": "3f72deff5272d1841ee5fc01cb2bec6f4ecf94a06d743d13869c247a6be9974b"
+            },
+            "before": null,
+            "path": "/psci",
+            "property": "cpu_off"
+          },
+          {
+            "after": {
+              "bytes": 4,
+              "sha256": "ae8d970a3613ebd6b39679e388cefd312a7f8b894de67d993f72a6cb03431278"
+            },
+            "before": null,
+            "path": "/psci",
+            "property": "cpu_on"
+          },
+          {
+            "after": {
+              "bytes": 4,
+              "sha256": "f251cdd24610f6f7f46fec8a7dd25e3e28467be842767c00976fa6b62ed94ad5"
+            },
+            "before": null,
+            "path": "/psci",
+            "property": "cpu_suspend"
+          },
+          {
+            "after": {
+              "bytes": 4,
+              "sha256": "c4618faa433637e2e8f5aa9118afe1e528acc07b5ec9efe352bb0fe03fe5dab0"
+            },
+            "before": null,
+            "path": "/psci",
+            "property": "migrate"
+          },
+          {
+            "after": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "before": null,
+            "path": "/reserved-memory/firmware-hole@bbb00000",
+            "property": "no-map"
+          },
+          {
+            "after": {
+              "bytes": 16,
+              "sha256": "96c0517bdf35e0d2057bd30d2d6e2ab70158731644dc6a971d53274378081d06"
+            },
+            "before": null,
+            "path": "/reserved-memory/firmware-hole@bbb00000",
+            "property": "reg"
+          }
+        ],
+        "psci_preservation": {
+          "descendant_count": 9,
+          "descendant_paths": [
+            "/psci/power-domain-cpu-cluster0",
+            "/psci/power-domain-cpu0",
+            "/psci/power-domain-cpu1",
+            "/psci/power-domain-cpu2",
+            "/psci/power-domain-cpu3",
+            "/psci/power-domain-cpu4",
+            "/psci/power-domain-cpu5",
+            "/psci/power-domain-cpu6",
+            "/psci/power-domain-cpu7"
+          ],
+          "descendant_properties_unchanged": true,
+          "unrelated_properties": []
+        }
+      },
+      "final_dtb": {
+        "bytes": 273930,
+        "sha256": "28ec3a0be4a6f37d3429ff85ee2d117c232102a64979ac9341f652b4f4022ec6"
+      },
+      "image": {
+        "bytes": 41103368,
+        "sha256": "e096d8b0f21e8f9644abe78df0eef8098b5a9baa03abfee7f28f5a1a71646965"
+      },
+      "initrd": {
+        "bytes": 32536094,
+        "sha256": "897222f21a9d513631d0ef7348ad4b4a16f91d932daf3c7de9418e5df6a333d9"
+      },
+      "input_dtb": {
+        "bytes": 126965,
+        "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+      },
+      "kernel_config": {
+        "bytes": 223490,
+        "sha256": "cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f"
+      },
+      "kind": "tb371fc-paused-second-stage-layout",
+      "layout": {
+        "image_base": 2686451712,
+        "kernel_effective_bytes": 58589184,
+        "kernel_initramfs_window": {
+          "size": 1073741824,
+          "start": 2147483648
+        },
+        "kernel_stored_bytes": 41103368,
+        "payloads": [
+          {
+            "name": "kernel-effective",
+            "size": 58589184,
+            "start": 2686451712
+          },
+          {
+            "name": "dtb",
+            "size": 273930,
+            "start": 2852126720
+          },
+          {
+            "name": "initramfs",
+            "size": 32536094,
+            "start": 2818572288
+          }
+        ],
+        "physical_boot_verified": false,
+        "scope": "offline arithmetic against the supplied memory map",
+        "status": "planned_layout_valid",
+        "unverified": [
+          "supplied_ram_and_reservation_map_matches_board",
+          "dtb_2m_mapping_attributes",
+          "actual_loader_placement",
+          "cpu_cache_and_mmu_entry_state",
+          "dma_quiescence"
+        ]
+      },
+      "loader_reserved": [
+        {
+          "size": 2097152,
+          "start": 2156920832
+        },
+        {
+          "size": 40,
+          "start": 2684354560
+        }
+      ],
+      "model_ram": [
+        {
+          "size": 1001390080,
+          "start": 2147483648
+        },
+        {
+          "size": 7516192768,
+          "start": 3221225472
+        }
+      ],
+      "native_boot_attempted": false,
+      "native_boot_readiness": {
+        "requirements": [
+          "physical RAM ownership is unverified",
+          "firmware and loader lifetime are unverified",
+          "DMA quiescence is unverified",
+          "native entry and recovery are unverified",
+          "board-model simulation is not owner-native hardware acceptance"
+        ],
+        "status": "blocked"
+      },
+      "owner_native_linux_passes_added": 0,
+      "physical_boot_verified": false,
+      "reserved_union": [
+        {
+          "size": 6291456,
+          "start": 2147483648
+        },
+        {
+          "size": 1572864,
+          "start": 2154823680
+        },
+        {
+          "size": 89128960,
+          "start": 2156920832
+        },
+        {
+          "size": 6406144,
+          "start": 2250244096
+        },
+        {
+          "size": 163577856,
+          "start": 2257584128
+        },
+        {
+          "size": 36700160,
+          "start": 2617245696
+        },
+        {
+          "size": 40,
+          "start": 2684354560
+        },
+        {
+          "size": 72351744,
+          "start": 3148873728
+        }
+      ],
+      "schema_version": 1,
+      "scope": "paused model layout; no guest execution verdict",
+      "status": "simulated_layout_valid",
+      "unresolved_reservations": []
+    }
+  },
+  "limit": 4110,
+  "llcc_after": {
+    "early_timeout_causality_proven": false,
+    "errors": {},
+    "guest_paused": true,
+    "optional_diagnostic": true,
+    "path": "/machine/llcc",
+    "properties": {
+      "reg.01000": 2,
+      "reg.0d000": 2,
+      "reg.1f000": 2,
+      "reg.21008": 268369920,
+      "reg.2100c": 805306392,
+      "reg.21068": 268369920,
+      "reg.2106c": 268435480,
+      "reg.210f8": 268369920,
+      "reg.210fc": 67108888,
+      "reg.21f00": 0,
+      "reg.21f04": 1371772934,
+      "reg.21f20": 0,
+      "slice1.active": true,
+      "slice1.captured-attr0": 0,
+      "slice1.captured-attr1": 0,
+      "slice1.captured-flags": 0,
+      "slice1.deadline-ns": -1,
+      "slice1.phase": 0,
+      "slice1.recipe-valid": true,
+      "slice1.status": 1,
+      "slice13.active": true,
+      "slice13.captured-attr0": 0,
+      "slice13.captured-attr1": 0,
+      "slice13.captured-flags": 0,
+      "slice13.deadline-ns": -1,
+      "slice13.phase": 0,
+      "slice13.recipe-valid": true,
+      "slice13.status": 1,
+      "slice31.active": true,
+      "slice31.captured-attr0": 0,
+      "slice31.captured-attr1": 0,
+      "slice31.captured-flags": 0,
+      "slice31.deadline-ns": -1,
+      "slice31.phase": 0,
+      "slice31.recipe-valid": true,
+      "slice31.status": 1,
+      "written.01000": false,
+      "written.0d000": false,
+      "written.1f000": false,
+      "written.21008": true,
+      "written.2100c": true,
+      "written.21068": true,
+      "written.2106c": true,
+      "written.210f8": true,
+      "written.210fc": true,
+      "written.21f00": false,
+      "written.21f04": true,
+      "written.21f20": false
+    },
+    "read_only": true
+  },
+  "npu_reference_readback": {
+    "enabled-reference": false,
+    "unknown-feedback-pending": false
+  },
+  "observability_policy": "Early GENI debug console and keep_bootcon removed after an observed gated-MMIO panic. Normal tty0/ttyMSM0 and bounded RAM printk capture remain; systemd uses its normal logging target. Model-only DT still enables serial@a90000 and serial0 alias, preserving providers. No physical UART or display claim.",
+  "observation_limits": {
+    "per_log_bytes": 33554432,
+    "wall_seconds": 180
+  },
+  "panic_observation_complete": true,
+  "panic_policy": "panic=0 only holds a faulted guest for observation",
+  "physical_hardware_tested": false,
+  "pool_exhaustion_observed": false,
+  "printk_capture": {
+    "bytes": 1048576,
+    "fragment_order": "physical ring-buffer order, not a reconstructed chronological transcript",
+    "optional_diagnostic": true,
+    "passed": true,
+    "physical_address": "0x277d00000",
+    "sha256": "03a95d2a2ac3e2e66865c7e9f48b5a12d365e9f1c5da84883e932242aa0e44b2",
+    "translation": "48-bit linear map with captured memstart_addr",
+    "virtual_pointer": "0xffff0001f7d00000"
+  },
+  "printk_panic_observed": false,
+  "psci_reference_readback": true,
+  "qemu_candidate": {
+    "base_commit": "8d3db2a3845344155e9a576267a154469be1a90e",
+    "binary_bytes": 67138552,
+    "binary_path": "/work/qemu-r7-model-completion-cf805-001/qemu-system-aarch64",
+    "binary_sha256": "741a232435a0f958cff1d8a4a6abcd9f0b920a1a991a16fb15c0d99ecd1fe201",
+    "kind": "local-qemu-candidate",
+    "public_ci_binary": false,
+    "public_equivalent_source_commit": "be446961be53f9a655a48bc75dc4b8eef2c0fcc1",
+    "public_equivalent_tree_verified": true,
+    "qualification": {
+      "binary_unchanged": true,
+      "passed": true,
+      "receipt_original": "/work/cf805-warn-01/result.json",
+      "receipt_sha256": "d5da7c7e1cbe3df0cd9f0fe18273a64d53b0217fb31316dc58cce41592a4939c",
+      "snapshot_status": "complete",
+      "source_clean_after": true,
+      "steps": [
+        {
+          "name": "gpu-stage",
+          "returncode": 0
+        },
+        {
+          "name": "gpu-commit",
+          "returncode": 0
+        },
+        {
+          "name": "usb-stage",
+          "returncode": 0
+        },
+        {
+          "name": "usb-diff-check",
+          "returncode": 0
+        },
+        {
+          "name": "usb-commit",
+          "returncode": 0
+        },
+        {
+          "name": "build",
+          "returncode": 0
+        },
+        {
+          "name": "smoke",
+          "returncode": 0
+        },
+        {
+          "name": "llcc",
+          "returncode": 0
+        },
+        {
+          "name": "cpu-poll",
+          "returncode": 0
+        },
+        {
+          "name": "gpu-cx",
+          "returncode": 0
+        },
+        {
+          "name": "gcc",
+          "returncode": 0
+        },
+        {
+          "name": "gcc-migration",
+          "returncode": 0
+        },
+        {
+          "name": "spmi",
+          "returncode": 0
+        },
+        {
+          "name": "usb",
+          "returncode": 0
+        },
+        {
+          "name": "usb-debug",
+          "returncode": 0
+        }
+      ]
+    },
+    "source_commit": "aa0cfe01ac88c2280d9db9d201e6982bba8e9b08",
+    "source_tree": "325df4b7c9cbe6b5fdd6de86804ec9617abb8154"
+  },
+  "qemu_candidate_receipt_sha256": "b19a66e465147ccace706bab746d4dbc4225ba97e81e8e88db037338d8b7dd1c",
+  "qemu_ci_qualification_passed": false,
+  "qemu_code_commit": "aa0cfe01ac88c2280d9db9d201e6982bba8e9b08",
+  "qemu_diagnostic_boundary": {
+    "fresh_boot_only": true,
+    "migration_exercised": false,
+    "npu_reference_enabled": false,
+    "public_ci_binary": false,
+    "reason": "same local candidate as r7-model-completion-01; the model-DT parent relation is the only changed input"
+  },
+  "qemu_local_component_qualification": {
+    "binary_unchanged": true,
+    "passed": true,
+    "receipt_original": "/work/cf805-warn-01/result.json",
+    "receipt_sha256": "d5da7c7e1cbe3df0cd9f0fe18273a64d53b0217fb31316dc58cce41592a4939c",
+    "snapshot_status": "complete",
+    "source_clean_after": true,
+    "steps": [
+      {
+        "name": "gpu-stage",
+        "returncode": 0
+      },
+      {
+        "name": "gpu-commit",
+        "returncode": 0
+      },
+      {
+        "name": "usb-stage",
+        "returncode": 0
+      },
+      {
+        "name": "usb-diff-check",
+        "returncode": 0
+      },
+      {
+        "name": "usb-commit",
+        "returncode": 0
+      },
+      {
+        "name": "build",
+        "returncode": 0
+      },
+      {
+        "name": "smoke",
+        "returncode": 0
+      },
+      {
+        "name": "llcc",
+        "returncode": 0
+      },
+      {
+        "name": "cpu-poll",
+        "returncode": 0
+      },
+      {
+        "name": "gpu-cx",
+        "returncode": 0
+      },
+      {
+        "name": "gcc",
+        "returncode": 0
+      },
+      {
+        "name": "gcc-migration",
+        "returncode": 0
+      },
+      {
+        "name": "spmi",
+        "returncode": 0
+      },
+      {
+        "name": "usb",
+        "returncode": 0
+      },
+      {
+        "name": "usb-debug",
+        "returncode": 0
+      }
+    ]
+  },
+  "qemu_source_tree": "325df4b7c9cbe6b5fdd6de86804ec9617abb8154",
+  "reference_globals": [
+    "qcom-pdc.reference-version=0x20000",
+    "qcom-refgen.boot-disabled-reference=on",
+    "qcom-gpu-cx-gdsc.boot-collapsed-reference=on",
+    "qcom-gdsc.enabled-reference=on",
+    "qcom-sm8250-gpucc.enabled-reference=on",
+    "qcom-noc-qos.enabled-reference=on",
+    "qcom-smmuv500.enabled-reference=on",
+    "qcom-smmuv500.reference-hw-version=0x02000000",
+    "qcom-tsens24xx.enabled-reference=on",
+    "qcom-tsens24xx.reference-boot-enable-mask=0xffff",
+    "qcom-tsens24xx.reference-temperature-millicelsius=25000",
+    "qcom-cpufreq-hw-epss.enabled-reference=on",
+    "qcom-cpufreq-hw-epss.reference-boot-perf-index=0",
+    "qcom-sm8250-rpmh.reference-wait-mask-reserved=on",
+    "qcom-mdss-gdsc.enabled-reference=on",
+    "qcom-video-gdsc.enabled-reference=on",
+    "qcom-sm8250-dispcc.enabled-reference=on",
+    "qcom-sm8250-videocc.enabled-reference=on",
+    "qcom-sm8250-dsi-pll.enabled-reference=on",
+    "qcom-sm8250-dp-pll.enabled-reference=on",
+    "qcom-sm8250-llcc.enabled-reference=on",
+    "qcom-sm8250-rpm-stats-offset.enabled-reference=on",
+    "qcom-sm8250-ddr-stats-offset.enabled-reference=on",
+    "qcom-sm8250-geni-hs.enabled-reference=on",
+    "qcom-sm8250-qce-bam.enabled-reference=on"
+  ],
+  "reference_policy": "Existing digital opt-in models only. PDC 2.0, SMMUv500 2.0, TSENS 25 C/all enabled and EPSS perf index 0 are synthetic. Camera/NPU/SPSS/devfreq profiles stay at defaults. DT selection is device presence, not proof of a compatible hardware recipe.",
+  "reference_values_are_physical_observations": false,
+  "registers": "\r\nCPU#0\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff8000824e3b88 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017d976000 X13=ffff8000824fb400\r\nX14=00000000ffffffff X15=00000000ffffffff X16=0000000000000001\r\nX17=071c71c71c71c71c X18=000000007fffffff X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=00000028c23995c5 X24=ffff000080dda100 X25=ffff000080dda098\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff8000824e3bb0 X30=ffff800080e505c8  SP=ffff8000824e3b70\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=6b726f7772657375:2d646d6574737973 Q01=2e2e2e676e697469:6177203a6b726f77\r\nQ02=0000000000000000:00000000ffff0000 Q03=0000000000000000:0000000000000000\r\nQ04=3333333333333333:3333333333333333 Q05=0000000000000000:ccccc00000000000\r\nQ06=7463656c65736874:756120657375202c Q07=0707070707070707:0707070707070707\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=b01b7ec42c3ca00d:cc47d63334711fe2\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:4042000000000000\r\nQ24=0000000000000000:0000000000000000 Q25=0000000000000000:0000000000000000\r\nQ26=0000000000000000:000000006b039c59 Q27=0000000038fb6700:000000006b0ba6bc\r\nQ28=0000000000000000:0000000000000000 Q29=0000000000000000:0000000000000000\r\nQ30=ffffff80ffffffd8:0000ffffcdf61630 Q31=0000000000000000:fffffffffffffff7\r\n\r\nCPU#1\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff8000838ebb98 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017d995000 X13=ffff000080834700\r\nX14=0000000000000002 X15=00000000ffffffff X16=0000000000000001\r\nX17=071c71c71c71c71c X18=000000007fffffff X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=0000002874895075 X24=ffff000080ddd100 X25=ffff000080ddd098\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff8000838ebbc0 X30=ffff800080e505c8  SP=ffff8000838ebb80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=0000000000000000:0000000000000000 Q01=657461636f6c6c61:0000000000000075\r\nQ02=0000ffffa61ff440:0000ffffa61ffa40 Q03=0000000000000000:ffffffffffffff00\r\nQ04=0000000000000000:00000000fffffff0 Q05=ffffffea00000001:0000000000000000\r\nQ06=7463656c65736874:756120657375202c Q07=737520796e41202e:64616574736e6920\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000000:0000000000000000 Q17=0000000000000000:0000000000000000\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:0000000000000000\r\nQ24=0000fffffc460f30:0000000000000000 Q25=0000fffffc460f00:0000fffffc460f30\r\nQ26=0000fffffc460e50:ffffff80ffffffd8 Q27=0000fffffc460f30:0000fffffc460f30\r\nQ28=0000000000000000:0000000000001000 Q29=0000000000000000:0000000000000000\r\nQ30=ffffff80ffffffd8:0000ffffa585e790 Q31=0000000000000000:000000000000000a\r\n\r\nCPU#2\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff8000838f3b98 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017d9b4000 X13=ffff000080832380\r\nX14=0000000000000d1d X15=00000000ffffffff X16=0000000000000001\r\nX17=071c71c71c71c71c X18=0000000000000000 X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=00000028b1896f51 X24=ffff000084815100 X25=ffff000084815098\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff8000838f3bc0 X30=ffff800080e505c8  SP=ffff8000838f3b80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=ffffffffffffffff:ffffffffffffffff Q01=0000000000000051:0065636976726573\r\nQ02=0000330000000000:0000000000000033 Q03=ffffffffffffff00:ff00000000000000\r\nQ04=0000000000000000:fffffff0f0000000 Q05=0000000000000000:0030000000000003\r\nQ06=0000000000000000:0000000000000000 Q07=0707070707070707:0707070707070707\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=69d1fe95794253b5:d777a1db8c7b59f4\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:0000000000000000\r\nQ24=0000000000000000:0000000000004003 Q25=0000000000000000:000000796669746f\r\nQ26=6e2f646d65747379:732f6e75722f0001 Q27=0000000000000000:0000000000000000\r\nQ28=0000000000000000:0000000000000000 Q29=0000000000000000:0000000000000000\r\nQ30=1c5adeb8dd0aeed4:e9d8e406fdec5d1f Q31=00000000094d2a20:00000000000000af\r\n\r\nCPU#3\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff8000838fbb98 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017d9d3000 X13=ffff000080833540\r\nX14=0000000000000010 X15=0000000000000010 X16=0000000000000001\r\nX17=071c71c71c71c71c X18=000000000000afc7 X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=00000028c26eb6a4 X24=ffff000084810100 X25=ffff000084810098\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff8000838fbbc0 X30=ffff800080e505c8  SP=ffff8000838fbb80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=0000000000000000:0000000000000000 Q01=657461636f6c6c61:0000000000000075\r\nQ02=0000ffffa61ff440:0000ffffa61ffa40 Q03=0000000000000000:ffffffffffffff00\r\nQ04=0000000000000000:00000000fffffff0 Q05=ffffffea00000001:0000000000000000\r\nQ06=7463656c65736874:756120657375202c Q07=737520796e41202e:64616574736e6920\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000000:0000000000000000 Q17=0000000000000000:0000000000000000\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:0000000000000000\r\nQ24=0000fffffc460f30:0000000000000000 Q25=0000fffffc460f00:0000fffffc460f30\r\nQ26=0000fffffc460e50:ffffff80ffffffd8 Q27=0000fffffc460f30:0000fffffc460f30\r\nQ28=0000000000000000:0000000000001000 Q29=0000000000000000:0000000000000000\r\nQ30=ffffff80ffffffd8:0000ffffa606e790 Q31=0000000000000000:0000000000000005\r\n\r\nCPU#4\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800083a0bb98 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017d9f2000 X13=ffff0000808358c0\r\nX14=0000000000000010 X15=0000000000000010 X16=0000000000000001\r\nX17=071c71c71c71c71c X18=000000000000afc7 X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=00000028bef7e4e2 X24=ffff000084813900 X25=ffff000084813898\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff800083a0bbc0 X30=ffff800080e505c8  SP=ffff800083a0bb80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=028b7a2f5d83e433:0b95e6549bb9e484 Q01=0000000000000065:706f63732e74696e\r\nQ02=0000000000000000:fffff00000000000 Q03=ffffffffffffff00:0000000000000000\r\nQ04=0000000000000000:fffffff000000000 Q05=ffffffffffffffff:ffffffffffffffff\r\nQ06=79732f646d657473:79732f62696c2f72 Q07=0707070707070707:0707070707070707\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=f71a2384b3c41d70:80b0cc3e0996f4cc\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=e12c9e528c6b6450:39e2661fcc69099c Q23=7470da4e491198f4:3301d5290a53c220\r\nQ24=0000000000000000:fffffffe7fffffff Q25=0000000000000000:0000000000000000\r\nQ26=00000000057bcefa:000000006ad2ba8f Q27=00000000057bcefa:000000006ad2ba8f\r\nQ28=0000000005645c32:00065dfdfb06e744 Q29=000000000384be06:00065dfdf9274915\r\nQ30=12816c2c4a93ee2d:1483ec5485aff390 Q31=66e4084e33e78b5e:78fa8b31ebca81f1\r\n\r\nCPU#5\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800083a13b98 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017da11000 X13=ffff000080836a80\r\nX14=00000000ffffffff X15=00000000ffffffff X16=0000000000000001\r\nX17=071c71c71c71c71c X18=0000000000000ee6 X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=000000235442e713 X24=ffff000084812900 X25=ffff000084812898\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff800083a13bc0 X30=ffff800080e505c8  SP=ffff800083a13b80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=6b726f7772657375:2d646d6574737973 Q01=2e2e2e676e697469:6177203a6b726f77\r\nQ02=0000000000000000:00000000ffff0000 Q03=0000000000000000:0000000000000000\r\nQ04=3333333333333333:3333333333333333 Q05=0000000000000000:ccccc00000000000\r\nQ06=7463656c65736874:756120657375202c Q07=0707070707070707:0707070707070707\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=f32a9f566744035b:b2528e1499283d00\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:43197b6cfa130000\r\nQ24=0000000000000000:0000000000000000 Q25=0000000000000000:0000000000000000\r\nQ26=0000000000000000:000000006b039c59 Q27=0000000038fb6700:000000006b0ba6bc\r\nQ28=ffffffffffffffff:0000000000005112 Q29=ffffffffffffffff:ffffffffffffffff\r\nQ30=ffffff80ffffffd8:0000ffffc5ab2a10 Q31=0000000000000000:fffffffffffffff7\r\n\r\nCPU#6\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800083a1bb98 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017da30000 X13=ffff000080830000\r\nX14=00000000ffffffff X15=00000000ffffffff X16=0000000000000001\r\nX17=071c71c71c71c71c X18=0000000000000000 X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=0000001ff623fb98 X24=ffff000084810900 X25=ffff000084810898\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff800083a1bbc0 X30=ffff800080e505c8  SP=ffff800083a1bb80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=028b7a2f5d83e433:0b95e6549bb9e484 Q01=0000000000000065:706f63732e74696e\r\nQ02=0000000000000000:fffff00000000000 Q03=ffffffffffffff00:0000000000000000\r\nQ04=0000000000000000:fffffff000000000 Q05=ffffffffffffffff:ffffffffffffffff\r\nQ06=79732f646d657473:79732f62696c2f72 Q07=0707070707070707:0707070707070707\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=f71a2384b3c41d70:80b0cc3e0996f4cc\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=e12c9e528c6b6450:39e2661fcc69099c Q23=7470da4e491198f4:3301d5290a53c220\r\nQ24=0000000000000000:fffffffe7fffffff Q25=0000000000000000:0000000000000000\r\nQ26=00000000057bcefa:000000006ad2ba8f Q27=00000000057bcefa:000000006ad2ba8f\r\nQ28=0000000005645c32:00065dfdfb06e744 Q29=000000000384be06:00065dfdf9274915\r\nQ30=12816c2c4a93ee2d:1483ec5485aff390 Q31=66e4084e33e78b5e:78fa8b31ebca81f1\r\n\r\nCPU#7\r\n PC=ffff80008002bf48 X00=0000000000000000 X01=0000000040000004\r\nX02=00000000a2559038 X03=0000000000000000 X04=0000000000000000\r\nX05=0000000000000000 X06=0000000000000000 X07=0000000000000000\r\nX08=ffff800083a23b98 X09=ffff800080e50640 X10=ffff800082359038\r\nX11=020000003474591d X12=ffff80017da4f000 X13=ffff0000808311c0\r\nX14=00000000ffffffff X15=00000000ffffffff X16=0000000000000001\r\nX17=071c71c71c71c71c X18=000000000000afc7 X19=ffff80008139b108\r\nX20=0000000040000004 X21=00000000000000c0 X22=0000000000000001\r\nX23=000000244e1d836d X24=ffff000084817100 X25=ffff000084817098\r\nX26=0000000000000001 X27=ffff8000824ead90 X28=ffff8000824ea000\r\nX29=ffff800083a23bc0 X30=ffff800080e505c8  SP=ffff800083a23b80\r\nPSTATE=00000000804003c9 N--- EL2h     FPCR=00000000 FPSR=00000000\r\nQ00=6b726f7772657375:2d646d6574737973 Q01=2e2e2e676e697469:6177203a6b726f77\r\nQ02=0000000000000000:00000000ffff0000 Q03=0000000000000000:0000000000000000\r\nQ04=3333333333333333:3333333333333333 Q05=0000000000000000:ccccc00000000000\r\nQ06=7463656c65736874:756120657375202c Q07=0707070707070707:0707070707070707\r\nQ08=0000000000000000:0000000000000000 Q09=0000000000000000:0000000000000000\r\nQ10=0000000000000000:0000000000000000 Q11=0000000000000000:0000000000000000\r\nQ12=0000000000000000:0000000000000000 Q13=0000000000000000:0000000000000000\r\nQ14=0000000000000000:0000000000000000 Q15=0000000000000000:0000000000000000\r\nQ16=0000000000000001:0000000000000001 Q17=c5571f67e37f4520:fc326a50bf3b51be\r\nQ18=0000000000000000:0000000000000000 Q19=0000000000000000:0000000000000000\r\nQ20=0000000000000000:0000000000000000 Q21=0000000000000000:0000000000000000\r\nQ22=0000000000000000:0000000000000000 Q23=0000000000000000:404d800000000000\r\nQ24=0000000000000000:0000000000000000 Q25=0000000000000000:0000000000000000\r\nQ26=0000000000000000:000000006b039c59 Q27=0000000038fb6700:000000006b0ba6bc\r\nQ28=0000000000000000:0000000000000000 Q29=0000000000000000:0000000000000000\r\nQ30=ffffff80ffffffd8:0000ffffd6865dc0 Q31=0000000000000000:fffffffffffffff7\r\n",
+  "runtime": {
+    "rodata_full": {
+      "physical_address": "0xa1e8b000",
+      "value": 1
+    },
+    "tb371fc_early_pgtable_pool_used": {
+      "physical_address": "0xa293a004",
+      "value": 3912
+    }
+  },
+  "scope": "R7 controlled model-DT comparison: same QEMU binary, 84-module kernel, qualified media, reference options and bootargs as r7-model-completion-01. Only GPUCC power-domains adds the standard RPMh CX parent. Linux owns the power request and corner selection. No forced parent-on, extra required-opps or intermediate pause. No physical acceptance claim.",
+  "serial_panic_observed": false,
+  "setup_arch_completed": true,
+  "source_qualification": {
+    "all_source_children_reaped": true,
+    "diagnostic_root_identity_source": "canonical wrapper final_rootfs; paired initrd and every actual runtime input are rehashed below",
+    "generic_virt_pass": true,
+    "inherited_as_board_pass": false,
+    "inputs_reverified": true,
+    "label_and_verify_phases_passed": true,
+    "receipt": "/work/fedora-r7-system-oomd-journal-cf805-01/r7-generic-vm-result.json",
+    "same_build_evidence": {
+      "r7-construction-result.json": "e35d64113c19e13c73b5ae402968babd4b16c8ea524e805f896e54a12b5e64a3",
+      "r7-module-contract.json": "4c404e6c8cb672482013549272fca082f0722c52e0d10524b8868c3c6b868708",
+      "rootfs/usr/share/tb371fc/6.12.114-tb371fc-research7-rpmh-clock/research7-build.json": "3c1a915e1a14b6cbf53a127c6a67b706a112c6b35540f30eb7fb8fe12cc881d0",
+      "runtime.json": "970a0509b70ed0048df4b98253dccbff5bae75fab0df0a7acf948cb52f908dca"
+    },
+    "sha256": "14f2d29accd74153d4d296238b0af16970af894860a5fa016db762207c87b917",
+    "source_wrapper_final_rootfs": {
+      "bytes": 4294967296,
+      "sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21"
+    }
+  },
+  "started_utc": "2026-11-29T05:38:52.678858+00:00",
+  "uart_after": {
+    "m-ahb-clock-period": 42949672960,
+    "reset-held": false,
+    "s-ahb-clock-period": 42949672960,
+    "se-clock-period": 582542222222
+  },
+  "uart_before": {
+    "m-ahb-clock-period": 42949672960,
+    "reset-held": false,
+    "s-ahb-clock-period": 42949672960,
+    "se-clock-period": 582542222222
+  },
+  "usb_reference_readback": true
+}

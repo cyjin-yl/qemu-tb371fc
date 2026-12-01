@@ -35,15 +35,18 @@ completion. Candidate-specific runtime results are recorded separately.
 
 ## Signal and CPU behavior
 
-The opt-in GIC property `wakeup-reference` uses the existing eligible highest
-priority pending interrupt calculation. Individual interrupt enable,
+The opt-in GIC property `wakeup-reference` checks eligible Distributor and
+Redistributor pending bits independently of the CPU-interface priority
+sentinel, including interrupts at priority 0xff. Individual interrupt enable,
 Distributor group enable, active state, security and target routing remain
 authoritative. The wake decision does not use CPU-interface IGRPEN, PMR or
 running priority. While `ProcessorSleep` is set, this profile suppresses
 ordinary physical IRQ/FIQ/NMI forwarding and asserts WakeRequest for an
 eligible pending interrupt. It never changes guest interrupt-enable or
-pending bits. Existing routing scope, including the model's handling of
-SPIs and LPIs, is not extended by this change.
+pending bits. Once asserted, the request remains latched until the guest
+clears `ProcessorSleep`, even if the original pending interrupt is withdrawn.
+The wake reference covers enabled SGIs, PPIs and directly routed SPIs;
+1-of-N SPIs and LPIs are outside this bounded wake contract.
 
 The CPU input is a separately named GPIO. It sets no `CPU_INTERRUPT_*` bit
 and does not inject an architectural exception. A high input kicks the vCPU
@@ -70,15 +73,18 @@ GIC reset clears architectural pending/enable state and drives all wake
 outputs low. A CPU-only reset clears its retained-wait marker but preserves
 the GIC-owned input level; resetting one PE does not reset its Redistributor.
 After loading the GIC, routing and pending caches are rebuilt and the wake
-outputs are derived again. The input level is never a second independent
-migration field.
+outputs are driven from the migrated sticky latch. The CPU input level is
+never a second independent migration field.
 
-Enabled board policy identity changes from 1 to 2. Both directions of an
-enabled-policy mismatch are rejected; old enabled streams cannot silently
-acquire different wake behavior. Default-off identity 0 and existing main
+The integrated board policy identity is 3. Earlier enabled identities 1
+and 2 are rejected because they do not contain the complete combined sticky
+latch and retained-wait contract. Both directions of an enabled/disabled
+policy mismatch are rejected; old enabled streams cannot silently acquire
+different wake behavior. Default-off identity 0 and existing main
 CPU/GIC wire fields are unchanged. With the option enabled, the GIC has a
-four-byte immutable configuration subsection and each CPU has a one-byte
-retained-wait subsection. A retained wait must belong to an on, halted CPU;
+four-byte immutable configuration subsection (profile 2), each Redistributor
+has a one-byte sticky-latch subsection, and each CPU has a one-byte
+retained-wait subsection. A set latch with `ProcessorSleep` clear is rejected. A retained wait must belong to an on, halted CPU;
 its WFI halt reason is restored after the generic power-state field. Missing
 or unexpected opt-in subsections are rejected. No new guest register is
 introduced.
@@ -91,6 +97,9 @@ pass counts are published only after execution against the frozen candidate.
 
 
 ## Frozen full17 validation
+
+The following receipts describe the historical full17 candidate and its
+identity-2 contract, before the integration changes described above.
 
 Full17 was built by normal Ninja dependency tracking, including the changed
 ARM CPU and GIC headers; no foreign object overlay was used. The candidate

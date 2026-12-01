@@ -1,0 +1,17 @@
+{
+  "command": [
+    "python3",
+    "tb371fc/tests/make_adreno_driver_vsfs_fixtures.py",
+    "--base",
+    "/work/dbd0-vsfs-20261130/repo/tb371fc/tests/fixtures/adreno-a650-triangle.json",
+    "--out",
+    "/work/gpu-vsfs-ir3-1130/qemu-fixtures"
+  ],
+  "tmux_session": "gpu-vsfs-ir3-1130",
+  "environment": "CT102/qemu-tb371fc-dev",
+  "generated_cases": 5,
+  "native_qemu_execution_by_this_agent": false,
+  "execution_owner": "/root",
+  "fixture_directory": "tb371fc/tests/fixtures/adreno-a650-driver-vsfs",
+  "manifest_sha256": "e6680abd0fdf3aaab4321cc7e64e77ae2533ff9be8b7f5a0243b005a76f54585"
+}

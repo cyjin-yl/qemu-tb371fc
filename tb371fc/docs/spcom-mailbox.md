@@ -1,5 +1,9 @@
 # SPCOM source-bound RMB mailbox
 
+Historical runtime results below belong to the pinned full06/full18/full19 candidates.
+The targeted mainline integration and its separate validation are described in
+[spss-mainline-integration.md](spss-mainline-integration.md).
+
 The optional `-M tb371fc,spcom-reference=on` profile provides the nine-word
 RMB control group consumed by the fixed Lenovo SPCOM and PIL drivers. It
 reuses `/machine/spss-irq-mask`, so `0x01881028` has one owner. The
@@ -125,7 +129,7 @@ and an unmasked but clear INIT bit; after restore, a guest SET of INIT
 produced the expected IRQ without reprogramming MASK. This tests the saved
 mask, programmed flag and pending latch together. It does not establish a
 live-high IRQ round trip or guest-observable restoration of the write-only
-SOC2SP latch. See [the independent guest receipt](../evidence/spcom-mailbox-runtime.json).
+SOC2SP latch. See [the independent guest receipt](https://github.com/cyjin-yl/qemu-tb371fc/blob/b2705408fdd5c67753b098fcbb1201a681d504b8/tb371fc/evidence/spcom-mailbox-runtime.json).
 
 The existing mask/default contract also passed **13/13 selected normal
 QTest checks**: eight ordinary cases, default-off, paused TCG, and three
@@ -140,6 +144,6 @@ check passed, but its post-quit cleanup expected EOF and received
 ECONNRESET after the process exited with status 0. The corrected wrapper
 accepts those two terminal closure forms only after successful quit/reap
 checks. It changes neither the model nor the existing test assertions.
-See [the full18 build and runtime record](../evidence/docbulk-full18-runtime.json).
+See [the full18 build and runtime record](https://github.com/cyjin-yl/qemu-tb371fc/blob/b2705408fdd5c67753b098fcbb1201a681d504b8/tb371fc/evidence/docbulk-full18-runtime.json).
 These executions establish the guest-driven mailbox contract; remote SP
 firmware execution and availability remain outside the implemented profile.

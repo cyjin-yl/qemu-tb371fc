@@ -17,6 +17,30 @@ documented GCC parentless gate reference. It requires the reference SPMI map.
 The default board profile remains unchanged. Machine, SPMI, PMIC and controller
 configuration identities are checked during migration.
 
+## PR86 donor integration on the public R7 baseline
+
+The USB/PMIC controller implementations, PHY table and existing tests are
+imported from PR76 full12, compiled source tree
+b7e1535c874e840fd409a76cede9aeee9d017a89. Their donor binary is
+8cc79de0a5fc2e2271098a0a240f9d7e1ba4bbe690dd50158abd8430e34f6410;
+its old component receipts do not qualify this combined binary.
+
+This integration retains main's PSCI WakeRequest, WRAP1 UART, ten-controller
+I2C profile and GCC v4 migration boundary. It imports the existing parentless
+gate category and bounded clock-feedback settling, plus primary USB RETAIN_FF.
+It does not import PR76's UFS/ICE, PCIe, SDHCI, NPU, SPI or EUD execution.
+The USB profile uses the explicit absent-EUD read-only view. No test host,
+test pins, ADC samples or simulated partner are enabled by default.
+
+A parentless branch can acknowledge a digital gate request with an unknown
+zero numeric rate. A named PHY parent or a connected stopped source remains
+unavailable. This is an explicit reference policy, not a measured TB371FC clock.
+
+The preceding subsection records the PR86 donor scope. The integrated userspace
+branch also retains its separately selected UFS/ICE, PCIe, SDCC2, NPU and EUD
+profiles. Their configuration identities and runtime qualification are independent.
+The EUD ownership rules below select a single owner of the mode word.
+
 ## Source binding
 
 The main register and sequencing contract is the public Lenovo kernel mirror

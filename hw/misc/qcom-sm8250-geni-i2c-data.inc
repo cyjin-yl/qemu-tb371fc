@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* Original nine I2C instances plus explicitly selected native-reference SE4. */
-/* Facts SHA-256: ef6f3919d1eb65d90a3362742026564acff1ffba553eb09355097217dd9f436f */
+/* Original nine instances plus native-reference SE4; no slaves attached. */
+/* Original nine facts SHA-256:
+ * ef6f3919d1eb65d90a3362742026564acff1ffba553eb09355097217dd9f436f
+ */
 static const QcomGeniI2CInstance geni_i2c_instances[] = {
     { .id = 1, .base = UINT64_C(0x00984000), .spi = 602, .wrapper = 0,
       .se_clock = "gcc_qupv3_wrap0_s1_clk",
@@ -57,9 +59,9 @@ static const QcomGeniI2CInstance geni_i2c_instances[] = {
       .se_clock_index = 129, .m_ahb_clock_index = 135,
       .s_ahb_clock_index = 136, .reset_index = 26 },
     /*
-     * Published e2d335f native wiring: both DTs declare SE4/SPI605; stock
-     * disables it and R7 enables it. Append without reordering legacy state.
-     * WRAP0_S4 halt 0x174cc, vote 0x52008 bit 14 (provider indices below).
+     * Both DTs declare this controller/SPI; stock disables it, native R7 enables
+     * it. Append so the disabled profile keeps its original realization order.
+     * Pinned Kona GCC: WRAP0_S4, halt 0x174cc, vote 0x52008 bit 14.
      */
     { .id = 4, .base = UINT64_C(0x00990000), .spi = 605, .wrapper = 0,
       .se_clock = "gcc_qupv3_wrap0_s4_clk",

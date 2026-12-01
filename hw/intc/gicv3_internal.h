@@ -734,6 +734,8 @@ void gicv3_init_cpuif(GICv3State *s, Error **errp);
  * security state.
  */
 void gicv3_cpuif_update(GICv3CPUState *cs);
+
+/* Update the independent, optionally connected power-controller request. */
 void gicv3_update_wake_request(GICv3CPUState *cs);
 
 /*

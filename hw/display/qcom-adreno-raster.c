@@ -21,7 +21,7 @@ static const RegisterRule rules[] = {
     { 0x8000, ~UINT32_C(0xc0), 0 },       /* CL: ordinary transforms, no Z clamp. */
     { 0x8001, UINT32_MAX, 0 },           /* No user clip/cull distances. */
     { 0x8004, UINT32_MAX, 0 },           /* One render-target layer. */
-    { 0x8005, UINT32_MAX, 0 },           /* No FS coordinates/barycentrics. */
+    { 0x8005, ~UINT32_C(1), 0 },        /* Only center perspective barycentrics. */
     { 0x8090, ~UINT32_C(0x27fc), 0 },    /* No cull, polygon offset or multiview. */
     { 0x80a0, ~UINT32_C(0x121f), 0 },    /* Normal raster mode/direction/rotation. */
     { 0x80a1, ~UINT32_C(0x200000), 0xc00000 }, /* Sysmem, rendering pass. */
@@ -33,13 +33,10 @@ static const RegisterRule rules[] = {
     { 0x8801, ~UINT32_C(0x78), 0 },      /* FS active, no UBWC/conservative raster. */
     { 0x8802, UINT32_MAX, 0 }, { 0x8803, UINT32_MAX, 4 },
     { 0x8804, UINT32_MAX, 0 },
-    { 0x8809, UINT32_MAX, 0 }, { 0x880a, UINT32_MAX, 0 },
-    { 0x880b, UINT32_MAX, 0 }, { 0x880c, UINT32_MAX, 1 },
-    { 0x880d, UINT32_MAX, 15 },          /* Exactly MRT0 RGBA. */
+    { 0x8809, ~UINT32_C(0x401), 0 }, { 0x880a, UINT32_MAX, 0 },
+    { 0x880b, UINT32_MAX, 0 },
     { 0x880e, UINT32_MAX, 0 }, { 0x880f, UINT32_MAX, 0 }, /* No dither/sRGB. */
     { 0x8810, UINT32_MAX, 0 },
-    { 0x8820, ~UINT32_C(0x78), 0x780 }, /* All components, blend/ROP disabled. */
-    { 0x8822, UINT32_MAX, 0x30 },        /* RGBA8_UNORM, LINEAR, WZYX swap. */
     { 0x8864, 0x100, 0 },              /* No alpha test. */
     { 0x8865, 0xffff, 0 },              /* No blend/dual color/alpha coverage. */
     { 0x8871, ~UINT32_C(0x1c), 0 },     /* Depth test/write/read/clamp/bounds off. */
@@ -49,46 +46,49 @@ static const RegisterRule rules[] = {
     { 0x9101, 0xff0000ff, 0 }, { 0x9311, 0xff0000ff, 0 },
     { 0x9104, UINT32_MAX, 0xffff }, { 0x9314, UINT32_MAX, 0xffff },
     { 0x9108, UINT32_MAX, 3 },          /* Filled triangles. */
-    { 0x9304, UINT32_MAX, 0xff00ff00 }, /* No non-position varyings/prim/view ID. */
     { 0x9305, UINT32_MAX, 0 }, { 0x9306, UINT32_MAX, 1 }, /* No streamout. */
     { 0x9980, UINT32_MAX, 0 }, { 0x9981, UINT32_MAX, 3 },
     { 0x9b00, ~UINT32_C(6), 0 },        /* No restart; order flags irrelevant here. */
-    { 0xa000, UINT32_MAX, 0x101 },      /* One VFD fetch and decode. */
     { 0xa006, UINT32_MAX, 0 }, { 0xa007, UINT32_MAX, 0 },
     { 0xa008, UINT32_MAX, 0 },          /* No multiview/instanced fetch. */
-    { 0xa091, UINT32_MAX, 1 },
     { 0xa801, UINT32_MAX, 0 },
-    { 0xa802, UINT32_MAX, 1 },          /* One VS output vector. */
     { 0xa81b, UINT32_MAX, 0 },
     { 0xa823, UINT32_MAX, 0x100 },      /* VS enabled, no resource descriptors. */
     { 0xa83b, UINT32_MAX, 0 }, { 0xa863, UINT32_MAX, 0 }, { 0xa894, UINT32_MAX, 0 },
     { 0xa981, UINT32_MAX, 0 }, { 0xa982, UINT32_MAX, 0 },
     { 0xa989, ~UINT32_C(0x100), 0 },    /* No SP blend/dual color/coverage. */
-    { 0xa98a, UINT32_MAX, 0 }, { 0xa98b, UINT32_MAX, 15 },
+    { 0xa98a, UINT32_MAX, 0 },
     { 0xa98c, UINT32_MAX, 0xfcfcfc00 }, /* No depth/samplemask/stencil outputs. */
-    { 0xa98d, UINT32_MAX, 1 }, { 0xa996, UINT32_MAX, 0x30 },
     { 0xab04, UINT32_MAX, 0x100 },
     { 0xb300, UINT32_MAX, 0 }, { 0xb301, UINT32_MAX, 4 },
     { 0xb307, UINT32_MAX, 0 }, { 0xb4d1, UINT32_MAX, 0 },
-    { 0xb800, UINT32_MAX, 0x100 },      /* Constants currently supplied by LDG. */
+    { 0xb800, ~UINT32_C(0xff), 0x100 }, /* Enabled, bounded constant allocation. */
     { 0xb801, UINT32_MAX, 0 }, { 0xb802, UINT32_MAX, 0 }, { 0xb803, UINT32_MAX, 0 },
-    { 0xb983, UINT32_MAX, 0xfcfcfcfc }, { 0xb984, UINT32_MAX, 0xfcfcfcfc },
+    { 0xb983, UINT32_MAX, 0xfcfcfcfc }, { 0xb984, 0xffffff00, 0xfcfcfc00 },
     { 0xb985, UINT32_MAX, 0xfcfcfcfc }, { 0xb986, UINT32_MAX, 0xfcfc },
-    { 0xbb10, UINT32_MAX, 0x100 },
+    { 0xbb10, ~UINT32_C(0xff), 0x100 },
 };
 
 static const uint32_t variable_regs[] = {
     0x8010, 0x8011, 0x8012, 0x8013, 0x8014, 0x8015,
     0x80b0, 0x80b1, 0x80d0, 0x80d1, 0x80f0, 0x80f1,
-    0x8823, 0x8824, 0x8825, 0x8826, 0x9301, 0x9b01,
+    0x880c, 0x880d, 0x9301, 0x9b01,
     0x9e0b, 0x9e0c, 0x9e0d, 0x9e1c,
-    0xa001, 0xa009, 0xa00e, 0xa00f, 0xa010, 0xa011, 0xa012, 0xa013,
-    0xa090, 0xa0d0, 0xa800, 0xa803, 0xa813, 0xa81c, 0xa81d, 0xa824,
-    0xa980, 0xa983, 0xa984, 0xa98e, 0xab05, 0xb980,
+    0xa000, 0xa001, 0xa009, 0xa00e, 0xa00f, 0xa010, 0xa011, 0xa012, 0xa013,
+    0xa090, 0xa091, 0xa0d0, 0xa800, 0xa803, 0xa813, 0xa81c, 0xa81d, 0xa824,
+    0xa980, 0xa983, 0xa984, 0xa98b, 0xa98d, 0xab05, 0xb980,
 };
 
 bool adreno_raster_register_known(uint32_t reg)
 {
+    if ((reg >= 0x8820 && reg <= 0x885f && (reg & 7) != 7) ||
+        (reg >= 0xa98e && reg <= 0xa99d) ||
+        (reg >= 0xa010 && reg <= 0xa0ef) ||
+        (reg >= 0xa802 && reg <= 0xa81a) ||
+        (reg >= 0x9200 && reg <= 0x920f) ||
+        (reg >= 0x9212 && reg <= 0x9215) || reg == 0x9304) {
+        return true;
+    }
     for (size_t i = 0; i < sizeof(rules) / sizeof(rules[0]); i++) {
         if (rules[i].reg == reg) {
             return true;
@@ -106,15 +106,43 @@ typedef struct Shader {
     uint64_t va;
     size_t bytes;
     uint8_t *code;
+    const uint32_t *constants;
+    const uint8_t *constant_valid;
+    size_t constant_dwords;
+    unsigned full_vec4, half_vec4;
     bool merged;
 } Shader;
 
+#define RASTER_VARYINGS 128
+
+typedef struct VertexFetch {
+    uint64_t base;
+    uint32_t size, stride;
+} VertexFetch;
+
+typedef struct VertexAttribute {
+    unsigned fetch, components, reg, offset;
+} VertexAttribute;
+
+typedef struct ColorTarget {
+    uint64_t base, array_pitch;
+    uint32_t pitch;
+    unsigned reg, pixel_bytes, format;
+    bool enabled;
+} ColorTarget;
+
 typedef struct RasterConfig {
     Shader shader[2];
-    uint64_t vertex_base, color_base, array_pitch;
-    uint32_t vertex_size, vertex_stride, vertex_offset, index_offset, instance_offset;
-    uint32_t pitch, count, clip_control, add_offset;
-    unsigned input_reg, position_reg, color_reg, vertexid_reg, instanceid_reg;
+    ColorTarget color[8];
+    uint32_t color_count;
+    uint32_t index_offset, instance_offset;
+    unsigned fetch_count, attribute_count, varying_count, bary_reg;
+    VertexFetch fetch[32];
+    VertexAttribute attribute[32];
+    unsigned varying_source[RASTER_VARYINGS];
+    uint8_t varying_valid[RASTER_VARYINGS];
+    uint32_t count, clip_control, add_offset;
+    unsigned position_reg, vertexid_reg, instanceid_reg;
     int32_t xmin, ymin, xmax, ymax;
     float viewport[6];
 } RasterConfig;
@@ -131,6 +159,8 @@ typedef struct RasterRun {
 typedef struct Vertex {
     /* Exact signed 24.8 framebuffer coordinates; no guessed rounding rule. */
     int32_t x, y;
+    double clip_x, clip_y, clip_w;
+    uint32_t varying[RASTER_VARYINGS];
 } Vertex;
 
 static bool fail(RasterRun *run, AdrenoRasterStatus status)
@@ -182,6 +212,7 @@ static bool configure(RasterRun *run)
 {
     RasterConfig *c = &run->config;
     uint32_t value, init, instances, ids, output, map, pack;
+    bool input_used[ADRENO_IR3_GPRS] = { false };
 #define READ(reg, dst) do { if (!read_reg(run, reg, &(dst))) { return false; } } while (0)
     READ(0x9e0b, init);
     /* Bit 14 is ORed by SQE; high byte is its draw tag, not a primitive flag. */
@@ -221,25 +252,67 @@ static bool configure(RasterRun *run)
         return state_fault(run, 0xa800, value);
     }
     c->shader[0].merged = value & 0x100000;
+    c->shader[0].full_vec4 = (value >> 7) & 63;
+    c->shader[0].half_vec4 = (value >> 1) & 63;
     READ(0xa980, value);
     if (value & ~UINT32_C(0x811fffff)) {
         return state_fault(run, 0xa980, value);
     }
     c->shader[1].merged = value & 0x80000000;
+    c->shader[1].full_vec4 = (value >> 7) & 63;
+    c->shader[1].half_vec4 = (value >> 1) & 63;
     READ(0xb980, ids);
     if (ids != ((value >> 20) & 1)) {
         return state_fault(run, 0xb980, ids);
     }
-    READ(0xa090, value);
-    /* FLOAT4, no swap, no instance divisor; UNK30 follows the actual emitter. */
-    if ((value & ~UINT32_C(0x1ffe0)) != 0xc8200000) {
-        return state_fault(run, 0xa090, value);
+    READ(0xa000, value);
+    c->fetch_count = value & 63;
+    c->attribute_count = (value >> 8) & 63;
+    if (value & ~UINT32_C(0x3f3f) || c->fetch_count > 32 ||
+        c->attribute_count > 32 || (!c->fetch_count != !c->attribute_count)) {
+        return state_fault(run, 0xa000, value);
     }
-    c->vertex_offset = (value >> 5) & 0xfff;
-    READ(0xa0d0, value);
-    c->input_reg = (value >> 4) & 255;
-    if ((value & ~UINT32_C(0xff0)) != 15 || c->input_reg + 4 > ADRENO_IR3_GPRS) {
-        return state_fault(run, 0xa0d0, value);
+    for (unsigned i = 0; i < c->fetch_count; i++) {
+        VertexFetch *fetch = &c->fetch[i];
+        if (!read_va(run, 0xa010 + i * 4, &fetch->base)) {
+            return false;
+        }
+        READ(0xa012 + i * 4, fetch->size);
+        READ(0xa013 + i * 4, fetch->stride);
+        if (fetch->stride > 4095) {
+            return state_fault(run, 0xa013 + i * 4, fetch->stride);
+        }
+    }
+    for (unsigned i = 0; i < c->attribute_count; i++) {
+        VertexAttribute *attr = &c->attribute[i];
+        uint32_t decode, dest;
+        READ(0xa090 + i * 2, decode);
+        READ(0xa091 + i * 2, value);
+        if (value != 1) {
+            return state_fault(run, 0xa091 + i * 2, value);
+        }
+        attr->fetch = decode & 31;
+        attr->offset = (decode >> 5) & 4095;
+        /* Native F32 x1..x4, no swap/instancing. UNK30 follows Mesa. */
+        unsigned format = (decode >> 20) & 255;
+        attr->components = format == 0x4a ? 1 : format == 0x67 ? 2 :
+                           format == 0x74 ? 3 : format == 0x82 ? 4 : 0;
+        if ((decode & ~UINT32_C(0x0ff1ffff)) != 0xc0000000 ||
+            !attr->components || attr->fetch >= c->fetch_count) {
+            return state_fault(run, 0xa090 + i * 2, decode);
+        }
+        READ(0xa0d0 + i, dest);
+        attr->reg = (dest >> 4) & 255;
+        if ((dest & ~UINT32_C(0xff0)) != (1U << attr->components) - 1 ||
+            attr->reg + attr->components > ADRENO_IR3_GPRS) {
+            return state_fault(run, 0xa0d0 + i, dest);
+        }
+        for (unsigned k = 0; k < attr->components; k++) {
+            if (input_used[attr->reg + k]) {
+                return state_fault(run, 0xa0d0 + i, dest);
+            }
+            input_used[attr->reg + k] = true;
+        }
     }
     READ(0xa001, ids);
     c->vertexid_reg = ids & 255;
@@ -251,7 +324,7 @@ static bool configure(RasterRun *run)
     for (unsigned i = 0; i < 2; i++) {
         unsigned reg = system_regs[i];
         if (reg != 252 && (reg >= ADRENO_IR3_GPRS ||
-            (reg >= c->input_reg && reg < c->input_reg + 4) ||
+            input_used[reg] ||
             (i && reg == system_regs[0]))) {
             return state_fault(run, 0xa001, ids);
         }
@@ -262,30 +335,184 @@ static bool configure(RasterRun *run)
     if (c->add_offset & ~3U || c->index_offset > UINT32_MAX - (c->count - 1)) {
         return state_fault(run, 0xa009, c->add_offset);
     }
-    if (!read_va(run, 0xa010, &c->vertex_base)) {
-        return false;
-    }
-    READ(0xa012, c->vertex_size);
-    READ(0xa013, c->vertex_stride);
-    if (c->vertex_stride > 4095) {
-        return state_fault(run, 0xa013, c->vertex_stride);
-    }
-    READ(0xa803, output);
-    READ(0xa813, map);
     READ(0x9301, pack);
-    c->position_reg = output & 255;
-    if ((output & ~255U) != 0xf00 || c->position_reg + 4 > ADRENO_IR3_GPRS ||
-        map > 251 || ((pack >> 8) & 255) != map ||
-        (pack & 255) != map + 4 || (pack >> 16) != 255) {
+    unsigned stride = pack & 255, position_loc = (pack >> 8) & 255;
+    if (stride < 4 || stride > RASTER_VARYINGS ||
+        position_loc > stride - 4 || (pack >> 16) != 255) {
         return state_fault(run, 0x9301, pack);
     }
     READ(0x9b01, value);
-    if (value != (pack & 255)) {
+    if (value != stride) {
         return state_fault(run, 0x9b01, value);
     }
-    READ(0xa98e, c->color_reg);
-    if (c->color_reg > ADRENO_IR3_GPRS - 4) { /* Half outputs deferred. */
-        return state_fault(run, 0xa98e, c->color_reg);
+    READ(0xa802, output);
+    if (!output || output > 32) {
+        return state_fault(run, 0xa802, output);
+    }
+    bool mapped[RASTER_VARYINGS] = { false }, position_found = false;
+    for (unsigned i = 0; i < output; i++) {
+        uint32_t descriptor;
+        READ(0xa803 + i / 2, descriptor);
+        descriptor = (descriptor >> (i % 2 * 16)) & 65535;
+        READ(0xa813 + i / 4, map);
+        unsigned loc = (map >> (i % 4 * 8)) & 255;
+        unsigned reg = descriptor & 255, mask = descriptor >> 8;
+        unsigned components = mask == 1 ? 1 : mask == 3 ? 2 :
+                              mask == 7 ? 3 : mask == 15 ? 4 : 0;
+        if (!components || loc + components > stride ||
+            reg + components > ADRENO_IR3_GPRS) {
+            return state_fault(run, 0xa803 + i / 2, descriptor);
+        }
+        for (unsigned k = 0; k < components; k++) {
+            if (mapped[loc + k]) {
+                return state_fault(run, 0xa813 + i / 4, map);
+            }
+            mapped[loc + k] = true;
+            c->varying_source[loc + k] = reg + k;
+        }
+        if (loc == position_loc && components == 4) {
+            c->position_reg = reg;
+            position_found = true;
+        }
+    }
+    if (!position_found) {
+        return state_fault(run, 0x9301, pack);
+    }
+    READ(0x9304, value);
+    c->varying_count = value & 255;
+    if ((value & ~UINT32_C(0x100ff)) != 0xff00ff00 ||
+        c->varying_count > position_loc ||
+        !!(value & 0x10000) != !!c->varying_count) {
+        return state_fault(run, 0x9304, value);
+    }
+    READ(0x8005, value);
+    if (value != !!c->varying_count) {
+        return state_fault(run, 0x8005, value);
+    }
+    READ(0x8809, value);
+    if (value != (c->varying_count ? 0x401U : 0U)) {
+        return state_fault(run, 0x8809, value);
+    }
+    READ(0xb984, value);
+    c->bary_reg = value & 255;
+    if (c->varying_count ? c->bary_reg > ADRENO_IR3_GPRS - 2 :
+                          c->bary_reg != 252) {
+        return state_fault(run, 0xb984, value);
+    }
+    /* The linked output slots, not input register order, address BARY.F.
+     * Only enabled smooth varyings without point-coordinate replacement. */
+    for (unsigned i = 0; i < c->varying_count; i++) {
+        uint32_t disable, interp, replacement;
+        READ(0x9212 + i / 32, disable);
+        READ(0x9200 + i / 16, interp);
+        READ(0x9208 + i / 16, replacement);
+        if ((disable >> (i % 32)) & 1) {
+            continue;
+        }
+        if (!mapped[i]) {
+            return state_fault(run, 0x9212 + i / 32, disable);
+        }
+        if ((interp >> (i % 16 * 2)) & 3) {
+            return state_fault(run, 0x9200 + i / 16, interp);
+        }
+        if ((replacement >> (i % 16 * 2)) & 3) {
+            return state_fault(run, 0x9208 + i / 16, replacement);
+        }
+        c->varying_valid[i] = 1;
+    }
+    uint32_t sp_count, rb_components, sp_components;
+    READ(0x880c, c->color_count);
+    READ(0xa98d, sp_count);
+    READ(0x880d, rb_components);
+    READ(0xa98b, sp_components);
+    if (!c->color_count || c->color_count > 8) {
+        return state_fault(run, 0x880c, c->color_count);
+    }
+    if (sp_count != c->color_count) {
+        return state_fault(run, 0xa98d, sp_count);
+    }
+    if (sp_components != rb_components) {
+        return state_fault(run, 0xa98b, sp_components);
+    }
+    uint32_t component_mask = c->color_count == 8 ? UINT32_MAX :
+                              (UINT32_C(1) << (c->color_count * 4)) - 1;
+    if (!rb_components || (rb_components & ~component_mask)) {
+        return state_fault(run, 0x880d, rb_components);
+    }
+    bool first_color = true;
+    for (unsigned i = 0; i < c->color_count; i++) {
+        ColorTarget *target = &c->color[i];
+        unsigned components = (rb_components >> (i * 4)) & 15;
+        if (!components) {
+            continue; /* Disabled attachments consume neither exports nor DMA. */
+        }
+        if (components != 15) {
+            return state_fault(run, 0x880d, rb_components);
+        }
+        target->enabled = true;
+        uint32_t rb = 0x8820 + i * 8;
+        READ(rb, value);
+        if ((value & ~UINT32_C(0x78)) != 0x780) {
+            return state_fault(run, rb, value);
+        }
+        READ(rb + 2, value);
+        /* Native linear RGBA8, RGBA32F and RGBA32UI, with WZYX swap.
+         * Tiled, UBWC, other swizzles and converted integer formats are
+         * rejected instead of aliasing a different storage layout. */
+        if (value != 0x30 && value != 0x82 && value != 0x83) {
+            return state_fault(run, rb + 2, value);
+        }
+        target->format = value;
+        target->pixel_bytes = value == 0x30 ? 4 : 16;
+        READ(0xa996 + i, value);
+        uint32_t export_format = target->format |
+                                 (target->format == 0x83 ? 0x200 : 0);
+        if (value != export_format) {
+            return state_fault(run, 0xa996 + i, value);
+        }
+        READ(0xa98e + i, target->reg);
+        if (target->reg > ADRENO_IR3_GPRS - 4) {
+            return state_fault(run, 0xa98e + i, target->reg);
+        }
+        if (!read_va(run, rb + 5, &target->base)) {
+            return false;
+        }
+        READ(rb + 3, value);
+        if (!value || value >> 16) {
+            return state_fault(run, rb + 3, value);
+        }
+        target->pitch = value << 6;
+        READ(rb + 4, value);
+        if (!value || value >> 29) {
+            return state_fault(run, rb + 4, value);
+        }
+        target->array_pitch = (uint64_t)value << 6;
+        if (target->array_pitch < target->pitch ||
+            target->array_pitch - 1 > UINT64_MAX - target->base) {
+            return state_fault(run, rb + 4, value);
+        }
+        /* Reject overlapping GPU VA spans. Distinct VAs may still map to
+         * the same physical storage through the DMA callback's translation;
+         * this check cannot detect that aliasing or establish silicon write
+         * ordering for it. Physical aliases are outside the validated subset. */
+        for (unsigned j = 0; j < i; j++) {
+            const ColorTarget *previous = &c->color[j];
+            if (previous->enabled &&
+                target->base <= previous->base + previous->array_pitch - 1 &&
+                previous->base <= target->base + target->array_pitch - 1) {
+                return state_fault(run, rb + 5, (uint32_t)target->base);
+            }
+        }
+        if (first_color) {
+            run->r->color_va = target->base;
+            run->r->color_pitch = target->pitch;
+            run->r->color_array_pitch = target->array_pitch;
+            c->xmin = c->ymin = 0;
+            c->xmax = target->pitch / target->pixel_bytes - 1;
+            c->ymax = target->array_pitch / target->pitch > 16384 ? 16383 :
+                      target->array_pitch / target->pitch - 1;
+            first_color = false;
+        }
     }
     const uint32_t obj[] = { 0xa81c, 0xa983 }, lengths[] = { 0xa824, 0xab05 };
     for (unsigned i = 0; i < 2; i++) {
@@ -302,32 +529,23 @@ static bool configure(RasterRun *run)
             return state_fault(run, obj[i], c->shader[i].va);
         }
         c->shader[i].bytes = bytes;
+        READ(i ? 0xbb10 : 0xb800, value);
+        /* CONSTLEN is in units of four vec4 registers (16 scalar words). */
+        c->shader[i].constant_dwords = (value & 255) * 16;
+        if (c->shader[i].constant_dwords) {
+            size_t capacity = 0;
+            if (!run->ops->shader_constants ||
+                !run->ops->shader_constants(run->opaque, i ? 12 : 8,
+                    &c->shader[i].constants, &c->shader[i].constant_valid,
+                    &capacity) || !c->shader[i].constants ||
+                !c->shader[i].constant_valid ||
+                c->shader[i].constant_dwords > capacity) {
+                return state_fault(run, i ? 0xbb10 : 0xb800, value);
+            }
+        }
     }
     run->r->vertex_shader_va = c->shader[0].va;
     run->r->fragment_shader_va = c->shader[1].va;
-    if (!read_va(run, 0x8825, &c->color_base)) {
-        return false;
-    }
-    READ(0x8823, value);
-    if (!value || value >> 16) {
-        return state_fault(run, 0x8823, value);
-    }
-    c->pitch = value << 6;
-    READ(0x8824, value);
-    if (!value || value >> 29) {
-        return state_fault(run, 0x8824, value);
-    }
-    c->array_pitch = (uint64_t)value << 6;
-    if (c->array_pitch < c->pitch || c->array_pitch - 1 > UINT64_MAX - c->color_base) {
-        return state_fault(run, 0x8824, value);
-    }
-    run->r->color_va = c->color_base;
-    run->r->color_pitch = c->pitch;
-    run->r->color_array_pitch = c->array_pitch;
-    c->xmin = c->ymin = 0;
-    c->xmax = c->pitch / 4 - 1;
-    c->ymax = c->array_pitch / c->pitch > 16384 ? 16383 :
-              c->array_pitch / c->pitch - 1;
     const uint32_t scissors[] = { 0x80b0, 0x80d0, 0x80f0 };
     for (unsigned i = 0; i < 3; i++) {
         uint32_t tl, br;
@@ -376,6 +594,25 @@ static bool data_write(void *opaque, uint64_t va, const void *data, size_t bytes
 
 static const AdrenoIR3GlobalOps global_ops = { data_read, data_write };
 
+static bool register_fault(RasterRun *run)
+{
+    run->r->ir3_status = ADRENO_IR3_BAD_REGISTER;
+    return fail(run, ADRENO_RASTER_IR3_FAULT);
+}
+
+static bool shader_init(RasterRun *run, AdrenoIR3State *s,
+                         AdrenoRasterStage stage)
+{
+    Shader *shader = &run->config.shader[stage];
+    run->r->stage = stage;
+    adreno_ir3_init(s, shader->constants, shader->constant_dwords, shader->merged);
+    s->constant_valid = shader->constant_valid;
+    if (!adreno_ir3_configure_registers(s, shader->full_vec4, shader->half_vec4)) {
+        return register_fault(run);
+    }
+    return true;
+}
+
 static bool shader_run(RasterRun *run, AdrenoIR3State *s, AdrenoRasterStage stage)
 {
     Shader *shader = &run->config.shader[stage];
@@ -403,113 +640,223 @@ static bool shader_run(RasterRun *run, AdrenoIR3State *s, AdrenoRasterStage stag
     return true;
 }
 
+static bool window_vertex(RasterRun *run, double clip_x, double clip_y,
+                           Vertex *out)
+{
+    RasterConfig *c = &run->config;
+    double x = clip_x * c->viewport[1] + c->viewport[0];
+    double y = clip_y * c->viewport[3] + c->viewport[2];
+    /* tu_device.cc subPixelPrecisionBits=8; tu_pipeline.cc grid=1/256. */
+    if (!isfinite(x) || !isfinite(y) ||
+        x < -32768 || x > 32767 || y < -32768 || y > 32767 ||
+        x * 256 != floor(x * 256) || y * 256 != floor(y * 256)) {
+        return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
+    }
+    out->x = (int32_t)(x * 256);
+    out->y = (int32_t)(y * 256);
+    out->clip_x = clip_x;
+    out->clip_y = clip_y;
+    return true;
+}
+
 static bool vertex(RasterRun *run, uint32_t index, Vertex *out)
 {
     RasterConfig *c = &run->config;
     AdrenoIR3State s;
     uint8_t input[16];
-    uint64_t offset = (uint64_t)(index + c->index_offset) * c->vertex_stride +
-                       c->vertex_offset;
     run->r->stage = ADRENO_RASTER_VERTEX;
     run->r->fault_vertex = index;
-    if (offset > c->vertex_size || sizeof(input) > c->vertex_size - offset ||
-        offset > UINT64_MAX - c->vertex_base ||
-        sizeof(input) - 1 > UINT64_MAX - (c->vertex_base + offset)) {
-        run->r->fault_address = c->vertex_base;
-        return fail(run, ADRENO_RASTER_VERTEX_FETCH_FAULT);
+    if (!shader_init(run, &s, ADRENO_RASTER_VERTEX)) {
+        return false;
     }
-    uint64_t va = c->vertex_base + offset;
-    if (!data_read(run, va, input, sizeof(input))) {
-        run->r->fault_address = va;
-        return fail(run, ADRENO_RASTER_VERTEX_FETCH_FAULT);
-    }
-    adreno_ir3_init(&s, NULL, 0, c->shader[0].merged);
-    for (unsigned i = 0; i < 4; i++) {
-        s.r[c->input_reg + i] = little_u32(input + i * 4);
+    for (unsigned n = 0; n < c->attribute_count; n++) {
+        const VertexAttribute *attr = &c->attribute[n];
+        const VertexFetch *fetch = &c->fetch[attr->fetch];
+        size_t bytes = attr->components * 4;
+        uint64_t offset = (uint64_t)(index + c->index_offset) * fetch->stride +
+                          attr->offset;
+        if (offset > fetch->size || bytes > fetch->size - offset ||
+            offset > UINT64_MAX - fetch->base ||
+            bytes - 1 > UINT64_MAX - (fetch->base + offset)) {
+            run->r->fault_address = fetch->base;
+            return fail(run, ADRENO_RASTER_VERTEX_FETCH_FAULT);
+        }
+        uint64_t va = fetch->base + offset;
+        if (!data_read(run, va, input, bytes)) {
+            run->r->fault_address = va;
+            return fail(run, ADRENO_RASTER_VERTEX_FETCH_FAULT);
+        }
+        for (unsigned i = 0; i < attr->components; i++) {
+            if (!adreno_ir3_reg_write(&s, attr->reg + i, false,
+                                      little_u32(input + i * 4))) {
+                return register_fault(run);
+            }
+        }
     }
     if (c->vertexid_reg != 252) {
-        s.r[c->vertexid_reg] = index + (c->add_offset & 1 ? c->index_offset : 0);
+        if (!adreno_ir3_reg_write(&s, c->vertexid_reg, false,
+                index + (c->add_offset & 1 ? c->index_offset : 0))) {
+            return register_fault(run);
+        }
     }
     if (c->instanceid_reg != 252) {
-        s.r[c->instanceid_reg] = c->add_offset & 2 ? c->instance_offset : 0;
+        if (!adreno_ir3_reg_write(&s, c->instanceid_reg, false,
+                c->add_offset & 2 ? c->instance_offset : 0)) {
+            return register_fault(run);
+        }
     }
     if (!shader_run(run, &s, ADRENO_RASTER_VERTEX)) {
         return false;
     }
     double p[4];
     for (unsigned i = 0; i < 4; i++) {
-        p[i] = bits_float(s.r[c->position_reg + i]);
+        uint32_t bits;
+        if (!adreno_ir3_reg_read(&s, c->position_reg + i, false, &bits)) {
+            return register_fault(run);
+        }
+        p[i] = bits_float(bits);
         if (!isfinite(p[i])) {
             return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
         }
     }
-    /* Do not invent clipping, perspective quantization or guardband behavior. */
-    if (p[3] != 1.0 || fabs(p[0]) > 1.0 || fabs(p[1]) > 1.0 || p[2] > 1.0 ||
-        p[2] < (c->clip_control & 0x40 ? 0.0 : -1.0)) {
+    /* XY clipping is performed on each triangle below. Z/W remain bounded. */
+    if (p[3] <= 0.0 || p[2] > p[3] ||
+        p[2] < (c->clip_control & 0x40 ? 0.0 : -p[3])) {
         return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
     }
-    double x = p[0] * c->viewport[1] + c->viewport[0];
-    double y = p[1] * c->viewport[3] + c->viewport[2];
-    /* tu_device.cc subPixelPrecisionBits=8; tu_pipeline.cc grid=1/256. */
-    if (x < -32768 || x > 32767 || y < -32768 || y > 32767 ||
-        x * 256 != floor(x * 256) || y * 256 != floor(y * 256)) {
-        return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
+    if (!window_vertex(run, p[0] / p[3], p[1] / p[3], out)) {
+        return false;
     }
-    out->x = (int32_t)(x * 256);
-    out->y = (int32_t)(y * 256);
+    out->clip_w = p[3];
+    for (unsigned i = 0; i < c->varying_count; i++) {
+        if (c->varying_valid[i] &&
+            !adreno_ir3_reg_read(&s, c->varying_source[i], false,
+                                &out->varying[i])) {
+            return register_fault(run);
+        }
+    }
     run->r->vertices_completed++;
     return true;
 }
 
-static bool fragment(RasterRun *run, uint32_t x, uint32_t y)
+static int64_t edge(const Vertex *a, const Vertex *b, int64_t x, int64_t y);
+
+static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
+                     const Vertex vertices[3], int64_t area)
 {
     RasterConfig *c = &run->config;
     AdrenoIR3State s;
-    uint8_t pixel[4];
+    uint8_t pixel[16];
     run->r->fault_x = x;
     run->r->fault_y = y;
     if (run->r->fragments_completed >= run->limits->max_fragments) {
         return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
     }
-    adreno_ir3_init(&s, NULL, 0, c->shader[1].merged);
+    if (!shader_init(run, &s, ADRENO_RASTER_FRAGMENT)) {
+        return false;
+    }
+    AdrenoIR3Varying varying[RASTER_VARYINGS];
+    if (c->varying_count) {
+        double weight[3], norm = 0;
+        for (unsigned i = 0; i < 3; i++) {
+            /* Perspective correction belongs here, once. BARY.F then uses
+             * the resulting normalized I/J and the actual linked VS values. */
+            weight[i] = (double)edge(&vertices[(i + 1) % 3],
+                                    &vertices[(i + 2) % 3],
+                                    (int64_t)x * 256 + 128,
+                                    (int64_t)y * 256 + 128) /
+                        area / vertices[i].clip_w;
+            norm += weight[i];
+            for (unsigned k = 0; k < c->varying_count; k++) {
+                if (c->varying_valid[k]) {
+                    varying[k].vertex[i] = vertices[i].varying[k];
+                }
+            }
+        }
+        if (!isfinite(norm) || norm <= 0) {
+            return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
+        }
+        for (unsigned i = 0; i < 2; i++) {
+            double normalized = weight[i + 1] / norm;
+            if (!isfinite(normalized) || normalized < 0 || normalized > 1) {
+                return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
+            }
+            float f = normalized;
+            uint32_t bits;
+            memcpy(&bits, &f, sizeof(bits));
+            if (!adreno_ir3_reg_write(&s, c->bary_reg + i, false, bits)) {
+                return register_fault(run);
+            }
+        }
+        if (!adreno_ir3_bind_varyings(&s, varying, c->varying_valid,
+                                     c->varying_count)) {
+            return register_fault(run);
+        }
+    }
     if (!shader_run(run, &s, ADRENO_RASTER_FRAGMENT)) {
         return false;
     }
-    for (unsigned i = 0; i < 4; i++) {
-        double value = bits_float(s.r[c->color_reg + i]);
-        if (!isfinite(value)) {
-            return fail(run, ADRENO_RASTER_COLOR_CONVERSION_FAULT);
+    /* The FS runs once. Each MRT selects its own native export vector and
+     * storage format; expected readback data never enters this path. */
+    for (unsigned target_index = 0; target_index < c->color_count; target_index++) {
+        const ColorTarget *target = &c->color[target_index];
+        if (!target->enabled) {
+            continue;
         }
-        if (value <= 0) {
-            pixel[i] = 0;
-        } else if (value >= 1) {
-            pixel[i] = 255;
-        } else {
-            double scaled = value * 255;
-            if (scaled - floor(scaled) == 0.5) {
+        for (unsigned i = 0; i < 4; i++) {
+            uint32_t bits;
+            if (!adreno_ir3_reg_read(&s, target->reg + i, false, &bits)) {
+                return register_fault(run);
+            }
+            if (target->format != 0x30) {
+                /* RGBA32F exports the native binary32 bits. RGBA32UI exports
+                 * the native uint32 bits, without a host float conversion. */
+                for (unsigned b = 0; b < 4; b++) {
+                    pixel[i * 4 + b] = bits >> (b * 8);
+                }
+                continue;
+            }
+            double value = bits_float(bits);
+            if (!isfinite(value)) {
                 return fail(run, ADRENO_RASTER_COLOR_CONVERSION_FAULT);
             }
-            pixel[i] = (uint8_t)floor(scaled + 0.5);
+            if (value <= 0) {
+                pixel[i] = 0;
+            } else if (value >= 1) {
+                pixel[i] = 255;
+            } else {
+                /* Measured A650 F32 -> RGBA8 mapping; retain the physical
+                 * 0x010101 / 2^24 transition rule from adreno-a650-unorm8.md.
+                 * This describes observable conversion, not silicon ALU. */
+                double scaled = value / 0x1.0101p-8;
+                pixel[i] = (uint8_t)floor(scaled + 0.5);
+            }
         }
-    }
-    uint64_t offset = (uint64_t)y * c->pitch + (uint64_t)x * 4;
-    run->r->stage = ADRENO_RASTER_COLOR_WRITE;
-    if (offset > c->array_pitch || sizeof(pixel) > c->array_pitch - offset) {
-        run->r->fault_address = c->color_base;
-        return fail(run, ADRENO_RASTER_MEMORY_FAULT);
-    }
-    uint64_t va = c->color_base + offset;
-    size_t completed = 0;
-    bool ok = data_write(run, va, pixel, sizeof(pixel), &completed);
-    if (completed > sizeof(pixel)) {
-        return fail(run, ADRENO_RASTER_MEMORY_FAULT);
-    }
-    run->r->color_bytes_written += completed;
-    if (!ok || completed != sizeof(pixel)) {
-        run->r->fault_address = completed < sizeof(pixel) ? va + completed : va;
-        run->r->fault_write = true;
-        run->r->fault_bytes_completed = completed;
-        return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+        uint64_t row_offset = (uint64_t)x * target->pixel_bytes;
+        uint64_t offset = (uint64_t)y * target->pitch + row_offset;
+        run->r->stage = ADRENO_RASTER_COLOR_WRITE;
+        if (row_offset >= target->pitch ||
+            target->pixel_bytes > target->pitch - row_offset ||
+            offset > target->array_pitch ||
+            target->pixel_bytes > target->array_pitch - offset) {
+            run->r->fault_address = target->base;
+            run->r->fault_write = true;
+            return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+        }
+        uint64_t va = target->base + offset;
+        size_t completed = 0;
+        bool ok = data_write(run, va, pixel, target->pixel_bytes, &completed);
+        if (completed > target->pixel_bytes) {
+            return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+        }
+        run->r->color_bytes_written += completed;
+        if (!ok || completed != target->pixel_bytes) {
+            run->r->fault_address = completed < target->pixel_bytes ?
+                                    va + completed : va;
+            run->r->fault_write = true;
+            run->r->fault_bytes_completed = completed;
+            return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+        }
     }
     run->r->fragments_completed++;
     return true;
@@ -526,8 +873,23 @@ static bool triangle(RasterRun *run, const Vertex v[3])
     RasterConfig *c = &run->config;
     int64_t area = edge(&v[0], &v[1], v[2].x, v[2].y);
     if (!area) {
-        run->r->triangles_completed++;
         return true;
+    }
+    bool inclusive[3];
+    for (unsigned i = 0; i < 3; i++) {
+        const Vertex *a = &v[i], *b = &v[(i + 1) % 3];
+        if (area < 0) {
+            const Vertex *swap = a;
+            a = b;
+            b = swap;
+        }
+        /* Physical A650 single-sample coverage, lower-left window origin:
+         * after CCW normalization, downward and rightward horizontal edges
+         * own a sample exactly on the edge. The reverse edge excludes it.
+         * This also makes winding reversal preserve coverage and gives
+         * adjacent triangles exactly one owner for each shared-edge sample.
+         * See fixtures/adreno-a650-physical-edges.json for captured masks. */
+        inclusive[i] = b->y < a->y || (b->y == a->y && b->x > a->x);
     }
     int32_t xmin = v[0].x, xmax = xmin, ymin = v[0].y, ymax = ymin;
     for (unsigned i = 1; i < 3; i++) {
@@ -550,28 +912,98 @@ static bool triangle(RasterRun *run, const Vertex v[3])
                 return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
             }
             run->r->samples_tested++;
-            bool outside = false, on_edge = false;
+            bool outside = false;
             for (unsigned i = 0; i < 3; i++) {
                 /* Khronos single-sample rule: center of each integer pixel. */
                 int64_t e = edge(&v[i], &v[(i + 1) % 3], (int64_t)x * 256 + 128,
                                  (int64_t)y * 256 + 128);
-                outside |= area > 0 ? e < 0 : e > 0;
-                on_edge |= !e;
+                if (area < 0) {
+                    e = -e;
+                }
+                outside |= e < 0 || (e == 0 && !inclusive[i]);
             }
             if (outside) {
                 continue;
             }
-            if (on_edge) {
-                run->r->fault_x = x;
-                run->r->fault_y = y;
-                return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
-            }
-            if (!fragment(run, x, y)) {
+            if (!fragment(run, x, y, v, area)) {
                 return false;
             }
         }
     }
-    run->r->triangles_completed++;
+    return true;
+}
+
+static bool clipped_triangle(RasterRun *run, const Vertex original[3])
+{
+    typedef struct ClipPoint { double x, y; } ClipPoint;
+    ClipPoint polygon[2][12];
+    unsigned count = 3, current = 0;
+    bool outside = false;
+
+    for (unsigned i = 0; i < 3; i++) {
+        polygon[0][i] = (ClipPoint) { original[i].clip_x, original[i].clip_y };
+        outside |= fabs(original[i].clip_x) > 1 || fabs(original[i].clip_y) > 1;
+    }
+    if (!outside) {
+        return triangle(run, original);
+    }
+    if (run->config.varying_count) {
+        /* Intersections need new homogeneous varying values. Do not use the
+         * position-only clipping path and silently discard linked outputs. */
+        return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
+    }
+    /*
+     * Sutherland-Hodgman clipping against x/y = +/-w, with the validated
+     * positive-W position-only subset after division. No guardband or subpixel rounding is guessed: every final
+     * intersection must lie exactly on the supported framebuffer grid.
+     * A clipped triangle needs at most seven vertices; leave explicit room
+     * for coincident boundary vertices rather than silently overflowing.
+     */
+    for (unsigned plane = 0; plane < 4 && count; plane++) {
+        ClipPoint *in = polygon[current], *out = polygon[current ^ 1];
+        unsigned next_count = 0;
+        bool axis_y = plane >= 2;
+        double sign = (plane & 1) ? -1 : 1;
+        ClipPoint a = in[count - 1];
+        double da = 1 + sign * (axis_y ? a.y : a.x);
+        for (unsigned i = 0; i < count; i++) {
+            ClipPoint b = in[i];
+            double db = 1 + sign * (axis_y ? b.y : b.x);
+            if ((da >= 0) != (db >= 0)) {
+                double t = da / (da - db);
+                if (next_count >= 12) {
+                    return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
+                }
+                ClipPoint p = { a.x + t * (b.x - a.x), a.y + t * (b.y - a.y) };
+                /* The clipped axis is the exact plane, not a rounded result. */
+                if (axis_y) { p.y = -sign; } else { p.x = -sign; }
+                out[next_count++] = p;
+            }
+            if (db >= 0) {
+                if (next_count >= 12) {
+                    return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
+                }
+                out[next_count++] = b;
+            }
+            a = b;
+            da = db;
+        }
+        count = next_count;
+        current ^= 1;
+    }
+    Vertex vertices[12];
+    for (unsigned i = 0; i < count; i++) {
+        if (!window_vertex(run, polygon[current][i].x, polygon[current][i].y,
+                             &vertices[i])) {
+            return false;
+        }
+    }
+    for (unsigned i = 1; i + 1 < count; i++) {
+        Vertex fan[3] = { vertices[0], vertices[i], vertices[i + 1] };
+        if (!triangle(run, fan)) {
+            return false;
+        }
+    }
     return true;
 }
 
@@ -619,9 +1051,10 @@ AdrenoRasterStatus adreno_raster_draw(const AdrenoSPOps *ops, void *opaque,
         }
     }
     for (uint32_t i = 0; i < run.config.count; i += 3) {
-        if (!triangle(&run, vertices + i)) {
+        if (!clipped_triangle(&run, vertices + i)) {
             goto out;
         }
+        r->triangles_completed++;
     }
     r->status = ADRENO_RASTER_COMPLETE;
 out:

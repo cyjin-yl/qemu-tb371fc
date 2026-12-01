@@ -23,6 +23,14 @@ typedef struct QcomAdrenoSqeOps {
     /* Register addresses are full DWORD addresses, including CP apertures. */
     int (*gpu_read32)(void *opaque, uint32_t reg, uint32_t *value);
     int (*gpu_write32)(void *opaque, uint32_t reg, uint32_t value);
+    /*
+     * REG_WRITE_ADDR mode 3 is a front-end stream, distinct from direct
+     * writes. The device owns its assembly/queue; an unsupported target or
+     * incomplete/invalid transaction must never become a direct MMIO write.
+     */
+    int (*gpu_frontend_write32)(void *opaque, uint32_t reg, uint32_t value);
+    /* A650 @0x05c draw sequence accounting / front-end publication. */
+    int (*gpu_draw_control32)(void *opaque, uint32_t value);
     /* $usraddr writes must apply the device's CP_PROTECT access checks. */
     int (*gpu_user_write32)(void *opaque, uint32_t reg, uint32_t value);
     /* Ring front end: 1 ready, 0 empty, -1 transaction fault. */

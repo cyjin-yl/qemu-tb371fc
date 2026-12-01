@@ -79,9 +79,28 @@ USB reference's old disabled-status view, so the two cannot disagree.
 With EUD disabled and the USB reference enabled, that compatibility view
 continues to read zero and rejects writes; it cannot enable EUD independently.
 
-The driver's AHB2PHY clock vote remains an operation on the existing GCC
-provider. This digital control reference does not claim to implement the EUD
-PHY or USB bus timing.
+The driver's `eud_ahb2phy_clk` DT consumer alias resolves to vendor clock
+ID 42, named `GCC_NPU_BWMON_CFG_AHB_CLK` in the pinned Kona binding.
+Its actual CBCR is GCC offset `0x73004`; the mainline-derived QEMU descriptor
+for that same name has index 41. Reset ID 42 is a separate AHB2PHY reset and
+does not identify this clock. The reference board connects the named GCC
+output `gcc_npu_bwmon_cfg_ahb_clk` to EUD's `ahb-clk` input. Only with
+`eud-reference=on` does it connect the existing explicit bootstrap fabric
+carrier to that named branch's parent. The default 100 MHz carrier is a
+virtual reference input, not a measured EUD silicon frequency; the pinned
+driver votes the clock without requesting a rate. The exact
+[`gcc-kona.c`](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/drivers/clk/qcom/gcc-kona.c)
+declaration and
+[`qcom,gcc-kona.h`](https://github.com/tem423/android_kernel_lenovo_tb371fc/blob/9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1/include/dt-bindings/clock/qcom,gcc-kona.h)
+binding supply that mapping; the consumer alias alone does not establish a
+different physical clock.
+
+Control MMIO requires the propagated nonzero clock. Stopping the gate
+rejects control accesses and retracts IRQ without clearing pending requests
+or local programming; restoring it reasserts any still-qualified pending
+level. The narrow SCM mode manager and its shared read-only PHY status view
+remain accessible independently of that control clock. This digital policy
+does not implement the EUD PHY, electrical behavior or USB bus timing.
 
 All implemented MMIO transactions are aligned, little-endian 32-bit accesses.
 Unsupported offsets, access widths, writes to read-only state and reserved
@@ -116,7 +135,8 @@ the corresponding documented pending bits. These GPIOs are an explicit
 reference boundary for an external source and for controlled tests, not an
 implementation of USB control transfers.
 
-IRQ is level asserted when both enable controls are set and at least one
+IRQ is level asserted when the control clock is present, both enable controls
+are set and at least one
 pending bit is unmasked. Masking or disabling the reference suppresses the
 output without discarding pending state. A VBUS or charger clear pulse removes
 only its own pending bit. The safe-mode pet follows the driver's attach-edge
@@ -154,7 +174,10 @@ provider, preserving the separate raw-key opt-in and existing PSCI handling.
 Reset clears both enables, masks, pending state, pulse controls, software
 attach and UART subscription state. External GPIO levels remain owned by
 their source. VMState retains all control and external input state and
-recomputes IRQ after loading. Reserved bits, invalid input levels and pending
+the propagated control clock, and recomputes IRQ after loading. EUD VMState
+version 2 rejects version 1 streams, which lacked the clock contract. The
+board creates GCC before EUD so provider state is restored before the
+consumer. Reserved bits, invalid input levels and pending
 bits inconsistent with held clear controls are rejected on load. The board's
 always-present `tb371fc/eud-reference-config` VMState rejects migration between
 different `eud-reference` profiles.
@@ -168,7 +191,9 @@ python3 tb371fc/tests/test_eud_reference.py --qemu /path/to/qemu-system-aarch64 
 The test executes actual SMC instructions in a synthetic AArch64 mailbox,
 checks the fault-causing initial read contract, enable/disable and strict
 argument handling, checks UFS coexistence, drives explicit notification inputs,
-and migrates a device with a pending IRQ. It also verifies reset and rejection
+and migrates a device with a pending IRQ. It checks gate stop, rejected
+clockless control writes, restored pending IRQ and the independent mode view.
+It also verifies reset and rejection
 of an incoming stream with EUD disabled. The result file records the actual
 candidate, test, payload and trace hashes and completed checks. Source presence
 or compilation alone is not a claim of runtime success.

@@ -1,0 +1,59 @@
+{
+  "firmware_sha256": "df79fa8482fcc7587bb239b9c9e2b24bce4729893b990fe3f82b30da8175b01c",
+  "firmware_bytes": 41548,
+  "method": "Original firmware block parsing plus manually checked Thumb16 encoding fields; not a dynamic stack unwind",
+  "fault_trace": "unsupported CM3 read reg=0x1f966 host=0x3d7e598 value=0x0 pc=0x000079ee",
+  "read_value_warning": "value=0 is the unsupported-read log placeholder, not a successful hardware readback",
+  "instructions": [
+    {
+      "pc": "0x79ec",
+      "file_offset": "0x73c8",
+      "raw_bytes": "4d4a",
+      "thumb16_decode": "ldr r2, [pc, #0x134]"
+    },
+    {
+      "pc": "0x79ee",
+      "file_offset": "0x73ca",
+      "raw_bytes": "1068",
+      "thumb16_decode": "ldr r0, [r2, #0]"
+    },
+    {
+      "pc": "0x79f4",
+      "file_offset": "0x73d0",
+      "raw_bytes": "30b9",
+      "thumb16_decode": "cbnz r0, 0x7a04"
+    },
+    {
+      "pc": "0x7a02",
+      "file_offset": "0x73de",
+      "raw_bytes": "1060",
+      "thumb16_decode": "str r0, [r2, #0]"
+    },
+    {
+      "pc": "0x7a04",
+      "file_offset": "0x73e0",
+      "raw_bytes": "474a",
+      "thumb16_decode": "ldr r2, [pc, #0x11c]"
+    },
+    {
+      "pc": "0x7a06",
+      "file_offset": "0x73e2",
+      "raw_bytes": "121d",
+      "thumb16_decode": "adds r2, r2, #4"
+    },
+    {
+      "pc": "0x7a08",
+      "file_offset": "0x73e4",
+      "raw_bytes": "1068",
+      "thumb16_decode": "ldr r0, [r2, #0]"
+    }
+  ],
+  "literal": {
+    "virtual_address": "0x7b24",
+    "file_offset": "0x7500",
+    "raw_bytes": "98e50718",
+    "value": "0x1807e598"
+  },
+  "conclusion": "Read, branch on nonzero, conditional write, then read the next register. Register reset values, masks and side effects remain unproven.",
+  "source_run": "/work/dbd0-gpu-20261129/gmu-core-001"
+}

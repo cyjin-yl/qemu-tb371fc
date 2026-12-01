@@ -233,6 +233,8 @@ static MemTxResult msm_standard_write(void *opaque, hwaddr off, uint64_t v,
     uint16_t old_hostctl2 = h->hostctl2;
     unsigned shift = (off & 3) * 8;
     uint32_t mask, value;
+    uint16_t no_media_blksize = 0;
+    bool no_media_data = false, no_media_data_issued = false;
 
     if (!msm_size_ok(off, size) || !msm_standard_reg(off) ||
         !msm_accessible(s)) {
@@ -251,7 +253,38 @@ static MemTxResult msm_standard_write(void *opaque, hwaddr off, uint64_t v,
         h->sdmasysad = (h->sdmasysad & ~mask) | value;
         return MEMTX_OK;
     }
+    if ((off & ~3) == SDHC_TRNMOD && (mask & 0xff000000) &&
+        !sdbus_get_inserted(&h->sdbus)) {
+        uint16_t command = (h->cmdreg & ~(mask >> 16)) | (value >> 16);
+
+        if ((command & (SDHC_CMD_DATA_PRESENT | SDHC_CMD_RESPONSE)) ==
+            SDHC_CMD_DATA_PRESENT && (h->blksize & 0xfff)) {
+            /*
+             * A no-response command may be clocked, but an empty slot has
+             * no data producer. Reuse generic command/register handling
+             * with its data engine suppressed; retain the guest's block
+             * size and report a data timeout, never a completed transfer.
+             * Valid no-card state cannot have a pending data callback.
+             */
+            if (timer_pending(h->transfer_timer)) {
+                return msm_bad(off, true);
+            }
+            no_media_data = true;
+            no_media_blksize = h->blksize;
+            no_media_data_issued = SDHC_CLOCK_IS_ON(h->clkcon) &&
+                !(h->prnsts & SDHC_DATA_INHIBIT) && !h->stopped_state;
+            h->blksize = 0;
+        }
+    }
     s->generic_ops->write(h, off, v, size);
+    if (no_media_data) {
+        h->blksize = no_media_blksize;
+        if (no_media_data_issued && (h->errintstsen & BIT(4))) {
+            h->errintsts |= BIT(4); /* standard data timeout */
+            h->norintsts |= SDHC_NIS_ERR;
+            msm_hc_irq(h);
+        }
+    }
 
     if ((off & ~3) == SDHC_HOSTCTL && (mask & 0xff00)) {
         /* MSM keeps the requested value while the guest handles PWRCTL. */
@@ -429,6 +462,19 @@ static int msm_pre_load(void *opaque)
     return 0;
 }
 
+static bool msm_standard_reset_clean(SDHCIState *h)
+{
+    /* Generic power-on reset clears these writable fields, not FIFO bytes. */
+    return !(h->sdmasysad || h->blksize || h->blkcnt || h->argument ||
+             h->trnmod || h->cmdreg || h->rspreg[0] || h->rspreg[1] ||
+             h->rspreg[2] || h->rspreg[3] || h->hostctl1 || h->pwrcon ||
+             h->blkgap || h->wakcon || h->clkcon || h->timeoutcon ||
+             h->admaerr || h->norintsts || h->errintsts ||
+             h->norintstsen || h->errintstsen || h->norintsigen ||
+             h->errintsigen || h->acmd12errsts || h->hostctl2 ||
+             h->admasysaddr || h->data_count || h->stopped_state);
+}
+
 static int msm_post_load(void *opaque, int version_id)
 {
     QcomSm8250SdhciState *s = opaque;
@@ -457,14 +503,15 @@ static int msm_post_load(void *opaque, int version_id)
         h->data_count >= h->buf_maxsz ||
         (h->blksize & 0xfff) > h->buf_maxsz || h->stopped_state > 2 ||
         (!sdbus_get_inserted(&h->sdbus) &&
-         (timer_pending(h->insert_timer) || timer_pending(h->transfer_timer) ||
-          (h->prnsts & (SDHC_SPACE_AVAILABLE | SDHC_DATA_AVAILABLE |
+         (h->data_count || h->stopped_state ||
+          timer_pending(h->insert_timer) || timer_pending(h->transfer_timer) ||
+          (h->prnsts & (SDHC_CMD_INHIBIT | SDHC_SPACE_AVAILABLE |
+                       SDHC_DATA_AVAILABLE |
                        SDHC_DOING_READ | SDHC_DOING_WRITE |
                        SDHC_DATA_INHIBIT | SDHC_DAT_LINE_ACTIVE)))) ||
         ((h->clkcon & SDHC_CLOCK_INT_STABLE) &&
          (!(h->clkcon & SDHC_CLOCK_INT_EN) || !msm_core_running(s))) ||
-        (s->reset_asserted && (h->pwrcon || h->clkcon || h->hostctl2 ||
-                              h->norintsts || h->errintsts))) {
+        (s->reset_asserted && !msm_standard_reset_clean(h))) {
         return -EINVAL;
     }
     h->capareg = *msm_reg(s, VENDOR_CAPS);

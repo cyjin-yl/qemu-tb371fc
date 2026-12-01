@@ -1,0 +1,31 @@
+{
+  "owner": "/root/xnu_chain",
+  "completed": 1795925558.3420749,
+  "status": "passed-window-released",
+  "passed": true,
+  "binary_sha256": "1c3a2bc77051ef4615e768678af473a2329a9d6a16f1d6288d758b688b2b8950",
+  "compiled_source_commit": "f00f44c446255e95389328fc4abd862515f7e67b",
+  "total_result_sha256": "2dbbcb11b46d0c9792dcc0fbdfdc4473f436a62404996fe0ea082cda8afafba2",
+  "subresults": {
+    "cpuidle": "728ef8b3696a9bb4db21b3e8764745fb655b8640ac16f8db6ea30523d3b445fd",
+    "wake-provider": "3d1e2aecaaec1426bb56df0573f7616b8ed18f2382d2fe86b64680ac19bf7e38"
+  },
+  "checks": {
+    "cpuidle": 12,
+    "wake_modes": 3
+  },
+  "guest_processes_actually_reaped": 11,
+  "all_owned_pids_absent": true,
+  "no_forced_cleanup": true,
+  "source_unchanged": true,
+  "binary_unchanged": true,
+  "oom_delta": {
+    "oom": 0,
+    "oom_kill": 0,
+    "oom_group_kill": 0
+  },
+  "physical_idle_or_context_loss_claimed": false,
+  "host_pane": "%1489",
+  "host_session": "qemu-integration-1248",
+  "host_launch_receipt": "/tank/shared/projects/qemu-tb371fc/.git/psci-upstream-1248/coherent03-001-launch-receipt.json"
+}

@@ -1,0 +1,27 @@
+{
+  "compile_argv": [
+    "cc",
+    "-std=c11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-I/work/gpu-vsfs-review-1130/root-review001/include",
+    "/work/gpu-vsfs-review-1130/root-review001/test_root_clip_constants.c",
+    "/work/gpu-vsfs-review-1130/root-review001/hw/display/qcom-adreno-raster.c",
+    "/work/gpu-vsfs-review-1130/root-review001/hw/display/qcom-adreno-ir3.c",
+    "-lm",
+    "-o",
+    "/work/gpu-vsfs-review-1130/root-review001/test_root_clip_constants"
+  ],
+  "build_exit": 0,
+  "sources": {
+    "hw/display/qcom-adreno-raster.c": "b5fa8908e20b3766406664515def46a1a91b69bede10faab8adde46f9b656732",
+    "hw/display/qcom-adreno-ir3.c": "41b0787eecfabebd93156710ab210e7f4fdb4a2ab950150da5c7d947f16488d4",
+    "include/hw/display/qcom-adreno-raster.h": "c861b8889e7a7ae6513daa634b4da0b3a4c567c35193554e5ba6e25635b33474",
+    "include/hw/display/qcom-adreno-ir3.h": "d0c622b9510c4dc6816270672e68d9291065d9550c127b3a23327cbad9caf6af",
+    "include/hw/display/qcom-adreno-sp.h": "c58298b5b7e2f19e69a04d983f5a5bfb145aaeb27db5a43181decbe55f7c19c3",
+    "test_root_clip_constants.c": "f7b82a899936e48bfd6589d771a490dd7a85f99294d3f80ee7412386d5543398"
+  },
+  "run_exit": 1
+}

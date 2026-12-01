@@ -1,0 +1,72 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "name": "all-reset-reads-are-explicitly-unsupported",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "all-six-written-values-retained",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "unsupported-enable-and-third-word-writes-fault",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "rejected-writes-do-not-modify-state",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "irq-disable-preserves-configurations",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "adjacent-controls-and-unknown-registers-still-fault",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "reset-invalidates-all-six-words",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "qemu-clean-exit",
+      "passed": true,
+      "detail": 0
+    }
+  ],
+  "scope": "disabled LM configuration state only",
+  "silicon_reset_values_observed": false,
+  "qemu_sha256": "62b0c367cb28907753b250ac9310997658082c9961ea05734981700d0ea5beaf",
+  "command": [
+    "/work/gmu1130/qemu-system-aarch64-lm002",
+    "-M",
+    "tb371fc-gmu-harness",
+    "-m",
+    "64M",
+    "-kernel",
+    "/work/stock-android-frontier-cf805-20261129/native-a650-firmware/a650_gmu.bin",
+    "-display",
+    "none",
+    "-serial",
+    "none",
+    "-monitor",
+    "none",
+    "-S",
+    "-qtest",
+    "unix:/work/gmu1130/lm-registers-004/qtest.sock,server=on,wait=off",
+    "-qmp",
+    "unix:/work/gmu1130/lm-registers-004/qmp.sock,server=on,wait=off",
+    "-d",
+    "unimp,guest_errors",
+    "-D",
+    "/work/gmu1130/lm-registers-004/trace.log"
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "active_qemu_after": [],
+  "cgroup_after_guest": {
+    "cpu.stat": "usage_usec 274390047\nuser_usec 200717090\nsystem_usec 73672957\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 3097\nnr_throttled 1049\nthrottled_usec 164592198\nnr_bursts 0\nburst_usec 0",
+    "memory.current": "14761984",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+    "memory.peak": "2053500928"
+  },
+  "cleanup": {
+    "child_reaped": true,
+    "errors": [],
+    "kill_sent": false,
+    "qemu_returncode": 0,
+    "quit_requested": true,
+    "terminate_sent": false
+  },
+  "completed_utc": "2026-11-29T07:00:05.064740+00:00",
+  "console_lines": [
+    "[    0.000000] printk: legacy bootconsole [qcom_geni0] enabled",
+    "[    0.014801] printk: legacy console [tty0] enabled",
+    "[    5.175803] printk: legacy console [ttyMSM0] enabled",
+    "[    5.175803] printk: legacy console [ttyMSM0] enabled",
+    "[    5.176890] printk: legacy bootconsole [qcom_geni0] disabled",
+    "[    5.176890] printk: legacy bootconsole [qcom_geni0] disabled",
+    "[  127.024038] systemd-vconsole-setup[398]: Sysfs UTF-8 flag enabled",
+    "[  127.041351] systemd-vconsole-setup[398]: UTF-8 kbdmode enabled on /dev/tty1"
+  ],
+  "end_diagnostics": {
+    "elapsed_seconds": 0.19629549997625872,
+    "paused_confirmed": true,
+    "retained_result_bytes": 22704,
+    "status": "collected",
+    "stop_requested": true
+  },
+  "guest_uptime_samples_seconds": [
+    133.17,
+    163.94,
+    194.76
+  ],
+  "host_controller": {
+    "controller_pid": 2630956,
+    "controller_process_present": false,
+    "returncode": 0,
+    "source_receipts": {
+      "host-controller-result.json": {
+        "bytes": 899,
+        "path": "/work/r7-native-psci-init-1248-20261129-16/host-controller-result.json",
+        "sha256": "3a0af753a625e24e5f5f7aa16ca7187cbe84ec931133226c6d3a72a87016c3c8",
+        "source_path": "/tank/shared/projects/tb371fc-linux/.git/r7-linux16-controller-result-1248.json"
+      },
+      "host-controller-start.json": {
+        "bytes": 824,
+        "path": "/work/r7-native-psci-init-1248-20261129-16/host-controller-start.json",
+        "sha256": "699b90e49254f58be5dd843776701b24c4d73a710fe27644fcd2e54c2c1cb18c",
+        "source_path": "/tank/shared/projects/tb371fc-linux/.git/r7-linux16-controller-start-1248.json"
+      },
+      "host-launch.json": {
+        "bytes": 874,
+        "path": "/work/r7-native-psci-init-1248-20261129-16/host-launch.json",
+        "sha256": "a6f39b493d5c427067272ae5450e7262575d9da7045cd4e9e7a0315363405088",
+        "source_path": "/tank/shared/projects/tb371fc-linux/.git/r7-linux16-launch-1248.json"
+      },
+      "host-runtime-creation.json": {
+        "bytes": 1773,
+        "path": "/work/r7-native-psci-init-1248-20261129-16/host-runtime-creation.json",
+        "sha256": "bab033b3fa4f43e24d983cf99fd41e02f5b6979a7d192becd07e31c433c68371",
+        "source_path": "/tank/shared/projects/tb371fc-linux/.git/r7-linux16-runtime-1248.json"
+      }
+    },
+    "tmux_pane": {
+      "id": "%1636",
+      "observed_rows": [],
+      "present": false
+    }
+  },
+  "input_manifest": {
+    "bytes": 5218,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/input-identities.json",
+    "sha256": "9dc763d5e62d0d2406ce8537a9c72242e3ff21b55950007c5c971d3d4d04f26b"
+  },
+  "inputs_unchanged_after": true,
+  "launcher_result": {
+    "bytes": 133231,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/board-run-01/result.json",
+    "sha256": "77c28be9b9321fdf8e132926793c7000afe96a273fc9e2cdb5976002c3e2066a"
+  },
+  "media_inode_stat_unchanged_from_preflight": true,
+  "module_files_verified": 80,
+  "native_userspace_result": {
+    "bytes": 12818,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/native-userspace-result.json",
+    "sha256": "dfc3886097e7c2764823b246f9fe01cd62fbce7d71fc845f3114782caeb8e316"
+  },
+  "old_results_or_media_modified": false,
+  "parser_records_ast_unchanged_from_linux15": true,
+  "passed": true,
+  "qemu_identity": {
+    "bytes": 69125088,
+    "path": "/work/qemu-canonical06-1248-20261129-01/qemu-system-aarch64",
+    "sha256": "b9a67d8be85aaac728a6dccccd67ed36b4cea419783e45282ceb1530141816b3"
+  },
+  "runtime_container": "tb371fc-linux-runtime-1248",
+  "runtime_files_verified": 177,
+  "runtime_preflight": {
+    "bytes": 5278,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/runtime-environment.json",
+    "sha256": "f0469cd095c27b75a9ad4e0d11979a838178bb8dcd7590bb1670b9ba68ba4c9c"
+  },
+  "schema": "tb371fc-linux16-clean-runtime-summary-v1",
+  "scope": "Normal native QEMU Linux development profile with explicit derived debug UART DT; no physical-tablet, graphical-output, Android-userspace or XNU-userspace qualification.",
+  "serial_identity": {
+    "bytes": 3413269,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/board-run-01/serial.log",
+    "sha256": "2879aacc85797feed2ef2870fe54d27aa2234d10687fcd4156fdad047ff4c7be"
+  },
+  "serial_nul_bytes": 0,
+  "source_manifest": {
+    "bytes": 1837,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/runtime-source.json",
+    "sha256": "e9b812ca57ed2b5dc60a25f4ba57921f6dc1a785972ab5cb3899fca765478a51"
+  },
+  "stable_guest_seconds": 61.59,
+  "strict_collector_execution": {
+    "bytes": 1408,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/collector-execution.json",
+    "sha256": "3a045eccf27639b0c0303736363a4d60c543a3e3f69070698a1ac29ec3c80169"
+  }
+}

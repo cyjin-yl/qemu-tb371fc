@@ -8,6 +8,11 @@ remain unpassed goals.
 
 Implementation lives in [lenovo-tb371fc.c](../../hw/arm/lenovo-tb371fc.c).
 
+The [2026-11-29 coherent userspace integration](userspace-integration-20261129.md)
+records the latest executed Linux UFS-root boot, its three timed responses,
+the exact frozen build/test identities, and the remaining captured-Android
+failures. Earlier observations below retain their historical binary scope.
+
 The [continued validation ledger](../evidence/VALIDATION-continued-20261123.md)
 separates frozen-binary measurements from later source changes. The
 [47-gate isolated result](../evidence/verified-20261123-0820/public-47/result.json)

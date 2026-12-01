@@ -1,0 +1,512 @@
+{
+  "files": [
+    {
+      "bytes": 48,
+      "kind": "derived-documentation",
+      "path": ".gitattributes",
+      "sha256": "0951205cf7f942878a46c0e4a42ea5b75010f20224d99de4a00063f34310141c"
+    },
+    {
+      "bytes": 7343,
+      "kind": "derived-documentation",
+      "path": "README.md",
+      "sha256": "14607008954949f20fe3f1cb368c6e048e600d5963de2e830571758e2487b9d7"
+    },
+    {
+      "bytes": 73345,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "baseline-display002/result.json",
+      "sha256": "4de5533d62599afa1273702632eb42e5a9635011f583c9958687c76beb560798",
+      "source_fstat": {
+        "st_ctime_ns": 1795935580981804367,
+        "st_dev": 53,
+        "st_ino": 4480095,
+        "st_mtime_ns": 1795935580981804367,
+        "st_size": 73345
+      },
+      "source_path": "/work/r7-early-display-b1eed-01/runtime84-display002/result.json"
+    },
+    {
+      "bytes": 198617,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "baseline-display002/serial.log",
+      "sha256": "eff0ad850e94991efe241cc4fdff1996dd77035d37e4e5ab353dbbca931f1b6b",
+      "source_fstat": {
+        "st_ctime_ns": 1795935572808384460,
+        "st_dev": 53,
+        "st_ino": 4480138,
+        "st_mtime_ns": 1795935572808384460,
+        "st_size": 198617
+      },
+      "source_path": "/work/r7-early-display-b1eed-01/runtime84-display002/serial.log"
+    },
+    {
+      "bytes": 3296,
+      "kind": "derived-documentation",
+      "path": "components/README.md",
+      "sha256": "0bcc77a955d81654d531210f2ae6f6c46022c1d4428ec031bde5900d53b8b890"
+    },
+    {
+      "bytes": 6942,
+      "kind": "derived-component-index",
+      "path": "components/artifact-index.json",
+      "sha256": "ec98a25a8924ae8a39d82af04a0aeaeec96ac96b84f793641020ffc124c4de54"
+    },
+    {
+      "bytes": 137307,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "components/attempt001/build.log",
+      "sha256": "fc3b57934f10c89643d9475d5072624017b2a1b989706a9f8106ae51e54b785a",
+      "source_fstat": {
+        "st_ctime_ns": 1795938764843476214,
+        "st_dev": 53,
+        "st_ino": 4503545,
+        "st_mtime_ns": 1795938764843476214,
+        "st_size": 137307
+      },
+      "source_path": "/work/qemu-mdss-b1eed-01/attempt001/build.log"
+    },
+    {
+      "bytes": 133,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "components/attempt001/machines.log",
+      "sha256": "fe9bdb8cf6bd54846a8dc5988bd78552fe895816c51da40311dd352ecce869ac",
+      "source_fstat": {
+        "st_ctime_ns": 1795938766082543943,
+        "st_dev": 53,
+        "st_ino": 4522325,
+        "st_mtime_ns": 1795938766082543943,
+        "st_size": 133
+      },
+      "source_path": "/work/qemu-mdss-b1eed-01/attempt001/machines.log"
+    },
+    {
+      "bytes": 11550,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "components/attempt001/result.json",
+      "sha256": "f493b69e700695d0c26fb000273655775e75b8ca7b637c4de852256bceff88b1",
+      "source_fstat": {
+        "st_ctime_ns": 1795938914965682046,
+        "st_dev": 53,
+        "st_ino": 4503544,
+        "st_mtime_ns": 1795938914965682046,
+        "st_size": 11550
+      },
+      "source_path": "/work/qemu-mdss-b1eed-01/attempt001/result.json"
+    },
+    {
+      "bytes": 5903,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "components/attempt001/t/aop-image/result.json",
+      "sha256": "c36481460256442390018d1d74da6e473488c23ac0aad1686cf56873c237e4cd",
+      "source_fstat": {
+        "st_ctime_ns": 1795938819324454199,
+        "st_dev": 53,
+        "st_ino": 4524038,
+        "st_mtime_ns": 1795938819324454199,
+        "st_size": 5903
+      },
+      "source_path": "/work/qemu-mdss-b1eed-01/attempt001/t/aop-image/result.json"
+    },
+    {
+      "bytes": 11266,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "components/attempt001/t/aop-old/result.json",
+      "sha256": "e7fc634ff4d44d1d1439497dcda4b669bf84d15687257a52379cfd2a556fa892",
+      "source_fstat": {
+        "st_ctime_ns": 1795938853596327535,
+        "st_dev": 53,
+        "st_ino": 4506206,
+        "st_mtime_ns": 1795938853596327535,
+        "st_size": 11266
+      },
+      "source_path": "/work/qemu-mdss-b1eed-01/attempt001/t/aop-old/result.json"
+    },
+    {
+      "bytes": 26802,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "components/attempt001/t/display-provider-regression/result.json",
+      "sha256": "6dae36d091dcfdcbd0f8c286e614680d0c1be221390a07f0cddaa0da884f868d",
+      "source_fstat": {
+        "st_ctime_ns": 1795938910194421244,
+        "st_dev": 53,
+        "st_ino": 4524946,
+        "st_mtime_ns": 1795938910194421244,
+        "st_size": 26802
+      },
+      "source_path": "/work/qemu-mdss-b1eed-01/attempt001/t/display-provider-regression/result.json"
+    },
+    {
+      "bytes": 29241,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "components/attempt001/t/mdss-ubwc/result.json",
+      "sha256": "0571a0692975feee882090412aa248ea39a22ea6aa6017b550c62e4dd28873d4",
+      "source_fstat": {
+        "st_ctime_ns": 1795938893902530713,
+        "st_dev": 53,
+        "st_ino": 4506237,
+        "st_mtime_ns": 1795938893902530713,
+        "st_size": 29241
+      },
+      "source_path": "/work/qemu-mdss-b1eed-01/attempt001/t/mdss-ubwc/result.json"
+    },
+    {
+      "bytes": 3065,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "components/attempt001/t/pmic/result.json",
+      "sha256": "a6f1db94d36267275aebdd550d83ec05903ca445631dd4b050cdb4434d6c9855",
+      "source_fstat": {
+        "st_ctime_ns": 1795938793748056168,
+        "st_dev": 53,
+        "st_ino": 4524037,
+        "st_mtime_ns": 1795938793748056168,
+        "st_size": 3065
+      },
+      "source_path": "/work/qemu-mdss-b1eed-01/attempt001/t/pmic/result.json"
+    },
+    {
+      "bytes": 3145,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "components/attempt001/t/spmi-old/result.json",
+      "sha256": "318fda7b336b85c3df99d80079f4e0feb33fbaeb661daeace72d869361dca693",
+      "source_fstat": {
+        "st_ctime_ns": 1795938877284622361,
+        "st_dev": 53,
+        "st_ino": 4524057,
+        "st_mtime_ns": 1795938877284622361,
+        "st_size": 3145
+      },
+      "source_path": "/work/qemu-mdss-b1eed-01/attempt001/t/spmi-old/result.json"
+    },
+    {
+      "bytes": 101,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "components/attempt001/version.log",
+      "sha256": "4d3f6aed38d7ef3fdadbf8d5fe081e9ff0e88fd9e7faa3f3d65025103380d84c",
+      "source_fstat": {
+        "st_ctime_ns": 1795938766075543560,
+        "st_dev": 53,
+        "st_ino": 4522324,
+        "st_mtime_ns": 1795938766075543560,
+        "st_size": 101
+      },
+      "source_path": "/work/qemu-mdss-b1eed-01/attempt001/version.log"
+    },
+    {
+      "bytes": 7564,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "components/controller001.py",
+      "sha256": "88ccfd7603b97cb41306790605407572f0fe9db8bfdd1b68ce9cc253718f1591",
+      "source_fstat": {
+        "st_ctime_ns": 1795938197902486646,
+        "st_dev": 53,
+        "st_ino": 4498567,
+        "st_mtime_ns": 1795938197902486646,
+        "st_size": 7564
+      },
+      "source_path": "/work/qemu-mdss-b1eed-01/controller001.py"
+    },
+    {
+      "bytes": 14058,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "components/provider-regression001.py",
+      "sha256": "c24787f6880e857c338fe3338257325ff796f7e1486430782fed6c13cc781561",
+      "source_fstat": {
+        "st_ctime_ns": 1795938201172665397,
+        "st_dev": 53,
+        "st_ino": 4479975,
+        "st_mtime_ns": 1795938201172665397,
+        "st_size": 14058
+      },
+      "source_path": "/work/qemu-mdss-b1eed-01/provider-regression001.py"
+    },
+    {
+      "bytes": 4106,
+      "kind": "derived-summary",
+      "path": "components/source-manifest-summary.json",
+      "sha256": "90453727ed9d0c6bec537e3b94457960b36c567140ca2892185515bd3615fb99"
+    },
+    {
+      "bytes": 16881,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "controllers/native-container001.py",
+      "sha256": "12e729d21328926cc2cb87f02a1eb21d341d89c8795181180bf880d532ed96da",
+      "source_fstat": {
+        "st_ctime_ns": 1795939273582549279,
+        "st_dev": 53,
+        "st_ino": 4525314,
+        "st_mtime_ns": 1795939273582549279,
+        "st_size": 16881
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/native-container001.py"
+    },
+    {
+      "bytes": 5181,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "controllers/native001-result.json",
+      "sha256": "e8660c61eeaa12bc052774d6b728b2c58a71daf2883ea4ac2a2b581f4acbe152",
+      "source_fstat": {
+        "st_ctime_ns": 1795939708499653879,
+        "st_dev": 53,
+        "st_ino": 4515070,
+        "st_mtime_ns": 1795939708499653879,
+        "st_size": 5181
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/native001-result.json"
+    },
+    {
+      "bytes": 2345,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "controllers/qemu-candidate.json",
+      "sha256": "4ff6fa43b43338c80b57b39dcee3ff6538f7695dd8cd5e3d4332d9a58492bc2b",
+      "source_fstat": {
+        "st_ctime_ns": 1795939276859738447,
+        "st_dev": 53,
+        "st_ino": 4515069,
+        "st_mtime_ns": 1795939276859738447,
+        "st_size": 2345
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/qemu-candidate.json"
+    },
+    {
+      "bytes": 33716,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "controllers/run_mdss84_001.py",
+      "sha256": "f064faa3aede78b0a6f088fee56d964d7c2ffbfc9a5f7f8ade742d072da5b61b",
+      "source_fstat": {
+        "st_ctime_ns": 1795939273576548932,
+        "st_dev": 53,
+        "st_ino": 4525313,
+        "st_mtime_ns": 1795939273576548932,
+        "st_size": 33716
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/run_mdss84_001.py"
+    },
+    {
+      "bytes": 32049,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "controllers/run_models84_003.py",
+      "sha256": "2bf9362410aa4f2677e33cc3abab41f61494a7ed1a111cc0a8f0357e90ec7d7a",
+      "source_fstat": {
+        "st_ctime_ns": 1795939273543547028,
+        "st_dev": 53,
+        "st_ino": 4525312,
+        "st_mtime_ns": 1795939273543547028,
+        "st_size": 32049
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/run_models84_003.py"
+    },
+    {
+      "bytes": 3159,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "native/mdss/command.json",
+      "sha256": "b70fa11ecac6a115790b33a14ebdde755ac9327f7ddf33693912d47708f2bc9f",
+      "source_fstat": {
+        "st_ctime_ns": 1795939682744167203,
+        "st_dev": 53,
+        "st_ino": 4525105,
+        "st_mtime_ns": 1795939682744167203,
+        "st_size": 3159
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/runtime84-mdss001/command.json"
+    },
+    {
+      "bytes": 262,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "native/mdss/mmio.log",
+      "sha256": "cf709cb6bef266198f411c4a669f6404eb7fc8a0392c770bfa325a89bfd985bd",
+      "source_fstat": {
+        "st_ctime_ns": 1795939700308181045,
+        "st_dev": 53,
+        "st_ino": 4525108,
+        "st_mtime_ns": 1795939700308181045,
+        "st_size": 262
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/runtime84-mdss001/mmio.log"
+    },
+    {
+      "bytes": 159660,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "native/mdss/printk-text-fragments.txt",
+      "sha256": "0bbf5aa079d15fa654974f80c20f5d80c5e303740d61180caa3472c042980fb5",
+      "source_fstat": {
+        "st_ctime_ns": 1795939700448189127,
+        "st_dev": 53,
+        "st_ino": 4524443,
+        "st_mtime_ns": 1795939700448189127,
+        "st_size": 159660
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/runtime84-mdss001/printk-text-fragments.txt"
+    },
+    {
+      "bytes": 0,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "native/mdss/qemu-stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_fstat": {
+        "st_ctime_ns": 1795939682746167318,
+        "st_dev": 53,
+        "st_ino": 4525107,
+        "st_mtime_ns": 1795939682746167318,
+        "st_size": 0
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/runtime84-mdss001/qemu-stderr.log"
+    },
+    {
+      "bytes": 79532,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "native/mdss/result.json",
+      "sha256": "1eb3912c10341110c9ba059624e4056e849b7baf69c46681c6f54ae20157bc79",
+      "source_fstat": {
+        "st_ctime_ns": 1795939708102630962,
+        "st_dev": 53,
+        "st_ino": 4524444,
+        "st_mtime_ns": 1795939708102630962,
+        "st_size": 79532
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/runtime84-mdss001/result.json"
+    },
+    {
+      "bytes": 199656,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "native/mdss/serial.log",
+      "sha256": "2fb5b481314cbbef09c369317d948e54f30b250a4e885b476f71d1ef16836ecd",
+      "source_fstat": {
+        "st_ctime_ns": 1795939700333182488,
+        "st_dev": 53,
+        "st_ino": 4525111,
+        "st_mtime_ns": 1795939700333182488,
+        "st_size": 199656
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/runtime84-mdss001/serial.log"
+    },
+    {
+      "bytes": 3222,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "native/pmic-aop/command.json",
+      "sha256": "d630969ccaa1c2cdc83489304f58c5424bd8b334b8d302aaca0e834bd1f121ef",
+      "source_fstat": {
+        "st_ctime_ns": 1795939293992727410,
+        "st_dev": 53,
+        "st_ino": 4523071,
+        "st_mtime_ns": 1795939293992727410,
+        "st_size": 3222
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/runtime84-models002/command.json"
+    },
+    {
+      "bytes": 170,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "native/pmic-aop/mmio.log",
+      "sha256": "1068099ff15a38dd0e0e83f3f1c5e18c33b9d4c2d052243767db3a2a14e3ae90",
+      "source_fstat": {
+        "st_ctime_ns": 1795939304020306229,
+        "st_dev": 53,
+        "st_ino": 4523476,
+        "st_mtime_ns": 1795939304020306229,
+        "st_size": 170
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/runtime84-models002/mmio.log"
+    },
+    {
+      "bytes": 191153,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "native/pmic-aop/printk-text-fragments.txt",
+      "sha256": "9bf81317a91b7d52305d3cfe29080cf8059c4ba0dab19fbd91eca5a714c07791",
+      "source_fstat": {
+        "st_ctime_ns": 1795939656576656743,
+        "st_dev": 53,
+        "st_ino": 4525826,
+        "st_mtime_ns": 1795939656576656743,
+        "st_size": 191153
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/runtime84-models002/printk-text-fragments.txt"
+    },
+    {
+      "bytes": 0,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "native/pmic-aop/qemu-stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_fstat": {
+        "st_ctime_ns": 1795939293992727410,
+        "st_dev": 53,
+        "st_ino": 4523073,
+        "st_mtime_ns": 1795939293992727410,
+        "st_size": 0
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/runtime84-models002/qemu-stderr.log"
+    },
+    {
+      "bytes": 101431,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "native/pmic-aop/result.json",
+      "sha256": "1b3d9c650be21f34efdcdb8115377a0c38e6870e10d07384d59acb778357b342",
+      "source_fstat": {
+        "st_ctime_ns": 1795939665294159940,
+        "st_dev": 53,
+        "st_ino": 4525219,
+        "st_mtime_ns": 1795939665294159940,
+        "st_size": 101431
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/runtime84-models002/result.json"
+    },
+    {
+      "bytes": 254551,
+      "bytes_preserved": true,
+      "kind": "original",
+      "path": "native/pmic-aop/serial.log",
+      "sha256": "b25f9b5c950515f10783615cf9c98a60174dec43a7585e5c7beb695e91b6de8f",
+      "source_fstat": {
+        "st_ctime_ns": 1795939532913518569,
+        "st_dev": 53,
+        "st_ino": 4523479,
+        "st_mtime_ns": 1795939532913518569,
+        "st_size": 254551
+      },
+      "source_path": "/work/r7-mdss-b1eed-01/runtime84-models002/serial.log"
+    },
+    {
+      "bytes": 10224,
+      "kind": "derived-summary",
+      "path": "summary.json",
+      "sha256": "631b08efd63cbdf0a72b9b4b3973ecaa7c823c09b8965b54b8c0e63366a5c1ee"
+    }
+  ],
+  "index_excludes_itself": true,
+  "indexed_bytes": 1637024,
+  "indexed_file_count": 37,
+  "original_file_count": 31,
+  "schema": "tb371fc-mdss-evidence-index-v1",
+  "source_commit": "3d0d50201f2e84f3e94c0badeec2afa0d1cd3bb9",
+  "source_tree": "34b20a263098adc183259de0ff734b749b793d02"
+}

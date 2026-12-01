@@ -733,6 +733,19 @@ static bool usb_core_reg(unsigned reg, bool write)
     }
 }
 
+static bool usb_ss_tx_tuning_reg(QcomSM8250USBState *s, unsigned reg)
+{
+    /* The captured production driver reads UNI or both combo TX lanes
+     * before starting PCS, and masks optional tuning writes to six bits.
+     * These digital settings do not indicate PHY lock or signal quality.
+     */
+    if (s->instance) {
+        return reg == 0x214 || reg == 0x308 || reg == 0x20c;
+    }
+    return reg == 0x1214 || reg == 0x1308 || reg == 0x120c ||
+           reg == 0x1614 || reg == 0x1708 || reg == 0x160c;
+}
+
 static bool usb_ss_reg(QcomSM8250USBState *s, unsigned reg, bool write)
 {
     size_t count;
@@ -740,21 +753,12 @@ static bool usb_ss_reg(QcomSM8250USBState *s, unsigned reg, bool write)
     if (reg == ss_status(s)) {
         return !write;
     }
+    if (usb_ss_tx_tuning_reg(s, reg)) {
+        return true;
+    }
     if (reg == ss_power(s) || reg == ss_reset(s) || reg == ss_start(s) ||
         reg == ss_auto(s) || reg == ss_auto(s) + 0xc ||
         reg == (s->instance ? 0x88c : 0x1c8c)) {
-        return true;
-    }
-    /* qcom,kona-qmp-usb3.h at Lenovo 9d8abebf: TX_DRV_LVL,
-     * PRE_EMPH and TX_EMP_POST1_LVL for both combo lanes and the UNI lane.
-     * These are byte-wide tuning latches, not PCS_READY aliases. The captured
-     * kernel writes optional tuning then reads all three before starting PCS.
-     * Their values do not claim analog signal quality or satisfy PLL readiness.
-     */
-    if (s->instance ?
-        (reg == 0x214 || reg == 0x308 || reg == 0x20c) :
-        (reg == 0x1214 || reg == 0x1308 || reg == 0x120c ||
-         reg == 0x1614 || reg == 0x1708 || reg == 0x160c)) {
         return true;
     }
     if (!s->instance &&
@@ -882,7 +886,8 @@ static MemTxResult usb_write(void *opaque, hwaddr address, uint64_t value,
         usb_update_link(s);
         return MEMTX_OK;
     case QCOM_USB_SS_PHY:
-        if (!usb_ss_reg(s, reg, true) || val > 255) {
+        if (!usb_ss_reg(s, reg, true) || val > 255 ||
+            (usb_ss_tx_tuning_reg(s, reg) && (val & ~0x3fu))) {
             return usb_bad(w, address, size, true);
         }
         s->ss[reg / 4] = val;
@@ -1309,6 +1314,7 @@ static int usb_post_load(void *opaque, int version_id)
     }
     for (unsigned i = 0; i < USB_SS_WORDS; i++) {
         if (s->ss_written[i] > 1 || s->ss[i] > 255 ||
+            (usb_ss_tx_tuning_reg(s, i * 4) && (s->ss[i] & ~0x3fu)) ||
             ((!usb_ss_reg(s, i * 4, false)) &&
              (s->ss_written[i] || s->ss[i]))) {
             return -EINVAL;

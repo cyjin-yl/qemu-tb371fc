@@ -1,0 +1,231 @@
+{
+  "schema": "tb371fc-dio4480-native-on-off-v1",
+  "created_utc": "2026-11-30T04:13:47.663725+00:00",
+  "inputs": {
+    "kernel": {
+      "original_path": "/work/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+      "host_path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+      "runtime_path": "/inputs/Image",
+      "bytes": 41236488,
+      "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859"
+    },
+    "initrd": {
+      "original_path": "/work/native-display-media-91bf-02/initramfs-native-display.img",
+      "host_path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/initramfs-native-display.img",
+      "runtime_path": "/inputs/initrd.img",
+      "bytes": 32535916,
+      "sha256": "ab1aa6e7747531cd4fdb12c37eb18b64d91fdeb7c72f48440ccb2f364d9e42ff"
+    },
+    "dtb": {
+      "original_path": "/work/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+      "host_path": "/tank/hot/tb371fc-build-20261123/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+      "runtime_path": "/inputs/board.dtb",
+      "bytes": 126965,
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+    },
+    "rootfs": {
+      "original_path": "/work/native-display-media-91bf-02/fedora45-native-display.ext4",
+      "host_path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/fedora45-native-display.ext4",
+      "runtime_path": "/inputs/rootfs.ext4",
+      "bytes": 4294967296,
+      "sha256": "367d2feee318e908dd45d7a6465fd66e12c4a905618ff4eee0194b38b3c83b11"
+    }
+  },
+  "input_digest_source": "completed native-display-media-91bf-02 construction receipt; fresh pre/post metadata identity checks, not fresh full input hashes",
+  "guest_argv_memory": "8G",
+  "guest_vcpus": 8,
+  "container_memory_bytes": 2684354560,
+  "container_cpu_quota": 2,
+  "differences": [
+    "DIO4480 endpoint and explicit power flags",
+    "private output paths and omitted nonexistent-DIO QOM query for off control"
+  ],
+  "runs": {
+    "enabled": {
+      "run_path": "/work/dio4480-2d85/native001",
+      "started_utc": "2026-11-30T04:00:58.467166+00:00",
+      "source_commit": "cce8a832e7a8c760ac0d6002917441e9345f3a59",
+      "binary_sha256": "9889a71199ea76c3a655856b250ab696e7fea90bc8ee46f6126689cddf4ccca7",
+      "observation_wall_seconds": 241.37367961002747,
+      "stop_reason": "observation-deadline",
+      "qmp_quit_acknowledged": true,
+      "exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "forced_cleanup": false,
+      "inputs_metadata_unchanged": true,
+      "docker_oom_killed": false,
+      "memory": {
+        "memory.current": "16412672",
+        "memory.peak": "1301434368",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "cpu_final_pc": {
+        "0": "ffff8000813ac61c",
+        "1": "ffff8000813ac61c",
+        "2": "ffff8000813ac61c",
+        "3": "ffff8000813ac61c",
+        "4": "ffff8000813ac61c",
+        "5": "ffff8000813ac61c",
+        "6": "ffff8000813ac61c",
+        "7": "ffff8000813ac61c"
+      },
+      "login_observed_in_serial": false,
+      "fsa_probe_success": true,
+      "selected_serial_lines": [
+        "[   12.726820] probe of 19-0042 returned 0 after 67872 usecs"
+      ],
+      "final_dio_qom": {
+        "firmware-powered": true,
+        "device-id": 241,
+        "enable-register": 152,
+        "select-register": 24,
+        "switch-status0": 5,
+        "switch-status1": 0,
+        "tx-bytes": 23,
+        "rx-bytes": 1,
+        "register-writes": 11,
+        "software-resets": 0,
+        "mic-slow-setting-valid": false,
+        "analog-output-modeled": false,
+        "analog-timing-modeled": false,
+        "automatic-detection-modeled": false
+      },
+      "final_se19_qom": {
+        "tx-payload-bytes": 23,
+        "rx-payload-bytes": 1,
+        "dma-read-bytes": 0,
+        "dma-write-bytes": 0,
+        "tx-progress": 2,
+        "rx-progress": 0,
+        "command-active": false,
+        "bus-held": false,
+        "irq-level": false
+      },
+      "gic_registers_collected": false,
+      "direct_guest_clock_collected": false,
+      "icount_option_supplied": false,
+      "files": {
+        "sealed-plan.json": {
+          "bytes": 69302,
+          "sha256": "4041b123d54bb644ad260fedace81bb2f90773aa11ed101c055ce865e0081a8b"
+        },
+        "result.json": {
+          "bytes": 96925,
+          "sha256": "4ca787d47f632c27050b8f7b872e96529c5f76c47bb86eebefeae6f030d63920"
+        },
+        "runtime/serial.log": {
+          "bytes": 219700,
+          "sha256": "f67565c49152830589d03bd65466413b7a994ab3a400c0c31b51c04dc034900c"
+        },
+        "runtime/mmio.log": {
+          "bytes": 265,
+          "sha256": "01981d8141f118cead6f214550380c721d15ccf0cce5af5325190a587b241d5d"
+        },
+        "runtime/qmp.jsonl": {
+          "bytes": 78711,
+          "sha256": "d2a13c427e8ae7f7981ca0cc3daa080bd4395d9b4c129c3310a31aee1bd6ca09"
+        },
+        "launcher-result.json": {
+          "bytes": 492,
+          "sha256": "f53a5d2d50574606770fdf2d37d30998ccca45f3845c6b42fe53c03bb34d4ab5"
+        }
+      }
+    },
+    "disabled_control": {
+      "run_path": "/work/dio4480-2d85/native002",
+      "started_utc": "2026-11-30T04:07:43.354287+00:00",
+      "source_commit": "cce8a832e7a8c760ac0d6002917441e9345f3a59",
+      "binary_sha256": "9889a71199ea76c3a655856b250ab696e7fea90bc8ee46f6126689cddf4ccca7",
+      "observation_wall_seconds": 241.10382581496378,
+      "stop_reason": "observation-deadline",
+      "qmp_quit_acknowledged": true,
+      "exit_code": 0,
+      "actually_waited_and_reaped": true,
+      "forced_cleanup": false,
+      "inputs_metadata_unchanged": true,
+      "docker_oom_killed": false,
+      "memory": {
+        "memory.current": "17125376",
+        "memory.peak": "1514934272",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "cpu_final_pc": {
+        "0": "ffff80008002bf48",
+        "1": "ffff80008002bf48",
+        "2": "ffff80008002bf48",
+        "3": "ffff80008002bf48",
+        "4": "ffff80008002bf48",
+        "5": "ffff80008002bf48",
+        "6": "ffff80008002bf48",
+        "7": "ffff80008002bf48"
+      },
+      "login_observed_in_serial": true,
+      "fsa_probe_success": false,
+      "selected_serial_lines": [
+        "[   14.832751] fsa4480 19-0042: error -ENODEV: FSA4480 not found",
+        "[   14.833594] probe of 19-0042 returned 19 after 1011995 usecs",
+        "[  OK  ] Reached target multi-user.target - Multi-User System.",
+        "[  OK  ] Reached target graphical.target - Graphical Interface.",
+        "tb371fc-research7-vm login: [  140.708827] audit: type=1131 audit(1792195323.543:60): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=NetworkManager-dispatcher comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'"
+      ],
+      "final_dio_qom": null,
+      "final_se19_qom": {
+        "tx-payload-bytes": 0,
+        "rx-payload-bytes": 0,
+        "dma-read-bytes": 0,
+        "dma-write-bytes": 0,
+        "tx-progress": 0,
+        "rx-progress": 0,
+        "command-active": false,
+        "bus-held": false,
+        "irq-level": false
+      },
+      "gic_registers_collected": false,
+      "direct_guest_clock_collected": false,
+      "icount_option_supplied": false,
+      "files": {
+        "sealed-plan.json": {
+          "bytes": 69244,
+          "sha256": "2599012e574e8521ce75d51b7d826a377be6f65c3fff48dfabf8d85b20e5541d"
+        },
+        "result.json": {
+          "bytes": 100718,
+          "sha256": "41935b1d5a2ede59b42256d0eb76d27b9514848ce08feef4f4126646a3c5abc6"
+        },
+        "runtime/serial.log": {
+          "bytes": 293034,
+          "sha256": "7295425dd7f3ee53fd42196b7793818188d70562b95b909cf0e11e706c6f5e26"
+        },
+        "runtime/mmio.log": {
+          "bytes": 365,
+          "sha256": "ec3be3cd8eecc33f984d5a174d245b8337cc05080b20e74231554ffa2505f40e"
+        },
+        "runtime/qmp.jsonl": {
+          "bytes": 72569,
+          "sha256": "dc7dd628a4fb15c3572267b97e4c0896d231ea04c83330b94e46045b79881625"
+        },
+        "launcher-result.json": {
+          "bytes": 493,
+          "sha256": "82c6156f4a15422718ba8dcf4087470e826d8774b4d63431f1cd2b1ea0e53e62"
+        }
+      }
+    }
+  },
+  "findings": {
+    "linux_i2c_probe_fixed": true,
+    "enabled_full_boot_verified": false,
+    "off_control_reached_login": true,
+    "native_integration_risk_unresolved": true,
+    "single_pair_establishes_causality": false,
+    "physical_display_or_typec_output_verified": false,
+    "ps5169_model_included": false
+  },
+  "next_diagnostic": "Preset read-only per-CPU GICR WAKER/ISENABLER0/ISPENDR0 and MMIO counter observations in the next combined observer; do not infer a timer failure solely from idle PCs.",
+  "symbolization": {
+    "system_map_path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-display-91bf-01/out/System.map",
+    "system_map_sha256": "c7c1ce4d45d408dd34ca2ae396f200923c395363cdab0990f37ee09d83c47c8f",
+    "ffff8000813ac61c": "cpu_do_idle+0xc",
+    "ffff8000813ac7cc": "psci_enter_idle_state+0x3c",
+    "ffff80008002bf48": "__arm_smccc_smc+0x8"
+  }
+}

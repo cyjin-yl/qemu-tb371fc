@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "suite": "A650 GPU RSCC actual QTest",
+  "qemu": "/work/dbd0-gpu-20261130/build002/qemu-system-aarch64",
+  "qemu_sha256": "435ec988e62aab84144b4119a188dd678bd04156fc47ab859122370b56bd7ae9",
+  "machine": "tb371fc,rpmh-profile=reference,rpmh-boot-configured=off,ufs-enabled=off",
+  "test_sha256": "b7ae758f854aa01ea33b55ea537b7464711d6019abce0df79e40c314178b588a",
+  "native_command_db": false,
+  "legacy_qemu": "/work/native-adreno-cf805-20261129/qemu-system-aarch64-native010",
+  "scope": "GPU ten-TCS MMIO, five-voter digital resource aggregation and migration; no GPU sequencer or CM3 IRQ route",
+  "expected_checks": 13,
+  "checks": [
+    {
+      "test": "ten_banks_and_no_false_sequencer_registers",
+      "status": "pass",
+      "seconds": 0.6974
+    },
+    {
+      "test": "all_ten_tcs_execute_only_after_trigger_and_deadline",
+      "status": "pass",
+      "seconds": 0.6898
+    },
+    {
+      "test": "five_voters_aggregate_and_release_independently",
+      "status": "pass",
+      "seconds": 0.708
+    },
+    {
+      "test": "bcm_staging_and_commit_are_per_gpu_voter",
+      "status": "pass",
+      "seconds": 0.6687
+    },
+    {
+      "test": "gpu_completion_irq_is_independent_of_apps_and_display",
+      "status": "pass",
+      "seconds": 0.6423
+    },
+    {
+      "test": "unsupported_gpu_command_never_acks_or_votes",
+      "status": "pass",
+      "seconds": 0.6375
+    },
+    {
+      "test": "response_and_wait_bits_control_command_completion",
+      "status": "pass",
+      "seconds": 0.7011
+    },
+    {
+      "test": "busy_writes_are_rejected_and_cancel_preserves_completed_prefix",
+      "status": "pass",
+      "seconds": 0.6337
+    },
+    {
+      "test": "reserved_masks_and_invalid_control_do_not_trigger",
+      "status": "pass",
+      "seconds": 0.7164
+    },
+    {
+      "test": "reset_clears_gpu_votes_pending_irqs_and_commands",
+      "status": "pass",
+      "seconds": 0.5994
+    },
+    {
+      "test": "gpu_state_and_timer_migration",
+      "status": "pass",
+      "migration": {
+        "status": "completed",
+        "setup-time": 3,
+        "downtime": 56,
+        "total-time": 109,
+        "ram": {
+          "total": 134283264,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 1188497,
+          "page-size": 1024,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 282.8624150943396,
+          "transferred": 3747927,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 131128,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 8192,
+          "normal": 8
+        }
+      }
+    },
+    {
+      "test": "legacy_to_gpu",
+      "status": "pass",
+      "migration": {
+        "status": "completed",
+        "setup-time": 2,
+        "downtime": 43,
+        "total-time": 75,
+        "ram": {
+          "total": 134283264,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 1188497,
+          "page-size": 1024,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 409.9361095890411,
+          "transferred": 3740667,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 131128,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 8192,
+          "normal": 8
+        }
+      }
+    },
+    {
+      "test": "unused_gpu_to_legacy",
+      "status": "pass",
+      "migration": {
+        "status": "completed",
+        "setup-time": 2,
+        "downtime": 47,
+        "total-time": 80,
+        "ram": {
+          "total": 134283264,
+          "postcopy-requests": 0,
+          "dirty-sync-count": 2,
+          "multifd-bytes": 0,
+          "pages-per-second": 0,
+          "downtime-bytes": 1188497,
+          "page-size": 1024,
+          "remaining": 0,
+          "postcopy-bytes": 0,
+          "mbps": 383.65846153846155,
+          "transferred": 3740670,
+          "dirty-sync-missed-zero-copy": 0,
+          "precopy-bytes": 0,
+          "duplicate": 131128,
+          "dirty-pages-rate": 0,
+          "normal-bytes": 8192,
+          "normal": 8
+        }
+      }
+    }
+  ],
+  "success": true
+}

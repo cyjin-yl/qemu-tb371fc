@@ -1,5 +1,6 @@
 i2c_ss = ss.source_set()
 i2c_ss.add(when: 'CONFIG_PS5169_REFERENCE', if_true: files('ps5169-reference.c'))
+i2c_ss.add(when: 'CONFIG_DIO4480_REFERENCE', if_true: files('fsa4480-reference.c'))
 i2c_ss.add(when: 'CONFIG_MM8013_REFERENCE', if_true: files('mm8013-reference.c'))
 i2c_ss.add(when: 'CONFIG_KTZ8866_REFERENCE', if_true: files('ktz8866-reference.c'))
 i2c_ss.add(when: 'CONFIG_I2C', if_true: files('core.c'))

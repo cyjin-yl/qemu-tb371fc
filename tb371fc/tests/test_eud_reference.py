@@ -25,6 +25,7 @@ if not __debug__:
     raise SystemExit("Acceptance checks require assertions; do not use -O.")
 
 BASE, MODE = 0x088E0000, 0x088E2000
+GCC_EUD_CBCR = 0x00173004
 MASK, STATUS, CTL, VBUS_CLR, CHGR_CLR, ENABLE, ATTACH = (
     BASE + n for n in (0x24, 0x44, 0x74, 0x80, 0x84, 0x1014, 0x1018)
 )
@@ -78,6 +79,9 @@ class EudRig(TcgRig):
             assert not self.monitor("query-status")["running"]
             if not incoming:
                 self.write(MAILBOX, bytes(160))
+                if enabled:
+                    self.w(GCC_EUD_CBCR, 1)
+                    assert not self.r(GCC_EUD_CBCR) & (1 << 31)
         except BaseException:
             self.close()
             raise
@@ -94,7 +98,7 @@ class EudRig(TcgRig):
         self.event(n, 0)
 
     def irq_level(self):
-        self.r(STATUS)  # Drain the QTest IRQ notification stream.
+        self.r(MODE)  # The shared mode status remains readable with AHB off.
         return self.irq.get(0, False)
 
 
@@ -321,6 +325,14 @@ def main():
         check("secure-gate-keeps-pending", r.r(STATUS) == 8 and not r.irq_level())
         call("secure-reenable-restores-irq", WRITE64, 2, MODE, 1)
         check("secure-reenable-asserts-existing-pending", r.irq_level())
+        r.w(GCC_EUD_CBCR, 0)
+        check("gcc-clock-stop-retracts-irq-and-preserves-shared-mode",
+              bool(r.r(GCC_EUD_CBCR) & (1 << 31)) and
+              r.r(MODE) == 1 and not r.irq_level())
+        r.w(ENABLE, 0)  # A stopped control clock rejects the write atomically.
+        r.w(GCC_EUD_CBCR, 1)
+        check("gcc-clock-restores-pending-without-losing-control-state",
+              r.r(ENABLE) == 1 and r.r(STATUS) == 8 and r.irq_level())
         ack(CHGR_CLR)
 
         # The driver's UART subscription writes cannot create fabricated data.
@@ -368,6 +380,8 @@ def main():
         r.monitor("system_reset")
         r.call_count = 0
         r.write(MAILBOX, bytes(160))
+        check("reset-clears-eud-gcc-local-enable", r.r(GCC_EUD_CBCR) & 1 == 0)
+        r.w(GCC_EUD_CBCR, 1)
         check("system-reset-clears-control-pending-and-irq",
               all(r.r(a) == 0 for a in (MASK, STATUS, ENABLE, ATTACH, MODE)) and
               not r.irq_level())

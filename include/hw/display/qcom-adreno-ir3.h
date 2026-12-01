@@ -39,6 +39,11 @@ typedef struct AdrenoIR3GlobalOps {
                   size_t *bytes_completed);
 } AdrenoIR3GlobalOps;
 
+/* One linked scalar varying at the three vertices of the current triangle. */
+typedef struct AdrenoIR3Varying {
+    uint32_t vertex[3]; /* IEEE binary32 VS outputs, before interpolation. */
+} AdrenoIR3Varying;
+
 typedef struct AdrenoIR3State {
     uint32_t r[ADRENO_IR3_GPRS];
     uint16_t h[ADRENO_IR3_GPRS]; /* Used only with merged_regs == false. */
@@ -46,6 +51,13 @@ typedef struct AdrenoIR3State {
     uint8_t predicate[4];
     const uint32_t *constants;
     size_t constant_dwords;
+    /* NULL: all supplied DWORDs are valid; otherwise one validity byte each. */
+    const uint8_t *constant_valid;
+    const AdrenoIR3Varying *varyings;
+    const uint8_t *varying_valid;
+    size_t varying_count;
+    bool varying_inputs_released;
+    uint64_t varying_components_read;
     const uint32_t *shared_registers; /* Read-only HLSQ workgroup inputs, r48-r55. */
     size_t shared_register_dwords;
     uint8_t *local_memory;      /* Caller-owned workgroup storage, byte addressed. */
@@ -70,10 +82,37 @@ typedef struct AdrenoIR3State {
     uint64_t fault_instruction;
     AdrenoIR3Status status;
     bool merged_regs;
+    /* Per-fiber scalar limits; shared and special registers are separate. */
+    unsigned full_reg_count, half_reg_count;
 } AdrenoIR3State;
 
 void adreno_ir3_init(AdrenoIR3State *s, const uint32_t *constants,
                      size_t constant_dwords, bool merged_regs);
+/*
+ * SP_*_CTRL_REG0 footprints count vec4 registers, not last register indices.
+ * Configure before execution and before writing VFD/system inputs through
+ * adreno_ir3_reg_write(). Merged half registers use twice the full scalar
+ * capacity; half_vec4 is ignored in that mode. Shared r48-r55 and a0/p0 do
+ * not consume this per-fiber allocation. Limits above the implemented GPR
+ * range fail without changing state. init() preserves the full standalone
+ * capacity until the owner explicitly supplies the hardware configuration.
+ */
+bool adreno_ir3_configure_registers(AdrenoIR3State *s, unsigned full_vec4,
+                                   unsigned half_vec4);
+/*
+ * Bind linked VS outputs for full-precision BARY.F. The caller owns the arrays.
+ * BARY.F source 2 selects a full-register I/J pair: weights of vertices 1/2;
+ * vertex 0 has weight 1-I-J. For smooth interpolation the rasterizer supplies
+ * normalized perspective-correct weights, so this core does not divide by W.
+ * NULL validity means every bound slot is initialized. This binding supplies
+ * values, never precomputed fragment colors. Bind before executing the fiber.
+ * Current scope excludes half BARY.F, FLAT.B, dynamic input-slot addressing,
+ * source-pair repeat, and dummy release reads without linked varying storage.
+ */
+bool adreno_ir3_bind_varyings(AdrenoIR3State *s,
+                              const AdrenoIR3Varying *varyings,
+                              const uint8_t *valid, size_t count);
+
 /* Bind every initialized fiber before execution; a subset cannot release bar. */
 bool adreno_ir3_bind_workgroup(AdrenoIR3State *fibers, size_t count,
                                uint8_t *local_memory, size_t local_bytes);

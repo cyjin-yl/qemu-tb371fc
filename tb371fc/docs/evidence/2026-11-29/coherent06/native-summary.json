@@ -1,0 +1,101 @@
+{
+  "binary_sha256": "b9a67d8be85aaac728a6dccccd67ed36b4cea419783e45282ceb1530141816b3",
+  "compiled_source_commit": "38d75bb99e1be8f2a7f0c809881dfc67c0eb933d",
+  "all_six_luns_enumerated": [
+    "[    7.815287] scsi 0:0:0:0: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+    "[    7.988488] scsi 0:0:0:1: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+    "[    8.063311] scsi 0:0:0:2: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+    "[    8.082399] scsi 0:0:0:3: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+    "[    8.088063] scsi 0:0:0:4: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5",
+    "[    8.098417] scsi 0:0:0:5: Direct-Access     QEMU     QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5"
+  ],
+  "all_six_partition_tables_observed": [
+    "[    8.743948]  sda: sda1 sda2 sda3 sda4 sda5 sda6 sda7 sda8 sda9 sda10 sda11 sda12 sda13 sda14 sda15",
+    "[    8.816312]  sdc: sdc1 sdc2",
+    "[    8.820185]  sdd: sdd1 sdd2 sdd3 sdd4",
+    "[    8.821074]  sdf: sdf1 sdf2 sdf3 sdf4 sdf5 sdf6 sdf7 sdf8 sdf9",
+    "[    8.893566]  sdb: sdb1 sdb2",
+    "[    8.989846]  sde: sde1 sde2 sde3 sde4 sde5 sde6 sde7 sde8 sde9 sde10 sde11 sde12 sde13 sde14 sde15 sde16 sde17 sde18 sde19 sde20 sde21 sde22 sde23 sde24 sde25 sde26 sde27 sde28 sde29 sde30 sde31 sde32 sde33 sde34 sde35 sde36 sde37 sde38 sde39 sde40 sde41 sde42 sde43 sde44 sde45 sde46 sde47 sde48 sde49 sde50 sde51 sde52 sde53 sde54 sde55 sde56 sde57 sde58 sde59"
+  ],
+  "primary_usb_lane_diagnostics": [
+    "[    7.890757] msm_ssphy_qmp_init:(mode: 0): tx_drv_lvl:00000000 tx_pre_emph:00000000 tx_emp_post1_lvl:00000000",
+    "[   11.030066] msm_ssphy_qmp_init:(A:mode: 0): tx_drv_lvl:0000003f tx_pre_emph:00000000 tx_emp_post1_lvl:00000037",
+    "[   11.030234] msm_ssphy_qmp_init:(B:mode: 0): tx_drv_lvl:0000003f tx_pre_emph:00000000 tx_emp_post1_lvl:00000037"
+  ],
+  "first_fault": [
+    "[   10.819163] Unable to handle kernel paging request at virtual address 00afa658c2000017",
+    "[   10.819231] Mem abort info:",
+    "[   10.819257]   ESR = 0x96000004",
+    "[   10.819316]   Exception class = DABT (current EL), IL = 32 bits",
+    "[   10.819345]   SET = 0, FnV = 0",
+    "[   10.819369]   EA = 0, S1PTW = 0",
+    "[   10.819401] Data abort info:",
+    "[   10.819432]   ISV = 0, ISS = 0x00000004",
+    "[   10.819461]   CM = 0, WnR = 0",
+    "[   10.819566] [00afa658c2000017] address between user and kernel address ranges",
+    "[   10.820184] Internal error: Oops: 96000004 [#1] PREEMPT SMP",
+    "[   10.820403] Modules linked in:",
+    "[   10.820667] Process kworker/6:7 (pid: 414, stack limit = 0x0000000028540286)",
+    "[   10.820708] CPU: 6 PID: 414 Comm: kworker/6:7 Tainted: G S      W         4.19.157-perf+ #1",
+    "[   10.820726] Hardware name: Qualcomm Technologies, Inc. kona QRD (DT)",
+    "[   10.820784] Workqueue: events power_supply_changed_work",
+    "[   10.820815] pstate: 60c00005 (nZCv daif +PAN +UAO)",
+    "[   10.820841] pc : i2c_smbus_write_word_data+0x28/0xb0",
+    "[   10.820864] lr : hq_batt_id_get+0x34/0xf0",
+    "[   10.820880] sp : ffffff8018b3bae0",
+    "[   10.820896] x29: ffffff8018b3bb10 x28: ffffffc158294000 ",
+    "[   10.820920] x27: 0000000000000000 x26: ffffff800a3505e0 ",
+    "[   10.820943] x25: 0000000000000026 x24: ffffff800a34eb80 ",
+    "[   10.820965] x23: 00000000000000d3 x22: 0000000000000000 ",
+    "[   10.820987] x21: ffffff800a4f4000 x20: ffffffc158a6af00 ",
+    "[   10.821011] x19: 00afa658c1ffffff x18: 0000000000000000 ",
+    "[   10.821032] x17: 0000000000000000 x16: 000000000000002a ",
+    "[   10.821054] x15: ffffff8009385408 x14: 0000000000080800 ",
+    "[   10.821076] x13: ffffffbf0563e848 x12: 00000000000000c3 ",
+    "[   10.821097] x11: ffffff8008bc032c x10: ffffff80098265bb ",
+    "[   10.821120] x9 : 00000000000000d3 x8 : a66e18356d0f1b00 ",
+    "[   10.821144] x7 : 606b71ff6e656d68 x6 : ffffffc15874c65b ",
+    "[   10.821168] x5 : 0000008000000000 x4 : ffffffc17fbcfda0 ",
+    "[   10.821189] x3 : 0000000000018406 x2 : 0000000000000008 ",
+    "[   10.821210] x1 : 0000000000000002 x0 : 00afa658c1ffffff ",
+    "[   10.821235] Call trace:",
+    "[   10.821258]  i2c_smbus_write_word_data+0x28/0xb0",
+    "[   10.821277]  hq_batt_id_get+0x34/0xf0",
+    "[   10.821299]  smb5_batt_get_prop+0x370/0x3f8",
+    "[   10.821351]  power_supply_get_property+0x20/0x48",
+    "[   10.821371]  power_supply_show_property+0x80/0x2d0",
+    "[   10.821390]  power_supply_uevent+0x110/0x1c0",
+    "[   10.821416]  dev_uevent+0x17c/0x1c0",
+    "[   10.821439]  kobject_uevent_env+0x1dc/0x5d0",
+    "[   10.821459]  kobject_uevent+0x10/0x18",
+    "[   10.821478]  power_supply_changed_work+0x84/0xc0",
+    "[   10.821502]  process_one_work+0x278/0x440",
+    "[   10.821522]  worker_thread+0x260/0x4a8",
+    "[   10.821540]  kthread+0x140/0x150",
+    "[   10.821575]  ret_from_fork+0x10/0x18",
+    "[   10.821849] Code: 2a0103f6 52800041 f9458508 f81f83a8 (f9400c14) ",
+    "[   10.822494] ---[ end trace 87aafbf0e03a59f6 ]---"
+  ],
+  "kernel_log": {
+    "path": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical06-native001/printk-0013/kernel-printk.log",
+    "sha256": "bf503237012335c567ba225b35e2acf799f04e9c5e5351248629f1ddac194d7b"
+  },
+  "qemu_log": {
+    "path": "/work/qemu-usb-npu-integration-1248/runtime-output/canonical06-native001/qemu.log",
+    "sha256": "0c9b9e36d441d2fde808e7922527cc25c3ad58f15b30e199ff181c006cb2f44b"
+  },
+  "invalid_accesses": [
+    {
+      "line": 60079,
+      "text": "Invalid read at addr 0x780234, size 4, region '(null)', reason: rejected"
+    }
+  ],
+  "first_failure_consumer": "hq_batt_id_get -> i2c_smbus_write_word_data+0x28, invalid client pointer 0x00afa658c1ffffff",
+  "first_failure_cause_qualified": false,
+  "previous_null_adapter_description_applies_to_this_run": false,
+  "later_failure_consumer": "spss_probe, unmapped physical read 0x780234",
+  "usb_unsupported_accesses_observed": [],
+  "old_hibern8_uic_failure_observed": false,
+  "android_userspace_verified": false,
+  "standalone_ufs_retention_suite_executed": false
+}

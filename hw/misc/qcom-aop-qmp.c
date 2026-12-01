@@ -1,8 +1,8 @@
 /*
- * Explicit reference AOP QMP transport and QDSS clock-vote service.
+ * Explicit reference AOP QMP transport and bounded vote services.
  *
  * This is not AOP firmware, a physical frequency model, or a general JSON
- * command sink. Only the four documented clock-vote commands are consumed.
+ * command sink. Image load-state votes require a separate explicit option.
  * See tb371fc/docs/aop-reference-peer.md for sources and model conventions.
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
@@ -76,6 +76,10 @@ struct QcomAopQmpState {
     uint32_t phase;
     uint32_t last_error;
     bool votes[2];
+    bool image_load_state_reference;
+    bool migrated_image_load_state_reference;
+    bool image_votes[3];
+    uint64_t image_accepted;
     bool work_pending;
     bool notify_pending;
     uint64_t accepted;
@@ -127,6 +131,47 @@ static void aop_channel_down(QcomAopQmpState *s)
     aop_write(s, QMP_M_CH_ACK, QMP_DOWN);
     s->phase = QMP_LINK_UP;
     s->notify_pending = true;
+}
+
+static void aop_accept(QcomAopQmpState *s)
+{
+    s->accepted++;
+    s->last_error = QMP_ERR_NONE;
+    aop_write(s, QMP_TX, 0);
+    s->notify_pending = true;
+}
+
+/*
+ * Linux qcom_q6v5 sends these votes before PAS authentication/reset, and
+ * releases them when preparation fails or the remote processor stops. The
+ * vote records AOP's load-state request only. It neither authenticates an
+ * image nor executes a DSP, changes its power state, or raises a ready IRQ.
+ */
+static bool aop_image_vote(QcomAopQmpState *s, const char *command)
+{
+    static const char *const commands[3][2] = {
+        { "{class: image, res: load_state, name: adsp, val: off}",
+          "{class: image, res: load_state, name: adsp, val: on}" },
+        { "{class: image, res: load_state, name: cdsp, val: off}",
+          "{class: image, res: load_state, name: cdsp, val: on}" },
+        { "{class: image, res: load_state, name: slpi, val: off}",
+          "{class: image, res: load_state, name: slpi, val: on}" },
+    };
+
+    if (!s->image_load_state_reference) {
+        return false;
+    }
+    for (unsigned resource = 0; resource < ARRAY_SIZE(commands); resource++) {
+        for (unsigned vote = 0; vote < ARRAY_SIZE(commands[resource]); vote++) {
+            if (!strcmp(command, commands[resource][vote])) {
+                s->image_votes[resource] = vote;
+                s->image_accepted++;
+                aop_accept(s);
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 /*
@@ -244,16 +289,16 @@ static void aop_process(QcomAopQmpState *s)
             if (!strcmp(command, commands[resource][vote])) {
                 s->votes[resource] = vote;
                 aop_outputs(s);
-                s->accepted++;
-                s->last_error = QMP_ERR_NONE;
-                aop_write(s, QMP_TX, 0);
-                s->notify_pending = true;
+                aop_accept(s);
                 return;
             }
             if (vote) {
                 break;
             }
         }
+    }
+    if (aop_image_vote(s, command)) {
+        return;
     }
     aop_reject(s, QMP_ERR_COMMAND);
 }
@@ -312,6 +357,8 @@ static void aop_reset(DeviceState *dev)
     s->phase = QMP_LINK_DOWN;
     s->last_error = QMP_ERR_NONE;
     s->votes[0] = s->votes[1] = false;
+    memset(s->image_votes, 0, sizeof(s->image_votes));
+    s->image_accepted = 0;
     s->accepted = s->rejected = s->notifications = 0;
     /*
      * Only the explicitly selected reference peer resets its descriptor and
@@ -339,11 +386,23 @@ static void aop_reset(DeviceState *dev)
     aop_outputs(s);
 }
 
+static int aop_pre_save(void *opaque)
+{
+    QcomAopQmpState *s = opaque;
+
+    s->migrated_image_load_state_reference = s->image_load_state_reference;
+    return 0;
+}
+
 static int aop_pre_load(void *opaque)
 {
     QcomAopQmpState *s = opaque;
 
     timer_del(s->timer);
+    /* Version 1 contains only the original QDSS service. */
+    s->migrated_image_load_state_reference = false;
+    memset(s->image_votes, 0, sizeof(s->image_votes));
+    s->image_accepted = 0;
     return 0;
 }
 
@@ -351,6 +410,18 @@ static int aop_post_load(void *opaque, int version_id)
 {
     QcomAopQmpState *s = opaque;
 
+    if (s->migrated_image_load_state_reference !=
+        s->image_load_state_reference) {
+        error_report(TYPE_QCOM_AOP_QMP
+                     ": image load-state profile mismatch");
+        return -EINVAL;
+    }
+    if (!s->image_load_state_reference &&
+        (s->image_accepted || s->image_votes[0] || s->image_votes[1] ||
+         s->image_votes[2])) {
+        error_report(TYPE_QCOM_AOP_QMP ": disabled image service has state");
+        return -EINVAL;
+    }
     if (s->phase > QMP_CONNECTED || s->last_error > QMP_ERR_COMMAND ||
         timer_pending(s->timer) != (s->work_pending || s->notify_pending)) {
         error_report(TYPE_QCOM_AOP_QMP ": invalid migrated peer state");
@@ -366,8 +437,9 @@ static int aop_post_load(void *opaque, int version_id)
 
 static const VMStateDescription vmstate_aop = {
     .name = TYPE_QCOM_AOP_QMP,
-    .version_id = 1,
+    .version_id = 2,
     .minimum_version_id = 1,
+    .pre_save = aop_pre_save,
     .pre_load = aop_pre_load,
     .post_load = aop_post_load,
     .fields = (const VMStateField[]) {
@@ -380,6 +452,10 @@ static const VMStateDescription vmstate_aop = {
         VMSTATE_UINT64(rejected, QcomAopQmpState),
         VMSTATE_UINT64(notifications, QcomAopQmpState),
         VMSTATE_TIMER_PTR(timer, QcomAopQmpState),
+        VMSTATE_BOOL_V(migrated_image_load_state_reference,
+                       QcomAopQmpState, 2),
+        VMSTATE_BOOL_ARRAY_V(image_votes, QcomAopQmpState, 3, 2),
+        VMSTATE_UINT64_V(image_accepted, QcomAopQmpState, 2),
         VMSTATE_END_OF_LIST()
     },
 };
@@ -426,8 +502,19 @@ static void aop_get_count(Object *obj, Visitor *visitor, const char *name,
     QcomAopQmpState *s = QCOM_AOP_QMP(obj);
     uint64_t count = !strcmp(name, "accepted-messages") ? s->accepted :
                      !strcmp(name, "rejected-requests") ? s->rejected :
+                     !strcmp(name, "image-accepted-messages") ?
+                     s->image_accepted :
                      s->notifications;
     visit_type_uint64(visitor, name, &count, errp);
+}
+
+static void aop_get_image_vote(Object *obj, Visitor *visitor, const char *name,
+                               void *opaque, Error **errp)
+{
+    QcomAopQmpState *s = QCOM_AOP_QMP(obj);
+    bool value = s->image_votes[GPOINTER_TO_UINT(opaque)];
+
+    visit_type_bool(visitor, name, &value, errp);
 }
 
 static void aop_realize(DeviceState *dev, Error **errp)
@@ -447,6 +534,8 @@ static void aop_realize(DeviceState *dev, Error **errp)
 }
 
 static const Property aop_properties[] = {
+    DEFINE_PROP_BOOL("image-load-state-reference", QcomAopQmpState,
+                     image_load_state_reference, false),
     DEFINE_PROP_LINK("msgram", QcomAopQmpState, msgram,
                      TYPE_QCOM_AOP_MSGRAM, QcomAopMsgramState *),
     DEFINE_PROP_LINK("ipcc", QcomAopQmpState, ipcc,
@@ -456,6 +545,9 @@ static const Property aop_properties[] = {
 static void aop_init(Object *obj)
 {
     QcomAopQmpState *s = QCOM_AOP_QMP(obj);
+    static const char *const image_properties[] = {
+        "adsp-load-state", "cdsp-load-state", "slpi-load-state"
+    };
 
     s->timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, aop_timer, s);
     qdev_init_gpio_out_named(DEVICE(s), &s->qdss_vote, "qdss-vote", 1);
@@ -473,6 +565,12 @@ static void aop_init(Object *obj)
                          NULL, NULL, NULL);
     object_property_add(obj, "notifications", "uint64", aop_get_count,
                          NULL, NULL, NULL);
+    object_property_add(obj, "image-accepted-messages", "uint64", aop_get_count,
+                         NULL, NULL, NULL);
+    for (unsigned i = 0; i < ARRAY_SIZE(image_properties); i++) {
+        object_property_add(obj, image_properties[i], "bool", aop_get_image_vote,
+                            NULL, NULL, GUINT_TO_POINTER(i));
+    }
 }
 
 static void aop_finalize(Object *obj)
@@ -484,7 +582,7 @@ static void aop_class_init(ObjectClass *klass, const void *data)
 {
     DeviceClass *dc = DEVICE_CLASS(klass);
 
-    dc->desc = "Explicit AOP QMP reference peer for QDSS off/dynamic votes";
+    dc->desc = "Explicit AOP QMP reference peer for QDSS and image load votes";
     dc->realize = aop_realize;
     dc->vmsd = &vmstate_aop;
     dc->user_creatable = false;

@@ -58,18 +58,27 @@ bool adreno_raster_register_known(uint32_t reg);
  * The device calls this only after actual DRAW EVENT/START/HLSQ/PC sequencing.
  * Draw counts come from PC_DRAW_INITIATOR/NUM_INSTANCES/NUM_INDICES. This core
  * fetches VFD vertices and VS/FS IR3 instructions through GPU-VA DMA callbacks,
- * runs the native programs, and writes RB MRT0 through the same real DMA policy.
- * It uses read_reg/read_gpu/write_gpu from AdrenoSPOps, not workgroup callbacks.
+ * runs the native programs, and writes enabled RB MRTs through the same real DMA policy.
+ * It uses read_reg/read_gpu/write_gpu and shader_constants from AdrenoSPOps,
+ * not workgroup callbacks. Constants retain per-word initialization state.
  *
- * Initial scope: automatic-index triangle lists, one instance, float4 VFD,
- * one POSITION output, no varying/sysvalue FS inputs, sysmem linear RGBA8,
- * single sample, no textures/depth/stencil/blend/UBWC. Clip-space W must be 1,
- * all vertices inside the clip volume, and viewport coordinates on the exact
- * 1/256 grid advertised by the A6xx Mesa implementation.
- * Samples exactly on triangle edges and UNORM rounding ties stop explicitly:
- * no A650 edge ownership or subpixel/rounding behavior is fabricated.
+ * Bounded scope: automatic-index triangle lists, one instance, ordinary
+ * F32 x1/x2/x3/x4 VFD attributes and smooth center-perspective VPC inputs.
+ * Up to eight disjoint linear RGBA8/RGBA32F/RGBA32UI targets, full component
+ * masks, full-width FS exports and one layer/sample. No textures/depth/stencil/
+ * blend/UBWC. Disabled target slots consume neither registers nor memory.
+ * Clip-space W is positive, Z is inside the clip volume, and viewport
+ * coordinates lie on the exact 1/256 grid advertised by A6xx Mesa.
+ * Varying triangles must remain inside the XY clip volume. Position-only
+ * XY clipping requires every resulting intersection to lie on that grid.
+ * Samples exactly on edges use the ownership rule checked against physical
+ * A650 captures in the stated single-sample subset. RGBA8 conversion follows
+ * the measured finite-F32 transition rule described in adreno-a650-unorm8.md.
  * Prior real DMA effects remain visible after any fault; COMPLETE requires
- * every invoked native shader to reach END and every color write to succeed.
+ * every invoked native shader to reach END and every enabled color write to
+ * succeed. A fragment completes once all its targets succeed; earlier actual
+ * stores remain visible if a later target or page faults. color_* identifies
+ * the first enabled attachment; color_bytes_written sums all attachments.
  */
 AdrenoRasterStatus adreno_raster_draw(const AdrenoSPOps *ops, void *opaque,
                                        const AdrenoRasterLimits *limits,

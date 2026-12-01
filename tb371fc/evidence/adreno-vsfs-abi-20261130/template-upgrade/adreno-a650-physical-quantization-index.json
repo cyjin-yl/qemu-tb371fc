@@ -1,0 +1,38 @@
+{
+  "schema": "adreno-a650-native-physical-fixtures-v1",
+  "base_fixture_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+  "original_base_fixture_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+  "base_template_upgrade": {
+    "id": "a650-triangle-fs-allocation-schedule-v1",
+    "historical_fixture": "adreno-a650-triangle-167c7be.json",
+    "historical_commit": "167c7be88f28438ddd0c270bd2b5ac6c1c581cdb",
+    "original_sha256": "ec0a5fafa7f479bbfe358a07d1ca804171308829323b3dc0960e30c071370f12",
+    "current_sha256": "4e09ed146aebcb59ac3c7a315410dc06e5b6975e17eb89cb50bd87e6de73701c",
+    "validation": "historical SHA256 plus byte-exact constrained derivation",
+    "physical_oracle_unchanged": true
+  },
+  "cases_sha256": "77db82ae7a6d769fda19dfe08ab0bc34f75397152c020b6385f3f29febed3cda",
+  "cases": [
+    {
+      "case_id": "quant_base",
+      "fixture": "quant_base.json",
+      "fixture_sha256": "2381c7633946cb906f05b4eec1a0c357df85d55ffca5a7e8821742e0499ee677",
+      "fragments": 4,
+      "visible_sha256": "560c12e5d5a07bf7294138d7127c35b9b56b9c478ca402031ed916d3bbd8483d"
+    },
+    {
+      "case_id": "quant_prev_ulp",
+      "fixture": "quant_prev_ulp.json",
+      "fixture_sha256": "0089dee09c92691dbea176490101ae19c7257a00e8db74489206ebd2f6821541",
+      "fragments": 4,
+      "visible_sha256": "fce8cc339b1a7cd6fd5244dc2c47247520b9e897686e0af9d6d4ec7f72d7c9a2"
+    },
+    {
+      "case_id": "quant_next_ulp",
+      "fixture": "quant_next_ulp.json",
+      "fixture_sha256": "5c796aace916be8032082e746d8dd17a7ec98a4ef92296d56a155138e0ab5120",
+      "fragments": 4,
+      "visible_sha256": "560c12e5d5a07bf7294138d7127c35b9b56b9c478ca402031ed916d3bbd8483d"
+    }
+  ]
+}

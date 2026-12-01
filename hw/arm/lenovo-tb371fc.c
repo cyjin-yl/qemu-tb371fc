@@ -51,6 +51,8 @@
 #include "hw/intc/arm_gicv3_common.h"
 #include "hw/intc/qcom-pdc.h"
 #include "hw/misc/qcom-sm8250-gcc.h"
+#include "hw/misc/qcom-sm8250-pcie-empty.h"
+#include "hw/pci-host/qcom-sm8250-pcie.h"
 #include "hw/misc/qcom-sm8250-geni-i2c.h"
 #include "hw/i2c/i2c.h"
 #include "hw/misc/qcom-sm8250-gpucc.h"
@@ -121,10 +123,12 @@
 #include "system/device_tree.h"
 #include "system/qtest.h"
 #include "system/system.h"
+#include "system/reset.h"
 #include "system/tcg.h"
 #include "target/arm/cpu.h"
 #include "target/arm/gtimer.h"
 #include "tb371fc-dsu-pmu.h"
+#include "tb371fc-secure-boot.h"
 #include "hw/misc/qcom-sm8250-prng.h"
 
 #define TYPE_TB371FC_MACHINE MACHINE_TYPE_NAME("tb371fc")
@@ -161,6 +165,7 @@ OBJECT_DECLARE_SIMPLE_TYPE(TB371FCMachineState, TB371FC_MACHINE)
 #define TB371FC_KGSL_SMMU_BASE   UINT64_C(0x03da0000)
 
 /* Linux qcom,gcc-sm8250 binding IDs, not native rate measurements. */
+/* 0xa90000 is wrapper 1 SE4 in both mainline and captured vendor DTs. */
 #define TB371FC_GCC_UART_CLK     113
 #define TB371FC_GCC_QUP_M_AHB    133
 #define TB371FC_GCC_QUP_S_AHB    134
@@ -222,6 +227,7 @@ struct TB371FCMachineState {
     bool geni_i2c_native_se4;
     bool mm8013_reference;
     bool ktz8866_reference;
+    bool dio4480_reference;
     bool ps5169_reference;
     DeviceState *ktz8866[2];
     DeviceState *geni_spi;
@@ -289,8 +295,11 @@ struct TB371FCMachineState {
     uint32_t psci_cpuidle_profile;
     uint32_t gpu_smmuv500_profile;
     MemoryRegion qtest_tbu_dma_alias[QCOM_SM8250_TBU_COUNT];
+    bool pcie_empty_reference;
+    DeviceState *pcie[2];
     bool enable_ufs;
     bool ufs_crypto_reference, ufs_scm_raw_key_reference;
+    bool ufs_boot_handoff_reference;
     bool counter_exact;
     uint32_t hyp_timer_ppi;
     bool stm_legacy_devarch_reference;
@@ -307,6 +316,7 @@ struct TB371FCMachineState {
     MemoryRegion qup_version;
     MemoryRegion qup_i2c_version;
     MemoryRegion ufs_ice_probe;
+    TB371FCSecureBoot secure;
     struct arm_boot_info bootinfo;
     int fdt_size;
 };
@@ -908,13 +918,17 @@ static void tb371fc_create_fdt(TB371FCMachineState *s)
         qemu_fdt_setprop_string(fdt, path, "compatible",
                                 s->cpu[i]->dtb_compatible);
         qemu_fdt_setprop_u64(fdt, path, "reg", i << 8);
-        qemu_fdt_setprop_string(fdt, path, "enable-method", "psci");
+        if (!s->secure.enabled) {
+            qemu_fdt_setprop_string(fdt, path, "enable-method", "psci");
+        }
     }
 
-    /* arm_load_kernel() also updates this with the actual PSCI version. */
-    qemu_fdt_add_subnode(fdt, "/psci");
-    qemu_fdt_setprop_string(fdt, "/psci", "compatible", "arm,psci-1.0");
-    qemu_fdt_setprop_string(fdt, "/psci", "method", "smc");
+    /* Native EL3 firmware owns any PSCI service; do not advertise one. */
+    if (!s->secure.enabled) {
+        qemu_fdt_add_subnode(fdt, "/psci");
+        qemu_fdt_setprop_string(fdt, "/psci", "compatible", "arm,psci-1.0");
+        qemu_fdt_setprop_string(fdt, "/psci", "method", "smc");
+    }
 
     xo_clock = tb371fc_add_fixed_clock(fdt, "/gcc-bi-tcxo",
                                      TB371FC_GCC_XO_HZ);
@@ -1094,8 +1108,8 @@ static void tb371fc_create_cpus(TB371FCMachineState *s, MemoryRegion *sysmem)
 {
     const CPUArchIdList *cpus = tb371fc_possible_cpu_arch_ids(MACHINE(s));
 
-    /* Policy 2 includes GIC WakeRequest during retained PSCI standby. */
-    s->psci_cpuidle_profile = s->psci_cpuidle_reference ? 2 : 0;
+    /* Profile 3 combines latched GIC wake with retained CPU wait state. */
+    s->psci_cpuidle_profile = s->psci_cpuidle_reference ? 3 : 0;
     vmstate_register(NULL, 0, &vmstate_tb371fc_psci_cpuidle_config, s);
     for (unsigned int i = 0; i < TB371FC_CPUS; i++) {
         g_autofree char *name = g_strdup_printf("cpu%u", i);
@@ -1115,13 +1129,19 @@ static void tb371fc_create_cpus(TB371FCMachineState *s, MemoryRegion *sysmem)
         if (i >= 4) {
             object_property_set_int(obj, "revidr", 3, &error_abort);
         }
-        object_property_set_bool(obj, "has_el3", false, &error_abort);
+        object_property_set_bool(obj, "has_el3", s->secure.enabled,
+                                 &error_abort);
         object_property_set_bool(obj, "has_el2", true, &error_abort);
         object_property_set_bool(obj, "start-powered-off", i != 0,
                                  &error_abort);
-        object_property_set_int(obj, "psci-conduit", QEMU_PSCI_CONDUIT_SMC,
-                                &error_abort);
+        object_property_set_int(obj, "psci-conduit", s->secure.enabled ?
+                                QEMU_PSCI_CONDUIT_DISABLED :
+                                QEMU_PSCI_CONDUIT_SMC, &error_abort);
         object_property_set_link(obj, "memory", OBJECT(sysmem), &error_abort);
+        if (s->secure.enabled) {
+            object_property_set_link(obj, "secure-memory",
+                                     OBJECT(&s->secure.memory), &error_abort);
+        }
         qdev_realize(DEVICE(obj), NULL, &error_fatal);
         tb371fc_dsu_pmu_attach_cpu(s->dsu_pmu, s->cpu[i]);
         object_unref(obj);
@@ -1147,7 +1167,7 @@ static void tb371fc_create_gic(TB371FCMachineState *s)
     qdev_prop_set_uint32(s->gic, "revision", 3);
     qdev_prop_set_uint32(s->gic, "num-cpu", TB371FC_CPUS);
     qdev_prop_set_uint32(s->gic, "num-irq", TB371FC_NUM_SPI + 32);
-    qdev_prop_set_bit(s->gic, "has-security-extensions", false);
+    qdev_prop_set_bit(s->gic, "has-security-extensions", s->secure.enabled);
     qdev_prop_set_bit(s->gic, "has-lpi", false);
     qdev_prop_set_bit(s->gic, "wakeup-reference", s->psci_cpuidle_reference);
     qlist_append_int(redists, TB371FC_CPUS);
@@ -1228,6 +1248,12 @@ static void tb371fc_create_rpmh(TB371FCMachineState *s)
     sysbus_mmio_map(SYS_BUS_DEVICE(dev), RPMH_DISPLAY_MMIO, 0x0af20000);
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), RPMH_DISPLAY_DRV,
                        qdev_get_gpio_in(s->gic, 129));
+    /*
+     * GMU's local/GPU RSCC apertures alias this same physical TCS window.
+     * Completion remains available in GPU TCS status/IRQ registers. The
+     * internal CM3 IRQ route is not guessed from the APPS GIC routing.
+     */
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), RPMH_GPU_MMIO, 0x03de0000);
     clock_set_source(s->xo, qdev_get_clock_out(dev, "bi_tcxo"));
 }
 
@@ -1923,24 +1949,25 @@ static void tb371fc_create_noc_qos(TB371FCMachineState *s)
      */
 }
 
+static unsigned tb371fc_geni_i2c_instance_count(TB371FCMachineState *s)
+{
+    /* Preserve the original nine disabled devices and their migration order. */
+    return s->geni_i2c_enabled ? qcom_geni_i2c_instance_count() :
+                                QCOM_GENI_I2C_LEGACY_INSTANCE_COUNT;
+}
 
 static bool tb371fc_i2c_instance_enabled(TB371FCMachineState *s,
                                          const QcomGeniI2CInstance *inst)
 {
     return s->geni_i2c_enabled || (s->mm8013_reference && inst->id == 3) ||
            (s->ktz8866_reference && (inst->id == 5 || inst->id == 11)) ||
+           (s->dio4480_reference && inst->id == 19) ||
            (s->ps5169_reference && inst->id == 9);
-}
-
-static unsigned tb371fc_geni_i2c_instance_count(TB371FCMachineState *s)
-{
-    /* Default enabled and disabled profiles both keep their nine sections. */
-    return s->geni_i2c_native_se4 ? qcom_geni_i2c_instance_count() :
-                                  QCOM_GENI_I2C_LEGACY_INSTANCE_COUNT;
 }
 
 static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
 {
+    /* Retained command-line alias; enabled topology is always GI22. */
     if (s->geni_i2c_native_se4 && !s->geni_i2c_enabled) {
         error_report("geni-i2c-native-se4 requires geni-i2c-enabled=on");
         exit(EXIT_FAILURE);
@@ -1959,10 +1986,13 @@ static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
         qdev_prop_set_bit(dev, "native-se4-topology", s->geni_i2c_native_se4);
         qdev_prop_set_bit(dev, "enabled-reference", tb371fc_i2c_instance_enabled(s, inst));
         bool ktz = s->ktz8866_reference && (inst->id == 5 || inst->id == 11);
+        bool dio = s->dio4480_reference && inst->id == 19;
         bool ps = s->ps5169_reference && inst->id == 9;
         qdev_prop_set_bit(dev, "data-reference",
-                          (s->mm8013_reference && inst->id == 3) || ktz || ps);
+                          (s->mm8013_reference && inst->id == 3) ||
+                          ktz || dio || ps);
         qdev_prop_set_bit(dev, "ktz8866-reference", ktz);
+        qdev_prop_set_bit(dev, "dio4480-reference", dio);
         qdev_prop_set_bit(dev, "ps5169-reference", ps);
     }
 }
@@ -2064,11 +2094,13 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
 
     if (!s->geni_i2c_enabled && !(s->mm8013_reference && wrapper == 0) &&
         !(s->ktz8866_reference && wrapper <= 1) &&
-        !(s->ps5169_reference && wrapper == 1) && !spi) {
+        !(s->ps5169_reference && wrapper == 1) &&
+        !(s->dio4480_reference && wrapper == 2) && !spi) {
         return legacy ? qdev_get_gpio_in_named(legacy, "reset", 0) : NULL;
     }
     if (s->geni_i2c_enabled || s->mm8013_reference ||
-        s->ktz8866_reference || s->ps5169_reference) {
+        s->ktz8866_reference || s->dio4480_reference ||
+        s->ps5169_reference) {
         for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
             const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
             count += inst->wrapper == wrapper && tb371fc_i2c_instance_enabled(s, inst);
@@ -2086,7 +2118,8 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
                               qdev_get_gpio_in_named(legacy, "reset", 0));
     }
     if (s->geni_i2c_enabled || s->mm8013_reference ||
-        s->ktz8866_reference || s->ps5169_reference) {
+        s->ktz8866_reference || s->dio4480_reference ||
+        s->ps5169_reference) {
         for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
             const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
             if (inst->wrapper == wrapper && tb371fc_i2c_instance_enabled(s, inst)) {
@@ -2117,9 +2150,11 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
             qdev_get_clock_out(DEVICE(&s->gcc), inst->s_ahb_clock));
         if ((s->mm8013_reference && inst->id == 3) ||
             (s->ktz8866_reference && (inst->id == 5 || inst->id == 11)) ||
+            (s->dio4480_reference && inst->id == 19) ||
             (s->ps5169_reference && inst->id == 9)) {
             /* SE-DMA uses each QUP wrapper's SID, not the separate GPI SID. */
-            uint32_t sid = inst->wrapper == 1 ? 0x43 : 0x5a3;
+            uint32_t sid = inst->wrapper == 2 ? 0x63 :
+                           inst->wrapper == 1 ? 0x43 : 0x5a3;
             object_property_set_link(OBJECT(dev), "dma-memory",
                 OBJECT(arm_smmuv2_get_dma_mr(s->apps_smmu, sid)), &error_fatal);
         }
@@ -2134,6 +2169,12 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
             I2CSlave *redriver = i2c_slave_new("ps5169-reference", 0x28);
             object_property_add_child(OBJECT(s), "ps5169", OBJECT(redriver));
             i2c_slave_realize_and_unref(redriver,
+                I2C_BUS(qdev_get_child_bus(dev, "i2c")), &error_fatal);
+        }
+        if (s->dio4480_reference && inst->id == 19) {
+            I2CSlave *mux = i2c_slave_new("dio4480-reference", 0x42);
+            object_property_add_child(OBJECT(s), "dio4480", OBJECT(mux));
+            i2c_slave_realize_and_unref(mux,
                 I2C_BUS(qdev_get_child_bus(dev, "i2c")), &error_fatal);
         }
         if (s->ktz8866_reference && (inst->id == 5 || inst->id == 11)) {
@@ -2172,7 +2213,7 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
                                         qdev_get_gpio_in(splitter, 0));
         }
     }
-    if (s->geni_i2c_enabled || s->geni_spi) {
+    if (s->geni_i2c_enabled || s->dio4480_reference || s->geni_spi) {
         /* Only wrapper 2 here; wrapper 0/1 are wired with HS/console below. */
         qdev_connect_gpio_out_named(DEVICE(&s->gcc), "reset", 26,
                                     tb371fc_geni_reset_sink(s, 2, NULL));
@@ -2190,6 +2231,43 @@ static void tb371fc_create_prng(TB371FCMachineState *s)
     if (s->prng_virtual) {
         /* Original /soc/qrng@793000: only DATA/STATUS, no-qrng-config. */
         sysbus_mmio_map(SYS_BUS_DEVICE(s->prng), 0, TB371FC_PRNG_BASE);
+    }
+}
+
+static const VMStateDescription vmstate_tb371fc_pcie_config = {
+    .name = "tb371fc/pcie-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(pcie_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static void tb371fc_prepare_pcie(TB371FCMachineState *s)
+{
+    if (s->pcie_reference && s->pcie_empty_reference) {
+        error_report("pcie-reference and pcie-empty-reference are mutually exclusive");
+        exit(EXIT_FAILURE);
+    }
+    /* Keep owner RC0 wire IDs: 0=off, 1=RC0; 2 is the two-port empty model. */
+    s->pcie_profile = s->pcie_reference ? 1 :
+                      s->pcie_empty_reference ? 2 : 0;
+    vmstate_register(NULL, 0, &vmstate_tb371fc_pcie_config, s);
+    if (s->pcie_reference) {
+        s->pcie0 = qdev_new(TYPE_QCOM_SM8250_PCIE);
+        object_property_add_child(OBJECT(s), "pcie0", OBJECT(s->pcie0));
+        return;
+    }
+    if (!s->pcie_empty_reference) {
+        return;
+    }
+    for (unsigned i = 0; i < 2; i++) {
+        g_autofree char *name = g_strdup_printf("pcie%u", i);
+        DeviceState *dev = qdev_new(TYPE_QCOM_SM8250_PCIE_EMPTY);
+        s->pcie[i] = dev;
+        object_property_add_child(OBJECT(s), name, OBJECT(dev));
+        qdev_prop_set_uint32(dev, "port-index", i);
     }
 }
 
@@ -2212,6 +2290,8 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
     gcc = DEVICE(&s->gcc);
     qdev_prop_set_bit(gcc, "boot-configured", s->gcc_boot_configured);
     qdev_prop_set_bit(gcc, "ufs-qref-handoff", s->ufs_qref_handoff);
+    qdev_prop_set_uint32(gcc, "pcie-selection-profile", s->pcie_profile);
+    qdev_prop_set_bit(gcc, "sdcc2-reference-profile", s->sdcc2_reference);
     if (s->npu_smp2p_reference || s->usb_reference || s->pcie_reference ||
         s->sdcc2_reference || s->dsi_host_reference) {
         qdev_prop_set_bit(gcc, "parentless-gate-reference", true);
@@ -2229,7 +2309,7 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
         qdev_connect_clock_in(gcc, "gcc_qupv3_wrap_0_s_ahb_clk_parent",
                               s->fabric);
     }
-    if (s->geni_i2c_enabled || s->geni_spi) {
+    if (s->geni_i2c_enabled || s->dio4480_reference || s->geni_spi) {
         qdev_connect_clock_in(gcc, "gcc_qupv3_wrap_2_m_ahb_clk_parent",
                               s->fabric);
         qdev_connect_clock_in(gcc, "gcc_qupv3_wrap_2_s_ahb_clk_parent",
@@ -2245,18 +2325,40 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
         qdev_connect_clock_in(gcc, "gcc_ufs_phy_rx_symbol_1_clk_parent",
                               qdev_get_clock_out(s->ufs, "rx-lane1"));
     }
-    if (s->usb_reference) {
-        qdev_connect_clock_in(gcc, "gcc_usb3_prim_phy_pipe_clk_parent",
-                               qdev_get_clock_out(s->usb[0], "pipe"));
-        qdev_connect_clock_in(gcc, "gcc_usb3_sec_phy_pipe_clk_parent",
-                               qdev_get_clock_out(s->usb[1], "pipe"));
-        qdev_connect_clock_in(gcc, "gcc_usb3_sec_clkref_en_parent", s->xo);
+    if (s->pcie_empty_reference) {
+        static const char *fabric_gates[] = {
+            "gcc_pcie_0_cfg_ahb_clk", "gcc_pcie_0_mstr_axi_clk",
+            "gcc_pcie_0_slv_axi_clk", "gcc_pcie_0_slv_q2a_axi_clk",
+            "gcc_pcie_1_cfg_ahb_clk", "gcc_pcie_1_mstr_axi_clk",
+            "gcc_pcie_1_slv_axi_clk", "gcc_pcie_1_slv_q2a_axi_clk",
+            "gcc_aggre_noc_pcie_tbu_clk", "gcc_ddrss_pcie_sf_tbu_clk",
+        };
+        for (unsigned i = 0; i < ARRAY_SIZE(fabric_gates); i++) {
+            g_autofree char *name = g_strdup_printf("%s_parent",
+                                                   fabric_gates[i]);
+            qdev_connect_clock_in(gcc, name, s->fabric);
+        }
+        for (unsigned i = 0; i < 2; i++) {
+            g_autofree char *name =
+                g_strdup_printf("gcc_pcie_%u_pipe_clk_parent", i);
+            qdev_connect_clock_in(gcc, name,
+                qdev_get_clock_out(s->pcie[i], "pipe-source"));
+        }
+        qdev_connect_clock_in(gcc, "gcc_pcie_wifi_clkref_en_parent", s->xo);
+        qdev_connect_clock_in(gcc, "gcc_pcie_wigig_clkref_en_parent", s->xo);
     }
     if (s->pcie0) {
         qdev_connect_clock_in(gcc, "gcc_pcie_0_pipe_clk_parent",
                                qdev_get_clock_out(s->pcie0, "phy-pipe-clk"));
         /* Explicit XO reference carrier behind the guest-controlled gate. */
         qdev_connect_clock_in(gcc, "gcc_pcie_wifi_clkref_en_parent", s->xo);
+    }
+    if (s->usb_reference) {
+        qdev_connect_clock_in(gcc, "gcc_usb3_prim_phy_pipe_clk_parent",
+                               qdev_get_clock_out(s->usb[0], "pipe"));
+        qdev_connect_clock_in(gcc, "gcc_usb3_sec_phy_pipe_clk_parent",
+                               qdev_get_clock_out(s->usb[1], "pipe"));
+        qdev_connect_clock_in(gcc, "gcc_usb3_sec_clkref_en_parent", s->xo);
     }
     if (s->dsi_host_reference) {
         /* Explicit configurable reference fabric; not a measured silicon rate.
@@ -2266,6 +2368,12 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
     if (s->prng_virtual) {
         /* Explicit virtual carrier; the silicon parent/rate is not known. */
         qdev_connect_clock_in(gcc, "gcc_prng_ahb_clk_parent", s->fabric);
+    }
+    if (s->eud_reference) {
+        /* Captured vendor CLK42 names this branch, not table slot42.
+         * The explicit carrier is not a measured silicon rate. */
+        qdev_connect_clock_in(gcc, "gcc_npu_bwmon_cfg_ahb_clk_parent",
+                               s->fabric);
     }
     sysbus_realize(SYS_BUS_DEVICE(gcc), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(gcc), 0, TB371FC_GCC_BASE);
@@ -2290,7 +2398,8 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
         qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 136), 1);
     }
     if (s->geni_i2c_enabled || s->mm8013_reference ||
-        s->ktz8866_reference || s->ps5169_reference) {
+        s->ktz8866_reference || s->dio4480_reference ||
+        s->ps5169_reference) {
         for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
             const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
 
@@ -2319,6 +2428,9 @@ static DeviceState *tb371fc_create_smmu(TB371FCMachineState *s,
     object_property_add_child(OBJECT(s), name, OBJECT(dev));
     qdev_prop_set_uint32(dev, "mmio-size", size);
     qdev_prop_set_uint32(dev, "num-context-banks", cb);
+    if (base == TB371FC_APPS_SMMU_BASE && s->ufs_boot_handoff_reference) {
+        qdev_prop_set_uint32(dev, "boot-identity-sid", 0xe0);
+    }
     if (base == TB371FC_APPS_SMMU_BASE && s->ufs_smmu_handoff) {
         /*
          * The captured/downstream UFS node has no iommus property. Its SMMU
@@ -2917,6 +3029,8 @@ static void tb371fc_create_eud(TB371FCMachineState *s)
     }
     s->eud = qdev_new(TYPE_QCOM_EUD);
     object_property_add_child(OBJECT(s), "eud", OBJECT(s->eud));
+    qdev_connect_clock_in(s->eud, "ahb-clk",
+        qdev_get_clock_out(DEVICE(&s->gcc), "gcc_npu_bwmon_cfg_ahb_clk"));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(s->eud), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(s->eud), 0, QCOM_EUD_BASE);
     /* The HS PHY has a non-secure read-only view of the same mode bit. */
@@ -2936,6 +3050,9 @@ static bool tb371fc_smccc_call(Object *obj, uint64_t args[8], bool aarch64)
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
     SmcccProviderClass *klass;
 
+    if (s->secure.enabled) {
+        return false;
+    }
     if (s->adreno_smmu) {
         klass = SMCCC_PROVIDER_GET_CLASS(s->adreno_smmu);
         if (klass->call && klass->call(OBJECT(s->adreno_smmu), args, aarch64)) {
@@ -2959,7 +3076,8 @@ static bool tb371fc_smccc_call(Object *obj, uint64_t args[8], bool aarch64)
 
 static void tb371fc_connect_smccc(TB371FCMachineState *s)
 {
-    if (!s->adreno_smmu && !s->eud && !(s->ufs && s->ufs_crypto_reference)) {
+    if (s->secure.enabled ||
+        (!s->adreno_smmu && !s->eud && !(s->ufs && s->ufs_crypto_reference))) {
         return;
     }
     for (unsigned i = 0; i < TB371FC_CPUS; i++) {
@@ -3112,91 +3230,6 @@ static void tb371fc_create_mmio_timer(TB371FCMachineState *s)
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(s->gic, 6));
 }
 
-static void tb371fc_realize_ufs(TB371FCMachineState *s)
-{
-    DeviceState *gcc = DEVICE(&s->gcc);
-    static const struct {
-        const char *input, *output;
-    } clocks[] = {
-        { "core-clk", "gcc_ufs_phy_axi_clk" },
-        { "iface-clk", "gcc_ufs_phy_ahb_clk" },
-        { "unipro-clk", "gcc_ufs_phy_unipro_core_clk" },
-        { "phy-aux-clk", "gcc_ufs_phy_phy_aux_clk" },
-        { "aggre-clk", "gcc_aggre_ufs_phy_axi_clk" },
-        { "qref-clk", "gcc_ufs_1x_clkref_en" },
-        { "tx-sync-clk", "gcc_ufs_phy_tx_symbol_0_clk" },
-        { "rx0-sync-clk", "gcc_ufs_phy_rx_symbol_0_clk" },
-        { "rx1-sync-clk", "gcc_ufs_phy_rx_symbol_1_clk" },
-    };
-    const unsigned requests[] = { 6, 148, 161, 162, 166, 168, 169, 170, 171 };
-    unsigned i;
-
-    qdev_prop_set_bit(s->ufs, "crypto-reference", s->ufs_crypto_reference);
-    qdev_prop_set_bit(s->ufs, "embedded-ref-clock", s->ufs_embedded_ref_clock);
-    qdev_prop_set_bit(s->ufs, "scm-raw-key-reference",
-                      s->ufs_scm_raw_key_reference);
-    qdev_prop_set_string(s->ufs, "serial", "QEMU-TB371FC-TEST");
-    /* Mainline DT assigns e0/4e0; the native traffic-class split is unknown. */
-    object_property_set_link(OBJECT(s->ufs), "dma-memory",
-        OBJECT(arm_smmuv2_get_dma_mr(s->apps_smmu, 0xe0)), &error_fatal);
-    for (i = 0; i < ARRAY_SIZE(clocks); i++) {
-        qdev_connect_clock_in(s->ufs, clocks[i].input,
-                              qdev_get_clock_out(gcc, clocks[i].output));
-    }
-    qdev_connect_clock_in(s->ufs, "ref-clk", s->xo);
-    if (s->ufs_crypto_reference) {
-        qdev_connect_clock_in(s->ufs, "ice-core-clk",
-            qdev_get_clock_out(gcc, "gcc_ufs_phy_ice_core_clk"));
-        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 164), 1);
-    }
-    qdev_connect_gpio_out_named(gcc, "reset", 33,
-                                qdev_get_gpio_in_named(s->ufs, "reset", 0));
-    qdev_connect_gpio_out_named(gcc, "power-retain", 4,
-                                qdev_get_gpio_in_named(s->ufs, "retention", 0));
-    qdev_connect_gpio_out_named(gcc, "power", 4,
-                                qdev_get_gpio_in_named(s->ufs, "power", 0));
-    for (i = 0; i < ARRAY_SIZE(requests); i++) {
-        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", requests[i]), 1);
-    }
-    sysbus_realize_and_unref(SYS_BUS_DEVICE(s->ufs), &error_fatal);
-    sysbus_mmio_map(SYS_BUS_DEVICE(s->ufs), 0, TB371FC_UFS_BASE);
-    sysbus_mmio_map(SYS_BUS_DEVICE(s->ufs), 1, TB371FC_UFS_PHY_BASE);
-    if (s->ufs_crypto_reference) {
-        sysbus_mmio_map(SYS_BUS_DEVICE(s->ufs), 2, TB371FC_UFS_ICE_BASE);
-    } else {
-        memory_region_init_io(&s->ufs_ice_probe, OBJECT(s), &tb371fc_ice_ops, s,
-                              "tb371fc-ufs-ice-unsupported",
-                              TB371FC_UFS_ICE_SIZE);
-        memory_region_add_subregion(get_system_memory(), TB371FC_UFS_ICE_BASE,
-                                   &s->ufs_ice_probe);
-    }
-    sysbus_connect_irq(SYS_BUS_DEVICE(s->ufs), 0,
-                       qdev_get_gpio_in(s->gic, TB371FC_UFS_SPI));
-}
-
-
-static const VMStateDescription vmstate_tb371fc_pcie_config = {
-    .name = "tb371fc/pcie-reference-config",
-    .version_id = 1,
-    .minimum_version_id = 1,
-    .fields = (const VMStateField[]) {
-        VMSTATE_UINT32_EQUAL(pcie_profile, TB371FCMachineState),
-        VMSTATE_END_OF_LIST()
-    },
-};
-
-static void tb371fc_prepare_pcie(TB371FCMachineState *s)
-{
-    /* Keep both profile directions bound even when the child is absent. */
-    s->pcie_profile = s->pcie_reference;
-    vmstate_register(NULL, 0, &vmstate_tb371fc_pcie_config, s);
-    if (!s->pcie_reference) {
-        return;
-    }
-    s->pcie0 = qdev_new(TYPE_QCOM_SM8250_PCIE);
-    object_property_add_child(OBJECT(s), "pcie0", OBJECT(s->pcie0));
-}
-
 static void tb371fc_pcie_perst(void *opaque, int n, int level)
 {
     TB371FCMachineState *s = opaque;
@@ -3213,7 +3246,7 @@ static void tb371fc_pcie_perst(void *opaque, int n, int level)
                  s->pcie_perst_latch && s->pcie_perst_oe);
 }
 
-static void tb371fc_realize_pcie(TB371FCMachineState *s)
+static void tb371fc_realize_pcie_reference(TB371FCMachineState *s)
 {
     static const struct {
         const char *input;
@@ -3267,53 +3300,117 @@ static void tb371fc_realize_pcie(TB371FCMachineState *s)
                         qdev_get_gpio_in(s->gic, 140));
 }
 
-static const VMStateDescription vmstate_tb371fc_sdcc2_config = {
-    .name = "tb371fc/sdcc2-reference-config",
-    .version_id = 1,
-    .minimum_version_id = 1,
-    .fields = (const VMStateField[]) {
-        VMSTATE_UINT32_EQUAL(sdcc2_profile, TB371FCMachineState),
-        VMSTATE_END_OF_LIST()
-    },
-};
-
-static void tb371fc_create_sdcc2(TB371FCMachineState *s)
+static void tb371fc_realize_pcie(TB371FCMachineState *s)
 {
-    DeviceState *dev;
+    DeviceState *gcc = DEVICE(&s->gcc);
+    static const char *inputs[] = { "iface", "aux", "refgen", "pipe" };
+    static const char *outputs[2][4] = {
+        { "gcc_pcie_0_cfg_ahb_clk", "gcc_pcie_0_aux_clk",
+          "gcc_pcie0_phy_refgen_clk", "gcc_pcie_0_pipe_clk" },
+        { "gcc_pcie_1_cfg_ahb_clk", "gcc_pcie_1_aux_clk",
+          "gcc_pcie1_phy_refgen_clk", "gcc_pcie_1_pipe_clk" },
+    };
+    static const hwaddr addresses[2][4] = {
+        { 0x01c00000, 0x01c06000, 0x60000000, 0x60000f20 },
+        { 0x01c08000, 0x01c0e000, 0x40000000, 0x40000f20 },
+    };
+    static const unsigned resets[2][2] = { { 4, 7 }, { 9, 12 } };
+    static const unsigned requests[] = {
+        4, 22, 46, 47, 49, 51, 52, 53, 54, 55,
+        56, 58, 59, 60, 61, 62, 73, 74,
+    };
+    if (s->pcie_reference) {
+        tb371fc_realize_pcie_reference(s);
+        return;
+    }
+    if (!s->pcie_empty_reference) {
+        return;
+    }
+    for (unsigned i = 0; i < 2; i++) {
+        DeviceState *dev = s->pcie[i];
+        for (unsigned j = 0; j < ARRAY_SIZE(inputs); j++) {
+            qdev_connect_clock_in(dev, inputs[j],
+                                  qdev_get_clock_out(gcc, outputs[i][j]));
+        }
+        qdev_connect_clock_in(dev, "ref", s->xo);
+        for (unsigned j = 0; j < 2; j++) {
+            qdev_connect_gpio_out_named(gcc, "reset", resets[i][j],
+                qdev_get_gpio_in_named(dev, "reset", j));
+        }
+        qdev_connect_gpio_out_named(gcc, "power", i,
+            qdev_get_gpio_in_named(dev, "power", 0));
+        sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+        for (unsigned j = 0; j < ARRAY_SIZE(inputs); j++) {
+            sysbus_mmio_map(SYS_BUS_DEVICE(dev), j, addresses[i][j]);
+        }
+    }
+    for (unsigned i = 0; i < ARRAY_SIZE(requests); i++) {
+        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", requests[i]), 1);
+    }
+}
+
+static void tb371fc_realize_ufs(TB371FCMachineState *s)
+{
     DeviceState *gcc = DEVICE(&s->gcc);
     static const struct {
         const char *input, *output;
-        unsigned index;
     } clocks[] = {
-        { "iface-clk", "gcc_sdcc2_ahb_clk", 137 },
-        { "core-clk", "gcc_sdcc2_apps_clk", 138 },
+        { "core-clk", "gcc_ufs_phy_axi_clk" },
+        { "iface-clk", "gcc_ufs_phy_ahb_clk" },
+        { "unipro-clk", "gcc_ufs_phy_unipro_core_clk" },
+        { "phy-aux-clk", "gcc_ufs_phy_phy_aux_clk" },
+        { "aggre-clk", "gcc_aggre_ufs_phy_axi_clk" },
+        { "qref-clk", "gcc_ufs_1x_clkref_en" },
+        { "tx-sync-clk", "gcc_ufs_phy_tx_symbol_0_clk" },
+        { "rx0-sync-clk", "gcc_ufs_phy_rx_symbol_0_clk" },
+        { "rx1-sync-clk", "gcc_ufs_phy_rx_symbol_1_clk" },
     };
+    const unsigned requests[] = { 6, 148, 161, 162, 166, 168, 169, 170, 171 };
+    unsigned i;
 
-    s->sdcc2_profile = s->sdcc2_reference;
-    vmstate_register(NULL, 0, &vmstate_tb371fc_sdcc2_config, s);
-    if (!s->sdcc2_reference) {
-        return;
-    }
-    dev = qdev_new(TYPE_QCOM_SM8250_SDHCI);
-    object_property_add_child(OBJECT(s), "sdcc2", OBJECT(dev));
-    for (unsigned i = 0; i < ARRAY_SIZE(clocks); i++) {
-        qdev_connect_clock_in(dev, clocks[i].input,
+    qdev_prop_set_bit(s->ufs, "crypto-reference", s->ufs_crypto_reference);
+    qdev_prop_set_bit(s->ufs, "embedded-ref-clock", s->ufs_embedded_ref_clock);
+    qdev_prop_set_bit(s->ufs, "scm-raw-key-reference",
+                      s->ufs_scm_raw_key_reference);
+    qdev_prop_set_string(s->ufs, "serial", "QEMU-TB371FC-TEST");
+    /* Mainline DT assigns e0/4e0; the native traffic-class split is unknown. */
+    object_property_set_link(OBJECT(s->ufs), "dma-memory",
+        OBJECT(arm_smmuv2_get_dma_mr(s->apps_smmu, 0xe0)), &error_fatal);
+    for (i = 0; i < ARRAY_SIZE(clocks); i++) {
+        qdev_connect_clock_in(s->ufs, clocks[i].input,
                               qdev_get_clock_out(gcc, clocks[i].output));
-        qdev_connect_gpio_out_named(gcc, "branch-open", clocks[i].index,
-                                    qdev_get_gpio_in_named(dev, "gate", i));
-        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request",
-                                           clocks[i].index), 1);
     }
-    qdev_connect_gpio_out_named(gcc, "reset", 29,
-                                qdev_get_gpio_in_named(dev, "reset", 0));
-    qdev_connect_gpio_out_named(dev, "card-present", 0,
-                                qdev_get_gpio_in_named(s->tlmm, "gpio-in", 14));
-    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
-    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, 0x08804000);
-    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, 0x08804100);
-    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, qdev_get_gpio_in(s->gic, 204));
-    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(s->gic, 222));
+    qdev_connect_clock_in(s->ufs, "ref-clk", s->xo);
+    if (s->ufs_crypto_reference) {
+        qdev_connect_clock_in(s->ufs, "ice-core-clk",
+            qdev_get_clock_out(gcc, "gcc_ufs_phy_ice_core_clk"));
+        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", 164), 1);
+    }
+    qdev_connect_gpio_out_named(gcc, "reset", 33,
+                                qdev_get_gpio_in_named(s->ufs, "reset", 0));
+    qdev_connect_gpio_out_named(gcc, "retain-regs", 4,
+        qdev_get_gpio_in_named(s->ufs, "retain-regs", 0));
+    qdev_connect_gpio_out_named(gcc, "power", 4,
+                                qdev_get_gpio_in_named(s->ufs, "power", 0));
+    for (i = 0; i < ARRAY_SIZE(requests); i++) {
+        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request", requests[i]), 1);
+    }
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(s->ufs), &error_fatal);
+    sysbus_mmio_map(SYS_BUS_DEVICE(s->ufs), 0, TB371FC_UFS_BASE);
+    sysbus_mmio_map(SYS_BUS_DEVICE(s->ufs), 1, TB371FC_UFS_PHY_BASE);
+    if (s->ufs_crypto_reference) {
+        sysbus_mmio_map(SYS_BUS_DEVICE(s->ufs), 2, TB371FC_UFS_ICE_BASE);
+    } else {
+        memory_region_init_io(&s->ufs_ice_probe, OBJECT(s), &tb371fc_ice_ops, s,
+                              "tb371fc-ufs-ice-unsupported",
+                              TB371FC_UFS_ICE_SIZE);
+        memory_region_add_subregion(get_system_memory(), TB371FC_UFS_ICE_BASE,
+                                   &s->ufs_ice_probe);
+    }
+    sysbus_connect_irq(SYS_BUS_DEVICE(s->ufs), 0,
+                       qdev_get_gpio_in(s->gic, TB371FC_UFS_SPI));
 }
+
 
 static const VMStateDescription vmstate_tb371fc_spss_config = {
     .name = "tb371fc/spss-emulation-reference-config",
@@ -3453,6 +3550,67 @@ static void tb371fc_realize_usb(TB371FCMachineState *s)
     }
 }
 
+static const VMStateDescription vmstate_tb371fc_sdcc2_config = {
+    .name = "tb371fc/sdcc2-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(sdcc2_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
+static void tb371fc_create_sdcc2(TB371FCMachineState *s)
+{
+    DeviceState *dev;
+    DeviceState *gcc = DEVICE(&s->gcc);
+    static const struct {
+        const char *input, *output;
+        unsigned index;
+    } clocks[] = {
+        { "iface-clk", "gcc_sdcc2_ahb_clk", 137 },
+        { "core-clk", "gcc_sdcc2_apps_clk", 138 },
+    };
+
+    s->sdcc2_profile = s->sdcc2_reference;
+    if (!s->sdcc2_reference) {
+        return;
+    }
+    vmstate_register(NULL, 0, &vmstate_tb371fc_sdcc2_config, s);
+    dev = qdev_new(TYPE_QCOM_SM8250_SDHCI);
+    object_property_add_child(OBJECT(s), "sdcc2", OBJECT(dev));
+    for (unsigned i = 0; i < ARRAY_SIZE(clocks); i++) {
+        qdev_connect_clock_in(dev, clocks[i].input,
+                              qdev_get_clock_out(gcc, clocks[i].output));
+        qdev_connect_gpio_out_named(gcc, "branch-open", clocks[i].index,
+                                    qdev_get_gpio_in_named(dev, "gate", i));
+        qemu_set_irq(qdev_get_gpio_in_named(gcc, "hw-request",
+                                           clocks[i].index), 1);
+    }
+    qdev_connect_gpio_out_named(gcc, "reset", 29,
+                                qdev_get_gpio_in_named(dev, "reset", 0));
+    qdev_connect_gpio_out_named(dev, "card-present", 0,
+                                qdev_get_gpio_in_named(s->tlmm, "gpio-in", 14));
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, 0x08804000);
+    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, 0x08804100);
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, qdev_get_gpio_in(s->gic, 204));
+    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(s->gic, 222));
+}
+
+static void tb371fc_secure_reset(void *opaque)
+{
+    TB371FCMachineState *s = opaque;
+
+    for (unsigned i = 0; i < TB371FC_CPUS; i++) {
+        cpu_reset(CPU(s->cpu[i]));
+    }
+    /* Architectural reset selects EL3. Only CPU0 starts powered on. */
+    s->cpu[0]->env.xregs[0] = s->secure.x0;
+    s->cpu[0]->env.xregs[1] = s->secure.x1;
+    cpu_set_pc(CPU(s->cpu[0]), s->secure.entry);
+}
+
 static void tb371fc_create_firmware_framebuffer(TB371FCMachineState *s)
 {
     if (!s->firmware_framebuffer) {
@@ -3516,7 +3674,7 @@ static void tb371fc_init(MachineState *ms)
         error_report("tb371fc RAM must be between 128 MiB and 8 GiB");
         exit(1);
     }
-    if (ms->firmware) {
+    if (ms->firmware && !s->secure.enabled) {
         error_report("tb371fc does not emulate PBL/XBL/ABL firmware boot; "
                      "use -kernel with a Linux Image or ELF payload");
         exit(1);
@@ -3533,9 +3691,25 @@ static void tb371fc_init(MachineState *ms)
                      "ufs-crypto-reference");
         exit(EXIT_FAILURE);
     }
+    if (s->ufs_boot_handoff_reference && s->ufs_smmu_handoff) {
+        error_report("select only one UFS SMMU handoff profile");
+        exit(EXIT_FAILURE);
+    }
+    if (s->ufs_boot_handoff_reference && !s->enable_ufs) {
+        error_report("ufs-boot-handoff-reference requires ufs-enabled");
+        exit(EXIT_FAILURE);
+    }
     if (s->usb_reference && strcmp(s->spmi_profile, "reference")) {
         error_report("usb-reference requires spmi-profile=reference");
         exit(1);
+    }
+    if (s->secure.enabled && s->psci_cpuidle_reference) {
+        error_report("secure-el3 excludes the QEMU PSCI cpuidle reference");
+        exit(1);
+    }
+    if (!tb371fc_secure_prepare(&s->secure, OBJECT(s), sysmem, ms,
+                                &error_fatal)) {
+        return;
     }
     memory_region_add_subregion(sysmem, TB371FC_RAM_BASE, ms->ram);
     tb371fc_create_firmware_framebuffer(s);
@@ -3547,7 +3721,6 @@ static void tb371fc_init(MachineState *ms)
                        qdev_get_gpio_in(s->gic, 50));
     tb371fc_create_pdc(s);
     tb371fc_create_aoss_stats(s);
-    tb371fc_create_eud(s);
     tb371fc_create_spmi(s);
     tb371fc_create_spmi_debug_fuse(s);
     tb371fc_create_qfprom_gpu(s);
@@ -3580,6 +3753,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_prepare_geni_i2c(s);
     tb371fc_prepare_geni_spi(s);
     tb371fc_create_gcc(s);
+    tb371fc_create_eud(s);
     tb371fc_create_prng(s);
     tb371fc_create_cpufreq(s);
     tb371fc_create_devfreq(s);
@@ -3646,13 +3820,14 @@ static void tb371fc_init(MachineState *ms)
     memory_region_init_io(&s->qup_version, OBJECT(s), &tb371fc_qup_ops, s,
                           "tb371fc.synthetic-qup-version", TB371FC_QUP_SIZE);
     memory_region_add_subregion(sysmem, TB371FC_QUP_BASE, &s->qup_version);
-    if (s->geni_i2c_native_se4 && !s->geni_spi_reference) {
+    if (s->geni_i2c_enabled && !s->geni_spi_reference) {
         memory_region_init_io(&s->qup_i2c_version, OBJECT(s),
                               &tb371fc_qup_i2c_version_ops, s,
                               "tb371fc.synthetic-qup-i2c-version", 4);
         memory_region_add_subregion(sysmem, TB371FC_QUP_I2C_VERSION,
                                     &s->qup_i2c_version);
     }
+
 
     qdev_prop_set_chr(DEVICE(&s->uart_hs), "chardev", serial_hd(1));
     qdev_connect_clock_in(DEVICE(&s->uart_hs), "se-clk",
@@ -3673,6 +3848,16 @@ static void tb371fc_init(MachineState *ms)
     sysbus_mmio_map(uart, 1, qcom_geni_hs_wrapper_version_address());
     sysbus_connect_irq(uart, 0, qdev_get_gpio_in(s->gic, 607));
     tb371fc_realize_geni_i2c(s);
+
+    if (s->secure.enabled) {
+        if (!tb371fc_secure_load(&s->secure, OBJECT(s), sysmem, ms->firmware,
+                                 &error_fatal)) {
+            return;
+        }
+        tb371fc_create_fdt(s);
+        qemu_register_reset(tb371fc_secure_reset, s);
+        return;
+    }
 
     s->bootinfo.ram_size = ms->ram_size;
     s->bootinfo.board_id = -1;
@@ -3713,6 +3898,24 @@ static void tb371fc_set_ufs(Object *obj, bool value, Error **errp)
         return;
     }
     s->enable_ufs = value;
+}
+
+static bool tb371fc_get_ufs_boot_handoff_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->ufs_boot_handoff_reference;
+}
+
+static void tb371fc_set_ufs_boot_handoff_reference(Object *obj, bool value,
+                                                 Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "ufs-boot-handoff-reference is fixed after "
+                   "machine creation");
+        return;
+    }
+    s->ufs_boot_handoff_reference = value;
 }
 
 
@@ -4046,6 +4249,53 @@ static void tb371fc_set_dsu_pmu_cycle_only(Object *obj, bool value, Error **errp
     s->dsu_pmu_cycle_only = value;
 }
 
+static bool tb371fc_get_sdcc2_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->sdcc2_reference;
+}
+
+static void tb371fc_set_sdcc2_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "sdcc2-reference is fixed after creation");
+        return;
+    }
+    s->sdcc2_reference = value;
+}
+
+static bool tb371fc_get_pcie_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->pcie_reference;
+}
+
+static void tb371fc_set_pcie_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "pcie-reference is fixed after creation");
+        return;
+    }
+    s->pcie_reference = value;
+}
+
+static bool tb371fc_get_pcie_empty_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->pcie_empty_reference;
+}
+
+static void tb371fc_set_pcie_empty_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+    if (s->xo) {
+        error_setg(errp, "pcie-empty-reference is fixed after machine creation");
+        return;
+    }
+    s->pcie_empty_reference = value;
+}
+
 static bool tb371fc_get_mm8013_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->mm8013_reference;
@@ -4074,6 +4324,21 @@ static void tb371fc_set_ps5169_reference(Object *obj, bool value, Error **errp)
         return;
     }
     s->ps5169_reference = value;
+}
+
+static bool tb371fc_get_dio4480_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->dio4480_reference;
+}
+
+static void tb371fc_set_dio4480_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+    if (s->xo) {
+        error_setg(errp, "dio4480-reference is fixed after machine creation");
+        return;
+    }
+    s->dio4480_reference = value;
 }
 
 static bool tb371fc_get_ktz8866_reference(Object *obj, Error **errp)
@@ -4378,27 +4643,6 @@ static void tb371fc_set_psci_cpuidle_reference(Object *obj, bool value,
     s->psci_cpuidle_reference = value;
 }
 
-static bool tb371fc_get_pcie_reference(Object *obj, Error **errp)
-{
-    return TB371FC_MACHINE(obj)->pcie_reference;
-}
-
-static void tb371fc_set_pcie_reference(Object *obj, bool value, Error **errp)
-{
-    TB371FCMachineState *s = TB371FC_MACHINE(obj);
-
-    if (s->cpu[0]) {
-        error_setg(errp, "pcie-reference is fixed after creation");
-        return;
-    }
-    s->pcie_reference = value;
-}
-
-static bool tb371fc_get_sdcc2_reference(Object *obj, Error **errp)
-{
-    return TB371FC_MACHINE(obj)->sdcc2_reference;
-}
-
 static bool tb371fc_get_geni_spi_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->geni_spi_reference;
@@ -4429,17 +4673,6 @@ static void tb371fc_set_nt36532_reference(Object *obj, bool value, Error **errp)
         return;
     }
     s->nt36532_reference = value;
-}
-
-static void tb371fc_set_sdcc2_reference(Object *obj, bool value, Error **errp)
-{
-    TB371FCMachineState *s = TB371FC_MACHINE(obj);
-
-    if (s->cpu[0]) {
-        error_setg(errp, "sdcc2-reference is fixed after creation");
-        return;
-    }
-    s->sdcc2_reference = value;
 }
 
 static char *tb371fc_get_spss_emulation_reference(Object *obj, Error **errp)
@@ -4546,6 +4779,94 @@ static void tb371fc_set_aoss_stats_reference(Object *obj, bool value,
     s->aoss_stats_reference = value;
 }
 
+static bool tb371fc_get_secure_el3(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->secure.enabled;
+}
+
+static void tb371fc_set_secure_el3(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "secure-el3 is fixed after creation");
+        return;
+    }
+    s->secure.enabled = value;
+}
+
+static char *tb371fc_get_secure_regions(Object *obj, Error **errp)
+{
+    return g_strdup(TB371FC_MACHINE(obj)->secure.regions ?: "");
+}
+
+static void tb371fc_set_secure_regions(Object *obj, const char *value,
+                                      Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "secure-ram-regions is fixed after creation");
+        return;
+    }
+    g_free(s->secure.regions);
+    s->secure.regions = g_strdup(value);
+}
+
+static char *tb371fc_get_secure_sha256(Object *obj, Error **errp)
+{
+    return g_strdup(TB371FC_MACHINE(obj)->secure.sha256 ?: "");
+}
+
+static void tb371fc_set_secure_sha256(Object *obj, const char *value,
+                                      Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "secure-firmware-sha256 is fixed after creation");
+        return;
+    }
+    g_free(s->secure.sha256);
+    s->secure.sha256 = g_strdup(value);
+}
+
+static char *tb371fc_get_secure_x0(Object *obj, Error **errp)
+{
+    return g_strdup(TB371FC_MACHINE(obj)->secure.reset_x0 ?: "");
+}
+
+static void tb371fc_set_secure_x0(Object *obj, const char *value,
+                                      Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "secure-reset-x0 is fixed after creation");
+        return;
+    }
+    g_free(s->secure.reset_x0);
+    s->secure.reset_x0 = g_strdup(value);
+}
+
+static char *tb371fc_get_secure_x1(Object *obj, Error **errp)
+{
+    return g_strdup(TB371FC_MACHINE(obj)->secure.reset_x1 ?: "");
+}
+
+static void tb371fc_set_secure_x1(Object *obj, const char *value,
+                                      Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "secure-reset-x1 is fixed after creation");
+        return;
+    }
+    g_free(s->secure.reset_x1);
+    s->secure.reset_x1 = g_strdup(value);
+}
+
 static void tb371fc_instance_init(Object *obj)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
@@ -4583,6 +4904,7 @@ static void tb371fc_instance_init(Object *obj)
     s->prng_virtual = false;
     s->gcc_boot_configured = true;
     s->ufs_qref_handoff = false;
+    s->pcie_empty_reference = false;
     s->ufs_embedded_ref_clock = false;
     s->ufs_smmu_handoff = false;
     s->enable_ufs = true;
@@ -4601,6 +4923,7 @@ static void tb371fc_instance_finalize(Object *obj)
     g_free(s->smem_profile);
     g_free(s->aop_profile);
     g_free(s->tbu_profile);
+    tb371fc_secure_finalize(&s->secure);
 }
 
 static void tb371fc_class_init(ObjectClass *oc, const void *data)
@@ -4633,6 +4956,23 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     mc->possible_cpu_arch_ids = tb371fc_possible_cpu_arch_ids;
     mc->cpu_index_to_instance_props = tb371fc_cpu_index_to_props;
 
+    object_class_property_add_bool(oc, "secure-el3",
+        tb371fc_get_secure_el3, tb371fc_set_secure_el3);
+    object_class_property_set_description(oc, "secure-el3",
+        "Explicit EL3 firmware bring-up; native SMC routing, no QEMU PSCI "
+        "or SCM provider; requires pinned -bios ELF and explicit RAM/x0/x1");
+    object_class_property_add_str(oc, "secure-ram-regions",
+        tb371fc_get_secure_regions, tb371fc_set_secure_regions);
+    object_class_property_add_str(oc, "secure-firmware-sha256",
+        tb371fc_get_secure_sha256, tb371fc_set_secure_sha256);
+    object_class_property_add_str(oc, "secure-reset-x0",
+        tb371fc_get_secure_x0, tb371fc_set_secure_x0);
+    object_class_property_add_str(oc, "secure-reset-x1",
+        tb371fc_get_secure_x1, tb371fc_set_secure_x1);
+    object_class_property_set_description(oc, "secure-ram-regions",
+        "Colon-separated BASE/SIZE secure-only RAM extents; explicit diagnostic "
+        "map, page aligned, at most 16 regions / 64 MiB below 4 GiB");
+
     object_class_property_add_bool(oc, "geni-spi-reference",
         tb371fc_get_geni_spi_reference, tb371fc_set_geni_spi_reference);
     object_class_property_set_description(oc, "geni-spi-reference",
@@ -4643,31 +4983,6 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "nt36532-reference",
         "Opt-in host touch reports via NT36532 SPI and TLMM IRQ; "
         "requires geni-spi-reference; no firmware execution");
-    object_class_property_add_bool(oc, "sdcc2-reference",
-        tb371fc_get_sdcc2_reference, tb371fc_set_sdcc2_reference);
-    object_class_property_set_description(oc, "sdcc2-reference",
-        "Opt-in source-bound SDCC2 host controller with no attached card");
-    object_class_property_add_str(oc, "spss-emulation-reference",
-        tb371fc_get_spss_emulation_reference,
-        tb371fc_set_spss_emulation_reference);
-    object_class_property_set_description(oc, "spss-emulation-reference",
-        "off (default) or explicit absent-SPU reference; four read-only "
-        "source-bound words, no physical fuse identity or secure processor");
-    object_class_property_add_bool(oc, "spcom-reference",
-        tb371fc_get_spcom_reference, tb371fc_set_spcom_reference);
-    object_class_property_set_description(oc, "spcom-reference",
-        "Opt-in source-bound SPSS RMB mailbox latches; guest SET-driven IRQ, "
-        "no secure firmware or remote RPMSG peer");
-    object_class_property_add_bool(oc, "spss-glink-reference",
-        tb371fc_get_spss_glink_reference, tb371fc_set_spss_glink_reference);
-    object_class_property_set_description(oc, "spss-glink-reference",
-        "Opt-in source-bound SPSS GLINK descriptor/doorbell stores; "
-        "guest-owned shared RAM, no remote peer or inbound notification");
-    object_class_property_add_bool(oc, "pcie-reference",
-        tb371fc_get_pcie_reference, tb371fc_set_pcie_reference);
-    object_class_property_set_description(oc, "pcie-reference",
-        "Opt-in source-bound RC0 control and PHY initialization; "
-        "no endpoint, radio firmware, PCIe packets or physical link is inferred");
     object_class_property_add_bool(oc, "dsi-host-reference",
         tb371fc_get_dsi_host_reference, tb371fc_set_dsi_host_reference);
     object_class_property_set_description(oc, "dsi-host-reference",
@@ -4722,6 +5037,36 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "dsu-pmu-cycle-only",
         "Opt in to a shared virtual 1 GHz DSU cycle counter with no "
         "programmable events (default off); not a physical DSU PMU");
+    object_class_property_add_bool(oc, "sdcc2-reference",
+        tb371fc_get_sdcc2_reference, tb371fc_set_sdcc2_reference);
+    object_class_property_set_description(oc, "sdcc2-reference",
+        "Opt-in source-bound SDCC2 host controller with no attached card");
+    object_class_property_add_str(oc, "spss-emulation-reference",
+        tb371fc_get_spss_emulation_reference,
+        tb371fc_set_spss_emulation_reference);
+    object_class_property_set_description(oc, "spss-emulation-reference",
+        "off (default) or explicit absent-SPU reference; four read-only "
+        "source-bound words, no physical fuse identity or secure processor");
+    object_class_property_add_bool(oc, "spcom-reference",
+        tb371fc_get_spcom_reference, tb371fc_set_spcom_reference);
+    object_class_property_set_description(oc, "spcom-reference",
+        "Opt-in source-bound SPSS RMB mailbox latches; guest SET-driven IRQ, "
+        "no secure firmware or remote RPMSG peer");
+    object_class_property_add_bool(oc, "spss-glink-reference",
+        tb371fc_get_spss_glink_reference, tb371fc_set_spss_glink_reference);
+    object_class_property_set_description(oc, "spss-glink-reference",
+        "Opt-in source-bound SPSS GLINK descriptor/doorbell stores; "
+        "guest-owned shared RAM, no remote peer or inbound notification");
+    object_class_property_add_bool(oc, "pcie-reference",
+        tb371fc_get_pcie_reference, tb371fc_set_pcie_reference);
+    object_class_property_set_description(oc, "pcie-reference",
+        "Opt-in source-bound RC0 control and PHY initialization; "
+        "no endpoint, radio firmware, PCIe packets or physical link is inferred");
+    object_class_property_add_bool(oc, "pcie-empty-reference",
+        tb371fc_get_pcie_empty_reference, tb371fc_set_pcie_empty_reference);
+    object_class_property_set_description(oc, "pcie-empty-reference",
+        "Explicit captured PCIe 0/1 control and PHY reference with empty "
+        "ports (default off); no endpoint, link-up, DMA or physical PHY claim");
     object_class_property_add_bool(oc, "mm8013-reference",
         tb371fc_get_mm8013_reference, tb371fc_set_mm8013_reference);
     object_class_property_set_description(oc, "mm8013-reference",
@@ -4731,6 +5076,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "ps5169-reference",
         "SE9 PS5169 digital endpoint (default off); explicit handoff-file "
         "and firmware-powered globals required for acknowledgments");
+    object_class_property_add_bool(oc, "dio4480-reference",
+        tb371fc_get_dio4480_reference, tb371fc_set_dio4480_reference);
+    object_class_property_set_description(oc, "dio4480-reference",
+        "SE19 DIO4480 USB2/SBU digital endpoint, ID 0xf1 (default off); "
+        "requires dio4480-reference.firmware-powered=on for acknowledgments");
     object_class_property_add_bool(oc, "ktz8866-reference",
         tb371fc_get_ktz8866_reference, tb371fc_set_ktz8866_reference);
     object_class_property_set_description(oc, "ktz8866-reference",
@@ -4739,14 +5089,14 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_add_bool(oc, "geni-i2c-enabled",
         tb371fc_get_geni_i2c_enabled, tb371fc_set_geni_i2c_enabled);
     object_class_property_set_description(oc, "geni-i2c-enabled",
-        "Enable the nine original-DT I2C controller instances with the "
+        "Enable the ten declared I2C controller instances with the "
         "virtual empty-bus policy (default off); address NACK, no slaves "
         "or successful payload/DMA traffic");
     object_class_property_add_bool(oc, "geni-i2c-native-se4",
         tb371fc_get_geni_i2c_native_se4, tb371fc_set_geni_i2c_native_se4);
     object_class_property_set_description(oc, "geni-i2c-native-se4",
-        "Append the native R7 SE4 empty-bus controller with a distinct GI23 "
-        "topology profile (default off); requires geni-i2c-enabled=on");
+        "Compatibility alias requiring geni-i2c-enabled=on; enabled I2C "
+        "always includes SE4 with the upstream GI22 migration profile");
     object_class_property_add_bool(oc, "spmi-debug-fuse-enabled",
         tb371fc_get_spmi_debug_fuse_enabled, tb371fc_set_spmi_debug_fuse_enabled);
     object_class_property_set_description(oc, "spmi-debug-fuse-enabled",
@@ -4825,6 +5175,13 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "kernel-load-base",
         "Linux boot allocation base; 0 selects measured a0000000 for >=1 GiB "
         "RAM, or 80000000 for small component fixtures");
+    object_class_property_add_bool(oc, "ufs-boot-handoff-reference",
+        tb371fc_get_ufs_boot_handoff_reference,
+        tb371fc_set_ufs_boot_handoff_reference);
+    object_class_property_set_description(oc, "ufs-boot-handoff-reference",
+        "Opt-in direct-kernel SMMU identity handoff for UFS SID e0; "
+        "guest-controlled architectural state, not sampled firmware "
+        "(default off)");
     object_class_property_add_bool(oc, "ufs-crypto-reference",
         tb371fc_get_ufs_crypto_reference, tb371fc_set_ufs_crypto_reference);
     object_class_property_set_description(oc, "ufs-crypto-reference",
@@ -4853,8 +5210,8 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_add_bool(oc, "ufs-embedded-ref-clock",
         tb371fc_get_ufs_embedded_ref_clock, tb371fc_set_ufs_embedded_ref_clock);
     object_class_property_set_description(oc, "ufs-embedded-ref-clock",
-        "Opt-in pinned Kona embedded PHY topology using XO and PHY AUX; "
-        "default keeps the upstream three-clock requirement (default off)");
+        "Explicit embedded PHY topology identity; actual XO, PHY AUX and "
+        "PCS supplier qualification remains authoritative (default off)");
     object_class_property_add_bool(oc, "gcc-boot-configured",
                                     tb371fc_get_gcc_boot,
                                     tb371fc_set_gcc_boot);

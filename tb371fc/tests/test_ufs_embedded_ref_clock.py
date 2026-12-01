@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Explicit Kona embedded-UFS clock topology with real gates and migrations.
+"""Explicit embedded-UFS profile identity, real PCS/HS clocks and migrations.
 
-The default still requires XO, AUX and QREF. The opt-in profile follows the
-pinned vendor's deliberate removal of the separate embedded-PHY CLKREF_EN.
-It supplies no firmware vote and does not modify guest DT or boot arguments.
+Both profiles require actual XO/AUX for PCS readiness; high-speed links also
+need real qref or CFG1[26] device-reference output. The legacy profile selector
+changes immutable migration identity, never clock availability or readiness.
 All media are synthetic; readiness is earned by register writes and timers.
 """
 from __future__ import annotations
@@ -192,6 +192,8 @@ def save(s, r, name, kind):
     r.monitor("migrate", file_channels(stream))
     assert wait_migration(r)["status"] == "completed"
     record = {"name": name, "kind": kind, "profile": bool(r.profile),
+              "clock_semantics": ("historical-three-input" if s.args.negative_control
+                                  else "pcs-and-hs-separate"),
               "stream": str(stream), "disk": str(r.disk),
               "qemu_sha256": sha(Path(r.cmd[0])), "stream_sha256": sha(stream),
               "disk_sha256": sha(r.disk), "before": observed,
@@ -273,8 +275,9 @@ def reject(s, record, name, *, profile, qemu=None):
     s.finish(r, expected=1)
 
 
-def strict_control(s):
-    # No embedded-ref-clock option: this also runs on the frozen old binary.
+def historical_three_clock_control(s):
+    # Explicit --negative-control only: reproduce the historical full13 contract.
+    # These assertions are never used as the current default acceptance model.
     r = s.new("default-three-clock-control")
     prepare(r)
     r.step(50000)
@@ -313,6 +316,83 @@ def strict_control(s):
     s.finish(target)
     write_json(s.args.out / "legacy-source.json", record)
     return record
+
+
+def strict_control(s):
+    r = s.new("default-PCS-HS-control")
+    prepare(r)
+    finite_ready(s, r, "default_XO_AUX_start")
+    periods = r.periods()
+    s.good(r.r(QREF) & 1 == 0 and periods["qref-clk"] == 0 and
+           periods["ref-clk"] > 0 and periods["phy-aux-clk"] > 0 and
+           r.r(PHY + PHY_READY) == 1 and r.link() == "down",
+           "default_PCS_uses_real_XO_AUX_without_external_QREF", r.snapshot())
+    activate(r)
+    s.good(r.link() == "active" and r.nop()["ocs"] == 0,
+           "default_PWM_link_and_DMA_work_with_real_QREF_gate_off")
+    r.w(QREF, 1)
+    s.good(r.periods()["qref-clk"] > 0 and r.r(PHY + PHY_READY) == 1,
+           "default_QREF_enable_does_not_restart_independent_PCS_timer")
+    enter(r)
+    before = r.config()
+    r.w(QREF, 0)
+    r.begin_uic(0x18)
+    r.step(1000)
+    s.good(r.periods()["qref-clk"] == 0 and r.r(PHY + PHY_READY) == 1 and
+           r.r(HCI + 0x98) & 0xff == 0 and
+           r.r(HCI + 0x20) & (UCCS | UHXS) == UCCS | UHXS and
+           r.link() == "active" and r.config() == before and r.nop()["ocs"] == 0,
+           "default_PWM_H8_exit_does_not_require_external_HS_reference", r.snapshot())
+    enter(r)
+    r.w(PHY + PHY_POWER, 0)
+    r.w(PHY + PHY_POWER, 1)
+    r.begin_uic(0x18)
+    r.step(1000)
+    record = save(s, r, "strict-pending", "pending-exit-at-1000ns")
+    target = restore(s, record, "strict-same-profile-target", profile=None)
+    continue_pending(s, target, "strict_migration")
+    s.finish(target)
+    write_json(s.args.out / "legacy-source.json", record)
+    return record
+
+
+def external_hs_reference(s, *, profile):
+    name = "embedded" if profile else "default"
+    r = s.new(name + "-HS-reference", profile=profile)
+    prepare(r)
+    r.step(10000)
+    activate(r)
+    s.good(r.uic(2, 0x1571, 0x11)[0] == DME_FAILURE and
+           r.r(PHY + PHY_READY) == 1 and r.link() == "active",
+           name + "_HS_entry_requires_real_device_reference_while_PWM_PCS_remain_ready")
+    r.w(QREF, 1)
+    s.good(r.periods()["qref-clk"] > 0 and
+           r.uic(2, 0x1571, 0x11)[0] == 0 and r.nop()["ocs"] == 0,
+           name + "_real_QREF_gate_admits_HS_and_DMA")
+    enter(r)
+    before = r.config()
+    r.w(QREF, 0)
+    r.begin_uic(0x18)
+    r.step(1000)
+    s.good(r.periods()["qref-clk"] == 0 and r.r(PHY + PHY_READY) == 1 and
+           r.r(HCI + 0x98) & 0xff == DME_FAILURE and
+           r.r(HCI + 0x20) & UCCS and not r.r(HCI + 0x20) & UHXS and
+           r.link() == "hibern8" and r.config() == before,
+           name + "_missing_external_HS_reference_blocks_H8_exit_without_dropping_PCS")
+    r.w(HCI + 0xdc, before["0xdc"] | (1 << 26))
+    s.good(r.periods()["qref-clk"] == 0 and r.uic(0x18)[0] == 0 and
+           r.nop()["ocs"] == 0,
+           name + "_real_CFG1_device_reference_recovers_HS_with_QREF_still_off")
+    r.w(HCI + 0xdc, before["0xdc"])
+    s.good(r.link() == "down" and r.r(PHY + PHY_READY) == 1,
+           name + "_removing_last_external_reference_drops_active_HS_only")
+    r.w(QREF, 1)
+    s.good(r.uic(0x16)[0] == 0 and r.nop()["ocs"] == 0,
+           name + "_real_QREF_restoration_allows_new_HS_link_startup")
+    r.w(QREF, 0)
+    s.good(r.link() == "down" and r.r(PHY + PHY_READY) == 1,
+           name + "_live_QREF_loss_drops_HS_without_fabricating_PCS_clock_loss")
+    s.finish(r)
 
 
 def explicit_profile(s):
@@ -537,6 +617,8 @@ def migrations(s, strict, embedded):
     if s.args.legacy_source:
         old = json.loads(s.args.legacy_source.read_text())
         assert old["profile"] is False and old["kind"] == "pending-exit-at-1000ns"
+        assert old.get("clock_semantics") == "pcs-and-hs-separate", (
+            "Legacy input must use the canonical PCS/HS and gdsc-retention contract")
         s.good(all(old["prefix"][key] == strict["prefix"][key] for key in
                    ("version", "identity_u32", "configuration_digest")),
                "default_v1_prefix_and_digest_match_actual_old_binary_stream",
@@ -559,11 +641,11 @@ def main():
     parser.add_argument("--qemu", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--negative-control", action="store_true",
-                        help="Run the strict old/default topology and export a genuine pending stream")
+                        help="Reproduce historical three-input full13 behavior only; not current acceptance")
     parser.add_argument("--legacy-source", type=Path,
-                        help="legacy-source.json produced by the frozen old binary negative control")
+                        help="legacy-source.json from a compatible canonical PCS/HS binary")
     parser.add_argument("--legacy-qemu", type=Path,
-                        help="Frozen old binary for reverse default-profile wire compatibility")
+                        help="Compatible canonical binary for reverse default-profile wire comparison")
     args = parser.parse_args()
     args.qemu, args.out = args.qemu.resolve(), args.out.resolve()
     for field in ("legacy_source", "legacy_qemu"):
@@ -579,7 +661,8 @@ def main():
             "test_gpucc_sm8250.py", "test_geni_migration.py")},
         "table_sha256": sha(TABLE_FILE), "vendor_commit": PIN,
         "vendor_clock_removal_commit": REMOVE_COMMIT,
-        "conflicting_upstream_three_clock_commit": UPSTREAM_COMMIT,
+        "upstream_three_clock_description_commit": UPSTREAM_COMMIT,
+        "current_clock_contract": "PCS: XO+AUX; HS: XO+(QREF or CFG1[26])",
         "negative_control": args.negative_control,
         "private_media_used": False, "forced_ready_used": False,
         "firmware_vote_invented": False, "physical_clock_topology_measured": False,
@@ -593,9 +676,12 @@ def main():
         assert CALIBRATION["source"]["commit"] == PIN
         assert CALIBRATION["source"]["blob_sha1"] == PHY_BLOB
         assert len(PROGRAMMING) == 122
-        strict = strict_control(s)
+        strict = (historical_three_clock_control(s) if args.negative_control
+                  else strict_control(s))
         if not args.negative_control:
             embedded = explicit_profile(s)
+            external_hs_reference(s, profile=False)
+            external_hs_reference(s, profile=True)
             qualified_cycles(s)
             strict_prerequisites(s)
             destructive_boundaries(s)

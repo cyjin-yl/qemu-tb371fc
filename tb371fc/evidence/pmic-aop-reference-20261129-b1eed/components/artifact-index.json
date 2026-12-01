@@ -1,0 +1,127 @@
+{
+  "schema": "tb371fc-pmic-aop-public-evidence-index-v1",
+  "source_files_rechecked_unchanged": true,
+  "files": [
+    {
+      "path": "compiled-source.json",
+      "bytes": 1303,
+      "sha256": "8ab21ced880c3def778d05ccbd706393e3991b0a7f80f011df3d2d859615610d",
+      "kind": "unchanged-original",
+      "source_container_path": "/work/qemu-pmic-aop-b1eed-01/source-identity.json"
+    },
+    {
+      "path": "qualification-source.json",
+      "bytes": 2853,
+      "sha256": "803a28c19f99fbc45f7cc3813bb99b73425508620c53bafc5ed94274e3c00856",
+      "kind": "unchanged-original",
+      "source_container_path": "/work/qemu-pmic-aop-b1eed-01/qualification003/source-identity.json"
+    },
+    {
+      "path": "qualification-result.json",
+      "bytes": 12461,
+      "sha256": "b9978792a918ac56fa4db8610b61ad5e50cb231d3da8fee0273b3e40e6e3838f",
+      "kind": "unchanged-original",
+      "source_container_path": "/work/qemu-pmic-aop-b1eed-01/qualification003/result.json"
+    },
+    {
+      "path": "qualification-controller.py",
+      "bytes": 6320,
+      "sha256": "93635b150ac9d5545770c5f17982045fed5555c6e0fbe86a5a18a3aa29658df4",
+      "kind": "unchanged-original",
+      "source_container_path": "/work/qemu-pmic-aop-b1eed-01/qualification003/controller.py"
+    },
+    {
+      "path": "pmic-result.json",
+      "bytes": 2850,
+      "sha256": "38e7a5765bcef9927fad9560b01e0550857a36d00fd75f73b726fccc81179c5b",
+      "kind": "unchanged-original",
+      "source_container_path": "/work/qemu-pmic-aop-b1eed-01/qualification003/pmic/result.json"
+    },
+    {
+      "path": "aop-load-state-result.json",
+      "bytes": 5903,
+      "sha256": "ed09a84ec55be2749cf71caf5e91e3c8f72ff1ca345add8fa79a5c960852dae0",
+      "kind": "unchanged-original",
+      "source_container_path": "/work/qemu-pmic-aop-b1eed-01/attempt002/t/aop-image/result.json"
+    },
+    {
+      "path": "aop-reference-result.json",
+      "bytes": 11266,
+      "sha256": "18a7c73a637f915b8543b5077e40404aa731870c71f9c9ba765960528919465d",
+      "kind": "unchanged-original",
+      "source_container_path": "/work/qemu-pmic-aop-b1eed-01/attempt002/t/aop-old/result.json"
+    },
+    {
+      "path": "spmi-reference-result.json",
+      "bytes": 3146,
+      "sha256": "cda997654b9ffa8230f69ce7a8d18440ec9e5aa48ef083da8a5f1f481fea5ed1",
+      "kind": "unchanged-original",
+      "source_container_path": "/work/qemu-pmic-aop-b1eed-01/attempt002/t/spmi-old/result.json"
+    },
+    {
+      "path": "attempt001-result.json",
+      "bytes": 2099,
+      "sha256": "6665d7ac122aa3cf411b5cadf81ca8e805cfea7968b361d13742711deccf3f96",
+      "kind": "unchanged-original",
+      "source_container_path": "/work/qemu-pmic-aop-b1eed-01/result.json"
+    },
+    {
+      "path": "attempt001-build.log",
+      "bytes": 458,
+      "sha256": "16e9dc020c521ea3e611304f25d08ae14657d473d470eb3ab1dbdba285a88ac0",
+      "kind": "unchanged-original",
+      "source_container_path": "/work/qemu-pmic-aop-b1eed-01/build.log"
+    },
+    {
+      "path": "attempt002-result.json",
+      "bytes": 7854,
+      "sha256": "98b50f5f4a38135040a85d29aa07693d5851ec54c4f0eb79509927dde8631f62",
+      "kind": "unchanged-original",
+      "source_container_path": "/work/qemu-pmic-aop-b1eed-01/attempt002/result.json"
+    },
+    {
+      "path": "attempt002-pmic-result.json",
+      "bytes": 2699,
+      "sha256": "d5a943c83c9ceafe0cd7be7c580dc3ca801de83060169cd4fd7e47f2e3c032e8",
+      "kind": "unchanged-original",
+      "source_container_path": "/work/qemu-pmic-aop-b1eed-01/attempt002/t/pmic/result.json"
+    },
+    {
+      "path": "build.log",
+      "bytes": 137412,
+      "sha256": "c7b14ead0f3517c0033236fe9c089355724b7a7b836282f9758a5695c36966f4",
+      "kind": "unchanged-original",
+      "source_container_path": "/work/qemu-pmic-aop-b1eed-01/attempt002/build.log"
+    },
+    {
+      "path": "qemu-version.log",
+      "bytes": 101,
+      "sha256": "4d3f6aed38d7ef3fdadbf8d5fe081e9ff0e88fd9e7faa3f3d65025103380d84c",
+      "kind": "unchanged-original",
+      "source_container_path": "/work/qemu-pmic-aop-b1eed-01/attempt002/version.log"
+    },
+    {
+      "path": "machine-help.log",
+      "bytes": 133,
+      "sha256": "fe9bdb8cf6bd54846a8dc5988bd78552fe895816c51da40311dd352ecce869ac",
+      "kind": "unchanged-original",
+      "source_container_path": "/work/qemu-pmic-aop-b1eed-01/attempt002/machines.log"
+    },
+    {
+      "path": "build-scope-summary.json",
+      "bytes": 2549,
+      "sha256": "fba84f5f6b50457e05f65c5e366ed4b669a68727c8f3d596ddcc1024bf18b72c",
+      "kind": "derived-summary"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4142,
+      "sha256": "cd92bfa23cded3b11a562341cd87ad3c8f005b9eb835b71eb227186a834841e2",
+      "kind": "derived-summary"
+    }
+  ],
+  "file_count_excluding_this_index": 17,
+  "local_groups": 80,
+  "public_ci_pass_claimed": false,
+  "linux_boot_claimed": false
+}

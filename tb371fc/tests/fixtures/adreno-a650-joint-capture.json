@@ -1,0 +1,429 @@
+{
+  "physical_execution": true,
+  "physical_renderer": "Adreno (TM) 650",
+  "physical_vendor": "Qualcomm",
+  "physical_gl_version": "OpenGL ES 3.2 V@0502.39 (GIT@ec028f8cac, Ic8928a1631, 1661241016) (Date:08/23/22)",
+  "uid": 2000,
+  "draws": 12,
+  "program_sha256": "c873172367c4dd345e31ea29029d3fe019dd9a80d1eebe57a5dfbdd0704eb41e",
+  "program_compressed_bytes": 2111,
+  "program_expanded_bytes": 17356,
+  "reloaded_is_exact_expansion": true,
+  "vertex_glsl": "#version 300 es\nprecision highp float;\nlayout(location=0) in highp vec2 a_position;\nlayout(location=1) in highp vec3 a_color;\nlayout(location=2) in highp float a_gate;\nlayout(location=3) in highp float a_w;\nuniform highp vec2 u_scale;\nuniform highp vec2 u_offset;\nuniform highp vec3 u_vertex_gain;\nuniform highp vec3 u_vertex_bias;\nout highp vec4 capture_position;\nout highp vec3 v_color;\nout highp float v_gate;\nvoid main() {\n    highp vec2 p = a_position * u_scale + u_offset;\n    capture_position = vec4(p * a_w, 0.0, a_w);\n    gl_Position = capture_position;\n    v_color = a_color * u_vertex_gain + u_vertex_bias;\n    v_gate = a_gate;\n}\n",
+  "fragment_glsl": "#version 300 es\nprecision highp float;\nprecision highp int;\nin highp vec3 v_color;\nin highp float v_gate;\nuniform highp vec3 u_fragment_gain;\nuniform highp float u_fragment_bias;\nuniform highp float u_threshold;\nlayout(location=0) out highp vec4 rgba8_color;\nlayout(location=1) out highp vec4 float_color;\nlayout(location=2) out highp uvec4 bit_color;\nvoid main() {\n    highp vec3 t = v_color * u_fragment_gain + vec3(u_fragment_bias);\n    highp vec3 rgb;\n    if (v_gate < u_threshold) {\n        rgb = vec3(t.r * 0.5 + 0.125, t.g, 1.0 - t.b);\n    } else {\n        rgb = vec3(1.0 - t.r, t.g * 0.5 + 0.25, t.b);\n    }\n    highp vec4 value = vec4(rgb, 0.5 + 0.25 * v_gate);\n    rgba8_color = value;\n    float_color = value.wzyx;\n    bit_color = floatBitsToUint(value.yxwz);\n}\n",
+  "reference_source_sha256": "6b4cc5cde8e3a812338d887f1aae78673bc679a6a05c66210243a8a71ca2d5dc",
+  "native_probe_source_sha256": "4156f26920ae9082823f1364679a5e2a4450d7145127b6e1a49ea876794fb16e",
+  "native_probe_binary_sha256": "86ce5e855acd3ae7360499198a6b5a444d9141d87d33c4da12bfda53fabface8",
+  "model_float_tolerance": 9.5367431640625e-07,
+  "cases": [
+    {
+      "id": "identity",
+      "inputs": {
+        "scale": [
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0
+        ],
+        "colors": [
+          [
+            0.125,
+            0.25,
+            0.5
+          ],
+          [
+            0.625,
+            0.125,
+            0.25
+          ],
+          [
+            0.25,
+            0.75,
+            0.125
+          ]
+        ],
+        "gates": [
+          0.0,
+          1.0,
+          0.5
+        ],
+        "clip_w": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_gain": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_bias": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fragment_gain": [
+          0.75,
+          0.5,
+          0.75
+        ],
+        "fragment_bias": 0.0625,
+        "threshold": 0.421875,
+        "id": "identity"
+      },
+      "capture_sha256": {
+        "vertices": "e1ae68802f6781a7136bb2fccd27d8a1769a10fd7881a5cb279d2bf035d5e9fc",
+        "transform-feedback": "29daa9464cf3f5e06afb3cc4bc17e5704be6aa602adf6c88feea43acda15d582",
+        "rgba8": "053a2784ae167f594c36c83071e692a1909382e11330d9f8c78d604c23f8e8c2",
+        "rgba32f": "6a2edda9dfcfc361451e22aeb754a1df5d555344cd040938dc38bb7bda2484a2",
+        "rgba32ui": "c0c1275617ae0cc694644be235a90e55358ca3eedc9f29c642c06e27b7bc7c28"
+      },
+      "source_and_reloaded_equal": true
+    },
+    {
+      "id": "vertex_transform",
+      "inputs": {
+        "scale": [
+          0.5,
+          0.5
+        ],
+        "offset": [
+          -0.25,
+          0.25
+        ],
+        "colors": [
+          [
+            0.125,
+            0.25,
+            0.5
+          ],
+          [
+            0.625,
+            0.125,
+            0.25
+          ],
+          [
+            0.25,
+            0.75,
+            0.125
+          ]
+        ],
+        "gates": [
+          0.0,
+          1.0,
+          0.5
+        ],
+        "clip_w": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_gain": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_bias": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fragment_gain": [
+          0.75,
+          0.5,
+          0.75
+        ],
+        "fragment_bias": 0.0625,
+        "threshold": 0.421875,
+        "id": "vertex_transform"
+      },
+      "capture_sha256": {
+        "vertices": "e1ae68802f6781a7136bb2fccd27d8a1769a10fd7881a5cb279d2bf035d5e9fc",
+        "transform-feedback": "ca0e71bf2187a7e430a840be0a887ef17271fc2b65390e60c096149524869f23",
+        "rgba8": "a681dc52b4024042ac0096b0e4ce62597606474b0468b660705b45ccd0ba946b",
+        "rgba32f": "883adbc67faacaadbf309cf494337ba0a420a50635d9f5954591e68f271136dd",
+        "rgba32ui": "e85bc16d2f2f48ca97ba56654b626d095bfe52d5a85d98a0e15dbdb22269f01f"
+      },
+      "source_and_reloaded_equal": true
+    },
+    {
+      "id": "varying_inputs",
+      "inputs": {
+        "scale": [
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0
+        ],
+        "colors": [
+          [
+            0.75,
+            0.125,
+            0.25
+          ],
+          [
+            0.125,
+            0.625,
+            0.875
+          ],
+          [
+            0.5,
+            0.25,
+            0.125
+          ]
+        ],
+        "gates": [
+          1.0,
+          0.25,
+          0.0
+        ],
+        "clip_w": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_gain": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_bias": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fragment_gain": [
+          0.75,
+          0.5,
+          0.75
+        ],
+        "fragment_bias": 0.0625,
+        "threshold": 0.4296875,
+        "id": "varying_inputs"
+      },
+      "capture_sha256": {
+        "vertices": "0adf45eba35e5f358172b6048573afbbcecf30d73e206fcd688e04bae7a2c1a0",
+        "transform-feedback": "771e9b6559090f1e37996bfc7f933328750472405a122d01f4c4669b0774fea0",
+        "rgba8": "ade4909efdfd3bf8c69e5b7063a947b0ccde269f65549316eb8ae17ed8405393",
+        "rgba32f": "27cd2e140a3272e2d5844cbb7c54d41cd14ed22a96b5b04b0642fde4440af78e",
+        "rgba32ui": "f617d2d43c041203955f9f951258869aaac42bf329952290da8a5f5ad177b5ad"
+      },
+      "source_and_reloaded_equal": true
+    },
+    {
+      "id": "fragment_uniforms",
+      "inputs": {
+        "scale": [
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0
+        ],
+        "colors": [
+          [
+            0.125,
+            0.25,
+            0.5
+          ],
+          [
+            0.625,
+            0.125,
+            0.25
+          ],
+          [
+            0.25,
+            0.75,
+            0.125
+          ]
+        ],
+        "gates": [
+          0.0,
+          1.0,
+          0.5
+        ],
+        "clip_w": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_gain": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_bias": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fragment_gain": [
+          0.5,
+          0.875,
+          0.625
+        ],
+        "fragment_bias": 0.03125,
+        "threshold": 0.609375,
+        "id": "fragment_uniforms"
+      },
+      "capture_sha256": {
+        "vertices": "e1ae68802f6781a7136bb2fccd27d8a1769a10fd7881a5cb279d2bf035d5e9fc",
+        "transform-feedback": "29daa9464cf3f5e06afb3cc4bc17e5704be6aa602adf6c88feea43acda15d582",
+        "rgba8": "571f428d3f1cb65d72d503e38bbd00cf16ace084ce9258983bb4665df07a7300",
+        "rgba32f": "7f9e2a382e79534c5a7c8ac5f556946124afe24a458355e6f73c7446c2d0310d",
+        "rgba32ui": "3392d422dfc4ec3a704732ef3e8ca855f418251b16169cb1c1cbfce47ed72317"
+      },
+      "source_and_reloaded_equal": true
+    },
+    {
+      "id": "combined_reflection",
+      "inputs": {
+        "scale": [
+          -0.5,
+          0.5
+        ],
+        "offset": [
+          0.25,
+          -0.25
+        ],
+        "colors": [
+          [
+            0.75,
+            0.125,
+            0.25
+          ],
+          [
+            0.125,
+            0.625,
+            0.875
+          ],
+          [
+            0.5,
+            0.25,
+            0.125
+          ]
+        ],
+        "gates": [
+          1.0,
+          0.25,
+          0.0
+        ],
+        "clip_w": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_gain": [
+          0.5,
+          0.75,
+          0.5
+        ],
+        "vertex_bias": [
+          0.125,
+          0.03125,
+          0.25
+        ],
+        "fragment_gain": [
+          0.75,
+          0.5,
+          0.875
+        ],
+        "fragment_bias": 0.015625,
+        "threshold": 0.421875,
+        "id": "combined_reflection"
+      },
+      "capture_sha256": {
+        "vertices": "0adf45eba35e5f358172b6048573afbbcecf30d73e206fcd688e04bae7a2c1a0",
+        "transform-feedback": "7f5477d398d866d2aee24cc0c12180b973d81cdebf4b31e31ae1c13b01578c36",
+        "rgba8": "448b87577190bf62f7c3e6e297e5060618bcf29fae0599856bcedca468ae2923",
+        "rgba32f": "b56a22c199aae5fc857f02e160989106c22672efb7b42417a7089c7f0109db00",
+        "rgba32ui": "0d791b37dfc87b3243d81b95e78db9bb223d563e15eb608acb09dd98246fd476"
+      },
+      "source_and_reloaded_equal": true
+    },
+    {
+      "id": "perspective_w",
+      "inputs": {
+        "scale": [
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0
+        ],
+        "colors": [
+          [
+            0.125,
+            0.25,
+            0.5
+          ],
+          [
+            0.625,
+            0.125,
+            0.25
+          ],
+          [
+            0.25,
+            0.75,
+            0.125
+          ]
+        ],
+        "gates": [
+          0.0,
+          1.0,
+          0.5
+        ],
+        "clip_w": [
+          1.0,
+          2.0,
+          4.0
+        ],
+        "vertex_gain": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vertex_bias": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fragment_gain": [
+          0.75,
+          0.5,
+          0.75
+        ],
+        "fragment_bias": 0.0625,
+        "threshold": 0.421875,
+        "id": "perspective_w"
+      },
+      "capture_sha256": {
+        "vertices": "2619938e97d162d53275943a5bd8fd233f8ba8f25d554c43be67969e40b0de73",
+        "transform-feedback": "f1d0bc295438b7ebfa0d916e9c2e54e3791d27e6324e080df23fffd54507c5da",
+        "rgba8": "78b2038724e1ebf9878ee5f0ec226358c54064ed28bf9f502df3cbc54b8a0871",
+        "rgba32f": "37370dd076c9b9b95d11080950be3747e844573b69b3b44f4f9ad39a83e5e3e2",
+        "rgba32ui": "6168c45df6a7dd3611d234433492f2970b55ca90da5cb5cd7b3c1d5313539a35"
+      },
+      "source_and_reloaded_equal": true
+    }
+  ],
+  "native_code_extraction": {
+    "container": "little-endian length + zlib",
+    "vs": {
+      "offset": 7876,
+      "bytes": 512,
+      "sha256": "33aeff40ad592af78a6c13465db2dab21064c03da13868b5c045aa617ba00590"
+    },
+    "fs": {
+      "offset": 2888,
+      "bytes": 160,
+      "sha256": "85056ef1f9efa4f25d657c03851389fee8f531c73fb7cd38a2b3d9a99ba6bdcf"
+    }
+  }
+}

@@ -17,7 +17,14 @@ INSTANCES = ((1, 0x984000, 602, 0), (3, 0x98c000, 604, 0),
              (5, 0x994000, 606, 0), (9, 0xa84000, 354, 1),
              (11, 0xa8c000, 356, 1), (13, 0xa94000, 358, 1),
              (15, 0x884000, 583, 2), (16, 0x888000, 584, 2),
-             (19, 0x894000, 587, 2))
+             (19, 0x894000, 587, 2), (4, 0x990000, 605, 0))
+LEGACY_INSTANCES = INSTANCES[:-1]
+
+
+def instance_rows(enabled):
+    return INSTANCES if enabled else LEGACY_INSTANCES
+
+
 REGS = (0x20, 0x24, 0x28, 0x48, 0x4c, 0x7c, 0x254, 0x258, 0x260, 0x264,
         0x26c, 0x270, 0x278, 0x284, 0x288, 0x600, 0x610, 0x614, 0x644,
         0x80c, 0x810, 0x814, 0xc30, 0xc34, 0xc38, 0xc3c, 0xc40, 0xc48,
@@ -39,7 +46,7 @@ BOOLS = ('enabled-reference', 'irq-level', 'reset-held', 'bus-available', 'engin
 STRINGS = ('profile', 'registers-hex', 'tx-fifo-hex')
 GETTERS = UINTS + ('instance-id',) + BOOLS + STRINGS
 COUNTERS = {'qom_get', 'qom_set', 'qtest', 'memory', 'device_mmio', 'ram', 'cont', 'gcc_mmio'}
-NORMAL = ('default-off', 'explicit-off', 'paused-tcg-observer', 'cold-nine-instances',
+NORMAL = ('default-off', 'explicit-off', 'paused-tcg-observer', 'cold-enabled-instances',
           'fifo-address-nack', 'dma-address-nack', 'fifo-capacity-control',
           'unsupported-commands', 'irq-mask-se-clock', 'strict-access', 'ahb-clock-gates',
           'shared-wrapper-reset')
@@ -58,8 +65,10 @@ MUTATIONS += ('state-fifo-count', 'state-fifo-tail', 'state-reset-byte', 'state-
 NEGATIVE = ('off-to-on', 'on-to-off') + MUTATIONS
 CHECKS = NORMAL + MIGRATION + NEGATIVE
 RUNNING = frozenset(NORMAL[3:] + ('migration-source-on', 'migration-target-on', 'migration-return-on'))
-SOURCE_PROFILE = {'name': 'empty-bus-v1', 'identity': 0x47493231, 'protocol': 3,
-                  'instances': [x[0] for x in INSTANCES], 'instance_count': 9,
+SOURCE_PROFILE = {'name': 'empty-bus-v2', 'identity': 0x47493232, 'protocol': 3,
+                  'instances': [x[0] for x in INSTANCES], 'instance_count': 10,
+                  'off_instances': [x[0] for x in LEGACY_INSTANCES],
+                  'off_identity': 0x47493231, 'off_instance_count': 9,
                   'window_bytes': 0x4000, 'fifo_words': 16, 'fifo_word_bits': 32,
                   'ios_idle': 3, 'attached_slaves': 0, 'vmstate_bytes_per_instance': 305,
                   'profile_bytes_per_instance': 64, 'pure_getters_per_instance': 38,
@@ -116,8 +125,9 @@ def state(value, number, enabled):
         require(type(value[field]) is bool, 'bool getter ' + field)
     require(all(type(value[f]) is str for f in STRINGS), 'string getters')
     _, base, spi, wrapper = next(x for x in INSTANCES if x[0] == number)
-    identity = {'profile': 'empty-bus-v1' if enabled else 'disabled', 'enabled-reference': enabled,
-                'reference-identity': 0x47493231, 'instance-id': number, 'instance-id-readonly': number,
+    identity = {'profile': 'empty-bus-v2' if enabled else 'disabled', 'enabled-reference': enabled,
+                'reference-identity': 0x47493232 if enabled else 0x47493231,
+                'instance-id': number, 'instance-id-readonly': number,
                 'physical-base': base, 'window-bytes': 0x4000, 'interrupt-spi': spi,
                 'wrapper-index': wrapper, 'main-fw-revision': 0x300, 'secondary-fw-revision': 0x300,
                 'main-config-revision': 0, 'secondary-config-revision': 0, 'fifo-words': 16,
@@ -151,7 +161,7 @@ def state(value, number, enabled):
 
 
 def world(value, enabled):
-    require(type(value) is dict and set(value) == {str(x[0]) for x in INSTANCES}, 'all nine instances')
+    require(type(value) is dict and set(value) == {str(x[0]) for x in instance_rows(enabled)}, 'all profile instances')
     return {key: state(value[key], int(key), enabled) for key in value}
 
 
@@ -162,7 +172,7 @@ def pure(value, enabled, initial=False):
     before, after = value['counters_before'], value['counters_after']
     counters(before);counters(after)
     for field in COUNTERS:
-        same(after[field], before[field] + (684 if field == 'qom_get' else 0), 'pure counter delta')
+        same(after[field], before[field] + (2 * len(GETTERS) * len(instance_rows(enabled)) if field == 'qom_get' else 0), 'pure counter delta')
     same(before['memory'], 0, 'no preceding memory')
     same(before['cont'], 0, 'no preceding cont')
     if initial:
@@ -172,7 +182,7 @@ def pure(value, enabled, initial=False):
 def mapping(value, enabled):
     expected = sorted([[base, base + 0x3fff, TYPE] for _, base, _, _ in INSTANCES]) if enabled else []
     same(value['mapped_instances'], expected, 'all exact ranges and full leaf names')
-    same(value['mapped_bytes'], 9 * 0x4000 if enabled else 0, 'mapped bytes')
+    same(value['mapped_bytes'], len(INSTANCES) * 0x4000 if enabled else 0, 'mapped bytes')
 
 
 def trace(value, operations, number=1):
@@ -207,7 +217,7 @@ def cold_ops():
 
 
 def initialization(value):
-    same(set(value['cold_traces']), {str(x[0]) for x in INSTANCES}, 'nine cold traces')
+    same(set(value['cold_traces']), {str(x[0]) for x in INSTANCES}, 'all enabled cold traces')
     for number, *_ in INSTANCES:
         trace(value['cold_traces'][str(number)], cold_ops(), number)
     require(len(value['clock_changes']) == 2, 'two complete vote RMW groups')
@@ -219,7 +229,7 @@ def initialization(value):
 def access_rejection(value):
     require(value['state_unchanged'] is True and value['qtest_ok_is_memtx_result'] is False, 'atomic rejection boundary')
     world(value['before'], True);world(value['after'], True)
-    same(value['before'], value['after'], 'all nine states unchanged')
+    same(value['before'], value['after'], 'all enabled states unchanged')
     command = value['command'].split()
     require(command[0] in ('readb', 'readw', 'readl', 'readq', 'writeb', 'writew', 'writel', 'writeq'), 'typed transaction')
     address = int(command[1], 0)
@@ -291,7 +301,11 @@ def cleanup(rows):
         else:
             same(row['quit_not_applicable'], 'already-exited', 'fatal process exited before cleanup')
         counters(row['counters']);same(row['counters']['cont'], int(name in RUNNING), 'scenario cont count')
-        require(row['counters']['qom_get'] >= 684, 'all first pure getters actually counted')
+        enabled = name not in ('default-off', 'explicit-off', 'migration-source-off',
+                               'migration-target-off', 'migration-return-off',
+                               'on-to-off', 'state-disabled-functional')
+        minimum_getters = 2 * len(GETTERS) * len(instance_rows(enabled))
+        require(row['counters']['qom_get'] >= minimum_getters, 'all first pure getters actually counted')
         same(row['unexpected_qtest_drain_lines'], [], 'complete recognized qtest drain')
         for event in row['irq_events']:
             require(set(event) == {'action', 'number'} and event['action'] in ('raise', 'lower'), 'IRQ event')
@@ -306,8 +320,8 @@ def cleanup(rows):
                     'irq-mask-se-clock', 'ahb-clock-gates', 'shared-wrapper-reset'):
             require(any(x['action'] == 'lower' for x in row['irq_events']), 'actual intercepted lower')
         if name in ('default-off', 'explicit-off'):
-            same(row['counters']['memory'], 18, 'off reads and writes count')
-            same(row['counters']['device_mmio'], 18, 'off window command count')
+            same(row['counters']['memory'], 20, 'off reads and writes count')
+            same(row['counters']['device_mmio'], 20, 'off window command count')
         if name in ('paused-tcg-observer', 'migration-source-off', 'migration-source-on-cold') or code:
             same(row['counters']['memory'], 0, 'no memory on pure/source or failed-load fixture')
         for channel in ('qmp', 'qtest'):
@@ -326,7 +340,8 @@ def cleanup(rows):
 
 def wire(number, enabled, value):
     _, base, spi, wrapper = next(x for x in INSTANCES if x[0] == number)
-    raw = struct.pack('>IIIQ11I', int(enabled), 0x47493231, number, base, 0x4000,
+    raw = struct.pack('>IIIQ11I', int(enabled), 0x47493232 if enabled else 0x47493231,
+                      number, base, 0x4000,
                       spi, wrapper, 0x300, 0x300, 0, 0, 16, 32, 3, 0)
     raw += bytes.fromhex(value['registers-hex']) + bytes.fromhex(value['tx-fifo-hex'])
     raw += struct.pack('>IB3Q', value['tx-count'], value['reset-held'], value['se-clock-period'],
@@ -336,16 +351,16 @@ def wire(number, enabled, value):
 
 def saved_stream(value, enabled):
     world(value['snapshot'], enabled)
-    same(value['all_nine_payload_bytes'], 2745, 'all nine full payloads')
+    same(value['all_instance_payload_bytes'], len(instance_rows(enabled)) * 305, 'all full payloads')
     same(value['whole_machine_payload_oracle_claimed'], False, 'device-local payload scope')
-    require(type(value['bytes']) is int and value['bytes'] > 2745, 'complete machine stream size')
+    require(type(value['bytes']) is int and value['bytes'] > len(instance_rows(enabled)) * 305, 'complete machine stream size')
     digest(value['sha256'])
     same(value['query_migrate']['status'], 'completed', 'save completed')
     same(value['query_status']['status'], 'postmigrate', 'source stopped after save')
     same(value['query_status']['running'], False, 'source not running')
-    require(len(value['sections']) == 9, 'all sections')
+    require(len(value['sections']) == len(instance_rows(enabled)), 'all sections')
     seen = set();previous = 0
-    for index, ((number, *_), row) in enumerate(zip(INSTANCES, value['sections'])):
+    for index, ((number, *_), row) in enumerate(zip(instance_rows(enabled), value['sections'])):
         same(row['section_name'], TYPE, 'exact unprefixed migration idstr')
         same(row['section_type'], 4, 'FULL section');same(row['instance_id'], index, 'realize-order instance ID')
         same(row['profile_instance'], number, 'original SE instance ID');same(row['version'], 1, 'VMState version')
@@ -398,6 +413,8 @@ def rejected(value, enabled, kind, instance):
 
 
 def mutation_rule(name):
+    if name == 'guard-identity':
+        return 'on', 1, 4, 4, 'replace', 0x47493231
     if name.startswith('guard-'):
         _, offset, size = next(x for x in GUARDS if 'guard-' + x[0] == name)
         return 'on', 1, offset, size, 'flip', None
@@ -458,7 +475,7 @@ def judge_geni_i2c_details(case, data):
         require(type(row['bytes']) is int and row['bytes'] > 0, 'complete test source');digest(row['sha256'])
     for name in ('default-off', 'explicit-off'):
         detail = by_name[name]['details'];mapping(detail['mapping'], False)
-        require(len(detail['rejected_unmapped_operations']) == 18, 'both off operations on nine windows')
+        require(len(detail['rejected_unmapped_operations']) == 20, 'both off operations on all declared windows')
         for row, (number, base, spi, wrapper) in zip(detail['rejected_unmapped_operations'][::2], INSTANCES):
             same(row['command'], f'readl {base + 0x68:#x}', 'off protocol read')
             same(row['core_diagnostic'], [['read', base + 0x68, 4, '(null)', 'rejected']], 'off core rejection')
@@ -466,7 +483,7 @@ def judge_geni_i2c_details(case, data):
             same(row['command'], f'writel {base + 0x600:#x} 0', 'off command write')
             same(row['core_diagnostic'], [['write', base + 0x600, 4, '(null)', 'rejected']], 'off core rejection')
     mapping(by_name['paused-tcg-observer']['details'], True)
-    cold = by_name['cold-nine-instances']['details'];mapping(cold['mapping'], True)
+    cold = by_name['cold-enabled-instances']['details'];mapping(cold['mapping'], True)
     initialization(cold['source_derived_initialization'])
     world(cold['initial'], True);world(cold['initialized'], True);world(cold['reset'], True)
     require(all(not any(bytes.fromhex(s['registers-hex'])) for s in cold['reset'].values()), 'system reset zeroes every instance')
@@ -517,7 +534,7 @@ def judge_geni_i2c_details(case, data):
     require(all(type(x['error']) is dict and x['error'] for x in strict['readonly_properties']), 'qom-set rejected')
     same(strict['typed_transaction_widths'], [1, 2, 4, 8], 'typed width scope')
     same(strict['arbitrary_bulk_buffer_atomicity_claimed'], False, 'no fragmented bulk claim')
-    same(strict['all_nine_states_unchanged_per_rejection'], True, 'cross-instance atomicity')
+    same(strict['all_instance_states_unchanged_per_rejection'], True, 'cross-instance atomicity')
     require(len(strict['reserved_bit_writes']) == 17, 'separate ordinary masked-write matrix')
     for row, (offset, operand, target, operation) in zip(strict['reserved_bit_writes'], masked_write_cases()):
         before = world(row['before'], True)['1'];world(row['after'], True)
@@ -576,18 +593,19 @@ def judge_geni_i2c_details(case, data):
     same([x['clock'] for x in ahb['gates']], ['m-ahb-clock-period', 's-ahb-clock-period'], 'both AHB inputs tested')
     for gate in ahb['gates']:
         world(gate['stopped'], True)
-        require(all(gate['stopped'][str(n)][gate['clock']] == 0 for n in (1, 3, 5)), 'shared AHB provider stopped')
+        require(all(gate['stopped'][str(n)][gate['clock']] == 0 for n in (1, 3, 4, 5)), 'shared AHB provider stopped')
         same(gate['all_state_restored'], True, 'restoration equality')
-        require(len(gate['rejections']) == 3, 'every member rejects gated accesses')
+        require(len(gate['rejections']) == 4, 'every member rejects gated accesses')
         for row, parameters in zip(gate['rejections'],
                 ((1, 0x68, None, 'l', 'bus-unavailable'),
                  (3, 0x26c, 55, 'l', 'bus-unavailable'),
+                 (4, 0x68, None, 'l', 'bus-unavailable'),
                  (5, 0x600, (1 << 27) | (0x28 << 9), 'l', 'bus-unavailable'))):
             rejection_contract(row, *parameters)
     same(ahb['pending_status_retained'], True, 'pending IRQ state retained')
     reset = by_name['shared-wrapper-reset']['details']
     same([x['wrapper'] for x in reset['resets']], [0, 1, 2], 'all wrapper resets')
-    for row, members, legacy in zip(reset['resets'], ([1, 3, 5], [9, 11, 13], [15, 16, 19]),
+    for row, members, legacy in zip(reset['resets'], ([1, 3, 4, 5], [9, 11, 13], [15, 16, 19]),
                                     ('/machine/uart-hs', '/machine/uart', None)):
         same(row['members'], members, 'reset membership');same(row['preserved_legacy_destination'], legacy, 'old reset destination')
         world(row['before'], True);world(row['held'], True);world(row['released'], True)
@@ -605,7 +623,7 @@ def judge_geni_i2c_details(case, data):
         same(row['return_stream']['file'], row['mode'] + '-return.mig', 'return stream filename')
         same(row['source']['snapshot'], row['return_stream']['snapshot'], 'forward full state equality')
         same(row['source']['snapshot'], row['final'], 'reverse full state equality')
-        same(row['full_nine_section_roundtrip'], True, 'complete roundtrip')
+        same(row['full_instance_section_roundtrip'], True, 'complete roundtrip')
         same(row['mutable_fields_and_provider_periods_preserved'], True, 'all mutable state and clocks')
     cold_source = by_name['migration-source-on-cold']['details'];saved_stream(cold_source, True)
     same(cold_source['file'], 'on-cold.mig', 'cold cross-profile source')

@@ -180,18 +180,18 @@ def main():
         power_and_clocks()
         program()
         rig.step(100000)
-        check("complete-vendor-calibration-still-needs-qref",
-              rig.r(READY) == 0)
+        check("complete-vendor-calibration-needs-no-external-qref",
+              rig.r(READY) == 1)
         rig.w(QREF, 1)
-        check("software-qref-enable-is-not-instant-pcs-ready",
-              rig.r(READY) == 0)
+        check("software-qref-enable-preserves-internal-pcs-ready",
+              rig.r(READY) == 1)
         rig.step(50000)
-        check("explicit-software-qref-enables-real-phy",
+        check("explicit-software-qref-runs-with-existing-internal-phy",
               period("qref-clk") > 0 and rig.r(READY) == 1)
         rig.w(QREF, 0)
         rig.step(30000)
-        check("default-profile-gate-close-stops-phy",
-              period("qref-clk") == 0 and rig.r(READY) == 0)
+        check("default-profile-gate-close-preserves-internal-phy",
+              period("qref-clk") == 0 and rig.r(READY) == 1)
         off_disk = rig.disk
         off_stream = save_stream("off-profile")
         close()
@@ -237,9 +237,9 @@ def main():
         check("software-phy-reset-release-restarts-phy", rig.r(READY) == 1)
         rig.w(QREF, 0)
         rig.step(30000)
-        check("handoff-remains-software-gateable",
+        check("handoff-remains-software-gateable-without-dropping-pcs",
               rig.r(QREF) == 0x80000000 and period("qref-clk") == 0 and
-              rig.r(READY) == 0)
+              rig.r(READY) == 1)
         on_disk, saved_clock = rig.disk, rig.clock_ns
         on_stream = save_stream("handoff-software-gated")
         close()
@@ -251,9 +251,9 @@ def main():
         rig.monitor("cont")
         rig.clock_ns = int(rig.command(f"clock_set {saved_clock}")[0], 0)
         rig.monitor("stop")
-        check("load-preserves-software-off-instead-of-reapplying-handoff",
+        check("load-preserves-software-off-and-independent-pcs-readiness",
               rig.r(QREF) == 0x80000000 and period("qref-clk") == 0 and
-              rig.r(READY) == 0)
+              rig.r(READY) == 1)
         rig.w(QREF, 1)
         rig.step(50000)
         check("migrated-calibration-remains-usable", rig.r(READY) == 1)

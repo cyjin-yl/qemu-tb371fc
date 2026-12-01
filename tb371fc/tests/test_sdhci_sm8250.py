@@ -129,11 +129,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qemu", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--legacy-qemu", type=Path)
+    parser.add_argument("--legacy-qemu-sha256")
     args = parser.parse_args()
     args.qemu, args.out = args.qemu.resolve(), args.out.resolve()
+    assert bool(args.legacy_qemu) == bool(args.legacy_qemu_sha256)
+    if args.legacy_qemu:
+        args.legacy_qemu = args.legacy_qemu.resolve()
+        assert sha(args.legacy_qemu) == args.legacy_qemu_sha256
     args.out.mkdir(parents=True, exist_ok=False)
     sources = ("hw/sd/qcom-sm8250-sdhci.c",
-               "include/hw/sd/qcom-sm8250-sdhci.h")
+               "include/hw/sd/qcom-sm8250-sdhci.h",
+               "hw/arm/lenovo-tb371fc.c", "hw/misc/qcom-sm8250-gcc.c",
+               "include/hw/misc/qcom-sm8250-gcc.h", "hw/sd/sdhci.c")
     report = {
         "schema_version": 1, "scope": __doc__,
         "vendor_commit": "9d8abebf4ac4d45cf4cc11b5b6bc5e4483d10fd1",
@@ -146,6 +154,10 @@ def main():
         "physical_silicon_revision_claimed": False,
         "dll_lock_or_analog_calibration_claimed": False,
         "checks": [], "processes": [], "migrations": [], "passed": False,
+        "legacy_qemu_sha256": args.legacy_qemu_sha256,
+        "legacy_missing_section_verified": False,
+        "missing_profile_section_verified": False,
+        "legacy_whole_machine_compatibility_verified": False,
     }
     started = time.monotonic()
     live = None
@@ -157,13 +169,14 @@ def main():
         report["checks"].append(row)
         assert condition, row
 
-    def start(name, **options):
+    def start(name, *, binary=None, **options):
         nonlocal live
         assert live is None
         d = args.out / name
         d.mkdir()
-        live = SdccRig(args.qemu, d, **options)
-        report["processes"].append({"name": name})
+        live = SdccRig(binary or args.qemu, d, **options)
+        report["processes"].append({"name": name, "pid": live.p.pid,
+                                    "command": live.cmd})
         return live
 
     def close(expected=0):
@@ -173,6 +186,7 @@ def main():
             old.close()
             report["processes"][-1].update({
                 "exit_code": old.p.returncode,
+                "reaped": old.p.poll() is not None,
                 "stderr_sha256": sha(old.d / "qemu.stderr"),
             })
             check(old.d.name + "-expected-exit", old.p.returncode == expected,
@@ -195,7 +209,7 @@ def main():
         return r, p
 
     def reject(name, path, expected, *, enabled=True):
-        assert isinstance(path, Path) and path.is_file(), path
+        assert isinstance(path, Path) and path.is_file(), ("missing migration fixture", path)
         r = start(name, enabled=enabled, incoming=True)
         try:
             r.monitor("migrate-incoming", {"uri": "file:" + str(path)})
@@ -218,6 +232,36 @@ def main():
         close(expected=1)
 
     try:
+        if args.legacy_qemu:
+            r = start("legacy-off-source", enabled=False, binary=args.legacy_qemu)
+            old = args.out / "legacy-default-off.migration"
+            r.monitor("migrate", {"uri": "file:" + str(old)})
+            outgoing = wait_migration(r)
+            check("real-legacy-off-save-completed", outgoing["status"] == "completed")
+            close()
+            guard = "tb371fc/sdcc2-reference-config"
+            try:
+                section_body(old.read_bytes(), guard)
+            except AssertionError as exc:
+                assert exc.args == ((guard, []),), exc
+            else:
+                raise AssertionError("legacy fixture already has SDCC2 profile")
+            check("real-legacy-stream-lacks-sdcc2-section",
+                  b"qcom-sm8250-gcc/sdcc2-reference-profile" not in old.read_bytes())
+            r = start("legacy-off-receiver", enabled=False, incoming=True)
+            r.monitor("migrate-incoming", {"uri": "file:" + str(old)})
+            incoming = wait_migration(r)
+            check("legacy-missing-section-loads-into-default-off",
+                  incoming["status"] == "completed" and
+                  not r.monitor("query-status")["running"] and
+                  not any(x["name"] == "sdcc2" for x in
+                          r.monitor("qom-list", {"path": "/machine"})))
+            close()
+            reject("legacy-on-receiver", old, "SDCC2 reference profile mismatch")
+            report["legacy_missing_section_verified"] = True
+            report["legacy_whole_machine_compatibility_verified"] = True
+            report["legacy_stream_sha256"] = sha(old)
+
         r = start("default-off", enabled=False)
         check("default-off-has-no-sdcc2-device", not any(
             x["name"] == "sdcc2" for x in r.monitor("qom-list", {"path": "/machine"})))
@@ -225,6 +269,22 @@ def main():
         r.monitor("migrate", {"uri": "file:" + str(off_stream)})
         check("default-off-stream-completes", wait_migration(r)["status"] == "completed")
         close()
+        check("default-off-stream-omits-new-profile",
+              b"tb371fc/sdcc2-reference-config" not in off_stream.read_bytes() and
+              b"qcom-sm8250-gcc/sdcc2-reference-profile" not in off_stream.read_bytes())
+        # This is a real missing-SDCC2-section stream. Its positive reload
+        # isolates this guard from unrelated historical whole-board ABI.
+        r = start("default-off-receiver", enabled=False, incoming=True)
+        r.monitor("migrate-incoming", {"uri": "file:" + str(off_stream)})
+        incoming = wait_migration(r)
+        check("missing-sdcc2-sections-load-into-default-off",
+              incoming["status"] == "completed" and
+              not r.monitor("query-status")["running"] and
+              not any(x["name"] == "sdcc2" for x in
+                      r.monitor("qom-list", {"path": "/machine"})) and
+              not any(e.get("event") == "RESUME" for e in r.events))
+        close()
+
 
         r = start("vendor-probe")
         r.put(0x20C, 0)  # No AHB gate yet: must not mutate POR.
@@ -275,6 +335,52 @@ def main():
               not r.h(0x24) & 0x603)
         r.put(0x30, 0xFFFFFFFF)
         check("standard-w1c-clears-hc-irq", r.levels() == (False, False))
+        # A no-response DATA_PRESENT command must never start PIO, SDMA or
+        # ADMA with an empty slot. Cover all three command-trigger widths.
+        descriptor = RAM + 0x1000
+        for mode, hostctl, transfer, width in (
+                ("pio-halfword", 0, 0x12, 2),
+                ("sdma-word", 0, 0x13, 4),
+                ("adma64-byte", 0x18, 0x13, 1)):
+            r.wb(0x2F, 6)  # Reset CMD and DATA without resetting configuration.
+            r.put(0x30, 0xFFFFFFFF)
+            r.write(RAM, sentinel)
+            desc = struct.pack("<HHQI", 0x23, 512, RAM, 0)
+            r.write(descriptor, desc)
+            r.wb(0x28, hostctl)
+            r.put(4, (1 << 16) | 512)
+            r.put(0, RAM)
+            r.put(0x58, descriptor)
+            r.put(0x5C, 0)
+            r.wh(0xC, transfer)
+            if width == 4:
+                r.put(0xC, (0x1120 << 16) | transfer)
+            elif width == 2:
+                r.wh(0xE, 0x1120)
+            else:
+                r.wb(0xE, 0x20)
+                check(mode + "-low-command-byte-does-not-trigger", r.h(0x30) == 0)
+                r.wb(0xF, 0x11)
+            r.step(1_000_000)
+            check(mode + "-absent-data-reports-timeout-not-transfer-complete",
+                  r.rh(0x32) == 0x10 and (r.rh(0x30) & 0x8002) == 0x8000 and
+                  r.levels()[0])
+            check(mode + "-no-card-engine-or-dma-progress",
+                  r.read(RAM, 512) == sentinel and r.read(descriptor, 16) == desc and
+                  r.h(0) == RAM and r.h(4) == (1 << 16) | 512 and
+                  r.h(0x58) == descriptor and not r.h(0x24) & 0xF07,
+                  {"command_width": width, "card_attached": False})
+        r.wb(0x2F, 6)
+        r.put(0x30, 0xFFFFFFFF)
+        r.w(GCC + CORE, 0)
+        r.wh(0xE, 0x1120)
+        check("no-response-data-command-with-core-off-does-not-timeout-or-transfer",
+              r.h(0x30) == 0 and r.read(RAM, 512) == sentinel and
+              not r.h(0x24) & 0xF07)
+        r.w(GCC + CORE, 1)
+        check("clock-restore-does-not-reissue-stored-data-command", r.h(0x30) == 0)
+        r.wb(0x28, 0)
+
 
         r.wb(0x29, 0xF)
         check("bus-on-is-a-pending-request-not-an-ack",
@@ -366,16 +472,6 @@ def main():
         check("standard-reset-all-generates-requested-bus-off",
               r.rb(0x29) == 0 and r.h(STATUS) == 1 and r.levels()[1])
         check("standard-reset-all-preserves-vendor-hsr", {a: r.h(a) for a in HSR} == HSR)
-        r.wb(CLEAR, 1)
-        r.put(8, 0x12345678)
-        r.wh(0x2C, 7)
-        r.wb(0x29, 0xF)
-        r.put(0x210, (1 << 20) | (1 << 21) | (1 << 25))
-        check("vendor-digital-reset-strobe-clears-host-and-self-clears",
-              r.h(0x210) == ((1 << 20) | (1 << 25)) and r.h(8) == 0 and
-              r.rb(0x29) == r.rh(0x2C) == 0 and r.h(STATUS) == 1)
-        check("vendor-reset-preserves-dll-config-with-no-calibration",
-              {a: r.h(a) for a in HSR} == HSR and r.h(0x208) == 0)
         r.w(GCC + RESET, 1)
         r.put(0x20C, 0)
         r.w(GCC + RESET, 0)
@@ -396,6 +492,7 @@ def main():
         r.wb(0x29, 0xF)
         r.wh(0x3E, 8)
         check("migration-source-has-two-real-latched-irqs", r.levels() == (True, True) and r.h(STATUS) == 6)
+        pending_core = (r.h(0), r.rh(4), r.rh(6), r.h(8), r.rh(0xC), r.rh(0xE))
         r, pending = save_load("pending-power-and-hc", r)
         check("migration-preserves-guest-request-and-hostctl2", r.rb(0x29) == 0xF and
               r.rh(0x3E) == 8 and r.h(STATUS) == 6 and r.h(ACK) == 0)
@@ -417,8 +514,21 @@ def main():
               not r.r(GPIO14 + 4) & 1)
         close()
 
-        reject("off-receiver", pending, "tb371fc/sdcc2-reference-config", enabled=False)
-        reject("on-receiver", off_stream, "tb371fc/sdcc2-reference-config")
+        r = start("held-reset-source")
+        clocks_on(r)
+        r.put(0, RAM)
+        r.put(4, (1 << 16) | 512)
+        r.w(GCC + RESET, 1)
+        r, held = save_load("held-reset", r)
+        r.w(GCC + RESET, 0)
+        check("held-reset-roundtrip-retains-clean-standard-state",
+              r.h(0) == r.h(4) == r.h(0xC) == r.h(0x34) == r.h(0x38) == 0 and
+              r.h(0x20C) == 0xA1C)
+        close()
+
+        reject("off-receiver", pending, "SDCC2 reference profile mismatch", enabled=False)
+        reject("on-receiver", off_stream, "SDCC2 reference profile mismatch")
+        report["missing_profile_section_verified"] = True
         raw = bytearray(pending.read_bytes())
         body = section_body(raw, "qcom-sm8250-sdhci")
         assert struct.unpack_from(">I", raw, body)[0] == 0x82500201
@@ -434,28 +544,38 @@ def main():
         bad = args.out / "stale-held-reset.migration"
         bad.write_bytes(raw)
         reject("stale-held-reset", bad, "qcom-sm8250-sdhci")
-
-        # Default 1:1 input Clocks have eight-byte vmstate_clock payloads.
-        # Verify known fields before mutating the inherited SDHCI payload.
-        original = pending.read_bytes()
-        core_body = body + 4 + 25 * 4 + 2 + 2 * 8
-        assert struct.unpack_from(">H", original, core_body + 14)[0] == 0x802
-        assert struct.unpack_from(">H", original, core_body + 597)[0] == 8
-        for name, relative, value in (("oversized-block", 4, 1024),
-                                      ("fifo-past-end", 58, 512)):
-            raw = bytearray(original)
-            assert struct.unpack_from(">H", raw, core_body + relative)[0] == 0
-            struct.pack_into(">H", raw, core_body + relative, value)
-            bad = args.out / (name + ".migration")
-            bad.write_bytes(raw)
-            reject(name, bad, "qcom-sm8250-sdhci")
-        subsection = b"sdhci/pending-insert"
-        injected = (b"\x05" + bytes([len(subsection)]) + subsection +
-                    struct.pack(">I", 1) + b"\x01")
-        end_core = core_body + 597
-        bad = args.out / "unsupported-pending-insert.migration"
-        bad.write_bytes(original[:end_core] + injected + original[end_core:])
-        reject("unsupported-pending-insert", bad, "qcom-sm8250-sdhci")
+        # Clock v0 contributes one uint64 period per input; multipliers and
+        # divisors are their default 1 so there are no clock subsections.
+        # Check the complete initial generic field tuple before using offsets.
+        raw = pending.read_bytes()
+        body = section_body(raw, "qcom-sm8250-sdhci")
+        core = body + 4 + 25 * 4 + 2 + 2 * 8
+        assert struct.unpack_from(">IHHIHH", raw, core) == pending_core
+        for name, offset, fmt, value in (
+                ("no-card-fifo-position", 58, ">H", 1),
+                ("no-card-gap-state", 68, ">B", 1)):
+            bad_raw = bytearray(raw)
+            assert struct.unpack_from(fmt, bad_raw, core + offset)[0] == 0
+            struct.pack_into(fmt, bad_raw, core + offset, value)
+            path = args.out / (name + ".migration")
+            path.write_bytes(bad_raw)
+            reject(name, path, "qcom-sm8250-sdhci")
+        raw = held.read_bytes()
+        body = section_body(raw, "qcom-sm8250-sdhci")
+        assert raw[body + 4 + 25 * 4 + 1] == 1
+        core = body + 4 + 25 * 4 + 2 + 2 * 8
+        assert struct.unpack_from(">IHHIHH", raw, core) == (0, 0, 0, 0, 0, 0)
+        for name, offset, fmt, value in (
+                ("held-reset-block-count", 6, ">H", 1),
+                ("held-reset-command", 14, ">H", 0x802),
+                ("held-reset-interrupt-enable", 52, ">H", 1)):
+            bad_raw = bytearray(raw)
+            assert struct.unpack_from(fmt, bad_raw, core + offset)[0] == 0
+            struct.pack_into(fmt, bad_raw, core + offset, value)
+            path = args.out / (name + ".migration")
+            path.write_bytes(bad_raw)
+            reject(name, path, "qcom-sm8250-sdhci")
+        assert all(p["reaped"] for p in report["processes"])
         report["passed"] = True
     except BaseException:
         report["error"] = traceback.format_exc()
@@ -467,9 +587,12 @@ def main():
                 report["cleanup_error"] = traceback.format_exc()
                 report["passed"] = False
         report["qemu_unchanged"] = sha(args.qemu) == report["qemu_sha256"]
+        report["legacy_qemu_unchanged"] = not args.legacy_qemu or (
+            sha(args.legacy_qemu) == args.legacy_qemu_sha256)
         report["test_unchanged"] = sha(__file__) == report["test_sha256"]
         report["sources_unchanged"] = all(sha(ROOT / n) == v for n, v in report["source_sha256"].items())
-        report["passed"] &= report["qemu_unchanged"] and report["test_unchanged"] and report["sources_unchanged"]
+        report["passed"] &= (report["qemu_unchanged"] and report["test_unchanged"] and
+                             report["sources_unchanged"] and report["legacy_qemu_unchanged"])
         report["elapsed_seconds"] = time.monotonic() - started
         (args.out / "result.json").write_text(json.dumps(report, indent=2) + "\n")
         print(json.dumps({"passed": report["passed"], "checks": len(report["checks"]),

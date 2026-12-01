@@ -1,0 +1,14 @@
+python determined to be '/usr/bin/python3'
+python version: Python 3.13.5
+
+*** Ouch! ***
+
+Python's ensurepip module is not found.
+It's normally part of the Python standard library, maybe your distribution packages it separately?
+Either install ensurepip, or alleviate the need for it in the first place by installing pip and setuptools for '/usr/bin/python3'.
+(Hint: Debian puts ensurepip in its python3-venv package.) 
+
+
+
+ERROR: python venv creation failed
+

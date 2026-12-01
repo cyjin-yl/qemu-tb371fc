@@ -1,9 +1,10 @@
-# Explicit Kona embedded UFS reference-clock topology
+# Explicit Kona embedded UFS reference profile
 
-`-machine tb371fc,ufs-embedded-ref-clock=on` selects the pinned vendor's
-embedded-instance PHY clock contract. The default remains the existing
-three-input contract: XO, PHY AUX and qref must all be running. This option
-requires `ufs-enabled=on` and is fixed after machine creation.
+`-machine tb371fc,ufs-embedded-ref-clock=on` retains the historical explicit
+profile's construction and migration identity. It requires `ufs-enabled=on`
+and is fixed after machine creation. Both settings now use the canonical
+PCS/device-reference separation: internal PCS and PWM need real XO and PHY AUX;
+high-speed operation additionally needs the real device-reference output.
 
 ## Two conflicting primary descriptions
 
@@ -27,54 +28,81 @@ Its
 explicitly adds `GCC_UFS_1X_CLKREF_EN` as the PHY's third input. This is also the
 topology in the tested Linux v6.12.114 DT.
 
-These descriptions are not silently reconciled into a claim about the
-tablet's physical clock wiring. The default preserves the later upstream
-contract. The explicit option represents the older embedded-instance software
-contract for controlled comparison with the unchanged vendor inputs. Neither
-topology selection is a physical register measurement.
+The distinct consumer descriptions do not establish a different physical
+readiness predicate for this tablet. The integrated model follows the actual
+separation between the PHY's internal PCS reference and the external UFS device
+reference. The old option remains an explicit identity for reproducing named
+configurations; it cannot create a clock, choose a different readiness rule,
+or certify the tablet's physical wiring.
 
 ## Digital behavior
 
-With the option enabled, PHY startup still requires the actual XO and PHY AUX
-inputs, power, deasserted block and PHY resets, POWER/START requests, complete
-source-backed calibration coverage, and the existing finite readiness timer.
-Stopping XO or PHY AUX removes readiness. Missing calibration, held resets,
-unqualified power loss and transfers without an active link retain their
-existing failure behavior. Hibern8 state retention is unchanged.
+In both profiles, PHY startup requires actual XO and PHY AUX, power, deasserted
+block and PHY resets, POWER/START requests, complete source-backed calibration
+coverage, and the finite 10-us readiness timer. Stopping XO or PHY AUX removes
+readiness. Missing calibration, held resets, unqualified power loss and DMA
+without an active link retain their failure behavior.
 
-Only qref is no longer a prerequisite for this selected PHY topology. The
-GCC `0x8c000` register and its output continue to follow real guest writes and
-the existing clock model; software may clear the gate and observe zero hertz.
-The option neither seeds that register nor reinstates it after a write. It
-creates no external vote or synthetic clock. `ufs-qref-handoff` remains a
-separate, explicitly selected reset policy.
+PCS readiness and a PWM link do not require qref. High-speed entry and Hibern8
+exit require the running reference oscillator and either a running GCC qref
+output or UFS_CFG1[26]'s real device-reference enable. Removing the last external
+reference drops an active HS link while internal PCS can remain ready. Hibern8
+may gate that external output; a subsequent HS exit fails until it is restored.
+These conditions apply equally with `ufs-embedded-ref-clock=on` and `off`.
+
+GCC `0x8c000` and its output follow real guest writes and clock propagation.
+The option neither seeds that register nor reinstates it after a write.
+`ufs-qref-handoff` remains a separate explicit reset policy. No kernel, DT,
+boot arguments, firmware vote or storage bytes are changed by this selector.
+Native observations must still record it as an explicit machine setting.
 
 The standalone legacy ICE DT node names the same gate as `bus_clk`, while the
-production UFS path uses the separate `crypto_qti` integration. That node name
-alone does not establish a new access requirement for every ICE register. This
-change leaves the existing ICE host/ICE-core qualification intact and does not
-claim to implement all standalone ICE clock consumers. The GCC output itself
-remains truthful.
+production UFS path uses separate `crypto_qti` integration. That name alone
+does not establish a new access requirement for every ICE register. Existing
+ICE host/ICE-core qualification remains in force.
 
-No kernel, DT, boot arguments or storage bytes are changed by this option.
-Native observations must record it as an explicit additional machine setting.
-
-## Migration identity
+## Migration identity and compatibility
 
 The child property is `/machine/ufs` → `embedded-ref-clock`. The existing
 32-byte immutable UFS configuration digest includes an `EMBEDREF` domain
-marker and policy version 1 only when this option is enabled. The disabled
-digest and version-1 migration layout remain byte-for-byte compatible.
+marker and policy version 1 only when enabled. The disabled digest and the
+version-1 main body retain the canonical default format.
 
 Both enabled-to-disabled and disabled-to-enabled migrations are rejected with
 `SM8250 UFS migration: configuration mismatch` before resume. A matching
-profile may migrate while qref is zero or while the ordinary finite PHY-ready
-timer is pending, subject to the existing strict state validation. Incoming
-state cannot turn this configuration on or off.
+profile can migrate with qref zero or a qualified PHY/Hibern8 timer pending,
+subject to strict state validation. Incoming state cannot change the selector.
+Register retention uses the canonical one-byte `gdsc-retention` subsection
+described in [idle retention](ufs-idle-retention.md).
 
-## Runtime validation
+The former integration-only `idle-retention` five-byte subsection is not an
+alias for this canonical wire. Historical full13/full14 streams and the old
+three-input readiness rule are not covered by a compatibility claim. Optional
+`--legacy-source` and `--legacy-qemu` comparisons require a compatible canonical
+binary; `--negative-control` exists only to reproduce the historical three-input
+control and is not current acceptance.
 
-The frozen full14 candidate passed all 95 focused checks. A frozen full13
+## Current acceptance
+
+`test_ufs_embedded_ref_clock.py` checks finite XO/AUX startup and PWM operation
+with qref genuinely off. It then checks HS admission, Hibern8 exit, real
+CFG1[26] recovery, and active HS loss in both explicit profiles. The previous
+power/reset/calibration, blocked DMA, pending timer and retained-power migration
+checks remain, with the canonical retention format.
+
+The integrated production tree `f49c88f914bcf96533a359f8e843a8fcbecb1012`
+(commit `1b1100449a5d44bf2ea97b21d8a2d05904d7e56a`) was exercised using the
+verified CI binary SHA-256
+`db898f9bd12cc49e1767c5bb28871f9b2103630f7acdcc42e38f2a95dd6741d7`.
+The current embedded suite passed **94/94 checks**, including three successful
+migration receipts and three profile-mismatch rejections. Its shared idle helper
+contains the one powered-retention assertion correction documented in
+[the integration receipt](../evidence/ufs-mainline-integration-20261130.json).
+All C and binary bytes stayed unchanged; historical counts below are separate.
+
+## Historical full13/full14 validation
+
+Before the canonical PCS/HS reconciliation, the frozen full14 candidate passed all 95 focused checks. A frozen full13
 control run passed 13 checks documenting the default three-input behavior: a
 real qref stop prevents readiness and Hibern8 exit, and restoring the real gate
 restores operation. Neither control substitutes an unsupported-property startup

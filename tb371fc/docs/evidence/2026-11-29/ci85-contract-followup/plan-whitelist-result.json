@@ -1,0 +1,124 @@
+{
+  "all_other_case_fields_and_order_unchanged": true,
+  "allowed_changes": {
+    "all": [
+      {
+        "after": 9,
+        "before": 6,
+        "case": "geni-clock-reset",
+        "field_path": [
+          "expected_count"
+        ]
+      },
+      {
+        "after": 28673,
+        "before": 24577,
+        "case": "camera-gdsc-reference",
+        "field_path": [
+          "expected_values",
+          "gcc_camera_ahb_write_mask"
+        ]
+      },
+      {
+        "after": 28673,
+        "before": 24577,
+        "case": "mdss-gdsc-reference",
+        "field_path": [
+          "expected_values",
+          "gcc_display_ahb_write_mask"
+        ]
+      },
+      {
+        "after": 28675,
+        "before": 24579,
+        "case": "npu-gdsc-reference",
+        "field_path": [
+          "expected_values",
+          "gcc_npu_cfg_ahb_write_mask"
+        ]
+      },
+      {
+        "after": 28673,
+        "before": 24577,
+        "case": "video-gdsc-reference",
+        "field_path": [
+          "expected_values",
+          "gcc_video_ahb_write_mask"
+        ]
+      },
+      {
+        "after": 65,
+        "before": 56,
+        "case": "ufs-register-dma",
+        "field_path": [
+          "expected_count"
+        ]
+      }
+    ],
+    "components": [
+      {
+        "after": 9,
+        "before": 6,
+        "case": "geni-clock-reset",
+        "field_path": [
+          "expected_count"
+        ]
+      },
+      {
+        "after": 28673,
+        "before": 24577,
+        "case": "camera-gdsc-reference",
+        "field_path": [
+          "expected_values",
+          "gcc_camera_ahb_write_mask"
+        ]
+      },
+      {
+        "after": 28673,
+        "before": 24577,
+        "case": "mdss-gdsc-reference",
+        "field_path": [
+          "expected_values",
+          "gcc_display_ahb_write_mask"
+        ]
+      },
+      {
+        "after": 28675,
+        "before": 24579,
+        "case": "npu-gdsc-reference",
+        "field_path": [
+          "expected_values",
+          "gcc_npu_cfg_ahb_write_mask"
+        ]
+      },
+      {
+        "after": 28673,
+        "before": 24577,
+        "case": "video-gdsc-reference",
+        "field_path": [
+          "expected_values",
+          "gcc_video_ahb_write_mask"
+        ]
+      },
+      {
+        "after": 65,
+        "before": 56,
+        "case": "ufs-register-dma",
+        "field_path": [
+          "expected_count"
+        ]
+      }
+    ],
+    "linux": []
+  },
+  "baseline_plan_sha256": "76c9917afd7f4fe8e6067813cbccfbfbbd97ea354397f6f0f248de00545c8001",
+  "corrected_plan_sha256": "8b6768c79c970eb4cffe69699449c22d5ac1554d8b1e22f84ab867bb833f15bf",
+  "guest_started": false,
+  "passed": true,
+  "plan_counts": {
+    "all": 116,
+    "components": 111,
+    "linux": 5
+  },
+  "source_commit": "044df4d40c243d44229ae8028570b300d1fb26e2"
+}

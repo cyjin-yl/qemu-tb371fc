@@ -4,7 +4,7 @@
 
 Offsets, ordering and bit fields come from the complete pinned 98719830
 consumer/header/helper, cross-checked against the complete 94304 consumer.
-The profile values are the explicitly declared empty-bus-v1 virtual policy.
+The profile values are the explicitly declared empty-bus-v2 virtual policy.
 They are not observed physical reset values or firmware contents. This module
 never reads the device C implementation or generated model data as an oracle.
 """
@@ -13,8 +13,9 @@ import struct
 
 
 TYPE = 'qcom-sm8250-geni-i2c'
-PROFILE = 'empty-bus-v1'
-PROFILE_ID = 0x47493231
+PROFILE = 'empty-bus-v2'
+PROFILE_ID = 0x47493232
+LEGACY_PROFILE_ID = 0x47493231
 FW_REVISION = 0x00000300
 FIFO_WORDS, FIFO_WORD_BITS = 16, 32
 HW_PARAM = 0x20100000
@@ -61,8 +62,9 @@ SUPPORTED_ADDRESS_OPS = (1, 2, 3, 4)
 # SE_IRQ_EN write. Its model readback is the declared supported low four bits.
 CLEAR_ALL = 0xffffffff
 
-# Public SE labels and layout, selected by the complete original DT status and
-# ancestor status. No original child device is attached to this virtual bus.
+# Preserve the first nine original-DT enabled rows. Append native Linux SE4:
+# stock declares it disabled, with the same address/SPI/WRAP0 clock contract.
+# No original child device is attached to this virtual bus.
 # (id, base, SPI, wrapper, current GCC index, vote offset, SE vote mask)
 INSTANCES = (
     (1, 0x984000, 602, 0, 89, 0x52008, 0x800),
@@ -74,7 +76,15 @@ INSTANCES = (
     (15, 0x884000, 583, 2, 121, 0x52010, 0x20),
     (16, 0x888000, 584, 2, 123, 0x52010, 0x40),
     (19, 0x894000, 587, 2, 129, 0x52010, 0x200),
+    (4, 0x990000, 605, 0, 95, 0x52008, 0x4000),
 )
+LEGACY_INSTANCES = INSTANCES[:-1]
+
+
+def instance_rows(enabled):
+    return INSTANCES if enabled else LEGACY_INSTANCES
+
+
 WRAPPER_CLOCKS = {
     0: (0x52008, 0x40, 0x80, 0x17000, 24),
     1: (0x52008, 0x100000, 0x200000, 0x18000, 25),
@@ -137,7 +147,8 @@ def instance_row(instance):
 
 def guard_bytes(instance, enabled):
     number, base, spi, wrapper, _, _, _ = instance_row(instance)
-    return struct.pack('>IIIQ11I', int(enabled), PROFILE_ID, number, base,
+    return struct.pack('>IIIQ11I', int(enabled),
+                       PROFILE_ID if enabled else LEGACY_PROFILE_ID, number, base,
                        WINDOW_BYTES, spi, wrapper, FW_REVISION, FW_REVISION,
                        0, 0, FIFO_WORDS, FIFO_WORD_BITS, IOS_IDLE, 0)
 

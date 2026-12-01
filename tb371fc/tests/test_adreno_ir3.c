@@ -140,6 +140,95 @@ static void float_and_integer_alu(void)
     passed++;
 }
 
+static void cat2_source_precision_and_conversion(void)
+{
+    /*
+     * Fixed words encoded from Mesa 25.1.9 ir3-cat2.xml. The independent
+     * result contract is ir3.h ir3_output_conv_type/src_type/dst_type and
+     * ir3_cf.c: operate/saturate in source precision, then convert.
+     * MUL24's 32-bit product is explicitly excluded from ordinary folding.
+     * No device, shader hash or test pattern is recognized by the executor.
+     */
+    static const struct {
+        const char *name;
+        uint64_t word;
+        bool src_half, dst_half;
+        uint32_t a, b, expected;
+    } cases[] = {
+        { "add.u wrap then widen", UINT64_C(0x4200400400010000),
+          true, false, 0xffffu, 0x1u, 0x0u },
+        { "add.s sign extension", UINT64_C(0x4220400400010000),
+          true, false, 0x7fffu, 0x1u, 0xffff8000u },
+        { "sub.u wrap then widen", UINT64_C(0x4240400400010000),
+          true, false, 0x0u, 0x1u, 0xffffu },
+        { "sub.s sign extension", UINT64_C(0x4260400400010000),
+          true, false, 0x8000u, 0x1u, 0x7fffu },
+        { "not.b result width", UINT64_C(0x43c0400400010000),
+          true, false, 0x0u, 0x0u, 0xffffu },
+        { "shl.b result width", UINT64_C(0x46c0400400010000),
+          true, false, 0x8000u, 0x1u, 0x0u },
+        { "ashr.b zero extension", UINT64_C(0x4700400400010000),
+          true, false, 0x8000u, 0x1u, 0xc000u },
+        { "mull.u result width", UINT64_C(0x4640400400010000),
+          true, false, 0xffffu, 0xffffu, 0x1u },
+        { "mul.u24 wide product", UINT64_C(0x4600400400010000),
+          true, false, 0xffffu, 0x2u, 0x1fffeu },
+        { "mul.s24 half inputs", UINT64_C(0x4620400400010000),
+          true, false, 0xffffu, 0x2u, 0x1fffeu },
+        { "mul.s24 signed full inputs", UINT64_C(0x4630000400010000),
+          false, false, 0xffffffu, 0x2u, 0xfffffffeu },
+        { "sat add.u before widening", UINT64_C(0x4200440400010000),
+          true, false, 0xffffu, 0x1u, 0xffffu },
+        { "sat add.s before widening", UINT64_C(0x4220440400010000),
+          true, false, 0x7fffu, 0x1u, 0x7fffu },
+        { "sat sub.u before widening", UINT64_C(0x4240440400010000),
+          true, false, 0x0u, 0x1u, 0x0u },
+        { "sat sub.s before widening", UINT64_C(0x4260440400010000),
+          true, false, 0x8000u, 0x1u, 0xffff8000u },
+        { "sat add.u before narrowing", UINT64_C(0x4210440400010000),
+          false, true, 0xffffu, 0x1u, 0x0u },
+        { "sat add.s before narrowing", UINT64_C(0x4230440400010000),
+          false, true, 0x7fffffffu, 0x1u, 0xffffu },
+        { "sat sub.s before narrowing", UINT64_C(0x4270440400010000),
+          false, true, 0x80000000u, 0x1u, 0x0u },
+        { "sat sub.u before narrowing", UINT64_C(0x4250440400010000),
+          false, true, 0x0u, 0x1u, 0x0u },
+        { "half add.f tie-even down", UINT64_C(0x4000400400010000),
+          true, false, 0x3c00u, 0x1000u, 0x3f800000u },
+        { "half add.f tie-even up", UINT64_C(0x4000400400010000),
+          true, false, 0x3c01u, 0x1000u, 0x3f804000u },
+        { "half mul.f then widen", UINT64_C(0x4060400400010000),
+          true, false, 0x3c01u, 0x3c01u, 0x3f804000u },
+        { "full add.f then narrow", UINT64_C(0x4010400400010000),
+          false, true, 0x3f800000u, 0x3a000000u, 0x3c00u },
+        { "full add.u still wraps", UINT64_C(0x4210000400010000),
+          false, false, 0xffffffffu, 0x1u, 0x0u },
+    };
+    for (unsigned merged = 0; merged < 2; merged++) {
+        for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+            AdrenoIR3State s;
+            adreno_ir3_init(&s, NULL, 0, merged);
+            CHECK(adreno_ir3_reg_write(&s, 0, cases[i].src_half, cases[i].a));
+            CHECK(adreno_ir3_reg_write(&s, 1, cases[i].src_half, cases[i].b));
+            s.r[95] = 0xa650cafe;
+            s.h[191] = 0xface;
+            single(&s, cases[i].word);
+            uint32_t actual = reg(&s, 4, cases[i].dst_half);
+            if (actual != cases[i].expected) {
+                fprintf(stderr, "%s merged=%u word=%016" PRIx64
+                        " actual=%08" PRIx32 " expected=%08" PRIx32 "\n",
+                        cases[i].name, merged, cases[i].word,
+                        actual, cases[i].expected);
+            }
+            CHECK(actual == cases[i].expected);
+            CHECK(reg(&s, 0, cases[i].src_half) == cases[i].a);
+            CHECK(reg(&s, 1, cases[i].src_half) == cases[i].b);
+            CHECK(s.r[95] == 0xa650cafe && s.h[191] == 0xface);
+        }
+    }
+    passed++;
+}
+
 static void native_multiply_add(void)
 {
     AdrenoIR3State s;
@@ -657,6 +746,7 @@ int main(void)
     moves_and_merged_halves();
     relative_and_repeat();
     float_and_integer_alu();
+    cat2_source_precision_and_conversion();
     native_multiply_add();
     select_and_bit_operations();
     predicate_control_flow();

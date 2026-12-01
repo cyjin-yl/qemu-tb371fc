@@ -317,7 +317,6 @@ def run(args):
                     if d.get("parentless_gate")]
         assert len(branches) == 81
         assert {"gcc_npu_cfg_ahb_clk", "gcc_npu_bwmon_cfg_ahb_clk"} <= {d["name"] for d in branches}
-        # No I2C/SPI is enabled here; only the console WRAP1 has a fabric parent.
         connected = {"gcc_qupv3_wrap_1_m_ahb_clk", "gcc_qupv3_wrap_1_s_ahb_clk"}
         checked = []
         no_status = []

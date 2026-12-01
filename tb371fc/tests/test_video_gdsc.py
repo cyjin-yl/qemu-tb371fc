@@ -51,7 +51,6 @@ NPU_CFG_AHB = GCC + 0x4d004
 RPMH, RPMH_BASE = "/machine/rpmh", 0x18200000
 COLLAPSE, HW_MODE, RETAIN, WAIT, POWER = 1, 2, 1 << 11, 0xfff << 12, 1 << 31
 WRITE_MASK, IDENTITY, VMSTATE_BYTES = 0xfff803, 0x56444731, 142
-# CBCR flags: PERIPH_OFF (12), RETAIN_PERIPH (13), RETAIN_MEM (14).
 RETENTION_MASK, EXPECTED_CHECKS = 0x7001, 22
 DEFAULT_MACHINE = (
     "tb371fc,gcc-boot-configured=off,ufs-enabled=off,"
@@ -611,17 +610,21 @@ def video_ahb_retention_keeps_unknown_clock_and_neighbor_masks(r):
         assert r.raw_read(VIDEO_AHB) == value
         assert r.video_period() == r.video_period(True) == 0
         assert r.pure_snapshot() == before
-    for address, bad in ((VIDEO_AHB, 0x7003), (VIDEO_AHB, 0xf001),
-                         (VIDEO_AHB, 0x8001), (CAMERA_AHB, 0x7003),
-                         (DISP_AHB, 0x7003), (NPU_CFG_AHB, 0x8003)):
+    # All are CBCRs with bits 12..14; only the NPU neighbor has HWCG bit 1.
+    r.raw_write(CAMERA_AHB, 0x7001)
+    r.raw_write(DISP_AHB, 0x7001)
+    r.raw_write(NPU_CFG_AHB, 0x7003)
+    assert r.raw_read(CAMERA_AHB) == r.raw_read(DISP_AHB) == 0x7001
+    assert r.raw_read(NPU_CFG_AHB) == POWER | 0x7003
+    # Retain negative coverage for HWCG on non-HWCG branches and bits 11/15.
+    for address, bad in ((VIDEO_AHB, 0x7003), (VIDEO_AHB, 0x7801),
+                         (VIDEO_AHB, 0xf001), (CAMERA_AHB, 0x7003),
+                         (DISP_AHB, 0x7003), (NPU_CFG_AHB, 0x7803)):
         text = f"qcom-sm8250-gcc: unsupported write 0x{bad:08x} at 0x{address-GCC:x}"
         previous, old = r.diagnostic_count(text), r.raw_read(address)
         r.raw_write(address, bad)
         assert r.diagnostic_count(text) == previous + 1
         assert r.raw_read(address) == old
-    r.raw_write(CAMERA_AHB, 0x7001)
-    r.raw_write(DISP_AHB, 0x7001)
-    r.raw_write(NPU_CFG_AHB, 0x7003)
     assert r.raw_read(CAMERA_AHB) == r.raw_read(DISP_AHB) == 0x7001
     assert r.raw_read(NPU_CFG_AHB) == POWER | 0x7003
     assert r.raw_read(VIDEO_AHB) == RETENTION_MASK

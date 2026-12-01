@@ -74,6 +74,10 @@
 #define GMU_CM3_CFG                  0x1f82d
 #define GMU_ALWAYS_ON_COUNTER_L      0x1f888
 #define GMU_ALWAYS_ON_COUNTER_H      0x1f889
+/* Local descriptive names: the public A6xx map leaves this LM group unnamed. */
+#define GMU_LM_CONFIG_FIRST         0x1f966
+#define GMU_LM_CONFIG_LAST          0x1f96b
+#define GMU_LM_CONFIG_ENABLE        1U
 #define GMU_HFI_CTRL_STATUS          0x1f980
 #define GMU_GMU2HOST_INTR_SET         0x1f990
 #define GMU_GMU2HOST_INTR_CLR         0x1f991
@@ -138,6 +142,7 @@ struct TB371FCGMUState {
     bool held_reset;
     bool gpu_busy;
     uint8_t cx_irq_setup;
+    uint8_t lm_config_valid;
 };
 
 static uint32_t *gmu_reg(TB371FCGMUState *s, uint32_t reg)
@@ -302,7 +307,8 @@ static bool gmu_shared_register(uint32_t reg)
     case 0x23b16: /* AO_SPARE_CNTL */
         return true;
     default:
-        return (reg >= 0x1f980 && reg <= 0x1f986) ||
+        return (reg >= GMU_LM_CONFIG_FIRST && reg <= GMU_LM_CONFIG_LAST) ||
+               (reg >= 0x1f980 && reg <= 0x1f986) ||
                (reg >= 0x1f990 && reg <= 0x1f99e) ||
                (reg >= 0x1f9c5 && reg <= 0x1f9cc);
     }
@@ -338,6 +344,14 @@ static MemTxResult gmu_read(void *opaque, hwaddr offset, uint64_t *value,
         return gmu_unknown(s, reg, false, 0);
     }
     switch (reg) {
+    case GMU_LM_CONFIG_FIRST ... GMU_LM_CONFIG_LAST:
+        /* No silicon reset values are known: only return established state. */
+        if (!(s->lm_config_valid & (1U << (reg - GMU_LM_CONFIG_FIRST)))) {
+            *value = 0;
+            return gmu_unknown(s, reg, false, 0);
+        }
+        *value = *gmu_reg(s, reg);
+        break;
     case GMU_CM3_IRQ_SETUP_0:
     case GMU_CM3_IRQ_SETUP_1:
     case GMU_CM3_IRQ_SETUP_2:
@@ -522,6 +536,29 @@ static MemTxResult gmu_write(void *opaque, hwaddr offset, uint64_t value,
         return gmu_unknown(s, reg, true, value);
     }
     switch (reg) {
+    case GMU_LM_CONFIG_FIRST ... GMU_LM_CONFIG_LAST:
+        /*
+         * Original A650 firmware @0x79ec..0x7a6c reads six configuration
+         * words, conditionally supplies defaults, and preserves overrides.
+         * @0x54da/@0x54e4 set bit 0 of the first two words to start the LM
+         * path; @0x5204/@0x520e clear it to stop. Model configuration while
+         * disabled only. An enable request still faults without modifying
+         * either the stored configuration or its validity. In particular,
+         * accepting configuration is not a sample, interrupt or LM ACK.
+         * The third word has only an observed zero configuration (@0x7a26).
+         */
+        if ((reg <= GMU_LM_CONFIG_FIRST + 1 &&
+             (value & GMU_LM_CONFIG_ENABLE)) ||
+            (reg == GMU_LM_CONFIG_FIRST + 2 && value)) {
+            return gmu_unknown(s, reg, true, value);
+        }
+        *gmu_reg(s, reg) = value;
+        s->lm_config_valid |= 1U << (reg - GMU_LM_CONFIG_FIRST);
+        qemu_log_mask(LOG_GUEST_ERROR,
+                      "tb371fc-gmu: disabled LM configuration reg=0x%x "
+                      "value=0x%08x pc=0x%08x\n", reg, (uint32_t)value,
+                      s->armv7m.cpu->env.regs[15]);
+        return MEMTX_OK;
     case GMU_AO_AHB_FENCE_CTRL:
         /*
          * Vendor adreno.c and a6xx_gmu_suspend() establish 0 as ALLOW.
@@ -673,6 +710,7 @@ static void gmu_reset(DeviceState *dev)
     TB371FCGMUState *s = TB371FC_GMU(dev);
 
     memset(s->regs, 0, sizeof(s->regs));
+    s->lm_config_valid = 0;
     /*
      * This model starts with the GPU AHB bus powered and unfenced. It is
      * an explicit initial model configuration, not a sampled silicon
@@ -692,19 +730,57 @@ static void gmu_reset(DeviceState *dev)
     gmu_watchdog_schedule(s);
 }
 
+static int gmu_pre_load(void *opaque)
+{
+    TB371FCGMUState *s = opaque;
+
+    /* Old streams and the default state have no LM validity subsection. */
+    s->lm_config_valid = 0;
+    return 0;
+}
+
 static int gmu_post_load(void *opaque, int version)
 {
     TB371FCGMUState *s = opaque;
 
+    if ((s->lm_config_valid & ~0x3fU) ||
+        ((s->lm_config_valid & 1) &&
+         (*gmu_reg(s, GMU_LM_CONFIG_FIRST) & GMU_LM_CONFIG_ENABLE)) ||
+        ((s->lm_config_valid & 2) &&
+         (*gmu_reg(s, GMU_LM_CONFIG_FIRST + 1) & GMU_LM_CONFIG_ENABLE)) ||
+        ((s->lm_config_valid & 4) &&
+         *gmu_reg(s, GMU_LM_CONFIG_FIRST + 2))) {
+        return -EINVAL;
+    }
     gmu_update_irqs(s);
     return 0;
 }
 
+static bool gmu_lm_config_needed(void *opaque)
+{
+    TB371FCGMUState *s = opaque;
+
+    return s->lm_config_valid != 0;
+}
+
+static const VMStateDescription vmstate_gmu_lm_config = {
+    .name = TYPE_TB371FC_GMU "/lm-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = gmu_lm_config_needed,
+    .fields = (const VMStateField[]) {
+        /* The six stored words already reside in the main regs array. */
+        VMSTATE_UINT8(lm_config_valid, TB371FCGMUState),
+        VMSTATE_END_OF_LIST()
+    }
+};
+
 static const VMStateDescription vmstate_gmu = {
     .name = TYPE_TB371FC_GMU,
-    /* Version 1 had no CX interrupt configuration state. */
+    /* Preserve the legacy wire layout when LM state remains unknown. */
     .version_id = 2,
     .minimum_version_id = 2,
+    .pre_load = gmu_pre_load,
     .post_load = gmu_post_load,
     .fields = (const VMStateField[]) {
         VMSTATE_UINT32_ARRAY(regs, TB371FCGMUState, GMU_REG_COUNT),
@@ -720,6 +796,10 @@ static const VMStateDescription vmstate_gmu = {
         VMSTATE_UINT64(unknown_reads, TB371FCGMUState),
         VMSTATE_UINT64(unknown_writes, TB371FCGMUState),
         VMSTATE_END_OF_LIST()
+    },
+    .subsections = (const VMStateDescription * const []) {
+        &vmstate_gmu_lm_config,
+        NULL
     }
 };
 

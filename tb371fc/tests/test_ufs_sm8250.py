@@ -427,9 +427,10 @@ def main():
         wb_available=r.query(3,0x1d)
         check("hibern8_flushed_write_booster",wb_available==(0,0,10),wb_available)
         r.w(GCC+0x8c000,0);r.step()
-        check("gated_qref_stops_phy_and_link",r.r(PHY+0xd80)==0 and not(r.r(HCI+0x30)&1))
+        check("gated_qref_stops_hs_link_not_internal_phy",
+              r.r(PHY+0xd80)==1 and not(r.r(HCI+0x30)&1))
         r.w(GCC+0x8c000,1);r.step(50000)
-        check("restored_qref_restarts_phy",r.r(PHY+0xd80)==1 and r.uic(0x16)[0]==0)
+        check("restored_qref_allows_hs_link_restart",r.r(PHY+0xd80)==1 and r.uic(0x16)[0]==0)
         r.w(GCC+0x77000,1);r.w(GCC+0x77000,0);r.step()
         reset_controls={hex(off):r.r(PHY+off) for off in (*RX_INTERFACE,0xc04)}
         check("gcc_bcr_resets_hci_and_phy",r.r(HCI+0x34)==0 and r.r(PHY+0xd80)==0 and r.r(PHY+0xc08)==1

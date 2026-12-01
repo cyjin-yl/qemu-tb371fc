@@ -1,0 +1,129 @@
+{
+  "files": {
+    ".gitattributes": {
+      "bytes": 145,
+      "sha256": "4ebba4966b43f517c1a6af76d773f0b0e64295c115a3a93cba35bc2a995ce7ce"
+    },
+    "README.md": {
+      "bytes": 3669,
+      "sha256": "d163946b75ea88915ec0b55d85cc996f4ff2f95a91e2735053b26c113e52f401"
+    },
+    "baseline/result.json": {
+      "bytes": 67465,
+      "sha256": "965453463214c26e8bf45de75f740a46379afe73574a2ce6f3a7f4ddb1c307bf"
+    },
+    "baseline/serial.log": {
+      "bytes": 251764,
+      "sha256": "9f99a2b51236c8074a978e6826ee2f24f8e73145395f6668994b3d22251166f4"
+    },
+    "components/README.md": {
+      "bytes": 4142,
+      "sha256": "cd92bfa23cded3b11a562341cd87ad3c8f005b9eb835b71eb227186a834841e2"
+    },
+    "components/aop-load-state-result.json": {
+      "bytes": 5903,
+      "sha256": "ed09a84ec55be2749cf71caf5e91e3c8f72ff1ca345add8fa79a5c960852dae0"
+    },
+    "components/aop-reference-result.json": {
+      "bytes": 11266,
+      "sha256": "18a7c73a637f915b8543b5077e40404aa731870c71f9c9ba765960528919465d"
+    },
+    "components/artifact-index.json": {
+      "bytes": 4850,
+      "sha256": "5b48ddeacef0df9b2585b7fb3d1b41d0edf48e6ca654509c60a3fe0c3a75f8b9"
+    },
+    "components/attempt001-build.log": {
+      "bytes": 458,
+      "sha256": "16e9dc020c521ea3e611304f25d08ae14657d473d470eb3ab1dbdba285a88ac0"
+    },
+    "components/attempt001-result.json": {
+      "bytes": 2099,
+      "sha256": "6665d7ac122aa3cf411b5cadf81ca8e805cfea7968b361d13742711deccf3f96"
+    },
+    "components/attempt002-pmic-result.json": {
+      "bytes": 2699,
+      "sha256": "d5a943c83c9ceafe0cd7be7c580dc3ca801de83060169cd4fd7e47f2e3c032e8"
+    },
+    "components/attempt002-result.json": {
+      "bytes": 7854,
+      "sha256": "98b50f5f4a38135040a85d29aa07693d5851ec54c4f0eb79509927dde8631f62"
+    },
+    "components/build-scope-summary.json": {
+      "bytes": 2549,
+      "sha256": "fba84f5f6b50457e05f65c5e366ed4b669a68727c8f3d596ddcc1024bf18b72c"
+    },
+    "components/build.log": {
+      "bytes": 137412,
+      "sha256": "c7b14ead0f3517c0033236fe9c089355724b7a7b836282f9758a5695c36966f4"
+    },
+    "components/compiled-source.json": {
+      "bytes": 1303,
+      "sha256": "8ab21ced880c3def778d05ccbd706393e3991b0a7f80f011df3d2d859615610d"
+    },
+    "components/machine-help.log": {
+      "bytes": 133,
+      "sha256": "fe9bdb8cf6bd54846a8dc5988bd78552fe895816c51da40311dd352ecce869ac"
+    },
+    "components/pmic-result.json": {
+      "bytes": 2850,
+      "sha256": "38e7a5765bcef9927fad9560b01e0550857a36d00fd75f73b726fccc81179c5b"
+    },
+    "components/qemu-version.log": {
+      "bytes": 101,
+      "sha256": "4d3f6aed38d7ef3fdadbf8d5fe081e9ff0e88fd9e7faa3f3d65025103380d84c"
+    },
+    "components/qualification-controller.py": {
+      "bytes": 6320,
+      "sha256": "93635b150ac9d5545770c5f17982045fed5555c6e0fbe86a5a18a3aa29658df4"
+    },
+    "components/qualification-result.json": {
+      "bytes": 12461,
+      "sha256": "b9978792a918ac56fa4db8610b61ad5e50cb231d3da8fee0273b3e40e6e3838f"
+    },
+    "components/qualification-source.json": {
+      "bytes": 2853,
+      "sha256": "803a28c19f99fbc45f7cc3813bb99b73425508620c53bafc5ed94274e3c00856"
+    },
+    "components/spmi-reference-result.json": {
+      "bytes": 3146,
+      "sha256": "cda997654b9ffa8230f69ce7a8d18440ec9e5aa48ef083da8a5f1f481fea5ed1"
+    },
+    "native-observation-summary.json": {
+      "bytes": 2023,
+      "sha256": "325237270a5c0a435ec0c6cad7304d9de316ec78101af458761a25bac497e965"
+    },
+    "native/command.json": {
+      "bytes": 3238,
+      "sha256": "fbca6966e02a6341fa820146888bb579d549227e091eec7964890581dc61ac4a"
+    },
+    "native/mmio.log": {
+      "bytes": 170,
+      "sha256": "1068099ff15a38dd0e0e83f3f1c5e18c33b9d4c2d052243767db3a2a14e3ae90"
+    },
+    "native/printk-text-fragments.txt": {
+      "bytes": 191217,
+      "sha256": "fee846251cebceb3990515f6192c948c08f220bef6cdd1956377b46fa3270069"
+    },
+    "native/qemu-candidate.json": {
+      "bytes": 1649,
+      "sha256": "d9d7e8237019822cd77f7e0c4ff5f27ccf72726e5f641109fa03dbc4ebc04c41"
+    },
+    "native/qemu-stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native/result.json": {
+      "bytes": 99529,
+      "sha256": "b6ab015d721bf10ff61c81a8d7e919866e65567e14d375021174866912431f7c"
+    },
+    "native/run-models84-002.py": {
+      "bytes": 28920,
+      "sha256": "2e88593237c81e1d991f4477b01bb40a4ba29102c1d4de78992065d8163bbad0"
+    },
+    "native/serial.log": {
+      "bytes": 254803,
+      "sha256": "1e156dd96cb24faa4037bf493336f666ca170f55fdc3bdd241b07d20b365e5cd"
+    }
+  },
+  "scope": "raw originals plus explicitly derived summaries; no binary or guest image"
+}

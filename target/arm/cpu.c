@@ -825,17 +825,6 @@ void arm_emulate_firmware_reset(CPUState *cpustate, int target_el)
 
 
 #ifndef CONFIG_USER_ONLY
-static void arm_cpu_psci_wake_request(void *opaque, int n, int level)
-{
-    ARMCPU *cpu = opaque;
-
-    /* No CPU_INTERRUPT_* bit: the guest still owns interrupt delivery. */
-    qatomic_set(&cpu->tb371fc_psci_wake_request, !!level);
-    if (level && cpu->tb371fc_psci_cpuidle_reference) {
-        qemu_cpu_kick(CPU(cpu));
-    }
-}
-
 static void arm_cpu_set_irq(void *opaque, int irq, int level)
 {
     ARMCPU *cpu = opaque;
@@ -887,6 +876,16 @@ static void arm_cpu_set_irq(void *opaque, int irq, int level)
         break;
     default:
         g_assert_not_reached();
+    }
+}
+
+static void arm_cpu_set_psci_wake_request(void *opaque, int n, int level)
+{
+    ARMCPU *cpu = opaque;
+
+    qatomic_set(&cpu->tb371fc_psci_wake_request, !!level);
+    if (level && cpu->tb371fc_psci_cpuidle_reference) {
+        qemu_cpu_kick(CPU(cpu));
     }
 }
 
@@ -1297,6 +1296,8 @@ static void arm_cpu_initfn(Object *obj)
         qdev_init_gpio_in(DEVICE(cpu), arm_cpu_set_irq, 6);
     }
 
+    qdev_init_gpio_in_named(DEVICE(cpu), arm_cpu_set_psci_wake_request,
+                           "psci-wake-request", 1);
     qdev_init_gpio_out(DEVICE(cpu), cpu->gt_timer_outputs,
                        ARRAY_SIZE(cpu->gt_timer_outputs));
 
@@ -1976,13 +1977,6 @@ static void arm_cpu_realizefn(DeviceState *dev, Error **errp)
                        current_accel_name());
             return;
         }
-    }
-#endif
-
-#ifndef CONFIG_USER_ONLY
-    if (cpu->tb371fc_psci_cpuidle_reference) {
-        qdev_init_gpio_in_named(dev, arm_cpu_psci_wake_request,
-                               "psci-wake-request", 1);
     }
 #endif
 

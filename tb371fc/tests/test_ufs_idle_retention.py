@@ -27,7 +27,7 @@ if not __debug__:
 
 TYPE = "qcom-sm8250-ufs"
 DEVICE = "/machine/ufs"
-SUBSECTION = TYPE + "/idle-retention"
+SUBSECTION = TYPE + "/gdsc-retention"
 GDSC, BCR = GCC + 0x77004, GCC + 0x77000
 UFS_IO = 0x0f000000 + 0x5b8004  # Board's mapped TLMM aperture + dedicated pad.
 RAM = 0x80010000
@@ -405,15 +405,16 @@ def early_exit_and_missing_clock(s):
     gate(r)
     collapse(r)
     restore_power_clocks(r, qref=False)
+    r.w(GCC + 0x7709c, 0)  # Real AUX loss cancels the PCS timer.
     r.begin_uic(0x18)
     r.step(1000)
     s.good(r.r(HCI + 0x20) & UCCS and r.r(HCI + 0x98) & 0xff != 0 and
-           r.r(PHY + PHY_READY) == 0 and r.link() == "hibern8",
-           "missing_qref_fails_finitely_without_fictitious_PHY_event")
+           r.periods()["phy-aux-clk"] == 0 and r.link() == "hibern8",
+           "missing_AUX_fails_finitely_without_fictitious_PHY_event")
     r.step(100000)
-    s.good(r.r(PHY + PHY_READY) == 0 and r.link() == "hibern8",
+    s.good(r.periods()["phy-aux-clk"] == 0 and r.link() == "hibern8",
            "missing_clock_cannot_self_heal_by_elapsed_time")
-    r.w(GCC + 0x8c000, 1)
+    r.w(GCC + 0x7709c, 1)
     r.step(10000)
     s.good(r.uic(0x18)[0] == 0 and r.nop()["ocs"] == 0,
            "actual_clock_restoration_allows_new_exit_and_DMA")
@@ -557,8 +558,11 @@ def upstream_power_cycles(s):
             # This is a real powered state with PCS reset asserted, not an
             # injected retention identity or a fabricated migration payload.
             path, disk, record = save(s, r, "upstream-PCS-reset", retained=False)
-            s.good(record["sections"]["subsection"] is None,
-                   "upstream_PCS_reset_stream_keeps_ordinary_powered_wire_identity")
+            s.good(record["gdsc_retain_ff"] is True and
+                   record["retained_power_off"] is False and
+                   record["sections"]["subsection"]["payload_bytes"] == 1 and
+                   record["sections"]["subsection"]["gdsc_retain_ff"] is True,
+                   "upstream_PCS_reset_stream_preserves_powered_GDSCR_retention_request")
             r = restore(s, path, disk, record, "upstream-reset-migration-target")
             s.good(r.r(PHY + PHY_RESET) == 1 and r.r(PHY + PHY_READY) == 0 and
                    r.link() == "hibern8" and r.config() == before["configuration"],
@@ -666,7 +670,7 @@ def diagnostic_windows(s):
     s.finish(r)
 
 
-def inspect_stream(path, *, retained, field_bytes=None):
+def inspect_stream(path, *, retain_requested, field_bytes=None):
     data = path.read_bytes()
     body = section_body(data, TYPE)
     name = SUBSECTION.encode()
@@ -675,15 +679,15 @@ def inspect_stream(path, *, retained, field_bytes=None):
     while (cursor := data.find(header, cursor)) >= 0:
         hits.append(cursor)
         cursor += 1
-    if retained:
+    if retain_requested:
         assert len(hits) == 1
         start = hits[0]
         payload = start + len(header)
-        assert data[payload:payload + 5] == struct.pack(">IB", 1, 1)
-        footer = payload + 5
+        assert data[payload:payload + 1] == b"\x01"
+        footer = payload + 1
         field_bytes = start - body
         subsection = {"header_offset": start, "payload_offset": payload,
-                      "payload_bytes": 5, "policy": 1, "active": True}
+                      "payload_bytes": 1, "gdsc_retain_ff": True}
     else:
         assert hits == []
         subsection = None
@@ -702,13 +706,17 @@ def save(s, r, label, *, retained, expected=None, field_bytes=None):
     r.monitor("stop")
     assert not r.monitor("query-status")["running"]
     before = {"link": r.link(), "periods": r.periods(), "clock_ns": r.clock_ns}
+    retain_requested = bool(r.r(GDSC) & RETAIN_FF)
+    if retained:
+        assert retain_requested and not r.r(GDSC) & POWERED and r.link() == "hibern8"
     path = s.args.out / (label + ".migration")
     r.monitor("migrate", file_channels(path))
     state = wait_migration(r)
     assert state["status"] == "completed"
-    wire = inspect_stream(path, retained=retained, field_bytes=field_bytes)
+    wire = inspect_stream(path, retain_requested=retain_requested, field_bytes=field_bytes)
     record = {"name": label, "stream_sha256": sha(path), "source_status": "completed",
               "clock_ns": r.clock_ns, "before": before, "sections": wire,
+              "retained_power_off": retained, "gdsc_retain_ff": retain_requested,
               "expected_after_powerup": expected, "disk_sha256": sha(r.disk)}
     disk = r.disk
     s.report["source_streams"].append(record)
@@ -743,8 +751,8 @@ def migration_checks(s):
     collapse(r)
     assert r.link() == "hibern8"
     path, disk, record = save(s, r, "retained-off", retained=True, expected=before)
-    s.good(record["sections"]["subsection"]["payload_bytes"] == 5,
-           "retained_off_actual_stream_emits_only_5_byte_retention_subsection")
+    s.good(record["sections"]["subsection"]["payload_bytes"] == 1,
+           "retained_off_actual_stream_emits_canonical_1_byte_GDSC_subsection")
     target = restore(s, path, disk, record, "retained-migration-target")
     target.wire(False)
     s.good(target.link() == "hibern8" and all(x == 0 for x in target.periods().values()),
@@ -772,6 +780,8 @@ def migration_checks(s):
     r.step(1000)
     assert r.r(PHY + PHY_READY) == 0 and r.r(HCI + 0x20) & UCCS == 0
     pending, pending_disk, pending_record = save(s, r, "deferred-exit", retained=False)
+    s.good(pending_record["sections"]["subsection"]["gdsc_retain_ff"] is True,
+           "powered_pending_exit_keeps_GDSCR_selection_in_canonical_stream")
     target = restore(s, pending, pending_disk, pending_record, "deferred-migration-target")
     target.step(8999)
     s.good(target.r(PHY + PHY_READY) == 0 and target.r(HCI + 0x20) & UCCS == 0,
@@ -789,9 +799,9 @@ def migration_checks(s):
     s.finish(target)
 
     cold = s.new("cold-migration-source")
-    # Keep this real source's HCE disabled and link down; it must not acquire a
-    # retained identity merely by injecting an optional subsection into its file.
-    cold.w(GDSC, RETAIN_FF)
+    # Keep the real source's GDSCR retention request clear. Injecting a request
+    # into UFS alone must disagree with the independently restored GCC GPIO.
+    cold.w(GDSC, 0)
     cold.step(30000)
     cold_path, cold_disk, cold_record = save(
         s, cold, "cold-source", retained=False,
@@ -799,26 +809,26 @@ def migration_checks(s):
     original = path.read_bytes()
     sub = record["sections"]["subsection"]
     start, payload = sub["header_offset"], sub["payload_offset"]
-    end = payload + 5
+    end = payload + 1
     assert end == record["sections"]["footer_offset"]
     original_sha = sha(path)
     mutations = []
     mutations.append(("missing-subsection", original[:start] + original[end:],
-                      "inconsistent idle retention state", path, disk))
+                      "inconsistent GDSC retention state", path, disk))
     mutations.append(("duplicate-subsection",
                       original[:end] + original[start:end] + original[end:],
-                      "invalid idle retention subsection", path, disk))
+                      "invalid GDSC retention subsection", path, disk))
     changed = bytearray(original)
-    changed[payload + 4] = 0
-    mutations.append(("false-active", changed, "invalid idle retention subsection", path, disk))
+    changed[payload] = 0
+    mutations.append(("false-request", changed, "invalid GDSC retention subsection", path, disk))
     changed = bytearray(original)
-    struct.pack_into(">I", changed, payload, 0)
-    mutations.append(("bad-policy", changed, None, path, disk))
+    changed[payload] = 2
+    mutations.append(("nonboolean-request", changed, "invalid GDSC retention subsection", path, disk))
     raw_cold = cold_path.read_bytes()
     cold_footer = cold_record["sections"]["footer_offset"]
     mutations.append(("injected-into-cold-enabled-power",
                       raw_cold[:cold_footer] + original[start:end] + raw_cold[cold_footer:],
-                      "inconsistent idle retention state", cold_path, cold_disk))
+                      "inconsistent GDSC retention state", cold_path, cold_disk))
     for label, data, expected, source_path, image in mutations:
         dest = s.args.out / (label + ".migration")
         dest.write_bytes(data)

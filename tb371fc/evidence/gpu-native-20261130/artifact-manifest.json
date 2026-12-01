@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "files": {
+    "README.md": {
+      "sha256": "ae286108e39b8882c590b245b663a32140fe15e3e6ad1d74d4a14d4e5b9aa7f6",
+      "bytes": 2906
+    },
+    "authored-ro/readonly/render-target.bin": {
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827",
+      "bytes": 512
+    },
+    "authored-ro/readonly/result.json": {
+      "sha256": "48d7228085a250593eebc77beb26c2864a137f891e113467ae4dfe2bed726c97",
+      "bytes": 2243
+    },
+    "authored26-summary.json": {
+      "sha256": "e4c22582a9ba0a8743e733e916bc6fb2d89f25e1a992589995130e82a8d77d79",
+      "bytes": 118473
+    },
+    "build001.json": {
+      "sha256": "049a45bb1b28a223269dcc847322fa87b3c4353777d247cf276435c1f865ad00",
+      "bytes": 40820
+    },
+    "build002.json": {
+      "sha256": "d151d4f1307b9bffd219d81412dc29d2789698410dc45096fd130a8ae7d457e7",
+      "bytes": 37860
+    },
+    "compute/readonly/result.json": {
+      "sha256": "37ad03ad9ceec6efd8e458aa3304d5b6f222cb4da42557aabf03517acf127431",
+      "bytes": 1064
+    },
+    "compute/readwrite/result.json": {
+      "sha256": "03fb1e27a8f9c4cc23efd08655679b7db563433c28b2f70c515a4c82520552d1",
+      "bytes": 1291
+    },
+    "double/readonly/render-target.bin": {
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827",
+      "bytes": 512
+    },
+    "double/readonly/result.json": {
+      "sha256": "7a8d46a6ac24cee8251cd28ee6ce40e54d8d46d39efe2a80f654ddc8069f7322",
+      "bytes": 2556
+    },
+    "double/readwrite/render-target.bin": {
+      "sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508",
+      "bytes": 512
+    },
+    "double/readwrite/result.json": {
+      "sha256": "aeb5beba6907ba50984a43770be0797f4a8ab93928dff0b925f117f6d49f1a44",
+      "bytes": 3091
+    },
+    "gmu-conditional/manifest.json": {
+      "sha256": "df9d4a6c283e3ad7a1f0f6e48b8ac055676e5b58e5623c7353c667e7b37e3d01",
+      "bytes": 3285
+    },
+    "gmu-conditional/qmp.json": {
+      "sha256": "34f6e1117792f9bd72732418039c7c5f56866dac00a1b49cd8eb5d6c8421c21d",
+      "bytes": 4476
+    },
+    "gmu-conditional/result.json": {
+      "sha256": "1a197d82aee5a8ff4a1d53aa9d5d0fa128a5d93c9d2b5ad5967ab1013bcb4ab2",
+      "bytes": 10662
+    },
+    "gmu-conditional/stderr.log": {
+      "sha256": "de884b96fd8eab6fe38fc9909cd50776ce5010261a6735c7b4a81be32a1035ae",
+      "bytes": 1768
+    },
+    "gmu-conditional/stdout.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "gmu-conditional/trace.log": {
+      "sha256": "fa8b7251fa7614d42b0c642ac35899b6fb97e45004d118547845b2ff9585ec33",
+      "bytes": 8687
+    },
+    "gmu-default/manifest.json": {
+      "sha256": "475997c7aed6bd06d4f872e2ca9a223bdde9b0ef80bf45c6860ece3d17d6661b",
+      "bytes": 2590
+    },
+    "gmu-default/qmp.json": {
+      "sha256": "4fece86201805a064c23bed3014a482a01d94f270b0d041c1f90fba554282de6",
+      "bytes": 4142
+    },
+    "gmu-default/result.json": {
+      "sha256": "7136660a69fdc8e734d83132862070cc9be37f515da3d8e3980c161234bf9456",
+      "bytes": 8549
+    },
+    "gmu-default/stderr.log": {
+      "sha256": "c95989b174d1546140012430922060fb7dc33e74cdde747227fd8a60166f49cf",
+      "bytes": 1651
+    },
+    "gmu-default/stdout.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "gmu-default/trace.log": {
+      "sha256": "e697de536ae2cec5c6fca016b4095c0df6ba350e0fc18dcf96584b71ea38cb9d",
+      "bytes": 7675
+    },
+    "gmu-independent-review.json": {
+      "sha256": "fd8f0c6785106506a4805832bbac6e3901cbc95ab618e5903252fa3f6f15f3c4",
+      "bytes": 5038
+    },
+    "gpu-rsc-result.json": {
+      "sha256": "93810581928103414c0b2f525b67aa9cb7d9390cda91d411d265c32b7a5ac77b",
+      "bytes": 4315
+    },
+    "incremental-build.py": {
+      "sha256": "bb197ac7b4a5740c62ede9f12ac732907dd483dd4661c0fdfc75bf6fc90fe75a",
+      "bytes": 5749
+    },
+    "integrated-runtime.py": {
+      "sha256": "0da73c05154d39b6f091ab5948184e5fc2e732e13136cd2ec925e29e70cb9e83",
+      "bytes": 6745
+    },
+    "label-double/readonly/render-target.bin": {
+      "sha256": "2ea16988ca9a3b973ff11693e6de4bd078775655cd6715c5a06a120f71b3e827",
+      "bytes": 512
+    },
+    "label-double/readonly/result.json": {
+      "sha256": "8f45131ccaa4b08ec0038e1fcf08b652c25386f1801844e322af14d4709eb821",
+      "bytes": 2645
+    },
+    "label-double/readwrite/render-target.bin": {
+      "sha256": "59db6a7e8632fde221a5690ab71ac1abbe003a64d469982884ae54739784b508",
+      "bytes": 512
+    },
+    "label-double/readwrite/result.json": {
+      "sha256": "26e6249f508606af42e14c0f53aff02e46116efbaa7ad2efee189752d2a48cc5",
+      "bytes": 3180
+    },
+    "lm-migration-result.json": {
+      "sha256": "f82ecf0940c4464c3d0d2afcc2492d8459c66448cb6071aa96c6b57424ca4008",
+      "bytes": 10893
+    },
+    "lm-mmio-result.json": {
+      "sha256": "75c0a324801d34087ae1d3300bba0ebfee1bc5efc987cf93176604aa94512d86",
+      "bytes": 1672
+    },
+    "original26-summary.json": {
+      "sha256": "79c2079a1d980a75abdd57829bc50b82504f17cf2ade5225163833962d17bbcd",
+      "bytes": 138940
+    },
+    "raw-runtime-evidence.tar.gz": {
+      "sha256": "94208e5cc5844bc0439cadf8e14c5429a9a87b9bfd44928463286f793a36d7ff",
+      "bytes": 149587
+    },
+    "raw-runtime-manifest.json": {
+      "sha256": "7bdb1e5c373855c4ca397b8e8a8619f522c14da7cbea057c9fc51dff937aeb6d",
+      "bytes": 106916
+    },
+    "runner-unit-result.json": {
+      "sha256": "690536903775a2194e17586517df2c58bf956681aacece064b22d6bdeb31ad00",
+      "bytes": 285
+    },
+    "runner-unit.log": {
+      "sha256": "f7dba8ef5e1e46aec2c9caa29d13f7860c7791c13f53ca0013bb73aeb156269c",
+      "bytes": 1242
+    },
+    "runtime-summary.json": {
+      "sha256": "7302831a4652555f84d89c9589aa0dd9a279ff298724726ed4997ea271320869",
+      "bytes": 10151
+    },
+    "source-sha256.json": {
+      "sha256": "d847a761dfbedfae636f93e888a65caa7e9d29a3a12d7a0b2cc316730108e411",
+      "bytes": 1022
+    },
+    "unorm8-analysis.json": {
+      "sha256": "c8c282b12968763e37352f9b942271eb0b05780b239d86da3c49e06ce23ea5a2",
+      "bytes": 55231
+    }
+  },
+  "central_report": {
+    "path": "tb371fc/tests/results/gpu-native-progress-20261130.json",
+    "sha256": "72ae40d7c60346132a1ca7058eba8a5492e6d84e1f7e21527b532e6e23f4f7b2"
+  },
+  "hash_scope": "all files in this directory except artifact-manifest.json itself"
+}
