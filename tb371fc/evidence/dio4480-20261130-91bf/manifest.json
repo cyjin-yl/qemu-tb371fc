@@ -1,0 +1,103 @@
+{
+  "schema": "tb371fc-dio4480-verification-receipts-v1",
+  "recorded_utc": "2026-11-30T04:32:25.766186+00:00",
+  "publication_status": "recorded-native04-kernel-failure",
+  "compiled_source_commit": "73ead413a6e92d468abdb98464529aaee4ea1bdf",
+  "compiled_source_tree": "1692e0bfa92830eaf7e3f209e74e89514efd9178",
+  "binary_sha256": "adda7c30b38b3858dd798c717488ebf277d7a26fa4137dfdbc0d12751c64cf88",
+  "binary_bytes": 70581032,
+  "archived_binary": "/work/continue-91bf/artifacts/qemu-system-aarch64-73ead413",
+  "test_source_commit": "db346f41f1508a4f46e9d82db88eb7fab6fe9027",
+  "test_source_identities": {
+    "dio": {
+      "source_commit": "db346f41f1508a4f46e9d82db88eb7fab6fe9027",
+      "path": "tb371fc/tests/test_dio4480_reference.py",
+      "git_blob": "fd9a60f2475748d133c75199530f3b83ee2d09c3",
+      "sha256": "af012b2403010308ab8667794aae7f28b1d9c84c7d7f5eff336aef0248e5ce05",
+      "bytes": 25902,
+      "identity_recorded_before_execution": true,
+      "before_and_after_sha_and_metadata_equal": true,
+      "compiled_device_source_commit": "73ead413a6e92d468abdb98464529aaee4ea1bdf"
+    },
+    "ktz": {
+      "source_commit": "db346f41f1508a4f46e9d82db88eb7fab6fe9027",
+      "path": "tb371fc/tests/test_ktz8866_reference.py",
+      "git_blob": "a06955efe256934c8f72eeb4631ef7e055df0203",
+      "sha256": "49a97ba546f638ba7587b69d0757ffac721ab23f21c7355bb4bffb94169e4050",
+      "bytes": 18858,
+      "identity_recorded_before_execution": true,
+      "before_and_after_sha_and_metadata_equal": true,
+      "compiled_device_source_commit": "73ead413a6e92d468abdb98464529aaee4ea1bdf"
+    }
+  },
+  "changes_from_compiled_to_test_commit": [
+    "tb371fc/docs/dio4480-reference.md",
+    "tb371fc/tests/test_dio4480_reference.py"
+  ],
+  "production_changed_after_build": false,
+  "native04": {
+    "status": "kernel-failure",
+    "result": {
+      "path": "/work/continue-91bf/native04/result.json",
+      "bytes": 56519,
+      "sha256": "c5955ed130c5ab946dde9669ac7a83ef0212284903e21accc9e609de9cbfcec1"
+    },
+    "guest_observation_wall_seconds": 128.6622296300484,
+    "requested_limit_seconds": 240,
+    "guest_boot_success_claimed": false,
+    "source_commit": "73ead413a6e92d468abdb98464529aaee4ea1bdf",
+    "binary_sha256": "adda7c30b38b3858dd798c717488ebf277d7a26fa4137dfdbc0d12751c64cf88",
+    "inputs_metadata_unchanged": true
+  },
+  "receipts": {
+    "README.md": {
+      "bytes": 7382,
+      "sha256": "6fc4449b17e8902f8b7aaa450e29cc1d5afc9f78fee264c2887d4150f80382ed"
+    },
+    "archive.json": {
+      "bytes": 721,
+      "sha256": "10386b8c914d502daac7b3cb196e797e6dda4ef3fed589536b19c21894cbe9e3"
+    },
+    "build.json": {
+      "bytes": 1142,
+      "sha256": "5e66537c9ab49968c755852dbb3b3314d79d76888d3aa079f091a6524a47abd9"
+    },
+    "first-ci-failure.json": {
+      "bytes": 2323,
+      "sha256": "73f22f1a3e3facc57e328f73cc97ffcc7898cbd4db5de0726b612ff8bd4da378"
+    },
+    "first-ci-failure.log": {
+      "bytes": 1580,
+      "sha256": "e6c2c2347ad8237f751f0f4771467fb297a9c04f7b52f17ddde8b0e61df5d66a"
+    },
+    "native-argv.json": {
+      "bytes": 5519,
+      "sha256": "cb64511f42b37b711a48add2d59c4045738ee8a1edea0e8bc74fd9a8745ba9c3"
+    },
+    "native-linux.json": {
+      "bytes": 26915,
+      "sha256": "1d21bd42a03a6fc95f784e2a5a5da05953d835fd95514e4542adaaa7bb790787"
+    },
+    "qtest-dio-execution.json": {
+      "bytes": 3516,
+      "sha256": "f8a76da1bc7775d36edd3ed07ddf9b4f9465a2d9b042342d16eb85412a5d66c3"
+    },
+    "qtest-dio.json": {
+      "bytes": 22859,
+      "sha256": "b0e85e224a90925084923f63083d556e8cb135a4a1d9dbc67364b6c9baa2ef41"
+    },
+    "qtest-ktz-execution.json": {
+      "bytes": 3542,
+      "sha256": "68ca0b4d96cfdc043b074601922245f6c0ddcfb20c4358b877133dbe95bd6af9"
+    },
+    "qtest-ktz.json": {
+      "bytes": 11059,
+      "sha256": "7f47aecf8b73190ffbaf1c71f4d74644921f260320e661751550cd88b4e9e342"
+    },
+    "raw-artifacts.json": {
+      "bytes": 31133,
+      "sha256": "b520591ecbb2ccd5ef4894901e4dba0ca1955a79ea495eaca5e72991c94df7ee"
+    }
+  },
+  "ci_scope": "Local complete build, DIO 25/25 compiled-device checks, KTZ 20/20 regression and native04 dependency progress ending in a guest kernel failure. Full publication CI is tracked separately and not claimed here."
+}

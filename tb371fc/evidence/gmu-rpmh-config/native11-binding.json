@@ -1,0 +1,239 @@
+{
+  "schema": "tb371fc-native11-build-binding-v1",
+  "complete": true,
+  "source_commit": "f7c481a7f1a1a0896e56f7b3bd03866422b8ad5a",
+  "source_tree": "834f48033c075aadd3c81afbe8a10c8a2ca75f17",
+  "binary_sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2",
+  "binary_bytes": 70687664,
+  "native_qualification_pending": false,
+  "qfprom_word_reference_policy": {
+    "status": "root-approved-explicit-experimental-selection",
+    "candidate_word": "0x40000000",
+    "observed_field_mask": "0xe0000000",
+    "observed_field_value": "0x40000000",
+    "synthetic_zero_mask": "0x1fffffff",
+    "native_selection_approved": true,
+    "policy_identity": {
+      "path": "/work/continue-91bf/qfprom-word-repo/tb371fc/docs/qfprom-gpu-mainline-word-reference-policy.json",
+      "bytes": 2989,
+      "sha256": "7aede0d7ee51979955c975313d8ab6c677b9a81cd727b4e0a006ecd06cd97367",
+      "stat": {
+        "st_dev": 60,
+        "st_ino": 21831983,
+        "st_mode": 33188,
+        "st_size": 2989,
+        "st_mtime_ns": 1796021414394487157,
+        "st_ctime_ns": 1796021414394487157
+      }
+    },
+    "compiled_fixture_result": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/word/raw/result.json",
+      "bytes": 140572,
+      "sha256": "96625a98ffbf9729799718b1a1ae66ae61b7fedab645632a85266a393b14390c"
+    },
+    "compiled_fixture_execution": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/result.json",
+      "bytes": 19381,
+      "sha256": "a90023143b7dd533726cf8fac159277a981f1a3d7749696c9a055bcbf04306c4"
+    },
+    "note": "The approved explicit virtual word remains 0x40000000: observed mask 0xe0000000/value0x40000000, low29 experimental synthetic zero. The original policy selection does not qualify the new QEMU binary.",
+    "retained_legacy_fixture_result": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/legacy39/raw/result.json",
+      "bytes": 487800,
+      "sha256": "8b953aa24ea6d4bba4e3feca610a583a885901194a38ac827522ca94db75dffe"
+    },
+    "retained_legacy_fixture_execution": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/result.json",
+      "bytes": 19381,
+      "sha256": "a90023143b7dd533726cf8fac159277a981f1a3d7749696c9a055bcbf04306c4"
+    },
+    "selection_utc": "2026-11-30T07:16:40.266450+00:00",
+    "source_document_role": "Reviewed draft policy remains unchanged with native_value_selected=false; this separate binding records the explicit experimental selection."
+  },
+  "qualification_receipts": {
+    "execution": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/result.json",
+      "bytes": 19381,
+      "sha256": "a90023143b7dd533726cf8fac159277a981f1a3d7749696c9a055bcbf04306c4"
+    },
+    "gmu": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/gmu-config/raw/result.json",
+      "bytes": 151583,
+      "sha256": "4b1b4e03ae1c75ca7a2ac7d5db5172fe11c90bb9d4f759535d4c739340588157"
+    },
+    "word": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/word/raw/result.json",
+      "bytes": 140572,
+      "sha256": "96625a98ffbf9729799718b1a1ae66ae61b7fedab645632a85266a393b14390c"
+    },
+    "legacy": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/legacy39/raw/result.json",
+      "bytes": 487800,
+      "sha256": "8b953aa24ea6d4bba4e3feca610a583a885901194a38ac827522ca94db75dffe"
+    }
+  },
+  "qualifications": {
+    "gmu_checks": 24,
+    "gmu_genuine_legacy_comparisons": 2,
+    "gmu_processes": 12,
+    "word_checks": 35,
+    "word_genuine_legacy_comparisons": 2,
+    "word_processes": 34,
+    "legacy_checks": 39,
+    "legacy_processes": 39,
+    "strict_process_cleanup": true,
+    "new_binary_sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2"
+  },
+  "policy_selection_source": {
+    "path": "/work/continue-91bf/native07/binding-result.json",
+    "bytes": 12652,
+    "sha256": "a3e015add5aa81f72f9a8b1506d5bad1e8cb296cbd5c7ff5f08ac2a6482f24b4"
+  },
+  "comparison_source": {
+    "path": "/work/continue-91bf/native09/binding-result.json",
+    "bytes": 8531,
+    "sha256": "2ba0efbe214d1d904517c47698f01fadc7bebdba55d3494dadaf663c46cd7bf6"
+  },
+  "bound_utc": "2026-11-30T09:41:30.282556+00:00",
+  "guest_started": false,
+  "preflight_executed": false,
+  "seal_executed": false,
+  "input_payloads_read": false,
+  "build_identity": {
+    "path": "/work/continue-91bf/gmu-rpmh-build03/result.json",
+    "bytes": 22896,
+    "sha256": "b05fe404ea09a1b69537df731d1371623718f8d4456bdba55af11b4955c7885a"
+  },
+  "archive_identity": {
+    "path": "/work/continue-91bf/native-gmu-rpmh-binary-archive.json",
+    "bytes": 1263,
+    "sha256": "83df573f9b95f33b0088146affe48a3cefd4dd9899f16e50469a90ec268d5ed3"
+  },
+  "archive_binary_hash_source": "Exact completed build03 and validation02, reused after fresh stat; seal must freshly hash archive.",
+  "media_hash_source": "Same native09/media02 fingerprints; no input payload opened; CT preflight must verify fresh media stat.",
+  "unbound_preparation": {
+    "path": "/work/continue-91bf/native11/unbound-preparation.json",
+    "bytes": 2997,
+    "sha256": "8f4e705431e571cca45265b316529af90def39929e2d299a3324fcd0ee55565e",
+    "stat": {
+      "dev": 60,
+      "ino": 21944679,
+      "size": 2997,
+      "mtime_ns": 1796030520793291706,
+      "ctime_ns": 1796030520793291706,
+      "mode": 420
+    }
+  },
+  "original_files": {
+    "plan.json": {
+      "bytes": 27849,
+      "sha256": "2e0f1c29c52fd51c7e7da0d3c520915e702dfeea09ae779adaa3066a0918def8"
+    },
+    "observe.py": {
+      "bytes": 18658,
+      "sha256": "a3223877642919536b870c9adf7c8af23a870d8e05a8c3a17a4827161eb5e108"
+    },
+    "seal.py": {
+      "bytes": 12647,
+      "sha256": "b65c3acd25f45be133cc991d05407ae6a8a6b797f847aecaf3fca58c50dc58f1"
+    },
+    "README.md": {
+      "bytes": 1949,
+      "sha256": "b579735f34333d7cf28113f4cf5a6445a2135c17db48655ca8659951453108d2"
+    },
+    "prepared-checks.json": {
+      "bytes": 1521,
+      "sha256": "39db5e260e87ce849cd44c1267ed739cf8417c5a32c0c9179b7705764202ca30"
+    },
+    "static-review.json": {
+      "bytes": 2112,
+      "sha256": "51e7bb01cef6aef80e3f5ec0bb549812d748bc98aa92243582bf53e5adcd42a6"
+    },
+    "docker-argv.json": {
+      "bytes": 1545,
+      "sha256": "e56bccf784ada8df60d5a40030b42f7db46b094f8d1979ce584486ca8ed3570d"
+    },
+    "docker-command.sh": {
+      "bytes": 134,
+      "sha256": "b1004d5e420f793303de623d8fa456dc15381ff55bb549d6b26e23cf6d0c2443"
+    },
+    "preflight.py": {
+      "bytes": 29170,
+      "sha256": "2db5b6e70baaf85df97730de786ff0236c57d08be2feb382c3359ec06793e0c8"
+    },
+    "launch.py": {
+      "bytes": 3633,
+      "sha256": "53bf3b7b2b0aaf41bb5a63a454e13d650980d94dc0200aea6bf197f92d4863b9"
+    }
+  },
+  "bound_files": {
+    "plan.json": {
+      "bytes": 30148,
+      "sha256": "a6d1c0249507eebb4a7b35cca790a0ffb1c9793fc1d1b763ac5a17501f3a7966"
+    },
+    "observe.py": {
+      "bytes": 18658,
+      "sha256": "a3223877642919536b870c9adf7c8af23a870d8e05a8c3a17a4827161eb5e108"
+    },
+    "seal.py": {
+      "bytes": 12647,
+      "sha256": "b65c3acd25f45be133cc991d05407ae6a8a6b797f847aecaf3fca58c50dc58f1"
+    },
+    "README.md": {
+      "bytes": 1949,
+      "sha256": "b579735f34333d7cf28113f4cf5a6445a2135c17db48655ca8659951453108d2"
+    },
+    "prepared-checks.json": {
+      "bytes": 2186,
+      "sha256": "ca667edbc7b2fbbb3d19e225f99b6a42ce7be2b3e63b075f61a7d7e2194a4752"
+    },
+    "static-review.json": {
+      "bytes": 2112,
+      "sha256": "51e7bb01cef6aef80e3f5ec0bb549812d748bc98aa92243582bf53e5adcd42a6"
+    },
+    "docker-argv.json": {
+      "bytes": 1545,
+      "sha256": "e56bccf784ada8df60d5a40030b42f7db46b094f8d1979ce584486ca8ed3570d"
+    },
+    "docker-command.sh": {
+      "bytes": 134,
+      "sha256": "b1004d5e420f793303de623d8fa456dc15381ff55bb549d6b26e23cf6d0c2443"
+    },
+    "preflight.py": {
+      "bytes": 30034,
+      "sha256": "76d49f4de156677a44818fce3f9022680ebcdc5d5387700293c03f0ba4ef4d53"
+    },
+    "launch.py": {
+      "bytes": 3633,
+      "sha256": "53bf3b7b2b0aaf41bb5a63a454e13d650980d94dc0200aea6bf197f92d4863b9"
+    }
+  },
+  "changed_files": [
+    "plan.json",
+    "preflight.py",
+    "prepared-checks.json"
+  ],
+  "unchanged_files": [
+    "README.md",
+    "docker-argv.json",
+    "docker-command.sh",
+    "launch.py",
+    "observe.py",
+    "seal.py",
+    "static-review.json"
+  ],
+  "observer_unchanged": true,
+  "source_json_ns_preserved_as_python_integers": true,
+  "publication_policy": "Exclusive attempt directory and original backup precede three atomic replacements; final receipt publishes last, no overwrite/retry.",
+  "binder": {
+    "path": "/work/continue-91bf/native11/bind.py",
+    "bytes": 21279,
+    "sha256": "d3382950d9afd622b8852ecf45e67dc65fed503039db3b93c4ed4de691f59af4"
+  },
+  "binding_diff": {
+    "path": "/work/continue-91bf/native11/binding-attempt01/binding.diff",
+    "bytes": 10111,
+    "sha256": "727f18364c6d99cc4448e7d32ed8f9405cf19e5e8205d3470d819357a4e41f07"
+  },
+  "publication_readback_verified": true
+}

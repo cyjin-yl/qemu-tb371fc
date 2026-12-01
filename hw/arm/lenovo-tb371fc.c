@@ -35,6 +35,8 @@
 #include "hw/arm/qcom-adreno-smmu.h"
 #include "hw/arm/qcom-adreno-a650.h"
 #include "hw/arm/tb371fc-gmu.h"
+#include "hw/display/qcom-sm8250-dp-host.h"
+#include "hw/misc/qcom-sm8250-gmu-rpmh-config.h"
 #include "hw/arm/qcom-smmuv500.h"
 #include "hw/arm/qcom-sm8250-tbu.h"
 #include "hw/arm/machines-qom.h"
@@ -252,6 +254,8 @@ struct TB371FCMachineState {
     bool spss_glink_reference;
     DeviceState *dsi_pll;
     DeviceState *dsi_host[2];
+    DeviceState *dp_host;
+    bool dp_host_reference;
     bool dsi_host_reference;
     DeviceState *dp_pll;
     DeviceState *mdss_ubwc;
@@ -264,6 +268,7 @@ struct TB371FCMachineState {
     DeviceState *adreno_smmu;
     DeviceState *adreno;
     DeviceState *gmu;
+    bool gmu_rpmh_config_reference;
     DeviceState *tlmm;
     DeviceState *pdc;
     DeviceState *eud;
@@ -278,6 +283,7 @@ struct TB371FCMachineState {
     char *spmi_debug_fuse_word;
     bool qfprom_gpu_enabled;
     char *qfprom_gpu_speed_bin_byte;
+    char *qfprom_gpu_speed_bin_word;
     char *qfprom_gpu_isense_slope_word;
     char *smem_profile;
     bool npu_smp2p_reference;
@@ -1401,7 +1407,7 @@ static void tb371fc_connect_display_power(TB371FCMachineState *s,
 {
     DeviceState *consumers[] = {
         s->dsi_pll, s->dp_pll, s->mdss_ubwc, s->mdss_rsc,
-        s->dsi_host[0], s->dsi_host[1],
+        s->dsi_host[0], s->dsi_host[1], s->dp_host,
 #ifdef CONFIG_PIXMAN
         s->dpu_linear,
 #endif
@@ -1653,6 +1659,42 @@ static void tb371fc_create_dsi_pll(TB371FCMachineState *s)
         sysbus_mmio_map(SYS_BUS_DEVICE(pll), bank,
                        DSI_PLL_PHYSICAL_BASE + bank * DSI_PLL_BANK_STRIDE);
     }
+}
+
+static void tb371fc_create_dp_host(TB371FCMachineState *s,
+                                    DeviceState *mdss, DeviceState *dispcc)
+{
+    DeviceState *dev = qdev_new(TYPE_QCOM_SM8250_DP_HOST);
+    bool enabled;
+
+    s->dp_host = dev;
+    object_property_add_child(OBJECT(s), "dp-host", OBJECT(dev));
+    if (s->dp_host_reference) {
+        qdev_prop_set_bit(dev, "enabled-reference", true);
+    }
+    enabled = object_property_get_bool(OBJECT(dev), "enabled-reference",
+                                       &error_fatal);
+    object_property_set_link(OBJECT(dev), "mdss-provider", OBJECT(mdss),
+                             &error_fatal);
+    object_property_set_link(OBJECT(dev), "irq-parent", OBJECT(s->mdss_ubwc),
+                             &error_fatal);
+    qdev_connect_clock_in(dev, "iface",
+        qdev_get_clock_out(dispcc, "disp_cc_mdss_ahb_clk"));
+    qdev_connect_clock_in(dev, "aux",
+        qdev_get_clock_out(dispcc, "disp_cc_mdss_dp_aux_clk"));
+    if (enabled) {
+        qcom_mdss_gdsc_bind_dp_reference(mdss, &error_fatal);
+    }
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+    if (enabled) {
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, QCOM_DP_HOST_AHB_BASE);
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, QCOM_DP_HOST_AUX_BASE);
+        /* MDSS hardware bit12 is the existing aggregator's fourth input. */
+        sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
+            qdev_get_gpio_in_named(s->mdss_ubwc, "child-irq", 3));
+    }
+    /* Host operation does not depend on DP_PLL lock. No external HPD, AUX
+     * peer, link/pixel windows or analog readiness is attached here. */
 }
 
 static void tb371fc_create_dp_pll(TB371FCMachineState *s, DeviceState *mdss)
@@ -2576,6 +2618,7 @@ static void tb371fc_create_gmu(TB371FCMachineState *s)
 
     s->gmu = dev;
     object_property_add_child(OBJECT(s), "gmu", OBJECT(dev));
+    tb371fc_gmu_set_rpmh_config_reference(dev, s->gmu_rpmh_config_reference);
     object_property_set_link(OBJECT(dev), "smmu", OBJECT(s->kgsl_smmu),
                              &error_fatal);
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
@@ -2585,6 +2628,18 @@ static void tb371fc_create_gmu(TB371FCMachineState *s)
     sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(s->gic, 305));
     qdev_connect_gpio_out_named(s->adreno, "busy", 0,
                                 qdev_get_gpio_in_named(dev, "gpu-busy", 0));
+
+    if (s->gmu_rpmh_config_reference) {
+        /* One owner also serves the existing M3 RSCC aliases. No sequencer. */
+        DeviceState *config = qdev_new(TYPE_QCOM_SM8250_GMU_RPMH_CONFIG);
+
+        object_property_add_child(OBJECT(s), "gmu-rpmh-config", OBJECT(config));
+        sysbus_realize_and_unref(SYS_BUS_DEVICE(config), &error_fatal);
+        sysbus_mmio_map(SYS_BUS_DEVICE(config), QCOM_GMU_RPMH_RSCC,
+                       QCOM_GMU_RPMH_RSCC_BASE);
+        sysbus_mmio_map(SYS_BUS_DEVICE(config), QCOM_GMU_RPMH_PDC,
+                       QCOM_GMU_RPMH_PDC_BASE);
+    }
 }
 
 static void tb371fc_create_tbu(TB371FCMachineState *s)
@@ -3094,6 +3149,9 @@ static void tb371fc_create_qfprom_gpu(TB371FCMachineState *s)
     qdev_prop_set_bit(dev, "enabled", s->qfprom_gpu_enabled);
     if (s->qfprom_gpu_speed_bin_byte) {
         qdev_prop_set_string(dev, "speed-bin-byte", s->qfprom_gpu_speed_bin_byte);
+    }
+    if (s->qfprom_gpu_speed_bin_word) {
+        qdev_prop_set_string(dev, "speed-bin-word", s->qfprom_gpu_speed_bin_word);
     }
     if (s->qfprom_gpu_isense_slope_word) {
         qdev_prop_set_string(dev, "isense-slope-word",
@@ -3658,6 +3716,12 @@ static void tb371fc_init(MachineState *ms)
     SysBusDevice *uart;
     uint64_t load_base;
 
+    if (s->gmu_rpmh_config_reference && strcmp(s->rpmh_profile, "off")) {
+        error_report("tb371fc: gmu-rpmh-config-reference requires "
+                     "rpmh-profile=off; the RPMh GPU TCS and configuration "
+                     "reference share the RSCC window");
+        exit(EXIT_FAILURE);
+    }
     if (!tcg_enabled() && !qtest_enabled()) {
         error_report("tb371fc supports TCG execution or qtest device testing");
         exit(1);
@@ -3780,6 +3844,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_mdss_ubwc(s, mdss, dispcc);
     tb371fc_create_mdss_rsc(s, mdss, dispcc);
     tb371fc_create_dsi_hosts(s, mdss, dispcc);
+    tb371fc_create_dp_host(s, mdss, dispcc);
 #ifdef CONFIG_PIXMAN
     tb371fc_create_dpu_linear(s, mdss, dispcc);
 #endif
@@ -4356,6 +4421,39 @@ static void tb371fc_set_ktz8866_reference(Object *obj, bool value, Error **errp)
     s->ktz8866_reference = value;
 }
 
+static bool tb371fc_get_gmu_rpmh_config_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->gmu_rpmh_config_reference;
+}
+
+static void tb371fc_set_gmu_rpmh_config_reference(Object *obj, bool value,
+                                                Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp,
+                   "gmu-rpmh-config-reference is fixed after machine creation");
+        return;
+    }
+    s->gmu_rpmh_config_reference = value;
+}
+
+static bool tb371fc_get_dp_host_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->dp_host_reference;
+}
+
+static void tb371fc_set_dp_host_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+    if (s->xo) {
+        error_setg(errp, "dp-host-reference is fixed after machine creation");
+        return;
+    }
+    s->dp_host_reference = value;
+}
+
 static bool tb371fc_get_geni_i2c_enabled(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->geni_i2c_enabled;
@@ -4459,6 +4557,26 @@ static void tb371fc_set_qfprom_gpu_speed_bin_byte(Object *obj, const char *value
     }
     g_free(s->qfprom_gpu_speed_bin_byte);
     s->qfprom_gpu_speed_bin_byte = g_strdup(value);
+}
+
+static char *tb371fc_get_qfprom_gpu_speed_bin_word(Object *obj, Error **errp)
+{
+    const char *value = TB371FC_MACHINE(obj)->qfprom_gpu_speed_bin_word;
+
+    return g_strdup(value ? value : "");
+}
+
+static void tb371fc_set_qfprom_gpu_speed_bin_word(Object *obj, const char *value,
+                                                Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "qfprom-gpu-speed-bin-word is fixed after machine creation");
+        return;
+    }
+    g_free(s->qfprom_gpu_speed_bin_word);
+    s->qfprom_gpu_speed_bin_word = g_strdup(value);
 }
 
 static char *tb371fc_get_qfprom_gpu_isense_slope_word(Object *obj, Error **errp)
@@ -4878,7 +4996,9 @@ static void tb371fc_instance_init(Object *obj)
     s->geni_i2c_native_se4 = false;
     s->spmi_debug_fuse_word = NULL;
     s->qfprom_gpu_enabled = false;
+    s->gmu_rpmh_config_reference = false;
     s->qfprom_gpu_speed_bin_byte = NULL;
+    s->qfprom_gpu_speed_bin_word = NULL;
     s->qfprom_gpu_isense_slope_word = NULL;
     s->smem_profile = g_strdup("off");
     s->aop_profile = g_strdup("none");
@@ -4919,6 +5039,7 @@ static void tb371fc_instance_finalize(Object *obj)
     g_free(s->spmi_profile);
     g_free(s->spmi_debug_fuse_word);
     g_free(s->qfprom_gpu_speed_bin_byte);
+    g_free(s->qfprom_gpu_speed_bin_word);
     g_free(s->qfprom_gpu_isense_slope_word);
     g_free(s->smem_profile);
     g_free(s->aop_profile);
@@ -5086,6 +5207,18 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "ktz8866-reference",
         "SE5/SE11 KTZ8866 digital brightness endpoints with reference VIN "
         "and actual shared GPIO54 HWEN (default off; no analog outputs)");
+    object_class_property_add_bool(oc, "gmu-rpmh-config-reference",
+        tb371fc_get_gmu_rpmh_config_reference,
+        tb371fc_set_gmu_rpmh_config_reference);
+    object_class_property_set_description(oc, "gmu-rpmh-config-reference",
+        "Exact A650 RSCC/PDC configuration writes only (default off; "
+        "requires rpmh-profile=off; no reads, sequencer execution, "
+        "ACK/ready, IRQ/DMA or migration)");
+    object_class_property_add_bool(oc, "dp-host-reference",
+        tb371fc_get_dp_host_reference, tb371fc_set_dp_host_reference);
+    object_class_property_set_description(oc, "dp-host-reference",
+        "Finite SM8250 DP host control with MDSS power, AHB/AUX clocks and IRQ "
+        "(default off; no HPD peer, AUX transport or link readiness)");
     object_class_property_add_bool(oc, "geni-i2c-enabled",
         tb371fc_get_geni_i2c_enabled, tb371fc_set_geni_i2c_enabled);
     object_class_property_set_description(oc, "geni-i2c-enabled",
@@ -5110,14 +5243,21 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_add_bool(oc, "qfprom-gpu-enabled",
         tb371fc_get_qfprom_gpu_enabled, tb371fc_set_qfprom_gpu_enabled);
     object_class_property_set_description(oc, "qfprom-gpu-enabled",
-        "Enable two read-only GPU nvmem cells (default off); requires explicit "
-        "raw speed-bin byte and isense-slope word, no physical fuse claim");
+        "Enable explicit GPU nvmem profile (default off): legacy speed byte and "
+        "slope word, or a complete mainline speed word; no physical fuse claim");
     object_class_property_add_str(oc, "qfprom-gpu-speed-bin-byte",
         tb371fc_get_qfprom_gpu_speed_bin_byte,
         tb371fc_set_qfprom_gpu_speed_bin_byte);
     object_class_property_set_description(oc, "qfprom-gpu-speed-bin-byte",
         "Immutable raw byte at 0x78419b as 0xhh; guest extracts bits 5..7; "
         "no value is bound by default");
+    object_class_property_add_str(oc, "qfprom-gpu-speed-bin-word",
+        tb371fc_get_qfprom_gpu_speed_bin_word,
+        tb371fc_set_qfprom_gpu_speed_bin_word);
+    object_class_property_set_description(oc, "qfprom-gpu-speed-bin-word",
+        "Complete immutable mainline word at 0x784198 as 0xhhhhhhhh; "
+        "mutually exclusive with legacy byte/slope values; no default, "
+        "physical capture or migration support");
     object_class_property_add_str(oc, "qfprom-gpu-isense-slope-word",
         tb371fc_get_qfprom_gpu_isense_slope_word,
         tb371fc_set_qfprom_gpu_isense_slope_word);

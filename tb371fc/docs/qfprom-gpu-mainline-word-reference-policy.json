@@ -1,0 +1,65 @@
+{
+  "schema": "tb371fc-qfprom-mainline-word-reference-policy-draft-v1",
+  "profile": "virtual-mainline-gpu-bin2-word-draft-v1",
+  "status": "draft_for_review_not_a_native_run_selection",
+  "purpose": "Bounded Linux 6.12 nvmem-path diagnosis using an explicitly complete virtual word",
+  "enabled_by_default": false,
+  "native_value_selected": false,
+  "native_run_authorized_by_this_document": false,
+  "complete_word_candidate": "0x40000000",
+  "candidate_kind": "complete_virtual_word_with_explicit_synthetic_low_bits",
+  "caller_must_supply_all_eight_hex_digits": true,
+  "automatic_word_generation_or_padding": false,
+  "observed_constraint": {
+    "mask": "0xe0000000",
+    "masked_value": "0x40000000",
+    "decoded_speed_bin": 2,
+    "source": "qfprom-gpu-physical-observation-20261129.json",
+    "source_sha256": "fd6a36c4777cfd04da04ac01c279134854b20a2ddc9d5921690a3dad2054648a",
+    "observed_named_cell_hex": "02",
+    "named_cell_was_already_decoded": true,
+    "complete_raw_byte_observed": false,
+    "complete_raw_word_observed": false,
+    "mapping_basis": "The mainline cell fixup aligns byte offset 0x19b to 0x198 and shifts bits <5 3> to <29 3>."
+  },
+  "synthetic_choice": {
+    "mask": "0x1fffffff",
+    "value": "0x00000000",
+    "bit_count": 29,
+    "interpretation": "All low 29 bits are explicit experimental synthetic zero; none are asserted measured, reserved-safe, or calibrated."
+  },
+  "software_contract": {
+    "machine_enabled_property": "qfprom-gpu-enabled",
+    "machine_word_property": "qfprom-gpu-speed-bin-word",
+    "qom_path": "/machine/qfprom-gpu",
+    "only_successful_access": {
+      "address": "0x00784198",
+      "size_bytes": 4,
+      "direction": "read",
+      "endianness": "little"
+    },
+    "legacy_byte_or_slope_properties_mutually_exclusive": true,
+    "slope_guard_enabled": false,
+    "word_mode_migration_or_snapshots_supported": false
+  },
+  "historical_legacy_policy": {
+    "path": "qfprom-gpu-reference-policy.json",
+    "sha256": "f7b88065a0cdfb167f3d3ff5145f124e5b6f93e2d52b4aaf00797cb5f3abb654",
+    "modified": false,
+    "comment": "This draft does not reinterpret previous byte/slope runs or their identities."
+  },
+  "acceptance_before_any_separate_native_decision": [
+    "Review the complete virtual-word policy and exact compiled production identity.",
+    "Pass the new compiled word fixture and retained legacy fixture.",
+    "Pass actual pre-word v1 incoming rejection and default/byte compatibility on the archived old binary.",
+    "Seal a fresh bounded native plan with exact source, binary, and unchanged media identities; a fixture pass is not this approval."
+  ],
+  "physical_fuse_capture": false,
+  "hardware_identity_reconstructed": false,
+  "physical_calibration_claimed": false,
+  "gpu_ready_or_hfi_completion_synthesized": false,
+  "gpu_execution_or_rendering_validated": false,
+  "phy_or_display_success_claimed": false,
+  "old_initramfs_or_tz_read": false,
+  "physical_device_access_required": false
+}

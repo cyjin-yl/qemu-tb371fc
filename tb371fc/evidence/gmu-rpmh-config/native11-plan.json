@@ -1,0 +1,829 @@
+{
+  "schema": "tb371fc-linux-native11-plan-v1",
+  "source_repository": "/work/continue-91bf/gmu-rpmh-build-source",
+  "source_commit": "f7c481a7f1a1a0896e56f7b3bd03866422b8ad5a",
+  "binary_runtime_path": "/work/continue-91bf/artifacts/qemu-system-aarch64-f7c481a7",
+  "binary_host_path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/artifacts/qemu-system-aarch64-f7c481a7",
+  "binary_sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2",
+  "inputs": {
+    "kernel": {
+      "original_path": "/work/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+      "host_path": "/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+      "runtime_path": "/inputs/Image",
+      "bytes": 41236488,
+      "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859"
+    },
+    "initrd": {
+      "original_path": "/work/native-display-media-91bf-02/initramfs-native-display.img",
+      "host_path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/initramfs-native-display.img",
+      "runtime_path": "/inputs/initrd.img",
+      "bytes": 32535916,
+      "sha256": "ab1aa6e7747531cd4fdb12c37eb18b64d91fdeb7c72f48440ccb2f364d9e42ff"
+    },
+    "dtb": {
+      "original_path": "/work/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+      "host_path": "/tank/hot/tb371fc-build-20261123/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb",
+      "runtime_path": "/inputs/board.dtb",
+      "bytes": 126965,
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+    },
+    "rootfs": {
+      "original_path": "/work/native-display-media-91bf-02/fedora45-native-display.ext4",
+      "host_path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/fedora45-native-display.ext4",
+      "runtime_path": "/inputs/rootfs.ext4",
+      "bytes": 4294967296,
+      "sha256": "367d2feee318e908dd45d7a6465fd66e12c4a905618ff4eee0194b38b3c83b11"
+    }
+  },
+  "argv": [
+    "/work/continue-91bf/artifacts/qemu-system-aarch64-f7c481a7",
+    "-M",
+    "tb371fc,kernel-load-base=0xa0000000,rpmh-profile=reference,rpmh-boot-configured=on,aop-profile=reference-qdss-vote,smem-profile=reference-empty,hyp-timer-ppi=10,spmi-profile=reference,geni-i2c-enabled=on,geni-i2c-native-se4=on,prng-virtual=on,stm-legacy-devarch-reference=on,psci-cpuidle-reference=on,usb-reference=on,sde-rsc-init-reference=off,ktz8866-reference=on,dio4480-reference=on,dp-host-reference=on,qfprom-gpu-enabled=on,qfprom-gpu-speed-bin-word=0x40000000,gmu-rpmh-config-reference=on",
+    "-global",
+    "qcom-tcsr-mutex.boot-unlocked-reference=on",
+    "-accel",
+    "tcg,thread=multi",
+    "-m",
+    "8G",
+    "-smp",
+    "8",
+    "-display",
+    "none",
+    "-monitor",
+    "none",
+    "-nic",
+    "none",
+    "-serial",
+    "file:/work/continue-91bf/native11/runtime/serial.log",
+    "-no-reboot",
+    "-S",
+    "-qmp",
+    "unix:/tmp/qemu-native-91bf11/m,server=on,wait=off",
+    "-kernel",
+    "/inputs/Image",
+    "-initrd",
+    "/inputs/initrd.img",
+    "-dtb",
+    "/inputs/board.dtb",
+    "-append",
+    "console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait selinux=1 enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug",
+    "-drive",
+    "file=/inputs/rootfs.ext4,if=none,format=raw,id=stage2-root,snapshot=on",
+    "-device",
+    "ufs-lu,bus=ufs0,drive=stage2-root,lun=0",
+    "-d",
+    "guest_errors,unimp",
+    "-D",
+    "/work/continue-91bf/native11/runtime/mmio.log",
+    "-global",
+    "qcom-pdc.reference-version=0x20000",
+    "-global",
+    "qcom-refgen.boot-disabled-reference=on",
+    "-global",
+    "qcom-gpu-cx-gdsc.boot-collapsed-reference=on",
+    "-global",
+    "qcom-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-gpucc.enabled-reference=on",
+    "-global",
+    "qcom-noc-qos.enabled-reference=on",
+    "-global",
+    "qcom-smmuv500.enabled-reference=on",
+    "-global",
+    "qcom-smmuv500.reference-hw-version=0x02000000",
+    "-global",
+    "qcom-tsens24xx.enabled-reference=on",
+    "-global",
+    "qcom-tsens24xx.reference-boot-enable-mask=0xffff",
+    "-global",
+    "qcom-tsens24xx.reference-temperature-millicelsius=25000",
+    "-global",
+    "qcom-cpufreq-hw-epss.enabled-reference=on",
+    "-global",
+    "qcom-cpufreq-hw-epss.reference-boot-perf-index=0",
+    "-global",
+    "qcom-sm8250-rpmh.reference-wait-mask-reserved=on",
+    "-global",
+    "qcom-mdss-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-video-gdsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dispcc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-videocc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dsi-pll.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-dp-pll.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-llcc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-rpm-stats-offset.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-ddr-stats-offset.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-geni-hs.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-qce-bam.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-mdss-ubwc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-mdss-rsc.enabled-reference=on",
+    "-global",
+    "qcom-sm8250-mdss-rsc.boot-handoff-awake=on",
+    "-global",
+    "qcom-sm8250-dispcc.lucid-status-reference=on",
+    "-global",
+    "qcom-sm8250-dsi-host.enabled-reference=on"
+  ],
+  "docker_argv": [
+    "docker",
+    "run",
+    "--name",
+    "qemu-native-91bf11",
+    "--read-only",
+    "--memory",
+    "10g",
+    "--memory-swap",
+    "10g",
+    "--cpus",
+    "2",
+    "--network",
+    "none",
+    "--pids-limit",
+    "128",
+    "--tmpfs",
+    "/tmp:rw,nosuid,nodev,size=536870912",
+    "--mount",
+    "type=volume,src=qemu-tb371fc-build,dst=/work,readonly",
+    "--mount",
+    "type=bind,src=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/native11,dst=/work/continue-91bf/native11",
+    "--mount",
+    "type=bind,src=/tank/hot/tb371fc-build-20261123/r7-rpmh-clock-display-91bf-01/artifacts/Image,dst=/inputs/Image,readonly",
+    "--mount",
+    "type=bind,src=/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/initramfs-native-display.img,dst=/inputs/initrd.img,readonly",
+    "--mount",
+    "type=bind,src=/tank/hot/tb371fc-build-20261123/native-pgtable-diagnostic-cf805-01/inputs/gpucc-rpmh-cx-parent-cf805-01/board-model-geni-console-rpmh-cx-v1.dtb,dst=/inputs/board.dtb,readonly",
+    "--mount",
+    "type=bind,src=/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/fedora45-native-display.ext4,dst=/inputs/rootfs.ext4,readonly",
+    "--env",
+    "TMPDIR=/tmp/qemu-native-91bf11",
+    "--mount",
+    "type=bind,src=/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/cc12a4bd-hosted-pr94-001/runtime-libs/libpixman-1.so.0,dst=/usr/lib/x86_64-linux-gnu/libpixman-1.so.0,readonly",
+    "sha256:fb12f4c02e029303b49c18dd617ee965b9506ec85a0da93f023fe0ee97970f0f",
+    "python3",
+    "-B",
+    "-u",
+    "/work/continue-91bf/native11/observe.py"
+  ],
+  "runtime_image": "sha256:fb12f4c02e029303b49c18dd617ee965b9506ec85a0da93f023fe0ee97970f0f",
+  "tmpdir": "/tmp/qemu-native-91bf11",
+  "qmp_socket": "/tmp/qemu-native-91bf11/m",
+  "qom_observation_fields": {
+    "/machine/gmu-rpmh-config": [
+      "reference-identity",
+      "enabled-reference",
+      "valid-write-mask",
+      "latched-config-words-hex",
+      "accepted-writes",
+      "rejected-reads",
+      "rejected-writes",
+      "sequencer-execution-modeled",
+      "ack-source-bound"
+    ],
+    "/machine/qfprom-gpu": [
+      "mainline-word-mode",
+      "bound-speed-bin-word",
+      "accepted-word-reads",
+      "rejected-word-reads",
+      "rejected-word-writes"
+    ],
+    "/machine/dp-host": [
+      "enabled-reference",
+      "reference-identity",
+      "power-known",
+      "power-on",
+      "iface-hz",
+      "aux-hz",
+      "sw-reset",
+      "irq1-pending",
+      "irq1-enable",
+      "irq2-pending",
+      "irq2-enable",
+      "hpd-control",
+      "hpd-pending",
+      "hpd-state",
+      "hpd-mask",
+      "hpd-reftimer",
+      "aux-control",
+      "timeout-count",
+      "aux-limits",
+      "irq-level",
+      "hpd-source-bound",
+      "aux-transport-bound",
+      "accepted-reads",
+      "accepted-writes",
+      "software-resets",
+      "aux-resets",
+      "aux-go-attempts",
+      "rejected-accesses",
+      "last-error"
+    ],
+    "/machine/dio4480": [
+      "vcc-present",
+      "enn-high",
+      "i2c-powered",
+      "pointer-valid",
+      "analog-output-modeled",
+      "device-id",
+      "switch-enable-register",
+      "switch-select-register",
+      "register-pointer",
+      "tx-bytes",
+      "rx-bytes",
+      "register-writes",
+      "address-nacks",
+      "rejected-writes",
+      "rx-aborts",
+      "transfer-power-aborted",
+      "power-resets",
+      "timing-registers-hex"
+    ],
+    "/machine/geni-i2c-se19": [
+      "reference-identity",
+      "attached-slaves",
+      "tx-payload-bytes",
+      "rx-payload-bytes",
+      "dma-read-bytes",
+      "dma-write-bytes",
+      "tx-progress",
+      "rx-progress",
+      "command-active",
+      "bus-held",
+      "irq-level"
+    ],
+    "/machine/ktz8866-se5": [
+      "vin-present",
+      "hwen-high",
+      "i2c-ready",
+      "backlight-enable-bit",
+      "analog-output-modeled",
+      "brightness-lsb",
+      "brightness-msb",
+      "enable-register",
+      "latched-brightness-code",
+      "sink-enable-mask",
+      "tx-bytes",
+      "rx-bytes",
+      "register-writes",
+      "software-resets",
+      "ready-at-ns"
+    ],
+    "/machine/ktz8866-se11": [
+      "vin-present",
+      "hwen-high",
+      "i2c-ready",
+      "backlight-enable-bit",
+      "analog-output-modeled",
+      "brightness-lsb",
+      "brightness-msb",
+      "enable-register",
+      "latched-brightness-code",
+      "sink-enable-mask",
+      "tx-bytes",
+      "rx-bytes",
+      "register-writes",
+      "software-resets",
+      "ready-at-ns"
+    ],
+    "/machine/geni-i2c-se5": [
+      "tx-payload-bytes",
+      "rx-payload-bytes",
+      "dma-read-bytes",
+      "dma-write-bytes",
+      "tx-progress",
+      "rx-progress",
+      "command-active",
+      "bus-held",
+      "irq-level",
+      "registers-hex",
+      "reset-held",
+      "bus-available",
+      "engine-available",
+      "se-clock-period"
+    ],
+    "/machine/geni-i2c-se11": [
+      "tx-payload-bytes",
+      "rx-payload-bytes",
+      "dma-read-bytes",
+      "dma-write-bytes",
+      "tx-progress",
+      "rx-progress",
+      "command-active",
+      "bus-held",
+      "irq-level",
+      "registers-hex",
+      "reset-held",
+      "bus-available",
+      "engine-available",
+      "se-clock-period"
+    ],
+    "/machine/dsi-host0": [
+      "enabled-reference",
+      "transactions",
+      "packets",
+      "payload-bytes",
+      "failures",
+      "cancellations",
+      "successful-dma-bytes",
+      "dma-faults",
+      "last-error",
+      "busy",
+      "transport-bound",
+      "phy-ready"
+    ],
+    "/machine/dsi-host1": [
+      "enabled-reference",
+      "transactions",
+      "packets",
+      "payload-bytes",
+      "failures",
+      "cancellations",
+      "successful-dma-bytes",
+      "dma-faults",
+      "last-error",
+      "busy",
+      "transport-bound",
+      "phy-ready"
+    ],
+    "/machine/dsi-pll": [
+      "enabled-reference",
+      "power-known",
+      "power-on",
+      "last-xo-period",
+      "bank0-pll-locked",
+      "bank0-digital-ready",
+      "bank0-config-complete",
+      "bank0-recipe-valid",
+      "bank0-configured-vco-hz",
+      "bank0-active-vco-hz",
+      "bank1-pll-locked",
+      "bank1-digital-ready",
+      "bank1-config-complete",
+      "bank1-recipe-valid",
+      "bank1-configured-vco-hz",
+      "bank1-active-vco-hz"
+    ],
+    "/machine/mdss-gdsc": [
+      "parent-known",
+      "parent-on",
+      "domain0.state-known",
+      "domain0.powered"
+    ],
+    "/machine/mdss-ubwc": [
+      "register-accessible",
+      "configuration-matches-sm8250",
+      "irq-level",
+      "child-level-bits"
+    ],
+    "/machine/geni-i2c-se15": [
+      "tx-payload-bytes",
+      "rx-payload-bytes",
+      "dma-read-bytes",
+      "dma-write-bytes",
+      "tx-progress",
+      "rx-progress",
+      "command-active",
+      "bus-held",
+      "irq-level"
+    ]
+  },
+  "observation_seconds": 240,
+  "poll_seconds": 0.5,
+  "log_limit_bytes": 67108864,
+  "private_tz_or_archive_processing": false,
+  "guest_started": false,
+  "readonly_final_hmp": [
+    "xp /2wx 0x0f536000"
+  ],
+  "build_receipt_host_path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/gmu-rpmh-build03/result.json",
+  "archive_receipt_host_path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/native-gmu-rpmh-binary-archive.json",
+  "media_receipt_host_path": "/tank/hot/tb371fc-build-20261123/native-display-media-91bf-02/media-result.json",
+  "input_hash_provenance": null,
+  "rootfs_hash_is_historical": false,
+  "binary_bytes": 70687664,
+  "build_identity_pending": false,
+  "comparison_native03": {
+    "result": "/work/continue-91bf/native03/result.json",
+    "result_bytes": 58255,
+    "result_sha256": "4648a1c4aa48a865af10e389163cf6c48908e6f337f722c6fecd493cc7cd6deb",
+    "source_commit": "739b2ec474a4300897dee7ac8018a0702a23036b",
+    "binary_sha256": "ddd50c108721ab7d3879cefc83a488cfc8f184f2dedcaaa470d217b511526b61"
+  },
+  "prepared_input_hash_provenance": {
+    "media_receipt_sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713",
+    "previous_preflight_sha256": "8772866cf85fb853f14feb4872aebc289d912ed45b91ccc9e917470455e4af2f",
+    "content_hash_source": "Completed media02 construction, also accepted by native03 preflight",
+    "input_payloads_read_during_prepare": false,
+    "fresh_stats_checked_during_prepare": false,
+    "new_preflight_required_before_seal": true,
+    "note": "Same completed media02 content identities accepted by native07 and native08. Preparation reads small metadata only; new preflight must check fresh input stats before seal."
+  },
+  "observer_interpretation": {
+    "dio_probe_success_assumed": false,
+    "digital_register_exchange_does_not_prove_analog_function": true,
+    "nb7_probe_zero_does_not_identify_physical_endpoint": true,
+    "runtime_loaded_module_count_not_inferred_from_offline_inventory": true,
+    "dp_aux_go_attempts_do_not_prove_transaction_completion": true,
+    "dp_no_peer_link_or_video_claim": true,
+    "geni_register_snapshot_is_not_failure_history": true,
+    "qfprom_reference_word_is_not_full_physical_fuse_capture": true,
+    "qfprom_read_counter_does_not_prove_gpu_display_success": true
+  },
+  "source_tree": "834f48033c075aadd3c81afbe8a10c8a2ca75f17",
+  "compiled_fixture_review_reference": "Actual validation02: GMU24+2/12, word35+2/34, legacy39/39; 85 processes actually waited/reaped, no forced cleanup; root independently reviewed.",
+  "fault_grace_seconds": 8,
+  "post_pause_serial_drain_max_bytes": 1048576,
+  "diagnostic_scope": "Non-debug control using the original native07 guest arguments. Native08 progressed to root userspace but primary KTZ initialization failed and panel remained deferred; no new probe or corrective guest behavior is added.",
+  "comparison_native04": {
+    "result": "/work/continue-91bf/native04/result.json",
+    "result_bytes": 56519,
+    "result_sha256": "c5955ed130c5ab946dde9669ac7a83ef0212284903e21accc9e609de9cbfcec1",
+    "stop_reason": "kernel-failure",
+    "first_kernel_failure": "[  119.283517] Internal error: synchronous external abort: 0000000096000010 [#1] PREEMPT SMP",
+    "source_commit": "73ead413a6e92d468abdb98464529aaee4ea1bdf",
+    "binary_sha256": "adda7c30b38b3858dd798c717488ebf277d7a26fa4137dfdbc0d12751c64cf88"
+  },
+  "interface_source_pins": {
+    "hw/display/qcom-sm8250-dp-host.c": "15c3d09602e1221dcd5a08c4da39055d720f1f6be92d63df21153d4db3b1ed30",
+    "include/hw/display/qcom-sm8250-dp-host.h": "7965ea6e2f0f88647f5dca77568e31ea87142363ccd90054279c89d25bd45eb3",
+    "hw/misc/qcom-sm8250-geni-i2c.c": "0adcd7e407426b1aeabadb893d7553733daea6a4d299e341b0b6310312c00dc6",
+    "include/hw/misc/qcom-sm8250-geni-i2c.h": "b3c211366efd6bf5feb8abc3e584386f8aa810a9531e98eaa0d37cd213f7b694",
+    "hw/misc/qcom-sm8250-qfprom-gpu.c": "b8f73818274494fb5cd095494cbcc62ec69019fdfb5480f8d5565b7415985bfc",
+    "include/hw/misc/qcom-sm8250-qfprom-gpu.h": "e504ecec5d8bfec64baa2985e68a7e65947f6547795a6e22376b053906767620",
+    "hw/arm/lenovo-tb371fc.c": "c7f87bb8b7dc1351c578d3fdc64cd161f575d5bd3de71399d4ca843268ec466f",
+    "hw/arm/tb371fc-gmu.c": "79bc4cfcf41e8195ed994372943d6324810d773634e74949f30a342df55acc1d",
+    "hw/misc/qcom-sm8250-gmu-rpmh-config.c": "3bdbe1b7a049768c93622cfb245b19d3217648b931a329dff9f253c476a06470",
+    "include/hw/arm/tb371fc-gmu.h": "648bc5bd138006668afe5fa1f2c37e96462312bde6f89fd15eb4edc519ac70b0",
+    "include/hw/misc/qcom-sm8250-gmu-rpmh-config.h": "f10c45237136e35af9a03f212df8d0d675c1ca465596b6ca77bcba22a46b9dde"
+  },
+  "candidate_production": {
+    "commit": "f7c481a7f1a1a0896e56f7b3bd03866422b8ad5a",
+    "tree": "834f48033c075aadd3c81afbe8a10c8a2ca75f17",
+    "archived_binary": {
+      "bytes": 70687664,
+      "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-f7c481a7",
+      "sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2"
+    },
+    "build_receipt": {
+      "path": "/work/continue-91bf/gmu-rpmh-build03/result.json",
+      "bytes": 22896,
+      "sha256": "b05fe404ea09a1b69537df731d1371623718f8d4456bdba55af11b4955c7885a"
+    },
+    "archive_receipt": {
+      "path": "/work/continue-91bf/native-gmu-rpmh-binary-archive.json",
+      "bytes": 1263,
+      "sha256": "83df573f9b95f33b0088146affe48a3cefd4dd9899f16e50469a90ec268d5ed3"
+    },
+    "status": "Actual full build and three new-binary fixture groups passed; bound for separately authorized preflight/seal, no native guest executed."
+  },
+  "comparison_native05": {
+    "result": "/work/continue-91bf/native05/result.json",
+    "result_bytes": 56247,
+    "result_sha256": "c70e361f7dc4d674ce7801bf61b2fda84c9c14117dd6a4a0ad46f6b5597cb969",
+    "serial_sha256": "ea58de3bf22ed6d6c12c6572cd4c28cad0783651b89d71d36f95342b96a959fd",
+    "stop_reason": "kernel-failure",
+    "fault_function": "dp_catalog_ctrl_reset+0x30/0x80",
+    "source_commit": "73ead413a6e92d468abdb98464529aaee4ea1bdf",
+    "binary_sha256": "adda7c30b38b3858dd798c717488ebf277d7a26fa4137dfdbc0d12751c64cf88"
+  },
+  "geni_registers_hex_layout": {
+    "source": "hw/misc/qcom-sm8250-geni-i2c.c",
+    "source_sha256": "0adcd7e407426b1aeabadb893d7553733daea6a4d299e341b0b6310312c00dc6",
+    "enum_lines": "75-85",
+    "offset_table_lines": "92-130",
+    "getter_lines": "1364-1373",
+    "register_count": 37,
+    "characters_per_word": 8,
+    "expected_characters": 296,
+    "encoding": "Concatenated lowercase %08x numeric uint32 words in enum order, index 0 first; each printed word has most-significant hex digit first. This is not a raw little-endian byte dump.",
+    "selected_indices": {
+      "15": {
+        "name": "I_M_CMD",
+        "offset": "0x600",
+        "role": "stored command including command parameters"
+      },
+      "16": {
+        "name": "I_M_STATUS",
+        "offset": "0x610",
+        "role": "stored master IRQ status; may already be W1C-cleared"
+      },
+      "17": {
+        "name": "I_M_EN",
+        "offset": "0x614",
+        "role": "master IRQ enable"
+      },
+      "35": {
+        "name": "I_IRQ_EN",
+        "offset": "0xe1c",
+        "role": "SE IRQ enable"
+      }
+    },
+    "interpretation": "Only cached terminal register values are read. Do not infer a historical NACK/address or failed-request condition from a later W1C-cleared snapshot."
+  },
+  "native_qualification_pending": false,
+  "qfprom_word_reference_policy": {
+    "status": "root-approved-explicit-experimental-selection",
+    "candidate_word": "0x40000000",
+    "observed_field_mask": "0xe0000000",
+    "observed_field_value": "0x40000000",
+    "synthetic_zero_mask": "0x1fffffff",
+    "native_selection_approved": true,
+    "policy_identity": {
+      "path": "/work/continue-91bf/qfprom-word-repo/tb371fc/docs/qfprom-gpu-mainline-word-reference-policy.json",
+      "bytes": 2989,
+      "sha256": "7aede0d7ee51979955c975313d8ab6c677b9a81cd727b4e0a006ecd06cd97367",
+      "stat": {
+        "st_dev": 60,
+        "st_ino": 21831983,
+        "st_mode": 33188,
+        "st_size": 2989,
+        "st_mtime_ns": 1796021414394487157,
+        "st_ctime_ns": 1796021414394487157
+      }
+    },
+    "compiled_fixture_result": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/word/raw/result.json",
+      "bytes": 140572,
+      "sha256": "96625a98ffbf9729799718b1a1ae66ae61b7fedab645632a85266a393b14390c"
+    },
+    "compiled_fixture_execution": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/result.json",
+      "bytes": 19381,
+      "sha256": "a90023143b7dd533726cf8fac159277a981f1a3d7749696c9a055bcbf04306c4"
+    },
+    "note": "The approved explicit virtual word remains 0x40000000: observed mask 0xe0000000/value0x40000000, low29 experimental synthetic zero. The original policy selection does not qualify the new QEMU binary.",
+    "retained_legacy_fixture_result": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/legacy39/raw/result.json",
+      "bytes": 487800,
+      "sha256": "8b953aa24ea6d4bba4e3feca610a583a885901194a38ac827522ca94db75dffe"
+    },
+    "retained_legacy_fixture_execution": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/result.json",
+      "bytes": 19381,
+      "sha256": "a90023143b7dd533726cf8fac159277a981f1a3d7749696c9a055bcbf04306c4"
+    },
+    "selection_utc": "2026-11-30T07:16:40.266450+00:00",
+    "source_document_role": "Reviewed draft policy remains unchanged with native_value_selected=false; this separate binding records the explicit experimental selection."
+  },
+  "comparison_native06": {
+    "result": "/work/continue-91bf/native06/result.json",
+    "result_bytes": 62022,
+    "result_sha256": "97543fff83ba594e307341dc85399df524a64a3fbc675c8ec6291cd48b1bfb89",
+    "serial_sha256": "12b3133bf991222f180e23c82353a44a9ea56ecedba2c535d78ce752b9697acb",
+    "stop_reason": "kernel-failure",
+    "fault_function": "qfprom_reg_read+0x44/0x78",
+    "source_commit": "d860f432ea144b1057ab1c2b64962b38db2844eb",
+    "binary_sha256": "1b12c5b0490d68abaee34d2aba4f3ea9adc3f79298bdbf09cebdc9385345d5bb"
+  },
+  "comparison_native07": {
+    "result": "/work/continue-91bf/native07/result.json",
+    "result_bytes": 64490,
+    "result_sha256": "3de37301846f0a20ee30de11740bf6dc9d759f60b8850a4d1adc9b46de934156",
+    "serial_sha256": "dd0f6057e28f6808cd55191aed14375045405f47cdb67537c07181f8687c1a99",
+    "stop_reason": "observation-deadline",
+    "guest_observation_wall_seconds": 240.6893608539831,
+    "source_commit": "7347635032bdffeea0dbb203276657e116440005",
+    "binary_sha256": "f2625fdfbca1b3262c800191420610fdfd79712779c46f48d9e1308f60dfa903",
+    "qfprom_accepted_reads": 0,
+    "qfprom_rejected_reads": 0,
+    "qfprom_rejected_writes": 0,
+    "display_or_gpu_success": false
+  },
+  "diagnostic_behavior_delta": "New exact A650 RPMh configuration model and archived QEMU only; native09 nondebug kernel command line and four media inputs unchanged.",
+  "comparison_native08": {
+    "result": "/work/continue-91bf/native08/result.json",
+    "result_bytes": 73182,
+    "result_sha256": "beb254d6212059ab249d7684a44852ba28f785b8c38da840852818bbba849678",
+    "serial_bytes": 516905,
+    "serial_sha256": "6f81ebd38a840109bd9b8139309be8d6a41e7986c1edfcc23b3677b9a2c9f847",
+    "stop_reason": "observation-deadline",
+    "guest_observation_wall_seconds": 240.2711283119861,
+    "source_commit": "7347635032bdffeea0dbb203276657e116440005",
+    "binary_sha256": "f2625fdfbca1b3262c800191420610fdfd79712779c46f48d9e1308f60dfa903",
+    "fatal_seen": false,
+    "qfprom_accepted_reads": 0,
+    "qfprom_rejected_reads": 0,
+    "qfprom_rejected_writes": 0,
+    "dp_accepted_reads": 0,
+    "dp_accepted_writes": 0,
+    "ktz_payload_bytes_per_endpoint": 0,
+    "ktz_register_writes_per_endpoint": 0,
+    "primary_ktz_probe_error": "-ENXIO at guest181.741956; probe returned6 at182.012778",
+    "panel_probe_return": "517 through guest188.940557",
+    "latest_serial_guest_timestamp": 231.93624,
+    "interpretation": "Crossed native07 prebanner boundary but did not reach QFPROM access; debug is not established as the cause or cure."
+  },
+  "comparison_native09": {
+    "plan": {
+      "path": "/work/continue-91bf/native09/plan.json",
+      "bytes": 26219,
+      "sha256": "f19b784e6202bc45e6e8e44cefc1714ce4046015275c07f5bb481ad9b0d90635"
+    },
+    "binding": {
+      "path": "/work/continue-91bf/native09/binding-result.json",
+      "bytes": 8531,
+      "sha256": "2ba0efbe214d1d904517c47698f01fadc7bebdba55d3494dadaf663c46cd7bf6"
+    },
+    "result": {
+      "bytes": 69494,
+      "sha256": "8d4213b68b3a5bf88faf1b91524f052c85563f18d4927623f21b1ae19584a828"
+    },
+    "serial": {
+      "bytes": 292868,
+      "sha256": "d831ee97f5e9c99894958a8a54473d1e286cc59a7ca4dbab5b587d1ccedb1bb9"
+    },
+    "role": "Previous observation and unchanged media/argv comparison; its compiled-binary qualification is not reused for native11."
+  },
+  "policy_selection_source": {
+    "path": "/work/continue-91bf/native07/binding-result.json",
+    "bytes": 12652,
+    "sha256": "a3e015add5aa81f72f9a8b1506d5bad1e8cb296cbd5c7ff5f08ac2a6482f24b4",
+    "role": "Historical explicit virtual word selection only; new binary requires fresh tests."
+  },
+  "original_word_qualification_provenance": {
+    "compiled_fixture_result": {
+      "path": "/work/continue-91bf/qfprom-word-qtest-01/result.json",
+      "bytes": 140504,
+      "sha256": "22edd8d78534538d88a5bca6adb1626f5f495b5eb95592809a67ced9a8f1aa6f",
+      "stat": {
+        "st_dev": 60,
+        "st_ino": 21870874,
+        "st_mode": 33188,
+        "st_size": 140504,
+        "st_mtime_ns": 1796021747120469223,
+        "st_ctime_ns": 1796021747120469223
+      }
+    },
+    "compiled_fixture_execution": {
+      "path": "/work/continue-91bf/qfprom-word-qtest-wrapper01-result.json",
+      "bytes": 8805,
+      "sha256": "4a7ab223496cb16e00a749d37154595b473a8e738412ac7ebaf113ae390a4118",
+      "stat": {
+        "st_dev": 60,
+        "st_ino": 21870139,
+        "st_mode": 33188,
+        "st_size": 8805,
+        "st_mtime_ns": 1796021747896511164,
+        "st_ctime_ns": 1796021747896511164
+      }
+    },
+    "retained_legacy_fixture_result": {
+      "path": "/work/continue-91bf/qfprom-legacy39-01/result.json",
+      "bytes": 487799,
+      "sha256": "bbf9aa33a36b2eb128451129257d24e878790996b8a3d978fefb8f4f2a19d224",
+      "stat": {
+        "st_dev": 60,
+        "st_ino": 21772983,
+        "st_mode": 33188,
+        "st_size": 487799,
+        "st_mtime_ns": 1796021235656827339,
+        "st_ctime_ns": 1796021235656827339
+      }
+    },
+    "retained_legacy_fixture_execution": {
+      "path": "/work/continue-91bf/qfprom-legacy39-wrapper01-result.json",
+      "bytes": 4914,
+      "sha256": "cbc591452af9fd338660188ea47f7ebb758d3d93fb6ad9c69e6ad608459b58a1",
+      "stat": {
+        "st_dev": 60,
+        "st_ino": 21773127,
+        "st_mode": 33188,
+        "st_size": 4914,
+        "st_mtime_ns": 1796021236135853228,
+        "st_ctime_ns": 1796021236135853228
+      }
+    }
+  },
+  "gmu_rpmh_config_reference": {
+    "configuration_only": true,
+    "sequencer_execution_modeled": false,
+    "guest_reads_supported": false,
+    "exact_write_count": 19,
+    "valid_mask_order": [
+      [
+        "rscc",
+        "0x10"
+      ],
+      [
+        "rscc",
+        "0x2c"
+      ],
+      [
+        "rscc",
+        "0x38"
+      ],
+      [
+        "rscc",
+        "0x34"
+      ],
+      [
+        "rscc",
+        "0x40"
+      ],
+      [
+        "rscc",
+        "0x3c"
+      ],
+      [
+        "rscc",
+        "0x48"
+      ],
+      [
+        "rscc",
+        "0x44"
+      ],
+      [
+        "rscc",
+        "0x400"
+      ],
+      [
+        "rscc",
+        "0x20"
+      ],
+      [
+        "rscc",
+        "0x24"
+      ],
+      [
+        "rscc",
+        "0x28"
+      ],
+      [
+        "rscc",
+        "0x600"
+      ],
+      [
+        "rscc",
+        "0x604"
+      ],
+      [
+        "rscc",
+        "0x608"
+      ],
+      [
+        "rscc",
+        "0x60c"
+      ],
+      [
+        "rscc",
+        "0x610"
+      ],
+      [
+        "pdc",
+        "0x4520"
+      ],
+      [
+        "pdc",
+        "0x4500"
+      ]
+    ],
+    "latched_words_format": "19 concatenated 8-digit lowercase hex words in valid-mask order; valid bit clear means no recorded write, not silicon POR.",
+    "terminal_observation_only": true
+  },
+  "binding_utc": "2026-11-30T09:41:30.282556+00:00",
+  "qualification_receipts": {
+    "execution": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/result.json",
+      "bytes": 19381,
+      "sha256": "a90023143b7dd533726cf8fac159277a981f1a3d7749696c9a055bcbf04306c4"
+    },
+    "gmu": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/gmu-config/raw/result.json",
+      "bytes": 151583,
+      "sha256": "4b1b4e03ae1c75ca7a2ac7d5db5172fe11c90bb9d4f759535d4c739340588157"
+    },
+    "word": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/word/raw/result.json",
+      "bytes": 140572,
+      "sha256": "96625a98ffbf9729799718b1a1ae66ae61b7fedab645632a85266a393b14390c"
+    },
+    "legacy": {
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/legacy39/raw/result.json",
+      "bytes": 487800,
+      "sha256": "8b953aa24ea6d4bba4e3feca610a583a885901194a38ac827522ca94db75dffe"
+    }
+  },
+  "qualifications": {
+    "gmu_checks": 24,
+    "gmu_genuine_legacy_comparisons": 2,
+    "gmu_processes": 12,
+    "word_checks": 35,
+    "word_genuine_legacy_comparisons": 2,
+    "word_processes": 34,
+    "legacy_checks": 39,
+    "legacy_processes": 39,
+    "strict_process_cleanup": true,
+    "new_binary_sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2"
+  }
+}

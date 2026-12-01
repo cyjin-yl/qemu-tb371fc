@@ -1,0 +1,70 @@
+{
+  "archive": {
+    "archive_device": 60,
+    "archive_inode": 21722722,
+    "archived_binary": "/work/continue-91bf/artifacts/qemu-system-aarch64-d860f432",
+    "archived_utc": "2026-11-30T05:45:32.931604+00:00",
+    "binary_sha256": "1b12c5b0490d68abaee34d2aba4f3ea9adc3f79298bdbf09cebdc9385345d5bb",
+    "build_receipt": "/work/continue-91bf/build-dp-result.json",
+    "build_receipt_sha256": "cd162cd2dc5ad3dbead8c2af93ccde3e7cf1037fdc9661d1e211373f8a3e076e",
+    "bytes": 70632760,
+    "mode": "0o555",
+    "source_binary": "/work/continue-91bf/build/qemu-system-aarch64",
+    "source_commit": "d860f432ea144b1057ab1c2b64962b38db2844eb",
+    "source_device": 60,
+    "source_inode": 21721620,
+    "source_tree": "22d052a663f25a79fa5b75a540065f02089d3e63"
+  },
+  "archive_is_separate_file": true,
+  "binary_rehashed_during_projection": false,
+  "build": {
+    "argv": [
+      "nice",
+      "-n",
+      "10",
+      "ionice",
+      "-c",
+      "2",
+      "-n",
+      "7",
+      "ninja",
+      "-C",
+      "/work/continue-91bf/build",
+      "-j2",
+      "qemu-system-aarch64"
+    ],
+    "binary": "/work/continue-91bf/build/qemu-system-aarch64",
+    "bytes": 70632760,
+    "child_reaped": true,
+    "exit_code": 0,
+    "finished": 1796017524.073787,
+    "input_bundle_sha256": "6d9b9ec908c5efd9d600c23991a689da9bd81a54f589d6d299760ec1e45ab028",
+    "log": {
+      "bytes": 25795,
+      "path": "/work/continue-91bf/build-dp.log",
+      "sha256": "44f31503964798f7a65bf8a8a080f0f9d347a390638f3fe79659b50fb2d144fa"
+    },
+    "sha256": "1b12c5b0490d68abaee34d2aba4f3ea9adc3f79298bdbf09cebdc9385345d5bb",
+    "source": "d860f432ea144b1057ab1c2b64962b38db2844eb",
+    "source_repo": "/work/continue-91bf/run-repo",
+    "source_tree": "22d052a663f25a79fa5b75a540065f02089d3e63",
+    "source_unchanged": true,
+    "started": 1796017125.3483827
+  },
+  "projection": "explicit field selection, not a raw-file copy",
+  "schema": "tb371fc-dp-host-build-projection-v1",
+  "sources": {
+    "archive": {
+      "bytes": 720,
+      "sha256": "a543d47220ef94ff80cadba223ed009e5c4c800f6ed8713e3c85d5d2e05bcc0a",
+      "source_path": "/work/continue-91bf/native-dp-binary-archive.json",
+      "verification": "fresh complete source JSON hash; nested artifacts not reread"
+    },
+    "build": {
+      "bytes": 1154,
+      "sha256": "cd162cd2dc5ad3dbead8c2af93ccde3e7cf1037fdc9661d1e211373f8a3e076e",
+      "source_path": "/work/continue-91bf/build-dp-result.json",
+      "verification": "fresh complete source JSON hash; nested artifacts not reread"
+    }
+  }
+}

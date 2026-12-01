@@ -1,0 +1,84 @@
+{
+  "base_commit": "f701ca6fe228f02ca8c9f5b28056e0036ebc02f3",
+  "compiled_production_source": "7347635032bdffeea0dbb203276657e116440005",
+  "files": {
+    ".github/workflows/tb371fc.yml": {
+      "bytes": 45621,
+      "sha256": "2acddac448fc0de319d418381acdc3cb3ca16dda32c4b7ff88c6ba7068f8a2f7"
+    },
+    "tb371fc/evidence/dp-startup-cleanup/README.md": {
+      "bytes": 3714,
+      "sha256": "85594ad6dc3199d508f7a113cff0a6c72704e8fb5a46127ef5d8855795e0173d"
+    },
+    "tb371fc/evidence/dp-startup-cleanup/ci-failure.json": {
+      "bytes": 3908,
+      "sha256": "3b263141e541852f033abacaac51404863c5984e3b5ba4aece4de6f7b3bf32f6"
+    },
+    "tb371fc/evidence/dp-startup-cleanup/compiled.json": {
+      "bytes": 11990,
+      "sha256": "670bce6813b21680498ad9caf85b16b670786e387dcb24df89b8bfc606065f5d"
+    },
+    "tb371fc/evidence/dp-startup-cleanup/deterministic.json": {
+      "bytes": 4439,
+      "sha256": "2d7e658de92a418a11d5e5e8a5a1a7a3780cf363fc931799390954aae80c6f67"
+    },
+    "tb371fc/tests/test_dp_host_reference.py": {
+      "bytes": 22208,
+      "sha256": "2f0a21fa5218d9036597194487ad46d3ce99595bb5dabe70d0dcb644b2f18853"
+    },
+    "tb371fc/tests/test_dp_startup_cleanup.py": {
+      "bytes": 12834,
+      "sha256": "5bed1e5e66ee5953e6846ca12e84f9b6beb4adeee5dc35521865c1720eb3d57d"
+    }
+  },
+  "new_native_run": false,
+  "production_code_changes": false,
+  "raw_receipts": [
+    {
+      "bytes": 3797,
+      "path": "/work/continue-91bf/dp-startup-cleanup-tests01/result.json",
+      "sha256": "3f9af3ad3660f4562a4a489d4fa0a28a886d19158296a81d5d7970f47c704109"
+    },
+    {
+      "bytes": 3311,
+      "path": "/work/continue-91bf/dp-startup-cleanup-tests01-wrapper.json",
+      "sha256": "85e641166fc645f8fd90fadaf57970bc6536100dd8853de78033614d33e3b823"
+    },
+    {
+      "bytes": 24852,
+      "path": "/work/continue-91bf/dp-startup-fix-qtest-01/result.json",
+      "sha256": "c7813aa958961c40b4cd7476c756fb3d1e3c266505e5ad2b480b558e5d801f11"
+    },
+    {
+      "bytes": 10396,
+      "path": "/work/continue-91bf/dp-startup-fix-qtest-wrapper01-result.json",
+      "sha256": "dddc58436813b0942638010392cb0fc083607d7a22dbfa3eaef3e1d34e6f10cf"
+    },
+    {
+      "bytes": 24556,
+      "path": "/work/continue-91bf/dp-qtest-01/result.json",
+      "sha256": "7c00613587b3f3f3906f929257ed5cc3c5a107aa52c3f8562dd57694de8f1dfa"
+    },
+    {
+      "bytes": 1393,
+      "path": "/work/continue-91bf/dp-startup-ci-failure01/disabled-mdss-parent/cleanup.json",
+      "sha256": "a1b144180f1f633a47ae935c514ddc130d598a41fb5306b8e118aef0fb38e546"
+    },
+    {
+      "bytes": 91,
+      "path": "/work/continue-91bf/dp-startup-ci-failure01/disabled-mdss-parent/qemu.stderr",
+      "sha256": "df736c8e696a9118975ffa5b7df6751a4909070175e47c49b485c0813adc107a"
+    },
+    {
+      "bytes": 6260,
+      "path": "/work/continue-91bf/dp-startup-ci-failure01/result.json",
+      "sha256": "fe7808e1b03999108a72801988b2823df9a4a2d9f7a6bc42ef1b648bc09def0f"
+    }
+  ],
+  "schema": "tb371fc-dp-startup-cleanup-evidence-manifest-v1",
+  "unchanged_shared_helper": {
+    "bytes": 16600,
+    "path": "tb371fc/tests/qce_bam_test_transport.py",
+    "sha256": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c"
+  }
+}

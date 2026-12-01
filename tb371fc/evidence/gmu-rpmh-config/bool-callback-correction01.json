@@ -1,0 +1,38 @@
+{
+  "correction_diff": "diff --git a/hw/arm/tb371fc-gmu.c b/hw/arm/tb371fc-gmu.c\nindex 7c6aff51..4dda7381 100644\n--- a/hw/arm/tb371fc-gmu.c\n+++ b/hw/arm/tb371fc-gmu.c\n@@ -704,7 +704,7 @@ static int gmu_post_load(void *opaque, int version)\n     return 0;\n }\n \n-static int gmu_migration_allowed(void *opaque, Error **errp)\n+static bool gmu_migration_allowed(void *opaque, Error **errp)\n {\n     TB371FCGMUState *s = opaque;\n \n@@ -712,9 +712,9 @@ static int gmu_migration_allowed(void *opaque, Error **errp)\n         error_setg(errp, TYPE_TB371FC_GMU\n                    \": gmu-rpmh-config-reference has no migration \"\n                    \"or snapshot contract\");\n-        return -EINVAL;\n+        return false;\n     }\n-    return 0;\n+    return true;\n }\n \n void tb371fc_gmu_set_rpmh_config_reference(DeviceState *dev, bool enabled)\n",
+  "diagnostics": [
+    "../gmu-rpmh-build-source/hw/arm/tb371fc-gmu.c:739:22: error: initialization of \u2018_Bool (*)(void *, Error **)\u2019 from incompatible pointer type \u2018int (*)(void *, Error **)\u2019 [-Wincompatible-pointer-types]",
+    "  739 |     .pre_save_errp = gmu_migration_allowed,",
+    "../gmu-rpmh-build-source/hw/arm/tb371fc-gmu.c:739:22: note: (near initialization for \u2018vmstate_gmu.pre_save_errp\u2019)",
+    "../gmu-rpmh-build-source/hw/arm/tb371fc-gmu.c:740:22: error: initialization of \u2018_Bool (*)(void *, Error **)\u2019 from incompatible pointer type \u2018int (*)(void *, Error **)\u2019 [-Wincompatible-pointer-types]",
+    "  740 |     .pre_load_errp = gmu_migration_allowed,",
+    "../gmu-rpmh-build-source/hw/arm/tb371fc-gmu.c:740:22: note: (near initialization for \u2018vmstate_gmu.pre_load_errp\u2019)"
+  ],
+  "failed_build_log": {
+    "bytes": 116561,
+    "sha256": "3f7dff05d8ce5948bbb29baa8782dff2034a421ae1bdcdc8f97f7685ff9f4c38"
+  },
+  "failed_build_result": {
+    "bytes": 12758,
+    "path": "/work/continue-91bf/gmu-rpmh-build02/result.json",
+    "sha256": "8d738e9f2107449624caf41ec82bd680ee2c067e2c5df8a8ca46ed5b9fe2a35a"
+  },
+  "header": {
+    "bytes": 70859,
+    "declarations": [
+      {
+        "line": 315,
+        "text": "    bool (*pre_load_errp)(void *opaque, Error **errp);"
+      },
+      {
+        "line": 319,
+        "text": "    bool (*pre_save_errp)(void *opaque, Error **errp);"
+      }
+    ],
+    "path": "include/migration/vmstate.h",
+    "sha256": "6fbd44b67b7d4b3f8c31f3efaf4033bd579d40b132fc3d4f3c7e2ae1d4fcea28"
+  },
+  "schema": "tb371fc-gmu-rpmh-bool-callback-correction-v1",
+  "source_after": "f7c481a7f1a1a0896e56f7b3bd03866422b8ad5a",
+  "wire_fields_changed": false
+}

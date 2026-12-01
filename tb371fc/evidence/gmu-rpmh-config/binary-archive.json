@@ -1,0 +1,34 @@
+{
+  "archive": {
+    "bytes": 70687664,
+    "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-f7c481a7",
+    "sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2"
+  },
+  "archive_fresh_full_hash_repeated": false,
+  "archive_stat": {
+    "st_ctime_ns": 1796029752337004108,
+    "st_dev": 60,
+    "st_ino": 21942359,
+    "st_mode": 33133,
+    "st_mtime_ns": 1796029752304002736,
+    "st_size": 70687664
+  },
+  "build_binary": {
+    "bytes": 70687664,
+    "path": "/work/continue-91bf/build-gmu-rpmh02/qemu-system-aarch64",
+    "sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2"
+  },
+  "build_receipt": {
+    "bytes": 22896,
+    "path": "/work/continue-91bf/gmu-rpmh-build03/result.json",
+    "sha256": "b05fe404ea09a1b69537df731d1371623718f8d4456bdba55af11b4955c7885a"
+  },
+  "created_utc": "2026-11-30T09:12:37.364827+00:00",
+  "hash_source": "Actual archive copy verification in completed build03, reused after exact current stat checks",
+  "independent_inode": true,
+  "mode": "0o555",
+  "previous_archive_stat_unchanged": true,
+  "schema": "tb371fc-gmu-rpmh-binary-archive-v1",
+  "source_commit": "f7c481a7f1a1a0896e56f7b3bd03866422b8ad5a",
+  "source_tree": "834f48033c075aadd3c81afbe8a10c8a2ca75f17"
+}

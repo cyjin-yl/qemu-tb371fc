@@ -1,0 +1,4740 @@
+{
+  "access_rejection_count": 104,
+  "access_rejections": [
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x600 size=8",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x600",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 8,
+      "value": "0xe1a1ebabeaaae5a0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x34 size=8",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x34",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 8,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x10 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x10",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x1000001",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x2c size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x2c",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x38 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x38",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x1",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x34 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x34",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x1",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x40 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x40",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x1",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x3c size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x3c",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x1",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x48 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x48",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x80000001",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x44 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x44",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x1",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x400 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x400",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x1",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x20 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x20",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x4521",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x24 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x24",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x4511",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x28 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x28",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x4515",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x600 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x600",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0xeaaae5a1",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x604 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x604",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0xe1a1ebaa",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x608 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x608",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0xa2e0a580",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x60c size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x60c",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0xecac82e3",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x610 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x610",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x20edac",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4520 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4520",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x1",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4500 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4500",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x80000000",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x10 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x10",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x10000",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x10 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x10",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x1010000",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x10 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x10",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x81000000",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x10 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x10",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0xffffffff",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4500 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4500",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4500 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4500",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x1",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4500 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4500",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x80000000",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4500 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4500",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0xffffffff",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x600 size=1",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x600",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 1,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x600 size=1",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x600",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 1,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x600 size=2",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x600",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 2,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x600 size=2",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x600",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 2,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x600 size=8",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x600",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 8,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x600 size=8",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x600",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 8,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x601 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x601",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x601 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x601",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x602 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x602",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x602 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x602",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x603 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x603",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x603 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x603",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4520 size=1",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4520",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 1,
+      "value": "0x0",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=1 offset=0x4520 size=1",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4520",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 1,
+      "value": null,
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4520 size=2",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4520",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 2,
+      "value": "0x0",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=1 offset=0x4520 size=2",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4520",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 2,
+      "value": null,
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4520 size=8",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4520",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 8,
+      "value": "0x0",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=1 offset=0x4520 size=8",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4520",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 8,
+      "value": null,
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4521 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4521",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=1 offset=0x4521 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4521",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4522 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4522",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=1 offset=0x4522 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4522",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4523 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4523",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=1 offset=0x4523 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4523",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x10 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x10",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x2c size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x2c",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x38 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x38",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x34 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x34",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x40 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x40",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x3c size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x3c",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x48 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x48",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x44 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x44",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x400 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x400",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x20 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x20",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x24 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x24",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x28 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x28",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x600 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x600",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x604 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x604",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x608 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x608",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x60c size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x60c",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x610 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x610",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=1 offset=0x4520 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4520",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=1 offset=0x4500 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4500",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x0 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x0",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x0 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x0",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x4 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x4 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0xc size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0xc",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0xc size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0xc",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x14 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x14",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x14 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x14",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x30 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x30",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x30 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x30",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x4c size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4c",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x4c size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4c",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x404 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x404",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x404 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x404",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0x614 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x614",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0x614 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x614",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=0 offset=0xfffc size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0xfffc",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=0 offset=0xfffc size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0xfffc",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 0
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=1 offset=0x0 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x0",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x0 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x0",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=1 offset=0x44fc size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x44fc",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x44fc size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x44fc",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=1 offset=0x4504 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4504",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4504 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4504",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=1 offset=0x4510 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4510",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4510 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4510",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=1 offset=0x4514 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4514",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4514 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4514",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=1 offset=0x4524 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4524",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0x4524 size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0x4524",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported read window=1 offset=0xfffc size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0xfffc",
+      "operation": "read",
+      "protocol_reply": [
+        "0x0000000000000000"
+      ],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": null,
+      "window": 1
+    },
+    {
+      "diagnostic": "qcom-sm8250-gmu-rpmh-config: unsupported write window=1 offset=0xfffc size=4",
+      "latches_mask_and_accepted_unchanged": true,
+      "offset": "0xfffc",
+      "operation": "write",
+      "protocol_reply": [],
+      "qtest_ok_is_memtx_result": false,
+      "read_error_bytes_used_as_data": false,
+      "single_rejection": true,
+      "size": 4,
+      "value": "0x0",
+      "window": 1
+    }
+  ],
+  "ack_or_sequencer_completion_injected": false,
+  "automatic_retries": 0,
+  "autonomous_dma_semantics_tested": false,
+  "check_count": 24,
+  "checks": [
+    "opt-in-profile-and-pure-readonly-observation",
+    "two-resource-mapping-and-existing-gmu-remains-idle",
+    "wide-adjacent-write-rejection-is-atomic-before-any-valid-write",
+    "literal-a650-nineteen-writes-match-every-qom-word",
+    "identical-repeat-is-accepted-without-sequencer-execution",
+    "all-nineteen-different-values-rejected-without-state-mutation",
+    "ack-and-reserved-bit-writes-do-not-create-completion",
+    "width-and-alignment-rejections-are-single-handler-events",
+    "all-configuration-reads-rejected-without-accepted-write-change",
+    "unsupported-register-holes-rejected",
+    "device-and-machine-profile-properties-are-immutable",
+    "virtual-time-creates-no-gmu-reset-release-or-irq",
+    "system-reset-clears-diagnostic-epoch-and-valid-mask",
+    "fresh-unordered-configuration-is-permitted-without-execution",
+    "enabled-outgoing-migration-is-blocked",
+    "enabled-only-migratable-startup-is-rejected-before-protocol",
+    "default-off-creates-no-device-or-rscc-pdc-mapping",
+    "default-off-v2-stream-and-snapshot-are-real",
+    "explicit-off-is-migratable-and-equivalent",
+    "current-off-v2-stream-restores-byte-identically",
+    "current-off-stream-is-rejected-by-enabled-provider-guard",
+    "enabled-savevm-is-blocked",
+    "current-off-snapshot-is-rejected-by-enabled-provider-guard",
+    "all-owned-qemu-processes-are-waited-and-reaped-without-force"
+  ],
+  "component": {
+    "after_reset": {
+      "accepted-writes": 0,
+      "ack-source-bound": false,
+      "enabled-reference": true,
+      "latched-config-words-hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "reference-identity": 1196573489,
+      "rejected-reads": 0,
+      "rejected-writes": 0,
+      "sequencer-execution-modeled": false,
+      "valid-write-mask": 0
+    },
+    "before_reset": {
+      "accepted-writes": 38,
+      "ack-source-bound": false,
+      "enabled-reference": true,
+      "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+      "reference-identity": 1196573489,
+      "rejected-reads": 47,
+      "rejected-writes": 57,
+      "sequencer-execution-modeled": false,
+      "valid-write-mask": 524287
+    },
+    "final": {
+      "accepted-writes": 19,
+      "ack-source-bound": false,
+      "enabled-reference": true,
+      "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+      "reference-identity": 1196573489,
+      "rejected-reads": 0,
+      "rejected-writes": 0,
+      "sequencer-execution-modeled": false,
+      "valid-write-mask": 524287
+    },
+    "immutable": [
+      {
+        "error": {
+          "class": "GenericError",
+          "desc": "Property 'qcom-sm8250-gmu-rpmh-config.reference-identity' is not writable"
+        },
+        "path": "/machine/gmu-rpmh-config",
+        "property": "reference-identity"
+      },
+      {
+        "error": {
+          "class": "GenericError",
+          "desc": "Property 'qcom-sm8250-gmu-rpmh-config.enabled-reference' is not writable"
+        },
+        "path": "/machine/gmu-rpmh-config",
+        "property": "enabled-reference"
+      },
+      {
+        "error": {
+          "class": "GenericError",
+          "desc": "Property 'qcom-sm8250-gmu-rpmh-config.valid-write-mask' is not writable"
+        },
+        "path": "/machine/gmu-rpmh-config",
+        "property": "valid-write-mask"
+      },
+      {
+        "error": {
+          "class": "GenericError",
+          "desc": "Property 'qcom-sm8250-gmu-rpmh-config.latched-config-words-hex' is not writable"
+        },
+        "path": "/machine/gmu-rpmh-config",
+        "property": "latched-config-words-hex"
+      },
+      {
+        "error": {
+          "class": "GenericError",
+          "desc": "Property 'qcom-sm8250-gmu-rpmh-config.accepted-writes' is not writable"
+        },
+        "path": "/machine/gmu-rpmh-config",
+        "property": "accepted-writes"
+      },
+      {
+        "error": {
+          "class": "GenericError",
+          "desc": "Property 'qcom-sm8250-gmu-rpmh-config.rejected-reads' is not writable"
+        },
+        "path": "/machine/gmu-rpmh-config",
+        "property": "rejected-reads"
+      },
+      {
+        "error": {
+          "class": "GenericError",
+          "desc": "Property 'qcom-sm8250-gmu-rpmh-config.rejected-writes' is not writable"
+        },
+        "path": "/machine/gmu-rpmh-config",
+        "property": "rejected-writes"
+      },
+      {
+        "error": {
+          "class": "GenericError",
+          "desc": "Property 'qcom-sm8250-gmu-rpmh-config.sequencer-execution-modeled' is not writable"
+        },
+        "path": "/machine/gmu-rpmh-config",
+        "property": "sequencer-execution-modeled"
+      },
+      {
+        "error": {
+          "class": "GenericError",
+          "desc": "Property 'qcom-sm8250-gmu-rpmh-config.ack-source-bound' is not writable"
+        },
+        "path": "/machine/gmu-rpmh-config",
+        "property": "ack-source-bound"
+      },
+      {
+        "error": {
+          "class": "GenericError",
+          "desc": "gmu-rpmh-config-reference is fixed after machine creation"
+        },
+        "path": "/machine",
+        "property": "gmu-rpmh-config-reference"
+      },
+      {
+        "error": {
+          "class": "GenericError",
+          "desc": "Property 'tb371fc-gmu.rpmh-config-reference' is not writable"
+        },
+        "path": "/machine/gmu",
+        "property": "rpmh-config-reference"
+      }
+    ],
+    "initial": {
+      "accepted-writes": 0,
+      "ack-source-bound": false,
+      "enabled-reference": true,
+      "latched-config-words-hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "reference-identity": 1196573489,
+      "rejected-reads": 0,
+      "rejected-writes": 0,
+      "sequencer-execution-modeled": false,
+      "valid-write-mask": 0
+    },
+    "linux_writes": [
+      {
+        "address": "0x3de0010",
+        "after": {
+          "accepted-writes": 1,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 1
+        },
+        "index": 0,
+        "protocol_reply": [],
+        "value": "0x01000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de002c",
+        "after": {
+          "accepted-writes": 2,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "01000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 3
+        },
+        "index": 1,
+        "protocol_reply": [],
+        "value": "0x00000001",
+        "window": 0
+      },
+      {
+        "address": "0x3de0038",
+        "after": {
+          "accepted-writes": 3,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "01000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 7
+        },
+        "index": 2,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0034",
+        "after": {
+          "accepted-writes": 4,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "01000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 15
+        },
+        "index": 3,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0040",
+        "after": {
+          "accepted-writes": 5,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "01000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 31
+        },
+        "index": 4,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de003c",
+        "after": {
+          "accepted-writes": 6,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "01000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 63
+        },
+        "index": 5,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0048",
+        "after": {
+          "accepted-writes": 7,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "01000000000000010000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 127
+        },
+        "index": 6,
+        "protocol_reply": [],
+        "value": "0x80000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0044",
+        "after": {
+          "accepted-writes": 8,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "01000000000000010000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 255
+        },
+        "index": 7,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0400",
+        "after": {
+          "accepted-writes": 9,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "01000000000000010000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 511
+        },
+        "index": 8,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0020",
+        "after": {
+          "accepted-writes": 10,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "01000000000000010000000000000000000000000000000080000000000000000000000000004520000000000000000000000000000000000000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 1023
+        },
+        "index": 9,
+        "protocol_reply": [],
+        "value": "0x00004520",
+        "window": 0
+      },
+      {
+        "address": "0x3de0024",
+        "after": {
+          "accepted-writes": 11,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "01000000000000010000000000000000000000000000000080000000000000000000000000004520000045100000000000000000000000000000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 2047
+        },
+        "index": 10,
+        "protocol_reply": [],
+        "value": "0x00004510",
+        "window": 0
+      },
+      {
+        "address": "0x3de0028",
+        "after": {
+          "accepted-writes": 12,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "01000000000000010000000000000000000000000000000080000000000000000000000000004520000045100000451400000000000000000000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 4095
+        },
+        "index": 11,
+        "protocol_reply": [],
+        "value": "0x00004514",
+        "window": 0
+      },
+      {
+        "address": "0x3de0600",
+        "after": {
+          "accepted-writes": 13,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0000000000000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 8191
+        },
+        "index": 12,
+        "protocol_reply": [],
+        "value": "0xeaaae5a0",
+        "window": 0
+      },
+      {
+        "address": "0x3de0604",
+        "after": {
+          "accepted-writes": 14,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebab0000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 16383
+        },
+        "index": 13,
+        "protocol_reply": [],
+        "value": "0xe1a1ebab",
+        "window": 0
+      },
+      {
+        "address": "0x3de0608",
+        "after": {
+          "accepted-writes": 15,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a58100000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 32767
+        },
+        "index": 14,
+        "protocol_reply": [],
+        "value": "0xa2e0a581",
+        "window": 0
+      },
+      {
+        "address": "0x3de060c",
+        "after": {
+          "accepted-writes": 16,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e2000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 65535
+        },
+        "index": 15,
+        "protocol_reply": [],
+        "value": "0xecac82e2",
+        "window": 0
+      },
+      {
+        "address": "0x3de0610",
+        "after": {
+          "accepted-writes": 17,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 131071
+        },
+        "index": 16,
+        "protocol_reply": [],
+        "value": "0x0020edad",
+        "window": 0
+      },
+      {
+        "address": "0xb294520",
+        "after": {
+          "accepted-writes": 18,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 262143
+        },
+        "index": 17,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 1
+      },
+      {
+        "address": "0xb294500",
+        "after": {
+          "accepted-writes": 19,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 18,
+        "protocol_reply": [],
+        "value": "0x80000001",
+        "window": 1
+      }
+    ],
+    "mapping": [
+      [
+        64880640,
+        64946175,
+        "rscc-config"
+      ],
+      [
+        187236352,
+        187301887,
+        "pdc-config"
+      ]
+    ],
+    "outgoing_error": {
+      "class": "GenericError",
+      "desc": "tb371fc-gmu: gmu-rpmh-config-reference has no migration or snapshot contract"
+    },
+    "quiet_after_time": {
+      "cont_commands": 0,
+      "irq_raises": 0,
+      "legacy_gmu": {
+        "cache-commands": 0,
+        "firmware-status-writes": 0,
+        "reset-releases": 0,
+        "unknown-reads": 0,
+        "unknown-writes": 0
+      },
+      "ram_commands": 0,
+      "status": {
+        "running": false,
+        "status": "prelaunch"
+      }
+    },
+    "quiet_final": {
+      "cont_commands": 0,
+      "irq_raises": 0,
+      "legacy_gmu": {
+        "cache-commands": 0,
+        "firmware-status-writes": 0,
+        "reset-releases": 0,
+        "unknown-reads": 0,
+        "unknown-writes": 0
+      },
+      "ram_commands": 0,
+      "status": {
+        "running": false,
+        "status": "prelaunch"
+      }
+    },
+    "quiet_initial": {
+      "cont_commands": 0,
+      "irq_raises": 0,
+      "legacy_gmu": {
+        "cache-commands": 0,
+        "firmware-status-writes": 0,
+        "reset-releases": 0,
+        "unknown-reads": 0,
+        "unknown-writes": 0
+      },
+      "ram_commands": 0,
+      "status": {
+        "running": false,
+        "status": "prelaunch"
+      }
+    },
+    "repeated_writes": [
+      {
+        "address": "0x3de0010",
+        "after": {
+          "accepted-writes": 20,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 0,
+        "protocol_reply": [],
+        "value": "0x01000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de002c",
+        "after": {
+          "accepted-writes": 21,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 1,
+        "protocol_reply": [],
+        "value": "0x00000001",
+        "window": 0
+      },
+      {
+        "address": "0x3de0038",
+        "after": {
+          "accepted-writes": 22,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 2,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0034",
+        "after": {
+          "accepted-writes": 23,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 3,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0040",
+        "after": {
+          "accepted-writes": 24,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 4,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de003c",
+        "after": {
+          "accepted-writes": 25,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 5,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0048",
+        "after": {
+          "accepted-writes": 26,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 6,
+        "protocol_reply": [],
+        "value": "0x80000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0044",
+        "after": {
+          "accepted-writes": 27,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 7,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0400",
+        "after": {
+          "accepted-writes": 28,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 8,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0020",
+        "after": {
+          "accepted-writes": 29,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 9,
+        "protocol_reply": [],
+        "value": "0x00004520",
+        "window": 0
+      },
+      {
+        "address": "0x3de0024",
+        "after": {
+          "accepted-writes": 30,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 10,
+        "protocol_reply": [],
+        "value": "0x00004510",
+        "window": 0
+      },
+      {
+        "address": "0x3de0028",
+        "after": {
+          "accepted-writes": 31,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 11,
+        "protocol_reply": [],
+        "value": "0x00004514",
+        "window": 0
+      },
+      {
+        "address": "0x3de0600",
+        "after": {
+          "accepted-writes": 32,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 12,
+        "protocol_reply": [],
+        "value": "0xeaaae5a0",
+        "window": 0
+      },
+      {
+        "address": "0x3de0604",
+        "after": {
+          "accepted-writes": 33,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 13,
+        "protocol_reply": [],
+        "value": "0xe1a1ebab",
+        "window": 0
+      },
+      {
+        "address": "0x3de0608",
+        "after": {
+          "accepted-writes": 34,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 14,
+        "protocol_reply": [],
+        "value": "0xa2e0a581",
+        "window": 0
+      },
+      {
+        "address": "0x3de060c",
+        "after": {
+          "accepted-writes": 35,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 15,
+        "protocol_reply": [],
+        "value": "0xecac82e2",
+        "window": 0
+      },
+      {
+        "address": "0x3de0610",
+        "after": {
+          "accepted-writes": 36,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 16,
+        "protocol_reply": [],
+        "value": "0x0020edad",
+        "window": 0
+      },
+      {
+        "address": "0xb294520",
+        "after": {
+          "accepted-writes": 37,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 17,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 1
+      },
+      {
+        "address": "0xb294500",
+        "after": {
+          "accepted-writes": 38,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 2,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 18,
+        "protocol_reply": [],
+        "value": "0x80000001",
+        "window": 1
+      }
+    ],
+    "reverse_order_writes": [
+      {
+        "address": "0xb294500",
+        "after": {
+          "accepted-writes": 1,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 262144
+        },
+        "index": 18,
+        "protocol_reply": [],
+        "value": "0x80000001",
+        "window": 1
+      },
+      {
+        "address": "0xb294520",
+        "after": {
+          "accepted-writes": 2,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 393216
+        },
+        "index": 17,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 1
+      },
+      {
+        "address": "0x3de0610",
+        "after": {
+          "accepted-writes": 3,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 458752
+        },
+        "index": 16,
+        "protocol_reply": [],
+        "value": "0x0020edad",
+        "window": 0
+      },
+      {
+        "address": "0x3de060c",
+        "after": {
+          "accepted-writes": 4,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 491520
+        },
+        "index": 15,
+        "protocol_reply": [],
+        "value": "0xecac82e2",
+        "window": 0
+      },
+      {
+        "address": "0x3de0608",
+        "after": {
+          "accepted-writes": 5,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 507904
+        },
+        "index": 14,
+        "protocol_reply": [],
+        "value": "0xa2e0a581",
+        "window": 0
+      },
+      {
+        "address": "0x3de0604",
+        "after": {
+          "accepted-writes": 6,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 516096
+        },
+        "index": 13,
+        "protocol_reply": [],
+        "value": "0xe1a1ebab",
+        "window": 0
+      },
+      {
+        "address": "0x3de0600",
+        "after": {
+          "accepted-writes": 7,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 520192
+        },
+        "index": 12,
+        "protocol_reply": [],
+        "value": "0xeaaae5a0",
+        "window": 0
+      },
+      {
+        "address": "0x3de0028",
+        "after": {
+          "accepted-writes": 8,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 522240
+        },
+        "index": 11,
+        "protocol_reply": [],
+        "value": "0x00004514",
+        "window": 0
+      },
+      {
+        "address": "0x3de0024",
+        "after": {
+          "accepted-writes": 9,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 523264
+        },
+        "index": 10,
+        "protocol_reply": [],
+        "value": "0x00004510",
+        "window": 0
+      },
+      {
+        "address": "0x3de0020",
+        "after": {
+          "accepted-writes": 10,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "000000000000000000000000000000000000000000000000000000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 523776
+        },
+        "index": 9,
+        "protocol_reply": [],
+        "value": "0x00004520",
+        "window": 0
+      },
+      {
+        "address": "0x3de0400",
+        "after": {
+          "accepted-writes": 11,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "000000000000000000000000000000000000000000000000000000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524032
+        },
+        "index": 8,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0044",
+        "after": {
+          "accepted-writes": 12,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "000000000000000000000000000000000000000000000000000000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524160
+        },
+        "index": 7,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0048",
+        "after": {
+          "accepted-writes": 13,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "000000000000000000000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524224
+        },
+        "index": 6,
+        "protocol_reply": [],
+        "value": "0x80000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de003c",
+        "after": {
+          "accepted-writes": 14,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "000000000000000000000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524256
+        },
+        "index": 5,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0040",
+        "after": {
+          "accepted-writes": 15,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "000000000000000000000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524272
+        },
+        "index": 4,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0034",
+        "after": {
+          "accepted-writes": 16,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "000000000000000000000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524280
+        },
+        "index": 3,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de0038",
+        "after": {
+          "accepted-writes": 17,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "000000000000000000000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524284
+        },
+        "index": 2,
+        "protocol_reply": [],
+        "value": "0x00000000",
+        "window": 0
+      },
+      {
+        "address": "0x3de002c",
+        "after": {
+          "accepted-writes": 18,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "000000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524286
+        },
+        "index": 1,
+        "protocol_reply": [],
+        "value": "0x00000001",
+        "window": 0
+      },
+      {
+        "address": "0x3de0010",
+        "after": {
+          "accepted-writes": 19,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "010000000000000100000000000000000000000000000000800000000000000000000000000045200000451000004514eaaae5a0e1a1ebaba2e0a581ecac82e20020edad0000000080000001",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 524287
+        },
+        "index": 0,
+        "protocol_reply": [],
+        "value": "0x01000000",
+        "window": 0
+      }
+    ]
+  },
+  "counter_saturation_runtime_covered": false,
+  "current_incoming_rejection": {
+    "actual_exit": 1,
+    "incoming_eof": null,
+    "initial_config": {
+      "accepted-writes": 0,
+      "ack-source-bound": false,
+      "enabled-reference": true,
+      "latched-config-words-hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "reference-identity": 1196573489,
+      "rejected-reads": 0,
+      "rejected-writes": 0,
+      "sequencer-execution-modeled": false,
+      "valid-write-mask": 0
+    },
+    "input": {
+      "bytes": 3719800,
+      "path": "/work/continue-91bf/gmu-rpmh-validation-02/gmu-config/raw/streams/current-off.mig",
+      "sha256": "5619178cab51d0f4fe007bd277fe1ac7fa475e92cfdf9e7d7f909abca94c2c79",
+      "stat": {
+        "ctime_ns": 1796030761147508280,
+        "device": 60,
+        "inode": 21947626,
+        "mtime_ns": 1796030761147508280
+      }
+    },
+    "qmp_response": {
+      "id": 21,
+      "return": {}
+    },
+    "source_stream_modified": false,
+    "specific_diagnostic": "tb371fc-gmu: gmu-rpmh-config-reference has no migration or snapshot contract",
+    "whole_machine_state_unchanged_claimed": false
+  },
+  "current_receiver": {
+    "incoming_response": {},
+    "mapping": [],
+    "migration": {
+      "status": "completed"
+    },
+    "quiet": {
+      "cont_commands": 0,
+      "irq_raises": 0,
+      "legacy_gmu": {
+        "cache-commands": 0,
+        "firmware-status-writes": 0,
+        "reset-releases": 0,
+        "unknown-reads": 0,
+        "unknown-writes": 0
+      },
+      "ram_commands": 0,
+      "status": {
+        "running": false,
+        "status": "prelaunch"
+      }
+    },
+    "saved": {
+      "file": {
+        "bytes": 3719800,
+        "path": "/work/continue-91bf/gmu-rpmh-validation-02/gmu-config/raw/streams/current-return.mig",
+        "sha256": "5619178cab51d0f4fe007bd277fe1ac7fa475e92cfdf9e7d7f909abca94c2c79",
+        "stat": {
+          "ctime_ns": 1796030763188595039,
+          "device": 60,
+          "inode": 21948327,
+          "mtime_ns": 1796030763188595039
+        }
+      },
+      "query_migrate": {
+        "downtime": 29,
+        "ram": {
+          "dirty-pages-rate": 0,
+          "dirty-sync-count": 2,
+          "dirty-sync-missed-zero-copy": 0,
+          "downtime-bytes": 1187474,
+          "duplicate": 131129,
+          "mbps": 522.0771929824562,
+          "multifd-bytes": 0,
+          "normal": 7,
+          "normal-bytes": 7168,
+          "page-size": 1024,
+          "pages-per-second": 0,
+          "postcopy-bytes": 0,
+          "postcopy-requests": 0,
+          "precopy-bytes": 0,
+          "remaining": 0,
+          "total": 134283264,
+          "transferred": 3719800
+        },
+        "setup-time": 2,
+        "status": "completed",
+        "total-time": 59
+      },
+      "query_status": {
+        "running": false,
+        "status": "postmigrate"
+      },
+      "section": {
+        "complete_footer_verified": true,
+        "counter_epoch": 0,
+        "cx_irq_setup": 0,
+        "gpu_busy": false,
+        "held_reset": true,
+        "instance": 0,
+        "legacy_counters": {
+          "cache-commands": 0,
+          "firmware-status-writes": 0,
+          "reset-releases": 0,
+          "unknown-reads": 0,
+          "unknown-writes": 0
+        },
+        "name": "tb371fc-gmu",
+        "payload_bytes": 196675,
+        "payload_offset": 3331775,
+        "payload_sha256": "3b9267b6885042f189e040f5128801f94485e4b814dee15c920d04f4f461e8df",
+        "register_bytes": 196608,
+        "section_type": 4,
+        "version": 2,
+        "watchdog_epoch": 0,
+        "watchdog_expiry": -1,
+        "whole_machine_payload_oracle_claimed": false
+      }
+    },
+    "wire_comparison": {
+      "all_v2_payload_bytes_equal": true,
+      "first": {
+        "complete_footer_verified": true,
+        "counter_epoch": 0,
+        "cx_irq_setup": 0,
+        "gpu_busy": false,
+        "held_reset": true,
+        "instance": 0,
+        "legacy_counters": {
+          "cache-commands": 0,
+          "firmware-status-writes": 0,
+          "reset-releases": 0,
+          "unknown-reads": 0,
+          "unknown-writes": 0
+        },
+        "name": "tb371fc-gmu",
+        "payload_bytes": 196675,
+        "payload_offset": 3331775,
+        "payload_sha256": "3b9267b6885042f189e040f5128801f94485e4b814dee15c920d04f4f461e8df",
+        "register_bytes": 196608,
+        "section_type": 4,
+        "version": 2,
+        "watchdog_epoch": 0,
+        "watchdog_expiry": -1,
+        "whole_machine_payload_oracle_claimed": false
+      },
+      "second": {
+        "complete_footer_verified": true,
+        "counter_epoch": 0,
+        "cx_irq_setup": 0,
+        "gpu_busy": false,
+        "held_reset": true,
+        "instance": 0,
+        "legacy_counters": {
+          "cache-commands": 0,
+          "firmware-status-writes": 0,
+          "reset-releases": 0,
+          "unknown-reads": 0,
+          "unknown-writes": 0
+        },
+        "name": "tb371fc-gmu",
+        "payload_bytes": 196675,
+        "payload_offset": 3331775,
+        "payload_sha256": "3b9267b6885042f189e040f5128801f94485e4b814dee15c920d04f4f461e8df",
+        "register_bytes": 196608,
+        "section_type": 4,
+        "version": 2,
+        "watchdog_epoch": 0,
+        "watchdog_expiry": -1,
+        "whole_machine_payload_oracle_claimed": false
+      }
+    }
+  },
+  "current_snapshot_rejections": {
+    "initial": {
+      "accepted-writes": 0,
+      "ack-source-bound": false,
+      "enabled-reference": true,
+      "latched-config-words-hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "reference-identity": 1196573489,
+      "rejected-reads": 0,
+      "rejected-writes": 0,
+      "sequencer-execution-modeled": false,
+      "valid-write-mask": 0
+    },
+    "loadvm_error": "Error: error while loading state for instance 0x0 of device 'tb371fc-gmu': pre load hook failed for: 'tb371fc-gmu', version_id: 2, minimum version_id: 2: tb371fc-gmu: gmu-rpmh-config-reference has no migration or snapshot contract\r\n",
+    "new_config_unchanged": true,
+    "savevm_error": "Error: tb371fc-gmu: gmu-rpmh-config-reference has no migration or snapshot contract\r\n",
+    "whole_machine_state_unchanged_claimed": false
+  },
+  "current_source": {
+    "legacy_before": {
+      "cache-commands": 0,
+      "firmware-status-writes": 0,
+      "reset-releases": 0,
+      "unknown-reads": 0,
+      "unknown-writes": 0
+    },
+    "mapping": [],
+    "quiet": {
+      "cont_commands": 0,
+      "irq_raises": 0,
+      "legacy_gmu": {
+        "cache-commands": 0,
+        "firmware-status-writes": 0,
+        "reset-releases": 0,
+        "unknown-reads": 0,
+        "unknown-writes": 0
+      },
+      "ram_commands": 0,
+      "status": {
+        "running": false,
+        "status": "prelaunch"
+      }
+    },
+    "quiet_after": {
+      "cont_commands": 0,
+      "irq_raises": 0,
+      "legacy_gmu": {
+        "cache-commands": 0,
+        "firmware-status-writes": 0,
+        "reset-releases": 0,
+        "unknown-reads": 0,
+        "unknown-writes": 0
+      },
+      "ram_commands": 0,
+      "status": {
+        "running": false,
+        "status": "postmigrate"
+      }
+    },
+    "saved": {
+      "file": {
+        "bytes": 3719800,
+        "path": "/work/continue-91bf/gmu-rpmh-validation-02/gmu-config/raw/streams/current-off.mig",
+        "sha256": "5619178cab51d0f4fe007bd277fe1ac7fa475e92cfdf9e7d7f909abca94c2c79",
+        "stat": {
+          "ctime_ns": 1796030761147508280,
+          "device": 60,
+          "inode": 21947626,
+          "mtime_ns": 1796030761147508280
+        }
+      },
+      "query_migrate": {
+        "downtime": 202,
+        "ram": {
+          "dirty-pages-rate": 0,
+          "dirty-sync-count": 2,
+          "dirty-sync-missed-zero-copy": 0,
+          "downtime-bytes": 1187474,
+          "duplicate": 131129,
+          "mbps": 127.17264957264958,
+          "multifd-bytes": 0,
+          "normal": 7,
+          "normal-bytes": 7168,
+          "page-size": 1024,
+          "pages-per-second": 0,
+          "postcopy-bytes": 0,
+          "postcopy-requests": 0,
+          "precopy-bytes": 0,
+          "remaining": 0,
+          "total": 134283264,
+          "transferred": 3719800
+        },
+        "setup-time": 0,
+        "status": "completed",
+        "total-time": 234
+      },
+      "query_status": {
+        "running": false,
+        "status": "postmigrate"
+      },
+      "section": {
+        "complete_footer_verified": true,
+        "counter_epoch": 0,
+        "cx_irq_setup": 0,
+        "gpu_busy": false,
+        "held_reset": true,
+        "instance": 0,
+        "legacy_counters": {
+          "cache-commands": 0,
+          "firmware-status-writes": 0,
+          "reset-releases": 0,
+          "unknown-reads": 0,
+          "unknown-writes": 0
+        },
+        "name": "tb371fc-gmu",
+        "payload_bytes": 196675,
+        "payload_offset": 3331775,
+        "payload_sha256": "3b9267b6885042f189e040f5128801f94485e4b814dee15c920d04f4f461e8df",
+        "register_bytes": 196608,
+        "section_type": 4,
+        "version": 2,
+        "watchdog_epoch": 0,
+        "watchdog_expiry": -1,
+        "whole_machine_payload_oracle_claimed": false
+      }
+    },
+    "snapshot_name": "gmu-off",
+    "unmapped": [
+      {
+        "address": "0x3de0010",
+        "core_diagnostic": [
+          [
+            "read",
+            "0x3DE0010",
+            "4",
+            "(null)",
+            "rejected"
+          ]
+        ],
+        "protocol_reply": [
+          "0x0000000000000000"
+        ],
+        "write": false
+      },
+      {
+        "address": "0x3de0010",
+        "core_diagnostic": [
+          [
+            "write",
+            "0x3DE0010",
+            "4",
+            "(null)",
+            "rejected"
+          ]
+        ],
+        "protocol_reply": [],
+        "write": true
+      },
+      {
+        "address": "0xb294500",
+        "core_diagnostic": [
+          [
+            "read",
+            "0xB294500",
+            "4",
+            "(null)",
+            "rejected"
+          ]
+        ],
+        "protocol_reply": [
+          "0x0000000000000000"
+        ],
+        "write": false
+      },
+      {
+        "address": "0xb294500",
+        "core_diagnostic": [
+          [
+            "write",
+            "0xB294500",
+            "4",
+            "(null)",
+            "rejected"
+          ]
+        ],
+        "protocol_reply": [],
+        "write": true
+      }
+    ]
+  },
+  "expected_access_rejections": 104,
+  "expected_check_count": 24,
+  "expected_checks": [
+    "opt-in-profile-and-pure-readonly-observation",
+    "two-resource-mapping-and-existing-gmu-remains-idle",
+    "wide-adjacent-write-rejection-is-atomic-before-any-valid-write",
+    "literal-a650-nineteen-writes-match-every-qom-word",
+    "identical-repeat-is-accepted-without-sequencer-execution",
+    "all-nineteen-different-values-rejected-without-state-mutation",
+    "ack-and-reserved-bit-writes-do-not-create-completion",
+    "width-and-alignment-rejections-are-single-handler-events",
+    "all-configuration-reads-rejected-without-accepted-write-change",
+    "unsupported-register-holes-rejected",
+    "device-and-machine-profile-properties-are-immutable",
+    "virtual-time-creates-no-gmu-reset-release-or-irq",
+    "system-reset-clears-diagnostic-epoch-and-valid-mask",
+    "fresh-unordered-configuration-is-permitted-without-execution",
+    "enabled-outgoing-migration-is-blocked",
+    "enabled-only-migratable-startup-is-rejected-before-protocol",
+    "default-off-creates-no-device-or-rscc-pdc-mapping",
+    "default-off-v2-stream-and-snapshot-are-real",
+    "explicit-off-is-migratable-and-equivalent",
+    "current-off-v2-stream-restores-byte-identically",
+    "current-off-stream-is-rejected-by-enabled-provider-guard",
+    "enabled-savevm-is-blocked",
+    "current-off-snapshot-is-rejected-by-enabled-provider-guard",
+    "all-owned-qemu-processes-are-waited-and-reaped-without-force"
+  ],
+  "expected_qemu_process_count": 12,
+  "explicit_off": {
+    "legacy": {
+      "cache-commands": 0,
+      "firmware-status-writes": 0,
+      "reset-releases": 0,
+      "unknown-reads": 0,
+      "unknown-writes": 0
+    },
+    "mapping": [],
+    "quiet": {
+      "cont_commands": 0,
+      "irq_raises": 0,
+      "legacy_gmu": {
+        "cache-commands": 0,
+        "firmware-status-writes": 0,
+        "reset-releases": 0,
+        "unknown-reads": 0,
+        "unknown-writes": 0
+      },
+      "ram_commands": 0,
+      "status": {
+        "running": false,
+        "status": "prelaunch"
+      }
+    },
+    "unmapped": [
+      {
+        "address": "0x3de0010",
+        "core_diagnostic": [
+          [
+            "read",
+            "0x3DE0010",
+            "4",
+            "(null)",
+            "rejected"
+          ]
+        ],
+        "protocol_reply": [
+          "0x0000000000000000"
+        ],
+        "write": false
+      },
+      {
+        "address": "0x3de0010",
+        "core_diagnostic": [
+          [
+            "write",
+            "0x3DE0010",
+            "4",
+            "(null)",
+            "rejected"
+          ]
+        ],
+        "protocol_reply": [],
+        "write": true
+      },
+      {
+        "address": "0xb294500",
+        "core_diagnostic": [
+          [
+            "read",
+            "0xB294500",
+            "4",
+            "(null)",
+            "rejected"
+          ]
+        ],
+        "protocol_reply": [
+          "0x0000000000000000"
+        ],
+        "write": false
+      },
+      {
+        "address": "0xb294500",
+        "core_diagnostic": [
+          [
+            "write",
+            "0xB294500",
+            "4",
+            "(null)",
+            "rejected"
+          ]
+        ],
+        "protocol_reply": [],
+        "write": true
+      }
+    ]
+  },
+  "firmware_ready_or_gpu_frame_proven": false,
+  "genuine_legacy_binary_tested": true,
+  "guest_cpu_executed": false,
+  "implementation_base": "ddbcf75d9cb4e2c1a2b82b04c5099b1abf8a0114",
+  "initial_production_commit": "261f7c567d5f07c2c2526108533412a8c79007d7",
+  "input_after": {
+    "binary": {
+      "bytes": 70687664,
+      "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-f7c481a7",
+      "sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2",
+      "stat": {
+        "ctime_ns": 1796029752337004108,
+        "device": 60,
+        "inode": 21942359,
+        "mtime_ns": 1796029752304002736
+      }
+    },
+    "helper": {
+      "bytes": 16600,
+      "path": "/work/continue-91bf/gmu-rpmh-config-repo/tb371fc/tests/qce_bam_test_transport.py",
+      "sha256": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c",
+      "stat": {
+        "ctime_ns": 1796027628384430340,
+        "device": 60,
+        "inode": 21905686,
+        "mtime_ns": 1796027628384430340
+      }
+    },
+    "legacy_binary": {
+      "bytes": 70644344,
+      "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-73476350",
+      "sha256": "f2625fdfbca1b3262c800191420610fdfd79712779c46f48d9e1308f60dfa903",
+      "stat": {
+        "ctime_ns": 1796020992547688586,
+        "device": 60,
+        "inode": 21770470,
+        "mtime_ns": 1796020992461683938
+      }
+    },
+    "qemu_img": {
+      "bytes": 2534080,
+      "path": "/usr/bin/qemu-img",
+      "sha256": "77a92b0ca43516403064a4d0939f91c38b9ab2447b32e8f66709dcf29432d626",
+      "stat": {
+        "ctime_ns": 1795525039181019576,
+        "device": 153,
+        "inode": 19042021,
+        "mtime_ns": 1788026140000000000
+      }
+    },
+    "test": {
+      "bytes": 38457,
+      "path": "/work/continue-91bf/gmu-rpmh-config-fixture02/test_gmu_rpmh_config.py",
+      "sha256": "88db8d11864a27840da73fd7fac3bc5490a5a222e93ccda4da525b8f94f7e82e",
+      "stat": {
+        "ctime_ns": 1796030634206112468,
+        "device": 60,
+        "inode": 21946854,
+        "mtime_ns": 1796030634206112468
+      }
+    }
+  },
+  "input_before": {
+    "binary": {
+      "bytes": 70687664,
+      "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-f7c481a7",
+      "sha256": "5851eeb90fca7c8323fc9f51720b604d11d85612469146c8831ea5eedc817eb2",
+      "stat": {
+        "ctime_ns": 1796029752337004108,
+        "device": 60,
+        "inode": 21942359,
+        "mtime_ns": 1796029752304002736
+      }
+    },
+    "helper": {
+      "bytes": 16600,
+      "path": "/work/continue-91bf/gmu-rpmh-config-repo/tb371fc/tests/qce_bam_test_transport.py",
+      "sha256": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c",
+      "stat": {
+        "ctime_ns": 1796027628384430340,
+        "device": 60,
+        "inode": 21905686,
+        "mtime_ns": 1796027628384430340
+      }
+    },
+    "legacy_binary": {
+      "bytes": 70644344,
+      "path": "/work/continue-91bf/artifacts/qemu-system-aarch64-73476350",
+      "sha256": "f2625fdfbca1b3262c800191420610fdfd79712779c46f48d9e1308f60dfa903",
+      "stat": {
+        "ctime_ns": 1796020992547688586,
+        "device": 60,
+        "inode": 21770470,
+        "mtime_ns": 1796020992461683938
+      }
+    },
+    "qemu_img": {
+      "bytes": 2534080,
+      "path": "/usr/bin/qemu-img",
+      "sha256": "77a92b0ca43516403064a4d0939f91c38b9ab2447b32e8f66709dcf29432d626",
+      "stat": {
+        "ctime_ns": 1795525039181019576,
+        "device": 153,
+        "inode": 19042021,
+        "mtime_ns": 1788026140000000000
+      }
+    },
+    "test": {
+      "bytes": 38457,
+      "path": "/work/continue-91bf/gmu-rpmh-config-fixture02/test_gmu_rpmh_config.py",
+      "sha256": "88db8d11864a27840da73fd7fac3bc5490a5a222e93ccda4da525b8f94f7e82e",
+      "stat": {
+        "ctime_ns": 1796030634206112468,
+        "device": 60,
+        "inode": 21946854,
+        "mtime_ns": 1796030634206112468
+      }
+    }
+  },
+  "irq_injected": false,
+  "legacy_comparison_count": 2,
+  "legacy_comparisons": [
+    {
+      "incoming": {
+        "actual_exit": 1,
+        "incoming_eof": null,
+        "initial_config": {
+          "accepted-writes": 0,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 0
+        },
+        "input": {
+          "bytes": 3719800,
+          "path": "/work/continue-91bf/gmu-rpmh-validation-02/gmu-config/raw/streams/genuine-old-off.mig",
+          "sha256": "5619178cab51d0f4fe007bd277fe1ac7fa475e92cfdf9e7d7f909abca94c2c79",
+          "stat": {
+            "ctime_ns": 1796030769907880652,
+            "device": 60,
+            "inode": 21946470,
+            "mtime_ns": 1796030769907880652
+          }
+        },
+        "qmp_response": {
+          "id": 21,
+          "return": {}
+        },
+        "source_stream_modified": false,
+        "specific_diagnostic": "tb371fc-gmu: gmu-rpmh-config-reference has no migration or snapshot contract",
+        "whole_machine_state_unchanged_claimed": false
+      },
+      "loadvm": {
+        "initial": {
+          "accepted-writes": 0,
+          "ack-source-bound": false,
+          "enabled-reference": true,
+          "latched-config-words-hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "reference-identity": 1196573489,
+          "rejected-reads": 0,
+          "rejected-writes": 0,
+          "sequencer-execution-modeled": false,
+          "valid-write-mask": 0
+        },
+        "loadvm_error": "Error: error while loading state for instance 0x0 of device 'tb371fc-gmu': pre load hook failed for: 'tb371fc-gmu', version_id: 2, minimum version_id: 2: tb371fc-gmu: gmu-rpmh-config-reference has no migration or snapshot contract\r\n",
+        "new_config_unchanged": true,
+        "whole_machine_state_unchanged_claimed": false
+      },
+      "name": "genuine-734-off-v2-stream-and-snapshot-rejected-by-enabled-guard",
+      "old_current_v2_wire": {
+        "all_v2_payload_bytes_equal": true,
+        "first": {
+          "complete_footer_verified": true,
+          "counter_epoch": 0,
+          "cx_irq_setup": 0,
+          "gpu_busy": false,
+          "held_reset": true,
+          "instance": 0,
+          "legacy_counters": {
+            "cache-commands": 0,
+            "firmware-status-writes": 0,
+            "reset-releases": 0,
+            "unknown-reads": 0,
+            "unknown-writes": 0
+          },
+          "name": "tb371fc-gmu",
+          "payload_bytes": 196675,
+          "payload_offset": 3331775,
+          "payload_sha256": "3b9267b6885042f189e040f5128801f94485e4b814dee15c920d04f4f461e8df",
+          "register_bytes": 196608,
+          "section_type": 4,
+          "version": 2,
+          "watchdog_epoch": 0,
+          "watchdog_expiry": -1,
+          "whole_machine_payload_oracle_claimed": false
+        },
+        "second": {
+          "complete_footer_verified": true,
+          "counter_epoch": 0,
+          "cx_irq_setup": 0,
+          "gpu_busy": false,
+          "held_reset": true,
+          "instance": 0,
+          "legacy_counters": {
+            "cache-commands": 0,
+            "firmware-status-writes": 0,
+            "reset-releases": 0,
+            "unknown-reads": 0,
+            "unknown-writes": 0
+          },
+          "name": "tb371fc-gmu",
+          "payload_bytes": 196675,
+          "payload_offset": 3331775,
+          "payload_sha256": "3b9267b6885042f189e040f5128801f94485e4b814dee15c920d04f4f461e8df",
+          "register_bytes": 196608,
+          "section_type": 4,
+          "version": 2,
+          "watchdog_epoch": 0,
+          "watchdog_expiry": -1,
+          "whole_machine_payload_oracle_claimed": false
+        }
+      },
+      "source": {
+        "legacy_before": {
+          "cache-commands": 0,
+          "firmware-status-writes": 0,
+          "reset-releases": 0,
+          "unknown-reads": 0,
+          "unknown-writes": 0
+        },
+        "mapping": [],
+        "quiet": {
+          "cont_commands": 0,
+          "irq_raises": 0,
+          "legacy_gmu": {
+            "cache-commands": 0,
+            "firmware-status-writes": 0,
+            "reset-releases": 0,
+            "unknown-reads": 0,
+            "unknown-writes": 0
+          },
+          "ram_commands": 0,
+          "status": {
+            "running": false,
+            "status": "prelaunch"
+          }
+        },
+        "quiet_after": {
+          "cont_commands": 0,
+          "irq_raises": 0,
+          "legacy_gmu": {
+            "cache-commands": 0,
+            "firmware-status-writes": 0,
+            "reset-releases": 0,
+            "unknown-reads": 0,
+            "unknown-writes": 0
+          },
+          "ram_commands": 0,
+          "status": {
+            "running": false,
+            "status": "postmigrate"
+          }
+        },
+        "saved": {
+          "file": {
+            "bytes": 3719800,
+            "path": "/work/continue-91bf/gmu-rpmh-validation-02/gmu-config/raw/streams/genuine-old-off.mig",
+            "sha256": "5619178cab51d0f4fe007bd277fe1ac7fa475e92cfdf9e7d7f909abca94c2c79",
+            "stat": {
+              "ctime_ns": 1796030769907880652,
+              "device": 60,
+              "inode": 21946470,
+              "mtime_ns": 1796030769907880652
+            }
+          },
+          "query_migrate": {
+            "downtime": 379,
+            "ram": {
+              "dirty-pages-rate": 0,
+              "dirty-sync-count": 2,
+              "dirty-sync-missed-zero-copy": 0,
+              "downtime-bytes": 1187474,
+              "duplicate": 131129,
+              "mbps": 69.69180327868852,
+              "multifd-bytes": 0,
+              "normal": 7,
+              "normal-bytes": 7168,
+              "page-size": 1024,
+              "pages-per-second": 0,
+              "postcopy-bytes": 0,
+              "postcopy-requests": 0,
+              "precopy-bytes": 0,
+              "remaining": 0,
+              "total": 134283264,
+              "transferred": 3719800
+            },
+            "setup-time": 0,
+            "status": "completed",
+            "total-time": 427
+          },
+          "query_status": {
+            "running": false,
+            "status": "postmigrate"
+          },
+          "section": {
+            "complete_footer_verified": true,
+            "counter_epoch": 0,
+            "cx_irq_setup": 0,
+            "gpu_busy": false,
+            "held_reset": true,
+            "instance": 0,
+            "legacy_counters": {
+              "cache-commands": 0,
+              "firmware-status-writes": 0,
+              "reset-releases": 0,
+              "unknown-reads": 0,
+              "unknown-writes": 0
+            },
+            "name": "tb371fc-gmu",
+            "payload_bytes": 196675,
+            "payload_offset": 3331775,
+            "payload_sha256": "3b9267b6885042f189e040f5128801f94485e4b814dee15c920d04f4f461e8df",
+            "register_bytes": 196608,
+            "section_type": 4,
+            "version": 2,
+            "watchdog_epoch": 0,
+            "watchdog_expiry": -1,
+            "whole_machine_payload_oracle_claimed": false
+          }
+        },
+        "snapshot_name": "gmu-off",
+        "unmapped": [
+          {
+            "address": "0x3de0010",
+            "core_diagnostic": [
+              [
+                "read",
+                "0x3DE0010",
+                "4",
+                "(null)",
+                "rejected"
+              ]
+            ],
+            "protocol_reply": [
+              "0x0000000000000000"
+            ],
+            "write": false
+          },
+          {
+            "address": "0x3de0010",
+            "core_diagnostic": [
+              [
+                "write",
+                "0x3DE0010",
+                "4",
+                "(null)",
+                "rejected"
+              ]
+            ],
+            "protocol_reply": [],
+            "write": true
+          },
+          {
+            "address": "0xb294500",
+            "core_diagnostic": [
+              [
+                "read",
+                "0xB294500",
+                "4",
+                "(null)",
+                "rejected"
+              ]
+            ],
+            "protocol_reply": [
+              "0x0000000000000000"
+            ],
+            "write": false
+          },
+          {
+            "address": "0xb294500",
+            "core_diagnostic": [
+              [
+                "write",
+                "0xB294500",
+                "4",
+                "(null)",
+                "rejected"
+              ]
+            ],
+            "protocol_reply": [],
+            "write": true
+          }
+        ]
+      }
+    },
+    {
+      "first_to_last_wire": {
+        "all_v2_payload_bytes_equal": true,
+        "first": {
+          "complete_footer_verified": true,
+          "counter_epoch": 0,
+          "cx_irq_setup": 0,
+          "gpu_busy": false,
+          "held_reset": true,
+          "instance": 0,
+          "legacy_counters": {
+            "cache-commands": 0,
+            "firmware-status-writes": 0,
+            "reset-releases": 0,
+            "unknown-reads": 0,
+            "unknown-writes": 0
+          },
+          "name": "tb371fc-gmu",
+          "payload_bytes": 196675,
+          "payload_offset": 3331775,
+          "payload_sha256": "3b9267b6885042f189e040f5128801f94485e4b814dee15c920d04f4f461e8df",
+          "register_bytes": 196608,
+          "section_type": 4,
+          "version": 2,
+          "watchdog_epoch": 0,
+          "watchdog_expiry": -1,
+          "whole_machine_payload_oracle_claimed": false
+        },
+        "second": {
+          "complete_footer_verified": true,
+          "counter_epoch": 0,
+          "cx_irq_setup": 0,
+          "gpu_busy": false,
+          "held_reset": true,
+          "instance": 0,
+          "legacy_counters": {
+            "cache-commands": 0,
+            "firmware-status-writes": 0,
+            "reset-releases": 0,
+            "unknown-reads": 0,
+            "unknown-writes": 0
+          },
+          "name": "tb371fc-gmu",
+          "payload_bytes": 196675,
+          "payload_offset": 3331775,
+          "payload_sha256": "3b9267b6885042f189e040f5128801f94485e4b814dee15c920d04f4f461e8df",
+          "register_bytes": 196608,
+          "section_type": 4,
+          "version": 2,
+          "watchdog_epoch": 0,
+          "watchdog_expiry": -1,
+          "whole_machine_payload_oracle_claimed": false
+        }
+      },
+      "name": "new-off-to-genuine-734-off-to-new-off-v2-byte-exact-roundtrip",
+      "new_received": {
+        "incoming_response": {},
+        "mapping": [],
+        "migration": {
+          "status": "completed"
+        },
+        "quiet": {
+          "cont_commands": 0,
+          "irq_raises": 0,
+          "legacy_gmu": {
+            "cache-commands": 0,
+            "firmware-status-writes": 0,
+            "reset-releases": 0,
+            "unknown-reads": 0,
+            "unknown-writes": 0
+          },
+          "ram_commands": 0,
+          "status": {
+            "running": false,
+            "status": "prelaunch"
+          }
+        },
+        "saved": {
+          "file": {
+            "bytes": 3719800,
+            "path": "/work/continue-91bf/gmu-rpmh-validation-02/gmu-config/raw/streams/current-after-genuine-old.mig",
+            "sha256": "5619178cab51d0f4fe007bd277fe1ac7fa475e92cfdf9e7d7f909abca94c2c79",
+            "stat": {
+              "ctime_ns": 1796030776126144967,
+              "device": 60,
+              "inode": 21947736,
+              "mtime_ns": 1796030776126144967
+            }
+          },
+          "query_migrate": {
+            "downtime": 52,
+            "ram": {
+              "dirty-pages-rate": 0,
+              "dirty-sync-count": 2,
+              "dirty-sync-missed-zero-copy": 0,
+              "downtime-bytes": 1187474,
+              "duplicate": 131129,
+              "mbps": 300.589898989899,
+              "multifd-bytes": 0,
+              "normal": 7,
+              "normal-bytes": 7168,
+              "page-size": 1024,
+              "pages-per-second": 0,
+              "postcopy-bytes": 0,
+              "postcopy-requests": 0,
+              "precopy-bytes": 0,
+              "remaining": 0,
+              "total": 134283264,
+              "transferred": 3719800
+            },
+            "setup-time": 8,
+            "status": "completed",
+            "total-time": 107
+          },
+          "query_status": {
+            "running": false,
+            "status": "postmigrate"
+          },
+          "section": {
+            "complete_footer_verified": true,
+            "counter_epoch": 0,
+            "cx_irq_setup": 0,
+            "gpu_busy": false,
+            "held_reset": true,
+            "instance": 0,
+            "legacy_counters": {
+              "cache-commands": 0,
+              "firmware-status-writes": 0,
+              "reset-releases": 0,
+              "unknown-reads": 0,
+              "unknown-writes": 0
+            },
+            "name": "tb371fc-gmu",
+            "payload_bytes": 196675,
+            "payload_offset": 3331775,
+            "payload_sha256": "3b9267b6885042f189e040f5128801f94485e4b814dee15c920d04f4f461e8df",
+            "register_bytes": 196608,
+            "section_type": 4,
+            "version": 2,
+            "watchdog_epoch": 0,
+            "watchdog_expiry": -1,
+            "whole_machine_payload_oracle_claimed": false
+          }
+        },
+        "wire_comparison": {
+          "all_v2_payload_bytes_equal": true,
+          "first": {
+            "complete_footer_verified": true,
+            "counter_epoch": 0,
+            "cx_irq_setup": 0,
+            "gpu_busy": false,
+            "held_reset": true,
+            "instance": 0,
+            "legacy_counters": {
+              "cache-commands": 0,
+              "firmware-status-writes": 0,
+              "reset-releases": 0,
+              "unknown-reads": 0,
+              "unknown-writes": 0
+            },
+            "name": "tb371fc-gmu",
+            "payload_bytes": 196675,
+            "payload_offset": 3331775,
+            "payload_sha256": "3b9267b6885042f189e040f5128801f94485e4b814dee15c920d04f4f461e8df",
+            "register_bytes": 196608,
+            "section_type": 4,
+            "version": 2,
+            "watchdog_epoch": 0,
+            "watchdog_expiry": -1,
+            "whole_machine_payload_oracle_claimed": false
+          },
+          "second": {
+            "complete_footer_verified": true,
+            "counter_epoch": 0,
+            "cx_irq_setup": 0,
+            "gpu_busy": false,
+            "held_reset": true,
+            "instance": 0,
+            "legacy_counters": {
+              "cache-commands": 0,
+              "firmware-status-writes": 0,
+              "reset-releases": 0,
+              "unknown-reads": 0,
+              "unknown-writes": 0
+            },
+            "name": "tb371fc-gmu",
+            "payload_bytes": 196675,
+            "payload_offset": 3331775,
+            "payload_sha256": "3b9267b6885042f189e040f5128801f94485e4b814dee15c920d04f4f461e8df",
+            "register_bytes": 196608,
+            "section_type": 4,
+            "version": 2,
+            "watchdog_epoch": 0,
+            "watchdog_expiry": -1,
+            "whole_machine_payload_oracle_claimed": false
+          }
+        }
+      },
+      "old_received": {
+        "incoming_response": {},
+        "mapping": [],
+        "migration": {
+          "status": "completed"
+        },
+        "quiet": {
+          "cont_commands": 0,
+          "irq_raises": 0,
+          "legacy_gmu": {
+            "cache-commands": 0,
+            "firmware-status-writes": 0,
+            "reset-releases": 0,
+            "unknown-reads": 0,
+            "unknown-writes": 0
+          },
+          "ram_commands": 0,
+          "status": {
+            "running": false,
+            "status": "prelaunch"
+          }
+        },
+        "saved": {
+          "file": {
+            "bytes": 3719800,
+            "path": "/work/continue-91bf/gmu-rpmh-validation-02/gmu-config/raw/streams/genuine-old-return.mig",
+            "sha256": "5619178cab51d0f4fe007bd277fe1ac7fa475e92cfdf9e7d7f909abca94c2c79",
+            "stat": {
+              "ctime_ns": 1796030775024098123,
+              "device": 60,
+              "inode": 21948340,
+              "mtime_ns": 1796030775024098123
+            }
+          },
+          "query_migrate": {
+            "downtime": 32,
+            "ram": {
+              "dirty-pages-rate": 0,
+              "dirty-sync-count": 2,
+              "dirty-sync-missed-zero-copy": 0,
+              "downtime-bytes": 1187474,
+              "duplicate": 131129,
+              "mbps": 487.84262295081965,
+              "multifd-bytes": 0,
+              "normal": 7,
+              "normal-bytes": 7168,
+              "page-size": 1024,
+              "pages-per-second": 0,
+              "postcopy-bytes": 0,
+              "postcopy-requests": 0,
+              "precopy-bytes": 0,
+              "remaining": 0,
+              "total": 134283264,
+              "transferred": 3719800
+            },
+            "setup-time": 1,
+            "status": "completed",
+            "total-time": 62
+          },
+          "query_status": {
+            "running": false,
+            "status": "postmigrate"
+          },
+          "section": {
+            "complete_footer_verified": true,
+            "counter_epoch": 0,
+            "cx_irq_setup": 0,
+            "gpu_busy": false,
+            "held_reset": true,
+            "instance": 0,
+            "legacy_counters": {
+              "cache-commands": 0,
+              "firmware-status-writes": 0,
+              "reset-releases": 0,
+              "unknown-reads": 0,
+              "unknown-writes": 0
+            },
+            "name": "tb371fc-gmu",
+            "payload_bytes": 196675,
+            "payload_offset": 3331775,
+            "payload_sha256": "3b9267b6885042f189e040f5128801f94485e4b814dee15c920d04f4f461e8df",
+            "register_bytes": 196608,
+            "section_type": 4,
+            "version": 2,
+            "watchdog_epoch": 0,
+            "watchdog_expiry": -1,
+            "whole_machine_payload_oracle_claimed": false
+          }
+        },
+        "wire_comparison": {
+          "all_v2_payload_bytes_equal": true,
+          "first": {
+            "complete_footer_verified": true,
+            "counter_epoch": 0,
+            "cx_irq_setup": 0,
+            "gpu_busy": false,
+            "held_reset": true,
+            "instance": 0,
+            "legacy_counters": {
+              "cache-commands": 0,
+              "firmware-status-writes": 0,
+              "reset-releases": 0,
+              "unknown-reads": 0,
+              "unknown-writes": 0
+            },
+            "name": "tb371fc-gmu",
+            "payload_bytes": 196675,
+            "payload_offset": 3331775,
+            "payload_sha256": "3b9267b6885042f189e040f5128801f94485e4b814dee15c920d04f4f461e8df",
+            "register_bytes": 196608,
+            "section_type": 4,
+            "version": 2,
+            "watchdog_epoch": 0,
+            "watchdog_expiry": -1,
+            "whole_machine_payload_oracle_claimed": false
+          },
+          "second": {
+            "complete_footer_verified": true,
+            "counter_epoch": 0,
+            "cx_irq_setup": 0,
+            "gpu_busy": false,
+            "held_reset": true,
+            "instance": 0,
+            "legacy_counters": {
+              "cache-commands": 0,
+              "firmware-status-writes": 0,
+              "reset-releases": 0,
+              "unknown-reads": 0,
+              "unknown-writes": 0
+            },
+            "name": "tb371fc-gmu",
+            "payload_bytes": 196675,
+            "payload_offset": 3331775,
+            "payload_sha256": "3b9267b6885042f189e040f5128801f94485e4b814dee15c920d04f4f461e8df",
+            "register_bytes": 196608,
+            "section_type": 4,
+            "version": 2,
+            "watchdog_epoch": 0,
+            "watchdog_expiry": -1,
+            "whole_machine_payload_oracle_claimed": false
+          }
+        }
+      }
+    }
+  ],
+  "native_kernel_executed": false,
+  "only_migratable": {
+    "diagnostic": "tb371fc-gmu: gmu-rpmh-config-reference has no migration or snapshot contract",
+    "exit_code": 1,
+    "no_protocols_opened": true
+  },
+  "passed": true,
+  "processes": [
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 161,
+        "memory": 161,
+        "qom_get": 3452,
+        "qom_set": 11,
+        "qtest": 169,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 227307
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 1452
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "component",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395208,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 7842,
+          "complete_after_actual_wait": true,
+          "sha256": "df494148a77958049eeea0960e48b4cf7997e6752d4b1a51645fb839af214c3a"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 19,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 978
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "current-off-incoming-rejected",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395275,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 298,
+          "complete_after_actual_wait": true,
+          "sha256": "da4d5d06fbc8f2fa97d4fe3853632c5e7e9e2f5da0b0bacee288f3da36649771"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 30
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 36,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 101711
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "current-off-receiver",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395262,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 36,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 102218
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "current-receives-genuine-old-return",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395356,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 44,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 2533
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "current-snapshot-rejections",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395287,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 4,
+        "memory": 4,
+        "qom_get": 81,
+        "qom_set": 0,
+        "qtest": 4,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 87270
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 50
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "default-off-source",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395234,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 298,
+          "complete_after_actual_wait": true,
+          "sha256": "289f22af5ed9b5a79136bdc39b0a04c061a63aa3017beb10a50b2a679a2b6fda"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 4,
+        "memory": 4,
+        "qom_get": 59,
+        "qom_set": 0,
+        "qtest": 4,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 84535
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 50
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "explicit-off-only-migratable",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395250,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 298,
+          "complete_after_actual_wait": true,
+          "sha256": "289f22af5ed9b5a79136bdc39b0a04c061a63aa3017beb10a50b2a679a2b6fda"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 19,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 978
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "genuine-old-incoming-rejected",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395318,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 298,
+          "complete_after_actual_wait": true,
+          "sha256": "da4d5d06fbc8f2fa97d4fe3853632c5e7e9e2f5da0b0bacee288f3da36649771"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 30
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 32,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 105033
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "genuine-old-receiver",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395343,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 35,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 2022
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 0
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "genuine-old-snapshot-rejected",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395330,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 4,
+        "memory": 4,
+        "qom_get": 79,
+        "qom_set": 0,
+        "qtest": 4,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 89935
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "drain_hex": "",
+          "error": null,
+          "terminal": "eof",
+          "total_received_bytes": 50
+        }
+      },
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "fixture": "genuine-old-source",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395304,
+      "quit_acknowledged": true,
+      "quit_error": null,
+      "quit_not_applicable": null,
+      "quit_sent": true,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 298,
+          "complete_after_actual_wait": true,
+          "sha256": "289f22af5ed9b5a79136bdc39b0a04c061a63aa3017beb10a50b2a679a2b6fda"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 10
+        }
+      ]
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "counters": {
+        "cont": 0,
+        "device_mmio": 0,
+        "memory": 0,
+        "qom_get": 0,
+        "qom_set": 0,
+        "qtest": 0,
+        "ram": 0
+      },
+      "drains": {
+        "qmp": {
+          "channel": "qmp",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        },
+        "qtest": {
+          "channel": "qtest",
+          "drain_bytes": 0,
+          "not_opened": true,
+          "reason": "not-connected-before-child-exit-or-tcg",
+          "terminal": null
+        }
+      },
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "fixture": "only-migratable-rejected",
+      "forced_kill": false,
+      "forced_terminate": false,
+      "irq_events": [],
+      "pid": 395220,
+      "quit_acknowledged": false,
+      "quit_error": null,
+      "quit_not_applicable": "already-exited",
+      "quit_sent": false,
+      "signals_to_preexisting_processes": false,
+      "stdio": {
+        "qemu.stderr": {
+          "bytes": 162,
+          "complete_after_actual_wait": true,
+          "sha256": "86e9bccefa0318c57a2abcba1075cd7d4a560e88d63808fce98ae1c269351cca"
+        },
+        "qemu.stdout": {
+          "bytes": 0,
+          "complete_after_actual_wait": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "unexpected_qtest_drain_lines": [],
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 20
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 10
+        }
+      ]
+    }
+  ],
+  "qtest_ok_is_memtx_result": false,
+  "ram_commands": 0,
+  "runtime_seconds": 28.6076089090202,
+  "schema": "tb371fc-gmu-rpmh-config-compiled-v1",
+  "snapshot_image_create": [
+    {
+      "actually_waited_and_reaped": true,
+      "argv": [
+        "/usr/bin/qemu-img",
+        "create",
+        "-f",
+        "qcow2",
+        "/work/continue-91bf/gmu-rpmh-validation-02/gmu-config/raw/current-snapshots.qcow2",
+        "1M"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Formatting '/work/continue-91bf/gmu-rpmh-validation-02/gmu-config/raw/current-snapshots.qcow2', fmt=qcow2 cluster_size=65536 extended_l2=off compression_type=zlib size=1048576 lazy_refcounts=off refcount_bits=16\n"
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "argv": [
+        "/usr/bin/qemu-img",
+        "create",
+        "-f",
+        "qcow2",
+        "/work/continue-91bf/gmu-rpmh-validation-02/gmu-config/raw/genuine-old-snapshots.qcow2",
+        "1M"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Formatting '/work/continue-91bf/gmu-rpmh-validation-02/gmu-config/raw/genuine-old-snapshots.qcow2', fmt=qcow2 cluster_size=65536 extended_l2=off compression_type=zlib size=1048576 lazy_refcounts=off refcount_bits=16\n"
+    }
+  ],
+  "source_contract": "native09 source/ELF/DT-qualified A650 17 RSCC + 2 PDC writes",
+  "test_oracle_reads_device_implementation": false
+}
