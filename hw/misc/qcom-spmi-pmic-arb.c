@@ -13,6 +13,7 @@
 #include "hw/misc/qcom-spmi-pmic-arb.h"
 #include "hw/misc/qcom-pm8150-usb.h"
 #include "hw/misc/qcom-pm8150-io.h"
+#include "hw/misc/qcom-spmi-adc5.h"
 #include "hw/core/irq.h"
 #include "hw/core/qdev-properties.h"
 #include "hw/core/resettable.h"
@@ -53,6 +54,8 @@
 #define ARB_TEST_COUNT         2
 #define ARB_USB_FIRST          6
 #define ARB_USB_END            (ARB_USB_FIRST + QCOM_PM8150_USB_PERIPHERALS)
+#define ARB_ADC5_FIRST         16
+#define ARB_ADC5_END           (ARB_ADC5_FIRST + QCOM_SPMI_ADC5_PERIPHERALS)
 #define ARB_IO_FIRST           ARB_USB_END
 #define ARB_REFERENCE_ENTRIES  (ARB_IO_FIRST + QCOM_PM8150_IO_PERIPHERALS)
 #define PMIC_RT                0x10
@@ -145,6 +148,8 @@ struct QcomSpmiPmicArbState {
     bool test_peripheral;
     bool usb_reference;
     QcomPM8150USBState *usb;
+    bool adc5_reference;
+    QcomSpmiAdc5State *adc5;
     bool io_reference;
     bool pon_pshold_reference;
     bool volume_up_handoff_reference;
@@ -157,6 +162,10 @@ static const SpmiReferenceEntry *spmi_entry(QcomSpmiPmicArbState *s,
 {
     if (apid >= ARB_IO_FIRST && apid < ARB_REFERENCE_ENTRIES) {
         return s->io_reference ? &s->io_entries[apid - ARB_IO_FIRST] : NULL;
+    }
+    if (apid >= ARB_ADC5_FIRST && apid < ARB_ADC5_END) {
+        return (s->adc5_reference || s->usb_reference) ?
+               &spmi_reference[apid] : NULL;
     }
     if (apid >= ARRAY_SIZE(spmi_reference) ||
         (apid >= ARB_TEST_FIRST && apid < ARB_USB_FIRST &&
@@ -179,6 +188,12 @@ static uint8_t spmi_visible_irq(QcomSpmiPmicArbState *s, unsigned apid)
         apid < ARB_REFERENCE_ENTRIES && s->access_enable[apid]) {
         uint8_t enabled = 0;
         qcom_pm8150_io_read(s->io, apid - ARB_IO_FIRST, 0x15, &enabled);
+        return s->irq_pending[apid] & enabled;
+    }
+    if (s->adc5_reference && apid >= ARB_ADC5_FIRST &&
+        apid < ARB_ADC5_END && s->access_enable[apid]) {
+        uint8_t enabled = 0;
+        qcom_spmi_adc5_read(s->adc5, apid - ARB_ADC5_FIRST, 0x15, &enabled);
         return s->irq_pending[apid] & enabled;
     }
     if (s->usb_reference && apid >= ARB_USB_FIRST &&
@@ -210,11 +225,25 @@ static void spmi_update_output(QcomSpmiPmicArbState *s)
     qemu_set_irq(s->irq, active);
 }
 
+static void spmi_adc5_irq(void *opaque, int line, int level)
+{
+    QcomSpmiPmicArbState *s = opaque;
+    unsigned apid = ARB_ADC5_FIRST + line / 8;
+
+    if (level) {
+        s->irq_pending[apid] |= 1u << (line % 8);
+    }
+    spmi_update_output(s);
+}
+
 static void spmi_usb_irq(void *opaque, int line, int level)
 {
     QcomSpmiPmicArbState *s = opaque;
     unsigned apid = ARB_USB_FIRST + line / 8;
 
+    if (s->adc5_reference && apid >= ARB_ADC5_FIRST && apid < ARB_ADC5_END) {
+        return;
+    }
     if (level) {
         s->irq_pending[apid] |= 1u << (line % 8);
     }
@@ -292,6 +321,10 @@ static bool spmi_read_byte(QcomSpmiPmicArbState *s, unsigned apid,
     }
     if (apid >= ARB_IO_FIRST) {
         return qcom_pm8150_io_read(s->io, apid - ARB_IO_FIRST,
+                                   offset, value);
+    }
+    if (s->adc5_reference && apid >= ARB_ADC5_FIRST && apid < ARB_ADC5_END) {
+        return qcom_spmi_adc5_read(s->adc5, apid - ARB_ADC5_FIRST,
                                    offset, value);
     }
     if (apid >= ARB_USB_FIRST) {
@@ -403,6 +436,16 @@ static uint32_t spmi_execute(QcomSpmiPmicArbState *s, SpmiChannel *c,
                 return ARB_DONE | ARB_FAILURE;
             }
             qcom_pm8150_io_write(s->io, apid - ARB_IO_FIRST,
+                                 offset, data, length);
+            return ARB_DONE;
+        }
+        if (s->adc5_reference && apid >= ARB_ADC5_FIRST &&
+            apid < ARB_ADC5_END) {
+            if (!qcom_spmi_adc5_can_write(s->adc5, apid - ARB_ADC5_FIRST,
+                                          offset, data, length)) {
+                return ARB_DONE | ARB_FAILURE;
+            }
+            qcom_spmi_adc5_write(s->adc5, apid - ARB_ADC5_FIRST,
                                  offset, data, length);
             return ARB_DONE;
         }
@@ -717,6 +760,9 @@ static void spmi_reset(Object *obj, ResetType type)
     if (s->io) {
         device_cold_reset(DEVICE(s->io));
     }
+    if (s->adc5) {
+        device_cold_reset(DEVICE(s->adc5));
+    }
     memset(s->rw, 0, sizeof(s->rw));
     memset(s->obs, 0, sizeof(s->obs));
     memset(s->access_enable, 0, sizeof(s->access_enable));
@@ -819,6 +865,8 @@ static const Property spmi_properties[] = {
                      test_peripheral, false),
     DEFINE_PROP_BOOL("usb-reference", QcomSpmiPmicArbState,
                      usb_reference, false),
+    DEFINE_PROP_BOOL("adc5-reference", QcomSpmiPmicArbState,
+                     adc5_reference, false),
     DEFINE_PROP_BOOL("io-reference", QcomSpmiPmicArbState,
                      io_reference, false),
     DEFINE_PROP_BOOL("pon-pshold-reference", QcomSpmiPmicArbState,
@@ -860,8 +908,12 @@ static void spmi_realize(DeviceState *dev, Error **errp)
                      ((uint32_t)s->usb_reference << 9) |
                      ((uint32_t)s->io_reference << 10) |
                      ((uint32_t)s->pon_pshold_reference << 11) |
-                     ((uint32_t)s->volume_up_handoff_reference << 12);
+                     ((uint32_t)s->volume_up_handoff_reference << 12) |
+                     ((uint32_t)s->adc5_reference << 13);
     QEMU_BUILD_BUG_ON(ARRAY_SIZE(spmi_reference) != ARB_IO_FIRST);
+    QEMU_BUILD_BUG_ON(ARB_ADC5_END > ARB_USB_END);
+    g_assert(spmi_reference[ARB_ADC5_FIRST].ppid == 0x231 &&
+             spmi_reference[ARB_ADC5_END - 1].ppid == 0x431);
     QEMU_BUILD_BUG_ON(ARB_REFERENCE_ENTRIES > ARB_APIDS);
     if (s->io_reference) {
         DeviceState *io = qdev_new(TYPE_QCOM_PM8150_IO);
@@ -902,7 +954,35 @@ static void spmi_realize(DeviceState *dev, Error **errp)
             qdev_connect_gpio_out_named(usb, "irq", i,
                 qdev_get_gpio_in_named(dev, "usb-irq", i));
         }
+        if (s->adc5_reference) {
+            g_autofree char *samples = object_property_get_str(
+                OBJECT(usb), "adc-samples", NULL);
+            if (samples && *samples) {
+                object_unref(usb);
+                error_setg(errp, TYPE_QCOM_SPMI_PMIC_ARB
+                           " adc5-reference=on conflicts with"
+                           " qcom-pm8150-usb adc-samples");
+                return;
+            }
+        }
         object_unref(usb);
+    }
+    if (s->adc5_reference) {
+        DeviceState *adc5 = qdev_new(TYPE_QCOM_SPMI_ADC5);
+
+        object_property_add_child(OBJECT(s), "adc5", OBJECT(adc5));
+        s->adc5 = QCOM_SPMI_ADC5(adc5);
+        if (!qdev_realize(adc5, NULL, errp)) {
+            object_unref(adc5);
+            return;
+        }
+        qdev_init_gpio_in_named(dev, spmi_adc5_irq, "adc5-irq",
+                                QCOM_SPMI_ADC5_IRQS);
+        for (unsigned i = 0; i < QCOM_SPMI_ADC5_IRQS; i++) {
+            qdev_connect_gpio_out_named(adc5, "irq", i,
+                qdev_get_gpio_in_named(dev, "adc5-irq", i));
+        }
+        object_unref(adc5);
     }
     if (s->test_peripheral) {
         qdev_init_gpio_in_named(dev, spmi_test_input, "test-irq",

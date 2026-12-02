@@ -626,6 +626,14 @@ jobs:
             --out "$RUNNER_TEMP/tb371fc-results/pm8150-pon-lifecycle" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/pm8150-pon-lifecycle.log"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["schema"] == "tb371fc-pm8150-pon-lifecycle-v1" and r["passed"] and r["check_count"] == 7 and len(r["checks"]) == 7 and all(c["passed"] for c in r["checks"]) and r["binary_unchanged"] and r["guest_cpu_executed"] and not r["physical_pmic_analog_claimed"] and not r["native_register_capture_claimed"]' "$RUNNER_TEMP/tb371fc-results/pm8150-pon-lifecycle/result.json"
+      - name: Check opt-in SPMI PMIC ADC5 reference calibration, EOC IRQ routing and migration
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_spmi_adc5_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/spmi-adc5-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/spmi-adc5-reference.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["schema"] == "tb371fc-spmi-adc5-reference-v1" and r["passed"] and r["check_count"] == 12 and len(r["checks"]) == 12 and all(c["passed"] for c in r["checks"]) and r["binary_unchanged"] and r["synthetic_reference_only"] and not r["physical_pmic_analog_measured"] and not r["native_register_capture_claimed"]' "$RUNNER_TEMP/tb371fc-results/spmi-adc5-reference/result.json"
       - name: Check opt-in MDSS UBWC configuration, suppliers, IRQ and migration
         run: |
           set -euo pipefail
@@ -715,6 +723,8 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/ps5169/*.mig
             !${{ runner.temp }}/tb371fc-results/pm8150-rtc-time/**/*.mig
             !${{ runner.temp }}/tb371fc-results/pm8150-pon-lifecycle/**/*.mig
+            !${{ runner.temp }}/tb371fc-results/spmi-adc5-reference/**/*.mig
+            !${{ runner.temp }}/tb371fc-results/components/**/streams/*.mig
             !${{ runner.temp }}/tb371fc-results/nt36532-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/geni-i2c-native-se4/*.migration
             !${{ runner.temp }}/tb371fc-results/psci-cpuidle/streams/*.mig
