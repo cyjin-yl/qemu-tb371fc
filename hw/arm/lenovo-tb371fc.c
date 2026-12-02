@@ -282,6 +282,7 @@ struct TB371FCMachineState {
     bool pmic_io_reference;
     bool pon_pshold_reference;
     bool volume_up_handoff_reference;
+    bool adc5_reference;
     uint32_t pmic_io_profile;
     bool spmi_debug_fuse_enabled;
     char *spmi_debug_fuse_word;
@@ -3232,7 +3233,8 @@ static void tb371fc_create_spmi(TB371FCMachineState *s)
 
     s->pmic_io_profile = (s->pmic_io_reference ? 1u : 0u) |
                          (s->pon_pshold_reference ? 2u : 0u) |
-                         (s->volume_up_handoff_reference ? 4u : 0u);
+                         (s->volume_up_handoff_reference ? 4u : 0u) |
+                         (s->adc5_reference ? 8u : 0u);
     vmstate_register(NULL, 0, &vmstate_tb371fc_pmic_io_config, s);
     if (!strcmp(s->spmi_profile, "off")) {
         return;
@@ -3255,6 +3257,9 @@ static void tb371fc_create_spmi(TB371FCMachineState *s)
     }
     if (s->volume_up_handoff_reference) {
         qdev_prop_set_bit(dev, "volume-up-handoff-reference", true);
+    }
+    if (s->adc5_reference) {
+        qdev_prop_set_bit(dev, "adc5-reference", true);
     }
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
     for (unsigned i = 0; i < ARRAY_SIZE(bases); i++) {
@@ -3827,6 +3832,10 @@ static void tb371fc_init(MachineState *ms)
     }
     if (s->pmic_io_reference && strcmp(s->spmi_profile, "reference")) {
         error_report("pmic-io-reference requires spmi-profile=reference");
+        exit(EXIT_FAILURE);
+    }
+    if (s->adc5_reference && strcmp(s->spmi_profile, "reference")) {
+        error_report("adc5-reference requires spmi-profile=reference");
         exit(EXIT_FAILURE);
     }
     if ((s->pon_pshold_reference || s->volume_up_handoff_reference) &&
@@ -4769,6 +4778,23 @@ static void tb371fc_set_pon_pshold_reference(Object *obj, bool value,
     s->pon_pshold_reference = value;
 }
 
+static bool tb371fc_get_adc5_reference(Object *obj, Error **errp)
+{
+    (void)errp;
+    return TB371FC_MACHINE(obj)->adc5_reference;
+}
+
+static void tb371fc_set_adc5_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "adc5-reference is fixed after machine creation");
+        return;
+    }
+    s->adc5_reference = value;
+}
+
 static bool tb371fc_get_volume_up_handoff_reference(Object *obj, Error **errp)
 {
     (void)errp;
@@ -5161,6 +5187,7 @@ static void tb371fc_instance_init(Object *obj)
     s->pmic_io_reference = false;
     s->pon_pshold_reference = false;
     s->volume_up_handoff_reference = false;
+    s->adc5_reference = false;
     s->pmic_io_profile = 0;
     s->spmi_debug_fuse_enabled = false;
     s->geni_i2c_enabled = false;
@@ -5333,6 +5360,12 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "volume-up-handoff-reference",
         "Opt-in PM8150 GPIO6 active-low pull-up input handoff for observer "
         "SPMI button clients (default off; requires pmic-io-reference=on)");
+    object_class_property_add_bool(oc, "adc5-reference",
+        tb371fc_get_adc5_reference, tb371fc_set_adc5_reference);
+    object_class_property_set_description(oc, "adc5-reference",
+        "Opt-in PM8150/PM8150B/PM8150L SPMI ADC5 (0x3100) deterministic "
+        "synthetic-reference calibration and sampling endpoints "
+        "(default off; requires spmi-profile=reference)");
     object_class_property_add_bool(oc, "ras-zero-records-compat",
         tb371fc_get_ras_zero_records_compat,
         tb371fc_set_ras_zero_records_compat);

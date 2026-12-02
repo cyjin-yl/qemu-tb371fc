@@ -1404,6 +1404,28 @@ def plan(args, runtime):
                expected_lengths={"processes": 9, "migrations": 3,
                                  "rejected_migrations": 2,
                                  "access_rejections": 24})
+    if args.suite in ("all", "components"):
+        device("spmi-adc5-reference", "test_spmi_adc5_reference.py",
+               output="--out", result="file", count=12, timeout=240,
+               expected={"schema": "tb371fc-spmi-adc5-reference-v1",
+                         "expected_checks": 12,
+                         "profile_id": 0x41444335,
+                         "vmstate_name": "qcom-spmi-adc5-reference",
+                         "vmstate_version": 1,
+                         "vmstate_payload_bytes": 1110,
+                         "adc_delay_ns_default": 100000,
+                         "synthetic_reference_only": True,
+                         "physical_pmic_analog_measured": False,
+                         "native_register_capture_claimed": False,
+                         "output_interception_installed_on_route_checks": False,
+                         "binary_unchanged": True},
+               expected_lengths={"admission_rejections": 3,
+                                 "negative_access_rejections": 24,
+                                 "migrations": 2,
+                                 "rejected_migrations": 4,
+                                 "corrupted_stream_rejections": 6,
+                                 "actual_stream_files": 8,
+                                 "process_cleanup": 22})
     return cases
 
 

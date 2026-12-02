@@ -182,7 +182,7 @@ class PlanTests(unittest.TestCase):
                                build_dir=Path("/test/build"), kernel=None)
         plan = ci.plan(args, Path("/test/runtime"))
         cases = {case.name: case for case in plan}
-        self.assertEqual(len(plan), 111)
+        self.assertEqual(len(plan), 112)
         self.assertEqual(len(cases), len(plan))
         self.assertEqual(cases["geni-clock-reset"].expected_count, 9)
         self.assertEqual(cases["ufs-register-dma"].expected_count, 65)
@@ -383,7 +383,7 @@ class PlanTests(unittest.TestCase):
         args = SimpleNamespace(suite="all", qemu=Path("/test/qemu"),
                                build_dir=Path("/test/build"), kernel=None)
         cases = ci.plan(args, Path("/test/runtime"))
-        self.assertEqual(len(cases), 116)
+        self.assertEqual(len(cases), 117)
         matches = [case for case in cases if case.name == "spmi-pdc-gic-route"]
         self.assertEqual(len(matches), 1)
         case = matches[0]
@@ -659,7 +659,7 @@ class PlanTests(unittest.TestCase):
                              "ddr-stats-offset-source-generation", "ddr-stats-offset-sm8250-reference",
                                    "geni-hs-source-generation-unit", "geni-hs-source-generation",
                                    "geni-hs-sm8250-reference", "qce-bam-source-generation",
-                                   "qce-bam-safety", "qce-bam-reference", "spmi-debug-fuse-reference", "geni-i2c-reference", "npu-gdsc-pending-reference", "ras-zero-records-compat", "dsu-pmu-cycle-only", "prng-virtual"}:
+                                   "qce-bam-safety", "qce-bam-reference", "spmi-debug-fuse-reference", "geni-i2c-reference", "npu-gdsc-pending-reference", "ras-zero-records-compat", "dsu-pmu-cycle-only", "prng-virtual", "spmi-adc5-reference"}:
                 continue
             def normalize(value):
                 if isinstance(value, Path):
@@ -780,7 +780,7 @@ class PlanTests(unittest.TestCase):
                              "ddr-stats-offset-source-generation", "ddr-stats-offset-sm8250-reference",
                                    "geni-hs-source-generation-unit", "geni-hs-source-generation",
                                    "geni-hs-sm8250-reference", "qce-bam-source-generation",
-                                   "qce-bam-safety", "qce-bam-reference", "spmi-debug-fuse-reference", "geni-i2c-reference", "npu-gdsc-pending-reference", "ras-zero-records-compat", "dsu-pmu-cycle-only", "prng-virtual"}:
+                                   "qce-bam-safety", "qce-bam-reference", "spmi-debug-fuse-reference", "geni-i2c-reference", "npu-gdsc-pending-reference", "ras-zero-records-compat", "dsu-pmu-cycle-only", "prng-virtual", "spmi-adc5-reference"}:
                 continue
             def normalize(value):
                 if isinstance(value, Path):
@@ -911,7 +911,7 @@ class PlanTests(unittest.TestCase):
                                    "ddr-stats-offset-sm8250-reference",
                                    "geni-hs-source-generation-unit", "geni-hs-source-generation",
                                    "geni-hs-sm8250-reference", "qce-bam-source-generation",
-                                   "qce-bam-safety", "qce-bam-reference", "spmi-debug-fuse-reference", "geni-i2c-reference", "npu-gdsc-pending-reference", "ras-zero-records-compat", "dsu-pmu-cycle-only", "prng-virtual"}:
+                                   "qce-bam-safety", "qce-bam-reference", "spmi-debug-fuse-reference", "geni-i2c-reference", "npu-gdsc-pending-reference", "ras-zero-records-compat", "dsu-pmu-cycle-only", "prng-virtual", "spmi-adc5-reference"}:
                 continue
             def normalize(value):
                 if isinstance(value, Path):
@@ -1091,8 +1091,8 @@ class GeniContractTests(unittest.TestCase):
                                build_dir=Path("/test/build"), kernel=None)
         cases = ci.plan(args, Path("/test/runtime"))
         additions = {"geni-hs-source-generation-unit", "geni-hs-source-generation", "geni-hs-sm8250-reference",
-                     "qce-bam-source-generation", "qce-bam-safety", "qce-bam-reference", "spmi-debug-fuse-reference", "geni-i2c-reference", "npu-gdsc-pending-reference", "ras-zero-records-compat", "dsu-pmu-cycle-only", "prng-virtual"}
-        self.assertEqual(len(cases), 116)
+                     "qce-bam-source-generation", "qce-bam-safety", "qce-bam-reference", "spmi-debug-fuse-reference", "geni-i2c-reference", "npu-gdsc-pending-reference", "ras-zero-records-compat", "dsu-pmu-cycle-only", "prng-virtual", "spmi-adc5-reference"}
+        self.assertEqual(len(cases), 117)
         def normalize(value):
             if isinstance(value, Path):
                 value = str(value)
@@ -1131,9 +1131,9 @@ class QceContractTests(unittest.TestCase):
         self.plan = ci.plan(self.args, Path("/test/runtime"))
 
     def test_qce_additions_preserve_all_107_prior_contracts_in_order(self):
-        additions = {"qce-bam-source-generation", "qce-bam-safety", "qce-bam-reference", "spmi-debug-fuse-reference", "geni-i2c-reference", "npu-gdsc-pending-reference", "ras-zero-records-compat", "dsu-pmu-cycle-only", "prng-virtual"}
-        self.assertEqual(len(self.plan), 116)
-        self.assertEqual({c.name for c in self.plan[107:110]}, additions - {"spmi-debug-fuse-reference", "geni-i2c-reference", "npu-gdsc-pending-reference", "ras-zero-records-compat", "dsu-pmu-cycle-only", "prng-virtual"})
+        additions = {"qce-bam-source-generation", "qce-bam-safety", "qce-bam-reference", "spmi-debug-fuse-reference", "geni-i2c-reference", "npu-gdsc-pending-reference", "ras-zero-records-compat", "dsu-pmu-cycle-only", "prng-virtual", "spmi-adc5-reference"}
+        self.assertEqual(len(self.plan), 117)
+        self.assertEqual({c.name for c in self.plan[107:110]}, additions - {"spmi-debug-fuse-reference", "geni-i2c-reference", "npu-gdsc-pending-reference", "ras-zero-records-compat", "dsu-pmu-cycle-only", "prng-virtual", "spmi-adc5-reference"})
         def normalize(value):
             if isinstance(value, Path):
                 value = str(value)
@@ -1243,7 +1243,7 @@ class SpmiDebugFuseContractTests(unittest.TestCase):
         self.case = next(case for case in self.plan if case.name == 'spmi-debug-fuse-reference')
 
     def test_all_110_prior_contracts_remain_the_exact_ordered_prefix(self):
-        self.assertEqual(len(self.plan), 116)
+        self.assertEqual(len(self.plan), 117)
         self.assertEqual(self.case.name, 'spmi-debug-fuse-reference')
         def normalize(value):
             if isinstance(value, Path):value = str(value)
@@ -1375,7 +1375,7 @@ class GeniI2cContractTests(unittest.TestCase):
         self.case = next(case for case in self.plan if case.name == 'geni-i2c-reference')
 
     def test_all_111_prior_contracts_remain_the_exact_ordered_prefix(self):
-        self.assertEqual(len(self.plan), 116)
+        self.assertEqual(len(self.plan), 117)
         self.assertEqual(self.case.name, "geni-i2c-reference")
         self.assertEqual(sum(c.name == self.case.name for c in self.plan), 1)
         def normalize(value):
@@ -1394,7 +1394,7 @@ class GeniI2cContractTests(unittest.TestCase):
         prefix = [normalize(vars(case)) for case in self.plan[:111]]
         fingerprint = hashlib.sha256(json.dumps(prefix, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         self.assertEqual(fingerprint, "f5943d583961e83de60bc571a6dfdeb7de30a4254895fc2fc173d10475455425")
-        for suite, count in (("components", 111), ("linux", 5)):
+        for suite, count in (("components", 112), ("linux", 5)):
             args = SimpleNamespace(suite=suite, qemu=Path("/test/qemu"),
                                    build_dir=Path("/test/build"), kernel=None)
             cases = ci.plan(args, Path("/test/runtime"))
@@ -1571,7 +1571,7 @@ class NpuGdscPendingContractTests(unittest.TestCase):
         self.case = next(case for case in self.plan if case.name == 'npu-gdsc-pending-reference')
 
     def test_all_112_prior_contracts_remain_the_exact_ordered_prefix(self):
-        self.assertEqual(len(self.plan), 116)
+        self.assertEqual(len(self.plan), 117)
         self.assertEqual(self.case.name, "npu-gdsc-pending-reference")
         self.assertEqual(sum(c.name == self.case.name for c in self.plan), 1)
         def normalize(value):
@@ -1590,7 +1590,7 @@ class NpuGdscPendingContractTests(unittest.TestCase):
         prefix = [normalize(vars(case)) for case in self.plan[:112]]
         fingerprint = hashlib.sha256(json.dumps(prefix, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         self.assertEqual(fingerprint, "5114b4ccb8bed3435df072cb76f7c1fe1e22df706d855ded07debb6aa40ae76b")
-        for suite, count in (("components", 111), ("linux", 5)):
+        for suite, count in (("components", 112), ("linux", 5)):
             args = SimpleNamespace(suite=suite, qemu=Path("/test/qemu"),
                                    build_dir=Path("/test/build"), kernel=None)
             cases = ci.plan(args, Path("/test/runtime"))
@@ -1706,7 +1706,7 @@ class RasZeroRecordsContractTests(unittest.TestCase):
 
     def test_all_113_prior_gate_contracts_remain_the_ordered_prefix(self):
         import ras_zero_records_ci_contract as f
-        self.assertEqual(len(self.plan), 116)
+        self.assertEqual(len(self.plan), 117)
         self.assertEqual(self.case.name, "ras-zero-records-compat")
         self.assertEqual(sum(c.name == self.case.name for c in self.plan), 1)
         fields = ("name", "verdict", "expected_count", "count_field", "expected_values",
@@ -1718,7 +1718,7 @@ class RasZeroRecordsContractTests(unittest.TestCase):
             prefix.append(row)
         actual = hashlib.sha256(json.dumps(prefix, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         self.assertEqual(actual, "a699d09aad25a8fd5c21276a0972c106e0667044073453ad50b1d32179180b24")
-        for suite, count in (("components", 111), ("linux", 5)):
+        for suite, count in (("components", 112), ("linux", 5)):
             args = SimpleNamespace(suite=suite, qemu=Path("/test/qemu"),
                                    build_dir=Path("/test/build"), kernel=None)
             cases = ci.plan(args, Path("/test/runtime"))
@@ -1798,7 +1798,7 @@ class RasZeroRecordsContractTests(unittest.TestCase):
 
 class DsuPlanTests(unittest.TestCase):
     def test_cycle_only_gate_appends_to_existing_prefix(self):
-        for suite, count in (("all", 116), ("components", 111), ("linux", 5)):
+        for suite, count in (("all", 117), ("components", 112), ("linux", 5)):
             args = SimpleNamespace(suite=suite, qemu=Path("/test/qemu"),
                                    build_dir=Path("/test/build"), kernel=None)
             cases = ci.plan(args, Path("/test/runtime"))
@@ -1808,7 +1808,7 @@ class DsuPlanTests(unittest.TestCase):
             if not matches:
                 continue
             case = matches[0]
-            self.assertIs(case, cases[-2])
+            self.assertIs(case, cases[-3])
             self.assertEqual((case.expected_count, case.timeout), (13, 360))
             self.assertEqual(case.expected_lengths,
                              {"processes": 16, "migrations": 4,
@@ -1819,12 +1819,12 @@ class DsuPlanTests(unittest.TestCase):
             self.assertEqual(case.expected_values["cpu_count"], 8)
             self.assertFalse(case.expected_values["output_interception_installed"])
             self.assertFalse(case.expected_values["original_android_executed"])
-            self.assertEqual(cases[-3].name, "ras-zero-records-compat")
+            self.assertEqual(cases[-4].name, "ras-zero-records-compat")
 
 
 class PrngPlanTests(unittest.TestCase):
     def test_virtual_prng_appends_and_retains_scope_boundaries(self):
-        for suite, count in (("all", 116), ("components", 111), ("linux", 5)):
+        for suite, count in (("all", 117), ("components", 112), ("linux", 5)):
             args = SimpleNamespace(suite=suite, qemu=Path("/test/qemu"),
                                    build_dir=Path("/test/build"), kernel=None)
             cases = ci.plan(args, Path("/test/runtime"))
@@ -1834,8 +1834,8 @@ class PrngPlanTests(unittest.TestCase):
             if not matches:
                 continue
             case = matches[0]
-            self.assertIs(case, cases[-1])
-            self.assertEqual(cases[-2].name, "dsu-pmu-cycle-only")
+            self.assertIs(case, cases[-2])
+            self.assertEqual(cases[-3].name, "dsu-pmu-cycle-only")
             self.assertEqual((case.expected_count, case.timeout), (11, 240))
             self.assertEqual(case.expected_lengths,
                              {"processes": 9, "migrations": 3, "rejected_migrations": 2,
@@ -1845,6 +1845,62 @@ class PrngPlanTests(unittest.TestCase):
                           "physical_rng_verified", "entropy_quality_verified",
                           "migration_payloads_modified"):
                 self.assertFalse(case.expected_values[field])
+
+
+class SpmiAdc5ReferencePlanTests(unittest.TestCase):
+    def test_spmi_adc5_reference_appends_and_enforces_synthetic_scope(self):
+        for suite, count in (("all", 117), ("components", 112), ("linux", 5)):
+            args = SimpleNamespace(suite=suite, qemu=Path("/test/qemu"),
+                                   build_dir=Path("/test/build"), kernel=None)
+            cases = ci.plan(args, Path("/test/runtime"))
+            self.assertEqual(len(cases), count)
+            matches = [case for case in cases if case.name == "spmi-adc5-reference"]
+            self.assertEqual(len(matches), int(suite != "linux"))
+            if not matches:
+                continue
+            case = matches[0]
+            self.assertIs(case, cases[-1])
+            self.assertEqual(cases[-2].name, "prng-virtual")
+            self.assertEqual((case.expected_count, case.timeout), (12, 240))
+            self.assertEqual(case.expected_values["schema"], "tb371fc-spmi-adc5-reference-v1")
+            self.assertEqual(case.expected_values["profile_id"], 0x41444335)
+            self.assertEqual(case.expected_values["vmstate_payload_bytes"], 1110)
+            self.assertIs(case.expected_values["synthetic_reference_only"], True)
+            self.assertIs(case.expected_values["physical_pmic_analog_measured"], False)
+            self.assertIs(case.expected_values["native_register_capture_claimed"], False)
+            self.assertEqual(case.expected_lengths, {
+                "admission_rejections": 3,
+                "negative_access_rejections": 24,
+                "migrations": 2,
+                "rejected_migrations": 4,
+                "corrupted_stream_rejections": 6,
+                "actual_stream_files": 8,
+                "process_cleanup": 22,
+            })
+            with tempfile.TemporaryDirectory(prefix="tbci-adc5-", dir="/tmp") as d:
+                path = Path(d) / "result.json"
+                probe = copy.copy(case)
+                probe.result = str(path)
+                valid = {
+                    **copy.deepcopy(case.expected_values),
+                    "passed": True,
+                    "checks": [{"name": f"c{i}", "passed": True} for i in range(12)],
+                }
+                for key, ln in case.expected_lengths.items():
+                    valid[key] = [{} for _ in range(ln)]
+                path.write_text(json.dumps(valid))
+                self.assertEqual(ci.judge(probe, path)["check_count"], 12)
+                for bad_k, bad_v in (
+                    ("physical_pmic_analog_measured", True),
+                    ("synthetic_reference_only", False),
+                    ("vmstate_payload_bytes", 1111),
+                    ("corrupted_stream_rejections", [{}] * 5),
+                ):
+                    mut = copy.deepcopy(valid)
+                    mut[bad_k] = bad_v
+                    path.write_text(json.dumps(mut))
+                    with self.assertRaises(ValueError):
+                        ci.judge(probe, path)
 
 
 if __name__ == "__main__":
