@@ -146,6 +146,8 @@ struct QcomSpmiPmicArbState {
     bool usb_reference;
     QcomPM8150USBState *usb;
     bool io_reference;
+    bool pon_pshold_reference;
+    bool volume_up_handoff_reference;
     QcomPM8150IOState *io;
     SpmiReferenceEntry io_entries[QCOM_PM8150_IO_PERIPHERALS];
 };
@@ -819,6 +821,10 @@ static const Property spmi_properties[] = {
                      usb_reference, false),
     DEFINE_PROP_BOOL("io-reference", QcomSpmiPmicArbState,
                      io_reference, false),
+    DEFINE_PROP_BOOL("pon-pshold-reference", QcomSpmiPmicArbState,
+                     pon_pshold_reference, false),
+    DEFINE_PROP_BOOL("volume-up-handoff-reference", QcomSpmiPmicArbState,
+                     volume_up_handoff_reference, false),
     DEFINE_PROP_UINT32("execution-environment", QcomSpmiPmicArbState,
                        execution_environment, 0),
     DEFINE_PROP_UINT64("transaction-delay-ns", QcomSpmiPmicArbState,
@@ -842,10 +848,19 @@ static void spmi_realize(DeviceState *dev, Error **errp)
                     " transaction-delay-ns 1..1000000000");
         return;
     }
+    if ((s->pon_pshold_reference || s->volume_up_handoff_reference) &&
+        !s->io_reference) {
+        error_setg(errp, TYPE_QCOM_SPMI_PMIC_ARB
+                    " pon-pshold-reference and volume-up-handoff-reference"
+                    " require io-reference=on");
+        return;
+    }
     s->profile_key = ARB_REFERENCE_PROFILE | s->execution_environment |
                      ((uint32_t)s->test_peripheral << 8) |
                      ((uint32_t)s->usb_reference << 9) |
-                     ((uint32_t)s->io_reference << 10);
+                     ((uint32_t)s->io_reference << 10) |
+                     ((uint32_t)s->pon_pshold_reference << 11) |
+                     ((uint32_t)s->volume_up_handoff_reference << 12);
     QEMU_BUILD_BUG_ON(ARRAY_SIZE(spmi_reference) != ARB_IO_FIRST);
     QEMU_BUILD_BUG_ON(ARB_REFERENCE_ENTRIES > ARB_APIDS);
     if (s->io_reference) {
@@ -856,6 +871,9 @@ static void spmi_realize(DeviceState *dev, Error **errp)
             s->io_entries[i].owner = 0;
             s->io_entries[i].irq_owner = true;
         }
+        qdev_prop_set_bit(io, "pon-pshold-reference", s->pon_pshold_reference);
+        qdev_prop_set_bit(io, "volume-up-handoff-reference",
+                          s->volume_up_handoff_reference);
         object_property_add_child(OBJECT(s), "io", OBJECT(io));
         s->io = QCOM_PM8150_IO(io);
         if (!qdev_realize(io, NULL, errp)) {

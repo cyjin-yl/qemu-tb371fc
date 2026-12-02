@@ -82,6 +82,7 @@ Linux 板级补齐与 UniXNU 路线 A 并行推进，按[跨仓库硬件契约](
 - [x] TLMM GPIO/IRQ/专用 UFS_RESET：冻结构建 7 的 25 项 C QTest、15 项检查/四次实际进程迁移通过。
 - [x] IMEM SRAM 与 PS_HOLD 数字输出：7 项边界/字段/复位保留检查，包含真实进程迁移。
 - [x] **IMEM 映射消除冻结构建 5 的原生 `msm_restart_probe+0xec` external abort；冻结构建 7 推进到 `dcc_probe+0x114`。**
+- [x] 显式 `pmic-io-reference` / `pon-pshold-reference` / `volume-up-handoff-reference` 数字契约：`PON_SOFT_RB_SPARE` (`0x8f`) 重启模式字节、`PS_HOLD -> P_PON_A` S2 温/硬/DVDD 复位与关机策略、`PM8150 GPIO6` Volume-Up 只读观察者初始上拉交接、AArch64 TCG 温重启执行及 VMState v2 迁移/拒绝门禁（7 组检查通过）。
 - [ ] IMEM/PS_HOLD 与 PMIC/PON 的完整 reset/poweroff 联合验收；越过 restart probe 不证明整个关机链。
 - [x] DCC map2 read-capture 子集、17 项实际事务/负向/迁移检查；原生驱动已完成列表 3/6/7 编程。
 - [x] DCC 单字 WRITE、平坦 LOOP、单寄存器 RMW：16 项新增操作与迁移检查，原有 17 项保持通过。
