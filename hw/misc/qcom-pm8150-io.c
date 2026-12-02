@@ -3,22 +3,33 @@
  *
  * Explicit PM8150-family digital GPIO, PON and thermal-alarm reference.
  * The register protocol follows Linux pinctrl-spmi-gpio.c,
- * pm8941-pwrkey.c and qcom-spmi-temp-alarm.c. APIDs, GPIO MV subtype,
- * revision and reset configuration are reference choices, not a capture.
+ * pm8941-pwrkey.c, qcom-pon.c and qcom-spmi-temp-alarm.c. APIDs, GPIO MV
+ * subtype, revision and reset configuration are reference choices, not a
+ * physical silicon register capture.
  *
  * Inputs are external digital wires. Pull configuration resolves an
  * otherwise unconnected GPIO; a floating input deterministically reads low.
- * No physical button events, temperature, ADC code, analog mux waveform or
- * PMIC power/reset effect is synthesized. Unsupported alternate functions
- * and analog mode are rejected before changing any byte of a transaction.
+ * No physical button events, temperature, ADC code or analog mux waveform is
+ * synthesized. By default, PON reset/power-control bytes do not cause a host
+ * reset or shutdown; only explicit pon-pshold-reference=on enables the
+ * primary P_PON_A (0x008) digital S2 reset/shutdown policy on a falling
+ * ps-hold-in edge. Explicit volume-up-handoff-reference=on seeds PM8150
+ * GPIO6 (PPID 0x0c5) to its TB371FC DT active-low pull-up input configuration
+ * for observer-only SPMI clients. Unsupported alternate functions, analog mode
+ * and unsupported S2 reset codes are rejected without silent fabrication.
  */
 #include "qemu/osdep.h"
 #include "hw/misc/qcom-pm8150-io.h"
 #include "hw/core/irq.h"
+#include "hw/core/qdev-properties.h"
 #include "hw/core/resettable.h"
 #include "migration/vmstate.h"
+#include "qapi/error.h"
+#include "qapi/visitor.h"
+#include "qemu/log.h"
 #include "qemu/module.h"
 #include "qemu/timer.h"
+#include "system/runstate.h"
 
 enum {
     P_PON_A = QCOM_PM8150_IO_GPIOS,
@@ -26,6 +37,14 @@ enum {
     P_TEMP_A,
     P_TEMP_B,
     P_TEMP_L,
+};
+
+enum {
+    PON_S2_WARM_RESET       = 0x01,
+    PON_S2_SHUTDOWN         = 0x04,
+    PON_S2_DVDD_SHUTDOWN    = 0x05,
+    PON_S2_HARD_RESET       = 0x07,
+    PON_S2_DVDD_HARD_RESET  = 0x08,
 };
 
 /* Mainline DT pin numbers, including the driver's reserved pin indices. */
@@ -58,7 +77,23 @@ struct QcomPM8150IOState {
     uint8_t thermal_alarm[3];
     int64_t pon_deadline[4];
     QEMUTimer *timer;
+    bool pon_pshold_reference;
+    bool volume_up_handoff_reference;
+    bool retain_soft_rb_spare;
+    uint32_t migrated_profile_id;
+    uint8_t pshold_level;
+    uint8_t pshold_connected;
+    uint32_t pshold_reset_count;
+    uint32_t pshold_shutdown_count;
+    uint32_t pshold_rejected_count;
 };
+
+static uint32_t io_expected_profile_id(const QcomPM8150IOState *s)
+{
+    return QCOM_PM8150_IO_PROFILE_BASE |
+           (s->pon_pshold_reference ? 1u : 0u) |
+           (s->volume_up_handoff_reference ? 2u : 0u);
+}
 
 static uint8_t io_irq_mask(unsigned index)
 {
@@ -208,6 +243,64 @@ static void io_thermal_alarm_input(void *opaque, int line, int level)
                !!(s->regs[index][0x46] & 0x80));
 }
 
+static void io_pshold_input(void *opaque, int line, int level)
+{
+    QcomPM8150IOState *s = opaque;
+    uint8_t next = !!level;
+    uint8_t s2_type;
+    bool falling;
+
+    g_assert(line == 0);
+    if (runstate_check(RUN_STATE_INMIGRATE) ||
+        runstate_check(RUN_STATE_RESTORE_VM)) {
+        s->pshold_connected = 1;
+        s->pshold_level = next;
+        return;
+    }
+    falling = s->pshold_connected && s->pshold_level && !next;
+    s->pshold_connected = 1;
+    s->pshold_level = next;
+    if (!falling || !s->pon_pshold_reference) {
+        return;
+    }
+    /*
+     * Only primary PM8150 PON (P_PON_A, 0x008) owns qcom,system-reset on
+     * TB371FC. Secondary PM8009 PON (P_PON_D, 0xa08) never drives system
+     * reset or shutdown.
+     */
+    if (!(s->regs[P_PON_A][QCOM_PM8150_PON_PS_HOLD_RST_CTL2] &
+          QCOM_PM8150_PON_S2_RESET_EN)) {
+        return;
+    }
+    s2_type = s->regs[P_PON_A][QCOM_PM8150_PON_PS_HOLD_RST_CTL] & 0x0fu;
+    switch (s2_type) {
+    case PON_S2_WARM_RESET:
+    case PON_S2_HARD_RESET:
+        s->retain_soft_rb_spare = true;
+        s->pshold_reset_count++;
+        qemu_system_reset_request(SHUTDOWN_CAUSE_GUEST_RESET);
+        break;
+    case PON_S2_DVDD_HARD_RESET:
+        s->retain_soft_rb_spare = false;
+        s->pshold_reset_count++;
+        qemu_system_reset_request(SHUTDOWN_CAUSE_GUEST_RESET);
+        break;
+    case PON_S2_SHUTDOWN:
+    case PON_S2_DVDD_SHUTDOWN:
+        s->retain_soft_rb_spare = false;
+        s->pshold_shutdown_count++;
+        qemu_system_shutdown_request(SHUTDOWN_CAUSE_GUEST_SHUTDOWN);
+        break;
+    default:
+        s->retain_soft_rb_spare = false;
+        s->pshold_rejected_count++;
+        qemu_log_mask(LOG_UNIMP,
+                      TYPE_QCOM_PM8150_IO ": unsupported P_PON_A PS_HOLD "
+                      "S2 reset type 0x%x\n", s2_type);
+        break;
+    }
+}
+
 static bool io_reg_writable(unsigned index, unsigned reg, uint8_t value)
 {
     uint8_t mask = io_irq_mask(index);
@@ -230,10 +323,11 @@ static bool io_reg_writable(unsigned index, unsigned reg, uint8_t value)
     }
     if (index == P_PON_A || index == P_PON_D) {
         switch (reg) {
-        case 0x5a: return !(value & ~0x0fu);
-        case 0x5b: return !(value & ~0x80u);
+        case QCOM_PM8150_PON_PS_HOLD_RST_CTL:  return !(value & ~0x0fu);
+        case QCOM_PM8150_PON_PS_HOLD_RST_CTL2: return !(value & ~0x80u);
         case 0x70: return !(value & ~3u);
         case 0x71: return !(value & ~0x0fu);
+        case QCOM_PM8150_PON_SOFT_RB_SPARE:    return true;
         default: return false;
         }
     }
@@ -346,13 +440,36 @@ void qcom_pm8150_io_write(QcomPM8150IOState *s, unsigned index,
 static void io_reset(Object *obj, ResetType type)
 {
     QcomPM8150IOState *s = QCOM_PM8150_IO(obj);
+    uint8_t pon_a_spare = s->regs[P_PON_A][QCOM_PM8150_PON_SOFT_RB_SPARE];
+    uint8_t pon_d_spare = s->regs[P_PON_D][QCOM_PM8150_PON_SOFT_RB_SPARE];
 
+    (void)type;
     timer_del(s->timer);
     memset(s->regs, 0, sizeof(s->regs));
     memset(s->irq, 0, sizeof(s->irq));
+    if (s->retain_soft_rb_spare) {
+        s->regs[P_PON_A][QCOM_PM8150_PON_SOFT_RB_SPARE] = pon_a_spare;
+        s->regs[P_PON_D][QCOM_PM8150_PON_SOFT_RB_SPARE] = pon_d_spare;
+        s->retain_soft_rb_spare = false;
+    }
     for (unsigned i = 0; i < QCOM_PM8150_IO_GPIOS; i++) {
-        s->regs[i][0x42] = 5; /* No pull. */
-        s->regs[i][0x45] = 1; /* Low digital drive strength. */
+        if (s->volume_up_handoff_reference &&
+            i == QCOM_PM8150_IO_GPIO6_INDEX) {
+            /*
+             * TB371FC DT key_vol_up_default on PM8150 gpio6 (PPID 0x0c5):
+             * normal digital input, VIN1 (power-source = <1>), internal
+             * pull-up (0x42 = 0), master input-enable (0x46 = 0x80).
+             */
+            s->regs[i][0x40] = 0x00;
+            s->regs[i][0x41] = 0x01;
+            s->regs[i][0x42] = 0x00;
+            s->regs[i][0x44] = 0x00;
+            s->regs[i][0x45] = 0x01;
+            s->regs[i][0x46] = 0x80;
+        } else {
+            s->regs[i][0x42] = 5; /* No pull. */
+            s->regs[i][0x45] = 1; /* Low digital drive strength. */
+        }
         io_gpio_update(s, i);
     }
     for (unsigned i = 0; i < ARRAY_SIZE(s->pon_deadline); i++) {
@@ -365,9 +482,51 @@ static void io_reset(Object *obj, ResetType type)
     }
 }
 
+static int io_pre_save(void *opaque)
+{
+    QcomPM8150IOState *s = opaque;
+
+    s->migrated_profile_id = io_expected_profile_id(s);
+    return 0;
+}
+
+static int io_pre_load(void *opaque)
+{
+    QcomPM8150IOState *s = opaque;
+
+    s->migrated_profile_id = 0;
+    s->pshold_level = 0;
+    s->pshold_connected = 0;
+    s->pshold_reset_count = 0;
+    s->pshold_shutdown_count = 0;
+    s->pshold_rejected_count = 0;
+    s->retain_soft_rb_spare = false;
+    return 0;
+}
+
 static int io_post_load(void *opaque, int version_id)
 {
     QcomPM8150IOState *s = opaque;
+
+    if (version_id < 2) {
+        if (s->pon_pshold_reference || s->volume_up_handoff_reference) {
+            return -EINVAL;
+        }
+    } else {
+        if (s->migrated_profile_id != io_expected_profile_id(s)) {
+            return -EINVAL;
+        }
+        if (s->pshold_level > 1 || s->pshold_connected > 1 ||
+            (!s->pshold_connected && s->pshold_level)) {
+            return -EINVAL;
+        }
+        if (!s->pon_pshold_reference &&
+            (s->pshold_reset_count || s->pshold_shutdown_count ||
+             s->pshold_rejected_count)) {
+            return -EINVAL;
+        }
+    }
+    s->retain_soft_rb_spare = false;
 
     for (unsigned i = 0; i < QCOM_PM8150_IO_PERIPHERALS; i++) {
         PMICDigitalIRQ *p = &s->irq[i];
@@ -438,8 +597,10 @@ static const VMStateDescription vmstate_io_irq = {
 
 static const VMStateDescription vmstate_io = {
     .name = TYPE_QCOM_PM8150_IO,
-    .version_id = 1,
+    .version_id = 2,
     .minimum_version_id = 1,
+    .pre_save = io_pre_save,
+    .pre_load = io_pre_load,
     .post_load = io_post_load,
     .fields = (const VMStateField[]) {
         VMSTATE_STRUCT_ARRAY(irq, QcomPM8150IOState, QCOM_PM8150_IO_PERIPHERALS,
@@ -454,9 +615,75 @@ static const VMStateDescription vmstate_io = {
         VMSTATE_UINT8_ARRAY(thermal_alarm, QcomPM8150IOState, 3),
         VMSTATE_INT64_ARRAY(pon_deadline, QcomPM8150IOState, 4),
         VMSTATE_TIMER_PTR(timer, QcomPM8150IOState),
+        VMSTATE_UINT32_V(migrated_profile_id, QcomPM8150IOState, 2),
+        VMSTATE_UINT8_V(pshold_level, QcomPM8150IOState, 2),
+        VMSTATE_UINT8_V(pshold_connected, QcomPM8150IOState, 2),
+        VMSTATE_UINT32_V(pshold_reset_count, QcomPM8150IOState, 2),
+        VMSTATE_UINT32_V(pshold_shutdown_count, QcomPM8150IOState, 2),
+        VMSTATE_UINT32_V(pshold_rejected_count, QcomPM8150IOState, 2),
         VMSTATE_END_OF_LIST()
     },
 };
+
+static bool io_get_pshold_level(Object *obj, Error **errp)
+{
+    (void)errp;
+    return !!QCOM_PM8150_IO(obj)->pshold_level;
+}
+
+static bool io_get_pshold_connected(Object *obj, Error **errp)
+{
+    (void)errp;
+    return !!QCOM_PM8150_IO(obj)->pshold_connected;
+}
+
+enum {
+    IO_PROP_PROFILE_ID,
+    IO_PROP_PSHOLD_RESET_COUNT,
+    IO_PROP_PSHOLD_SHUTDOWN_COUNT,
+    IO_PROP_PSHOLD_REJECTED_COUNT,
+    IO_PROP_PON_A_SOFT_RB_SPARE,
+    IO_PROP_PON_D_SOFT_RB_SPARE,
+};
+
+static void io_uint32_get(Object *obj, Visitor *v, const char *name,
+                          void *opaque, Error **errp)
+{
+    const QcomPM8150IOState *s = QCOM_PM8150_IO(obj);
+    uint32_t value = 0;
+
+    switch (GPOINTER_TO_UINT(opaque)) {
+    case IO_PROP_PROFILE_ID:
+        value = io_expected_profile_id(s);
+        break;
+    case IO_PROP_PSHOLD_RESET_COUNT:
+        value = s->pshold_reset_count;
+        break;
+    case IO_PROP_PSHOLD_SHUTDOWN_COUNT:
+        value = s->pshold_shutdown_count;
+        break;
+    case IO_PROP_PSHOLD_REJECTED_COUNT:
+        value = s->pshold_rejected_count;
+        break;
+    case IO_PROP_PON_A_SOFT_RB_SPARE:
+        value = s->regs[P_PON_A][QCOM_PM8150_PON_SOFT_RB_SPARE];
+        break;
+    case IO_PROP_PON_D_SOFT_RB_SPARE:
+        value = s->regs[P_PON_D][QCOM_PM8150_PON_SOFT_RB_SPARE];
+        break;
+    default:
+        g_assert_not_reached();
+    }
+    visit_type_uint32(v, name, &value, errp);
+}
+
+static void io_realize(DeviceState *dev, Error **errp)
+{
+    QcomPM8150IOState *s = QCOM_PM8150_IO(dev);
+
+    (void)errp;
+    s->migrated_profile_id = io_expected_profile_id(s);
+}
 
 static void io_init(Object *obj)
 {
@@ -472,6 +699,7 @@ static void io_init(Object *obj)
     qdev_init_gpio_in_named(dev, io_pon_input, "pon-in", 4);
     qdev_init_gpio_in_named(dev, io_thermal_input, "thermal-state", 9);
     qdev_init_gpio_in_named(dev, io_thermal_alarm_input, "thermal-alarm-in", 3);
+    qdev_init_gpio_in_named(dev, io_pshold_input, "ps-hold-in", 1);
 }
 
 static void io_finalize(Object *obj)
@@ -479,14 +707,46 @@ static void io_finalize(Object *obj)
     timer_free(QCOM_PM8150_IO(obj)->timer);
 }
 
+static const Property io_properties[] = {
+    DEFINE_PROP_BOOL("pon-pshold-reference", QcomPM8150IOState,
+                     pon_pshold_reference, false),
+    DEFINE_PROP_BOOL("volume-up-handoff-reference", QcomPM8150IOState,
+                     volume_up_handoff_reference, false),
+};
+
 static void io_class_init(ObjectClass *klass, const void *data)
 {
     DeviceClass *dc = DEVICE_CLASS(klass);
     ResettableClass *rc = RESETTABLE_CLASS(klass);
 
     dc->desc = "PM8150-family digital GPIO/PON/thermal reference peripherals";
+    dc->realize = io_realize;
     dc->vmsd = &vmstate_io;
+    device_class_set_props(dc, io_properties);
     rc->phases.hold = io_reset;
+
+    object_class_property_add_bool(klass, "pshold-level",
+                                   io_get_pshold_level, NULL);
+    object_class_property_add_bool(klass, "pshold-connected",
+                                   io_get_pshold_connected, NULL);
+    object_class_property_add(klass, "profile-id", "uint32",
+                              io_uint32_get, NULL, NULL,
+                              GUINT_TO_POINTER(IO_PROP_PROFILE_ID));
+    object_class_property_add(klass, "pshold-reset-count", "uint32",
+                              io_uint32_get, NULL, NULL,
+                              GUINT_TO_POINTER(IO_PROP_PSHOLD_RESET_COUNT));
+    object_class_property_add(klass, "pshold-shutdown-count", "uint32",
+                              io_uint32_get, NULL, NULL,
+                              GUINT_TO_POINTER(IO_PROP_PSHOLD_SHUTDOWN_COUNT));
+    object_class_property_add(klass, "pshold-rejected-count", "uint32",
+                              io_uint32_get, NULL, NULL,
+                              GUINT_TO_POINTER(IO_PROP_PSHOLD_REJECTED_COUNT));
+    object_class_property_add(klass, "pon-a-soft-rb-spare", "uint32",
+                              io_uint32_get, NULL, NULL,
+                              GUINT_TO_POINTER(IO_PROP_PON_A_SOFT_RB_SPARE));
+    object_class_property_add(klass, "pon-d-soft-rb-spare", "uint32",
+                              io_uint32_get, NULL, NULL,
+                              GUINT_TO_POINTER(IO_PROP_PON_D_SOFT_RB_SPARE));
 }
 
 static const TypeInfo io_type = {

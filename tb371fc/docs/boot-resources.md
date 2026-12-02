@@ -33,9 +33,12 @@ The captured restart controller has a four-byte `pshold-base` at
 
 Bit 0 controls the named `ps-hold` digital output. The direct-kernel handoff
 starts high, writes retain the chosen level, narrow/unaligned accesses are
-invalid, and migration restores the output. It has no implicit PMIC reset
+invalid, and migration restores the output. By default (`pon-pshold-reference=off`), it has no implicit PMIC reset
 policy. The receiving PMIC/PON must decide between warm reset and power-off;
-that policy is not inferred from a generic write of zero.
+that policy is not inferred from a generic write of zero. When
+`-M tb371fc,spmi-profile=reference,pmic-io-reference=on,pon-pshold-reference=on`
+is explicitly selected, `ps-hold` connects to `P_PON_A` (`0x008`) as documented
+in [pm8150-io-reference.md](pm8150-io-reference.md).
 
 The generated minimal test DT does not advertise this incomplete power path,
 so its established PSCI lifecycle tests continue to use their declared

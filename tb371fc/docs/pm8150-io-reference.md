@@ -142,3 +142,63 @@ suite. Source parsing alone is not a model-execution result. Actual test
 and Linux runtime outcomes must be recorded against the resulting binary.
 This extension makes no DSP firmware-execution, primary-backlight transfer,
 rendered-display or physical-tablet claim.
+## Board-level options, PON reboot-mode, PS_HOLD S2 policy and Volume-Up handoff
+
+First-class machine properties expose the digital PMIC I/O extensions without
+requiring `-global` overrides (while keeping `-global qcom-spmi-pmic-arb.io-reference=on`
+fully compatible when machine flags remain `off`):
+
+```text
+-M tb371fc,spmi-profile=reference,pmic-io-reference=on,pon-pshold-reference=on,volume-up-handoff-reference=on
+```
+
+All three machine flags default to `off` and are immutable after machine
+creation:
+
+- `pmic-io-reference=on` requires `spmi-profile=reference` and enables `/machine/spmi/io`
+  across APIDs 21–63. Both PON endpoints (`P_PON_A` at `0x008`, GEN2 shift 1;
+  `P_PON_D` at `0xa08`, GEN1 shift 2) additionally implement full 8-bit R/W on
+  `PON_SOFT_RB_SPARE` (`0x8f`) per upstream Linux 6.12.114
+  `drivers/power/reset/qcom-pon.c` and `sm8250-lenovo-tb371fc.dts`
+  `reboot-mode` cells (`recovery = 0x01`, `bootloader = 0x02`, `rtc = 0x03`,
+  `dm-verity = 0x04`, `kpoc = 0x05`). Non-PON peripherals continue to fail
+  accesses at `0x8f` atomically.
+- `pon-pshold-reference=on` requires `pmic-io-reference=on` and wires
+  `/machine/pshold` (`ps-hold`) to `/machine/spmi/io` (`ps-hold-in`). When
+  primary `P_PON_A` (`0x008`, matching read-only `TB371FC` DT
+  `/soc/qcom,spmi@c440000/qcom,pm8150@0/qcom,power-on@800` `qcom,system-reset`)
+  sets `PON_PS_HOLD_RST_CTL2` (`0x5b`) bit 7 (`S2_RESET_EN`) and `PS_HOLD`
+  transitions `1 -> 0`, `PON_PS_HOLD_RST_CTL` (`0x5a` low nibble) dispatches:
+  `0x01` (`WARM_RESET`) and `0x07` (`HARD_RESET`) issue a guest system reset
+  while retaining `PON_SOFT_RB_SPARE` (`0x8f`); `0x08` (`DVDD_HARD_RESET`)
+  issues a guest system reset and clears `0x8f`; `0x04` (`SHUTDOWN`) and
+  `0x05` (`DVDD_SHUTDOWN`) issue guest power-off; unsupported 4-bit S2 codes
+  log `LOG_UNIMP` and increment `pshold-rejected-count` without fabricating a
+  reset or shutdown. Secondary `P_PON_D` (`0xa08`, `pm8009@a` without
+  `qcom,system-reset`) remains isolated from host lifecycle actions, and host
+  cold `system_reset` clears `0x8f`.
+- `volume-up-handoff-reference=on` requires `pmic-io-reference=on` and seeds
+  `PM8150 GPIO6` (`PPID 0x0c5`, reference APID 26) on reset to digital input
+  (`0x40 = 0x00`), `VIN1` (`0x41 = 0x01`), 30 uA pull-up (`0x42 = 0x00`),
+  normal function (`0x44 = 0x00`), low digital drive (`0x45 = 0x01`), and
+  master enable (`0x46 = 0x80`), resolving `RT_STS` (`0x10`) high (`0x01`)
+  when unpressed and low (`0x00`) when active-low `gpio-in[5]` is asserted.
+  This matches read-only `TB371FC` DT `/soc/gpio_keys/vol_up`
+  (`gpios = <&pm8150_gpios 6 GPIO_ACTIVE_LOW>`, `bias-pull-up`,
+  `power-source = <1>`) and observer-only SPMI clients such as `UniXNU`
+  `Tb371fcButtons`.
+
+Read-only `TB371FC` (`owner-android-observation`) `/proc/interrupts` shows
+production firmware assigns non-sequential SPMI APIDs (`0x008` -> APID 13,
+`0x0c5` -> APID 25, `0x024/0x224/0x424` -> APIDs 14/43/75); QEMU's `21–63`
+mapping remains an explicit `synthetic-reference` table discovered dynamically
+via `CORE + 0x900 + 4 * apid`.
+
+`vmstate_io` version 2 (`11,408` payload bytes) and machine section
+`tb371fc/pmic-io-reference-config` serialize the profile bits, `PS_HOLD` input
+state and lifecycle counters, rejecting mismatched profiles or 1-bit stream
+corruptions during incoming load.
+
+```sh
+python3 tb371fc/tests/test_pm8150_pon_lifecycle.py --qemu /path/to/qemu-system-aarch64 --out /short/new/pon-lifecycle
+```

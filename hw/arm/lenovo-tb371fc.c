@@ -279,6 +279,10 @@ struct TB371FCMachineState {
     Clock *board_xo;
     char *rpmh_profile, *rpmh_cmd_db;
     char *spmi_profile;
+    bool pmic_io_reference;
+    bool pon_pshold_reference;
+    bool volume_up_handoff_reference;
+    uint32_t pmic_io_profile;
     bool spmi_debug_fuse_enabled;
     char *spmi_debug_fuse_word;
     bool qfprom_gpu_enabled;
@@ -2901,7 +2905,17 @@ static void tb371fc_create_boot_resources(TB371FCMachineState *s)
     object_property_add_child(OBJECT(s), "pshold", OBJECT(pshold));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(pshold), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(pshold), 0, 0x0c264000);
-    /* PMIC PON must consume ps-hold before this can implement power policy. */
+    {
+        Object *spmi = object_resolve_path_component(OBJECT(s), "spmi");
+        Object *pmic_io = spmi ?
+                          object_resolve_path_component(spmi, "io") : NULL;
+        if (pmic_io &&
+            object_property_get_bool(pmic_io, "pon-pshold-reference",
+                                     &error_abort)) {
+            qdev_connect_gpio_out_named(pshold, "ps-hold", 0,
+                qdev_get_gpio_in_named(DEVICE(pmic_io), "ps-hold-in", 0));
+        }
+    }
 
     /* Captured DCC windows; map2 identity remains a reference profile. */
     object_property_add_child(OBJECT(s), "dcc", OBJECT(dcc));
@@ -3195,6 +3209,16 @@ static void tb371fc_create_spmi_debug_fuse(TB371FCMachineState *s)
     sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, QCOM_SPMI_DEBUG_FUSE_GUARD_BASE);
 }
 
+static const VMStateDescription vmstate_tb371fc_pmic_io_config = {
+    .name = "tb371fc/pmic-io-reference-config",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(pmic_io_profile, TB371FCMachineState),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static void tb371fc_create_spmi(TB371FCMachineState *s)
 {
     static const hwaddr bases[QCOM_SPMI_PMIC_ARB_NUM_REGIONS] = {
@@ -3206,6 +3230,10 @@ static void tb371fc_create_spmi(TB371FCMachineState *s)
     };
     DeviceState *dev;
 
+    s->pmic_io_profile = (s->pmic_io_reference ? 1u : 0u) |
+                         (s->pon_pshold_reference ? 2u : 0u) |
+                         (s->volume_up_handoff_reference ? 4u : 0u);
+    vmstate_register(NULL, 0, &vmstate_tb371fc_pmic_io_config, s);
     if (!strcmp(s->spmi_profile, "off")) {
         return;
     }
@@ -3213,11 +3241,21 @@ static void tb371fc_create_spmi(TB371FCMachineState *s)
     /*
      * Only the apertures and PDC input are measured. APID assignment,
      * ownership and arbiter version require the explicit reference profile.
+     * Preserve -global overrides when machine PMIC I/O flags remain false.
      */
     dev = qdev_new(TYPE_QCOM_SPMI_PMIC_ARB);
     object_property_add_child(OBJECT(s), "spmi", OBJECT(dev));
     qdev_prop_set_bit(dev, "reference-map", true);
     qdev_prop_set_bit(dev, "usb-reference", s->usb_reference);
+    if (s->pmic_io_reference) {
+        qdev_prop_set_bit(dev, "io-reference", true);
+    }
+    if (s->pon_pshold_reference) {
+        qdev_prop_set_bit(dev, "pon-pshold-reference", true);
+    }
+    if (s->volume_up_handoff_reference) {
+        qdev_prop_set_bit(dev, "volume-up-handoff-reference", true);
+    }
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
     for (unsigned i = 0; i < ARRAY_SIZE(bases); i++) {
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), i, bases[i]);
@@ -3786,6 +3824,16 @@ static void tb371fc_init(MachineState *ms)
     if (s->usb_reference && strcmp(s->spmi_profile, "reference")) {
         error_report("usb-reference requires spmi-profile=reference");
         exit(1);
+    }
+    if (s->pmic_io_reference && strcmp(s->spmi_profile, "reference")) {
+        error_report("pmic-io-reference requires spmi-profile=reference");
+        exit(EXIT_FAILURE);
+    }
+    if ((s->pon_pshold_reference || s->volume_up_handoff_reference) &&
+        !s->pmic_io_reference) {
+        error_report("pon-pshold-reference and volume-up-handoff-reference "
+                     "require pmic-io-reference=on");
+        exit(EXIT_FAILURE);
     }
     if (s->secure.enabled && s->psci_cpuidle_reference) {
         error_report("secure-el3 excludes the QEMU PSCI cpuidle reference");
@@ -4685,6 +4733,61 @@ static void tb371fc_set_spmi_profile(Object *obj, const char *value, Error **err
     s->spmi_profile = g_strdup(value);
 }
 
+static bool tb371fc_get_pmic_io_reference(Object *obj, Error **errp)
+{
+    (void)errp;
+    return TB371FC_MACHINE(obj)->pmic_io_reference;
+}
+
+static void tb371fc_set_pmic_io_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "pmic-io-reference is fixed after machine creation");
+        return;
+    }
+    s->pmic_io_reference = value;
+}
+
+static bool tb371fc_get_pon_pshold_reference(Object *obj, Error **errp)
+{
+    (void)errp;
+    return TB371FC_MACHINE(obj)->pon_pshold_reference;
+}
+
+static void tb371fc_set_pon_pshold_reference(Object *obj, bool value,
+                                             Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp,
+                   "pon-pshold-reference is fixed after machine creation");
+        return;
+    }
+    s->pon_pshold_reference = value;
+}
+
+static bool tb371fc_get_volume_up_handoff_reference(Object *obj, Error **errp)
+{
+    (void)errp;
+    return TB371FC_MACHINE(obj)->volume_up_handoff_reference;
+}
+
+static void tb371fc_set_volume_up_handoff_reference(Object *obj, bool value,
+                                                    Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "volume-up-handoff-reference is fixed after "
+                   "machine creation");
+        return;
+    }
+    s->volume_up_handoff_reference = value;
+}
+
 static char *tb371fc_get_rpmh_profile(Object *obj, Error **errp)
 {
     return g_strdup(TB371FC_MACHINE(obj)->rpmh_profile);
@@ -5055,6 +5158,10 @@ static void tb371fc_instance_init(Object *obj)
 
     s->rpmh_profile = g_strdup("off");
     s->spmi_profile = g_strdup("off");
+    s->pmic_io_reference = false;
+    s->pon_pshold_reference = false;
+    s->volume_up_handoff_reference = false;
+    s->pmic_io_profile = 0;
     s->spmi_debug_fuse_enabled = false;
     s->geni_i2c_enabled = false;
     s->geni_i2c_native_se4 = false;
@@ -5209,6 +5316,23 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         tb371fc_get_spmi_profile, tb371fc_set_spmi_profile);
     object_class_property_set_description(oc, "spmi-profile",
         "off (default) or explicit reference APID/ownership/PMIC subset");
+    object_class_property_add_bool(oc, "pmic-io-reference",
+        tb371fc_get_pmic_io_reference, tb371fc_set_pmic_io_reference);
+    object_class_property_set_description(oc, "pmic-io-reference",
+        "Opt-in PM8150/PM8150B/PM8150L/PM8009 digital GPIO, PON and "
+        "thermal-alarm SPMI endpoints (default off; requires "
+        "spmi-profile=reference)");
+    object_class_property_add_bool(oc, "pon-pshold-reference",
+        tb371fc_get_pon_pshold_reference, tb371fc_set_pon_pshold_reference);
+    object_class_property_set_description(oc, "pon-pshold-reference",
+        "Opt-in PS_HOLD to primary PM8150 PON S2 reset/shutdown digital "
+        "policy (default off; requires pmic-io-reference=on)");
+    object_class_property_add_bool(oc, "volume-up-handoff-reference",
+        tb371fc_get_volume_up_handoff_reference,
+        tb371fc_set_volume_up_handoff_reference);
+    object_class_property_set_description(oc, "volume-up-handoff-reference",
+        "Opt-in PM8150 GPIO6 active-low pull-up input handoff for observer "
+        "SPMI button clients (default off; requires pmic-io-reference=on)");
     object_class_property_add_bool(oc, "ras-zero-records-compat",
         tb371fc_get_ras_zero_records_compat,
         tb371fc_set_ras_zero_records_compat);
