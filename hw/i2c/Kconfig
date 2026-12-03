@@ -70,3 +70,7 @@ config KTZ8866_REFERENCE
 config PS5169_REFERENCE
     bool
     depends on I2C
+
+config TFA9894_REFERENCE
+    bool
+    select I2C
