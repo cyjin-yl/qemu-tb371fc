@@ -1,0 +1,38 @@
+{
+ "schema": "tb371fc-linux-user-el0-observation-v1",
+ "captured_utc": "2026-12-03",
+ "device": "Lenovo TB371FC, stock Android, Linux 4.19.157-perf+",
+ "method": "The probe below, pinned to one CPU per cluster with taskset -c N, run as an unprivileged shell user. Each line is the probe's own stdout, unmodified.",
+ "probe_source": "tb371fc/tests/linux-user-el0/probe.c",
+ "probe_source_sha256": "0598e2ea114d40ad5910447d70b008b026f1691f085b652a085600ee9ebf7e71",
+ "probe_binary_sha256": "10626909356a6d3711bd93c8a1ce2b8090cdcd82b2d0485d34384e04dc16fc7f",
+ "probe_build": "clang 18.1.3 --target=aarch64-linux-gnu -Os -fno-ident -ffreestanding -fno-builtin -fno-stack-protector -mgeneral-regs-only -nostdlib -static -fuse-ld=lld -Wl,-e,_start -Wl,--build-id=none -Wl,-s -Wl,-N -Wall -Wextra -Werror",
+ "sysfs_revidr_el1": {
+  "cpu0": "0x1f",
+  "cpu4": "0x3"
+ },
+ "sysfs_note": "Read with su from /sys/devices/system/cpu/cpuN/regs/identification/revidr_el1. EL0 MRS REVIDR_EL1 returns 0: Linux hides it from user space.",
+ "stdout": {
+  "cpu0": "{\"hwcap\":\"0x0000000000119fff\",\"hwcap2\":\"0x0000000000000000\",\"midr\":\"0x0000000051df805e\",\"mpidr\":\"0x0000000080000000\",\"revidr\":\"0x0000000000000000\",\"isar0\":\"0x0000100010211120\",\"isar1\":\"0x0000000000100001\",\"pfr0\":\"0x0000000000110011\",\"pfr1\":\"0x0000000000000010\",\"mmfr0\":\"0x00000000ff000000\",\"mmfr1\":\"0x0000000000000000\",\"mmfr2\":\"0x0000000000000000\",\"dfr0\":\"0x0000000000000006\",\"ctr\":\"0x0000000084448004\",\"dczid\":\"0x0000000000000004\",\"cntfrq\":\"0x000000000124f800\",\"rate_ticks\":\"0x00000000003aa85c\",\"rate_2ns\":\"0x0000000017de27a0\",\"bracket_ns\":\"0x0000000000000fde\"}",
+  "cpu4": "{\"hwcap\":\"0x0000000000119fff\",\"hwcap2\":\"0x0000000000000000\",\"midr\":\"0x00000000411fd0d0\",\"mpidr\":\"0x0000000080000000\",\"revidr\":\"0x0000000000000000\",\"isar0\":\"0x0000100010211120\",\"isar1\":\"0x0000000000100001\",\"pfr0\":\"0x0000000000110011\",\"pfr1\":\"0x0000000000000010\",\"mmfr0\":\"0x00000000ff000000\",\"mmfr1\":\"0x0000000000000000\",\"mmfr2\":\"0x0000000000000000\",\"dfr0\":\"0x0000000000000006\",\"ctr\":\"0x0000000084448004\",\"dczid\":\"0x0000000000000004\",\"cntfrq\":\"0x000000000124f800\",\"rate_ticks\":\"0x00000000003a9826\",\"rate_2ns\":\"0x0000000017d791d6\",\"bracket_ns\":\"0x0000000000000dd6\"}",
+  "cpu7": "{\"hwcap\":\"0x0000000000119fff\",\"hwcap2\":\"0x0000000000000000\",\"midr\":\"0x00000000411fd0d0\",\"mpidr\":\"0x0000000080000000\",\"revidr\":\"0x0000000000000000\",\"isar0\":\"0x0000100010211120\",\"isar1\":\"0x0000000000100001\",\"pfr0\":\"0x0000000000110011\",\"pfr1\":\"0x0000000000000010\",\"mmfr0\":\"0x00000000ff000000\",\"mmfr1\":\"0x0000000000000000\",\"mmfr2\":\"0x0000000000000000\",\"dfr0\":\"0x0000000000000006\",\"ctr\":\"0x0000000084448004\",\"dczid\":\"0x0000000000000004\",\"cntfrq\":\"0x000000000124f800\",\"rate_ticks\":\"0x00000000003a9822\",\"rate_2ns\":\"0x0000000017d78fce\",\"bracket_ns\":\"0x0000000000000b64\"}"
+ },
+ "derived_rate": {
+  "cpu0": {
+   "ticks_per_second": 19200054.9,
+   "ppm_from_cntfrq": 2.86,
+   "bracket_bound_ppm": 10.14
+  },
+  "cpu4": {
+   "ticks_per_second": 19200020.0,
+   "ppm_from_cntfrq": 1.04,
+   "bracket_bound_ppm": 8.85
+  },
+  "cpu7": {
+   "ticks_per_second": 19200024.9,
+   "ppm_from_cntfrq": 1.3,
+   "bracket_bound_ppm": 7.29
+  }
+ },
+ "finding": "CNTFRQ_EL0 reads 19,200,000 on every cluster and CNTVCT_EL0 advances at that rate within 3 ppm of CLOCK_MONOTONIC. EL0's ID-register, CTR_EL0 and DCZID_EL0 views are identical on all clusters; MIDR_EL1 differs between the Kryo small cores and the A77 big cores."
+}

@@ -1333,12 +1333,18 @@ static void arm_cpu_initfn(Object *obj)
  * 0 means "unset, use the default value". That default might vary depending
  * on the CPU type, and is set in the realize fn.
  */
-#ifndef CONFIG_USER_ONLY
+/*
+ * Also in linux-user: the counter that EL0 reads (CNTFRQ_EL0, CNTVCT_EL0)
+ * is a property of the SoC, not the core, so a user-mode run that stands
+ * in for a particular device needs its frequency.
+ */
 static const Property arm_cpu_gt_cntfrq_property =
             DEFINE_PROP_UINT64("cntfrq", ARMCPU, gt_cntfrq_hz, 0);
 
 static const Property arm_cpu_gt_cntfrq_exact_property =
             DEFINE_PROP_BOOL("cntfrq-exact", ARMCPU, gt_cntfrq_exact, false);
+
+#ifndef CONFIG_USER_ONLY
 
 static const Property arm_cpu_tb371fc_ras_zero_records_property =
     DEFINE_PROP_BOOL("tb371fc-ras-zero-records-compat", ARMCPU,
@@ -1746,11 +1752,6 @@ static void arm_cpu_post_init(Object *obj)
                                    &cpu->psci_conduit,
                                    OBJ_PROP_FLAG_READWRITE);
 
-    if (arm_feature(&cpu->env, ARM_FEATURE_GENERIC_TIMER)) {
-        qdev_property_add_static(DEVICE(cpu), &arm_cpu_gt_cntfrq_property);
-        qdev_property_add_static(DEVICE(cpu), &arm_cpu_gt_cntfrq_exact_property);
-    }
-
     if (kvm_enabled()) {
         kvm_arm_add_vcpu_properties(cpu);
     }
@@ -1772,6 +1773,12 @@ static void arm_cpu_post_init(Object *obj)
         }
     }
 #endif
+
+    if (arm_feature(&cpu->env, ARM_FEATURE_GENERIC_TIMER)) {
+        qdev_property_add_static(DEVICE(cpu), &arm_cpu_gt_cntfrq_property);
+        qdev_property_add_static(DEVICE(cpu), &arm_cpu_gt_cntfrq_exact_property);
+    }
+
     qdev_property_add_static(DEVICE(obj), &arm_cpu_cfgend_property);
 }
 
