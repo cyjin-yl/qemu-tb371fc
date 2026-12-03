@@ -4,6 +4,9 @@ The workflow in [tb371fc.yml](../../.github/workflows/tb371fc.yml) builds the
 dedicated AArch64 machine on Ubuntu 24.04 and runs public tests in sequence.
 The separate CPU job builds the `a77-test` configuration, which adds the
 generic loader needed by its isolated `-M none` instruction probes.
+The `linux-user-el0` job builds `qemu-aarch64`. It compares the A55 and A77
+EL0 views with the [tablet's EL0 receipt](cpu.md#linux-user-mode-el0-view),
+including the 19.2 MHz counter.
 Neither job depends on a production tablet Image or AOP firmware.
 
 The `live-machine-profile` case compares paused QEMU's DT/QOM configuration

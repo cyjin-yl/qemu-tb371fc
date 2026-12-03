@@ -886,3 +886,60 @@ jobs:
             'The full PCI UFS regression covers the shared controller core, legacy and MCQ crypto rejection without skips.' \
             'These architectural checks do not validate silicon cache capacities, cache timing, DSU behavior or performance.' \
             >> "$GITHUB_STEP_SUMMARY"
+
+  linux-user-el0:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install linux-user build dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/el0-results"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git ca-certificates \
+            python3 python3-venv python3-distlib ninja-build meson pkg-config \
+            libglib2.0-dev zlib1g-dev gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
+      - name: Build qemu-aarch64 (linux-user)
+        run: |
+          set -euo pipefail
+          repo="$PWD"
+          mkdir -p "$RUNNER_TEMP/el0-build"
+          cd "$RUNNER_TEMP/el0-build"
+          "$repo/configure" --target-list=aarch64-linux-user \
+            --disable-system --enable-linux-user --enable-tcg \
+            --without-default-features --disable-docs --disable-tools --disable-guest-agent \
+            2>&1 | tee "$RUNNER_TEMP/el0-results/configure.log"
+          ninja -j2 qemu-aarch64 2>&1 | tee "$RUNNER_TEMP/el0-results/build.log"
+      - name: Compare the A55/A77 EL0 view with the TB371FC receipt
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_linux_user_el0.py \
+            --qemu "$RUNNER_TEMP/el0-build/qemu-aarch64" \
+            --output "$RUNNER_TEMP/el0-probe" \
+            2>&1 | tee "$RUNNER_TEMP/el0-results/probe.log"
+          python3 - "$RUNNER_TEMP/el0-probe/result.json" <<'PY'
+          import json, sys
+          result = json.load(open(sys.argv[1]))
+          assert result["passed"] is True
+          assert len(result["checks"]) == 8 and all(c["passed"] for c in result["checks"])
+          print("Verified 8 linux-user checks against the TB371FC EL0 receipt")
+          PY
+      - name: Upload linux-user evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tb371fc-linux-user-el0-${{ github.sha }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/el0-results/
+            ${{ runner.temp }}/el0-probe/
+      - name: State the linux-user scope
+        if: always()
+        run: |
+          printf '%s\n' \
+            'The linux-user job compares one EL0 probe under qemu-aarch64 with its recorded run on the tablet: ID registers, HWCAPs, CTR, DCZID and the generic counter.' \
+            'With cntfrq=19200000,cntfrq-exact=on the counter must run at 19.2 MHz within the probe bracket bound; the legacy integer period is measured at its +1602.6 ppm.' \
+            'The listed differences (Kryo MIDR, EVTSTRM, the kernel-sanitised CTR_EL0) remain; this job does not cover performance, caches or system mode.' \
+            >> "$GITHUB_STEP_SUMMARY"

@@ -2398,8 +2398,13 @@ static uint64_t gt_virt_cnt_read(CPUARMState *env, const ARMCPRegInfo *ri)
      * Currently we have no support for QEMUTimer in linux-user so we
      * can't call gt_get_countervalue(env), instead we directly
      * call the lower level functions.
+     *
+     * The user-mode cpu_get_clock() stub is gettimeofday(), which steps
+     * whenever the host's date is set. The architectural counter never
+     * goes backwards, and Linux derives CLOCK_MONOTONIC from it, so read
+     * the host's monotonic clock instead.
      */
-    return gt_countervalue_at_ns(cpu, cpu_get_clock());
+    return gt_countervalue_at_ns(cpu, get_clock());
 }
 
 static const ARMCPRegInfo generic_timer_cp_reginfo[] = {

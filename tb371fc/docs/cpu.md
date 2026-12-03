@@ -193,3 +193,50 @@ details, DSU coherency, power/clock coupling, implementation-specific
 controls, external debug/trace and hardware PMU event accuracy remain outside
 the demonstrated scope. The probe also does not exhaust the full ISA,
 memory model or MMU configuration space.
+
+## Linux user-mode EL0 view
+
+`qemu-aarch64 -cpu cortex-a77,cntfrq=19200000,cntfrq-exact=on` (or
+`cortex-a55,...` for the small cores) runs a Linux program on what its EL0
+sees on the tablet. The [EL0 probe](../tests/linux-user-el0/probe.c) prints
+AT_HWCAP/AT_HWCAP2, the ID registers Linux emulates for EL0 `MRS`, CTR_EL0,
+DCZID_EL0, CNTFRQ_EL0 and a CNTVCT_EL0 rate sample. The same source ran on
+CPUs 0, 4 and 7 of the tablet on 2026-12-03; its stdout is kept unmodified
+in the [EL0 receipt](evidence/linux-user-el0-20261203/result.json).
+
+The tablet showed:
+
+- CNTFRQ_EL0 is 19,200,000 on every cluster, and CNTVCT_EL0 runs at that
+  rate within 3 ppm of CLOCK_MONOTONIC.
+- The ID registers, CTR_EL0 (`0x84448004`) and DCZID_EL0 are the same on
+  every cluster. Linux gives EL0 its system-wide sanitised view. MIDR_EL1 is
+  the per-core value, and REVIDR_EL1 reads 0.
+
+Two changes in this fork follow from that:
+
+- The `cntfrq` and `cntfrq-exact` CPU properties also exist in linux-user.
+  Upstream registers them only for system emulation. Without them, a
+  user-mode run reads 62.5 MHz (`cortex-a55`, QEMU's back-compat default)
+  or 1 GHz (`cortex-a77`). The defaults are unchanged; a TB371FC run passes
+  the frequency the same way the `tb371fc` machine does.
+  `cntfrq-exact=on` is needed: the legacy integer period of 52 ns runs at
+  19,230,769 Hz, which is +1602.6 ppm.
+- In linux-user, CNTVCT_EL0 reads the host's monotonic clock. Upstream reads
+  the user-mode `cpu_get_clock()` stub, which is `gettimeofday()`, so the
+  counter stepped backwards whenever the host's date was set.
+
+[test_linux_user_el0.py](../tests/test_linux_user_el0.py) builds the probe
+and compares every field with the receipt. It allows only the differences
+below. A listed difference that disappears also fails the test.
+
+| Model | Field | QEMU | Tablet | Reason |
+| --- | --- | --- | --- | --- |
+| `cortex-a55` | MIDR_EL1 | `0x412fd050` | `0x51df805e` | The small cores are Qualcomm Kryo; the model is Arm's A55 |
+| both | AT_HWCAP | `0x119ffb` | `0x119fff` | The tablet's kernel enables the timer event stream (EVTSTRM); linux-user does not advertise it |
+| `cortex-a77` | CTR_EL0 | `0x8444c004` | `0x84448004` | The kernel exposes the system-wide minimum. L1Ip is VIPT on the Kryo cores and PIPT on the A77 |
+
+These are properties of the tablet's kernel and its Qualcomm cores. The
+fork records them rather than adding them to the Arm core models. Under
+QEMU the rate check allows the measured bracket bound plus 50 ppm. Within
+that bound QEMU reads about +100 ppm against the guest's CLOCK_MONOTONIC;
+the tablet reads under 3 ppm.
