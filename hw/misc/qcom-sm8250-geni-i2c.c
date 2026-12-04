@@ -57,6 +57,7 @@
 #define KTZ_PROFILE_ID UINT32_C(0x47493235)
 #define DIO_PROFILE_ID UINT32_C(0x47493237)
 #define PS_PROFILE_ID UINT32_C(0x47493236)
+#define TFA_PROFILE_ID UINT32_C(0x47493238)
 #define M_ILLEGAL BIT32(2)
 #define M_FAILURE BIT32(3)
 #define M_CANCEL BIT32(4)
@@ -174,8 +175,11 @@ struct QcomGeniI2CState {
     bool ktz8866_reference;
     bool dio4480_reference;
     bool ps5169_reference;
+    bool tfa9894_reference;
     QcomGeniI2CRxReady rx_ready;
     void *rx_ready_opaque;
+    QcomGeniI2CRxReady tfa_rx_ready[4];
+    void *tfa_rx_ready_opaque[4];
     bool native_se4_topology;
     I2CBus *bus;
     MemoryRegion *dma_mr;
@@ -455,7 +459,16 @@ static void geni_i2c_data_tick(void *opaque)
             d->tx_byte = 0;
         }
     } else if (d->opcode != 4 && d->reading && d->rx_done < d->rx_goal) {
-        if (s->rx_ready && !s->rx_ready(s->rx_ready_opaque)) {
+        bool rx_ok = true;
+        if (s->tfa9894_reference) {
+            unsigned slot = d->address - 0x34;
+            rx_ok = d->address >= 0x34 && d->address <= 0x37 &&
+                    s->tfa_rx_ready[slot] &&
+                    s->tfa_rx_ready[slot](s->tfa_rx_ready_opaque[slot]);
+        } else if (s->rx_ready) {
+            rx_ok = s->rx_ready(s->rx_ready_opaque);
+        }
+        if (!rx_ok) {
             qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_GENI_I2C
                           ": reference RX abort: endpoint unavailable\n");
             geni_i2c_data_stop(s, M_FAILURE | M_GP0);
@@ -542,6 +555,9 @@ static void geni_i2c_data_command(QcomGeniI2CState *s, uint32_t value)
         tx > UINT16_MAX ||
         ((s->ktz8866_reference || s->dio4480_reference ||
           s->ps5169_reference) && !s->rx_ready) ||
+        (s->tfa9894_reference &&
+         (!s->tfa_rx_ready[0] || !s->tfa_rx_ready[1] ||
+          !s->tfa_rx_ready[2] || !s->tfa_rx_ready[3])) ||
         ((opcode == 2 || opcode == 3) &&
          (!rx || rx > (s->ktz8866_reference ? 1 : 2))) || d->rx_count ||
         ((tx || rx) && (s->regs[I_TX_PACK0] != PACK_CFG0 ||
@@ -947,6 +963,9 @@ static void geni_i2c_vm_change(void *opaque, bool running, RunState state)
 static uint32_t geni_i2c_profile_identity(const QcomGeniI2CState *s)
 {
     /* Preserve the existing MM8013 GI22 data ABI, independent of topology. */
+    if (s->tfa9894_reference) {
+        return TFA_PROFILE_ID;
+    }
     if (s->ps5169_reference) {
         return PS_PROFILE_ID;
     }
@@ -980,7 +999,8 @@ static QcomGeniI2CProfile geni_i2c_expected_profile(QcomGeniI2CState *s)
         .fifo_words = QCOM_GENI_I2C_FIFO_WORDS,
         .fifo_bits = QCOM_GENI_I2C_FIFO_BITS,
         .ios_idle = QCOM_GENI_I2C_IOS_IDLE,
-        .slave_count = s->data_reference ? 1 : 0,
+        .slave_count = s->tfa9894_reference ? 4 :
+                       (s->data_reference ? 1 : 0),
         .owner = s,
     };
     return p;
@@ -1319,7 +1339,9 @@ static void geni_i2c_get_uint(Object *obj, Visitor *v, const char *name,
     case GET_IOS_IDLE: value = QCOM_GENI_I2C_IOS_IDLE; break;
     case GET_TX_PROGRESS: value = s->data.tx_done; break;
     case GET_RX_PROGRESS: value = s->data.rx_done; break;
-    case GET_ATTACHED: value = s->data_reference ? 1 : 0; break;
+    case GET_ATTACHED:
+        value = s->tfa9894_reference ? 4 : (s->data_reference ? 1 : 0);
+        break;
     case GET_TX_BYTES: value = s->data.tx_payload_bytes; break;
     case GET_RX_BYTES: value = s->data.rx_payload_bytes; break;
     case GET_DMA_READ: value = s->data.dma_read_bytes; break;
@@ -1361,7 +1383,8 @@ static char *geni_i2c_profile_name(Object *obj, Error **errp)
 {
     QcomGeniI2CState *s = QCOM_SM8250_GENI_I2C(obj);
 
-    return g_strdup(s->ps5169_reference ? "ps5169-bus-v1" :
+    return g_strdup(s->tfa9894_reference ? "tfa9894-bus-v1" :
+                    s->ps5169_reference ? "ps5169-bus-v1" :
                     s->dio4480_reference ? "dio4480-bus-v1" :
                     s->ktz8866_reference ? "ktz8866-bus-v1" :
                     s->data_reference ? "data-bus-v1" :
@@ -1448,6 +1471,8 @@ static const Property geni_i2c_properties[] = {
                      dio4480_reference, false),
     DEFINE_PROP_BOOL("ps5169-reference", QcomGeniI2CState,
                      ps5169_reference, false),
+    DEFINE_PROP_BOOL("tfa9894-reference", QcomGeniI2CState,
+                     tfa9894_reference, false),
     DEFINE_PROP_LINK("dma-memory", QcomGeniI2CState, dma_mr,
                      TYPE_MEMORY_REGION, MemoryRegion *),
     DEFINE_PROP_BOOL("enabled-reference", QcomGeniI2CState, enabled, false),
@@ -1479,14 +1504,15 @@ static void geni_i2c_realize(DeviceState *dev, Error **errp)
         return;
     }
     unsigned byte_profiles = s->ktz8866_reference + s->dio4480_reference +
-                             s->ps5169_reference;
+                             s->ps5169_reference + s->tfa9894_reference;
     if (byte_profiles > 1 || (byte_profiles && !s->data_reference)) {
         error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
                    ": endpoint reference requires one exclusive byte transport");
         return;
     }
     if (s->data_reference) {
-        bool valid_instance = s->ps5169_reference ? s->instance_id == 9 :
+        bool valid_instance = s->tfa9894_reference ? s->instance_id == 15 :
+            s->ps5169_reference ? s->instance_id == 9 :
             s->dio4480_reference ? s->instance_id == 19 :
             s->ktz8866_reference ?
             (s->instance_id == 5 || s->instance_id == 11) : s->instance_id == 3;
@@ -1560,6 +1586,19 @@ void qcom_geni_i2c_bind_rx_ready(QcomGeniI2CState *s,
            callback && !s->rx_ready);
     s->rx_ready = callback;
     s->rx_ready_opaque = opaque;
+}
+
+void qcom_geni_i2c_bind_tfa9894_rx_ready(QcomGeniI2CState *s,
+                                         uint8_t address,
+                                         QcomGeniI2CRxReady callback,
+                                         void *opaque)
+{
+    unsigned slot = address - 0x34;
+
+    assert(s->tfa9894_reference && address >= 0x34 && address <= 0x37 &&
+           callback && !s->tfa_rx_ready[slot]);
+    s->tfa_rx_ready[slot] = callback;
+    s->tfa_rx_ready_opaque[slot] = opaque;
 }
 
 static const TypeInfo geni_i2c_type = {

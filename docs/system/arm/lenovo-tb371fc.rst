@@ -1,0 +1,77 @@
+Lenovo TB371FC experimental SM8250 functional subset (``tb371fc``)
+==================================================================
+
+The ``tb371fc`` machine models an explicit, bounded digital subset of the
+Qualcomm SM8250 (Snapdragon 870) platform found in the Lenovo Xiaoxin Pad
+Pro 12.7 2023 (``TB371FC``).  It is intended for kernel bring-up, register
+sequencing, interrupt routing, DMA/SMMU translation, and ``VMState``
+migration regression testing rather than cycle-accurate or analog hardware
+simulation.
+
+Core platform topology
+----------------------
+
+- Four Arm Cortex-A55 cores (``CPU0..3``) and four Arm Cortex-A77 r1p0
+  cores (``CPU4..7``) with GICv3, architectural timers, PDC, GCC, TLMM
+  (180 GPIO pads plus dedicated ``UFS_RESET``), SMMUv2, GENI debug UART,
+  and UFS 2.0 host/PHY.
+- Optional peripheral reference endpoints remain disabled by default so
+  baseline board behavior, address maps, and ``VMState`` wire streams stay
+  unchanged unless explicitly enabled via ``-machine tb371fc,...`` flags.
+
+Opt-in GENI I2C reference endpoints
+-----------------------------------
+
+- ``geni-i2c-enabled=on|off`` (default ``off``): maps the ten declared
+  SM8250 GENI I2C serial engines in empty-bus ``GI22`` mode.
+- ``mm8013-reference=on|off`` (default ``off``): attaches the ``MM8013``
+  word register endpoint at ``0x55`` on ``GENI SE3`` (``0x0098c000``).
+- ``ktz8866-reference=on|off`` (default ``off``): attaches dual ``KTZ8866``
+  digital backlight register endpoints at ``0x11`` on ``GENI SE5``
+  (``0x00994000``) and ``GENI SE11`` (``0x00a8c000``) with shared TLMM
+  ``GPIO54`` ``HWEN``.
+- ``ps5169-reference=on|off`` (default ``off``): attaches the ``PS5169``
+  digital register endpoint at ``0x28`` on ``GENI SE9`` (``0x00a84000``).
+- ``dio4480-reference=on|off`` (default ``off``): attaches the ``DIO4480``
+  digital switch endpoint at ``0x42`` on ``GENI SE19`` (``0x00894000``).
+- ``tfa9894-reference=on|off`` (default ``off``): enables ``GENI SE15``
+  (``0x00884000``, QUPv3 wrapper 2 S1, SPI 583, ``tfa9894-bus-v1`` profile
+  ``0x47493238``) and attaches four NXP ``TFA9894`` (TFA2 N1A1) smart
+  audio amplifier ``synthetic-reference-only`` endpoints:
+
+  - ``0x34`` (Primary Left, ``/machine/tfa9894-34``): active-high reset on
+    TLMM ``GPIO115`` (``0x0f973000``)
+  - ``0x35`` (Primary Right, ``/machine/tfa9894-35``): active-high reset on
+    TLMM ``GPIO117`` (``0x0f975000``)
+  - ``0x36`` (Secondary Left, ``/machine/tfa9894-36``): active-high reset on
+    TLMM ``GPIO118`` (``0x0f976000``)
+  - ``0x37`` (Secondary Right, ``/machine/tfa9894-37``): active-high reset
+    on TLMM ``GPIO116`` (``0x0f974000``)
+
+``tfa9894-reference`` contract scope and non-claims
+---------------------------------------------------
+
+Each ``tfa9894-reference`` slave exposes ``synthetic-reference-only=true``
+on QOM and models strictly the digital 8-bit register pointer + 16-bit
+big-endian I2C register contract required by TFA2 driver probe, state
+transitions, hardware/software reset, and migration verification:
+
+- Read-only ``REVISIONNUMBER`` (``0x03``) returning ``0x1a94`` (N1A1) and
+  read-only ``R25C`` (``0xf5``) returning ``0x1f40`` (8000 mOhm synthetic
+  25 C reference impedance).
+- ``SYS_CONTROL0`` (``0x00``, POR ``0x0001`` with ``PWDN=1`` and
+  self-clearing ``I2CR`` soft-reset bit 1), ``SYS_CONTROL1`` (``0x01``,
+  POR ``0x0000`` including ``MANSCONF``), ``SYS_CONTROL2`` (``0x02``, POR
+  ``0x0800``), and deterministic 16-bit RW retention across control, TDM,
+  ``HIDE_UNHIDE_KEY`` (``0x40``), volume, and MTP shadow registers.
+- Dynamically derived read-only ``STATUS_FLAGS0`` (``0x10``: ``VDDS``,
+  ``PLLS``, ``CLKS``, ``SWS``, ``AMPS``, ``AREFS``) and ``STATUS_FLAGS4``
+  (``0x14``: ``MANSTATE`` ``0 -> 1 -> 6 -> 9`` across ``PWDN``,
+  ``MANSCONF``, and ``AMPE``).
+- Active-high TLMM hardware reset (``1`` = in reset, I2C NACK, POR
+  restoration; ``0`` = released, normal I2C ACK) and ``VMStateDescription``
+  migration gating that rejects ``on``/``off`` profile mismatches.
+
+It does **not** model analog speaker acoustics, coil excursion or thermal
+physics, TDM PCM audio waveforms, boost-converter analog currents, or
+CoolFlux DSP firmware container execution.

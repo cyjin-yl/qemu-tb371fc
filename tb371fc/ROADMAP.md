@@ -84,6 +84,7 @@ Linux 板级补齐与 UniXNU 路线 A 并行推进，按[跨仓库硬件契约](
 - [x] **IMEM 映射消除冻结构建 5 的原生 `msm_restart_probe+0xec` external abort；冻结构建 7 推进到 `dcc_probe+0x114`。**
 - [x] 显式 `pmic-io-reference` / `pon-pshold-reference` / `volume-up-handoff-reference` 数字契约：`PON_SOFT_RB_SPARE` (`0x8f`) 重启模式字节、`PS_HOLD -> P_PON_A` S2 温/硬/DVDD 复位与关机策略、`PM8150 GPIO6` Volume-Up 只读观察者初始上拉交接、AArch64 TCG 温重启执行及 VMState v2 迁移/拒绝门禁（7 组检查通过）。
 - [x] 显式 `adc5-reference`（[spmi-adc5-reference.md](docs/spmi-adc5-reference.md)）SPMI PMIC5 ADC5（`0x031` / `0x231` + `0x237` / `0x431`）确定性 `synthetic-reference` 校准与采样模型：对齐 `TB371FC` 实机只读 DT 通道表与 Linux 6.12 `qcom-spmi-adc5` 寄存器/换算协议、真实 `SPMI -> PDC -> GIC SPI 481` EOC 中断链路、未映射通道与跨界写原子拒绝，以及 1,110 B VMState v1 正向/双向不匹配/损坏流迁移门禁（12 组检查通过，不声称硅片实测电压或温度）。
+- [x] 显式 `tfa9894-reference`（[tfa9894-reference.md](docs/tfa9894-reference.md)）GENI I2C15（`0x00884000`）四路 NXP `TFA9894`（`0x34..0x37`, `REV=0x1a94`）智能功放 `synthetic-reference` 寄存器模型：对齐 `TB371FC` 真机与主线 DT 四声道拓扑、TLMM `GPIO115/117/118/116` 高有效硬件复位、`SYS_CONTROL0..2` / `I2CR` 自清零软复位、`STATUS_FLAGS0` 与 `MANSTATE` `0->1->6->9` 状态机，以及 VMState v1 快照恢复与双端不匹配拒绝门禁（8 组 AArch64 裸机 TCG 检查通过，不仿真模拟声学或 CoolFlux DSP 固件）。
 - [ ] IMEM/PS_HOLD 与 PMIC/PON 的完整 reset/poweroff 联合验收；越过 restart probe 不证明整个关机链。
 - [x] DCC map2 read-capture 子集、17 项实际事务/负向/迁移检查；原生驱动已完成列表 3/6/7 编程。
 - [x] DCC 单字 WRITE、平坦 LOOP、单寄存器 RMW：16 项新增操作与迁移检查，原有 17 项保持通过。

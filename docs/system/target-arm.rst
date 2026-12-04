@@ -89,6 +89,7 @@ Board-specific documentation
    arm/exynos
    arm/musicpal
    arm/kzm
+   arm/lenovo-tb371fc
    arm/nrf
    arm/nuvoton
    arm/imx25-pdk
