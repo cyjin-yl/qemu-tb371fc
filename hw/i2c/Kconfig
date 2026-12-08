@@ -86,3 +86,7 @@ config NB7VPQ904M_REFERENCE
 config CTN730_REFERENCE
     bool
     select I2C
+
+config SMB1396_REFERENCE
+    bool
+    select I2C

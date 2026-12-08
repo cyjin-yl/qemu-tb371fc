@@ -682,6 +682,18 @@ jobs:
             python3 -B tests/functional/aarch64/test_ctn730_reference.py \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/ctn730-reference-tap.log"
           grep -q '^ok 8 - ' "$RUNNER_TEMP/tb371fc-results/ctn730-reference-tap.log"
+      - name: Check opt-in Qualcomm SMB1396 GENI I2C16 16-bit I2C-PMIC charge pump and migration
+        run: |
+          set -euo pipefail
+          python3 -B tests/functional/aarch64/test_smb1396_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/smb1396-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/smb1396-reference.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["schema"] == "tb371fc-smb1396-reference-v1" and r["passed"] and r["check_count"] == 8 and len(r["checks"]) == 8 and all(c["passed"] for c in r["checks"]) and r["binary_unchanged"] and r["guest_cpu_executed"] and r["synthetic_reference_only"] and not r["analog_power_modeled"] and not r["thermal_physics_modeled"]' "$RUNNER_TEMP/tb371fc-results/smb1396-reference/result.json"
+          QEMU_TEST_QEMU_BINARY="$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            python3 -B tests/functional/aarch64/test_smb1396_reference.py \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/smb1396-reference-tap.log"
+          grep -q '^ok 8 - ' "$RUNNER_TEMP/tb371fc-results/smb1396-reference-tap.log"
       - name: Check opt-in MDSS UBWC configuration, suppliers, IRQ and migration
         run: |
           set -euo pipefail

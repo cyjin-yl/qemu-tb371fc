@@ -128,7 +128,8 @@ GCC bootstrap 状态、部分 fabric 输入、QUP version 和设备排序延时�
 - [x] 显式 `kbd-hid-reference`（[kbd-hid-reference.md](docs/kbd-hid-reference.md)）GENI I2C13（`0x00a94000`）Lenovo 键盘盖 HID-over-I2C v1.0（`0x60`, VID `0x17ef` / PID `0x6175`）`synthetic-reference` 端点：对齐 `TB371FC` 真机（`5-0060`）与主线 DT，完整建模 TLMM `GPIO114` 低有效复位、`GPIO108` 高有效唤醒、`GPIO110` 低有效电平中断、30 B HID 描述符、65 B 键盘报告描述符、`RESET`/`SET_POWER`/`GET_REPORT`/`SET_REPORT`、attach/detach 切换、合成按键报告注入及 VMState v1 迁移/双端不匹配拒绝门禁（8 组 AArch64 裸机 TCG 检查，不声称 MCU 固件或物理触点供电仿真）。
 - [ ] NT36532 触摸/笔、键盘盖 I²C-HID 实机完整驱动与 Android/macOS 桌面端到端验收。
 - [x] 显式 `ctn730-reference`（[ctn730-reference.md](docs/ctn730-reference.md)）GENI I2C1（`0x00984000`）NXP `CTN730`（`0x28`）磁吸笔无线充电器 `synthetic-reference` 端点：对齐 `TB371FC` 真机（`0-0028`）与 Round 7/8 DT，完整接线 TLMM `GPIO160`（高有效使能）、`GPIO84`（高有效复位）与 `GPIO111`（高有效电平中断），实现标准 WLC-Host 帧协议（`RESET` 正常/下载模式、`BIST`、`CHG_ENABLE`/`DISABLE`、`CHARGING_INFO`、分片头/载荷 I2C 读、运行期 `pen-docked`/`pen-battery-percent` 事件注入）及 VMState v1 迁移/双端不匹配与损坏流拒绝门禁（8 组 AArch64 裸机 TCG 检查，不声称 13.56 MHz 射频或 Cortex-M0 固件仿真）。
-- [ ] SMB1396 电荷泵（SE16 `0x34`）、RTC6226 FM（SE15 `0x64`）与其余 PMIC 器件。
+- [x] 显式 `smb1396-reference`（[smb1396-reference.md](docs/smb1396-reference.md)）GENI I2C16（`0x00888000`）Qualcomm `SMB1396`（`SMB1398_V3`, `0x34`）并联二分频电荷泵 `synthetic-reference` 端点（补齐原厂 DT 全部 **9/9** 启用 GENI I2C 总线）：对齐 `TB371FC` 真机（`7-0034`）与 Round 7/8 实测（`MODEL_NAME=SMB1398_V3`, `CHIP_VERSION=3`, `periph-map <0x06 0x26 0x27>`, DT `min-ilim=750 mA`），实现 16 位大端 `qcom,i2c-pmic` 帧协议、`0x0100` REVID、`0x0550` 汇总中断与 `INT_TEST`、`PERPH0`/`PERPH1` DIV2_CP 寄存器与 DAC 掩码、低有效 `irq-n` 输出及 VMState v1 迁移/双端不匹配与损坏流拒绝门禁（8 组 AArch64 裸机 TCG 检查，不声称模拟电源开关或热物理仿真）。
+- [ ] RTC6226 FM（SE15 `0x64`）与其余 PMIC 器件。
 
 存储测试使用新建合成磁盘。原生 UFS 几何/feature 的只读证据不意味着所有功能已实现。
 错误翻译不能回退为成功的 bypass，短 PRDT 不能损坏相邻扇区，未知寄存器不能被全零成功 stub 隐藏。见 [SMMUv2](docs/smmuv2.md)和 [UFS](docs/ufs-sm8250.md)。
