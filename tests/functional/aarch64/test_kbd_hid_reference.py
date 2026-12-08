@@ -110,7 +110,7 @@ geni_se13_init:
 
 /*
  * geni_txrx(w0=addr, w1=opcode, w2=tx_len, w3=rx_len, w4=tx_w0, w5=tx_w1, x6=rx_dst)
- * Returns w0 = final M_IRQ_STATUS (0x1 = DONE, 0x408 = FAILURE|NACK).
+ * Returns w0 = post-drain M_IRQ_STATUS (0x1 = M_DONE, 0x408 = FAILURE|NACK).
  */
 geni_txrx:
     mvn w7, wzr
@@ -153,10 +153,13 @@ geni_txrx:
     cbz w3, 9f
 5:  ldr w9, [x19, #0x804]
     and w9, w9, #0x0fffffff
-    cbz w9, 9f
+    cbz w9, 6f
     ldr w10, [x19, #0x780]
     str w10, [x6], #4
     b 5b
+
+6:  /* Re-read M_IRQ_STATUS after RX FIFO drain clears M_RX_LAST / M_RX_WM */
+    ldr w7, [x19, #0x610]
 
 9:  mvn w8, wzr
     str w8, [x19, #0x618]
@@ -394,7 +397,10 @@ _start:
     str w9, [x20, #0]
     dsb sy
 10: ldr w0, [x20, #4]
-    cbz w0, 10b
+    cbnz w0, 100f
+    yield
+    b 10b
+100: dsb sy
 
     /* --- Phase 2: Observe injected key report INT on GPIO110 & read 11 bytes --- */
     ldr w0, [x23, #4]
@@ -428,7 +434,10 @@ _start:
     str w9, [x20, #0]
     dsb sy
 11: ldr w0, [x20, #8]
-    cbz w0, 11b
+    cbnz w0, 110f
+    yield
+    b 11b
+110: dsb sy
 
     /* --- Phase 3: Detached -> expect 0x60 NACK (0x408), GPIO110 HIGH --- */
     mov w0, #0x60
@@ -451,7 +460,10 @@ _start:
     str w9, [x20, #0]
     dsb sy
 12: ldr w0, [x20, #12]
-    cbz w0, 12b
+    cbnz w0, 120f
+    yield
+    b 12b
+120: dsb sy
 
     /* --- Phase 4 (post-migration): read migrated pending report & verify INT clears --- */
     ldr w0, [x23, #4]
@@ -733,6 +745,14 @@ class ShortQmpVm:
         assert self.proc.returncode == expected_exit, (rec, self.stderr_text())
 
 
+def assert_geni_done(status: int, label: str) -> None:
+    """Verify M_DONE with zero GENI error bits (and RX FIFO fully drained)."""
+    assert (status & 0x000007FE) == 0, (label, hex(status))
+    assert (status & 1) == 1, (label, hex(status))
+    assert (status & ~0x0C000001) == 0, (label, hex(status))
+    assert status == 1, (label, hex(status))
+
+
 def snapshot_kbd_qom(vm: ShortQmpVm) -> dict:
     props = (
         "vendor-id", "product-id", "version-id", "hid-desc-length",
@@ -903,7 +923,8 @@ def run_all_checks(qemu: str, out: Path) -> dict:
         )
 
         # B0..B1: HID descriptor (30B) + Report descriptor (65B crossing 64B FIFO)
-        assert p1[5:7] == [1, 1], [hex(x) for x in p1[5:7]]
+        assert_geni_done(p1[5], "hid-desc-30b")
+        assert_geni_done(p1[6], "report-desc-65b")
         hid_desc = vm_src.read_ram_bytes(HID_DESC_BUF, KBD_HID_DESC_LEN)
         fields = struct.unpack("<13HI", hid_desc)
         assert fields == (
@@ -919,15 +940,14 @@ def run_all_checks(qemu: str, out: Path) -> dict:
         )
 
         # C0..C6: RESET -> GPIO110 active-low INT -> 2B sentinel -> SET_POWER -> LED -> GET_REPORT
-        assert p1[7:17] == [
-            1,     # RESET write ACK
-            0, 1,  # GPIO110 IN=0 (active-low), intr_status=1
-            1,     # 2B sentinel read ACK
-            1, 0,  # GPIO110 IN=1 (idle high), intr_status=0 after clear
-            1, 1,  # SET_POWER SLEEP & ON ACK
-            1,     # Output register LED write ACK
-            1,     # GET_REPORT write+read ACK
-        ], [hex(x) for x in p1[7:17]]
+        assert_geni_done(p1[7], "reset-cmd")
+        assert p1[8:10] == [0, 1], [hex(x) for x in p1[8:10]]
+        assert_geni_done(p1[10], "reset-sentinel-2b")
+        assert p1[11:13] == [1, 0], [hex(x) for x in p1[11:13]]
+        assert_geni_done(p1[13], "set-power-sleep")
+        assert_geni_done(p1[14], "set-power-on")
+        assert_geni_done(p1[15], "output-led-write")
+        assert_geni_done(p1[16], "get-report-11b")
         sentinel = vm_src.read_ram_bytes(RESET_SENTINEL_BUF, 2)
         assert sentinel == b"\x00\x00", sentinel.hex()
         get_rpt = vm_src.read_ram_bytes(GET_REPORT_BUF, KBD_INPUT_LEN)
@@ -953,7 +973,9 @@ def run_all_checks(qemu: str, out: Path) -> dict:
         vm_src.cmd("stop")
 
         p2 = list(vm_src.read_ram_words(MAILBOX_ADDR + 0x10 + 17 * 4, 5))
-        assert p2 == [0, 1, 1, 1, 0], p2
+        assert p2[0:2] == [0, 1], [hex(x) for x in p2]
+        assert_geni_done(p2[2], "injected-key-report-11b")
+        assert p2[3:5] == [1, 0], [hex(x) for x in p2]
         rpt1 = vm_src.read_ram_bytes(INJECTED_RPT1_BUF, KBD_INPUT_LEN)
         assert rpt1 == bytes([0x0B, 0x00, 0x01, 0x02, 0x00, 0x04, 0, 0, 0, 0, 0]), rpt1.hex()
         assert vm_src.qom_get("/machine/kbd-hid", "reports-delivered") == 1
@@ -1012,7 +1034,9 @@ def run_all_checks(qemu: str, out: Path) -> dict:
         vm_dst.cmd("stop")
 
         p4 = list(vm_dst.read_ram_words(MAILBOX_ADDR + 0x10 + 24 * 4, 5))
-        assert p4 == [0, 1, 1, 1, 0], p4
+        assert p4[0:2] == [0, 1], [hex(x) for x in p4]
+        assert_geni_done(p4[2], "migrated-key-report-11b")
+        assert p4[3:5] == [1, 0], [hex(x) for x in p4]
         rpt2 = vm_dst.read_ram_bytes(MIGRATED_RPT2_BUF, KBD_INPUT_LEN)
         assert rpt2 == bytes([0x0B, 0x00, 0x01, 0x00, 0x00, 0x05, 0, 0, 0, 0, 0]), rpt2.hex()
         final_qom = snapshot_kbd_qom(vm_dst)
@@ -1061,8 +1085,8 @@ def run_all_checks(qemu: str, out: Path) -> dict:
     # Corrupt power_state (offset +11 after "KBDH": 4B profile + 1B addr + 6B bools)
     corrupted_mig = out / "kbd-hid-corrupted.mig"
     raw = bytearray(kbd_mig.read_bytes())
-    pos = raw.find(b"\x4B\x42\x44\x48")
-    assert pos >= 0, "Missing KBD_PROFILE_ID in migration stream"
+    pos = raw.find(b"\x4B\x42\x44\x48\x60")
+    assert pos >= 0, "Missing KBD_PROFILE_ID + address in migration stream"
     power_off = pos + 4 + 1 + 6
     assert raw[power_off] == 0, raw[power_off]
     raw[power_off] = 9

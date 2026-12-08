@@ -1200,7 +1200,8 @@ static bool geni_i2c_data_valid(QcomGeniI2CState *s)
              d->tx_goal != s->regs[I_TX_LEN]) ||
             ((d->opcode == 2 || d->opcode == 3) &&
               (d->rx_goal != s->regs[I_RX_LEN] || !d->rx_goal ||
-               d->rx_goal > (s->ktz8866_reference ? 1 : 2))) ||
+               d->rx_goal > (s->kbd_hid_reference ? 256 :
+                             (s->ktz8866_reference ? 1 : 2)))) ||
             (d->tx_byte != ((!d->dma && !d->reading && d->tx_done < d->tx_goal) ?
                            d->tx_done % 4 : 0)) ||
             ((d->tx_goal || d->rx_goal) &&
