@@ -111,6 +111,12 @@ Opt-in GENI I2C reference endpoints
   under ``DPV2`` on ``/machine/dpu-linear``, validating ``<2 2 2>`` split-panel
   DSC 1.1 parameters and compressed/widebus INTF timings while rendering
   composite RGBA output (without altering default ``DPV1`` behavior).
+- ``adreno-3d-g1=on|off`` (default ``off``): opts into Adreno 650 3D pipeline
+  Slice G1 on ``/machine/adreno-a650`` (``IR3 cat4`` SFU
+  ``rcp/rsq/log2/exp2/sin/cos/sqrt/hrsq/hlog2/hexp2``, ``GRAS_SU_CNTL`` face
+  culling, ``DI_PT_TRISTRIP`` / ``DI_PT_TRIFAN`` with ``PC_RESTART_INDEX``,
+  ``u8/u16/u32`` GPU-VA indexed draws, and multi-instance per-instance VFD
+  fetches) while keeping default strict negative tests and ``VMState`` unchanged.
 
 ``tfa9894-reference`` contract scope and non-claims
 ---------------------------------------------------
