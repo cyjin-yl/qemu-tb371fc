@@ -70,6 +70,17 @@ Opt-in GENI I2C reference endpoints
   ``slave_count = 5``) while preserving standalone ``tfa9894-reference=on``
   (``0x47493238``, ``slave_count = 4``) unchanged; does not model analog
   USB/DP equalization or AUX PHY waveforms.
+- ``ctn730-reference=on|off`` (default ``off``): enables ``GENI SE1``
+  (``0x00984000``, QUPv3 wrapper 0 S1, SPI 602, ``ctn730-bus-v1`` profile
+  ``0x47493243``) and attaches the NXP ``CTN730`` wireless stylus charger
+  ``synthetic-reference-only`` WLC-Host endpoint at ``0x28``
+  (``/machine/ctn730``, live ``0-0028``) wired to TLMM active-high enable
+  ``GPIO160`` (``0x0f1a0000``), active-high reset ``GPIO84`` (``0x0f954000``),
+  and active-high level IRQ ``GPIO111`` (``0x0f96f000``). Supports WLC-Host
+  ``RESET`` / ``BIST`` / ``CHG_ENABLE`` / ``CHG_DISABLE`` / ``CHARGING_INFO``,
+  split header+payload I2C reads, runtime QOM ``pen-docked`` and
+  ``pen-battery-percent`` event injection, and ``VMState`` v1 migration; does
+  not model 13.56 MHz RF fields or Cortex-M0 firmware.
 
 ``tfa9894-reference`` contract scope and non-claims
 ---------------------------------------------------
