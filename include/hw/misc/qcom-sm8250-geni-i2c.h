@@ -63,5 +63,8 @@ void qcom_geni_i2c_bind_tfa9894_rx_ready(QcomGeniI2CState *s,
                                          uint8_t address,
                                          QcomGeniI2CRxReady callback,
                                          void *opaque);
+void qcom_geni_i2c_bind_nb7vpq904m_rx_ready(QcomGeniI2CState *s,
+                                            QcomGeniI2CRxReady callback,
+                                            void *opaque);
 
 #endif

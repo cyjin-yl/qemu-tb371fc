@@ -78,3 +78,7 @@ config TFA9894_REFERENCE
 config TB371FC_KBD_HID_REFERENCE
     bool
     select I2C
+
+config NB7VPQ904M_REFERENCE
+    bool
+    select I2C

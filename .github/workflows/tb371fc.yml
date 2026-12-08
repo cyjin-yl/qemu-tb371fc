@@ -658,6 +658,18 @@ jobs:
             python3 -B tests/functional/aarch64/test_kbd_hid_reference.py \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/kbd-hid-reference-tap.log"
           grep -q '^ok 8 - ' "$RUNNER_TEMP/tb371fc-results/kbd-hid-reference-tap.log"
+      - name: Check opt-in ON Semi NB7VPQ904M GENI I2C15 redriver, quad TFA9894 coexistence and migration
+        run: |
+          set -euo pipefail
+          python3 -B tests/functional/aarch64/test_nb7vpq904m_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/nb7vpq904m-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/nb7vpq904m-reference.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["schema"] == "tb371fc-nb7vpq904m-reference-v1" and r["passed"] and r["check_count"] == 8 and len(r["checks"]) == 8 and all(c["passed"] for c in r["checks"]) and r["binary_unchanged"] and r["guest_cpu_executed"] and r["synthetic_reference_only"] and not r["analog_signal_modeled"] and not r["dp_aux_phy_modeled"]' "$RUNNER_TEMP/tb371fc-results/nb7vpq904m-reference/result.json"
+          QEMU_TEST_QEMU_BINARY="$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            python3 -B tests/functional/aarch64/test_nb7vpq904m_reference.py \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/nb7vpq904m-reference-tap.log"
+          grep -q '^ok 8 - ' "$RUNNER_TEMP/tb371fc-results/nb7vpq904m-reference-tap.log"
       - name: Check opt-in MDSS UBWC configuration, suppliers, IRQ and migration
         run: |
           set -euo pipefail

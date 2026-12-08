@@ -59,6 +59,7 @@
 #include "hw/i2c/i2c.h"
 #include "hw/i2c/tfa9894-reference.h"
 #include "hw/i2c/tb371fc-kbd-hid-reference.h"
+#include "hw/i2c/nb7vpq904m-reference.h"
 #include "hw/misc/qcom-sm8250-gpucc.h"
 #include "hw/misc/qcom-sm8250-npucc.h"
 #include "hw/misc/qcom-npu-smp2p.h"
@@ -235,9 +236,11 @@ struct TB371FCMachineState {
     bool ps5169_reference;
     bool tfa9894_reference;
     bool kbd_hid_reference;
+    bool nb7vpq904m_reference;
     DeviceState *ktz8866[2];
     DeviceState *tfa9894[TFA9894_QUAD_COUNT];
     DeviceState *kbd_hid;
+    DeviceState *nb7vpq904m;
     DeviceState *geni_spi;
     bool geni_spi_reference;
     uint32_t geni_spi_profile;
@@ -2037,6 +2040,7 @@ static bool tb371fc_i2c_instance_enabled(TB371FCMachineState *s,
            (s->dio4480_reference && inst->id == 19) ||
            (s->ps5169_reference && inst->id == 9) ||
            (s->tfa9894_reference && inst->id == 15) ||
+           (s->nb7vpq904m_reference && inst->id == 15) ||
            (s->kbd_hid_reference && inst->id == 13);
 }
 
@@ -2064,14 +2068,16 @@ static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
         bool dio = s->dio4480_reference && inst->id == 19;
         bool ps = s->ps5169_reference && inst->id == 9;
         bool tfa = s->tfa9894_reference && inst->id == 15;
+        bool nb7 = s->nb7vpq904m_reference && inst->id == 15;
         bool kbd = s->kbd_hid_reference && inst->id == 13;
         qdev_prop_set_bit(dev, "data-reference",
                           (s->mm8013_reference && inst->id == 3) ||
-                          ktz || dio || ps || tfa || kbd);
+                          ktz || dio || ps || tfa || nb7 || kbd);
         qdev_prop_set_bit(dev, "ktz8866-reference", ktz);
         qdev_prop_set_bit(dev, "dio4480-reference", dio);
         qdev_prop_set_bit(dev, "ps5169-reference", ps);
         qdev_prop_set_bit(dev, "tfa9894-reference", tfa);
+        qdev_prop_set_bit(dev, "nb7vpq904m-reference", nb7);
         qdev_prop_set_bit(dev, "kbd-hid-reference", kbd);
     }
 }
@@ -2176,13 +2182,14 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
         !(s->ps5169_reference && wrapper == 1) &&
         !(s->kbd_hid_reference && wrapper == 1) &&
         !(s->dio4480_reference && wrapper == 2) &&
-        !(s->tfa9894_reference && wrapper == 2) && !spi) {
+        !(s->tfa9894_reference && wrapper == 2) &&
+        !(s->nb7vpq904m_reference && wrapper == 2) && !spi) {
         return legacy ? qdev_get_gpio_in_named(legacy, "reset", 0) : NULL;
     }
     if (s->geni_i2c_enabled || s->mm8013_reference ||
         s->ktz8866_reference || s->dio4480_reference ||
         s->ps5169_reference || s->tfa9894_reference ||
-        s->kbd_hid_reference) {
+        s->nb7vpq904m_reference || s->kbd_hid_reference) {
         for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
             const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
             count += inst->wrapper == wrapper && tb371fc_i2c_instance_enabled(s, inst);
@@ -2202,7 +2209,7 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
     if (s->geni_i2c_enabled || s->mm8013_reference ||
         s->ktz8866_reference || s->dio4480_reference ||
         s->ps5169_reference || s->tfa9894_reference ||
-        s->kbd_hid_reference) {
+        s->nb7vpq904m_reference || s->kbd_hid_reference) {
         for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
             const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
             if (inst->wrapper == wrapper && tb371fc_i2c_instance_enabled(s, inst)) {
@@ -2236,6 +2243,7 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
             (s->dio4480_reference && inst->id == 19) ||
             (s->ps5169_reference && inst->id == 9) ||
             (s->tfa9894_reference && inst->id == 15) ||
+            (s->nb7vpq904m_reference && inst->id == 15) ||
             (s->kbd_hid_reference && inst->id == 13)) {
             /* SE-DMA uses each QUP wrapper's SID, not the separate GPI SID. */
             uint32_t sid = inst->wrapper == 2 ? 0x63 :
@@ -2285,6 +2293,14 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
                     qdev_get_gpio_in_named(s->tfa9894[idx],
                                            "reset-pin", 1));
             }
+        }
+        if (s->nb7vpq904m_reference && inst->id == 15) {
+            I2CSlave *nb7 = i2c_slave_new(TYPE_NB7VPQ904M_REFERENCE,
+                                          NB7VPQ904M_I2C_ADDRESS);
+            s->nb7vpq904m = DEVICE(nb7);
+            object_property_add_child(OBJECT(s), "nb7vpq904m", OBJECT(nb7));
+            i2c_slave_realize_and_unref(nb7,
+                I2C_BUS(qdev_get_child_bus(dev, "i2c")), &error_fatal);
         }
         if (s->kbd_hid_reference && inst->id == 13) {
             I2CSlave *kbd = i2c_slave_new(TYPE_TB371FC_KBD_HID_REFERENCE,
@@ -2349,7 +2365,7 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
         }
     }
     if (s->geni_i2c_enabled || s->dio4480_reference ||
-        s->tfa9894_reference || s->geni_spi) {
+        s->tfa9894_reference || s->nb7vpq904m_reference || s->geni_spi) {
         /* Only wrapper 2 here; wrapper 0/1 are wired with HS/console below. */
         qdev_connect_gpio_out_named(DEVICE(&s->gcc), "reset", 26,
                                     tb371fc_geni_reset_sink(s, 2, NULL));
@@ -2446,7 +2462,7 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
                               s->fabric);
     }
     if (s->geni_i2c_enabled || s->dio4480_reference ||
-        s->tfa9894_reference || s->geni_spi) {
+        s->tfa9894_reference || s->nb7vpq904m_reference || s->geni_spi) {
         qdev_connect_clock_in(gcc, "gcc_qupv3_wrap_2_m_ahb_clk_parent",
                               s->fabric);
         qdev_connect_clock_in(gcc, "gcc_qupv3_wrap_2_s_ahb_clk_parent",
@@ -2537,7 +2553,7 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
     if (s->geni_i2c_enabled || s->mm8013_reference ||
         s->ktz8866_reference || s->dio4480_reference ||
         s->ps5169_reference || s->tfa9894_reference ||
-        s->kbd_hid_reference) {
+        s->nb7vpq904m_reference || s->kbd_hid_reference) {
         for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
             const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
 
@@ -4649,6 +4665,24 @@ static void tb371fc_set_kbd_hid_reference(Object *obj, bool value,
     s->kbd_hid_reference = value;
 }
 
+static bool tb371fc_get_nb7vpq904m_reference(Object *obj, Error **errp)
+{
+    (void)errp;
+    return TB371FC_MACHINE(obj)->nb7vpq904m_reference;
+}
+
+static void tb371fc_set_nb7vpq904m_reference(Object *obj, bool value,
+                                             Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "nb7vpq904m-reference is fixed after machine creation");
+        return;
+    }
+    s->nb7vpq904m_reference = value;
+}
+
 static bool tb371fc_get_gmu_rpmh_config_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->gmu_rpmh_config_reference;
@@ -5301,6 +5335,7 @@ static void tb371fc_instance_init(Object *obj)
     s->geni_i2c_native_se4 = false;
     s->tfa9894_reference = false;
     s->kbd_hid_reference = false;
+    s->nb7vpq904m_reference = false;
     s->spmi_debug_fuse_word = NULL;
     s->qfprom_gpu_enabled = false;
     s->gmu_rpmh_config_reference = false;
@@ -5562,6 +5597,12 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         "SE13 Lenovo TB371FC Keyboard Cover synthetic-reference I2C-HID v1.0 "
         "endpoint at 0x60 with TLMM reset GPIO114, wake GPIO108, and active-low "
         "IRQ GPIO110 (default off; no MCU firmware or pogo power simulation)");
+    object_class_property_add_bool(oc, "nb7vpq904m-reference",
+        tb371fc_get_nb7vpq904m_reference, tb371fc_set_nb7vpq904m_reference);
+    object_class_property_set_description(oc, "nb7vpq904m-reference",
+        "SE15 ON Semi NB7VPQ904M synthetic-reference Type-C linear redriver "
+        "endpoint at 0x1c (default off; coexists cleanly with tfa9894-reference "
+        "on SE15; no analog USB/DP or AUX PHY simulation)");
     object_class_property_add_bool(oc, "gmu-rpmh-config-reference",
         tb371fc_get_gmu_rpmh_config_reference,
         tb371fc_set_gmu_rpmh_config_reference);
