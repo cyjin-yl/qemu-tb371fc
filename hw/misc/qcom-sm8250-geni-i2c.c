@@ -170,6 +170,15 @@ typedef struct GeniI2CData {
     uint64_t dma_read_bytes, dma_write_bytes;
 } GeniI2CData;
 
+#define GENI_I2C_MAX_REF_SLAVES 8
+
+/* One optional reference endpoint on this bus, keyed by slave address. */
+typedef struct QcomGeniI2CRefSlave {
+    uint8_t address;
+    QcomGeniI2CRxReady rx_ready;
+    void *opaque;
+} QcomGeniI2CRefSlave;
+
 struct QcomGeniI2CState {
     SysBusDevice parent_obj;
     MemoryRegion mmio;
@@ -189,10 +198,8 @@ struct QcomGeniI2CState {
     bool smb1396_reference;
     QcomGeniI2CRxReady rx_ready;
     void *rx_ready_opaque;
-    QcomGeniI2CRxReady tfa_rx_ready[4];
-    void *tfa_rx_ready_opaque[4];
-    QcomGeniI2CRxReady nb7_rx_ready;
-    void *nb7_rx_ready_opaque;
+    QcomGeniI2CRefSlave ref_slaves[GENI_I2C_MAX_REF_SLAVES];
+    unsigned ref_slave_count;
     bool native_se4_topology;
     I2CBus *bus;
     MemoryRegion *dma_mr;
@@ -439,6 +446,44 @@ static bool geni_i2c_data_dma(QcomGeniI2CState *s, bool tx, uint8_t *byte)
     return true;
 }
 
+static const QcomGeniI2CRefSlave *geni_i2c_ref_slave(const QcomGeniI2CState *s,
+                                                     uint8_t address)
+{
+    for (unsigned i = 0; i < s->ref_slave_count; i++) {
+        if (s->ref_slaves[i].address == address) {
+            return &s->ref_slaves[i];
+        }
+    }
+    return NULL;
+}
+
+/*
+ * Qualify one receive byte. With reference endpoints registered, the byte is
+ * only readable from an endpoint that answers for this address; otherwise the
+ * single legacy callback applies. No callback at all leaves the bus to the
+ * ordinary I2C slave model.
+ */
+static bool geni_i2c_rx_qualified(const QcomGeniI2CState *s, uint8_t address)
+{
+    const QcomGeniI2CRefSlave *slave;
+
+    if (!s->ref_slave_count) {
+        return !s->rx_ready || s->rx_ready(s->rx_ready_opaque);
+    }
+    slave = geni_i2c_ref_slave(s, address);
+    return slave && slave->rx_ready && slave->rx_ready(slave->opaque);
+}
+
+static bool geni_i2c_ref_slaves_bound(const QcomGeniI2CState *s)
+{
+    for (unsigned i = 0; i < s->ref_slave_count; i++) {
+        if (!s->ref_slaves[i].rx_ready) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static void geni_i2c_data_tick(void *opaque)
 {
     QcomGeniI2CState *s = opaque;
@@ -472,31 +517,7 @@ static void geni_i2c_data_tick(void *opaque)
             d->tx_byte = 0;
         }
     } else if (d->opcode != 4 && d->reading && d->rx_done < d->rx_goal) {
-        bool rx_ok = true;
-        if (s->tfa9894_reference && s->nb7vpq904m_reference) {
-            if (d->address == 0x1c) {
-                rx_ok = s->nb7_rx_ready &&
-                        s->nb7_rx_ready(s->nb7_rx_ready_opaque);
-            } else if (d->address >= 0x34 && d->address <= 0x37) {
-                unsigned slot = d->address - 0x34;
-                rx_ok = s->tfa_rx_ready[slot] &&
-                        s->tfa_rx_ready[slot](s->tfa_rx_ready_opaque[slot]);
-            } else {
-                rx_ok = false;
-            }
-        } else if (s->tfa9894_reference) {
-            unsigned slot = d->address - 0x34;
-            rx_ok = d->address >= 0x34 && d->address <= 0x37 &&
-                    s->tfa_rx_ready[slot] &&
-                    s->tfa_rx_ready[slot](s->tfa_rx_ready_opaque[slot]);
-        } else if (s->nb7vpq904m_reference) {
-            rx_ok = d->address == 0x1c &&
-                    s->nb7_rx_ready &&
-                    s->nb7_rx_ready(s->nb7_rx_ready_opaque);
-        } else if (s->rx_ready) {
-            rx_ok = s->rx_ready(s->rx_ready_opaque);
-        }
-        if (!rx_ok) {
+        if (!geni_i2c_rx_qualified(s, d->address)) {
             qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_SM8250_GENI_I2C
                           ": reference RX abort: endpoint unavailable\n");
             geni_i2c_data_stop(s, M_FAILURE | M_GP0);
@@ -595,10 +616,7 @@ static void geni_i2c_data_command(QcomGeniI2CState *s, uint32_t value)
         ((s->ktz8866_reference || s->dio4480_reference ||
           s->ps5169_reference || s->kbd_hid_reference ||
           s->ctn730_reference || s->smb1396_reference) && !s->rx_ready) ||
-        (s->tfa9894_reference &&
-         (!s->tfa_rx_ready[0] || !s->tfa_rx_ready[1] ||
-          !s->tfa_rx_ready[2] || !s->tfa_rx_ready[3])) ||
-        (s->nb7vpq904m_reference && !s->nb7_rx_ready) ||
+        !geni_i2c_ref_slaves_bound(s) ||
         ((opcode == 2 || opcode == 3) &&
          (!rx || rx > geni_i2c_max_rx_goal(s))) || d->rx_count ||
         ((tx || rx) && (s->regs[I_TX_PACK0] != PACK_CFG0 ||
@@ -1682,26 +1700,37 @@ void qcom_geni_i2c_bind_rx_ready(QcomGeniI2CState *s,
     s->rx_ready_opaque = opaque;
 }
 
+void qcom_geni_i2c_bind_reference_rx_ready(QcomGeniI2CState *s,
+                                           uint8_t address,
+                                           QcomGeniI2CRxReady callback,
+                                           void *opaque)
+{
+    assert(callback && address);
+    assert(s->ref_slave_count < ARRAY_SIZE(s->ref_slaves));
+    assert(!geni_i2c_ref_slave(s, address));
+    s->ref_slaves[s->ref_slave_count++] = (QcomGeniI2CRefSlave) {
+        .address = address,
+        .rx_ready = callback,
+        .opaque = opaque,
+    };
+}
+
 void qcom_geni_i2c_bind_tfa9894_rx_ready(QcomGeniI2CState *s,
                                          uint8_t address,
                                          QcomGeniI2CRxReady callback,
                                          void *opaque)
 {
-    unsigned slot = address - 0x34;
-
-    assert(s->tfa9894_reference && address >= 0x34 && address <= 0x37 &&
-           callback && !s->tfa_rx_ready[slot]);
-    s->tfa_rx_ready[slot] = callback;
-    s->tfa_rx_ready_opaque[slot] = opaque;
+    assert(s->tfa9894_reference && address >= 0x34 && address <= 0x37);
+    qcom_geni_i2c_bind_reference_rx_ready(s, address, callback, opaque);
 }
 
 void qcom_geni_i2c_bind_nb7vpq904m_rx_ready(QcomGeniI2CState *s,
                                             QcomGeniI2CRxReady callback,
                                             void *opaque)
 {
-    assert(s->nb7vpq904m_reference && callback && !s->nb7_rx_ready);
-    s->nb7_rx_ready = callback;
-    s->nb7_rx_ready_opaque = opaque;
+    assert(s->nb7vpq904m_reference);
+    /* SE15 redriver address, matching the machine's nb7vpq904m node. */
+    qcom_geni_i2c_bind_reference_rx_ready(s, 0x1c, callback, opaque);
 }
 
 static const TypeInfo geni_i2c_type = {
