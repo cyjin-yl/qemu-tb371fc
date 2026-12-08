@@ -124,7 +124,8 @@ GCC bootstrap 状态、部分 fabric 输入、QUP version 和设备排序延时�
 - [x] granule core v3、apps companion v1 和 CPUFreq 已在 `1fe4e1` 完成新的 70 组件/4 Linux 统一验收及同二进制原厂复测；此结果有独立源码/产物绑定。
 - [x] SMMU 独立迁移已在固定 1fe4e1 二进制通过：原 18 项/4 次尝试、granule 26 项/3 次尝试、companion 36 项/2+2+2，分别记录实际完成与拒绝；不代表 UFS 或整板迁移。
 - [ ] SDHCI/microSD、DWC3/USB PHY、GENI I²C/SPI 和各连接器生命周期。
-- [ ] NT36532 触摸/笔、键盘盖 I²C-HID、attach/detach/wakeup。
+- [x] 显式 `kbd-hid-reference`（[kbd-hid-reference.md](docs/kbd-hid-reference.md)）GENI I2C13（`0x00a94000`）Lenovo 键盘盖 HID-over-I2C v1.0（`0x60`, VID `0x17ef` / PID `0x6175`）`synthetic-reference` 端点：对齐 `TB371FC` 真机（`5-0060`）与主线 DT，完整建模 TLMM `GPIO114` 低有效复位、`GPIO108` 高有效唤醒、`GPIO110` 低有效电平中断、30 B HID 描述符、65 B 键盘报告描述符、`RESET`/`SET_POWER`/`GET_REPORT`/`SET_REPORT`、attach/detach 切换、合成按键报告注入及 VMState v1 迁移/双端不匹配拒绝门禁（8 组 AArch64 裸机 TCG 检查，不声称 MCU 固件或物理触点供电仿真）。
+- [ ] NT36532 触摸/笔、键盘盖 I²C-HID 实机完整驱动与 Android/macOS 桌面端到端验收。
 - [ ] CTN730 笔充电、MM8013 电量计、charger 与其余 PMIC 器件。
 
 存储测试使用新建合成磁盘。原生 UFS 几何/feature 的只读证据不意味着所有功能已实现。
