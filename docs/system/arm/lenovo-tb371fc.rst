@@ -100,6 +100,15 @@ Opt-in GENI I2C reference endpoints
   and masked DAC registers, active-low ``irq-n`` output (physical PM8150B
   GPIO 6), and ``VMState`` v1 migration (completing 9/9 original-DT enabled
   GENI I2C buses); does not model analog power conversion or thermal physics.
+- ``rtc6226-reference=on|off`` (default ``off``): attaches the Richwave
+  ``RTC6226`` ``synthetic-reference-only`` 16-bit big-endian FM radio tuner
+  endpoint at ``0x64`` on ``GENI SE15`` (``/machine/rtc6226``, standalone
+  ``GI2F`` or coexisting with ``tfa9894-reference`` and/or
+  ``nb7vpq904m-reference`` up to 6 slaves on ``GI2I``), supporting the
+  ``0x16aa``/``0x96aa`` wakeup sequence, ``DEVICEID`` ``0x1688``, ``CHIPID``
+  ``0x1120``, power/tune/seek state, 32-byte burst reads, TLMM ``GPIO51``
+  active-low ``fmint`` falling-edge interrupt, and ``VMState`` v1 migration;
+  does not model RF demodulation, RDS frames, or I2S audio.
 - ``nt36532-panel-reference=on|off`` (default ``off``, requires
   ``dsi-host-reference=on``): attaches a ``synthetic-reference-only`` Dual-DSI
   Tianma ``NT36532`` DSC 1.1 panel endpoint (``/machine/dsi-panel-nt36532``)
