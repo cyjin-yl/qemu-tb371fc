@@ -63,6 +63,7 @@
 #define SE15_COEXIST_PROFILE_ID UINT32_C(0x47493242)
 #define CTN730_PROFILE_ID UINT32_C(0x47493243)
 #define SMB1396_PROFILE_ID UINT32_C(0x47493244)
+#define PS_STOCK_SEQ_PROFILE_ID UINT32_C(0x47493245)
 #define M_ILLEGAL BIT32(2)
 #define M_FAILURE BIT32(3)
 #define M_CANCEL BIT32(4)
@@ -180,6 +181,7 @@ struct QcomGeniI2CState {
     bool ktz8866_reference;
     bool dio4480_reference;
     bool ps5169_reference;
+    bool ps5169_stock_seq;
     bool tfa9894_reference;
     bool kbd_hid_reference;
     bool nb7vpq904m_reference;
@@ -1021,7 +1023,7 @@ static uint32_t geni_i2c_profile_identity(const QcomGeniI2CState *s)
         return TFA_PROFILE_ID;
     }
     if (s->ps5169_reference) {
-        return PS_PROFILE_ID;
+        return s->ps5169_stock_seq ? PS_STOCK_SEQ_PROFILE_ID : PS_PROFILE_ID;
     }
     if (s->dio4480_reference) {
         return DIO_PROFILE_ID;
@@ -1452,7 +1454,9 @@ static char *geni_i2c_profile_name(Object *obj, Error **errp)
                         "se15-tfa9894-nb7vpq904m-bus-v1" :
                     s->nb7vpq904m_reference ? "nb7vpq904m-bus-v1" :
                     s->tfa9894_reference ? "tfa9894-bus-v1" :
-                    s->ps5169_reference ? "ps5169-bus-v1" :
+                    s->ps5169_reference ?
+                        (s->ps5169_stock_seq ? "ps5169-stock-seq-bus-v1" :
+                                               "ps5169-bus-v1") :
                     s->dio4480_reference ? "dio4480-bus-v1" :
                     s->ktz8866_reference ? "ktz8866-bus-v1" :
                     s->data_reference ? "data-bus-v1" :
@@ -1539,6 +1543,8 @@ static const Property geni_i2c_properties[] = {
                      dio4480_reference, false),
     DEFINE_PROP_BOOL("ps5169-reference", QcomGeniI2CState,
                      ps5169_reference, false),
+    DEFINE_PROP_BOOL("ps5169-stock-seq", QcomGeniI2CState,
+                     ps5169_stock_seq, false),
     DEFINE_PROP_BOOL("tfa9894-reference", QcomGeniI2CState,
                      tfa9894_reference, false),
     DEFINE_PROP_BOOL("kbd-hid-reference", QcomGeniI2CState,
@@ -1577,6 +1583,11 @@ static void geni_i2c_realize(DeviceState *dev, Error **errp)
     if (s->native_se4_topology && !s->enabled) {
         error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
                    ": native SE4 topology requires enabled explicit selection");
+        return;
+    }
+    if (s->ps5169_stock_seq && !s->ps5169_reference) {
+        error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
+                   ": ps5169-stock-seq requires ps5169-reference=on");
         return;
     }
     bool se15_profile = s->tfa9894_reference || s->nb7vpq904m_reference;

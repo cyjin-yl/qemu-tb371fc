@@ -236,6 +236,7 @@ struct TB371FCMachineState {
     bool ktz8866_reference;
     bool dio4480_reference;
     bool ps5169_reference;
+    bool ps5169_stock_seq;
     bool tfa9894_reference;
     bool kbd_hid_reference;
     bool nb7vpq904m_reference;
@@ -2059,6 +2060,10 @@ static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
         error_report("geni-i2c-native-se4 requires geni-i2c-enabled=on");
         exit(EXIT_FAILURE);
     }
+    if (s->ps5169_stock_seq && !s->ps5169_reference) {
+        error_report("ps5169-stock-seq requires ps5169-reference=on");
+        exit(EXIT_FAILURE);
+    }
     for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
         const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
         DeviceState *dev = qdev_new(TYPE_QCOM_SM8250_GENI_I2C);
@@ -2086,6 +2091,7 @@ static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
         qdev_prop_set_bit(dev, "ktz8866-reference", ktz);
         qdev_prop_set_bit(dev, "dio4480-reference", dio);
         qdev_prop_set_bit(dev, "ps5169-reference", ps);
+        qdev_prop_set_bit(dev, "ps5169-stock-seq", ps && s->ps5169_stock_seq);
         qdev_prop_set_bit(dev, "tfa9894-reference", tfa);
         qdev_prop_set_bit(dev, "nb7vpq904m-reference", nb7);
         qdev_prop_set_bit(dev, "kbd-hid-reference", kbd);
@@ -2278,6 +2284,9 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
         }
         if (s->ps5169_reference && inst->id == 9) {
             I2CSlave *redriver = i2c_slave_new("ps5169-reference", 0x28);
+            if (s->ps5169_stock_seq) {
+                qdev_prop_set_bit(DEVICE(redriver), "stock-seq-profile", true);
+            }
             object_property_add_child(OBJECT(s), "ps5169", OBJECT(redriver));
             i2c_slave_realize_and_unref(redriver,
                 I2C_BUS(qdev_get_child_bus(dev, "i2c")), &error_fatal);
@@ -4652,6 +4661,22 @@ static void tb371fc_set_ps5169_reference(Object *obj, bool value, Error **errp)
     s->ps5169_reference = value;
 }
 
+static bool tb371fc_get_ps5169_stock_seq(Object *obj, Error **errp)
+{
+    (void)errp;
+    return TB371FC_MACHINE(obj)->ps5169_stock_seq;
+}
+
+static void tb371fc_set_ps5169_stock_seq(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+    if (s->xo) {
+        error_setg(errp, "ps5169-stock-seq is fixed after machine creation");
+        return;
+    }
+    s->ps5169_stock_seq = value;
+}
+
 static bool tb371fc_get_dio4480_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->dio4480_reference;
@@ -5422,6 +5447,7 @@ static void tb371fc_instance_init(Object *obj)
     s->spmi_debug_fuse_enabled = false;
     s->geni_i2c_enabled = false;
     s->geni_i2c_native_se4 = false;
+    s->ps5169_stock_seq = false;
     s->tfa9894_reference = false;
     s->kbd_hid_reference = false;
     s->nb7vpq904m_reference = false;
@@ -5666,6 +5692,13 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "ps5169-reference",
         "SE9 PS5169 digital endpoint (default off); explicit handoff-file "
         "and firmware-powered globals required for acknowledgments");
+    object_class_property_add_bool(oc, "ps5169-stock-seq",
+        tb371fc_get_ps5169_stock_seq, tb371fc_set_ps5169_stock_seq);
+    object_class_property_set_description(oc, "ps5169-stock-seq",
+        "Opt-in Round 8 stock-seq register profile GI2E/PS02 on SE9 PS5169 "
+        "(default off; requires ps5169-reference=on; enables 0x04, 0x55..0x5b, "
+        "0x5f..0x61, 0x65..0x67, 0x75, and 0x9d soft-reset while keeping "
+        "default GI26/PS01 migration ABI unchanged)");
     object_class_property_add_bool(oc, "dio4480-reference",
         tb371fc_get_dio4480_reference, tb371fc_set_dio4480_reference);
     object_class_property_set_description(oc, "dio4480-reference",

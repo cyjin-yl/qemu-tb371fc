@@ -31,7 +31,15 @@ Opt-in GENI I2C reference endpoints
   (``0x00994000``) and ``GENI SE11`` (``0x00a8c000``) with shared TLMM
   ``GPIO54`` ``HWEN``.
 - ``ps5169-reference=on|off`` (default ``off``): attaches the ``PS5169``
-  digital register endpoint at ``0x28`` on ``GENI SE9`` (``0x00a84000``).
+  digital register endpoint at ``0x28`` on ``GENI SE9`` (``0x00a84000``,
+  ``GI26`` / ``PS01``).
+- ``ps5169-stock-seq=on|off`` (default ``off``, requires
+  ``ps5169-reference=on``): opts into the versioned Round 8 stock-sequence
+  register profile ``GI2E`` (``0x47493245``) / ``PS02`` (``0x50533032``) on
+  ``GENI SE9`` ``PS5169``, adding ``0x04``, ``0x55..0x5b``, ``0x5f..0x61``,
+  ``0x65..0x67``, ``0x75``, and ``0x9d`` soft-reset (restoring the explicit
+  handoff baseline and tracking ``software-resets`` in a conditional VMState
+  subsection) while keeping default ``GI26`` / ``PS01`` ABI untouched.
 - ``dio4480-reference=on|off`` (default ``off``): attaches the ``DIO4480``
   digital switch endpoint at ``0x42`` on ``GENI SE19`` (``0x00894000``).
 - ``tfa9894-reference=on|off`` (default ``off``): enables ``GENI SE15``

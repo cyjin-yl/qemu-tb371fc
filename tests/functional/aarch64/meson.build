@@ -19,6 +19,7 @@ test_aarch64_timeouts = {
   'nb7vpq904m_reference' : 180,
   'ctn730_reference' : 180,
   'smb1396_reference' : 180,
+  'ps5169_stock_seq_reference' : 180,
   'tuxrun' : 240,
   'virt' : 360,
   'virt_gpu' : 480,
@@ -32,6 +33,7 @@ tests_aarch64_system_quick = [
   'nb7vpq904m_reference',
   'ctn730_reference',
   'smb1396_reference',
+  'ps5169_stock_seq_reference',
   'vmstate',
 ]
 

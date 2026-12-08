@@ -22,6 +22,7 @@
 #define TYPE_PS5169_REFERENCE "ps5169-reference"
 OBJECT_DECLARE_SIMPLE_TYPE(PS5169State, PS5169_REFERENCE)
 #define PS_PROFILE UINT32_C(0x50533031)
+#define PS_STOCK_SEQ_PROFILE UINT32_C(0x50533032)
 #define PS_ADDRESS 0x28
 enum { PS_IDLE, PS_SEND, PS_RECV };
 
@@ -29,15 +30,21 @@ struct PS5169State {
     I2CSlave parent_obj;
     char *handoff_file;
     bool firmware_powered;
+    bool stock_seq_profile;
     bool loaded, powered, pointer_valid;
     uint8_t seed[256], regs[256], wire_seed[256];
     bool wire_loaded, wire_initial_power;
     uint32_t profile;
     uint8_t pointer, phase, sent, received;
-    uint64_t tx_bytes, rx_bytes, register_writes;
+    uint64_t tx_bytes, rx_bytes, register_writes, software_resets;
 };
 
-static bool ps_writable(unsigned reg)
+static uint32_t ps_expected_profile(const PS5169State *s)
+{
+    return s->stock_seq_profile ? PS_STOCK_SEQ_PROFILE : PS_PROFILE;
+}
+
+static bool ps_writable(const PS5169State *s, unsigned reg)
 {
     switch (reg) {
     case 0x40: /* route */
@@ -47,14 +54,21 @@ static bool ps_writable(unsigned reg)
     case 0x8d: case 0x90: /* LFPS */
     case 0x9f: case 0xa0: case 0xa1: /* AUX polarity/monitor and HPD */
         return true;
+    case 0x04: /* TB371FC Round 8 base idle config (0x44) */
+    case 0x55 ... 0x5b: /* Round 8 EQ/gain clear tuning */
+    case 0x5f ... 0x61: /* Round 8 misc/gain/bias tuning */
+    case 0x65 ... 0x67: /* Round 8 bias tuning */
+    case 0x75: /* Round 8 EQ bias tuning (0x0c) */
+    case 0x9d: /* Round 8 I2C soft reset (0x80 -> 0x00) */
+        return s->stock_seq_profile;
     default:
         return false;
     }
 }
 
-static bool ps_readable(unsigned reg)
+static bool ps_readable(const PS5169State *s, unsigned reg)
 {
-    return ps_writable(reg) || (reg >= 0xac && reg <= 0xaf);
+    return ps_writable(s, reg) || (reg >= 0xac && reg <= 0xaf);
 }
 
 static void ps_protocol_reset(PS5169State *s)
@@ -97,7 +111,7 @@ static bool ps_rx_ready(void *opaque)
     PS5169State *s = opaque;
 
     return ps_ready(s) && s->phase == PS_RECV && s->pointer_valid &&
-           s->received < 2 && ps_readable(s->pointer);
+           s->received < 2 && ps_readable(s, s->pointer);
 }
 
 static int ps_event(I2CSlave *dev, enum i2c_event event)
@@ -115,7 +129,7 @@ static int ps_event(I2CSlave *dev, enum i2c_event event)
         return 0;
     case I2C_START_RECV:
         if (!ps_ready(s) || !s->pointer_valid ||
-            !ps_readable(s->pointer)) {
+            !ps_readable(s, s->pointer)) {
             return 1;
         }
         s->phase = PS_RECV;
@@ -141,7 +155,7 @@ static int ps_send(I2CSlave *dev, uint8_t byte)
         return 1;
     }
     if (!s->sent) {
-        if (!ps_readable(byte)) {
+        if (!ps_readable(s, byte)) {
             qemu_log_mask(LOG_UNIMP, TYPE_PS5169_REFERENCE
                           ": unsupported register pointer 0x%02x\n", byte);
             return 1;
@@ -149,8 +163,16 @@ static int ps_send(I2CSlave *dev, uint8_t byte)
         s->pointer = byte;
         s->pointer_valid = true;
     } else {
-        if (!s->pointer_valid || !ps_writable(s->pointer)) {
+        if (!s->pointer_valid || !ps_writable(s, s->pointer)) {
             return 1;
+        }
+        if (s->stock_seq_profile && s->pointer == 0x9d && (byte & 0x80)) {
+            /*
+             * Round 8 stock soft reset restores explicit handoff baseline
+             * (preserving RO 0xac..0xaf) rather than inventing silicon POR.
+             */
+            memcpy(s->regs, s->seed, sizeof(s->regs));
+            s->software_resets++;
         }
         s->regs[s->pointer] = byte;
         s->register_writes++;
@@ -186,10 +208,18 @@ static int ps_pre_save(void *opaque)
 {
     PS5169State *s = opaque;
 
-    s->profile = PS_PROFILE;
+    s->profile = ps_expected_profile(s);
     s->wire_loaded = s->loaded;
     s->wire_initial_power = s->firmware_powered;
     memcpy(s->wire_seed, s->seed, sizeof(s->seed));
+    return 0;
+}
+
+static int ps_pre_load(void *opaque)
+{
+    PS5169State *s = opaque;
+
+    s->software_resets = 0;
     return 0;
 }
 
@@ -197,7 +227,7 @@ static int ps_post_load(void *opaque, int version_id)
 {
     PS5169State *s = opaque;
 
-    if (s->profile != PS_PROFILE || s->wire_loaded != s->loaded ||
+    if (s->profile != ps_expected_profile(s) || s->wire_loaded != s->loaded ||
         s->wire_initial_power != s->firmware_powered ||
         memcmp(s->wire_seed, s->seed, sizeof(s->seed)) ||
         (s->powered && !s->loaded) || s->phase > PS_RECV ||
@@ -209,7 +239,7 @@ static int ps_post_load(void *opaque, int version_id)
     }
     for (unsigned i = 0; i < sizeof(s->regs); i++) {
         if ((!s->powered && s->regs[i]) ||
-            (s->powered && !ps_writable(i) && s->regs[i] != s->seed[i])) {
+            (s->powered && !ps_writable(s, i) && s->regs[i] != s->seed[i])) {
             goto invalid;
         }
     }
@@ -219,11 +249,41 @@ invalid:
     return -EINVAL;
 }
 
+static bool ps_stock_seq_needed(void *opaque)
+{
+    return ((PS5169State *)opaque)->stock_seq_profile;
+}
+
+static int ps_stock_seq_post_load(void *opaque, int version_id)
+{
+    PS5169State *s = opaque;
+
+    if (!s->stock_seq_profile) {
+        error_report(TYPE_PS5169_REFERENCE
+                     ": incompatible fixture or invalid state");
+        return -EINVAL;
+    }
+    return 0;
+}
+
+static const VMStateDescription ps_stock_seq_vmstate = {
+    .name = TYPE_PS5169_REFERENCE "/stock-seq",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = ps_stock_seq_needed,
+    .post_load = ps_stock_seq_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT64(software_resets, PS5169State),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription ps_vmstate = {
     .name = TYPE_PS5169_REFERENCE,
     .version_id = 1,
     .minimum_version_id = 1,
     .pre_save = ps_pre_save,
+    .pre_load = ps_pre_load,
     .post_load = ps_post_load,
     .fields = (const VMStateField[]) {
         VMSTATE_I2C_SLAVE(parent_obj, PS5169State),
@@ -243,11 +303,16 @@ static const VMStateDescription ps_vmstate = {
         VMSTATE_UINT64(register_writes, PS5169State),
         VMSTATE_END_OF_LIST()
     },
+    .subsections = (const VMStateDescription * const []) {
+        &ps_stock_seq_vmstate,
+        NULL
+    },
 };
 
 enum { GET_ROUTE, GET_AUX_POLARITY, GET_AUX_MONITOR, GET_HPD,
        GET_ID, GET_REVISION, GET_TX, GET_RX, GET_WRITES,
-       GET_POWER, GET_LOADED, GET_READY, GET_FALSE };
+       GET_SOFT_RESET_REG, GET_SW_RESETS, GET_PROFILE,
+       GET_POWER, GET_LOADED, GET_READY, GET_SOFT_RESET_ASSERTED, GET_FALSE };
 
 static void ps_get_uint(Object *obj, Visitor *v, const char *name,
                         void *opaque, Error **errp)
@@ -265,6 +330,9 @@ static void ps_get_uint(Object *obj, Visitor *v, const char *name,
     case GET_TX: value = s->tx_bytes; break;
     case GET_RX: value = s->rx_bytes; break;
     case GET_WRITES: value = s->register_writes; break;
+    case GET_SOFT_RESET_REG: value = s->regs[0x9d]; break;
+    case GET_SW_RESETS: value = s->software_resets; break;
+    case GET_PROFILE: value = ps_expected_profile(s); break;
     default: g_assert_not_reached();
     }
     visit_type_uint64(v, name, &value, errp);
@@ -280,6 +348,9 @@ static void ps_get_bool(Object *obj, Visitor *v, const char *name,
     case GET_POWER: value = s->powered; break;
     case GET_LOADED: value = s->loaded; break;
     case GET_READY: value = ps_ready(s); break;
+    case GET_SOFT_RESET_ASSERTED:
+        value = s->stock_seq_profile && s->powered && (s->regs[0x9d] & 0x80);
+        break;
     case GET_FALSE: value = false; break;
     default: g_assert_not_reached();
     }
@@ -305,10 +376,15 @@ static void ps_init(Object *obj)
         { "chip-id", GET_ID }, { "reference-revision", GET_REVISION },
         { "tx-bytes", GET_TX }, { "rx-bytes", GET_RX },
         { "register-writes", GET_WRITES },
+        { "soft-reset-register", GET_SOFT_RESET_REG },
+        { "software-resets", GET_SW_RESETS },
+        { "reference-identity", GET_PROFILE },
     };
     static const struct { const char *name; unsigned id; } bools[] = {
         { "powered", GET_POWER }, { "handoff-loaded", GET_LOADED },
-        { "i2c-ready", GET_READY }, { "analog-output-modeled", GET_FALSE },
+        { "i2c-ready", GET_READY },
+        { "soft-reset-asserted", GET_SOFT_RESET_ASSERTED },
+        { "analog-output-modeled", GET_FALSE },
     };
 
     qdev_init_gpio_in_named(DEVICE(obj), ps_power, "reference-power", 1);
@@ -331,12 +407,24 @@ static void ps_realize(DeviceState *dev, Error **errp)
     gsize size = 0;
     g_autoptr(GError) error = NULL;
 
+    Error *local_err = NULL;
+    bool bus_stock_seq;
+
     if (!bus || !object_dynamic_cast(OBJECT(bus->parent),
                                      TYPE_QCOM_SM8250_GENI_I2C) ||
         !object_property_get_bool(OBJECT(bus->parent), "ps5169-reference",
-                                  errp)) {
+                                  &local_err)) {
+        error_free(local_err);
         error_setg(errp, TYPE_PS5169_REFERENCE
                    ": requires the explicit GENI PS5169 reference bus");
+        return;
+    }
+    bus_stock_seq = object_property_get_bool(OBJECT(bus->parent),
+                                             "ps5169-stock-seq", &local_err);
+    if (local_err || s->stock_seq_profile != bus_stock_seq) {
+        error_free(local_err);
+        error_setg(errp, TYPE_PS5169_REFERENCE
+                   ": stock-seq-profile must match bus ps5169-stock-seq");
         return;
     }
     if (I2C_SLAVE(s)->address != PS_ADDRESS) {
@@ -363,7 +451,8 @@ static void ps_realize(DeviceState *dev, Error **errp)
                    ": firmware-powered requires an explicit handoff-file");
         return;
     }
-    s->profile = PS_PROFILE;
+    s->profile = ps_expected_profile(s);
+    s->software_resets = 0;
     ps_reset(dev);
     ps_power(s, 0, s->firmware_powered);
     qcom_geni_i2c_bind_rx_ready(QCOM_SM8250_GENI_I2C(bus->parent),
@@ -373,6 +462,7 @@ static void ps_realize(DeviceState *dev, Error **errp)
 static const Property ps_properties[] = {
     DEFINE_PROP_STRING("handoff-file", PS5169State, handoff_file),
     DEFINE_PROP_BOOL("firmware-powered", PS5169State, firmware_powered, false),
+    DEFINE_PROP_BOOL("stock-seq-profile", PS5169State, stock_seq_profile, false),
 };
 
 static void ps_class_init(ObjectClass *klass, const void *data)
