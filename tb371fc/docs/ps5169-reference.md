@@ -150,3 +150,33 @@ target hit a process-resource limit. Its PS result is retained under the old
 attempt rather than substituted for the successful 16b rerun. The standalone
 PS and diagnostic native observations above keep their original identities and
 acceptance limits.
+
+## Opt-in Round 8 stock-sequence profile (`ps5169-stock-seq=on`)
+
+Read-only stock Android `4.19.157-perf+` kernel analysis on physical TB371FC
+(`TB371FC-6.12` PR #68) extracted `ps5169_default_seq` (28 three-byte tuples)
+and all 9 mode tables (`USB`, `USB_FLIP`, `USB_remove`, `DP`, `DP_FLIP`,
+`DP_remove`, `USB_AND_DP`, `USB_AND_DP_FLIP`, `USB_AND_DP_remove`). To execute
+the complete board init sequence **without altering the original `GI26`/`PS01`
+register set, negative-pointer NACKs, or VMState wire format**, pass the
+strictly default-off modifier:
+
+```text
+-machine tb371fc,ps5169-reference=on,ps5169-stock-seq=on
+```
+
+- GENI SE9 identity switches from `GI26` (`0x47493236`, `"ps5169-bus-v1"`) to
+  `GI2E` (`0x47493245`, `"ps5169-stock-seq-bus-v1"`).
+- Device identity switches from `PS01` (`0x50533031`) to `PS02` (`0x50533032`)
+  with an optional VMState subsection `ps5169-reference/stock-seq` carrying
+  `software-resets` (omitted when `ps5169-stock-seq=off`, keeping `PS01`
+  streams bit-for-bit identical). Cross-profile `GI26 <-> GI2E` migrations are
+  rejected in both directions.
+- Enables the 16 additional stock registers: `0x04` (base idle `0x44`),
+  `0x55..0x5b`, `0x5f..0x61`, `0x65..0x67`, `0x75` (EQ/gain/bias tuning), and
+  `0x9d` (I2C soft reset: writing bit 7 `0x80` restores registers from the
+  explicit caller-provided handoff fixture while preserving RO `0xac..0xaf`,
+  latches `0x9d`, and increments `software-resets`; writing `0x00` releases).
+- Validated by `tests/functional/aarch64/test_ps5169_stock_seq_reference.py`
+  (8 AArch64 bare-metal TCG + VMState checks, JSON and TAP). No USB/DP
+  electrical behavior or unverified silicon POR image is claimed.

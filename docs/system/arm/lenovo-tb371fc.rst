@@ -31,7 +31,15 @@ Opt-in GENI I2C reference endpoints
   (``0x00994000``) and ``GENI SE11`` (``0x00a8c000``) with shared TLMM
   ``GPIO54`` ``HWEN``.
 - ``ps5169-reference=on|off`` (default ``off``): attaches the ``PS5169``
-  digital register endpoint at ``0x28`` on ``GENI SE9`` (``0x00a84000``).
+  digital register endpoint at ``0x28`` on ``GENI SE9`` (``0x00a84000``,
+  ``GI26`` / ``PS01``).
+- ``ps5169-stock-seq=on|off`` (default ``off``, requires
+  ``ps5169-reference=on``): opts into the versioned Round 8 stock-sequence
+  register profile ``GI2E`` (``0x47493245``) / ``PS02`` (``0x50533032``) on
+  ``GENI SE9`` ``PS5169``, adding ``0x04``, ``0x55..0x5b``, ``0x5f..0x61``,
+  ``0x65..0x67``, ``0x75``, and ``0x9d`` soft-reset (restoring the explicit
+  handoff baseline and tracking ``software-resets`` in a conditional VMState
+  subsection) while keeping default ``GI26`` / ``PS01`` ABI untouched.
 - ``dio4480-reference=on|off`` (default ``off``): attaches the ``DIO4480``
   digital switch endpoint at ``0x42`` on ``GENI SE19`` (``0x00894000``).
 - ``tfa9894-reference=on|off`` (default ``off``): enables ``GENI SE15``
@@ -81,6 +89,16 @@ Opt-in GENI I2C reference endpoints
   split header+payload I2C reads, runtime QOM ``pen-docked`` and
   ``pen-battery-percent`` event injection, and ``VMState`` v1 migration; does
   not model 13.56 MHz RF fields or Cortex-M0 firmware.
+- ``smb1396-reference=on|off`` (default ``off``): enables ``GENI SE16``
+  (``0x00888000``, QUPv3 wrapper 2 S2, SPI 584, ``smb1396-bus-v1`` profile
+  ``0x47493244``) and attaches the Qualcomm ``SMB1396`` (``SMB1398_V3``)
+  ``synthetic-reference-only`` 16-bit big-endian ``qcom,i2c-pmic`` divide-by-2
+  charge pump endpoint at ``0x34`` (``/machine/smb1396``, live ``7-0034``)
+  with ``periph-map <0x06 0x26 0x27>``, ``REVID`` ``0x0100`` (``rev4=3``,
+  ``type=0x51``), summary IRQ ``0x0550`` + ``INT_TEST``, ``DIV2_CP`` control
+  and masked DAC registers, active-low ``irq-n`` output (physical PM8150B
+  GPIO 6), and ``VMState`` v1 migration (completing 9/9 original-DT enabled
+  GENI I2C buses); does not model analog power conversion or thermal physics.
 
 ``tfa9894-reference`` contract scope and non-claims
 ---------------------------------------------------

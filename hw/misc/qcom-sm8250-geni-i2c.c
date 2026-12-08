@@ -62,6 +62,8 @@
 #define NB7_PROFILE_ID UINT32_C(0x47493241)
 #define SE15_COEXIST_PROFILE_ID UINT32_C(0x47493242)
 #define CTN730_PROFILE_ID UINT32_C(0x47493243)
+#define SMB1396_PROFILE_ID UINT32_C(0x47493244)
+#define PS_STOCK_SEQ_PROFILE_ID UINT32_C(0x47493245)
 #define M_ILLEGAL BIT32(2)
 #define M_FAILURE BIT32(3)
 #define M_CANCEL BIT32(4)
@@ -179,10 +181,12 @@ struct QcomGeniI2CState {
     bool ktz8866_reference;
     bool dio4480_reference;
     bool ps5169_reference;
+    bool ps5169_stock_seq;
     bool tfa9894_reference;
     bool kbd_hid_reference;
     bool nb7vpq904m_reference;
     bool ctn730_reference;
+    bool smb1396_reference;
     QcomGeniI2CRxReady rx_ready;
     void *rx_ready_opaque;
     QcomGeniI2CRxReady tfa_rx_ready[4];
@@ -558,6 +562,17 @@ static void geni_i2c_data_observe(QcomGeniI2CState *s)
     }
 }
 
+static inline uint32_t geni_i2c_max_rx_goal(const QcomGeniI2CState *s)
+{
+    if (s->kbd_hid_reference || s->ctn730_reference) {
+        return 256;
+    }
+    if (s->smb1396_reference) {
+        return 16;
+    }
+    return s->ktz8866_reference ? 1 : 2;
+}
+
 static void geni_i2c_data_command(QcomGeniI2CState *s, uint32_t value)
 {
     GeniI2CData *d = &s->data;
@@ -579,14 +594,13 @@ static void geni_i2c_data_command(QcomGeniI2CState *s, uint32_t value)
         tx > UINT16_MAX ||
         ((s->ktz8866_reference || s->dio4480_reference ||
           s->ps5169_reference || s->kbd_hid_reference ||
-          s->ctn730_reference) && !s->rx_ready) ||
+          s->ctn730_reference || s->smb1396_reference) && !s->rx_ready) ||
         (s->tfa9894_reference &&
          (!s->tfa_rx_ready[0] || !s->tfa_rx_ready[1] ||
           !s->tfa_rx_ready[2] || !s->tfa_rx_ready[3])) ||
         (s->nb7vpq904m_reference && !s->nb7_rx_ready) ||
         ((opcode == 2 || opcode == 3) &&
-         (!rx || rx > ((s->kbd_hid_reference || s->ctn730_reference) ? 256 :
-                       (s->ktz8866_reference ? 1 : 2)))) || d->rx_count ||
+         (!rx || rx > geni_i2c_max_rx_goal(s))) || d->rx_count ||
         ((tx || rx) && (s->regs[I_TX_PACK0] != PACK_CFG0 ||
          s->regs[I_TX_PACK1] != PACK_CFG1 ||
          s->regs[I_RX_PACK0] != PACK_CFG0 ||
@@ -990,6 +1004,9 @@ static void geni_i2c_vm_change(void *opaque, bool running, RunState state)
 static uint32_t geni_i2c_profile_identity(const QcomGeniI2CState *s)
 {
     /* Preserve the existing MM8013 GI22 data ABI, independent of topology. */
+    if (s->smb1396_reference) {
+        return SMB1396_PROFILE_ID;
+    }
     if (s->ctn730_reference) {
         return CTN730_PROFILE_ID;
     }
@@ -1006,7 +1023,7 @@ static uint32_t geni_i2c_profile_identity(const QcomGeniI2CState *s)
         return TFA_PROFILE_ID;
     }
     if (s->ps5169_reference) {
-        return PS_PROFILE_ID;
+        return s->ps5169_stock_seq ? PS_STOCK_SEQ_PROFILE_ID : PS_PROFILE_ID;
     }
     if (s->dio4480_reference) {
         return DIO_PROFILE_ID;
@@ -1241,8 +1258,7 @@ static bool geni_i2c_data_valid(QcomGeniI2CState *s)
              d->tx_goal != s->regs[I_TX_LEN]) ||
             ((d->opcode == 2 || d->opcode == 3) &&
               (d->rx_goal != s->regs[I_RX_LEN] || !d->rx_goal ||
-               d->rx_goal > ((s->kbd_hid_reference || s->ctn730_reference) ? 256 :
-                             (s->ktz8866_reference ? 1 : 2)))) ||
+               d->rx_goal > geni_i2c_max_rx_goal(s))) ||
             (d->tx_byte != ((!d->dma && !d->reading && d->tx_done < d->tx_goal) ?
                            d->tx_done % 4 : 0)) ||
             ((d->tx_goal || d->rx_goal) &&
@@ -1431,13 +1447,16 @@ static char *geni_i2c_profile_name(Object *obj, Error **errp)
 {
     QcomGeniI2CState *s = QCOM_SM8250_GENI_I2C(obj);
 
-    return g_strdup(s->ctn730_reference ? "ctn730-bus-v1" :
+    return g_strdup(s->smb1396_reference ? "smb1396-bus-v1" :
+                    s->ctn730_reference ? "ctn730-bus-v1" :
                     s->kbd_hid_reference ? "kbd-hid-bus-v1" :
                     (s->tfa9894_reference && s->nb7vpq904m_reference) ?
                         "se15-tfa9894-nb7vpq904m-bus-v1" :
                     s->nb7vpq904m_reference ? "nb7vpq904m-bus-v1" :
                     s->tfa9894_reference ? "tfa9894-bus-v1" :
-                    s->ps5169_reference ? "ps5169-bus-v1" :
+                    s->ps5169_reference ?
+                        (s->ps5169_stock_seq ? "ps5169-stock-seq-bus-v1" :
+                                               "ps5169-bus-v1") :
                     s->dio4480_reference ? "dio4480-bus-v1" :
                     s->ktz8866_reference ? "ktz8866-bus-v1" :
                     s->data_reference ? "data-bus-v1" :
@@ -1524,6 +1543,8 @@ static const Property geni_i2c_properties[] = {
                      dio4480_reference, false),
     DEFINE_PROP_BOOL("ps5169-reference", QcomGeniI2CState,
                      ps5169_reference, false),
+    DEFINE_PROP_BOOL("ps5169-stock-seq", QcomGeniI2CState,
+                     ps5169_stock_seq, false),
     DEFINE_PROP_BOOL("tfa9894-reference", QcomGeniI2CState,
                      tfa9894_reference, false),
     DEFINE_PROP_BOOL("kbd-hid-reference", QcomGeniI2CState,
@@ -1532,6 +1553,8 @@ static const Property geni_i2c_properties[] = {
                      nb7vpq904m_reference, false),
     DEFINE_PROP_BOOL("ctn730-reference", QcomGeniI2CState,
                      ctn730_reference, false),
+    DEFINE_PROP_BOOL("smb1396-reference", QcomGeniI2CState,
+                     smb1396_reference, false),
     DEFINE_PROP_LINK("dma-memory", QcomGeniI2CState, dma_mr,
                      TYPE_MEMORY_REGION, MemoryRegion *),
     DEFINE_PROP_BOOL("enabled-reference", QcomGeniI2CState, enabled, false),
@@ -1562,17 +1585,24 @@ static void geni_i2c_realize(DeviceState *dev, Error **errp)
                    ": native SE4 topology requires enabled explicit selection");
         return;
     }
+    if (s->ps5169_stock_seq && !s->ps5169_reference) {
+        error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
+                   ": ps5169-stock-seq requires ps5169-reference=on");
+        return;
+    }
     bool se15_profile = s->tfa9894_reference || s->nb7vpq904m_reference;
     unsigned byte_profiles = s->ktz8866_reference + s->dio4480_reference +
                              s->ps5169_reference + s->kbd_hid_reference +
-                             s->ctn730_reference + se15_profile;
+                             s->ctn730_reference + s->smb1396_reference +
+                             se15_profile;
     if (byte_profiles > 1 || (byte_profiles && !s->data_reference)) {
         error_setg(errp, TYPE_QCOM_SM8250_GENI_I2C
                    ": endpoint reference requires one exclusive byte transport");
         return;
     }
     if (s->data_reference) {
-        bool valid_instance = s->ctn730_reference ? s->instance_id == 1 :
+        bool valid_instance = s->smb1396_reference ? s->instance_id == 16 :
+            s->ctn730_reference ? s->instance_id == 1 :
             s->kbd_hid_reference ? s->instance_id == 13 :
             se15_profile ? s->instance_id == 15 :
             s->ps5169_reference ? s->instance_id == 9 :
@@ -1646,7 +1676,7 @@ void qcom_geni_i2c_bind_rx_ready(QcomGeniI2CState *s,
 {
     assert((s->ktz8866_reference || s->dio4480_reference ||
             s->ps5169_reference || s->kbd_hid_reference ||
-            s->ctn730_reference) &&
+            s->ctn730_reference || s->smb1396_reference) &&
            callback && !s->rx_ready);
     s->rx_ready = callback;
     s->rx_ready_opaque = opaque;
