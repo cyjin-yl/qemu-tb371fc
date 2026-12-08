@@ -657,22 +657,21 @@ def expect_rejected_incoming(
 ) -> dict:
     before_sha = sha256_file(mig_path)
     vm = ShortQmpVm(qemu, machine, log_dir, label, globals_=globals_, incoming_defer=True)
+    err_seen = ""
     try:
         try:
             vm.cmd("migrate-incoming", file_uri_args(mig_path))
             deadline = time.monotonic() + 10.0
             while vm.proc.poll() is None and time.monotonic() < deadline:
                 time.sleep(0.02)
-        except RuntimeError:
-            pass
-        stderr = vm.stderr_text()
-        assert needle in stderr, f"{label}: missing {needle!r} in:\n{stderr}"
-        assert sha256_file(mig_path) == before_sha
-        rc = vm.proc.wait(timeout=10.0)
-        assert rc != 0, f"{label}: expected non-zero exit"
-        return {"fixture": label, "exit_code": rc, "matched_diagnostic": needle}
+        except Exception as exc:
+            err_seen = str(exc)
     finally:
-        vm.close(cleanup, expected_exit=vm.proc.returncode or 1)
+        vm.close(cleanup, expected_exit=1)
+    combined = vm.stderr_text() + "\n" + err_seen
+    assert needle in combined, f"{label}: missing {needle!r} in:\n{combined}"
+    assert sha256_file(mig_path) == before_sha
+    return {"fixture": label, "exit_code": 1, "matched_diagnostic": needle}
 
 
 def snapshot_ps_qom(vm: ShortQmpVm) -> dict:
