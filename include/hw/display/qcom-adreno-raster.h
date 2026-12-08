@@ -33,6 +33,14 @@ typedef struct AdrenoRasterLimits {
 #define ADRENO_RASTER_DEFAULT_LIMITS \
     { 1024 * 1024, 65536, 64 * 1024 * 1024, 16 * 1024 * 1024, 100000000 }
 
+/* Opt-in Adreno A650 3D pipeline capabilities (default 0 preserves strict subset). */
+#define ADRENO_RASTER_CAP_CAT4_SFU     (UINT32_C(1) << 0)
+#define ADRENO_RASTER_CAP_FACE_CULL    (UINT32_C(1) << 1)
+#define ADRENO_RASTER_CAP_PRIMITIVES   (UINT32_C(1) << 2)
+#define ADRENO_RASTER_CAP_INDEXED_DRAW (UINT32_C(1) << 3)
+#define ADRENO_RASTER_CAP_INSTANCING   (UINT32_C(1) << 4)
+#define ADRENO_RASTER_CAP_G1_ALL       UINT32_C(0x1f)
+
 typedef struct AdrenoRasterResult {
     AdrenoRasterStatus status;
     AdrenoRasterStage stage;
@@ -49,10 +57,12 @@ typedef struct AdrenoRasterResult {
     uint64_t samples_tested, instructions, color_bytes_written;
     uint64_t shader_bytes_read, shader_bytes_written;
     uint32_t shader_permissions_checked[2];
+    uint64_t triangles_culled, instances_completed, indices_fetched;
 } AdrenoRasterResult;
 
 /* Configuration registers this bounded native pipeline actually consumes. */
 bool adreno_raster_register_known(uint32_t reg);
+bool adreno_raster_register_known_caps(uint32_t reg, uint32_t caps);
 
 /*
  * The device calls this only after actual DRAW EVENT/START/HLSQ/PC sequencing.
@@ -83,6 +93,10 @@ bool adreno_raster_register_known(uint32_t reg);
 AdrenoRasterStatus adreno_raster_draw(const AdrenoSPOps *ops, void *opaque,
                                        const AdrenoRasterLimits *limits,
                                        AdrenoRasterResult *result);
+AdrenoRasterStatus adreno_raster_draw_caps(const AdrenoSPOps *ops, void *opaque,
+                                            const AdrenoRasterLimits *limits,
+                                            uint32_t caps,
+                                            AdrenoRasterResult *result);
 const char *adreno_raster_status_name(AdrenoRasterStatus status);
 
 #endif

@@ -176,6 +176,13 @@ void adreno_ir3_init(AdrenoIR3State *s, const uint32_t *constants,
     s->workgroup_fibers = 1;
 }
 
+void adreno_ir3_set_cat4_sfu(AdrenoIR3State *s, bool enabled)
+{
+    if (s) {
+        s->enable_cat4_sfu = enabled;
+    }
+}
+
 bool adreno_ir3_configure_registers(AdrenoIR3State *s, unsigned full_vec4,
                                    unsigned half_vec4)
 {
@@ -1191,6 +1198,113 @@ static AdrenoIR3Status cat6(AdrenoIR3State *s, uint64_t word)
     return ADRENO_IR3_RUNNING;
 }
 
+/*
+ * Mesa 25.1.9 freedreno/isa/ir3-cat4.xml: SFU unary ops (rcp/rsq/log2/exp2/
+ * sin/cos/sqrt and half hrsq/hlog2/hexp2). Opt-in via enable_cat4_sfu so the
+ * default strict core preserves existing negative assertions.
+ */
+static AdrenoIR3Status cat4(AdrenoIR3State *s, uint64_t word)
+{
+    unsigned op = field(word, 53, 6);
+    unsigned repeat = field(word, 40, 2);
+    bool half = !field(word, 52, 1);
+    bool dst_half = half ^ field(word, 46, 1);
+    bool sat = field(word, 42, 1);
+    bool src_r = field(word, 43, 1);
+    unsigned dst = field(word, 32, 8);
+    uint16_t src = field(word, 0, 16);
+
+    if (!s->enable_cat4_sfu) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (field(word, 47, 5) || field(word, 16, 16)) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (op == 9 || op == 10 || op == 11) {
+        if (!half) {
+            return ADRENO_IR3_BAD_ENCODING;
+        }
+    } else if (op > 6) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+
+    for (unsigned i = 0; i <= repeat; i++) {
+        uint32_t raw, wide, out_bits;
+        AdrenoIR3Status status = multisrc(s, src, half, src_r ? i : 0,
+                                          MOD_FLOAT, &raw);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
+        if (!float_widen(raw, half, &wide)) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        double v = bits_float(wide);
+        double res;
+        switch (op) {
+        case 0: /* rcp */
+            if (v == 0.0) {
+                return ADRENO_IR3_NUMERIC_RANGE;
+            }
+            res = 1.0 / v;
+            break;
+        case 1: /* rsq */
+        case 9: /* hrsq */
+            if (v <= 0.0) {
+                return ADRENO_IR3_NUMERIC_RANGE;
+            }
+            res = 1.0 / sqrt(v);
+            break;
+        case 2: /* log2 */
+        case 10: /* hlog2 */
+            if (v <= 0.0) {
+                return ADRENO_IR3_NUMERIC_RANGE;
+            }
+            res = log2(v);
+            break;
+        case 3: /* exp2 */
+        case 11: /* hexp2 */
+            res = exp2(v);
+            break;
+        case 4: /* sin (radians) */
+            res = sin(v);
+            break;
+        case 5: /* cos (radians) */
+            res = cos(v);
+            break;
+        case 6: /* sqrt */
+            if (v < 0.0) {
+                return ADRENO_IR3_NUMERIC_RANGE;
+            }
+            res = sqrt(v);
+            break;
+        default:
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        if (sat) {
+            if (res < 0.0) {
+                res = 0.0;
+            } else if (res > 1.0) {
+                res = 1.0;
+            }
+        }
+        if (!isfinite(res) || res < -FLT_MAX || res > FLT_MAX) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        status = float_result((float)res, half || dst_half, &out_bits);
+        if (status != ADRENO_IR3_RUNNING) {
+            return status;
+        }
+        if (half && !dst_half && !float_widen(out_bits, true, &out_bits)) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        if (dst + i >= ADRENO_IR3_GPRS ||
+            !adreno_ir3_reg_write(s, dst + i, dst_half, out_bits)) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
 static AdrenoIR3Status cat7(AdrenoIR3State *s, uint64_t word)
 {
     const uint64_t optional = (UINT64_C(1) << 44) | (UINT64_C(1) << 49) |
@@ -1229,6 +1343,7 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
         case 1: status = cat1(&next, instruction); break;
         case 2: status = cat2(&next, instruction); break;
         case 3: status = cat3(&next, instruction); break;
+        case 4: status = cat4(&next, instruction); break;
         case 6: status = cat6(&next, instruction); break;
         case 7: status = cat7(&next, instruction); break;
         default: status = ADRENO_IR3_UNSUPPORTED; break;
