@@ -58,6 +58,18 @@ Opt-in GENI I2C reference endpoints
   ``RESET`` / ``SET_POWER`` / ``GET_REPORT`` / ``SET_REPORT``, synthetic
   key report injection, and ``VMState`` migration gating; does not model
   MCU firmware or physical pogo-pin power delivery.
+- ``nb7vpq904m-reference=on|off`` (default ``off``): enables ``GENI SE15``
+  (``0x00884000``, QUPv3 wrapper 2 S1, SPI 583) and attaches the ON Semi
+  ``NB7VPQ904M`` Type-C/DP linear redriver ``synthetic-reference-only``
+  endpoint at ``0x1c`` (``/machine/nb7vpq904m``) implementing the Linux 6.12
+  ``nb7vpq904m.c`` 8-bit register map (``0x00..0x1f``, read-only
+  ``CHIP_VERSION`` ``0x17``, ``>= 0x20`` NACK). Supports standalone mode
+  (``nb7vpq904m-bus-v1``, profile ``0x47493241``, ``slave_count = 1``) and
+  SE15 coexistence with ``tfa9894-reference=on``
+  (``se15-tfa9894-nb7vpq904m-bus-v1``, profile ``0x47493242``,
+  ``slave_count = 5``) while preserving standalone ``tfa9894-reference=on``
+  (``0x47493238``, ``slave_count = 4``) unchanged; does not model analog
+  USB/DP equalization or AUX PHY waveforms.
 
 ``tfa9894-reference`` contract scope and non-claims
 ---------------------------------------------------
