@@ -99,6 +99,18 @@ Opt-in GENI I2C reference endpoints
   and masked DAC registers, active-low ``irq-n`` output (physical PM8150B
   GPIO 6), and ``VMState`` v1 migration (completing 9/9 original-DT enabled
   GENI I2C buses); does not model analog power conversion or thermal physics.
+- ``nt36532-panel-reference=on|off`` (default ``off``, requires
+  ``dsi-host-reference=on``): attaches a ``synthetic-reference-only`` Dual-DSI
+  Tianma ``NT36532`` DSC 1.1 panel endpoint (``/machine/dsi-panel-nt36532``)
+  to ``dsi-host0`` and ``dsi-host1`` with TLMM ``GPIO69`` active-low reset,
+  Novatek ``0xff`` command pages, DCS ``0xb3`` 144 Hz / standard refresh mode
+  tracking, 128-byte VESA DSC 1.1 PPS validation (``736x20``, ``1472x1840``),
+  and MIPI-spec ``DSIH_RDBK0..3`` BTA responses.
+- ``dpu-dsc-reference=on|off`` (default ``off``): enables SM8250 DPU 6.0
+  ``DSC_0..DSC_3`` (``0x81000..0x81c00``) and ``DSC_CTL`` (``0x82800..0x8280f``)
+  under ``DPV2`` on ``/machine/dpu-linear``, validating ``<2 2 2>`` split-panel
+  DSC 1.1 parameters and compressed/widebus INTF timings while rendering
+  composite RGBA output (without altering default ``DPV1`` behavior).
 
 ``tfa9894-reference`` contract scope and non-claims
 ---------------------------------------------------

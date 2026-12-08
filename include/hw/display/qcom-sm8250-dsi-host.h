@@ -62,6 +62,18 @@ typedef struct QcomDsiHostOps {
     size_t (*dma_read)(void *opaque, uint64_t address, void *data, size_t length);
 } QcomDsiHostOps;
 
+typedef struct QcomDsiHostPanelOps {
+    /*
+     * Optional attached DSI panel command/PPS/BTA receiver. When NULL
+     * (default), no peripheral ACK or readback is ever fabricated.
+     * Returning >0 bytes (up to 16) populates RDBK0..3 in Linux msm
+     * dsi_cmd_dma_rx() big-endian order and completes BTA without timeout.
+     */
+    size_t (*packet_tx)(void *opaque, unsigned bank,
+                        const uint8_t *staged, size_t staged_len,
+                        bool bta_requested, uint8_t response_out[16]);
+} QcomDsiHostPanelOps;
+
 typedef enum QcomDsiHostPhase {
     DSIH_IDLE, DSIH_TRANSMIT, DSIH_WAIT_BTA,
 } QcomDsiHostPhase;
@@ -82,10 +94,18 @@ typedef struct QcomDsiHost {
     uint64_t dma_bytes, dma_faults, completed_transfers;
     uint64_t packets_transmitted, wire_bytes_transmitted, bta_timeouts;
     uint32_t last_header, last_crc;
+    const QcomDsiHostPanelOps *panel_ops;
+    void *panel_opaque;
+    unsigned panel_bank;
     char error[112];
 } QcomDsiHost;
 
 void qcom_dsi_host_reset(QcomDsiHost *s, uint32_t hw_version);
+void qcom_dsi_host_bind_panel(QcomDsiHost *s, unsigned bank,
+                              const QcomDsiHostPanelOps *ops, void *opaque);
+void qcom_sm8250_dsi_host_bind_panel(void *host_dev,
+                                     const QcomDsiHostPanelOps *ops,
+                                     void *opaque);
 void qcom_dsi_host_set_inputs(QcomDsiHost *s, const QcomDsiHostInputs *in);
 bool qcom_dsi_host_accessible(const QcomDsiHost *s);
 bool qcom_dsi_host_irq(QcomDsiHost *s);

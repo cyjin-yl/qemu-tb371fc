@@ -12,6 +12,8 @@
 #define QCOM_DPU_LINEAR_SID 0x820u
 #define QCOM_DPU_LINEAR_REV 0x60000000u
 #define QCOM_DPU_LINEAR_MAX_DIM 4096u
+#define QCOM_DPU_DSC_COUNT 4u
+#define QCOM_DPU_DSC_REGS (0x140u / 4u)
 
 /* Offsets and dimensions follow the SM8250 6.0 catalog. All public API
  * addresses are MDSS-relative, including the MDP +0x1000 displacement. */
@@ -23,6 +25,8 @@ typedef struct QcomDpuLinearBank {
     uint32_t intf[4][0x2c0 / 4];
     uint32_t pp[6][0xd4 / 4];
     uint32_t merge[3][2];
+    uint32_t dsc[QCOM_DPU_DSC_COUNT][QCOM_DPU_DSC_REGS];
+    uint32_t dsc_ctl[QCOM_DPU_DSC_COUNT];
 } QcomDpuLinearBank;
 
 typedef struct QcomDpuLinear {
@@ -35,6 +39,7 @@ typedef struct QcomDpuLinear {
     uint32_t irq_status[3];
     uint32_t frames[4];
     uint8_t enabled_intfs;
+    bool dsc_enabled;
     char error[160];
 } QcomDpuLinear;
 
@@ -43,6 +48,8 @@ typedef struct QcomDpuLinearWindow {
 } QcomDpuLinearWindow;
 extern const QcomDpuLinearWindow qcom_dpu_linear_windows[];
 extern const size_t qcom_dpu_linear_window_count;
+extern const QcomDpuLinearWindow qcom_dpu_dsc_windows[];
+extern const size_t qcom_dpu_dsc_window_count;
 
 typedef struct QcomDpuLinearLayout {
     uint32_t width, height, htotal, vtotal, frame_pixels;
@@ -50,9 +57,14 @@ typedef struct QcomDpuLinearLayout {
     uint8_t interfaces;
     uint8_t mixers[2];
     uint8_t controllers[2];
+    bool dsc_active;
+    uint8_t dsc_blocks[2];
+    uint16_t dsc_slice_width, dsc_slice_height;
+    uint16_t dsc_bpp_x16, dsc_chunk_size;
 } QcomDpuLinearLayout;
 
 void qcom_dpu_linear_reset(QcomDpuLinear *s);
+void qcom_dpu_linear_set_dsc(QcomDpuLinear *s, bool enabled);
 int qcom_dpu_linear_read(QcomDpuLinear *s, uint32_t offset, uint32_t *value);
 int qcom_dpu_linear_write(QcomDpuLinear *s, uint32_t offset, uint32_t value);
 bool qcom_dpu_linear_irq(const QcomDpuLinear *s);

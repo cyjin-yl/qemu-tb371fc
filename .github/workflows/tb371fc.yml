@@ -713,6 +713,28 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/mdss-ubwc" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/mdss-ubwc.log"
+      - name: Check opt-in Dual-DSI Tianma NT36532 DSC 1.1 panel and SM8250 DPU DSC <2 2 2>
+        run: |
+          set -euo pipefail
+          gcc -std=gnu11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -Iinclude hw/display/qcom-sm8250-dsi-host-core.c \
+            hw/display/qcom-dsi-panel-nt36532-core.c \
+            tb371fc/tests/fixtures/dsi-panel-nt36532-core-test.c \
+            -o "$RUNNER_TEMP/dsi-panel-nt36532-core-test"
+          "$RUNNER_TEMP/dsi-panel-nt36532-core-test" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dsi-panel-nt36532-core.log"
+          gcc -std=gnu11 -O1 -g -DQCOM_DPU_LINEAR_STANDALONE -DQCOM_DPU_SSPP_STANDALONE \
+            -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -Iinclude hw/display/qcom-dpu-linear-core.c hw/display/qcom-dpu-sspp.c \
+            tb371fc/tests/fixtures/dpu-dsc-core-test.c \
+            -o "$RUNNER_TEMP/dpu-dsc-core-test"
+          "$RUNNER_TEMP/dpu-dsc-core-test" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dpu-dsc-core.log"
+          python3 -B tb371fc/tests/test_dual_dsi_nt36532_dsc.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/dual-dsi-nt36532-dsc" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dual-dsi-nt36532-dsc.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["schema"] == "tb371fc-dual-dsi-nt36532-dsc-v1" and r["passed"] and r["check_count"] == 6 and len(r["checks"]) == 6 and all(c["passed"] for c in r["checks"]) and r["binary_unchanged"] and r["synthetic_reference_only"] and not r["physical_otp_captured"] and not r["optical_output_modeled"] and not r["dsc_bitstream_encoded"]' "$RUNNER_TEMP/tb371fc-results/dual-dsi-nt36532-dsc/result.json"
       - name: Build the pinned unpatched Linux input
         run: |
           set -euo pipefail
