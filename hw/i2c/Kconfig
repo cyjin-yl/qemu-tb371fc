@@ -74,3 +74,7 @@ config PS5169_REFERENCE
 config TFA9894_REFERENCE
     bool
     select I2C
+
+config TB371FC_KBD_HID_REFERENCE
+    bool
+    select I2C

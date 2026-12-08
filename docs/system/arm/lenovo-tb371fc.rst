@@ -47,6 +47,17 @@ Opt-in GENI I2C reference endpoints
     TLMM ``GPIO118`` (``0x0f976000``)
   - ``0x37`` (Secondary Right, ``/machine/tfa9894-37``): active-high reset
     on TLMM ``GPIO116`` (``0x0f974000``)
+- ``kbd-hid-reference=on|off`` (default ``off``): enables ``GENI SE13``
+  (``0x00a94000``, QUPv3 wrapper 1 S5, SPI 358, ``kbd-hid-bus-v1`` profile
+  ``0x47493239``) and attaches the Lenovo TB371FC Keyboard Cover
+  ``synthetic-reference-only`` HID-over-I2C v1.0 endpoint at ``0x60``
+  (``/machine/kbd-hid``, VID ``0x17ef`` / PID ``0x6175``) wired to TLMM
+  active-low reset ``GPIO114`` (``0x0f972000``), active-high wake
+  ``GPIO108`` (``0x0f96c000``), and active-low level IRQ ``GPIO110``
+  (``0x0f96e000``). Supports attach/detach, HID & report descriptors,
+  ``RESET`` / ``SET_POWER`` / ``GET_REPORT`` / ``SET_REPORT``, synthetic
+  key report injection, and ``VMState`` migration gating; does not model
+  MCU firmware or physical pogo-pin power delivery.
 
 ``tfa9894-reference`` contract scope and non-claims
 ---------------------------------------------------

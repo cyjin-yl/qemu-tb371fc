@@ -15,6 +15,7 @@ test_aarch64_timeouts = {
   'sbsaref_freebsd' : 720,
   'smmu' : 720,
   'tfa9894_reference' : 180,
+  'kbd_hid_reference' : 180,
   'tuxrun' : 240,
   'virt' : 360,
   'virt_gpu' : 480,
@@ -24,6 +25,7 @@ test_aarch64_timeouts = {
 tests_aarch64_system_quick = [
   'migration',
   'tfa9894_reference',
+  'kbd_hid_reference',
   'vmstate',
 ]
 
