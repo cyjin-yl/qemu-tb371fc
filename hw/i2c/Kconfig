@@ -82,3 +82,7 @@ config TB371FC_KBD_HID_REFERENCE
 config NB7VPQ904M_REFERENCE
     bool
     select I2C
+
+config CTN730_REFERENCE
+    bool
+    select I2C
