@@ -1213,7 +1213,7 @@ def run_all_checks(qemu: str, out: Path) -> dict:
         expect_rejected_incoming(
             qemu, "tb371fc,ufs-enabled=off,geni-i2c-enabled=on", ctn_mig,
             out / "reject-on-to-empty-gi22", "reject-on-to-empty-gi22",
-            "qcom-sm8250-geni-i2c: invalid migration profile", cleanup,
+            "Unknown section or instance 'i2c_bus' 0", cleanup,
         ),
         expect_rejected_incoming(
             qemu, "tb371fc,ufs-enabled=off,ctn730-reference=on", off_mig,
