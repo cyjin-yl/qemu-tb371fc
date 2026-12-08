@@ -40,6 +40,10 @@ typedef struct AdrenoRasterLimits {
 #define ADRENO_RASTER_CAP_INDEXED_DRAW (UINT32_C(1) << 3)
 #define ADRENO_RASTER_CAP_INSTANCING   (UINT32_C(1) << 4)
 #define ADRENO_RASTER_CAP_G1_ALL       UINT32_C(0x1f)
+#define ADRENO_RASTER_CAP_DEPTH        (UINT32_C(1) << 5)
+#define ADRENO_RASTER_CAP_STENCIL      (UINT32_C(1) << 6)
+#define ADRENO_RASTER_CAP_BLEND_MASK   (UINT32_C(1) << 7)
+#define ADRENO_RASTER_CAP_G2_ALL       UINT32_C(0xff)
 
 typedef struct AdrenoRasterResult {
     AdrenoRasterStatus status;
@@ -58,6 +62,8 @@ typedef struct AdrenoRasterResult {
     uint64_t shader_bytes_read, shader_bytes_written;
     uint32_t shader_permissions_checked[2];
     uint64_t triangles_culled, instances_completed, indices_fetched;
+    uint64_t fragments_depth_failed, fragments_stencil_failed;
+    uint64_t depth_bytes_written, stencil_bytes_written;
 } AdrenoRasterResult;
 
 /* Configuration registers this bounded native pipeline actually consumes. */

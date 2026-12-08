@@ -279,6 +279,7 @@ struct TB371FCMachineState {
     bool nt36532_panel_reference;
     bool dpu_dsc_reference;
     bool adreno_3d_g1;
+    bool adreno_3d_g2;
     DeviceState *dp_pll;
     DeviceState *mdss_ubwc;
     DeviceState *mdss_rsc;
@@ -2818,6 +2819,9 @@ static void tb371fc_create_adreno(TB371FCMachineState *s)
     object_property_add_child(OBJECT(s), "adreno-a650", OBJECT(dev));
     if (s->adreno_3d_g1) {
         qdev_prop_set_bit(dev, "extended-3d-g1", true);
+    }
+    if (s->adreno_3d_g2) {
+        qdev_prop_set_bit(dev, "extended-3d-g2", true);
     }
     object_property_set_link(OBJECT(dev), "smmu", OBJECT(s->kgsl_smmu),
                              &error_fatal);
@@ -5478,6 +5482,23 @@ static void tb371fc_set_adreno_3d_g1(Object *obj, bool value, Error **errp)
     s->adreno_3d_g1 = value;
 }
 
+static bool tb371fc_get_adreno_3d_g2(Object *obj, Error **errp)
+{
+    (void)errp;
+    return TB371FC_MACHINE(obj)->adreno_3d_g2;
+}
+
+static void tb371fc_set_adreno_3d_g2(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "adreno-3d-g2 is fixed after creation");
+        return;
+    }
+    s->adreno_3d_g2 = value;
+}
+
 static bool tb371fc_get_aoss_stats_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->aoss_stats_reference;
@@ -5746,6 +5767,12 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         "Opt-in Adreno 650 3D pipeline Slice G1 (default off): IR3 cat4 SFU "
         "(rcp/rsq/log2/exp2/sin/cos/sqrt), GRAS face culling, TRISTRIP/TRIFAN "
         "with primitive restart, u8/u16/u32 indexed draws, and instancing");
+    object_class_property_add_bool(oc, "adreno-3d-g2",
+        tb371fc_get_adreno_3d_g2, tb371fc_set_adreno_3d_g2);
+    object_class_property_set_description(oc, "adreno-3d-g2",
+        "Opt-in Adreno 650 3D pipeline Slice G2 (default off; includes G1): "
+        "Z16_UNORM/Z24_UNORM_S8_UINT/Z32_FLOAT depth test/write, front/back "
+        "packed & separate stencil, alpha blending, and per-MRT write masks");
     object_class_property_add_bool(oc, "aoss-stats-reference",
         tb371fc_get_aoss_stats_reference, tb371fc_set_aoss_stats_reference);
     object_class_property_set_description(oc, "aoss-stats-reference",

@@ -117,6 +117,11 @@ Opt-in GENI I2C reference endpoints
   culling, ``DI_PT_TRISTRIP`` / ``DI_PT_TRIFAN`` with ``PC_RESTART_INDEX``,
   ``u8/u16/u32`` GPU-VA indexed draws, and multi-instance per-instance VFD
   fetches) while keeping default strict negative tests and ``VMState`` unchanged.
+- ``adreno-3d-g2=on|off`` (default ``off``, implies Slice G1): opts into Adreno
+  650 3D pipeline Slice G2 on ``/machine/adreno-a650`` (``Z16_UNORM`` /
+  ``Z24_UNORM_S8_UINT`` / ``Z32_FLOAT`` depth testing & writes, packed and
+  separate two-sided stencil operations, ``RGBA8`` / ``RGBA32F`` alpha blending,
+  and per-MRT component write masks).
 
 ``tfa9894-reference`` contract scope and non-claims
 ---------------------------------------------------

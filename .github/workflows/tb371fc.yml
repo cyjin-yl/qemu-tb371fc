@@ -185,6 +185,21 @@ jobs:
             --out "$RUNNER_TEMP/tb371fc-results/adreno-3d-g1-qemu" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-3d-g1-qemu.log"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["schema"] == "tb371fc-adreno-a650-3d-g1-v1" and r["passed"] and r["check_count"] == 5 and len(r["checks"]) == 5 and all(c["passed"] for c in r["checks"]) and r["binary_unchanged"] and not r["oem_firmware_used"] and not r["host_gpu_acceleration_claimed"]' "$RUNNER_TEMP/tb371fc-results/adreno-3d-g1-qemu/result.json"
+      - name: Check opt-in Adreno 650 3D pipeline Slice G2 (depth Z16/Z24S8/Z32F, stencil, alpha blend, MRT masks)
+        run: |
+          set -euo pipefail
+          cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined \
+            -fno-sanitize-recover=all -Iinclude \
+            hw/display/qcom-adreno-ir3.c hw/display/qcom-adreno-raster.c \
+            tb371fc/tests/test_adreno_3d_g2.c -lm \
+            -o "$RUNNER_TEMP/adreno-3d-g2-core"
+          "$RUNNER_TEMP/adreno-3d-g2-core" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-3d-g2-core.log"
+          python3 -B tb371fc/tests/test_adreno_a650_3d_g2.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/adreno-3d-g2-qemu" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-3d-g2-qemu.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["schema"] == "tb371fc-adreno-a650-3d-g2-v1" and r["passed"] and r["check_count"] == 2 and len(r["checks"]) == 2 and all(c["passed"] for c in r["checks"]) and r["binary_unchanged"] and not r["oem_firmware_used"] and not r["host_gpu_acceleration_claimed"]' "$RUNNER_TEMP/tb371fc-results/adreno-3d-g2-qemu/result.json"
       - name: Check MDSS RSC power requests, feedback and original profile isolation
         run: |
           set -euo pipefail
