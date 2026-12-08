@@ -766,12 +766,17 @@ static void ctn730_realize(DeviceState *dev, Error **errp)
 {
     CTN730State *s = CTN730_REFERENCE(dev);
     BusState *bus = qdev_get_parent_bus(dev);
+    Error *local_err = NULL;
+    bool strict_rx = false;
     uint8_t addr = I2C_SLAVE(s)->address;
 
-    if (!bus || !object_dynamic_cast(OBJECT(bus->parent),
-                                     TYPE_QCOM_SM8250_GENI_I2C) ||
-        !object_property_get_bool(OBJECT(bus->parent), "ctn730-reference",
-                                  &error_abort)) {
+    if (bus && object_dynamic_cast(OBJECT(bus->parent),
+                                   TYPE_QCOM_SM8250_GENI_I2C)) {
+        strict_rx = object_property_get_bool(OBJECT(bus->parent),
+                                             "ctn730-reference", &local_err);
+    }
+    if (!strict_rx || local_err) {
+        error_free(local_err);
         error_setg(errp, TYPE_CTN730_REFERENCE
                    ": requires the explicit GENI SE1 CTN730 reference bus");
         return;
