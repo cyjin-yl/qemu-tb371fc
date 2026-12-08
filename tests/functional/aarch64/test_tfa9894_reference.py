@@ -1,27 +1,36 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 """AArch64 bare-metal TCG and VMState gate for quad NXP TFA9894 on SE15."""
+
 from __future__ import annotations
 
-import argparse
-import datetime
-import hashlib
-import json
-import os
 from pathlib import Path
-import socket
-import struct
-import subprocess
-import sys
-import tempfile
-import time
-import traceback
+
+from tb371fc_reference_gate import (
+    MAILBOX_ADDR,
+    ShortQmpVm,
+    assemble_flat_binary,
+    assert_gates,
+    expect_rejected_incoming,
+    file_uri_args,
+    run_main,
+    sha256_file,
+)
 
 if not __debug__:
     raise SystemExit("Acceptance requires assertions; do not use Python -O.")
 
 SCHEMA = "tb371fc-tfa9894-reference-v1"
-EXPECTED_CHECKS = 8
+GATES = (
+    "default-off-and-empty-bus-se15-preservation",
+    "qom-property-immutability-and-cold-por-contract",
+    "quad-geni-se15-addressing-rev-0x1a94-isolation-and-0x38-nack",
+    "tfa2-manstate-0-1-6-9-status-flags-and-i2cr-soft-reset",
+    "tlmm-gpio-115-117-118-116-active-high-hardware-reset-gate",
+    "vmstate-snapshot-save-with-heterogeneous-quad-and-gpio-reset",
+    "vmstate-snapshot-restore-and-guest-post-migration-execution",
+    "vmstate-bidirectional-flag-mismatch-and-corrupted-stream-rejection",
+)
 GENI_TFA_PROFILE_ID = 0x47493238
 GENI_EMPTY_PROFILE_ID = 0x47493232
 GENI_LEGACY_PROFILE_ID = 0x47493231
@@ -36,8 +45,6 @@ QUAD_MAP = (
     (0x37, 116, 0x0F974000, "Secondary Right"),
 )
 
-MAILBOX_ADDR = 0x81000000
-ENTRY_ADDR = 0x80200000
 
 EMPTY_PROBE_ASM = r"""
 .section .text
@@ -927,249 +934,6 @@ geni_split_read16:
 """
 
 
-def sha256_file(path: Path | str) -> str:
-    h = hashlib.sha256()
-    with Path(path).open("rb") as f:
-        for chunk in iter(lambda: f.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
-def file_uri_args(path: Path) -> dict:
-    return {
-        "channels": [{
-            "channel-type": "main",
-            "addr": {"transport": "file", "filename": str(path), "offset": 0},
-        }]
-    }
-
-
-def assemble_flat_binary(asm_source: str, out_dir: Path, stem: str) -> Path:
-    asm_path = out_dir / f"{stem}.S"
-    obj_path = out_dir / f"{stem}.o"
-    bin_path = out_dir / f"{stem}.bin"
-    asm_path.write_text(asm_source)
-    subprocess.run(
-        ["aarch64-linux-gnu-as", "-march=armv8-a",
-         "-o", str(obj_path), str(asm_path)],
-        check=True,
-    )
-    subprocess.run(
-        ["aarch64-linux-gnu-objcopy", "-O", "binary", "-j", ".text",
-         str(obj_path), str(bin_path)],
-        check=True,
-    )
-    relocs = subprocess.check_output(
-        ["aarch64-linux-gnu-readelf", "-r", str(obj_path)], text=True
-    )
-    assert "There are no relocations" in relocs, relocs
-    return bin_path
-
-
-class ShortQmpVm:
-    """QEMU wrapper using a short /tmp/tfa_* AF_UNIX socket (< 40 bytes)."""
-
-    def __init__(
-        self,
-        qemu: str,
-        machine: str,
-        log_dir: Path,
-        label: str,
-        *,
-        bin_path: Path | None = None,
-        incoming_defer: bool = False,
-    ):
-        self.label = label
-        self.log_dir = log_dir
-        self.log_dir.mkdir(parents=True, exist_ok=True)
-        self.stderr_path = self.log_dir / "qemu.stderr"
-        self.sock_dir = tempfile.TemporaryDirectory(dir="/tmp", prefix="tfa_")
-        self.sock_path = Path(self.sock_dir.name) / "q.s"
-        assert len(str(self.sock_path)) < 64, str(self.sock_path)
-
-        cmd = [
-            qemu,
-            "-M", machine,
-            "-accel", "tcg",
-            "-m", "128M",
-            "-smp", "8",
-            "-S",
-            "-display", "none",
-            "-serial", "null",
-            "-monitor", "none",
-            "-qmp", f"unix:{self.sock_path},server=on,wait=off",
-            "-d", "unimp,guest_errors",
-        ]
-        if bin_path is not None:
-            cmd.extend([
-                "-device",
-                f"loader,file={bin_path},addr={ENTRY_ADDR:#x},"
-                "cpu-num=0,force-raw=on",
-            ])
-        self.gdb_path = Path(self.sock_dir.name) / "g.s"
-        if incoming_defer:
-            cmd.extend([
-                "-incoming", "defer",
-                "-gdb", f"unix:{self.gdb_path},server=on,wait=off",
-            ])
-
-        self.stderr_fh = self.stderr_path.open("wb")
-        self.proc = subprocess.Popen(
-            cmd,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=self.stderr_fh,
-        )
-        self.events: list[dict] = []
-        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        self.sock.settimeout(20.0)
-        deadline = time.monotonic() + 20.0
-        while True:
-            try:
-                self.sock.connect(str(self.sock_path))
-                break
-            except (FileNotFoundError, ConnectionRefusedError):
-                if self.proc.poll() is not None:
-                    raise RuntimeError(
-                        f"{label} exited early ({self.proc.returncode}): "
-                        f"{self.stderr_text()}"
-                    )
-                if time.monotonic() >= deadline:
-                    raise TimeoutError(f"Timed out connecting QMP for {label}")
-                time.sleep(0.02)
-        self.stream = self.sock.makefile("rb")
-        greeting = json.loads(self.stream.readline())
-        assert "QMP" in greeting, greeting
-        self.cmd("qmp_capabilities")
-
-    def stderr_text(self) -> str:
-        if not self.stderr_fh.closed:
-            self.stderr_fh.flush()
-        return self.stderr_path.read_text(errors="replace")
-
-    def cmd(self, execute: str, arguments: dict | None = None):
-        payload: dict = {"execute": execute}
-        if arguments is not None:
-            payload["arguments"] = arguments
-        self.sock.sendall((json.dumps(payload) + "\n").encode())
-        while True:
-            line = self.stream.readline()
-            if not line:
-                raise RuntimeError(
-                    f"QMP EOF on {self.label} ({execute}): "
-                    f"{self.stderr_text()}"
-                )
-            msg = json.loads(line)
-            if "event" in msg:
-                self.events.append(msg)
-                continue
-            if "error" in msg:
-                raise RuntimeError(f"QMP {execute} error: {msg['error']}")
-            return msg["return"]
-
-    def qom_get(self, path: str, prop: str):
-        return self.cmd("qom-get", {"path": path, "property": prop})
-
-    def read_ram_words(self, addr: int, count: int) -> tuple[int, ...]:
-        dump = self.log_dir / "ram_dump.bin"
-        self.cmd(
-            "pmemsave",
-            {"val": addr, "size": count * 4, "filename": str(dump)},
-        )
-        raw = dump.read_bytes()
-        assert len(raw) == count * 4, len(raw)
-        return struct.unpack(f"<{count}I", raw)
-
-    def wait_mailbox_magic(
-        self, expected_magic: int, timeout: float = 20.0
-    ) -> None:
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
-            magic = self.read_ram_words(MAILBOX_ADDR, 1)[0]
-            if magic == expected_magic:
-                return
-            time.sleep(0.01)
-        got = self.read_ram_words(MAILBOX_ADDR, 4)
-        raise TimeoutError(
-            f"{self.label}: timed out waiting for {expected_magic:#x}, "
-            f"got {[hex(x) for x in got]}, stderr={self.stderr_text()}"
-        )
-
-    def wait_incoming_done(self, timeout: float = 20.0) -> None:
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
-            st = self.cmd("query-status").get("status")
-            if st != "inmigrate":
-                assert st == "paused", st
-                return
-            time.sleep(0.02)
-        raise TimeoutError(f"Incoming timed out on {self.label}")
-
-    def write_ram_u32_gdb(self, addr: int, val: int) -> None:
-        le_hex = struct.pack("<I", val).hex()
-        body = f"M{addr:x},4:{le_hex}"
-        csum = sum(body.encode()) & 0xFF
-        pkt = f"+${body}#{csum:02x}".encode()
-        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as gs:
-            gs.settimeout(5.0)
-            gs.connect(str(self.gdb_path))
-            gs.sendall(pkt)
-            resp = b""
-            while b"#" not in resp:
-                resp += gs.recv(64)
-            assert b"$OK#9a" in resp, resp
-            gs.sendall(b"+$D#44")
-            resp = b""
-            while b"#" not in resp:
-                resp += gs.recv(64)
-            gs.sendall(b"+")
-
-    def wait_migration_done(self, timeout: float = 20.0) -> dict:
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
-            info = self.cmd("query-migrate")
-            status = info.get("status")
-            if status == "completed":
-                return info
-            if status in ("failed", "cancelled"):
-                raise RuntimeError(f"Migration failed on {self.label}: {info}")
-            time.sleep(0.02)
-        raise TimeoutError(f"Migration timed out on {self.label}")
-
-    def close(self, cleanup: list[dict], expected_exit: int = 0) -> None:
-        if self.proc.poll() is None and expected_exit == 0:
-            try:
-                self.cmd("quit")
-            except Exception:
-                pass
-        try:
-            self.stream.close()
-        except Exception:
-            pass
-        try:
-            self.sock.close()
-        except Exception:
-            pass
-        forced = False
-        try:
-            self.proc.wait(timeout=10.0)
-        except subprocess.TimeoutExpired:
-            forced = True
-            self.proc.kill()
-            self.proc.wait()
-        self.stderr_fh.close()
-        self.sock_dir.cleanup()
-        rec = {
-            "fixture": self.label,
-            "exit_code": self.proc.returncode,
-            "expected_exit_code": expected_exit,
-            "forced": forced,
-        }
-        cleanup.append(rec)
-        assert not forced, rec
-        assert self.proc.returncode == expected_exit, (rec, self.stderr_text())
-
-
 def snapshot_quad_qom(vm: ShortQmpVm) -> dict[str, dict]:
     props_int = (
         "revision", "sys-control0", "sys-control1", "sys-control2",
@@ -1188,40 +952,6 @@ def snapshot_quad_qom(vm: ShortQmpVm) -> dict[str, dict]:
         d = {k: vm.qom_get(path, k) for k in props_int + props_bool}
         out[f"0x{addr:02x}"] = d
     return out
-
-
-def expect_rejected_incoming(
-    qemu: str,
-    machine: str,
-    mig_file: Path,
-    log_dir: Path,
-    label: str,
-    expected_err_substr: str,
-    cleanup: list[dict],
-) -> dict:
-    vm = ShortQmpVm(qemu, machine, log_dir, label, incoming_defer=True)
-    err_seen = ""
-    try:
-        try:
-            vm.cmd("migrate-incoming", file_uri_args(mig_file))
-            deadline = time.monotonic() + 10.0
-            while time.monotonic() < deadline and vm.proc.poll() is None:
-                time.sleep(0.02)
-        except Exception as exc:
-            err_seen = str(exc)
-    finally:
-        vm.close(cleanup, expected_exit=1)
-    stderr_txt = vm.stderr_text()
-    combined = stderr_txt + "\n" + err_seen
-    assert expected_err_substr in combined, (
-        label, expected_err_substr, combined
-    )
-    return {
-        "case": label,
-        "machine": machine,
-        "expected_substring": expected_err_substr,
-        "exit_code": 1,
-    }
 
 
 def run_all_checks(qemu: str, out: Path) -> dict:
@@ -1592,7 +1322,7 @@ def run_all_checks(qemu: str, out: Path) -> dict:
 
     binary_unchanged = sha256_file(qemu) == qemu_before_sha
     assert binary_unchanged
-    assert len(checks) == EXPECTED_CHECKS
+    assert_gates(checks, GATES)
     return {
         "schema": SCHEMA,
         "passed": True,
@@ -1609,66 +1339,16 @@ def run_all_checks(qemu: str, out: Path) -> dict:
 
 
 def main() -> int:
-    precache = os.environ.get("QEMU_TEST_PRECACHE")
-    if precache:
-        Path(precache).parent.mkdir(parents=True, exist_ok=True)
-        Path(precache).touch()
-        return 0
-
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--qemu", default=os.environ.get("QEMU_TEST_QEMU_BINARY")
+    return run_main(
+        run_all_checks,
+        schema=SCHEMA,
+        description=__doc__,
+        report_flags={
+            "analog_audio_modeled": False,
+            "dsp_firmware_modeled": False,
+        },
+        tmp_prefix="tfa",
     )
-    parser.add_argument("--out", default=None)
-    args, _ = parser.parse_known_args()
-
-    if not args.qemu:
-        raise SystemExit("Specify --qemu or set QEMU_TEST_QEMU_BINARY")
-
-    tap_mode = args.out is None
-    started = time.monotonic()
-
-    if tap_mode:
-        with tempfile.TemporaryDirectory(
-            dir="/tmp", prefix="tfa_out_"
-        ) as tmp_out:
-            report = run_all_checks(args.qemu, Path(tmp_out))
-            print("TAP version 13")
-            print(f"1..{report['check_count']}")
-            for idx, chk in enumerate(report["checks"], start=1):
-                print(f"ok {idx} - {chk['name']}")
-        return 0
-
-    out = Path(args.out).resolve()
-    out.mkdir(parents=True, exist_ok=True)
-    report: dict = {
-        "schema": SCHEMA,
-        "passed": False,
-        "started_utc": datetime.datetime.now(
-            datetime.timezone.utc
-        ).isoformat(),
-        "checks": [],
-        "guest_cpu_executed": True,
-        "synthetic_reference_only": True,
-        "analog_audio_modeled": False,
-        "dsp_firmware_modeled": False,
-    }
-    try:
-        report.update(run_all_checks(args.qemu, out))
-    except BaseException:
-        report["passed"] = False
-        report["failure"] = traceback.format_exc()
-    report["elapsed_seconds"] = round(time.monotonic() - started, 6)
-    report["check_count"] = len(report["checks"])
-    (out / "result.json").write_text(json.dumps(report, indent=2) + "\n")
-    print(
-        json.dumps({
-            k: report.get(k)
-            for k in ("passed", "check_count", "elapsed_seconds", "failure")
-        }),
-        flush=True,
-    )
-    return 0 if report["passed"] else 1
 
 
 if __name__ == "__main__":
