@@ -189,12 +189,14 @@ struct QcomAdrenoA650State {
     bool extended_3d_g2;
     bool extended_3d_g3;
     bool extended_3d_g4;
+    bool extended_3d_g5;
     uint32_t g1_profile;
     bool g1_subsection_loaded;
     uint32_t g2_profile;
     uint32_t g3_profile;
     uint32_t g4_profile;
     bool g4_subsection_loaded;
+    uint32_t g5_profile;
     uint64_t raster_draws;
     uint64_t raster_fragments;
     uint64_t raster_instructions;
@@ -212,6 +214,9 @@ struct QcomAdrenoA650State {
     uint64_t raster_ubwc_blocks_written;
     uint64_t raster_ubwc_blocks_read;
     uint64_t raster_ubwc_fast_clears;
+    uint64_t raster_fragments_killed;
+    uint64_t raster_bindless_samples;
+    uint64_t raster_depth_exports;
 };
 
 static uint64_t adreno_pair(QcomAdrenoA650State *s, unsigned reg)
@@ -394,6 +399,9 @@ static int adreno_fifo_read(void *opaque, bool peek, uint32_t *value)
  */
 static uint32_t adreno_raster_caps(const QcomAdrenoA650State *s)
 {
+    if (s->extended_3d_g5) {
+        return ADRENO_RASTER_CAP_G5_ALL;
+    }
     if (s->extended_3d_g4) {
         return ADRENO_RASTER_CAP_G4_ALL;
     }
@@ -1235,6 +1243,9 @@ static int adreno_raster_dispatch(QcomAdrenoA650State *s)
     s->raster_ubwc_blocks_written += s->raster_result.ubwc_blocks_written;
     s->raster_ubwc_blocks_read += s->raster_result.ubwc_blocks_read;
     s->raster_ubwc_fast_clears += s->raster_result.ubwc_fast_clears;
+    s->raster_fragments_killed += s->raster_result.fragments_killed;
+    s->raster_bindless_samples += s->raster_result.bindless_samples;
+    s->raster_depth_exports += s->raster_result.depth_exports;
     if (status != ADRENO_RASTER_COMPLETE) {
         s->raster_faults++;
         message = g_strdup_printf("raster %s: stage=%u reg=0x%x value=0x%x "
@@ -1555,6 +1566,35 @@ static const VMStateDescription vmstate_adreno_3d_g4 = {
     },
 };
 
+static bool adreno_3d_g5_needed(void *opaque)
+{
+    return ((QcomAdrenoA650State *)opaque)->extended_3d_g5;
+}
+
+static int adreno_3d_g5_post_load(void *opaque, int version_id)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    (void)version_id;
+    if (!s->extended_3d_g5 || s->g5_profile != 0x41364735u) {
+        error_report("adreno-a650: extended-3d-g5 profile mismatch on migration");
+        return -EINVAL;
+    }
+    return 0;
+}
+
+static const VMStateDescription vmstate_adreno_3d_g5 = {
+    .name = TYPE_QCOM_ADRENO_A650 "/3d-g5",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = adreno_3d_g5_needed,
+    .post_load = adreno_3d_g5_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(g5_profile, QcomAdrenoA650State),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_adreno = {
     .name = TYPE_QCOM_ADRENO_A650,
     .version_id = 1,
@@ -1581,6 +1621,7 @@ static const VMStateDescription vmstate_adreno = {
         &vmstate_adreno_3d_g2,
         &vmstate_adreno_3d_g3,
         &vmstate_adreno_3d_g4,
+        &vmstate_adreno_3d_g5,
         NULL
     },
 };
@@ -1609,6 +1650,7 @@ static void adreno_realize(DeviceState *dev, Error **errp)
     s->g2_profile = s->extended_3d_g2 ? 0x41364732u : 0u; /* "A6G2" */
     s->g3_profile = s->extended_3d_g3 ? 0x41364733u : 0u; /* "A6G3" */
     s->g4_profile = s->extended_3d_g4 ? 0x41364734u : 0u; /* "A6G4" */
+    s->g5_profile = s->extended_3d_g5 ? 0x41364735u : 0u; /* "A6G5" */
     s->sp_fibers = g_new0(AdrenoIR3State, A650_SP_MAX_FIBERS);
     s->sp_local = g_malloc0(A650_SP_LOCAL_BYTES);
     s->dma_as = arm_smmuv2_get_dma_as(s->smmu, 0);
@@ -1729,6 +1771,15 @@ static void adreno_init(Object *obj)
     object_property_add_uint64_ptr(obj, "raster-ubwc-fast-clears",
                                    &s->raster_ubwc_fast_clears,
                                    OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-fragments-killed",
+                                   &s->raster_fragments_killed,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-bindless-samples",
+                                   &s->raster_bindless_samples,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-depth-exports",
+                                   &s->raster_depth_exports,
+                                   OBJ_PROP_FLAG_READ);
 }
 
 static void adreno_finalize(Object *obj)
@@ -1754,6 +1805,8 @@ static const Property adreno_props[] = {
                      extended_3d_g3, false),
     DEFINE_PROP_BOOL("extended-3d-g4", QcomAdrenoA650State,
                      extended_3d_g4, false),
+    DEFINE_PROP_BOOL("extended-3d-g5", QcomAdrenoA650State,
+                     extended_3d_g5, false),
     DEFINE_PROP_LINK("smmu", QcomAdrenoA650State, smmu,
                      TYPE_ARM_SMMUV2, DeviceState *),
     DEFINE_PROP_LINK("cp-aperture", QcomAdrenoA650State, aperture,

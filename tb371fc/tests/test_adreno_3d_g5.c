@@ -1,0 +1,500 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * Standalone unit & integration test for Adreno A650 3D Pipeline Slice G5:
+ *   1. Strict default-off / G4-only guards & invalid SP_BINDLESS_BASE rejection
+ *   2. IR3 cat0 KILL (fragment discard) with late-Z: killed fragments skip BOTH
+ *      color writes AND depth writes; surviving fragments write color + depth
+ *   3. SP_FS_OUTPUT_CNTL0.DEPTH_REGID (gl_FragDepth): FS-exported depth overrides
+ *      interpolated vertex Z in Z32F depth test & write
+ *   4. A6xx SP_BINDLESS_BASE[0..4] bindless textures (CAT5_BINDLESS_IMM +
+ *      CAT5_BINDLESS_UNIFORM) + 2D mipmaps (MIPLVLS=2) with SAML NEAREST-mip
+ *      and MIPFILTER_LINEAR_NEAR trilinear interpolation
+ */
+#include "hw/display/qcom-adreno-ir3.h"
+#include "hw/display/qcom-adreno-raster.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define CHECK(c) do { if (!(c)) { \
+    fprintf(stderr, "FAIL %s:%d: %s\n", __func__, __LINE__, #c); abort(); \
+} } while (0)
+
+#define END UINT64_C(0x0300000000000000)
+
+#define VS_VA        UINT64_C(0x700010000)
+#define FS_VA        UINT64_C(0x700011000)
+#define VERTEX_VA    UINT64_C(0x700020000)
+#define BINDLESS_VA  UINT64_C(0x700030000)
+#define MIP_DATA_VA  UINT64_C(0x700038000)
+#define COLOR_VA     UINT64_C(0x700040000)
+#define DEPTH_VA     UINT64_C(0x700050000)
+
+static uint32_t f32_bits(float f)
+{
+    uint32_t b;
+    memcpy(&b, &f, 4);
+    return b;
+}
+
+static float bits_f32(uint32_t b)
+{
+    float f;
+    memcpy(&f, &b, 4);
+    return f;
+}
+
+static void u32_le(uint8_t *p, uint32_t v)
+{
+    p[0] = v & 0xff;
+    p[1] = (v >> 8) & 0xff;
+    p[2] = (v >> 16) & 0xff;
+    p[3] = (v >> 24) & 0xff;
+}
+
+static uint32_t rd_u32(const uint8_t *p)
+{
+    return p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) |
+           ((uint32_t)p[3] << 24);
+}
+
+static void pack_words(uint8_t *out, const uint64_t *in, size_t count)
+{
+    CHECK(count * 8 <= 128);
+    memset(out, 0, 128);
+    for (size_t i = 0; i < count; i++) {
+        u32_le(out + i * 8, (uint32_t)in[i]);
+        u32_le(out + i * 8 + 4, (uint32_t)(in[i] >> 32));
+    }
+}
+
+static uint64_t mov_f32_imm(unsigned dst, float f)
+{
+    return UINT64_C(0x2044400000000000) |
+           ((uint64_t)(dst & 0xffu) << 32) | f32_bits(f);
+}
+
+static uint64_t mov_u32_imm(unsigned dst, uint32_t u)
+{
+    /* mov.u32u32 dst, imm32 (form=2 imm, from=U32=3, to=U32=3) */
+    return (UINT64_C(1) << 61) | (UINT64_C(2) << 53) | (UINT64_C(3) << 50) |
+           (UINT64_C(3) << 46) | ((uint64_t)(dst & 0xffu) << 32) | u;
+}
+
+static uint64_t enc_cat0_kill(unsigned comp, bool inv)
+{
+    return (UINT64_C(5) << 55) | ((uint64_t)(comp & 3u) << 53) |
+           ((uint64_t)(inv ? 1u : 0u) << 52);
+}
+
+static uint64_t enc_cat5_bindless(unsigned op, unsigned type, unsigned wrmask,
+                                  unsigned dst, unsigned desc_mode,
+                                  unsigned base_slot, unsigned src3,
+                                  unsigned src1, unsigned src2, bool full)
+{
+    return (UINT64_C(5) << 61) |
+           ((uint64_t)(op & 0x1fu) << 54) |
+           (UINT64_C(1) << 51) |
+           ((uint64_t)(base_slot & 1u) << 47) |
+           ((uint64_t)(type & 7u) << 44) |
+           ((uint64_t)(wrmask & 0xfu) << 40) |
+           ((uint64_t)(dst & 0xffu) << 32) |
+           ((uint64_t)(desc_mode & 7u) << 29) |
+           ((uint64_t)(src3 & 0xffu) << 21) |
+           ((uint64_t)((base_slot >> 1) & 3u) << 19) |
+           ((uint64_t)(src2 & 0xffu) << 9) |
+           ((uint64_t)(src1 & 0xffu) << 1) |
+           (full ? 1u : 0u);
+}
+
+typedef struct Region {
+    uint64_t base;
+    uint8_t *data;
+    size_t size;
+    bool readable, writable;
+} Region;
+
+typedef struct Fixture {
+    uint32_t reg[0xbc00];
+    uint8_t vs[128], fs[128], vertices[256], bindless[512];
+    uint8_t mip_data[1024], color[512], depth[512];
+    Region region[7];
+} Fixture;
+
+static bool read_reg_cb(void *opaque, uint32_t reg, uint32_t *val)
+{
+    Fixture *f = opaque;
+    if (reg >= 0xbc00) { return false; }
+    *val = f->reg[reg];
+    return true;
+}
+
+static bool read_gpu_cb(void *opaque, uint64_t va, void *data, size_t bytes,
+                        AdrenoSPAccessIntent intent, uint32_t *checked)
+{
+    Fixture *f = opaque;
+    (void)intent;
+    *checked = ADRENO_SP_CHECKED_READ;
+    for (unsigned i = 0; i < 7; i++) {
+        Region *r = &f->region[i];
+        if (va >= r->base && va - r->base <= r->size &&
+            bytes <= r->size - (size_t)(va - r->base)) {
+            if (!r->readable) { return false; }
+            memcpy(data, r->data + (va - r->base), bytes);
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool write_gpu_cb(void *opaque, uint64_t va, const void *data, size_t bytes,
+                         AdrenoSPAccessIntent intent, uint32_t *checked,
+                         size_t *completed)
+{
+    Fixture *f = opaque;
+    (void)intent;
+    *checked = ADRENO_SP_CHECKED_WRITE;
+    *completed = 0;
+    for (unsigned i = 0; i < 7; i++) {
+        Region *r = &f->region[i];
+        if (va >= r->base && va - r->base <= r->size &&
+            bytes <= r->size - (size_t)(va - r->base)) {
+            if (!r->writable) { return false; }
+            memcpy(r->data + (va - r->base), data, bytes);
+            *completed = bytes;
+            return true;
+        }
+    }
+    return false;
+}
+
+static const AdrenoSPOps g5_ops = {
+    .read_reg = read_reg_cb,
+    .read_gpu = read_gpu_cb,
+    .write_gpu = write_gpu_cb,
+};
+
+static void set_va(Fixture *f, uint32_t reg, uint64_t va)
+{
+    f->reg[reg] = (uint32_t)va;
+    f->reg[reg + 1] = (uint32_t)(va >> 32);
+}
+
+static Fixture *make_fixture(float z_val)
+{
+    Fixture *f = calloc(1, sizeof(*f));
+    CHECK(f);
+    f->region[0] = (Region){ VS_VA,       f->vs,       sizeof(f->vs),       true, false };
+    f->region[1] = (Region){ FS_VA,       f->fs,       sizeof(f->fs),       true, false };
+    f->region[2] = (Region){ VERTEX_VA,   f->vertices, sizeof(f->vertices), true, false };
+    f->region[3] = (Region){ BINDLESS_VA, f->bindless, sizeof(f->bindless), true, false };
+    f->region[4] = (Region){ MIP_DATA_VA, f->mip_data, sizeof(f->mip_data), true, false };
+    f->region[5] = (Region){ COLOR_VA,    f->color,    sizeof(f->color),    true, true  };
+    f->region[6] = (Region){ DEPTH_VA,    f->depth,    sizeof(f->depth),    true, true  };
+
+    const uint32_t regs[][2] = {
+        { 0x8000, 0xc0 }, { 0x8005, 1 },
+        { 0x80a1, 0xc00000 }, { 0x8800, 0xc00000 },
+        { 0x80a3, 4 }, { 0x8803, 4 }, { 0xb301, 4 },
+        { 0x8809, 0x401 },
+        { 0x880c, 1 }, { 0x880d, 15 }, { 0x8820, 0x780 },
+        { 0x8822, 0x30 }, { 0x8823, 1 }, { 0x8824, 8 }, /* 64B pitch, 512B array */
+        { 0x8865, 0xffff0000 },
+        { 0x8872, 4 }, { 0x8873, 1 }, { 0x8874, 8 }, /* Z32F 64B pitch */
+        { 0x9101, 0xffff00 }, { 0x9311, 0xffff00 },
+        { 0x9104, 0xffff }, { 0x9314, 0xffff }, { 0x9108, 3 },
+        { 0x9301, 0xff0206 }, { 0x9304, 0xff01ff02 }, { 0x9306, 1 },
+        { 0x9981, 3 }, { 0x9b01, 6 },
+        { 0x9e0b, 0x4086 }, { 0x9e0c, 1 }, { 0x9e0d, 4 },
+        { 0xa000, 0x0201 }, { 0xa001, 0xfcfcfcfc }, { 0xa009, 3 },
+        { 0xa012, 256 }, { 0xa013, 24 },
+        { 0xa090, 0xc8200000 }, { 0xa091, 1 }, { 0xa0d0, 15 },
+        { 0xa092, 0xc6700200 }, { 0xa093, 1 }, { 0xa0d1, (4u << 4) | 3u },
+        { 0xa800, 0x100200 }, { 0xa802, 2 },
+        { 0xa803, (0x0f00u << 16) | 0x0304u }, { 0xa813, (2u << 8) | 0u },
+        { 0xa823, 0x100 }, { 0xa824, 1 },
+        { 0xa980, 0x81100400 }, { 0xa989, 0x100 }, { 0xa98b, 15 },
+        { 0xa98c, 0xfcfcfc00 }, { 0xa98d, 1 }, { 0xa98e, 8 }, /* export r2.xyzw */
+        { 0xa996, 0x30 }, { 0xab04, 0x100 }, { 0xab05, 1 },
+        { 0xb800, 0x100 }, { 0xbb10, 0x100 }, { 0xb980, 1 },
+        { 0xb983, 0xfcfcfcfc }, { 0xb984, 0xfcfcfc00 },
+        { 0xb985, 0xfcfcfcfc }, { 0xb986, 0xfcfc },
+        { 0x80b1, 0x00030003 }, { 0x80d1, 0x00030003 }, { 0x80f1, 0x00030003 },
+    };
+    for (size_t i = 0; i < sizeof(regs) / sizeof(regs[0]); i++) {
+        f->reg[regs[i][0]] = regs[i][1];
+    }
+    set_va(f, 0xa81c, VS_VA);
+    set_va(f, 0xa983, FS_VA);
+    set_va(f, 0xa010, VERTEX_VA);
+    set_va(f, 0x8825, COLOR_VA);
+    set_va(f, 0x8875, DEPTH_VA);
+
+    const float vp[6] = { 2.0f, 2.0f, 2.0f, 2.0f, 0.0f, 1.0f };
+    for (unsigned i = 0; i < 6; i++) { f->reg[0x8010 + i] = f32_bits(vp[i]); }
+    const float vtx[4][6] = {
+        { -1.0f, -1.0f, z_val, 1.0f, 0.0f, 0.0f },
+        {  1.0f, -1.0f, z_val, 1.0f, 1.0f, 0.0f },
+        { -1.0f,  1.0f, z_val, 1.0f, 0.0f, 1.0f },
+        {  1.0f,  1.0f, z_val, 1.0f, 1.0f, 1.0f },
+    };
+    for (unsigned i = 0; i < 4; i++) {
+        for (unsigned k = 0; k < 6; k++) {
+            u32_le(f->vertices + i * 24 + k * 4, f32_bits(vtx[i][k]));
+        }
+    }
+    const uint64_t vs[] = { END };
+    pack_words(f->vs, vs, 1);
+    return f;
+}
+
+static const uint64_t BARY_UV =
+    (UINT64_C(2) << 61) | (UINT64_C(57) << 53) | (UINT64_C(1) << 52) |
+    (UINT64_C(1) << 47) | (UINT64_C(1) << 43) | (UINT64_C(1) << 40) |
+    (UINT64_C(4) << 32) | (UINT64_C(0) << 16) | 0x2000u;
+
+/* ---------- Check 1: Default-off / G4-only Guards ---------- */
+static void test_g5_guards(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    Fixture *f = make_fixture(0.5f);
+
+    /* Standalone IR3 rejects cat0 kill when enable_cat0_kill == false */
+    AdrenoIR3State st;
+    adreno_ir3_init(&st, NULL, 0, false);
+    st.predicate[0] = 1;
+    CHECK(adreno_ir3_step(&st, enc_cat0_kill(0, false), 1) == ADRENO_IR3_UNSUPPORTED);
+
+    /* G4-only rejects SP_FS_OUTPUT_CNTL0.DEPTH_REGID != 0xfc */
+    f->reg[0xa98c] = 0xfcfc0500;
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G4_ALL, &r) ==
+          ADRENO_RASTER_UNSUPPORTED_STATE);
+    CHECK(r.fault_register == 0xa98c);
+
+    /* G4-only rejects SP_FS_CONFIG BINDLESS_TEX|SAMP */
+    f->reg[0xa98c] = 0xfcfcfc00;
+    f->reg[0xab04] = 0x103;
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G4_ALL, &r) ==
+          ADRENO_RASTER_UNSUPPORTED_STATE);
+    CHECK(r.fault_register == 0xab04);
+
+    /* G5 rejects invalid SP_BINDLESS_BASE[0] DESC_SIZE == 2 */
+    set_va(f, 0xab10, BINDLESS_VA | 2u);
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G5_ALL, &r) ==
+          ADRENO_RASTER_UNSUPPORTED_STATE);
+    CHECK(r.fault_register == 0xab10);
+
+    free(f);
+    printf("PASS test_g5_guards\n");
+}
+
+/* ---------- Check 2: IR3 cat0 KILL (discard) + Late-Z ---------- */
+static void test_cat0_kill_discard_and_late_z(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    Fixture *f = make_fixture(0.25f);
+
+    /* Depth test LESS (1) + Z_TEST_ENABLE(1) + Z_WRITE_ENABLE(2) -> 0x07 */
+    f->reg[0x8871] = 0x07;
+    f->reg[0x8114] = 1;
+    memset(f->color, 0x22, sizeof(f->color));
+    for (unsigned y = 0; y < 4; y++) {
+        for (unsigned x = 0; x < 4; x++) {
+            u32_le(f->depth + y * 64 + x * 4, f32_bits(1.0f));
+        }
+    }
+
+    /* cmps.f.lt p0.x, r1.x, 0.5f; kill p0.x; mov r2.xyzw = red; end */
+    const uint64_t cmps_u_lt_half =
+        (UINT64_C(2) << 61) | (UINT64_C(5) << 53) | (UINT64_C(1) << 52) |
+        (UINT64_C(248) << 32) | (UINT64_C(0x2801) << 16) | 4u;
+    const uint64_t fs[] = {
+        BARY_UV,
+        cmps_u_lt_half,
+        enc_cat0_kill(0, false),
+        mov_f32_imm(8, 1.0f), mov_f32_imm(9, 0.0f),
+        mov_f32_imm(10, 0.0f), mov_f32_imm(11, 1.0f),
+        END,
+    };
+    pack_words(f->fs, fs, 8);
+
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G5_ALL, &r) ==
+          ADRENO_RASTER_COMPLETE);
+    CHECK(r.fragments_killed == 8);
+    CHECK(r.fragments_completed == 8);
+
+    for (unsigned y = 0; y < 4; y++) {
+        for (unsigned x = 0; x < 4; x++) {
+            const uint8_t *c = f->color + y * 64 + x * 4;
+            float z = bits_f32(rd_u32(f->depth + y * 64 + x * 4));
+            if (x < 2) {
+                /* Killed: neither color nor depth modified! */
+                CHECK(c[0] == 0x22 && c[1] == 0x22 && c[2] == 0x22 && c[3] == 0x22);
+                CHECK(fabsf(z - 1.0f) < 1e-6f);
+            } else {
+                CHECK(c[0] == 255 && c[1] == 0 && c[2] == 0 && c[3] == 255);
+                CHECK(fabsf(z - 0.25f) < 1e-6f);
+            }
+        }
+    }
+    free(f);
+    printf("PASS test_cat0_kill_discard_and_late_z\n");
+}
+
+/* ---------- Check 3: SP_FS_OUTPUT_CNTL0.DEPTH_REGID (gl_FragDepth) ---------- */
+static void test_fs_depth_export_gl_fragdepth(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    /* Vertex Z=0.9f would fail < 0.5f, but FS exports r1.x (u in [0..1]) as depth! */
+    Fixture *f = make_fixture(0.9f);
+    f->reg[0x8871] = 0x07; /* LESS + test + write */
+    f->reg[0x8114] = 1;
+    f->reg[0xa98c] = 0xfcfc0400; /* DEPTH_REGID = 4 (r1.x = u) */
+
+    memset(f->color, 0x33, sizeof(f->color));
+    for (unsigned y = 0; y < 4; y++) {
+        for (unsigned x = 0; x < 4; x++) {
+            u32_le(f->depth + y * 64 + x * 4, f32_bits(0.5f));
+        }
+    }
+    const uint64_t fs[] = {
+        BARY_UV,
+        mov_f32_imm(8, 0.0f), mov_f32_imm(9, 1.0f),
+        mov_f32_imm(10, 0.0f), mov_f32_imm(11, 1.0f),
+        END,
+    };
+    pack_words(f->fs, fs, 6);
+
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G5_ALL, &r) ==
+          ADRENO_RASTER_COMPLETE);
+    CHECK(r.depth_exports == 16);
+    CHECK(r.fragments_depth_failed == 8);
+    CHECK(r.fragments_completed == 8);
+
+    for (unsigned y = 0; y < 4; y++) {
+        for (unsigned x = 0; x < 4; x++) {
+            const uint8_t *c = f->color + y * 64 + x * 4;
+            float z = bits_f32(rd_u32(f->depth + y * 64 + x * 4));
+            float expected_u = (x + 0.5f) / 4.0f;
+            if (x < 2) {
+                CHECK(c[0] == 0 && c[1] == 255 && c[2] == 0 && c[3] == 255);
+                CHECK(fabsf(z - expected_u) < 1e-5f);
+            } else {
+                CHECK(c[0] == 0x33 && c[1] == 0x33 && c[2] == 0x33 && c[3] == 0x33);
+                CHECK(fabsf(z - 0.5f) < 1e-6f);
+            }
+        }
+    }
+    free(f);
+    printf("PASS test_fs_depth_export_gl_fragdepth\n");
+}
+
+/* ---------- Check 4: Bindless Descriptor Sets + Mipmaps & Trilinear SAML ---------- */
+static void test_bindless_and_mipmaps_trilinear(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    Fixture *f = make_fixture(0.5f);
+
+    /* 3-level mipmap RGBA8 (4x4 -> 2x2 -> 1x1, pitch=64B each):
+     *   Mip 0 [0..255]:   RED   (255, 0, 0, 255)
+     *   Mip 1 [256..383]: GREEN (0, 255, 0, 255)
+     *   Mip 2 [384..447]: BLUE  (0, 0, 255, 255) */
+    for (unsigned y = 0; y < 4; y++) {
+        for (unsigned x = 0; x < 4; x++) {
+            uint8_t *p = f->mip_data + y * 64 + x * 4;
+            p[0] = 255; p[1] = 0; p[2] = 0; p[3] = 255;
+        }
+    }
+    for (unsigned y = 0; y < 2; y++) {
+        for (unsigned x = 0; x < 2; x++) {
+            uint8_t *p = f->mip_data + 256 + y * 64 + x * 4;
+            p[0] = 0; p[1] = 255; p[2] = 0; p[3] = 255;
+        }
+    }
+    f->mip_data[384 + 0] = 0; f->mip_data[384 + 1] = 0;
+    f->mip_data[384 + 2] = 255; f->mip_data[384 + 3] = 255;
+
+    /* Bindless descriptor set 2 (SP_BINDLESS_BASE[2] = 0xab14..0xab15), stride=64B (DESC_SIZE=3):
+     *   slot 0 (off 0):   A6XX_TEX_SAMP NEAREST mip (MIPFILTER=0)
+     *   slot 1 (off 64):  A6XX_TEX_CONST 4x4 RGBA8 MIPLVLS=2 (3 levels)
+     *   slot 2 (off 128): A6XX_TEX_SAMP LINEAR mip (MIPFILTER=1, trilinear) */
+    f->reg[0xab04] = 0x103; /* ENABLED | BINDLESS_TEX | BINDLESS_SAMP */
+    set_va(f, 0xab14, BINDLESS_VA | 3u);
+    u32_le(f->bindless + 0, (1u << 5) | (1u << 8)); /* slot 0: NEAREST + MIP_NEAREST */
+    u32_le(f->bindless + 128, 1u | (1u << 1) | (1u << 3) | (1u << 5) | (1u << 8)); /* slot 2: TRILINEAR */
+    uint8_t *tc = f->bindless + 64;
+    u32_le(tc + 0, (0x688u << 4) | (2u << 16) | (0x30u << 22)); /* MIPLVLS=2, RGBA8 */
+    u32_le(tc + 4, 4u | (4u << 15));
+    u32_le(tc + 8, (64u << 7) | (1u << 29)); /* pitch=64B, pitchalign=0, TEX_2D */
+    u32_le(tc + 16, (uint32_t)(MIP_DATA_VA & ~UINT64_C(0x1f)));
+    u32_le(tc + 20, (uint32_t)((MIP_DATA_VA >> 32) & 0x1ffffu) | (1u << 17));
+
+    /* Case A: CAT5_BINDLESS_IMM (desc_mode=6, base=2, tex=1, samp=0) with lod=0, 1, 2 */
+    const float lods[3] = { 0.0f, 1.0f, 2.0f };
+    const uint8_t exp_rgb[3][3] = { { 255, 0, 0 }, { 0, 255, 0 }, { 0, 0, 255 } };
+    for (unsigned k = 0; k < 3; k++) {
+        const uint64_t fs[] = {
+            BARY_UV,
+            mov_f32_imm(6, lods[k]), /* r1.z = lod */
+            enc_cat5_bindless(ADRENO_IR3_TEX_SAML, 1, 0xf, 8, 6 /* IMM */,
+                              2 /* base_slot */, (1u << 4) | 0u, 4, 6, true),
+            END,
+        };
+        pack_words(f->fs, fs, 4);
+        CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G5_ALL, &r) ==
+              ADRENO_RASTER_COMPLETE);
+        CHECK(r.bindless_samples == 16);
+        const uint8_t *p = f->color;
+        CHECK(p[0] == exp_rgb[k][0] && p[1] == exp_rgb[k][1] &&
+              p[2] == exp_rgb[k][2] && p[3] == 255);
+    }
+
+    /* Case B: CAT5_BINDLESS_UNIFORM (desc_mode=5, base=2, r3.x=(1<<16)|2) trilinear lod=0.5 & 1.5 */
+    const uint64_t fs_tri05[] = {
+        BARY_UV,
+        mov_f32_imm(6, 0.5f),
+        mov_u32_imm(12, (1u << 16) | 2u), /* r3.x = tex=1, samp=2 (trilinear) */
+        enc_cat5_bindless(ADRENO_IR3_TEX_SAML, 1, 0xf, 8, 5 /* UNIFORM */,
+                          2, 12, 4, 6, true),
+        END,
+    };
+    pack_words(f->fs, fs_tri05, 5);
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G5_ALL, &r) ==
+          ADRENO_RASTER_COMPLETE);
+    CHECK(r.bindless_samples == 16);
+    CHECK(abs((int)f->color[0] - 128) <= 1 && abs((int)f->color[1] - 128) <= 1 &&
+          f->color[2] == 0 && f->color[3] == 255);
+
+    const uint64_t fs_tri15[] = {
+        BARY_UV,
+        mov_f32_imm(6, 1.5f),
+        mov_u32_imm(12, (1u << 16) | 2u),
+        enc_cat5_bindless(ADRENO_IR3_TEX_SAML, 1, 0xf, 8, 5 /* UNIFORM */,
+                          2, 12, 4, 6, true),
+        END,
+    };
+    pack_words(f->fs, fs_tri15, 5);
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G5_ALL, &r) ==
+          ADRENO_RASTER_COMPLETE);
+    CHECK(f->color[0] == 0 && abs((int)f->color[1] - 128) <= 1 &&
+          abs((int)f->color[2] - 128) <= 1 && f->color[3] == 255);
+
+    free(f);
+    printf("PASS test_bindless_and_mipmaps_trilinear\n");
+}
+
+int main(void)
+{
+    test_g5_guards();
+    test_cat0_kill_discard_and_late_z();
+    test_fs_depth_export_gl_fragdepth();
+    test_bindless_and_mipmaps_trilinear();
+    printf("ALL Adreno 650 3D Slice G5 standalone checks PASSED\n");
+    return 0;
+}

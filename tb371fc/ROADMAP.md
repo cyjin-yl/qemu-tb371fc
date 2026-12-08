@@ -143,6 +143,7 @@ GCC bootstrap 状态、部分 fabric 输入、QUP version 和设备排序延时�
 - [x] 显式 `adreno-3d-g2`（[adreno-a650-3d-g2.md](docs/adreno-a650-3d-g2.md)）Adreno 650 3D 管线 Slice G2：支持 `Z16_UNORM`/`Z24_UNORM_S8_UINT`/`Z32_FLOAT` 深度测试与写入、打包/独立双面模板测试与操作、`RGBA8`/`RGBA32F` Alpha 混合及逐 MRT 通道写掩码；默认关闭并保留全部既有负向门禁与 `VMState` 字节不变。
 - [x] 显式 `adreno-3d-g3`（[adreno-a650-3d-g3.md](docs/adreno-a650-3d-g3.md)）Adreno 650 3D 管线 Slice G3：支持 `IR3 cat5`（`SAM`/`SAML`/`ISAM`/`GETSIZE`）与 A6xx `TEX_CONST`/`TEX_SAMP` GPU-VA 描述符表、2D 最近邻/双线性采样、回绕、通道重排及 sRGB 解码；默认关闭并保留全部既有负向门禁与 `VMState` 字节不变。
 - [x] 显式 `adreno-3d-g4`（[adreno-a650-3d-g4.md](docs/adreno-a650-3d-g4.md)）Adreno 650 3D 管线 Slice G4：支持 A6xx `TILE6_3` 4 KiB 宏瓦片渲染目标/纹理与 UBWC v3 标志缓冲区（`RB_MRT_FLAG_BUFFER`、`0xff`/`0xfe` fast-clear 按块物化与纹理采样、未知压缩标志 `0x01..0xfd` 显式拒绝）；默认关闭并保留全部既有负向门禁与 `VMState` 字节不变。
+- [x] 显式 `adreno-3d-g5`（[adreno-a650-3d-g5.md](docs/adreno-a650-3d-g5.md)）Adreno 650 3D 管线 Slice G5：支持 `IR3 cat0 KILL`（片段丢弃与 late-Z）、`SP_FS_OUTPUT_CNTL0.DEPTH_REGID`（`gl_FragDepth` 自定义深度输出）、2D Mipmap `SAML` 最近邻/三线性过滤与 `SP_BINDLESS_BASE[0..4]` Bindless 描述符集；默认关闭并保留全部既有负向门禁与 `VMState` 字节不变。
 - [ ] SM8250 DPU、双 DSI、DSC、面板初始化和模式切换的原生 Linux DRM/KMS 端到端验收。
 - [ ] A650 GMU/HFI、ringbuffer、命令包、interrupt/fence、错误恢复。
 - [ ] GPU 内存访问与 SMMU、同步、cache 可见性的一致契约。

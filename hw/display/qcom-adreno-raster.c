@@ -136,6 +136,10 @@ bool adreno_raster_register_known_caps(uint32_t reg, uint32_t caps)
     if ((caps & ADRENO_RASTER_CAP_UBWC) && reg >= 0x8903 && reg <= 0x891a) {
         return true;
     }
+    if ((caps & ADRENO_RASTER_CAP_G5_EXT) &&
+        ((reg >= 0xab10 && reg <= 0xab19) || (reg >= 0xbb20 && reg <= 0xbb29))) {
+        return true;
+    }
     return false;
 }
 
@@ -195,12 +199,20 @@ typedef struct StencilConfig {
     uint32_t pitch;
 } StencilConfig;
 
+typedef struct BindlessBase {
+    uint64_t base;
+    uint32_t stride; /* 0 = disabled, 16 or 64 bytes per descriptor */
+} BindlessBase;
+
 typedef struct RasterConfig {
     uint32_t caps;
     Shader shader[2];
     ColorTarget color[8];
     DepthConfig depth;
     StencilConfig stencil;
+    BindlessBase bindless[5];
+    bool fs_depth_export;
+    unsigned fs_depth_reg;
     float blend_const[4];
     uint32_t color_count;
     uint32_t index_offset, instance_offset;
@@ -354,6 +366,7 @@ static bool configure(RasterRun *run)
     for (size_t i = 0; i < sizeof(rules) / sizeof(rules[0]); i++) {
         const RegisterRule *rule = &rules[i];
         uint32_t mask = rule->mask;
+        uint32_t expected = rule->value;
         READ(rule->reg, value);
         if (rule->reg == 0x8090 && (c->caps & ADRENO_RASTER_CAP_FACE_CULL)) {
             mask = ~UINT32_C(0x27ff);
@@ -395,16 +408,43 @@ static bool configure(RasterRun *run)
         } else if (rule->reg == 0xa989 && (c->caps & ADRENO_RASTER_CAP_BLEND_MASK)) {
             mask = ~UINT32_C(0x1ff);
             sp_blend_enable = value & 0xffu;
+        } else if (rule->reg == 0xa98c && (c->caps & ADRENO_RASTER_CAP_G5_EXT)) {
+            /* Allow SP_FS_OUTPUT_CNTL0.DEPTH_REGID (bits 15:8); keep sampmask/stencilref 0xfc */
+            mask = UINT32_C(0xffff00ff);
+            expected = UINT32_C(0xfcfc0000);
+            unsigned dreg = (value >> 8) & 0xffu;
+            if (dreg != 0xfcu) {
+                if (dreg >= ADRENO_IR3_GPRS) {
+                    return state_fault(run, rule->reg, value);
+                }
+                c->fs_depth_export = true;
+                c->fs_depth_reg = dreg;
+            }
         } else if ((rule->reg == 0xa823 || rule->reg == 0xab04) &&
                    (c->caps & ADRENO_RASTER_CAP_TEXTURES)) {
-            /* Allow NTEX (9..16) and NSAMP (17..21); keep ENABLED=1, no bindless */
-            mask = ~UINT32_C(0x003ffe00);
+            /* Allow NTEX (9..16), NSAMP (17..21), plus BINDLESS_TEX/SAMP (0..1) in G5 */
+            mask = (c->caps & ADRENO_RASTER_CAP_G5_EXT) ?
+                   ~UINT32_C(0x003ffe03) : ~UINT32_C(0x003ffe00);
             unsigned st = rule->reg == 0xab04 ? 1 : 0;
             c->shader[st].ntex = (value >> 9) & 0xffu;
             c->shader[st].nsamp = (value >> 17) & 0x1fu;
         }
-        if ((value & mask) != rule->value) {
+        if ((value & mask) != expected) {
             return state_fault(run, rule->reg, value);
+        }
+    }
+    if (c->caps & ADRENO_RASTER_CAP_G5_EXT) {
+        for (unsigned b = 0; b < 5; b++) {
+            uint64_t raw_base;
+            if (!read_va(run, 0xab10 + b * 2, &raw_base)) {
+                return false;
+            }
+            unsigned desc_sz = raw_base & 3u;
+            if (desc_sz == 2) {
+                return state_fault(run, 0xab10 + b * 2, (uint32_t)raw_base);
+            }
+            c->bindless[b].base = raw_base & ~UINT64_C(3);
+            c->bindless[b].stride = desc_sz == 1 ? 16u : desc_sz == 3 ? 64u : 0u;
         }
     }
     if (c->caps & ADRENO_RASTER_CAP_TEXTURES) {
@@ -1208,22 +1248,102 @@ static void tex_apply_swizzle_u(const uint32_t swiz[4], const uint32_t in[4],
     }
 }
 
-static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
-                                         unsigned tex_id, unsigned samp_id,
-                                         unsigned dst_type,
-                                         uint32_t coord0, uint32_t coord1,
-                                         uint32_t lod_or_layer,
-                                         uint32_t out_rgba[4])
+static AdrenoIR3Status tex_sample_2d_level(RasterRun *run, const TexSurface *ts,
+                                           unsigned filter, unsigned wrap_s,
+                                           unsigned wrap_t, double u, double v,
+                                           double result[4])
 {
-    RasterTexCtx *ctx = opaque;
-    RasterRun *run = ctx->run;
-    const Shader *sh = ctx->shader;
-    (void)lod_or_layer;
-
-    if (tex_id >= sh->ntex) {
-        return ADRENO_IR3_BAD_MEMORY;
+    result[0] = result[1] = result[2] = result[3] = 0.0;
+    if (filter == 0) { /* NEAREST */
+        int32_t ix = (int32_t)floor(u * (double)ts->width);
+        int32_t iy = (int32_t)floor(v * (double)ts->height);
+        int32_t wx, wy;
+        if (tex_wrap_coord(wrap_s, ix, (int32_t)ts->width, &wx) &&
+            tex_wrap_coord(wrap_t, iy, (int32_t)ts->height, &wy)) {
+            uint32_t dummy_u[4];
+            return tex_fetch_texel(run, ts, (uint32_t)wx, (uint32_t)wy,
+                                   result, dummy_u, false);
+        }
+        return ADRENO_IR3_RUNNING;
     }
-    uint64_t desc_va = sh->tex_const_va + (uint64_t)tex_id * 64u;
+    /* LINEAR (2x2 bilinear) */
+    double fx = u * (double)ts->width - 0.5;
+    double fy = v * (double)ts->height - 0.5;
+    int32_t x0 = (int32_t)floor(fx), y0 = (int32_t)floor(fy);
+    double ax = fx - (double)x0, ay = fy - (double)y0;
+    const double weights[4] = {
+        (1.0 - ax) * (1.0 - ay), ax * (1.0 - ay),
+        (1.0 - ax) * ay,         ax * ay,
+    };
+    const int32_t ox[4] = { 0, 1, 0, 1 };
+    const int32_t oy[4] = { 0, 0, 1, 1 };
+    for (unsigned k = 0; k < 4; k++) {
+        double tap[4] = { 0, 0, 0, 0 };
+        int32_t wx, wy;
+        if (tex_wrap_coord(wrap_s, x0 + ox[k], (int32_t)ts->width, &wx) &&
+            tex_wrap_coord(wrap_t, y0 + oy[k], (int32_t)ts->height, &wy)) {
+            uint32_t dummy_u[4];
+            AdrenoIR3Status st = tex_fetch_texel(run, ts, (uint32_t)wx, (uint32_t)wy,
+                                                 tap, dummy_u, false);
+            if (st != ADRENO_IR3_RUNNING) {
+                return st;
+            }
+        }
+        for (unsigned c = 0; c < 4; c++) {
+            result[c] += weights[k] * tap[c];
+        }
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
+static bool tex_mip_surface(const TexSurface *base_ts, unsigned pitchalign,
+                            unsigned level, TexSurface *out_ts)
+{
+    *out_ts = *base_ts;
+    if (level == 0) {
+        return true;
+    }
+    if (base_ts->tile_mode != 0 || base_ts->ubwc) {
+        return false;
+    }
+    unsigned bpp = base_ts->fmt == 0x30 ? 4 :
+                   (base_ts->fmt == 0x82 || base_ts->fmt == 0x83) ? 16 :
+                   base_ts->fmt == 0x03 ? 1 : 2;
+    uint32_t min_align = 64u << (pitchalign <= 10 ? pitchalign : 10);
+    uint64_t off = 0;
+    uint32_t w = base_ts->width, h = base_ts->height, p = base_ts->pitch;
+    for (unsigned l = 0; l < level; l++) {
+        uint64_t sz = (uint64_t)p * h;
+        if (sz > UINT64_MAX - off) {
+            return false;
+        }
+        off += sz;
+        w = w > 1 ? (w >> 1) : 1u;
+        h = h > 1 ? (h >> 1) : 1u;
+        uint64_t raw_p = (uint64_t)w * bpp;
+        p = (uint32_t)((raw_p + min_align - 1u) & ~(uint64_t)(min_align - 1u));
+    }
+    if (off > UINT64_MAX - base_ts->base) {
+        return false;
+    }
+    out_ts->base = base_ts->base + off;
+    out_ts->width = w;
+    out_ts->height = h;
+    out_ts->pitch = p;
+    return true;
+}
+
+static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
+                                                  AdrenoIR3TexOp op,
+                                                  uint64_t desc_va,
+                                                  bool has_samp_va,
+                                                  uint64_t samp_va,
+                                                  unsigned dst_type,
+                                                  uint32_t coord0,
+                                                  uint32_t coord1,
+                                                  uint32_t lod_or_layer,
+                                                  uint32_t out_rgba[4])
+{
     uint8_t desc_raw[64];
     if (!data_read(run, desc_va, desc_raw, sizeof(desc_raw))) {
         run->r->fault_address = desc_va;
@@ -1247,6 +1367,7 @@ static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
     unsigned swap = (dw[0] >> 30) & 3u;
     uint32_t width = dw[1] & 0x7fffu;
     uint32_t height = (dw[1] >> 15) & 0x7fffu;
+    unsigned pitchalign = dw[2] & 0xfu;
     uint32_t pitch = (dw[2] >> 7) & 0x3fffffu;
     unsigned tex_type = (dw[2] >> 29) & 7u;
     bool ubwc = ((dw[3] >> 28) & 1u) != 0;
@@ -1314,10 +1435,9 @@ static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
     }
 
     /* SAM / SAML: read 16-byte A6XX_TEX_SAMP descriptor */
-    if (samp_id >= sh->nsamp || is_int) {
+    if (!has_samp_va || is_int) {
         return ADRENO_IR3_BAD_MEMORY;
     }
-    uint64_t samp_va = sh->tex_samp_va + (uint64_t)samp_id * 16u;
     uint8_t samp_raw[16];
     if (!data_read(run, samp_va, samp_raw, sizeof(samp_raw))) {
         run->r->fault_address = samp_va;
@@ -1325,6 +1445,7 @@ static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
     }
     run->r->texture_bytes_read += sizeof(samp_raw);
     uint32_t sdw0 = little_u32(samp_raw);
+    bool mip_linear = (sdw0 & 1u) != 0;
     unsigned filter = (sdw0 >> 1) & 3u; /* XY_MAG: 0=NEAREST, 1=LINEAR */
     unsigned wrap_s = (sdw0 >> 5) & 7u;
     unsigned wrap_t = (sdw0 >> 8) & 7u;
@@ -1337,52 +1458,112 @@ static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
         return ADRENO_IR3_NUMERIC_RANGE;
     }
     double result[4] = { 0, 0, 0, 0 };
-    if (filter == 0) { /* NEAREST */
-        int32_t ix = (int32_t)floor(u * (double)width);
-        int32_t iy = (int32_t)floor(v * (double)height);
-        int32_t wx, wy;
-        if (tex_wrap_coord(wrap_s, ix, (int32_t)width, &wx) &&
-            tex_wrap_coord(wrap_t, iy, (int32_t)height, &wy)) {
-            uint32_t dummy_u[4];
-            AdrenoIR3Status st = tex_fetch_texel(run, &ts, (uint32_t)wx, (uint32_t)wy,
-                                                 result, dummy_u, false);
+    if (op == ADRENO_IR3_TEX_SAML && miplvls > 0 &&
+        (run->config.caps & ADRENO_RASTER_CAP_G5_EXT)) {
+        double lod = bits_float(lod_or_layer);
+        if (!isfinite(lod)) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        if (lod < 0.0) { lod = 0.0; }
+        if (lod > (double)miplvls) { lod = (double)miplvls; }
+        if (!mip_linear) {
+            unsigned lvl = (unsigned)floor(lod + 0.5);
+            if (lvl > miplvls) { lvl = miplvls; }
+            TexSurface mts;
+            if (!tex_mip_surface(&ts, pitchalign, lvl, &mts)) {
+                return ADRENO_IR3_UNSUPPORTED;
+            }
+            AdrenoIR3Status st = tex_sample_2d_level(run, &mts, filter,
+                                                     wrap_s, wrap_t, u, v, result);
             if (st != ADRENO_IR3_RUNNING) {
                 return st;
             }
-        }
-    } else { /* LINEAR (2x2 bilinear) */
-        double fx = u * (double)width - 0.5;
-        double fy = v * (double)height - 0.5;
-        int32_t x0 = (int32_t)floor(fx), y0 = (int32_t)floor(fy);
-        double ax = fx - (double)x0, ay = fy - (double)y0;
-        const double weights[4] = {
-            (1.0 - ax) * (1.0 - ay), ax * (1.0 - ay),
-            (1.0 - ax) * ay,         ax * ay,
-        };
-        const int32_t ox[4] = { 0, 1, 0, 1 };
-        const int32_t oy[4] = { 0, 0, 1, 1 };
-        for (unsigned k = 0; k < 4; k++) {
-            double tap[4] = { 0, 0, 0, 0 };
-            int32_t wx, wy;
-            if (tex_wrap_coord(wrap_s, x0 + ox[k], (int32_t)width, &wx) &&
-                tex_wrap_coord(wrap_t, y0 + oy[k], (int32_t)height, &wy)) {
-                uint32_t dummy_u[4];
-                AdrenoIR3Status st = tex_fetch_texel(run, &ts, (uint32_t)wx, (uint32_t)wy,
-                                                     tap, dummy_u, false);
-                if (st != ADRENO_IR3_RUNNING) {
-                    return st;
-                }
+        } else {
+            unsigned lvl0 = (unsigned)floor(lod);
+            unsigned lvl1 = lvl0 < miplvls ? lvl0 + 1u : lvl0;
+            double frac = lod - (double)lvl0;
+            TexSurface mts0, mts1;
+            if (!tex_mip_surface(&ts, pitchalign, lvl0, &mts0) ||
+                !tex_mip_surface(&ts, pitchalign, lvl1, &mts1)) {
+                return ADRENO_IR3_UNSUPPORTED;
             }
+            double r0[4], r1[4];
+            AdrenoIR3Status st = tex_sample_2d_level(run, &mts0, filter,
+                                                     wrap_s, wrap_t, u, v, r0);
+            if (st != ADRENO_IR3_RUNNING) { return st; }
+            st = tex_sample_2d_level(run, &mts1, filter, wrap_s, wrap_t, u, v, r1);
+            if (st != ADRENO_IR3_RUNNING) { return st; }
             for (unsigned c = 0; c < 4; c++) {
-                result[c] += weights[k] * tap[c];
+                result[c] = (1.0 - frac) * r0[c] + frac * r1[c];
             }
+        }
+    } else {
+        AdrenoIR3Status st = tex_sample_2d_level(run, &ts, filter,
+                                                 wrap_s, wrap_t, u, v, result);
+        if (st != ADRENO_IR3_RUNNING) {
+            return st;
         }
     }
     tex_apply_swizzle_f(swiz, result, out_rgba);
     return ADRENO_IR3_RUNNING;
 }
 
-static const AdrenoIR3TexOps raster_tex_ops = { raster_tex_sample };
+static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
+                                         unsigned tex_id, unsigned samp_id,
+                                         unsigned dst_type,
+                                         uint32_t coord0, uint32_t coord1,
+                                         uint32_t lod_or_layer,
+                                         uint32_t out_rgba[4])
+{
+    RasterTexCtx *ctx = opaque;
+    RasterRun *run = ctx->run;
+    const Shader *sh = ctx->shader;
+
+    if (tex_id >= sh->ntex) {
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    uint64_t desc_va = sh->tex_const_va + (uint64_t)tex_id * 64u;
+    bool has_samp = samp_id < sh->nsamp;
+    uint64_t samp_va = has_samp ? sh->tex_samp_va + (uint64_t)samp_id * 16u : 0;
+    return raster_tex_sample_from_vas(run, op, desc_va, has_samp, samp_va,
+                                      dst_type, coord0, coord1, lod_or_layer,
+                                      out_rgba);
+}
+
+static AdrenoIR3Status raster_tex_sample_bindless(void *opaque, AdrenoIR3TexOp op,
+                                                  unsigned base_slot,
+                                                  unsigned tex_idx,
+                                                  unsigned samp_idx,
+                                                  unsigned dst_type,
+                                                  uint32_t coord0, uint32_t coord1,
+                                                  uint32_t lod_or_layer,
+                                                  uint32_t out_rgba[4])
+{
+    RasterTexCtx *ctx = opaque;
+    RasterRun *run = ctx->run;
+    const RasterConfig *c = &run->config;
+
+    if (base_slot >= 5 || !c->bindless[base_slot].stride) {
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    uint64_t base = c->bindless[base_slot].base;
+    uint64_t stride = c->bindless[base_slot].stride;
+    uint64_t tex_off = (uint64_t)tex_idx * stride;
+    uint64_t samp_off = (uint64_t)samp_idx * stride;
+    if (tex_off > UINT64_MAX - base || 63u > UINT64_MAX - (base + tex_off) ||
+        samp_off > UINT64_MAX - base || 15u > UINT64_MAX - (base + samp_off)) {
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    run->r->bindless_samples++;
+    return raster_tex_sample_from_vas(run, op, base + tex_off, true,
+                                      base + samp_off, dst_type,
+                                      coord0, coord1, lod_or_layer, out_rgba);
+}
+
+static const AdrenoIR3TexOps raster_tex_ops = {
+    .sample = raster_tex_sample,
+    .sample_bindless = raster_tex_sample_bindless,
+};
 
 static bool register_fault(RasterRun *run)
 {
@@ -1397,6 +1578,9 @@ static bool shader_init(RasterRun *run, AdrenoIR3State *s,
     run->r->stage = stage;
     adreno_ir3_init(s, shader->constants, shader->constant_dwords, shader->merged);
     adreno_ir3_set_cat4_sfu(s, (run->config.caps & ADRENO_RASTER_CAP_CAT4_SFU) != 0);
+    adreno_ir3_set_cat0_kill(s, stage == ADRENO_RASTER_FRAGMENT &&
+                                (run->config.caps & ADRENO_RASTER_CAP_G5_EXT) != 0);
+    adreno_ir3_set_cat5_bindless(s, (run->config.caps & ADRENO_RASTER_CAP_G5_EXT) != 0);
     s->constant_valid = shader->constant_valid;
     if (!adreno_ir3_configure_registers(s, shader->full_vec4, shader->half_vec4)) {
         return register_fault(run);
@@ -1702,7 +1886,8 @@ static bool buffer_addr(RasterRun *run, uint64_t base, uint32_t pitch,
 
 static bool depth_stencil_test(RasterRun *run, uint32_t x, uint32_t y,
                                const Vertex vertices[3], int64_t area,
-                               bool is_front, bool *passed_out)
+                               bool is_front, bool has_override_z,
+                               double override_z, bool *passed_out)
 {
     const RasterConfig *c = &run->config;
     const DepthConfig *dc = &c->depth;
@@ -1763,13 +1948,17 @@ static bool depth_stencil_test(RasterRun *run, uint32_t x, uint32_t y,
     bool depth_pass = true;
     double win_z = 0.0;
     if (stencil_pass && (dc->test_enable || dc->write_enable)) {
-        int64_t sx = (int64_t)x * 256 + 128, sy = (int64_t)y * 256 + 128;
-        double w0 = (double)edge(&vertices[1], &vertices[2], sx, sy) / (double)area;
-        double w1 = (double)edge(&vertices[2], &vertices[0], sx, sy) / (double)area;
-        double w2 = (double)edge(&vertices[0], &vertices[1], sx, sy) / (double)area;
-        double cz = w0 * vertices[0].clip_z + w1 * vertices[1].clip_z +
-                    w2 * vertices[2].clip_z;
-        win_z = cz * c->viewport[5] + c->viewport[4];
+        if (has_override_z) {
+            win_z = override_z;
+        } else {
+            int64_t sx = (int64_t)x * 256 + 128, sy = (int64_t)y * 256 + 128;
+            double w0 = (double)edge(&vertices[1], &vertices[2], sx, sy) / (double)area;
+            double w1 = (double)edge(&vertices[2], &vertices[0], sx, sy) / (double)area;
+            double w2 = (double)edge(&vertices[0], &vertices[1], sx, sy) / (double)area;
+            double cz = w0 * vertices[0].clip_z + w1 * vertices[1].clip_z +
+                        w2 * vertices[2].clip_z;
+            win_z = cz * c->viewport[5] + c->viewport[4];
+        }
         if (!isfinite(win_z)) {
             return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
         }
@@ -1872,11 +2061,15 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
     if (run->r->fragments_completed >= run->limits->max_fragments) {
         return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
     }
-    if (!depth_stencil_test(run, x, y, vertices, area, is_front, &ds_passed)) {
-        return false;
-    }
-    if (!ds_passed) {
-        return true;
+    bool late_z = (c->caps & ADRENO_RASTER_CAP_G5_EXT) != 0;
+    if (!late_z) {
+        if (!depth_stencil_test(run, x, y, vertices, area, is_front,
+                                false, 0.0, &ds_passed)) {
+            return false;
+        }
+        if (!ds_passed) {
+            return true;
+        }
     }
     if (!shader_init(run, &s, ADRENO_RASTER_FRAGMENT)) {
         return false;
@@ -1921,6 +2114,33 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
     }
     if (!shader_run(run, &s, ADRENO_RASTER_FRAGMENT)) {
         return false;
+    }
+    if (s.killed) {
+        run->r->fragments_killed++;
+        return true;
+    }
+    if (late_z) {
+        bool has_override_z = false;
+        double override_z = 0.0;
+        if (c->fs_depth_export) {
+            uint32_t zbits;
+            if (!adreno_ir3_reg_read(&s, c->fs_depth_reg, false, &zbits)) {
+                return register_fault(run);
+            }
+            override_z = bits_float(zbits);
+            if (!isfinite(override_z)) {
+                return fail(run, ADRENO_RASTER_COLOR_CONVERSION_FAULT);
+            }
+            has_override_z = true;
+            run->r->depth_exports++;
+        }
+        if (!depth_stencil_test(run, x, y, vertices, area, is_front,
+                                has_override_z, override_z, &ds_passed)) {
+            return false;
+        }
+        if (!ds_passed) {
+            return true;
+        }
     }
     /* The FS runs once. Each MRT selects its own native export vector and
      * storage format; expected readback data never enters this path. */

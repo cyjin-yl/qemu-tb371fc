@@ -282,6 +282,7 @@ struct TB371FCMachineState {
     bool adreno_3d_g2;
     bool adreno_3d_g3;
     bool adreno_3d_g4;
+    bool adreno_3d_g5;
     DeviceState *dp_pll;
     DeviceState *mdss_ubwc;
     DeviceState *mdss_rsc;
@@ -2836,6 +2837,9 @@ static void tb371fc_create_adreno(TB371FCMachineState *s)
     }
     if (s->adreno_3d_g4) {
         qdev_prop_set_bit(dev, "extended-3d-g4", true);
+    }
+    if (s->adreno_3d_g5) {
+        qdev_prop_set_bit(dev, "extended-3d-g5", true);
     }
     object_property_set_link(OBJECT(dev), "smmu", OBJECT(s->kgsl_smmu),
                              &error_fatal);
@@ -5544,6 +5548,23 @@ static void tb371fc_set_adreno_3d_g4(Object *obj, bool value, Error **errp)
     s->adreno_3d_g4 = value;
 }
 
+static bool tb371fc_get_adreno_3d_g5(Object *obj, Error **errp)
+{
+    (void)errp;
+    return TB371FC_MACHINE(obj)->adreno_3d_g5;
+}
+
+static void tb371fc_set_adreno_3d_g5(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "adreno-3d-g5 is fixed after creation");
+        return;
+    }
+    s->adreno_3d_g5 = value;
+}
+
 static bool tb371fc_get_aoss_stats_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->aoss_stats_reference;
@@ -5830,6 +5851,12 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         "Opt-in Adreno 650 3D pipeline Slice G4 (default off; includes G1..G3): "
         "A6xx TILE6_3 4KiB macrotiled render targets/textures and UBWC v3 "
         "flag-buffer fast-clear materialization/sampling");
+    object_class_property_add_bool(oc, "adreno-3d-g5",
+        tb371fc_get_adreno_3d_g5, tb371fc_set_adreno_3d_g5);
+    object_class_property_set_description(oc, "adreno-3d-g5",
+        "Opt-in Adreno 650 3D pipeline Slice G5 (default off; includes G1..G4): "
+        "IR3 cat0 KILL (discard), SP_FS_OUTPUT_CNTL0 gl_FragDepth export, "
+        "2D mipmap SAML/trilinear filtering, and A6xx bindless descriptor sets");
     object_class_property_add_bool(oc, "aoss-stats-reference",
         tb371fc_get_aoss_stats_reference, tb371fc_set_aoss_stats_reference);
     object_class_property_set_description(oc, "aoss-stats-reference",

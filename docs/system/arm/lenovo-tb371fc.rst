@@ -133,6 +133,11 @@ Opt-in GENI I2C reference endpoints
   ``TILE6_3`` 4 KiB macrotiled render targets and textures plus UBWC v3
   flag-buffer ``0xff``/``0xfe`` fast-clear materialization and sampling via
   ``RB_MRT_FLAG_BUFFER`` and ``A6XX_TEX_CONST``).
+- ``adreno-3d-g5=on|off`` (default ``off``, implies Slices G1..G4): opts into
+  Adreno 650 3D pipeline Slice G5 on ``/machine/adreno-a650`` (``IR3 cat0``
+  ``KILL`` fragment discard with late-Z, ``SP_FS_OUTPUT_CNTL0.DEPTH_REGID``
+  ``gl_FragDepth`` export, 2D mipmaps with ``SAML`` nearest/trilinear
+  filtering, and ``SP_BINDLESS_BASE[0..4]`` bindless descriptor sets).
 
 ``tfa9894-reference`` contract scope and non-claims
 ---------------------------------------------------
