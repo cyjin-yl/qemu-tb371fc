@@ -133,6 +133,9 @@ bool adreno_raster_register_known_caps(uint32_t reg, uint32_t caps)
          reg == 0xa9e4 || reg == 0xa9e5)) {
         return true;
     }
+    if ((caps & ADRENO_RASTER_CAP_UBWC) && reg >= 0x8903 && reg <= 0x891a) {
+        return true;
+    }
     return false;
 }
 
@@ -165,9 +168,12 @@ typedef struct VertexAttribute {
 typedef struct ColorTarget {
     uint64_t base, array_pitch;
     uint32_t pitch;
-    unsigned reg, pixel_bytes, format;
+    unsigned reg, pixel_bytes, format, tile_mode;
     bool enabled;
     bool blend_enable;
+    bool ubwc_enabled;
+    uint64_t flag_base, flag_array_pitch;
+    uint32_t flag_pitch;
     uint8_t write_mask;
     uint32_t blend_control;
 } ColorTarget;
@@ -338,7 +344,7 @@ static bool configure(RasterRun *run)
         (uint64_t)c->instances * c->count > run->limits->max_vertices) {
         return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
     }
-    uint32_t rb_blend_enable = 0, sp_blend_enable = 0;
+    uint32_t rb_blend_enable = 0, sp_blend_enable = 0, rb_flag_mrts = 0;
     for (size_t i = 0; i < sizeof(rules) / sizeof(rules[0]); i++) {
         const RegisterRule *rule = &rules[i];
         uint32_t mask = rule->mask;
@@ -346,6 +352,10 @@ static bool configure(RasterRun *run)
         if (rule->reg == 0x8090 && (c->caps & ADRENO_RASTER_CAP_FACE_CULL)) {
             mask = ~UINT32_C(0x27ff);
             c->su_cntl = value & 7u;
+        } else if (rule->reg == 0x8801 && (c->caps & ADRENO_RASTER_CAP_UBWC)) {
+            /* Allow FLAG_MRTS(16..23) in RB_RENDER_CNTL; depth UBWC stays rejected */
+            mask = ~UINT32_C(0x00ff0078);
+            rb_flag_mrts = (value >> 16) & 0xffu;
         } else if (rule->reg == 0x9b00 &&
                    (c->caps & ADRENO_RASTER_CAP_PRIMITIVES)) {
             mask = ~UINT32_C(7);
@@ -758,17 +768,26 @@ static bool configure(RasterRun *run)
             target->write_mask = 0xfu;
         }
         READ(rb + 2, value);
-        /* Native linear RGBA8, RGBA32F and RGBA32UI, with WZYX swap.
-         * Tiled, UBWC, other swizzles and converted integer formats are
-         * rejected instead of aliasing a different storage layout. */
-        if (value != 0x30 && value != 0x82 && value != 0x83) {
+        /* Native linear RGBA8, RGBA32F and RGBA32UI, with WZYX swap; opt-in
+         * G4 adds TILE6_3 (3) macrotiling and UBWC v3 flag-buffer surfaces. */
+        unsigned color_fmt = value & 0xffu;
+        unsigned color_tile = (value >> 8) & 3u;
+        bool fmt_ok = (color_fmt == 0x30 || color_fmt == 0x82 || color_fmt == 0x83);
+        bool tile_ok = (color_tile == 0) ||
+                       ((c->caps & ADRENO_RASTER_CAP_UBWC) && color_tile == 3);
+        if ((value & ~UINT32_C(0x3ff)) || !fmt_ok || !tile_ok) {
             return state_fault(run, rb + 2, value);
         }
-        if (target->blend_enable && value == 0x83) {
+        target->format = color_fmt;
+        target->tile_mode = color_tile;
+        target->ubwc_enabled = ((rb_flag_mrts >> i) & 1u) != 0;
+        if (target->ubwc_enabled && target->tile_mode != 3) {
+            return state_fault(run, rb + 2, value);
+        }
+        if (target->blend_enable && color_fmt == 0x83) {
             return state_fault(run, rb, value); /* Integer RT cannot blend. */
         }
-        target->format = value;
-        target->pixel_bytes = value == 0x30 ? 4 : 16;
+        target->pixel_bytes = color_fmt == 0x30 ? 4 : 16;
         READ(0xa996 + i, value);
         uint32_t export_format = target->format |
                                  (target->format == 0x83 ? 0x200 : 0);
@@ -796,16 +815,58 @@ static bool configure(RasterRun *run)
             target->array_pitch - 1 > UINT64_MAX - target->base) {
             return state_fault(run, rb + 4, value);
         }
+        if (target->tile_mode == 3 &&
+            ((target->pitch & 255u) || (target->array_pitch & 4095u))) {
+            return state_fault(run, rb + 3, target->pitch >> 6);
+        }
+        if (target->ubwc_enabled) {
+            uint32_t fb_reg = 0x8903 + i * 3;
+            uint32_t fp;
+            if (!read_va(run, fb_reg, &target->flag_base)) {
+                return false;
+            }
+            if ((target->flag_base & 63u) != 0) {
+                return state_fault(run, fb_reg, (uint32_t)target->flag_base);
+            }
+            READ(fb_reg + 2, fp);
+            target->flag_pitch = (fp & 0x7ffu) << 6;
+            target->flag_array_pitch = (uint64_t)((fp >> 11) & 0x3ffffu) << 7;
+            if (!target->flag_pitch || !target->flag_array_pitch ||
+                target->flag_array_pitch - 1 > UINT64_MAX - target->flag_base) {
+                return state_fault(run, fb_reg + 2, fp);
+            }
+            if (target->flag_base <= target->base + target->array_pitch - 1 &&
+                target->base <= target->flag_base + target->flag_array_pitch - 1) {
+                return state_fault(run, fb_reg, (uint32_t)target->flag_base);
+            }
+        }
         /* Reject overlapping GPU VA spans. Distinct VAs may still map to
          * the same physical storage through the DMA callback's translation;
          * this check cannot detect that aliasing or establish silicon write
          * ordering for it. Physical aliases are outside the validated subset. */
         for (unsigned j = 0; j < i; j++) {
             const ColorTarget *previous = &c->color[j];
-            if (previous->enabled &&
-                target->base <= previous->base + previous->array_pitch - 1 &&
+            if (!previous->enabled) {
+                continue;
+            }
+            if (target->base <= previous->base + previous->array_pitch - 1 &&
                 previous->base <= target->base + target->array_pitch - 1) {
                 return state_fault(run, rb + 5, (uint32_t)target->base);
+            }
+            if (target->ubwc_enabled &&
+                target->flag_base <= previous->base + previous->array_pitch - 1 &&
+                previous->base <= target->flag_base + target->flag_array_pitch - 1) {
+                return state_fault(run, 0x8903 + i * 3, (uint32_t)target->flag_base);
+            }
+            if (previous->ubwc_enabled &&
+                target->base <= previous->flag_base + previous->flag_array_pitch - 1 &&
+                previous->flag_base <= target->base + target->array_pitch - 1) {
+                return state_fault(run, rb + 5, (uint32_t)target->base);
+            }
+            if (target->ubwc_enabled && previous->ubwc_enabled &&
+                target->flag_base <= previous->flag_base + previous->flag_array_pitch - 1 &&
+                previous->flag_base <= target->flag_base + target->flag_array_pitch - 1) {
+                return state_fault(run, 0x8903 + i * 3, (uint32_t)target->flag_base);
             }
         }
         if (first_color) {
@@ -904,6 +965,82 @@ typedef struct RasterTexCtx {
     const Shader *shader;
 } RasterTexCtx;
 
+static void ubwc_block_dims(unsigned cpp, unsigned *bw, unsigned *bh)
+{
+    *bw = cpp == 16 ? 4u : 16u;
+    *bh = 4u;
+}
+
+static bool surface_pixel_offset(unsigned tile_mode, uint32_t pitch,
+                                 uint64_t array_pitch, unsigned cpp,
+                                 uint32_t x, uint32_t y,
+                                 uint64_t *pixel_off_out,
+                                 uint64_t *block_off_out)
+{
+    if (tile_mode == 0) {
+        uint64_t row_off = (uint64_t)x * cpp;
+        uint64_t off = (uint64_t)y * pitch + row_off;
+        if (row_off >= pitch || cpp > pitch - row_off ||
+            off > array_pitch || cpp > array_pitch - off) {
+            return false;
+        }
+        *pixel_off_out = off;
+        if (block_off_out) { *block_off_out = off; }
+        return true;
+    }
+    /* TILE6_3: 4 KiB macrotiles (4x4 UBWC blocks of 256B each; 64x16 RGBA8 or 16x16 RGBA32). */
+    if (tile_mode != 3 || (cpp != 4 && cpp != 16) || !pitch || (pitch & 255u)) {
+        return false;
+    }
+    unsigned bw, bh;
+    ubwc_block_dims(cpp, &bw, &bh);
+    unsigned mt_w = bw * 4u, mt_h = bh * 4u;
+    uint32_t mt_stride = pitch / 256u;
+    uint32_t mt_x = x / mt_w, mt_y = y / mt_h;
+    if (mt_x >= mt_stride) {
+        return false;
+    }
+    unsigned bx_mt = (x % mt_w) / bw, by_mt = (y % mt_h) / bh;
+    unsigned lx = x % bw, ly = y % bh;
+    uint64_t block_off = ((uint64_t)mt_y * mt_stride + mt_x) * 4096u +
+                         ((uint64_t)by_mt * 4u + bx_mt) * 256u;
+    uint64_t pix_off = block_off + ((uint64_t)ly * bw + lx) * cpp;
+    if (block_off > array_pitch || 256u > array_pitch - block_off) {
+        return false;
+    }
+    *pixel_off_out = pix_off;
+    if (block_off_out) { *block_off_out = block_off; }
+    return true;
+}
+
+static bool ubwc_fill_fast_clear(uint8_t out[16], unsigned fmt, uint8_t flag)
+{
+    if (flag == 0xffu) {
+        memset(out, 0, 16);
+        return true;
+    }
+    if (flag == 0xfeu) {
+        if (fmt == 0x30) {
+            memset(out, 0xff, 4);
+        } else if (fmt == 0x82) {
+            uint32_t one = 0x3f800000u;
+            for (unsigned c = 0; c < 4; c++) {
+                out[c * 4 + 0] = one & 0xffu;
+                out[c * 4 + 1] = (one >> 8) & 0xffu;
+                out[c * 4 + 2] = (one >> 16) & 0xffu;
+                out[c * 4 + 3] = (one >> 24) & 0xffu;
+            }
+        } else {
+            for (unsigned c = 0; c < 4; c++) {
+                out[c * 4 + 0] = 1;
+                out[c * 4 + 1] = out[c * 4 + 2] = out[c * 4 + 3] = 0;
+            }
+        }
+        return true;
+    }
+    return false;
+}
+
 static double srgb_to_linear(double c)
 {
     return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
@@ -940,51 +1077,89 @@ static bool tex_wrap_coord(unsigned mode, int32_t coord, int32_t dim,
     }
 }
 
-static bool tex_fetch_texel(RasterRun *run, uint64_t base, uint32_t pitch,
-                            unsigned fmt, bool srgb, uint32_t x, uint32_t y,
-                            double f_out[4], uint32_t u_out[4], bool is_int)
+typedef struct TexSurface {
+    uint64_t base, flag_base;
+    uint32_t pitch, flag_pitch, width, height;
+    unsigned fmt, tile_mode;
+    bool srgb, ubwc;
+} TexSurface;
+
+static AdrenoIR3Status tex_fetch_texel(RasterRun *run, const TexSurface *ts,
+                                       uint32_t x, uint32_t y,
+                                       double f_out[4], uint32_t u_out[4],
+                                       bool is_int)
 {
-    unsigned bpp = fmt == 0x30 ? 4 : fmt == 0x82 || fmt == 0x83 ? 16 :
-                   fmt == 0x03 ? 1 : 2;
-    uint64_t off = (uint64_t)y * pitch + (uint64_t)x * bpp;
-    if (off > UINT64_MAX - base || bpp - 1 > UINT64_MAX - (base + off)) {
-        return false;
-    }
+    unsigned bpp = ts->fmt == 0x30 ? 4 : ts->fmt == 0x82 || ts->fmt == 0x83 ? 16 :
+                   ts->fmt == 0x03 ? 1 : 2;
     uint8_t raw[16] = { 0 };
-    if (!data_read(run, base + off, raw, bpp)) {
-        return false;
+    if (ts->ubwc) {
+        unsigned bw, bh;
+        ubwc_block_dims(bpp, &bw, &bh);
+        uint64_t flag_off = (uint64_t)(y / bh) * ts->flag_pitch +
+                            (uint64_t)(x / bw);
+        if (flag_off > UINT64_MAX - ts->flag_base) {
+            return ADRENO_IR3_BAD_MEMORY;
+        }
+        uint64_t flag_va = ts->flag_base + flag_off;
+        uint8_t flag = 0;
+        if (!data_read(run, flag_va, &flag, 1)) {
+            run->r->fault_address = flag_va;
+            return ADRENO_IR3_GLOBAL_FAULT;
+        }
+        run->r->texture_bytes_read += 1;
+        run->r->ubwc_blocks_read++;
+        if (flag == 0xffu || flag == 0xfeu) {
+            ubwc_fill_fast_clear(raw, ts->fmt, flag);
+            run->r->ubwc_fast_clears++;
+            goto decode;
+        }
+        if (flag != 0x00u) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+    }
+    uint64_t off = 0;
+    uint64_t max_bytes = UINT64_MAX - ts->base;
+    if (!surface_pixel_offset(ts->tile_mode, ts->pitch, max_bytes, bpp,
+                              x, y, &off, NULL) ||
+        off > UINT64_MAX - ts->base || bpp - 1 > UINT64_MAX - (ts->base + off)) {
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    if (!data_read(run, ts->base + off, raw, bpp)) {
+        run->r->fault_address = ts->base + off;
+        return ADRENO_IR3_GLOBAL_FAULT;
     }
     run->r->texture_bytes_read += bpp;
+decode:
     if (is_int) {
-        if (fmt == 0x83) {
+        if (ts->fmt == 0x83) {
             for (unsigned c = 0; c < 4; c++) {
                 u_out[c] = little_u32(raw + c * 4);
             }
-        } else if (fmt == 0x30) {
+        } else if (ts->fmt == 0x30) {
             for (unsigned c = 0; c < 4; c++) { u_out[c] = raw[c]; }
-        } else if (fmt == 0x03) {
+        } else if (ts->fmt == 0x03) {
             u_out[0] = raw[0]; u_out[1] = 0; u_out[2] = 0; u_out[3] = 1;
         } else {
             u_out[0] = raw[0]; u_out[1] = raw[1]; u_out[2] = 0; u_out[3] = 1;
         }
-        return true;
+        return ADRENO_IR3_RUNNING;
     }
-    if (fmt == 0x30) {
+    if (ts->fmt == 0x30) {
         for (unsigned c = 0; c < 4; c++) {
             double v = raw[c] / 255.0;
-            f_out[c] = (srgb && c < 3) ? srgb_to_linear(v) : v;
+            f_out[c] = (ts->srgb && c < 3) ? srgb_to_linear(v) : v;
         }
-    } else if (fmt == 0x82) {
+    } else if (ts->fmt == 0x82) {
         for (unsigned c = 0; c < 4; c++) {
             f_out[c] = bits_float(little_u32(raw + c * 4));
         }
-    } else if (fmt == 0x03) {
+    } else if (ts->fmt == 0x03) {
         f_out[0] = raw[0] / 255.0; f_out[1] = 0.0; f_out[2] = 0.0; f_out[3] = 1.0;
     } else {
         f_out[0] = raw[0] / 255.0; f_out[1] = raw[1] / 255.0;
         f_out[2] = 0.0; f_out[3] = 1.0;
     }
-    return true;
+    return ADRENO_IR3_RUNNING;
 }
 
 static void tex_apply_swizzle_f(const uint32_t swiz[4], const double in[4],
@@ -1028,8 +1203,8 @@ static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
     }
     run->r->texture_bytes_read += sizeof(desc_raw);
 
-    uint32_t dw[6];
-    for (unsigned i = 0; i < 6; i++) {
+    uint32_t dw[11];
+    for (unsigned i = 0; i < 11; i++) {
         dw[i] = little_u32(desc_raw + i * 4);
     }
     unsigned tile_mode = dw[0] & 3u;
@@ -1046,11 +1221,19 @@ static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
     uint32_t height = (dw[1] >> 15) & 0x7fffu;
     uint32_t pitch = (dw[2] >> 7) & 0x3fffffu;
     unsigned tex_type = (dw[2] >> 29) & 7u;
+    bool ubwc = ((dw[3] >> 28) & 1u) != 0;
     uint64_t base = ((uint64_t)(dw[5] & 0x1ffffu) << 32) | (dw[4] & ~UINT32_C(0x1f));
     uint32_t depth = (dw[5] >> 17) & 0x1fffu;
+    uint64_t flag_base = ((uint64_t)(dw[8] & 0x1ffffu) << 32) | (dw[7] & ~UINT32_C(0x1f));
+    uint32_t flag_pitch = (dw[10] & 0x7fu) << 6;
 
-    if (tile_mode != 0 || samples != 0 || swap != 0 || tex_type != 1 ||
+    bool tile_ok = (tile_mode == 0) ||
+                   ((run->config.caps & ADRENO_RASTER_CAP_UBWC) && tile_mode == 3 &&
+                    (fmt == 0x30 || fmt == 0x82 || fmt == 0x83));
+    if (!tile_ok || samples != 0 || swap != 0 || tex_type != 1 ||
         !width || !height || !pitch ||
+        (ubwc && (!(run->config.caps & ADRENO_RASTER_CAP_UBWC) ||
+                  tile_mode != 3 || !flag_pitch)) ||
         (fmt != 0x30 && fmt != 0x82 && fmt != 0x83 && fmt != 0x03 && fmt != 0x0f)) {
         return ADRENO_IR3_UNSUPPORTED;
     }
@@ -1059,6 +1242,14 @@ static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
             return ADRENO_IR3_UNSUPPORTED;
         }
     }
+
+    TexSurface ts = {
+        .base = base, .flag_base = flag_base,
+        .pitch = pitch, .flag_pitch = flag_pitch,
+        .width = width, .height = height,
+        .fmt = fmt, .tile_mode = tile_mode,
+        .srgb = srgb, .ubwc = ubwc,
+    };
 
     run->r->texture_samples++;
     if (op == ADRENO_IR3_TEX_GETSIZE) {
@@ -1075,10 +1266,10 @@ static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
         double f_val[4] = { 0, 0, 0, 0 };
         uint32_t u_val[4] = { 0, 0, 0, 0 };
         if (ix >= 0 && iy >= 0 && (uint32_t)ix < width && (uint32_t)iy < height) {
-            if (!tex_fetch_texel(run, base, pitch, fmt, srgb,
-                                 (uint32_t)ix, (uint32_t)iy, f_val, u_val, is_int)) {
-                run->r->fault_address = base;
-                return ADRENO_IR3_GLOBAL_FAULT;
+            AdrenoIR3Status st = tex_fetch_texel(run, &ts, (uint32_t)ix, (uint32_t)iy,
+                                                 f_val, u_val, is_int);
+            if (st != ADRENO_IR3_RUNNING) {
+                return st;
             }
         }
         if (is_int) {
@@ -1120,11 +1311,10 @@ static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
         if (tex_wrap_coord(wrap_s, ix, (int32_t)width, &wx) &&
             tex_wrap_coord(wrap_t, iy, (int32_t)height, &wy)) {
             uint32_t dummy_u[4];
-            if (!tex_fetch_texel(run, base, pitch, fmt, srgb,
-                                 (uint32_t)wx, (uint32_t)wy,
-                                 result, dummy_u, false)) {
-                run->r->fault_address = base;
-                return ADRENO_IR3_GLOBAL_FAULT;
+            AdrenoIR3Status st = tex_fetch_texel(run, &ts, (uint32_t)wx, (uint32_t)wy,
+                                                 result, dummy_u, false);
+            if (st != ADRENO_IR3_RUNNING) {
+                return st;
             }
         }
     } else { /* LINEAR (2x2 bilinear) */
@@ -1144,11 +1334,10 @@ static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
             if (tex_wrap_coord(wrap_s, x0 + ox[k], (int32_t)width, &wx) &&
                 tex_wrap_coord(wrap_t, y0 + oy[k], (int32_t)height, &wy)) {
                 uint32_t dummy_u[4];
-                if (!tex_fetch_texel(run, base, pitch, fmt, srgb,
-                                     (uint32_t)wx, (uint32_t)wy,
-                                     tap, dummy_u, false)) {
-                    run->r->fault_address = base;
-                    return ADRENO_IR3_GLOBAL_FAULT;
+                AdrenoIR3Status st = tex_fetch_texel(run, &ts, (uint32_t)wx, (uint32_t)wy,
+                                                     tap, dummy_u, false);
+                if (st != ADRENO_IR3_RUNNING) {
+                    return st;
                 }
             }
             for (unsigned c = 0; c < 4; c++) {
@@ -1724,18 +1913,64 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
         if (target->write_mask == 0) {
             continue;
         }
-        uint64_t row_offset = (uint64_t)x * target->pixel_bytes;
-        uint64_t offset = (uint64_t)y * target->pitch + row_offset;
+        uint64_t offset = 0, block_off = 0;
         run->r->stage = ADRENO_RASTER_COLOR_WRITE;
-        if (row_offset >= target->pitch ||
-            target->pixel_bytes > target->pitch - row_offset ||
-            offset > target->array_pitch ||
-            target->pixel_bytes > target->array_pitch - offset) {
+        if (!surface_pixel_offset(target->tile_mode, target->pitch,
+                                  target->array_pitch, target->pixel_bytes,
+                                  x, y, &offset, &block_off)) {
             run->r->fault_address = target->base;
             run->r->fault_write = true;
             return fail(run, ADRENO_RASTER_MEMORY_FAULT);
         }
         uint64_t va = target->base + offset;
+        uint64_t flag_va = 0;
+        if (target->ubwc_enabled) {
+            unsigned bw, bh;
+            ubwc_block_dims(target->pixel_bytes, &bw, &bh);
+            uint64_t flag_off = (uint64_t)(y / bh) * target->flag_pitch +
+                                (uint64_t)(x / bw);
+            if (flag_off >= target->flag_array_pitch) {
+                run->r->fault_address = target->flag_base;
+                run->r->fault_write = true;
+                return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+            }
+            flag_va = target->flag_base + flag_off;
+            uint8_t flag = 0;
+            if (!data_read(run, flag_va, &flag, 1)) {
+                run->r->fault_address = flag_va;
+                run->r->fault_write = false;
+                return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+            }
+            if (flag == 0xffu || flag == 0xfeu) {
+                /* Materialize fast-clear UBWC block before partial pixel update. */
+                uint8_t fill_px[16] = { 0 };
+                uint8_t block_buf[256];
+                ubwc_fill_fast_clear(fill_px, target->format, flag);
+                for (unsigned p = 0; p < 256u; p += target->pixel_bytes) {
+                    memcpy(block_buf + p, fill_px, target->pixel_bytes);
+                }
+                size_t done = 0;
+                if (!data_write(run, target->base + block_off, block_buf, 256u, &done) ||
+                    done != 256u) {
+                    run->r->fault_address = target->base + block_off + done;
+                    run->r->fault_write = true;
+                    run->r->fault_bytes_completed = done;
+                    return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+                }
+                uint8_t zero_flag = 0x00u;
+                done = 0;
+                if (!data_write(run, flag_va, &zero_flag, 1, &done) || done != 1) {
+                    run->r->fault_address = flag_va;
+                    run->r->fault_write = true;
+                    run->r->fault_bytes_completed = done;
+                    return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+                }
+                run->r->ubwc_fast_clears++;
+            } else if (flag != 0x00u) {
+                return state_fault(run, 0x8903 + target_index * 3, flag);
+            }
+            run->r->ubwc_blocks_written++;
+        }
         uint8_t dst_raw[16] = { 0 };
         if (target->blend_enable || target->write_mask != 0xfu) {
             if (!data_read(run, va, dst_raw, target->pixel_bytes)) {
