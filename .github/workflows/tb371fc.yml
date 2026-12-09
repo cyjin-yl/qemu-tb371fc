@@ -184,7 +184,7 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/adreno-3d-g1-qemu" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-3d-g1-qemu.log"
-          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["schema"] == "tb371fc-adreno-a650-3d-g1-v1" and r["passed"] and r["check_count"] == 3 and len(r["checks"]) == 3 and all(c["passed"] for c in r["checks"]) and r["binary_unchanged"] and not r["oem_firmware_used"] and not r["host_gpu_acceleration_claimed"]' "$RUNNER_TEMP/tb371fc-results/adreno-3d-g1-qemu/result.json"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["schema"] == "tb371fc-adreno-a650-3d-g1-v1" and r["passed"] and r["check_count"] == 5 and len(r["checks"]) == 5 and all(c["passed"] for c in r["checks"]) and r["binary_unchanged"] and not r["oem_firmware_used"] and not r["host_gpu_acceleration_claimed"]' "$RUNNER_TEMP/tb371fc-results/adreno-3d-g1-qemu/result.json"
       - name: Check MDSS RSC power requests, feedback and original profile isolation
         run: |
           set -euo pipefail

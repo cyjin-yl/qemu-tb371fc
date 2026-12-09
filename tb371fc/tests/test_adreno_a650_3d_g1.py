@@ -364,9 +364,19 @@ def run_migration_rejection(qemu: Path, out: Path, *, source_g1: bool,
         stream = out / "migration.state"
         target = AdrenoG1Rig(qemu, target_dir, payload, g1=target_g1,
                              incoming=True)
-        target.monitor("migrate-incoming", {"uri": "file:" + str(stream)})
+        # A file: incoming URI opens the stream at once, so the source has to
+        # finish writing it first (unlike a unix: socket, which can wait).
         source.monitor("migrate", {"uri": "file:" + str(stream)})
         wait_migration(source)
+        try:
+            target.monitor("migrate-incoming", {"uri": "file:" + str(stream)})
+        except (AssertionError, ValueError, OSError) as error:
+            # The destination may reject the stream and exit before it
+            # replies; an error from a destination that keeps running is real.
+            try:
+                target.p.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                raise error from None
         try:
             target.p.wait(timeout=10)
         except subprocess.TimeoutExpired:
