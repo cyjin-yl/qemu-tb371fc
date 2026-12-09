@@ -231,6 +231,7 @@ struct TB371FCMachineState {
     QcomGeniUartState uart_hs;
     DeviceState *geni_i2c[QCOM_GENI_I2C_INSTANCE_COUNT];
     bool firmware_framebuffer;
+    uint64_t firmware_framebuffer_base;
     bool geni_i2c_enabled;
     bool geni_i2c_native_se4;
     bool mm8013_reference;
@@ -322,6 +323,7 @@ struct TB371FCMachineState {
     MemoryRegion qtest_dma_alias;
     MemoryRegion qtest_gpu_dma_alias[2];
     bool gpu_smmuv500_reference;
+    bool gpu_power_probe;
     bool psci_cpuidle_reference;
     uint32_t psci_cpuidle_profile;
     uint32_t gpu_smmuv500_profile;
@@ -1331,6 +1333,11 @@ static void tb371fc_create_gpu_cx_gdsc(TB371FCMachineState *s)
     DeviceState *gdsc = qdev_new(TYPE_QCOM_GPU_CX_GDSC);
 
     object_property_add_child(OBJECT(s), "gpu-cx-gdsc", OBJECT(gdsc));
+    if (s->gpu_power_probe) {
+        qdev_prop_set_bit(gdsc, "power-probe", true);
+        /* Deterministic known-collapsed software reset, not a TZ vote sample. */
+        qdev_prop_set_bit(gdsc, "boot-collapsed-reference", true);
+    }
     sysbus_realize_and_unref(SYS_BUS_DEVICE(gdsc), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(gdsc), 0, 0x03d9106c);
     sysbus_mmio_map(SYS_BUS_DEVICE(gdsc), 1, 0x03d91540);
@@ -3926,6 +3933,7 @@ static void tb371fc_create_firmware_framebuffer(TB371FCMachineState *s)
     object_property_set_link(OBJECT(dev), "ram", OBJECT(MACHINE(s)->ram),
                              &error_fatal);
     qdev_prop_set_uint64(dev, "ram-base", TB371FC_RAM_BASE);
+    qdev_prop_set_uint64(dev, "framebuffer-base", s->firmware_framebuffer_base);
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
 #else
     error_report("firmware-framebuffer needs a build with --enable-pixman");
@@ -3948,6 +3956,31 @@ static void tb371fc_set_firmware_framebuffer(Object *obj, bool value,
         return;
     }
     s->firmware_framebuffer = value;
+}
+
+static void tb371fc_get_firmware_framebuffer_base(Object *obj, Visitor *v,
+                                                 const char *name, void *opaque,
+                                                 Error **errp)
+{
+    uint64_t base = TB371FC_MACHINE(obj)->firmware_framebuffer_base;
+
+    visit_type_uint64(v, name, &base, errp);
+}
+
+static void tb371fc_set_firmware_framebuffer_base(Object *obj, Visitor *v,
+                                                 const char *name, void *opaque,
+                                                 Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+    uint64_t base;
+
+    if (s->cpu[0]) {
+        error_setg(errp, "firmware-framebuffer-base is fixed after machine creation");
+        return;
+    }
+    if (visit_type_uint64(v, name, &base, errp)) {
+        s->firmware_framebuffer_base = base;
+    }
 }
 
 static void tb371fc_init(MachineState *ms)
@@ -4022,6 +4055,15 @@ static void tb371fc_init(MachineState *ms)
         !s->pmic_io_reference) {
         error_report("pon-pshold-reference and volume-up-handoff-reference "
                      "require pmic-io-reference=on");
+        exit(EXIT_FAILURE);
+    }
+    if (s->firmware_framebuffer_base != 0x9c000000ULL &&
+        !s->firmware_framebuffer) {
+        error_report("tb371fc: firmware-framebuffer-base requires firmware-framebuffer=on");
+        exit(EXIT_FAILURE);
+    }
+    if (s->gpu_power_probe && !s->rpmh) {
+        error_report("tb371fc: tb371fc-gpu-power-probe requires rpmh-profile");
         exit(EXIT_FAILURE);
     }
     if (s->secure.enabled && s->psci_cpuidle_reference) {
@@ -5195,6 +5237,22 @@ static void tb371fc_set_gpu_smmuv500_reference(Object *obj, bool value,
     s->gpu_smmuv500_reference = value;
 }
 
+static bool tb371fc_get_gpu_power_probe(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->gpu_power_probe;
+}
+
+static void tb371fc_set_gpu_power_probe(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "tb371fc-gpu-power-probe is fixed after creation");
+        return;
+    }
+    s->gpu_power_probe = value;
+}
+
 static bool tb371fc_get_npu_smp2p_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->npu_smp2p_reference;
@@ -5509,6 +5567,7 @@ static void tb371fc_instance_init(Object *obj)
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
 
     s->rpmh_profile = g_strdup("off");
+    s->firmware_framebuffer_base = 0x9c000000ULL;
     s->spmi_profile = g_strdup("off");
     s->pmic_io_reference = false;
     s->pon_pshold_reference = false;
@@ -5602,6 +5661,12 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "firmware-framebuffer",
         "Display existing 2944x1840 a8r8g8b8 firmware framebuffer RAM; "
         "no DPU/DSI, GPU acceleration or DT changes");
+    object_class_property_add(oc, "firmware-framebuffer-base", "uint64",
+        tb371fc_get_firmware_framebuffer_base,
+        tb371fc_set_firmware_framebuffer_base, NULL, NULL);
+    object_class_property_set_description(oc, "firmware-framebuffer-base",
+        "Page-aligned firmware framebuffer RAM base (default 0x9c000000); "
+        "requires firmware-framebuffer=on and enough guest RAM");
 
     mc->no_cdrom = true;
     mc->no_floppy = true;
@@ -5891,6 +5956,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "usb-reference",
         "Opt-in PMIC RTC/ADC/SMB5/PD and both USB digital controllers/PHYs; "
         "requires spmi-profile=reference; no analog samples or external peer");
+    object_class_property_add_bool(oc, "tb371fc-gpu-power-probe",
+        tb371fc_get_gpu_power_probe, tb371fc_set_gpu_power_probe);
+    object_class_property_set_description(oc, "tb371fc-gpu-power-probe",
+        "Opt-in GPU CX GDSC MMIO/transition diagnostics and deterministic "
+        "collapsed reference; requires rpmh-profile; no GPU execution");
     object_class_property_add_bool(oc, "gpu-smmuv500-reference",
         tb371fc_get_gpu_smmuv500_reference, tb371fc_set_gpu_smmuv500_reference);
     object_class_property_add_bool(oc, "npu-smp2p-reference",
