@@ -185,11 +185,17 @@ struct QcomAdrenoA650State {
     uint64_t sp_global_bytes_read;
     uint64_t sp_global_bytes_written;
     AdrenoRasterResult raster_result;
+    bool extended_3d_g1;
+    uint32_t g1_profile;
+    bool g1_subsection_loaded;
     uint64_t raster_draws;
     uint64_t raster_fragments;
     uint64_t raster_instructions;
     uint64_t raster_color_bytes;
     uint64_t raster_faults;
+    uint64_t raster_triangles_culled;
+    uint64_t raster_instances;
+    uint64_t raster_indices_fetched;
 };
 
 static uint64_t adreno_pair(QcomAdrenoA650State *s, unsigned reg)
@@ -370,7 +376,7 @@ static int adreno_fifo_read(void *opaque, bool peek, uint32_t *value)
  * accepted here. These values are available for subsequent native pipeline
  * implementations; no draw, cache operation or fence follows from storage.
  */
-static bool adreno_config_register(uint32_t reg)
+static bool adreno_config_register(const QcomAdrenoA650State *s, uint32_t reg)
 {
     if ((reg >= CP_PROTECT_REG && reg < CP_PROTECT_REG + A650_PROTECT_COUNT) ||
         (reg >= CP_SCRATCH_REG && reg < CP_SCRATCH_REG + 8) ||
@@ -425,7 +431,8 @@ static bool adreno_config_register(uint32_t reg)
     case PC_MARKER:
         return true;
     default:
-        return adreno_raster_register_known(reg);
+        return adreno_raster_register_known_caps(
+            reg, s->extended_3d_g1 ? ADRENO_RASTER_CAP_G1_ALL : 0);
     }
 }
 
@@ -504,7 +511,7 @@ static int adreno_register_read(QcomAdrenoA650State *s, uint32_t reg,
         *value = adreno_xo_ticks(s) >> 32;
         return 0;
     default:
-        if (adreno_config_register(reg)) {
+        if (adreno_config_register(s, reg)) {
             *value = s->regs[reg];
             return 0;
         }
@@ -730,7 +737,7 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
         s->regs[reg] = value;
         return 0;
     default:
-        if (adreno_config_register(reg)) {
+        if (adreno_config_register(s, reg)) {
             s->regs[reg] = value;
             return 0;
         }
@@ -1182,9 +1189,14 @@ static int adreno_raster_dispatch(QcomAdrenoA650State *s)
         return -1;
     }
     adreno_busy(s, true);
-    status = adreno_raster_draw(&adreno_sp_ops, s, &limits, &s->raster_result);
+    status = adreno_raster_draw_caps(&adreno_sp_ops, s, &limits,
+                                     s->extended_3d_g1 ? ADRENO_RASTER_CAP_G1_ALL : 0,
+                                     &s->raster_result);
     s->raster_instructions += s->raster_result.instructions;
     s->raster_color_bytes += s->raster_result.color_bytes_written;
+    s->raster_triangles_culled += s->raster_result.triangles_culled;
+    s->raster_instances += s->raster_result.instances_completed;
+    s->raster_indices_fetched += s->raster_result.indices_fetched;
     if (status != ADRENO_RASTER_COMPLETE) {
         s->raster_faults++;
         message = g_strdup_printf("raster %s: stage=%u reg=0x%x value=0x%x "
@@ -1356,11 +1368,24 @@ static int adreno_pre_save(void *opaque)
     return 0;
 }
 
+static int adreno_pre_load(void *opaque)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    s->g1_subsection_loaded = false;
+    return 0;
+}
+
 static int adreno_post_load(void *opaque, int version)
 {
     QcomAdrenoA650State *s = opaque;
 
+    (void)version;
     if (s->started) {
+        return -EINVAL;
+    }
+    if (s->extended_3d_g1 != s->g1_subsection_loaded) {
+        error_report("adreno-a650: extended-3d-g1 profile mismatch on migration");
         return -EINVAL;
     }
     qcom_adreno_sqe_reset(s->sqe);
@@ -1369,11 +1394,42 @@ static int adreno_post_load(void *opaque, int version)
     return 0;
 }
 
+static bool adreno_3d_g1_needed(void *opaque)
+{
+    return ((QcomAdrenoA650State *)opaque)->extended_3d_g1;
+}
+
+static int adreno_3d_g1_post_load(void *opaque, int version_id)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    (void)version_id;
+    if (!s->extended_3d_g1 || s->g1_profile != 0x41364731u) {
+        error_report("adreno-a650: extended-3d-g1 profile mismatch on migration");
+        return -EINVAL;
+    }
+    s->g1_subsection_loaded = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_adreno_3d_g1 = {
+    .name = TYPE_QCOM_ADRENO_A650 "/3d-g1",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = adreno_3d_g1_needed,
+    .post_load = adreno_3d_g1_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32(g1_profile, QcomAdrenoA650State),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_adreno = {
     .name = TYPE_QCOM_ADRENO_A650,
     .version_id = 1,
     .minimum_version_id = 1,
     .pre_save = adreno_pre_save,
+    .pre_load = adreno_pre_load,
     .post_load = adreno_post_load,
     .fields = (const VMStateField[]) {
         VMSTATE_UINT32_ARRAY(regs, QcomAdrenoA650State, GPU_REG_COUNT),
@@ -1388,6 +1444,10 @@ static const VMStateDescription vmstate_adreno = {
         VMSTATE_UINT64(unknown_reads, QcomAdrenoA650State),
         VMSTATE_UINT64(unknown_writes, QcomAdrenoA650State),
         VMSTATE_END_OF_LIST()
+    },
+    .subsections = (const VMStateDescription *const[]) {
+        &vmstate_adreno_3d_g1,
+        NULL
     },
 };
 
@@ -1411,6 +1471,7 @@ static void adreno_realize(DeviceState *dev, Error **errp)
         error_setg(errp, "adreno-a650 Vulkan backend unavailable: %s", s->vulkan.error);
         return;
     }
+    s->g1_profile = s->extended_3d_g1 ? 0x41364731u : 0u; /* "A6G1" */
     s->sp_fibers = g_new0(AdrenoIR3State, A650_SP_MAX_FIBERS);
     s->sp_local = g_malloc0(A650_SP_LOCAL_BYTES);
     s->dma_as = arm_smmuv2_get_dma_as(s->smmu, 0);
@@ -1495,6 +1556,15 @@ static void adreno_init(Object *obj)
                                    &s->raster_color_bytes, OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "raster-faults", &s->raster_faults,
                                    OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-triangles-culled",
+                                   &s->raster_triangles_culled,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-instances",
+                                   &s->raster_instances,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-indices-fetched",
+                                   &s->raster_indices_fetched,
+                                   OBJ_PROP_FLAG_READ);
 }
 
 static void adreno_finalize(Object *obj)
@@ -1512,6 +1582,8 @@ static void adreno_finalize(Object *obj)
 static const Property adreno_props[] = {
     DEFINE_PROP_STRING("sp-backend", QcomAdrenoA650State, sp_backend),
     DEFINE_PROP_STRING("vulkan-socket", QcomAdrenoA650State, vulkan_socket),
+    DEFINE_PROP_BOOL("extended-3d-g1", QcomAdrenoA650State,
+                     extended_3d_g1, false),
     DEFINE_PROP_LINK("smmu", QcomAdrenoA650State, smmu,
                      TYPE_ARM_SMMUV2, DeviceState *),
     DEFINE_PROP_LINK("cp-aperture", QcomAdrenoA650State, aperture,

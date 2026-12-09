@@ -278,6 +278,7 @@ struct TB371FCMachineState {
     bool dsi_host_reference;
     bool nt36532_panel_reference;
     bool dpu_dsc_reference;
+    bool adreno_3d_g1;
     DeviceState *dp_pll;
     DeviceState *mdss_ubwc;
     DeviceState *mdss_rsc;
@@ -2815,6 +2816,9 @@ static void tb371fc_create_adreno(TB371FCMachineState *s)
 
     s->adreno = dev;
     object_property_add_child(OBJECT(s), "adreno-a650", OBJECT(dev));
+    if (s->adreno_3d_g1) {
+        qdev_prop_set_bit(dev, "extended-3d-g1", true);
+    }
     object_property_set_link(OBJECT(dev), "smmu", OBJECT(s->kgsl_smmu),
                              &error_fatal);
     object_property_set_link(OBJECT(dev), "cp-aperture", OBJECT(s->adreno_smmu),
@@ -5457,6 +5461,23 @@ static void tb371fc_set_dpu_dsc_reference(Object *obj, bool value, Error **errp)
     s->dpu_dsc_reference = value;
 }
 
+static bool tb371fc_get_adreno_3d_g1(Object *obj, Error **errp)
+{
+    (void)errp;
+    return TB371FC_MACHINE(obj)->adreno_3d_g1;
+}
+
+static void tb371fc_set_adreno_3d_g1(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "adreno-3d-g1 is fixed after creation");
+        return;
+    }
+    s->adreno_3d_g1 = value;
+}
+
 static bool tb371fc_get_aoss_stats_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->aoss_stats_reference;
@@ -5719,6 +5740,12 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         "Opt-in SM8250 DPU DSC_0..3 <2 2 2> split-panel video extension "
         "(DPV2, default off; maps DSC windows 0x81000..0x8280f and validates "
         "DSC 1.1 slice/compressed-INTF timings while rendering composite RGBA)");
+    object_class_property_add_bool(oc, "adreno-3d-g1",
+        tb371fc_get_adreno_3d_g1, tb371fc_set_adreno_3d_g1);
+    object_class_property_set_description(oc, "adreno-3d-g1",
+        "Opt-in Adreno 650 3D pipeline Slice G1 (default off): IR3 cat4 SFU "
+        "(rcp/rsq/log2/exp2/sin/cos/sqrt), GRAS face culling, TRISTRIP/TRIFAN "
+        "with primitive restart, u8/u16/u32 indexed draws, and instancing");
     object_class_property_add_bool(oc, "aoss-stats-reference",
         tb371fc_get_aoss_stats_reference, tb371fc_set_aoss_stats_reference);
     object_class_property_set_description(oc, "aoss-stats-reference",

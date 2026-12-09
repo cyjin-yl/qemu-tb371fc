@@ -82,12 +82,14 @@ typedef struct AdrenoIR3State {
     uint64_t fault_instruction;
     AdrenoIR3Status status;
     bool merged_regs;
+    bool enable_cat4_sfu;
     /* Per-fiber scalar limits; shared and special registers are separate. */
     unsigned full_reg_count, half_reg_count;
 } AdrenoIR3State;
 
 void adreno_ir3_init(AdrenoIR3State *s, const uint32_t *constants,
                      size_t constant_dwords, bool merged_regs);
+void adreno_ir3_set_cat4_sfu(AdrenoIR3State *s, bool enabled);
 /*
  * SP_*_CTRL_REG0 footprints count vec4 registers, not last register indices.
  * Configure before execution and before writing VFD/system inputs through
