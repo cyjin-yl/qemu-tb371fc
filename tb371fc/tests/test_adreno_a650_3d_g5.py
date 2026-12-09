@@ -50,6 +50,15 @@ MIP_DATA_VA = 0x600038000
 DEPTH_VA = 0x600050000
 
 
+def depth_image(value: float) -> bytes:
+    """Four Z32F texels per 64B row, with zeroed row padding."""
+    data = bytearray(512)
+    for y in range(4):
+        for x in range(4):
+            struct.pack_into("<f", data, y * 64 + x * 4, value)
+    return bytes(data)
+
+
 def mov_f32_imm(dst: int, val: float) -> int:
     return 0x2044400000000000 | ((dst & 0xFF) << 32) | f32_u32(val)
 
@@ -239,10 +248,7 @@ def run_g5_case(qemu: Path, out: Path, *, g5: bool) -> dict:
         struct.pack_into("<I", bindless, 128 + 0, 1 | (1 << 1) | (1 << 3) | (1 << 5) | (1 << 8))
         struct.pack_into("<I", bindless, 128 + 4, 2 << 8)  # MAX_LOD=2, MIN_LOD=0
 
-        init_depth = bytearray(512)
-        for y in range(4):
-            for x in range(4):
-                struct.pack_into("<f", init_depth, y * 64 + x * 4, 0.5)
+        init_depth = depth_image(0.5)
 
         map_range(CODEVA, 0x8000, 0x743)
         map_range(RINGVA, 0x8000, 0x743)
@@ -460,7 +466,7 @@ def run_all(args, out: Path) -> dict:
     assert c1["raster-fragments-attempted"] >= 1 and c1["raster-fragments"] == 0, c1
     assert c1["raster-bindless-samples"] == 0 and c1["raster-depth-exports"] == 0, c1
     assert res_off["color"] == bytes([0x22]) * 512, res_off["color"]
-    assert res_off["depth"] == struct.pack("<f", 0.5) * 128, res_off["depth"]
+    assert res_off["depth"] == depth_image(0.5), res_off["depth"]
     checks.append({
         "name": "default-profile-executes-and-rejects-cat0-kill",
         "passed": True,
