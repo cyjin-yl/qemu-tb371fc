@@ -128,6 +128,11 @@ Opt-in GENI I2C reference endpoints
   ``SAM`` / ``SAML`` / ``ISAM`` / ``GETSIZE`` with 64-byte ``A6XX_TEX_CONST``
   and 16-byte ``A6XX_TEX_SAMP`` GPU-VA descriptors, 2D nearest/bilinear
   filtering, wrap modes, swizzles, and sRGB decode).
+- ``adreno-3d-g4=on|off`` (default ``off``, implies Slices G1..G3): opts into
+  Adreno 650 3D pipeline Slice G4 on ``/machine/adreno-a650`` (A6xx
+  ``TILE6_3`` 4 KiB macrotiled render targets and textures plus UBWC v3
+  flag-buffer ``0xff``/``0xfe`` fast-clear materialization and sampling via
+  ``RB_MRT_FLAG_BUFFER`` and ``A6XX_TEX_CONST``).
 
 ``tfa9894-reference`` contract scope and non-claims
 ---------------------------------------------------
