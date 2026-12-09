@@ -337,6 +337,37 @@ static void test_g4_guards(void)
     printf("PASS test_g4_guards\n");
 }
 
+/* ---------- Check 1b: UBWC flag pitch must cover one logical block row ---------- */
+static void test_ubwc_flag_pitch_guard(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    Fixture *f = make_pass1_fixture();
+
+    /* A 2048-pixel RGBA8 row has 128 16-pixel UBWC blocks. The register's
+     * minimum nonzero pitch is 64B, which aliases block rows and must fail. */
+    f->reg[0x8823] = 128;  /* 8192B TILE6_3 pitch */
+    f->reg[0x8824] = 128;  /* 8192B array pitch (one 16-pixel row) */
+    f->reg[0x8905] = 1u | (8u << 11); /* flag_pitch=64B */
+    CHECK(adreno_raster_draw_caps(&g4_ops, f, &limits, ADRENO_RASTER_CAP_G4_ALL, &r) ==
+          ADRENO_RASTER_UNSUPPORTED_STATE);
+    CHECK(r.fault_register == 0x8905);
+
+    /* 128B is the minimum legal pitch and must remain accepted. Keep the
+     * draw in row 0 so the 8 KiB color span does not overlap the flag VA. */
+    f->reg[0x8905] = 2u | (8u << 11); /* flag_pitch=128B */
+    memset(f->ubwc_flag, 0, sizeof(f->ubwc_flag));
+    float y0 = -1.0f, y1 = -0.875f;
+    for (unsigned i = 0; i < 4; i++) {
+        f->vertices[i * 16 + 4] = f32_bits(i & 1 ? y1 : y0);
+    }
+    CHECK(adreno_raster_draw_caps(&g4_ops, f, &limits, ADRENO_RASTER_CAP_G4_ALL, &r) ==
+          ADRENO_RASTER_COMPLETE);
+
+    free(f);
+    printf("PASS test_ubwc_flag_pitch_guard\n");
+}
+
 /* ---------- Check 2 & 3: Render-to-UBWC + Sample-UBWC Round-Trip ---------- */
 static void test_ubwc_render_and_sample_roundtrip(void)
 {
@@ -365,25 +396,24 @@ static void test_ubwc_render_and_sample_roundtrip(void)
     CHECK(f->ubwc_flag[0 * 64 + 2] == 0xff);
     CHECK(f->ubwc_flag[3 * 64 + 3] == 0xfe);
 
-    /* Verify exact TILE6_3 4 KiB macrotile storage:
-     * block (0,0) = bytes [0..255]:
-     *   (0,0) untouched in 0xff block -> materialized 0x00!
-     *   (4,1) drawn -> (240, 32, 16, 255) at offset (1*16 + 4)*4 = 80 */
+    /* Verify exact Mesa 25.1.9 TILE6_3 storage. The UBWC pixel index for
+     * local (4,1) is 18, and logical block (1,0) is XOR-swizzled to physical
+     * block 7 (byte 1792), not row-major block 1 (byte 256). */
     CHECK(f->ubwc_data[0] == 0 && f->ubwc_data[1] == 0 &&
           f->ubwc_data[2] == 0 && f->ubwc_data[3] == 0);
-    const uint8_t *p41 = f->ubwc_data + (1 * 16 + 4) * 4;
+    const uint8_t *p41 = f->ubwc_data + 18 * 4;
     CHECK(p41[0] == 240 && p41[1] == 32 && p41[2] == 16 && p41[3] == 255);
 
-    /* block (1,0) = bytes [256..511]:
-     *   (18,1) drawn -> local (2,1) -> offset 256 + (1*16 + 2)*4 = 328
-     *   (31,3) untouched in 0xfe block -> local (15,3) -> materialized 0xff! */
-    const uint8_t *p181 = f->ubwc_data + 256 + (1 * 16 + 2) * 4;
+    /* block (1,0) = physical block 7, bytes [1792..2047]:
+     *   (18,1) drawn -> local (2,1) -> pixel index 6 -> offset 1792 + 24
+     *   (31,3) untouched in 0xfe block -> local (15,3) -> pixel index 63 */
+    const uint8_t *p181 = f->ubwc_data + 7 * 256 + 6 * 4;
     CHECK(p181[0] == 240 && p181[1] == 32 && p181[2] == 16 && p181[3] == 255);
-    const uint8_t *p313 = f->ubwc_data + 256 + (3 * 16 + 15) * 4;
+    const uint8_t *p313 = f->ubwc_data + 7 * 256 + 63 * 4;
     CHECK(p313[0] == 255 && p313[1] == 255 && p313[2] == 255 && p313[3] == 255);
 
-    /* block (2,0) = bytes [512..767] untouched -> backing RAM still 0xaa! */
-    CHECK(f->ubwc_data[512] == 0xaa);
+    /* block (2,0) = physical block 10, byte 2560: untouched backing stays 0xaa. */
+    CHECK(f->ubwc_data[10 * 256] == 0xaa);
 
     /* ----- Pass 2: Sample UBWC TILE6_3 texture into linear 4x4 RGBA8 RT ----- */
     write_tex_const_ubwc(f, 0, 0x30, 64, 16, 256,
@@ -467,7 +497,21 @@ static void test_ubwc_render_and_sample_roundtrip(void)
     CHECK(o20[0] == 0   && o20[1] == 0   && o20[2] == 0   && o20[3] == 0);
     CHECK(o33[0] == 255 && o33[1] == 255 && o33[2] == 255 && o33[3] == 255);
 
+    /* Texture UBWC validation uses the same row-capacity rule: 2048 RGBA8
+     * pixels need 128 flag bytes per block row. */
+    write_tex_const_ubwc(f, 0, 0x30, 2048, 16, 8192,
+                         UBWC_DATA_VA, UBWC_FLAG_VA, 64);
+    CHECK(adreno_raster_draw_caps(&g4_ops, f, &limits, ADRENO_RASTER_CAP_G4_ALL, &r) ==
+          ADRENO_RASTER_IR3_FAULT);
+    CHECK(r.ir3_status == ADRENO_IR3_UNSUPPORTED);
+    write_tex_const_ubwc(f, 0, 0x30, 2048, 16, 8192,
+                         UBWC_DATA_VA, UBWC_FLAG_VA, 128);
+    CHECK(adreno_raster_draw_caps(&g4_ops, f, &limits, ADRENO_RASTER_CAP_G4_ALL, &r) ==
+          ADRENO_RASTER_COMPLETE);
+
     /* Unknown compressed UBWC flag byte (0x05) rejected on texture read */
+    write_tex_const_ubwc(f, 0, 0x30, 64, 16, 256,
+                         UBWC_DATA_VA, UBWC_FLAG_VA, 64);
     f->ubwc_flag[0 * 64 + 2] = 0x05;
     CHECK(adreno_raster_draw_caps(&g4_ops, f, &limits, ADRENO_RASTER_CAP_G4_ALL, &r) ==
           ADRENO_RASTER_IR3_FAULT);
@@ -519,11 +563,33 @@ static void test_ubwc_rgba32f_fast_clear(void)
     for (unsigned c = 0; c < 4; c++) {
         CHECK(rd_u32(f->ubwc_data + c * 4) == 0x3f800000u);
     }
-    /* (1,1) in block (0,0) -> offset (1*4 + 1)*16 = 80 -> (0.25, 0.5, 0.75, 1.0) */
-    CHECK(rd_u32(f->ubwc_data + 80 + 0) == f32_bits(0.25f));
-    CHECK(rd_u32(f->ubwc_data + 80 + 4) == f32_bits(0.5f));
-    CHECK(rd_u32(f->ubwc_data + 80 + 8) == f32_bits(0.75f));
-    CHECK(rd_u32(f->ubwc_data + 80 + 12) == f32_bits(1.0f));
+    /* (1,1) in block (0,0) -> Mesa pixel index 3 -> offset 3*16 = 48. */
+    CHECK(rd_u32(f->ubwc_data + 48 + 0) == f32_bits(0.25f));
+    CHECK(rd_u32(f->ubwc_data + 48 + 4) == f32_bits(0.5f));
+    CHECK(rd_u32(f->ubwc_data + 48 + 8) == f32_bits(0.75f));
+    CHECK(rd_u32(f->ubwc_data + 48 + 12) == f32_bits(1.0f));
+
+    /* Logical block (1,0) is physical block 7 for cpp=16. Draw local (1,1)
+     * there and require the independently calculated 1792 + 3*16 offset. */
+    x0 = (5.0f - 8.0f) / 8.0f; x1 = (6.0f - 8.0f) / 8.0f;
+    y0 = (1.0f - 8.0f) / 8.0f; y1 = (2.0f - 8.0f) / 8.0f;
+    const float vtx2[4][4] = {
+        { x0, y0, 0.0f, 1.0f }, { x1, y0, 0.0f, 1.0f },
+        { x0, y1, 0.0f, 1.0f }, { x1, y1, 0.0f, 1.0f },
+    };
+    for (unsigned i = 0; i < 4; i++) {
+        for (unsigned k = 0; k < 4; k++) {
+            u32_le(f->vertices + i * 16 + k * 4, f32_bits(vtx2[i][k]));
+        }
+    }
+    CHECK(adreno_raster_draw_caps(&g4_ops, f, &limits, ADRENO_RASTER_CAP_G4_ALL, &r) ==
+          ADRENO_RASTER_COMPLETE);
+    CHECK(r.fragments_completed == 1 && r.ubwc_fast_clears == 1);
+    CHECK(f->ubwc_flag[1] == 0x00);
+    CHECK(rd_u32(f->ubwc_data + 7 * 256 + 48 + 0) == f32_bits(0.25f));
+    CHECK(rd_u32(f->ubwc_data + 7 * 256 + 48 + 4) == f32_bits(0.5f));
+    CHECK(rd_u32(f->ubwc_data + 7 * 256 + 48 + 8) == f32_bits(0.75f));
+    CHECK(rd_u32(f->ubwc_data + 7 * 256 + 48 + 12) == f32_bits(1.0f));
 
     free(f);
     printf("PASS test_ubwc_rgba32f_fast_clear\n");
@@ -532,6 +598,7 @@ static void test_ubwc_rgba32f_fast_clear(void)
 int main(void)
 {
     test_g4_guards();
+    test_ubwc_flag_pitch_guard();
     test_ubwc_render_and_sample_roundtrip();
     test_ubwc_rgba32f_fast_clear();
     printf("ALL Adreno 650 3D Slice G4 standalone checks PASSED\n");

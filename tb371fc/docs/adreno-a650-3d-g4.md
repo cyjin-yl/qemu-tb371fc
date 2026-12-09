@@ -22,12 +22,19 @@ follow Mesa 25.1.9 `a6xx.xml` and `src/freedreno/fdl/fd6_layout.c`:
 - **`RB_MRT_FLAG_BUFFER[i]` (`0x8903 + 3i`, `i = 0..7`)**:
   - `ADDR` (`0x8903 + 3i` / `0x8904 + 3i`, 64-byte aligned GPU VA)
   - `PITCH` (`0x8905 + 3i`): `PITCH[10:0] << 6`, `ARRAY_PITCH[28:11] << 7`
+  - `PITCH` must be at least `ceil(surface_width / ubwc_block_width)` bytes so
+    adjacent block rows cannot alias the same flag bytes.
   - Rejects VA overlap between any MRT color buffer and flag buffer.
 - **`TILE6_3` 4 KiB macrotiling**:
   - Each 4 KiB macrotile contains `4 x 4` 256-byte UBWC blocks (`64x16` pixels
     for `cpp=4` RGBA8 with `16x4` blocks; `16x16` pixels for `cpp=16`
     RGBA32F/RGBA32UI with `4x4` blocks).
   - Macrotile stride is `pitch / 256` macrotiles per macrotile row.
+  - Pixels within a block use Mesa's coordinate-interleaved offset
+    `y2 x4 x3 x2 y1 x1 y0 x0` (bit 7 through bit 0).
+  - Logical blocks within a macrotile use Mesa's XOR bank swizzle; for
+    `cpp=16`, logical block `(1,0)` maps to physical block 7, and for `cpp=4`
+    the 4-channel `x1` term is also folded into the block index.
 - **UBWC v3 flag-buffer semantics**:
   - Flag `0x00`: uncompressed 256-byte block in backing `TILE6_3` storage.
   - Flag `0xff`: fast-clear zero (`0x00` RGBA8 / `0.0f` RGBA32F / `0` RGBA32UI).
@@ -37,6 +44,7 @@ follow Mesa 25.1.9 `a6xx.xml` and `src/freedreno/fdl/fd6_layout.c`:
     applies the pixel update (preserving blending and write masks).
   - On `IR3 cat5` texture fetch (`A6XX_TEX_CONST` `dw[0].TILE_MODE = 3`,
     `dw[3].FLAG = 1`, `dw[7..8].FLAG_LO/HI`, `dw[10].FLAG_BUFFER_PITCH`),
+    `FLAG_BUFFER_PITCH` must cover `ceil(width / ubwc_block_width)` flag bytes;
     TPL1 decodes `0xff`/`0xfe` directly without reading unmaterialized backing
     RAM, or reads the `TILE6_3` texel when `flag == 0x00`.
   - Unknown proprietary compressed flag bytes (`0x01..0xfd`) are strictly
@@ -60,12 +68,14 @@ follow Mesa 25.1.9 `a6xx.xml` and `src/freedreno/fdl/fd6_layout.c`:
 
 - Standalone C core suite: `tb371fc/tests/test_adreno_3d_g4.c` (default-off /
   G3-only / `FLAG_DEPTH` / alignment / overlap / compressed-flag `0x05` guards,
-  Pass 1 64x16 `TILE6_3` + UBWC fast-clear materialization, Pass 2 `IR3 cat5`
-  `SAM` round-trip across `0x00`/`0xff`/`0xfe`, and RGBA32F `0xfe -> 1.0f`).
+  independent Mesa TILE6_3 pixel/block offset expectations, minimum and
+  undersized UBWC flag-pitch checks for RT and texture paths, Pass 1 64x16
+  `TILE6_3` + UBWC fast-clear materialization, Pass 2 `IR3 cat5` `SAM` round-trip
+  across `0x00`/`0xff`/`0xfe`, and RGBA32F `0xfe -> 1.0f`).
 - Full-QEMU AFUC + SMMU CB2 suite: `tb371fc/tests/test_adreno_a650_3d_g4.py`
-  (3 gates: default-off rejection, Pass 1 render-to-UBWC materialization, and
-  Pass 2 sample-UBWC round-trip feeding Gate 2's actual QEMU RAM bytes back
-  into Gate 3).
+  (7 gates: default-off rejection, Pass 1 render-to-UBWC materialization, Pass 2
+  sample-UBWC round-trip feeding Gate 2's actual QEMU RAM bytes back into Gate 3,
+  and off→on/on→off rejection plus off→off/on→on migration acceptance).
 
 ## Non-Claims
 
