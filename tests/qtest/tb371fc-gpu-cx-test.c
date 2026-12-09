@@ -28,6 +28,20 @@ static uint64_t qom_get_uint64(QTestState *s, const char *property)
     return value;
 }
 
+static bool qom_get_bool(QTestState *s, const char *property)
+{
+    char *path = g_strdup_printf("\"%s\"", GDSC_QOM_PATH);
+    char *name = g_strdup_printf("\"%s\"", property);
+    QDict *response = qtest_qmp(
+        s, "{ 'execute': 'qom-get', 'arguments': {"
+        " 'path': %s, 'property': %s } }", path, name);
+    bool value = qdict_get_bool(response, "return");
+    qobject_unref(response);
+    g_free(name);
+    g_free(path);
+    return value;
+}
+
 static void probe_with_reference_rpmh(void)
 {
     QTestState *s = qtest_init(
@@ -39,8 +53,8 @@ static void probe_with_reference_rpmh(void)
 
     /* Reaching QMP proves machine initialization accepted the combination. */
     g_assert_cmpuint(qom_get_uint64(s, "probe-reads"), ==, 0);
-    g_assert_false(qtest_qom_get_bool(s, GDSC_QOM_PATH, "state-known"));
-    g_assert_true(qtest_qom_get_bool(s, GDSC_QOM_PATH, "transition-pending"));
+    g_assert_false(qom_get_bool(s, "state-known"));
+    g_assert_true(qom_get_bool(s, "transition-pending"));
 
     /* Reset scheduled the collapsed transition at virtual time 0. Advance
      * past its deadline before reading GDSCR; otherwise the model correctly
@@ -48,9 +62,9 @@ static void probe_with_reference_rpmh(void)
     transition_ns = qom_get_uint64(s, "transition-ns");
     g_assert_cmpuint(transition_ns, >, 0);
     qtest_clock_step(s, transition_ns + 1);
-    g_assert_false(qtest_qom_get_bool(s, GDSC_QOM_PATH, "transition-pending"));
-    g_assert_true(qtest_qom_get_bool(s, GDSC_QOM_PATH, "state-known"));
-    g_assert_false(qtest_qom_get_bool(s, GDSC_QOM_PATH, "power-on"));
+    g_assert_false(qom_get_bool(s, "transition-pending"));
+    g_assert_true(qom_get_bool(s, "state-known"));
+    g_assert_false(qom_get_bool(s, "power-on"));
 
     /* Opt-in probe starts from a known collapsed software reference. */
     gdscr = qtest_readl(s, GDSCR);
