@@ -139,3 +139,22 @@ transitions, hardware/software reset, and migration verification:
 It does **not** model analog speaker acoustics, coil excursion or thermal
 physics, TDM PCM audio waveforms, boost-converter analog currents, or
 CoolFlux DSP firmware container execution.
+
+GPU CX power probe
+------------------
+
+- ``tb371fc-gpu-power-probe=on|off`` (default ``off``, requires an enabled
+  ``rpmh-profile``): selects a deterministic known-collapsed GPU CX GDSC
+  reset reference and emits bounded QEMU error-log records for GDSCR control
+  and status reads/writes, rejected accesses, and completed power-on/off
+  transitions. Records include parent RPMh availability, software collapse,
+  external-vote state, and cumulative counters. The same diagnostics are
+  available through the read-only ``/machine/gpu-cx-gdsc`` QOM properties
+  ``probe-reads``, ``probe-writes``, ``probe-rejected``,
+  ``probe-on-transitions`` and ``probe-off-transitions``.
+
+This property only makes the existing normal software/votable digital CX
+controller observable. It does not create a vote, force parent power on,
+emulate analog rails, execute Adreno instructions, or connect GPU rendering
+to DPU scanout. Guests must submit a valid GPU-DRV RPMh ``cx.lvl`` ARC write
+and complete the TCS before expecting CX power-on.

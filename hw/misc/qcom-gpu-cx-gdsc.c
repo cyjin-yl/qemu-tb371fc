@@ -62,6 +62,12 @@ struct QcomGpuCxGdscState {
     bool external_vote;
     bool external_driven;
     bool boot_collapsed_reference;
+    bool power_probe;
+    uint64_t probe_reads;
+    uint64_t probe_writes;
+    uint64_t probe_rejected;
+    uint64_t probe_on_transitions;
+    uint64_t probe_off_transitions;
     bool saved_boot_reference;
     bool ready;
     bool loading;
@@ -121,6 +127,24 @@ static void gdsc_cancel(QcomGpuCxGdscState *s)
     s->deadline = -1;
 }
 
+static void gdsc_probe_state(QcomGpuCxGdscState *s, const char *event)
+{
+    if (!s->power_probe) {
+        return;
+    }
+    qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_GPU_CX_GDSC
+                  ": probe event=%s control=0x%08x control-known=%d "
+                  "parent-known=%d parent-on=%d external-known=%d "
+                  "external-vote=%d power-known=%d power-on=%d "
+                  "reads=%" PRIu64 " writes=%" PRIu64 " rejected=%" PRIu64
+                  " on=%" PRIu64 " off=%" PRIu64 "\n",
+                  event, s->control, s->control_known, s->parent_known,
+                  s->parent_on, s->external_known, s->external_vote,
+                  s->power_known, s->power_on, s->probe_reads,
+                  s->probe_writes, s->probe_rejected,
+                  s->probe_on_transitions, s->probe_off_transitions);
+}
+
 static void gdsc_recompute(QcomGpuCxGdscState *s)
 {
     GdscTruth desired;
@@ -177,7 +201,13 @@ static void gdsc_timer(void *opaque)
     gdsc_cancel(s);
     s->power_on = desired;
     s->power_known = true;
+    if (s->power_on) {
+        s->probe_on_transitions++;
+    } else {
+        s->probe_off_transitions++;
+    }
     gdsc_outputs(s);
+    gdsc_probe_state(s, s->power_on ? "power-on" : "power-off");
 }
 
 /*
@@ -229,6 +259,10 @@ static void gdsc_external_known(void *opaque, int line, int level)
 static MemTxResult gdsc_bad_access(QcomGpuCxGdscWindow *window, hwaddr addr,
                                    unsigned size, bool write, uint64_t value)
 {
+    QcomGpuCxGdscState *s = window->owner;
+
+    s->probe_rejected++;
+    gdsc_probe_state(s, write ? "rejected-write" : "rejected-read");
     qemu_log_mask(LOG_UNIMP, TYPE_QCOM_GPU_CX_GDSC
                   ": %s unsupported %s offset=0x%" HWADDR_PRIx
                   " size=%u value=0x%" PRIx64 "\n",
@@ -244,6 +278,8 @@ static MemTxResult gdsc_read(void *opaque, hwaddr addr, uint64_t *value,
     QcomGpuCxGdscState *s = window->owner;
 
     *value = 0;
+    s->probe_reads++;
+    gdsc_probe_state(s, window->status_only ? "read-status" : "read-control");
     if (addr != 0 || size != 4) {
         return gdsc_bad_access(window, addr, size, false, 0);
     }
@@ -274,6 +310,8 @@ static MemTxResult gdsc_write(void *opaque, hwaddr addr, uint64_t value,
     QcomGpuCxGdscWindow *window = opaque;
     QcomGpuCxGdscState *s = window->owner;
 
+    s->probe_writes++;
+    gdsc_probe_state(s, "write-control");
     /*
      * Allow the read-only PWR_ON bit to be carried through a driver RMW.
      * HW_CONTROL, SW_OVERRIDE and other unimplemented bits are rejected
@@ -302,6 +340,22 @@ static const MemoryRegionOps gdsc_ops = {
     .valid = { .min_access_size = 1, .max_access_size = 4, .unaligned = true },
     .impl = { .min_access_size = 1, .max_access_size = 4, .unaligned = true },
 };
+
+#define GDSC_PROBE_COUNTER_GETTER(fn, field) \
+    static void fn(Object *obj, Visitor *visitor, const char *name, \
+                   void *opaque, Error **errp) \
+    { \
+        uint64_t value = QCOM_GPU_CX_GDSC(obj)->field; \
+        visit_type_uint64(visitor, name, &value, errp); \
+    }
+
+GDSC_PROBE_COUNTER_GETTER(gdsc_get_probe_reads, probe_reads)
+GDSC_PROBE_COUNTER_GETTER(gdsc_get_probe_writes, probe_writes)
+GDSC_PROBE_COUNTER_GETTER(gdsc_get_probe_rejected, probe_rejected)
+GDSC_PROBE_COUNTER_GETTER(gdsc_get_probe_on_transitions, probe_on_transitions)
+GDSC_PROBE_COUNTER_GETTER(gdsc_get_probe_off_transitions, probe_off_transitions)
+
+#undef GDSC_PROBE_COUNTER_GETTER
 
 static bool gdsc_get_control_known(Object *obj, Error **errp)
 {
@@ -489,6 +543,7 @@ static const Property gdsc_properties[] = {
                      boot_collapsed_reference, false),
     DEFINE_PROP_UINT64("transition-ns", QcomGpuCxGdscState,
                        transition_ns, 1000),
+    DEFINE_PROP_BOOL("power-probe", QcomGpuCxGdscState, power_probe, false),
 };
 
 static void gdsc_realize(DeviceState *dev, Error **errp)
@@ -507,6 +562,7 @@ static void gdsc_realize(DeviceState *dev, Error **errp)
     }
     s->ready = true;
     gdsc_reset(dev);
+    gdsc_probe_state(s, "realized");
 }
 
 static void gdsc_init(Object *obj)
@@ -547,6 +603,16 @@ static void gdsc_init(Object *obj)
     object_property_add(obj, "transition-deadline-ns", "int64",
                         gdsc_get_deadline, NULL, NULL, NULL);
     object_property_add_str(obj, "state", gdsc_get_state, NULL);
+    object_property_add(obj, "probe-reads", "uint64", gdsc_get_probe_reads,
+                        NULL, NULL, NULL);
+    object_property_add(obj, "probe-writes", "uint64", gdsc_get_probe_writes,
+                        NULL, NULL, NULL);
+    object_property_add(obj, "probe-rejected", "uint64", gdsc_get_probe_rejected,
+                        NULL, NULL, NULL);
+    object_property_add(obj, "probe-on-transitions", "uint64",
+                        gdsc_get_probe_on_transitions, NULL, NULL, NULL);
+    object_property_add(obj, "probe-off-transitions", "uint64",
+                        gdsc_get_probe_off_transitions, NULL, NULL, NULL);
 }
 
 static void gdsc_finalize(Object *obj)

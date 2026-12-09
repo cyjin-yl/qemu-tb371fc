@@ -322,6 +322,7 @@ struct TB371FCMachineState {
     MemoryRegion qtest_dma_alias;
     MemoryRegion qtest_gpu_dma_alias[2];
     bool gpu_smmuv500_reference;
+    bool gpu_power_probe;
     bool psci_cpuidle_reference;
     uint32_t psci_cpuidle_profile;
     uint32_t gpu_smmuv500_profile;
@@ -1331,6 +1332,11 @@ static void tb371fc_create_gpu_cx_gdsc(TB371FCMachineState *s)
     DeviceState *gdsc = qdev_new(TYPE_QCOM_GPU_CX_GDSC);
 
     object_property_add_child(OBJECT(s), "gpu-cx-gdsc", OBJECT(gdsc));
+    if (s->gpu_power_probe) {
+        qdev_prop_set_bit(gdsc, "power-probe", true);
+        /* Deterministic known-collapsed software reset, not a TZ vote sample. */
+        qdev_prop_set_bit(gdsc, "boot-collapsed-reference", true);
+    }
     sysbus_realize_and_unref(SYS_BUS_DEVICE(gdsc), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(gdsc), 0, 0x03d9106c);
     sysbus_mmio_map(SYS_BUS_DEVICE(gdsc), 1, 0x03d91540);
@@ -4024,6 +4030,10 @@ static void tb371fc_init(MachineState *ms)
                      "require pmic-io-reference=on");
         exit(EXIT_FAILURE);
     }
+    if (s->gpu_power_probe && !s->rpmh) {
+        error_report("tb371fc: tb371fc-gpu-power-probe requires rpmh-profile");
+        exit(EXIT_FAILURE);
+    }
     if (s->secure.enabled && s->psci_cpuidle_reference) {
         error_report("secure-el3 excludes the QEMU PSCI cpuidle reference");
         exit(1);
@@ -5195,6 +5205,22 @@ static void tb371fc_set_gpu_smmuv500_reference(Object *obj, bool value,
     s->gpu_smmuv500_reference = value;
 }
 
+static bool tb371fc_get_gpu_power_probe(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->gpu_power_probe;
+}
+
+static void tb371fc_set_gpu_power_probe(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "tb371fc-gpu-power-probe is fixed after creation");
+        return;
+    }
+    s->gpu_power_probe = value;
+}
+
 static bool tb371fc_get_npu_smp2p_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->npu_smp2p_reference;
@@ -5891,6 +5917,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "usb-reference",
         "Opt-in PMIC RTC/ADC/SMB5/PD and both USB digital controllers/PHYs; "
         "requires spmi-profile=reference; no analog samples or external peer");
+    object_class_property_add_bool(oc, "tb371fc-gpu-power-probe",
+        tb371fc_get_gpu_power_probe, tb371fc_set_gpu_power_probe);
+    object_class_property_set_description(oc, "tb371fc-gpu-power-probe",
+        "Opt-in GPU CX GDSC MMIO/transition diagnostics and deterministic "
+        "collapsed reference; requires rpmh-profile; no GPU execution");
     object_class_property_add_bool(oc, "gpu-smmuv500-reference",
         tb371fc_get_gpu_smmuv500_reference, tb371fc_set_gpu_smmuv500_reference);
     object_class_property_add_bool(oc, "npu-smp2p-reference",
