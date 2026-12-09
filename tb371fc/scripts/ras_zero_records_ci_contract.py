@@ -144,7 +144,7 @@ def guest_bytes(raw, cpu, mode, epoch, elf):
     en=('seq','phase','el','reg','write','input','output','pc','traps','trap_el','esr','elr','spsr','far','complete','reserved')
     h=dict(zip(hn,struct.unpack_from('<16Q',raw)))
     fixed={'magic':0x525a524153505230,'abi':1,'cpu':cpu,'mpidr':0x80000000|(cpu<<8),
-           'midr':0x412fd050 if cpu<4 else 0x411fd0d0,'boot_el':8,'epoch':epoch,'count':112,'fatal':0,
+           'midr':0x51df805e if cpu<4 else 0x411fd0d0,'boot_el':8,'epoch':epoch,'count':112,'fatal':0,
            'active':MASK,'done':epoch,'nonce':NONCE|epoch,'hvc_returns':2,'svc_returns':1,'reserved':0}
     for k,v in fixed.items():equal(h[k],v,'guest header '+k)
     need(((h['pfr0']>>28)&15)==1,'actual guest RAS field')
@@ -496,7 +496,7 @@ class Flow:
         for i in range(8):
             c=indexed[i];path=f'/machine/cpu{i}'
             equal(c['qom-path'],path,'exact AP QOM path')
-            equal(c['qom-type'],'cortex-a55-arm-cpu' if i<4 else 'cortex-a77-arm-cpu','AP CPU type')
+            equal(c['qom-type'],'kryo585-silver-arm-cpu' if i<4 else 'cortex-a77-arm-cpu','AP CPU type')
             equal(c.get('props'),{'socket-id':0,'core-id':i,'thread-id':0},'AP topology')
             value=self.q('qom-get',{'path':path,'property':'mp-affinity'})
             equal(value,i<<8,'actual AP MPIDR');mpidrs.append(value)

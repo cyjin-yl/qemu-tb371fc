@@ -495,7 +495,8 @@ static void a77_set_crypto(Object *obj, bool enabled, Error **errp)
     FIELD_DP32_IDREG(isar, ID_ISAR5, SHA2, enabled ? 1 : 0);
 }
 
-static const Property a77_revidr_property =
+/* Lets a board model supply the REVIDR_EL1 its silicon reports. */
+static const Property board_revidr_property =
     DEFINE_PROP_UINT32("revidr", ARMCPU, revidr, 0);
 
 static void aarch64_a77_initfn(Object *obj)
@@ -567,12 +568,34 @@ static void aarch64_a77_initfn(Object *obj)
     /* TRM 25.4: IMP=0x41, IDCODE=0x10, six event counters. */
     isar->reset_pmcr_el0 = 0x41103000;
 
-    qdev_property_add_static(DEVICE(obj), &a77_revidr_property);
+    qdev_property_add_static(DEVICE(obj), &board_revidr_property);
     object_property_add(obj, "l2-cache-size", "size", a77_get_cache_size,
                         a77_set_cache_size, NULL, (void *)(uintptr_t)1);
     object_property_add(obj, "l3-cache-size", "size", a77_get_cache_size,
                         a77_set_cache_size, NULL, (void *)(uintptr_t)2);
     object_property_add_bool(obj, "crypto", a77_get_crypto, a77_set_crypto);
+}
+
+/*
+ * Qualcomm Kryo 585 Silver: the SM8250 small cores (TB371FC CPU0-3).
+ * Qualcomm builds them from Arm's Cortex-A55, and every ID register the
+ * tablet's kernel shows EL0 (ISAR0/1, PFR0/1, MMFR0-2, DFR0, CTR, DCZID)
+ * already equals the A55 configuration above. What differs and is measured
+ * is the identity: MIDR_EL1 0x51df805e (implementer Qualcomm, part 0x805),
+ * which Linux names Kryo 4xx Silver for its errata and Spectre lists.
+ * The raw EL1 ID values, IMPLEMENTATION DEFINED registers, PMU identity and
+ * cache geometry of the Qualcomm core have not been read on the tablet;
+ * they stay at the A55's documented values.
+ */
+static void aarch64_kryo585_silver_initfn(Object *obj)
+{
+    ARMCPU *cpu = ARM_CPU(obj);
+
+    aarch64_a55_initfn(obj);
+    cpu->dtb_compatible = "qcom,kryo585";
+    cpu->midr = 0x51df805e; /* As read from TB371FC CPU0-3. */
+    cpu->revidr = 0;        /* Board may supply its observed ECO revision. */
+    qdev_property_add_static(DEVICE(obj), &board_revidr_property);
 }
 
 static void aarch64_a78ae_initfn(Object *obj)
@@ -1619,6 +1642,7 @@ static const ARMCPUInfo aarch64_cpus[] = {
     { .name = "cortex-a72",         .initfn = aarch64_a72_initfn },
     { .name = "cortex-a76",         .initfn = aarch64_a76_initfn },
     { .name = "cortex-a77",         .initfn = aarch64_a77_initfn },
+    { .name = "kryo585-silver",     .initfn = aarch64_kryo585_silver_initfn },
     /*
      * The Cortex-A78AE differs slightly from the plain Cortex-A78. We don't
      * currently model the latter.

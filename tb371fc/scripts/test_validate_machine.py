@@ -71,7 +71,7 @@ def synthetic_reader():
     }
     for index in range(8):
         nodes[f'/cpus/cpu@{index * 0x100:x}'] = {
-            'device_type': ['cpu'], 'compatible': ['arm,cortex-a55' if index < 4 else 'arm,cortex-a77'],
+            'device_type': ['cpu'], 'compatible': ['qcom,kryo585' if index < 4 else 'arm,cortex-a77'],
             'reg': [0, index * 0x100], 'enable-method': ['psci'],
         }
     return FakeFdtReader(nodes)
@@ -81,8 +81,8 @@ def synthetic_runtime():
     return {'version': {'qemu': {'major': 11, 'minor': 1, 'micro': 3}, 'package': 'synthetic-test-fixture'},
             'status': {'running': False, 'status': 'prelaunch'},
             'cpus': [{'cpu-index': index, 'mp-affinity': index * 0x100,
-                      'qom-type': 'cortex-a55-arm-cpu' if index < 4 else 'cortex-a77-arm-cpu',
-                      'midr': 0x412fd050 if index < 4 else 0x411fd0d0, 'cntfrq': 19200000}
+                      'qom-type': 'kryo585-silver-arm-cpu' if index < 4 else 'cortex-a77-arm-cpu',
+                      'midr': 0x51df805e if index < 4 else 0x411fd0d0, 'cntfrq': 19200000}
                      for index in range(8)]}
 
 
@@ -100,8 +100,10 @@ class RuntimeComparisonTests(unittest.TestCase):
         self.assertFalse(result['hardware_equivalent'])
         self.assertFalse(result['complete_emulation'])
         self.assertEqual({item['name'] for item in result['deviations']}, {
-            'hardware.cpu_midr', 'hardware.timer_raw_interrupt_flags', 'hardware.console_driver_binding'})
+            'hardware.timer_raw_interrupt_flags', 'hardware.console_driver_binding'})
         self.assertTrue(all(not item['passed'] for item in result['deviations']))
+        checks = {item['name']: item for item in result['checks']}
+        self.assertTrue(checks['hardware.cpu_midr']['passed'])
 
     def test_wrong_console_address_fails(self):
         reader = synthetic_reader()

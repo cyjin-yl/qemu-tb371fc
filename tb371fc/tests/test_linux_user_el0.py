@@ -35,14 +35,18 @@ KNOWN = {
         "midr": "the small cores are Qualcomm Kryo (0x51df805e); QEMU models them as Cortex-A55",
         "hwcap": "the tablet's kernel enables the timer event stream (HWCAP_EVTSTRM); linux-user never advertises it",
     },
+    "kryo585-silver": {
+        "hwcap": "the tablet's kernel enables the timer event stream (HWCAP_EVTSTRM); linux-user never advertises it",
+    },
     "cortex-a77": {
         "ctr": "the tablet's kernel gives EL0 the system-wide CTR_EL0, whose L1Ip is the Kryo cores' VIPT; the A77 alone is PIPT",
         "hwcap": "the tablet's kernel enables the timer event stream (HWCAP_EVTSTRM); linux-user never advertises it",
     },
 }
-TABLET_CPU = {"cortex-a55": "cpu0", "cortex-a77": "cpu4"}
+TABLET_CPU = {"cortex-a55": "cpu0", "kryo585-silver": "cpu0", "cortex-a77": "cpu4"}
 # QEMU's own defaults with no cntfrq property: kept as upstream has them.
-DEFAULT_HZ = {"cortex-a55": 62_500_000, "cortex-a77": 1_000_000_000}
+DEFAULT_HZ = {"cortex-a55": 62_500_000, "kryo585-silver": 62_500_000,
+              "cortex-a77": 1_000_000_000}
 # The legacy integer-period counter runs 1e9/52 Hz for 19.2 MHz: +1602.6 ppm.
 LEGACY_PPM = (1e9 / 52 / TABLET_HZ - 1) * 1e6
 SLACK_PPM = 50

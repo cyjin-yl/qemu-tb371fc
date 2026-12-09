@@ -360,7 +360,7 @@ struct TB371FCMachineState {
 
 static const char *tb371fc_cpu_type(unsigned int index)
 {
-    return index < 4 ? ARM_CPU_TYPE_NAME("cortex-a55") :
+    return index < 4 ? ARM_CPU_TYPE_NAME("kryo585-silver") :
                        ARM_CPU_TYPE_NAME("cortex-a77");
 }
 
@@ -1180,9 +1180,8 @@ static void tb371fc_create_cpus(TB371FCMachineState *s, MemoryRegion *sysmem)
                                  &error_abort);
         object_property_set_bool(obj, "tb371fc-ras-zero-records-compat",
                                  s->ras_zero_records_compat, &error_abort);
-        if (i >= 4) {
-            object_property_set_int(obj, "revidr", 3, &error_abort);
-        }
+        /* REVIDR_EL1 as read from the tablet: 0x1f on CPU0-3, 0x3 on 4-7. */
+        object_property_set_int(obj, "revidr", i < 4 ? 0x1f : 3, &error_abort);
         object_property_set_bool(obj, "has_el3", s->secure.enabled,
                                  &error_abort);
         object_property_set_bool(obj, "has_el2", true, &error_abort);
@@ -4010,8 +4009,9 @@ static void tb371fc_init(MachineState *ms)
         error_report("tb371fc requires its fixed eight-CPU profile (-smp 8)");
         exit(1);
     }
-    if (strcmp(ms->cpu_type, ARM_CPU_TYPE_NAME("cortex-a55"))) {
-        error_report("tb371fc uses fixed A55/A77 CPU groups; omit -cpu");
+    if (strcmp(ms->cpu_type, ARM_CPU_TYPE_NAME("kryo585-silver"))) {
+        error_report("tb371fc uses fixed Kryo 585 Silver/A77 CPU groups; "
+                     "omit -cpu");
         exit(1);
     }
     if (ms->ram_size < 128 * MiB || ms->ram_size > TB371FC_RAM_MAX) {
@@ -5668,7 +5668,7 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
 
     mc->desc = "Experimental Lenovo TB371FC (SM8250 subset; A55/A77)";
     mc->init = tb371fc_init;
-    mc->default_cpu_type = ARM_CPU_TYPE_NAME("cortex-a55");
+    mc->default_cpu_type = ARM_CPU_TYPE_NAME("kryo585-silver");
     mc->default_cpus = TB371FC_CPUS;
     mc->min_cpus = TB371FC_CPUS;
     mc->max_cpus = TB371FC_CPUS;

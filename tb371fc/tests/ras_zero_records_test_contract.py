@@ -156,7 +156,7 @@ def decode_guest(raw, cpu, mode, epoch, elf):
     require(len(raw) == BOX_BYTES, 'complete CPU mailbox required')
     h = dict(zip(HEADER, struct.unpack_from('<16Q', raw)))
     expected = dict(magic=MAGIC, abi=1, cpu=cpu, mpidr=0x80000000 | (cpu << 8),
-                    midr=0x412fd050 if cpu < 4 else 0x411fd0d0, boot_el=8, epoch=epoch,
+                    midr=0x51df805e if cpu < 4 else 0x411fd0d0, boot_el=8, epoch=epoch,
                     count=112, fatal=0, active=U64, done=epoch, nonce=NONCE | epoch,
                     hvc_returns=2, svc_returns=1, reserved=0)
     for key, value in expected.items():

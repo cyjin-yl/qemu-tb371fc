@@ -38,7 +38,7 @@ def inspect_tb371fc_cpus(qmp, cpus):
     applications = []
     for index in range(8):
         cpu = dict(by_index[index])
-        model = 'cortex-a55' if index < 4 else 'cortex-a77'
+        model = 'kryo585-silver' if index < 4 else 'cortex-a77'
         expected_props = {'socket-id': 0, 'core-id': index, 'thread-id': 0}
         if (cpu['qom-path'] != f'/machine/cpu{index}' or
                 cpu['qom-type'] != model + '-arm-cpu' or
@@ -297,6 +297,10 @@ def subtract_intervals(memory, reservations):
     return merged
 
 
+# Device tree compatible strings of the models that do not use arm,<model>.
+DT_COMPATIBLE = {'kryo585-silver': 'qcom,kryo585'}
+
+
 def compare(profile: dict, observed: dict, runtime: dict) -> dict:
     checks = []
 
@@ -314,18 +318,18 @@ def compare(profile: dict, observed: dict, runtime: dict) -> dict:
     check('qmp.cpu_mpidrs', expected_mpidrs, [cpu.get('mp-affinity') for cpu in qcpus])
     check('dt.cpu_enable_method', [['psci']] * len(expected_mpidrs),
           [cpu['enable_method'] for cpu in observed['cpus']])
-    expected_models = ['cortex-a55'] * 4 + ['cortex-a77'] * 4
+    expected_models = ['kryo585-silver'] * 4 + ['cortex-a77'] * 4
     actual_models = [cpu.get('qom-type', '').removesuffix('-arm-cpu') for cpu in qcpus]
     check('model.declared_cpu_types', expected_models, actual_models,
           detail='This is an explicit model choice, not a comparison with real CPU identities.')
-    check('dt.cpu_compatible_matches_qom', [['arm,' + model] for model in actual_models],
+    check('dt.cpu_compatible_matches_qom', [[DT_COMPATIBLE.get(model, 'arm,' + model)] for model in actual_models],
           [cpu['compatible'] for cpu in observed['cpus']])
     live_midr = [int(profile['cpu_midr'][f'cpu{index}']['midr_el1'], 0)
                  for index in range(len(expected_mpidrs))]
     check('hardware.cpu_midr', [f'0x{value:08x}' for value in live_midr],
           [f"0x{cpu['midr']:08x}" if isinstance(cpu.get('midr'), int) else None for cpu in qcpus],
           required=False,
-          detail='The small-core A55 model remains a Kryo surrogate. A77 r1p0 MIDR matches the measured big cores; timing and reference cache geometry are not silicon measurements.')
+          detail='Both models carry the measured MIDR: Kryo 585 Silver (an A55 derivative) on CPU0-3 and A77 r1p0 on CPU4-7; timing and reference cache geometry are not silicon measurements.')
     expected_gic = profile['interrupt_controllers'][0]
     gic = observed['gics'][0] if len(observed['gics']) == 1 else {}
     check('dt.gic_regions', expected_gic['regions'], gic.get('regions'))
