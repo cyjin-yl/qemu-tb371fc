@@ -140,6 +140,15 @@ It does **not** model analog speaker acoustics, coil excursion or thermal
 physics, TDM PCM audio waveforms, boost-converter analog currents, or
 CoolFlux DSP firmware container execution.
 
+Firmware framebuffer placement
+-------------------------------
+
+- ``firmware-framebuffer-base=<address>`` (default ``0x9c000000``, requires
+  ``firmware-framebuffer=on``): selects the page-aligned guest-RAM base of the
+  existing 2944x1840 a8r8g8b8 scanout. The complete 32 MiB region must fit in
+  guest RAM. This permits an explicit handoff such as the macOS 27 Route A
+  ``PE_Video`` base ``0xbe000000`` without inventing DPU/GPU register behavior.
+
 GPU CX power probe
 ------------------
 
