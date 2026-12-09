@@ -231,6 +231,7 @@ struct TB371FCMachineState {
     QcomGeniUartState uart_hs;
     DeviceState *geni_i2c[QCOM_GENI_I2C_INSTANCE_COUNT];
     bool firmware_framebuffer;
+    uint64_t firmware_framebuffer_base;
     bool geni_i2c_enabled;
     bool geni_i2c_native_se4;
     bool mm8013_reference;
@@ -3932,6 +3933,7 @@ static void tb371fc_create_firmware_framebuffer(TB371FCMachineState *s)
     object_property_set_link(OBJECT(dev), "ram", OBJECT(MACHINE(s)->ram),
                              &error_fatal);
     qdev_prop_set_uint64(dev, "ram-base", TB371FC_RAM_BASE);
+    qdev_prop_set_uint64(dev, "framebuffer-base", s->firmware_framebuffer_base);
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
 #else
     error_report("firmware-framebuffer needs a build with --enable-pixman");
@@ -3954,6 +3956,23 @@ static void tb371fc_set_firmware_framebuffer(Object *obj, bool value,
         return;
     }
     s->firmware_framebuffer = value;
+}
+
+static uint64_t tb371fc_get_firmware_framebuffer_base(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->firmware_framebuffer_base;
+}
+
+static void tb371fc_set_firmware_framebuffer_base(Object *obj, uint64_t value,
+                                                   Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "firmware-framebuffer-base is fixed after machine creation");
+        return;
+    }
+    s->firmware_framebuffer_base = value;
 }
 
 static void tb371fc_init(MachineState *ms)
@@ -4028,6 +4047,11 @@ static void tb371fc_init(MachineState *ms)
         !s->pmic_io_reference) {
         error_report("pon-pshold-reference and volume-up-handoff-reference "
                      "require pmic-io-reference=on");
+        exit(EXIT_FAILURE);
+    }
+    if (s->firmware_framebuffer_base != 0x9c000000ULL &&
+        !s->firmware_framebuffer) {
+        error_report("tb371fc: firmware-framebuffer-base requires firmware-framebuffer=on");
         exit(EXIT_FAILURE);
     }
     if (s->gpu_power_probe && !s->rpmh) {
@@ -5535,6 +5559,7 @@ static void tb371fc_instance_init(Object *obj)
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
 
     s->rpmh_profile = g_strdup("off");
+    s->firmware_framebuffer_base = 0x9c000000ULL;
     s->spmi_profile = g_strdup("off");
     s->pmic_io_reference = false;
     s->pon_pshold_reference = false;
@@ -5628,6 +5653,12 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "firmware-framebuffer",
         "Display existing 2944x1840 a8r8g8b8 firmware framebuffer RAM; "
         "no DPU/DSI, GPU acceleration or DT changes");
+    object_class_property_add(oc, "firmware-framebuffer-base", "uint64",
+        tb371fc_get_firmware_framebuffer_base,
+        tb371fc_set_firmware_framebuffer_base, NULL, NULL);
+    object_class_property_set_description(oc, "firmware-framebuffer-base",
+        "Page-aligned firmware framebuffer RAM base (default 0x9c000000); "
+        "requires firmware-framebuffer=on and enough guest RAM");
 
     mc->no_cdrom = true;
     mc->no_floppy = true;
