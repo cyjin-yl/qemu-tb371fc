@@ -4062,7 +4062,7 @@ static void tb371fc_init(MachineState *ms)
         error_report("tb371fc: firmware-framebuffer-base requires firmware-framebuffer=on");
         exit(EXIT_FAILURE);
     }
-    if (s->gpu_power_probe && !s->rpmh) {
+    if (s->gpu_power_probe && !strcmp(s->rpmh_profile, "off")) {
         error_report("tb371fc: tb371fc-gpu-power-probe requires rpmh-profile");
         exit(EXIT_FAILURE);
     }
