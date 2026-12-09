@@ -62,7 +62,8 @@ jobs:
             tests/qtest/tb371fc-smmuv2-test tests/qtest/tb371fc-tlmm-test \
             tests/qtest/tb371fc-pdc-test tests/qtest/tb371fc-gpu-cx-test \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/c-qtest-build.log"
-          "$RUNNER_TEMP/qemu-build/tests/qtest/tb371fc-gpu-cx-test" --tap \
+          QTEST_QEMU_BINARY="$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            "$RUNNER_TEMP/qemu-build/tests/qtest/tb371fc-gpu-cx-test" --tap \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/gpu-cx-c-qtest.log"
           ninja -C "$RUNNER_TEMP/qemu-build" -j2 \
             tests/unit/test-ufs-crypto tests/unit/test-ufs-sg \
