@@ -4,9 +4,9 @@
 
 Drives real qemu-system-aarch64 with real GPU SMMU CB2 3-level page tables
 and an authored AFUC SQE program (zero OEM firmware), verifying:
-  Gate 1: Default profile (adreno-3d-g5=off) rejects SP_BINDLESS_BASE[2]
-          (0xab14..0xab15), SP_FS_CONFIG BINDLESS_TEX|SAMP, and
-          SP_FS_OUTPUT_CNTL0.DEPTH_REGID != 0xfc.
+  Gate 1: Default profile with G1..G4 enabled reaches fragment instruction 2
+          and rejects cat0 KILL with the exact fault PC/opcode, without
+          modifying color or depth.
   Gate 2: Opt-in adreno-3d-g5=on executes an integrated G5 fragment shader
           combining IR3 cat0 KILL (discarding u < 0.5 without touching color or
           Z32F depth), A6xx SP_BINDLESS_BASE[2] CAT5_BINDLESS_UNIFORM SAML with
@@ -43,7 +43,7 @@ if not __debug__:
     raise SystemExit("Assertions are required; do not use Python -O.")
 
 SCHEMA = "tb371fc-adreno-a650-3d-g5-v1"
-EXPECTED_CHECKS = 4
+EXPECTED_CHECKS = 12
 
 BINDLESS_VA = 0x600030000
 MIP_DATA_VA = 0x600038000
@@ -86,7 +86,8 @@ class AdrenoG5Rig(EudRig):
     """EudRig variant supporting machine-level adreno-3d-g5=on|off."""
 
     def __init__(self, qemu: Path, directory: Path, payload: Path, *, g5: bool,
-                 incoming: bool = False, lower_slices: bool = False):
+                 incoming: bool = False, lower_slices: bool = False,
+                 g2: bool = False, g3: bool = False):
         self.d = directory
         self.irq, self.events, self.connections = {}, [], []
         self.crypto_slot, self.dun, self.call_count = None, 0, 0
@@ -94,6 +95,11 @@ class AdrenoG5Rig(EudRig):
         machine = "tb371fc,eud-reference=off"
         if lower_slices:
             machine += ",adreno-3d-g1=on,adreno-3d-g2=on,adreno-3d-g3=on,adreno-3d-g4=on"
+        else:
+            if g2:
+                machine += ",adreno-3d-g2=on"
+            if g3:
+                machine += ",adreno-3d-g3=on"
         if g5:
             machine += ",adreno-3d-g5=on"
         self.cmd = [
@@ -133,7 +139,7 @@ def run_g5_case(qemu: Path, out: Path, *, g5: bool) -> dict:
     payload, _ = prepare(out)
     vm = out / "vm"
     vm.mkdir()
-    r = AdrenoG5Rig(qemu, vm, payload, g5=g5)
+    r = AdrenoG5Rig(qemu, vm, payload, g5=g5, lower_slices=not g5)
 
     def prop(name: str):
         return r.monitor("qom-get", {"path": "/machine/adreno-a650",
@@ -256,7 +262,8 @@ def run_g5_case(qemu: Path, out: Path, *, g5: bool) -> dict:
         write_va(MIP_DATA_VA, bytes(mip_data))
         write_va(COLOR_VA, bytes([0x22]) * 512)
         write_va(DEPTH_VA, bytes(init_depth))
-        write_va(CODEVA, afuc_draw_program(0x4086, 1, 4))
+        write_va(CODEVA, afuc_draw_program(0x4086 if g5 else 0x4084,
+                                          1, 4 if g5 else 3))
 
         tables = {(): (TABLES, bytearray(0x1000))}
         for page, pa in sorted(pages.items()):
@@ -294,7 +301,8 @@ def run_g5_case(qemu: Path, out: Path, *, g5: bool) -> dict:
             (0x8822, 0x30), (0x8823, 1), (0x8824, 8),
             (0x8825, COLOR_VA & 0xFFFFFFFF), (0x8826, COLOR_VA >> 32),
             (0x8865, 0xFFFF0000),
-            (0x8114, 1), (0x8871, 0x07), (0x8872, 4), (0x8873, 1), (0x8874, 8),
+            (0x8114, 1), (0x8871, 0x1D if not g5 else 0x07),
+            (0x8872, 4), (0x8873, 1), (0x8874, 8),
             (0x8875, DEPTH_VA & 0xFFFFFFFF), (0x8876, DEPTH_VA >> 32),
             (0x9101, 0xFFFF00), (0x9311, 0xFFFF00),
             (0x9104, 0xFFFF), (0x9314, 0xFFFF), (0x9108, 3),
@@ -355,8 +363,10 @@ def run_g5_case(qemu: Path, out: Path, *, g5: bool) -> dict:
             "depth": read_va(DEPTH_VA, 512),
             "counters": {
                 k: prop(k) for k in (
-                    "raster-draws", "raster-fragments", "raster-instructions",
-                    "raster-faults", "dma-faults", "raster-fragments-killed",
+                    "raster-draws", "raster-fragments", "raster-fragments-attempted",
+                    "raster-instructions", "raster-faults", "raster-fault-pc",
+                    "raster-fault-instruction", "dma-faults",
+                    "raster-fragments-killed",
                     "raster-bindless-samples", "raster-depth-exports",
                     "unknown-writes",
                 )
@@ -366,42 +376,59 @@ def run_g5_case(qemu: Path, out: Path, *, g5: bool) -> dict:
         r.close()
 
 
-def run_migration_rejection(qemu: Path, out: Path, *, source_g5: bool,
-                            target_g5: bool) -> dict:
+def run_migration(qemu: Path, out: Path, *, profile: str,
+                  source_enabled: bool, target_enabled: bool) -> dict:
+    assert profile in ("g2", "g3", "g5")
     out.mkdir(parents=True, exist_ok=False)
     payload, _ = prepare(out)
     source_dir, target_dir = out / "source", out / "target"
     source_dir.mkdir()
     target_dir.mkdir()
-    source = AdrenoG5Rig(qemu, source_dir, payload, g5=source_g5,
-                         lower_slices=True)
+
+    def make_rig(directory: Path, enabled: bool, incoming: bool) -> AdrenoG5Rig:
+        options = {}
+        if profile == "g5":
+            options["lower_slices"] = True
+        else:
+            options[profile] = enabled
+        return AdrenoG5Rig(qemu, directory, payload,
+                           g5=profile == "g5" and enabled,
+                           incoming=incoming, **options)
+
+    expect_success = source_enabled == target_enabled
+    source = make_rig(source_dir, source_enabled, False)
     target = None
     try:
         stream = out / "migration.state"
-        target = AdrenoG5Rig(qemu, target_dir, payload, g5=target_g5,
-                             incoming=True, lower_slices=True)
+        target = make_rig(target_dir, target_enabled, True)
         source.monitor("migrate", {"uri": "file:" + str(stream)})
         wait_migration(source)
-        try:
+        if expect_success:
             target.monitor("migrate-incoming", {"uri": "file:" + str(stream)})
-        except (AssertionError, ValueError, OSError) as error:
+            wait_migration(target)
+            assert target.p.poll() is None
+        else:
+            try:
+                target.monitor("migrate-incoming", {"uri": "file:" + str(stream)})
+            except (AssertionError, ValueError, OSError) as error:
+                try:
+                    target.p.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    raise error from None
             try:
                 target.p.wait(timeout=10)
             except subprocess.TimeoutExpired:
-                raise error from None
-        try:
-            target.p.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            target.p.kill()
-            target.p.wait()
-            raise AssertionError("destination QEMU did not reject the G5 profile mismatch")
-        assert target.p.returncode == 1, (
-            "destination QEMU exit status", target.p.returncode,
-            target_dir / "qemu.stderr")
-        stderr = (target_dir / "qemu.stderr").read_text(errors="replace")
-        assert "adreno-a650: extended-3d-g5 profile mismatch on migration" in stderr, stderr
-        assert "error while loading state" in stderr, stderr
-        return {"source_g5": source_g5, "target_g5": target_g5,
+                target.p.kill()
+                target.p.wait()
+                raise AssertionError(f"destination QEMU did not reject the {profile} profile mismatch")
+            assert target.p.returncode == 1, (
+                "destination QEMU exit status", target.p.returncode,
+                target_dir / "qemu.stderr")
+            stderr = (target_dir / "qemu.stderr").read_text(errors="replace")
+            assert f"adreno-a650: extended-3d-{profile} profile mismatch on migration" in stderr, stderr
+            assert "error while loading state" in stderr, stderr
+        return {"profile": profile, "source_enabled": source_enabled,
+                "target_enabled": target_enabled, "expected_success": expect_success,
                 "destination_returncode": target.p.returncode}
     finally:
         source.close()
@@ -410,6 +437,10 @@ def run_migration_rejection(qemu: Path, out: Path, *, source_g5: bool,
             source_dir / "qemu.stderr")
         if target is not None:
             target.close()
+            if expect_success:
+                assert target.p.returncode == 0, (
+                    "destination QEMU did not exit cleanly", target.p.returncode,
+                    target_dir / "qemu.stderr")
 
 
 def run_all(args, out: Path) -> dict:
@@ -420,11 +451,16 @@ def run_all(args, out: Path) -> dict:
     res_off = run_g5_case(args.qemu, out / "default-off", g5=False)
     c1 = res_off["counters"]
     assert c1["unknown-writes"] == 0 and c1["raster-draws"] == 0, c1
-    # Four vertex END instructions plus BARY.F and CMPS prove execution reached
+    # Three vertex END instructions plus BARY.F and CMPS prove execution reached
     # the third fragment instruction, where default-off rejects cat0 KILL.
-    assert c1["raster-instructions"] == 6, c1
+    assert c1["raster-instructions"] == 5, c1
     assert c1["raster-faults"] == 1 and c1["raster-fragments-killed"] == 0, c1
+    assert c1["raster-fault-pc"] == 2, c1
+    assert c1["raster-fault-instruction"] == enc_cat0_kill(0, False), c1
+    assert c1["raster-fragments-attempted"] >= 1 and c1["raster-fragments"] == 0, c1
     assert c1["raster-bindless-samples"] == 0 and c1["raster-depth-exports"] == 0, c1
+    assert res_off["color"] == bytes([0x22]) * 512, res_off["color"]
+    assert res_off["depth"] == struct.pack("<f", 0.5) * 128, res_off["depth"]
     checks.append({
         "name": "default-profile-executes-and-rejects-cat0-kill",
         "passed": True,
@@ -436,6 +472,7 @@ def run_all(args, out: Path) -> dict:
     c2 = res_on["counters"]
     assert c2["unknown-writes"] == 0 and c2["raster-faults"] == 0 and c2["dma-faults"] == 0, c2
     assert c2["raster-draws"] == 1 and c2["raster-fragments"] == 8, c2
+    assert c2["raster-fragments-attempted"] == 8, c2
     assert c2["raster-fragments-killed"] == 8, c2
     assert c2["raster-bindless-samples"] == 8, c2
     assert c2["raster-depth-exports"] == 8, c2
@@ -461,17 +498,31 @@ def run_all(args, out: Path) -> dict:
     })
 
     checks.append({
-        "name": "migration-default-to-g5-rejected",
+        "name": "migration-g5-off-to-on-rejected",
         "passed": True,
-        **run_migration_rejection(args.qemu, out / "migration-default-to-g5",
-                                  source_g5=False, target_g5=True),
+        **run_migration(args.qemu, out / "migration-g5-off-to-on",
+                        profile="g5", source_enabled=False, target_enabled=True),
     })
     checks.append({
-        "name": "migration-g5-to-default-rejected",
+        "name": "migration-g5-on-to-off-rejected",
         "passed": True,
-        **run_migration_rejection(args.qemu, out / "migration-g5-to-default",
-                                  source_g5=True, target_g5=False),
+        **run_migration(args.qemu, out / "migration-g5-on-to-off",
+                        profile="g5", source_enabled=True, target_enabled=False),
     })
+    for profile in ("g2", "g3"):
+        for source_enabled, target_enabled in (
+                (False, False), (True, True), (False, True), (True, False)):
+            direction = (("on" if source_enabled else "off") + "-to-" +
+                         ("on" if target_enabled else "off"))
+            outcome = "accepted" if source_enabled == target_enabled else "rejected"
+            checks.append({
+                "name": f"migration-{profile}-{direction}-{outcome}",
+                "passed": True,
+                **run_migration(args.qemu,
+                                out / f"migration-{profile}-{direction}",
+                                profile=profile, source_enabled=source_enabled,
+                                target_enabled=target_enabled),
+            })
 
     assert sha(args.qemu) == qemu_sha
     assert len(checks) == EXPECTED_CHECKS

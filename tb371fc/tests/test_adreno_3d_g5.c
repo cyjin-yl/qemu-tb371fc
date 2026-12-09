@@ -6,9 +6,9 @@
  *      color writes AND depth writes; surviving fragments write color + depth
  *   3. SP_FS_OUTPUT_CNTL0.DEPTH_REGID (gl_FragDepth): FS-exported depth overrides
  *      interpolated vertex Z in Z32F depth test & write
- *   4. A6xx SP_BINDLESS_BASE[0..4] bindless textures (CAT5_BINDLESS_IMM +
- *      CAT5_BINDLESS_UNIFORM) + 2D mipmaps (MIPLVLS=2) with SAML NEAREST-mip
- *      and MIPFILTER_LINEAR_NEAR trilinear interpolation
+ *   4. A6xx bindless textures + 2D mipmaps with SAML and trilinear interpolation
+ *   5. fdl_pitch minification, TILE6_3 linear fallback, SAML XY_MIN and LOD
+ *   6. max_fragments bounds attempted invocations even without color output
  */
 #include "hw/display/qcom-adreno-ir3.h"
 #include "hw/display/qcom-adreno-raster.h"
@@ -324,6 +324,7 @@ static void test_cat0_kill_discard_and_late_z(void)
 
     CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G5_ALL, &r) ==
           ADRENO_RASTER_COMPLETE);
+    CHECK(r.fragments_attempted == 16);
     CHECK(r.fragments_killed == 8);
     CHECK(r.fragments_completed == 8);
 
@@ -373,6 +374,7 @@ static void test_fs_depth_export_gl_fragdepth(void)
     CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G5_ALL, &r) ==
           ADRENO_RASTER_COMPLETE);
     CHECK(r.depth_exports == 16);
+    CHECK(r.fragments_attempted == 16);
     CHECK(r.fragments_depth_failed == 8);
     CHECK(r.fragments_completed == 8);
 
@@ -637,6 +639,66 @@ static void test_mip_pitch_tiled_fallback_filter_and_lod(void)
     printf("PASS test_mip_pitch_tiled_fallback_filter_and_lod\n");
 }
 
+/* ---------- Check 6: Fragment invocation budget is independent of output ---------- */
+static void test_fragment_attempt_budget(void)
+{
+    AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+    AdrenoRasterResult r;
+    Fixture *f = make_fixture(0.25f);
+
+    limits.max_fragments = 4;
+    memset(f->color, 0x22, sizeof(f->color));
+    for (unsigned y = 0; y < 4; y++) {
+        for (unsigned x = 0; x < 4; x++) {
+            u32_le(f->depth + y * 64 + x * 4, f32_bits(1.0f));
+        }
+    }
+    const uint64_t kill_all[] = { enc_cat0_kill(0, true), END };
+    pack_words(f->fs, kill_all, 2);
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G5_ALL, &r) ==
+          ADRENO_RASTER_RESOURCE_LIMIT);
+    CHECK(r.fragments_attempted == 4);
+    CHECK(r.fragments_killed == 4);
+    CHECK(r.fragments_completed == 0);
+    for (size_t i = 0; i < sizeof(f->color); i++) {
+        CHECK(f->color[i] == 0x22);
+    }
+    for (unsigned y = 0; y < 4; y++) {
+        for (unsigned x = 0; x < 4; x++) {
+            CHECK(fabsf(bits_f32(rd_u32(f->depth + y * 64 + x * 4)) - 1.0f) < 1e-6f);
+        }
+    }
+    free(f);
+
+    f = make_fixture(0.9f);
+    f->reg[0x8871] = 0x07;
+    f->reg[0x8114] = 1;
+    memset(f->color, 0x33, sizeof(f->color));
+    for (unsigned y = 0; y < 4; y++) {
+        for (unsigned x = 0; x < 4; x++) {
+            u32_le(f->depth + y * 64 + x * 4, f32_bits(0.5f));
+        }
+    }
+    const uint64_t no_output[] = { END };
+    pack_words(f->fs, no_output, 1);
+    CHECK(adreno_raster_draw_caps(&g5_ops, f, &limits, ADRENO_RASTER_CAP_G5_ALL, &r) ==
+          ADRENO_RASTER_RESOURCE_LIMIT);
+    CHECK(r.fragments_attempted == 4);
+    CHECK(r.fragments_depth_failed == 4);
+    CHECK(r.fragments_killed == 0);
+    CHECK(r.fragments_completed == 0);
+    for (size_t i = 0; i < sizeof(f->color); i++) {
+        CHECK(f->color[i] == 0x33);
+    }
+    for (unsigned y = 0; y < 4; y++) {
+        for (unsigned x = 0; x < 4; x++) {
+            CHECK(fabsf(bits_f32(rd_u32(f->depth + y * 64 + x * 4)) - 0.5f) < 1e-6f);
+        }
+    }
+    free(f);
+    printf("PASS test_fragment_attempt_budget\n");
+}
+
 int main(void)
 {
     test_g5_guards();
@@ -644,6 +706,7 @@ int main(void)
     test_fs_depth_export_gl_fragdepth();
     test_bindless_and_mipmaps_trilinear();
     test_mip_pitch_tiled_fallback_filter_and_lod();
+    test_fragment_attempt_budget();
     printf("ALL Adreno 650 3D Slice G5 standalone checks PASSED\n");
     return 0;
 }

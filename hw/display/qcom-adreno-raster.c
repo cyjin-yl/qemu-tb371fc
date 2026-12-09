@@ -2095,9 +2095,10 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
     bool ds_passed = true;
     run->r->fault_x = x;
     run->r->fault_y = y;
-    if (run->r->fragments_completed >= run->limits->max_fragments) {
+    if (run->r->fragments_attempted >= run->limits->max_fragments) {
         return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
     }
+    run->r->fragments_attempted++;
     bool late_z = (c->caps & ADRENO_RASTER_CAP_G5_EXT) != 0;
     if (!late_z) {
         if (!depth_stencil_test(run, x, y, vertices, area, is_front,

@@ -63,7 +63,9 @@ typedef struct AdrenoRasterResult {
     uint64_t vertex_shader_va, fragment_shader_va, color_va;
     uint32_t color_pitch;
     uint64_t color_array_pitch;
-    uint64_t vertices_completed, triangles_completed, fragments_completed;
+    uint64_t vertices_completed, triangles_completed;
+    /* Fragment candidates admitted past the max_fragments budget check. */
+    uint64_t fragments_attempted, fragments_completed;
     uint64_t samples_tested, instructions, color_bytes_written;
     uint64_t shader_bytes_read, shader_bytes_written;
     uint32_t shader_permissions_checked[2];

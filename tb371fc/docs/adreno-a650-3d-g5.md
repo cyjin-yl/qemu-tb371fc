@@ -39,16 +39,23 @@ the native Adreno 650 IR3 + rasterizer core:
 ## Isolation, Migration & Verification
 
 - Default `adreno-3d-g5=off` keeps every strict negative test and `VMState`
-  stream unchanged. The default-off end-to-end case reaches fragment execution
-  and verifies that cat0 KILL is rejected rather than failing during register
-  configuration. Opt-in `adreno-3d-g5=on` appends conditional `VMState`
-  subsection `qcom-adreno-a650/3d-g5` (`0x41364735` `"A6G5"`), with explicit
-  presence validation rejecting both default→G5 and G5→default migration.
+  stream unchanged. The default-off end-to-end case enables G1..G4, uses an
+  always-pass depth test and a baseline triangle list, then reaches fragment
+  instruction 2 and verifies that cat0 KILL is rejected with the exact fault PC
+  and opcode while color/depth remain unchanged. Opt-in `adreno-3d-g5=on`
+  appends conditional `VMState` subsection `qcom-adreno-a650/3d-g5`
+  (`0x41364735` `"A6G5"`). G1..G5 subsections all track load presence and reject
+  cross-profile migration in both directions; G2/G3 also verify matching
+  off/off and on/on migration succeeds.
+- `raster-fragments-attempted` counts fragment candidates independently of
+  completed output. `max_fragments` limits these attempts, so all-KILL and
+  all-late-Z-rejected draws still consume the bounded invocation budget.
 - Verified by `tb371fc/tests/test_adreno_3d_g5.c` (UBSan standalone core suite,
   including non-power-of-two pitch, TILE6_3 linear mip fallback, distinct
-  `XY_MAG`/`XY_MIN`, and LOD bias/clamp cases) and
-  `tb371fc/tests/test_adreno_a650_3d_g5.py` (4-gate full-QEMU AFUC + SMMU CB2
-  test covering default-off KILL rejection, combined KILL + bindless trilinear
-  mipmap + `gl_FragDepth`, and both cross-profile migration directions).
+  `XY_MAG`/`XY_MIN`, LOD bias/clamp, and small-budget all-KILL/all-depth-reject
+  cases) and `tb371fc/tests/test_adreno_a650_3d_g5.py` (12-gate full-QEMU AFUC +
+  SMMU CB2 test covering exact default-off KILL rejection, combined KILL +
+  bindless trilinear mipmap + `gl_FragDepth`, G5 mismatch rejection, and the
+  complete G2/G3 matching/mismatching migration matrix).
 - Non-claims: no derivative-based implicit LOD (`ddx`/`ddy`), no 3D/cube/array
   textures, no bindless UBO/SSBO/image stores, no host GPU acceleration.

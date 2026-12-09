@@ -193,13 +193,16 @@ struct QcomAdrenoA650State {
     uint32_t g1_profile;
     bool g1_subsection_loaded;
     uint32_t g2_profile;
+    bool g2_subsection_loaded;
     uint32_t g3_profile;
+    bool g3_subsection_loaded;
     uint32_t g4_profile;
     bool g4_subsection_loaded;
     uint32_t g5_profile;
     bool g5_subsection_loaded;
     uint64_t raster_draws;
     uint64_t raster_fragments;
+    uint64_t raster_fragments_attempted;
     uint64_t raster_instructions;
     uint64_t raster_color_bytes;
     uint64_t raster_faults;
@@ -1247,6 +1250,7 @@ static int adreno_raster_dispatch(QcomAdrenoA650State *s)
     s->raster_fragments_killed += s->raster_result.fragments_killed;
     s->raster_bindless_samples += s->raster_result.bindless_samples;
     s->raster_depth_exports += s->raster_result.depth_exports;
+    s->raster_fragments_attempted += s->raster_result.fragments_attempted;
     if (status != ADRENO_RASTER_COMPLETE) {
         s->raster_faults++;
         message = g_strdup_printf("raster %s: stage=%u reg=0x%x value=0x%x "
@@ -1423,6 +1427,8 @@ static int adreno_pre_load(void *opaque)
     QcomAdrenoA650State *s = opaque;
 
     s->g1_subsection_loaded = false;
+    s->g2_subsection_loaded = false;
+    s->g3_subsection_loaded = false;
     s->g4_subsection_loaded = false;
     s->g5_subsection_loaded = false;
     return 0;
@@ -1438,6 +1444,14 @@ static int adreno_post_load(void *opaque, int version)
     }
     if (s->extended_3d_g1 != s->g1_subsection_loaded) {
         error_report("adreno-a650: extended-3d-g1 profile mismatch on migration");
+        return -EINVAL;
+    }
+    if (s->extended_3d_g2 != s->g2_subsection_loaded) {
+        error_report("adreno-a650: extended-3d-g2 profile mismatch on migration");
+        return -EINVAL;
+    }
+    if (s->extended_3d_g3 != s->g3_subsection_loaded) {
+        error_report("adreno-a650: extended-3d-g3 profile mismatch on migration");
         return -EINVAL;
     }
     if (s->extended_3d_g4 != s->g4_subsection_loaded) {
@@ -1498,6 +1512,7 @@ static int adreno_3d_g2_post_load(void *opaque, int version_id)
         error_report("adreno-a650: extended-3d-g2 profile mismatch on migration");
         return -EINVAL;
     }
+    s->g2_subsection_loaded = true;
     return 0;
 }
 
@@ -1527,6 +1542,7 @@ static int adreno_3d_g3_post_load(void *opaque, int version_id)
         error_report("adreno-a650: extended-3d-g3 profile mismatch on migration");
         return -EINVAL;
     }
+    s->g3_subsection_loaded = true;
     return 0;
 }
 
@@ -1735,6 +1751,14 @@ static void adreno_init(Object *obj)
     object_property_add_uint64_ptr(obj, "raster-draws", &s->raster_draws,
                                    OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "raster-fragments", &s->raster_fragments,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-fragments-attempted",
+                                   &s->raster_fragments_attempted,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-fault-pc",
+                                   &s->raster_result.fault_pc, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "raster-fault-instruction",
+                                   &s->raster_result.fault_instruction,
                                    OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "raster-instructions",
                                    &s->raster_instructions, OBJ_PROP_FLAG_READ);
