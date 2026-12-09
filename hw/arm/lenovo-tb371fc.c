@@ -1331,8 +1331,15 @@ static void tb371fc_create_sde_rsc(TB371FCMachineState *s)
 
 static void tb371fc_create_gpu_cx_gdsc(TB371FCMachineState *s)
 {
-    DeviceState *gdsc = qdev_new(TYPE_QCOM_GPU_CX_GDSC);
+    DeviceState *gdsc;
 
+    if (s->gpu_power_probe && !s->rpmh) {
+        error_report("tb371fc: tb371fc-gpu-power-probe requires "
+                     "rpmh-profile=reference or rpmh-profile=file "
+                     "(rpmh-profile=%s)", s->rpmh_profile);
+        exit(EXIT_FAILURE);
+    }
+    gdsc = qdev_new(TYPE_QCOM_GPU_CX_GDSC);
     object_property_add_child(OBJECT(s), "gpu-cx-gdsc", OBJECT(gdsc));
     if (s->gpu_power_probe) {
         qdev_prop_set_bit(gdsc, "power-probe", true);
@@ -4068,10 +4075,6 @@ static void tb371fc_init(MachineState *ms)
     if (s->firmware_framebuffer_base != 0x9c000000ULL &&
         !s->firmware_framebuffer) {
         error_report("tb371fc: firmware-framebuffer-base requires firmware-framebuffer=on");
-        exit(EXIT_FAILURE);
-    }
-    if (s->gpu_power_probe && !s->rpmh) {
-        error_report("tb371fc: tb371fc-gpu-power-probe requires rpmh-profile");
         exit(EXIT_FAILURE);
     }
     if (s->secure.enabled && s->psci_cpuidle_reference) {

@@ -61,7 +61,7 @@ DEFAULT_MACHINE = (
 )
 OLD_GPU_BLOBS = {
     "test_gpu_gx_gdsc.py": "14a7c7a448a22f87fa1a5e9fe4b294fcfb614a69",
-    "test_gpu_cx_gdsc.py": "c23f6ebf4f40529f468cd7f3aeeaec8b10c80b82",
+    "test_gpu_cx_gdsc.py": "756c13c031db25f68b530eaa79bf7fb5c8b148a1",
 }
 DT_SHA256 = "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207"
 DRIVER_SHA256 = "41acd7aa326c656db5b9dbe57c5fe05f1783abf8a299aaf9f8d4c58b9ecea3d2"
