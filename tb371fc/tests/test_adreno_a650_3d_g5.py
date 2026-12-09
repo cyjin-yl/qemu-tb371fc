@@ -326,7 +326,7 @@ def run_g5_case(qemu: Path, out: Path, *, g5: bool) -> dict:
             # Keep configuration G4-compatible so the draw reaches fragment
             # execution and the default profile rejects the cat0 KILL opcode.
             regs = [(reg, 0xFCFCFC00 if reg == 0xA98C else
-                     0 if reg == 0xAB04 else val)
+                     0x100 if reg == 0xAB04 else val)
                     for reg, val in regs if reg not in (0xAB14, 0xAB15)]
         for reg, val in regs:
             regw(reg, val)
@@ -420,7 +420,9 @@ def run_all(args, out: Path) -> dict:
     res_off = run_g5_case(args.qemu, out / "default-off", g5=False)
     c1 = res_off["counters"]
     assert c1["unknown-writes"] == 0 and c1["raster-draws"] == 0, c1
-    assert c1["raster-instructions"] == 2, c1
+    # Four vertex END instructions plus BARY.F and CMPS prove execution reached
+    # the third fragment instruction, where default-off rejects cat0 KILL.
+    assert c1["raster-instructions"] == 6, c1
     assert c1["raster-faults"] == 1 and c1["raster-fragments-killed"] == 0, c1
     assert c1["raster-bindless-samples"] == 0 and c1["raster-depth-exports"] == 0, c1
     checks.append({
