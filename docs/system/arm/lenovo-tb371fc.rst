@@ -123,6 +123,11 @@ Opt-in GENI I2C reference endpoints
   ``Z24_UNORM_S8_UINT`` / ``Z32_FLOAT`` depth testing & writes, packed and
   separate two-sided stencil operations, ``RGBA8`` / ``RGBA32F`` alpha blending,
   and per-MRT component write masks).
+- ``adreno-3d-g3=on|off`` (default ``off``, implies Slices G1+G2): opts into
+  Adreno 650 3D pipeline Slice G3 on ``/machine/adreno-a650`` (``IR3 cat5``
+  ``SAM`` / ``SAML`` / ``ISAM`` / ``GETSIZE`` with 64-byte ``A6XX_TEX_CONST``
+  and 16-byte ``A6XX_TEX_SAMP`` GPU-VA descriptors, 2D nearest/bilinear
+  filtering, wrap modes, swizzles, and sRGB decode).
 
 ``tfa9894-reference`` contract scope and non-claims
 ---------------------------------------------------

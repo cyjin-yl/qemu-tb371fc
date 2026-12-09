@@ -1305,6 +1305,108 @@ static AdrenoIR3Status cat4(AdrenoIR3State *s, uint64_t word)
     return ADRENO_IR3_RUNNING;
 }
 
+/*
+ * Mesa 25.1.9 freedreno/isa/ir3-cat5.xml: direct 2D texture instructions
+ * (isam=0, sam=3, saml=5, getsize=10). Opt-in via caller-supplied tex_ops so
+ * default strict execution continues rejecting cat5 as ADRENO_IR3_UNSUPPORTED.
+ */
+static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
+{
+    unsigned op = field(word, 54, 5);
+    unsigned type = field(word, 44, 3);
+    unsigned wrmask = field(word, 40, 4);
+    unsigned dst = field(word, 32, 8);
+    unsigned tex = field(word, 25, 7);
+    unsigned samp = field(word, 21, 4);
+    unsigned src2 = field(word, 9, 8);
+    unsigned src1 = field(word, 1, 8);
+    bool full = field(word, 0, 1);
+    bool src_half = !full;
+
+    if (!s->tex_ops || !s->tex_ops->sample) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    /* Reject bindless/s2en, 3D, array, offset, and reserved control bits. */
+    if (field(word, 47, 7) || type > S32 || !wrmask) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (op != ADRENO_IR3_TEX_ISAM && op != ADRENO_IR3_TEX_SAM &&
+        op != ADRENO_IR3_TEX_SAML && op != ADRENO_IR3_TEX_GETSIZE) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+
+    uint32_t c0 = 0, c1 = 0, c2 = 0;
+    if (op == ADRENO_IR3_TEX_GETSIZE) {
+        if (!adreno_ir3_reg_read(s, src1, src_half, &c0)) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
+        if (src_half) {
+            c0 &= 0xffffu;
+        }
+    } else if (op == ADRENO_IR3_TEX_ISAM) {
+        if (src1 + 1 >= ADRENO_IR3_GPRS ||
+            !adreno_ir3_reg_read(s, src1, src_half, &c0) ||
+            !adreno_ir3_reg_read(s, src1 + 1, src_half, &c1)) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
+        if (src_half) {
+            c0 = (uint32_t)signed_value(c0, 16);
+            c1 = (uint32_t)signed_value(c1, 16);
+        }
+    } else {
+        /* sam / saml: normalized float (u, v) in src1, src1+1; optional lod in src2 */
+        uint32_t r0, r1;
+        if (src1 + 1 >= ADRENO_IR3_GPRS ||
+            !adreno_ir3_reg_read(s, src1, src_half, &r0) ||
+            !adreno_ir3_reg_read(s, src1 + 1, src_half, &r1)) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
+        if (!float_widen(r0, src_half, &c0) || !float_widen(r1, src_half, &c1)) {
+            return ADRENO_IR3_NUMERIC_RANGE;
+        }
+        if (op == ADRENO_IR3_TEX_SAML) {
+            uint32_t r2;
+            if (!adreno_ir3_reg_read(s, src2, src_half, &r2)) {
+                return ADRENO_IR3_BAD_REGISTER;
+            }
+            if (!float_widen(r2, src_half, &c2)) {
+                return ADRENO_IR3_NUMERIC_RANGE;
+            }
+        }
+    }
+
+    uint32_t rgba[4] = { 0, 0, 0, 0 };
+    AdrenoIR3Status status = s->tex_ops->sample(
+        s->tex_opaque, (AdrenoIR3TexOp)op, tex, samp, type, c0, c1, c2, rgba);
+    if (status != ADRENO_IR3_RUNNING) {
+        return status;
+    }
+
+    /* IR3 cat5 packs enabled wrmask components sequentially starting at dst. */
+    unsigned slot = 0;
+    bool dst_half = type_half(type);
+    for (unsigned ch = 0; ch < 4; ch++) {
+        if (!(wrmask & (1u << ch))) {
+            continue;
+        }
+        uint32_t val = rgba[ch];
+        if (type == F16) {
+            if (!float_narrow(val, ROUND_EVEN, &val)) {
+                return ADRENO_IR3_NUMERIC_RANGE;
+            }
+        } else if (type == U16 || type == S16) {
+            val &= 0xffffu;
+        }
+        if (dst + slot >= ADRENO_IR3_GPRS ||
+            !adreno_ir3_reg_write(s, dst + slot, dst_half, val)) {
+            return ADRENO_IR3_BAD_REGISTER;
+        }
+        slot++;
+    }
+    s->tex_instructions++;
+    return ADRENO_IR3_RUNNING;
+}
+
 static AdrenoIR3Status cat7(AdrenoIR3State *s, uint64_t word)
 {
     const uint64_t optional = (UINT64_C(1) << 44) | (UINT64_C(1) << 49) |
@@ -1344,6 +1446,7 @@ AdrenoIR3Status adreno_ir3_step(AdrenoIR3State *s, uint64_t instruction,
         case 2: status = cat2(&next, instruction); break;
         case 3: status = cat3(&next, instruction); break;
         case 4: status = cat4(&next, instruction); break;
+        case 5: status = cat5(&next, instruction); break;
         case 6: status = cat6(&next, instruction); break;
         case 7: status = cat7(&next, instruction); break;
         default: status = ADRENO_IR3_UNSUPPORTED; break;

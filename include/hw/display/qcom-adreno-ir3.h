@@ -44,6 +44,27 @@ typedef struct AdrenoIR3Varying {
     uint32_t vertex[3]; /* IEEE binary32 VS outputs, before interpolation. */
 } AdrenoIR3Varying;
 
+typedef enum AdrenoIR3TexOp {
+    ADRENO_IR3_TEX_ISAM = 0,
+    ADRENO_IR3_TEX_SAM = 3,
+    ADRENO_IR3_TEX_SAML = 5,
+    ADRENO_IR3_TEX_GETSIZE = 10,
+} AdrenoIR3TexOp;
+
+typedef struct AdrenoIR3TexOps {
+    /*
+     * Optional direct 2D texture callback (NULL by default so strict negative
+     * tests reject cat5). Reads descriptors & texels through owner's GPU-VA
+     * SMMU policy and returns 4 RGBA components (binary32 float or u32/s32).
+     */
+    AdrenoIR3Status (*sample)(void *opaque, AdrenoIR3TexOp op,
+                              unsigned tex_id, unsigned samp_id,
+                              unsigned dst_type,
+                              uint32_t coord0, uint32_t coord1,
+                              uint32_t lod_or_layer,
+                              uint32_t out_rgba[4]);
+} AdrenoIR3TexOps;
+
 typedef struct AdrenoIR3State {
     uint32_t r[ADRENO_IR3_GPRS];
     uint16_t h[ADRENO_IR3_GPRS]; /* Used only with merged_regs == false. */
@@ -72,6 +93,9 @@ typedef struct AdrenoIR3State {
     uint64_t local_redirected_stores;
     const AdrenoIR3GlobalOps *global_ops;
     void *global_opaque;
+    const AdrenoIR3TexOps *tex_ops;
+    void *tex_opaque;
+    uint64_t tex_instructions;
     uint64_t global_load_instructions, global_store_instructions;
     uint64_t global_bytes_read, global_bytes_written;
     uint64_t global_fault_address;
