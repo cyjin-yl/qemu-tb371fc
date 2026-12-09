@@ -12,6 +12,18 @@
 #define GDSCR (GPUCC + 0x106c)
 #define GDSCR_PWR_ON (1U << 31)
 #define GDSCR_COLLAPSE 1U
+#define GDSC_QOM_PATH "/machine/gpu-cx-gdsc"
+
+static uint64_t qom_get_uint64(QTestState *s, const char *property)
+{
+    QDict *response = qtest_qmp(
+        s, "{ 'execute': 'qom-get', 'arguments': {"
+        " 'path': '%s', 'property': '%s' } }",
+        GDSC_QOM_PATH, property);
+    uint64_t value = qdict_get_uint(response, "return");
+    qobject_unref(response);
+    return value;
+}
 
 static void probe_with_reference_rpmh(void)
 {
@@ -19,19 +31,32 @@ static void probe_with_reference_rpmh(void)
         "-machine tb371fc,ufs-enabled=off,rpmh-profile=reference,"
         "tb371fc-gpu-power-probe=on -m 512M -smp 8 "
         "-display none -serial null");
-    QDict *response;
+    uint64_t transition_ns;
+    uint32_t gdscr;
 
     /* Reaching QMP proves machine initialization accepted the combination. */
-    response = qtest_qmp(s, "{ 'execute': 'qom-get', 'arguments': {"
-                         " 'path': '/machine/gpu-cx-gdsc',"
-                         " 'property': 'probe-reads' } }");
-    g_assert_cmpuint(qdict_get_uint(response, "return"), ==, 0);
-    qobject_unref(response);
+    g_assert_cmpuint(qom_get_uint64(s, "probe-reads"), ==, 0);
+    g_assert_false(qtest_qom_get_bool(s, GDSC_QOM_PATH, "state-known"));
+    g_assert_true(qtest_qom_get_bool(s, GDSC_QOM_PATH, "transition-pending"));
+
+    /* Reset scheduled the collapsed transition at virtual time 0. Advance
+     * past its deadline before reading GDSCR; otherwise the model correctly
+     * rejects the read with MEMTX_ERROR and qtest would observe zero. */
+    transition_ns = qom_get_uint64(s, "transition-ns");
+    g_assert_cmpuint(transition_ns, >, 0);
+    qtest_clock_step(s, transition_ns + 1);
+    g_assert_false(qtest_qom_get_bool(s, GDSC_QOM_PATH, "transition-pending"));
+    g_assert_true(qtest_qom_get_bool(s, GDSC_QOM_PATH, "state-known"));
+    g_assert_false(qtest_qom_get_bool(s, GDSC_QOM_PATH, "power-on"));
 
     /* Opt-in probe starts from a known collapsed software reference. */
-    g_assert_cmphex(qtest_readl(s, GDSCR) & GDSCR_PWR_ON, ==, 0);
-    g_assert_cmphex(qtest_readl(s, GDSCR) & GDSCR_COLLAPSE, ==,
-                    GDSCR_COLLAPSE);
+    gdscr = qtest_readl(s, GDSCR);
+    g_assert_cmphex(gdscr & GDSCR_PWR_ON, ==, 0);
+    g_assert_cmphex(gdscr & GDSCR_COLLAPSE, ==, GDSCR_COLLAPSE);
+    /* A rejected MMIO read also increments this counter, so the zero-read
+     * fallback from MEMTX_ERROR cannot make the assertions above pass. */
+    g_assert_cmpuint(qom_get_uint64(s, "probe-reads"), ==, 1);
+    g_assert_cmpuint(qom_get_uint64(s, "probe-rejected"), ==, 0);
     qtest_quit(s);
 }
 
