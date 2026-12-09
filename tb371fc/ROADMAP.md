@@ -140,6 +140,7 @@ GCC bootstrap 状态、部分 fabric 输入、QUP version 和设备排序延时�
 - [ ] 需要时建立明确标为辅助输出的 framebuffer，独立于 GPU 验收。
 - [x] 显式 `nt36532-panel-reference` + `dpu-dsc-reference`（[dual-dsi-nt36532-dsc.md](docs/dual-dsi-nt36532-dsc.md)）双 DSI 天马 NT36532 DSC 1.1（`2944x1840`, `1472`/链路, `736x20` slice, 144 Hz `0xb3=0x00` vs `0x40`）与 SM8250 DPU `DSC_0..3` `<2 2 2>` 参考路径：接线真实 TLMM `GPIO69` 低有效硬件复位、双 DSI0/DSI1 命令 DMA 与 Linux 6.12 `RDBK0..3` BTA 回包、128 B VESA DSC 1.1 PPS 校验、SM8250 DPU `0x81000..0x8280f` DSC 寄存器与压缩 `491`/widebus `246` pclk 时序校验及 `2944x20` 双混合器 `screendump` 像素一致渲染（保持原 `DPV1`/`dsi-host-reference` 负向门禁不变，不声称光学输出或 VESA 比特流编码）。
 - [x] 显式 `adreno-3d-g1`（[adreno-a650-3d-g1.md](docs/adreno-a650-3d-g1.md)）Adreno 650 3D 管线 Slice G1：支持 `IR3 cat4` SFU（`rcp/rsq/log2/exp2/sin/cos/sqrt` 及半精度 `hrsq/hlog2/hexp2`）、`GRAS_SU_CNTL` 正背面剔除、`DI_PT_TRISTRIP`/`DI_PT_TRIFAN` 与 `PC_RESTART_INDEX`、`u8/u16/u32` GPU-VA 索引绘制及多实例 per-instance VFD；默认关闭并保留全部既有负向门禁与 `VMState` 字节不变。
+- [x] 显式 `adreno-3d-g2`（[adreno-a650-3d-g2.md](docs/adreno-a650-3d-g2.md)）Adreno 650 3D 管线 Slice G2：支持 `Z16_UNORM`/`Z24_UNORM_S8_UINT`/`Z32_FLOAT` 深度测试与写入、打包/独立双面模板测试与操作、`RGBA8`/`RGBA32F` Alpha 混合及逐 MRT 通道写掩码；默认关闭并保留全部既有负向门禁与 `VMState` 字节不变。
 - [ ] SM8250 DPU、双 DSI、DSC、面板初始化和模式切换的原生 Linux DRM/KMS 端到端验收。
 - [ ] A650 GMU/HFI、ringbuffer、命令包、interrupt/fence、错误恢复。
 - [ ] GPU 内存访问与 SMMU、同步、cache 可见性的一致契约。

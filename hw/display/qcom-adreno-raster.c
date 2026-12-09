@@ -114,6 +114,18 @@ bool adreno_raster_register_known_caps(uint32_t reg, uint32_t caps)
     if ((caps & ADRENO_RASTER_CAP_PRIMITIVES) && reg == 0x9803) {
         return true;
     }
+    if ((caps & ADRENO_RASTER_CAP_DEPTH) &&
+        ((reg >= 0x8870 && reg <= 0x8876) || reg == 0x8114)) {
+        return true;
+    }
+    if ((caps & ADRENO_RASTER_CAP_STENCIL) &&
+        ((reg >= 0x8880 && reg <= 0x8889) || reg == 0x8115)) {
+        return true;
+    }
+    if ((caps & ADRENO_RASTER_CAP_BLEND_MASK) &&
+        reg >= 0x8860 && reg <= 0x8863) {
+        return true;
+    }
     return false;
 }
 
@@ -146,12 +158,35 @@ typedef struct ColorTarget {
     uint32_t pitch;
     unsigned reg, pixel_bytes, format;
     bool enabled;
+    bool blend_enable;
+    uint8_t write_mask;
+    uint32_t blend_control;
 } ColorTarget;
+
+typedef struct DepthConfig {
+    bool test_enable, write_enable, clamp_enable;
+    unsigned func, format, pixel_bytes;
+    uint64_t base, array_pitch;
+    uint32_t pitch;
+} DepthConfig;
+
+typedef struct StencilConfig {
+    bool enable, enable_bf, separate;
+    unsigned func, fail_op, zpass_op, zfail_op;
+    unsigned func_bf, fail_bf, zpass_bf, zfail_bf;
+    uint8_t ref, mask, wrmask;
+    uint8_t bf_ref, bf_mask, bf_wrmask;
+    uint64_t base, array_pitch;
+    uint32_t pitch;
+} StencilConfig;
 
 typedef struct RasterConfig {
     uint32_t caps;
     Shader shader[2];
     ColorTarget color[8];
+    DepthConfig depth;
+    StencilConfig stencil;
+    float blend_const[4];
     uint32_t color_count;
     uint32_t index_offset, instance_offset;
     unsigned fetch_count, attribute_count, varying_count, bary_reg;
@@ -181,7 +216,7 @@ typedef struct RasterRun {
 typedef struct Vertex {
     /* Exact signed 24.8 framebuffer coordinates; no guessed rounding rule. */
     int32_t x, y;
-    double clip_x, clip_y, clip_w;
+    double clip_x, clip_y, clip_z, clip_w;
     uint32_t varying[RASTER_VARYINGS];
 } Vertex;
 
@@ -229,6 +264,8 @@ static uint32_t little_u32(const uint8_t *p)
     return p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) |
            ((uint32_t)p[3] << 24);
 }
+
+static bool blend_control_valid(uint32_t bc);
 
 static bool configure(RasterRun *run)
 {
@@ -292,6 +329,7 @@ static bool configure(RasterRun *run)
         (uint64_t)c->instances * c->count > run->limits->max_vertices) {
         return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
     }
+    uint32_t rb_blend_enable = 0, sp_blend_enable = 0;
     for (size_t i = 0; i < sizeof(rules) / sizeof(rules[0]); i++) {
         const RegisterRule *rule = &rules[i];
         uint32_t mask = rule->mask;
@@ -304,9 +342,121 @@ static bool configure(RasterRun *run)
             mask = ~UINT32_C(7);
             c->primitive_restart = (value & 1u) != 0;
             c->d3d_vertex_ordering = (value & 4u) != 0;
+        } else if (rule->reg == 0x8871 && (c->caps & ADRENO_RASTER_CAP_DEPTH)) {
+            /* Allow Z_TEST_ENABLE(0), Z_WRITE_ENABLE(1), ZFUNC(2..4), Z_CLAMP(5), Z_READ(6) */
+            mask = ~UINT32_C(0x7f);
+            c->depth.test_enable = (value & 1u) != 0;
+            c->depth.write_enable = (value & 2u) != 0;
+            c->depth.func = (value >> 2) & 7u;
+            c->depth.clamp_enable = (value & 0x20u) != 0;
+        } else if (rule->reg == 0x8114 && (c->caps & ADRENO_RASTER_CAP_DEPTH)) {
+            mask = ~UINT32_C(1);
+        } else if (rule->reg == 0x8880 && (c->caps & ADRENO_RASTER_CAP_STENCIL)) {
+            mask = 0;
+            c->stencil.enable = (value & 1u) != 0;
+            c->stencil.enable_bf = (value & 2u) != 0;
+            c->stencil.func = (value >> 8) & 7u;
+            c->stencil.fail_op = (value >> 11) & 7u;
+            c->stencil.zpass_op = (value >> 14) & 7u;
+            c->stencil.zfail_op = (value >> 17) & 7u;
+            c->stencil.func_bf = (value >> 20) & 7u;
+            c->stencil.fail_bf = (value >> 23) & 7u;
+            c->stencil.zpass_bf = (value >> 26) & 7u;
+            c->stencil.zfail_bf = (value >> 29) & 7u;
+        } else if (rule->reg == 0x8865 && (c->caps & ADRENO_RASTER_CAP_BLEND_MASK)) {
+            /* Allow ENABLE_BLEND(0..7) and INDEPENDENT_BLEND(8); reject dual-color/a2c */
+            mask = 0xfe00u;
+            rb_blend_enable = value & 0xffu;
+        } else if (rule->reg == 0xa989 && (c->caps & ADRENO_RASTER_CAP_BLEND_MASK)) {
+            mask = ~UINT32_C(0x1ff);
+            sp_blend_enable = value & 0xffu;
         }
         if ((value & mask) != rule->value) {
             return state_fault(run, rule->reg, value);
+        }
+    }
+    if ((c->caps & ADRENO_RASTER_CAP_BLEND_MASK) &&
+        rb_blend_enable != sp_blend_enable) {
+        return state_fault(run, 0xa989, sp_blend_enable);
+    }
+    if (c->caps & ADRENO_RASTER_CAP_BLEND_MASK) {
+        for (unsigned i = 0; i < 4; i++) {
+            READ(0x8860 + i, value);
+            c->blend_const[i] = bits_float(value);
+            if (!isfinite(c->blend_const[i])) {
+                return state_fault(run, 0x8860 + i, value);
+            }
+        }
+    }
+    if (c->depth.test_enable || c->depth.write_enable ||
+        (c->stencil.enable && !c->stencil.separate)) {
+        if (c->stencil.enable) {
+            READ(0x8881, value);
+            if (value & ~UINT32_C(3)) {
+                return state_fault(run, 0x8881, value);
+            }
+            c->stencil.separate = (value & 1u) != 0;
+        }
+        if (c->depth.test_enable || c->depth.write_enable ||
+            (c->stencil.enable && !c->stencil.separate)) {
+            READ(0x8872, value);
+            unsigned dfmt = value & 7u;
+            if ((value & ~UINT32_C(0x1f)) ||
+                (dfmt != 1 && dfmt != 2 && dfmt != 4)) {
+                return state_fault(run, 0x8872, value);
+            }
+            if (c->stencil.enable && !c->stencil.separate && dfmt != 2) {
+                return state_fault(run, 0x8872, value);
+            }
+            c->depth.format = dfmt;
+            c->depth.pixel_bytes = dfmt == 1 ? 2 : 4;
+            READ(0x8873, value);
+            if (!value || (value >> 14)) {
+                return state_fault(run, 0x8873, value);
+            }
+            c->depth.pitch = value << 6;
+            READ(0x8874, value);
+            if (!value || (value >> 28)) {
+                return state_fault(run, 0x8874, value);
+            }
+            c->depth.array_pitch = (uint64_t)value << 6;
+            if (!read_va(run, 0x8875, &c->depth.base)) {
+                return false;
+            }
+            if (c->depth.array_pitch < c->depth.pitch ||
+                c->depth.array_pitch - 1 > UINT64_MAX - c->depth.base) {
+                return state_fault(run, 0x8874, value);
+            }
+        }
+    }
+    if (c->stencil.enable) {
+        READ(0x8887, value);
+        c->stencil.ref = value & 0xffu;
+        c->stencil.bf_ref = (value >> 8) & 0xffu;
+        READ(0x8888, value);
+        c->stencil.mask = value & 0xffu;
+        c->stencil.bf_mask = (value >> 8) & 0xffu;
+        READ(0x8889, value);
+        c->stencil.wrmask = value & 0xffu;
+        c->stencil.bf_wrmask = (value >> 8) & 0xffu;
+        if (c->stencil.separate) {
+            READ(0x8882, value);
+            if (!value || (value >> 12)) {
+                return state_fault(run, 0x8882, value);
+            }
+            c->stencil.pitch = value << 6;
+            READ(0x8883, value);
+            if (!value || (value >> 24)) {
+                return state_fault(run, 0x8883, value);
+            }
+            c->stencil.array_pitch = (uint64_t)value << 6;
+            if (!read_va(run, 0x8884, &c->stencil.base)) {
+                return false;
+            }
+            if (c->stencil.array_pitch < c->stencil.pitch ||
+                c->stencil.array_pitch - 1 > UINT64_MAX - c->stencil.base) {
+                return state_fault(run, 0x8883, value);
+            }
         }
     }
     if (c->primitive_restart) {
@@ -552,8 +702,28 @@ static bool configure(RasterRun *run)
         target->enabled = true;
         uint32_t rb = 0x8820 + i * 8;
         READ(rb, value);
-        if ((value & ~UINT32_C(0x78)) != 0x780) {
-            return state_fault(run, rb, value);
+        if (c->caps & ADRENO_RASTER_CAP_BLEND_MASK) {
+            /* Allow BLEND(0), BLEND2(1), COMPONENT_ENABLE(7..10); reject ROP(2) */
+            if ((value & ~UINT32_C(0x7fb)) != 0 || (value & 4u)) {
+                return state_fault(run, rb, value);
+            }
+            target->blend_enable = (value & 1u) != 0;
+            target->write_mask = (uint8_t)((value >> 7) & 0xfu);
+            if (target->blend_enable != ((rb_blend_enable >> i) & 1u)) {
+                return state_fault(run, rb, value);
+            }
+            if (target->blend_enable) {
+                READ(rb + 1, target->blend_control);
+                if (!blend_control_valid(target->blend_control)) {
+                    return state_fault(run, rb + 1, target->blend_control);
+                }
+            }
+        } else {
+            if ((value & ~UINT32_C(0x78)) != 0x780) {
+                return state_fault(run, rb, value);
+            }
+            target->blend_enable = false;
+            target->write_mask = 0xfu;
         }
         READ(rb + 2, value);
         /* Native linear RGBA8, RGBA32F and RGBA32UI, with WZYX swap.
@@ -561,6 +731,9 @@ static bool configure(RasterRun *run)
          * rejected instead of aliasing a different storage layout. */
         if (value != 0x30 && value != 0x82 && value != 0x83) {
             return state_fault(run, rb + 2, value);
+        }
+        if (target->blend_enable && value == 0x83) {
+            return state_fault(run, rb, value); /* Integer RT cannot blend. */
         }
         target->format = value;
         target->pixel_bytes = value == 0x30 ? 4 : 16;
@@ -843,6 +1016,7 @@ static bool vertex(RasterRun *run, uint32_t index, uint32_t instance,
     if (!window_vertex(run, p[0] / p[3], p[1] / p[3], out)) {
         return false;
     }
+    out->clip_z = p[2] / p[3];
     out->clip_w = p[3];
     for (unsigned i = 0; i < c->varying_count; i++) {
         if (c->varying_valid[i] &&
@@ -857,16 +1031,330 @@ static bool vertex(RasterRun *run, uint32_t index, uint32_t instance,
 
 static int64_t edge(const Vertex *a, const Vertex *b, int64_t x, int64_t y);
 
+static bool blend_factor_supported(unsigned f)
+{
+    return f == 0 || f == 1 || (f >= 4 && f <= 16);
+}
+
+static bool blend_control_valid(uint32_t bc)
+{
+    unsigned rgb_s = bc & 31u, rgb_op = (bc >> 5) & 7u, rgb_d = (bc >> 8) & 31u;
+    unsigned a_s = (bc >> 16) & 31u, a_op = (bc >> 21) & 7u, a_d = (bc >> 24) & 31u;
+    return blend_factor_supported(rgb_s) && blend_factor_supported(rgb_d) &&
+           blend_factor_supported(a_s) && blend_factor_supported(a_d) &&
+           rgb_op <= 4 && a_op <= 4;
+}
+
+static bool cmp_u32(unsigned func, uint32_t a, uint32_t b)
+{
+    switch (func) {
+    case 0: return false;
+    case 1: return a < b;
+    case 2: return a == b;
+    case 3: return a <= b;
+    case 4: return a > b;
+    case 5: return a != b;
+    case 6: return a >= b;
+    case 7: return true;
+    default: return false;
+    }
+}
+
+static bool cmp_f32(unsigned func, float a, float b)
+{
+    switch (func) {
+    case 0: return false;
+    case 1: return a < b;
+    case 2: return a == b;
+    case 3: return a <= b;
+    case 4: return a > b;
+    case 5: return a != b;
+    case 6: return a >= b;
+    case 7: return true;
+    default: return false;
+    }
+}
+
+static uint8_t stencil_op(unsigned op, uint8_t cur, uint8_t ref)
+{
+    switch (op) {
+    case 0: return cur;
+    case 1: return 0;
+    case 2: return ref;
+    case 3: return cur < 255 ? (uint8_t)(cur + 1) : 255;
+    case 4: return cur > 0 ? (uint8_t)(cur - 1) : 0;
+    case 5: return (uint8_t)~cur;
+    case 6: return (uint8_t)(cur + 1);
+    case 7: return (uint8_t)(cur - 1);
+    default: return cur;
+    }
+}
+
+static double clamp01(double v)
+{
+    return v < 0.0 ? 0.0 : v > 1.0 ? 1.0 : v;
+}
+
+static uint8_t f32_to_unorm8(double value)
+{
+    if (value <= 0.0) {
+        return 0;
+    }
+    if (value >= 1.0) {
+        return 255;
+    }
+    /* Measured A650 F32 -> RGBA8 mapping from adreno-a650-unorm8.md. */
+    return (uint8_t)floor(value / 0x1.0101p-8 + 0.5);
+}
+
+static void blend_factor_eval(unsigned factor, const double src[4],
+                              const double dst[4], const float bc[4],
+                              bool alpha_only, double out[4])
+{
+    double f = 0.0;
+    if (alpha_only) {
+        switch (factor) {
+        case 0: f = 0.0; break;
+        case 1: f = 1.0; break;
+        case 4: case 6: f = src[3]; break;
+        case 5: case 7: f = 1.0 - src[3]; break;
+        case 8: case 10: f = dst[3]; break;
+        case 9: case 11: f = 1.0 - dst[3]; break;
+        case 12: case 14: f = bc[3]; break;
+        case 13: case 15: f = 1.0 - bc[3]; break;
+        case 16: f = 1.0; break;
+        default: f = 0.0; break;
+        }
+        out[3] = f;
+        return;
+    }
+    for (unsigned c = 0; c < 3; c++) {
+        switch (factor) {
+        case 0: out[c] = 0.0; break;
+        case 1: out[c] = 1.0; break;
+        case 4: out[c] = src[c]; break;
+        case 5: out[c] = 1.0 - src[c]; break;
+        case 6: out[c] = src[3]; break;
+        case 7: out[c] = 1.0 - src[3]; break;
+        case 8: out[c] = dst[c]; break;
+        case 9: out[c] = 1.0 - dst[c]; break;
+        case 10: out[c] = dst[3]; break;
+        case 11: out[c] = 1.0 - dst[3]; break;
+        case 12: out[c] = bc[c]; break;
+        case 13: out[c] = 1.0 - bc[c]; break;
+        case 14: out[c] = bc[3]; break;
+        case 15: out[c] = 1.0 - bc[3]; break;
+        case 16: out[c] = src[3] < (1.0 - dst[3]) ? src[3] : (1.0 - dst[3]); break;
+        default: out[c] = 0.0; break;
+        }
+    }
+}
+
+static double blend_combine(unsigned op, double s, double sf, double d, double df)
+{
+    switch (op) {
+    case 0: return s * sf + d * df;
+    case 1: return s * sf - d * df;
+    case 2: return d * df - s * sf;
+    case 3: return s < d ? s : d;
+    case 4: return s > d ? s : d;
+    default: return s;
+    }
+}
+
+static bool buffer_addr(RasterRun *run, uint64_t base, uint32_t pitch,
+                        uint64_t array_pitch, unsigned pixel_bytes,
+                        uint32_t x, uint32_t y, uint64_t *va_out)
+{
+    uint64_t row_offset = (uint64_t)x * pixel_bytes;
+    uint64_t offset = (uint64_t)y * pitch + row_offset;
+    if (row_offset >= pitch || pixel_bytes > pitch - row_offset ||
+        offset > array_pitch || pixel_bytes > array_pitch - offset) {
+        run->r->fault_address = base;
+        run->r->fault_write = true;
+        return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+    }
+    *va_out = base + offset;
+    return true;
+}
+
+static bool depth_stencil_test(RasterRun *run, uint32_t x, uint32_t y,
+                               const Vertex vertices[3], int64_t area,
+                               bool is_front, bool *passed_out)
+{
+    const RasterConfig *c = &run->config;
+    const DepthConfig *dc = &c->depth;
+    const StencilConfig *sc = &c->stencil;
+    *passed_out = true;
+    if (!dc->test_enable && !dc->write_enable && !sc->enable) {
+        return true;
+    }
+
+    uint64_t z_va = 0, s_va = 0;
+    uint8_t z_raw[4] = { 0 };
+    bool need_z_buf = dc->test_enable || dc->write_enable ||
+                      (sc->enable && !sc->separate);
+    if (need_z_buf) {
+        if (!buffer_addr(run, dc->base, dc->pitch, dc->array_pitch,
+                         dc->pixel_bytes, x, y, &z_va)) {
+            return false;
+        }
+        if (!data_read(run, z_va, z_raw, dc->pixel_bytes)) {
+            run->r->fault_address = z_va;
+            run->r->fault_write = false;
+            return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+        }
+    }
+
+    uint8_t cur_s = 0;
+    if (sc->enable) {
+        if (sc->separate) {
+            if (!buffer_addr(run, sc->base, sc->pitch, sc->array_pitch, 1,
+                             x, y, &s_va)) {
+                return false;
+            }
+            if (!data_read(run, s_va, &cur_s, 1)) {
+                run->r->fault_address = s_va;
+                run->r->fault_write = false;
+                return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+            }
+        } else {
+            cur_s = z_raw[3];
+        }
+    }
+
+    bool use_bf = sc->enable_bf && !is_front;
+    uint8_t s_ref = use_bf ? sc->bf_ref : sc->ref;
+    uint8_t s_mask = use_bf ? sc->bf_mask : sc->mask;
+    uint8_t s_wrmask = use_bf ? sc->bf_wrmask : sc->wrmask;
+    unsigned s_func = use_bf ? sc->func_bf : sc->func;
+    unsigned s_fail = use_bf ? sc->fail_bf : sc->fail_op;
+    unsigned s_zpass = use_bf ? sc->zpass_bf : sc->zpass_op;
+    unsigned s_zfail = use_bf ? sc->zfail_bf : sc->zfail_op;
+
+    bool stencil_pass = true;
+    if (sc->enable) {
+        stencil_pass = cmp_u32(s_func, (uint32_t)(s_ref & s_mask),
+                               (uint32_t)(cur_s & s_mask));
+    }
+
+    bool depth_pass = true;
+    double win_z = 0.0;
+    if (stencil_pass && (dc->test_enable || dc->write_enable)) {
+        int64_t sx = (int64_t)x * 256 + 128, sy = (int64_t)y * 256 + 128;
+        double w0 = (double)edge(&vertices[1], &vertices[2], sx, sy) / (double)area;
+        double w1 = (double)edge(&vertices[2], &vertices[0], sx, sy) / (double)area;
+        double w2 = (double)edge(&vertices[0], &vertices[1], sx, sy) / (double)area;
+        double cz = w0 * vertices[0].clip_z + w1 * vertices[1].clip_z +
+                    w2 * vertices[2].clip_z;
+        win_z = cz * c->viewport[5] + c->viewport[4];
+        if (!isfinite(win_z)) {
+            return fail(run, ADRENO_RASTER_UNSUPPORTED_GEOMETRY);
+        }
+        if (dc->clamp_enable || dc->format != 4) {
+            win_z = clamp01(win_z);
+        }
+        if (dc->test_enable) {
+            if (dc->format == 1) {
+                uint32_t cur_d = (uint32_t)z_raw[0] | ((uint32_t)z_raw[1] << 8);
+                uint32_t new_d = (uint32_t)floor(win_z * 65535.0 + 0.5);
+                depth_pass = cmp_u32(dc->func, new_d, cur_d);
+            } else if (dc->format == 2) {
+                uint32_t cur_d = little_u32(z_raw) & 0xffffffu;
+                uint32_t new_d = (uint32_t)floor(win_z * 16777215.0 + 0.5);
+                depth_pass = cmp_u32(dc->func, new_d, cur_d);
+            } else {
+                float cur_d = bits_float(little_u32(z_raw));
+                depth_pass = cmp_f32(dc->func, (float)win_z, cur_d);
+            }
+        }
+    }
+
+    uint8_t new_s = cur_s;
+    bool write_s = false;
+    if (sc->enable) {
+        unsigned op = !stencil_pass ? s_fail :
+                      !depth_pass ? s_zfail : s_zpass;
+        uint8_t updated = stencil_op(op, cur_s, s_ref);
+        new_s = (uint8_t)((cur_s & ~s_wrmask) | (updated & s_wrmask));
+        write_s = (s_wrmask != 0);
+    }
+
+    bool write_z = stencil_pass && depth_pass && dc->test_enable && dc->write_enable;
+    if (write_z || (write_s && !sc->separate)) {
+        uint8_t out_z[4];
+        memcpy(out_z, z_raw, dc->pixel_bytes);
+        if (write_z) {
+            if (dc->format == 1) {
+                uint32_t d16 = (uint32_t)floor(win_z * 65535.0 + 0.5);
+                out_z[0] = d16 & 0xffu;
+                out_z[1] = (d16 >> 8) & 0xffu;
+            } else if (dc->format == 2) {
+                uint32_t d24 = (uint32_t)floor(win_z * 16777215.0 + 0.5);
+                out_z[0] = d24 & 0xffu;
+                out_z[1] = (d24 >> 8) & 0xffu;
+                out_z[2] = (d24 >> 16) & 0xffu;
+            } else {
+                uint32_t fb;
+                float fz = (float)win_z;
+                memcpy(&fb, &fz, 4);
+                for (unsigned b = 0; b < 4; b++) {
+                    out_z[b] = fb >> (b * 8);
+                }
+            }
+        }
+        if (write_s && !sc->separate) {
+            out_z[3] = new_s;
+        }
+        size_t completed = 0;
+        bool ok = data_write(run, z_va, out_z, dc->pixel_bytes, &completed);
+        run->r->depth_bytes_written += completed;
+        if (!ok || completed != dc->pixel_bytes) {
+            run->r->fault_address = z_va + completed;
+            run->r->fault_write = true;
+            run->r->fault_bytes_completed = completed;
+            return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+        }
+    }
+    if (write_s && sc->separate) {
+        size_t completed = 0;
+        bool ok = data_write(run, s_va, &new_s, 1, &completed);
+        run->r->stencil_bytes_written += completed;
+        if (!ok || completed != 1) {
+            run->r->fault_address = s_va;
+            run->r->fault_write = true;
+            run->r->fault_bytes_completed = completed;
+            return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+        }
+    }
+
+    if (!stencil_pass) {
+        run->r->fragments_stencil_failed++;
+        *passed_out = false;
+    } else if (!depth_pass) {
+        run->r->fragments_depth_failed++;
+        *passed_out = false;
+    }
+    return true;
+}
+
 static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
-                     const Vertex vertices[3], int64_t area)
+                     const Vertex vertices[3], int64_t area, bool is_front)
 {
     RasterConfig *c = &run->config;
     AdrenoIR3State s;
     uint8_t pixel[16];
+    bool ds_passed = true;
     run->r->fault_x = x;
     run->r->fault_y = y;
     if (run->r->fragments_completed >= run->limits->max_fragments) {
         return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
+    }
+    if (!depth_stencil_test(run, x, y, vertices, area, is_front, &ds_passed)) {
+        return false;
+    }
+    if (!ds_passed) {
+        return true;
     }
     if (!shader_init(run, &s, ADRENO_RASTER_FRAGMENT)) {
         return false;
@@ -919,34 +1407,22 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
         if (!target->enabled) {
             continue;
         }
+        uint32_t raw_bits[4];
+        double src_f[4] = { 0 };
         for (unsigned i = 0; i < 4; i++) {
-            uint32_t bits;
-            if (!adreno_ir3_reg_read(&s, target->reg + i, false, &bits)) {
+            if (!adreno_ir3_reg_read(&s, target->reg + i, false, &raw_bits[i])) {
                 return register_fault(run);
             }
-            if (target->format != 0x30) {
-                /* RGBA32F exports the native binary32 bits. RGBA32UI exports
-                 * the native uint32 bits, without a host float conversion. */
-                for (unsigned b = 0; b < 4; b++) {
-                    pixel[i * 4 + b] = bits >> (b * 8);
+            if (target->format == 0x30 || target->format == 0x82) {
+                src_f[i] = bits_float(raw_bits[i]);
+                if (!isfinite(src_f[i]) &&
+                    (target->format == 0x30 || target->blend_enable)) {
+                    return fail(run, ADRENO_RASTER_COLOR_CONVERSION_FAULT);
                 }
-                continue;
             }
-            double value = bits_float(bits);
-            if (!isfinite(value)) {
-                return fail(run, ADRENO_RASTER_COLOR_CONVERSION_FAULT);
-            }
-            if (value <= 0) {
-                pixel[i] = 0;
-            } else if (value >= 1) {
-                pixel[i] = 255;
-            } else {
-                /* Measured A650 F32 -> RGBA8 mapping; retain the physical
-                 * 0x010101 / 2^24 transition rule from adreno-a650-unorm8.md.
-                 * This describes observable conversion, not silicon ALU. */
-                double scaled = value / 0x1.0101p-8;
-                pixel[i] = (uint8_t)floor(scaled + 0.5);
-            }
+        }
+        if (target->write_mask == 0) {
+            continue;
         }
         uint64_t row_offset = (uint64_t)x * target->pixel_bytes;
         uint64_t offset = (uint64_t)y * target->pitch + row_offset;
@@ -960,6 +1436,67 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
             return fail(run, ADRENO_RASTER_MEMORY_FAULT);
         }
         uint64_t va = target->base + offset;
+        uint8_t dst_raw[16] = { 0 };
+        if (target->blend_enable || target->write_mask != 0xfu) {
+            if (!data_read(run, va, dst_raw, target->pixel_bytes)) {
+                run->r->fault_address = va;
+                run->r->fault_write = false;
+                return fail(run, ADRENO_RASTER_MEMORY_FAULT);
+            }
+        }
+        if (target->blend_enable) {
+            double dst_f[4], sf[4], df[4], out_f[4];
+            if (target->format == 0x30) {
+                for (unsigned i = 0; i < 4; i++) {
+                    src_f[i] = clamp01(src_f[i]);
+                    dst_f[i] = dst_raw[i] / 255.0;
+                }
+            } else {
+                for (unsigned i = 0; i < 4; i++) {
+                    dst_f[i] = bits_float(little_u32(dst_raw + i * 4));
+                }
+            }
+            uint32_t bc = target->blend_control;
+            blend_factor_eval(bc & 31u, src_f, dst_f, c->blend_const, false, sf);
+            blend_factor_eval((bc >> 8) & 31u, src_f, dst_f, c->blend_const, false, df);
+            blend_factor_eval((bc >> 16) & 31u, src_f, dst_f, c->blend_const, true, sf);
+            blend_factor_eval((bc >> 24) & 31u, src_f, dst_f, c->blend_const, true, df);
+            unsigned rgb_op = (bc >> 5) & 7u, a_op = (bc >> 21) & 7u;
+            for (unsigned i = 0; i < 3; i++) {
+                out_f[i] = blend_combine(rgb_op, src_f[i], sf[i], dst_f[i], df[i]);
+            }
+            out_f[3] = blend_combine(a_op, src_f[3], sf[3], dst_f[3], df[3]);
+            for (unsigned i = 0; i < 4; i++) {
+                if (target->format == 0x30) {
+                    pixel[i] = f32_to_unorm8(out_f[i]);
+                } else {
+                    float f = (float)out_f[i];
+                    uint32_t fb;
+                    memcpy(&fb, &f, 4);
+                    for (unsigned b = 0; b < 4; b++) {
+                        pixel[i * 4 + b] = fb >> (b * 8);
+                    }
+                }
+            }
+        } else if (target->format == 0x30) {
+            for (unsigned i = 0; i < 4; i++) {
+                pixel[i] = f32_to_unorm8(src_f[i]);
+            }
+        } else {
+            for (unsigned i = 0; i < 4; i++) {
+                for (unsigned b = 0; b < 4; b++) {
+                    pixel[i * 4 + b] = raw_bits[i] >> (b * 8);
+                }
+            }
+        }
+        if (target->write_mask != 0xfu) {
+            unsigned ch_bytes = target->format == 0x30 ? 1 : 4;
+            for (unsigned i = 0; i < 4; i++) {
+                if (!(target->write_mask & (1u << i))) {
+                    memcpy(pixel + i * ch_bytes, dst_raw + i * ch_bytes, ch_bytes);
+                }
+            }
+        }
         size_t completed = 0;
         bool ok = data_write(run, va, pixel, target->pixel_bytes, &completed);
         if (completed > target->pixel_bytes) {
@@ -1041,7 +1578,8 @@ static bool triangle(RasterRun *run, const Vertex v[3])
             if (outside) {
                 continue;
             }
-            if (!fragment(run, x, y, v, area)) {
+            bool is_front = ((area < 0) == ((c->su_cntl & 4u) != 0));
+            if (!fragment(run, x, y, v, area, is_front)) {
                 return false;
             }
         }
@@ -1051,7 +1589,7 @@ static bool triangle(RasterRun *run, const Vertex v[3])
 
 static bool clipped_triangle(RasterRun *run, const Vertex original[3])
 {
-    typedef struct ClipPoint { double x, y; } ClipPoint;
+    typedef struct ClipPoint { double x, y, z; } ClipPoint;
     ClipPoint polygon[2][12];
     unsigned count = 3, current = 0;
     bool outside = false;
@@ -1072,7 +1610,8 @@ static bool clipped_triangle(RasterRun *run, const Vertex original[3])
     }
 
     for (unsigned i = 0; i < 3; i++) {
-        polygon[0][i] = (ClipPoint) { original[i].clip_x, original[i].clip_y };
+        polygon[0][i] = (ClipPoint) { original[i].clip_x, original[i].clip_y,
+                                      original[i].clip_z };
         outside |= fabs(original[i].clip_x) > 1 || fabs(original[i].clip_y) > 1;
     }
     if (!outside) {
@@ -1105,7 +1644,8 @@ static bool clipped_triangle(RasterRun *run, const Vertex original[3])
                 if (next_count >= 12) {
                     return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
                 }
-                ClipPoint p = { a.x + t * (b.x - a.x), a.y + t * (b.y - a.y) };
+                ClipPoint p = { a.x + t * (b.x - a.x), a.y + t * (b.y - a.y),
+                                a.z + t * (b.z - a.z) };
                 /* The clipped axis is the exact plane, not a rounded result. */
                 if (axis_y) { p.y = -sign; } else { p.x = -sign; }
                 out[next_count++] = p;
@@ -1128,6 +1668,7 @@ static bool clipped_triangle(RasterRun *run, const Vertex original[3])
                              &vertices[i])) {
             return false;
         }
+        vertices[i].clip_z = polygon[current][i].z;
     }
     for (unsigned i = 1; i + 1 < count; i++) {
         Vertex fan[3] = { vertices[0], vertices[i], vertices[i + 1] };
