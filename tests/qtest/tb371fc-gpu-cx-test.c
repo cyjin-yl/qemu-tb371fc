@@ -16,29 +16,27 @@
 
 static uint64_t qom_get_uint64(QTestState *s, const char *property)
 {
-    char *path = g_strdup_printf("\"%s\"", GDSC_QOM_PATH);
-    char *name = g_strdup_printf("\"%s\"", property);
     QDict *response = qtest_qmp(
         s, "{ 'execute': 'qom-get', 'arguments': {"
-        " 'path': %s, 'property': %s } }", path, name);
+        " 'path': %s, 'property': %s } }", GDSC_QOM_PATH, property);
+    g_assert_nonnull(response);
+    g_assert_false(qdict_haskey(response, "error"));
+    g_assert_true(qdict_haskey(response, "return"));
     uint64_t value = qdict_get_uint(response, "return");
     qobject_unref(response);
-    g_free(name);
-    g_free(path);
     return value;
 }
 
 static bool qom_get_bool(QTestState *s, const char *property)
 {
-    char *path = g_strdup_printf("\"%s\"", GDSC_QOM_PATH);
-    char *name = g_strdup_printf("\"%s\"", property);
     QDict *response = qtest_qmp(
         s, "{ 'execute': 'qom-get', 'arguments': {"
-        " 'path': %s, 'property': %s } }", path, name);
+        " 'path': %s, 'property': %s } }", GDSC_QOM_PATH, property);
+    g_assert_nonnull(response);
+    g_assert_false(qdict_haskey(response, "error"));
+    g_assert_true(qdict_haskey(response, "return"));
     bool value = qdict_get_bool(response, "return");
     qobject_unref(response);
-    g_free(name);
-    g_free(path);
     return value;
 }
 
