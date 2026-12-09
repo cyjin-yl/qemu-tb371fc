@@ -71,7 +71,7 @@ def synthetic_reader():
     }
     for index in range(8):
         nodes[f'/cpus/cpu@{index * 0x100:x}'] = {
-            'device_type': ['cpu'], 'compatible': ['qcom,kryo585' if index < 4 else 'arm,cortex-a77'],
+            'device_type': ['cpu'], 'compatible': ['qcom,kryo485' if index < 4 else 'arm,cortex-a77'],
             'reg': [0, index * 0x100], 'enable-method': ['psci'],
         }
     return FakeFdtReader(nodes)

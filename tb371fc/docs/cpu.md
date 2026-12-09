@@ -61,15 +61,16 @@ an A77 model does not resolve its differences.
 
 ## Kryo 585 Silver small cores
 
-CPU0-3 use `kryo585-silver` (added 2026-12-09). The upstream SM8250 tree
-calls these cores `qcom,kryo585`. Linux decodes MIDR part `0x805` as
-"Kryo 4xx/5xx Silver", Qualcomm's derivative of Cortex-A55.
+CPU0-3 use `kryo585-silver` (added 2026-12-09). Linux decodes MIDR part
+`0x805` as "Kryo 4xx/5xx Silver", Qualcomm's derivative of Cortex-A55.
 
 What the model takes from the tablet:
 
 - MIDR_EL1 is `0x51df805e`. The board sets REVIDR_EL1 to the sysfs value
   `0x1f`; the CPU type alone leaves it 0.
-- The DT compatible is `qcom,kryo585`.
+- The DT compatible is `qcom,kryo485`. Upstream `sm8250.dtsi` uses this string
+  for all eight SM8250 CPUs, and the `cpus.yaml` schema lists no
+  `qcom,kryo585`.
 
 What it takes from QEMU's A55 model:
 

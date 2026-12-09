@@ -298,7 +298,7 @@ def subtract_intervals(memory, reservations):
 
 
 # Device tree compatible strings of the models that do not use arm,<model>.
-DT_COMPATIBLE = {'kryo585-silver': 'qcom,kryo585'}
+DT_COMPATIBLE = {'kryo585-silver': 'qcom,kryo485'}
 
 
 def compare(profile: dict, observed: dict, runtime: dict) -> dict:

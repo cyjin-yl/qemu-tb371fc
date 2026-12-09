@@ -592,7 +592,7 @@ static void aarch64_kryo585_silver_initfn(Object *obj)
     ARMCPU *cpu = ARM_CPU(obj);
 
     aarch64_a55_initfn(obj);
-    cpu->dtb_compatible = "qcom,kryo585";
+    cpu->dtb_compatible = "qcom,kryo485"; /* What upstream sm8250.dtsi uses. */
     cpu->midr = 0x51df805e; /* As read from TB371FC CPU0-3. */
     cpu->revidr = 0;        /* Board may supply its observed ECO revision. */
     qdev_property_add_static(DEVICE(obj), &board_revidr_property);
