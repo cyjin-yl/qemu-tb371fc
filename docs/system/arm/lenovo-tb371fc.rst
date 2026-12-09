@@ -11,8 +11,9 @@ simulation.
 Core platform topology
 ----------------------
 
-- Four Arm Cortex-A55 cores (``CPU0..3``) and four Arm Cortex-A77 r1p0
-  cores (``CPU4..7``) with GICv3, architectural timers, PDC, GCC, TLMM
+- Four Kryo 585 Silver cores (``CPU0..3``, ``kryo585-silver``: the
+  tablet's Qualcomm MIDR on QEMU's Cortex-A55 model) and four Arm
+  Cortex-A77 r1p0 cores (``CPU4..7``) with GICv3, architectural timers, PDC, GCC, TLMM
   (180 GPIO pads plus dedicated ``UFS_RESET``), SMMUv2, GENI debug UART,
   and UFS 2.0 host/PHY.
 - Optional peripheral reference endpoints remain disabled by default so

@@ -184,9 +184,13 @@ GICD_TYPER. Maintenance uses PPI 9. This machine has no ITS/LPI support.
 
 ### CPU models
 
-QEMU indices 0–3, MPIDRs `0x000`–`0x300`, use `cortex-a55`.
-They remain substitutes for the physical Qualcomm MIDR `0x51df805e` /
-REVIDR `0x1f`. Their emulated MIDR is not altered to impersonate Kryo.
+QEMU indices 0–3, MPIDRs `0x000`–`0x300`, use `kryo585-silver`. This
+model carries the physical Qualcomm MIDR `0x51df805e`, the board REVIDR
+`0x1f` and upstream `sm8250.dtsi`'s DT compatible `qcom,kryo485`. Everything else in it is
+QEMU's Cortex-A55, which the tablet's EL0 ID registers match. The
+[CPU contract](cpu.md#kryo-585-silver-small-cores) lists what remains
+unmeasured. Before 2026-12-09 these indices used `cortex-a55`, with Arm's
+MIDR.
 
 Indices 4–7 now use the newly implemented `cortex-a77` r1p0 model, with
 MIDR `0x411fd0d0` and board REVIDR `3` matching the read-only identity
@@ -351,7 +355,7 @@ See [ufs-sm8250.md](ufs-sm8250.md) for the remaining ICE/RPMB/LU/PHY limits.
 | Item | Implemented choice and boundary |
 | --- | --- |
 | Root | `qemu,tb371fc`, `lenovo,tb371fc`, `qcom,sm8250` explicitly identify the emulator |
-| CPU compatibles | Actual emulated A55/A77 types; not the native generic `qcom,kryo` string |
+| CPU compatibles | `qcom,kryo485` for CPU0-3, as upstream `sm8250.dtsi` names SM8250 CPUs and the `cpus.yaml` schema allows; `arm,cortex-a77` for CPU4-7, the type QEMU actually models (upstream uses `qcom,kryo485` for these too); not the native generic `qcom,kryo` string |
 | Bus encoding | Root and generated buses use explicit 64-bit address/size cells where needed; the captured Android /soc encoding differs |
 | SMMU binding | Architectural `arm,smmu-v2` with implemented stage-1 capabilities; native `qcom,qsmmu-v500`/TCU/TBU extensions are not advertised as implemented |
 | UART | `qcom,geni-debug-uart` and `serial0` select the FIFO console path; DMA/GSI remains unsupported |

@@ -1910,6 +1910,7 @@ static void arm_cpu_realizefn(DeviceState *dev, Error **errp)
             strcmp(object_get_typename(OBJECT(ms)),
                    MACHINE_TYPE_NAME("tb371fc")) ||
             (strcmp(cpu_type, ARM_CPU_TYPE_NAME("cortex-a55")) &&
+             strcmp(cpu_type, ARM_CPU_TYPE_NAME("kryo585-silver")) &&
              strcmp(cpu_type, ARM_CPU_TYPE_NAME("cortex-a77"))) ||
             !arm_feature(env, ARM_FEATURE_AARCH64) ||
             FIELD_EX64_IDREG(isar, ID_AA64PFR0, RAS) != 1 ||

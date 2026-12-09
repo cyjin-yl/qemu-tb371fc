@@ -59,6 +59,36 @@ Linux's exported feature view is not a complete raw per-core EL1 ID-register
 dump. The small-core Qualcomm implementation still requires separate work;
 an A77 model does not resolve its differences.
 
+## Kryo 585 Silver small cores
+
+CPU0-3 use `kryo585-silver` (added 2026-12-09). Linux decodes MIDR part
+`0x805` as "Kryo 4xx/5xx Silver", Qualcomm's derivative of Cortex-A55.
+
+What the model takes from the tablet:
+
+- MIDR_EL1 is `0x51df805e`. The board sets REVIDR_EL1 to the sysfs value
+  `0x1f`; the CPU type alone leaves it 0.
+- The DT compatible is `qcom,kryo485`. Upstream `sm8250.dtsi` uses this string
+  for all eight SM8250 CPUs, and the `cpus.yaml` schema lists no
+  `qcom,kryo585`.
+
+What it takes from QEMU's A55 model:
+
+- Every other register and the instruction set. The tablet's EL0 view
+  supports this: ISAR0/1, PFR0/1, MMFR0-2, DFR0, CTR_EL0 and DCZID_EL0 read
+  on CPU0 match the A55 model field for field, and only AT_HWCAP differs
+  (see below).
+
+Still unknown, because nothing on the tablet exposes them:
+
+- raw EL1 ID registers beyond Linux's sanitised view;
+- IMPDEF system registers;
+- PMU event numbers;
+- cache geometry.
+
+These stay as the A55 reference values. The model is an identity match plus
+an inferred A55 core, not a measured Kryo implementation.
+
 ## Architectural definition
 
 The primary reference is Arm
@@ -197,7 +227,7 @@ memory model or MMU configuration space.
 ## Linux user-mode EL0 view
 
 `qemu-aarch64 -cpu cortex-a77,cntfrq=19200000,cntfrq-exact=on` (or
-`cortex-a55,...` for the small cores) runs a Linux program on what its EL0
+`kryo585-silver,...` for the small cores) runs a Linux program on what its EL0
 sees on the tablet. The [EL0 probe](../tests/linux-user-el0/probe.c) prints
 AT_HWCAP/AT_HWCAP2, the ID registers Linux emulates for EL0 `MRS`, CTR_EL0,
 DCZID_EL0, CNTFRQ_EL0 and a CNTVCT_EL0 rate sample. The same source ran on
@@ -216,7 +246,7 @@ Two changes in this fork follow from that:
 
 - The `cntfrq` and `cntfrq-exact` CPU properties also exist in linux-user.
   Upstream registers them only for system emulation. Without them, a
-  user-mode run reads 62.5 MHz (`cortex-a55`, QEMU's back-compat default)
+  user-mode run reads 62.5 MHz (`kryo585-silver` and `cortex-a55`, QEMU's back-compat default)
   or 1 GHz (`cortex-a77`). The defaults are unchanged; a TB371FC run passes
   the frequency the same way the `tb371fc` machine does.
   `cntfrq-exact=on` is needed: the legacy integer period of 52 ns runs at
@@ -231,8 +261,8 @@ below. A listed difference that disappears also fails the test.
 
 | Model | Field | QEMU | Tablet | Reason |
 | --- | --- | --- | --- | --- |
-| `cortex-a55` | MIDR_EL1 | `0x412fd050` | `0x51df805e` | The small cores are Qualcomm Kryo; the model is Arm's A55 |
-| both | AT_HWCAP | `0x119ffb` | `0x119fff` | The tablet's kernel enables the timer event stream (EVTSTRM); linux-user does not advertise it |
+| `cortex-a55` | MIDR_EL1 | `0x412fd050` | `0x51df805e` | The small cores are Qualcomm Kryo; plain `cortex-a55` is Arm's A55. `kryo585-silver` carries the tablet's MIDR and has no MIDR difference |
+| all | AT_HWCAP | `0x119ffb` | `0x119fff` | The tablet's kernel enables the timer event stream (EVTSTRM); linux-user does not advertise it |
 | `cortex-a77` | CTR_EL0 | `0x8444c004` | `0x84448004` | The kernel exposes the system-wide minimum. L1Ip is VIPT on the Kryo cores and PIPT on the A77 |
 
 These are properties of the tablet's kernel and its Qualcomm cores. The

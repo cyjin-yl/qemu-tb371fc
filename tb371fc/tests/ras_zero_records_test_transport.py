@@ -83,7 +83,7 @@ class RasRig(Rig):
         for index in range(8):
             row = by_index[index]
             path = f'/machine/cpu{index}'
-            model = 'cortex-a55-arm-cpu' if index < 4 else 'cortex-a77-arm-cpu'
+            model = 'kryo585-silver-arm-cpu' if index < 4 else 'cortex-a77-arm-cpu'
             require(row['qom-path'] == path and row['qom-type'] == model and
                     row.get('props') == {'socket-id': 0, 'core-id': index, 'thread-id': 0},
                     'exact application CPU identity')

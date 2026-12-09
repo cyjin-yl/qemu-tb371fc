@@ -1049,8 +1049,8 @@ jobs:
           import json, sys
           result = json.load(open(sys.argv[1]))
           assert result["passed"] is True
-          assert len(result["checks"]) == 8 and all(c["passed"] for c in result["checks"])
-          print("Verified 8 linux-user checks against the TB371FC EL0 receipt")
+          assert len(result["checks"]) == 12 and all(c["passed"] for c in result["checks"])
+          print("Verified 12 linux-user checks against the TB371FC EL0 receipt")
           PY
       - name: Upload linux-user evidence
         if: always()
