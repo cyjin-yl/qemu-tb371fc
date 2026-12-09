@@ -30,19 +30,23 @@ MISMATCH = 'reset profile or transition-ns differs between source and destinatio
 MIGRATION_ATTEMPTS = []
 
 
-def fixture_machine(machine, rpmh):
+def fixture_machine(machine, rpmh, power_probe=False):
     fields = machine.split(',')
     fields = [field for field in fields
               if not field.startswith(('rpmh-profile=', 'rpmh-boot-configured=',
-                                       'rpmh-cmd-db='))]
+                                       'rpmh-cmd-db=',
+                                       'tb371fc-gpu-power-probe='))]
     fields += ['rpmh-profile=reference' if rpmh else 'rpmh-profile=off',
                'rpmh-boot-configured=off']
+    if power_probe:
+        fields.append('tb371fc-gpu-power-probe=on')
     return ','.join(fields)
 
 
 class GdscRig(RefgenRig):
     def __init__(self, args, directory, reference=None, incoming=False,
-                 intercept='power-on', transition_ns=1000, rpmh=False):
+                 intercept='power-on', transition_ns=1000, rpmh=False,
+                 power_probe=False):
         self.directory = directory
         self.transition_ns = transition_ns
         self.rpmh_fixture = rpmh
@@ -74,7 +78,9 @@ class GdscRig(RefgenRig):
             check(max(len(qmp_path.encode()), len(qtest_path.encode())) < 104,
                   'TMPDIR is too long for Unix sockets')
             command = [
-                args.qemu, '-machine', fixture_machine(args.machine, rpmh), '-accel', 'qtest',
+                args.qemu, '-machine', fixture_machine(args.machine, rpmh,
+                                                       power_probe),
+                '-accel', 'qtest',
                 '-m', '128M', '-smp', '8', '-display', 'none', '-monitor', 'none',
                 '-chardev', 'null,id=gdsc-serial',
                 '-serial', 'chardev:gdsc-serial', '-S',
@@ -184,9 +190,12 @@ class GdscRig(RefgenRig):
         check(self.get('power-on') is bool(value), self.snapshot())
         if value is None:
             before = self.diagnostic_count(UNKNOWN)
+            rejected = self.get('probe-rejected')
             self.read(status=True)
             check(self.diagnostic_count(UNKNOWN) == before + 1,
                   'unknown feedback was silently fabricated')
+            check(self.get('probe-rejected') == rejected + 1,
+                  'unknown status read was not counted as rejected')
         else:
             expected = POWER if value else 0
             check(self.read(status=True) == expected, 'separate status feedback')
@@ -249,9 +258,12 @@ def default_unknown_is_not_initialized_by_time(r):
     r.step(100000)
     check(r.get('control-known') is False, r.snapshot())
     r.expect_feedback(None, control=False)
+    rejected = r.get('probe-rejected')
     before = r.diagnostic_count(UNKNOWN)
     r.read()
     check(r.diagnostic_count(UNKNOWN) == before + 1, 'unknown control read accepted')
+    check(r.get('probe-rejected') == rejected + 1,
+          'unknown control read was not counted as rejected')
     check(r.get('transition-pending') is False, 'unknown inputs invented a transition')
 
 
@@ -554,6 +566,13 @@ def default_reset_restores_unknown_control_without_erasing_inputs(r):
 
 
 def actual_shared_rpmh_cx_votes_drive_parent_and_feedback(r):
+    check(r.diagnostic_count('probe event=realized') == 1,
+          'GPU power probe did not start with the reference RPMh profile')
+    rejected_events = r.diagnostic_count('probe event=rejected-read')
+    r.expect_feedback(None, control=False)
+    check(r.diagnostic_count('probe event=rejected-read') ==
+          rejected_events + 1,
+          'unknown read did not emit the rejected-read probe event')
     r.settle_reference()
     check(r.rpmh('present') == 1 and r.rpmh('enabled') == 0,
           'explicit RPMh fixture did not start with CX off')
@@ -592,24 +611,40 @@ def actual_shared_rpmh_cx_votes_drive_parent_and_feedback(r):
 
 
 BEHAVIOR = [
-    (default_unknown_is_not_initialized_by_time, None, 'state-known', False),
-    (explicit_reference_does_not_assume_parent_on, True, 'state-known', False),
-    (all_three_valued_and_or_combinations, False, 'state-known', False),
-    (two_windows_change_only_at_feedback_deadline, True, 'power-on', False),
-    (parent_off_preserves_request_and_mmio_access, True, 'power-on', False),
-    (unknown_parent_cancels_pending_on_without_late_success, True, 'state-known', False),
-    (known_parent_off_cancels_pending_enable, True, 'power-on', False),
-    (repeated_votes_and_config_do_not_postpone_deadline, True, 'power-on', False),
-    (reverse_and_reenable_cancel_old_transition, True, 'power-on', False),
-    (external_vote_keeps_power_without_hlos_vote, True, 'power-on', False),
-    (validity_tracks_unknown_votes_with_hlos_dominance, True, 'state-known', False),
-    (retain_and_clock_wait_config_are_latched_without_new_power_vote, True, 'power-on', False),
-    (status_window_is_read_only_and_power_bit_cannot_be_forged, True, 'power-on', False),
-    (unsupported_modes_and_bits_preserve_request_timer_and_feedback, True, 'power-on', False),
-    (invalid_subword_accesses_do_not_initialize_or_mutate, False, 'state-known', False),
-    (reset_cancels_old_timer_and_preserves_held_external_input, True, 'power-on', False),
-    (default_reset_restores_unknown_control_without_erasing_inputs, False, 'state-known', False),
-    (actual_shared_rpmh_cx_votes_drive_parent_and_feedback, True, 'power-on', True),
+    (default_unknown_is_not_initialized_by_time, None, 'state-known',
+     False, False),
+    (explicit_reference_does_not_assume_parent_on, True, 'state-known',
+     False, False),
+    (all_three_valued_and_or_combinations, False, 'state-known', False, False),
+    (two_windows_change_only_at_feedback_deadline, True, 'power-on',
+     False, False),
+    (parent_off_preserves_request_and_mmio_access, True, 'power-on',
+     False, False),
+    (unknown_parent_cancels_pending_on_without_late_success, True,
+     'state-known', False, False),
+    (known_parent_off_cancels_pending_enable, True, 'power-on', False, False),
+    (repeated_votes_and_config_do_not_postpone_deadline, True, 'power-on',
+     False, False),
+    (reverse_and_reenable_cancel_old_transition, True, 'power-on',
+     False, False),
+    (external_vote_keeps_power_without_hlos_vote, True, 'power-on',
+     False, False),
+    (validity_tracks_unknown_votes_with_hlos_dominance, True, 'state-known',
+     False, False),
+    (retain_and_clock_wait_config_are_latched_without_new_power_vote, True,
+     'power-on', False, False),
+    (status_window_is_read_only_and_power_bit_cannot_be_forged, True,
+     'power-on', False, False),
+    (unsupported_modes_and_bits_preserve_request_timer_and_feedback, True,
+     'power-on', False, False),
+    (invalid_subword_accesses_do_not_initialize_or_mutate, False,
+     'state-known', False, False),
+    (reset_cancels_old_timer_and_preserves_held_external_input, True,
+     'power-on', False, False),
+    (default_reset_restores_unknown_control_without_erasing_inputs, False,
+     'state-known', False, False),
+    (actual_shared_rpmh_cx_votes_drive_parent_and_feedback, True, 'power-on',
+     True, True),
 ]
 
 
@@ -837,15 +872,17 @@ def main():
               'three-valued parent/votes; UFS disabled for component migration; '
               'no analogue/GPU/full-board claim')
     cases = []
-    for function, reference, intercept, rpmh in BEHAVIOR:
+    for function, reference, intercept, rpmh, power_probe in BEHAVIOR:
         def run(directory, function=function, reference=reference,
-                intercept=intercept, rpmh=rpmh):
+                intercept=intercept, rpmh=rpmh, power_probe=power_probe):
             rig = GdscRig(args, directory, reference=reference,
-                           intercept=intercept, rpmh=rpmh)
+                           intercept=intercept, rpmh=rpmh,
+                           power_probe=power_probe)
             try:
                 detail = function(rig) or {}
                 detail.update(reference=reference, intercepted_output=intercept,
-                              rpmh_fixture=rpmh, sockets=rig.socket_paths)
+                              rpmh_fixture=rpmh, power_probe=power_probe,
+                              sockets=rig.socket_paths)
                 return detail
             finally:
                 rig.close()

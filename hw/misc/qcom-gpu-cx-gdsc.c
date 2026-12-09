@@ -256,13 +256,23 @@ static void gdsc_external_known(void *opaque, int line, int level)
     gdsc_recompute(s);
 }
 
+static void gdsc_probe_reject_read(QcomGpuCxGdscState *s)
+{
+    s->probe_rejected++;
+    gdsc_probe_state(s, "rejected-read");
+}
+
 static MemTxResult gdsc_bad_access(QcomGpuCxGdscWindow *window, hwaddr addr,
                                    unsigned size, bool write, uint64_t value)
 {
     QcomGpuCxGdscState *s = window->owner;
 
-    s->probe_rejected++;
-    gdsc_probe_state(s, write ? "rejected-write" : "rejected-read");
+    if (write) {
+        s->probe_rejected++;
+        gdsc_probe_state(s, "rejected-write");
+    } else {
+        gdsc_probe_reject_read(s);
+    }
     qemu_log_mask(LOG_UNIMP, TYPE_QCOM_GPU_CX_GDSC
                   ": %s unsupported %s offset=0x%" HWADDR_PRIx
                   " size=%u value=0x%" PRIx64 "\n",
@@ -290,6 +300,7 @@ static MemTxResult gdsc_read(void *opaque, hwaddr addr, uint64_t *value,
      * rejected rather than returning a guessed status/configuration bit.
      */
     if (!s->power_known || (!window->status_only && !s->control_known)) {
+        gdsc_probe_reject_read(s);
         qemu_log_mask(LOG_GUEST_ERROR, TYPE_QCOM_GPU_CX_GDSC
                       ": %s unknown modeled state; refusing read"
                       " (control-known=%d status-known=%d)\n",
