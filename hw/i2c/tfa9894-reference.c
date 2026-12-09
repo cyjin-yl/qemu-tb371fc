@@ -12,6 +12,7 @@
  */
 #include "qemu/osdep.h"
 #include "hw/i2c/tfa9894-reference.h"
+#include "hw/i2c/geni-reference-bus.h"
 #include "hw/misc/qcom-sm8250-geni-i2c.h"
 #include "hw/core/irq.h"
 #include "hw/core/qdev-properties.h"
@@ -393,14 +394,16 @@ static int tfa9894_post_load(void *opaque, int version_id)
 {
     TFA9894State *s = opaque;
     I2CBus *bus = I2C_BUS(qdev_get_parent_bus(DEVICE(s)));
-    DeviceState *controller = bus->qbus.parent;
     uint8_t addr = I2C_SLAVE(s)->address;
-    bool held = object_property_get_bool(OBJECT(controller), "bus-held",
-                                         &error_abort);
-    bool active_here = held && bus->saved_address == addr;
+    GeniReferenceBusState geni;
+    bool active_here;
     unsigned i;
 
     (void)version_id;
+    if (!geni_reference_bus_state(DEVICE(s), &geni)) {
+        goto bad;
+    }
+    active_here = geni.bus_held && bus->saved_address == addr;
     if (!tfa9894_valid_address(addr) ||
         s->wire_out != s->pin_out || s->wire_oe != s->pin_oe ||
         s->in_reset != (s->pin_oe && s->pin_out) ||
@@ -429,28 +432,23 @@ static int tfa9894_post_load(void *opaque, int version_id)
             goto bad;
         }
     } else {
-        bool reading = object_property_get_bool(OBJECT(controller),
-                                                "read-phase", &error_abort);
+        bool reading = geni.read_phase;
+
         if (s->phase != (reading ? TFA_RECV : TFA_SEND)) {
             goto bad;
         }
         if (reading) {
-            uint64_t rx_prog = object_property_get_uint(OBJECT(controller),
-                                                        "rx-progress",
-                                                        &error_abort);
             if (!s->pointer_valid || s->hi_pending || s->sent ||
-                s->received != rx_prog ||
+                s->received != geni.rx_progress ||
                 (s->received < 2 &&
                  s->read_word != tfa9894_read_reg(s, s->pointer)) ||
                 (s->received == 2 && s->read_word != 0)) {
                 goto bad;
             }
         } else {
-            uint64_t tx_prog = object_property_get_uint(OBJECT(controller),
-                                                        "tx-progress",
-                                                        &error_abort);
             bool expect_hi = s->sent >= 2 && (s->sent % 2) == 0;
-            if (s->received || s->read_word || s->sent != tx_prog ||
+
+            if (s->received || s->read_word || s->sent != geni.tx_progress ||
                 (s->sent > 0 && !s->pointer_valid) ||
                 s->hi_pending != expect_hi) {
                 goto bad;

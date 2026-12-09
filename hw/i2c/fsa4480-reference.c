@@ -7,6 +7,7 @@
  */
 #include "qemu/osdep.h"
 #include "hw/i2c/i2c.h"
+#include "hw/i2c/geni-reference-bus.h"
 #include "hw/misc/qcom-sm8250-geni-i2c.h"
 #include "hw/core/qdev-properties.h"
 #include "migration/vmstate.h"
@@ -222,8 +223,11 @@ static int dio_post_load(void *opaque, int version)
 {
     DIO4480State *s = opaque;
     I2CBus *bus = I2C_BUS(qdev_get_parent_bus(DEVICE(s)));
-    DeviceState *controller = bus->qbus.parent;
-    bool held = object_property_get_bool(OBJECT(controller), "bus-held", &error_abort);
+    GeniReferenceBusState geni;
+
+    if (!geni_reference_bus_state(DEVICE(s), &geni)) {
+        goto bad;
+    }
     if (s->regs[0] != DIO_DEVICE_ID || s->pointer > 0x1f ||
         !dio_routes_supported(s->regs[4], s->regs[5]) ||
         s->regs[0x1e] != 0 || s->phase > DIO_RECV ||
@@ -232,8 +236,10 @@ static int dio_post_load(void *opaque, int version)
         (s->received && s->phase != DIO_RECV) ||
         (!s->pointer_valid && s->pointer) ||
         I2C_SLAVE(s)->address != DIO_ADDRESS ||
-        (!held && (s->phase != DIO_IDLE || bus->saved_address != 0xff)) ||
-        (held && (!s->firmware_powered || bus->saved_address != DIO_ADDRESS))) {
+        (!geni.bus_held &&
+         (s->phase != DIO_IDLE || bus->saved_address != 0xff)) ||
+        (geni.bus_held &&
+         (!s->firmware_powered || bus->saved_address != DIO_ADDRESS))) {
         goto bad;
     }
     for (unsigned i = 1; i < ARRAY_SIZE(s->regs); i++) {
@@ -244,12 +250,12 @@ static int dio_post_load(void *opaque, int version)
             goto bad;
         }
     }
-    if (held) {
-        bool reading = object_property_get_bool(OBJECT(controller), "read-phase", &error_abort);
-        const char *progress = reading ? "rx-progress" : "tx-progress";
+    if (geni.bus_held) {
+        bool reading = geni.read_phase;
+
         if (s->phase != (reading ? DIO_RECV : DIO_SEND) ||
             (reading ? s->received : s->sent) !=
-            object_property_get_uint(OBJECT(controller), progress, &error_abort)) {
+            (reading ? geni.rx_progress : geni.tx_progress)) {
             goto bad;
         }
     }

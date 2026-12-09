@@ -8,6 +8,7 @@
  */
 #include "qemu/osdep.h"
 #include "hw/i2c/i2c.h"
+#include "hw/i2c/geni-reference-bus.h"
 #include "hw/misc/qcom-sm8250-geni-i2c.h"
 #include "hw/core/qdev-properties.h"
 #include "migration/vmstate.h"
@@ -243,12 +244,13 @@ static int ktz_post_load(void *opaque, int version)
 {
     KTZ8866State *s = opaque;
     I2CBus *bus = I2C_BUS(qdev_get_parent_bus(DEVICE(s)));
-    DeviceState *controller = bus->qbus.parent;
+    GeniReferenceBusState geni;
     int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
     bool powered = s->vin && ktz_hwen(s);
-    bool held = object_property_get_bool(OBJECT(controller), "bus-held",
-                                         &error_abort);
 
+    if (!geni_reference_bus_state(DEVICE(s), &geni)) {
+        goto bad;
+    }
     if (I2C_SLAVE(s)->address != KTZ_ADDRESS ||
         s->wire_vin != s->vin || s->wire_out != s->pin_out ||
         s->wire_oe != s->pin_oe || s->lsb > 7 || s->enable > 0x7f ||
@@ -264,19 +266,16 @@ static int ktz_post_load(void *opaque, int version)
         (!powered && s->ready_at != -1) ||
         (powered && s->ready_at == -1 &&
          now <= INT64_MAX - KTZ_POWERUP_NS) ||
-        (!held && (s->phase != KTZ_IDLE || bus->saved_address != 0xff)) ||
-        (held && bus->saved_address != KTZ_ADDRESS)) {
+        (!geni.bus_held &&
+         (s->phase != KTZ_IDLE || bus->saved_address != 0xff)) ||
+        (geni.bus_held && bus->saved_address != KTZ_ADDRESS)) {
         goto bad;
     }
-    if (ktz_ready(s) && held) {
-        bool reading = object_property_get_bool(OBJECT(controller),
-                                                 "read-phase", &error_abort);
-        if (s->phase != (reading ? KTZ_RECV : KTZ_SEND) ||
-            (!reading && s->sent != object_property_get_uint(
-                OBJECT(controller), "tx-progress", &error_abort)) ||
-            (reading && s->read_consumed !=
-             (object_property_get_uint(OBJECT(controller), "rx-progress",
-                                       &error_abort) == 1))) {
+    if (ktz_ready(s) && geni.bus_held) {
+        if (s->phase != (geni.read_phase ? KTZ_RECV : KTZ_SEND) ||
+            (!geni.read_phase && s->sent != geni.tx_progress) ||
+            (geni.read_phase &&
+             s->read_consumed != (geni.rx_progress == 1))) {
             goto bad;
         }
     }

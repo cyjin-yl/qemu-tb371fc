@@ -20,6 +20,7 @@
  */
 #include "qemu/osdep.h"
 #include "hw/i2c/nb7vpq904m-reference.h"
+#include "hw/i2c/geni-reference-bus.h"
 #include "hw/misc/qcom-sm8250-geni-i2c.h"
 #include "migration/vmstate.h"
 #include "qapi/error.h"
@@ -179,14 +180,16 @@ static int nb7_post_load(void *opaque, int version_id)
 {
     NB7VPQ904MState *s = opaque;
     I2CBus *bus = I2C_BUS(qdev_get_parent_bus(DEVICE(s)));
-    DeviceState *controller = bus->qbus.parent;
     uint8_t addr = I2C_SLAVE(s)->address;
-    bool held = object_property_get_bool(OBJECT(controller), "bus-held",
-                                         &error_abort);
-    bool active_here = held && bus->saved_address == addr;
+    GeniReferenceBusState geni;
+    bool active_here;
     unsigned i;
 
     (void)version_id;
+    if (!geni_reference_bus_state(DEVICE(s), &geni)) {
+        goto bad;
+    }
+    active_here = geni.bus_held && bus->saved_address == addr;
     if (addr != NB7VPQ904M_I2C_ADDRESS ||
         s->regs[NB7_REG_CHIP_VERSION] != NB7VPQ904M_CHIP_VERSION ||
         s->phase > NB7_RECV ||
@@ -207,23 +210,18 @@ static int nb7_post_load(void *opaque, int version_id)
             goto bad;
         }
     } else {
-        bool reading = object_property_get_bool(OBJECT(controller),
-                                                "read-phase", &error_abort);
+        bool reading = geni.read_phase;
+
         if (s->phase != (reading ? NB7_RECV : NB7_SEND)) {
             goto bad;
         }
         if (reading) {
-            uint64_t rx_prog = object_property_get_uint(OBJECT(controller),
-                                                        "rx-progress",
-                                                        &error_abort);
-            if (!s->pointer_valid || s->sent != 0 || s->received != rx_prog) {
+            if (!s->pointer_valid || s->sent != 0 ||
+                s->received != geni.rx_progress) {
                 goto bad;
             }
         } else {
-            uint64_t tx_prog = object_property_get_uint(OBJECT(controller),
-                                                        "tx-progress",
-                                                        &error_abort);
-            if (s->received != 0 || s->sent != tx_prog ||
+            if (s->received != 0 || s->sent != geni.tx_progress ||
                 (s->sent > 0 && !s->pointer_valid)) {
                 goto bad;
             }
@@ -383,12 +381,18 @@ static void nb7_realize(DeviceState *dev, Error **errp)
 {
     NB7VPQ904MState *s = NB7VPQ904M_REFERENCE(dev);
     BusState *bus = qdev_get_parent_bus(dev);
+    Error *local_err = NULL;
+    bool strict_rx = false;
     uint8_t addr = I2C_SLAVE(s)->address;
 
-    if (!bus || !object_dynamic_cast(OBJECT(bus->parent),
-                                     TYPE_QCOM_SM8250_GENI_I2C) ||
-        !object_property_get_bool(OBJECT(bus->parent), "nb7vpq904m-reference",
-                                  &error_abort)) {
+    if (bus && object_dynamic_cast(OBJECT(bus->parent),
+                                   TYPE_QCOM_SM8250_GENI_I2C)) {
+        strict_rx = object_property_get_bool(OBJECT(bus->parent),
+                                             "nb7vpq904m-reference",
+                                             &local_err);
+    }
+    if (!strict_rx || local_err) {
+        error_free(local_err);
         error_setg(errp, TYPE_NB7VPQ904M_REFERENCE
                    ": requires the explicit GENI SE15 NB7VPQ904M reference bus");
         return;

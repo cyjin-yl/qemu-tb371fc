@@ -2,6 +2,7 @@
 /* Explicit word endpoint, not a battery simulation. See geni-i2c-mm8013.md. */
 #include "qemu/osdep.h"
 #include "hw/i2c/i2c.h"
+#include "hw/i2c/geni-reference-bus.h"
 #include "hw/core/qdev-properties.h"
 #include "migration/vmstate.h"
 #include "qapi/error.h"
@@ -176,7 +177,12 @@ static int mm8013_post_load(void *opaque, int version)
 {
     MM8013State *s = opaque;
     I2CBus *bus = I2C_BUS(qdev_get_parent_bus(DEVICE(s)));
+    GeniReferenceBusState geni;
     uint16_t expected = 0;
+
+    if (!geni_reference_bus_state(DEVICE(s), &geni)) {
+        goto bad;
+    }
     if (I2C_SLAVE(s)->address != MM8013_ADDRESS ||
         (bus->saved_address != 0xff && bus->saved_address != MM8013_ADDRESS) ||
         s->wire_mask != s->configured_mask ||
@@ -187,16 +193,13 @@ static int mm8013_post_load(void *opaque, int version)
         (!s->charge_present && (s->charge_voltage ||
             (s->configured_mask & (1U << mm8013_index(0x30))))) ||
         ((s->phase == MM_IDLE) != (bus->saved_address == 0xff)) ||
-        object_property_get_bool(OBJECT(bus->qbus.parent), "bus-held", &error_abort) !=
-            (s->phase != MM_IDLE) ||
+        geni.bus_held != (s->phase != MM_IDLE) ||
         (s->phase != MM_IDLE &&
-         object_property_get_bool(OBJECT(bus->qbus.parent), "read-phase", &error_abort) !=
-            (s->phase == MM_RECV))) {
+         geni.read_phase != (s->phase == MM_RECV))) {
         goto bad;
     }
     if (s->phase == MM_RECV) {
-        if (s->read_pos != object_property_get_uint(OBJECT(bus->qbus.parent),
-                "rx-progress", &error_abort) || !s->pointer_valid ||
+        if (s->read_pos != geni.rx_progress || !s->pointer_valid ||
             !mm8013_word(s, s->pointer, &expected) ||
             s->read_word != expected || s->write_count) {
             goto bad;
@@ -204,8 +207,7 @@ static int mm8013_post_load(void *opaque, int version)
     } else if (s->read_word || s->read_pos) {
         goto bad;
     }
-    if ((s->phase == MM_SEND && s->write_count !=
-         object_property_get_uint(OBJECT(bus->qbus.parent), "tx-progress", &error_abort)) ||
+    if ((s->phase == MM_SEND && s->write_count != geni.tx_progress) ||
         (s->phase != MM_SEND && s->write_count)) {
         goto bad;
     }
