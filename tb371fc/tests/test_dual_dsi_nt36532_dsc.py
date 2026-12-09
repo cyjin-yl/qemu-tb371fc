@@ -458,25 +458,30 @@ def run_all(args, out: Path) -> dict:
                compressed_intf_pclk=491)
 
         # Gate 6: Reprogram full 2944x1840 widebus (246 pclk) + negative DSC mux/mask guards
-        r.dpu_w(0x6b800, 0)
+        # Disable right-half INTF_2 before left-half INTF_1 so the transient
+        # single-interface state never leaves only the right mixer active.
         r.dpu_w(0x6c000, 0)
+        r.dpu_w(0x6b800, 0)
         full_size = (1840 << 16) | 1472
         for idx in range(2):
             r.dpu_w(0x45004 + idx * 0x1000, full_size)
             r.program_dsc_block(idx, idx, 1472, 1840, 736, 20)
             r.program_intf(0x6b800 + idx * 0x800, 246, 1840, idx,
                            (1 << 0) | (1 << 4) | (1 << 12))
+        r.dpu_w(0x2104, 0x3)  # CTL_DSC_FLUSH
+        r.dpu_w(0x2110, 0x6)  # CTL_INTF_FLUSH
         r.dpu_w(0x2018, (1 << 6) | (1 << 7) | (1 << 17) | (1 << 22) | (1 << 31))
         r.dpu_w(0x6b800, 1)
         r.dpu_w(0x6c000, 1)
         r.step(100_000)
-        assert r.qom("/machine/dpu-linear", "last-error") == ""
+        err = r.qom("/machine/dpu-linear", "last-error")
+        assert err == "", repr(err)
         assert r.qom("/machine/dpu-linear", "dsc-active") is True
         assert r.qom("/machine/dpu-linear", "dsc-slice-width") == 736
         assert r.qom("/machine/dpu-linear", "dsc-slice-height") == 20
         assert r.dpu_r(0x6b8b0) == 3 and r.dpu_r(0x6c0b0) == 3
-        r.dpu_w(0x6b800, 0)
         r.dpu_w(0x6c000, 0)
+        r.dpu_w(0x6b800, 0)
 
         before = r.stderr()
         r.dpu_w(0x82800, 7)  # invalid pingpong mux
