@@ -280,6 +280,12 @@ static uint32_t little_u32(const uint8_t *p)
            ((uint32_t)p[3] << 24);
 }
 
+static void ubwc_block_dims(unsigned cpp, unsigned *bw, unsigned *bh)
+{
+    *bw = cpp == 16 ? 4u : 16u;
+    *bh = 4u;
+}
+
 static bool blend_control_valid(uint32_t bc);
 
 static bool configure(RasterRun *run)
@@ -835,6 +841,13 @@ static bool configure(RasterRun *run)
                 target->flag_array_pitch - 1 > UINT64_MAX - target->flag_base) {
                 return state_fault(run, fb_reg + 2, fp);
             }
+            unsigned bw, bh;
+            ubwc_block_dims(target->pixel_bytes, &bw, &bh);
+            uint32_t width = target->pitch / target->pixel_bytes;
+            uint32_t min_flag_pitch = ((uint64_t)width + bw - 1) / bw;
+            if (target->flag_pitch < min_flag_pitch) {
+                return state_fault(run, fb_reg + 2, fp);
+            }
             if (target->flag_base <= target->base + target->array_pitch - 1 &&
                 target->base <= target->flag_base + target->flag_array_pitch - 1) {
                 return state_fault(run, fb_reg, (uint32_t)target->flag_base);
@@ -965,10 +978,25 @@ typedef struct RasterTexCtx {
     const Shader *shader;
 } RasterTexCtx;
 
-static void ubwc_block_dims(unsigned cpp, unsigned *bw, unsigned *bh)
+static unsigned tile6_pixel_index(unsigned x, unsigned y)
 {
-    *bw = cpp == 16 ? 4u : 16u;
-    *bh = 4u;
+    /* Mesa 25.1.9 fd6_tiled_memcpy.cc: coordinate-interleaved UBWC pixel. */
+    return (x & 1u) | ((y & 1u) << 1) | (((x & 2u) >> 1) << 2) |
+           (((y & 2u) >> 1) << 3) | (((x & 0x1cu) >> 2) << 4) |
+           (((y & 4u) >> 2) << 7);
+}
+
+static unsigned tile6_block_index(unsigned x, unsigned y, unsigned cpp)
+{
+    /* Mesa 25.1.9 fd6_tiled_memcpy.cc: XOR bank swizzle within a 4 KiB
+     * macrotile. cpp=16 uses the common 8-channel layout; cpp=4 uses the
+     * 4-channel layout with x bit 1 folded into the block offset. */
+    unsigned index = ((x & 1u) * 7u) ^ ((y & 1u) * 6u) ^
+                     (((y >> 1) & 1u) * 3u) ^ ((x >> 1) << 3);
+    if (cpp < 16) {
+        index ^= x & 2u;
+    }
+    return index;
 }
 
 static bool surface_pixel_offset(unsigned tile_mode, uint32_t pitch,
@@ -1003,8 +1031,8 @@ static bool surface_pixel_offset(unsigned tile_mode, uint32_t pitch,
     unsigned bx_mt = (x % mt_w) / bw, by_mt = (y % mt_h) / bh;
     unsigned lx = x % bw, ly = y % bh;
     uint64_t block_off = ((uint64_t)mt_y * mt_stride + mt_x) * 4096u +
-                         ((uint64_t)by_mt * 4u + bx_mt) * 256u;
-    uint64_t pix_off = block_off + ((uint64_t)ly * bw + lx) * cpp;
+                         (uint64_t)tile6_block_index(bx_mt, by_mt, cpp) * 256u;
+    uint64_t pix_off = block_off + (uint64_t)tile6_pixel_index(lx, ly) * cpp;
     if (block_off > array_pitch || 256u > array_pitch - block_off) {
         return false;
     }
@@ -1226,6 +1254,10 @@ static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
     uint32_t depth = (dw[5] >> 17) & 0x1fffu;
     uint64_t flag_base = ((uint64_t)(dw[8] & 0x1ffffu) << 32) | (dw[7] & ~UINT32_C(0x1f));
     uint32_t flag_pitch = (dw[10] & 0x7fu) << 6;
+    unsigned ubwc_bw = 0, ubwc_bh = 0;
+    if (ubwc) {
+        ubwc_block_dims(fmt == 0x30 ? 4u : 16u, &ubwc_bw, &ubwc_bh);
+    }
 
     bool tile_ok = (tile_mode == 0) ||
                    ((run->config.caps & ADRENO_RASTER_CAP_UBWC) && tile_mode == 3 &&
@@ -1233,7 +1265,8 @@ static AdrenoIR3Status raster_tex_sample(void *opaque, AdrenoIR3TexOp op,
     if (!tile_ok || samples != 0 || swap != 0 || tex_type != 1 ||
         !width || !height || !pitch ||
         (ubwc && (!(run->config.caps & ADRENO_RASTER_CAP_UBWC) ||
-                  tile_mode != 3 || !flag_pitch)) ||
+                  tile_mode != 3 || !flag_pitch ||
+                  flag_pitch < ((uint64_t)width + ubwc_bw - 1) / ubwc_bw)) ||
         (fmt != 0x30 && fmt != 0x82 && fmt != 0x83 && fmt != 0x03 && fmt != 0x0f)) {
         return ADRENO_IR3_UNSUPPORTED;
     }

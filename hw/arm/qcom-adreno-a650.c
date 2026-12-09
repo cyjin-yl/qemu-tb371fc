@@ -194,6 +194,7 @@ struct QcomAdrenoA650State {
     uint32_t g2_profile;
     uint32_t g3_profile;
     uint32_t g4_profile;
+    bool g4_subsection_loaded;
     uint64_t raster_draws;
     uint64_t raster_fragments;
     uint64_t raster_instructions;
@@ -1410,6 +1411,7 @@ static int adreno_pre_load(void *opaque)
     QcomAdrenoA650State *s = opaque;
 
     s->g1_subsection_loaded = false;
+    s->g4_subsection_loaded = false;
     return 0;
 }
 
@@ -1423,6 +1425,10 @@ static int adreno_post_load(void *opaque, int version)
     }
     if (s->extended_3d_g1 != s->g1_subsection_loaded) {
         error_report("adreno-a650: extended-3d-g1 profile mismatch on migration");
+        return -EINVAL;
+    }
+    if (s->extended_3d_g4 != s->g4_subsection_loaded) {
+        error_report("adreno-a650: extended-3d-g4 profile mismatch on migration");
         return -EINVAL;
     }
     qcom_adreno_sqe_reset(s->sqe);
@@ -1533,6 +1539,7 @@ static int adreno_3d_g4_post_load(void *opaque, int version_id)
         error_report("adreno-a650: extended-3d-g4 profile mismatch on migration");
         return -EINVAL;
     }
+    s->g4_subsection_loaded = true;
     return 0;
 }
 

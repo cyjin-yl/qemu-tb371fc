@@ -16,6 +16,8 @@ and an authored AFUC SQE program (zero OEM firmware), verifying:
           texture and sampling it via IR3 cat5 SAM into a linear RGBA8 target,
           verifying materialized 0x00, fast-clear 0xff, and fast-clear 0xfe
           decode plus QOM telemetry (raster-ubwc-blocks-read, raster-ubwc-fast-clears).
+  Gate 4: File migration rejects G4 off/on mismatches in both directions and
+          accepts matching off/off and on/on profiles.
 """
 from __future__ import annotations
 
@@ -37,6 +39,7 @@ from test_adreno_a650_3d_g1 import (
 )
 from test_adreno_a650_3d_g3 import TEX_CONST_VA, TEX_SAMP_VA, enc_cat5
 from test_eud_reference import EudRig
+from test_geni_migration import wait_migration
 from test_ufs_scm_reference import CODE, MAILBOX, prepare
 from test_ufs_sm8250 import connect, sha
 
@@ -44,7 +47,7 @@ if not __debug__:
     raise SystemExit("Assertions are required; do not use Python -O.")
 
 SCHEMA = "tb371fc-adreno-a650-3d-g4-v1"
-EXPECTED_CHECKS = 3
+EXPECTED_CHECKS = 7
 
 UBWC_DATA_VA = COLOR_VA        # 0x600040000 (4096B = 64x16 RGBA8 TILE6_3)
 UBWC_FLAG_VA = 0x600050000     # 1024B flag buffer (pitch=64B)
@@ -58,12 +61,15 @@ def mov_f32_imm(dst: int, val: float) -> int:
 class AdrenoG4Rig(EudRig):
     """EudRig variant supporting machine-level adreno-3d-g4=on|off."""
 
-    def __init__(self, qemu: Path, directory: Path, payload: Path, *, g4: bool):
+    def __init__(self, qemu: Path, directory: Path, payload: Path, *, g4: bool,
+                 incoming: bool = False, lower_slices: bool = False):
         self.d = directory
         self.irq, self.events, self.connections = {}, [], []
         self.crypto_slot, self.dun, self.call_count = None, 0, 0
         self.log = (directory / "qemu.stderr").open("wb")
         machine = "tb371fc,eud-reference=off" + (",adreno-3d-g4=on" if g4 else "")
+        if lower_slices:
+            machine += ",adreno-3d-g1=on,adreno-3d-g2=on,adreno-3d-g3=on"
         self.cmd = [
             str(qemu), "-M", machine, "-accel", "tcg,thread=single",
             "-m", "128M", "-smp", "8", "-S", "-display", "none",
@@ -75,6 +81,8 @@ class AdrenoG4Rig(EudRig):
                        "cpu-num=0,force-raw=on",
             "-d", "in_asm,unimp,guest_errors", "-D", str(directory / "tcg.log"),
         ]
+        if incoming:
+            self.cmd += ["-incoming", "defer"]
         self.p = subprocess.Popen(self.cmd, stdin=subprocess.DEVNULL,
                                   stdout=subprocess.DEVNULL, stderr=self.log)
         try:
@@ -87,7 +95,8 @@ class AdrenoG4Rig(EudRig):
             assert "QMP" in json.loads(self.m.readline())
             self.monitor("qmp_capabilities")
             assert not self.monitor("query-status")["running"]
-            self.write(MAILBOX, bytes(160))
+            if not incoming:
+                self.write(MAILBOX, bytes(160))
         except BaseException:
             self.close()
             raise
@@ -489,6 +498,65 @@ def run_pass2_sample_ubwc(qemu: Path, out: Path,
         r.close()
 
 
+def run_migration(qemu: Path, out: Path, *, source_g4: bool,
+                  target_g4: bool, expect_success: bool) -> dict:
+    out.mkdir(parents=True, exist_ok=False)
+    payload, _ = prepare(out)
+    source_dir, target_dir = out / "source", out / "target"
+    source_dir.mkdir()
+    target_dir.mkdir()
+    source = AdrenoG4Rig(qemu, source_dir, payload, g4=source_g4,
+                         lower_slices=True)
+    target = None
+    try:
+        stream = out / "migration.state"
+        target = AdrenoG4Rig(qemu, target_dir, payload, g4=target_g4,
+                             incoming=True, lower_slices=True)
+        source.monitor("migrate", {"uri": "file:" + str(stream)})
+        wait_migration(source)
+        if expect_success:
+            target.monitor("migrate-incoming", {"uri": "file:" + str(stream)})
+            wait_migration(target)
+            assert target.p.poll() is None
+        else:
+            try:
+                target.monitor("migrate-incoming", {"uri": "file:" + str(stream)})
+            except (AssertionError, ValueError, OSError) as error:
+                try:
+                    target.p.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    raise error from None
+            try:
+                target.p.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                target.p.kill()
+                target.p.wait()
+                raise AssertionError("destination QEMU did not reject the profile mismatch")
+            assert target.p.returncode == 1, (
+                "destination QEMU exit status", target.p.returncode,
+                target_dir / "qemu.stderr")
+            stderr = (target_dir / "qemu.stderr").read_text(errors="replace")
+            assert "adreno-a650: extended-3d-g4 profile mismatch on migration" in stderr, stderr
+            assert "error while loading state" in stderr, stderr
+        return {
+            "source_g4": source_g4,
+            "target_g4": target_g4,
+            "expected_success": expect_success,
+            "destination_returncode": target.p.returncode,
+        }
+    finally:
+        source.close()
+        assert source.p.returncode == 0, (
+            "source QEMU did not exit cleanly", source.p.returncode,
+            source_dir / "qemu.stderr")
+        if target is not None:
+            target.close()
+            if expect_success:
+                assert target.p.returncode == 0, (
+                    "destination QEMU did not exit cleanly", target.p.returncode,
+                    target_dir / "qemu.stderr")
+
+
 def run_all(args, out: Path) -> dict:
     qemu_sha = sha(args.qemu)
     checks: list[dict] = []
@@ -515,10 +583,12 @@ def run_all(args, out: Path) -> dict:
     assert ubwc_flag[0] == 0x00 and ubwc_flag[1] == 0x00
     assert ubwc_flag[2] == 0xFF and ubwc_flag[3 * 64 + 3] == 0xFE
     assert list(ubwc_data[0:4]) == [0, 0, 0, 0]
-    assert list(ubwc_data[(1 * 16 + 4) * 4:(1 * 16 + 4) * 4 + 4]) == [240, 32, 16, 255]
-    assert list(ubwc_data[256 + (1 * 16 + 2) * 4:256 + (1 * 16 + 2) * 4 + 4]) == [240, 32, 16, 255]
-    assert list(ubwc_data[256 + (3 * 16 + 15) * 4:256 + (3 * 16 + 15) * 4 + 4]) == [255, 255, 255, 255]
-    assert ubwc_data[512] == 0xAA
+    # Mesa 25.1.9 TILE6_3: pixel (4,1) is interleaved to index 18;
+    # logical block (1,0) is XOR-swizzled to physical block 7.
+    assert list(ubwc_data[18 * 4:18 * 4 + 4]) == [240, 32, 16, 255]
+    assert list(ubwc_data[7 * 256 + 6 * 4:7 * 256 + 6 * 4 + 4]) == [240, 32, 16, 255]
+    assert list(ubwc_data[7 * 256 + 63 * 4:7 * 256 + 63 * 4 + 4]) == [255, 255, 255, 255]
+    assert ubwc_data[10 * 256] == 0xAA
     checks.append({
         "name": "adreno-3d-g4-pass1-tile6-3-ubwc-fast-clear-materialization",
         "passed": True,
@@ -547,6 +617,35 @@ def run_all(args, out: Path) -> dict:
         "counters": c3,
         "samples": {"0_0": px(0, 0), "1_0": px(1, 0), "2_0": px(2, 0), "3_3": px(3, 3)},
         "color_sha256": hashlib.sha256(color).hexdigest(),
+    })
+
+    checks.append({
+        "name": "migration-g4-off-to-on-rejected",
+        "passed": True,
+        **run_migration(args.qemu, out / "migration-g4-off-to-on",
+                        source_g4=False, target_g4=True,
+                        expect_success=False),
+    })
+    checks.append({
+        "name": "migration-g4-on-to-off-rejected",
+        "passed": True,
+        **run_migration(args.qemu, out / "migration-g4-on-to-off",
+                        source_g4=True, target_g4=False,
+                        expect_success=False),
+    })
+    checks.append({
+        "name": "migration-g4-off-to-off-accepted",
+        "passed": True,
+        **run_migration(args.qemu, out / "migration-g4-off-to-off",
+                        source_g4=False, target_g4=False,
+                        expect_success=True),
+    })
+    checks.append({
+        "name": "migration-g4-on-to-on-accepted",
+        "passed": True,
+        **run_migration(args.qemu, out / "migration-g4-on-to-on",
+                        source_g4=True, target_g4=True,
+                        expect_success=True),
     })
 
     assert sha(args.qemu) == qemu_sha
