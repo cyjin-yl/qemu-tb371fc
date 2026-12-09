@@ -3958,21 +3958,29 @@ static void tb371fc_set_firmware_framebuffer(Object *obj, bool value,
     s->firmware_framebuffer = value;
 }
 
-static uint64_t tb371fc_get_firmware_framebuffer_base(Object *obj, Error **errp)
+static void tb371fc_get_firmware_framebuffer_base(Object *obj, Visitor *v,
+                                                 const char *name, void *opaque,
+                                                 Error **errp)
 {
-    return TB371FC_MACHINE(obj)->firmware_framebuffer_base;
+    uint64_t base = TB371FC_MACHINE(obj)->firmware_framebuffer_base;
+
+    visit_type_uint64(v, name, &base, errp);
 }
 
-static void tb371fc_set_firmware_framebuffer_base(Object *obj, uint64_t value,
-                                                   Error **errp)
+static void tb371fc_set_firmware_framebuffer_base(Object *obj, Visitor *v,
+                                                 const char *name, void *opaque,
+                                                 Error **errp)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
+    uint64_t base;
 
     if (s->cpu[0]) {
         error_setg(errp, "firmware-framebuffer-base is fixed after machine creation");
         return;
     }
-    s->firmware_framebuffer_base = value;
+    if (visit_type_uint64(v, name, &base, errp)) {
+        s->firmware_framebuffer_base = base;
+    }
 }
 
 static void tb371fc_init(MachineState *ms)
