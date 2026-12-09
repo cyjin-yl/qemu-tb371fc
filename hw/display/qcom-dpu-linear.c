@@ -33,6 +33,8 @@ struct QcomDpuLinearState {
     SysBusDevice parent_obj;
     MemoryRegion container;
     DpuWindow *windows;
+    DpuWindow *dsc_windows;
+    bool dsc_windows_mapped;
     QcomDpuLinear core;
     QcomDpuLinearLayout layout;
     Clock *input[4];
@@ -48,7 +50,7 @@ struct QcomDpuLinearState {
     uint32_t frame_width, frame_height;
     uint64_t frames_rendered, underruns, dma_bytes, dma_faults;
     int64_t phase_start, frame_period;
-    bool enabled_reference, ready, power_known, power_on, dirty;
+    bool enabled_reference, dsc_reference, ready, power_known, power_on, dirty;
     uint32_t profile, identity;
 };
 
@@ -386,7 +388,15 @@ static void dpu_realize(DeviceState *dev, Error **errp)
     Error *local_err = NULL;
     unsigned i;
 
-    s->profile = s->enabled_reference;
+    s->profile = (s->enabled_reference ? 1u : 0u) |
+                 (s->dsc_reference ? 2u : 0u);
+    s->identity = s->dsc_reference ? 0x44505632u : 0x44505631u;
+    if (s->dsc_reference && !s->enabled_reference) {
+        error_setg(errp, TYPE_QCOM_DPU_LINEAR
+                   " dsc-reference requires enabled-reference=on");
+        return;
+    }
+    qcom_dpu_linear_set_dsc(&s->core, s->dsc_reference);
     if (!s->enabled_reference) {
         s->ready = true;
         return;
@@ -414,6 +424,21 @@ static void dpu_realize(DeviceState *dev, Error **errp)
     }
     dpu_migration_allowed(s, &s->migration_blocker);
     if (migrate_add_blocker(&s->migration_blocker, errp) < 0) { return; }
+    if (s->dsc_reference) {
+        s->dsc_windows = g_new0(DpuWindow, qcom_dpu_dsc_window_count);
+        for (i = 0; i < qcom_dpu_dsc_window_count; i++) {
+            DpuWindow *w = &s->dsc_windows[i];
+            g_autofree char *name = g_strdup_printf(
+                TYPE_QCOM_DPU_LINEAR ".dsc.%05x", qcom_dpu_dsc_windows[i].offset);
+            w->state = s;
+            w->offset = qcom_dpu_dsc_windows[i].offset;
+            memory_region_init_io(&w->mmio, OBJECT(s), &dpu_ops, w, name,
+                                  qcom_dpu_dsc_windows[i].size);
+            memory_region_add_subregion(&s->container, w->offset - 0x1000,
+                                        &w->mmio);
+        }
+        s->dsc_windows_mapped = true;
+    }
     address_space_init(&s->dma, s->dma_mr, TYPE_QCOM_DPU_LINEAR ".sid-820");
     s->dma_initialized = true;
     s->con = qemu_graphic_console_create(dev, 0, &dpu_graphic_ops, s);
@@ -437,11 +462,35 @@ static char *dpu_last_error(Object *obj, Error **errp)
     return g_strdup(QCOM_DPU_LINEAR(obj)->core.error);
 }
 
-static void dpu_complete_frame(Object *obj, Visitor *v, const char *name,
-                                void *opaque, Error **errp)
+static void dpu_bool_prop(Object *obj, Visitor *v, const char *name,
+                          void *opaque, Error **errp)
 {
-    bool value = QCOM_DPU_LINEAR(obj)->frame != NULL;
+    QcomDpuLinearState *s = QCOM_DPU_LINEAR(obj);
+    bool value;
+
+    switch ((uintptr_t)opaque) {
+    case 0: value = s->frame != NULL; break;
+    case 1: value = s->layout.dsc_active; break;
+    case 2: value = false; break; /* dsc-bitstream-encoded non-claim */
+    default: g_assert_not_reached();
+    }
     visit_type_bool(v, name, &value, errp);
+}
+
+static void dpu_dsc_uint_prop(Object *obj, Visitor *v, const char *name,
+                              void *opaque, Error **errp)
+{
+    QcomDpuLinearState *s = QCOM_DPU_LINEAR(obj);
+    uint64_t value;
+
+    switch ((uintptr_t)opaque) {
+    case 0: value = s->layout.dsc_slice_width; break;
+    case 1: value = s->layout.dsc_slice_height; break;
+    case 2: value = s->layout.dsc_bpp_x16; break;
+    case 3: value = s->layout.dsc_chunk_size; break;
+    default: g_assert_not_reached();
+    }
+    visit_type_uint64(v, name, &value, errp);
 }
 
 static void dpu_init(Object *obj)
@@ -488,8 +537,20 @@ static void dpu_init(Object *obj)
     object_property_add_uint32_ptr(obj, "frame-height", &s->frame_height,
                                    OBJ_PROP_FLAG_READ);
     object_property_add_str(obj, "last-error", dpu_last_error, NULL);
-    object_property_add(obj, "has-complete-frame", "bool", dpu_complete_frame,
-                         NULL, NULL, NULL);
+    object_property_add(obj, "has-complete-frame", "bool", dpu_bool_prop,
+                         NULL, NULL, (void *)(uintptr_t)0);
+    object_property_add(obj, "dsc-active", "bool", dpu_bool_prop,
+                         NULL, NULL, (void *)(uintptr_t)1);
+    object_property_add(obj, "dsc-bitstream-encoded", "bool", dpu_bool_prop,
+                         NULL, NULL, (void *)(uintptr_t)2);
+    object_property_add(obj, "dsc-slice-width", "uint64", dpu_dsc_uint_prop,
+                         NULL, NULL, (void *)(uintptr_t)0);
+    object_property_add(obj, "dsc-slice-height", "uint64", dpu_dsc_uint_prop,
+                         NULL, NULL, (void *)(uintptr_t)1);
+    object_property_add(obj, "dsc-bpp-x16", "uint64", dpu_dsc_uint_prop,
+                         NULL, NULL, (void *)(uintptr_t)2);
+    object_property_add(obj, "dsc-chunk-size", "uint64", dpu_dsc_uint_prop,
+                         NULL, NULL, (void *)(uintptr_t)3);
 }
 
 static void dpu_finalize(Object *obj)
@@ -497,6 +558,14 @@ static void dpu_finalize(Object *obj)
     QcomDpuLinearState *s = QCOM_DPU_LINEAR(obj);
     size_t i;
     timer_free(s->timer);
+    if (s->dsc_windows_mapped) {
+        for (i = 0; i < qcom_dpu_dsc_window_count; i++) {
+            memory_region_del_subregion(&s->container, &s->dsc_windows[i].mmio);
+            object_unparent(OBJECT(&s->dsc_windows[i].mmio));
+        }
+        g_clear_pointer(&s->dsc_windows, g_free);
+        s->dsc_windows_mapped = false;
+    }
     for (i = 0; i < qcom_dpu_linear_window_count; i++) {
         if (s->windows[i].offset) {
             memory_region_del_subregion(&s->container, &s->windows[i].mmio);
@@ -508,6 +577,7 @@ static void dpu_finalize(Object *obj)
 
 static const Property dpu_properties[] = {
     DEFINE_PROP_BOOL("enabled-reference", QcomDpuLinearState, enabled_reference, false),
+    DEFINE_PROP_BOOL("dsc-reference", QcomDpuLinearState, dsc_reference, false),
     DEFINE_PROP_LINK("dma", QcomDpuLinearState, dma_mr, TYPE_MEMORY_REGION, MemoryRegion *),
     DEFINE_PROP_LINK("mdss-provider", QcomDpuLinearState, power_provider, TYPE_DEVICE, DeviceState *),
     DEFINE_PROP_LINK("irq-parent", QcomDpuLinearState, irq_parent, TYPE_DEVICE, DeviceState *),

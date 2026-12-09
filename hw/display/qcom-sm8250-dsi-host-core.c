@@ -120,11 +120,26 @@ bool qcom_dsi_host_phy_reset(const QcomDsiHost *s)
 
 void qcom_dsi_host_reset(QcomDsiHost *s, uint32_t hw_version)
 {
+    const QcomDsiHostPanelOps *panel_ops = s->panel_ops;
+    void *panel_opaque = s->panel_opaque;
+    unsigned panel_bank = s->panel_bank;
+
     memset(s, 0, sizeof(*s));
     s->hw_version = hw_version;
     s->deadline_ns = -1;
+    s->panel_ops = panel_ops;
+    s->panel_opaque = panel_opaque;
+    s->panel_bank = panel_bank;
     /* Reference power-on state. This is not a sampled silicon reset image. */
     R(s, DSIH_ERR_MASK) = 0x7ffffbff;
+}
+
+void qcom_dsi_host_bind_panel(QcomDsiHost *s, unsigned bank,
+                              const QcomDsiHostPanelOps *ops, void *opaque)
+{
+    s->panel_bank = bank;
+    s->panel_ops = ops;
+    s->panel_opaque = opaque;
 }
 
 void qcom_dsi_host_set_inputs(QcomDsiHost *s, const QcomDsiHostInputs *in)
@@ -375,11 +390,39 @@ void qcom_dsi_host_advance(QcomDsiHost *s, int64_t now)
         return;
     }
     if (s->phase == DSIH_TRANSMIT) {
+        uint8_t resp[16] = { 0 };
+        size_t resp_len = 0;
+
         s->packets_transmitted += s->staged_packets;
         s->wire_bytes_transmitted += s->staged_wire_bytes;
         s->last_header = s->staged_last_header;
         s->last_crc = s->staged_last_crc;
+        if (s->panel_ops && s->panel_ops->packet_tx) {
+            resp_len = s->panel_ops->packet_tx(s->panel_opaque, s->panel_bank,
+                                               s->staged, s->staged_length,
+                                               s->staged_bta, resp);
+            if (resp_len > sizeof(resp)) {
+                resp_len = sizeof(resp);
+            }
+        }
         if (s->staged_bta) {
+            if (resp_len > 0) {
+                unsigned words = (unsigned)((resp_len + 3u) >> 2);
+                for (unsigned i = 0; i < 4; i++) {
+                    R(s, DSIH_RDBK0 + i * 4) = 0;
+                }
+                for (unsigned w = 0; w < words; w++) {
+                    uint32_t be = ((uint32_t)resp[w * 4] << 24) |
+                                  ((uint32_t)resp[w * 4 + 1] << 16) |
+                                  ((uint32_t)resp[w * 4 + 2] << 8) |
+                                  (uint32_t)resp[w * 4 + 3];
+                    R(s, DSIH_RDBK0 + (words - 1 - w) * 4) = be;
+                }
+                s->completed_transfers++;
+                s->irq_status |= DSIH_IRQ_DMA | DSIH_IRQ_BTA;
+                discard_transaction(s);
+                return;
+            }
             uint32_t cycles = R(s, DSIH_LP_TIMER) >> 16;
             /* Explicit reference timeout policy when software leaves zero;
              * neither this interval nor a response is a silicon observation. */

@@ -69,6 +69,7 @@
 #include "hw/misc/qcom-sm8250-dispcc.h"
 #include "hw/display/qcom-dpu-linear.h"
 #include "hw/display/qcom-sm8250-dsi-host.h"
+#include "hw/display/qcom-dsi-panel-nt36532.h"
 #include "hw/misc/qcom-sm8250-mdss-ubwc.h"
 #include "hw/misc/qcom-sm8250-mdss-rsc.h"
 #include "hw/misc/qcom-sm8250-videocc.h"
@@ -270,9 +271,12 @@ struct TB371FCMachineState {
     bool spss_glink_reference;
     DeviceState *dsi_pll;
     DeviceState *dsi_host[2];
+    DeviceState *dsi_panel_nt36532;
     DeviceState *dp_host;
     bool dp_host_reference;
     bool dsi_host_reference;
+    bool nt36532_panel_reference;
+    bool dpu_dsc_reference;
     DeviceState *dp_pll;
     DeviceState *mdss_ubwc;
     DeviceState *mdss_rsc;
@@ -1883,6 +1887,29 @@ static void tb371fc_create_dsi_hosts(TB371FCMachineState *s,
                 qdev_get_gpio_in_named(dev, "phy-ready", 0));
         }
     }
+    if (s->nt36532_panel_reference) {
+        DeviceState *panel;
+        if (!s->dsi_host_reference) {
+            error_report("nt36532-panel-reference requires dsi-host-reference=on");
+            exit(EXIT_FAILURE);
+        }
+        panel = qdev_new(TYPE_QCOM_DSI_PANEL_NT36532);
+        s->dsi_panel_nt36532 = panel;
+        object_property_add_child(OBJECT(s), "dsi-panel-nt36532", OBJECT(panel));
+        sysbus_realize_and_unref(SYS_BUS_DEVICE(panel), &error_fatal);
+        qcom_sm8250_dsi_host_bind_panel(s->dsi_host[0],
+                                        qcom_nt36532_panel_host_ops(), panel);
+        qcom_sm8250_dsi_host_bind_panel(s->dsi_host[1],
+                                        qcom_nt36532_panel_host_ops(), panel);
+        qdev_connect_gpio_out_named(s->tlmm, "gpio-out",
+            NT36532_PANEL_RESET_GPIO,
+            qdev_get_gpio_in_named(panel, "reset-pin", 0));
+        qdev_connect_gpio_out_named(s->tlmm, "gpio-oe",
+            NT36532_PANEL_RESET_GPIO,
+            qdev_get_gpio_in_named(panel, "reset-pin", 1));
+        qdev_connect_gpio_out_named(panel, "te", 0,
+            qdev_get_gpio_in_named(s->tlmm, "gpio-in", NT36532_PANEL_TE_GPIO));
+    }
 }
 
 static void tb371fc_create_mdss_rsc(TB371FCMachineState *s,
@@ -1944,6 +1971,10 @@ static void tb371fc_create_dpu_linear(TB371FCMachineState *s,
     s->dpu_linear = dev;
     dev->id = g_strdup("dpu-linear");
     object_property_add_child(OBJECT(s), "dpu-linear", OBJECT(dev));
+    if (s->dpu_dsc_reference) {
+        qdev_prop_set_bit(dev, "enabled-reference", true);
+        qdev_prop_set_bit(dev, "dsc-reference", true);
+    }
     object_property_set_link(OBJECT(dev), "dma",
         OBJECT(arm_smmuv2_get_dma_mr(s->apps_smmu, QCOM_DPU_LINEAR_SID)),
         &error_fatal);
@@ -4073,6 +4104,11 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_dp_host(s, mdss, dispcc);
 #ifdef CONFIG_PIXMAN
     tb371fc_create_dpu_linear(s, mdss, dispcc);
+#else
+    if (s->dpu_dsc_reference) {
+        error_report("dpu-dsc-reference requires CONFIG_PIXMAN");
+        exit(EXIT_FAILURE);
+    }
 #endif
     tb371fc_connect_display_power(s, mdss);
     tb371fc_create_llcc(s);
@@ -5328,6 +5364,41 @@ static void tb371fc_set_dsi_host_reference(Object *obj, bool value, Error **errp
     s->dsi_host_reference = value;
 }
 
+static bool tb371fc_get_nt36532_panel_reference(Object *obj, Error **errp)
+{
+    (void)errp;
+    return TB371FC_MACHINE(obj)->nt36532_panel_reference;
+}
+
+static void tb371fc_set_nt36532_panel_reference(Object *obj, bool value,
+                                                Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "nt36532-panel-reference is fixed after creation");
+        return;
+    }
+    s->nt36532_panel_reference = value;
+}
+
+static bool tb371fc_get_dpu_dsc_reference(Object *obj, Error **errp)
+{
+    (void)errp;
+    return TB371FC_MACHINE(obj)->dpu_dsc_reference;
+}
+
+static void tb371fc_set_dpu_dsc_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "dpu-dsc-reference is fixed after creation");
+        return;
+    }
+    s->dpu_dsc_reference = value;
+}
+
 static bool tb371fc_get_aoss_stats_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->aoss_stats_reference;
@@ -5570,6 +5641,19 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "dsi-host-reference",
         "Opt-in dual DSI command hosts and 7nm DPHY lifecycle with explicit "
         "bootstrap fabric/SID reference; no panel, RX endpoint or video input");
+    object_class_property_add_bool(oc, "nt36532-panel-reference",
+        tb371fc_get_nt36532_panel_reference,
+        tb371fc_set_nt36532_panel_reference);
+    object_class_property_set_description(oc, "nt36532-panel-reference",
+        "Opt-in Dual-DSI Tianma NT36532 DSC 1.1 (736x20, 2944x1840, 144Hz "
+        "0xb3=0x00) synthetic-reference panel bound to DSI0/DSI1 and TLMM "
+        "GPIO69 reset (default off; requires dsi-host-reference=on)");
+    object_class_property_add_bool(oc, "dpu-dsc-reference",
+        tb371fc_get_dpu_dsc_reference, tb371fc_set_dpu_dsc_reference);
+    object_class_property_set_description(oc, "dpu-dsc-reference",
+        "Opt-in SM8250 DPU DSC_0..3 <2 2 2> split-panel video extension "
+        "(DPV2, default off; maps DSC windows 0x81000..0x8280f and validates "
+        "DSC 1.1 slice/compressed-INTF timings while rendering composite RGBA)");
     object_class_property_add_bool(oc, "aoss-stats-reference",
         tb371fc_get_aoss_stats_reference, tb371fc_set_aoss_stats_reference);
     object_class_property_set_description(oc, "aoss-stats-reference",

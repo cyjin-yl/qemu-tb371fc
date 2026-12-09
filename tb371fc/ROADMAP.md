@@ -138,7 +138,8 @@ GCC bootstrap 状态、部分 fabric 输入、QUP version 和设备排序延时�
 ## 4. 显示与 Adreno 650
 
 - [ ] 需要时建立明确标为辅助输出的 framebuffer，独立于 GPU 验收。
-- [ ] SM8250 DPU、双 DSI、DSC、面板初始化和模式切换。
+- [x] 显式 `nt36532-panel-reference` + `dpu-dsc-reference`（[dual-dsi-nt36532-dsc.md](docs/dual-dsi-nt36532-dsc.md)）双 DSI 天马 NT36532 DSC 1.1（`2944x1840`, `1472`/链路, `736x20` slice, 144 Hz `0xb3=0x00` vs `0x40`）与 SM8250 DPU `DSC_0..3` `<2 2 2>` 参考路径：接线真实 TLMM `GPIO69` 低有效硬件复位、双 DSI0/DSI1 命令 DMA 与 Linux 6.12 `RDBK0..3` BTA 回包、128 B VESA DSC 1.1 PPS 校验、SM8250 DPU `0x81000..0x8280f` DSC 寄存器与压缩 `491`/widebus `246` pclk 时序校验及 `2944x20` 双混合器 `screendump` 像素一致渲染（保持原 `DPV1`/`dsi-host-reference` 负向门禁不变，不声称光学输出或 VESA 比特流编码）。
+- [ ] SM8250 DPU、双 DSI、DSC、面板初始化和模式切换的原生 Linux DRM/KMS 端到端验收。
 - [ ] A650 GMU/HFI、ringbuffer、命令包、interrupt/fence、错误恢复。
 - [ ] GPU 内存访问与 SMMU、同步、cache 可见性的一致契约。
 - [ ] 实际命令执行和渲染，并与固定测试图像及允许误差比较。

@@ -41,7 +41,17 @@ const QcomDpuLinearWindow qcom_dpu_linear_windows[] = {
 const size_t qcom_dpu_linear_window_count =
     sizeof(qcom_dpu_linear_windows) / sizeof(qcom_dpu_linear_windows[0]);
 
-enum Block { TOP, CTL, SSPP, LM, INTF, PP, MERGE, INVALID };
+/* SM8250 DPU 6.0 DSC_0..DSC_3 (MDP +0x80000..0x80c00 -> MDSS +0x81000..0x81c00)
+ * and DSC_CTL(0..3) pingpong mux (MDSS +0x82800..0x8280f). Opt-in only. */
+const QcomDpuLinearWindow qcom_dpu_dsc_windows[] = {
+    { 0x81000, 0x140 }, { 0x81400, 0x140 },
+    { 0x81800, 0x140 }, { 0x81c00, 0x140 },
+    { 0x82800, 0x10 },
+};
+const size_t qcom_dpu_dsc_window_count =
+    sizeof(qcom_dpu_dsc_windows) / sizeof(qcom_dpu_dsc_windows[0]);
+
+enum Block { TOP, CTL, SSPP, LM, INTF, PP, MERGE, DSC, DSC_CTL, INVALID };
 
 static int fail(QcomDpuLinear *s, const char *why)
 {
@@ -92,6 +102,17 @@ static enum Block locate(uint32_t addr, unsigned *index, uint32_t *off)
             return MERGE;
         }
     }
+    for (i = 0; i < QCOM_DPU_DSC_COUNT; i++) {
+        if (addr >= 0x81000 + 0x400 * i && addr < 0x81140 + 0x400 * i) {
+            *index = i; *off = addr - 0x81000 - 0x400 * i;
+            return DSC;
+        }
+    }
+    if (addr >= 0x82800 && addr < 0x82810) {
+        *index = (addr - 0x82800) / 4;
+        *off = 0;
+        return DSC_CTL;
+    }
     return INVALID;
 }
 
@@ -105,6 +126,8 @@ static uint32_t *bank(QcomDpuLinearBank *b, enum Block block, unsigned i)
     case INTF: return b->intf[i];
     case PP: return b->pp[i];
     case MERGE: return b->merge[i];
+    case DSC: return b->dsc[i];
+    case DSC_CTL: return &b->dsc_ctl[i];
     default: return NULL;
     }
 }
@@ -147,13 +170,29 @@ static bool defined(enum Block b, uint32_t off)
         return off == 0 || off == 0x30 || off == 0x34 || off == 0xa0 ||
                off == 0xac || off == 0xc8;
     case MERGE: return off == 0 || off == 4;
+    case DSC: return off <= 0x124;
+    case DSC_CTL: return off == 0;
     default: return false;
     }
 }
 
 void qcom_dpu_linear_reset(QcomDpuLinear *s)
 {
+    bool dsc = s->dsc_enabled;
+    unsigned i;
+
     memset(s, 0, sizeof(*s));
+    s->dsc_enabled = dsc;
+    for (i = 0; i < QCOM_DPU_DSC_COUNT; i++) {
+        s->shadow.dsc_ctl[i] = 0xfu;
+        s->queued.dsc_ctl[i] = 0xfu;
+        s->active.dsc_ctl[i] = 0xfu;
+    }
+}
+
+void qcom_dpu_linear_set_dsc(QcomDpuLinear *s, bool enabled)
+{
+    s->dsc_enabled = enabled;
 }
 
 bool qcom_dpu_linear_irq(const QcomDpuLinear *s)
@@ -174,7 +213,7 @@ int qcom_dpu_linear_read(QcomDpuLinear *s, uint32_t address, uint32_t *value)
         return 0;
     }
     b = locate(address, &i, &off);
-    if (!defined(b, off)) {
+    if (!defined(b, off) || (!s->dsc_enabled && (b == DSC || b == DSC_CTL))) {
         return fail(s, "undefined DPU register");
     }
     if (b == TOP) {
@@ -225,6 +264,15 @@ static void queue_flush(QcomDpuLinear *s, unsigned c, uint32_t bits)
             }
         }
     }
+    if (s->dsc_enabled && (bits & DPU_BIT(22))) {
+        uint32_t mask = R(s->shadow.ctl[c], 0x104);
+        for (i = 0; i < QCOM_DPU_DSC_COUNT; i++) {
+            if (mask & DPU_BIT(i)) {
+                memcpy(s->queued.dsc[i], s->shadow.dsc[i], sizeof(s->queued.dsc[i]));
+                s->queued.dsc_ctl[i] = s->shadow.dsc_ctl[i];
+            }
+        }
+    }
     s->flush[c] |= bits;
 }
 
@@ -234,7 +282,8 @@ int qcom_dpu_linear_write(QcomDpuLinear *s, uint32_t address, uint32_t value)
     uint32_t off = 0;
     enum Block b = locate(address, &i, &off);
 
-    if (!address || !defined(b, off)) {
+    if (!address || !defined(b, off) ||
+        (!s->dsc_enabled && (b == DSC || b == DSC_CTL))) {
         return fail(s, "undefined or read-only DPU register");
     }
     if (b == TOP) {
@@ -250,17 +299,23 @@ int qcom_dpu_linear_write(QcomDpuLinear *s, uint32_t address, uint32_t value)
         }
         R(s->queued.top, off) = R(s->active.top, off) = value;
     } else if (b == CTL) {
-        if ((off == 0x14 && value) ||
-            ((off == 0xe4 || off == 0xe8 || off == 0xec || off == 0xf8 ||
-              off == 0x100 || off == 0x104 || off == 0x108 ||
-              off == 0x114 || off == 0x128) && value)) {
+        bool dsc_ctl_reg = s->dsc_enabled && (off == 0xe8 || off == 0x104);
+        if (dsc_ctl_reg) {
+            if (value & ~0xfu) {
+                return fail(s, "invalid SM8250 DSC bitmask (only DSC_0..DSC_3 exist)");
+            }
+        } else if ((off == 0x14 && value) ||
+                   ((off == 0xe4 || off == 0xe8 || off == 0xec || off == 0xf8 ||
+                     off == 0x100 || off == 0x104 || off == 0x108 ||
+                     off == 0x114 || off == 0x128) && value)) {
             return fail(s, "DPU command mode, DSC, merge3D, WB or CDM is unsupported");
         }
         if ((off == 0xf4 || off == 0x110) && (value & ~6u)) {
             return fail(s, "only DSI video interfaces 1 and 2 are implemented");
         }
         if (off == 0x18) {
-            if (value & ~SUPPORTED_FLUSH) {
+            uint32_t allowed = SUPPORTED_FLUSH | (s->dsc_enabled ? DPU_BIT(22) : 0u);
+            if (value & ~allowed) {
                 return fail(s, "unsupported DPU flush block");
             }
             queue_flush(s, i, value);
@@ -310,11 +365,23 @@ int qcom_dpu_linear_write(QcomDpuLinear *s, uint32_t address, uint32_t value)
             s->enabled_intfs = (s->enabled_intfs & ~DPU_BIT(i)) | (value << i);
         }
     } else if (b == PP || b == MERGE) {
+        if (b == PP && s->dsc_enabled &&
+            ((off == 0xa0 && value <= 1u) ||
+             (off == 0xc8 && !(value & ~DPU_BIT(18))))) {
+            R(bank(&s->shadow, b, i), off) = value;
+            R(bank(&s->queued, b, i), off) = value;
+            R(bank(&s->active, b, i), off) = value;
+            return 0;
+        }
         if (value) {
             return fail(s, "DSC, command tear-check, FBC and merge3D are unsupported");
         }
         /* Explicit disable controls, never a fabricated completion. */
         R(bank(&s->active, b, i), off) = R(bank(&s->queued, b, i), off) = 0;
+    } else if (b == DSC_CTL) {
+        if (value != 0xfu && value >= 6u) {
+            return fail(s, "invalid DSC pingpong mux selection");
+        }
     }
     R(bank(&s->shadow, b, i), off) = value;
     /* Interface enable is an immediate control, not a shadowed mode word. */
@@ -343,7 +410,13 @@ int qcom_dpu_linear_layout(QcomDpuLinear *s, QcomDpuLinearLayout *l)
     }
     for (intf = 1; intf <= 2; intf++) {
         const uint32_t *r = b->intf[intf];
-        uint32_t ht, vt, h0, h1, v0, v1, w, h, lm, ctrl = 6;
+        uint32_t ht, vt, h0, h1, v0, v1, w, h, lm, lm_w, lm_h, ctrl = 6;
+        uint32_t cfg2_mask = DPU_BIT(4) |
+            (s->dsc_enabled ? (DPU_BIT(0) | DPU_BIT(12)) : 0u);
+        uint32_t dsc_active = 0;
+        bool intf_dsc = false;
+        unsigned dsc_id = QCOM_DPU_DSC_COUNT;
+        uint16_t slice_w = 0, slice_h = 0, bpp_x16 = 0, chunk_size = 0;
         if (!(s->enabled_intfs & DPU_BIT(intf))) {
             continue;
         }
@@ -354,7 +427,7 @@ int qcom_dpu_linear_layout(QcomDpuLinear *s, QcomDpuLinearLayout *l)
         vt = R(r, 0xc) / ht;
         h0 = R(r, 0x3c) & 0xffff; h1 = R(r, 0x3c) >> 16;
         v0 = R(r, 0x1c); v1 = R(r, 0x24);
-        if (R(r, 4) & ~DPU_BIT(31) || (R(r, 0x60) & ~DPU_BIT(4)) ||
+        if (R(r, 4) & ~DPU_BIT(31) || (R(r, 0x60) & ~cfg2_mask) ||
             R(r, 0x10) || R(r, 0x18) || R(r, 0x20) || R(r, 0x28) ||
             R(r, 0x2c) || R(r, 0x30) || R(r, 0x34) || R(r, 0x38) ||
             R(r, 0x40) || R(r, 0x4c) || R(r, 0x68) ||
@@ -364,20 +437,27 @@ int qcom_dpu_linear_layout(QcomDpuLinear *s, QcomDpuLinearLayout *l)
         if (h1 < h0 || h1 >= ht || v1 < v0 || v1 >= R(r, 0xc) ||
             v0 % ht || ((uint64_t)v1 + 1 - v0) % ht ||
             (R(r, 8) & 0xffff) > h0 || R(r, 0x14) > v0 ||
-            R(r, 0x90) != 0x213f ||
-            ((R(r, 0x60) & DPU_BIT(4)) && R(r, 0x64) != R(r, 0x3c))) {
+            R(r, 0x90) != 0x213f) {
             return fail(s, "inconsistent RGB888 video timing");
         }
         w = h1 - h0 + 1; h = (v1 + 1 - v0) / ht;
+        if (R(r, 0x60) & DPU_BIT(4)) {
+            bool wide = s->dsc_enabled && (R(r, 0x60) & DPU_BIT(0));
+            uint32_t wide_hctl = ((h0 + (w >> 1) - 1) << 16) | h0;
+            if (R(r, 0x64) != R(r, 0x3c) && !(wide && (w >= 2) && R(r, 0x64) == wide_hctl)) {
+                return fail(s, "inconsistent RGB888 video timing");
+            }
+        }
         lm = R(r, 0x25c);
-        if (lm >= 6 || !h || w > QCOM_DPU_LINEAR_MAX_DIM ||
-            h > QCOM_DPU_LINEAR_MAX_DIM ||
-            R(b->lm[lm], 4) != (h << 16 | w)) {
+        if (lm >= 6 || !h || h > QCOM_DPU_LINEAR_MAX_DIM) {
             return fail(s, "INTF pingpong/mixer selection or dimensions disagree");
         }
+        lm_w = R(b->lm[lm], 4) & 0xffff;
+        lm_h = R(b->lm[lm], 4) >> 16;
         for (c = 0; c < 6; c++) {
             if (R(b->ctl[c], 0xf4) & DPU_BIT(intf)) {
-                if (ctrl != 6 || R(b->ctl[c], 0x14) || R(b->ctl[c], 0xe8) ||
+                if (ctrl != 6 || R(b->ctl[c], 0x14) ||
+                    (!s->dsc_enabled && R(b->ctl[c], 0xe8)) ||
                     R(b->ctl[c], 0xe4) || R(b->ctl[c], 0xec) || R(b->ctl[c], 0xf8)) {
                     return fail(s, "ambiguous or unsupported CTL routing");
                 }
@@ -387,17 +467,82 @@ int qcom_dpu_linear_layout(QcomDpuLinear *s, QcomDpuLinearLayout *l)
         if (ctrl == 6) {
             return fail(s, "INTF has no flushed CTL route");
         }
+        dsc_active = s->dsc_enabled ? R(b->ctl[ctrl], 0xe8) : 0u;
+        if (dsc_active) {
+            unsigned d, matches = 0;
+            uint32_t cmode, enc, pic, sl, chk, pic_w, pic_h, bpp, bytes_line, pclk_c, pclk_w;
+            bool wide = (R(r, 0x60) & DPU_BIT(0)) != 0;
+            for (d = 0; d < QCOM_DPU_DSC_COUNT; d++) {
+                if ((dsc_active & DPU_BIT(d)) && b->dsc_ctl[d] == lm) {
+                    dsc_id = d;
+                    matches++;
+                }
+            }
+            if (matches != 1 || R(b->pp[lm], 0xa0) != 1u || lm_h != h ||
+                !lm_w || lm_w > QCOM_DPU_LINEAR_MAX_DIM) {
+                return fail(s, "invalid DPU DSC pingpong/mixer binding");
+            }
+            cmode = R(b->dsc[dsc_id], 0x000);
+            enc = R(b->dsc[dsc_id], 0x004);
+            pic = R(b->dsc[dsc_id], 0x008);
+            sl = R(b->dsc[dsc_id], 0x00c);
+            chk = R(b->dsc[dsc_id], 0x010) >> 16;
+            pic_w = pic >> 16;
+            pic_h = pic & 0xffff;
+            slice_w = (uint16_t)(sl >> 16);
+            slice_h = (uint16_t)(sl & 0xffff);
+            bpp_x16 = (uint16_t)((enc >> 8) & 0x3ffu);
+            bpp = bpp_x16 >> 4;
+            if (!(cmode & DPU_BIT(2)) || !(enc & DPU_BIT(1)) ||
+                pic_h != h || !slice_h || (pic_h % slice_h) != 0 ||
+                !slice_w || (lm_w % slice_w) != 0 ||
+                (pic_w != lm_w && pic_w != lm_w * 2) ||
+                bpp_x16 < 0x60u || (bpp_x16 & 0xfu) != 0 ||
+                chk != (slice_w * bpp + 7u) / 8u) {
+                return fail(s, "inconsistent DPU DSC 1.1 slice or picture parameters");
+            }
+            bytes_line = (lm_w / slice_w) * chk;
+            pclk_c = (bytes_line + 2u) / 3u;
+            pclk_w = (pclk_c + 1u) / 2u;
+            if (w != lm_w && w != pclk_c && !(wide && w == pclk_w)) {
+                return fail(s, "INTF compressed timing width disagrees with DSC parameters");
+            }
+            chunk_size = (uint16_t)chk;
+            intf_dsc = true;
+        } else {
+            if (w > QCOM_DPU_LINEAR_MAX_DIM || lm_w != w || lm_h != h) {
+                return fail(s, "INTF pingpong/mixer selection or dimensions disagree");
+            }
+        }
         if (slot && (ht != l->htotal || vt != l->vtotal || h != l->height ||
-                     lm == l->mixers[0] || !(R(b->lm[lm], 0) & DPU_BIT(31)))) {
+                     lm == l->mixers[0] || !(R(b->lm[lm], 0) & DPU_BIT(31)) ||
+                     intf_dsc != l->dsc_active)) {
             return fail(s, "dual video mixers require matched timing and right-mixer selection");
+        }
+        if (slot && intf_dsc) {
+            if (dsc_id == l->dsc_blocks[0] ||
+                slice_w != l->dsc_slice_width || slice_h != l->dsc_slice_height ||
+                bpp_x16 != l->dsc_bpp_x16 || chunk_size != l->dsc_chunk_size ||
+                !(R(b->dsc[l->dsc_blocks[0]], 0x000) & DPU_BIT(0)) ||
+                !(R(b->dsc[dsc_id], 0x000) & DPU_BIT(0))) {
+                return fail(s, "dual DSC split-panel configuration mismatch");
+            }
         }
         if (!slot && (R(b->lm[lm], 0) & DPU_BIT(31))) {
             return fail(s, "first video mixer cannot be the right half");
         }
-        l->half_width[slot] = w; l->mixers[slot] = lm;
-        l->controllers[slot] = ctrl; l->width += w; l->height = h;
+        l->half_width[slot] = lm_w; l->mixers[slot] = lm;
+        l->controllers[slot] = ctrl; l->width += lm_w; l->height = h;
         l->htotal = ht; l->vtotal = vt; l->frame_pixels = R(r, 0xc);
         l->interfaces |= DPU_BIT(intf);
+        if (intf_dsc) {
+            l->dsc_active = true;
+            l->dsc_blocks[slot] = (uint8_t)dsc_id;
+            l->dsc_slice_width = slice_w;
+            l->dsc_slice_height = slice_h;
+            l->dsc_bpp_x16 = bpp_x16;
+            l->dsc_chunk_size = chunk_size;
+        }
         slot++;
     }
     if (l->width > QCOM_DPU_LINEAR_MAX_DIM) {

@@ -377,3 +377,12 @@ static void host_register(void)
     type_register_static(&host_type);
 }
 type_init(host_register)
+
+void qcom_sm8250_dsi_host_bind_panel(void *host_dev,
+                                     const QcomDsiHostPanelOps *ops,
+                                     void *opaque)
+{
+    QcomSm8250DsiHostState *s = QCOM_SM8250_DSI_HOST(host_dev);
+
+    qcom_dsi_host_bind_panel(&s->core, s->bank, ops, opaque);
+}
