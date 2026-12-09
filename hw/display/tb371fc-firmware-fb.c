@@ -88,10 +88,10 @@ static void tb371fc_firmware_fb_realize(DeviceState *dev, Error **errp)
     offset = s->framebuffer_base - s->ram_base;
     if (offset > memory_region_size(s->ram) ||
         TB371FC_FIRMWARE_FB_REGION > memory_region_size(s->ram) - offset) {
-        error_setg(errp, "firmware framebuffer region 0x%" HWADDR_PRIx64 "..0x%" HWADDR_PRIx64
+        error_setg(errp, "firmware framebuffer region 0x%llx..0x%llx"
                    " must be inside RAM (TB371FC requires at least -m 512M)",
-                   (hwaddr)s->framebuffer_base,
-                   (hwaddr)(s->framebuffer_base + TB371FC_FIRMWARE_FB_REGION));
+                   (unsigned long long)s->framebuffer_base,
+                   (unsigned long long)(s->framebuffer_base + TB371FC_FIRMWARE_FB_REGION));
         return;
     }
 
