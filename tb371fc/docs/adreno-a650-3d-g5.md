@@ -18,12 +18,15 @@ the native Adreno 650 IR3 + rasterizer core:
    - Feeds the finite fragment-exported depth directly into the late-Z
      `Z16_UNORM` / `Z24_UNORM_S8_UINT` / `Z32_FLOAT` depth test & write
      (`raster-depth-exports++`).
-3. **2D Mipmapped Textures (`MIPLVLS`, `PITCHALIGN`, `SAML` NEAREST & Trilinear)**:
-   - `a6xx.xml` + `fd6_layout.c`: computes per-level linear mipmap offsets and
-     pitches aligned to `64 << PITCHALIGN` across `0..MIPLVLS`.
-   - `SAML` clamps float LOD to `[0, MIPLVLS]` and executes either nearest-mip
-     selection (`MIPFILTER_LINEAR_NEAR=0`) or trilinear interpolation between
-     `floor(lod)` and `ceil(lod)` (`MIPFILTER_LINEAR_NEAR=1`).
+3. **2D Mipmapped Textures (`MIPLVLS`, `PITCHALIGN`, `SAML` filters & LOD)**:
+   - `fdl_pitch()` minifies the base pitch and then aligns to
+     `64 << PITCHALIGN`; it does not recompute pitch from the minified width.
+   - Non-`TILE_ALL` mips narrower than 16 texels use linear layout. Tiled mip
+     slices use 16-row height alignment before the next slice offset.
+   - `SAML` uses `XY_MIN`; non-LOD sampling uses `XY_MAG`. Signed fixed-point
+     `LOD_BIAS` is applied before `MIN_LOD`/`MAX_LOD` and `[0, MIPLVLS]` clamps.
+   - `MIPFILTER_LINEAR_NEAR=0` selects the nearest mip; `=1` interpolates
+     between `floor(lod)` and `ceil(lod)`.
 4. **A6xx Bindless Descriptor Sets (`SP_BINDLESS_BASE[0..4]` `0xab10..0xab19`)**:
    - `a6xx.xml`: 5 descriptor-set base pointers with `DESC_SIZE` (`1=16B`,
      `3=64B`; `2` rejected) and `SP_{VS,FS}_CONFIG` `BINDLESS_TEX` (bit 0) /
@@ -36,11 +39,16 @@ the native Adreno 650 IR3 + rasterizer core:
 ## Isolation, Migration & Verification
 
 - Default `adreno-3d-g5=off` keeps every strict negative test and `VMState`
-  stream unchanged. Opt-in `adreno-3d-g5=on` appends conditional `VMState`
-  subsection `qcom-adreno-a650/3d-g5` (`0x41364735` `"A6G5"`).
-- Verified by `tb371fc/tests/test_adreno_3d_g5.c` (UBSan standalone core suite)
-  and `tb371fc/tests/test_adreno_a650_3d_g5.py` (2-gate full-QEMU AFUC + SMMU
-  CB2 test exercising default-off rejection plus a combined `KILL` + bindless
-  trilinear mipmap + `gl_FragDepth` draw).
+  stream unchanged. The default-off end-to-end case reaches fragment execution
+  and verifies that cat0 KILL is rejected rather than failing during register
+  configuration. Opt-in `adreno-3d-g5=on` appends conditional `VMState`
+  subsection `qcom-adreno-a650/3d-g5` (`0x41364735` `"A6G5"`), with explicit
+  presence validation rejecting both default→G5 and G5→default migration.
+- Verified by `tb371fc/tests/test_adreno_3d_g5.c` (UBSan standalone core suite,
+  including non-power-of-two pitch, TILE6_3 linear mip fallback, distinct
+  `XY_MAG`/`XY_MIN`, and LOD bias/clamp cases) and
+  `tb371fc/tests/test_adreno_a650_3d_g5.py` (4-gate full-QEMU AFUC + SMMU CB2
+  test covering default-off KILL rejection, combined KILL + bindless trilinear
+  mipmap + `gl_FragDepth`, and both cross-profile migration directions).
 - Non-claims: no derivative-based implicit LOD (`ddx`/`ddy`), no 3D/cube/array
   textures, no bindless UBO/SSBO/image stores, no host GPU acceleration.

@@ -1149,7 +1149,7 @@ typedef struct TexSurface {
     uint64_t base, flag_base;
     uint32_t pitch, flag_pitch, width, height;
     unsigned fmt, tile_mode;
-    bool srgb, ubwc;
+    bool srgb, ubwc, tile_all;
 } TexSurface;
 
 static AdrenoIR3Status tex_fetch_texel(RasterRun *run, const TexSurface *ts,
@@ -1296,6 +1296,25 @@ static AdrenoIR3Status tex_sample_2d_level(RasterRun *run, const TexSurface *ts,
     return ADRENO_IR3_RUNNING;
 }
 
+static uint32_t tex_align(uint32_t value, uint32_t alignment)
+{
+    return (value + alignment - 1u) & ~(alignment - 1u);
+}
+
+static bool tex_level_linear(const TexSurface *base_ts, unsigned level)
+{
+    uint32_t width = base_ts->width;
+
+    if (!base_ts->tile_mode || base_ts->tile_all) {
+        return !base_ts->tile_mode;
+    }
+    for (unsigned l = 0; l < level; l++) {
+        width = width > 1u ? width >> 1 : 1u;
+    }
+    /* Mesa fd6: non-TILE_ALL mips narrower than 16 texels are linear. */
+    return width < 16u;
+}
+
 static bool tex_mip_surface(const TexSurface *base_ts, unsigned pitchalign,
                             unsigned level, TexSurface *out_ts)
 {
@@ -1303,25 +1322,27 @@ static bool tex_mip_surface(const TexSurface *base_ts, unsigned pitchalign,
     if (level == 0) {
         return true;
     }
-    if (base_ts->tile_mode != 0 || base_ts->ubwc) {
+    if (base_ts->ubwc) {
         return false;
     }
-    unsigned bpp = base_ts->fmt == 0x30 ? 4 :
-                   (base_ts->fmt == 0x82 || base_ts->fmt == 0x83) ? 16 :
-                   base_ts->fmt == 0x03 ? 1 : 2;
-    uint32_t min_align = 64u << (pitchalign <= 10 ? pitchalign : 10);
+    unsigned min_align = 64u << (pitchalign <= 10 ? pitchalign : 10);
     uint64_t off = 0;
-    uint32_t w = base_ts->width, h = base_ts->height, p = base_ts->pitch;
+    uint32_t w = base_ts->width, h = base_ts->height;
+    uint32_t p = base_ts->pitch;
     for (unsigned l = 0; l < level; l++) {
-        uint64_t sz = (uint64_t)p * h;
+        bool linear = tex_level_linear(base_ts, l);
+        uint64_t slice_height = linear ? h : tex_align(h, 16u);
+        uint64_t sz = slice_height * p;
         if (sz > UINT64_MAX - off) {
             return false;
         }
         off += sz;
-        w = w > 1 ? (w >> 1) : 1u;
-        h = h > 1 ? (h >> 1) : 1u;
-        uint64_t raw_p = (uint64_t)w * bpp;
-        p = (uint32_t)((raw_p + min_align - 1u) & ~(uint64_t)(min_align - 1u));
+        w = w > 1u ? (w >> 1) : 1u;
+        h = h > 1u ? (h >> 1) : 1u;
+        /* fdl_pitch(): minify the base pitch, then align. Deriving the next
+         * pitch from the minified width is wrong for non-power-of-two bases. */
+        uint32_t minified_pitch = base_ts->pitch >> (l + 1u);
+        p = tex_align(minified_pitch ? minified_pitch : 1u, min_align);
     }
     if (off > UINT64_MAX - base_ts->base) {
         return false;
@@ -1330,6 +1351,7 @@ static bool tex_mip_surface(const TexSurface *base_ts, unsigned pitchalign,
     out_ts->width = w;
     out_ts->height = h;
     out_ts->pitch = p;
+    out_ts->tile_mode = tex_level_linear(base_ts, level) ? 0u : base_ts->tile_mode;
     return true;
 }
 
@@ -1371,6 +1393,7 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
     uint32_t pitch = (dw[2] >> 7) & 0x3fffffu;
     unsigned tex_type = (dw[2] >> 29) & 7u;
     bool ubwc = ((dw[3] >> 28) & 1u) != 0;
+    bool tile_all = ((dw[3] >> 27) & 1u) != 0;
     uint64_t base = ((uint64_t)(dw[5] & 0x1ffffu) << 32) | (dw[4] & ~UINT32_C(0x1f));
     uint32_t depth = (dw[5] >> 17) & 0x1fffu;
     uint64_t flag_base = ((uint64_t)(dw[8] & 0x1ffffu) << 32) | (dw[7] & ~UINT32_C(0x1f));
@@ -1402,7 +1425,7 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
         .pitch = pitch, .flag_pitch = flag_pitch,
         .width = width, .height = height,
         .fmt = fmt, .tile_mode = tile_mode,
-        .srgb = srgb, .ubwc = ubwc,
+        .srgb = srgb, .ubwc = ubwc, .tile_all = tile_all,
     };
 
     run->r->texture_samples++;
@@ -1445,13 +1468,16 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
     }
     run->r->texture_bytes_read += sizeof(samp_raw);
     uint32_t sdw0 = little_u32(samp_raw);
+    uint32_t sdw1 = little_u32(samp_raw + 4);
     bool mip_linear = (sdw0 & 1u) != 0;
-    unsigned filter = (sdw0 >> 1) & 3u; /* XY_MAG: 0=NEAREST, 1=LINEAR */
+    unsigned xy_mag = (sdw0 >> 1) & 3u;
+    unsigned xy_min = (sdw0 >> 3) & 3u;
     unsigned wrap_s = (sdw0 >> 5) & 7u;
     unsigned wrap_t = (sdw0 >> 8) & 7u;
-    if (filter > 1 || wrap_s > 3 || wrap_t > 3) {
+    if (xy_mag > 1 || xy_min > 1 || wrap_s > 3 || wrap_t > 3) {
         return ADRENO_IR3_UNSUPPORTED;
     }
+    unsigned filter = op == ADRENO_IR3_TEX_SAML ? xy_min : xy_mag;
 
     double u = bits_float(coord0), v = bits_float(coord1);
     if (!isfinite(u) || !isfinite(v)) {
@@ -1464,6 +1490,17 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
         if (!isfinite(lod)) {
             return ADRENO_IR3_NUMERIC_RANGE;
         }
+        uint32_t bias_bits = (sdw0 >> 19) & 0x1fffu;
+        int32_t bias = (bias_bits & 0x1000u) ?
+                       (int32_t)bias_bits - 0x2000 : (int32_t)bias_bits;
+        double min_lod = (sdw1 >> 20) & 0xfffu;
+        double max_lod = (sdw1 >> 8) & 0xfffu;
+        if (min_lod > max_lod) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        lod += bias / 256.0;
+        if (lod < min_lod) { lod = min_lod; }
+        if (lod > max_lod) { lod = max_lod; }
         if (lod < 0.0) { lod = 0.0; }
         if (lod > (double)miplvls) { lod = (double)miplvls; }
         if (!mip_linear) {
