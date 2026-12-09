@@ -59,6 +59,10 @@ const QcomGeniI2CInstance *qcom_geni_i2c_instance_by_id(uint32_t id);
 typedef bool (*QcomGeniI2CRxReady)(void *opaque);
 void qcom_geni_i2c_bind_rx_ready(QcomGeniI2CState *s,
                                 QcomGeniI2CRxReady callback, void *opaque);
+void qcom_geni_i2c_bind_reference_rx_ready(QcomGeniI2CState *s,
+                                           uint8_t address,
+                                           QcomGeniI2CRxReady callback,
+                                           void *opaque);
 void qcom_geni_i2c_bind_tfa9894_rx_ready(QcomGeniI2CState *s,
                                          uint8_t address,
                                          QcomGeniI2CRxReady callback,
