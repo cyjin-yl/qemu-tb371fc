@@ -26,6 +26,7 @@ struct TB371FCFirmwareFBState {
     SysBusDevice parent_obj;
     MemoryRegion *ram;
     uint64_t ram_base;
+    uint64_t framebuffer_base;
     MemoryRegionSection section;
     QemuConsole *con;
     bool invalidate;
@@ -79,15 +80,18 @@ static void tb371fc_firmware_fb_realize(DeviceState *dev, Error **errp)
     uint64_t offset;
 
     if (!s->ram || !memory_region_is_ram(s->ram) ||
-        s->ram_base > TB371FC_FIRMWARE_FB_BASE) {
-        error_setg(errp, "firmware framebuffer requires the board RAM region");
+        s->framebuffer_base < s->ram_base ||
+        s->framebuffer_base & 0xfff) {
+        error_setg(errp, "firmware framebuffer requires a page-aligned base inside the board RAM region");
         return;
     }
-    offset = TB371FC_FIRMWARE_FB_BASE - s->ram_base;
+    offset = s->framebuffer_base - s->ram_base;
     if (offset > memory_region_size(s->ram) ||
         TB371FC_FIRMWARE_FB_REGION > memory_region_size(s->ram) - offset) {
-        error_setg(errp, "firmware framebuffer region 0x9c000000..0x9e300000 "
-                   "must be inside RAM (TB371FC requires at least -m 512M)");
+        error_setg(errp, "firmware framebuffer region 0x%" PRIx64 "..0x%" PRIx64
+                   " must be inside RAM (TB371FC requires at least -m 512M)",
+                   s->framebuffer_base,
+                   s->framebuffer_base + TB371FC_FIRMWARE_FB_REGION);
         return;
     }
 
@@ -122,6 +126,8 @@ static const Property tb371fc_firmware_fb_properties[] = {
     DEFINE_PROP_LINK("ram", TB371FCFirmwareFBState, ram,
                      TYPE_MEMORY_REGION, MemoryRegion *),
     DEFINE_PROP_UINT64("ram-base", TB371FCFirmwareFBState, ram_base, 0),
+    DEFINE_PROP_UINT64("framebuffer-base", TB371FCFirmwareFBState,
+                       framebuffer_base, TB371FC_FIRMWARE_FB_BASE),
 };
 
 static void tb371fc_firmware_fb_class_init(ObjectClass *klass, const void *data)
