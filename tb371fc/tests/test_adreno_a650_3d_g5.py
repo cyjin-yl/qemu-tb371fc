@@ -372,7 +372,8 @@ def run_g5_case(qemu: Path, out: Path, *, g5: bool) -> dict:
                     "raster-draws", "raster-fragments", "raster-fragments-attempted",
                     "raster-instructions", "raster-faults", "raster-fault-pc",
                     "raster-fault-instruction", "dma-faults",
-                    "raster-fragments-killed",
+                    "raster-fragments-killed", "raster-depth-failed",
+                    "raster-stencil-failed",
                     "raster-bindless-samples", "raster-depth-exports",
                     "unknown-writes",
                 )
@@ -478,7 +479,12 @@ def run_all(args, out: Path) -> dict:
     c2 = res_on["counters"]
     assert c2["unknown-writes"] == 0 and c2["raster-faults"] == 0 and c2["dma-faults"] == 0, c2
     assert c2["raster-draws"] == 1 and c2["raster-fragments"] == 8, c2
-    assert c2["raster-fragments-attempted"] == 8, c2
+    # Sixteen candidates were invoked: eight killed and eight completed. This
+    # matches the standalone all-fragment accounting test, not output count.
+    assert c2["raster-fragments-attempted"] == 16, c2
+    assert c2["raster-fragments-attempted"] == (
+        c2["raster-fragments"] + c2["raster-fragments-killed"] +
+        c2["raster-depth-failed"] + c2["raster-stencil-failed"]), c2
     assert c2["raster-fragments-killed"] == 8, c2
     assert c2["raster-bindless-samples"] == 8, c2
     assert c2["raster-depth-exports"] == 8, c2
