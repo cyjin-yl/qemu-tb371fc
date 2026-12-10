@@ -63,6 +63,14 @@ typedef struct AdrenoIR3TexOps {
                               uint32_t coord0, uint32_t coord1,
                               uint32_t lod_or_layer,
                               uint32_t out_rgba[4]);
+    /* Optional A6xx bindless texture callback (SP_BINDLESS_BASE[base_slot]). */
+    AdrenoIR3Status (*sample_bindless)(void *opaque, AdrenoIR3TexOp op,
+                                       unsigned base_slot,
+                                       unsigned tex_idx, unsigned samp_idx,
+                                       unsigned dst_type,
+                                       uint32_t coord0, uint32_t coord1,
+                                       uint32_t lod_or_layer,
+                                       uint32_t out_rgba[4]);
 } AdrenoIR3TexOps;
 
 typedef struct AdrenoIR3State {
@@ -107,6 +115,9 @@ typedef struct AdrenoIR3State {
     AdrenoIR3Status status;
     bool merged_regs;
     bool enable_cat4_sfu;
+    bool enable_cat0_kill;
+    bool enable_cat5_bindless;
+    bool killed;
     /* Per-fiber scalar limits; shared and special registers are separate. */
     unsigned full_reg_count, half_reg_count;
 } AdrenoIR3State;
@@ -114,6 +125,8 @@ typedef struct AdrenoIR3State {
 void adreno_ir3_init(AdrenoIR3State *s, const uint32_t *constants,
                      size_t constant_dwords, bool merged_regs);
 void adreno_ir3_set_cat4_sfu(AdrenoIR3State *s, bool enabled);
+void adreno_ir3_set_cat0_kill(AdrenoIR3State *s, bool enabled);
+void adreno_ir3_set_cat5_bindless(AdrenoIR3State *s, bool enabled);
 /*
  * SP_*_CTRL_REG0 footprints count vec4 registers, not last register indices.
  * Configure before execution and before writing VFD/system inputs through

@@ -48,6 +48,8 @@ typedef struct AdrenoRasterLimits {
 #define ADRENO_RASTER_CAP_G3_ALL       UINT32_C(0x1ff)
 #define ADRENO_RASTER_CAP_UBWC         (UINT32_C(1) << 9)
 #define ADRENO_RASTER_CAP_G4_ALL       UINT32_C(0x3ff)
+#define ADRENO_RASTER_CAP_G5_EXT       (UINT32_C(1) << 10)
+#define ADRENO_RASTER_CAP_G5_ALL       UINT32_C(0x7ff)
 
 typedef struct AdrenoRasterResult {
     AdrenoRasterStatus status;
@@ -61,7 +63,9 @@ typedef struct AdrenoRasterResult {
     uint64_t vertex_shader_va, fragment_shader_va, color_va;
     uint32_t color_pitch;
     uint64_t color_array_pitch;
-    uint64_t vertices_completed, triangles_completed, fragments_completed;
+    uint64_t vertices_completed, triangles_completed;
+    /* Fragment candidates admitted past the max_fragments budget check. */
+    uint64_t fragments_attempted, fragments_completed;
     uint64_t samples_tested, instructions, color_bytes_written;
     uint64_t shader_bytes_read, shader_bytes_written;
     uint32_t shader_permissions_checked[2];
@@ -70,6 +74,7 @@ typedef struct AdrenoRasterResult {
     uint64_t depth_bytes_written, stencil_bytes_written;
     uint64_t texture_samples, texture_bytes_read;
     uint64_t ubwc_blocks_written, ubwc_blocks_read, ubwc_fast_clears;
+    uint64_t fragments_killed, bindless_samples, depth_exports;
 } AdrenoRasterResult;
 
 /* Configuration registers this bounded native pipeline actually consumes. */

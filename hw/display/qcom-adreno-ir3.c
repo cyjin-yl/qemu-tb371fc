@@ -183,6 +183,20 @@ void adreno_ir3_set_cat4_sfu(AdrenoIR3State *s, bool enabled)
     }
 }
 
+void adreno_ir3_set_cat0_kill(AdrenoIR3State *s, bool enabled)
+{
+    if (s) {
+        s->enable_cat0_kill = enabled;
+    }
+}
+
+void adreno_ir3_set_cat5_bindless(AdrenoIR3State *s, bool enabled)
+{
+    if (s) {
+        s->enable_cat5_bindless = enabled;
+    }
+}
+
 bool adreno_ir3_configure_registers(AdrenoIR3State *s, unsigned full_vec4,
                                    unsigned half_vec4)
 {
@@ -976,6 +990,19 @@ static AdrenoIR3Status cat0(AdrenoIR3State *s, uint64_t word, size_t count)
         }
         branch = true;
         break;
+    case 5: /* kill (ir3-cat0.xml: opc=5, opc_hi=0, COMP1=54:53, INV1=52) */
+        if (field(word, 32, 5) || field(word, 37, 3) || field(word, 45, 3)) {
+            return ADRENO_IR3_BAD_ENCODING;
+        }
+        if (!s->enable_cat0_kill) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        if (s->predicate[field(word, 53, 2)] ^ field(word, 52, 1)) {
+            s->killed = true;
+            return ADRENO_IR3_END;
+        }
+        s->pc++;
+        return ADRENO_IR3_RUNNING;
     default:
         return ADRENO_IR3_UNSUPPORTED;
     }
@@ -1322,13 +1349,51 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
     unsigned src1 = field(word, 1, 8);
     bool full = field(word, 0, 1);
     bool src_half = !full;
+    bool s2en_bindless = field(word, 51, 1);
+    unsigned base_slot = 0;
 
-    if (!s->tex_ops || !s->tex_ops->sample) {
+    if (!s->tex_ops) {
         return ADRENO_IR3_UNSUPPORTED;
     }
-    /* Reject bindless/s2en, 3D, array, offset, and reserved control bits. */
-    if (field(word, 47, 7) || type > S32 || !wrmask) {
+    if (type > S32 || !wrmask) {
         return ADRENO_IR3_UNSUPPORTED;
+    }
+    if (s2en_bindless) {
+        if (!s->enable_cat5_bindless || !s->tex_ops->sample_bindless) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        /* Reject 3D(48), A(49), SV(50), O(52), P(53). */
+        if (field(word, 48, 3) || field(word, 52, 2)) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        unsigned desc_mode = field(word, 29, 3);
+        unsigned src3 = field(word, 21, 8);
+        base_slot = (field(word, 19, 2) << 1) | field(word, 47, 1);
+        if (base_slot >= 5) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        if (desc_mode == 6) { /* CAT5_BINDLESS_IMM */
+            samp = src3 & 0xfu;
+            tex = (src3 >> 4) & 0xfu;
+        } else if (desc_mode == 5 || desc_mode == 2) {
+            /* CAT5_BINDLESS_UNIFORM / NONUNIFORM: full GPR holds (tex<<16)|samp */
+            uint32_t pair;
+            if (!adreno_ir3_reg_read(s, src3, false, &pair)) {
+                return ADRENO_IR3_BAD_REGISTER;
+            }
+            samp = pair & 0xffffu;
+            tex = (pair >> 16) & 0xffffu;
+        } else {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+    } else {
+        if (!s->tex_ops->sample) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+        /* Reject 3D, array, offset, and reserved control bits. */
+        if (field(word, 47, 7)) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
     }
     if (op != ADRENO_IR3_TEX_ISAM && op != ADRENO_IR3_TEX_SAM &&
         op != ADRENO_IR3_TEX_SAML && op != ADRENO_IR3_TEX_GETSIZE) {
@@ -1376,8 +1441,12 @@ static AdrenoIR3Status cat5(AdrenoIR3State *s, uint64_t word)
     }
 
     uint32_t rgba[4] = { 0, 0, 0, 0 };
-    AdrenoIR3Status status = s->tex_ops->sample(
-        s->tex_opaque, (AdrenoIR3TexOp)op, tex, samp, type, c0, c1, c2, rgba);
+    AdrenoIR3Status status = s2en_bindless ?
+        s->tex_ops->sample_bindless(s->tex_opaque, (AdrenoIR3TexOp)op,
+                                    base_slot, tex, samp, type,
+                                    c0, c1, c2, rgba) :
+        s->tex_ops->sample(s->tex_opaque, (AdrenoIR3TexOp)op,
+                           tex, samp, type, c0, c1, c2, rgba);
     if (status != ADRENO_IR3_RUNNING) {
         return status;
     }
