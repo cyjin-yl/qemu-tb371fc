@@ -444,9 +444,9 @@ static void test_bindless_and_mipmaps_trilinear(void)
     f->reg[0xab04] = 0x103; /* ENABLED | BINDLESS_TEX | BINDLESS_SAMP */
     set_va(f, 0xab14, BINDLESS_VA | 3u);
     u32_le(f->bindless + 0, (1u << 5) | (1u << 8)); /* slot 0: NEAREST + MIP_NEAREST */
-    u32_le(f->bindless + 4, 512u); /* raw MAX_LOD=512 => 2.0, MIN_LOD=0 */
+    u32_le(f->bindless + 4, 512u << 8); /* MAX_LOD raw 512 => 2.0, MIN_LOD=0 */
     u32_le(f->bindless + 128, 1u | (1u << 1) | (1u << 3) | (1u << 5) | (1u << 8)); /* slot 2: TRILINEAR */
-    u32_le(f->bindless + 132, 512u); /* raw MAX_LOD=512 => 2.0, MIN_LOD=0 */
+    u32_le(f->bindless + 132, 512u << 8); /* MAX_LOD raw 512 => 2.0, MIN_LOD=0 */
     uint8_t *tc = f->bindless + 64;
     u32_le(tc + 0, (0x688u << 4) | (2u << 16) | (0x30u << 22)); /* MIPLVLS=2, RGBA8 */
     u32_le(tc + 4, 4u | (4u << 15));
@@ -470,6 +470,12 @@ static void test_bindless_and_mipmaps_trilinear(void)
               ADRENO_RASTER_COMPLETE);
         CHECK(r.bindless_samples == 16);
         const uint8_t *p = f->color;
+        if (p[0] != exp_rgb[k][0] || p[1] != exp_rgb[k][1] ||
+            p[2] != exp_rgb[k][2] || p[3] != 255) {
+            fprintf(stderr, "nearest mip lod=%u got (%u,%u,%u,%u), expected (%u,%u,%u,255)\n",
+                    k, p[0], p[1], p[2], p[3], exp_rgb[k][0], exp_rgb[k][1],
+                    exp_rgb[k][2]);
+        }
         CHECK(p[0] == exp_rgb[k][0] && p[1] == exp_rgb[k][1] &&
               p[2] == exp_rgb[k][2] && p[3] == 255);
     }
@@ -554,7 +560,7 @@ static void test_mip_pitch_tiled_fallback_filter_and_lod(void)
     f->reg[0xab04] = 0x103;
     set_va(f, 0xab14, BINDLESS_VA | 3u);
     u32_le(f->bindless + 0, (1u << 5) | (1u << 8));
-    u32_le(f->bindless + 4, 512u); /* raw MAX_LOD=512 => 2.0 */
+    u32_le(f->bindless + 4, 512u << 8); /* MAX_LOD raw 512 => 2.0 */
 
     /* Non-power-of-two base: 33x4 RGBA8, pitch0=192, PITCHALIGN=0.
      * Mip1 is 16x2 at offset 768 with pitch 128; Mip2 is 8x1 at 1024. */
@@ -589,7 +595,7 @@ static void test_mip_pitch_tiled_fallback_filter_and_lod(void)
      * mip starts after four tiled/linear slices at byte 31744. */
     memset(f->mip_data, 0xcc, sizeof(f->mip_data));
     set_mip_descriptor(f, 64, 64, 256, 5, 3, false);
-    u32_le(f->bindless + 4, 1280u); /* raw MAX_LOD=1280 => 5.0 */
+    u32_le(f->bindless + 4, 1280u << 8); /* MAX_LOD raw 1280 => 5.0 */
     for (unsigned y = 0; y < 2; y++) {
         for (unsigned x = 0; x < 2; x++) {
             uint8_t *p = f->mip_data + 31744 + y * 256 + x * 4;
@@ -603,7 +609,7 @@ static void test_mip_pitch_tiled_fallback_filter_and_lod(void)
     /* XY_MAG=NEAREST, XY_MIN=LINEAR must bilinearly filter the selected mip. */
     memset(f->mip_data, 0, sizeof(f->mip_data));
     set_mip_descriptor(f, 4, 4, 64, 2, 0, false);
-    u32_le(f->bindless + 4, 512u); /* raw MAX_LOD=512 => 2.0 */
+    u32_le(f->bindless + 4, 512u << 8); /* MAX_LOD raw 512 => 2.0 */
     for (unsigned y = 0; y < 4; y++) {
         for (unsigned x = 0; x < 4; x++) {
             uint8_t *p = f->mip_data + y * 64 + x * 4;
@@ -641,7 +647,7 @@ static void test_mip_pitch_tiled_fallback_filter_and_lod(void)
     CHECK(f->color[0] == 255 && f->color[1] == 0 && f->color[2] == 0);
 
     u32_le(f->bindless + 0, (1u << 5) | (1u << 8) | (256u << 19));
-    u32_le(f->bindless + 4, 512u); /* raw MAX_LOD=512 => 2.0 */
+    u32_le(f->bindless + 4, 512u << 8); /* MAX_LOD raw 512 => 2.0 */
     draw_mip_nearest(f, 0.0f, &r);
     CHECK(f->color[0] == 0 && f->color[1] == 255 && f->color[2] == 0);
 

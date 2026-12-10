@@ -246,7 +246,7 @@ def run_g5_case(qemu: Path, out: Path, *, g5: bool) -> dict:
         struct.pack_into("<I", bindless, 64 + 16, MIP_DATA_VA & 0xFFFFFFE0)
         struct.pack_into("<I", bindless, 64 + 20, ((MIP_DATA_VA >> 32) & 0x1FFFF) | (1 << 17))
         struct.pack_into("<I", bindless, 128 + 0, 1 | (1 << 1) | (1 << 3) | (1 << 5) | (1 << 8))
-        struct.pack_into("<I", bindless, 128 + 4, 512)  # raw MAX_LOD=512 => 2.0
+        struct.pack_into("<I", bindless, 128 + 4, 512 << 8)  # MAX_LOD raw 512 => 2.0
 
         init_depth = depth_image(0.5)
 
