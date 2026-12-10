@@ -228,12 +228,43 @@ static void unknown_modes(void)
     puts("unknown modes and command readback rejected without alias writes or publication");
 }
 
+static void cache_flush_retirement(void)
+{
+    Fixture f;
+    initialize(&f);
+    control(&f, 0x32, 0); /* CACHE_FLUSH_PEND_INCR is a command, not data. */
+    control(&f, 0x32, 0);
+    QcomAdrenoSqe *s = execute(&f, &ops, QCOM_ADRENO_SQE_WAIT_INPUT);
+    assert(qcom_adreno_sqe_cache_flush_pending(s) == 2);
+    assert(qcom_adreno_sqe_cache_flush_complete(s) == 0);
+    assert(qcom_adreno_sqe_cache_flush_pending(s) == 1);
+    assert(qcom_adreno_sqe_cache_flush_complete(s) == 0);
+    assert(qcom_adreno_sqe_cache_flush_pending(s) == 0);
+    assert(qcom_adreno_sqe_cache_flush_complete(s) == -1);
+    assert(qcom_adreno_sqe_cache_flush_pending(s) == 0);
+    assert(qcom_adreno_sqe_run(s, 1) == QCOM_ADRENO_SQE_FAULT);
+    assert(strstr(qcom_adreno_sqe_fault(s), "cache flush pending counter underflow"));
+    qcom_adreno_sqe_reset(s);
+    assert(qcom_adreno_sqe_cache_flush_pending(s) == 0);
+    qcom_adreno_sqe_free(s);
+
+    initialize(&f);
+    control(&f, 0x32, 0);
+    f.code[f.words++] = 0; /* A prior SQE fault must retain pending work. */
+    s = execute(&f, &ops, QCOM_ADRENO_SQE_FAULT);
+    assert(qcom_adreno_sqe_cache_flush_complete(s) == -1);
+    assert(qcom_adreno_sqe_cache_flush_pending(s) == 1);
+    qcom_adreno_sqe_free(s);
+    puts("cache flush retirement, underflow, reset and fault retention passed");
+}
+
 int main(void)
 {
     direct_and_fixed_ports();
     fixed_reads();
     frontend_and_failure();
     unknown_modes();
+    cache_flush_retirement();
     puts("PASS: native SQE tagged-register behavior");
     return 0;
 }

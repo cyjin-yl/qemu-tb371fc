@@ -19,6 +19,7 @@ import time
 
 from boot_qmp import QMP, connect, has_guest_shutdown
 from boot_verdict import validate_console
+from model_only import validate_command
 
 
 def sha256(path: Path) -> str:
@@ -43,6 +44,7 @@ def cpio_entry(name: str, data: bytes, mode: int, inode: int,
 
 def observe_boot(command, log, qmp_path, timeout):
     """Observe QEMU until exit and preserve the reason for guest shutdown."""
+    validate_command(command)
     report = {"timed_out": False, "guest_shutdown_observed": False,
               "qmp_messages": [], "exit_code": None}
     process = qmp = None

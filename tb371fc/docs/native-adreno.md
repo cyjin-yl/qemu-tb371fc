@@ -103,7 +103,14 @@ the physical GPU has passed. Separately, the original SQE startup executes
 its initialization instructions and stops explicitly at unsupported
 SETSECURE mode 2.
 
-## Native IR3 on a physical host GPU
+## Retired historical host GPU path
+
+**This path is disabled.** TB371FC now requires software hardware models and
+prohibits graphics and all other hardware passthrough/host forwarding.
+`sp-backend=vulkan`, any `vulkan-socket`, and the diagnostic below refuse
+execution. The following historical description/results are retained for
+provenance and are not current instructions or A650 acceptance. See
+[the execution contract](model-only.md).
 
 The default `sp-backend=cpu` retains the native instruction interpreter.
 `sp-backend=vulkan` selects a bounded hybrid executor for compute: one
