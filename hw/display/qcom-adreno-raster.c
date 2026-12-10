@@ -1493,14 +1493,16 @@ static AdrenoIR3Status raster_tex_sample_from_vas(RasterRun *run,
         uint32_t bias_bits = (sdw0 >> 19) & 0x1fffu;
         int32_t bias = (bias_bits & 0x1000u) ?
                        (int32_t)bias_bits - 0x2000 : (int32_t)bias_bits;
-        double min_lod = (sdw1 >> 20) & 0xfffu;
-        double max_lod = (sdw1 >> 8) & 0xfffu;
+        double min_lod = ((sdw1 >> 20) & 0xfffu) / 256.0;
+        double max_lod = ((sdw1 >> 8) & 0xfffu) / 256.0;
+        double min_lod_clamp = (dw[6] & 0xfffu) / 256.0;
         if (min_lod > max_lod) {
             return ADRENO_IR3_UNSUPPORTED;
         }
         lod += bias / 256.0;
         if (lod < min_lod) { lod = min_lod; }
         if (lod > max_lod) { lod = max_lod; }
+        if (lod < min_lod_clamp) { lod = min_lod_clamp; }
         if (lod < 0.0) { lod = 0.0; }
         if (lod > (double)miplvls) { lod = (double)miplvls; }
         if (!mip_linear) {
@@ -2095,11 +2097,13 @@ static bool fragment(RasterRun *run, uint32_t x, uint32_t y,
     bool ds_passed = true;
     run->r->fault_x = x;
     run->r->fault_y = y;
-    if (run->r->fragments_attempted >= run->limits->max_fragments) {
+    bool late_z = (c->caps & ADRENO_RASTER_CAP_G5_EXT) != 0;
+    uint64_t budget_used = late_z ? run->r->fragments_attempted :
+                                    run->r->fragments_completed;
+    if (budget_used >= run->limits->max_fragments) {
         return fail(run, ADRENO_RASTER_RESOURCE_LIMIT);
     }
     run->r->fragments_attempted++;
-    bool late_z = (c->caps & ADRENO_RASTER_CAP_G5_EXT) != 0;
     if (!late_z) {
         if (!depth_stencil_test(run, x, y, vertices, area, is_front,
                                 false, 0.0, &ds_passed)) {

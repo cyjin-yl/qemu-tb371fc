@@ -9,6 +9,7 @@
  *      CONSTANT_COLOR, SUB/MIN/MAX opcodes, and integer RT blend rejection
  *   4. Per-MRT component write masks (RB_MRT[i].CONTROL COMPONENT_ENABLE bits 7..10):
  *      partial R|B write preserves G|A, mask=0 skips writes completely
+ *   5. Non-G5 fragment budgets consume completed output, not early-Z attempts
  */
 #include "hw/display/qcom-adreno-ir3.h"
 #include "hw/display/qcom-adreno-raster.h"
@@ -461,12 +462,60 @@ static void test_write_masks(void)
     printf("PASS per-mrt-component-write-masks\n");
 }
 
+/* ---------- Check 5: Non-G5 budget remains based on completed output ---------- */
+static void test_fragment_completed_budget(void)
+{
+    const uint32_t caps[4] = {
+        ADRENO_RASTER_CAP_G1_ALL, ADRENO_RASTER_CAP_G2_ALL,
+        ADRENO_RASTER_CAP_G3_ALL, ADRENO_RASTER_CAP_G4_ALL,
+    };
+
+    /* Every non-G5 profile stops after four completed fragments. */
+    for (unsigned k = 0; k < 4; k++) {
+        AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+        AdrenoRasterResult r;
+        Fixture *f = make_fixture();
+        limits.max_fragments = 4;
+        set_quad(f, -1.0f, -1.0f, 1.0f, 1.0f, 0.5f, false);
+        set_fs_color(f, 1.0f, 1.0f, 1.0f, 1.0f);
+        CHECK(adreno_raster_draw_caps(&g2_ops, f, &limits, caps[k], &r) ==
+              ADRENO_RASTER_RESOURCE_LIMIT);
+        CHECK(r.fragments_attempted == 4 && r.fragments_completed == 4);
+        free(f);
+    }
+
+    /* Early-Z rejection must not consume that completed-fragment budget. */
+    for (unsigned k = 1; k < 4; k++) {
+        AdrenoRasterLimits limits = ADRENO_RASTER_DEFAULT_LIMITS;
+        AdrenoRasterResult r;
+        Fixture *f = make_fixture();
+        limits.max_fragments = 4;
+        for (unsigned y = 0; y < 8; y++) {
+            for (unsigned x = 0; x < 8; x++) {
+                u32_le(f->depth + y * 64 + x * 4, f32_bits(1.0f));
+            }
+        }
+        f->reg[0x8871] = 1u | (1u << 6); /* Z_TEST_ENABLE | Z_READ, LESS */
+        f->reg[0x8872] = 4; /* DEPTH6_32 */
+        f->reg[0x8873] = 1;
+        f->reg[0x8874] = 8;
+        set_quad(f, -1.0f, -1.0f, 1.0f, 1.0f, 0.5f, false);
+        CHECK(adreno_raster_draw_caps(&g2_ops, f, &limits, caps[k], &r) ==
+              ADRENO_RASTER_COMPLETE);
+        CHECK(r.fragments_attempted == 64 && r.fragments_depth_failed == 64);
+        CHECK(r.fragments_completed == 0);
+        free(f);
+    }
+    printf("PASS non-g5-completed-fragment-budget\n");
+}
+
 int main(void)
 {
     test_depth_formats();
     test_stencil();
     test_alpha_blending();
     test_write_masks();
-    printf("ALL 4 ADRENO A650 3D G2 CHECKS PASSED\n");
+    test_fragment_completed_budget();
+    printf("ALL 5 ADRENO A650 3D G2 CHECKS PASSED\n");
     return 0;
 }

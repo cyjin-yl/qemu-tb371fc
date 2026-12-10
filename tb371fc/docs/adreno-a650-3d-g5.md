@@ -9,7 +9,8 @@ the native Adreno 650 IR3 + rasterizer core:
 
 1. **`IR3 cat0 KILL` (`discard` with late-Z)**:
    - `ir3-cat0.xml`: `cat=0`, `opc=5` (`0101`), `COMP1 (54:53)` selecting
-     `p0.{x,y,z,w}`, `INV1 (52)` inverting the condition.
+     `p0.{x,y,z,w}`, `INV1 (52)` inverting the condition. Reserved bits `32..36`,
+     `37..39`, and `45..47` must be zero; other encodings are rejected.
    - Enabled exclusively for fragment shaders under `adreno-3d-g5=on`. Killed
      fragments halt cleanly and skip depth, stencil, and color writes
      (`raster-fragments-killed++`).
@@ -25,6 +26,8 @@ the native Adreno 650 IR3 + rasterizer core:
      slices use 16-row height alignment before the next slice offset.
    - `SAML` uses `XY_MIN`; non-LOD sampling uses `XY_MAG`. Signed fixed-point
      `LOD_BIAS` is applied before `MIN_LOD`/`MAX_LOD` and `[0, MIPLVLS]` clamps.
+     `MIN_LOD`, `MAX_LOD`, and `A6XX_TEX_MEMOBJ_6.MIN_LOD_CLAMP` are 12-bit
+     unsigned fixed-point values with radix 8 (raw value divided by 256).
    - `MIPFILTER_LINEAR_NEAR=0` selects the nearest mip; `=1` interpolates
      between `floor(lod)` and `ceil(lod)`.
 4. **A6xx Bindless Descriptor Sets (`SP_BINDLESS_BASE[0..4]` `0xab10..0xab19`)**:
@@ -48,8 +51,10 @@ the native Adreno 650 IR3 + rasterizer core:
   cross-profile migration in both directions; G2/G3 also verify matching
   off/off and on/on migration succeeds.
 - `raster-fragments-attempted` counts fragment candidates independently of
-  completed output. `max_fragments` limits these attempts, so all-KILL and
-  all-late-Z-rejected draws still consume the bounded invocation budget.
+  completed output. G5 `max_fragments` limits these attempts, so all-KILL and
+  all-late-Z-rejected draws still consume the bounded invocation budget. G1..G4
+  retain completed-output budgeting, and early-Z rejection does not consume it;
+  the G2 standalone suite covers all four non-G5 profiles.
 - Verified by `tb371fc/tests/test_adreno_3d_g5.c` (UBSan standalone core suite,
   including non-power-of-two pitch, TILE6_3 linear mip fallback, distinct
   `XY_MAG`/`XY_MIN`, LOD bias/clamp, and small-budget all-KILL/all-depth-reject

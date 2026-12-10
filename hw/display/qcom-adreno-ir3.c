@@ -991,11 +991,11 @@ static AdrenoIR3Status cat0(AdrenoIR3State *s, uint64_t word, size_t count)
         branch = true;
         break;
     case 5: /* kill (ir3-cat0.xml: opc=5, opc_hi=0, COMP1=54:53, INV1=52) */
+        if (field(word, 32, 5) || field(word, 37, 3) || field(word, 45, 3)) {
+            return ADRENO_IR3_BAD_ENCODING;
+        }
         if (!s->enable_cat0_kill) {
             return ADRENO_IR3_UNSUPPORTED;
-        }
-        if (field(word, 37, 3) || field(word, 45, 3)) {
-            return ADRENO_IR3_BAD_ENCODING;
         }
         if (s->predicate[field(word, 53, 2)] ^ field(word, 52, 1)) {
             s->killed = true;
