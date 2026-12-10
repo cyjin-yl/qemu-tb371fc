@@ -80,9 +80,12 @@ static void msi_reaches_gic(void)
     uint64_t msi;
     unsigned spi = MSI_SPI + 5;
 
-    /* MSI_TYPER: first INTID in bits 25:16, count in bits 9:0. */
+    /*
+     * MSI_TYPER: first INTID in bits 25:16, count in bits 9:0, and bit 31,
+     * which macOS's MSI controller asserts.
+     */
     g_assert_cmphex(qtest_readl(s, V2M + 0x008), ==,
-                    (uint32_t)(MSI_SPI + 32) << 16 | MSI_SPIS);
+                    1u << 31 | (uint32_t)(MSI_SPI + 32) << 16 | MSI_SPIS);
     edu_setup(s);
     gic_spi(s, spi, 2);
     msi = edu_msi_cap(s);

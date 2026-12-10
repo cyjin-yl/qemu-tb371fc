@@ -221,6 +221,11 @@ QEMU-only paravirtual PCIe lane
     QEMU's GICv3 has no message-based SPIs (``GICD_TYPER.MBIS == 0``) and
     the machine enables no LPIs, so a v2m frame is the MSI path. Linux stacks
     v2m frames only on a GICv2, so a Linux guest uses INTx here.
+  - The frame's ``MSI_TYPER`` sets bit 31 (arm-gicv2m's ``x-macos-compat``).
+    ``AppleVirtualPlatformPCIEMSIController`` asserts that bit before it
+    takes the first INTID from bits 28:16 and the count from bits 12:0;
+    Linux masks both fields and ignores it. Mohamed Mediouni's vmapple RFC
+    series (v7) adds the same quirk for the same reason.
 
 ``tests/qtest/tb371fc-paravirt-pcie-test`` drives QEMU's ``edu`` device on the
 lane through ECAM: its MSI written to the frame makes its SPI pending in the

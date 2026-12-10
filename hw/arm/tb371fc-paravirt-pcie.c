@@ -54,6 +54,8 @@ DeviceState *tb371fc_paravirt_pcie_create(DeviceState *gic)
 
     qdev_prop_set_uint32(v2m, "base-spi", TB371FC_PV_PCIE_MSI_SPI);
     qdev_prop_set_uint32(v2m, "num-spi", TB371FC_PV_PCIE_MSI_SPIS);
+    /* MSI_TYPER bit 31, which macOS asserts and Linux ignores. */
+    qdev_prop_set_bit(v2m, "x-macos-compat", true);
     sysbus_realize_and_unref(SYS_BUS_DEVICE(v2m), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(v2m), 0, TB371FC_PV_PCIE_V2M_BASE);
     for (unsigned int i = 0; i < TB371FC_PV_PCIE_MSI_SPIS; i++) {
