@@ -165,8 +165,13 @@ read of SQE control 0x03b. Before it issues the event, the firmware's handler
 calls a wait loop at 0x15e that:
 - reads control 0x03b, next to the documented pending counters 0x038–0x03a;
 - reads `CP_SQE_STAT` index 0x2a through `CP_SQE_STAT_ADDR`/`_DATA` (0x908/0x909);
-- repeats while `((stat >> 12) & 0xf) + ctrl[0x3b]` is below 4 (Mesa's `cmp`
-  sets bit 2 only for "less than");
+- repeats while the unsigned sum `((stat >> 12) & 0xf) + ctrl[0x3b]` is 4 or
+  more, and falls through once it is below 4. At 0x16b, `cmp $09, $08, 0x4`
+  sets bit 2 only when the sum is less than 4 (Mesa's AFUC `cmp`); at 0x16c,
+  `brne $09, b2` branches back to 0x161 when that bit is clear (Mesa's
+  emulator, `OPC_BRNEB`). An earlier revision of this paragraph had the
+  direction inverted; the repository owner found it in the tablet image, where
+  the same branch is at 0x16d;
 - then writes control 0x033, next to the pending increments 0x030–0x032.
 
 What these read on an idle GPU is not known, so they stay unimplemented
