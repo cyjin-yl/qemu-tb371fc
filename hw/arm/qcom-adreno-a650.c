@@ -442,6 +442,8 @@ static bool adreno_config_register(const QcomAdrenoA650State *s, uint32_t reg)
         (reg >= 0x08d0 && reg <= 0x08dd) ||
         (reg >= 0x0e05 && reg <= 0x0e0e) ||
         (reg >= 0xb608 && reg <= 0xb60c) ||
+        (reg >= ADRENO_SP_CS_BINDLESS_BASE &&
+         reg < ADRENO_SP_CS_BINDLESS_BASE + 2 * 5) ||
         (reg >= ADRENO_SP_HLSQ_NDRANGE0 && reg <= ADRENO_SP_HLSQ_GROUP_X + 2)) {
         return true;
     }

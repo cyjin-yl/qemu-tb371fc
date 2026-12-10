@@ -34,6 +34,12 @@ jobs:
             libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev device-tree-compiler \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libc6-dev-arm64-cross \
             curl xz-utils bc bison flex libssl-dev libelf-dev util-linux qemu-utils
+      - name: Install the pinned Rust 2024 fixture toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.85.0 --profile minimal
+          rustup run 1.85.0 rustc --version
+          rustup run 1.85.0 cargo --version
       - name: Validate original Android input preservation and bounded orchestration
         run: |
           set -euo pipefail
@@ -219,10 +225,22 @@ jobs:
         timeout-minutes: 8
         env:
           TB371FC_CI_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+          RUSTUP_TOOLCHAIN: '1.85.0'
         run: |
           set -euo pipefail
           python3 -B tb371fc/scripts/ci_adreno_native_ring.py \
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64"
+      - name: Execute fixed NativeMetal compute through the A650 device and SMMU
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          TB371FC_N2_QEMU="$RUNNER_TEMP/qemu-build/qemu-system-aarch64"
+          TB371FC_N2_SHA="$(sha256sum "$TB371FC_N2_QEMU" | cut -d ' ' -f 1)"
+          python3 -B tb371fc/tests/test_adreno_a650_nativemetal.py \
+            --qemu "$TB371FC_N2_QEMU" --qemu-sha256 "$TB371FC_N2_SHA" \
+            --out "$RUNNER_TEMP/tb371fc-results/a650-nativemetal-device" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/a650-nativemetal-device.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); names={"registers","r32-two-workgroups","r16-two-workgroups","descriptor-unmapped","output-readonly","sqe-neighbour-before","sqe-neighbour-after"}; assert r["schema"] == "adreno-nativemetal-device/v1" and r["passed"] and r["qemu_device_execution"] and r["qemu"]["unchanged"] and r["qemu"]["before"]["sha256"] == sys.argv[2] and len(r["cases"]) == len(names) and {c["name"] for c in r["cases"]} == names and all(c["passed"] and c["qemu_device_execution"] and c["qemu_exit_code"] == 0 for c in r["cases"]) and not r["oem_firmware_boot_tested"] and not r["pm4_handler_tested"] and not r["physical_gpu_tested"]' "$RUNNER_TEMP/tb371fc-results/a650-nativemetal-device/result.json" "$TB371FC_N2_SHA"
       - name: Check opt-in Adreno 650 3D pipeline Slice G1 (IR3 cat4 SFU, culling, strips/fans, indexed/instanced)
         run: |
           set -euo pipefail

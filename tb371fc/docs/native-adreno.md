@@ -29,11 +29,10 @@ precomputed output for the Adreno command stream.
   shared-memory stores, barriers, and global-memory LDG/STG forms. Register
   and local-memory storage persists between workgroups. Completion requires
   each invocation to execute END.
-- The optional Vulkan compute executor translates supported native IR3
-  integer ALU prefixes into SPIR-V and submits them to a selected physical
-  host GPU. Native memory and control instructions retain the existing
-  IR3/SMMU path. Selecting this executor does not replace the guest driver,
-  introduce another virtual GPU, or permit a software fallback.
+- The SP backend is the CPU instruction model. The historical Vulkan
+  executor is disabled, and the validation launcher rejects host graphics
+  and other hardware forwarding. Its earlier results are kept only in the
+  explicitly retired historical section below.
 - Native dispatch and cache events require the matching event type, state
   identifier, HLSQ/PC sequence and actual work completion. Ring exhaustion
   does not generate a fabricated interrupt or timestamp. A DMA fault retains
@@ -233,6 +232,42 @@ The driver words are checked against a UniXNU checkout with:
 python3 tb371fc/tests/native-adreno/generate_a6xx_cpinit_fixture.py \
   --unixnu /path/to/UniXNU-tb371fc --check
 ```
+
+The same test has a second case for UniXNU's Rust encoder
+(`drivers/a650-pm4`). Its words come from
+`tb371fc/tests/native-adreno/a650-pm4-stream.json`:
+- `generate_a650_pm4_fixture.py` builds `a650_pm4_stream.rs` against the crate
+  and records the UniXNU commit and the SHA-256 of each crate source;
+- `Stream::mem_write` writes a two-dword marker, then `Stream::timestamp`
+  issues the a6xx CACHE_FLUSH_TS with IRQ;
+- the crate has no CP_ME_INIT yet, so the case runs these words after the
+  driver's own CP_ME_INIT.
+
+The #148 author reported that, on the public SQE, the CP writes the marker
+and nothing else on its page. It then stops inside the timestamp at the same
+0x03b read, and the fence page is left untouched. A new joint binary requires
+its own execution receipt. A local mutant whose CP_MEM_WRITE header announces one dword
+fewer desynchronises the CP: it stops at PC 0x63c instead, and the case fails.
+Both cases run with one command, which writes `driver/` and `rust/` under
+`--out`. The encoder words are checked with:
+
+```sh
+python3 tb371fc/tests/native-adreno/generate_a650_pm4_fixture.py \
+  --unixnu /path/to/UniXNU-tb371fc --check
+```
+
+The board CI's `scripts/ci_adreno_native_ring.py` independently rebuilds both
+fixed producer revisions and compares the entire generated fixtures,
+including provenance. It requires all ten C++ checks and twelve Rust checks
+on the same board ELF, and both QEMU processes must exit normally. The
+generators' payload-only `--check` mode alone is not this full provenance
+check. Raw firmware and process logs remain outside
+the public artifact paths; the bounded summary records both case identities
+and the actual ELF digest before and after execution.
+
+The separate [NativeMetal device consumer](adreno-a650-nativemetal-device.md)
+uses the fixed IR3 fixture through the real SQE, register, SMMU and SP paths.
+It does not turn either public-firmware timestamp boundary into a fence pass.
 
 ## Retired historical host GPU path
 

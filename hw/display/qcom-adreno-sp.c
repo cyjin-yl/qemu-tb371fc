@@ -5,6 +5,9 @@
  * The SQE's CP_EXEC_CS handler writes HLSQ_CS_KERNEL_GROUP_X/Y/Z before
  * HLSQ_DISPATCH_CMD and PC_DISPATCH_CMD; neither the shader nor its shape is
  * identified by a hash or by a firmware-specific path in this implementation.
+ * Scalar ALU and bindless buffer-store contracts additionally follow Mesa
+ * 85fda3b36405bcaea8bffc64aa4f2651dc90770d: ir3.c, ir3_a6xx.c,
+ * ir3-cat6.xml, a6xx_descriptors.xml and fdl6_buffer_view_init().
  */
 #include "hw/display/qcom-adreno-sp.h"
 
@@ -16,6 +19,8 @@
 typedef struct AdrenoSPGlobalMemory {
     const AdrenoSPOps *ops;
     void *opaque;
+    const AdrenoSPConfig *config;
+    AdrenoSPResult *result;
 } AdrenoSPGlobalMemory;
 
 static bool global_read(void *opaque, uint64_t va, void *data, size_t bytes)
@@ -55,6 +60,97 @@ static bool read_reg(const AdrenoSPOps *ops, void *opaque, AdrenoSPResult *r,
     r->status = ADRENO_SP_REGISTER_FAULT;
     return false;
 }
+
+static AdrenoIR3Status ibo_resolve_store(void *opaque, unsigned base_slot,
+    unsigned descriptor_index, uint64_t byte_offset, size_t bytes,
+    uint64_t *address, bool *write)
+{
+    AdrenoSPGlobalMemory *memory = opaque;
+    uint32_t low, high, checked = 0;
+    uint8_t raw[64];
+    uint32_t d[16];
+    *write = false;
+    *address = 0;
+    /* A6xx SP_CS_CONFIG.BINDLESS_UAV and SP_CS_BINDLESS_BASE[0..4]. */
+    if (!(memory->config->sp_config & 4) || base_slot >= 5) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    uint32_t reg = ADRENO_SP_CS_BINDLESS_BASE + base_slot * 2;
+    if (!read_reg(memory->ops, memory->opaque, memory->result, reg, &low) ||
+        !read_reg(memory->ops, memory->opaque, memory->result, reg + 1, &high)) {
+        return ADRENO_IR3_GLOBAL_FAULT;
+    }
+    /* DESC_SIZE=3 is 64 bytes. A 16-byte descriptor is not an IBO here. */
+    if ((low & 3) != 3) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    uint64_t table = ((uint64_t)high << 32) | (low & ~UINT32_C(3));
+    uint64_t descriptor_offset = (uint64_t)descriptor_index * sizeof(raw);
+    *address = table;
+    if (descriptor_offset > UINT64_MAX - table ||
+        sizeof(raw) - 1 > UINT64_MAX - table - descriptor_offset) {
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    *address = table + descriptor_offset;
+    if (!memory->ops->read_gpu(memory->opaque, *address, raw, sizeof(raw),
+                               ADRENO_SP_DATA_READ, &checked) ||
+        !(checked & ADRENO_SP_CHECKED_READ)) {
+        return ADRENO_IR3_GLOBAL_FAULT;
+    }
+    for (unsigned i = 0; i < 16; i++) {
+        d[i] = 0;
+        for (unsigned j = 0; j < 4; j++) {
+            d[i] |= (uint32_t)raw[i * 4 + j] << (j * 8);
+        }
+    }
+    /*
+     * Mesa a6xx_descriptors.xml + fdl6_buffer_view_init(): linear BUFFER,
+     * XYZW or FDL's XYZ1 swizzle, STRUCTSIZETEXELS=1, base rounded down to
+     * 64 bytes. fdl6_format_swiz() forces missing R16/R32 alpha to ONE;
+     * fdl6_texswiz() therefore encodes 0xa880 for an identity API view.
+     * R16_UINT is also the A650 Turnip SSBO store descriptor (storage_16bit),
+     * while Gallium uses R32_UINT. Both describe byte ranges; untyped U32
+     * STIB's coordinate still uses four-byte units (ir3_a6xx.c), not the
+     * descriptor format's element size. STARTOFFSET and NUM_ELEMENTS use
+     * descriptor texels. A7 emulation metadata and other forms are rejected.
+     */
+    unsigned format = (d[0] >> 22) & 255;
+    unsigned element_bytes = format == 0x18 ? 2 : format == 0x4b ? 4 : 0;
+    uint32_t attributes = d[0] & ~(UINT32_C(255) << 22);
+    if (!element_bytes || (attributes != 0x6880 && attributes != 0xa880) ||
+        (d[1] & 0xc0000000U) ||
+        (d[2] & ~UINT32_C(0x003f0000)) != 0x80000010U ||
+        d[3] || (d[4] & 63) || (d[5] & ~UINT32_C(0x1ffff))) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    for (unsigned i = 6; i < 16; i++) {
+        if (d[i]) {
+            return ADRENO_IR3_UNSUPPORTED;
+        }
+    }
+    uint64_t start = ((d[2] >> 16) & 63) * element_bytes;
+    uint64_t size = (uint64_t)d[1] * element_bytes;
+    uint64_t base = ((uint64_t)d[5] << 32) | d[4];
+    if (start >= 64) {
+        return ADRENO_IR3_UNSUPPORTED;
+    }
+    *address = base + start;
+    *write = true;
+    if (byte_offset > UINT64_MAX - *address) {
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    *address += byte_offset;
+    if (!bytes || byte_offset > size || bytes > size - byte_offset ||
+        bytes - 1 > UINT64_MAX - *address) {
+        /* Out-of-range IBO completion/discard behavior is outside this subset. */
+        return ADRENO_IR3_BAD_MEMORY;
+    }
+    return ADRENO_IR3_RUNNING;
+}
+
+static const AdrenoIR3IboOps ibo_ops = {
+    .resolve_store = ibo_resolve_store,
+};
 
 static bool shared_id(unsigned reg)
 {
@@ -116,12 +212,19 @@ static AdrenoSPStatus configuration(const AdrenoSPOps *ops, void *opaque,
         (c->sp_config & 0xe00000f0U) || (c->hlsq_ctrl1 & ~0x7ffU)) {
         return ADRENO_SP_UNSUPPORTED_CONFIG;
     }
+    /* Mesa a6xx.xml: footprints are vec4 counts, independent of shared r48-r55. */
+    unsigned full_vec4 = (c->sp_ctrl0 >> 7) & 63;
+    unsigned half_vec4 = (c->sp_ctrl0 >> 1) & 63;
+    if (full_vec4 > ADRENO_IR3_GPRS / 4 ||
+        (!c->merged_regs && half_vec4 > ADRENO_IR3_GPRS / 4)) {
+        return ADRENO_SP_UNSUPPORTED_CONFIG;
+    }
     if (((c->sp_ctrl0 >> 20) & 1) != ((c->hlsq_ctrl1 >> 9) & 1) ||
         !shared_id(c->group_id_reg) || !shared_id(c->group_size_reg) ||
         !shared_id(c->group_offset_reg) ||
-        (c->local_id_reg != INVALID_REG && c->local_id_reg + 3 > ADRENO_IR3_GPRS) ||
+        (c->local_id_reg != INVALID_REG && c->local_id_reg + 3U > full_vec4 * 4) ||
         (c->linear_local_id_reg != INVALID_REG &&
-         c->linear_local_id_reg >= ADRENO_IR3_GPRS) ||
+         c->linear_local_id_reg >= full_vec4 * 4) ||
         overlaps(c->group_id_reg, 3, c->group_size_reg, 3) ||
         overlaps(c->group_id_reg, 3, c->group_offset_reg, 3) ||
         overlaps(c->group_size_reg, 3, c->group_offset_reg, 3) ||
@@ -199,6 +302,10 @@ static AdrenoSPStatus prepare_group(const AdrenoSPConfig *c,
         memcpy(full, s->r, sizeof(full));
         memcpy(half, s->h, sizeof(half));
         adreno_ir3_init(s, storage->constants, constants, c->merged_regs);
+        if (!adreno_ir3_configure_registers(s, (c->sp_ctrl0 >> 7) & 63,
+                                            (c->sp_ctrl0 >> 1) & 63)) {
+            return ADRENO_SP_UNSUPPORTED_CONFIG;
+        }
         memcpy(s->r, full, sizeof(full));
         memcpy(s->h, half, sizeof(half));
         s->shared_registers = storage->shared_registers;
@@ -206,14 +313,21 @@ static AdrenoSPStatus prepare_group(const AdrenoSPConfig *c,
                                     ADRENO_IR3_SHARED_DWORDS ?
                                     storage->shared_register_capacity :
                                     ADRENO_IR3_SHARED_DWORDS;
+        adreno_ir3_set_scalar_alu(s, c->local_invocations <= 64 &&
+            !(c->sp_ctrl0 & (1U << 20)) && !(c->hlsq_ctrl1 & (1U << 10)));
         uint32_t local[3] = { i % c->local_size[0],
                              (i / c->local_size[0]) % c->local_size[1],
                              i / c->local_size[0] / c->local_size[1] };
         if (c->local_id_reg != INVALID_REG) {
-            memcpy(s->r + c->local_id_reg, local, sizeof(local));
+            for (unsigned j = 0; j < 3; j++) {
+                if (!adreno_ir3_reg_write(s, c->local_id_reg + j, false, local[j])) {
+                    return ADRENO_SP_BAD_CONFIG;
+                }
+            }
         }
-        if (c->linear_local_id_reg != INVALID_REG) {
-            s->r[c->linear_local_id_reg] = i;
+        if (c->linear_local_id_reg != INVALID_REG &&
+            !adreno_ir3_reg_write(s, c->linear_local_id_reg, false, i)) {
+            return ADRENO_SP_BAD_CONFIG;
         }
     }
     if (!adreno_ir3_bind_workgroup(storage->fibers, c->local_invocations,
@@ -230,7 +344,7 @@ static AdrenoSPStatus execute_group(const AdrenoSPConfig *c,
                                     AdrenoSPResult *r)
 {
     for (;;) {
-        uint32_t ended = 0, waiting = 0;
+        uint32_t ended = 0, waiting = 0, scalar = 0;
         for (uint32_t i = 0; i < c->local_invocations; i++) {
             AdrenoIR3State *s = &storage->fibers[i];
             if (s->status == ADRENO_IR3_RUNNING) {
@@ -244,7 +358,8 @@ static AdrenoSPStatus execute_group(const AdrenoSPConfig *c,
                 uint64_t used = s->executed - before;
                 *budget -= used;
                 r->instructions += used;
-                if (status != ADRENO_IR3_END && status != ADRENO_IR3_WAIT_BARRIER) {
+                if (status != ADRENO_IR3_END && status != ADRENO_IR3_WAIT_BARRIER &&
+                    status != ADRENO_IR3_WAIT_SCALAR) {
                     r->fault_fiber = i;
                     r->fault_pc = s->pc;
                     r->fault_instruction = s->fault_instruction;
@@ -258,9 +373,39 @@ static AdrenoSPStatus execute_group(const AdrenoSPConfig *c,
             }
             ended += s->status == ADRENO_IR3_END;
             waiting += s->status == ADRENO_IR3_WAIT_BARRIER;
+            scalar += s->status == ADRENO_IR3_WAIT_SCALAR;
         }
         if (ended == c->local_invocations) {
             return ADRENO_SP_COMPLETE;
+        }
+        if (scalar) {
+            AdrenoIR3Status status = ADRENO_IR3_UNSUPPORTED;
+            if (scalar == c->local_invocations) {
+                status = *budget < scalar ? ADRENO_IR3_BUDGET :
+                    adreno_ir3_release_scalar(storage->fibers, scalar,
+                        storage->shared_registers,
+                        storage->shared_register_capacity < ADRENO_IR3_SHARED_DWORDS ?
+                        storage->shared_register_capacity : ADRENO_IR3_SHARED_DWORDS);
+            }
+            if (status != ADRENO_IR3_RUNNING) {
+                for (uint32_t i = 0; i < c->local_invocations; i++) {
+                    AdrenoIR3State *s = &storage->fibers[i];
+                    if (s->status == ADRENO_IR3_WAIT_SCALAR) {
+                        r->fault_fiber = i;
+                        r->fault_pc = s->pc;
+                        r->fault_instruction = s->scalar_instruction;
+                        r->ir3_status = status;
+                        break;
+                    }
+                }
+                return status == ADRENO_IR3_BUDGET ? ADRENO_SP_RESOURCE_LIMIT :
+                       ADRENO_SP_IR3_FAULT;
+            }
+            /* Instructions counts logical lane executions, not issue cycles. */
+            *budget -= scalar;
+            r->instructions += scalar;
+            r->scalar_instructions++;
+            continue;
         }
         if (waiting != c->local_invocations ||
             !adreno_ir3_release_barrier(storage->fibers)) {
@@ -317,7 +462,7 @@ AdrenoSPStatus adreno_sp_compute_dispatch(const AdrenoSPOps *ops, void *opaque,
         return r->status;
     }
     uint64_t budget = limits->instruction_budget;
-    AdrenoSPGlobalMemory memory = { ops, opaque };
+    AdrenoSPGlobalMemory memory = { ops, opaque, c, r };
     for (uint32_t z = 0; z < c->group_count[2]; z++) {
         for (uint32_t y = 0; y < c->group_count[1]; y++) {
             for (uint32_t x = 0; x < c->group_count[0]; x++) {
@@ -333,6 +478,8 @@ AdrenoSPStatus adreno_sp_compute_dispatch(const AdrenoSPOps *ops, void *opaque,
                     for (uint32_t i = 0; i < c->local_invocations; i++) {
                         storage.fibers[i].global_ops = &global_ops;
                         storage.fibers[i].global_opaque = &memory;
+                        storage.fibers[i].ibo_ops = &ibo_ops;
+                        storage.fibers[i].ibo_opaque = &memory;
                     }
                     r->groups_started++;
                     r->invocations_started += c->local_invocations;
@@ -352,6 +499,8 @@ AdrenoSPStatus adreno_sp_compute_dispatch(const AdrenoSPOps *ops, void *opaque,
                         /* The dispatch owns the adapter lifetime, not the RAM. */
                         s->global_ops = NULL;
                         s->global_opaque = NULL;
+                        s->ibo_ops = NULL;
+                        s->ibo_opaque = NULL;
                     }
                 }
                 bool completed = r->status == ADRENO_SP_COMPLETE;

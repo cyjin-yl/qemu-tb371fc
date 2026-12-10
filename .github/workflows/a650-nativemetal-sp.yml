@@ -1,0 +1,50 @@
+name: A650 NativeMetal IR3 model
+
+on:
+  push:
+    paths:
+      - 'hw/display/qcom-adreno-ir3.c'
+      - 'hw/display/qcom-adreno-sp.c'
+      - 'include/hw/display/qcom-adreno-ir3.h'
+      - 'include/hw/display/qcom-adreno-sp.h'
+      - 'tb371fc/tests/test_adreno_ir3*.c'
+      - 'tb371fc/tests/test_adreno_sp*.c'
+      - 'tb371fc/tests/fixtures/nativemetal-a650-compute/**'
+      - 'tb371fc/tests/run_adreno_sp_nativemetal.py'
+      - '.github/workflows/a650-nativemetal-sp.yml'
+  pull_request:
+    paths:
+      - 'hw/display/qcom-adreno-ir3.c'
+      - 'hw/display/qcom-adreno-sp.c'
+      - 'include/hw/display/qcom-adreno-ir3.h'
+      - 'include/hw/display/qcom-adreno-sp.h'
+      - 'tb371fc/tests/test_adreno_ir3*.c'
+      - 'tb371fc/tests/test_adreno_sp*.c'
+      - 'tb371fc/tests/fixtures/nativemetal-a650-compute/**'
+      - 'tb371fc/tests/run_adreno_sp_nativemetal.py'
+      - '.github/workflows/a650-nativemetal-sp.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  real-air-ir3-sp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Execute fixed NativeMetal IR3 and SP regressions under ASan and UBSan
+        run: |
+          python3 tb371fc/tests/run_adreno_sp_nativemetal.py \
+            --out "$RUNNER_TEMP/a650-nativemetal-sp" \
+            --cc cc --sanitizers address,undefined
+      - name: Preserve input identities, binaries and standalone results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a650-nativemetal-sp-${{ github.sha }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/a650-nativemetal-sp/

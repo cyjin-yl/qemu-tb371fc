@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Check the NativeAdreno driver ring's current boundary with pinned public SQE.
+"""Check the C++ driver and Rust encoder boundaries with pinned public SQE.
 
 Use the existing dedicated QEMU build. Firmware, driver checkout, captures and
 raw process logs live only in a private RUNNER_TEMP directory and are deleted
@@ -27,8 +27,18 @@ from source_download import read_source
 
 ROOT = Path(__file__).resolve().parents[2]
 TEST = ROOT / "tb371fc/tests/test_adreno_a650_native_ring_fence.py"
-GENERATOR = ROOT / "tb371fc/tests/native-adreno/generate_a6xx_cpinit_fixture.py"
-FIXTURE = GENERATOR.parent / "a6xx-cpinit-ring.json"
+NATIVE = ROOT / "tb371fc/tests/native-adreno"
+PRODUCERS = {
+    "driver": {"generator": NATIVE / "generate_a6xx_cpinit_fixture.py",
+               "fixture": NATIVE / "a6xx-cpinit-ring.json",
+               "harness": NATIVE / "capture_a6xx_cpinit.cpp",
+               "commit": "1d550afe64f50ffc7408fe387693a1b7bc3d746d", "sources": 8},
+    "rust": {"generator": NATIVE / "generate_a650_pm4_fixture.py",
+             "fixture": NATIVE / "a650-pm4-stream.json",
+             "harness": NATIVE / "a650_pm4_stream.rs",
+             "commit": "07660a25b5587e1b1abc7cf608cc2c4bfbe12dc1", "sources": 3},
+}
+RUST_VERSION = "1.85.0"
 GUARD = ROOT / "tb371fc/scripts/model_only.py"
 UNIXNU_URL = "https://github.com/cyjin-yl/UniXNU-tb371fc.git"
 FIRMWARE_COMMIT = "4bdcd62d61a8662934d8c7e52b3701ea3a9558e7"
@@ -37,12 +47,22 @@ FIRMWARE_URL = ("https://gitlab.com/kernel-firmware/linux-firmware/-/raw/" +
 FIRMWARE_SHA256 = "c863ceac3a823af215205d7803776bfdc68098c2c2a5d2fd05b4aa77cd336b4b"
 FIRMWARE_SIZE = 31964
 FIRMWARE_VERSION = 0x016DD112
-CHECKS = {
-    "actual-SMC-selects-CB2", "SQE-file-format", "fixture-IOVAs-are-the-mapped-ones",
-    "CP-init-hands-over-the-whole-ring", "stops-at-the-wait-loop-read-of-SQE-control-0x03b",
+PREFIX_CHECKS = ("actual-SMC-selects-CB2", "SQE-file-format", "fixture-IOVAs-are-the-mapped-ones")
+STOP_CHECKS = ("stops-at-the-wait-loop-read-of-SQE-control-0x03b",
     "the-stop-names-the-unmodeled-control", "the-stop-is-a-microcode-fault",
-    "CP_ME_INIT-and-CP_SCRATCH-ran-before-the-fence", "no-fence-value-was-written",
-    "only-the-CP_HW_ERROR-interrupt",
+)
+TAIL_CHECKS = ("no-fence-value-was-written", "only-the-CP_HW_ERROR-interrupt")
+CHECKS = {
+    "driver": PREFIX_CHECKS + ("CP-init-hands-over-the-whole-ring",) + STOP_CHECKS +
+              ("CP_ME_INIT-and-CP_SCRATCH-ran-before-the-fence",) + TAIL_CHECKS,
+    "rust": PREFIX_CHECKS + ("rust-fixture-IOVAs-are-the-mapped-ones",
+                            "the-first-driver-packet-is-CP_ME_INIT") + STOP_CHECKS +
+            ("the-Rust-CP_MEM_WRITE-wrote-the-marker-and-nothing-else",
+             "the-SQE-stopped-inside-the-Rust-timestamp") + TAIL_CHECKS,
+}
+SCOPES = {
+    "driver": "NativeAdreno A6XX CP init ring up to the first unmodeled SQE access",
+    "rust": "the driver CP_ME_INIT, then the Rust a650-pm4 words, up to the first unmodeled SQE access",
 }
 
 
@@ -89,19 +109,94 @@ def run_logged(argv, log, env, *, timeout=120, check=True):
 
 
 def validate_capture(generated, expected):
-    require(generated.get("provenance") == expected["provenance"],
+    # Canonical JSON also distinguishes bool/int/float substitutions.
+    require(canonical(generated.get("provenance")) == canonical(expected["provenance"]),
             "complete driver fixture provenance differs")
-    require(generated == expected, "driver-produced ring or register payload differs")
+    require(canonical(generated) == canonical(expected), "producer fixture content differs")
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def rust_toolchain(work, summary, env):
+    versions = {}
+    for tool in ("rustc", "cargo"):
+        log = work / (tool + "-version.log")
+        run_logged([tool, "--version"], log, env, timeout=30)
+        version = log.read_text().strip()
+        require(re.fullmatch(re.escape(tool + " " + RUST_VERSION) +
+                             r" \([0-9a-f]{7,40} \d{4}-\d{2}-\d{2}\)", version),
+                "required stable toolchain differs: " + tool)
+        versions[tool] = version
+    summary["rust_toolchain"] = dict(versions, required_version=RUST_VERSION, offline=True)
+
+
+def prepare_producer(work, summary, env, case):
+    spec_data = PRODUCERS[case]
+    generator_path, fixture = spec_data["generator"], spec_data["fixture"]
+    expected = json.loads(fixture.read_text())
+    provenance = expected["provenance"]
+    commit = provenance["unixnu_commit"]
+    require(commit == spec_data["commit"], "fixture does not name the pinned " + case + " commit")
+    spec = importlib.util.spec_from_file_location("native_adreno_capture_" + case, generator_path)
+    generator = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(generator)
+    sources = provenance["sources_sha256"]
+    require(set(sources) == set(generator.SOURCES) and len(sources) == spec_data["sources"],
+            "fixture does not pin the complete " + case + " producer")
+
+    summary["stage"] = case + "-checkout"
+    checkout = work / ("unixnu-" + case)
+    log = work / (case + ".log")
+    run_logged(["git", "init", "--quiet", str(checkout)], log, env)
+    run_logged(["git", "-C", str(checkout), "config", "core.sparseCheckout", "true"], log, env)
+    (checkout / ".git/info/sparse-checkout").write_text(
+        "".join("/" + name + "\n" for name in generator.SOURCES))
+    run_logged(["git", "-C", str(checkout), "remote", "add", "origin", UNIXNU_URL], log, env)
+    run_logged(["git", "-C", str(checkout), "fetch", "--quiet", "--no-tags", "--depth=1", "--filter=blob:none",
+                "origin", commit], log, env)
+    run_logged(["git", "-C", str(checkout), "checkout", "--quiet", "--detach", "FETCH_HEAD"], log, env)
+    summary["stage"] = case + "-source-identities"
+    for name in generator.SOURCES:
+        path = checkout / name
+        require(path.is_file() and not path.is_symlink() and sha256(path) == sources[name],
+                "pinned producer source changed: " + name)
+    require(sha256(spec_data["harness"]) == provenance["harness_sha256"],
+            "capture harness differs from fixture provenance: " + case)
+
+    summary["stage"] = case + "-producer-compile"
+    capture = work / (case + "-capture.json")
+    # capture() compiles/runs the real producer and records the actual Git head,
+    # every source hash and the harness hash. --check alone omits provenance.
+    code = """import importlib.util, json, pathlib, sys
+spec = importlib.util.spec_from_file_location('capture', sys.argv[1])
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+pathlib.Path(sys.argv[3]).write_text(json.dumps(module.capture(pathlib.Path(sys.argv[2]))))
+"""
+    run_logged([sys.executable, "-B", "-c", code, str(generator_path), str(checkout), str(capture)], log, env)
+    generated = json.loads(capture.read_text())
+    validate_capture(generated, expected)
+    summary["fixtures"][case] = {"sha256": sha256(fixture), "unixnu_commit": commit,
+                                "source_count": len(sources), "sources_sha256": sources,
+                                "complete_provenance_matches": True,
+                                "producer_content_matches": True,
+                                "harness_sha256": provenance["harness_sha256"],
+                                "generator_sha256": sha256(generator_path)}
+    return expected
 
 
 def prepare_inputs(work, summary):
-    """Download pinned public bytes and reproduce the complete driver fixture."""
+    """Reproduce both complete fixtures, with the Rust producer offline."""
     tmp = work / "tmp"
     tmp.mkdir()
-    env = dict(os.environ, TMPDIR=str(tmp), PYTHONDONTWRITEBYTECODE="1", GIT_TERMINAL_PROMPT="0")
+    env = dict(os.environ, TMPDIR=str(tmp), PYTHONDONTWRITEBYTECODE="1", GIT_TERMINAL_PROMPT="0",
+               CARGO_HOME=str(work / "cargo-home"), CARGO_NET_OFFLINE="true")
     for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
         env.pop(key, None)
-
+    summary["stage"] = "rust-toolchain"
+    rust_toolchain(work, summary, env)
     summary["stage"] = "public-sqe-download"
     raw = read_source(FIRMWARE_URL, max_bytes=FIRMWARE_SIZE, timeout=20)
     require(len(raw) == FIRMWARE_SIZE and hashlib.sha256(raw).hexdigest() == FIRMWARE_SHA256,
@@ -113,54 +208,9 @@ def prepare_inputs(work, summary):
     del raw
     summary["firmware"] = {"url": FIRMWARE_URL, "commit": FIRMWARE_COMMIT,
                            "size": FIRMWARE_SIZE, "sha256": FIRMWARE_SHA256}
-
-    expected = json.loads(FIXTURE.read_text())
-    provenance = expected["provenance"]
-    commit = provenance["unixnu_commit"]
-    require(isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit),
-            "driver fixture lacks a fixed full commit")
-    spec = importlib.util.spec_from_file_location("native_adreno_capture", GENERATOR)
-    generator = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(generator)
-    sources = provenance["sources_sha256"]
-    require(set(sources) == set(generator.SOURCES) and len(sources) == 8,
-            "fixture does not pin the complete eight-source producer")
-
-    summary["stage"] = "driver-checkout"
-    checkout = work / "unixnu"
-    log = work / "driver.log"
-    run_logged(["git", "init", "--quiet", str(checkout)], log, env)
-    run_logged(["git", "-C", str(checkout), "remote", "add", "origin", UNIXNU_URL], log, env)
-    run_logged(["git", "-C", str(checkout), "fetch", "--quiet", "--no-tags", "--depth=1",
-                "origin", commit], log, env)
-    run_logged(["git", "-C", str(checkout), "checkout", "--quiet", "--detach", "FETCH_HEAD"], log, env)
-    summary["stage"] = "driver-source-identities"
-    for name in generator.SOURCES:
-        path = checkout / name
-        require(path.is_file() and not path.is_symlink() and sha256(path) == sources[name],
-                "pinned driver source changed: " + name)
-    require(sha256(GENERATOR.parent / "capture_a6xx_cpinit.cpp") == provenance["harness_sha256"],
-            "driver capture harness differs from fixture provenance")
-
-    summary["stage"] = "driver-producer-compile"
-    capture = work / "driver-capture.json"
-    # capture() compiles/runs the real producer and records the actual Git head,
-    # every source hash and the harness hash. --check alone omits provenance.
-    code = """import importlib.util, json, pathlib, sys
-spec = importlib.util.spec_from_file_location('capture', sys.argv[1])
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
-pathlib.Path(sys.argv[3]).write_text(json.dumps(module.capture(pathlib.Path(sys.argv[2]))))
-"""
-    run_logged([sys.executable, "-B", "-c", code, str(GENERATOR), str(checkout), str(capture)], log, env)
-    generated = json.loads(capture.read_text())
-    validate_capture(generated, expected)
-    summary["fixture"] = {"sha256": sha256(FIXTURE), "unixnu_commit": commit,
-                          "source_count": len(sources), "complete_provenance_matches": True,
-                          "driver_produced_payload_matches": True,
-                          "harness_sha256": provenance["harness_sha256"],
-                          "generator_sha256": sha256(GENERATOR)}
-    return firmware, expected, env
+    summary["fixtures"] = {}
+    fixtures = {case: prepare_producer(work, summary, env, case) for case in PRODUCERS}
+    return firmware, fixtures, env
 
 
 def guarded_launcher(work, qemu):
@@ -174,23 +224,62 @@ def guarded_launcher(work, qemu):
     return launcher
 
 
-def validate_result(result, fixture):
-    require(result.get("passed") is True, "native driver boundary checks failed")
+def validate_result(result, fixtures, case):
+    fields = {"passed", "checks", "fixture", "case", "scope", "sqe_sha256", "sqe_version",
+              "firmware_steps", "firmware_pc", "rptr", "fault_log", "qemu_exit_code"}
+    if case == "rust":
+        fields.add("rust_fixture")
+    require(isinstance(result, dict) and set(result) == fields,
+            "native boundary result is incomplete or has an error: " + case)
+    require(result["passed"] is True and result["case"] == case and result["scope"] == SCOPES[case],
+            "native boundary case/scope differs: " + case)
+    require(type(result["qemu_exit_code"]) is int and result["qemu_exit_code"] == 0,
+            "QEMU did not exit cleanly: " + case)
     require(result.get("sqe_sha256") == FIRMWARE_SHA256 and
             result.get("sqe_version") == hex(FIRMWARE_VERSION), "executed SQE identity differs")
-    require(result.get("fixture") == fixture["provenance"], "executed driver fixture provenance differs")
-    checks = result.get("checks", [])
-    require(len(checks) == len(CHECKS) and {c.get("name") for c in checks} == CHECKS and
-            all(c.get("passed") is True for c in checks), "native driver boundary checks are incomplete")
+    require(canonical(result["fixture"]) == canonical(fixtures["driver"]["provenance"]),
+            "executed driver fixture provenance differs")
+    if case == "rust":
+        require(canonical(result["rust_fixture"]) == canonical(fixtures["rust"]["provenance"]),
+                "executed Rust fixture provenance differs")
+    checks = result["checks"]
+    require(isinstance(checks, list) and all(isinstance(c, dict) and
+            set(c) == {"name", "passed", "detail"} for c in checks), "malformed boundary checks")
+    require(tuple(c["name"] for c in checks) == CHECKS[case] and all(c["passed"] is True for c in checks),
+            "native boundary checks are missing, reordered, duplicated or failed: " + case)
+    ring = fixtures["driver"]["ring"]
+    if case == "rust":
+        ring = ring[:9] + fixtures["rust"]["words"]
+    require(type(result["firmware_steps"]) is int and result["firmware_steps"] > 0 and
+            result["firmware_pc"] == "0x161" and type(result["rptr"]) is int and
+            len(ring) - 5 < result["rptr"] < len(ring), "recorded firmware boundary differs")
+    faults = result["fault_log"]
+    require(isinstance(faults, list) and faults and all(isinstance(f, str) for f in faults) and
+            faults[-1].endswith("unimplemented hardware control read 0x3b"),
+            "recorded fault does not name the unsupported control")
+    details = {c["name"]: c["detail"] for c in checks}
+    expected = {name: None for name in CHECKS[case]}
+    expected.update({STOP_CHECKS[0]: "0x161", STOP_CHECKS[1]: faults,
+                     STOP_CHECKS[2]: "0x2", TAIL_CHECKS[1]: "0x200"})
+    if case == "driver":
+        expected["CP_ME_INIT-and-CP_SCRATCH-ran-before-the-fence"] = {
+            "scratch2": 1, "rptr": result["rptr"]}
+    else:
+        marker = struct.pack("<%dI" % len(fixtures["rust"]["marker"]), *fixtures["rust"]["marker"])
+        expected["the-Rust-CP_MEM_WRITE-wrote-the-marker-and-nothing-else"] = \
+            (marker + bytes([0xa5]) * (16 - len(marker))).hex()
+        expected["the-SQE-stopped-inside-the-Rust-timestamp"] = {"rptr": result["rptr"]}
+    require(canonical(details) == canonical(expected), "successful check details contradict the result: " + case)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qemu", type=Path, required=True)
     args = parser.parse_args()
-    summary = {"schema": "tb371fc-public-sqe-driver-boundary-ci-v1", "passed": False,
+    summary = {"schema": "tb371fc-public-sqe-driver-boundary-ci-v2", "passed": False,
                "stage": "inputs", "fence_completion_claimed": False,
-               "physical_device_result_claimed": False}
+               "physical_device_result_claimed": False, "expected_cases": ["driver", "rust"],
+               "expected_check_counts": {case: len(names) for case, names in CHECKS.items()}}
     try:
         runner_temp = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
         require(runner_temp.is_dir() and not runner_temp.is_relative_to(ROOT),
@@ -210,26 +299,45 @@ def main():
         summary.update(commits)
         with tempfile.TemporaryDirectory(prefix="tb371fc-public-sqe-", dir=runner_temp) as temporary:
             work = Path(temporary)
-            firmware, fixture, env = prepare_inputs(work, summary)
+            firmware, fixtures, env = prepare_inputs(work, summary)
             launcher = guarded_launcher(work, qemu)
             output = work / "native-ring"
             summary["stage"] = "native-ring-boundary"
-            code = run_logged([sys.executable, "-B", str(TEST), "--qemu", str(launcher),
-                               "--sqe", str(firmware), "--out", str(output)],
-                              work / "native-ring.log", env, timeout=90, check=False)
-            summary["test_exit_code"] = code
-            summary["qemu_sha256_after"] = sha256(qemu)
-            summary["binary_unchanged"] = summary["qemu_sha256_after"] == before
+            try:
+                code = run_logged([sys.executable, "-B", str(TEST), "--qemu", str(launcher),
+                                   "--sqe", str(firmware), "--out", str(output)],
+                                  work / "native-ring.log", env, timeout=90, check=False)
+                summary["test_exit_code"] = code
+            finally:
+                summary["qemu_sha256_after"] = sha256(qemu)
+                summary["binary_unchanged"] = summary["qemu_sha256_after"] == before
             require(summary["binary_unchanged"] and sha256(firmware) == FIRMWARE_SHA256,
                     "QEMU or SQE input changed during execution")
-            result = json.loads((output / "result.json").read_text())
-            summary["failed_checks"] = [c["name"] for c in result.get("checks", [])
-                                        if c.get("name") in CHECKS and c.get("passed") is not True]
+            for case, producer in PRODUCERS.items():
+                pinned = summary["fixtures"][case]
+                require(sha256(producer["fixture"]) == pinned["sha256"] and
+                        sha256(producer["generator"]) == pinned["generator_sha256"] and
+                        sha256(producer["harness"]) == pinned["harness_sha256"],
+                        "producer input changed during execution: " + case)
+            require(sha256(TEST) == summary["test_sha256"] and sha256(GUARD) == summary["guard_sha256"],
+                    "test or canonical guard changed during execution")
+            results = {case: json.loads((output / case / "result.json").read_text()) for case in PRODUCERS}
+            summary["failed_checks"] = {
+                case: [c.get("name") for c in result.get("checks", []) if isinstance(c, dict) and
+                       c.get("name") in CHECKS[case] and c.get("passed") is not True]
+                for case, result in results.items() if isinstance(result, dict)}
             require(code == 0, "native driver boundary test exited unsuccessfully")
-            validate_result(result, fixture)
-            summary.update(passed=True, stage="complete", check_count=len(CHECKS),
-                           firmware_pc=result["firmware_pc"], rptr=result["rptr"],
-                           firmware_steps=result["firmware_steps"], binary_unchanged=True)
+            for case, result in results.items():
+                validate_result(result, fixtures, case)
+            summary["cases"] = {
+                case: {"passed": True, "check_count": len(CHECKS[case]),
+                       "qemu_exit_code": result["qemu_exit_code"],
+                       "firmware_pc": result["firmware_pc"], "rptr": result["rptr"],
+                       "firmware_steps": result["firmware_steps"],
+                       "result_sha256": sha256(output / case / "result.json")}
+                for case, result in results.items()}
+            summary.update(passed=True, stage="complete", case_count=len(results),
+                           check_count=sum(len(names) for names in CHECKS.values()), binary_unchanged=True)
     except Exception as error:
         summary["error_type"] = type(error).__name__
         # GateError strings are authored diagnostics. Network/process errors
