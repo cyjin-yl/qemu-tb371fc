@@ -150,6 +150,20 @@ python3 tb371fc/tests/test_adreno_a650_firmware_boot.py \
 No secure switch, zap shader, CACHE_FLUSH_TS fence, rendering or physical-GPU
 result follows from this.
 
+The next boundary is the a6xx timestamp itself. `CP_EVENT_WRITE` with
+CACHE_FLUSH_TS (event 4, IRQ bit 31) stops at PC 0x161 on an unimplemented
+read of SQE control 0x03b. Before it issues the event, the firmware's handler
+calls a wait loop at 0x15e that:
+- reads control 0x03b, next to the documented pending counters 0x038–0x03a;
+- reads `CP_SQE_STAT` index 0x2a through `CP_SQE_STAT_ADDR`/`_DATA` (0x908/0x909);
+- repeats while `((stat >> 12) & 0xf) + ctrl[0x3b]` is below 4 (Mesa's `cmp`
+  sets bit 2 only for "less than");
+- then writes control 0x033, next to the pending increments 0x030–0x032.
+
+What these read on an idle GPU is not known, so they stay unimplemented
+until the tablet's values are read. A value chosen here would decide whether
+the GPU can ever signal a fence.
+
 ## Native IR3 on a physical host GPU
 
 The default `sp-backend=cpu` retains the native instruction interpreter.
