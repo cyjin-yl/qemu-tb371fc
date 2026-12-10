@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Run the pinned Linux consumer against this job's already-built QEMU.
 
-The Linux repository owns build, guarded launch and all 184 ordered checks.
+The Linux repository owns build, guarded launch and device acceptance.
 Only a bounded summary is public; raw outputs stay outside artifact roots.
 """
 from __future__ import annotations
@@ -15,12 +15,16 @@ from pathlib import Path
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-LINUX_COMMIT = "abfb3ddd759cde1c37d2c2c19eec8a8909178dc3"
+LINUX_COMMIT = "02af27b2e8875af9e5c8491d542d8d08b1eebbeb"
+LINUX_PROFILE = "mm8013-ktz-pdc-llcc-adc5-events-v1"
+BUILD_SELECTOR = "--adc5-events"
+MODEL_ONLY_SHA = "6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad"
 LINUX_REPOSITORY = "https://github.com/cyjin-yl/TB371FC-6.12.git"
 VERSION = "6.12.114"
 TAR_SHA = "7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3"
@@ -50,6 +54,25 @@ def identity(path):
     with path.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     return {"sha256": digest, "bytes": path.stat().st_size}
+
+
+def observation(path):
+    """Recheck the retained bounded receipt, without trusting a path's metadata."""
+    maximum = 64 * 1024 * 1024
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        before = os.fstat(stream.fileno())
+        require(stat.S_ISREG(before.st_mode) and 0 < before.st_size < maximum,
+                "retained observation must be a bounded, nonempty regular file")
+        raw = stream.read(maximum + 1)
+        after = os.fstat(stream.fileno())
+    fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
+    require(all(getattr(before, k) == getattr(after, k) for k in fields)
+            and len(raw) == after.st_size and len(raw) < maximum,
+            "retained observation changed while being read")
+    return raw, {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw),
+                 "line_count": raw.count(b"\n") + int(not raw.endswith(b"\n")),
+                 "ends_with_newline": raw.endswith(b"\n"), "max_bytes": maximum}
 
 
 def command(argv, log, *, timeout=180):
@@ -84,6 +107,26 @@ def command(argv, log, *, timeout=180):
 def git_head(repo):
     return subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"],
                                    text=True, stderr=subprocess.DEVNULL, timeout=30).strip()
+
+
+def qemu_contract(record, work):
+    """Bind this already-built CI executable without replacing the fixed guard."""
+    require(record["model_only_guard"]["sha256"] == MODEL_ONLY_SHA,
+            "pinned Linux consumer requires the unchanged canonical guard")
+    contract = {
+        "schema": "tb371fc-qemu-artifact-contract-v1",
+        "repository": "cyjin-yl/qemu-tb371fc",
+        "source_commit": record["qemu_source_commit"],
+        "source_tree": record["qemu_source_tree"],
+        "qemu_sha256": record["qemu_before"]["sha256"],
+        "qemu_bytes": record["qemu_before"]["bytes"],
+        "board_sha256": record["qemu_board_source"]["sha256"],
+        "model_only_sha256": MODEL_ONLY_SHA,
+    }
+    path = work / "qemu-artifact-contract.json"
+    with path.open("x") as stream:
+        stream.write(json.dumps(contract, indent=2) + "\n")
+    return path, {**identity(path), "contract": contract}
 
 
 def fetch_linux(work):
@@ -132,25 +175,35 @@ def build_consumer(repo, source, work):
     consumer = repo / CONSUMER_DIR / "mm8013_ktz_consumer.py"
     artifacts = work / "inputs"
     # The pinned builder verifies all 15 module bytes, retains every non-init
-    # cpio entry and checks the four allowed FSA-enabled DT property changes.
+    # cpio entry and verifies the exact explicit reference DT profile.
     command([sys.executable, "-B", consumer, "build", "--linux-source", source,
-             "--dtc", dtc, "--output", artifacts], work / "consumer-build.log", timeout=300)
+             "--dtc", dtc, "--output", artifacts, BUILD_SELECTOR],
+            work / "consumer-build.log", timeout=300)
     build = json.loads((artifacts / "build.json").read_text())
-    require(build.get("build_completed") is True and build.get("profile") == "mm8013-ktz-v1"
+    require(build.get("build_completed") is True and build.get("profile") == LINUX_PROFILE
             and build.get("kernel_rebuilt") is False and build.get("modules_rebuilt") is False
             and build.get("inputs", {}).get("modules_preserved") == 15,
             "sealed-kernel/module consumer build contract differs")
     return consumer, artifacts, build, payloads
 
 
-def accept_run(run, build, before, work):
+def accept_run(run, build, before, work, contract):
     required_true = ("guest_checks_completed", "guest_kernel_boot_observed",
-                     "guest_pid1_observed", "qemu_binary_unchanged")
+                     "guest_pid1_observed", "qemu_binary_unchanged", "qemu_launch_attempted")
     require(all(run.get(k) is True for k in required_true) and run.get("checks") == 184
-            and run.get("qemu_exit_code") == 0 and run.get("qemu") == before
+            and run.get("observations") == 159 and run.get("metadata_request_checks") == 25
+            and type(run.get("qemu_exit_code")) is int and run["qemu_exit_code"] == 0
+            and run.get("qemu") == before
             and run.get("artifacts") == build["artifacts"],
             "pinned consumer did not complete 184 checks with this QEMU/input set")
-    require(run.get("serial") == identity(work / "guest/serial.log"), "serial receipt differs")
+    require(run.get("profile") == build.get("profile") == LINUX_PROFILE,
+            "the completed guest is not the selected composite profile")
+    require(run.get("qemu_artifact_contract") == contract
+            and run.get("qemu_source_commit") == contract["contract"]["source_commit"]
+            and run.get("qemu_source_tree") == contract["contract"]["source_tree"],
+            "consumer did not use this exact CI artifact contract")
+    _, serial_identity = observation(work / "guest/serial.log")
+    require(run.get("serial") == serial_identity, "serial receipt differs")
     dt = run["dt_contract"]
     require(dt.get("hyp_timer_ppi") == 12 and dt.get("fsa4480_probe_isolated") is False,
             "FSA-enabled stock-declared PPI12 consumer required")
@@ -160,8 +213,80 @@ def accept_run(run, build, before, work):
         require(run.get(name) is False, "consumer scope changed: " + name)
     require(dt.get("typec_qualified") is False and dt.get("default_board_profile_qualified") is False,
             "consumer scope must not become full-board/Type-C acceptance")
-    require(run.get("pdc_ram_shim_retained") is True and dt.get("pdc_ram_shim_retained") is True,
-            "retained PDC shim must remain explicit")
+    require(run.get("pdc_ram_shim_retained") is False and dt.get("pdc_ram_shim_retained") is False,
+            "composite consumer must use the PDC device instead of its former RAM shim")
+    require(run.get("pdc_link_checks") == 4 and run.get("pdc_metadata_checks") == 1
+            and run.get("llcc_metadata_observations") == 4
+            and run.get("llcc_completion_markers") == 1,
+            "PDC/LLCC observations must be separate from the original 184 checks")
+    pdc, llcc = run["pdc_mmio"], run["llcc_mmio"]
+    require(pdc.get("pdc_mmio_events") == 281 and pdc.get("pdc_initial_disable_pins") == 138
+            and pdc.get("pdc_reference_version") == 0x20000
+            and pdc.get("pdc_model_initialization_observed") is True
+            and pdc.get("spmi_pdc_configuration_observed") is True,
+            "PDC mainline initialization/configuration evidence missing")
+    require(llcc.get("configured_sids") == [1, 2, 6, 10, 11, 12, 13, 15, 16, 17, 22, 23, 24, 28, 30, 31]
+            and llcc.get("final_programmed_cad") == 0
+            and llcc.get("final_programmed_pcb") == 0x51c39806,
+            "LLCC mainline configuration evidence differs")
+    activations = llcc.get("activations", [])
+    require([a.get("sid") for a in activations] == [1, 13, 31]
+            and all(a.get("final_observed_status") == 1
+                    and type(a.get("status_reads")) is int and a["status_reads"] >= 1
+                    for a in activations), "LLCC actual active-status reads missing")
+    require(llcc.get("llcc_mmio_events") == 84 + sum(a["status_reads"] for a in activations),
+            "LLCC complete event accounting differs")
+    for name in ("hardware_version_known", "physical_bank_count_measured",
+                 "shutdown_state_readback_performed", "cache_data_or_coherency_verified",
+                 "edac_irq_or_perf_verified", "wrsc_access_observed"):
+        require(llcc.get(name) is False, "LLCC scope changed: " + name)
+    require(run.get("llcc_edac_driver_bound") is False and llcc.get("reference_bank_count") == 4
+            and llcc.get("reference_hw_info") == 0 and llcc.get("later_llcc_mmio_events") == 0,
+            "LLCC reference/unknown-state boundary changed")
+    adc, event = run["adc5_events"], run["adc5_event_trace"]
+    require(adc.get("checks") == 10 and len(adc.get("metadata", {})) == 10
+            and adc.get("driver") == "qcom-spmi-adc5" and adc.get("irq_chip") == "pmic_arb"
+            and adc.get("irq_action") == "pm-adc5"
+            and type(adc.get("linux_virq")) is int and 0 < adc["linux_virq"] <= 0x7fffffff
+            and adc.get("hwirq") == 0x03100012 and adc.get("reference_apid") == 18,
+            "ADC5 dynamic IIO/IRQ identity observations differ")
+    require(len(adc.get("irq_snapshots", [])) == 23 and adc.get("quiet_snapshot_count_each") == 10
+            and adc.get("quiet_minimum_interval_ns") == 100000000,
+            "ADC5 bounded baseline/final quiet observations missing")
+    conversions = adc.get("conversions", [])
+    delivery = event.get("conversions", [])
+    require([(c.get("sequence"), c.get("channel"), c.get("value"), c.get("irq_delta"))
+             for c in conversions] == [(0, 0, 0, 1), (1, 1, 1250021, 1)]
+            and [(c.get("sequence"), c.get("channel"), c.get("reference_code"),
+                  c.get("processed_integer"), c.get("status1_poll_transactions"))
+                 for c in delivery] == [(0, 0, 0, 0, 0), (1, 1, 0x4b43, 1250021, 0)],
+            "ADC5 requires two distinct reference conversions with one child IRQ each and no STATUS1 poll")
+    require(event.get("reference_apid") == 18 and event.get("reference_ppid") == 0x31
+            and event.get("spmi_pdc_gic_reference_delivery_observed") is True
+            and event.get("polling_fallback_accepted") is False
+            and adc.get("spmi_irq_delivery_requires_same_run_trace") is True,
+            "ADC5 SPMI/PDC/GIC delivery evidence missing")
+    for record, names in ((adc, ("physical_samples_obtained", "permanent_quiescence_proven")),
+                          (event, ("physical_adc_accuracy_or_latency_verified", "permanent_irq_quiescence_proven"))):
+        require(all(record.get(k) is False for k in names), "ADC5 reference scope changed")
+    trace = run["pdc_trace_artifact"]
+    require(pdc.get("trace") == llcc.get("trace") == event.get("trace") == trace,
+            "component checks did not consume the same full trace identity")
+    raw_trace, trace_identity = observation(work / "guest/pdc-mmio.log")
+    require(trace == trace_identity,
+            "qualified MMIO trace differs from its retained raw artifact")
+    require(run.get("observation_artifacts_verified_unchanged") is True
+            and run.get("observation_snapshot_identities") == {"serial": serial_identity, "trace": trace_identity}
+            and "failure_observation_artifacts" not in run,
+            "qualified domains must share the verified immutable observation snapshots")
+    lines = raw_trace.decode("utf-8", errors="strict").splitlines()
+    shutdown = "qemu_system_shutdown_request reason=6"
+    require(trace.get("ends_with_newline") is True
+            and pdc.get("guest_shutdown_trace_line") == llcc.get("guest_shutdown_trace_line")
+            == event.get("guest_shutdown_trace_line") == trace.get("line_count")
+            and [line for line in lines if "qemu_system_shutdown_request" in line] == [shutdown]
+            and lines[-1] == shutdown,
+            "composite trace must end at the same normal guest shutdown")
 
 
 def main():
@@ -183,8 +308,9 @@ def main():
     work.mkdir(mode=0o700, parents=True)
     summary.parent.mkdir(parents=True, exist_ok=True)
     started = time.monotonic()
-    record = {"schema": "tb371fc-linux-mm8013-ktz-ci-v1", "passed": False,
+    record = {"schema": "tb371fc-linux-reference-consumer-ci-v2", "passed": False,
               "linux_repository": LINUX_REPOSITORY, "linux_commit": LINUX_COMMIT,
+              "expected_profile": LINUX_PROFILE,
               "expected_checks": 184, "checks": 0,
               "qemu_launch_attempted": False, "guest_kernel_boot_observed": False,
               "guest_pid1_observed": False, "raw_logs_published": False,
@@ -192,6 +318,8 @@ def main():
     phase = "qemu-build-identity"
     try:
         record["qemu_source_commit"] = git_head(ROOT)
+        record["qemu_source_tree"] = subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "HEAD^{tree}"], text=True, timeout=30).strip()
         record["qemu_before"] = identity(qemu)
         expected = (summary.parent / "qemu.sha256").read_text().split()[0]
         require(record["qemu_before"]["sha256"] == expected, "QEMU differs from board build receipt")
@@ -199,6 +327,7 @@ def main():
                 "QEMU source differs from board build receipt")
         record["model_only_guard"] = identity(ROOT / "tb371fc/scripts/model_only.py")
         record["qemu_board_source"] = identity(ROOT / "hw/arm/lenovo-tb371fc.c")
+        contract_path, record["qemu_artifact_contract"] = qemu_contract(record, work)
         phase = "reuse-clean-linux-6.12.114"
         source, record["upstream_tar"] = upstream_source(args.clean_linux.resolve())
         phase = "fetch-pinned-linux-consumer"
@@ -210,13 +339,15 @@ def main():
                                       "dts": build["inputs"]["dts_source"]}
         record["inputs"] = build["artifacts"]
         record["signed_modules_preserved"] = build["inputs"]["modules_preserved"]
-        phase = "run-184-consumer-checks"
+        phase = "run-composite-consumer-checks"
         command([sys.executable, "-B", consumer, "run", "--qemu", qemu,
-                 "--qemu-source", ROOT, "--artifacts", artifacts,
+                 "--qemu-source", ROOT, "--qemu-contract", contract_path,
+                 "--qemu-contract-sha256", record["qemu_artifact_contract"]["sha256"],
+                 "--artifacts", artifacts,
                  "--output", work / "guest", "--timeout", "600"],
                 work / "consumer-run.log", timeout=630)
         run = json.loads((work / "guest/run.json").read_text())
-        accept_run(run, build, record["qemu_before"], work)
+        accept_run(run, build, record["qemu_before"], work, record["qemu_artifact_contract"])
         require(run["model_only_guard"] == record["model_only_guard"]
                 and run["qemu_board_source"] == record["qemu_board_source"],
                 "canonical guard or board source changed during consumption")
@@ -226,21 +357,39 @@ def main():
                       mm8013_samples_injected=False,
                       mm8013_power_supply_bound=False, typec_qualified=False,
                       physical_hardware_tested=False, default_board_profile_qualified=False,
-                      pdc_ram_shim_retained=True, inherited_initcall_blacklist_retained=True)
+                      pdc_ram_shim_retained=False, unrelated_initcall_blacklist_retained=True,
+                      removed_initcall_blacklist_entries=["qcom_llcc_driver_init"],
+                      observations=159, metadata_request_checks=25,
+                      pdc_link_checks=4, pdc_completion_markers=1,
+                      pdc_mmio_events=run["pdc_mmio"]["pdc_mmio_events"],
+                      llcc_metadata_observations=4, llcc_completion_markers=1,
+                      llcc_mmio_events=run["llcc_mmio"]["llcc_mmio_events"],
+                      llcc_active_sids=[a["sid"] for a in run["llcc_mmio"]["activations"]],
+                      adc5_checks=10, adc5_metadata_observations=10,
+                      adc5_reference_conversions=2, adc5_child_irq_deltas=[1, 1],
+                      adc5_status1_poll_transactions=0,
+                      adc5_baseline_and_final_quiet_snapshots_each=10,
+                      adc5_baseline_and_final_quiet_minimum_ns=100000000,
+                      adc5_physical_samples_obtained=False, adc5_permanent_quiescence_proven=False,
+                      observation_artifacts_verified_unchanged=True)
         phase = "complete"
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         record["error"] = f"{type(exc).__name__}: {exc}"[:240]
     finally:
+        receipt_errors = {}
         run_path = work / "guest/run.json"
-        if run_path.is_file():
-            try:
+        try:
+            if run_path.is_file():
                 observed = json.loads(run_path.read_text())
                 for name in ("qemu_launch_attempted", "guest_kernel_boot_observed", "guest_pid1_observed"):
                     record[name] = observed.get(name) is True
-            except (OSError, ValueError):
-                record["passed"] = False
-        if qemu.is_file():
-            record["qemu_after"] = identity(qemu)
+        except (OSError, ValueError) as exc:
+            receipt_errors["guest/run.json"] = f"{type(exc).__name__}: {exc}"[:240]
+        try:
+            if qemu.is_file():
+                record["qemu_after"] = identity(qemu)
+        except OSError as exc:
+            receipt_errors["qemu"] = f"{type(exc).__name__}: {exc}"[:240]
         record["qemu_binary_unchanged"] = (record.get("qemu_before") is not None
                                             and record.get("qemu_after") == record.get("qemu_before"))
         record["passed"] = record["passed"] and record["qemu_binary_unchanged"]
@@ -250,12 +399,19 @@ def main():
         record["phase"] = phase
         record["elapsed_seconds"] = round(time.monotonic() - started, 3)
         # Hash bounded, named raw receipts without publishing their contents.
-        record["private_receipt_hashes"] = {
-            name: identity(work / name) for name in (
+        record["private_receipt_hashes"] = {}
+        for name in (
                 "inputs/build.json", "guest/launch.json", "guest/run.json", "guest/serial.log",
-                "git-fetch.log", "git-checkout.log", "consumer-build.log", "consumer-run.log")
-            if (work / name).is_file()
-        }
+                "guest/pdc-mmio.log", "qemu-artifact-contract.json",
+                "git-fetch.log", "git-checkout.log", "consumer-build.log", "consumer-run.log"):
+            try:
+                if (work / name).is_file():
+                    record["private_receipt_hashes"][name] = identity(work / name)
+            except OSError as exc:
+                receipt_errors[name] = f"{type(exc).__name__}: {exc}"[:240]
+        if receipt_errors:
+            record["passed"] = False
+            record["private_receipt_errors"] = receipt_errors
         summary.write_text(json.dumps(record, indent=2) + "\n")
     print(json.dumps(record, sort_keys=True))
     return 0 if record["passed"] else 1

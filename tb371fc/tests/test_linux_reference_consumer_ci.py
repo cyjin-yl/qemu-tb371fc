@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Cross-repository handoff regressions; synthetic receipts, never a guest run."""
+import copy
+import contextlib
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest import mock
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/run_linux_mm8013_ktz_consumer.py"
+SPEC = importlib.util.spec_from_file_location("linux_reference_ci", SCRIPT)
+CI = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(CI)
+
+
+class ConsumerHandoffTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.work = Path(self.directory.name)
+        (self.work / "guest").mkdir()
+        (self.work / "guest/serial.log").write_text("synthetic serial receipt\n")
+        (self.work / "guest/pdc-mmio.log").write_text(
+            "synthetic component evidence\nqemu_system_shutdown_request reason=6\n")
+        self.before = {"sha256": "a" * 64, "bytes": 64}
+        self.record = {"qemu_before": self.before, "qemu_source_commit": "b" * 40,
+                       "qemu_source_tree": "c" * 40,
+                       "qemu_board_source": {"sha256": "d" * 64, "bytes": 128},
+                       "model_only_guard": {"sha256": CI.MODEL_ONLY_SHA, "bytes": 9906}}
+        self.contract_path, self.contract = CI.qemu_contract(self.record, self.work)
+        self.build = {"profile": CI.LINUX_PROFILE,
+                      "artifacts": {"Image": {"sha256": "e" * 64, "bytes": 256}}}
+        trace = CI.observation(self.work / "guest/pdc-mmio.log")[1]
+        self.run = {
+            "guest_checks_completed": True, "guest_kernel_boot_observed": True,
+            "guest_pid1_observed": True, "qemu_binary_unchanged": True,
+            "qemu_launch_attempted": True, "checks": 184, "observations": 159,
+            "metadata_request_checks": 25, "qemu_exit_code": 0,
+            "qemu": self.before, "artifacts": copy.deepcopy(self.build["artifacts"]),
+            "profile": CI.LINUX_PROFILE, "qemu_artifact_contract": copy.deepcopy(self.contract),
+            "qemu_source_commit": self.record["qemu_source_commit"],
+            "qemu_source_tree": self.record["qemu_source_tree"],
+            "serial": CI.observation(self.work / "guest/serial.log")[1],
+            "dt_contract": {"hyp_timer_ppi": 12, "fsa4480_probe_isolated": False,
+                            "typec_qualified": False, "default_board_profile_qualified": False,
+                            "pdc_ram_shim_retained": False},
+            "pdc_ram_shim_retained": False, "pdc_link_checks": 4, "pdc_metadata_checks": 1,
+            "llcc_metadata_observations": 4, "llcc_completion_markers": 1,
+            "llcc_edac_driver_bound": False,
+            "pdc_mmio": {"trace": copy.deepcopy(trace), "pdc_mmio_events": 281,
+                         "pdc_initial_disable_pins": 138, "pdc_reference_version": 0x20000,
+                         "pdc_model_initialization_observed": True,
+                         "spmi_pdc_configuration_observed": True, "guest_shutdown_trace_line": 2},
+            "llcc_mmio": {"trace": copy.deepcopy(trace), "llcc_mmio_events": 87,
+                          "configured_sids": [1, 2, 6, 10, 11, 12, 13, 15, 16, 17, 22, 23, 24, 28, 30, 31],
+                          "activations": [{"sid": sid, "status_reads": 1,
+                                           "final_observed_status": 1} for sid in (1, 13, 31)],
+                          "final_programmed_cad": 0, "final_programmed_pcb": 0x51c39806,
+                          "reference_bank_count": 4, "reference_hw_info": 0,
+                          "later_llcc_mmio_events": 0, "guest_shutdown_trace_line": 2},
+            "pdc_trace_artifact": copy.deepcopy(trace),
+            "adc5_events": {"checks": 10, "metadata": {str(n): "fixture" for n in range(10)},
+                            "driver": "qcom-spmi-adc5", "irq_chip": "pmic_arb", "irq_action": "pm-adc5",
+                            "linux_virq": 121, "hwirq": 0x03100012, "reference_apid": 18,
+                            "irq_snapshots": [{} for _ in range(23)], "quiet_snapshot_count_each": 10,
+                            "quiet_minimum_interval_ns": 100000000,
+                            "conversions": [{"sequence": n, "channel": n, "value": value, "irq_delta": 1}
+                                            for n, value in enumerate((0, 1250021))],
+                            "spmi_irq_delivery_requires_same_run_trace": True,
+                            "physical_samples_obtained": False, "permanent_quiescence_proven": False},
+            "adc5_event_trace": {"trace": copy.deepcopy(trace), "guest_shutdown_trace_line": 2,
+                                 "reference_apid": 18, "reference_ppid": 0x31,
+                                 "conversions": [{"sequence": n, "channel": n, "reference_code": code,
+                                                  "processed_integer": value, "status1_poll_transactions": 0}
+                                                 for n, (code, value) in enumerate(((0, 0), (0x4b43, 1250021)))],
+                                 "spmi_pdc_gic_reference_delivery_observed": True,
+                                 "polling_fallback_accepted": False, "physical_adc_accuracy_or_latency_verified": False,
+                                 "permanent_irq_quiescence_proven": False},
+            "observation_artifacts_verified_unchanged": True,
+        }
+        self.run["observation_snapshot_identities"] = {"serial": copy.deepcopy(self.run["serial"]),
+                                                       "trace": copy.deepcopy(trace)}
+        for name in ("mm8013_samples_injected", "mm8013_power_supply_bound", "physical_hardware_tested",
+                     "gpio54_settle_time_measured", "reset_or_suspend_verified", "panel_optical_output_verified",
+                     "host_hardware_forwarding"):
+            self.run[name] = False
+        for name in ("hardware_version_known", "physical_bank_count_measured", "shutdown_state_readback_performed",
+                     "cache_data_or_coherency_verified", "edac_irq_or_perf_verified", "wrsc_access_observed"):
+            self.run["llcc_mmio"][name] = False
+
+    def accept(self):
+        CI.accept_run(self.run, self.build, self.before, self.work, self.contract)
+
+    def test_complete_same_artifact_handoff(self):
+        self.accept()
+        self.assertEqual(json.loads(self.contract_path.read_text()), self.contract["contract"])
+        self.assertEqual(set(self.contract["contract"]), {
+            "schema", "repository", "source_commit", "source_tree", "qemu_sha256",
+            "qemu_bytes", "board_sha256", "model_only_sha256"})
+
+    def test_old_184_result_cannot_stand_in_for_composite(self):
+        self.run["profile"] = "mm8013-ktz-v1"
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_original_count_classification_is_required(self):
+        self.run["observations"] = 184
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_different_qemu_contract_or_source_is_rejected(self):
+        for name in ("qemu_artifact_contract", "qemu_source_commit", "qemu_source_tree"):
+            with self.subTest(field=name):
+                old = self.run[name]
+                self.run[name] = "different"
+                with self.assertRaises(ValueError):
+                    self.accept()
+                self.run[name] = old
+
+    def test_boolean_exit_is_not_integer_success(self):
+        self.run["qemu_exit_code"] = False
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_pdc_ram_shim_or_missing_initialization_is_rejected(self):
+        self.run["pdc_ram_shim_retained"] = True
+        with self.assertRaises(ValueError):
+            self.accept()
+        self.run["pdc_ram_shim_retained"] = False
+        self.run["pdc_mmio"]["pdc_initial_disable_pins"] = 137
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_zero_llcc_status_is_not_active(self):
+        self.run["llcc_mmio"]["activations"][0]["final_observed_status"] = 0
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_more_status_reads_are_counted_without_inventing_latency(self):
+        self.run["llcc_mmio"]["activations"][1]["status_reads"] = 3
+        self.run["llcc_mmio"]["llcc_mmio_events"] = 89
+        self.accept()
+        self.run["llcc_mmio"]["llcc_mmio_events"] = 90
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_distinct_domain_trace_receipts_are_rejected(self):
+        self.run["llcc_mmio"]["trace"]["sha256"] = "f" * 64
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_retained_trace_change_or_removal_is_rejected(self):
+        path = self.work / "guest/pdc-mmio.log"
+        path.write_text(path.read_text() + "changed\n")
+        with self.assertRaises(ValueError):
+            self.accept()
+        path.unlink()
+        with self.assertRaises(OSError):
+            self.accept()
+
+    def test_post_shutdown_content_is_not_a_terminal_receipt(self):
+        path = self.work / "guest/pdc-mmio.log"
+        path.write_text(path.read_text() + "unrelated guest MMIO\n")
+        trace = {**CI.identity(path), "line_count": 3, "ends_with_newline": True,
+                 "max_bytes": 64 * 1024 * 1024}
+        for name in ("pdc_mmio", "llcc_mmio", "adc5_event_trace"):
+            self.run[name]["trace"] = copy.deepcopy(trace)
+        self.run["pdc_trace_artifact"] = trace
+        self.run["observation_snapshot_identities"]["trace"] = copy.deepcopy(trace)
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_serial_changes_are_rejected(self):
+        (self.work / "guest/serial.log").write_text("replacement\n")
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_physical_or_cache_claim_cannot_be_promoted(self):
+        self.run["llcc_mmio"]["hardware_version_known"] = True
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_contract_cannot_replace_guard_or_existing_file(self):
+        with self.assertRaises(FileExistsError):
+            CI.qemu_contract(self.record, self.work)
+        self.record["model_only_guard"]["sha256"] = "0" * 64
+        with self.assertRaises(ValueError):
+            CI.qemu_contract(self.record, self.work)
+
+    def test_adc5_dynamic_virq_is_not_hard_coded(self):
+        self.run["adc5_events"]["linux_virq"] = 202
+        self.accept()
+        self.run["adc5_events"]["hwirq"] = 202
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_adc5_polling_success_is_rejected(self):
+        self.run["adc5_event_trace"]["conversions"][0]["status1_poll_transactions"] = 1
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_adc5_total_two_irqs_cannot_replace_each_conversion(self):
+        self.run["adc5_events"]["conversions"][0]["irq_delta"] = 0
+        self.run["adc5_events"]["conversions"][1]["irq_delta"] = 2
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_adc5_separate_trace_or_unqualified_failure_is_rejected(self):
+        old = copy.deepcopy(self.run["adc5_event_trace"]["trace"])
+        self.run["adc5_event_trace"]["trace"]["sha256"] = "f" * 64
+        with self.assertRaises(ValueError):
+            self.accept()
+        self.run["adc5_event_trace"]["trace"] = old
+        self.run["failure_observation_artifacts"] = {"trace": {"qualified": False}}
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_shared_snapshot_receipt_is_required(self):
+        self.run["observation_artifacts_verified_unchanged"] = False
+        with self.assertRaises(ValueError):
+            self.accept()
+        self.run["observation_artifacts_verified_unchanged"] = True
+        self.run["observation_snapshot_identities"]["serial"]["sha256"] = "f" * 64
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_retained_symlink_is_not_regular_snapshot_evidence(self):
+        path = self.work / "guest/serial.log"
+        target = self.work / "serial-target.log"
+        path.rename(target)
+        path.symlink_to(target)
+        with self.assertRaises(OSError):
+            self.accept()
+
+    def test_forged_terminal_line_number_does_not_hide_raw_tail(self):
+        path = self.work / "guest/pdc-mmio.log"
+        path.write_text(path.read_text() + "unrelated guest MMIO\n")
+        trace = CI.observation(path)[1]
+        for name in ("pdc_mmio", "llcc_mmio", "adc5_event_trace"):
+            self.run[name]["trace"] = copy.deepcopy(trace)
+            self.run[name]["guest_shutdown_trace_line"] = 3
+        self.run["pdc_trace_artifact"] = copy.deepcopy(trace)
+        self.run["observation_snapshot_identities"]["trace"] = copy.deepcopy(trace)
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def failed_main_summary(self, unreadable):
+        """Inject a read failure after an early preflight stop; never launch tools."""
+        work = self.work / "raw"
+        summary = self.work / "public/summary.json"
+        qemu = self.work / "qemu"
+        qemu.write_bytes(b"synthetic executable identity, never executed")
+        real_identity = CI.identity
+
+        def stop_before_fetch(_root):
+            (work / "guest").mkdir()
+            (work / "guest/serial.log").write_text("unqualified diagnostic\n")
+            raise ValueError("synthetic source preflight failure before fetch or execution")
+
+        def failing_identity(path):
+            if path == (qemu if unreadable == "qemu" else work / unreadable):
+                raise OSError("injected retained-file read failure")
+            return real_identity(path)
+
+        argv = ["consumer-ci", "--qemu", str(qemu), "--clean-linux", str(self.work / "clean"),
+                "--work", str(work), "--summary", str(summary)]
+        with mock.patch.dict(os.environ, {"RUNNER_TEMP": str(self.work)}), \
+                mock.patch.object(CI.sys, "argv", argv), \
+                mock.patch.object(CI, "git_head", side_effect=stop_before_fetch), \
+                mock.patch.object(CI, "identity", side_effect=failing_identity), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(CI.main(), 1)
+        saved = json.loads(summary.read_text())
+        self.assertFalse(saved["passed"])
+        self.assertFalse(saved["qemu_launch_attempted"])
+        self.assertIn(unreadable, saved["private_receipt_errors"])
+        self.assertLessEqual(len(saved["private_receipt_errors"][unreadable]), 240)
+
+    def test_main_retained_log_hash_failure_still_writes_failed_summary(self):
+        self.failed_main_summary("guest/serial.log")
+
+    def test_main_final_qemu_hash_failure_still_writes_failed_summary(self):
+        self.failed_main_summary("qemu")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -46,6 +46,8 @@ jobs:
           python3 tb371fc/scripts/test_source_download.py
           python3 tb371fc/scripts/test_ci_device_tests.py
           python3 -B tb371fc/tests/test_model_only.py
+          python3 -B tb371fc/tests/test_linux_reference_consumer_ci.py
+          python3 -O -B tb371fc/tests/test_linux_reference_consumer_ci.py
           python3 -B tb371fc/tests/test_actual_dt_fixture_inputs.py
           python3 tb371fc/tests/test_android_boot_inputs.py
           python3 tb371fc/tests/test_boot_android.py
@@ -898,7 +900,7 @@ jobs:
           set -euo pipefail
           SMOKE_JOBS=2 bash tb371fc/scripts/build_smoke_kernel.sh "$RUNNER_TEMP/clean-linux" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/linux-build.log"
-      - name: Run pinned Linux MM8013 and shared-HWEN KTZ consumers on this QEMU
+      - name: Run pinned Linux MM8013 KTZ PDC LLCC and ADC5 consumers on this QEMU
         timeout-minutes: 15
         run: |
           set -euo pipefail
@@ -1069,7 +1071,7 @@ jobs:
             'Additional component gates require crypto rejection, Auto-Hibern8, retained RPMh wake requests and opt-in TBU HALT/ECATS with process checkpoint rejection tests.' \
             'Additional gates measure authored SQE/IR3 drawing, authenticated RPMB, RSC and linear DPU contracts. Private production images, stock Android graphics, original secure GPU bootstrap, DSC/DSI panel transport, analog behavior and complete-device equivalence are not attested by this workflow.' \
             'The pinned public A650 SQE gate checks the actual driver-produced ring stops at the current unmodeled control boundary without a fence completion; firmware and raw run logs are transient and are not uploaded.' \
-            'The pinned Linux MM8013/dual-KTZ consumer uses this same board ELF and the preserved signed R17 kernel/modules; all 184 guest checks must pass, while battery samples/binding, physical timing and full-board qualification remain false. Its raw logs stay outside artifact roots.' \
+            'The pinned Linux consumer uses this same board ELF through an explicit immutable artifact contract and the preserved signed R17 kernel/modules. It requires original 159 state plus 25 metadata checks, PDC initialization, all 16 LLCC rows with actual SID1/13/31 active reads, and two ADC5 reference conversions with one child IRQ each, completed SPMI/GIC acknowledgement and no STATUS1 polling fallback. All domains share immutable observation snapshots ending in normal guest shutdown. Physical samples/timing, cache/coherency, permanent IRQ quiescence and full-board qualification remain false; raw logs stay outside artifact roots.' \
             >> "$GITHUB_STEP_SUMMARY"
 
   cortex-a77-architecture:
