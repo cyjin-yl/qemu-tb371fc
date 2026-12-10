@@ -186,6 +186,13 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/adreno-raster-afuc" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-raster-afuc.log"
+      - name: Execute SETSECURE without a zap shader and the CP_CP2GMU_STATUS direction
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_adreno_a650_sqe_secure_status.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/adreno-sqe-secure-status" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-sqe-secure-status.log"
       - name: Check opt-in Adreno 650 3D pipeline Slice G1 (IR3 cat4 SFU, culling, strips/fans, indexed/instanced)
         run: |
           set -euo pipefail

@@ -438,9 +438,6 @@ static bool adreno_config_register(const QcomAdrenoA650State *s, uint32_t reg)
     case 0x0500: /* RBBM_PERFCTR_CNTL */
     case 0x050b: /* RBBM_PERFCTR_GPU_BUSY_MASKED */
     case CP_MISC_CNTL:
-    /* Layout defined by the microcode (Mesa a6xx.xml; bit 0 IFPC). The SQE
-     * startup writes it; the host reads it. No GMU-side effect is modeled. */
-    case CP_CP2GMU_STATUS:
     case 0x0841: /* CP_CHICKEN_DBG */
     case 0x0842: /* CP_ADDR_MODE_CNTL */
     case 0x0843: /* CP_DBG_ECO_CNTL */
@@ -509,6 +506,13 @@ static int adreno_register_read(QcomAdrenoA650State *s, uint32_t reg,
         return -1;
     }
     switch (reg) {
+    /*
+     * CP_CP2GMU_STATUS: layout defined by the microcode (Mesa a6xx.xml;
+     * bit 0 IFPC). Only the SQE writes it (adreno_gpu_write); the host
+     * reads it and its writes are rejected so a guest cannot forge the
+     * status the GMU sees. No GMU-side effect is modeled.
+     */
+    case CP_CP2GMU_STATUS:
     case RBBM_INT_0_STATUS:
     case RBBM_INT_0_MASK:
     case RBBM_SW_RESET_CMD:
@@ -848,6 +852,11 @@ static int adreno_gpu_write(void *opaque, uint32_t reg, uint32_t value)
 
     if (reg >= 0x28000 && reg < 0x2c000) {
         return adreno_cp_smmu(s, reg, true, &value);
+    }
+    if (reg == CP_CP2GMU_STATUS) {
+        /* SQE-owned status; host MMIO writes reach adreno_unknown(). */
+        s->regs[reg] = value;
+        return 0;
     }
     if (reg < GPU_REG_COUNT) {
         return adreno_register_write(s, reg, value);

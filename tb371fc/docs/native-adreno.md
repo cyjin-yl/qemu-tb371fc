@@ -120,8 +120,17 @@ A6XX: 0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087 and 0x08c. It also reads 0x0aa
 as a bit mask, and writes `CP_CP2GMU_STATUS` (0x812, "layout defined by
 microcode"). The seven are write-only latches: the value is kept, nothing else
 changes, and a read still faults. 0x0aa reads its reset value 0. 0x812 is
-ordinary register storage with no GMU-side effect. These effects are not
-measured on silicon.
+written only by the SQE (its register queue and CP register writes); the host
+can read it, and a host MMIO write is rejected and counted in
+`unknown-writes`, so a guest cannot forge the status the GMU would see. No
+GMU-side effect is modeled. These effects are not measured on silicon.
+
+`tb371fc/tests/test_adreno_a650_sqe_secure_status.py` runs in CI and needs no
+firmware. An authored AFUC program issues SETSECURE mode 2, then writes 0x812
+in the first of the two instructions a performed switch would skip. The host
+must read that value, see no fault, and have its own write to 0x812 rejected.
+The test fails if `secure_mode` faults (-1), skips (1), or if 0x812 is again
+host-writable.
 
 `tb371fc/tests/test_adreno_a650_firmware_boot.py` loads an unmodified
 firmware as KGSL does (without its first dword). It sends what Linux's
