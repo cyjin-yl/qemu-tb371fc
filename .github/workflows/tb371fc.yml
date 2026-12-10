@@ -156,6 +156,15 @@ jobs:
             --out "$RUNNER_TEMP/tb371fc-results/spss-glink" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/spss-glink.log"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["passed"] and len(r["checks"]) == 9 and all(c["passed"] for c in r["checks"]); assert len(r["processes"]) == 5; assert len(r["serialization_checks"]) == 3 and all(s["passed"] and s["qemu_produced"] and not s["contents_modified"] for s in r["serialization_checks"]); assert not r["qom_used"] and not r["model_state_oracle"] and not r["host_peripheral_writes"] and not r["host_irq_injection"]' "$RUNNER_TEMP/tb371fc-results/spss-glink/result.json"
+      - name: Check SQE register streams and startup-only controls
+        run: |
+          set -euo pipefail
+          cc -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -fno-sanitize-recover=all -DQCOM_ADRENO_SQE_STANDALONE -Iinclude \
+            hw/arm/qcom-adreno-sqe.c tb371fc/tests/test_adreno_sqe_register_stream.c \
+            -o "$RUNNER_TEMP/adreno-sqe-register-stream"
+          "$RUNNER_TEMP/adreno-sqe-register-stream" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-sqe-register-stream.log"
       - name: Execute native multiple render targets and physical capture regression
         run: |
           set -euo pipefail
@@ -177,6 +186,13 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/adreno-raster-afuc" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-raster-afuc.log"
+      - name: Execute SETSECURE without a zap shader and the CP_CP2GMU_STATUS direction
+        run: |
+          set -euo pipefail
+          python3 tb371fc/tests/test_adreno_a650_sqe_secure_status.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/adreno-sqe-secure-status" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-sqe-secure-status.log"
       - name: Check opt-in Adreno 650 3D pipeline Slice G1 (IR3 cat4 SFU, culling, strips/fans, indexed/instanced)
         run: |
           set -euo pipefail

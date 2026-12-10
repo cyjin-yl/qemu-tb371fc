@@ -1,0 +1,77 @@
+{
+  "ring_iova": 65536,
+  "fence_iova": 131072,
+  "sqe_iova": 4096,
+  "fence": 1,
+  "attach_writes": [
+    [
+      2048,
+      65536
+    ],
+    [
+      2049,
+      0
+    ],
+    [
+      2050,
+      134218250
+    ],
+    [
+      2052,
+      131072
+    ],
+    [
+      2053,
+      0
+    ],
+    [
+      2055,
+      0
+    ],
+    [
+      2181,
+      0
+    ]
+  ],
+  "cp_init_writes": [
+    [
+      2055,
+      16
+    ]
+  ],
+  "rbbm_int_0_mask": 64021058,
+  "ring": [
+    1892155400,
+    47,
+    3,
+    536870912,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1208517889,
+    1,
+    1883635716,
+    2147483652,
+    131076,
+    0,
+    1
+  ],
+  "provenance": {
+    "producer": "UniXNU NativeAdrenoRing::attach + NativeAdrenoCpInit::run, generation 6",
+    "unixnu_commit": "1d550afe64f50ffc7408fe387693a1b7bc3d746d",
+    "sources_sha256": {
+      "drivers/Adreno650/NativeAdrenoRing.cpp": "2039b6e86c82a0510e7d759340e2454af963504b9ba07b81c8119f90fc859d74",
+      "drivers/Adreno650/NativeAdrenoRing.h": "629535884a13a3b6af8f9a4d2d8213d2f01c847b1b191466599a10d89b86d275",
+      "drivers/Adreno650/NativeAdrenoCpInit.cpp": "bfd3a365446a732dda040f0776d195293fd961de9a9313d9b40bab43189f4b66",
+      "drivers/Adreno650/NativeAdrenoCpInit.h": "2c5810cc734c522b7a77c3a3cb4413f68758a045df6f1616959e6fd13b958be4",
+      "drivers/Adreno650/NativeAdrenoIrq.cpp": "2160e8f94734ab44e96bbd6b0aa76aeb3fc56ee780cf5e44920327a773715dc9",
+      "drivers/Adreno650/NativeAdrenoIrq.h": "a368519294e86bd753d5013d5834daaa12f4865067fda1e0422ae8c3904f403e",
+      "drivers/AdrenoPM4/AdrenoPM4.c": "c4b0227859a1e771c5f349524b718b08444f518ef960bfa4b50f6fd4ab30ad2f",
+      "drivers/AdrenoPM4/AdrenoPM4.h": "86f4e84eece0f2e67f786d03cea8b82c696377fc5af9f890dd164bbfe24abd29"
+    },
+    "harness_sha256": "41285e3cbb10ef40a8654d09c78f0d1ce0905c70f13bd64c82c967efe283ccc9",
+    "command": "tb371fc/tests/native-adreno/generate_a6xx_cpinit_fixture.py --unixnu <checkout>"
+  }
+}

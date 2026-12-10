@@ -506,6 +506,13 @@ static int adreno_register_read(QcomAdrenoA650State *s, uint32_t reg,
         return -1;
     }
     switch (reg) {
+    /*
+     * CP_CP2GMU_STATUS: layout defined by the microcode (Mesa a6xx.xml;
+     * bit 0 IFPC). Only the SQE writes it (adreno_gpu_write); the host
+     * reads it and its writes are rejected so a guest cannot forge the
+     * status the GMU sees. No GMU-side effect is modeled.
+     */
+    case CP_CP2GMU_STATUS:
     case RBBM_INT_0_STATUS:
     case RBBM_INT_0_MASK:
     case RBBM_SW_RESET_CMD:
@@ -845,6 +852,11 @@ static int adreno_gpu_write(void *opaque, uint32_t reg, uint32_t value)
 
     if (reg >= 0x28000 && reg < 0x2c000) {
         return adreno_cp_smmu(s, reg, true, &value);
+    }
+    if (reg == CP_CP2GMU_STATUS) {
+        /* SQE-owned status; host MMIO writes reach adreno_unknown(). */
+        s->regs[reg] = value;
+        return 0;
     }
     if (reg < GPU_REG_COUNT) {
         return adreno_register_write(s, reg, value);
@@ -1294,8 +1306,17 @@ static int adreno_pipe_write(void *opaque, uint32_t reg, uint32_t value)
 
 static int adreno_secure_mode(void *opaque, uint32_t mode)
 {
-    /* No authenticated ZAP load/execution is present in this first increment. */
-    return -1;
+    /*
+     * SETSECURE asks the zap shader to switch secure mode. This board has no
+     * authenticated zap shader (no PAS 13 load exists), so no switch takes
+     * place and the SQE does not skip: the firmware's own failure path runs.
+     * That is what the tablet does before its zap load: its SQE startup asks
+     * for mode 2, and CP_ME_INIT and CP_MEM_WRITE then execute (UniXNU's
+     * GpuProbe mode 9, run on the TB371FC on 2026-10-24).
+     */
+    (void)opaque;
+    (void)mode;
+    return 0;
 }
 
 static const QcomAdrenoSqeOps adreno_sqe_ops = {

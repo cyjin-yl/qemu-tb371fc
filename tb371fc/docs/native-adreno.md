@@ -103,6 +103,120 @@ the physical GPU has passed. Separately, the original SQE startup executes
 its initialization instructions and stops explicitly at unsupported
 SETSECURE mode 2.
 
+## Unmodified SQE startup without a zap shader (2026-12-10)
+
+SETSECURE asks the zap shader to switch secure mode (Mesa's qrisc.xml: it
+skips the next two instructions on success). The board has no authenticated
+zap shader, because no PAS 13 load is modeled. So the device now answers
+"not performed" (the SQE does not skip) instead of faulting. That is the
+tablet's own state before its zap load. UniXNU's `GpuProbe` mode 9 started the
+SQE and ran CP_ME_INIT and a CP_MEM_WRITE on the TB371FC on 2026-10-24, and
+its zap load and CP_SET_SECURE_MODE(0) come only in mode 10. The firmware
+handles the failure itself: at startup it asks for mode 2, and when that is
+not performed it sets bit 0 of `$05` and continues.
+
+The rest of the startup writes seven SQE controls that Mesa does not name for
+A6XX: 0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087 and 0x08c. It also reads 0x0aa
+as a bit mask, and writes `CP_CP2GMU_STATUS` (0x812, "layout defined by
+microcode"). The seven are write-only latches: the value is kept, nothing else
+changes, and a read still faults. 0x0aa reads 0; that is an unverified model
+initialization assumption, not a measured reset value, and because the
+firmware is only seen reading it, an SQE `cwrite` to it faults and leaves it
+unchanged. 0x812 is
+written only by the SQE (its register queue and CP register writes); the host
+can read it, and a host MMIO write is rejected and counted in
+`unknown-writes`, so a guest cannot forge the status the GMU would see. No
+GMU-side effect is modeled. These effects are not measured on silicon.
+
+`tb371fc/tests/test_adreno_a650_sqe_secure_status.py` runs in CI and needs no
+firmware. An authored AFUC program issues SETSECURE mode 2, then writes 0x812
+in the first of the two instructions a performed switch would skip. The host
+must read that value, see no fault, and have its own write to 0x812 rejected.
+The test fails if `secure_mode` faults (-1), skips (1), or if 0x812 is again
+host-writable.
+
+`tb371fc/tests/test_adreno_a650_firmware_boot.py` loads an unmodified
+firmware as KGSL does (without its first dword). It sends what Linux's
+`a6xx_cp_init` sends, then one CP_MEM_WRITE. With linux-firmware's
+`qcom/a650_sqe.fw` (version 0x016dd112, SHA-256
+`c863ceac3a823af215205d7803776bfdc68098c2c2a5d2fd05b4aa77cd336b4b`), the
+startup and both packets complete in 537 SQE steps:
+- the marker lands in exactly one dword through SMMU context bank 2;
+- RPTR and its shadow reach 13, and the CP returns to WAITIN;
+- no interrupt is raised;
+- with a read-only output PTE, the write is denied (CP AHB fault 0x20) and
+  memory is unchanged.
+
+The captured tablet image (`b4c27420…`) was not rerun for this change; this
+document's earlier statement that it stops at SETSECURE mode 2 describes the
+model before this change. The tablet's GMU image is byte-identical to
+linux-firmware's `qcom/a650_gmu.bin` (`df79fa84…`), but its SQE image is not
+the linux-firmware one.
+
+```sh
+python3 tb371fc/tests/test_adreno_a650_firmware_boot.py \
+  --qemu /path/to/qemu-system-aarch64 --sqe /path/to/a650_sqe.fw \
+  --out /path/to/new-firmware-boot-results
+```
+
+No secure switch, zap shader, CACHE_FLUSH_TS fence, rendering or physical-GPU
+result follows from this.
+
+The next boundary is the a6xx timestamp itself. `CP_EVENT_WRITE` with
+CACHE_FLUSH_TS (event 4, IRQ bit 31) stops at PC 0x161 on an unimplemented
+read of SQE control 0x03b. Before it issues the event, the firmware's handler
+calls a wait loop at 0x15e that:
+- reads control 0x03b, next to the documented pending counters 0x038–0x03a;
+- reads `CP_SQE_STAT` index 0x2a through `CP_SQE_STAT_ADDR`/`_DATA` (0x908/0x909);
+- repeats while the unsigned sum `((stat >> 12) & 0xf) + ctrl[0x3b]` is 4 or
+  more, and falls through once it is below 4. At 0x16b, `cmp $09, $08, 0x4`
+  sets bit 2 only when the sum is less than 4 (Mesa's AFUC `cmp`); at 0x16c,
+  `brne $09, b2` branches back to 0x161 when that bit is clear (Mesa's
+  emulator, `OPC_BRNEB`). An earlier revision of this paragraph had the
+  direction inverted; the repository owner found it in the tablet image, where
+  the same branch is at 0x16d;
+- then writes control 0x033, next to the pending increments 0x030–0x032.
+
+What these read on an idle GPU is not known, so they stay unimplemented
+until the tablet's values are read. A value chosen here would decide whether
+the GPU can ever signal a fence.
+
+`test_adreno_a650_native_ring_fence.py` runs this boundary with the words of
+UniXNU's own driver rather than authored ones. The words come from
+`tb371fc/tests/native-adreno/a6xx-cpinit-ring.json`:
+- `NativeAdrenoRing::attach` and `NativeAdrenoCpInit::run` (generation 6),
+  built on the host and run by `generate_a6xx_cpinit_fixture.py`;
+- the fixture records the UniXNU commit, the SHA-256 of each driver source
+  and the harness;
+- they are CP_ME_INIT, `CP_SCRATCH(2) = 1`, then CP_EVENT_WRITE
+  CACHE_FLUSH_TS with IRQ to the fence page;
+- the interrupt mask is the driver's A6XX mask, which enables
+  CP_CACHE_FLUSH_TS.
+
+On the public SQE, the CP:
+- runs CP_ME_INIT and the scratch write;
+- stops at PC 0x161 on the 0x03b read (`CP_HW_FAULT` = microcode error, rptr
+  13 of 16);
+- writes nothing to the fence page;
+- raises only CP_HW_ERROR.
+
+With 0x03b answered instead (a local mutant), the CP stops at 0x165 on the
+`CP_SQE_STAT_ADDR` (0x908) write, the next unmodeled step of the same loop. The
+test needs an external SQE file, as the firmware boot test does:
+
+```sh
+python3 tb371fc/tests/test_adreno_a650_native_ring_fence.py \
+  --qemu /path/to/qemu-system-aarch64 --sqe /path/to/a650_sqe.fw \
+  --out /path/to/new-native-ring-results
+```
+
+The driver words are checked against a UniXNU checkout with:
+
+```sh
+python3 tb371fc/tests/native-adreno/generate_a6xx_cpinit_fixture.py \
+  --unixnu /path/to/UniXNU-tb371fc --check
+```
+
 ## Native IR3 on a physical host GPU
 
 The default `sp-backend=cpu` retains the native instruction interpreter.
