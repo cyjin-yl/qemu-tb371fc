@@ -829,6 +829,7 @@ version_res = []
 coref = []
 iokit = []
 pvg = not_found
+reims_vgpu = not_found
 emulator_link_args = []
 midl = not_found
 widl = not_found
@@ -869,6 +870,14 @@ elif host_os == 'openbsd'
     # Disable OpenBSD W^X if available
     emulator_link_args = cc.get_supported_link_arguments('-Wl,-z,wxneeded')
   endif
+endif
+
+# reims-graphics-pci drives reims-vgpu's C API (reims_vgpu.h), a library
+# found through pkg-config (reims-vgpu.pc) and linked statically. Taken from
+# steelbrain/qemu-reims-vgpu for the tb371fc paravirtual PCIe lane.
+if host_os in ['darwin', 'linux', 'windows']
+  reims_vgpu = dependency('reims-vgpu', method: 'pkg-config', static: true,
+                          required: get_option('reims_vgpu'))
 endif
 
 ###############################################
@@ -3391,6 +3400,12 @@ foreach target : target_dirs
     target_kconfig += 'CONFIG_' + config_target['TARGET_ARCH'].to_upper() + '=y'
     target_kconfig += 'CONFIG_TARGET_BIG_ENDIAN=' + config_target['TARGET_BIG_ENDIAN']
 
+    # The reims-graphics device's region is plain host memory the guest maps,
+    # whatever its architecture or accelerator.
+    if reims_vgpu.found()
+      target_kconfig += 'CONFIG_REIMS_GRAPHICS=y'
+    endif
+
     # PVG is not cross-architecture.  Use accelerator_targets as a proxy to
     # figure out which target can support PVG on this host
     if pvg.found() and target in accelerator_targets.get('CONFIG_HVF', [])
@@ -4973,6 +4988,7 @@ summary_info += {'fdt support':       fdt_opt == 'internal' ? 'internal' : fdt}
 summary_info += {'libcap-ng support': libcap_ng}
 summary_info += {'bpf support':       libbpf}
 summary_info += {'rbd support':       rbd}
+summary_info += {'reims-vgpu support': reims_vgpu}
 summary_info += {'smartcard support': cacard}
 summary_info += {'U2F support':       u2f}
 summary_info += {'libusb':            libusb}

@@ -134,6 +134,7 @@
 #include "system/reset.h"
 #include "system/tcg.h"
 #include "target/arm/cpu.h"
+#include "target/arm/internals.h"
 #include "target/arm/gtimer.h"
 #include "tb371fc-dsu-pmu.h"
 #include "tb371fc-secure-boot.h"
@@ -236,6 +237,9 @@ struct TB371FCMachineState {
     bool geni_i2c_enabled;
     bool geni_i2c_native_se4;
     bool paravirt_pcie;
+    /* The lane's room past its BAR window (tb371fc_pool_room). */
+    uint64_t pool_room_base;
+    uint64_t pool_room_size;
     bool mm8013_reference;
     bool ktz8866_reference;
     bool dio4480_reference;
@@ -4014,6 +4018,23 @@ static void tb371fc_set_firmware_framebuffer_base(Object *obj, Visitor *v,
     }
 }
 
+/*
+ * With paravirt-pcie=on, the room a paravirtual device may map memory into
+ * once the guest runs: reims-graphics-pci's Shared pool, which it finds
+ * through x-pool-room-base and x-pool-room-size as on vmapple. It runs from
+ * 4 GiB, the end of the lane's 1 GiB BAR window (RAM is held below it), to
+ * the end of the CPUs' physical addresses (PARange), in whole GiB. The
+ * machine places nothing there. Without the lane both read 0.
+ */
+static void tb371fc_pool_room(TB371FCMachineState *s)
+{
+    hwaddr base = TB371FC_PV_PCIE_MMIO_BIG_BASE + TB371FC_PV_PCIE_MMIO_BIG_SIZE;
+    uint64_t end = 1ULL << arm_pamax(ARM_CPU(first_cpu));
+
+    s->pool_room_base = base;
+    s->pool_room_size = end > base ? QEMU_ALIGN_DOWN(end - base, GiB) : 0;
+}
+
 static void tb371fc_init(MachineState *ms)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(ms);
@@ -4115,6 +4136,7 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_gic(s);
     if (s->paravirt_pcie) {
         tb371fc_paravirt_pcie_create(s->gic);
+        tb371fc_pool_room(s);
     }
     /* Original DT /soc/dsu_pmu@0: all eight CPUs, level-high SPI 50. */
     sysbus_connect_irq(SYS_BUS_DEVICE(s->dsu_pmu), 0,
@@ -5716,6 +5738,12 @@ static void tb371fc_instance_init(Object *obj)
     s->geni_i2c_enabled = false;
     s->geni_i2c_native_se4 = false;
     s->paravirt_pcie = false;
+    s->pool_room_base = 0;
+    s->pool_room_size = 0;
+    object_property_add_uint64_ptr(obj, "x-pool-room-base", &s->pool_room_base,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "x-pool-room-size", &s->pool_room_size,
+                                   OBJ_PROP_FLAG_READ);
     s->ps5169_stock_seq = false;
     s->tfa9894_reference = false;
     s->kbd_hid_reference = false;

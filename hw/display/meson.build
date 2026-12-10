@@ -62,6 +62,18 @@ system_ss.add(when: 'CONFIG_XLNX_DISPLAYPORT', if_true: files('xlnx_dp.c'))
 
 system_ss.add(when: 'CONFIG_ARTIST', if_true: files('artist.c'))
 
+# The reims-graphics device's transport; reims-vgpu's graphics device is its
+# host side (steelbrain/qemu-reims-vgpu).
+reims_graphics_ss = ss.source_set()
+reims_graphics_ss.add(files('reims-graphics-pci.c',
+                             'reims-graphics-pci-prefault.c'))
+# Its KVM pre-fault helper (reims-graphics-pci-kvm.c) needs KVM TSC hooks
+# that only qemu-reims-vgpu has, and tb371fc runs under TCG: every build
+# takes the stub, which reports no KVM pre-fault.
+reims_graphics_ss.add(files('reims-graphics-pci-kvm-stub.c'))
+system_ss.add_all(when: [reims_vgpu, 'CONFIG_REIMS_GRAPHICS_PCI'],
+                  if_true: reims_graphics_ss)
+
 system_ss.add(when: 'CONFIG_ATI_VGA', if_true: [files('ati.c', 'ati_2d.c', 'ati_dbg.c'), pixman])
 
 system_ss.add(when: [pvg, 'CONFIG_MAC_PVG_PCI'],     if_true: [files('apple-gfx.m', 'apple-gfx-pci.m')])

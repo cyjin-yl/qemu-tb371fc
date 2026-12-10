@@ -17,6 +17,14 @@ const char *qemu_get_vm_name(void);
 
 /* Exit notifiers will run with BQL held. */
 void qemu_add_exit_notifier(Notifier *notify);
+/* Run the exit notifiers now, for a process that then ends with _exit. */
+void qemu_run_exit_notifiers(void);
+/*
+ * Notifiers run at the end of qemu_cleanup(), with the BQL held and a
+ * pointer to the exit status as data (reims-graphics-pci, from
+ * qemu-reims-vgpu).
+ */
+void qemu_add_cleanup_notifier(Notifier *notify);
 void qemu_remove_exit_notifier(Notifier *notify);
 
 void qemu_add_machine_init_done_notifier(Notifier *notify);

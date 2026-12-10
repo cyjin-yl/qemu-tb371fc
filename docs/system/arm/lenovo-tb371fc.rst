@@ -231,3 +231,62 @@ QEMU-only paravirtual PCIe lane
 lane through ECAM: its MSI written to the frame makes its SPI pending in the
 GIC, and its INTx reaches the SPI the FDT's ``interrupt-map`` names, through
 its BAR in the 1 GiB window.
+
+``reims-graphics-pci`` on the lane
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The device is steelbrain's qemu-reims-vgpu ``reims-graphics-pci``: a Metal
+GPU for a macOS guest, whose commands the reims-vgpu library (Rust, linked
+statically through its C API) carries out on the host's Vulkan. It is built
+only where that library is found:
+
+.. code-block:: shell
+
+  PKG_CONFIG_PATH=<reims-vgpu dist>/lib/pkgconfig \
+    ./configure --target-list=aarch64-softmmu --enable-reims-vgpu ...
+
+``reims_vgpu`` is an ``auto`` feature: without the library, as in this
+tree's CI, the device is left out and nothing else changes. With it,
+``LENOVO_TB371FC`` selects ``REIMS_GRAPHICS_PCI``.
+
+- The machine answers the device's pool room through ``x-pool-room-base``
+  and ``x-pool-room-size`` (read-only), as ``vmapple`` does: from 4 GiB,
+  past the lane's top window, to the end of the CPU's physical addresses,
+  in whole GiB. The library grows the guest's Shared pool there in blocks
+  of host memory. Both are 0 without the lane.
+- Guest RAM from a shared memfd lets the GPU take IOSurfaces without a copy:
+
+  .. code-block:: shell
+
+    qemu-system-aarch64 \
+      -object memory-backend-memfd,id=ram,size=1G,share=on \
+      -M tb371fc,paravirt-pcie=on,memory-backend=ram -m 1G \
+      -device reims-graphics-pci
+
+  ``REIMS_VGPU_WINDOW=0`` opens no host window per display.
+
+- No firmware places the device's BARs, and none needs to: macOS 27.3's
+  ``AppleVirtualPlatformPCIE`` reports both windows to IOPCIFamily as plain
+  memory ranges, and IOPCIConfigurator allocates every BAR from them at
+  boot, a prefetchable one included. BAR 2 (64-bit prefetchable, 1 GiB) can
+  only take the whole 1 GiB window. ``tests/qtest/tb371fc-reims-graphics-test``
+  places the BARs so and reads the device's registers through BAR 0 and its
+  region through BAR 2; it is built only with the library.
+
+Where this port differs from qemu-reims-vgpu:
+
+- A host Linux older than 7.2 is a warning, not a refusal. The floor guards
+  an AMD GPU's import of a udmabuf over large pages; this tree's hosts
+  (lavapipe in a container, Turnip on the tablet) import none into an AMD
+  GPU, and run Linux 6.x.
+- Scroll is sent as wheel notches only. qemu-reims-vgpu's smooth scrolling
+  needs an input-layer scroll event this tree does not have, and no device
+  on this machine would take it.
+- No KVM prefault and no WHPX direct paths: this tree builds the KVM stub,
+  and its WHPX has neither the populate nor the direct MSI the device uses
+  (``hw/display/reims-graphics-pci-compat.h``). The paths it keeps are the
+  ones TCG takes.
+- The device's exit and cleanup use two notifier hooks the fork adds to the
+  core, ``qemu_add_cleanup_notifier`` and ``qemu_run_exit_notifiers``, and
+  ``qemu_chr_stdio_term_exit``, which restores a stdio chardev's terminal
+  before an ``_exit``.
