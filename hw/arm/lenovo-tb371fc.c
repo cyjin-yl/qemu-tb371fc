@@ -137,6 +137,7 @@
 #include "target/arm/gtimer.h"
 #include "tb371fc-dsu-pmu.h"
 #include "tb371fc-secure-boot.h"
+#include "tb371fc-paravirt-pcie.h"
 #include "hw/misc/qcom-sm8250-prng.h"
 
 #define TYPE_TB371FC_MACHINE MACHINE_TYPE_NAME("tb371fc")
@@ -234,6 +235,7 @@ struct TB371FCMachineState {
     uint64_t firmware_framebuffer_base;
     bool geni_i2c_enabled;
     bool geni_i2c_native_se4;
+    bool paravirt_pcie;
     bool mm8013_reference;
     bool ktz8866_reference;
     bool dio4480_reference;
@@ -1038,6 +1040,9 @@ static void tb371fc_create_fdt(TB371FCMachineState *s)
 
     tb371fc_add_mmio_timer_fdt(fdt);
     tb371fc_add_watchdog_fdt(s, fdt);
+    if (s->paravirt_pcie) {
+        tb371fc_paravirt_pcie_fdt(fdt, gic_phandle);
+    }
     apps_smmu = tb371fc_add_smmu_fdt(fdt, TB371FC_APPS_SMMU_NODE,
         TB371FC_APPS_SMMU_BASE, 0x100000, tb371fc_apps_smmu_spis,
         ARRAY_SIZE(tb371fc_apps_smmu_spis));
@@ -4041,6 +4046,12 @@ static void tb371fc_init(MachineState *ms)
         error_report("tb371fc RAM must be between 128 MiB and 8 GiB");
         exit(1);
     }
+    if (s->paravirt_pcie &&
+        TB371FC_RAM_BASE + ms->ram_size > TB371FC_PV_PCIE_MMIO_BIG_BASE) {
+        error_report("tb371fc: paravirt-pcie needs RAM of at most 1 GiB: its "
+                     "1 GiB BAR window starts at 0xc0000000");
+        exit(1);
+    }
     if (ms->firmware && !s->secure.enabled) {
         error_report("tb371fc does not emulate PBL/XBL/ABL firmware boot; "
                      "use -kernel with a Linux Image or ELF payload");
@@ -4102,6 +4113,9 @@ static void tb371fc_init(MachineState *ms)
     tb371fc_create_dsu_pmu(s);
     tb371fc_create_cpus(s, sysmem);
     tb371fc_create_gic(s);
+    if (s->paravirt_pcie) {
+        tb371fc_paravirt_pcie_create(s->gic);
+    }
     /* Original DT /soc/dsu_pmu@0: all eight CPUs, level-high SPI 50. */
     sysbus_connect_irq(SYS_BUS_DEVICE(s->dsu_pmu), 0,
                        qdev_get_gpio_in(s->gic, 50));
@@ -4931,6 +4945,22 @@ static void tb371fc_set_dp_host_reference(Object *obj, bool value, Error **errp)
     s->dp_host_reference = value;
 }
 
+static bool tb371fc_get_paravirt_pcie(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->paravirt_pcie;
+}
+
+static void tb371fc_set_paravirt_pcie(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "paravirt-pcie is fixed after machine creation");
+        return;
+    }
+    s->paravirt_pcie = value;
+}
+
 static bool tb371fc_get_geni_i2c_enabled(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->geni_i2c_enabled;
@@ -5685,6 +5715,7 @@ static void tb371fc_instance_init(Object *obj)
     s->spmi_debug_fuse_enabled = false;
     s->geni_i2c_enabled = false;
     s->geni_i2c_native_se4 = false;
+    s->paravirt_pcie = false;
     s->ps5169_stock_seq = false;
     s->tfa9894_reference = false;
     s->kbd_hid_reference = false;
@@ -6038,6 +6069,13 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "dp-host-reference",
         "Finite SM8250 DP host control with MDSS power, AHB/AUX clocks and IRQ "
         "(default off; no HPD peer, AUX transport or link readiness)");
+    object_class_property_add_bool(oc, "paravirt-pcie",
+        tb371fc_get_paravirt_pcie, tb371fc_set_paravirt_pcie);
+    object_class_property_set_description(oc, "paravirt-pcie",
+        "QEMU-only paravirtual PCIe lane, not SM8250 hardware (default off): "
+        "a GPEX ECAM host at 0x6c000000 and a GICv2m MSI frame at 0x6fff0000 "
+        "for paravirtual devices such as reims-graphics-pci; needs RAM of at "
+        "most 1 GiB");
     object_class_property_add_bool(oc, "geni-i2c-enabled",
         tb371fc_get_geni_i2c_enabled, tb371fc_set_geni_i2c_enabled);
     object_class_property_set_description(oc, "geni-i2c-enabled",

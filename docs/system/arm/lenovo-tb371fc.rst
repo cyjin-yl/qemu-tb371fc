@@ -194,3 +194,35 @@ controller observable. It does not create a vote, force parent power on,
 emulate analog rails, execute Adreno instructions, or connect GPU rendering
 to DPU scanout. Guests must submit a valid GPU-DRV RPMh ``cx.lvl`` ARC write
 and complete the TCS before expecting CX power-on.
+
+QEMU-only paravirtual PCIe lane
+-------------------------------
+
+- ``paravirt-pcie=on|off`` (default ``off``): adds a generic ECAM PCIe host
+  (GPEX) and a GICv2m MSI frame for paravirtual devices such as
+  ``reims-graphics-pci``, the Metal reference lane of the Route A macOS
+  bring-up. **This is not SM8250 hardware** and the tablet has nothing like
+  it; the SM8250 PCIe0 model keeps its faithful RC0 with no endpoint. The
+  lane's FDT nodes carry ``qemu,model-note`` saying so.
+
+  - ECAM ``0x6c000000`` (16 MiB, buses 0-15), MSI frame ``0x6fff0000``
+    (``arm,gic-v2m-frame``; ``MSI_SETSPI_NS`` makes SPIs 896-959 pending),
+    INTx A-D on SPIs 892-895 with the standard slot swizzle. These sit in
+    the span the SM8250 map leaves unassigned between PCIe0/PCIe2 and DDR,
+    and above every SPI the upstream SM8250 DT wires (707) or this machine
+    wires (727).
+  - Two 32-bit windows map PCI memory 1:1: 256 MiB at ``0x70000000`` and
+    1 GiB at ``0xc0000000``. macOS lays every BAR out below 4 GiB, and
+    ``reims-graphics-pci``'s BAR 2 is 1 GiB, so the second window is needed
+    and the lane refuses RAM above 1 GiB, which would reach it.
+  - The pair has the shape of QEMU ``vmapple``'s, which is
+    Virtualization.framework's: macOS 27.3 drives it with its own
+    ``AppleVirtualPlatformPCIE`` and ``AppleVirtualPlatformPCIEMSIController``.
+    QEMU's GICv3 has no message-based SPIs (``GICD_TYPER.MBIS == 0``) and
+    the machine enables no LPIs, so a v2m frame is the MSI path. Linux stacks
+    v2m frames only on a GICv2, so a Linux guest uses INTx here.
+
+``tests/qtest/tb371fc-paravirt-pcie-test`` drives QEMU's ``edu`` device on the
+lane through ECAM: its MSI written to the frame makes its SPI pending in the
+GIC, and its INTx reaches the SPI the FDT's ``interrupt-map`` names, through
+its BAR in the 1 GiB window.

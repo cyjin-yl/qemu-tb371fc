@@ -262,6 +262,8 @@ qtests_arm = \
 # TODO: once aarch64 TCG is fixed on ARM 32 bit host, make bios-tables-test unconditional
 qtests_aarch64 = \
   (config_all_devices.has_key('CONFIG_LENOVO_TB371FC') ? ['tb371fc-smmuv2-test', 'tb371fc-tlmm-test', 'tb371fc-pdc-test', 'tb371fc-gpu-cx-test'] : []) + \
+  (config_all_devices.has_key('CONFIG_LENOVO_TB371FC') and config_all_devices.has_key('CONFIG_EDU') ? \
+    ['tb371fc-paravirt-pcie-test'] : []) + \
   (cpu != 'arm' and unpack_edk2_blobs ? ['bios-tables-test'] : []) +                            \
   (config_all_accel.has_key('CONFIG_TCG') and config_all_devices.has_key('CONFIG_TPM_TIS_SYSBUS') ?            \
     ['tpm-tis-device-test', 'tpm-tis-device-swtpm-test'] : []) +                                         \
