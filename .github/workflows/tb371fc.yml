@@ -215,6 +215,14 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/adreno-sqe-secure-status" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-sqe-secure-status.log"
+      - name: Check the driver ring boundary with pinned public A650 SQE
+        timeout-minutes: 8
+        env:
+          TB371FC_CI_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/scripts/ci_adreno_native_ring.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64"
       - name: Check opt-in Adreno 650 3D pipeline Slice G1 (IR3 cat4 SFU, culling, strips/fans, indexed/instanced)
         run: |
           set -euo pipefail
@@ -872,6 +880,15 @@ jobs:
           set -euo pipefail
           SMOKE_JOBS=2 bash tb371fc/scripts/build_smoke_kernel.sh "$RUNNER_TEMP/clean-linux" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/linux-build.log"
+      - name: Run pinned Linux MM8013 and shared-HWEN KTZ consumers on this QEMU
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/scripts/run_linux_mm8013_ktz_consumer.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --clean-linux "$RUNNER_TEMP/clean-linux" \
+            --work "$RUNNER_TEMP/linux-mm8013-ktz-private" \
+            --summary "$RUNNER_TEMP/tb371fc-results/linux-mm8013-ktz-consumer.json"
       - name: Run five Linux user-space, UFS, SMMU, RPMh and runtime-PM gates
         run: |
           set -euo pipefail
@@ -1033,6 +1050,8 @@ jobs:
             'The runtime-suspended mode adds 22 guest checks and preserves the open fd, Hibern8 and gated clocks before ordinary read wake; neither mode establishes system suspend or in-flight request serialization.' \
             'Additional component gates require crypto rejection, Auto-Hibern8, retained RPMh wake requests and opt-in TBU HALT/ECATS with process checkpoint rejection tests.' \
             'Additional gates measure authored SQE/IR3 drawing, authenticated RPMB, RSC and linear DPU contracts. Private production images, stock Android graphics, original secure GPU bootstrap, DSC/DSI panel transport, analog behavior and complete-device equivalence are not attested by this workflow.' \
+            'The pinned public A650 SQE gate checks the actual driver-produced ring stops at the current unmodeled control boundary without a fence completion; firmware and raw run logs are transient and are not uploaded.' \
+            'The pinned Linux MM8013/dual-KTZ consumer uses this same board ELF and the preserved signed R17 kernel/modules; all 184 guest checks must pass, while battery samples/binding, physical timing and full-board qualification remain false. Its raw logs stay outside artifact roots.' \
             >> "$GITHUB_STEP_SUMMARY"
 
   cortex-a77-architecture:
