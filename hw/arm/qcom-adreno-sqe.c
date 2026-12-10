@@ -294,6 +294,27 @@ static bool control_supported(unsigned reg)
     case 0x062: case 0x063: /* ZAP_SHADER_ADDR lo/hi. */
     case 0x070: case 0x071: case 0x075: /* Context/preemption/secure state. */
     case 0x080: case 0x0ae: /* A650 bootstrap configuration latches. */
+    /* Read by the A650 startup and CP_SET_SECURE_MODE as a bit mask; nothing
+     * on the CP side writes it and its reset value is 0. */
+    case 0x0aa:
+        return true;
+    default:
+        return false;
+    }
+}
+
+/*
+ * Controls the A650 SQE startup only writes, before its first WAITIN:
+ * 0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087 and 0x08c (a650_sqe.fw
+ * 0x016dd112). Mesa names none of them for A6XX, and their hardware effect
+ * is not modeled: the value is kept and nothing else changes. A read of one
+ * is still unimplemented, so code that depends on a value fails visibly.
+ */
+static bool control_write_only_latch(unsigned reg)
+{
+    switch (reg) {
+    case 0x048: case 0x059: case 0x05a: case 0x065:
+    case 0x07a: case 0x087: case 0x08c:
         return true;
     default:
         return false;
@@ -320,6 +341,10 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
     }
     if (reg >= 4096) {
         fault(s, "control register write out of range: 0x%x", reg);
+        return;
+    }
+    if (control_write_only_latch(reg)) {
+        s->control[reg] = value;
         return;
     }
     if (!control_supported(reg)) {

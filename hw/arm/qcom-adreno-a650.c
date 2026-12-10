@@ -438,6 +438,9 @@ static bool adreno_config_register(const QcomAdrenoA650State *s, uint32_t reg)
     case 0x0500: /* RBBM_PERFCTR_CNTL */
     case 0x050b: /* RBBM_PERFCTR_GPU_BUSY_MASKED */
     case CP_MISC_CNTL:
+    /* Layout defined by the microcode (Mesa a6xx.xml; bit 0 IFPC). The SQE
+     * startup writes it; the host reads it. No GMU-side effect is modeled. */
+    case CP_CP2GMU_STATUS:
     case 0x0841: /* CP_CHICKEN_DBG */
     case 0x0842: /* CP_ADDR_MODE_CNTL */
     case 0x0843: /* CP_DBG_ECO_CNTL */
@@ -1294,8 +1297,17 @@ static int adreno_pipe_write(void *opaque, uint32_t reg, uint32_t value)
 
 static int adreno_secure_mode(void *opaque, uint32_t mode)
 {
-    /* No authenticated ZAP load/execution is present in this first increment. */
-    return -1;
+    /*
+     * SETSECURE asks the zap shader to switch secure mode. This board has no
+     * authenticated zap shader (no PAS 13 load exists), so no switch takes
+     * place and the SQE does not skip: the firmware's own failure path runs.
+     * That is what the tablet does before its zap load: its SQE startup asks
+     * for mode 2, and CP_ME_INIT and CP_MEM_WRITE then execute (UniXNU's
+     * GpuProbe mode 9, run on the TB371FC on 2026-10-24).
+     */
+    (void)opaque;
+    (void)mode;
+    return 0;
 }
 
 static const QcomAdrenoSqeOps adreno_sqe_ops = {

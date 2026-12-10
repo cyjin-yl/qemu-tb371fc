@@ -103,6 +103,53 @@ the physical GPU has passed. Separately, the original SQE startup executes
 its initialization instructions and stops explicitly at unsupported
 SETSECURE mode 2.
 
+## Unmodified SQE startup without a zap shader (2026-12-10)
+
+SETSECURE asks the zap shader to switch secure mode (Mesa's qrisc.xml: it
+skips the next two instructions on success). The board has no authenticated
+zap shader, because no PAS 13 load is modeled. So the device now answers
+"not performed" (the SQE does not skip) instead of faulting. That is the
+tablet's own state before its zap load. UniXNU's `GpuProbe` mode 9 started the
+SQE and ran CP_ME_INIT and a CP_MEM_WRITE on the TB371FC on 2026-10-24, and
+its zap load and CP_SET_SECURE_MODE(0) come only in mode 10. The firmware
+handles the failure itself: at startup it asks for mode 2, and when that is
+not performed it sets bit 0 of `$05` and continues.
+
+The rest of the startup writes seven SQE controls that Mesa does not name for
+A6XX: 0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087 and 0x08c. It also reads 0x0aa
+as a bit mask, and writes `CP_CP2GMU_STATUS` (0x812, "layout defined by
+microcode"). The seven are write-only latches: the value is kept, nothing else
+changes, and a read still faults. 0x0aa reads its reset value 0. 0x812 is
+ordinary register storage with no GMU-side effect. These effects are not
+measured on silicon.
+
+`tb371fc/tests/test_adreno_a650_firmware_boot.py` loads an unmodified
+firmware as KGSL does (without its first dword). It sends what Linux's
+`a6xx_cp_init` sends, then one CP_MEM_WRITE. With linux-firmware's
+`qcom/a650_sqe.fw` (version 0x016dd112, SHA-256
+`c863ceac3a823af215205d7803776bfdc68098c2c2a5d2fd05b4aa77cd336b4b`), the
+startup and both packets complete in 537 SQE steps:
+- the marker lands in exactly one dword through SMMU context bank 2;
+- RPTR and its shadow reach 13, and the CP returns to WAITIN;
+- no interrupt is raised;
+- with a read-only output PTE, the write is denied (CP AHB fault 0x20) and
+  memory is unchanged.
+
+The captured tablet image (`b4c27420…`) was not rerun for this change; this
+document's earlier statement that it stops at SETSECURE mode 2 describes the
+model before this change. The tablet's GMU image is byte-identical to
+linux-firmware's `qcom/a650_gmu.bin` (`df79fa84…`), but its SQE image is not
+the linux-firmware one.
+
+```sh
+python3 tb371fc/tests/test_adreno_a650_firmware_boot.py \
+  --qemu /path/to/qemu-system-aarch64 --sqe /path/to/a650_sqe.fw \
+  --out /path/to/new-firmware-boot-results
+```
+
+No secure switch, zap shader, CACHE_FLUSH_TS fence, rendering or physical-GPU
+result follows from this.
+
 ## Native IR3 on a physical host GPU
 
 The default `sp-backend=cpu` retains the native instruction interpreter.
