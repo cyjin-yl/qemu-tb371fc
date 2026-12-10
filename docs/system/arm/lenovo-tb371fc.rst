@@ -265,6 +265,14 @@ tree's CI, the device is left out and nothing else changes. With it,
 
   ``REIMS_VGPU_WINDOW=0`` opens no host window per display.
 
+- No firmware places the device's BARs, and none needs to: macOS 27.3's
+  ``AppleVirtualPlatformPCIE`` reports both windows to IOPCIFamily as plain
+  memory ranges, and IOPCIConfigurator allocates every BAR from them at
+  boot, a prefetchable one included. BAR 2 (64-bit prefetchable, 1 GiB) can
+  only take the whole 1 GiB window. ``tests/qtest/tb371fc-reims-graphics-test``
+  places the BARs so and reads the device's registers through BAR 0 and its
+  region through BAR 2; it is built only with the library.
+
 Where this port differs from qemu-reims-vgpu:
 
 - A host Linux older than 7.2 is a warning, not a refusal. The floor guards
