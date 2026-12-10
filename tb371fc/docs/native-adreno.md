@@ -119,7 +119,10 @@ The rest of the startup writes seven SQE controls that Mesa does not name for
 A6XX: 0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087 and 0x08c. It also reads 0x0aa
 as a bit mask, and writes `CP_CP2GMU_STATUS` (0x812, "layout defined by
 microcode"). The seven are write-only latches: the value is kept, nothing else
-changes, and a read still faults. 0x0aa reads its reset value 0. 0x812 is
+changes, and a read still faults. 0x0aa reads 0; that is an unverified model
+initialization assumption, not a measured reset value, and because the
+firmware is only seen reading it, an SQE `cwrite` to it faults and leaves it
+unchanged. 0x812 is
 written only by the SQE (its register queue and CP register writes); the host
 can read it, and a host MMIO write is rejected and counted in
 `unknown-writes`, so a guest cannot forge the status the GMU would see. No

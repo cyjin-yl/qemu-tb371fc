@@ -36,6 +36,7 @@ enum {
     C_IB_LEVEL = 0x054, C_LOAD_STORE_HI = 0x058,
     C_DRAW_CONTROL = 0x05c,
     C_PACKET_ADDR = 0x060, C_PACKET_DATA = 0x061,
+    C_CTRL_0AA = 0x0aa,
     P_NRT_ADDR = 0xa0, P_NRT_DATA = 0xa2,
 };
 
@@ -294,9 +295,11 @@ static bool control_supported(unsigned reg)
     case 0x062: case 0x063: /* ZAP_SHADER_ADDR lo/hi. */
     case 0x070: case 0x071: case 0x075: /* Context/preemption/secure state. */
     case 0x080: case 0x0ae: /* A650 bootstrap configuration latches. */
-    /* Read by the A650 startup and CP_SET_SECURE_MODE as a bit mask; nothing
-     * on the CP side writes it and its reset value is 0. */
-    case 0x0aa:
+    /* Read by the A650 startup and CP_SET_SECURE_MODE as a bit mask. Its
+     * zero read is an unverified model initialization assumption, not a
+     * measured reset value; the firmware is only seen reading it, so a
+     * write is rejected in control_write(). */
+    case C_CTRL_0AA:
         return true;
     default:
         return false;
@@ -345,6 +348,10 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
     }
     if (control_write_only_latch(reg)) {
         s->control[reg] = value;
+        return;
+    }
+    if (reg == C_CTRL_0AA) {
+        fault(s, "control 0x%x is read-only in this model", reg);
         return;
     }
     if (!control_supported(reg)) {

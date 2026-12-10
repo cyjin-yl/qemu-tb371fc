@@ -228,9 +228,17 @@ static void unknown_modes(void)
     /* A startup-only control keeps its value but cannot be read back. */
     initialize(&f);
     control(&f, 0x65, 1);
-    f.code[f.words++] = 0xb80300aa; /* cread $03, [0x0aa]: reset value 0. */
+    f.code[f.words++] = 0xb80300aa; /* cread $03, [0x0aa]: model zero. */
     s = execute(&f, &ops, QCOM_ADRENO_SQE_WAIT_INPUT);
     assert(qcom_adreno_sqe_control(s, 0x65) == 1 && qcom_adreno_sqe_gpr(s, 3) == 0);
+    assert(!f.direct && !f.frontend && !f.publications);
+    qcom_adreno_sqe_free(s);
+    /* 0x0aa is only seen read by the firmware: a write faults unchanged. */
+    initialize(&f);
+    control(&f, 0x0aa, 0x5a);
+    s = execute(&f, &ops, QCOM_ADRENO_SQE_FAULT);
+    assert(strstr(qcom_adreno_sqe_fault(s), "control 0xaa is read-only"));
+    assert(qcom_adreno_sqe_control(s, 0x0aa) == 0);
     assert(!f.direct && !f.frontend && !f.publications);
     qcom_adreno_sqe_free(s);
     initialize(&f);
