@@ -217,6 +217,28 @@ python3 tb371fc/tests/native-adreno/generate_a6xx_cpinit_fixture.py \
   --unixnu /path/to/UniXNU-tb371fc --check
 ```
 
+The same test has a second case for UniXNU's Rust encoder
+(`drivers/a650-pm4`). Its words come from
+`tb371fc/tests/native-adreno/a650-pm4-stream.json`:
+- `generate_a650_pm4_fixture.py` builds `a650_pm4_stream.rs` against the crate
+  and records the UniXNU commit and the SHA-256 of each crate source;
+- `Stream::mem_write` writes a two-dword marker, then `Stream::timestamp`
+  issues the a6xx CACHE_FLUSH_TS with IRQ;
+- the crate has no CP_ME_INIT yet, so the case runs these words after the
+  driver's own CP_ME_INIT.
+
+On the public SQE, the CP writes the marker and nothing else on its page. It
+then stops inside the timestamp at the same 0x03b read, and the fence page is
+left untouched. A local mutant whose CP_MEM_WRITE header announces one dword
+fewer desynchronises the CP: it stops at PC 0x63c instead, and the case fails.
+Both cases run with one command, which writes `driver/` and `rust/` under
+`--out`. The encoder words are checked with:
+
+```sh
+python3 tb371fc/tests/native-adreno/generate_a650_pm4_fixture.py \
+  --unixnu /path/to/UniXNU-tb371fc --check
+```
+
 ## Native IR3 on a physical host GPU
 
 The default `sp-backend=cpu` retains the native instruction interpreter.

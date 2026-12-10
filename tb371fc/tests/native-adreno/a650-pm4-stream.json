@@ -1,0 +1,32 @@
+{
+  "marker_iova": 135168,
+  "marker": [
+    2790263821,
+    202221136
+  ],
+  "fence_iova": 131076,
+  "fence_value": 2,
+  "words": [
+    1883045892,
+    135168,
+    0,
+    2790263821,
+    202221136,
+    1883635716,
+    2147483652,
+    131076,
+    0,
+    2
+  ],
+  "provenance": {
+    "producer": "UniXNU drivers/a650-pm4: Stream::mem_write + Stream::timestamp",
+    "unixnu_commit": "07660a25b5587e1b1abc7cf608cc2c4bfbe12dc1",
+    "sources_sha256": {
+      "drivers/a650-pm4/Cargo.toml": "66ce3eb66b372a57c951c92c7301e1020502e0568371e8e12adea6bd7a3da780",
+      "drivers/a650-pm4/src/lib.rs": "3ae385750e4d116deb203f11626321ab78e860a04034e44cf5ab039bf487f8a5",
+      "drivers/a650-pm4/src/tables.rs": "9fbcdb49c4a59bb6bc1510b6002d8aac50baf57c0b8fd018b0397e3991e6f82e"
+    },
+    "harness_sha256": "5e7918fd062f69083491b914653997ce2993a45169bc935d65b54f376d847a92",
+    "command": "tb371fc/tests/native-adreno/generate_a650_pm4_fixture.py --unixnu <checkout>"
+  }
+}
