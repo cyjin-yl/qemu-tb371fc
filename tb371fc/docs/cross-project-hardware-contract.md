@@ -1,5 +1,118 @@
 # TB371FC：Linux、QEMU 与 XNU 共用的硬件契约
 
+## 当前开发合同：完整硬件模型支撑三仓库（2026-12-11）
+
+按所有者明确指示，三个仓库以逐渐对齐 TB371FC 真机的 QEMU 完整硬件模型为
+共同验证基础，同时推进主线 Linux 与 macOS。本文维护可长期复用的开发合同；
+具体分工、分支、依赖和接续结果记录在相关 PR 的讨论中，运行收据及原始 dump
+保存在所有者私有记录。下方 2026-11-24 起的历史基线保留，不作为当前完成度。
+
+### 软件设备模型必须说明真实行为
+
+QEMU 使用 TCG，设备以软件实现板上硬件行为。A650 的着色器和命令处理在软件
+模型中执行；不以宿主 Vulkan、virgl、reims、VFIO 或其他硬件/服务转发代替。
+这个要求覆盖图形、存储、USB、网络和其他外设。普通镜像/固件输入、观察接口和
+软件生成的显示输出可以使用，但其存在不能证明设备行为完整。
+
+“完整”是逐步实现的目标。每个已支持范围都要覆盖可见寄存器、访问宽度/端序、
+副作用、DMA/IOMMU、IRQ、clock/reset/power 依赖、固件协议、正常结束和错误恢复。
+未实现的行为明确拒绝并记录来源缺口；不能用固定 ready、成功 ACK、零填充未知
+寄存器、虚构 fence/IRQ 或跳过依赖制造启动成功。诊断夹具与精简启动配置必须
+单独标识，不能作为物理板上存在相应设备的证明。
+
+功能语义、事件顺序、可观察延迟和周期精度分别声明。先补使驱动状态机正确运行
+所必需的因果关系，再用实机证据收紧时间约束；不能把“功能通过”写成“周期精确”。
+复位、取消、超时、并发、休眠/恢复和迁移各有独立范围，不从冷启动自动继承通过。
+
+开发、源码编译、构建、CI 和研发 QEMU 都在已授权云端执行。PVE/doesvm 及其
+本地 VM/CT 保留薄层基础设施职责；真机采样和物理系统验收走独立流程。
+
+### 从资料与二进制到行为合同
+
+| 来源 | 适合确定什么 | 必须保留的范围 |
+| --- | --- | --- |
+| 同一 TB371FC 的 DT、sysfs、内核/模块/固件与运行观察 | 本板资源、实例、实际绑定、版本与观察到的行为 | 固定板型、系统 build、采集方法和相关文件 hash；静态字段不证明动态行为 |
+| Lenovo 正式发布资料及对应源码 | 厂商配置、板级差异、实现来源 | 核对具体包、机型、版本和许可证；源码申请记录不等于已经取得源码 |
+| 架构规范、公开 datasheet | 寄存器与协议的规范语义 | 标注版本、可选功能、implementation-defined 字段与适用芯片 |
+| 同 SoC 上游/下游驱动 | 控制流程、clock/reset、DMA、IRQ、消息及错误处理 | 固定 commit 和配置；不能覆盖本板接线、固件差异与已有实机观察 |
+| 近缘处理器、其他 Lenovo 产品、社区资料 | 定位线索、形成可检验假设 | 明确芯片/板卡差异；找到独立证据后再提升为本板事实 |
+
+对内核、驱动、HAL 或固件做静态分析时，每条结论绑定文件大小/SHA256、格式、
+架构/端序、符号或文件偏移、相关调用关系与推导过程。反汇编/反编译结果是分析
+材料，函数名或常量命中本身不是功能验证。要区分 driver 期待的行为、二进制中
+存在但未执行的分支，以及真机实际走过的路径；保留冲突和未决解释。
+
+同名固件不代表同版本。公开 linux-firmware 与平板 dump 分开固定 hash、头部格式、
+加载偏移和测试范围；GMU 文件相同也不能推导 SQE 相同。已有
+[`inventory_dtb.py`](../scripts/inventory_dtb.py) 与
+[`collect_hardware_sysfs.py`](../scripts/collect_hardware_sysfs.py) 是资料采集入口，
+优先扩展明确缺失字段并复用其受限读取方式，避免平行维护重复采集器。
+
+DT 对照须解析父节点的 address/size cells、ranges、phandle 和 binding 后再比较。
+GIC 的 DT SPI 编号、硬件 INTID 与 Linux 动态 IRQ 分开记录；同一个数字不能在三层
+直接复用。clock/reset、IOMMU、regulator 和 power-domain 的 phandle 也不能跨 DTB
+直接比较；应比较解析后的 provider、参数、实例及状态含义。
+
+原始设备镜像、OEM/Apple blob、私有日志、采样 JSON、运行收据和生成产物不新增到
+源码仓库。代码仓库保存实现、接口说明、公开来源索引与可重放的合成测试。需要
+外部输入的测试显式声明所需版本和摘要，缺失时报告未运行；保留复用代码的原许可。
+
+### 一个切片的实现与验证顺序
+
+1. 明确真实 blocker 或待证行为，找到已有模型和三仓库消费者；不因旧 artifact
+   的缺失状态重复实现已经存在的模型。
+2. 写下可核验合同：输入、前置状态、访问规则、预期副作用、输出、错误与恢复、
+   来源和未知项。来源可确定参数时固定参数，不能以猜测的常量补未知状态。
+3. 在 QEMU 加入设备状态机和有意义的正常、边界、错误、复位测试。测试预期不能
+   仅从实现复制；至少用规范、独立真机观察或另一条可核对来源支持。
+4. 固定同一套 QEMU artifact、guest kernel/DT、模块、固件、rootfs 和启动参数，
+   分别运行 Linux 与 XNU 消费者。多个 PR 分别通过不等于联合构建通过。
+5. 对照 guest 可见的 MMIO、DMA 结果、IRQ 次序、超时和最终输出；用失败定位模型、
+   OS 驱动、输入配置或未知硬件事实，不通过修改测试预期消除不一致。
+6. 对物理设备另作相应功能和恢复验证。将结论绑定实际输入与范围后，再扩展到下一
+   个状态转换或子系统；无需等待整机模拟完成才能并行补 Linux/XNU 接口。
+
+| 状态 | 实际证明范围 |
+| --- | --- |
+| source-described / binary-inferred | 公开规范、源码或固定二进制支持的定义/推断 |
+| android-observed | 当前 Android 真机在声明采集方法下的观察 |
+| model-tested | 指定 QEMU artifact 上的组件行为 |
+| linux-on-qemu / xnu-on-qemu | 对应 guest 实际驱动消费指定模型的结果 |
+| physical-linux / physical-xnu | 对应系统在目标平板上的实际运行结果 |
+
+状态不是相互替代的通过等级。Linux、QEMU 和测试同时使用同一个错误常量仍可能
+全部通过；需要保留独立证据。模型中成功的 PCIe 诊断设备不授予物理 SM8250 PCIe、
+A650 或 Metal 就绪资格；模块加载、设备枚举、提交完成、正确图像和系统桌面也
+分别验收。
+
+### 三仓库分工与接续
+
+| 仓库 | 负责内容 | 共用模型的消费者门槛 |
+| --- | --- | --- |
+| qemu-tb371fc | 板级接线、寄存器/状态机、firmware 协议、DMA/IRQ 与错误恢复 | 同一 artifact 中满足声明合同，输出可供两个 OS 独立观察 |
+| [TB371FC-6.12](https://github.com/cyjin-yl/TB371FC-6.12/blob/main/docs/DRIVER_ROADMAP.md) | 主线 DTS/binding/driver、固件和发行版整合 | 真实 guest probe/bind、读回、生命周期及独立物理验收 |
+| [UniXNU-tb371fc](https://github.com/cyjin-yl/UniXNU-tb371fc/blob/main/docs/CROSS_PROJECT_HARDWARE.md) | XNU/IOKit provider、原生 DMA/IRQ、macOS 系统接口 | 实际驱动请求和结果；内核、用户态、图形与物理验收分别记录 |
+
+开始前读取最新默认分支、相关 open PR 和现有 owner 的接续说明。在协调 PR 回复
+`owner / branch / files / dependency / next acceptance`；跨 owner 的文件修改先
+同步接口与顺序，不覆盖工作树或运行重复的同一实验。消息已发出、对方已确认和
+实际完成是三个不同状态。可独立推进的资料核验、消费者整合与测试无需等待无关切片。
+
+每次交付说明具体问题、来源、改动行为、实际验证、失败/跳过、后续依赖。合并或
+发布不能把旧结果变成新运行证据；动态任务状态放 PR，长期接口约定放本文。
+
+### 可持续核验的公开资料入口
+
+- [Lenovo Open Source Portal](https://support.lenovo.com/us/en/solutions/ht511330)：按具体机型和包核对；门户存在不是对应源码已经取得的证据。
+- [Linux v6.12 SM8250 DTS](https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/arch/arm64/boot/dts/qcom/sm8250.dtsi)：SoC 资源与依赖参考，板级 override 另核对。
+- [公开 Kona GPU 下游 DTS](https://android.googlesource.com/kernel/msm/+/89ed490f795f2fd875b227b9afafdf2a829baa26/arch/arm64/boot/dts/qcom/kona-gpu.dtsi)：KGSL/GMU/SMMU 与 clock/power 配置参考。
+- [Linux A6xx GMU](https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/gpu/drm/msm/adreno/a6xx_gmu.c)：启动、固件和消息状态机的公开实现。
+- [Mesa Freedreno 文档](https://docs.mesa3d.org/drivers/freedreno.html)与[固定控制寄存器 XML](https://chromium.googlesource.com/external/gitlab.freedesktop.org/mesa/mesa/+/f6bdffbb8f936d4615ed981bf609e23d5a5c5332/src/freedreno/registers/adreno/adreno_control_regs.xml)：SQE/IR3/PM4 等资料入口，仍需保留未知项。
+- [Arm SMMUv2 IHI 0062D.c](https://documentation-service.arm.com/static/5f900d34f86e16515cdc08fb)：架构语义参考；Qualcomm 扩展和本板集成另核对。
+
+## 历史基线与既有合同
+
+
 记录日期：2026-11-24（Asia/Shanghai）。初始文档核对的已发布 QEMU 基线为
 `69ca28dec6add998d252fa6436dfcc9b9cab6e36`，Linux 研究基线为
 `ec42c484`，UniXNU 基线为 `573ea14a917648f38fd3f2f920020aaf7a28f6ff`。
