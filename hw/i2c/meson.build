@@ -8,6 +8,7 @@ i2c_ss.add(when: 'CONFIG_TB371FC_KBD_HID_REFERENCE', if_true: files('tb371fc-kbd
 i2c_ss.add(when: 'CONFIG_NB7VPQ904M_REFERENCE', if_true: files('nb7vpq904m-reference.c'))
 i2c_ss.add(when: 'CONFIG_CTN730_REFERENCE', if_true: files('ctn730-reference.c'))
 i2c_ss.add(when: 'CONFIG_SMB1396_REFERENCE', if_true: files('smb1396-reference.c'))
+i2c_ss.add(when: 'CONFIG_RTC6226_REFERENCE', if_true: files('rtc6226-reference.c'))
 i2c_ss.add(when: 'CONFIG_I2C', if_true: files('core.c', 'geni-reference-bus.c'))
 i2c_ss.add(when: 'CONFIG_SMBUS', if_true: files('smbus_slave.c', 'smbus_master.c'))
 i2c_ss.add(when: 'CONFIG_ACPI_SMBUS', if_true: files('pm_smbus.c'))

@@ -64,6 +64,10 @@
 #define CTN730_PROFILE_ID UINT32_C(0x47493243)
 #define SMB1396_PROFILE_ID UINT32_C(0x47493244)
 #define PS_STOCK_SEQ_PROFILE_ID UINT32_C(0x47493245)
+#define RTC6226_PROFILE_ID UINT32_C(0x47493246)
+#define SE15_TFA_RTC_PROFILE_ID UINT32_C(0x47493247)
+#define SE15_NB7_RTC_PROFILE_ID UINT32_C(0x47493248)
+#define SE15_ALL_PROFILE_ID UINT32_C(0x47493249)
 #define M_ILLEGAL BIT32(2)
 #define M_FAILURE BIT32(3)
 #define M_CANCEL BIT32(4)
@@ -196,6 +200,7 @@ struct QcomGeniI2CState {
     bool nb7vpq904m_reference;
     bool ctn730_reference;
     bool smb1396_reference;
+    bool rtc6226_reference;
     QcomGeniI2CRxReady rx_ready;
     void *rx_ready_opaque;
     QcomGeniI2CRefSlave ref_slaves[GENI_I2C_MAX_REF_SLAVES];
@@ -587,6 +592,9 @@ static inline uint32_t geni_i2c_max_rx_goal(const QcomGeniI2CState *s)
 {
     if (s->kbd_hid_reference || s->ctn730_reference) {
         return 256;
+    }
+    if (s->rtc6226_reference) {
+        return 32;
     }
     if (s->smb1396_reference) {
         return 16;
@@ -1031,6 +1039,19 @@ static uint32_t geni_i2c_profile_identity(const QcomGeniI2CState *s)
     if (s->kbd_hid_reference) {
         return KBD_HID_PROFILE_ID;
     }
+    if (s->tfa9894_reference && s->nb7vpq904m_reference &&
+        s->rtc6226_reference) {
+        return SE15_ALL_PROFILE_ID;
+    }
+    if (s->tfa9894_reference && s->rtc6226_reference) {
+        return SE15_TFA_RTC_PROFILE_ID;
+    }
+    if (s->nb7vpq904m_reference && s->rtc6226_reference) {
+        return SE15_NB7_RTC_PROFILE_ID;
+    }
+    if (s->rtc6226_reference) {
+        return RTC6226_PROFILE_ID;
+    }
     if (s->tfa9894_reference && s->nb7vpq904m_reference) {
         return SE15_COEXIST_PROFILE_ID;
     }
@@ -1058,9 +1079,11 @@ static uint32_t geni_i2c_profile_identity(const QcomGeniI2CState *s)
 
 static uint32_t geni_i2c_slave_count(const QcomGeniI2CState *s)
 {
-    if (s->tfa9894_reference || s->nb7vpq904m_reference) {
+    if (s->tfa9894_reference || s->nb7vpq904m_reference ||
+        s->rtc6226_reference) {
         return (s->tfa9894_reference ? 4 : 0) +
-               (s->nb7vpq904m_reference ? 1 : 0);
+               (s->nb7vpq904m_reference ? 1 : 0) +
+               (s->rtc6226_reference ? 1 : 0);
     }
     return s->data_reference ? 1 : 0;
 }
@@ -1468,6 +1491,14 @@ static char *geni_i2c_profile_name(Object *obj, Error **errp)
     return g_strdup(s->smb1396_reference ? "smb1396-bus-v1" :
                     s->ctn730_reference ? "ctn730-bus-v1" :
                     s->kbd_hid_reference ? "kbd-hid-bus-v1" :
+                    (s->tfa9894_reference && s->nb7vpq904m_reference &&
+                     s->rtc6226_reference) ?
+                        "se15-tfa9894-nb7vpq904m-rtc6226-bus-v1" :
+                    (s->tfa9894_reference && s->rtc6226_reference) ?
+                        "se15-tfa9894-rtc6226-bus-v1" :
+                    (s->nb7vpq904m_reference && s->rtc6226_reference) ?
+                        "se15-nb7vpq904m-rtc6226-bus-v1" :
+                    s->rtc6226_reference ? "rtc6226-bus-v1" :
                     (s->tfa9894_reference && s->nb7vpq904m_reference) ?
                         "se15-tfa9894-nb7vpq904m-bus-v1" :
                     s->nb7vpq904m_reference ? "nb7vpq904m-bus-v1" :
@@ -1573,6 +1604,8 @@ static const Property geni_i2c_properties[] = {
                      ctn730_reference, false),
     DEFINE_PROP_BOOL("smb1396-reference", QcomGeniI2CState,
                      smb1396_reference, false),
+    DEFINE_PROP_BOOL("rtc6226-reference", QcomGeniI2CState,
+                     rtc6226_reference, false),
     DEFINE_PROP_LINK("dma-memory", QcomGeniI2CState, dma_mr,
                      TYPE_MEMORY_REGION, MemoryRegion *),
     DEFINE_PROP_BOOL("enabled-reference", QcomGeniI2CState, enabled, false),
@@ -1608,7 +1641,8 @@ static void geni_i2c_realize(DeviceState *dev, Error **errp)
                    ": ps5169-stock-seq requires ps5169-reference=on");
         return;
     }
-    bool se15_profile = s->tfa9894_reference || s->nb7vpq904m_reference;
+    bool se15_profile = s->tfa9894_reference || s->nb7vpq904m_reference ||
+                        s->rtc6226_reference;
     unsigned byte_profiles = s->ktz8866_reference + s->dio4480_reference +
                              s->ps5169_reference + s->kbd_hid_reference +
                              s->ctn730_reference + s->smb1396_reference +
@@ -1731,6 +1765,15 @@ void qcom_geni_i2c_bind_nb7vpq904m_rx_ready(QcomGeniI2CState *s,
     assert(s->nb7vpq904m_reference);
     /* SE15 redriver address, matching the machine's nb7vpq904m node. */
     qcom_geni_i2c_bind_reference_rx_ready(s, 0x1c, callback, opaque);
+}
+
+void qcom_geni_i2c_bind_rtc6226_rx_ready(QcomGeniI2CState *s,
+                                         QcomGeniI2CRxReady callback,
+                                         void *opaque)
+{
+    assert(s->rtc6226_reference && callback);
+    /* SE15 FM tuner address, matching the machine's RTC6226 node. */
+    qcom_geni_i2c_bind_reference_rx_ready(s, 0x64, callback, opaque);
 }
 
 static const TypeInfo geni_i2c_type = {

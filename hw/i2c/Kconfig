@@ -90,3 +90,7 @@ config CTN730_REFERENCE
 config SMB1396_REFERENCE
     bool
     select I2C
+
+config RTC6226_REFERENCE
+    bool
+    select I2C

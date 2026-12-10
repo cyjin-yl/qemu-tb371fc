@@ -62,6 +62,7 @@
 #include "hw/i2c/nb7vpq904m-reference.h"
 #include "hw/i2c/ctn730-reference.h"
 #include "hw/i2c/smb1396-reference.h"
+#include "hw/i2c/rtc6226-reference.h"
 #include "hw/misc/qcom-sm8250-gpucc.h"
 #include "hw/misc/qcom-sm8250-npucc.h"
 #include "hw/misc/qcom-npu-smp2p.h"
@@ -250,12 +251,14 @@ struct TB371FCMachineState {
     bool nb7vpq904m_reference;
     bool ctn730_reference;
     bool smb1396_reference;
+    bool rtc6226_reference;
     DeviceState *ktz8866[2];
     DeviceState *tfa9894[TFA9894_QUAD_COUNT];
     DeviceState *kbd_hid;
     DeviceState *nb7vpq904m;
     DeviceState *ctn730;
     DeviceState *smb1396;
+    DeviceState *rtc6226;
     DeviceState *geni_spi;
     bool geni_spi_reference;
     uint32_t geni_spi_profile;
@@ -2106,6 +2109,7 @@ static bool tb371fc_i2c_instance_enabled(TB371FCMachineState *s,
            (s->ps5169_reference && inst->id == 9) ||
            (s->tfa9894_reference && inst->id == 15) ||
            (s->nb7vpq904m_reference && inst->id == 15) ||
+           (s->rtc6226_reference && inst->id == 15) ||
            (s->kbd_hid_reference && inst->id == 13) ||
            (s->ctn730_reference && inst->id == 1) ||
            (s->smb1396_reference && inst->id == 16);
@@ -2140,18 +2144,21 @@ static void tb371fc_prepare_geni_i2c(TB371FCMachineState *s)
         bool ps = s->ps5169_reference && inst->id == 9;
         bool tfa = s->tfa9894_reference && inst->id == 15;
         bool nb7 = s->nb7vpq904m_reference && inst->id == 15;
+        bool rtc = s->rtc6226_reference && inst->id == 15;
         bool kbd = s->kbd_hid_reference && inst->id == 13;
         bool ctn = s->ctn730_reference && inst->id == 1;
         bool smb = s->smb1396_reference && inst->id == 16;
         qdev_prop_set_bit(dev, "data-reference",
                           (s->mm8013_reference && inst->id == 3) ||
-                          ktz || dio || ps || tfa || nb7 || kbd || ctn || smb);
+                          ktz || dio || ps || tfa || nb7 || rtc || kbd ||
+                          ctn || smb);
         qdev_prop_set_bit(dev, "ktz8866-reference", ktz);
         qdev_prop_set_bit(dev, "dio4480-reference", dio);
         qdev_prop_set_bit(dev, "ps5169-reference", ps);
         qdev_prop_set_bit(dev, "ps5169-stock-seq", ps && s->ps5169_stock_seq);
         qdev_prop_set_bit(dev, "tfa9894-reference", tfa);
         qdev_prop_set_bit(dev, "nb7vpq904m-reference", nb7);
+        qdev_prop_set_bit(dev, "rtc6226-reference", rtc);
         qdev_prop_set_bit(dev, "kbd-hid-reference", kbd);
         qdev_prop_set_bit(dev, "ctn730-reference", ctn);
         qdev_prop_set_bit(dev, "smb1396-reference", smb);
@@ -2261,14 +2268,15 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
         !(s->dio4480_reference && wrapper == 2) &&
         !(s->tfa9894_reference && wrapper == 2) &&
         !(s->nb7vpq904m_reference && wrapper == 2) &&
+        !(s->rtc6226_reference && wrapper == 2) &&
         !(s->smb1396_reference && wrapper == 2) && !spi) {
         return legacy ? qdev_get_gpio_in_named(legacy, "reset", 0) : NULL;
     }
     if (s->geni_i2c_enabled || s->mm8013_reference ||
         s->ktz8866_reference || s->dio4480_reference ||
         s->ps5169_reference || s->tfa9894_reference ||
-        s->nb7vpq904m_reference || s->kbd_hid_reference ||
-        s->ctn730_reference || s->smb1396_reference) {
+        s->nb7vpq904m_reference || s->rtc6226_reference ||
+        s->kbd_hid_reference || s->ctn730_reference || s->smb1396_reference) {
         for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
             const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
             count += inst->wrapper == wrapper && tb371fc_i2c_instance_enabled(s, inst);
@@ -2288,8 +2296,8 @@ static qemu_irq tb371fc_geni_reset_sink(TB371FCMachineState *s,
     if (s->geni_i2c_enabled || s->mm8013_reference ||
         s->ktz8866_reference || s->dio4480_reference ||
         s->ps5169_reference || s->tfa9894_reference ||
-        s->nb7vpq904m_reference || s->kbd_hid_reference ||
-        s->ctn730_reference || s->smb1396_reference) {
+        s->nb7vpq904m_reference || s->rtc6226_reference ||
+        s->kbd_hid_reference || s->ctn730_reference || s->smb1396_reference) {
         for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
             const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
             if (inst->wrapper == wrapper && tb371fc_i2c_instance_enabled(s, inst)) {
@@ -2324,6 +2332,7 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
             (s->ps5169_reference && inst->id == 9) ||
             (s->tfa9894_reference && inst->id == 15) ||
             (s->nb7vpq904m_reference && inst->id == 15) ||
+            (s->rtc6226_reference && inst->id == 15) ||
             (s->kbd_hid_reference && inst->id == 13) ||
             (s->ctn730_reference && inst->id == 1) ||
             (s->smb1396_reference && inst->id == 16)) {
@@ -2386,6 +2395,19 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
             object_property_add_child(OBJECT(s), "nb7vpq904m", OBJECT(nb7));
             i2c_slave_realize_and_unref(nb7,
                 I2C_BUS(qdev_get_child_bus(dev, "i2c")), &error_fatal);
+        }
+        if (s->rtc6226_reference && inst->id == 15) {
+            I2CSlave *rtc = i2c_slave_new(TYPE_RTC6226_REFERENCE,
+                                          RTC6226_I2C_ADDRESS);
+            s->rtc6226 = DEVICE(rtc);
+            object_property_add_child(OBJECT(s), "rtc6226", OBJECT(rtc));
+            i2c_slave_realize_and_unref(rtc,
+                I2C_BUS(qdev_get_child_bus(dev, "i2c")), &error_fatal);
+            qdev_connect_gpio_out_named(s->rtc6226, "fmint", 0,
+                qdev_get_gpio_in_named(s->tlmm, "gpio-in",
+                                      RTC6226_FMINT_GPIO));
+            qemu_set_irq(qdev_get_gpio_in_named(s->tlmm, "gpio-in",
+                                                RTC6226_FMINT_GPIO), 1);
         }
         if (s->smb1396_reference && inst->id == 16) {
             I2CSlave *smb = i2c_slave_new(TYPE_SMB1396_REFERENCE,
@@ -2483,7 +2505,7 @@ static void tb371fc_realize_geni_i2c(TB371FCMachineState *s)
     }
     if (s->geni_i2c_enabled || s->dio4480_reference ||
         s->tfa9894_reference || s->nb7vpq904m_reference ||
-        s->smb1396_reference || s->geni_spi) {
+        s->rtc6226_reference || s->smb1396_reference || s->geni_spi) {
         /* Only wrapper 2 here; wrapper 0/1 are wired with HS/console below. */
         qdev_connect_gpio_out_named(DEVICE(&s->gcc), "reset", 26,
                                     tb371fc_geni_reset_sink(s, 2, NULL));
@@ -2581,7 +2603,7 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
     }
     if (s->geni_i2c_enabled || s->dio4480_reference ||
         s->tfa9894_reference || s->nb7vpq904m_reference ||
-        s->smb1396_reference || s->geni_spi) {
+        s->rtc6226_reference || s->smb1396_reference || s->geni_spi) {
         qdev_connect_clock_in(gcc, "gcc_qupv3_wrap_2_m_ahb_clk_parent",
                               s->fabric);
         qdev_connect_clock_in(gcc, "gcc_qupv3_wrap_2_s_ahb_clk_parent",
@@ -2672,8 +2694,8 @@ static void tb371fc_create_gcc(TB371FCMachineState *s)
     if (s->geni_i2c_enabled || s->mm8013_reference ||
         s->ktz8866_reference || s->dio4480_reference ||
         s->ps5169_reference || s->tfa9894_reference ||
-        s->nb7vpq904m_reference || s->kbd_hid_reference ||
-        s->ctn730_reference || s->smb1396_reference) {
+        s->nb7vpq904m_reference || s->rtc6226_reference ||
+        s->kbd_hid_reference || s->ctn730_reference || s->smb1396_reference) {
         for (unsigned i = 0; i < tb371fc_geni_i2c_instance_count(s); i++) {
             const QcomGeniI2CInstance *inst = qcom_geni_i2c_instance_at(i);
 
@@ -4934,6 +4956,24 @@ static void tb371fc_set_smb1396_reference(Object *obj, bool value,
     s->smb1396_reference = value;
 }
 
+static bool tb371fc_get_rtc6226_reference(Object *obj, Error **errp)
+{
+    (void)errp;
+    return TB371FC_MACHINE(obj)->rtc6226_reference;
+}
+
+static void tb371fc_set_rtc6226_reference(Object *obj, bool value,
+                                          Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->xo) {
+        error_setg(errp, "rtc6226-reference is fixed after machine creation");
+        return;
+    }
+    s->rtc6226_reference = value;
+}
+
 static bool tb371fc_get_gmu_rpmh_config_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->gmu_rpmh_config_reference;
@@ -5750,6 +5790,7 @@ static void tb371fc_instance_init(Object *obj)
     s->nb7vpq904m_reference = false;
     s->ctn730_reference = false;
     s->smb1396_reference = false;
+    s->rtc6226_reference = false;
     s->spmi_debug_fuse_word = NULL;
     s->qfprom_gpu_enabled = false;
     s->gmu_rpmh_config_reference = false;
@@ -6085,6 +6126,12 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         "SE16 Qualcomm SMB1396 (SMB1398_V3) synthetic-reference 16-bit "
         "I2C-PMIC divide-by-2 charge pump endpoint at 0x34 with periph-map "
         "<0x06 0x26 0x27> (default off; no analog power or thermal physics)");
+    object_class_property_add_bool(oc, "rtc6226-reference",
+        tb371fc_get_rtc6226_reference, tb371fc_set_rtc6226_reference);
+    object_class_property_set_description(oc, "rtc6226-reference",
+        "SE15 Richwave RTC6226 synthetic-reference 16-bit big-endian FM radio "
+        "tuner endpoint at 0x64 (default off; coexists cleanly with "
+        "tfa9894-reference and nb7vpq904m-reference on SE15; no RF or audio)");
     object_class_property_add_bool(oc, "gmu-rpmh-config-reference",
         tb371fc_get_gmu_rpmh_config_reference,
         tb371fc_set_gmu_rpmh_config_reference);
