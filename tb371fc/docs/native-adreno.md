@@ -118,8 +118,8 @@ not performed it sets bit 0 of `$05` and continues.
 The rest of the startup writes seven SQE controls that Mesa does not name for
 A6XX: 0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087 and 0x08c. It also reads 0x0aa
 as a bit mask, and writes `CP_CP2GMU_STATUS` (0x812, "layout defined by
-microcode"). The seven are write-only latches: the value is kept, nothing else
-changes, and a read still faults. 0x0aa currently reads the model's
+microcode"). In this model the seven accesses retain the written value
+without modeling other effects, and a read still faults. 0x0aa reads the model's
 zero-initialized value; its physical reset/idle value has not been
 established, and CP writes to 0x0aa remain unsupported. Startup progress is
 conditional on these seven writes having no modeled physical effects and
@@ -129,6 +129,13 @@ register writes); the host can read it, and a host MMIO write is rejected
 and counted in `unknown-writes`. This tests the MMIO/SQE direction only,
 not a stronger guarantee about guest-authored CP commands. No GMU-side
 effect is modeled. These effects are not measured on silicon.
+
+Static analysis of the OEM image (`b4c27420…`, version `0x016dd093`) finds
+0x0aa reads and writes in preemption save/restore paths, including a saved
+value at record offset 0x3a4. It also finds later reads of 0x048, 0x059,
+0x05a and 0x07a. These are firmware dataflow observations, not measurements
+of hardware effects or reset values. The current read/write refusals mark
+unimplemented model behavior; they do not define physical access direction.
 
 `tb371fc/tests/test_adreno_a650_sqe_secure_status.py` runs in CI and needs no
 firmware. An authored AFUC program issues SETSECURE mode 2, then writes 0x812
@@ -187,6 +194,45 @@ meanings and reset/idle values of these fields remain unverified.
 What these read on an idle GPU is not known, so they stay unimplemented
 until the tablet's values are read. A value chosen here would decide whether
 the GPU can ever signal a fence.
+
+`test_adreno_a650_native_ring_fence.py` runs this boundary with the words of
+UniXNU's own driver rather than authored ones. The words come from
+`tb371fc/tests/native-adreno/a6xx-cpinit-ring.json`:
+
+- `NativeAdrenoRing::attach` and `NativeAdrenoCpInit::run` (generation 6),
+  built on the host and run by `generate_a6xx_cpinit_fixture.py`;
+- the fixture records the UniXNU commit, the SHA-256 of each driver source
+  and the harness;
+- they are CP_ME_INIT, `CP_SCRATCH(2) = 1`, then CP_EVENT_WRITE
+  CACHE_FLUSH_TS with IRQ to the fence page;
+- the interrupt mask is the driver's A6XX mask, which enables
+  CP_CACHE_FLUSH_TS.
+
+The #144 author reported the following public-SQE result, which needs a
+separate receipt for any new joint binary. The CP:
+
+- runs CP_ME_INIT and the scratch write;
+- stops at PC 0x161 on the 0x03b read (`CP_HW_FAULT` = microcode error, rptr
+  13 of 16);
+- writes nothing to the fence page;
+- raises only CP_HW_ERROR.
+
+With 0x03b answered instead (a local mutant), the CP stops at 0x165 on the
+`CP_SQE_STAT_ADDR` (0x908) write, the next unmodeled step of the same loop. The
+test needs an external SQE file, as the firmware boot test does:
+
+```sh
+python3 tb371fc/tests/test_adreno_a650_native_ring_fence.py \
+  --qemu /path/to/qemu-system-aarch64 --sqe /path/to/a650_sqe.fw \
+  --out /path/to/new-native-ring-results
+```
+
+The driver words are checked against a UniXNU checkout with:
+
+```sh
+python3 tb371fc/tests/native-adreno/generate_a6xx_cpinit_fixture.py \
+  --unixnu /path/to/UniXNU-tb371fc --check
+```
 
 ## Retired historical host GPU path
 

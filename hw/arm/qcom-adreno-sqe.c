@@ -36,6 +36,7 @@ enum {
     C_IB_LEVEL = 0x054, C_LOAD_STORE_HI = 0x058,
     C_DRAW_CONTROL = 0x05c,
     C_PACKET_ADDR = 0x060, C_PACKET_DATA = 0x061,
+    C_CTRL_0AA = 0x0aa,
     P_NRT_ADDR = 0xa0, P_NRT_DATA = 0xa2,
 };
 
@@ -296,8 +297,9 @@ static bool control_supported(unsigned reg)
     case 0x080: case 0x0ae: /* A650 bootstrap configuration latches. */
     /* Read by the A650 startup and CP_SET_SECURE_MODE as a bit mask. Its
      * zero-initialized model value is not a measured hardware reset value;
-     * no CP write semantics have been established. */
-    case 0x0aa:
+     * later OEM preemption paths also write it, but those write effects
+     * have not been modeled. */
+    case C_CTRL_0AA:
         return true;
     default:
         return false;
@@ -305,11 +307,13 @@ static bool control_supported(unsigned reg)
 }
 
 /*
- * Controls the A650 SQE startup only writes, before its first WAITIN:
+ * Controls written during the measured A650 SQE startup, before WAITIN:
  * 0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087 and 0x08c (a650_sqe.fw
  * 0x016dd112). Mesa names none of them for A6XX, and their hardware effect
  * is not modeled: the value is kept and nothing else changes. A read of one
  * is still unimplemented, so code that depends on a value fails visibly.
+ * Later OEM paths read some of these controls; this is a model boundary,
+ * not a claim that the physical registers are write-only.
  */
 static bool control_write_only_latch(unsigned reg)
 {
@@ -348,7 +352,7 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
         s->control[reg] = value;
         return;
     }
-    if (!control_supported(reg) || reg == 0x0aa) {
+    if (!control_supported(reg) || reg == C_CTRL_0AA) {
         fault(s, "unimplemented hardware control write 0x%x", reg);
         return;
     }
