@@ -1023,6 +1023,24 @@ void qcom_adreno_sqe_halt(QcomAdrenoSqe *s)
     s->halted = true;
 }
 
+uint32_t qcom_adreno_sqe_cache_flush_pending(const QcomAdrenoSqe *s)
+{
+    return s->control[C_FLUSH_COUNT];
+}
+
+int qcom_adreno_sqe_cache_flush_complete(QcomAdrenoSqe *s)
+{
+    if (s->faulted) {
+        return -1;
+    }
+    if (!s->control[C_FLUSH_COUNT]) {
+        fault(s, "cache flush pending counter underflow");
+        return -1;
+    }
+    s->control[C_FLUSH_COUNT]--;
+    return 0;
+}
+
 uint32_t qcom_adreno_sqe_pc(const QcomAdrenoSqe *s) { return s->pc; }
 uint32_t qcom_adreno_sqe_instruction(const QcomAdrenoSqe *s) { return s->word; }
 uint64_t qcom_adreno_sqe_steps(const QcomAdrenoSqe *s) { return s->steps; }

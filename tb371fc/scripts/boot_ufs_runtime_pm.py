@@ -12,6 +12,7 @@ import shutil
 import socket
 import subprocess
 import time
+from model_only import validate_command
 
 if not __debug__:
     raise SystemExit("This acceptance fixture requires assertions; do not use -O or PYTHONOPTIMIZE")
@@ -259,6 +260,7 @@ def main():
                "-blockdev", "driver=raw,node-name=d0,file=f0", "-device", "ufs-lu,bus=ufs0,drive=d0,lun=0",
                "-d", "unimp,guest_errors", "-D", str(out / "qemu-debug.log")]
         result["command"] = cmd
+        validate_command(cmd)
         with (out / "serial.log").open("wb") as log:
             proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT)
             qmp = QMP(out / "qmp.sock", proc, result["qmp_receipts"])

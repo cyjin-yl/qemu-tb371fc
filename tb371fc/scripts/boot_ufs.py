@@ -5,6 +5,7 @@ import argparse, datetime, gzip, hashlib, json, re, subprocess, time
 from pathlib import Path
 from boot_smoke import cpio_entry, sha256
 from validate_machine import QMP
+from model_only import validate_command
 
 def rpmh_snapshot(qmp):
     """Observe the completed real driver's requests without MMIO writes.
@@ -98,6 +99,7 @@ def main():
     start=time.monotonic()
     qmp=None
     with (a.out/"serial.log").open("wb") as log:
+        validate_command(cmd)
         proc=subprocess.Popen(cmd,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT)
         try:
             qmp=QMP(a.out/"monitor.sock",proc,10)

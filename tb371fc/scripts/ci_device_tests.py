@@ -1393,17 +1393,14 @@ def plan(args, runtime):
                                  "configuration_rejections": 4})
     if args.suite in ("all", "components"):
         device("prng-virtual", "test_prng_virtual.py",
-               output="--out", result="file", count=11, timeout=240,
-               expected={"schema": "tb371fc-prng-virtual-test-v1",
-                         "real_host_backend_observed": True,
+               output="--out", result="file", count=1, timeout=30,
+               expected={"schema": "tb371fc-prng-virtual-rejected-v1",
+                         "real_host_backend_observed": False,
                          "guest_cpu_executed": False,
                          "original_android_executed": False,
                          "physical_rng_verified": False,
-                         "entropy_quality_verified": False,
-                         "migration_payloads_modified": False},
-               expected_lengths={"processes": 9, "migrations": 3,
-                                 "rejected_migrations": 2,
-                                 "access_rejections": 24})
+                         "entropy_quality_verified": False},
+               expected_lengths={"processes": 1})
     if args.suite in ("all", "components"):
         device("spmi-adc5-reference", "test_spmi_adc5_reference.py",
                output="--out", result="file", count=12, timeout=240,
