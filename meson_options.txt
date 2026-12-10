@@ -206,6 +206,8 @@ option('lzo', type : 'feature', value : 'auto',
        description: 'lzo compression support')
 option('pvg', type: 'feature', value: 'auto',
        description: 'macOS paravirtualized graphics support')
+option('reims_vgpu', type : 'feature', value : 'auto',
+       description: 'reims-vgpu graphics device (reims-graphics-pci)')
 option('rbd', type : 'feature', value : 'auto',
        description: 'Ceph block device driver')
 option('opengl', type : 'feature', value : 'auto',

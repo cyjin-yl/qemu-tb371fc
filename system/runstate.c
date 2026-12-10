@@ -941,7 +941,15 @@ void qemu_remove_exit_notifier(Notifier *notify)
     notifier_remove(notify);
 }
 
-static void qemu_run_exit_notifiers(void)
+static NotifierList cleanup_notifiers =
+    NOTIFIER_LIST_INITIALIZER(cleanup_notifiers);
+
+void qemu_add_cleanup_notifier(Notifier *notify)
+{
+    notifier_list_add(&cleanup_notifiers, notify);
+}
+
+void qemu_run_exit_notifiers(void)
 {
     BQL_LOCK_GUARD();
     notifier_list_notify(&exit_notifiers, NULL);
@@ -1026,4 +1034,5 @@ void qemu_cleanup(int status)
     qemu_display_cleanup();
     user_creatable_cleanup();
     /* TODO: unref root container, check all devices are ok */
+    notifier_list_notify(&cleanup_notifiers, &status);
 }

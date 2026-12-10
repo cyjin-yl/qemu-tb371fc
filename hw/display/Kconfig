@@ -133,6 +133,15 @@ config DPCD
     bool
     select AUX
 
+config REIMS_GRAPHICS
+    bool
+    # set by meson where the reims-vgpu library is found
+
+config REIMS_GRAPHICS_PCI
+    bool
+    depends on REIMS_GRAPHICS && PCI && MSI_NONBROKEN
+    default y if PCI_DEVICES
+
 config ATI_VGA
     bool
     default y if PCI_DEVICES
