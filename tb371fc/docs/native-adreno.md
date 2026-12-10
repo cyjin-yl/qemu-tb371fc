@@ -181,6 +181,42 @@ What these read on an idle GPU is not known, so they stay unimplemented
 until the tablet's values are read. A value chosen here would decide whether
 the GPU can ever signal a fence.
 
+`test_adreno_a650_native_ring_fence.py` runs this boundary with the words of
+UniXNU's own driver rather than authored ones. The words come from
+`tb371fc/tests/native-adreno/a6xx-cpinit-ring.json`:
+- `NativeAdrenoRing::attach` and `NativeAdrenoCpInit::run` (generation 6),
+  built on the host and run by `generate_a6xx_cpinit_fixture.py`;
+- the fixture records the UniXNU commit, the SHA-256 of each driver source
+  and the harness;
+- they are CP_ME_INIT, `CP_SCRATCH(2) = 1`, then CP_EVENT_WRITE
+  CACHE_FLUSH_TS with IRQ to the fence page;
+- the interrupt mask is the driver's A6XX mask, which enables
+  CP_CACHE_FLUSH_TS.
+
+On the public SQE, the CP:
+- runs CP_ME_INIT and the scratch write;
+- stops at PC 0x161 on the 0x03b read (`CP_HW_FAULT` = microcode error, rptr
+  13 of 16);
+- writes nothing to the fence page;
+- raises only CP_HW_ERROR.
+
+With 0x03b answered instead (a local mutant), the CP stops at 0x165 on the
+`CP_SQE_STAT_ADDR` (0x908) write, the next unmodeled step of the same loop. The
+test needs an external SQE file, as the firmware boot test does:
+
+```sh
+python3 tb371fc/tests/test_adreno_a650_native_ring_fence.py \
+  --qemu /path/to/qemu-system-aarch64 --sqe /path/to/a650_sqe.fw \
+  --out /path/to/new-native-ring-results
+```
+
+The driver words are checked against a UniXNU checkout with:
+
+```sh
+python3 tb371fc/tests/native-adreno/generate_a6xx_cpinit_fixture.py \
+  --unixnu /path/to/UniXNU-tb371fc --check
+```
+
 ## Native IR3 on a physical host GPU
 
 The default `sp-backend=cpu` retains the native instruction interpreter.
