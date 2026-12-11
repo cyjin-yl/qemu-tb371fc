@@ -1,0 +1,74 @@
+name: Pinned TSENS independent artifact review
+
+on:
+  push:
+    branches: [codex/tsens-raw-review-20261211-847964cc]
+    paths:
+      - '.github/workflows/tsens-artifact-independent-review.yml'
+      - 'tb371fc/scripts/tsens_artifact_independent_review.py'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: tsens-independent-review-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  independent-artifact-review:
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out only this independent reader and workflow
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            tb371fc/scripts/tsens_artifact_independent_review.py
+            .github/workflows/tsens-artifact-independent-review.yml
+      - name: Bind the review to the actual clean workflow checkout
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Read metadata and download only the fixed completed TSENS artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_DEBUG: ''
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/tsens-independent-fetch"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/runs/48729596418 \
+            > "$RUNNER_TEMP/tsens-independent-fetch/source-run.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16492744217 \
+            > "$RUNNER_TEMP/tsens-independent-fetch/artifact.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16492744217/zip \
+            > "$RUNNER_TEMP/tsens-independent-fetch/tsens-success.zip"
+      - name: Independently read the existing bytes without executing any artifact payload
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/scripts/tsens_artifact_independent_review.py \
+            --archive "$RUNNER_TEMP/tsens-independent-fetch/tsens-success.zip" \
+            --run-metadata "$RUNNER_TEMP/tsens-independent-fetch/source-run.json" \
+            --artifact-metadata "$RUNNER_TEMP/tsens-independent-fetch/artifact.json" \
+            --output "$RUNNER_TEMP/tsens-independent-review"
+      - name: Upload finite independent findings only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-tsens-independent-review-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/tsens-independent-review/review.json
+            ${{ runner.temp }}/tsens-independent-review/review.md
