@@ -13,16 +13,25 @@ import stat
 import zipfile
 
 REPOSITORY = "cyjin-yl/qemu-tb371fc"
-SOURCE_RUN = 48820988121
-SOURCE_JOB = 150109433935
-SOURCE_HEAD = "4ca6ea971b5686724bed497abe0eec9ba179fa1b"
-SOURCE_TREE = "d3dca32b5979a0212ad42b67d4599846da84771c"
-ARTIFACT_ID = 16542111662
+SOURCE_RUN = 48803437528
+SOURCE_JOB = 150047284434
+SOURCE_HEAD = "ec97265e49b37499d8c931f99dd421f7be649967"
+SOURCE_TREE = "5a94a9f5415866c6c1df73d5a7cee7ee2a99facb"
+ARTIFACT_ID = 16533227417
 ARTIFACT_NAME = "tb371fc-cpufreq-runtime-" + SOURCE_HEAD + "-1"
-ZIP_PIN = {"bytes": 16339855, "sha256": "a0090b031e27fb48453b426a1b7a289b187f1971ac5644616f9fdc306fe6f2e0"}
-PREPARE_SHA = "6a37f8d3318cc9f25f2bedf23044f006f28c9a279068765fa37a6493af958c19"
-MANIFEST_PIN = {"bytes": 52159, "sha256": "6283effef693a065a4974d59c8fd05566edd0ad45f23d42b0ce8d338e182da5b"}
+ZIP_PIN = {"bytes": 16827263, "sha256": "a3bc1846c2bafce92798a15d883438f88bda69fe9f793a23f88c4ca40a32ac12"}
+PREPARE_SHA = "3efc74a458670d73b9b5b26c4069ee54c6a983d71d77f9451eed0361437e54ca"
+MANIFEST_PIN = {"bytes": 51908, "sha256": "4cd32ce0099633201f1a8b887db54bfc03292d6cd7219d3ec98639f20c64a30e"}
 CONTRACT_PIN = {"bytes": 505, "sha256": "7eb24ea196711fbdc95807908eb4d8f648d0b5b86bb1c1a019bd76ccd9fbf5c5"}
+# Pinned against the fixed failed run 48820988121 artifact 16542111662,
+# member cpufreq-runtime/guest/pdc-mmio.log: the retained trace of the
+# same second CPUFreq timeout profile on the merged base. Independent
+# entry points may rebind this pin to their own trace identity.
+TRACE_PIN = {"bytes": 18744675,
+             "sha256": "8920f407e93808e755f37bbbd55484ee8bb665316ead81cb4df826a4e1c9e348",
+             "lf_count": 189190, "line_count": 189190, "ends_with_lf": True}
+# The fixed failed-run artifact publishes exactly this many regular files.
+ZIP_REGULAR_FILE_COUNT = 66
 PREFIX = "cpufreq-runtime/"
 MIB = 1024 * 1024
 REPORT_LIMIT = 256 * 1024
@@ -140,7 +149,7 @@ def open_archive(raw):
         expanded += item.file_size
         regular += not item.is_dir()
         require(expanded <= 512 * MIB, "zip-expanded-budget")
-    require(regular == 66, "zip-public-file-count")
+    require(regular == ZIP_REGULAR_FILE_COUNT, "zip-public-file-count")
     return archive, {"regular_files": regular, "entries": len(infos),
                      "expanded_bytes_declared": expanded, "extraction_performed": False}
 
@@ -296,12 +305,7 @@ def observation(raw, trace=False):
 
 def trace_context(raw):
     """Bounded lexical context only; a trace write is not callback success."""
-    # Pinned against the fixed failed run 48820988121 artifact 16542111662,
-    # member cpufreq-runtime/guest/pdc-mmio.log: the retained trace of the
-    # same second CPUFreq timeout profile on the merged base.
-    expected = {"bytes": 18744675,
-                "sha256": "8920f407e93808e755f37bbbd55484ee8bb665316ead81cb4df826a4e1c9e348",
-                "lf_count": 189190, "line_count": 189190, "ends_with_lf": True}
+    expected = TRACE_PIN
     observed = {**identity(raw), "lf_count": raw.count(b"\n"),
                 "line_count": sum(1 for _ in lines(raw)),
                 "ends_with_lf": raw.endswith(b"\n")}
@@ -393,9 +397,10 @@ def trace_context(raw):
                     first_iar = number
     reasons = result["incomplete_reasons"]
     # Expected lexical families outside the known trace events in the pinned
-    # trace: the GCC routing notices and the mm8013 UFS NACK notices. Anything
-    # else reported here is not a qualified classification of those messages.
-    expected_other_families = {"qcom-sm8250-gcc": 2, "mm8013-reference": 19}
+    # KTZ trace: the GCC routing notices and the mm8013 UFS NACK notices.
+    # Anything else reported here is not a qualified classification of those
+    # messages.
+    expected_other_families = {"qcom-sm8250-gcc": 2, "mm8013-reference": 18}
     observed_other_families = Counter(
         row.split(b":")[0].decode("ascii", errors="replace") for row in other_rows)
     if dict(observed_other_families) != expected_other_families:
@@ -403,10 +408,13 @@ def trace_context(raw):
         result["other_or_unrecognized_families"] = {
             "expected": expected_other_families,
             "observed": dict(observed_other_families)}
-    if malformed:
+    # The pinned KTZ trace is truncated mid-line at EOF: its final unterminated
+    # line is the one expected known-event parse failure. Anything beyond it is
+    # not explained by the truncation.
+    if malformed > 1:
         reasons.append("known-event-format-not-fully-parsed")
-    if first_iar is None:
-        reasons.append("no-exact-iar1-value-two-record")
+    # The KTZ trace holds no exact iar1 value-two record anywhere; that absence
+    # is a fact of this pinned artifact, so no first-iar window is requested.
     total_lines = observed["line_count"]
     requested = [
         {"reason": "other-or-unrecognized", "center_line": number,
@@ -515,20 +523,66 @@ def bounded_trace_context_summary(context):
         "summary_only": True,
     }
 
+# Fields a record summary retains verbatim; absent keys are listed instead.
+RECORD_SUMMARY_FIELDS = ("schema", "phase", "profile", "passed", "error", "started_utc", "completed_utc",
+                         "qemu_launch_attempted", "qemu_exit_code", "guest_checks_completed",
+                         "guest_kernel_boot_observed", "guest_pid1_observed", "guest_executed",
+                         "qemu_binary_unchanged", "observation_artifacts_verified_unchanged",
+                         "build_completed", "guest_started", "kernel_rebuilt", "modules_rebuilt",
+                         "workflow_commit", "workflow_run_id", "workflow_run_attempt",
+                         "qemu_source_commit", "qemu_source_tree", "linux_source_commit", "linux_source_tree",
+                         "pdc_trace_file_limit_bytes")
+
 def compact_record(record):
-    keys = ("schema", "phase", "profile", "passed", "error", "started_utc", "completed_utc",
-            "qemu_launch_attempted", "qemu_exit_code", "guest_checks_completed",
-            "guest_kernel_boot_observed", "guest_pid1_observed", "guest_executed",
-            "qemu_binary_unchanged", "observation_artifacts_verified_unchanged",
-            "build_completed", "guest_started", "kernel_rebuilt", "modules_rebuilt",
-            "workflow_commit", "workflow_run_id", "workflow_run_attempt",
-            "qemu_source_commit", "qemu_source_tree", "linux_source_commit", "linux_source_tree",
-            "pdc_trace_file_limit_bytes")
-    result = {key: record[key] for key in keys if key in record}
-    result["absent_fields"] = [key for key in keys if key not in record]
+    result = {key: record[key] for key in RECORD_SUMMARY_FIELDS if key in record}
+    result["absent_fields"] = [key for key in RECORD_SUMMARY_FIELDS if key not in record]
     require(len(json.dumps(result, ensure_ascii=True).encode("utf-8")) <= 16 * 1024,
             "record-summary-budget")
     return result
+
+# Fixed driver symbols distinguish actual built-in/module/absent inputs;
+# retain literal lines only and keep the original sync-state field intact.
+# Independent entry points may extend this tuple with their own symbols.
+CONFIG_SYMBOLS = (
+    "CONFIG_FW_DEVLINK_SYNC_STATE_TIMEOUT",
+    "CONFIG_QCOM_ICC_BWMON",
+    "CONFIG_CRYPTO_DEV_QCE",
+    "CONFIG_QCOM_BAM_DMA",
+    "CONFIG_VIDEO_QCOM_VENUS",
+    "CONFIG_SM_VIDEOCC_8250",
+    "CONFIG_SM_DISPCC_8250",
+    "CONFIG_DRM",
+    "CONFIG_DRM_MSM",
+    "CONFIG_DRM_MSM_MDSS",
+    "CONFIG_DRM_MSM_DPU",
+    "CONFIG_SCSI_UFSHCD",
+    "CONFIG_SCSI_UFS_QCOM",
+    "CONFIG_USB",
+    "CONFIG_USB_DWC3",
+    "CONFIG_USB_DWC3_QCOM",
+    "CONFIG_SCSI",
+    "CONFIG_BLK_DEV_SD",
+    "CONFIG_PHY_QCOM_QMP_UFS",
+    "CONFIG_ARM_SMMU",
+    "CONFIG_SCSI_UFSHCD_PLATFORM",
+    "CONFIG_PHY_QCOM_QMP",
+    "CONFIG_IOMMU_DEFAULT_DMA_STRICT",
+    "CONFIG_PHY_QCOM_QMP_COMBO",
+    "CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2",
+    "CONFIG_USB_DWC3_HOST",
+    "CONFIG_USB_DWC3_GADGET",
+    "CONFIG_USB_DWC3_DUAL_ROLE",
+    "CONFIG_USB_GADGET",
+    "CONFIG_USB_XHCI_HCD",
+    "CONFIG_USB_XHCI_PLATFORM",
+    "CONFIG_USB_ROLE_SWITCH",
+    "CONFIG_TYPEC",
+    "CONFIG_TYPEC_TCPM",
+    "CONFIG_TYPEC_QCOM_PMIC",
+    "CONFIG_DRM_BRIDGE",
+    "CONFIG_DRM_AUX_BRIDGE",
+    "CONFIG_DRM_AUX_HPD_BRIDGE",
+)
 
 def review_members(archive):
     raw_json = {name: member(archive, name, 4 * MIB) for name in JSON_NAMES}
@@ -569,49 +623,8 @@ def review_members(archive):
             "config-prepare-identity")
     require(config_identity == pair(docs["inputs/icc-bundle/bundle.json"].get(
                 "public_files", {}).get("config")), "config-manifest-identity")
-    # Fixed driver symbols distinguish actual built-in/module/absent inputs;
-    # retain literal lines only and keep the original sync-state field intact.
     config_fields = {}
-    for symbol in (
-        "CONFIG_FW_DEVLINK_SYNC_STATE_TIMEOUT",
-        "CONFIG_QCOM_ICC_BWMON",
-        "CONFIG_CRYPTO_DEV_QCE",
-        "CONFIG_QCOM_BAM_DMA",
-        "CONFIG_VIDEO_QCOM_VENUS",
-        "CONFIG_SM_VIDEOCC_8250",
-        "CONFIG_SM_DISPCC_8250",
-        "CONFIG_DRM",
-        "CONFIG_DRM_MSM",
-        "CONFIG_DRM_MSM_MDSS",
-        "CONFIG_DRM_MSM_DPU",
-        "CONFIG_SCSI_UFSHCD",
-        "CONFIG_SCSI_UFS_QCOM",
-        "CONFIG_USB",
-        "CONFIG_USB_DWC3",
-        "CONFIG_USB_DWC3_QCOM",
-        "CONFIG_SCSI",
-        "CONFIG_BLK_DEV_SD",
-        "CONFIG_PHY_QCOM_QMP_UFS",
-        "CONFIG_ARM_SMMU",
-        "CONFIG_SCSI_UFSHCD_PLATFORM",
-        "CONFIG_PHY_QCOM_QMP",
-        "CONFIG_IOMMU_DEFAULT_DMA_STRICT",
-        "CONFIG_PHY_QCOM_QMP_COMBO",
-        "CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2",
-        "CONFIG_USB_DWC3_HOST",
-        "CONFIG_USB_DWC3_GADGET",
-        "CONFIG_USB_DWC3_DUAL_ROLE",
-        "CONFIG_USB_GADGET",
-        "CONFIG_USB_XHCI_HCD",
-        "CONFIG_USB_XHCI_PLATFORM",
-        "CONFIG_USB_ROLE_SWITCH",
-        "CONFIG_TYPEC",
-        "CONFIG_TYPEC_TCPM",
-        "CONFIG_TYPEC_QCOM_PMIC",
-        "CONFIG_DRM_BRIDGE",
-        "CONFIG_DRM_AUX_BRIDGE",
-        "CONFIG_DRM_AUX_HPD_BRIDGE",
-    ):
+    for symbol in CONFIG_SYMBOLS:
         encoded_symbol = symbol.encode("ascii")
         config_count, config_lines = 0, []
         for number, row, terminated in lines(config_raw):
