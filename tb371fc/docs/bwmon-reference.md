@@ -1,4 +1,4 @@
-# SM8250 BWMON BR01 raw-counter reference
+# SM8250 BWMON BR01 reference and passive control plane
 
 This is an explicit, default-off digital reference for the CPU v4 and LLCC v5
 register layouts. It is not a silicon bandwidth monitor qualification. No CPU
@@ -218,3 +218,92 @@ A later normal consumer needs separately qualified driver delivery, genuine
 path-specific CPU/LLCC accounting and its own full MMIO/IRQ/ICC observations.
 Those are not supplied by the QTest input and cannot be replaced by
 force-sync, a cleared initial floor, a removed dependency or a fake bind.
+
+## Separate normal-TCG control-plane mode
+
+`bwmon-control-plane=on` is a second, default-off software mode.
+It is mutually exclusive with `bwmon-reference=on`.
+The old BR01 option and `reference-add-count` remain QTest-only;
+a QTest connection does not enable that setter in control-plane mode. No
+normal guest, module profile, DT, launch script or ICC acceptance is changed
+by adding this model option.
+
+This mode maps the existing CPU and LLCC apertures and accepts the same
+source-backed register protocol. Linux v6.12.114 `bwmon_probe()`
+at `drivers/soc/qcom/icc-bwmon.c:750–804` maps the registers, gets
+the real IRQ, discovers the OPP table and its ICC path, disables the monitor,
+requests a threaded interrupt, programs a window and enables the monitor.
+It returns without waiting for a sample or IRQ. The source defines the
+4 ms window, 19.2 MHz internal sampling clock, 64 kB count unit, initial
+HIGH/MEDIUM=50, LOW=0, action word 0x95250901 and count word 0x01ff10ff.
+The LLCC force-clear pulses and CPU global IRQ gate remain separate.
+
+The DT's two nodes do not declare a clock, reset or power-domain handle, and
+this driver does not request one. The fixed binding
+[Linux v6.12.114 qcom,msm8998-bwmon.yaml](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/Documentation/devicetree/bindings/interconnect/qcom,msm8998-bwmon.yaml)
+requires MMIO, IRQ, OPP and interconnect properties. There is no source basis
+for adding an invented GCC clock or resetting an unrelated hardware block.
+The existing zeroed reset projection remains authored model policy, not a
+measurement of the tablet's power-on values.
+
+| Native consumer path | Required control-plane observation |
+|---|---|
+| CPU `/soc@0/pmu@90b6400` | v4 MMIO 0x090b6400/0x600; SPI 581/INTID 613; `gem_noc` AMPSS→LLCC ICC path with DT tag 3 |
+| LLCC `/soc@0/pmu@9091000` | v5 MMIO 0x09091000/0x1000; SPI 81/INTID 113; `mc_virt` LLCC→EBI ICC path with DT tag 3 |
+| Both | Real `qcom-bwmon` driver binding, OPP path acquisition, initial register programming and active window |
+
+OPP table allocation calls `dev_pm_opp_of_find_icc_paths()` and
+`of_icc_get_by_index()`; an unavailable provider can defer probe.
+The ICC core creates a real consumer request when it finds the path.
+This is distinct from a measured-bandwidth vote: the BWMON driver's
+`dev_pm_opp_set_opp()` call is in its IRQ thread, after a genuine
+sample, and eventually calls `icc_set_bw()`. The new mode does not
+call either function, generate an interrupt to reach them, or force a supplier
+into sync state.
+
+### Unknown traffic stays unknown
+
+There is still no CPU/cache/LLCC traffic accounting source. Consequently every
+enabled control-plane window is `unaccounted`, rather than an observed
+zero-bandwidth sample. Register reset values and cleared MAX values are not
+measurements. Timers can advance and registers can be programmed, but input
+events, committed samples, zone counts, MAX, pending IRQ and output IRQ remain
+zero. No elapsed-time, CPU-frequency, MMIO-access or SMMU-translation heuristic
+is converted into traffic. Future accounting must identify a real, correctly
+attributed modeled transaction source before it can publish samples.
+
+The existing migration field order, widths, version and BR01/off identities
+remain unchanged. The same `profile_marker` field uses 0 for off,
+1 for BR01 and 2 for the separate control plane. Cross-mode loads fail at
+the immutable identity check. A mode-2 load also rejects reference input,
+samples, MAX, zone counts and pending IRQ state. Active register configuration,
+unaccounted windows and the original deadline can migrate without committing
+a sample. Time faults remain explicit; reset and migration do not silently
+complete an unknown window.
+
+### Separate component and future native evidence
+
+`tb371fc/tests/test_bwmon_control_plane.py` exercises eleven named
+checks against the compiled QEMU. QTest performs real register accesses,
+clock advancement, input refusal, reset and native migration; it does not
+supply traffic. Four restore destinations reject exact mode-identity changes.
+A separate `-accel tcg -S` process has no QTest server and checks
+paused admission only. That is not CPU execution or Linux probe evidence.
+The unchanged 32-check BR01 suite remains an independent CI gate. These are
+authored tests until a normal CI run reports their actual results.
+
+A later native consumer must deliver the actual built-in driver or its
+same-Image signed module and observe both bindings, their exact DT/ICC
+ownership, real MMIO programming and window state. Binding alone is
+insufficient: the driver's register programming helpers do not propagate
+every regmap error to `probe()`. Existing ICC summary request rows
+can distinguish path acquisition from an absent path. The current 15/USB21
+module lists do not include `icc-bwmon.ko`, and this source slice
+does not change their exact-set contracts.
+
+Only after such a normal guest observation may its control-plane result be
+reported. CPU/LLCC traffic, interrupt-driven bandwidth governance, physical
+bandwidth and the global ICC/L3 floor remain separate, unqualified results.
+Any reduction in pending consumers must come from the unchanged driver's
+actual successful probe, not from deleted nodes, forced sync or a fabricated
+sample.

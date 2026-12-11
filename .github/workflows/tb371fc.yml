@@ -181,6 +181,102 @@ jobs:
                   "compiled binary, test or fixed primary source identity differs")
           print("PASS: 32 named BWMON BR01 checks, actual process exits and unchanged compiled binary")
           PYBWMON
+      - name: Check passive BWMON control plane and normal TCG admission
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_bwmon_control_plane.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/bwmon-control-plane" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/bwmon-control-plane.log"
+          python3 - "$RUNNER_TEMP/tb371fc-results/bwmon-control-plane/result.json" \
+            "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" <<'PYBWMONCP'
+          import hashlib, json, re, sys
+          from pathlib import Path
+
+          def require(condition, reason):
+              if not condition:
+                  raise SystemExit("BWMON control-plane qualification: " + reason)
+
+          report = json.loads(Path(sys.argv[1]).read_text())
+          qemu = Path(sys.argv[2])
+          names = (
+              "normal_tcg_paused_admission", "mutually_exclusive_modes",
+              "real_register_programming", "unaccounted_windows_do_not_publish_samples",
+              "reference_input_is_refused", "reset_cancels_control_windows",
+              "migrate_active_control_plane", "migration_control_to_reference",
+              "migration_reference_to_control", "migration_control_to_off",
+              "migration_off_to_control",
+          )
+          require(report["schema"] == "tb371fc-bwmon-control-plane-v1" and
+                  report["profile_marker"] == 2 and report["expected_checks"] == 11 and
+                  [item["name"] for item in report["checks"]] == list(names) and
+                  all(item["passed"] is True for item in report["checks"]) and
+                  report["passed"] is True, "named checks or mode identity differs")
+          for field in ("guest_cpu_executed", "linux_probe_qualified", "cpu_llcc_traffic_accounted",
+                        "physical_bandwidth_qualified", "icc_sync_or_l3_floor_qualified",
+                        "authored_traffic_input"):
+              require(report[field] is False, "scope differs: " + field)
+          directions = {
+              "migration_control_to_reference": (2, 1),
+              "migration_reference_to_control": (1, 2),
+              "migration_control_to_off": (2, 0),
+              "migration_off_to_control": (0, 2),
+          }
+          for item in report["checks"]:
+              name = item["name"]
+              require(item["guest_cpu_executed"] is False and item["authored_traffic_input"] is False,
+                      name + " claimed traffic or CPU execution")
+              if name.startswith("migration_") or name == "migrate_active_control_plane":
+                  rejected = name in directions
+                  require(type(item["source_exit"]) is int and item["source_exit"] == 0 and
+                          type(item["destination_exit"]) is int and
+                          item["destination_exit"] == int(rejected) and
+                          item["original_stream_unchanged"] is True and
+                          type(item["migration"]["bytes"]) is int and item["migration"]["bytes"] > 0 and
+                          re.fullmatch(r"[0-9a-f]{64}", item["migration"]["sha256"]) is not None,
+                          name + " migration process or original stream differs")
+                  if rejected:
+                      require((item["source_mode"], item["destination_mode"]) == directions[name] and
+                              item["mode_identity_rejected"] is True and
+                              type(item["rejected_vmstate_instance"]) is int and
+                              item["rejected_vmstate_instance"] >= 0 and
+                              re.fullmatch(r"(?:[^'\r\n]+/)?qcom-sm8250-bwmon",
+                                           item["rejected_vmstate_section"]) is not None,
+                              name + " exact native identity rejection differs")
+                  else:
+                      require(item["source_mode"] == item["destination_mode"] == 2 and
+                              item["both_saved_deadlines_verified"] is True,
+                              "same-mode restore did not preserve both deadlines")
+              else:
+                  require(type(item["qemu_returncode"]) is int and
+                          item["qemu_returncode"] == int(name == "mutually_exclusive_modes"),
+                          name + " process exit differs")
+                  if name == "normal_tcg_paused_admission":
+                      require(item["qtest_enabled"] is False and item["paused"] is True,
+                              "TCG admission used QTest or ran a guest")
+                  if name == "mutually_exclusive_modes":
+                      require(item["mutual_exclusion_rejected"] is True,
+                              "mutual-exclusion refusal is absent")
+          paths = (
+              "hw/misc/qcom-sm8250-bwmon.c", "hw/arm/lenovo-tb371fc.c",
+              "tb371fc/tests/test_bwmon_control_plane.py", "tb371fc/tests/test_bwmon_reference.py",
+              "tb371fc/tests/test_geni_uart.py", "tb371fc/tests/test_geni_migration.py",
+              "tb371fc/tests/test_gpucc_sm8250.py",
+          )
+          def identity(path):
+              with path.open("rb") as source:
+                  digest = hashlib.file_digest(source, "sha256").hexdigest()
+              return {"bytes": path.stat().st_size, "sha256": digest}
+          require(report["binary_unchanged"] is True and
+                  report["qemu_before"] == report["qemu_after"] == identity(qemu) and
+                  report["source_files_unchanged"] is True and
+                  report["source_files"] == {name: identity(Path(name)) for name in paths} and
+                  report["primary_source_sha256"] ==
+                  "407095c3eec735375e273c4f42cadab23cf5026a609a3efb86e66bd20e610488",
+                  "ELF, source or fixed primary identity differs")
+          print("PASS: 11 passive BWMON checks; paused TCG admission, no native traffic claim")
+          PYBWMONCP
       - name: Check translated QCE BAM SHA256 data IRQ and migration
         timeout-minutes: 6
         run: |
@@ -1201,6 +1297,7 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/dp-host/**/*.mig
             !${{ runner.temp }}/tb371fc-results/dp-host/**/*.qcow2
             !${{ runner.temp }}/tb371fc-results/bwmon-reference/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/bwmon-control-plane/**/*.migration
             !${{ runner.temp }}/tb371fc-results/qce-bam-sha256/**/*.migration
             !${{ runner.temp }}/tb371fc-results/qce-bam-hmac-sha256/**/*.migration
             !${{ runner.temp }}/tb371fc-results/dispcc-lucid-status/**/*.migration

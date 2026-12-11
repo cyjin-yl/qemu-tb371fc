@@ -303,6 +303,7 @@ struct TB371FCMachineState {
     DeviceState *llcc;
     DeviceState *bwmon[QCOM_SM8250_BWMON_COUNT];
     bool bwmon_reference;
+    bool bwmon_control_plane;
     bool qce_sha256_reference;
     bool qce_hmac_sha256_reference;
     uint32_t qce_sha256_reference_sid;
@@ -1803,7 +1804,8 @@ static void tb371fc_create_bwmon(TB371FCMachineState *s)
 
     /*
      * Keep the disabled identity in migration even with no mapped aperture.
-     * Normal TCG has no CPU/LLCC accounting feed, so enabling it is refused.
+     * BR01 injection remains QTest-only. The separate control-plane mapping
+     * has no CPU/LLCC accounting feed and does not synthesize samples or IRQs.
      */
     for (i = 0; i < QCOM_SM8250_BWMON_COUNT; i++) {
         const QcomSm8250BwmonRegion *region = &qcom_sm8250_bwmon_regions[i];
@@ -1814,10 +1816,11 @@ static void tb371fc_create_bwmon(TB371FCMachineState *s)
         object_property_add_child(OBJECT(s), name, OBJECT(dev));
         qdev_prop_set_uint32(dev, "instance-id", i);
         qdev_prop_set_bit(dev, "enabled-reference", s->bwmon_reference);
+        qdev_prop_set_bit(dev, "control-plane", s->bwmon_control_plane);
         sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
         sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
                            qdev_get_gpio_in(s->gic, region->spi));
-        if (s->bwmon_reference) {
+        if (s->bwmon_reference || s->bwmon_control_plane) {
             sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, region->base);
         }
     }
@@ -4152,6 +4155,10 @@ static void tb371fc_init(MachineState *ms)
                      "reference share the RSCC window");
         exit(EXIT_FAILURE);
     }
+    if (s->bwmon_reference && s->bwmon_control_plane) {
+        error_report("bwmon-reference and bwmon-control-plane are mutually exclusive");
+        exit(EXIT_FAILURE);
+    }
     if (s->bwmon_reference && !qtest_enabled()) {
         error_report("bwmon-reference requires QTest; CPU/LLCC traffic "
                      "accounting is not implemented");
@@ -5494,6 +5501,22 @@ static void tb371fc_set_bwmon_reference(Object *obj, bool value, Error **errp)
     s->bwmon_reference = value;
 }
 
+static bool tb371fc_get_bwmon_control_plane(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->bwmon_control_plane;
+}
+
+static void tb371fc_set_bwmon_control_plane(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "bwmon-control-plane is fixed after machine creation");
+        return;
+    }
+    s->bwmon_control_plane = value;
+}
+
 static bool tb371fc_get_qce_sha256_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->qce_sha256_reference;
@@ -6380,6 +6403,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "bwmon-reference",
         "Default-off QTest-only BWMON BR01 raw-counter reference; "
         "no CPU/LLCC traffic accounting or normal Linux probe qualification");
+    object_class_property_add_bool(oc, "bwmon-control-plane",
+        tb371fc_get_bwmon_control_plane, tb371fc_set_bwmon_control_plane);
+    object_class_property_set_description(oc, "bwmon-control-plane",
+        "Default-off BWMON register control plane; no traffic samples; "
+        "mutually exclusive with the QTest-only BR01 reference");
     object_class_property_add_bool(oc, "qce-sha256-reference",
         tb371fc_get_qce_sha256_reference, tb371fc_set_qce_sha256_reference);
     object_class_property_set_description(oc, "qce-sha256-reference",
