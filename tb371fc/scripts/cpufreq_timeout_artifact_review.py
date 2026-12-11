@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read one completed CPUFreq timeout artifact as data; never execute its payloads."""
+"""Read one completed CPUFreq failed-run artifact as data; never execute its payloads."""
 import argparse
 from collections import Counter, deque
 from datetime import datetime, timezone
@@ -13,15 +13,15 @@ import stat
 import zipfile
 
 REPOSITORY = "cyjin-yl/qemu-tb371fc"
-SOURCE_RUN = 48781220333
-SOURCE_JOB = 149969863713
-SOURCE_HEAD = "1d75ae7aaa2f1d1950e319f265274ecccdbdc6df"
-SOURCE_TREE = "7700f852850b4108554212689759a70f15509f80"
-ARTIFACT_ID = 16522172562
+SOURCE_RUN = 48803437528
+SOURCE_JOB = 150047284434
+SOURCE_HEAD = "ec97265e49b37499d8c931f99dd421f7be649967"
+SOURCE_TREE = "5a94a9f5415866c6c1df73d5a7cee7ee2a99facb"
+ARTIFACT_ID = 16533227417
 ARTIFACT_NAME = "tb371fc-cpufreq-runtime-" + SOURCE_HEAD + "-1"
-ZIP_PIN = {"bytes": 16109438, "sha256": "1751a45a9f2204430f0be1e63b3b45a634ab3d40b1b8a00f7e17a64a427697b3"}
-PREPARE_SHA = "4ed5a94766da6cd0bd9196e032490343783c483de73df89967e77e4e9aa91640"
-MANIFEST_PIN = {"bytes": 51665, "sha256": "c76ee312f9a0df7f5e24181c055029729f7603f46b5159091908aee995150ac4"}
+ZIP_PIN = {"bytes": 16827263, "sha256": "a3bc1846c2bafce92798a15d883438f88bda69fe9f793a23f88c4ca40a32ac12"}
+PREPARE_SHA = "3efc74a458670d73b9b5b26c4069ee54c6a983d71d77f9451eed0361437e54ca"
+MANIFEST_PIN = {"bytes": 51908, "sha256": "4cd32ce0099633201f1a8b887db54bfc03292d6cd7219d3ec98639f20c64a30e"}
 CONTRACT_PIN = {"bytes": 505, "sha256": "7eb24ea196711fbdc95807908eb4d8f648d0b5b86bb1c1a019bd76ccd9fbf5c5"}
 PREFIX = "cpufreq-runtime/"
 MIB = 1024 * 1024
@@ -165,6 +165,25 @@ def observation(raw, trace=False):
     marker_rx = re.compile(rb"\b(TB371FC_[A-Z0-9_]+)\b")
     relevant = re.compile(rb"cpufreq|devfreq|epss|osm.l3|llcc|tsens|pdc|spmi|shutdown|qemu_system", re.I)
     serial_interest = re.compile(rb"TB371FC_|Linux version |panic|Call trace|BUG:|Oops:|error|failed|timeout|defer|initcall|cpufreq|interconnect|regulator", re.I)
+    # Fixed ad2753c6ad799f1f5d6016d0e8b71ac3726a1afa model/source mapping:
+    # GENI instance windows use the exact TYPE name; TLMM's GPIO54 map is
+    # relative 0x536000 in the board's 0x0f000000 window. Trace addresses are
+    # absolute (system/memory.c); no target register value is prescribed here.
+    ktz_windows = (
+        ("geni_se5", b"qcom-sm8250-geni-i2c", 0x00994000, 0x4000, None),
+        ("geni_se11", b"qcom-sm8250-geni-i2c", 0x00a8c000, 0x4000, None),
+        ("geni_se5_fifo", b"qcom-sm8250-geni-i2c", 0x00994000, 0x4000, (0x700, 0x780)),
+        ("geni_se11_fifo", b"qcom-sm8250-geni-i2c", 0x00a8c000, 0x4000, (0x700, 0x780)),
+        ("gpio54", b"qcom-tb371fc-tlmm", 0x0f536000, 8, (0, 4)),
+    )
+    ktz_rows = {key: {"matches": 0, "read": 0, "write": 0,
+                      "name_mismatches": 0, "first": [], "last": deque(maxlen=32)}
+                for key, _name, _base, _size, _offsets in ktz_windows}
+    mmio_rx = re.compile(
+        rb"memory_region_ops_(read|write) cpu -?[0-9]+ "
+        rb"mr (?:0x[0-9a-fA-F]+|\(nil\)) addr 0x([0-9a-fA-F]+) "
+        rb"value 0x[0-9a-fA-F]+ size [0-9]+ name '([^']+)'")
+    mmio_format_failures = 0
     for number, row, terminated in lines(raw):
         line_count = number
         entry = excerpt(number, row, terminated)
@@ -176,6 +195,27 @@ def observation(raw, trace=False):
             counts[found.group(1).decode("ascii") if found else "other_or_unrecognized"] += 1
             if relevant.search(row):
                 selected.append(entry)
+            if found and found.group(1) in (b"memory_region_ops_read",
+                                            b"memory_region_ops_write"):
+                mmio = mmio_rx.fullmatch(row)
+                if mmio is None:
+                    mmio_format_failures += 1
+                else:
+                    address = int(mmio.group(2), 16)
+                    for key, name, base, size, offsets in ktz_windows:
+                        if not (base <= address < base + size
+                                and (offsets is None or address - base in offsets)):
+                            continue
+                        group = ktz_rows[key]
+                        if mmio.group(3) != name:
+                            group["name_mismatches"] += 1
+                            continue
+                        group["matches"] += 1
+                        group[mmio.group(1).decode("ascii")] += 1
+                        sample = excerpt(number, row, terminated, cap=512)
+                        if len(group["first"]) < 16:
+                            group["first"].append(sample)
+                        group["last"].append(sample)
         else:
             for key, marker in (("boot_banner", BOOT), ("pid1_marker", PID1)):
                 if marker in row:
@@ -194,6 +234,39 @@ def observation(raw, trace=False):
     if trace:
         result["event_name_counts"] = dict(sorted(counts.items()))
         result["event_count_scope"] = "lexical trace names; no event lifecycle or hardware qualification"
+        groups = {}
+        for key, name, base, size, offsets in ktz_windows:
+            group = ktz_rows[key]
+            # Overlapping first/last samples identify one original physical line.
+            unique = {item["physical_line"]: item
+                      for item in group["first"] + list(group["last"])}
+            samples = [unique[number] for number in sorted(unique)]
+            groups[key] = {
+                "region_name": name.decode("ascii"),
+                "absolute_base": base, "window_bytes": size,
+                "allowed_offsets": list(offsets) if offsets is not None else None,
+                "matching_line_count": group["matches"],
+                "read_line_count": group["read"], "write_line_count": group["write"],
+                "target_address_region_name_mismatch_count": group["name_mismatches"],
+                "first_sample_line_numbers": [item["physical_line"] for item in group["first"]],
+                "last_sample_line_numbers": [item["physical_line"] for item in group["last"]],
+                "samples_include_every_matching_line": len(samples) == group["matches"],
+                "sample_lines": samples,
+            }
+        result["ktz_bus_context"] = {
+            "schema": "tb371fc-ktz-bus-lexical-context-v1",
+            "full_trace_scanned": True,
+            "trace_identity_scope": "same immutable bytes and LF pass as enclosing trace observation",
+            "matching_rule": "full generic MMIO format, numeric absolute address and exact region name",
+            "mmio_format_failure_count": mmio_format_failures,
+            "first_sample_limit": 16, "last_sample_limit": 32,
+            "sample_line_byte_limit": 512, "sample_text_decoding": "UTF-8 with replacement",
+            "line_identity_scope": "complete original line bytes excluding LF; LF presence is separate",
+            "samples_are_complete_transactions": False,
+            "event_timing": "write is before callback; read is after callback without MemTxResult",
+            "hardware_qualification": False,
+            "groups": groups,
+        }
     else:
         result["raw_marker_line_numbers"] = matches
         result["marker_family_occurrences"] = dict(sorted(markers.items()))
@@ -286,7 +359,7 @@ def review_members(archive):
         "declared_qemu_identity": run.get("qemu"),
         "qemu_artifact_contract_member": docs["qemu-artifact-contract.json"],
         "runtime_declared_qemu_artifact_contract": run.get("qemu_artifact_contract"),
-        "source_guest_result": "failed; original timeout is not rerun or reversed",
+        "source_guest_result": "failed; original failed run is not rerun or reversed",
         "finish_error_is_root_cause_claimed": False,
         "elf_bytes_independently_rehashed": False,
         "private_launch_copies_independently_rehashed": False,
@@ -299,7 +372,7 @@ def review_members(archive):
 
 def write_reports(out, report, serial):
     compact = json.dumps(report, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
-    printable = "TB371FC_CPUFREQ_TIMEOUT_ARTIFACT_REVIEW_JSON " + compact + "\n"
+    printable = "TB371FC_CPUFREQ_FAILED_RUN_ARTIFACT_REVIEW_JSON " + compact + "\n"
     pretty = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=True) + "\n"
     require(max(len(pretty.encode("utf-8")), len(printable.encode("utf-8"))) <= REPORT_LIMIT,
             "finite-report-budget")
@@ -332,7 +405,7 @@ def main():
     for flag in ("archive", "run-metadata", "artifact-metadata", "job-metadata", "output"):
         parser.add_argument("--" + flag, type=Path, required=True)
     args = parser.parse_args()
-    report = {"schema": "tb371fc-cpufreq-timeout-artifact-data-review-v1",
+    report = {"schema": "tb371fc-cpufreq-failed-run-artifact-data-review-v1",
               "diagnostic_completed": False, "source_guest_passed": False,
               "started_utc": datetime.now(timezone.utc).isoformat(),
               "reader_workflow_commit": os.environ.get("GITHUB_SHA"),

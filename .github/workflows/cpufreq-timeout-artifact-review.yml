@@ -1,8 +1,8 @@
-name: Pinned CPUFreq timeout artifact data review
+name: Pinned CPUFreq failed-run artifact data review
 
 on:
   push:
-    branches: [codex/cpufreq-kernel-diagnostic-20261211-847964cc]
+    branches: [codex/cpufreq-ktz-artifact-review-20261211-847964cc]
     paths:
       - '.github/workflows/cpufreq-timeout-artifact-review.yml'
       - 'tb371fc/scripts/cpufreq_timeout_artifact_review.py'
@@ -12,7 +12,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: cpufreq-timeout-data-review-${{ github.ref }}
+  group: cpufreq-failed-run-data-review-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -46,16 +46,16 @@ jobs:
           set -euo pipefail
           mkdir "$RUNNER_TEMP/cpufreq-timeout-fetch"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/runs/48781220333 \
+            repos/cyjin-yl/qemu-tb371fc/actions/runs/48803437528 \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/source-run.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/jobs/149969863713 \
+            repos/cyjin-yl/qemu-tb371fc/actions/jobs/150047284434 \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/source-job.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16522172562 \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16533227417 \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/artifact.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16522172562/zip \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16533227417/zip \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/failed-run.zip"
       - name: Read existing JSON serial and trace bytes without executing payloads
         run: |
@@ -76,7 +76,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: tb371fc-cpufreq-timeout-data-review-${{ github.sha }}-${{ github.run_attempt }}
+          name: tb371fc-cpufreq-failed-run-data-review-${{ github.sha }}-${{ github.run_attempt }}
           retention-days: 14
           if-no-files-found: warn
           path: |
