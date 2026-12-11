@@ -23,6 +23,52 @@ ARTIFACT_ID = 16571355274
 ARTIFACT_NAME = "tb371fc-cpufreq-runtime-" + SOURCE_HEAD + "-1"
 ZIP_PIN = {"bytes": 16696013,
            "sha256": "5f1b7679c989b4d959ada8868e20acaf2d7d9ca1467ff1b3d45364f8129bb9c4"}
+# Same original serial read by the first data-only review; never a new guest.
+SERIAL_PIN = {"bytes": 187349,
+              "sha256": "38d7f401842be8485a7cb4600e6e45b75a9bf289ac4206ded09f049335ca2307"}
+PROBE_SELECTORS = {
+    "typec": (b"qcom,pmic-typec", b"pmic@2:typec@1500", b"pmic@2/typec@1500"),
+    "retimer": (b"ps5169", b"typec-retimer@28"),
+    "sbu_mux": (b"fsa4480", b"typec-mux@42"),
+}
+# Literal diagnostics from the fixed 6.12.114 drivers and driver core.
+# They classify observed text, not the cause or success of a probe.
+PROBE_MESSAGES = (
+    ("deferred_pending", b"deferred probe pending"),
+    ("deferred_timeout", b"deferred probe timeout"),
+    ("probe_deferral_requested", b"requests probe deferral"),
+    ("supplier_not_ready", b"supplier", b"not ready"),
+    ("dependency_cycle", b"fixed dependency cycle"),
+    ("probe_failed", b"probe with driver", b"failed with error"),
+    ("match_rejected", b"probe with driver", b"rejects match"),
+    ("fsa_id_read_failed", b"fsa4480 not found"),
+    ("regmap_failed", b"failed to", b"regmap"),
+    ("orientation_switch_missing", b"failed to get orientation-switch"),
+    ("mode_switch_missing", b"failed to get mode-switch"),
+    ("vcc_supply_missing", b"failed to get vcc-supply"),
+    ("vcc_enable_failed", b"failed to enable vcc-supply"),
+    ("reset_gpio_missing", b"failed to get reset-gpios"),
+    ("chip_id_read_failed", b"failed to read chip id"),
+    ("chip_id_unexpected", b"unexpected chip id"),
+    ("chip_revision_read_failed", b"failed to read chip revision"),
+    ("soft_reset_assert_failed", b"failed to assert i2c soft reset"),
+    ("soft_reset_release_failed", b"failed to release i2c soft reset"),
+    ("signal_settings_failed", b"failed to initialize signal settings"),
+    ("aux_bridge_failed", b"failed to register aux_bridge"),
+    ("switch_registration_failed", b"failed to register", b"switch"),
+    ("mux_registration_failed", b"failed to register typec mux"),
+    ("retimer_registration_failed", b"failed to register retimer"),
+    ("data_lanes_invalid", b"invalid data-lanes"),
+    ("pdphy_enable_failed", b"pdphy_enable fail"),
+    ("port_registration_failed", b"failed to register port"),
+    ("dummy_supply", b"using dummy regulator"),
+    ("unknown_defer_reason", b"(reason unknown)"),
+)
+PROBE_ERRNO_NAMES = {
+    "EPROBE_DEFER", "ENODEV", "ENXIO", "EINVAL", "EIO", "ETIMEDOUT",
+    "ENOMEM", "ENOSYS", "EOPNOTSUPP", "ENOTSUPP", "EACCES", "EBUSY",
+}
+
 PREFIX = "cpufreq-runtime/"
 MIB = 1024 * 1024
 REPORT_LIMIT = 128 * 1024
@@ -374,6 +420,92 @@ def serial_records(raw):
             "semantic_validation_executed": False, "raw_lines_emitted": False}
 
 
+def probe_observations(raw):
+    """Classify only three providers in the existing serial, without raw excerpts."""
+    require(identity(raw) == SERIAL_PIN, "fixed-original-serial-identity")
+    rows = raw.split(b"\n")
+    aliases = {name: set() for name in PROBE_SELECTORS}
+    # A generic i2c deferred line is attributed only after this same serial
+    # explicitly associates its client name with the expected driver/address.
+    for line in rows:
+        if USB_MARKER in line:
+            continue
+        for driver, address, role in ((b"ps5169", b"0028", "retimer"),
+                                      (b"fsa4480", b"0042", "sbu_mux")):
+            pattern = rb"\b" + driver + rb"\s+([0-9]{1,3}-" + address + rb")\b"
+            for match in re.finditer(pattern, line.lower()):
+                aliases[role].add(match.group(1))
+                require(len(aliases[role]) <= 4, "probe-client-alias-count")
+    observations = {name: {"matched_line_count": 0, "categories": {},
+                           "first": [], "last": []} for name in PROBE_SELECTORS}
+    for number, line in enumerate(rows, 1):
+        if USB_MARKER in line:
+            continue
+        lower = line.lower()
+        roles = []
+        for role, selectors in PROBE_SELECTORS.items():
+            literal = any(token in lower for token in selectors)
+            alias = any(re.search(rb"(?<![0-9a-z-])" + re.escape(token) +
+                                  rb"(?![0-9a-z-])", lower) for token in aliases[role])
+            if literal or alias:
+                roles.append((role, literal, alias))
+        if not roles:
+            continue
+        categories = [row[0] for row in PROBE_MESSAGES if all(token in lower for token in row[1:])]
+        if not categories:
+            categories = ["unclassified_provider_message"]
+        codes = []
+        for match in re.finditer(
+                rb"\b(?:error|err|errno|ret|rc|match)(?:[ =:]| is )+(-[0-9]{1,4}|-E[A-Z0-9_]{1,24})\b",
+                line):
+            token = match.group(1).decode("ascii")
+            if token[1:].isdigit() and -4095 <= int(token) <= 0:
+                value = int(token)
+            elif token[1:] in PROBE_ERRNO_NAMES:
+                value = token
+            else:
+                continue
+            if value not in codes:
+                codes.append(value)
+        require(len(codes) <= 8, "probe-errno-count")
+        stamp = re.match(rb"^\[\s*([0-9]{1,8})\.([0-9]{1,9})\]", line)
+        item = {"physical_line": number, "line_identity_excluding_lf": identity(line),
+                "categories": categories, "observed_error_codes": codes}
+        if stamp:
+            item["kernel_timestamp_ns"] = (int(stamp.group(1)) * 1000000000 +
+                                           int(stamp.group(2).ljust(9, b"0")))
+        for role, literal, alias in roles:
+            group = observations[role]
+            group["matched_line_count"] += 1
+            for category in categories:
+                occurrence = group["categories"].setdefault(category, {
+                    "count": 0, "first_line": number, "last_line": number,
+                    "first_error_codes": codes, "last_error_codes": codes})
+                occurrence["count"] += 1
+                occurrence["last_line"] = number
+                occurrence["last_error_codes"] = codes
+            entry = {**item, "matched_fixed_provider_literal": literal,
+                     "matched_same_serial_driver_client": alias}
+            if len(group["first"]) < 4:
+                group["first"].append(entry)
+            group["last"].append(entry)
+            if len(group["last"]) > 8:
+                del group["last"][0]
+    for role, group in observations.items():
+        selected = {row["physical_line"]: row for row in group.pop("first") + group.pop("last")}
+        group["records"] = [selected[number] for number in sorted(selected)]
+        group["omitted_middle_records"] = group["matched_line_count"] - len(selected)
+        group["client_aliases_from_same_serial"] = sorted(token.decode("ascii") for token in aliases[role])
+    result = {"serial": SERIAL_PIN, "scope": list(PROBE_SELECTORS),
+              "all_serial_bytes_scanned": True, "raw_lines_emitted": False,
+              "lexical_categories_only": True, "probe_success_or_root_cause_inferred": False,
+              "sample_limit_per_provider": {"first": 4, "last": 8},
+              "providers": observations}
+    require(len(json.dumps(result, sort_keys=True, ensure_ascii=True).encode("ascii")) <= 24 * 1024,
+            "probe-summary-budget")
+    return result
+
+
 def review_members(archive):
     raw_json = {name: member(archive, name, 2 * MIB) for name in JSON_NAMES}
     docs = {name: object_json(raw) for name, raw in raw_json.items()}
@@ -428,6 +560,7 @@ def review_members(archive):
             "consumer_child_has_serial_identity": "serial" in child,
             **serial_records(raw_serial),
         },
+        "kernel_probe_observations": probe_observations(raw_serial),
         "bundle_payloads_rehashed": False,
         "qemu_elf_rehashed": False,
         "trace_or_disk_read": False,
