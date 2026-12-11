@@ -181,6 +181,100 @@ jobs:
                   "compiled binary, test or fixed primary source identity differs")
           print("PASS: 32 named BWMON BR01 checks, actual process exits and unchanged compiled binary")
           PYBWMON
+      - name: Check translated QCE BAM SHA256 data IRQ and migration
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_qce_bam_sha256_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/qce-bam-sha256" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/qce-bam-sha256.log"
+          python3 - "$RUNNER_TEMP/tb371fc-results/qce-bam-sha256/qce-bam-sha256.json" \
+            "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" <<'PYQS'
+          import hashlib, json, sys
+          from pathlib import Path
+          
+          def require(condition, reason):
+              if not condition:
+                  raise SystemExit("QS01 qualification: " + reason)
+          
+          def digest(path):
+              with Path(path).open("rb") as stream:
+                  return hashlib.file_digest(stream, "sha256").hexdigest()
+          
+          result_path, qemu_path = map(Path, sys.argv[1:])
+          report = json.loads(result_path.read_text())
+          startup = ("default-off-no-aperture-dma-or-irq", "missing-sid-rejected",
+                     "outside-dt-sid-rejected", "sid-while-off-rejected",
+                     "normal-tcg-rejected", "overlapping-cold-rejected")
+          functional = (
+              "translated-abc-digest-result-and-gic", "scatter-cross-page-real-data",
+              "bounded-65536-byte-message", "fifo-wrap-after-real-completions",
+              "doorbells-without-go-do-not-progress", "disabled-and-reset-pipe-gates",
+              "unsupported-mmio-preserves-complete-state",
+              "algorithm-continuation-and-size-rejection",
+              "realized-profile-and-sid-are-immutable", "descriptor-command-flag",
+              "descriptor-zero-size", "descriptor-high-address-overflow",
+              "descriptor-wrong-result-size", "descriptor-without-final-eot",
+              "descriptor-count-bound", "clientpd-cannot-bypass",
+              "disabled-context-cannot-bypass", "unmatched-cannot-bypass",
+              "bypass-stream-cannot-bypass", "descriptor-unmapped-no-completion",
+              "input-unmapped-no-completion", "output-readonly-no-completion",
+              "output-mmio-no-completion", "late-write-fault-no-rollback-or-completion",
+              "real-gic-mask-w1c-and-peer-pending",
+              "system-reset-cancels-and-does-not-rewrite",
+          )
+          migrated = ("migration-prepared", "migration-completed", "migration-fault")
+          rejected = ("migration-off-to-on", "migration-on-to-off", "migration-different-sid")
+          names = startup + functional + tuple(n + "-without-replay" for n in migrated)
+          names += tuple(n + "-exact-section-rejected" for n in rejected)
+          require(report["schema"] == "tb371fc-qce-bam-sha256-reference-v1" and
+                  report["policy"] == "QS01" and report["expected_checks"] == 38 and
+                  report["all_passed"] is True, "schema, policy or outcome differs")
+          checks = report["checks"]
+          require(type(checks) is list and len(checks) == len(names) == 38 and
+                  [c["name"] for c in checks] == list(names) and
+                  all(c["passed"] is True for c in checks), "named check inventory differs")
+          for key in ("physical_hardware_tested", "normal_guest_tested",
+                      "qcrypto_probe_claimed", "icc_dependency_closed"):
+              require(report[key] is False, "reference scope changed: " + key)
+          failures = {"missing-sid", "outside-dt-sid", "sid-while-off",
+                      "normal-tcg", "overlapping-cold"}
+          fixtures = {"default-off"} | failures | set(functional)
+          fixtures |= {n + suffix for n in migrated + rejected
+                       for suffix in ("-source", "-destination")}
+          failures |= {n + "-destination" for n in rejected}
+          cleanup = report["cleanup"]
+          require(type(cleanup) is list and len(cleanup) == len(fixtures) == 44 and
+                  {c["fixture"] for c in cleanup} == fixtures, "child inventory differs")
+          for c in cleanup:
+              require(c["actually_waited_and_reaped"] is True and c["wait_calls"] and
+                      type(c["exit_code"]) is int and
+                      c["exit_code"] == c["expected_exit_code"] == int(c["fixture"] in failures) and
+                      c["forced_terminate"] is False and c["forced_kill"] is False and
+                      c["counters"]["cont"] == 0, "child exit, cleanup or CPU execution differs")
+          entries = report["migrations"]
+          require(len(entries) == 6 and
+                  [m["name"] for m in entries] == list(migrated + rejected),
+                  "migration inventory differs")
+          for entry in entries:
+              stream = result_path.parent / (entry["name"] + ".migration")
+              require(stream.stat().st_size == entry["bytes"] > 0 and
+                      digest(stream) == entry["sha256"], "migration stream identity differs")
+          binary = {"bytes": qemu_path.stat().st_size, "sha256": digest(qemu_path)}
+          require(report["qemu_before"] == report["qemu_after"] == binary,
+                  "actual compiled binary changed")
+          for kind, path in (("test", "tb371fc/tests/test_qce_bam_sha256_reference.py"),
+                             ("transport", "tb371fc/tests/qce_bam_test_transport.py")):
+              require(report["source_identity"][kind] == digest(path), "source identity differs")
+          print(json.dumps({"schema": report["schema"], "policy": "QS01",
+                            "all_passed": True, "checks": checks,
+                            "child_count": len(cleanup), "migration_count": len(entries),
+                            "qemu": binary, "report_sha256": digest(result_path),
+                            "physical_hardware_tested": False, "normal_guest_tested": False,
+                            "qcrypto_probe_claimed": False, "icc_dependency_closed": False},
+                           sort_keys=True))
+          PYQS
       - name: Check DSI host PHY reset wiring and canceled PLL deadlines
         run: |
           set -euo pipefail
@@ -1067,6 +1161,7 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/dp-host/**/*.mig
             !${{ runner.temp }}/tb371fc-results/dp-host/**/*.qcow2
             !${{ runner.temp }}/tb371fc-results/bwmon-reference/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/qce-bam-sha256/**/*.migration
             !${{ runner.temp }}/tb371fc-results/dispcc-lucid-status/**/*.migration
             !${{ runner.temp }}/tb371fc-results/mdss-rsc/**/*.migration
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.migration

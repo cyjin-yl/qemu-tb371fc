@@ -192,6 +192,7 @@ system_ss.add(when: 'CONFIG_QCOM_SM8250_SPSS_UTILS', if_true: files('qcom-sm8250
 system_ss.add(when: 'CONFIG_QCOM_SM8250_RPM_STATS_OFFSET', if_true: files('qcom-sm8250-rpm-stats-offset.c'))
 system_ss.add(when: 'CONFIG_QCOM_SM8250_DDR_STATS_OFFSET', if_true: files('qcom-sm8250-ddr-stats-offset.c'))
 system_ss.add(when: 'CONFIG_QCOM_SM8250_QCE_BAM', if_true: files('qcom-sm8250-qce-bam.c'))
+system_ss.add(when: 'CONFIG_QCOM_SM8250_QCE_BAM', if_true: files('qcom-sm8250-qce-bam-sha256.c'))
 system_ss.add(when: 'CONFIG_QCOM_TCSR_MUTEX', if_true: files('qcom-tcsr-mutex.c'))
 system_ss.add(when: 'CONFIG_QCOM_SMEM_HANDOFF', if_true: files('qcom-smem-handoff.c', 'qcom-npu-smp2p.c'))
 system_ss.add(when: 'CONFIG_QCOM_AOP_MSGRAM', if_true: files('qcom-aop-msgram.c', 'qcom-aop-qmp.c'))
