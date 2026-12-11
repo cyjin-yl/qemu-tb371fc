@@ -1,0 +1,373 @@
+#!/usr/bin/env python3
+"""Read one completed CPUFreq timeout artifact as data; never execute its payloads."""
+import argparse
+from collections import Counter, deque
+from datetime import datetime, timezone
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import zipfile
+
+REPOSITORY = "cyjin-yl/qemu-tb371fc"
+SOURCE_RUN = 48762417917
+SOURCE_JOB = 149905459347
+SOURCE_HEAD = "01076369c767de0c489accd70132c17d1d706dd3"
+SOURCE_TREE = "c8171fe013e89832bee9c53726531f380db7a371"
+ARTIFACT_ID = 16511940992
+ARTIFACT_NAME = "tb371fc-cpufreq-runtime-" + SOURCE_HEAD + "-1"
+ZIP_PIN = {"bytes": 15967115, "sha256": "8bac429c3e6fc2b930838fa1e8fa34e6e0f2029ba8db455e123a240c97370728"}
+PREPARE_SHA = "784f62c3b473acbb958bb78922d6a8513bd508b0df714cd86e2b20ef94a6ab85"
+MANIFEST_PIN = {"bytes": 51420, "sha256": "3c425521ec7cd648ad9f72a21767766b883d31de3dc254f529a1508d32b60b99"}
+CONTRACT_PIN = {"bytes": 505, "sha256": "7eb24ea196711fbdc95807908eb4d8f648d0b5b86bb1c1a019bd76ccd9fbf5c5"}
+PREFIX = "cpufreq-runtime/"
+MIB = 1024 * 1024
+REPORT_LIMIT = 256 * 1024
+JSON_NAMES = ("prepare.json", "result.json", "inputs/build.json", "guest/launch.json",
+              "guest/run.json", "qemu-artifact-contract.json", "inputs/icc-bundle/bundle.json")
+BOOT = b"Booting Linux on physical CPU"
+PID1 = b"TB371FC_MM8013_KTZ_V1 step=pid1 actual=1 expected=1"
+
+def require(condition, label):
+    if not condition:
+        raise ValueError(label)
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+def snapshot(path, maximum):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        before = os.fstat(stream.fileno())
+        require(stat.S_ISREG(before.st_mode) and 0 < before.st_size <= maximum, "snapshot-file")
+        raw = stream.read(maximum + 1)
+        after = os.fstat(stream.fileno())
+    fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
+    require(all(getattr(before, key) == getattr(after, key) for key in fields)
+            and len(raw) == after.st_size <= maximum, "snapshot-changed")
+    return raw
+
+def object_json(raw):
+    def pairs(items):
+        value = {}
+        for key, item in items:
+            require(key not in value, "duplicate-json-key")
+            value[key] = item
+        return value
+    def constant(_value):
+        raise ValueError("nonfinite-json-number")
+    value = json.loads(raw.decode("utf-8"), object_pairs_hook=pairs, parse_constant=constant)
+    require(type(value) is dict, "json-object-required")
+    return value
+
+def pair(value):
+    require(type(value) is dict and type(value.get("bytes")) is int and value["bytes"] >= 0
+            and type(value.get("sha256")) is str
+            and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]), "identity-schema")
+    return {"bytes": value["bytes"], "sha256": value["sha256"]}
+
+def api_binding(run, artifact, job):
+    require(type(run.get("id")) is int and run["id"] == SOURCE_RUN
+            and run.get("head_sha") == SOURCE_HEAD and type(run.get("run_attempt")) is int
+            and run["run_attempt"] == 1 and run.get("event") == "push"
+            and run.get("status") == "completed" and run.get("conclusion") == "failure"
+            and type(run.get("repository")) is dict
+            and run["repository"].get("full_name") == REPOSITORY
+            and type(run.get("head_commit")) is dict
+            and run["head_commit"].get("id") == SOURCE_HEAD
+            and run["head_commit"].get("tree_id") == SOURCE_TREE, "source-run-api")
+    require(type(artifact.get("id")) is int and artifact["id"] == ARTIFACT_ID
+            and artifact.get("name") == ARTIFACT_NAME and artifact.get("expired") is False
+            and type(artifact.get("size_in_bytes")) is int
+            and artifact["size_in_bytes"] == ZIP_PIN["bytes"]
+            and artifact.get("digest") == "sha256:" + ZIP_PIN["sha256"], "artifact-api")
+    association = artifact.get("workflow_run")
+    require(type(association) is dict and type(association.get("id")) is int
+            and association["id"] == SOURCE_RUN
+            and association.get("head_sha") == SOURCE_HEAD, "artifact-run-association")
+    require(type(job.get("id")) is int and job["id"] == SOURCE_JOB
+            and type(job.get("run_id")) is int and job["run_id"] == SOURCE_RUN
+            and job.get("head_sha") == SOURCE_HEAD and job.get("status") == "completed"
+            and job.get("conclusion") == "failure", "source-job-api")
+    steps = job.get("steps")
+    require(type(steps) is list and len(steps) <= 100 and all(type(row) is dict for row in steps),
+            "job-step-schema")
+    return {"run_id": SOURCE_RUN, "job_id": SOURCE_JOB, "head": SOURCE_HEAD,
+            "tree_from_run_api": SOURCE_TREE, "attempt": 1, "event": "push",
+            "source_conclusion": "failure", "artifact_id": ARTIFACT_ID,
+            "artifact_name": ARTIFACT_NAME, "expires_at": artifact.get("expires_at"),
+            "job_started_at": job.get("started_at"), "job_completed_at": job.get("completed_at"),
+            "steps": [{key: row.get(key) for key in
+                       ("number", "name", "status", "conclusion", "started_at", "completed_at")}
+                      for row in steps]}
+
+def open_archive(raw):
+    require(identity(raw) == ZIP_PIN, "zip-identity")
+    archive = zipfile.ZipFile(io.BytesIO(raw), "r")
+    names, expanded, regular = set(), 0, 0
+    infos = archive.infolist()
+    require(0 < len(infos) <= 128, "zip-entry-count")
+    for item in infos:
+        name = item.filename
+        clean = name[:-1] if item.is_dir() else name
+        parts = clean.split("/")
+        require(clean and not name.startswith("/") and "\\" not in name
+                and all(part not in ("", ".", "..") for part in parts)
+                and all(32 <= ord(char) < 127 for char in name)
+                and parts[0] in ("cpufreq-runtime", "cpufreq-fetch")
+                and name not in names and not item.flag_bits & 1, "zip-entry-name")
+        names.add(name)
+        mode = stat.S_IFMT(item.external_attr >> 16)
+        require(mode in ((0, stat.S_IFDIR) if item.is_dir() else (0, stat.S_IFREG)),
+                "zip-entry-type")
+        require(0 <= item.file_size <= 128 * MIB, "zip-entry-size")
+        expanded += item.file_size
+        regular += not item.is_dir()
+        require(expanded <= 512 * MIB, "zip-expanded-budget")
+    require(regular == 66, "zip-public-file-count")
+    return archive, {"regular_files": regular, "entries": len(infos),
+                     "expanded_bytes_declared": expanded, "extraction_performed": False}
+
+def member(archive, name, cap):
+    item = archive.getinfo(PREFIX + name)
+    require(not item.is_dir() and 0 <= item.file_size <= cap, "selected-member-size")
+    with archive.open(item, "r") as stream:
+        raw = stream.read(cap + 1)
+        require(stream.read(1) == b"", "selected-member-tail")
+    require(len(raw) == item.file_size <= cap, "selected-member-length")
+    return raw
+
+def lines(raw):
+    # Physical lines are delimited only by LF; CR and Unicode separators are data.
+    start, number = 0, 1
+    while start < len(raw):
+        end = raw.find(b"\n", start)
+        if end < 0:
+            yield number, raw[start:], False
+            break
+        yield number, raw[start:end], True
+        start, number = end + 1, number + 1
+
+def excerpt(number, raw, terminated, cap=160):
+    text = raw[:cap].decode("utf-8", errors="replace")
+    return {"physical_line": number, "text": text, "line_bytes_without_lf": len(raw),
+            "lf_terminated": terminated, "truncated": len(raw) > cap,
+            "line_sha256": hashlib.sha256(raw).hexdigest()}
+
+def observation(raw, trace=False):
+    first, tail, selected = [], deque(maxlen=32), deque(maxlen=40)
+    counts, matches, line_count = Counter(), {"boot_banner": [], "pid1_marker": []}, 0
+    markers = Counter()
+    event_rx = re.compile(rb"\b(memory_region_ops_(?:read|write)|gicv3_[a-zA-Z0-9_]+|qemu_system_shutdown_request)\b")
+    marker_rx = re.compile(rb"\b(TB371FC_[A-Z0-9_]+)\b")
+    relevant = re.compile(rb"cpufreq|devfreq|epss|osm.l3|llcc|tsens|pdc|spmi|shutdown|qemu_system", re.I)
+    serial_interest = re.compile(rb"TB371FC_|Linux version |panic|Call trace|BUG:|Oops:|error|failed|timeout|defer|initcall|cpufreq|interconnect|regulator", re.I)
+    for number, row, terminated in lines(raw):
+        line_count = number
+        entry = excerpt(number, row, terminated)
+        if len(first) < 12:
+            first.append(entry)
+        tail.append(entry)
+        if trace:
+            found = event_rx.search(row)
+            counts[found.group(1).decode("ascii") if found else "other_or_unrecognized"] += 1
+            if relevant.search(row):
+                selected.append(entry)
+        else:
+            for key, marker in (("boot_banner", BOOT), ("pid1_marker", PID1)):
+                if marker in row:
+                    matches[key].append(number)
+                    require(len(matches[key]) <= 256, "serial-marker-count-budget")
+            for found in marker_rx.finditer(row):
+                name = found.group(1).decode("ascii")
+                require(name in markers or len(markers) < 128, "serial-marker-family-budget")
+                markers[name] += 1
+            if serial_interest.search(row):
+                selected.append(entry)
+    result = {**identity(raw), "line_count": line_count, "lf_count": raw.count(b"\n"),
+              "ends_with_lf": raw.endswith(b"\n"), "head": first, "tail": list(tail),
+              "selected_tail": list(selected), "excerpt_line_byte_limit": 160,
+              "excerpt_only": True}
+    if trace:
+        result["event_name_counts"] = dict(sorted(counts.items()))
+        result["event_count_scope"] = "lexical trace names; no event lifecycle or hardware qualification"
+    else:
+        result["raw_marker_line_numbers"] = matches
+        result["marker_family_occurrences"] = dict(sorted(markers.items()))
+        result["full_serial_text_retained"] = len(raw) <= MIB
+        result["full_serial_console_printed"] = len(raw) <= MIB
+        result["full_serial_limit_bytes"] = MIB
+    return result
+
+def compact_record(record):
+    keys = ("schema", "phase", "profile", "passed", "error", "started_utc", "completed_utc",
+            "qemu_launch_attempted", "qemu_exit_code", "guest_checks_completed",
+            "guest_kernel_boot_observed", "guest_pid1_observed", "guest_executed",
+            "qemu_binary_unchanged", "observation_artifacts_verified_unchanged",
+            "build_completed", "guest_started", "kernel_rebuilt", "modules_rebuilt",
+            "workflow_commit", "workflow_run_id", "workflow_run_attempt",
+            "qemu_source_commit", "qemu_source_tree", "linux_source_commit", "linux_source_tree",
+            "pdc_trace_file_limit_bytes")
+    result = {key: record[key] for key in keys if key in record}
+    result["absent_fields"] = [key for key in keys if key not in record]
+    require(len(json.dumps(result, ensure_ascii=True).encode("utf-8")) <= 16 * 1024,
+            "record-summary-budget")
+    return result
+
+def review_members(archive):
+    raw_json = {name: member(archive, name, 4 * MIB) for name in JSON_NAMES}
+    docs = {name: object_json(raw) for name, raw in raw_json.items()}
+    require(identity(raw_json["prepare.json"])["sha256"] == PREPARE_SHA, "prepare-external-sha")
+    require(identity(raw_json["qemu-artifact-contract.json"]) == CONTRACT_PIN, "contract-pin")
+    require(identity(raw_json["inputs/icc-bundle/bundle.json"]) == MANIFEST_PIN, "bundle-manifest-pin")
+    prepare, finish, build, launch, run = (docs[name] for name in JSON_NAMES[:5])
+    require(prepare.get("workflow_commit") == SOURCE_HEAD
+            and prepare.get("workflow_run_id") == str(SOURCE_RUN)
+            and prepare.get("workflow_run_attempt") == "1"
+            and prepare.get("phase") == "prepare" and prepare.get("passed") is True,
+            "prepare-source-association")
+    require(finish.get("workflow_commit") == SOURCE_HEAD
+            and finish.get("workflow_run_id") == str(SOURCE_RUN)
+            and finish.get("phase") == "finish" and finish.get("passed") is False,
+            "finish-source-association")
+    require(build.get("build_completed") is True and build.get("guest_started") is False,
+            "existing-build-declaration")
+    require(run.get("profile") == build.get("profile") == launch.get("profile")
+            and type(run.get("profile")) is str, "profile-association")
+    # These are identity comparisons, not a repeat of the original validators.
+    require(run.get("artifacts") == launch.get("artifacts") == build.get("artifacts")
+            and type(build.get("artifacts")) is dict, "input-inventory-association")
+    input_ids = {}
+    for name in ("Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"):
+        relative = "inputs/icc-bundle/Image" if name == "Image" else "inputs/" + name
+        observed = identity(member(archive, relative, 128 * MIB))
+        require(observed == pair(build["artifacts"].get(name)), "input-member-identity")
+        input_ids[name] = {"member": PREFIX + relative, **observed}
+    for name, expected in launch.get("launch_artifacts", {}).items():
+        require(name in input_ids and pair(expected) == pair(input_ids[name]),
+                "declared-launch-input-identity")
+    serial = member(archive, "guest/serial.log", 64 * MIB)
+    trace = member(archive, "guest/pdc-mmio.log", 128 * MIB)
+    observations = {"serial": observation(serial), "trace": observation(trace, trace=True)}
+    diagnostics = run.get("failure_observation_artifacts")
+    require(type(diagnostics) is dict, "failure-diagnostic-object")
+    comparisons = {}
+    for name, field in (("serial", "serial"), ("trace", "pdc_trace_artifact")):
+        declared = diagnostics.get(name)
+        require(type(declared) is dict and declared.get("qualified") is False,
+                "failure-diagnostic-qualified-flag")
+        require(run.get(field) == declared, "failure-diagnostic-record-association")
+        if "bytes" in declared or "sha256" in declared:
+            require(pair(declared) == pair(observations[name]), "failure-diagnostic-byte-identity")
+            if "line_count" in declared:
+                require(type(declared["line_count"]) is int
+                        and declared["line_count"] == observations[name]["line_count"],
+                        "failure-diagnostic-line-count")
+            comparisons[name] = {"identity_matched": True, "declared": declared}
+        else:
+            require(type(declared.get("error")) is str, "failure-diagnostic-error-schema")
+            comparisons[name] = {"identity_matched": False, "declared": declared,
+                                 "reason": "original diagnostic read did not produce a usable identity"}
+    result = {
+        "json_members": {name: identity(raw) for name, raw in raw_json.items()},
+        "records": {name: compact_record(docs[name]) for name in JSON_NAMES[:5]},
+        "original_observation_snapshot_identities": run.get("observation_snapshot_identities"),
+        "failure_diagnostic_identity_comparison": comparisons,
+        "input_member_identities": input_ids, "serial": observations["serial"],
+        "trace": observations["trace"],
+        "boot_and_pid1": {
+            "declared": {name: run.get(name) for name in
+                         ("guest_kernel_boot_observed", "guest_pid1_observed")},
+            "raw_marker_line_numbers": observations["serial"]["raw_marker_line_numbers"],
+            "interpretation": "JSON flags and literal raw matches are separate observations"},
+        "declared_qemu_identity": run.get("qemu"),
+        "qemu_artifact_contract_member": docs["qemu-artifact-contract.json"],
+        "runtime_declared_qemu_artifact_contract": run.get("qemu_artifact_contract"),
+        "source_guest_result": "failed; original timeout is not rerun or reversed",
+        "finish_error_is_root_cause_claimed": False,
+        "elf_bytes_independently_rehashed": False,
+        "private_launch_copies_independently_rehashed": False,
+        "input_image_member_independently_rehashed": True,
+        "bundle_signature_or_dependency_graph_reverified": False,
+        "domain_acceptance_parsers_executed": False,
+        "physical_hardware_qualification": False,
+    }
+    return result, serial
+
+def write_reports(out, report, serial):
+    compact = json.dumps(report, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+    printable = "TB371FC_CPUFREQ_TIMEOUT_ARTIFACT_REVIEW_JSON " + compact + "\n"
+    pretty = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=True) + "\n"
+    require(max(len(pretty.encode("utf-8")), len(printable.encode("utf-8"))) <= REPORT_LIMIT,
+            "finite-report-budget")
+    out.mkdir(parents=True, exist_ok=False)
+    (out / "review.json").write_text(pretty, encoding="utf-8")
+    body = ["# CPUFreq failed-run artifact data review", "",
+            "Reader completion is separate from the original failed guest.",
+            "No payload, validator, kernel, build, QEMU or guest was executed.", "",
+            "Source run: https://github.com/" + REPOSITORY + "/actions/runs/" + str(SOURCE_RUN),
+            "Source head: " + SOURCE_HEAD,
+            "Artifact SHA256: " + ZIP_PIN["sha256"], "",
+            "Data read completed: " + str(report["diagnostic_completed"]), "",
+            "JSON flags are preserved; raw marker line numbers are reported separately.",
+            "Missing exit code or timing fields remain absent.",
+            "Trace counts are lexical observations, not hardware acceptance.", ""]
+    (out / "review.md").write_text("\n".join(body), encoding="utf-8")
+    print(printable, end="")
+    if serial is not None and len(serial) <= MIB:
+        (out / "serial-complete.txt").write_bytes(serial)
+        full = json.dumps({"identity": identity(serial), "physical_line_delimiter": "LF",
+                           "text_decoding": "UTF-8 with replacement; text file retains exact raw bytes",
+                           "text": serial.decode("utf-8", errors="replace")},
+                          ensure_ascii=True, separators=(",", ":"))
+        require(len(full.encode("utf-8")) <= 8 * MIB, "complete-serial-console-budget")
+        print("TB371FC_SERIAL_COMPLETE_JSON " + full)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for flag in ("archive", "run-metadata", "artifact-metadata", "job-metadata", "output"):
+        parser.add_argument("--" + flag, type=Path, required=True)
+    args = parser.parse_args()
+    report = {"schema": "tb371fc-cpufreq-timeout-artifact-data-review-v1",
+              "diagnostic_completed": False, "source_guest_passed": False,
+              "started_utc": datetime.now(timezone.utc).isoformat(),
+              "reader_workflow_commit": os.environ.get("GITHUB_SHA"),
+              "reader_workflow_run": os.environ.get("GITHUB_RUN_ID"),
+              "payload_execution_performed": False, "guest_rerun_performed": False}
+    serial, status = None, 1
+    retained = {}
+    try:
+        for name, path in (("reader_source", Path(__file__)), ("run_api", args.run_metadata),
+                           ("artifact_api", args.artifact_metadata), ("job_api", args.job_metadata)):
+            retained[name] = (path, snapshot(path, 4 * MIB))
+        run, artifact, job = (object_json(retained[name][1])
+                              for name in ("run_api", "artifact_api", "job_api"))
+        report["source"] = api_binding(run, artifact, job)
+        zip_raw = snapshot(args.archive, ZIP_PIN["bytes"])
+        require(identity(zip_raw) == ZIP_PIN, "zip-identity")
+        archive, zip_summary = open_archive(zip_raw)
+        with archive:
+            report["archive"] = {**ZIP_PIN, **zip_summary}
+            findings, serial = review_members(archive)
+        for name, (path, raw) in retained.items():
+            require(snapshot(path, 4 * MIB) == raw, "retained-source-or-metadata-changed")
+        require(snapshot(args.archive, ZIP_PIN["bytes"]) == zip_raw, "retained-archive-changed")
+        report["retained_inputs"] = {name: identity(raw) for name, (_, raw) in retained.items()}
+        report.update(findings)
+        report["original_archive_verified_unchanged"] = True
+        report["diagnostic_completed"] = True
+        status = 0
+    except Exception as error:
+        serial = None
+        report["diagnostic_completed"] = False
+        report["error"] = {"type": type(error).__name__, "message": str(error)[:240]}
+    report["completed_utc"] = datetime.now(timezone.utc).isoformat()
+    write_reports(args.output, report, serial)
+    return status
+
+if __name__ == "__main__":
+    raise SystemExit(main())
