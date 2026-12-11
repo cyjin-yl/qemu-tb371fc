@@ -24,8 +24,8 @@ import zipfile
 
 QEMU_COMMIT = "9f8539a394892f920ddaf5543a29d8ff4ac9163a"
 QEMU_TREE = "fd9a87841f2de42a82c7baff3c56ee5ffdf84f8a"
-LINUX_COMMIT = "920e1db2525283d98831803c4be2ee217c396aa6"
-LINUX_TREE = "2711b69e50d8fdf7a2670fc61d8018f6554241af"
+LINUX_COMMIT = "62405dd519b2fffc7e9b5db1d90227a67990ff42"
+LINUX_TREE = "80be06000dbc027356f312028cede1ff4c949507"
 RUN_ID = 48711105747
 ARTIFACT_ID = 16488168003
 ZIP_ID = {"bytes": 178631420, "sha256": "5c8ce2f01d002c755848fdae7c4870e8653ac0e8a27913362479e001192a15d1"}
@@ -42,10 +42,10 @@ QEMU_FILES = {
     "tb371fc/tests/test_tsens24xx.py": "5f008ed381c7cf308e5c3fb3c27ef53514037eec4f14e21e05ba6329ad9ef895",
 }
 LINUX_FILES = {
-    LINUX_PREFIX + "mm8013_ktz_consumer.py": "f89e3d24ae4419cb02f330697b30f3282158f08527a71042ba8437f65cd93693",
-    LINUX_PREFIX + "mm8013_ktz_consumer_init.c": "c5d2a76a2ba5e04442870a31de93875886935e96f153db0f3fd15428f2226a08",
-    LINUX_PREFIX + "test_tsens_consumer.py": "51f82d5481f0699e79e3bb18f83f70598ec224018a79b3a19c9a8a237b3ec5cd",
-    LINUX_PREFIX + "README-mm8013-ktz-pdc-llcc-adc5-28-tsens-consumer.md": "61215cc0316dee10a6138b8bb1c43bf1e73d35f7da094e11fd218824072ef629",
+    LINUX_PREFIX + "mm8013_ktz_consumer.py": "3d33b2517155cf8a5fd71bd7b935ee3891658fbdeaeff069d45dd22b507332b6",
+    LINUX_PREFIX + "mm8013_ktz_consumer_init.c": "f22758e6d5b9073656cecc3148a65c898cb9f636e12bfc236b9b4e3f8c3ad5f7",
+    LINUX_PREFIX + "test_tsens_consumer.py": "ae3eceaef1eebd417c11cc6cae8506f03c7a2305f4aeddfe17d99f6d309c159c",
+    LINUX_PREFIX + "README-mm8013-ktz-pdc-llcc-adc5-28-tsens-consumer.md": "5e1bbf107f0db92d3b9bee778962238907fd1b218ad38ab2cd999230859f52dc",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-qemu-6.12.dts": "0bd6d91099ba27b22481a5500192f492496f1ca5fb365ab64e732d6e60c57340",
     ".github/workflows/mm8013-ktz-consumer.yml": "1d9ad078eb66da863bb95432ff28b487f2aec56ccea1363cee09b274a8c81fe5",
 }

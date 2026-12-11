@@ -45,7 +45,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: cyjin-yl/TB371FC-6.12
-          ref: 920e1db2525283d98831803c4be2ee217c396aa6
+          ref: 62405dd519b2fffc7e9b5db1d90227a67990ff42
           path: linux-source
           persist-credentials: false
       - name: Install the bounded runtime and input compiler dependencies
