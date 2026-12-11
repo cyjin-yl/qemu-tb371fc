@@ -190,8 +190,8 @@ using the canonical values `on` and `off`:
 - `dio4480-reference.firmware-powered`
 
 They declare software model inputs. They do not establish a measured board rail,
-reset state, PS5169 revision or a physical Type-C/USB connection. The PS5169
-property still requires an explicit, exactly 256-byte `handoff-file`; its
+reset state, PS5169 revision or a physical Type-C/USB connection. Enabling PS5169 reference
+power still requires an explicit, exactly 256-byte `handoff-file`; its
 existing regular-file guard and the device's ID/size checks remain in force.
 The DIO4480 property declares the model's settled-power reference condition.
 Neither property changes the default-off policy or unpowered I2C NACK behavior.
