@@ -96,17 +96,53 @@ CPUFREQ_V2_PLAN_CONTRACT = {
 }
 
 
+
+# The v2 dictionary above remains the complete original 38-check contract.
+# Only these explicit fields extend it; the old golden projection remains
+# constrained by both full typed contracts before any comparison-only removal.
+CPUFREQ_ROM_VALUES = {
+    "expected_xo01_and_dcvs_checks": 38,
+    "expected_rom_migrations": 2,
+    "expected_rom_rejected_migrations": 3,
+    "mainline_opp_lut_identity": 0x534f3031,
+    "mainline_opp_lvals": [[21, 27, 32, 36], [37, 43, 49, 55], [44, 50, 56, 62]],
+    "mainline_opp_nominal_xo_hz": 19200000,
+    "mainline_opp_source_dts_sha256":
+        "e3d1dedd45c0c84b84ae11e5b46038f148199d2ec218808c676688a95158d3af",
+    "mainline_opp_matches_are_source_only": True,
+    "sealed_dtb_opp_rows_revalidated": False,
+    "mainline_opp_profile_is_default": False,
+}
+CPUFREQ_V3_PLAN_CONTRACT = copy.deepcopy(CPUFREQ_V2_PLAN_CONTRACT)
+CPUFREQ_V3_PLAN_CONTRACT["expected_count"] = 46
+CPUFREQ_V3_PLAN_CONTRACT["expected_values"].update(
+    schema="tb371fc-cpufreq-hw-v3", expected_checks=46, **CPUFREQ_ROM_VALUES)
+CPUFREQ_V3_PLAN_CONTRACT["expected_lengths"].update(
+    rom_migrations=2, rom_rejected_migrations=3)
+
+
 def historical_case_fields(case):
     """Compare old fingerprints without changing the live typed device gates.
 
     The reviewed TSENS-only change at 90e2f954 extends the 34-check contract
     from fe3a4f15. The CPUFreq shared-DCVS extension retains the 30 checks at
-    9f8539a3 and adds eight. Require each complete typed v2 contract before
+    9f8539a3 and adds eight. The synthetic SO01 extension keeps those 38
+    checks as its prefix and adds eight ROM checks. Require its complete
+    typed v3 contract before projecting the unchanged v2 contract, then
     restoring only its three changed fields in this comparison copy. Golden
     hashes still constrain every other case field and every order position.
     """
     row = copy.deepcopy(vars(case))
     if case.name == "cpufreq-hw-reference":
+        for key, expected in CPUFREQ_V3_PLAN_CONTRACT.items():
+            if not ci.expected_json_value(row.get(key), expected):
+                raise AssertionError("unexpected CPUFreq v3 plan field: " + key)
+        row["expected_count"] = 38
+        for key in CPUFREQ_ROM_VALUES:
+            del row["expected_values"][key]
+        row["expected_values"].update(schema="tb371fc-cpufreq-hw-v2", expected_checks=38)
+        for key in ("rom_migrations", "rom_rejected_migrations"):
+            del row["expected_lengths"][key]
         for key, expected in CPUFREQ_V2_PLAN_CONTRACT.items():
             if not ci.expected_json_value(row.get(key), expected):
                 raise AssertionError("unexpected CPUFreq v2 plan field: " + key)
@@ -183,7 +219,7 @@ class TsensPlanTests(unittest.TestCase):
             with self.subTest(case=old["name"]):
                 changed = {key for key in old if old[key] != row[key]}
                 contracts = {"tsens24xx-reference": TSENS_V2_PLAN_CONTRACT,
-                             "cpufreq-hw-reference": CPUFREQ_V2_PLAN_CONTRACT}
+                             "cpufreq-hw-reference": CPUFREQ_V3_PLAN_CONTRACT}
                 self.assertEqual(changed, set(contracts.get(old["name"], {})))
         row = next(row for row in rows if row["name"] == self.case.name)
         row["command"].append("comparison-copy-only")
@@ -259,7 +295,7 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
         self.case = next(case for case in self.plan
                          if case.name == "cpufreq-hw-reference")
 
-    def test_v2_full_contract_and_execution_arguments(self):
+    def test_v3_full_contract_and_execution_arguments(self):
         self.assertEqual(len(self.plan), 117)
         self.assertEqual(sum(c.name == self.case.name for c in self.plan), 1)
         expected = {
@@ -272,7 +308,7 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
             "result": str(self.case.fixture / "data/result.json"),
             "verdict": "passed", "count_field": "checks",
             "tap_count": None, "timeout": 180, "guest_errno": False,
-            **copy.deepcopy(CPUFREQ_V2_PLAN_CONTRACT),
+            **copy.deepcopy(CPUFREQ_V3_PLAN_CONTRACT),
         }
         self.assertTrue(ci.expected_json_value(vars(self.case), expected))
         names = [case.name for case in self.plan]
@@ -286,7 +322,7 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
         row = historical_case_fields(self.case)
         self.assertEqual(before, vars(self.case))
         self.assertEqual({key for key in before if before[key] != row[key]},
-                         set(CPUFREQ_V2_PLAN_CONTRACT))
+                         set(CPUFREQ_V3_PLAN_CONTRACT))
         self.assertEqual(row["expected_count"], 30)
         values = row["expected_values"]
         self.assertEqual(values["schema"], "tb371fc-cpufreq-hw-v1")
@@ -300,7 +336,7 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
         self.assertEqual(before, vars(self.case))
 
     def test_historical_copy_refuses_unreviewed_or_incomplete_contracts(self):
-        for field, expected in CPUFREQ_V2_PLAN_CONTRACT.items():
+        for field, expected in CPUFREQ_V3_PLAN_CONTRACT.items():
             if isinstance(expected, dict):
                 variants = []
                 for key, value in expected.items():
@@ -322,22 +358,91 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
                     with self.assertRaises(AssertionError):
                         historical_case_fields(changed)
 
-    def test_verdict_requires_38_checks_and_complete_dcvs_contract(self):
+    @staticmethod
+    def _valid_rom_receipt():
+        """Synthetic JSON for the fixed ROM contract; no QEMU or stream is run."""
+        valid = {**copy.deepcopy(CPUFREQ_V3_PLAN_CONTRACT["expected_values"]),
+                 "passed": True,
+                 "checks": [{"name": f"synthetic_{i}", "passed": True}
+                            for i in range(46)]}
+        # Keep the pre-ROM arrays at their existing outer count-only fixture.
+        # The new ROM arrays below carry all fields consumed by the detail gate.
+        for key, count in CPUFREQ_V3_PLAN_CONTRACT["expected_lengths"].items():
+            valid[key] = [{} for _ in range(count)]
+        so01, xo01, unknown = 0x534f3031, 0x584f3031, 0xffffffffffffffff
+        device = "qcom-cpufreq-hw-epss"
+        valid["rom_migrations"] = []
+        for version, size, name in (
+                (2, 92, "v2_so01_rom_identity_restores_rates_and_fractional_continuation"),
+                (1, 84, "derived_v1_so01_rom_identity_preserves_the_existing_identity_field")):
+            sections = []
+            for domain in range(3):
+                decoded = {"domain": domain, "lut_identity": so01}
+                if version == 2:
+                    decoded["reference_dcvs_control"] = unknown
+                sections.append({
+                    "domain": domain, "instance_id": domain,
+                    "section_name": device, "section_version": version,
+                    "payload_bytes": size, "decoded_fields": decoded,
+                    "all_serialized_fields_verified": True,
+                    "runtime_matches_actual_source_qom": True,
+                    "input_clock_periods_match_actual_source_clock_objects": True,
+                })
+            row = {
+                "name": name, "passed": True, "vmstate_version": version,
+                "lut_identity": so01, "reference_dcvs_control": unknown,
+                "source_status": "completed", "target_status": "completed",
+                "domain_sections_verified": 3, "sections": sections,
+                "payload_bytes_per_domain": size, "stream_modified": version == 1,
+                "old_binary_executed": False, "same_rom_identity_observed": True,
+                "continued_after_restore": True,
+                "target_epss_mmio_before_first_observation": False,
+            }
+            if version == 1:
+                row.update(
+                    derived_from_validated_v2_unknown_stream=True,
+                    source_stream_modified=False, section_versions_changed=3,
+                    vmdesc_devices_updated=3,
+                    other_descriptor_semantics_unchanged=True,
+                    other_body_bytes_unchanged=True,
+                    unknown_identity_tail_bytes_removed=24)
+            valid["rom_migrations"].append(row)
+        valid["rom_rejected_migrations"] = []
+        for version, source, target, name in (
+                (2, so01, xo01, "v2_so01_to_xo01_rom_identity_is_rejected"),
+                (2, xo01, so01, "v2_xo01_to_so01_rom_identity_is_rejected"),
+                (1, so01, xo01, "derived_v1_so01_to_xo01_rom_identity_is_rejected")):
+            valid["rom_rejected_migrations"].append({
+                "name": name, "passed": True, "vmstate_version": version,
+                "source_lut_identity": source, "target_lut_identity": target,
+                "reference_dcvs_control": unknown, "source_status": "completed",
+                "derived_compatibility_stream": version == 1,
+                "original_stream_unchanged": True, "old_binary_executed": False,
+                "destination_exit": 1, "request_sent": True, "device": device,
+                "expected_diagnostic": f"{target:x} != {source:x}",
+                "specific_load_failure_observed": True,
+            })
+        return valid
+
+    def _judge_rom_receipt(self, receipt):
+        with tempfile.TemporaryDirectory(prefix="tbci-rom-") as directory:
+            path = Path(directory) / "result.json"
+            case = copy.deepcopy(self.case)
+            case.result = str(path)
+            path.write_text(json.dumps(receipt))
+            return ci.judge(case, path)
+
+    def test_verdict_requires_46_checks_and_complete_rom_and_dcvs_contract(self):
         # Synthetic host JSON exercises the CI gate, not a QEMU device.
         with tempfile.TemporaryDirectory(prefix="tbci-dcvs-") as directory:
             path = Path(directory) / "result.json"
             case = copy.deepcopy(self.case)
             case.result = str(path)
-            valid = {**copy.deepcopy(CPUFREQ_V2_PLAN_CONTRACT["expected_values"]),
-                     "passed": True,
-                     "checks": [{"name": f"synthetic_{i}", "passed": True}
-                                for i in range(38)]}
-            for key, count in CPUFREQ_V2_PLAN_CONTRACT["expected_lengths"].items():
-                valid[key] = [{} for _ in range(count)]
+            valid = self._valid_rom_receipt()
             path.write_text(json.dumps(valid))
-            self.assertEqual(ci.judge(case, path)["check_count"], 38)
-            for field in ("checks", *CPUFREQ_V2_PLAN_CONTRACT["expected_values"],
-                          *CPUFREQ_V2_PLAN_CONTRACT["expected_lengths"]):
+            self.assertEqual(ci.judge(case, path)["check_count"], 46)
+            for field in ("checks", *CPUFREQ_V3_PLAN_CONTRACT["expected_values"],
+                          *CPUFREQ_V3_PLAN_CONTRACT["expected_lengths"]):
                 with self.subTest(missing_field=field):
                     changed = copy.deepcopy(valid)
                     del changed[field]
@@ -346,6 +451,14 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
                         ci.judge(case, path)
             for field, wrong in (
                     ("checks", valid["checks"][:30]),
+                    ("checks", valid["checks"][:38]),
+                    ("rom_migrations", [{}]), ("rom_rejected_migrations", [{}, {}]),
+                    ("expected_xo01_and_dcvs_checks", 46),
+                    ("mainline_opp_lut_identity", 0x584f3031),
+                    ("mainline_opp_nominal_xo_hz", 19200000.0),
+                    ("mainline_opp_matches_are_source_only", 1),
+                    ("sealed_dtb_opp_rows_revalidated", True),
+                    ("mainline_opp_profile_is_default", True),
                     ("dcvs_migrations", [{}]), ("dcvs_rejected_migrations", [{}, {}]),
                     ("vmstate_version", 1), ("vmstate_payload_bytes_per_domain", 84),
                     ("supported_reference_dcvs_control", False),
@@ -360,6 +473,170 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
                     path.write_text(json.dumps(changed))
                     with self.assertRaises(ValueError):
                         ci.judge(case, path)
+
+
+
+    def test_rom_detail_rows_require_objects_not_only_correct_array_lengths(self):
+        valid = self._valid_rom_receipt()
+        self.assertEqual(self._judge_rom_receipt(valid)["check_count"], 46)
+        for collection in ("rom_migrations", "rom_rejected_migrations"):
+            for index in range(len(valid[collection])):
+                for replacement in ({}, None, [], "incomplete"):
+                    with self.subTest(collection=collection, index=index,
+                                      replacement=replacement):
+                        changed = copy.deepcopy(valid)
+                        changed[collection][index] = replacement
+                        with self.assertRaises(ValueError):
+                            self._judge_rom_receipt(changed)
+
+    def test_rom_migration_identity_and_completion_fields_are_strict(self):
+        valid = self._valid_rom_receipt()
+        for index in range(2):
+            fields = {
+                "name": "different_migration",
+                "passed": 1, "source_status": "active", "target_status": "setup",
+                "lut_identity": 0x584f3031, "reference_dcvs_control": 0,
+                "vmstate_version": float(valid["rom_migrations"][index]["vmstate_version"]),
+                "payload_bytes_per_domain": float(
+                    valid["rom_migrations"][index]["payload_bytes_per_domain"]),
+                "domain_sections_verified": 3.0, "old_binary_executed": 0,
+                "same_rom_identity_observed": 1, "continued_after_restore": False,
+                "target_epss_mmio_before_first_observation": True,
+                "stream_modified": int(index == 1),
+            }
+            for field, replacement in fields.items():
+                for missing in (False, True):
+                    with self.subTest(index=index, field=field, missing=missing):
+                        changed = copy.deepcopy(valid)
+                        if missing:
+                            del changed["rom_migrations"][index][field]
+                        else:
+                            changed["rom_migrations"][index][field] = replacement
+                        with self.assertRaises(ValueError):
+                            self._judge_rom_receipt(changed)
+
+    def test_rom_sections_cover_three_unique_complete_domain_identities(self):
+        valid = self._valid_rom_receipt()
+        for index in range(2):
+            sections = valid["rom_migrations"][index]["sections"]
+            for replacement in (
+                    None, sections[:2],
+                    [sections[0], sections[0], sections[2]],
+                    [sections[0], {}, sections[2]],
+                    [sections[0], None, sections[2]]):
+                with self.subTest(index=index, section_shape=replacement):
+                    changed = copy.deepcopy(valid)
+                    changed["rom_migrations"][index]["sections"] = copy.deepcopy(replacement)
+                    with self.assertRaises(ValueError):
+                        self._judge_rom_receipt(changed)
+            for field, replacement in (
+                    ("domain", True), ("domain", 3), ("domain", 0.0),
+                    ("instance_id", False), ("instance_id", 2),
+                    ("section_name", "different-device"),
+                    ("section_version", 3), ("payload_bytes", 84 if index == 0 else 92),
+                    ("all_serialized_fields_verified", 1),
+                    ("runtime_matches_actual_source_qom", False),
+                    ("input_clock_periods_match_actual_source_clock_objects", None),
+                    ("decoded_fields", None)):
+                with self.subTest(index=index, field=field, replacement=replacement):
+                    changed = copy.deepcopy(valid)
+                    changed["rom_migrations"][index]["sections"][0][field] = replacement
+                    with self.assertRaises(ValueError):
+                        self._judge_rom_receipt(changed)
+            for field, replacement in (("domain", False), ("domain", 1),
+                                       ("lut_identity", 0x584f3031),
+                                       ("lut_identity", float(0x534f3031))):
+                with self.subTest(index=index, decoded_field=field, replacement=replacement):
+                    changed = copy.deepcopy(valid)
+                    changed["rom_migrations"][index]["sections"][0]["decoded_fields"][field] = replacement
+                    with self.assertRaises(ValueError):
+                        self._judge_rom_receipt(changed)
+
+    def test_rom_v1_tail_removal_and_dcvs_field_presence_are_version_specific(self):
+        valid = self._valid_rom_receipt()
+        for field, replacement in (
+                ("derived_from_validated_v2_unknown_stream", False),
+                ("source_stream_modified", True),
+                ("section_versions_changed", 2),
+                ("vmdesc_devices_updated", True),
+                ("other_descriptor_semantics_unchanged", 1),
+                ("other_body_bytes_unchanged", False),
+                ("unknown_identity_tail_bytes_removed", 8),
+                ("unknown_identity_tail_bytes_removed", 24.0)):
+            with self.subTest(field=field, replacement=replacement):
+                changed = copy.deepcopy(valid)
+                changed["rom_migrations"][1][field] = replacement
+                with self.assertRaises(ValueError):
+                    self._judge_rom_receipt(changed)
+        for domain in range(3):
+            for replacement in (0xffffffffffffffff, 0, None):
+                with self.subTest(v1_domain=domain, dcvs_field=replacement):
+                    changed = copy.deepcopy(valid)
+                    changed["rom_migrations"][1]["sections"][domain]["decoded_fields"][
+                        "reference_dcvs_control"] = replacement
+                    with self.assertRaises(ValueError):
+                        self._judge_rom_receipt(changed)
+            for replacement in (0, False, float(0xffffffffffffffff)):
+                with self.subTest(v2_domain=domain, dcvs_identity=replacement):
+                    changed = copy.deepcopy(valid)
+                    changed["rom_migrations"][0]["sections"][domain]["decoded_fields"][
+                        "reference_dcvs_control"] = replacement
+                    with self.assertRaises(ValueError):
+                        self._judge_rom_receipt(changed)
+            changed = copy.deepcopy(valid)
+            del changed["rom_migrations"][0]["sections"][domain]["decoded_fields"][
+                "reference_dcvs_control"]
+            with self.subTest(v2_missing_dcvs_domain=domain), self.assertRaises(ValueError):
+                self._judge_rom_receipt(changed)
+
+    def test_rom_rejections_bind_order_identity_and_specific_failed_load(self):
+        valid = self._valid_rom_receipt()
+        for order in ((1, 0, 2), (0, 1, 1), (2, 1, 0)):
+            with self.subTest(order=order):
+                changed = copy.deepcopy(valid)
+                changed["rom_rejected_migrations"] = [
+                    copy.deepcopy(valid["rom_rejected_migrations"][index]) for index in order]
+                with self.assertRaises(ValueError):
+                    self._judge_rom_receipt(changed)
+        for index in range(3):
+            for field, replacement in (
+                    ("name", "different_rejection"), ("passed", 1),
+                    ("vmstate_version", float(valid["rom_rejected_migrations"][index]["vmstate_version"])),
+                    ("source_lut_identity", 0), ("target_lut_identity", 0),
+                    ("reference_dcvs_control", 0), ("source_status", "active"),
+                    ("destination_exit", True), ("destination_exit", 0),
+                    ("specific_load_failure_observed", False),
+                    ("original_stream_unchanged", 1), ("old_binary_executed", True),
+                    ("derived_compatibility_stream", int(index == 2)),
+                    ("request_sent", False), ("device", "different-device"),
+                    ("expected_diagnostic", "different diagnostic")):
+                for missing in (False, True):
+                    with self.subTest(index=index, field=field, replacement=replacement,
+                                      missing=missing):
+                        changed = copy.deepcopy(valid)
+                        if missing:
+                            del changed["rom_rejected_migrations"][index][field]
+                        else:
+                            changed["rom_rejected_migrations"][index][field] = replacement
+                        with self.assertRaises(ValueError):
+                            self._judge_rom_receipt(changed)
+
+    def test_rom_extension_keeps_the_complete_original_38_contract(self):
+        self.assertEqual(CPUFREQ_V2_PLAN_CONTRACT["expected_count"], 38)
+        self.assertEqual(CPUFREQ_V2_PLAN_CONTRACT["expected_values"]["expected_checks"], 38)
+        self.assertEqual(CPUFREQ_V2_PLAN_CONTRACT["expected_values"]["schema"],
+                         "tb371fc-cpufreq-hw-v2")
+        projected = copy.deepcopy(CPUFREQ_V3_PLAN_CONTRACT)
+        projected["expected_count"] = 38
+        for key in CPUFREQ_ROM_VALUES:
+            del projected["expected_values"][key]
+        projected["expected_values"].update(schema="tb371fc-cpufreq-hw-v2",
+                                            expected_checks=38)
+        for key in ("rom_migrations", "rom_rejected_migrations"):
+            del projected["expected_lengths"][key]
+        self.assertTrue(ci.expected_json_value(projected, CPUFREQ_V2_PLAN_CONTRACT))
+        self.assertEqual(CPUFREQ_ROM_VALUES["mainline_opp_lvals"],
+                         [[21, 27, 32, 36], [37, 43, 49, 55], [44, 50, 56, 62]])
 
 
 @unittest.skipUnless(__debug__, "Component fixture functions require assertions")
@@ -508,6 +785,96 @@ class CpuFreqDcvsFixtureTests(unittest.TestCase):
                 path.write_bytes(data)
                 with self.assertRaises(AssertionError):
                     self.component.actual_sections(path, states, reference=True, boot_index=0)
+
+
+
+    def synthetic_rom_stream(self, version):
+        # Start with the independent literal legacy layout. SO01 changes only
+        # the existing four-byte identity at offset 36 in each domain prefix.
+        data = bytearray(self.synthetic_stream(version))
+        name = b"qcom-cpufreq-hw-epss"
+        for d in range(3):
+            needle = bytes([len(name)]) + name + struct.pack(">II", d, version)
+            self.assertEqual(data.count(needle), 1)
+            payload = data.index(needle) + len(needle)
+            self.assertEqual(data[payload + 36:payload + 40], struct.pack(">I", 0x584f3031))
+            data[payload + 36:payload + 40] = struct.pack(">I", 0x534f3031)
+        return bytes(data)
+
+    def test_so01_rows_use_independent_literal_frequency_words_and_keep_xo01(self):
+        self.assertEqual(self.component.REFERENCE_L, (16, 32, 64, 96))
+        self.assertEqual(self.component.REFERENCE_MV, (750, 800, 900, 1000))
+        self.assertEqual(self.component.MAINLINE_OPP_LUT_IDENTITY, 0x534f3031)
+        words = ((0x40040015, 0x4004001b, 0x40040020, 0x40040024),
+                 (0x40040025, 0x4004002b, 0x40040031, 0x40040037),
+                 (0x4004002c, 0x40040032, 0x40040038, 0x4004003e))
+        hz = ((403200000, 518400000, 614400000, 691200000),
+              (710400000, 825600000, 940800000, 1056000000),
+              (844800000, 960000000, 1075200000, 1190400000))
+        for d in range(3):
+            for row in range(40):
+                word = self.component.mainline_rom_word(d, row)
+                self.assertEqual(word, words[d][min(row, 3)])
+                self.assertEqual(self.component.vendor_core_count(word), 4)
+                self.assertEqual(self.component.vendor_frequency_khz(word, 19200000, 0),
+                                 hz[d][min(row, 3)] // 1000)
+
+    def test_so01_identity_uses_the_existing_prefix_for_both_wire_versions(self):
+        for version in (1, 2):
+            for d, state in enumerate(self.source_states()):
+                old = self.prefix_oracle(d)
+                expected = old[:36] + struct.pack(">I", 0x534f3031) + old[40:]
+                if version == 2:
+                    expected += struct.pack(">Q", 0xffffffffffffffff)
+                actual = self.component.packed_domain(
+                    d, state, reference=True, boot_index=0, vmstate_version=version,
+                    lut_identity=0x534f3031)
+                self.assertEqual(actual, expected)
+                self.assertEqual(len(actual), 84 if version == 1 else 92)
+                with self.assertRaises(AssertionError):
+                    self.component.packed_domain(
+                        d, state, reference=True, boot_index=0, vmstate_version=version,
+                        lut_identity=0)
+
+    def test_so01_derived_v1_preserves_rom_identity_and_refuses_xo01_description(self):
+        with tempfile.TemporaryDirectory(prefix="tbci-rom-layout-") as directory:
+            original = Path(directory) / "synthetic-so01-v2-not-runtime.bin"
+            derived = Path(directory) / "synthetic-so01-v1-not-runtime.bin"
+            refused = Path(directory) / "wrong-rom-must-not-exist.bin"
+            data = self.synthetic_rom_stream(2)
+            original.write_bytes(data)
+            states = self.source_states()
+            sections = self.component.actual_sections(
+                original, states, reference=True, boot_index=0, lut_identity=0x534f3031)
+            with self.assertRaises(AssertionError):
+                self.component.actual_sections(original, states, reference=True, boot_index=0)
+            with self.assertRaises(AssertionError):
+                self.component.derive_v1_unknown_dcvs_stream(
+                    original, refused, states, sections)
+            self.assertFalse(refused.exists())
+            result = self.component.derive_v1_unknown_dcvs_stream(
+                original, derived, states, sections, lut_identity=0x534f3031)
+            self.assertEqual(original.read_bytes(), data)
+            self.assertEqual(derived.read_bytes(), self.synthetic_rom_stream(1))
+            self.assertEqual(result["unknown_identity_tail_bytes_removed"], 24)
+            self.assertIs(result["old_binary_executed"], False)
+            self.assertTrue(all(s["decoded_fields"]["lut_identity"] == 0x534f3031
+                                and s["section_version"] == 1 and s["payload_bytes"] == 84
+                                for s in result["sections"]))
+
+    def test_so01_command_selection_keeps_dcvs_an_independent_choice(self):
+        args = SimpleNamespace(qemu="/not-executed/qemu", machine="tb371fc")
+        original = self.component.base_command(args)
+        selected = self.component.base_command(
+            args, extra=self.component.mainline_rom_option())
+        self.assertEqual(selected, original + [
+            "-global", "qcom-cpufreq-hw-epss.reference-lut-identity=1397698609"])
+        self.assertFalse(any(".reference-dcvs-control=" in item for item in selected))
+        shared = self.component.base_command(
+            args, reference_dcvs_control=0, extra=self.component.mainline_rom_option())
+        self.assertEqual(shared, original + [
+            "-global", "qcom-cpufreq-hw-epss.reference-dcvs-control=0",
+            "-global", "qcom-cpufreq-hw-epss.reference-lut-identity=1397698609"])
 
 
 class VerdictTests(unittest.TestCase):
