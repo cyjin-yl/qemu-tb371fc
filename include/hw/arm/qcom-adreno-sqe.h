@@ -53,6 +53,9 @@ QcomAdrenoSqeResult qcom_adreno_sqe_run(QcomAdrenoSqe *s, uint32_t budget);
  * Returns -1, with the SQE faulted, if none is pending.
  */
 int qcom_adreno_sqe_event_ts_complete(QcomAdrenoSqe *s);
+/* Device event retirement, after its memory side effects have succeeded. */
+uint32_t qcom_adreno_sqe_cache_flush_pending(const QcomAdrenoSqe *s);
+int qcom_adreno_sqe_cache_flush_complete(QcomAdrenoSqe *s);
 uint32_t qcom_adreno_sqe_pc(const QcomAdrenoSqe *s);
 uint32_t qcom_adreno_sqe_instruction(const QcomAdrenoSqe *s);
 uint64_t qcom_adreno_sqe_steps(const QcomAdrenoSqe *s);

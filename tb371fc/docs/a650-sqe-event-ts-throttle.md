@@ -1,7 +1,10 @@
 # A650 SQE: the event-timestamp throttle (control 0x033 / 0x03b)
 
-Status: **binary-inferred**, then model-tested. Nothing here was measured on
-the tablet; what a tablet run would add is listed at the end.
+Status: the instruction sequence is **binary-observed** in one public image.
+The counter meaning is a **hypothesis** that the sequence supports. The reset
+values, the status field's value and the retirement point are the functional
+model's **policy**. Nothing here was measured on the tablet. The three are
+kept apart below; what a tablet run would add is listed at the end.
 
 ## What was blocking
 
@@ -12,8 +15,9 @@ enough. Mesa names neither, so the model stopped at the first read and no
 unmodified firmware could ever reach the fence.
 
 The model had left them unimplemented because a value chosen freely would
-decide whether the GPU can signal a fence. This document replaces the free
-choice with the protocol the microcode itself spells out.
+decide whether the GPU can signal a fence. This document records the
+instruction sequence the microcode uses, the hypothesis it supports and the
+policy the model adopts so that sequence can run.
 
 ## Source
 
@@ -66,7 +70,7 @@ Across the whole image:
   preemption-restore replays at 0x1ca2 and 0x1ca8); the script lists them;
 - both writes of control 0x032 (0x147, 0x17c) are followed by EVENT_CMD bit 3.
 
-## Why this is a protocol and not a guess
+## What the sequence supports, and what it does not
 
 Mesa documents the first three pairs
 ([control registers](https://gitlab.freedesktop.org/mesa/mesa/-/blob/main/src/freedreno/registers/adreno/adreno_control_regs.xml),
@@ -82,49 +86,73 @@ the next EVENT_CMD bit. That is the third pair's construction, one bit along.
 The loop then waits for a value that only the pipeline can lower, as the
 waits on 0x03a at 0x557 and 0xa58 do.
 
-What the model takes from this:
+**Hypothesis this supports:** 0x033/0x03b are a fourth increment/count pair
+that throttles timestamp tuples, and EVENT_CMD bit 4 asks the pipeline to
+lower the count.
 
-1. A write to control 0x033 increments control 0x03b.
-2. An event issued with EVENT_CMD bit 4 retires one count when its timestamp
-   write has happened. The device reports that with
-   `qcom_adreno_sqe_event_ts_complete()`; retiring with nothing pending is a
-   fault.
-3. Control 0x03b is read-only to the microcode.
-4. `CP_SQE_STAT` index 0x2a, bits 15:12, counts tuples the pipeline still
-   holds. The microcode treats field + count as an occupancy with room for
-   four. This pipeline finishes a tuple inside the SQE instruction that
-   completes its event, so it holds none whenever the SQE reads the field.
+**What it does not establish:**
 
-## What stays unknown, and how the model keeps it visible
+- that `CP_SQE_STAT[0x2a]` bits 15:12 are the occupancy of a particular
+  hardware queue. The sequence only shows a 4-bit quantity that is added to
+  the count and compared with 4. A queue depth is one reading; a credit or
+  state field that happens to be small when idle is another;
+- where the hardware lowers the count: when the tuple enters a later stage,
+  when its write lands, or elsewhere;
+- the reset value of either, or any value while tuples are in flight;
+- anything about the other 28 bits of that status word.
 
-- **The rest of `CP_SQE_STAT[0x2a]`.** Only bits 15:12 are used. The model
-  answers this index for the SQE's own read only, with the other bits clear.
-  The host's indexed read of `CP_SQE_STAT` stays unsupported, as does every
-  other index, so no guest can observe a made-up status word.
-- **Where exactly the hardware retires a count** (on entering a timestamp
-  queue, or when the write lands) and what the field reads while tuples are
-  in flight. A synchronous pipeline never has one in flight, so the model
-  does not depend on either. An asynchronous one would.
-- **Reset values.** Both read 0 after reset here. The tablet completed its
-  fences back to back on 2026-10-24, which a non-zero idle sum of 4 or more
-  would not allow; values 1–3 are not excluded by that run.
+## The functional model's policy
+
+These are choices, made so the unmodified firmware's fence path can run. They
+are not hardware facts and must not be cited as measured reset or status
+semantics. A profile that claims qualification against the tablet has to
+scope this behaviour explicitly as inferred.
+
+1. A write to control 0x033 increments control 0x03b. Control 0x03b starts
+   at 0 and is read-only to the microcode.
+2. The device lowers the count once, with
+   `qcom_adreno_sqe_event_ts_complete()`, when an event issued with EVENT_CMD
+   bit 4 has written its timestamp through the SMMU. A failed write lowers
+   nothing. Lowering with nothing pending is a fault.
+3. `CP_SQE_STAT` index 0x2a reads as 0 to the SQE. The device finishes a
+   timestamp inside the SQE instruction that completes its event, so under
+   the occupancy reading nothing is ever in flight when the SQE looks. Under
+   another reading the idle value could be 1–3 and the loop would still exit;
+   it could not be 4 or more, because the tablet completed its fences back to
+   back on 2026-10-24.
+4. The word is returned whole, so the microcode does consume the 28 bits
+   that nothing establishes. This image uses only bits 15:12 at its one read
+   of the index; the inspection script checks that shape, and an image that
+   used other bits would be running on an invented value. The index is not
+   answered for the host's indexed read, and no other index is answered at
+   all, which keeps the invented bits away from the guest CPU but not from
+   the SQE.
+
+Alternatives kept open: an asynchronous pipeline would need the real
+retirement point and in-flight values; a non-zero idle value would change
+item 3 and possibly the reset value in item 1.
 
 Two public crash dumps in Mesa's test data show `CP_SQE_STAT[0x2a]` as 0, but
-they are an A618 and an A7xx GPU, so they only show the field is not a
-constant marker there.
+they are an A618 and an A7xx GPU, so they say nothing about the A650.
 
 ## Tests
 
 - `tb371fc/tests/test_adreno_sqe_event_ts_throttle.c` (CI, sanitizers, no
-  firmware): a program written for the test follows the protocol against the
+  firmware): a program written for the test follows the sequence against the
   real SQE core. Retired tuples never wait; four unretired ones hold the
   fifth until one is retired; the status field counts toward the limit and
   only bits 15:12 do; a retirement with nothing pending and a write of 0x03b
   fault.
 - `tb371fc/tests/test_adreno_a650_native_ring_fence.py` (external SQE file):
-  with the public image, UniXNU's own ring words now leave the loop and stop
-  at PC 0x155, where the device refuses EVENT_CMD 0x1d because it does not
-  execute timestamp events yet.
+  with the public image, UniXNU's own ring words consume the whole ring,
+  write the supplied sequence number to the fence address and nowhere else,
+  retire the one counted tuple exactly once and raise only CP_CACHE_FLUSH_TS.
+  With the fence page unmapped the write fails, the tuple stays pending and
+  no fence interrupt appears.
+
+The timestamp execution in the device is the path first written for #143;
+this change adds bit 4 and the retirement to it. An SQE that is running
+still refuses migration.
 
 ## What a tablet run would add
 

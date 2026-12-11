@@ -295,11 +295,12 @@ static bool control_supported(unsigned reg)
      * a650_sqe.fw 0x016dd112 the only write of 0x033 (PC 0x16e) and the only
      * read of 0x03b (PC 0x161) are in the routine whose one caller (PC 0x152)
      * issues the only EVENT_CMD with TS_WRITE next: one increment for each
-     * event-timestamp tuple, as 0x032 pairs with CACHE_FLUSH_PEND_DECR. The
-     * device retires a tuple once its write has happened
-     * (qcom_adreno_sqe_event_ts_complete); see
-     * tb371fc/docs/a650-sqe-event-ts-throttle.md. Inferred from the
-     * microcode, not measured on the tablet.
+     * event-timestamp tuple, as 0x032 pairs with CACHE_FLUSH_PEND_DECR.
+     * Reading them as a fourth count pair is a hypothesis that sequence
+     * supports; the zero reset value and retirement by the device once the
+     * tuple's write has happened (qcom_adreno_sqe_event_ts_complete) are
+     * model policy, not measurements. See
+     * tb371fc/docs/a650-sqe-event-ts-throttle.md.
      */
     case C_EVENT_TS_INCR: case C_EVENT_TS_COUNT:
     case C_IB_LEVEL: case C_LOAD_STORE_HI:
@@ -1070,17 +1071,32 @@ void qcom_adreno_sqe_halt(QcomAdrenoSqe *s)
     s->halted = true;
 }
 
-int qcom_adreno_sqe_event_ts_complete(QcomAdrenoSqe *s)
+uint32_t qcom_adreno_sqe_cache_flush_pending(const QcomAdrenoSqe *s)
+{
+    return s->control[C_FLUSH_COUNT];
+}
+
+static int retire(QcomAdrenoSqe *s, unsigned counter, const char *what)
 {
     if (s->faulted) {
         return -1;
     }
-    if (!s->control[C_EVENT_TS_COUNT]) {
-        fault(s, "event timestamp pending counter underflow");
+    if (!s->control[counter]) {
+        fault(s, "%s pending counter underflow", what);
         return -1;
     }
-    s->control[C_EVENT_TS_COUNT]--;
+    s->control[counter]--;
     return 0;
+}
+
+int qcom_adreno_sqe_cache_flush_complete(QcomAdrenoSqe *s)
+{
+    return retire(s, C_FLUSH_COUNT, "cache flush");
+}
+
+int qcom_adreno_sqe_event_ts_complete(QcomAdrenoSqe *s)
+{
+    return retire(s, C_EVENT_TS_COUNT, "event timestamp");
 }
 
 uint32_t qcom_adreno_sqe_pc(const QcomAdrenoSqe *s) { return s->pc; }

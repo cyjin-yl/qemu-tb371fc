@@ -11,20 +11,26 @@ Before the fence's timestamp tuple the firmware runs its throttle: it reads
 SQE control 0x03b and CP_SQE_STAT index 0x2a, loops while bits 15:12 of the
 latter plus the former are 4 or more, counts the tuple with control 0x033 and
 issues EVENT_CMD with TS_WRITE and bit 4 (0x1d for CACHE_FLUSH_TS). The model
-implements that protocol (docs/a650-sqe-event-ts-throttle.md; inferred from
-the microcode, not measured on the tablet), so the SQE leaves the loop.
+follows that protocol as a functional policy read from the microcode
+(docs/a650-sqe-event-ts-throttle.md); it is not measured on the tablet.
 
-This device does not yet execute a timestamp event, so the EVENT_CMD must
-stop the CP visibly: this test asserts that it stops at that pipe write (PC
-0x155 in the public firmware 0x016dd112), after the packet before the fence
-ran, without writing the fence or raising its interrupt. It is the boundary
-of the model, not a fence result.
+The fence must then really happen: the whole ring is consumed, the supplied
+sequence number is written through the GPU SMMU to the fence address and
+nowhere else, the counted tuple is retired exactly once, and only the
+CP_CACHE_FLUSH_TS interrupt is raised.
 
 A second case runs the Rust a650-pm4 encoder's words the same way
 (native-adreno/a650-pm4-stream.json, from generate_a650_pm4_fixture.py): the
 driver's CP_ME_INIT, then the encoder's CP_MEM_WRITE of a marker and its a6xx
-timestamp. The SQE must write the marker and stop at the same pipe write. Requires
-an externally supplied SQE file; no GPU firmware is in this repository.
+timestamp.
+
+A third case runs the driver's ring with the fence page unmapped. The
+timestamp's DMA write fails, so nothing may be retired or signalled: the
+counted tuple stays pending and no CP_CACHE_FLUSH_TS interrupt appears.
+
+Requires an externally supplied SQE file; no GPU firmware is in this
+repository. A completed fence here is a model result with that file, not a
+statement about the tablet's GPU.
 """
 import argparse
 import hashlib
@@ -49,13 +55,13 @@ def run_case(qemu, sqe, out, case):
     out.mkdir(parents=True, exist_ok=False)
     fixture = json.loads(FIXTURE.read_text())
     result = {'passed': False, 'checks': [], 'fixture': fixture['provenance'], 'case': case,
-              'scope': 'NativeAdreno A6XX CP init ring up to the first unexecuted pipeline event'}
+              'scope': 'NativeAdreno A6XX CP init ring through its CACHE_FLUSH_TS fence on the modelled A650'}
     stream = None
     ring = fixture['ring']
     if case == 'rust':
         stream = json.loads(RUST_FIXTURE.read_text())
         result['rust_fixture'] = stream['provenance']
-        result['scope'] = 'the driver CP_ME_INIT, then the Rust a650-pm4 words, up to the first unexecuted pipeline event'
+        result['scope'] = 'the driver CP_ME_INIT, then the Rust a650-pm4 words, through their fence on the modelled A650'
         ring = ring[:CP_ME_INIT_WORDS] + stream['words']
     r = None
     G, S, T, P = (0x03d00000, 0x03da0000, 0x81000000, 0x82000000)
@@ -95,6 +101,9 @@ def run_case(qemu, sqe, out, case):
         q64(T + 0x1000, T + 0x2000 | 3)
         pages = (list(range(CODEVA, CODEVA + 0x8000, 0x1000)) +
                  list(range(RINGVA, RINGVA + 0x8000, 0x1000)) + [SHADOWVA, OUTVA])
+        if case == 'unmapped':
+            result['scope'] = 'the driver ring with its fence page unmapped: a failed timestamp write'
+            pages.remove(SHADOWVA)
         for va in pages:
             perms = 0x743
             q64(T + 0x2000 + (va >> 12) * 8, P + va | perms)
@@ -154,30 +163,43 @@ def run_case(qemu, sqe, out, case):
         result['firmware_pc'] = hex(prop('firmware-pc'))
         result['rptr'] = regr(0x806)
         result['fault_log'] = [line for line in log.splitlines() if 'adreno-a650: CP fault' in line]
-        if fwdata[4:8] == struct.pack('<I', PUBLIC_SQE_VERSION):
-            check('stops-at-the-timestamp-EVENT_CMD-after-the-throttle', prop('firmware-pc') == 0x155 and
-                  prop('firmware-instruction') == 0x309f0005, result['firmware_pc'])
-        check('the-stop-names-the-unexecuted-event', result['fault_log'] and
-              result['fault_log'][-1].endswith('unsupported pipeline operation 0xe7'),
-              result['fault_log'])
-        refused = [line for line in log.splitlines() if 'adreno-a650: unsupported write reg=0xe7' in line]
-        check('the-refused-EVENT_CMD-is-a-counted-CACHE_FLUSH_TS-tuple', len(refused) == 1 and
-              refused[0].endswith('value=0x0000001d'), refused)
-        check('the-stop-is-a-microcode-fault', regr(0x823) == 0x2, hex(regr(0x823)))
+        result.update({'cp_hw_fault': hex(regr(0x823)), 'event_ts_writes': prop('event-ts-writes'),
+                       'event_ts_pending': prop('event-ts-pending'), 'dma_faults': prop('dma-faults')})
+        fence_va, fence_value = ring[-3], ring[-1]
+        check('the-ring-ends-in-a-CACHE_FLUSH_TS-with-IRQ-to-the-fence-page', ring[-5:-3] ==
+              [pkt7(0x46, 4), 0x80000004] and ring[-2] == 0 and SHADOWVA <= fence_va < SHADOWVA + 0x1000,
+              [hex(w) for w in ring[-5:]])
+        page = r.read(P + SHADOWVA, 0x1000)
+        status = regr(0x201)
+        if case == 'unmapped':
+            check('the-CP-stopped-at-the-event-whose-timestamp-write-failed', result['fault_log'] and
+                  result['fault_log'][-1].endswith('GPU register write fault at DWORD 0x9842') and
+                  prop('dma-faults') == 1, result['fault_log'])
+            check('a-failed-write-retires-nothing', prop('event-ts-writes') == 0 and
+                  prop('event-ts-pending') == 1,
+                  [prop('event-ts-writes'), prop('event-ts-pending')])
+            check('nothing-reached-the-unmapped-page', page == bytes([0xa5]) * 0x1000)
+            check('no-fence-interrupt', not status & CP_CACHE_FLUSH_TS, hex(status))
+            result['passed'] = True
+            return True
+        check('the-CP-did-not-fault', not result['fault_log'] and regr(0x823) == 0, result['fault_log'])
+        check('the-whole-ring-was-consumed', regr(0x806) == len(ring), regr(0x806))
+        expected = bytearray([0xa5]) * 0x1000
+        struct.pack_into('<I', expected, fence_va - SHADOWVA, fence_value)
+        check('the-fence-value-and-nothing-else-was-written', page == bytes(expected),
+              page[:16].hex())
+        check('one-timestamp-write-retired-the-one-counted-tuple', prop('event-ts-writes') == 1 and
+              prop('event-ts-pending') == 0,
+              [prop('event-ts-writes'), prop('event-ts-pending')])
+        check('only-the-CP_CACHE_FLUSH_TS-interrupt', status == CP_CACHE_FLUSH_TS and
+              fixture['rbbm_int_0_mask'] & CP_CACHE_FLUSH_TS and r.irq.get(0, False), hex(status))
         if stream is None:
-            check('CP_ME_INIT-and-CP_SCRATCH-ran-before-the-fence', regr(0x885) == 1 and
-                  len(ring) - 5 < regr(0x806) < len(ring), {'scratch2': regr(0x885), 'rptr': regr(0x806)})
+            check('CP_ME_INIT-and-CP_SCRATCH-ran-before-the-fence', regr(0x885) == 1, regr(0x885))
         else:
             marker = struct.pack('<%dI' % len(stream['marker']), *stream['marker'])
-            page = r.read(P + OUTVA, 0x1000)
-            check('the-Rust-CP_MEM_WRITE-wrote-the-marker-and-nothing-else', page[:len(marker)] == marker and
-                  page[len(marker):] == bytes([0xa5]) * (0x1000 - len(marker)), page[:16].hex())
-            check('the-SQE-stopped-inside-the-Rust-timestamp', len(ring) - 5 < regr(0x806) < len(ring),
-                  {'rptr': regr(0x806)})
-        check('no-fence-value-was-written', r.read(P + SHADOWVA, 0x1000) == bytes([0xa5]) * 0x1000)
-        status = regr(0x201)
-        check('only-the-CP_HW_ERROR-interrupt', status == CP_HW_ERROR and
-              fixture['rbbm_int_0_mask'] & CP_CACHE_FLUSH_TS and r.irq.get(0, False), hex(status))
+            out_page = r.read(P + OUTVA, 0x1000)
+            check('the-Rust-CP_MEM_WRITE-wrote-the-marker-and-nothing-else', out_page[:len(marker)] == marker and
+                  out_page[len(marker):] == bytes([0xa5]) * (0x1000 - len(marker)), out_page[:16].hex())
         result['passed'] = True
     except Exception:
         result['error'] = traceback.format_exc()
@@ -196,7 +218,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     qemu, sqe = args.qemu.resolve(strict=True), args.sqe.resolve(strict=True)
-    passed = [run_case(qemu, sqe, args.out / case, case) for case in ('driver', 'rust')]
+    passed = [run_case(qemu, sqe, args.out / case, case) for case in ('driver', 'rust', 'unmapped')]
     return 0 if all(passed) else 1
 
 

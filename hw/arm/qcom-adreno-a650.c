@@ -123,11 +123,26 @@ enum {
 #define CP_INT_PROTECT_ERROR BIT(4)
 #define CP_INT_AHB_ERROR BIT(5)
 #define RBBM_CP_HW_ERROR BIT(9)
+#define RBBM_CP_CACHE_FLUSH_TS BIT(20)
 #define CP_INTERRUPT_CMD_MASK 0xe100
 #define CP_APRIV_ICACHE BIT(0)
 #define CP_APRIV_RBFETCH BIT(1)
 #define CP_APRIV_RBPRIVLEVEL BIT(2)
 #define CP_APRIV_RBRPWB BIT(3)
+
+/* A6XX_PIPE_REG, Mesa adreno_pipe_regs.xml (DWORDs, not CPU MMIO). */
+#define PIPE_EVENT_CMD 0xe7
+#define PIPE_EVENT_TS_ADDR 0xe8
+#define PIPE_EVENT_TS_CTRL 0xea
+#define PIPE_EVENT_TS_DATA 0xeb
+#define PIPE_EVENT_TYPE_MASK 3
+#define PIPE_EVENT_TS_WRITE BIT(2)
+#define PIPE_EVENT_FLUSH_DECR BIT(3)
+/* Not in Mesa: tb371fc/docs/a650-sqe-event-ts-throttle.md. */
+#define PIPE_EVENT_TS_DECR BIT(4)
+#define PIPE_EVENT_TS_INTERRUPT BIT(2)
+#define PIPE_EVENT_TS_CACHE_FLUSH (1 << 8)
+#define PIPE_EVENT_TS_ALL_FIELDS 0xf
 
 struct QcomAdrenoA650State {
     SysBusDevice parent_obj;
@@ -152,6 +167,8 @@ struct QcomAdrenoA650State {
     uint64_t unknown_writes;
     uint64_t firmware_steps;
     uint64_t firmware_pc;
+    uint64_t event_ts_writes;
+    uint32_t event_ts_pending;
     uint64_t firmware_instruction;
     AdrenoIR3State *sp_fibers;
     uint8_t *sp_local;
@@ -165,6 +182,9 @@ struct QcomAdrenoA650State {
     uint8_t event_state_id;
     uint8_t event_type;
     uint8_t event_code;
+    uint32_t event_cmd;
+    uint32_t event_ts[4]; /* ADDR lo/hi, CTRL, DATA: supplied seqno only. */
+    uint8_t event_ts_valid;
     uint64_t cache_events;
     /*
      * One in-flight front-end descriptor is sufficient for the supported
@@ -595,6 +615,47 @@ static bool adreno_cache_event(uint32_t event)
     }
 }
 
+static bool adreno_event_ts_ready(QcomAdrenoA650State *s)
+{
+    return s->event_ts_valid == PIPE_EVENT_TS_ALL_FIELDS &&
+           (s->event_ts[0] & 3) == 0 &&
+           (s->event_ts[2] & ~PIPE_EVENT_TS_INTERRUPT) ==
+           PIPE_EVENT_TS_CACHE_FLUSH &&
+           !s->frontend_draw_words && !adreno_constants_pending(s) &&
+           !s->faulted && !s->dma_faulted;
+}
+
+static int adreno_event_ts_complete(QcomAdrenoA650State *s)
+{
+    bool decrement = s->event_cmd & PIPE_EVENT_FLUSH_DECR;
+    bool retire = s->event_cmd & PIPE_EVENT_TS_DECR;
+    uint64_t address = s->event_ts[0] | ((uint64_t)s->event_ts[1] << 32);
+
+    /* Validate before any externally visible write or counter retirement. */
+    if (s->event_code != 0x04 || !adreno_event_ts_ready(s) ||
+        (decrement && !qcom_adreno_sqe_cache_flush_pending(s->sqe)) ||
+        (retire && !qcom_adreno_sqe_control(s->sqe, 0x03b))) {
+        return -1;
+    }
+    /* Supported SYS-memory shader/raster/NRT writes finish synchronously. */
+    smp_mb();
+    if (adreno_dma_write(s, address, adreno_rb_privileged(s), s->event_ts[3])) {
+        return -1;
+    }
+    s->event_ts_writes++;
+    if (decrement && qcom_adreno_sqe_cache_flush_complete(s->sqe)) {
+        return -1;
+    }
+    if (retire && qcom_adreno_sqe_event_ts_complete(s->sqe)) {
+        return -1;
+    }
+    if (s->event_ts[2] & PIPE_EVENT_TS_INTERRUPT) {
+        s->regs[RBBM_INT_0_STATUS] |= RBBM_CP_CACHE_FLUSH_TS;
+        adreno_update_irq(s);
+    }
+    return 0;
+}
+
 static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
                                  uint32_t value)
 {
@@ -661,7 +722,9 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
     case HLSQ_LOAD_STATE_FRAG_DATA:
         return adreno_load_constant_word(s, reg, value);
     case CP_EVENT_START:
-        if (s->pipeline_phase != PIPELINE_ARMED || (value & ~0xffU)) {
+        if (s->pipeline_phase != PIPELINE_ARMED || (value & ~0xffU) ||
+            ((s->event_cmd & PIPE_EVENT_TS_WRITE) &&
+             !adreno_event_ts_ready(s))) {
             return adreno_unknown(s, reg, true, value);
         }
         s->event_state_id = value;
@@ -707,6 +770,7 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
     case HLSQ_EVENT_CMD:
         if (s->event_type == 1 && s->pipeline_phase == PIPELINE_STARTED &&
             value == ((uint32_t)s->event_state_id << 16 | (value & 0x7f)) &&
+            (!(s->event_cmd & PIPE_EVENT_TS_WRITE) || (value & 0x7f) == 4) &&
             (adreno_cache_event(value & 0x7f) || (value & 0x7f) == 0x3f)) {
             s->event_code = value & 0x7f;
             s->pipeline_phase = PIPELINE_HLSQ;
@@ -734,9 +798,14 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
             } else {
                 /*
                  * Supported SYS-memory work is synchronous/coherent: there
-                 * are no dirty CCU lines or pending raster writes. Neither
-                 * this event nor LABEL has TS_WRITE/counter-decrement bits.
+                 * are no dirty CCU lines or pending raster writes. A TS
+                 * event writes its supplied seqno through the same SMMU;
+                 * completion is never inferred from ring consumption.
                  */
+                if ((s->event_cmd & PIPE_EVENT_TS_WRITE) &&
+                    adreno_event_ts_complete(s)) {
+                    return -1;
+                }
                 smp_mb();
                 s->cache_events++;
             }
@@ -758,6 +827,7 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
             s->context_rollovers++;
         }
         s->pipeline_phase = PIPELINE_IDLE;
+        s->event_ts_valid = 0;
         s->regs[reg] = value;
         return 0;
     case CP_RB_WPTR:
@@ -837,13 +907,15 @@ static int adreno_gpu_read(void *opaque, uint32_t reg, uint32_t *value)
     if (reg == CP_SQE_STAT_DATA) {
         /*
          * Before each event-timestamp tuple the microcode selects index 0x2a
-         * and waits until bits 15:12 plus SQE control 0x03b are below 4
-         * (tb371fc/docs/a650-sqe-event-ts-throttle.md). The field counts
-         * tuples the pipeline still holds; this pipeline finishes a tuple
-         * within the SQE instruction that completes its event, so it holds
-         * none whenever the SQE reads. Only that field is established: the
-         * other bits read clear here and are not measured values, so the
-         * host's indexed read stays unsupported, as does every other index.
+         * and waits until bits 15:12 plus SQE control 0x03b are below 4.
+         * What the field is on hardware is not established. Returning 0 is
+         * this functional model's policy, not a measured value
+         * (tb371fc/docs/a650-sqe-event-ts-throttle.md): the device finishes
+         * a timestamp within the SQE instruction that completes its event,
+         * so nothing is in flight when the SQE looks. The SQE receives the
+         * whole word, including 28 bits nothing establishes; the public
+         * image uses only bits 15:12. The host's indexed read and every
+         * other index stay unsupported.
          */
         if (s->regs[CP_SQE_STAT_ADDR] != CP_SQE_STAT_EVENT_TS) {
             return adreno_unknown(s, reg, false, 0);
@@ -1317,14 +1389,33 @@ static int adreno_raster_dispatch(QcomAdrenoA650State *s)
 static int adreno_pipe_write(void *opaque, uint32_t reg, uint32_t value)
 {
     QcomAdrenoA650State *s = opaque;
+    unsigned type = value & PIPE_EVENT_TYPE_MASK;
 
-    /* These forms have no timestamp or cache-flush counter-decrement effect. */
-    if (reg == 0xe7 && (value == 1 || value == 2 || value == 3) &&
+    if (reg == PIPE_EVENT_CMD && type &&
+        !(value & ~(PIPE_EVENT_TYPE_MASK | PIPE_EVENT_TS_WRITE |
+                    PIPE_EVENT_FLUSH_DECR | PIPE_EVENT_TS_DECR)) &&
+        (value == type || (type == 1 && (value & PIPE_EVENT_TS_WRITE))) &&
         s->pipeline_phase == PIPELINE_IDLE && !s->faulted && !s->dma_faulted) {
-        s->event_type = value;
+        s->event_type = type;
         s->event_code = 0;
+        s->event_cmd = value;
+        s->event_ts_valid = 0;
+        memset(s->event_ts, 0, sizeof(s->event_ts));
         s->pipeline_phase = PIPELINE_ARMED;
         s->sp_state_used = true;
+        return 0;
+    }
+    if (reg >= PIPE_EVENT_TS_ADDR && reg <= PIPE_EVENT_TS_DATA &&
+        s->pipeline_phase == PIPELINE_ARMED &&
+        (s->event_cmd & PIPE_EVENT_TS_WRITE) &&
+        !s->faulted && !s->dma_faulted) {
+        /* TIMESTAMP (bit 1) and other event sources remain unsupported. */
+        if (reg == PIPE_EVENT_TS_CTRL &&
+            (value & ~PIPE_EVENT_TS_INTERRUPT) != PIPE_EVENT_TS_CACHE_FLUSH) {
+            return adreno_unknown(s, reg, true, value);
+        }
+        s->event_ts[reg - PIPE_EVENT_TS_ADDR] = value;
+        s->event_ts_valid |= 1u << (reg - PIPE_EVENT_TS_ADDR);
         return 0;
     }
     if ((reg == 0x80 || reg == 0x81 || reg == 0x82 || reg == 0x84) &&
@@ -1375,6 +1466,7 @@ static void adreno_run(void *opaque)
     result = qcom_adreno_sqe_run(s->sqe, SQE_RUN_BUDGET);
     s->firmware_steps = qcom_adreno_sqe_steps(s->sqe);
     s->firmware_pc = qcom_adreno_sqe_pc(s->sqe);
+    s->event_ts_pending = qcom_adreno_sqe_control(s->sqe, 0x03b);
     s->firmware_instruction = qcom_adreno_sqe_instruction(s->sqe);
     switch (result) {
     case QCOM_ADRENO_SQE_FAULT:
@@ -1438,6 +1530,8 @@ static void adreno_reset(DeviceState *dev)
     s->pipeline_phase = PIPELINE_IDLE;
     s->event_state_id = 0;
     s->event_type = s->event_code = 0;
+    s->event_cmd = s->event_ts_valid = 0;
+    memset(s->event_ts, 0, sizeof(s->event_ts));
     s->frontend_draw_words = 0;
     s->frontend_sequence = 0;
     s->frontend_draw_published = false;
@@ -1454,6 +1548,7 @@ static void adreno_reset(DeviceState *dev)
     /* A CP reset must not masquerade as a shader-register/local-RAM wipe. */
     s->counter_epoch_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
     s->firmware_pc = s->firmware_instruction = s->firmware_steps = 0;
+    s->event_ts_writes = s->event_ts_pending = 0;
     adreno_busy(s, false);
     adreno_update_irq(s);
 }
@@ -1758,6 +1853,10 @@ static void adreno_init(Object *obj)
                                    OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "firmware-instruction",
                                    &s->firmware_instruction, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "event-ts-writes", &s->event_ts_writes,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint32_ptr(obj, "event-ts-pending",
+                                   &s->event_ts_pending, OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "unknown-reads", &s->unknown_reads,
                                    OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "unknown-writes", &s->unknown_writes,
