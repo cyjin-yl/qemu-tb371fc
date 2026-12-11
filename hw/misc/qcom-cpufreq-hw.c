@@ -28,7 +28,8 @@
 #define LUT_ENTRIES 40
 #define LUT_STRIDE 4
 #define VALID_PERF_STATES 4
-#define LUT_IDENTITY UINT32_C(0x584f3031) /* "XO01", immutable reference table */
+#define LUT_IDENTITY UINT32_C(0x584f3031) /* "XO01", original reference table */
+#define MAINLINE_OPP_LUT_IDENTITY UINT32_C(0x534f3031) /* "SO01", synthetic */
 #define LIMIT_IRQ BIT(2)
 #define UNKNOWN_DCVS_CONTROL UINT64_MAX
 #define WINDOW_COUNT 9
@@ -54,6 +55,18 @@ const QcomCpufreqHwDomain qcom_cpufreq_hw_domains[QCOM_CPUFREQ_HW_DOMAINS] = {
 
 static const uint32_t reference_lval[VALID_PERF_STATES] = { 16, 32, 64, 96 };
 static const uint32_t reference_mv[VALID_PERF_STATES] = { 750, 800, 900, 1000 };
+
+/*
+ * Explicit synthetic subset of Linux v6.12.114 sm8250.dtsi's three OPP
+ * frequency tables at nominal XO = 19.2 MHz. These are not captured ROM
+ * words or measured voltage/calibration data. XO01 remains the default.
+ */
+static const uint32_t mainline_opp_lval[QCOM_CPUFREQ_HW_DOMAINS]
+                                        [VALID_PERF_STATES] = {
+    { 21, 27, 32, 36 },
+    { 37, 43, 49, 55 },
+    { 44, 50, 56, 62 },
+};
 
 typedef struct CpufreqWindowDef {
     uint32_t offset, size;
@@ -114,9 +127,17 @@ static uint64_t input_hz(Clock *clk)
     return CLOCK_PERIOD_TO_HZ(clock_get(clk));
 }
 
+static uint32_t reference_row_lval(QcomCpufreqHwState *s, unsigned row)
+{
+    unsigned i = MIN(row, VALID_PERF_STATES - 1);
+
+    return s->lut_identity == MAINLINE_OPP_LUT_IDENTITY ?
+           mainline_opp_lval[s->domain_id][i] : reference_lval[i];
+}
+
 static uint32_t requested_lval(QcomCpufreqHwState *s)
 {
-    return reference_lval[s->perf_index];
+    return reference_row_lval(s, s->perf_index);
 }
 
 static uint32_t effective_lval(QcomCpufreqHwState *s)
@@ -141,9 +162,8 @@ static uint64_t lval_hz(QcomCpufreqHwState *s, uint32_t lval)
 
 static uint32_t lut_frequency_word(QcomCpufreqHwState *s, unsigned row)
 {
-    unsigned i = MIN(row, VALID_PERF_STATES - 1);
-
-    return (1U << 30) | (s->max_cores << 16) | reference_lval[i];
+    return (1U << 30) | (s->max_cores << 16) |
+           reference_row_lval(s, row);
 }
 
 static uint32_t lut_voltage_word(unsigned row)
@@ -362,7 +382,7 @@ static void cpufreq_reset_enter(Object *obj, ResetType type)
     s->counter_epoch_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
     s->rate_hz = 0;
     s->limited = false;
-    /* Clocks, external limit and immutable DCVS identity are not reset. */
+    /* Clocks, external limit and immutable ROM/DCVS identities survive. */
 }
 
 static void cpufreq_reset_hold(Object *obj, ResetType type)
@@ -495,7 +515,7 @@ static void scalar_get(Object *obj, Visitor *v, const char *name,
         } else if (field == 1) {
             value = lut_voltage_word(row);
         } else {
-            value = lval_hz(s, reference_lval[MIN(row, VALID_PERF_STATES - 1)]);
+            value = lval_hz(s, reference_row_lval(s, row));
             wide = true;
         }
     } else {
@@ -612,6 +632,19 @@ static void cpufreq_realize(DeviceState *dev, Error **errp)
         error_setg(errp, TYPE_QCOM_CPUFREQ_HW_EPSS ": domain-id must be in 0..2");
         return;
     }
+    if (s->lut_identity != LUT_IDENTITY &&
+        s->lut_identity != MAINLINE_OPP_LUT_IDENTITY) {
+        error_setg(errp, TYPE_QCOM_CPUFREQ_HW_EPSS
+                   ": reference-lut-identity must be XO01 (0x584f3031)"
+                   " or SO01 (0x534f3031)");
+        return;
+    }
+    if (s->lut_identity == MAINLINE_OPP_LUT_IDENTITY &&
+        !s->enabled_reference) {
+        error_setg(errp, TYPE_QCOM_CPUFREQ_HW_EPSS
+                   ": SO01 reference-lut-identity requires enabled-reference");
+        return;
+    }
     if (s->reference_boot_perf_index >= VALID_PERF_STATES ||
         (!s->enabled_reference && s->reference_boot_perf_index)) {
         error_setg(errp, TYPE_QCOM_CPUFREQ_HW_EPSS
@@ -640,7 +673,6 @@ static void cpufreq_realize(DeviceState *dev, Error **errp)
     s->max_cores = d->max_cores;
     s->cpu_count = d->cpu_count;
     s->profile_marker = s->enabled_reference ? 1 : 0;
-    s->lut_identity = LUT_IDENTITY;
     s->lut_entries = LUT_ENTRIES;
     s->lut_stride = LUT_STRIDE;
 
@@ -740,6 +772,8 @@ static const Property cpufreq_properties[] = {
     DEFINE_PROP_BOOL("enabled-reference", QcomCpufreqHwState,
                      enabled_reference, false),
     DEFINE_PROP_UINT32("domain-id", QcomCpufreqHwState, domain_id, 0),
+    DEFINE_PROP_UINT32("reference-lut-identity", QcomCpufreqHwState,
+                      lut_identity, LUT_IDENTITY),
     DEFINE_PROP_UINT32("reference-boot-perf-index", QcomCpufreqHwState,
                       reference_boot_perf_index, 0),
     DEFINE_PROP_UINT64("reference-dcvs-control", QcomCpufreqHwState,

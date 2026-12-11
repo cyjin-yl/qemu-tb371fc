@@ -63,6 +63,11 @@ REFERENCE_SOURCE = (1, 1, 1, 1)
 REFERENCE_L = (16, 32, 64, 96)
 REFERENCE_MV = (750, 800, 900, 1000)
 REFERENCE_CORE_COUNT = 4
+# SO01 is a software-selected subset of the fixed upstream OPP frequencies.
+# Its voltages remain synthetic; no sealed DTB or physical ROM was read here.
+MAINLINE_OPP_L = ((21, 27, 32, 36), (37, 43, 49, 55), (44, 50, 56, 62))
+MAINLINE_OPP_DTS_SHA256 = "e3d1dedd45c0c84b84ae11e5b46038f148199d2ec218808c676688a95158d3af"
+MAINLINE_OPP_LUT_IDENTITY = 0x534f3031
 
 
 def reference_frequency_word(row):
@@ -961,7 +966,7 @@ SPECIAL_TESTS = [
     source_bounded_windows_preserve_unused_enable_aggregate_counter_and_legacy_holes,
     all_three_domains_drive_the_actual_dt_gic_routes_without_irq_interception,
 ]
-EXPECTED_CHECKS = 38
+EXPECTED_CHECKS = 46
 V1_PAYLOAD_BYTES = 84
 PAYLOAD_BYTES = 92
 LUT_IDENTITY = 0x584f3031
@@ -984,8 +989,11 @@ def anchors(rig):
     return [{name: rig.get(d, name) for name in ANCHOR_PROPERTIES} for d in range(3)]
 
 
-def packed_domain(domain, state, *, reference, boot_index, vmstate_version=2):
+def packed_domain(domain, state, *, reference, boot_index, vmstate_version=2,
+                  lut_identity=LUT_IDENTITY):
     assert vmstate_version in (1, 2)
+    assert type(lut_identity) is int and lut_identity in (LUT_IDENTITY, MAINLINE_OPP_LUT_IDENTITY)
+    assert reference or lut_identity == LUT_IDENTITY
     g, runtime, periods = state["geometry"], state["runtime"], state["clock_periods"]
     assert g["enabled-reference"] is reference
     assert g["domain-id"] == domain
@@ -996,7 +1004,7 @@ def packed_domain(domain, state, *, reference, boot_index, vmstate_version=2):
     assert g["reference-boot-perf-index"] == boot_index
     data = struct.pack(">IIQ8I", int(reference), domain, g["memory-base"],
                        g["resource-size"], g["related-cpu-mask"], g["max-cores"],
-                       g["core-counter-count"], boot_index, LUT_IDENTITY,
+                       g["core-counter-count"], boot_index, lut_identity,
                        g["lut-max-entries"], g["lut-row-size"])
     assert len(data) == PERF_OFFSET
     if reference:
@@ -1025,7 +1033,8 @@ def packed_domain(domain, state, *, reference, boot_index, vmstate_version=2):
     return data
 
 
-def actual_sections(path, source_state, *, reference, boot_index, vmstate_version=2):
+def actual_sections(path, source_state, *, reference, boot_index, vmstate_version=2,
+                    lut_identity=LUT_IDENTITY):
     assert vmstate_version in (1, 2)
     payload_bytes = PAYLOAD_BYTES if vmstate_version == 2 else V1_PAYLOAD_BYTES
     serial_fields = SERIAL_FIELDS if vmstate_version == 2 else V1_SERIAL_FIELDS
@@ -1036,7 +1045,8 @@ def actual_sections(path, source_state, *, reference, boot_index, vmstate_versio
         needle = bytes([len(name)]) + name + struct.pack(">II", domain, vmstate_version)
         expected = packed_domain(domain, source_state[domain],
                                  reference=reference, boot_index=boot_index,
-                                 vmstate_version=vmstate_version)
+                                 vmstate_version=vmstate_version,
+                                 lut_identity=lut_identity)
         matches = []
         position = 0
         while True:
@@ -1079,7 +1089,8 @@ def actual_sections(path, source_state, *, reference, boot_index, vmstate_versio
     return found
 
 
-def save_real_state(source, path, witness, expected_counts=None):
+def save_real_state(source, path, witness, expected_counts=None, *,
+                    lut_identity=LUT_IDENTITY):
     source.raw_write(RAM_WITNESS, witness)
     source.monitor("stop")
     stop_status = source.monitor("query-status")
@@ -1130,7 +1141,8 @@ def save_real_state(source, path, witness, expected_counts=None):
         "domains": after}, indent=2) + "\n")
     (source.directory / "source-query-migrate.json").write_text(json.dumps(sent, indent=2) + "\n")
     sections = actual_sections(path, after, reference=source.reference,
-                               boot_index=source.boot_index)
+                               boot_index=source.boot_index,
+                               lut_identity=lut_identity)
     evidence = {
         "source_virtual_ns": source.last_clock,
         "source_counter_mmio_before_save": False,
@@ -1590,7 +1602,8 @@ DCVS_TESTS = (
 )
 
 
-def derive_v1_unknown_dcvs_stream(original, derived, before, sections):
+def derive_v1_unknown_dcvs_stream(original, derived, before, sections, *,
+                                  lut_identity=LUT_IDENTITY):
     """Labeled v1 compatibility input derived from a checked current stream."""
     data = original.read_bytes()
     trailers = []
@@ -1628,6 +1641,7 @@ def derive_v1_unknown_dcvs_stream(original, derived, before, sections):
     for section in sections:
         assert section["section_version"] == 2 and section["payload_bytes"] == PAYLOAD_BYTES
         assert section["decoded_fields"]["reference_dcvs_control"] == UNKNOWN_DCVS_CONTROL
+        assert section["decoded_fields"]["lut_identity"] == lut_identity
         payload = section["payload_offset"]
         assert data[payload - 4:payload] == struct.pack(">I", 2)
         assert data[payload:payload + PAYLOAD_BYTES].hex() == section["payload_hex"]
@@ -1647,7 +1661,8 @@ def derive_v1_unknown_dcvs_stream(original, derived, before, sections):
     derived.write_bytes(body + b"\x06" + struct.pack(">I", len(encoded)) + encoded)
     assert original.read_bytes() == data
     legacy_sections = actual_sections(derived, before, reference=True,
-                                      boot_index=0, vmstate_version=1)
+                                      boot_index=0, vmstate_version=1,
+                                      lut_identity=lut_identity)
     return {"derived_from_validated_v2_unknown_stream": True,
             "old_binary_executed": False, "source_stream_modified": False,
             "source_snapshot_sha256": digest(original),
@@ -1755,6 +1770,267 @@ def dcvs_migration_checks(args, out, report, unknown):
             rig.close()
 
 
+
+def mainline_rom_option(identity=MAINLINE_OPP_LUT_IDENTITY):
+    return ("-global", TYPE + f".reference-lut-identity={identity}")
+
+
+def mainline_rom_word(domain, row):
+    return ((1 << 30) | (REFERENCE_CORE_COUNT << 16) |
+            MAINLINE_OPP_L[domain][min(row, VALID_ROWS - 1)])
+
+
+def explicit_mainline_opp_rom_has_three_four_row_tables_without_default_dcvs(args, out):
+    rig = CpuFreqRig(args, out / "rom-so01-table", extra=mainline_rom_option())
+    try:
+        for d in range(3):
+            assert rig.get(d, "reference-lut-identity") == MAINLINE_OPP_LUT_IDENTITY
+            assert rig.get(d, "reference-dcvs-control") == UNKNOWN_DCVS_CONTROL
+            assert rig.get(d, "max-cores") == REFERENCE_CORE_COUNT
+            assert rig.get(d, "core-counter-count") == CPU_COUNTS[d]
+            assert rig.read(d, PERF_STATE) == 0
+            assert rig.get(d, "requested-lval") == MAINLINE_OPP_L[d][0]
+            rig.expect_period(d, "xo", XO)
+            rig.expect_period(d, "cpu-frequency", XO * MAINLINE_OPP_L[d][0])
+            rows = []
+            for row in range(LUT_ROWS):
+                word = mainline_rom_word(d, row)
+                hz = XO * MAINLINE_OPP_L[d][min(row, VALID_ROWS - 1)]
+                assert rig.read(d, FREQ_LUT + row * LUT_ROW_BYTES) == word
+                assert rig.get(d, f"lut{row}-frequency-word") == word
+                assert rig.get(d, f"lut{row}-frequency-hz") == hz
+                assert vendor_frequency_khz(word, XO, 0) == hz // 1000
+                assert vendor_core_count(word) == 4
+                assert rig.read(d, VOLT_LUT + row * LUT_ROW_BYTES) == reference_voltage_word(row)
+                assert rig.get(d, f"lut{row}-voltage-word") == reference_voltage_word(row)
+                rows.append(hz)
+            assert len(set(rows[:4])) == 4 and rows[4:] == [rows[3]] * 36
+            assert all(a < b for a, b in zip(rows[:3], rows[1:4]))
+            assert actual_counters(rig, d) == [0] * CPU_COUNTS[d]
+            try:
+                rig.get(d, "dcvs-control")
+            except AssertionError as error:
+                assert "unknown reference DCVS_CTRL" in str(error), str(error)
+            else:
+                raise AssertionError("SO01 silently supplied shared DCVS_CTRL")
+            old = rig.log_path.read_text(errors="replace")
+            rig.read(d, DCVS_CTRL)
+            fresh = rig.log_path.read_text(errors="replace")[len(old):]
+            assert device_diagnostics(fresh) == [
+                f"{TYPE}: read domain {d} +0xb0 size 4: unknown reference DCVS_CTRL"]
+    finally:
+        rig.close()
+
+
+def mainline_opp_rates_counters_limits_and_reset_follow_the_immutable_rom(args, out):
+    rig = CpuFreqRig(args, out / "rom-so01-state", boot_index=2,
+                     reference_dcvs_control=0, extra=mainline_rom_option())
+    try:
+        segments = [[] for _ in range(3)]
+        for row, duration in enumerate((3, 11, 17, 29)):
+            for d in range(3):
+                before = all_perf_and_clocks(rig)
+                rig.write(d, PERF_STATE, row)
+                after = all_perf_and_clocks(rig)
+                assert all(after[other] == before[other] for other in range(3) if other != d)
+                lval = MAINLINE_OPP_L[d][row]
+                assert rig.read(d, PERF_STATE) == row
+                assert rig.read(d, DOMAIN_STATE) == lval
+                assert rig.get(d, "requested-lval") == rig.get(d, "effective-lval") == lval
+                assert rig.get(d, "requested-frequency-hz") == XO * lval
+                assert rig.get(d, "frequency-hz") == XO * lval
+                assert rig.get(d, "selected-voltage-microvolt") == REFERENCE_MV[row] * 1000
+                rig.expect_period(d, "cpu-frequency", XO * lval)
+                segments[d].append((XO * lval, duration))
+            rig.step(duration)
+            for d in range(3):
+                phase = cycles_and_fraction(segments[d])
+                assert_projected_phase(rig, d, phase)
+                assert actual_counters(rig, d) == [phase[0]] * CPU_COUNTS[d]
+        caps = (20, 0, 50)
+        for d, cap in enumerate(caps):
+            rig.put(d, "frequency-limit-lval", cap)
+            effective = min(MAINLINE_OPP_L[d][3], cap) if cap else MAINLINE_OPP_L[d][3]
+            assert rig.get(d, "effective-lval") == rig.read(d, DOMAIN_STATE) == effective
+            rig.expect_period(d, "cpu-frequency", XO * effective)
+            segments[d].append((XO * effective, 5))
+        rig.step(5)
+        for d in range(3):
+            assert_projected_phase(rig, d, cycles_and_fraction(segments[d]))
+            expect_device_write_error(rig, d, FREQ_LUT, mainline_rom_word(d, 0),
+                                      "read-only register")
+            assert rig.read(d, FREQ_LUT) == mainline_rom_word(d, 0)
+            for value in (LUT_IDENTITY, MAINLINE_OPP_LUT_IDENTITY):
+                try:
+                    rig.put(d, "reference-lut-identity", value)
+                except AssertionError as error:
+                    assert "after it was realized" in str(error), str(error)
+                else:
+                    raise AssertionError("realized ROM identity was writable")
+            assert rig.get(d, "reference-lut-identity") == MAINLINE_OPP_LUT_IDENTITY
+            assert rig.get(d, "dcvs-control") == rig.read(d, DCVS_CTRL) == 0
+        rig.raw_write(GCC + 4, 0x34)
+        rig.events.clear()
+        rig.monitor("system_reset")
+        rig.wait_for(lambda: rig.raw_read(GCC + 4) == 0, "GCC reset witness")
+        rig.monitor("query-status")
+        assert any(event.get("event") == "RESET" for event in rig.events)
+        for d, cap in enumerate(caps):
+            requested = MAINLINE_OPP_L[d][2]
+            effective = min(requested, cap) if cap else requested
+            assert rig.get(d, "reference-lut-identity") == MAINLINE_OPP_LUT_IDENTITY
+            assert rig.get(d, "reference-dcvs-control") == 0
+            assert rig.read(d, DCVS_CTRL) == 0
+            assert rig.read(d, PERF_STATE) == 2
+            assert rig.get(d, "requested-lval") == requested
+            assert rig.get(d, "effective-lval") == effective
+            assert rig.get(d, "frequency-limit-lval") == cap
+            assert rig.read(d, INTR_STATUS) == 0
+            assert actual_counters(rig, d) == [0] * CPU_COUNTS[d]
+            assert rig.get(d, "counter-fraction") == 0
+            rig.expect_period(d, "cpu-frequency", XO * effective)
+            assert rig.read(d, FREQ_LUT + 39 * LUT_ROW_BYTES) == mainline_rom_word(d, 39)
+        rig.wire(False)
+    finally:
+        rig.close()
+
+
+def unsupported_or_unenabled_reference_rom_identity_fails_realization(args, out):
+    bad_word = "reference-lut-identity must be XO01 (0x584f3031) or SO01 (0x534f3031)"
+    cases = [(True, value, bad_word) for value in (0, 1, 0xffffffff)]
+    cases += [(reference, MAINLINE_OPP_LUT_IDENTITY,
+               "SO01 reference-lut-identity requires enabled-reference")
+              for reference in (False, None)]
+    for index, (reference, value, diagnostic) in enumerate(cases):
+        directory = out / f"rom-invalid-configuration-{index}"
+        directory.mkdir()
+        command = base_command(args, reference=reference, extra=mainline_rom_option(value))
+        (directory / "command.json").write_text(json.dumps(command, indent=2) + "\n")
+        result = subprocess.run(command, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+        (directory / "qemu.stdout").write_bytes(result.stdout)
+        (directory / "qemu.stderr").write_bytes(result.stderr)
+        assert result.returncode == 1, (command, result.returncode, result.stderr)
+        assert TYPE.encode() in result.stderr and diagnostic.encode() in result.stderr
+
+
+ROM_TESTS = (
+    explicit_mainline_opp_rom_has_three_four_row_tables_without_default_dcvs,
+    mainline_opp_rates_counters_limits_and_reset_follow_the_immutable_rom,
+    unsupported_or_unenabled_reference_rom_identity_fails_realization,
+)
+
+
+def mainline_rom_migration_checks(args, out, report, xo01):
+    rigs = []
+
+    def new(name, identity=MAINLINE_OPP_LUT_IDENTITY, **kwargs):
+        rig = CpuFreqRig(args, out / name, extra=mainline_rom_option(identity), **kwargs)
+        rigs.append(rig)
+        for d in range(3):
+            assert rig.get(d, "reference-lut-identity") == identity
+            assert rig.get(d, "reference-dcvs-control") == UNKNOWN_DCVS_CONTROL
+        return rig
+
+    def continued(target, lvals):
+        for d in range(3):
+            assert target.get(d, "reference-lut-identity") == MAINLINE_OPP_LUT_IDENTITY
+            assert target.get(d, "reference-dcvs-control") == UNKNOWN_DCVS_CONTROL
+        target.monitor("cont")
+        target.step(1)
+        for d, lval in enumerate(lvals):
+            expected = cycles_and_fraction([(XO * lval, 2)])
+            assert_projected_phase(target, d, expected)
+            assert actual_counters(target, d) == [expected[0]] * CPU_COUNTS[d]
+            rig_hz = XO * lval
+            assert target.get(d, "requested-frequency-hz") == rig_hz
+            assert target.get(d, "frequency-hz") == rig_hz
+            target.expect_period(d, "cpu-frequency", rig_hz)
+
+    try:
+        source = new("rom-so01-migration-source")
+        indices = (1, 2, 3)
+        lvals = [MAINLINE_OPP_L[d][index] for d, index in enumerate(indices)]
+        for d, index in enumerate(indices):
+            source.write(d, PERF_STATE, index)
+        source.step(1)
+        expected = [cycles_and_fraction([(XO * lval, 1)]) for lval in lvals]
+        path = out / "cpufreq-hw-v2-so01.migration"
+        before, sent, sections, evidence = save_real_state(
+            source, path, 0x534f3031, expected, lut_identity=MAINLINE_OPP_LUT_IDENTITY)
+        original_hash = digest(path)
+        target = new("rom-so01-migration-target", incoming=True)
+        prepare_target(target, 137, clear_irqs=False)
+        got = restore_real_state(target, path, before, 137, 0x534f3031, False)
+        continued(target, lvals)
+        assert digest(path) == original_hash
+        name = "v2_so01_rom_identity_restores_rates_and_fractional_continuation"
+        report["rom_migrations"].append({
+            "name": name, "passed": True, "vmstate_version": 2,
+            "lut_identity": MAINLINE_OPP_LUT_IDENTITY,
+            "reference_dcvs_control": UNKNOWN_DCVS_CONTROL,
+            "source_status": sent["status"], "target_status": got["status"],
+            "domain_sections_verified": 3, "sections": sections,
+            "payload_bytes_per_domain": PAYLOAD_BYTES,
+            "stream_modified": False, "old_binary_executed": False,
+            "same_rom_identity_observed": True, "continued_after_restore": True,
+            "target_epss_mmio_before_first_observation": False,
+            "snapshot_file": path.name, "snapshot_sha256": original_hash,
+            "snapshot_bytes": path.stat().st_size, **evidence})
+        report["checks"].append({"name": name, "passed": True})
+
+        legacy = out / "cpufreq-hw-derived-v1-so01.migration"
+        compatibility = derive_v1_unknown_dcvs_stream(
+            path, legacy, before, sections, lut_identity=MAINLINE_OPP_LUT_IDENTITY)
+        legacy_hash = digest(legacy)
+        legacy_target = new("rom-so01-migration-v1-target", incoming=True)
+        prepare_target(legacy_target, 271, clear_irqs=False)
+        got_legacy = restore_real_state(legacy_target, legacy, before, 271, 0x534f3031, False)
+        continued(legacy_target, lvals)
+        assert digest(path) == original_hash and digest(legacy) == legacy_hash
+        name = "derived_v1_so01_rom_identity_preserves_the_existing_identity_field"
+        report["rom_migrations"].append({
+            "name": name, "passed": True, "vmstate_version": 1,
+            "lut_identity": MAINLINE_OPP_LUT_IDENTITY,
+            "reference_dcvs_control": UNKNOWN_DCVS_CONTROL,
+            "source_status": sent["status"], "target_status": got_legacy["status"],
+            "domain_sections_verified": 3,
+            "payload_bytes_per_domain": V1_PAYLOAD_BYTES,
+            "same_rom_identity_observed": True, "continued_after_restore": True,
+            "target_epss_mmio_before_first_observation": False,
+            "snapshot_file": legacy.name, "snapshot_sha256": legacy_hash,
+            "snapshot_bytes": legacy.stat().st_size,
+            "stream_modified": True, **compatibility})
+        report["checks"].append({"name": name, "passed": True})
+
+        for name, stream, version, source_identity, target_identity, source_status in (
+                ("v2_so01_to_xo01_rom_identity_is_rejected", path, 2,
+                 MAINLINE_OPP_LUT_IDENTITY, LUT_IDENTITY, sent["status"]),
+                ("v2_xo01_to_so01_rom_identity_is_rejected", xo01["path"], 2,
+                 LUT_IDENTITY, MAINLINE_OPP_LUT_IDENTITY, xo01["sent"]["status"]),
+                ("derived_v1_so01_to_xo01_rom_identity_is_rejected", legacy, 1,
+                 MAINLINE_OPP_LUT_IDENTITY, LUT_IDENTITY, sent["status"])):
+            rejected = new("rom-migration-" + name, identity=target_identity, incoming=True)
+            old_hash = digest(stream)
+            failure = expect_incoming_failure(
+                rejected, stream, f"{target_identity:x} != {source_identity:x}")
+            assert digest(stream) == old_hash
+            report["rom_rejected_migrations"].append({
+                "name": name, "passed": True, "vmstate_version": version,
+                "source_status": source_status,
+                "source_lut_identity": source_identity,
+                "target_lut_identity": target_identity,
+                "reference_dcvs_control": UNKNOWN_DCVS_CONTROL,
+                "derived_compatibility_stream": version == 1,
+                "snapshot_file": stream.name, "snapshot_sha256": old_hash,
+                "snapshot_bytes": stream.stat().st_size,
+                "original_stream_unchanged": True, "old_binary_executed": False, **failure})
+            report["checks"].append({"name": name, "passed": True})
+    finally:
+        for rig in reversed(rigs):
+            rig.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qemu", required=True)
@@ -1767,13 +2043,23 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     initial_hash = digest(args.qemu)
     report = {
-        "schema": "tb371fc-cpufreq-hw-v2", "passed": False,
+        "schema": "tb371fc-cpufreq-hw-v3", "passed": False,
         "expected_checks": EXPECTED_CHECKS, "checks": [],
         "expected_completed_migrations": 2, "migrations": [],
         "expected_rejected_migrations": 2, "rejected_migrations": [],
         "expected_corrupted_stream_rejections": 2, "corrupted_stream_rejections": [],
         "expected_dcvs_migrations": 2, "dcvs_migrations": [],
         "expected_dcvs_rejected_migrations": 3, "dcvs_rejected_migrations": [],
+        "expected_xo01_and_dcvs_checks": 38,
+        "expected_rom_migrations": 2, "rom_migrations": [],
+        "expected_rom_rejected_migrations": 3, "rom_rejected_migrations": [],
+        "mainline_opp_lut_identity": MAINLINE_OPP_LUT_IDENTITY,
+        "mainline_opp_lvals": [list(row) for row in MAINLINE_OPP_L],
+        "mainline_opp_nominal_xo_hz": XO,
+        "mainline_opp_source_dts_sha256": MAINLINE_OPP_DTS_SHA256,
+        "mainline_opp_matches_are_source_only": True,
+        "sealed_dtb_opp_rows_revalidated": False,
+        "mainline_opp_profile_is_default": False,
         "domain_count": 3, "cpu_count": 8, "per_cpu_counter_count": 8,
         "register_count": 266, "sparse_window_count": 27, "mapped_bytes": 1064,
         "registers_per_domain": [90, 89, 87], "windows_per_domain": 9,
@@ -1818,7 +2104,8 @@ def main():
         "dt_capture_sha256": "815874739b5ccfd4f248fd953849f775387dab53b2859dff508bee74ae74136d",
         "scope": "Actual compiled three-domain EPSS reference LUT transactions, "
                  "requested and capped Clock rates, exact virtual-cycle phase, "
-                 "source-bounded IRQs, explicit shared DCVS identity and state/RAM migration; "
+                 "source-bounded IRQs, explicit shared DCVS and independent synthetic SO01 ROM "
+                 "identities with state/RAM migration; "
                  "no physical DVFS or mainline ICC/policy qualification"}
     current = None
     start = time.monotonic()
@@ -1856,6 +2143,14 @@ def main():
             report["checks"].append({"name": current, "passed": True})
         current = "dcvs_identity_migration_and_legacy_compatibility"
         dcvs_migration_checks(args, out, report, unknown_dcvs_source)
+        # The original 38 checks finish unchanged before the independent ROM slice.
+        assert len(report["checks"]) == 38 and len(ROM_TESTS) == 3
+        for test in ROM_TESTS:
+            current = test.__name__
+            test(args, out)
+            report["checks"].append({"name": current, "passed": True})
+        current = "mainline_rom_identity_migration_and_legacy_compatibility"
+        mainline_rom_migration_checks(args, out, report, unknown_dcvs_source)
         report["binary_unchanged"] = digest(args.qemu) == initial_hash
         report["passed"] = (
             len(report["checks"]) == EXPECTED_CHECKS and
@@ -1935,6 +2230,52 @@ def main():
                 and item["original_stream_unchanged"] is True
                 and item["old_binary_executed"] is False
                 for item in report["dcvs_rejected_migrations"]) and
+            len(report["rom_migrations"]) == 2 and
+            all(item["passed"] is True
+                and item["source_status"] == item["target_status"] == "completed"
+                and item["lut_identity"] == MAINLINE_OPP_LUT_IDENTITY
+                and item["reference_dcvs_control"] == UNKNOWN_DCVS_CONTROL
+                and item["domain_sections_verified"] == 3
+                and item["old_binary_executed"] is False
+                and item["same_rom_identity_observed"] is True
+                and item["continued_after_restore"] is True
+                and item["target_epss_mmio_before_first_observation"] is False
+                and len(item["sections"]) == 3
+                and all(section["all_serialized_fields_verified"] is True
+                        and section["runtime_matches_actual_source_qom"] is True
+                        and section["input_clock_periods_match_actual_source_clock_objects"] is True
+                        and section["section_version"] == item["vmstate_version"]
+                        and section["payload_bytes"] == item["payload_bytes_per_domain"]
+                        and section["decoded_fields"]["lut_identity"] == MAINLINE_OPP_LUT_IDENTITY
+                        for section in item["sections"])
+                for item in report["rom_migrations"]) and
+            report["rom_migrations"][0]["vmstate_version"] == 2 and
+            report["rom_migrations"][0]["payload_bytes_per_domain"] == PAYLOAD_BYTES and
+            report["rom_migrations"][0]["stream_modified"] is False and
+            all(section["decoded_fields"]["reference_dcvs_control"] == UNKNOWN_DCVS_CONTROL
+                for section in report["rom_migrations"][0]["sections"]) and
+            report["rom_migrations"][1]["vmstate_version"] == 1 and
+            report["rom_migrations"][1]["payload_bytes_per_domain"] == V1_PAYLOAD_BYTES and
+            report["rom_migrations"][1]["stream_modified"] is True and
+            report["rom_migrations"][1]["derived_from_validated_v2_unknown_stream"] is True and
+            report["rom_migrations"][1]["other_descriptor_semantics_unchanged"] is True and
+            report["rom_migrations"][1]["other_body_bytes_unchanged"] is True and
+            report["rom_migrations"][1]["unknown_identity_tail_bytes_removed"] == 24 and
+            all("reference_dcvs_control" not in section["decoded_fields"]
+                for section in report["rom_migrations"][1]["sections"]) and
+            len(report["rom_rejected_migrations"]) == 3 and
+            all(item["passed"] is True and item["destination_exit"] == 1
+                and item["source_status"] == "completed"
+                and item["reference_dcvs_control"] == UNKNOWN_DCVS_CONTROL
+                and item["specific_load_failure_observed"] is True
+                and item["original_stream_unchanged"] is True
+                and item["old_binary_executed"] is False
+                for item in report["rom_rejected_migrations"]) and
+            [(item["vmstate_version"], item["source_lut_identity"], item["target_lut_identity"])
+             for item in report["rom_rejected_migrations"]] == [
+                 (2, MAINLINE_OPP_LUT_IDENTITY, LUT_IDENTITY),
+                 (2, LUT_IDENTITY, MAINLINE_OPP_LUT_IDENTITY),
+                 (1, MAINLINE_OPP_LUT_IDENTITY, LUT_IDENTITY)] and
             report["unknown_profile_source"]["completed_roundtrip"] is False and
             report["unknown_profile_source"]["guest_runtime_qom_access_refused"] is True and
             report["binary_unchanged"])

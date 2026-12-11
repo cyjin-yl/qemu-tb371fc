@@ -96,17 +96,53 @@ CPUFREQ_V2_PLAN_CONTRACT = {
 }
 
 
+
+# The v2 dictionary above remains the complete original 38-check contract.
+# Only these explicit fields extend it; the old golden projection remains
+# constrained by both full typed contracts before any comparison-only removal.
+CPUFREQ_ROM_VALUES = {
+    "expected_xo01_and_dcvs_checks": 38,
+    "expected_rom_migrations": 2,
+    "expected_rom_rejected_migrations": 3,
+    "mainline_opp_lut_identity": 0x534f3031,
+    "mainline_opp_lvals": [[21, 27, 32, 36], [37, 43, 49, 55], [44, 50, 56, 62]],
+    "mainline_opp_nominal_xo_hz": 19200000,
+    "mainline_opp_source_dts_sha256":
+        "e3d1dedd45c0c84b84ae11e5b46038f148199d2ec218808c676688a95158d3af",
+    "mainline_opp_matches_are_source_only": True,
+    "sealed_dtb_opp_rows_revalidated": False,
+    "mainline_opp_profile_is_default": False,
+}
+CPUFREQ_V3_PLAN_CONTRACT = copy.deepcopy(CPUFREQ_V2_PLAN_CONTRACT)
+CPUFREQ_V3_PLAN_CONTRACT["expected_count"] = 46
+CPUFREQ_V3_PLAN_CONTRACT["expected_values"].update(
+    schema="tb371fc-cpufreq-hw-v3", expected_checks=46, **CPUFREQ_ROM_VALUES)
+CPUFREQ_V3_PLAN_CONTRACT["expected_lengths"].update(
+    rom_migrations=2, rom_rejected_migrations=3)
+
+
 def historical_case_fields(case):
     """Compare old fingerprints without changing the live typed device gates.
 
     The reviewed TSENS-only change at 90e2f954 extends the 34-check contract
     from fe3a4f15. The CPUFreq shared-DCVS extension retains the 30 checks at
-    9f8539a3 and adds eight. Require each complete typed v2 contract before
+    9f8539a3 and adds eight. The synthetic SO01 extension keeps those 38
+    checks as its prefix and adds eight ROM checks. Require its complete
+    typed v3 contract before projecting the unchanged v2 contract, then
     restoring only its three changed fields in this comparison copy. Golden
     hashes still constrain every other case field and every order position.
     """
     row = copy.deepcopy(vars(case))
     if case.name == "cpufreq-hw-reference":
+        for key, expected in CPUFREQ_V3_PLAN_CONTRACT.items():
+            if not ci.expected_json_value(row.get(key), expected):
+                raise AssertionError("unexpected CPUFreq v3 plan field: " + key)
+        row["expected_count"] = 38
+        for key in CPUFREQ_ROM_VALUES:
+            del row["expected_values"][key]
+        row["expected_values"].update(schema="tb371fc-cpufreq-hw-v2", expected_checks=38)
+        for key in ("rom_migrations", "rom_rejected_migrations"):
+            del row["expected_lengths"][key]
         for key, expected in CPUFREQ_V2_PLAN_CONTRACT.items():
             if not ci.expected_json_value(row.get(key), expected):
                 raise AssertionError("unexpected CPUFreq v2 plan field: " + key)
@@ -183,7 +219,7 @@ class TsensPlanTests(unittest.TestCase):
             with self.subTest(case=old["name"]):
                 changed = {key for key in old if old[key] != row[key]}
                 contracts = {"tsens24xx-reference": TSENS_V2_PLAN_CONTRACT,
-                             "cpufreq-hw-reference": CPUFREQ_V2_PLAN_CONTRACT}
+                             "cpufreq-hw-reference": CPUFREQ_V3_PLAN_CONTRACT}
                 self.assertEqual(changed, set(contracts.get(old["name"], {})))
         row = next(row for row in rows if row["name"] == self.case.name)
         row["command"].append("comparison-copy-only")
@@ -259,7 +295,7 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
         self.case = next(case for case in self.plan
                          if case.name == "cpufreq-hw-reference")
 
-    def test_v2_full_contract_and_execution_arguments(self):
+    def test_v3_full_contract_and_execution_arguments(self):
         self.assertEqual(len(self.plan), 117)
         self.assertEqual(sum(c.name == self.case.name for c in self.plan), 1)
         expected = {
@@ -272,7 +308,7 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
             "result": str(self.case.fixture / "data/result.json"),
             "verdict": "passed", "count_field": "checks",
             "tap_count": None, "timeout": 180, "guest_errno": False,
-            **copy.deepcopy(CPUFREQ_V2_PLAN_CONTRACT),
+            **copy.deepcopy(CPUFREQ_V3_PLAN_CONTRACT),
         }
         self.assertTrue(ci.expected_json_value(vars(self.case), expected))
         names = [case.name for case in self.plan]
@@ -286,7 +322,7 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
         row = historical_case_fields(self.case)
         self.assertEqual(before, vars(self.case))
         self.assertEqual({key for key in before if before[key] != row[key]},
-                         set(CPUFREQ_V2_PLAN_CONTRACT))
+                         set(CPUFREQ_V3_PLAN_CONTRACT))
         self.assertEqual(row["expected_count"], 30)
         values = row["expected_values"]
         self.assertEqual(values["schema"], "tb371fc-cpufreq-hw-v1")
@@ -300,7 +336,7 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
         self.assertEqual(before, vars(self.case))
 
     def test_historical_copy_refuses_unreviewed_or_incomplete_contracts(self):
-        for field, expected in CPUFREQ_V2_PLAN_CONTRACT.items():
+        for field, expected in CPUFREQ_V3_PLAN_CONTRACT.items():
             if isinstance(expected, dict):
                 variants = []
                 for key, value in expected.items():
@@ -322,22 +358,22 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
                     with self.assertRaises(AssertionError):
                         historical_case_fields(changed)
 
-    def test_verdict_requires_38_checks_and_complete_dcvs_contract(self):
+    def test_verdict_requires_46_checks_and_complete_rom_and_dcvs_contract(self):
         # Synthetic host JSON exercises the CI gate, not a QEMU device.
         with tempfile.TemporaryDirectory(prefix="tbci-dcvs-") as directory:
             path = Path(directory) / "result.json"
             case = copy.deepcopy(self.case)
             case.result = str(path)
-            valid = {**copy.deepcopy(CPUFREQ_V2_PLAN_CONTRACT["expected_values"]),
+            valid = {**copy.deepcopy(CPUFREQ_V3_PLAN_CONTRACT["expected_values"]),
                      "passed": True,
                      "checks": [{"name": f"synthetic_{i}", "passed": True}
-                                for i in range(38)]}
-            for key, count in CPUFREQ_V2_PLAN_CONTRACT["expected_lengths"].items():
+                                for i in range(46)]}
+            for key, count in CPUFREQ_V3_PLAN_CONTRACT["expected_lengths"].items():
                 valid[key] = [{} for _ in range(count)]
             path.write_text(json.dumps(valid))
-            self.assertEqual(ci.judge(case, path)["check_count"], 38)
-            for field in ("checks", *CPUFREQ_V2_PLAN_CONTRACT["expected_values"],
-                          *CPUFREQ_V2_PLAN_CONTRACT["expected_lengths"]):
+            self.assertEqual(ci.judge(case, path)["check_count"], 46)
+            for field in ("checks", *CPUFREQ_V3_PLAN_CONTRACT["expected_values"],
+                          *CPUFREQ_V3_PLAN_CONTRACT["expected_lengths"]):
                 with self.subTest(missing_field=field):
                     changed = copy.deepcopy(valid)
                     del changed[field]
@@ -346,6 +382,14 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
                         ci.judge(case, path)
             for field, wrong in (
                     ("checks", valid["checks"][:30]),
+                    ("checks", valid["checks"][:38]),
+                    ("rom_migrations", [{}]), ("rom_rejected_migrations", [{}, {}]),
+                    ("expected_xo01_and_dcvs_checks", 46),
+                    ("mainline_opp_lut_identity", 0x584f3031),
+                    ("mainline_opp_nominal_xo_hz", 19200000.0),
+                    ("mainline_opp_matches_are_source_only", 1),
+                    ("sealed_dtb_opp_rows_revalidated", True),
+                    ("mainline_opp_profile_is_default", True),
                     ("dcvs_migrations", [{}]), ("dcvs_rejected_migrations", [{}, {}]),
                     ("vmstate_version", 1), ("vmstate_payload_bytes_per_domain", 84),
                     ("supported_reference_dcvs_control", False),
@@ -360,6 +404,25 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
                     path.write_text(json.dumps(changed))
                     with self.assertRaises(ValueError):
                         ci.judge(case, path)
+
+
+
+    def test_rom_extension_keeps_the_complete_original_38_contract(self):
+        self.assertEqual(CPUFREQ_V2_PLAN_CONTRACT["expected_count"], 38)
+        self.assertEqual(CPUFREQ_V2_PLAN_CONTRACT["expected_values"]["expected_checks"], 38)
+        self.assertEqual(CPUFREQ_V2_PLAN_CONTRACT["expected_values"]["schema"],
+                         "tb371fc-cpufreq-hw-v2")
+        projected = copy.deepcopy(CPUFREQ_V3_PLAN_CONTRACT)
+        projected["expected_count"] = 38
+        for key in CPUFREQ_ROM_VALUES:
+            del projected["expected_values"][key]
+        projected["expected_values"].update(schema="tb371fc-cpufreq-hw-v2",
+                                            expected_checks=38)
+        for key in ("rom_migrations", "rom_rejected_migrations"):
+            del projected["expected_lengths"][key]
+        self.assertTrue(ci.expected_json_value(projected, CPUFREQ_V2_PLAN_CONTRACT))
+        self.assertEqual(CPUFREQ_ROM_VALUES["mainline_opp_lvals"],
+                         [[21, 27, 32, 36], [37, 43, 49, 55], [44, 50, 56, 62]])
 
 
 @unittest.skipUnless(__debug__, "Component fixture functions require assertions")
@@ -508,6 +571,96 @@ class CpuFreqDcvsFixtureTests(unittest.TestCase):
                 path.write_bytes(data)
                 with self.assertRaises(AssertionError):
                     self.component.actual_sections(path, states, reference=True, boot_index=0)
+
+
+
+    def synthetic_rom_stream(self, version):
+        # Start with the independent literal legacy layout. SO01 changes only
+        # the existing four-byte identity at offset 36 in each domain prefix.
+        data = bytearray(self.synthetic_stream(version))
+        name = b"qcom-cpufreq-hw-epss"
+        for d in range(3):
+            needle = bytes([len(name)]) + name + struct.pack(">II", d, version)
+            self.assertEqual(data.count(needle), 1)
+            payload = data.index(needle) + len(needle)
+            self.assertEqual(data[payload + 36:payload + 40], struct.pack(">I", 0x584f3031))
+            data[payload + 36:payload + 40] = struct.pack(">I", 0x534f3031)
+        return bytes(data)
+
+    def test_so01_rows_use_independent_literal_frequency_words_and_keep_xo01(self):
+        self.assertEqual(self.component.REFERENCE_L, (16, 32, 64, 96))
+        self.assertEqual(self.component.REFERENCE_MV, (750, 800, 900, 1000))
+        self.assertEqual(self.component.MAINLINE_OPP_LUT_IDENTITY, 0x534f3031)
+        words = ((0x40040015, 0x4004001b, 0x40040020, 0x40040024),
+                 (0x40040025, 0x4004002b, 0x40040031, 0x40040037),
+                 (0x4004002c, 0x40040032, 0x40040038, 0x4004003e))
+        hz = ((403200000, 518400000, 614400000, 691200000),
+              (710400000, 825600000, 940800000, 1056000000),
+              (844800000, 960000000, 1075200000, 1190400000))
+        for d in range(3):
+            for row in range(40):
+                word = self.component.mainline_rom_word(d, row)
+                self.assertEqual(word, words[d][min(row, 3)])
+                self.assertEqual(self.component.vendor_core_count(word), 4)
+                self.assertEqual(self.component.vendor_frequency_khz(word, 19200000, 0),
+                                 hz[d][min(row, 3)] // 1000)
+
+    def test_so01_identity_uses_the_existing_prefix_for_both_wire_versions(self):
+        for version in (1, 2):
+            for d, state in enumerate(self.source_states()):
+                old = self.prefix_oracle(d)
+                expected = old[:36] + struct.pack(">I", 0x534f3031) + old[40:]
+                if version == 2:
+                    expected += struct.pack(">Q", 0xffffffffffffffff)
+                actual = self.component.packed_domain(
+                    d, state, reference=True, boot_index=0, vmstate_version=version,
+                    lut_identity=0x534f3031)
+                self.assertEqual(actual, expected)
+                self.assertEqual(len(actual), 84 if version == 1 else 92)
+                with self.assertRaises(AssertionError):
+                    self.component.packed_domain(
+                        d, state, reference=True, boot_index=0, vmstate_version=version,
+                        lut_identity=0)
+
+    def test_so01_derived_v1_preserves_rom_identity_and_refuses_xo01_description(self):
+        with tempfile.TemporaryDirectory(prefix="tbci-rom-layout-") as directory:
+            original = Path(directory) / "synthetic-so01-v2-not-runtime.bin"
+            derived = Path(directory) / "synthetic-so01-v1-not-runtime.bin"
+            refused = Path(directory) / "wrong-rom-must-not-exist.bin"
+            data = self.synthetic_rom_stream(2)
+            original.write_bytes(data)
+            states = self.source_states()
+            sections = self.component.actual_sections(
+                original, states, reference=True, boot_index=0, lut_identity=0x534f3031)
+            with self.assertRaises(AssertionError):
+                self.component.actual_sections(original, states, reference=True, boot_index=0)
+            with self.assertRaises(AssertionError):
+                self.component.derive_v1_unknown_dcvs_stream(
+                    original, refused, states, sections)
+            self.assertFalse(refused.exists())
+            result = self.component.derive_v1_unknown_dcvs_stream(
+                original, derived, states, sections, lut_identity=0x534f3031)
+            self.assertEqual(original.read_bytes(), data)
+            self.assertEqual(derived.read_bytes(), self.synthetic_rom_stream(1))
+            self.assertEqual(result["unknown_identity_tail_bytes_removed"], 24)
+            self.assertIs(result["old_binary_executed"], False)
+            self.assertTrue(all(s["decoded_fields"]["lut_identity"] == 0x534f3031
+                                and s["section_version"] == 1 and s["payload_bytes"] == 84
+                                for s in result["sections"]))
+
+    def test_so01_command_selection_keeps_dcvs_an_independent_choice(self):
+        args = SimpleNamespace(qemu="/not-executed/qemu", machine="tb371fc")
+        original = self.component.base_command(args)
+        selected = self.component.base_command(
+            args, extra=self.component.mainline_rom_option())
+        self.assertEqual(selected, original + [
+            "-global", "qcom-cpufreq-hw-epss.reference-lut-identity=1397698609"])
+        self.assertFalse(any(".reference-dcvs-control=" in item for item in selected))
+        shared = self.component.base_command(
+            args, reference_dcvs_control=0, extra=self.component.mainline_rom_option())
+        self.assertEqual(shared, original + [
+            "-global", "qcom-cpufreq-hw-epss.reference-dcvs-control=0",
+            "-global", "qcom-cpufreq-hw-epss.reference-lut-identity=1397698609"])
 
 
 class VerdictTests(unittest.TestCase):
