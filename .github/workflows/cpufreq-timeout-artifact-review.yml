@@ -53,16 +53,16 @@ jobs:
           set -euo pipefail
           mkdir "$RUNNER_TEMP/cpufreq-timeout-fetch"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/runs/48781220333 \
+            repos/cyjin-yl/qemu-tb371fc/actions/runs/48820988121 \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/source-run.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/jobs/149969863713 \
+            repos/cyjin-yl/qemu-tb371fc/actions/jobs/150109433935 \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/source-job.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16522172562 \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16542111662 \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/artifact.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16522172562/zip \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16542111662/zip \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/failed-run.zip"
       - name: Read fixed failed-run records and bounded trace context without executing payloads
         run: |

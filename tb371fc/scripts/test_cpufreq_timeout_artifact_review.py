@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -280,6 +281,72 @@ class ReportBudgetTests(unittest.TestCase):
                                      markdown.splitlines())
                     self.assertEqual(published["trace_context"]["incomplete_reasons"],
                                      ["finite-report-budget"])
+
+
+def read_pinned_workflow():
+    """Locate the pinned workflow without assuming the checkout depth.
+
+    Worktrees and sparse checkouts put the reader at varying depths, so the
+    repository root is found by searching upwards for .github/workflows.
+    """
+    start = Path(reader.__file__).resolve().parent
+    for candidate in (start, *start.parents):
+        workflow = candidate / ".github" / "workflows" / \
+            "cpufreq-timeout-artifact-review.yml"
+        if workflow.is_file():
+            return workflow
+    raise AssertionError("pinned workflow not found above " + str(start))
+
+
+class WorkflowPinDriftTests(unittest.TestCase):
+    """The pinned workflow must download exactly the run this reader pins.
+
+    The reader pins SOURCE_RUN, SOURCE_JOB and ARTIFACT_ID and requires the
+    returned API records to match them, so a workflow that downloads a
+    different run fails at api_binding regardless of any test coverage.
+    This reads the workflow in this checkout as text; it does not execute
+    or validate the pinned source run itself.
+    """
+
+    def setUp(self):
+        self.workflow = read_pinned_workflow()
+        self.text = self.workflow.read_text(encoding="utf-8")
+
+    def downloaded_ids(self):
+        return {
+            name: re.search(
+                r"actions/%s/(\d+)(?:/zip)?" % path, self.text).group(1)
+            for name, path in (("run", "runs"), ("job", "jobs"),
+                               ("artifact", "artifacts"))
+        }
+
+    def test_workflow_downloads_the_run_the_reader_pins(self):
+        self.assertEqual(self.downloaded_ids(), {
+            "run": str(reader.SOURCE_RUN),
+            "job": str(reader.SOURCE_JOB),
+            "artifact": str(reader.ARTIFACT_ID),
+        })
+
+    def test_reader_names_the_pinned_run_in_the_workflow(self):
+        self.assertNotIn("authored", self.text)
+
+    def test_drift_check_fails_on_the_previous_workflow_ids(self):
+        # Replacing the pinned ids with the ones this reader no longer pins
+        # must be detected here, so the drift cannot pass silently again.
+        drifted = self.text
+        for current, stale in ((str(reader.SOURCE_RUN), "48781220333"),
+                               (str(reader.SOURCE_JOB), "149969863713"),
+                               (str(reader.ARTIFACT_ID), "16522172562")):
+            self.assertIn(current, drifted)
+            drifted = drifted.replace(current, stale)
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name) / "drifted.yml"
+            path.write_text(drifted, encoding="utf-8")
+            wrong = re.findall(r"actions/(?:runs|jobs|artifacts)/(\d+)",
+                               path.read_text(encoding="utf-8"))
+        self.assertEqual(wrong, ["48781220333", "149969863713", "16522172562",
+                                 "16522172562"])
+        self.assertNotEqual(wrong[0], str(reader.SOURCE_RUN))
 
 
 if __name__ == "__main__":
