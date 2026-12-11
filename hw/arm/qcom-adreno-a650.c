@@ -85,6 +85,8 @@ enum {
     CP_PROTECT_CNTL = 0x084f,
     CP_PROTECT_REG = 0x0850,
     CP_SCRATCH_REG = 0x0883,
+    CP_SQE_STAT_ADDR = 0x0908,
+    CP_SQE_STAT_DATA = 0x0909,
     CP_IB1_BASE = 0x0928,
     CP_IB1_BASE_HI = 0x0929,
     CP_IB1_REM_SIZE = 0x092a,
@@ -134,6 +136,10 @@ enum {
 #define PIPE_EVENT_TYPE_MASK 3
 #define PIPE_EVENT_TS_WRITE BIT(2)
 #define PIPE_EVENT_FLUSH_DECR BIT(3)
+/* ET01 hypothesis/policy, not a measured hardware encoding. */
+#define PIPE_EVENT_TS_DECR BIT(4)
+#define CP_SQE_STAT_EVENT_TS 0x2a
+#define EVENT_TS_PROFILE_ET01 0x45543031u
 #define PIPE_EVENT_TS_INTERRUPT BIT(2)
 #define PIPE_EVENT_TS_CACHE_FLUSH (1 << 8)
 #define PIPE_EVENT_TS_ALL_FIELDS 0xf
@@ -162,6 +168,11 @@ struct QcomAdrenoA650State {
     uint64_t firmware_steps;
     uint64_t firmware_pc;
     uint64_t firmware_instruction;
+    uint64_t event_ts_writes;
+    uint32_t event_ts_pending;
+    bool event_ts_reference;
+    uint32_t event_ts_profile;
+    bool event_ts_subsection_loaded;
     AdrenoIR3State *sp_fibers;
     uint8_t *sp_local;
     uint32_t sp_shared[ADRENO_IR3_SHARED_DWORDS];
@@ -622,11 +633,14 @@ static bool adreno_event_ts_ready(QcomAdrenoA650State *s)
 static int adreno_event_ts_complete(QcomAdrenoA650State *s)
 {
     bool decrement = s->event_cmd & PIPE_EVENT_FLUSH_DECR;
+    bool retire = s->event_cmd & PIPE_EVENT_TS_DECR;
     uint64_t address = s->event_ts[0] | ((uint64_t)s->event_ts[1] << 32);
 
     /* Validate before any externally visible write or counter retirement. */
     if (s->event_code != 0x04 || !adreno_event_ts_ready(s) ||
-        (decrement && !qcom_adreno_sqe_cache_flush_pending(s->sqe))) {
+        (decrement && !qcom_adreno_sqe_cache_flush_pending(s->sqe)) ||
+        (retire && (!s->event_ts_reference ||
+                    !qcom_adreno_sqe_control(s->sqe, 0x03b)))) {
         return -1;
     }
     /* Supported SYS-memory shader/raster/NRT writes finish synchronously. */
@@ -634,7 +648,11 @@ static int adreno_event_ts_complete(QcomAdrenoA650State *s)
     if (adreno_dma_write(s, address, adreno_rb_privileged(s), s->event_ts[3])) {
         return -1;
     }
+    s->event_ts_writes++;
     if (decrement && qcom_adreno_sqe_cache_flush_complete(s->sqe)) {
+        return -1;
+    }
+    if (retire && qcom_adreno_sqe_event_ts_complete(s->sqe)) {
         return -1;
     }
     if (s->event_ts[2] & PIPE_EVENT_TS_INTERRUPT) {
@@ -892,6 +910,19 @@ static int adreno_gpu_read(void *opaque, uint32_t reg, uint32_t *value)
     if (reg >= 0x28000 && reg < 0x2c000) {
         return adreno_cp_smmu(s, reg, false, value);
     }
+    if (s->event_ts_reference && reg == CP_SQE_STAT_DATA) {
+        /*
+         * ET01 returns a whole zero word as an explicit synchronous model
+         * policy. The fixed public image uses bits 15:12 at index 0x2a;
+         * neither that hardware field nor the other 28 bits is established.
+         * Host MMIO and other indices remain unsupported.
+         */
+        if (s->regs[CP_SQE_STAT_ADDR] != CP_SQE_STAT_EVENT_TS) {
+            return adreno_unknown(s, reg, false, 0);
+        }
+        *value = 0;
+        return 0;
+    }
     if (reg < GPU_REG_COUNT) {
         return adreno_register_read(s, reg, value);
     }
@@ -914,6 +945,13 @@ static int adreno_gpu_write(void *opaque, uint32_t reg, uint32_t value)
 
     if (reg >= 0x28000 && reg < 0x2c000) {
         return adreno_cp_smmu(s, reg, true, &value);
+    }
+    if (s->event_ts_reference && reg == CP_SQE_STAT_ADDR) {
+        if (value != CP_SQE_STAT_EVENT_TS) {
+            return adreno_unknown(s, reg, true, value);
+        }
+        s->regs[reg] = value;
+        return 0;
     }
     if (reg == CP_CP2GMU_STATUS) {
         /* SQE-owned status; host MMIO writes reach adreno_unknown(). */
@@ -1352,7 +1390,8 @@ static int adreno_pipe_write(void *opaque, uint32_t reg, uint32_t value)
 
     if (reg == PIPE_EVENT_CMD && type &&
         !(value & ~(PIPE_EVENT_TYPE_MASK | PIPE_EVENT_TS_WRITE |
-                    PIPE_EVENT_FLUSH_DECR)) &&
+                    PIPE_EVENT_FLUSH_DECR | PIPE_EVENT_TS_DECR)) &&
+        (!(value & PIPE_EVENT_TS_DECR) || s->event_ts_reference) &&
         (value == type || (type == 1 && (value & PIPE_EVENT_TS_WRITE))) &&
         s->pipeline_phase == PIPELINE_IDLE && !s->faulted && !s->dma_faulted) {
         s->event_type = type;
@@ -1425,6 +1464,7 @@ static void adreno_run(void *opaque)
     result = qcom_adreno_sqe_run(s->sqe, SQE_RUN_BUDGET);
     s->firmware_steps = qcom_adreno_sqe_steps(s->sqe);
     s->firmware_pc = qcom_adreno_sqe_pc(s->sqe);
+    s->event_ts_pending = qcom_adreno_sqe_control(s->sqe, 0x03b);
     s->firmware_instruction = qcom_adreno_sqe_instruction(s->sqe);
     switch (result) {
     case QCOM_ADRENO_SQE_FAULT:
@@ -1506,6 +1546,7 @@ static void adreno_reset(DeviceState *dev)
     /* A CP reset must not masquerade as a shader-register/local-RAM wipe. */
     s->counter_epoch_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
     s->firmware_pc = s->firmware_instruction = s->firmware_steps = 0;
+    s->event_ts_writes = s->event_ts_pending = 0;
     adreno_busy(s, false);
     adreno_update_irq(s);
 }
@@ -1535,6 +1576,7 @@ static int adreno_pre_load(void *opaque)
     s->g3_subsection_loaded = false;
     s->g4_subsection_loaded = false;
     s->g5_subsection_loaded = false;
+    s->event_ts_subsection_loaded = false;
     return 0;
 }
 
@@ -1566,7 +1608,12 @@ static int adreno_post_load(void *opaque, int version)
         error_report("adreno-a650: extended-3d-g5 profile mismatch on migration");
         return -EINVAL;
     }
+    if (s->event_ts_reference != s->event_ts_subsection_loaded) {
+        error_report("adreno-a650: event-ts-reference profile mismatch on migration");
+        return -EINVAL;
+    }
     qcom_adreno_sqe_reset(s->sqe);
+    s->event_ts_writes = s->event_ts_pending = 0;
     adreno_update_irq(s);
     qemu_set_irq(s->busy_irq, s->busy);
     return 0;
@@ -1722,6 +1769,36 @@ static const VMStateDescription vmstate_adreno_3d_g5 = {
     },
 };
 
+static bool adreno_event_ts_needed(void *opaque)
+{
+    return ((QcomAdrenoA650State *)opaque)->event_ts_reference;
+}
+
+static int adreno_event_ts_post_load(void *opaque, int version_id)
+{
+    QcomAdrenoA650State *s = opaque;
+
+    (void)version_id;
+    if (!s->event_ts_reference || s->event_ts_profile != EVENT_TS_PROFILE_ET01) {
+        error_report("adreno-a650: event-ts-reference profile mismatch on migration");
+        return -EINVAL;
+    }
+    s->event_ts_subsection_loaded = true;
+    return 0;
+}
+
+static const VMStateDescription vmstate_adreno_event_ts = {
+    .name = TYPE_QCOM_ADRENO_A650 "/event-ts-reference",
+    .version_id = 1,
+    .minimum_version_id = 1,
+    .needed = adreno_event_ts_needed,
+    .post_load = adreno_event_ts_post_load,
+    .fields = (const VMStateField[]) {
+        VMSTATE_UINT32_EQUAL(event_ts_profile, QcomAdrenoA650State),
+        VMSTATE_END_OF_LIST()
+    },
+};
+
 static const VMStateDescription vmstate_adreno = {
     .name = TYPE_QCOM_ADRENO_A650,
     .version_id = 1,
@@ -1749,6 +1826,7 @@ static const VMStateDescription vmstate_adreno = {
         &vmstate_adreno_3d_g3,
         &vmstate_adreno_3d_g4,
         &vmstate_adreno_3d_g5,
+        &vmstate_adreno_event_ts,
         NULL
     },
 };
@@ -1756,6 +1834,7 @@ static const VMStateDescription vmstate_adreno = {
 static void adreno_realize(DeviceState *dev, Error **errp)
 {
     QcomAdrenoA650State *s = QCOM_ADRENO_A650(dev);
+    QcomAdrenoSqeOps ops = adreno_sqe_ops;
 
     if (!s->smmu || !s->smmu->realized ||
         !s->aperture || !s->aperture->realized) {
@@ -1777,7 +1856,9 @@ static void adreno_realize(DeviceState *dev, Error **errp)
     s->sp_fibers = g_new0(AdrenoIR3State, A650_SP_MAX_FIBERS);
     s->sp_local = g_malloc0(A650_SP_LOCAL_BYTES);
     s->dma_as = arm_smmuv2_get_dma_as(s->smmu, 0);
-    s->sqe = qcom_adreno_sqe_new(&adreno_sqe_ops, s);
+    s->event_ts_profile = s->event_ts_reference ? EVENT_TS_PROFILE_ET01 : 0;
+    ops.event_ts_reference = s->event_ts_reference;
+    s->sqe = qcom_adreno_sqe_new(&ops, s);
     if (!s->sqe) {
         error_setg(errp, "cannot allocate A650 SQE state");
     }
@@ -1806,6 +1887,12 @@ static void adreno_init(Object *obj)
                                    OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "firmware-instruction",
                                    &s->firmware_instruction, OBJ_PROP_FLAG_READ);
+    object_property_add_uint64_ptr(obj, "event-ts-writes", &s->event_ts_writes,
+                                   OBJ_PROP_FLAG_READ);
+    object_property_add_uint32_ptr(obj, "event-ts-pending",
+                                   &s->event_ts_pending, OBJ_PROP_FLAG_READ);
+    object_property_add_uint32_ptr(obj, "event-ts-policy",
+                                   &s->event_ts_profile, OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "unknown-reads", &s->unknown_reads,
                                    OBJ_PROP_FLAG_READ);
     object_property_add_uint64_ptr(obj, "unknown-writes", &s->unknown_writes,
@@ -1926,6 +2013,8 @@ static void adreno_finalize(Object *obj)
 }
 
 static const Property adreno_props[] = {
+    DEFINE_PROP_BOOL("event-ts-reference", QcomAdrenoA650State,
+                     event_ts_reference, false),
     DEFINE_PROP_STRING("sp-backend", QcomAdrenoA650State, sp_backend),
     DEFINE_PROP_STRING("vulkan-socket", QcomAdrenoA650State, vulkan_socket),
     DEFINE_PROP_BOOL("extended-3d-g1", QcomAdrenoA650State,
