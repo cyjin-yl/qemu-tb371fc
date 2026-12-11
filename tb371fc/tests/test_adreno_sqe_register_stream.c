@@ -9,7 +9,7 @@
 
 typedef struct Fixture {
     uint32_t code[128], addresses[16], values[16], read_addresses[16];
-    unsigned words, direct, frontend, read_attempts, publications;
+    unsigned words, direct, frontend, read_attempts, publications, instruction_reads;
     int deny_frontend_at, deny_read_at;
 } Fixture;
 
@@ -19,6 +19,7 @@ static int instruction(void *opaque, uint64_t address, uint32_t *value)
     if (address < 0x1000 || address >= 0x1000 + f->words * 4) {
         return -1;
     }
+    f->instruction_reads++;
     *value = f->code[(address - 0x1000) / 4];
     return 0;
 }
@@ -251,6 +252,82 @@ static void unknown_modes(void)
     puts("unknown modes and command readback rejected without alias writes or publication");
 }
 
+
+static void unsupported_controls_stop(void)
+{
+    /*
+     * The first word is the public A650 boundary instruction. The second is
+     * an authored write to the still-undefined neighboring control, not a
+     * copied firmware sequence. Neither supplies a value or skips the fault.
+     * The third distinguishes an undecoded instruction from a control fault.
+     */
+    static const struct {
+        uint32_t word;
+        const char *diagnostic;
+    } cases[] = {
+        { 0xb80a003b, "unimplemented hardware control read 0x3b" },
+        { 0xa80a0033, "unimplemented hardware control write 0x33" },
+        { 0x00000000, "unsupported A650 instruction 0x00000000" },
+    };
+
+    for (unsigned n = 0; n < sizeof(cases) / sizeof(cases[0]); n++) {
+        Fixture f;
+        initialize(&f);
+        f.code[f.words++] = 0x880a5a5a; /* movi $0a, 0x5a5a */
+        control(&f, 0x32, 0); /* Real pending work must not be retired. */
+        unsigned stop_pc = f.words;
+        f.code[f.words++] = cases[n].word;
+        /* A later register write must never run after the rejected operation. */
+        control(&f, 0x24, 0x884);
+        control(&f, 0x25, 0xa650a650);
+
+        QcomAdrenoSqe *s = qcom_adreno_sqe_new(&ops, &f);
+        assert(s);
+        qcom_adreno_sqe_start(s, 0x1000);
+        assert(qcom_adreno_sqe_run(s, stop_pc) == QCOM_ADRENO_SQE_RUNNABLE);
+        assert(qcom_adreno_sqe_pc(s) == stop_pc);
+        assert(qcom_adreno_sqe_gpr(s, 10) == 0x5a5a);
+        assert(qcom_adreno_sqe_cache_flush_pending(s) == 1);
+
+        uint32_t gprs[32], controls[4096];
+        for (unsigned r = 0; r < 32; r++) {
+            gprs[r] = qcom_adreno_sqe_gpr(s, r);
+        }
+        for (unsigned r = 0; r < 4096; r++) {
+            controls[r] = qcom_adreno_sqe_control(s, r);
+        }
+        uint64_t prior_steps = qcom_adreno_sqe_steps(s);
+        unsigned prior_fetches = f.instruction_reads;
+        assert(qcom_adreno_sqe_run(s, 1000) == QCOM_ADRENO_SQE_FAULT);
+        assert(qcom_adreno_sqe_pc(s) == stop_pc);
+        assert(qcom_adreno_sqe_instruction(s) == cases[n].word);
+        assert(strcmp(qcom_adreno_sqe_fault(s), cases[n].diagnostic) == 0);
+        /* The existing step count includes a decoded but rejected attempt. */
+        uint64_t stopped_steps = prior_steps + (n == 2 ? 0 : 1);
+        assert(qcom_adreno_sqe_steps(s) == stopped_steps);
+        assert(f.instruction_reads == prior_fetches + 1);
+        for (unsigned retry = 0; retry < 3; retry++) {
+            assert(qcom_adreno_sqe_run(s, 1U << retry) == QCOM_ADRENO_SQE_FAULT);
+            assert(qcom_adreno_sqe_pc(s) == stop_pc);
+            assert(qcom_adreno_sqe_instruction(s) == cases[n].word);
+            assert(qcom_adreno_sqe_steps(s) == stopped_steps);
+            assert(f.instruction_reads == prior_fetches + 1);
+            assert(strcmp(qcom_adreno_sqe_fault(s), cases[n].diagnostic) == 0);
+            for (unsigned r = 0; r < 32; r++) {
+                assert(qcom_adreno_sqe_gpr(s, r) == gprs[r]);
+            }
+            for (unsigned r = 0; r < 4096; r++) {
+                assert(qcom_adreno_sqe_control(s, r) == controls[r]);
+            }
+            assert(!f.direct && !f.frontend && !f.read_attempts && !f.publications);
+        }
+        assert(qcom_adreno_sqe_cache_flush_complete(s) == -1);
+        assert(qcom_adreno_sqe_cache_flush_pending(s) == 1);
+        qcom_adreno_sqe_free(s);
+    }
+    puts("SQE control faults are distinct from decode faults and remain stopped");
+}
+
 static void cache_flush_retirement(void)
 {
     Fixture f;
@@ -287,6 +364,7 @@ int main(void)
     fixed_reads();
     frontend_and_failure();
     unknown_modes();
+    unsupported_controls_stop();
     cache_flush_retirement();
     puts("PASS: native SQE tagged-register behavior");
     return 0;

@@ -269,6 +269,43 @@ The separate [NativeMetal device consumer](adreno-a650-nativemetal-device.md)
 uses the fixed IR3 fixture through the real SQE, register, SMMU and SP paths.
 It does not turn either public-firmware timestamp boundary into a fence pass.
 
+### Structured public-firmware boundary diagnostics
+
+The bounded `tb371fc-public-sqe-driver-boundary-ci-v2` summary retains its
+existing case/check counts and the false fence/physical-result claims. Each
+validated case additionally carries the observed `firmware_instruction` and
+an `execution_boundary` naming a read of SQE hardware control `0x03b`.
+The exact instruction `0xb80a003b` decodes as native control-read opcode 46
+with destination GPR 10. The ISA operation is implemented; the hardware
+control's value and lifecycle are not. The PC, instruction, fixed firmware
+SHA/version and authored fault suffix must all agree before that case is
+accepted. This adds no register value, PC override or fence completion.
+
+The input record also derives a 16-word `boundary_window` beginning at
+PC `0x15e` from the same authenticated public firmware bytes. It records
+little-endian words, exact byte offset/count and SHA256. The first four file
+bytes are the header, so instruction PC p is at file offset `4 + 4*p`.
+These are static input bytes, not evidence that every neighboring instruction
+executed. No OEM bytes or firmware file are added to the source repository.
+
+The existing host register-stream test includes three authored stop cases:
+the same `0xb80a003b` instruction, a native write to undefined control
+`0x033`, and an invalid instruction. It requires distinct diagnostics,
+unchanged GPR/control state and pending work, no later register write,
+and no more instruction fetches or steps on another run call. The initial
+decoded fault still counts as one attempted step; an invalid decode does not.
+The tests leave the model's current stop semantics unchanged.
+
+[Fixed Mesa control definitions](https://github.com/chaotic-cx/mesa-mirror/blob/13a36397964c31c7642e71aa8d44c154f6eefd4e/src/freedreno/registers/adreno/adreno_control_regs.xml)
+name the neighboring pending controls but do not define `0x033` or
+`0x03b`; [the GPU register definitions](https://github.com/chaotic-cx/mesa-mirror/blob/13a36397964c31c7642e71aa8d44c154f6eefd4e/src/freedreno/registers/adreno/a6xx.xml)
+name the SQE STAT address/data ports without defining selector `0x2a`.
+Their adjacency and the firmware's wait predicate are insufficient to infer
+an idle value, reset value, decrement event or completion rule. The
+[Mesa a650/a660 decoder correction](https://github.com/chaotic-cx/mesa-mirror/commit/9fb6203bc13ed0e254544262279a93f7e5b3acd3)
+only corrects firmware IDs in the disassembly tool and does not fill this
+hardware-model gap.
+
 ## Retired historical host GPU path
 
 **This path is disabled.** TB371FC now requires software hardware models and
