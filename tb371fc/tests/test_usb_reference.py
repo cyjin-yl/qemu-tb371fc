@@ -560,9 +560,12 @@ def pmic_reset_cancels_requests_and_preserves_external_pins(r):
     assert r.rb(RTC, 0x46) == r.rb(RTC, 0x48, 4) == 0
     r.irq_level(False)
     r.pin(0, False)
+    r.wb(TYPEC, 0x44, 1)
+    assert r.rb(TYPEC, 0x44) == 1 and r.rb(TYPEC, 0xb) == 0
     r.monitor("system_reset")
     r.wait_for(lambda: r.get(r.bank(TYPEC, False) + 8) == 0 and
-               r.get(r.bank(TYPEC, False) + ACC) == 0, "deasserted VBUS reset")
+               r.get(r.bank(TYPEC, False) + ACC) == 0 and
+               r.rb(TYPEC, 0x44) == 0, "deasserted VBUS reset")
     assert r.rb(TYPEC, 0xb) == 9
     assert r.rb(USBIN, 0x10) == 0
     r.irq_level(False)
