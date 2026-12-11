@@ -378,11 +378,54 @@ def smb5_configuration_status_and_external_pins(r):
     assert r.rb(DCDC, 0xb) == 0x40
     for pin in (1, 2, 3):
         r.pin(pin, True)
-    assert r.rb(TYPEC, 6) == 8 and r.rb(TYPEC, 0xb) == 0x0b
+    assert r.rb(TYPEC, 6) == 8 and r.rb(TYPEC, 0xb) == 0x2b
     r.wb(TYPEC, 0x44, 1)
-    assert r.rb(TYPEC, 6) == r.rb(TYPEC, 0xb) == 0
+    assert r.rb(TYPEC, 6) == 0 and r.rb(TYPEC, 0xb) == 0x20
     r.pin(4, True)
     assert r.rb(BATIF, 0x10) == 0
+
+
+def typec_vbus_detect_follows_external_pin_independently_of_cc(r):
+    # Linux v6.12.114 get_vbus reads TYPEC_MISC_STATUS[5], separately from CC.
+    assert r.rb(TYPEC, 0xb) == 0
+    r.configure_irq(irq_type=0x10, high=0x10, mask=0x10, apid=TYPEC)
+    r.pin(0, True)
+    assert r.rb(TYPEC, 0xb) == 0x20
+    assert r.rb(USBIN, 0x10) == 0x10
+    assert r.rb(TYPEC, 0x18) & 0x10
+    r.irq_level(True)
+    r.ack(mask=0x10, apid=TYPEC)
+    r.pin(0, True)  # The same level is not a new VBUS-change event.
+    r.irq_level(False)
+    for pin in (1, 2, 3):
+        r.pin(pin, True)
+    assert r.rb(TYPEC, 0xb) == 0x2b
+    r.pin(2, False)
+    assert r.rb(TYPEC, 0xb) == 0x6b
+    r.pin(1, False)
+    assert r.rb(TYPEC, 0xb) == 0x20  # Detach does not remove an external VBUS.
+    r.irq_level(False)
+    r.pin(0, False)
+    assert r.rb(TYPEC, 0xb) == 0
+    assert r.rb(USBIN, 0x10) == 0
+    assert r.rb(TYPEC, 0x18) & 0x10
+    r.irq_level(True)
+    r.ack(mask=0x10, apid=TYPEC)
+    r.pin(1, True)
+    assert r.rb(TYPEC, 0xb) == 0x4b  # CC/role/orientation cannot invent VBUS.
+    r.irq_level(False)
+    r.pin(0, True)
+    assert r.rb(TYPEC, 0xb) == 0x6b
+    r.ack(mask=0x10, apid=TYPEC)
+    r.wb(TYPEC, 0x44, 1)
+    assert r.rb(TYPEC, 0xb) == 0x20  # Disabling CC leaves the input observable.
+    r.irq_level(False)
+    r.wb(TYPEC, 0xb, 0, expected=FAILURE)
+    assert r.rb(TYPEC, 0xb) == 0x20  # The status byte remains read-only.
+    r.pin(0, False)
+    assert r.rb(TYPEC, 0xb) == 0
+    r.ack(mask=0x10, apid=TYPEC)
+    r.irq_level(False)
 
 
 def smb5_no_automatic_bc12_or_aicl_success(r):
@@ -513,8 +556,18 @@ def pmic_reset_cancels_requests_and_preserves_external_pins(r):
     assert r.rb(ADC, 0x50, 2) == 0x8000
     assert r.rb(CHGR, 4) == 2 and r.rb(CHGR, 6) == 7
     assert r.rb(USBIN, 0x10) == 0x10
-    assert r.rb(TYPEC, 0xb) == 9
+    assert r.rb(TYPEC, 0xb) == 0x29
     assert r.rb(RTC, 0x46) == r.rb(RTC, 0x48, 4) == 0
+    r.irq_level(False)
+    r.pin(0, False)
+    r.wb(TYPEC, 0x44, 1)
+    assert r.rb(TYPEC, 0x44) == 1 and r.rb(TYPEC, 0xb) == 0
+    r.monitor("system_reset")
+    r.wait_for(lambda: r.get(r.bank(TYPEC, False) + 8) == 0 and
+               r.get(r.bank(TYPEC, False) + ACC) == 0 and
+               r.rb(TYPEC, 0x44) == 0, "deasserted VBUS reset")
+    assert r.rb(TYPEC, 0xb) == 9
+    assert r.rb(USBIN, 0x10) == 0
     r.irq_level(False)
 
 
@@ -963,7 +1016,9 @@ PMIC_TESTS = (
     rtc_counter_enable_pause_and_programming, rtc_rollover_alarm_irq_and_clear,
     rtc_level_irq_requires_source_clear, adc_six_explicit_samples_and_exact_eoc,
     adc_snapshot_missing_sample_and_disable, adc_sids_and_calibration_control_are_independent,
-    smb5_configuration_status_and_external_pins, smb5_no_automatic_bc12_or_aicl_success,
+    smb5_configuration_status_and_external_pins,
+    typec_vbus_detect_follows_external_pin_independently_of_cc,
+    smb5_no_automatic_bc12_or_aicl_success,
     smb5_watchdog_runs_on_virtual_time_and_cancels_without_vbus,
     pd_all_driver_irq_bits_are_configurable, pd_tx_timeout_and_explicit_goodcrc,
     pd_rx_ownership_filter_and_tx_collision, pd_signal_hard_reset_and_disable_cancel,
@@ -1090,6 +1145,8 @@ def migration_checks(args, directory, checks):
         assert target.rb(PD, 0x18) & 4
         target.step(1_000_000_000)
         assert target.rb(RTC, 0x48, 4) == 1
+        assert target.rb(TYPEC, 0xb) == 0x29
+        assert target.rb(USBIN, 0x10) == 0x10
         passed("pending_pmic_phy_endpoint_and_ram_roundtrip", sections=sections)
 
         pmic = sections["pmic"]["offset"]
@@ -1098,6 +1155,38 @@ def migration_checks(args, directory, checks):
         assert raw[pmic + command] == 1
         assert raw[pmic + command + 1] == 2
         assert raw[pmic + regs + 9 * 256 + 0x46] == 1
+        # Derive a compatibility fixture from this new binary's V1 stream:
+        # old V1 senders kept pin0 but omitted MISC_STATUS bit5. No field moves.
+        misc_offset = pmic + regs + 7 * 256 + 0xb
+        pins_offset = pmic + command + 2 + 30
+        assert raw[pins_offset] & 1
+        assert raw[misc_offset] == 0x29
+        legacy_raw = bytearray(raw)
+        legacy_raw[misc_offset] &= ~0x20
+        assert legacy_raw[:misc_offset] == raw[:misc_offset]
+        assert legacy_raw[misc_offset + 1:] == raw[misc_offset + 1:]
+        legacy_path = directory / "typec-vbus-derived-v1.migration"
+        legacy_path.write_bytes(legacy_raw)
+        legacy = new("typec-vbus-derived-v1", incoming=True)
+        legacy.command(f"clock_set {now}")
+        legacy.monitor("migrate-incoming", file_channels(legacy_path))
+        assert wait_migration(legacy)["status"] == "completed"
+        assert not legacy.monitor("query-status")["running"]
+        assert legacy.rb(TYPEC, 0xb) == 0x29
+        assert legacy.rb(USBIN, 0x10) == 0x10
+        typec_irq = pmic + regs + 15 * 256 + 7 * 6
+        assert legacy.rb(TYPEC, 0x10) == raw[typec_irq]
+        assert legacy.rb(TYPEC, 0x15) == raw[typec_irq + 4]
+        assert legacy.rb(TYPEC, 0x18) == raw[typec_irq + 5]
+        legacy.pin(0, False)
+        assert legacy.rb(TYPEC, 0xb) == 9
+        assert legacy.rb(USBIN, 0x10) == 0
+        assert image.read_bytes() == raw
+        passed("typec_vbus_derived_v1_state_roundtrip",
+               derived_legacy_fixture=True, changed_byte_offset=misc_offset,
+               source_migration_sha256=hashlib.sha256(raw).hexdigest(),
+               derived_migration_sha256=sha(legacy_path))
+
         mutations = (
             ("pd_command_without_tx_mode_is_rejected", pmic + command, b"\x04"),
             ("pd_disabled_while_pending_is_rejected", pmic + regs + 9 * 256 + 0x46, b"\0"),
@@ -1207,7 +1296,7 @@ def main():
         except Exception:
             checks.append({"name": "migration_checks", "passed": False,
                            "error": traceback.format_exc()})
-    expected = 1 if args.case else len(PMIC_TESTS) + len(USB_TESTS) + 12
+    expected = 1 if args.case else len(PMIC_TESTS) + len(USB_TESTS) + 13
     report = {"schema": "tb371fc-usb-reference-v1", "checks": checks,
               "expected_checks": expected,
               "qemu_sha256": before, "binary_unchanged": before == sha(args.qemu),
