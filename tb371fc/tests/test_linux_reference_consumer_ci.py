@@ -534,6 +534,22 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.assertFalse(diagnostic["qualified"])
         self.assertEqual(saved["qualified_receipt_snapshot_identities"], {})
 
+    def test_new_trace_diagnostic_error_omits_exception_path_and_text(self):
+        original = CI.observation
+
+        def unreadable_trace(path):
+            if path.name == "pdc-mmio.log":
+                raise PermissionError(13, "PRIVATE_TRACE_DETAIL", "/PRIVATE_TRACE_PATH")
+            return original(path)
+
+        with mock.patch.object(CI, "observation", side_effect=unreadable_trace):
+            saved = self.failed_main_summary(trace_raw=FailureProgressTests.mmio_line())
+        self.assertEqual(saved["private_receipt_errors"]["guest/pdc-mmio.log"],
+                         "OSError: trace diagnostic unavailable")
+        self.assertNotIn("PRIVATE_TRACE", json.dumps(saved))
+        self.assertFalse(saved["passed"])
+        self.assertFalse(saved["raw_logs_published"])
+
     def test_main_nonobject_diagnostic_still_writes_failed_summary(self):
         self.failed_main_summary("guest/run.json", diagnostic=[])
 

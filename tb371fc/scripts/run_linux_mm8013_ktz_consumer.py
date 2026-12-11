@@ -890,7 +890,8 @@ def main():
                     record["consumer_diagnostic"]["mmio_progress"] = mmio_progress_diagnostic(raw)
                     record["consumer_diagnostic"]["trace_identity"] = trace_identity
             except (OSError, ValueError) as exc:
-                receipt_errors["guest/pdc-mmio.log"] = f"{type(exc).__name__}: {exc}"[:240]
+                label = "OSError" if isinstance(exc, OSError) else "ValueError"
+                receipt_errors["guest/pdc-mmio.log"] = label + ": trace diagnostic unavailable"
         try:
             if qemu.is_file():
                 record["qemu_after"] = identity(qemu)
