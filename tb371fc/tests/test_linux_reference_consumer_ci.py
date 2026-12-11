@@ -208,6 +208,56 @@ class ConsumerHandoffTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.accept()
 
+    def test_observation_receipts_preserve_json_field_types(self):
+        original = copy.deepcopy(self.run)
+        paths = ((("serial",), "serial receipt differs"),
+                 (("observation_snapshot_identities", "serial"), "verified immutable observation snapshots"),
+                 (("observation_snapshot_identities", "trace"), "verified immutable observation snapshots"))
+        for path, error in paths:
+            for field in ("bytes", "line_count", "max_bytes", "ends_with_newline"):
+                with self.subTest(path=path, field=field):
+                    self.run = copy.deepcopy(original)
+                    row = self.run
+                    for name in path:
+                        row = row[name]
+                    row[field] = int(row[field]) if field == "ends_with_newline" else float(row[field])
+                    with self.assertRaisesRegex(ValueError, error):
+                        self.accept()
+        self.run = original
+        self.accept()
+
+    def test_component_and_retained_trace_identity_preserve_json_field_types(self):
+        original = copy.deepcopy(self.run)
+        domains = ("pdc_mmio", "llcc_mmio", "adc5_event_trace")
+        for domain in (*domains, "all-trace-receipts"):
+            for field in ("bytes", "line_count", "max_bytes", "ends_with_newline"):
+                with self.subTest(domain=domain, field=field):
+                    self.run = copy.deepcopy(original)
+                    if domain == "all-trace-receipts":
+                        rows = [self.run[name]["trace"] for name in domains] + [self.run["pdc_trace_artifact"]]
+                        error = "qualified MMIO trace differs"
+                    else:
+                        rows = [self.run[domain]["trace"]]
+                        error = "component checks did not consume the same full trace identity"
+                    for row in rows:
+                        row[field] = int(row[field]) if field == "ends_with_newline" else float(row[field])
+                    with self.assertRaisesRegex(ValueError, error):
+                        self.accept()
+        self.run = original
+        self.accept()
+
+    def test_shutdown_trace_line_requires_integer_fields(self):
+        original = copy.deepcopy(self.run)
+        for domain in ("pdc_mmio", "llcc_mmio", "adc5_event_trace"):
+            for value in (2.0, True, "2", None):
+                with self.subTest(domain=domain, value=value):
+                    self.run = copy.deepcopy(original)
+                    self.run[domain]["guest_shutdown_trace_line"] = value
+                    with self.assertRaisesRegex(ValueError, "numeric receipt fields must be integers"):
+                        self.accept()
+        self.run = original
+        self.accept()
+
     def test_retained_trace_change_or_removal_is_rejected(self):
         path = self.work / "guest/pdc-mmio.log"
         path.write_text(path.read_text() + "changed\n")
@@ -393,6 +443,18 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.assertEqual(set(saved["qualified_receipt_snapshot_identities"]), set(CI.QUALIFIED_RECEIPTS))
         self.assertNotIn("consumer_diagnostic", saved)
         self.assertNotIn("consumer_failure", saved)
+
+    def test_main_observation_type_mismatch_writes_unqualified_summary(self):
+        self.run["serial"]["bytes"] = float(self.run["serial"]["bytes"])
+        code, saved = self.successful_main_summary()
+        self.assertEqual(code, 1)
+        self.assertFalse(saved["passed"])
+        self.assertEqual(saved["checks"], 0)
+        self.assertIn("serial receipt differs", saved["error"])
+        self.assertLessEqual(len(saved["error"]), 240)
+        self.assertFalse(saved["consumer_diagnostic"]["qualified"])
+        self.assertFalse(saved["retained_receipts_verified_unchanged"])
+        self.assertNotIn("guest/run.json", saved["qualified_receipt_snapshot_identities"])
 
     def test_main_deleted_trace_after_acceptance_fails(self):
         code, saved = self.successful_main_summary(
