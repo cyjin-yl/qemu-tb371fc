@@ -856,39 +856,56 @@ def main():
         record["error"] = f"{type(exc).__name__}: {exc}"[:240]
     finally:
         receipt_errors = {}
-        run_path = work / "guest/run.json"
-        try:
-            if accepted_snapshots is None and run_path.is_file():
-                observed = json.loads(observation(run_path)[0])
-                require(isinstance(observed, dict), "guest run diagnostic must be a JSON object")
+        if accepted_snapshots is None:
+            # command() has already reaped its owned process group on timeout.
+            # Missing or invalid final JSON must not hide retained progress.
+            observed = {}
+            run_status = "missing"
+            try:
+                candidate = json.loads(observation(work / "guest/run.json")[0])
+                require(isinstance(candidate, dict),
+                        "guest run diagnostic must be a JSON object")
+                observed = candidate
+                run_status = "readable"
+            except FileNotFoundError:
+                pass
+            except OSError:
+                run_status = "unreadable"
+                receipt_errors["guest/run.json"] = "OSError: run diagnostic unavailable"
+            except ValueError:
+                run_status = "invalid"
+                receipt_errors["guest/run.json"] = "ValueError: run diagnostic unavailable"
+            if run_status == "readable":
                 for name in ("qemu_launch_attempted", "guest_kernel_boot_observed", "guest_pid1_observed"):
                     record[name] = observed.get(name) is True
-                diagnostic = consumer_diagnostic(observed)
-                record["consumer_diagnostic"] = diagnostic
-                # Preserve the existing finite failure summary keys while
-                # excluding arbitrary JSON types and profiles from diagnostics.
-                failure = {name: diagnostic[name] for name in ("qemu_exit_code", "checks")
-                           if name in diagnostic}
-                if "consumer_error" in diagnostic:
-                    failure["error"] = diagnostic["consumer_error"]
-                if observed.get("profile") == LINUX_PROFILE:
-                    failure["profile"] = LINUX_PROFILE
-                if failure:
-                    record["consumer_failure"] = failure
-                serial_path = work / "guest/serial.log"
+            diagnostic = consumer_diagnostic(observed)
+            diagnostic["run_receipt_status"] = run_status
+            record["consumer_diagnostic"] = diagnostic
+            # Preserve finite receipt fields only when the receipt supplies them.
+            # Progress labels never set launch, boot, PID1 or acceptance flags.
+            failure = {name: diagnostic[name] for name in ("qemu_exit_code", "checks")
+                       if name in diagnostic}
+            if "consumer_error" in diagnostic:
+                failure["error"] = diagnostic["consumer_error"]
+            if observed.get("profile") == LINUX_PROFILE:
+                failure["profile"] = LINUX_PROFILE
+            if failure:
+                record["consumer_failure"] = failure
+            serial_path = work / "guest/serial.log"
+            try:
                 if serial_path.is_file():
                     raw, serial_identity = observation(serial_path)
-                    record["consumer_diagnostic"] = consumer_diagnostic(observed, raw)
-                    record["consumer_diagnostic"]["serial_identity"] = serial_identity
-        except (OSError, ValueError) as exc:
-            receipt_errors["guest/run.json"] = f"{type(exc).__name__}: {exc}"[:240]
-        trace_path = work / "guest/pdc-mmio.log"
-        if accepted_snapshots is None and "consumer_diagnostic" in record:
+                    diagnostic.update(consumer_diagnostic(observed, raw))
+                    diagnostic["serial_identity"] = serial_identity
+            except (OSError, ValueError) as exc:
+                label = "OSError" if isinstance(exc, OSError) else "ValueError"
+                receipt_errors["guest/serial.log"] = label + ": serial diagnostic unavailable"
+            trace_path = work / "guest/pdc-mmio.log"
             try:
                 if trace_path.is_file():
                     raw, trace_identity = observation(trace_path)
-                    record["consumer_diagnostic"]["mmio_progress"] = mmio_progress_diagnostic(raw)
-                    record["consumer_diagnostic"]["trace_identity"] = trace_identity
+                    diagnostic["mmio_progress"] = mmio_progress_diagnostic(raw)
+                    diagnostic["trace_identity"] = trace_identity
             except (OSError, ValueError) as exc:
                 label = "OSError" if isinstance(exc, OSError) else "ValueError"
                 receipt_errors["guest/pdc-mmio.log"] = label + ": trace diagnostic unavailable"
@@ -910,7 +927,9 @@ def main():
         record["private_receipt_hashes"] = hashes
         record["qualified_receipt_snapshot_identities"] = snapshots
         record["retained_receipts_verified_unchanged"] = retained and not receipt_errors
-        receipt_errors.update(final_errors)
+        # Keep fixed diagnostic errors when final hashing fails on the same file.
+        for name, error in final_errors.items():
+            receipt_errors.setdefault(name, error)
         if receipt_errors:
             if record["passed"]:
                 phase = "final-receipt-identity"

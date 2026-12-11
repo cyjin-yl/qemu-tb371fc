@@ -457,9 +457,10 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.assertTrue(saved["qemu_launch_attempted"])
         self.assertIn("qemu-artifact-contract.json", saved["private_receipt_errors"])
 
-    def failed_main_summary(self, unreadable=None, diagnostic=None, serial_raw=None, trace_raw=None):
+    def failed_main_summary(self, unreadable=None, diagnostic=None, serial_raw=None, trace_raw=None,
+                            run_raw=None, omit_run=False):
         """Inject a read failure after an early preflight stop; never launch tools."""
-        default_diagnostic = diagnostic is None
+        default_diagnostic = diagnostic is None and run_raw is None and not omit_run
         if default_diagnostic:
             diagnostic = {"error": "x" * 300, "qemu_exit_code": 1, "checks": 0}
         work = self.work / "raw"
@@ -474,7 +475,9 @@ class ConsumerHandoffTests(unittest.TestCase):
                 b"unqualified diagnostic\n" if serial_raw is None else serial_raw)
             if trace_raw is not None:
                 (work / "guest/pdc-mmio.log").write_bytes(trace_raw)
-            (work / "guest/run.json").write_text(json.dumps(diagnostic) + "\n")
+            if not omit_run:
+                (work / "guest/run.json").write_bytes(
+                    (json.dumps(diagnostic) + "\n").encode() if run_raw is None else run_raw)
             raise ValueError("synthetic source preflight failure before fetch or execution")
 
         def failing_identity(path):
@@ -549,6 +552,149 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.assertNotIn("PRIVATE_TRACE", json.dumps(saved))
         self.assertFalse(saved["passed"])
         self.assertFalse(saved["raw_logs_published"])
+
+
+    def test_missing_run_receipt_keeps_progress_without_inventing_guest_observations(self):
+        saved = self.failed_main_summary(
+            omit_run=True, trace_raw=FailureProgressTests.mmio_line(),
+            serial_raw=(b"[    0.0] Linux version synthetic\n"
+                        b"[    1.0] Run /init as init process\n"
+                        b"TB371FC_MM8013_KTZ_V1 step=pid1 actual=1 expected=1\n"))
+        diagnostic = saved["consumer_diagnostic"]
+        self.assertEqual(diagnostic["run_receipt_status"], "missing")
+        self.assertEqual(diagnostic["boot_progress"]["last_recognized"],
+                         {"label": "init_process_attempt", "line": 2})
+        self.assertEqual(diagnostic["mmio_progress"]["soc_records"], 1)
+        self.assertIn("serial_identity", diagnostic)
+        self.assertIn("trace_identity", diagnostic)
+        self.assertNotIn("consumer_failure", saved)
+        self.assertNotIn("qemu_exit_code", diagnostic)
+        self.assertNotIn("checks", diagnostic)
+        for field in ("qemu_launch_attempted", "guest_kernel_boot_observed",
+                      "guest_pid1_observed", "passed", "raw_logs_published",
+                      "retained_receipts_verified_unchanged"):
+            self.assertIs(saved[field], False)
+        self.assertIs(diagnostic["qualified"], False)
+        self.assertIs(diagnostic["guest_checks_completed_observed"], False)
+        self.assertEqual(saved["qualified_receipt_snapshot_identities"], {})
+
+    def test_invalid_run_json_does_not_suppress_serial_or_trace_progress(self):
+        saved = self.failed_main_summary(
+            run_raw=b'{"unfinished": "PRIVATE_RUN_BYTES',
+            serial_raw=b"[    0.0] Linux version synthetic\n",
+            trace_raw=FailureProgressTests.mmio_line())
+        diagnostic = saved["consumer_diagnostic"]
+        self.assertEqual(diagnostic["run_receipt_status"], "invalid")
+        self.assertIn("linux_banner", diagnostic["boot_progress"]["messages"])
+        self.assertEqual(diagnostic["mmio_progress"]["soc_records"], 1)
+        self.assertEqual(saved["private_receipt_errors"]["guest/run.json"],
+                         "ValueError: run diagnostic unavailable")
+        self.assertNotIn("PRIVATE_RUN", json.dumps(saved))
+        self.assertNotIn("consumer_failure", saved)
+        self.assertIs(saved["passed"], False)
+        self.assertIs(diagnostic["qualified"], False)
+
+    def test_nonobject_run_json_does_not_suppress_serial_or_trace_progress(self):
+        saved = self.failed_main_summary(
+            diagnostic=["PRIVATE_RUN_OBJECT"], trace_raw=FailureProgressTests.mmio_line(),
+            serial_raw=b"[    0.0] Linux version synthetic\n")
+        diagnostic = saved["consumer_diagnostic"]
+        self.assertEqual(diagnostic["run_receipt_status"], "invalid")
+        self.assertIn("linux_banner", diagnostic["boot_progress"]["messages"])
+        self.assertEqual(diagnostic["mmio_progress"]["soc_records"], 1)
+        self.assertNotIn("PRIVATE_RUN", json.dumps(saved))
+        self.assertNotIn("consumer_failure", saved)
+        self.assertIs(saved["guest_kernel_boot_observed"], False)
+        self.assertIs(saved["guest_pid1_observed"], False)
+        self.assertIs(saved["passed"], False)
+
+    def test_unreadable_run_receipt_keeps_both_progress_readers_and_fixed_error(self):
+        original = CI.observation
+
+        def unreadable_run(path):
+            if path.name == "run.json":
+                raise PermissionError(13, "PRIVATE_RUN_DETAIL", "/PRIVATE_RUN_PATH")
+            return original(path)
+
+        with mock.patch.object(CI, "observation", side_effect=unreadable_run):
+            saved = self.failed_main_summary(
+                diagnostic={}, serial_raw=b"[    0.0] Linux version synthetic\n",
+                trace_raw=FailureProgressTests.mmio_line())
+        diagnostic = saved["consumer_diagnostic"]
+        self.assertEqual(diagnostic["run_receipt_status"], "unreadable")
+        self.assertIn("linux_banner", diagnostic["boot_progress"]["messages"])
+        self.assertEqual(diagnostic["mmio_progress"]["soc_records"], 1)
+        self.assertEqual(saved["private_receipt_errors"]["guest/run.json"],
+                         "OSError: run diagnostic unavailable")
+        self.assertNotIn("PRIVATE_RUN", json.dumps(saved))
+        self.assertIs(saved["passed"], False)
+        self.assertIs(saved["guest_pid1_observed"], False)
+
+    def test_unreadable_serial_does_not_suppress_trace_progress(self):
+        original = CI.observation
+
+        def unreadable_serial(path):
+            if path.name == "serial.log":
+                raise ValueError("PRIVATE_SERIAL_DETAIL")
+            return original(path)
+
+        with mock.patch.object(CI, "observation", side_effect=unreadable_serial):
+            saved = self.failed_main_summary(
+                diagnostic={}, trace_raw=FailureProgressTests.mmio_line())
+        diagnostic = saved["consumer_diagnostic"]
+        self.assertEqual(diagnostic["run_receipt_status"], "readable")
+        self.assertNotIn("boot_progress", diagnostic)
+        self.assertNotIn("serial_identity", diagnostic)
+        self.assertEqual(diagnostic["mmio_progress"]["soc_records"], 1)
+        self.assertEqual(saved["private_receipt_errors"]["guest/serial.log"],
+                         "ValueError: serial diagnostic unavailable")
+        self.assertNotIn("PRIVATE_SERIAL", json.dumps(saved))
+        self.assertIs(saved["passed"], False)
+        self.assertIs(diagnostic["qualified"], False)
+
+    def test_empty_serial_and_missing_run_still_retain_trace_progress(self):
+        saved = self.failed_main_summary(
+            omit_run=True, serial_raw=b"", trace_raw=FailureProgressTests.mmio_line())
+        diagnostic = saved["consumer_diagnostic"]
+        self.assertEqual(diagnostic["run_receipt_status"], "missing")
+        self.assertNotIn("boot_progress", diagnostic)
+        self.assertNotIn("serial_identity", diagnostic)
+        self.assertEqual(diagnostic["mmio_progress"]["soc_records"], 1)
+        self.assertIs(saved["guest_kernel_boot_observed"], False)
+        self.assertIs(saved["passed"], False)
+        self.assertIs(saved["retained_receipts_verified_unchanged"], False)
+
+
+    def test_overlapping_observation_and_final_hash_failures_keep_fixed_errors(self):
+        original_observation = CI.observation
+        original_identity = CI.identity
+        for filename, label in (("run.json", "run"), ("serial.log", "serial"),
+                                ("pdc-mmio.log", "trace")):
+            scenario = self.work / label
+            scenario.mkdir()
+
+            def unreadable_observation(path):
+                if path.name == filename:
+                    raise PermissionError(13, "PRIVATE_REPEAT_DETAIL", "/PRIVATE_REPEAT_PATH")
+                return original_observation(path)
+
+            def unreadable_identity(path):
+                if path.name == filename:
+                    raise PermissionError(13, "PRIVATE_REPEAT_DETAIL", "/PRIVATE_REPEAT_PATH")
+                return original_identity(path)
+
+            with self.subTest(filename=filename), mock.patch.object(self, "work", scenario), \
+                    mock.patch.object(CI, "observation", side_effect=unreadable_observation), \
+                    mock.patch.object(CI, "identity", side_effect=unreadable_identity):
+                saved = self.failed_main_summary(
+                    diagnostic={}, serial_raw=b"[    0.0] Linux version synthetic\n",
+                    trace_raw=FailureProgressTests.mmio_line())
+            self.assertEqual(saved["private_receipt_errors"]["guest/" + filename],
+                             "OSError: " + label + " diagnostic unavailable")
+            self.assertNotIn("PRIVATE_REPEAT", json.dumps(saved))
+            self.assertIs(saved["passed"], False)
+            self.assertIs(saved["retained_receipts_verified_unchanged"], False)
+            self.assertIs(saved["consumer_diagnostic"]["qualified"], False)
 
     def test_main_nonobject_diagnostic_still_writes_failed_summary(self):
         self.failed_main_summary("guest/run.json", diagnostic=[])
