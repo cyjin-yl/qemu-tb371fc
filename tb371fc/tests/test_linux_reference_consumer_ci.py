@@ -4,6 +4,7 @@
 import copy
 import contextlib
 import importlib.util
+import hashlib
 import io
 import json
 import os
@@ -518,6 +519,21 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.assertFalse(saved["consumer_diagnostic"]["qualified"])
         self.assertIn("synthetic source preflight failure", saved["error"])
         self.assertIn("serial_identity", saved["consumer_diagnostic"])
+
+    def test_main_rejected_snapshot_adds_structure_without_qualification_or_raw_output(self):
+        observed, raw = FailureProgressTests.rejected_snapshot_fixture(b"record=snapshot id=0")
+        saved = self.failed_main_summary(diagnostic=observed, serial_raw=raw)
+        diagnostic = saved["consumer_diagnostic"]
+        self.assertEqual(diagnostic["rejected_record"]["status"], "available")
+        self.assertEqual(diagnostic["consumer_error"], observed["error"])
+        self.assertEqual(saved["consumer_failure"]["error"], observed["error"])
+        self.assertIn("synthetic source preflight failure", saved["error"])
+        self.assertFalse(saved["passed"])
+        self.assertFalse(saved["raw_logs_published"])
+        self.assertFalse(saved["retained_receipts_verified_unchanged"])
+        self.assertFalse(diagnostic["qualified"])
+        self.assertEqual(saved["qualified_receipt_snapshot_identities"], {})
+        self.assertNotIn("record=snapshot id=0", json.dumps(saved))
 
     def test_main_failed_summary_adds_progress_without_changing_failure_or_qualification(self):
         trace = FailureProgressTests.mmio_line()
@@ -1205,6 +1221,120 @@ class MultiConsumerHandoffTests(unittest.TestCase):
 
 
 class FailureProgressTests(unittest.TestCase):
+    @staticmethod
+    def rejected_snapshot_fixture(payload):
+        marker = b"TB371FC_ADC5_MULTI_EVENTS_V1 "
+        raw = marker + b"step=pid1 actual=1 expected=1\n" + marker + payload + b"\r\n"
+        observed = {
+            "error": ("malformed or failing multi ADC5 record; stage=top-level "
+                      "physical_line=2 record_index=1 bytes=%d sha256=%s kind=snapshot"
+                      % (len(payload), hashlib.sha256(payload).hexdigest())),
+            "guest_checks_completed": False,
+            "observation_snapshot_identities": {
+                "serial": {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}}}
+        return observed, raw
+
+    def test_rejected_snapshot_binds_payload_and_splitlines_positions(self):
+        payload = b"record=snapshot id=0 phase=baseline sample=0 start_ns=1 end_ns=2 cpus=1"
+        marker = b"TB371FC_ADC5_MULTI_EVENTS_V1 "
+        for separator in (b"\v", b"\xc2\x85", b"\xe2\x80\xa8"):
+            with self.subTest(separator=separator):
+                observed, _ = self.rejected_snapshot_fixture(payload)
+                raw = (b"header\r\nprivate-prefix " + marker + b"record=metadata private=hidden"
+                       + separator + marker + b"step=pid1 actual=1 expected=1\r\n"
+                       + b"[ 1.0] " + marker + payload + b"\r\n")
+                observed["error"] = observed["error"].replace(
+                    "physical_line=2 record_index=1", "physical_line=3 record_index=2")
+                observed["observation_snapshot_identities"]["serial"] = {
+                    "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+                result = CI.consumer_diagnostic(observed, raw)["rejected_record"]
+                self.assertEqual(result["status"], "available")
+                self.assertTrue(result["serial_snapshot_verified"])
+                self.assertEqual((result["physical_line"], result["record_index"]), (3, 2))
+                self.assertEqual(result["payload_identity"],
+                                 {"bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest()})
+                self.assertEqual(result["fields"]["endpoints"],
+                                 {"present": False, "count": 0, "type": "missing"})
+                self.assertEqual(result["fields"]["phase"]["value"], "baseline")
+                self.assertFalse(result["field_order_expected"])
+                self.assertNotIn("private", json.dumps(result))
+                self.assertNotIn("hidden", json.dumps(result))
+
+    def test_rejected_snapshot_requires_original_serial_identity(self):
+        observed, raw = self.rejected_snapshot_fixture(b"record=snapshot id=0")
+        unavailable = {"diagnostic_only": True, "raw_text_published": False, "status": "unavailable"}
+        original = observed["observation_snapshot_identities"]["serial"]
+        for snapshots in (None, {}, {"serial": []}, {"serial": {"bytes": True, "sha256": original["sha256"]}},
+                          {"serial": {**original, "bytes": len(raw) + 1}},
+                          {"serial": {**original, "sha256": "0" * 64}}):
+            with self.subTest(snapshots=snapshots):
+                changed = {**observed, "observation_snapshot_identities": snapshots,
+                           "serial": original, "failure_observation_artifacts": {"serial": original}}
+                self.assertEqual(CI.consumer_diagnostic(changed, raw)["rejected_record"], unavailable)
+        self.assertEqual(CI.consumer_diagnostic(observed)["rejected_record"], unavailable)
+        self.assertEqual(CI.consumer_diagnostic(observed, raw.replace(b"id=0", b"id=1"))[
+            "rejected_record"], unavailable)
+
+    def test_rejected_snapshot_rechecks_both_positions_and_payload_identity(self):
+        payload = b"record=snapshot id=0"
+        observed, raw = self.rejected_snapshot_fixture(payload)
+        line = b"TB371FC_ADC5_MULTI_EVENTS_V1 " + payload
+        replacements = (
+            ("physical_line=2", "physical_line=1"), ("record_index=1", "record_index=0"),
+            ("record_index=1", "record_index=1024"),
+            ("bytes=%d" % len(payload), "bytes=%d" % len(line)),
+            (hashlib.sha256(payload).hexdigest(), hashlib.sha256(line).hexdigest()),
+            ("stage=top-level", "stage=other"))
+        for before, after in replacements:
+            with self.subTest(replacement=(before, after)):
+                changed = {**observed, "error": observed["error"].replace(before, after)}
+                result = CI.consumer_diagnostic(changed, raw)["rejected_record"]
+                self.assertEqual(result["status"], "unavailable")
+                self.assertNotIn("fields", result)
+
+    def test_rejected_snapshot_exposes_only_known_schema_structure(self):
+        payload = (b"record=snapshot phase=private-phase id=7 id=8 sample=secret "
+                   b"start_ns=-1 end_ns=9 cpus=9 endpoints=3 private_key=/private/path")
+        observed, raw = self.rejected_snapshot_fixture(payload)
+        result = CI.consumer_diagnostic(observed, raw)["rejected_record"]
+        self.assertEqual(result["status"], "available")
+        self.assertEqual(result["fields"]["id"], {"present": True, "count": 2, "type": "duplicate"})
+        self.assertEqual(result["fields"]["phase"]["type"], "other")
+        self.assertEqual(result["fields"]["sample"]["type"], "other")
+        self.assertEqual(result["fields"]["start_ns"]["type"], "other")
+        self.assertEqual(result["fields"]["cpus"]["type"], "out_of_range")
+        self.assertEqual(result["fields"]["end_ns"]["value"], 9)
+        self.assertFalse(result["field_order_expected"])
+        self.assertEqual(result["unknown_tokens"], 1)
+        for secret in ("private-phase", "secret", "private_key", "/private/path", "raw_payload"):
+            self.assertNotIn(secret, json.dumps(result))
+        self.assertLess(len(json.dumps(result)), 2048)
+
+    def test_rejected_snapshot_numeric_enum_and_spacing_bounds(self):
+        payload = (b"record=snapshot  id=1023 phase=final-quiet sample=1023 "
+                   b"start_ns=9223372036854775807 end_ns=9223372036854775808 cpus=8 endpoints=3")
+        observed, raw = self.rejected_snapshot_fixture(payload)
+        diagnostic = CI.consumer_diagnostic(observed, raw)
+        result = diagnostic["rejected_record"]
+        self.assertFalse(result["canonical_spacing"])
+        self.assertTrue(result["field_order_expected"])
+        self.assertEqual(result["fields"]["start_ns"]["value"], 0x7fffffffffffffff)
+        self.assertEqual(result["fields"]["end_ns"]["type"], "out_of_range")
+        self.assertNotIn("value", result["fields"]["end_ns"])
+        self.assertEqual(result["fields"]["phase"]["value"], "final-quiet")
+        self.assertFalse(diagnostic["qualified"])
+        self.assertFalse(diagnostic["guest_checks_completed_observed"])
+        self.assertNotIn("passed", result)
+
+    def test_rejected_snapshot_budget_and_encoding_fail_closed(self):
+        for payload in (b"record=snapshot " + b"x" * 1024,
+                        b"record=snapshot " + b"id=0 " * 32, b"record=snapshot id=\xff"):
+            with self.subTest(payload_bytes=len(payload)):
+                observed, raw = self.rejected_snapshot_fixture(payload)
+                result = CI.consumer_diagnostic(observed, raw)["rejected_record"]
+                self.assertEqual(result, {"diagnostic_only": True, "raw_text_published": False,
+                                          "status": "unavailable"})
+
     def test_boot_labels_keep_positions_and_omit_message_payloads(self):
         raw = (b"[    0.000000] Linux version private-build-host\r\n"
                b"unclassified secret token\n"
