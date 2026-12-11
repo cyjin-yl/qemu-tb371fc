@@ -1,0 +1,52 @@
+name: Inspect retained first TSENS failure
+on:
+  push:
+    branches: [codex/tsens-first-run-inspection-20261211-847964cc]
+    paths:
+      - .github/workflows/tsens-first-run-inspection.yml
+      - tb371fc/scripts/inspect_tsens_first_run.py
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: tsens-first-run-inspection
+  cancel-in-progress: false
+jobs:
+  inspect-retained-failure:
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Read only the fixed completed failure artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_DEBUG: ""
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/tsens-inspection"
+          python3 -m py_compile tb371fc/scripts/inspect_tsens_first_run.py
+          gh api --hostname github.com --method GET repos/cyjin-yl/qemu-tb371fc/actions/runs/48723260607 > "$RUNNER_TEMP/tsens-inspection/source-run.json"
+          gh api --hostname github.com --method GET repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16491960889 > "$RUNNER_TEMP/tsens-inspection/artifact.json"
+          gh api --hostname github.com --method GET repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16491960889/zip > "$RUNNER_TEMP/tsens-inspection/failure.zip"
+      - name: Locate the actual retained ADC5 vector record without running any guest
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/scripts/inspect_tsens_first_run.py \
+            --archive "$RUNNER_TEMP/tsens-inspection/failure.zip" \
+            --metadata "$RUNNER_TEMP/tsens-inspection/artifact.json" \
+            --run-metadata "$RUNNER_TEMP/tsens-inspection/source-run.json" \
+            --output "$RUNNER_TEMP/tsens-inspection/inspection.json" \
+            2>&1 | tee "$RUNNER_TEMP/tsens-inspection/inspection.log"
+      - name: Retain the finite inspection and its metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tsens-first-failure-inspection-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/tsens-inspection/*.json
+            ${{ runner.temp }}/tsens-inspection/*.log
