@@ -27,16 +27,16 @@ import zipfile
 PINS_READY = True
 QEMU_COMMIT = "ad2753c6ad799f1f5d6016d0e8b71ac3726a1afa"
 QEMU_TREE = "5077cd88865555cbe120a5ac690626ed03ede706"
-LINUX_COMMIT = "8b6076f82b2d928c6689c45973bbfce4191380f4"
-LINUX_TREE = "50ff48e151f2cee8ea09395424b6d5b44aba1b3c"
+LINUX_COMMIT = "a1d6af8ff68a0ced6f8b912e356316a3773779ad"
+LINUX_TREE = "de76a520d266445d2e5d6bbdb91d84abd807b7ea"
 LINUX_FILES = {
     ".github/workflows/mm8013-ktz-consumer.yml": "e160f43d1affd7450571f1cf32ede59b9f5b46ba8a635cd08fc802c4f25e18d7",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
-    "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "df10f69cc4f43b4bcb663e0cde41f71e49f1df5034dbf12fd36bc00a936f5363",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "f2951166cce3793833f38696eda51edc9b61a8dae422c78155061e698b22bfbf",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "d312ba674fe4c7f430eb15b744cb4f3c170393715453c62e11c75a5af36d8dd2",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "deab0bbbc830cff27a39c8b0a56fca2eab254699098e9c1c5c29f7249c2ee012",
     "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "fcb0222fd05e360f00016dc870d51eddde8e3b0258f82f88899244e7e3c40fa1",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "a919c12893179b7347aa31dad48771f29ed7696ed45af7ffc4a22e5fb587e361",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "4757c95bdfe1e3fd7d168b712e371e4794c843a435a117b70cc348a4af9a7d0d",
     "scripts/research/system-kernel/research7-rpmh-clock/test_tsens_consumer.py": "f2345fb4395ad4190b8c272872ce1559efb6265713933574e9d2bc2427bfd8ea"
 }
 RUN_ID = 48746150153
