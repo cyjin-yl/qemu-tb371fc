@@ -1,0 +1,896 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Bind qualified public QEMU and ICC artifacts to the ninth CPUFreq consumer.
+
+Read the prior component receipts with their pinned existing judge. Do not rerun
+QTests, build QEMU, access a device or change a model. The workflow invokes the
+unchanged Linux build/run entry points once.
+"""
+import argparse
+from dataclasses import replace
+from datetime import datetime, timezone
+import hashlib
+import importlib.util
+import json
+import os
+import re
+from pathlib import Path, PurePosixPath
+import stat
+import struct
+import subprocess
+import sys
+from types import SimpleNamespace
+import zipfile
+
+# This is an unpublished review template. Only the QEMU source/run/artifact
+# below, the ICC producer and the final Linux input CI have completed. A new
+# combined guest has not run. No ref or workflow execution is authorized by this file.
+PINS_READY = True
+QEMU_COMMIT = "ad2753c6ad799f1f5d6016d0e8b71ac3726a1afa"
+QEMU_TREE = "5077cd88865555cbe120a5ac690626ed03ede706"
+LINUX_COMMIT = "8b6076f82b2d928c6689c45973bbfce4191380f4"
+LINUX_TREE = "50ff48e151f2cee8ea09395424b6d5b44aba1b3c"
+LINUX_FILES = {
+    ".github/workflows/mm8013-ktz-consumer.yml": "e160f43d1affd7450571f1cf32ede59b9f5b46ba8a635cd08fc802c4f25e18d7",
+    "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "df10f69cc4f43b4bcb663e0cde41f71e49f1df5034dbf12fd36bc00a936f5363",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "f2951166cce3793833f38696eda51edc9b61a8dae422c78155061e698b22bfbf",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "fcb0222fd05e360f00016dc870d51eddde8e3b0258f82f88899244e7e3c40fa1",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "a919c12893179b7347aa31dad48771f29ed7696ed45af7ffc4a22e5fb587e361",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_tsens_consumer.py": "f2345fb4395ad4190b8c272872ce1559efb6265713933574e9d2bc2427bfd8ea"
+}
+RUN_ID = 48746150153
+ARTIFACT_ID = 16503323371
+ZIP_ID = {"bytes": 180022465, "sha256": "8f3bba5a5d6c230fa30c35c8bf2cd65732327d11a3c7faf94803e6aaec3ea046"}
+ELF_ID = {"bytes": 69898480, "sha256": "aef5955be23a4f7dd86449db7c06f53974943cd802b5a4c27a32327cf0e450d2"}
+BUNDLE_RUN_ID = 48750258067
+BUNDLE_ARTIFACT_ID = 16506600672
+BUNDLE_HEAD_COMMIT = "f280a8b3623825d2dd8fe3aaf7930613cce697c7"
+BUNDLE_PRODUCER_COMMIT = "dc644563207eb741ae56fb2c1e93f8a9e3924194"
+BUNDLE_PRODUCER_TREE = "56b07037917bfa392510cd5a7620f6193f91c748"
+BUNDLE_ZIP_ID = {"bytes": 15260209, "sha256": "ec87c959f855d2dba3365143ed2bb575ecdc37a4339a9e3993453f2f5fe7ee40"}
+BUNDLE_EVENT = "pull_request"
+BUNDLE_SOURCE_COMMIT = "920e1db2525283d98831803c4be2ee217c396aa6"
+BUNDLE_RELEASE = "6.12.114-tb371fc-icc1"
+BRANCH_REF = "refs/heads/codex/cpufreq-artifact-runtime-20261211-847964cc"
+PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"
+CONFIGURATION = {"provenance": "synthetic", "version_word": 0x20030000,
+                 "temperature_millicelsius": 25000, "boot_enable_mask": 0xffff}
+LINUX_PREFIX = "scripts/research/system-kernel/research7-rpmh-clock/"
+QEMU_FILES = {
+    "hw/arm/lenovo-tb371fc.c": "d0bbc8a289a9484d9ad317cef16c335557d4c640f8b7553bfbe9d0f4bdf49152",
+    "hw/misc/qcom-tsens24xx.c": "024206f26d5e49c17742e67086081d66b3054a71b3fea46d6655d9a9520b58f6",
+    "hw/misc/qcom-cpufreq-hw.c": "c428fd2085e128915290610d8ce48423066f9e40bf6f364909e029c07d7471ea",
+    "hw/misc/qcom-devfreq-fw.c": "ce529e9ce637958039c7072512628b1ccd757a5b7aaf80ac59a04edb398d21fe",
+    "tb371fc/scripts/model_only.py": "6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad",
+    "tb371fc/scripts/ci_device_tests.py": "09c4f1bb8863453d603326c3c354970b5bc9a634c9e7139bd095c4eb35229cf9",
+    "tb371fc/tests/test_tsens24xx.py": "5f008ed381c7cf308e5c3fb3c27ef53514037eec4f14e21e05ba6329ad9ef895",
+    "tb371fc/tests/test_cpufreq_hw.py": "b64c4de9953902e59948f4770587480abb4065ef9fec09c0049244b579dd3538",
+    "tb371fc/tests/test_devfreq_qcom_fw.py": "8c4e49817f58cb2dca002d446486e75fee45c65ee2142963ed9112fbe24669cf"
+}
+COMPONENTS = (
+    ("tsens24xx-reference", 74, 42, "tb371fc/tests/test_tsens24xx.py"),
+    ("cpufreq-hw-reference", 75, 46, "tb371fc/tests/test_cpufreq_hw.py"),
+    ("devfreq-qcom-fw-reference", 76, 20, "tb371fc/tests/test_devfreq_qcom_fw.py"),
+)
+MODULES = (
+    "aux-bridge.ko", "ctn730-wlc.ko", "drm.ko", "drm_display_helper.ko",
+    "drm_kms_helper.ko", "drm_panel_orientation_quirks.ko", "gt9772.ko", "hi1339.ko",
+    "nt36523_ts.ko", "panel-novatek-nt36523.ko", "ps5169.ko", "s5k4h7.ko",
+    "snd-soc-tfa98xx.ko", "tb371fc-ktz8866.ko", "v4l2-cci.ko",
+)
+PUBLIC_LEAVES = {"Image", "config", "signing-certificate.der", "Module.symvers",
+                 "modules.builtin", "modules.order"} | {"modules/" + name for name in MODULES}
+BUNDLE_LEAVES = PUBLIC_LEAVES | {"bundle.json"}
+CPU_KHZ = ((403200, 518400, 614400, 691200),
+           (710400, 825600, 940800, 1056000),
+           (844800, 960000, 1075200, 1190400))
+CPU_SEQUENCE = ((0, 3), (0, 0), (1, 3), (1, 0), (2, 3), (2, 0))
+CPU_L3_INDICES = (1, 1, 2, 1, 2, 1)
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def raw_identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def stable_stat(value):
+    return (value.st_dev, value.st_ino, value.st_mode, value.st_size,
+            value.st_mtime_ns, value.st_ctime_ns)
+
+
+def regular_read(path, cap=None, digest_only=False):
+    path = Path(path)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and (cap is None or before.st_size <= cap),
+                "Expected bounded direct regular file")
+        with os.fdopen(os.dup(fd), "rb") as stream:
+            if digest_only:
+                value = {"bytes": before.st_size,
+                         "sha256": hashlib.file_digest(stream, "sha256").hexdigest()}
+            else:
+                value = stream.read(before.st_size + 1)
+                require(len(value) == before.st_size and not stream.read(1), "Incomplete regular-file read")
+        require(stable_stat(before) == stable_stat(os.fstat(fd)) ==
+                stable_stat(path.stat(follow_symlinks=False)), "Regular file changed while read")
+        return value
+    finally:
+        os.close(fd)
+
+
+def identity(path):
+    return regular_read(path, 512 * 1024 * 1024, digest_only=True)
+
+
+def read_json(path):
+    name = str(Path(path).absolute())
+    if name not in READ_SNAPSHOTS:
+        READ_SNAPSHOTS[name] = regular_read(path, 64 * 1024 * 1024)
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            require(key not in result, "Duplicate JSON field")
+            result[key] = value
+        return result
+    def nonfinite(value):
+        raise ValueError("Non-finite JSON value")
+    return json.loads(READ_SNAPSHOTS[name], object_pairs_hook=unique, parse_constant=nonfinite)
+
+
+def write_json(path, value):
+    with Path(path).open("x", encoding="utf-8") as stream:
+        json.dump(value, stream, indent=2, sort_keys=True)
+        stream.write("\n")
+
+
+def git(root, *args):
+    return subprocess.check_output(["git", "-C", str(root), *args],
+                                   text=True, timeout=20).strip()
+
+
+def source_snapshot(args):
+    result = {}
+    for label, root, commit, tree, files in (
+            ("qemu", args.qemu_source, QEMU_COMMIT, QEMU_TREE, QEMU_FILES),
+            ("linux", args.linux_repo, LINUX_COMMIT, LINUX_TREE, LINUX_FILES)):
+        require(git(root, "rev-parse", "HEAD") == commit, label + " commit differs")
+        require(git(root, "rev-parse", "HEAD^{tree}") == tree, label + " tree differs")
+        require(not git(root, "status", "--porcelain", "--untracked-files=no"),
+                label + " tracked source is dirty")
+        result[label] = {"commit": commit, "tree": tree, "files": {}}
+        for name, expected in files.items():
+            got = identity(root / name)
+            require(got["sha256"] == expected, "Pinned source differs: " + name)
+            result[label]["files"][name] = got
+    return result
+
+
+def selected_member(archive, name, cap):
+    matches = [item for item in archive.infolist() if item.filename == name]
+    require(len(matches) == 1, "Missing or duplicate selected ZIP member: " + name)
+    item = matches[0]
+    path = PurePosixPath(name)
+    mode = item.external_attr >> 16
+    require(not path.is_absolute() and ".." not in path.parts and not item.is_dir()
+            and stat.S_IFMT(mode) in (0, stat.S_IFREG)
+            and not item.flag_bits & 1 and item.file_size <= cap, "Unexpected selected ZIP member")
+    raw = archive.read(item)
+    require(len(raw) == item.file_size, "ZIP member length differs")
+    return raw
+
+
+
+# Cache only JSON bytes read for one prepare/finish invocation. The final
+# comparison hashes the named files again; it never substitutes newer JSON.
+READ_SNAPSHOTS = {}
+
+
+def same_json(actual, expected):
+    if type(actual) is not type(expected):
+        return False
+    if isinstance(expected, dict):
+        return (actual.keys() == expected.keys() and
+                all(same_json(actual[key], value) for key, value in expected.items()))
+    if isinstance(expected, list):
+        return len(actual) == len(expected) and all(
+            same_json(a, b) for a, b in zip(actual, expected))
+    return actual == expected
+
+
+def json_fields(record, fields, label):
+    require(type(record) is dict, label + " must be an object")
+    for key, expected in fields.items():
+        require(same_json(record.get(key), expected), label + " differs: " + key)
+
+
+def pins_ready():
+    require(PINS_READY is True, "Review template has incomplete source/artifact pins")
+    for value in (QEMU_COMMIT, QEMU_TREE, LINUX_COMMIT, LINUX_TREE,
+                  BUNDLE_HEAD_COMMIT, BUNDLE_PRODUCER_COMMIT, BUNDLE_PRODUCER_TREE):
+        require(type(value) is str and re.fullmatch(r"[0-9a-f]{40}", value),
+                "Missing exact source/producer identity")
+    for value in (RUN_ID, ARTIFACT_ID, BUNDLE_RUN_ID, BUNDLE_ARTIFACT_ID):
+        require(type(value) is int and value > 0, "Missing positive run/artifact pin")
+    for value in (ZIP_ID, ELF_ID, BUNDLE_ZIP_ID):
+        require(type(value) is dict and set(value) == {"bytes", "sha256"} and
+                type(value["bytes"]) is int and 0 < value["bytes"] <= 512 * 1024 * 1024 and
+                type(value["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]),
+                "Missing exact artifact byte identity")
+    require(type(LINUX_FILES) is dict and LINUX_PREFIX + "mm8013_ktz_consumer.py" in LINUX_FILES and
+            LINUX_PREFIX + "mm8013_ktz_consumer_init.c" in LINUX_FILES and len(LINUX_FILES) >= 3,
+            "Final reviewed Linux file inventory is absent")
+    for files in (QEMU_FILES, LINUX_FILES):
+        require(all(type(name) is str and not PurePosixPath(name).is_absolute() and
+                    ".." not in PurePosixPath(name).parts and type(value) is str and
+                    re.fullmatch(r"[0-9a-f]{64}", value) for name, value in files.items()),
+                "Pinned source file inventory is incomplete")
+
+
+def verify_json_snapshots():
+    for name, raw in READ_SNAPSHOTS.items():
+        require(identity(Path(name)) == raw_identity(raw),
+                "A JSON original changed after its accepted snapshot")
+
+
+def identity_pair(record):
+    require(type(record) is dict and type(record.get("bytes")) is int and record["bytes"] >= 0 and
+            type(record.get("sha256")) is str and re.fullmatch(r"[0-9a-f]{64}", record["sha256"]),
+            "Malformed byte identity")
+    return {key: record[key] for key in ("bytes", "sha256")}
+
+
+def import_pinned_module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def public_repository(record, expected):
+    json_fields(record, {"full_name": expected, "private": False, "visibility": "public"},
+                "Repository visibility")
+
+
+def qualified_artifact(metadata, run, repo, source, run_id, artifact_id, zip_id, name, event):
+    json_fields(metadata, {"id": artifact_id, "name": name,
+                          "size_in_bytes": zip_id["bytes"],
+                          "digest": "sha256:" + zip_id["sha256"], "expired": False},
+                "Artifact metadata")
+    json_fields(metadata.get("workflow_run"), {"id": run_id, "head_sha": source},
+                "Artifact workflow association")
+    json_fields(run, {"id": run_id, "head_sha": source, "run_attempt": 1, "event": event,
+                     "status": "completed", "conclusion": "success"}, "Successful source workflow")
+    json_fields(run.get("repository"), {"full_name": repo, "private": False},
+                "Source workflow repository")
+
+
+def prepare_bundle(args, out, report):
+    # Cross-repository delivery has already used an anonymous public URL.
+    # Both the GitHub metadata and the out-of-band ZIP pin are checked here
+    # before any selected member is read. Never extract the ZIP as a directory.
+    metadata, run = read_json(args.bundle_metadata), read_json(args.bundle_run_metadata)
+    public_repository(read_json(args.bundle_repository_metadata), "cyjin-yl/TB371FC-6.12")
+    qualified_artifact(metadata, run, "cyjin-yl/TB371FC-6.12", BUNDLE_HEAD_COMMIT,
+                       BUNDLE_RUN_ID, BUNDLE_ARTIFACT_ID, BUNDLE_ZIP_ID,
+                       f"tb371fc-icc-kernel-{BUNDLE_RUN_ID}-1", BUNDLE_EVENT)
+    require(identity(args.bundle_archive) == BUNDLE_ZIP_ID, "ICC artifact ZIP identity differs")
+    directory = out / "icc-bundle"
+    (directory / "modules").mkdir(parents=True)
+    leaves = {}
+    with zipfile.ZipFile(args.bundle_archive) as archive:
+        entries = archive.infolist()
+        require(len(entries) in (22, 23), "ICC ZIP member count differs")
+        require(len({item.filename for item in entries}) == len(entries), "Duplicate ICC ZIP member")
+        total = 0
+        selected = set()
+        for item in entries:
+            mode = item.external_attr >> 16
+            if item.is_dir():
+                require(item.filename == "modules/" and item.file_size == 0 and
+                        stat.S_IFMT(mode) in (0, stat.S_IFDIR), "Unexpected ICC ZIP directory")
+                continue
+            require(item.filename in BUNDLE_LEAVES and stat.S_IFMT(mode) in (0, stat.S_IFREG) and
+                    not item.flag_bits & 1, "Unexpected ICC ZIP leaf, link or encryption")
+            cap = 1024 * 1024 if item.filename == "bundle.json" else 128 * 1024 * 1024
+            require(0 < item.file_size <= cap, "ICC ZIP leaf exceeds its byte limit")
+            total += item.file_size
+            require(total < 257 * 1024 * 1024, "ICC ZIP total exceeds its byte limit")
+            selected.add(item.filename)
+        require(selected == BUNDLE_LEAVES, "ICC ZIP must contain exactly the 22 public leaves")
+        for name in sorted(BUNDLE_LEAVES):
+            cap = 1024 * 1024 if name == "bundle.json" else 128 * 1024 * 1024
+            raw = selected_member(archive, name, cap)
+            path = directory / name
+            with path.open("xb") as stream:
+                stream.write(raw)
+            path.chmod(0o644)
+            leaves[name] = raw_identity(raw)
+    manifest = read_json(directory / "bundle.json")
+    json_fields(manifest, {"schema": "tb371fc-icc-kernel-bundle-v1",
+                          "qualified_bundle": True, "physical_or_guest_qualification": False,
+                          "source_commit": BUNDLE_SOURCE_COMMIT, "kernel_release": BUNDLE_RELEASE,
+                          "private_key_removed": True}, "ICC manifest")
+    json_fields(manifest.get("producer"), {"commit": BUNDLE_PRODUCER_COMMIT,
+                                         "tree": BUNDLE_PRODUCER_TREE, "tracked_status": ""},
+                "Actual ICC producer checkout")
+    require(type(manifest.get("public_files")) is dict and
+            set(manifest["public_files"]) == PUBLIC_LEAVES, "ICC public inventory differs")
+    for name, expected in manifest["public_files"].items():
+        require(same_json(expected, {**leaves[name], "mode": "0644"}),
+                "ICC public leaf differs from its manifest")
+    # This original consumer helper reads and qualifies bytes only. It does not
+    # build, run QEMU, invoke OpenSSL or claim cryptographic reverification.
+    module = import_pinned_module("cpufreq_runtime_bundle_reader",
+                                 args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
+    summary, payload = module.read_cpufreq_bundle(directory, leaves["bundle.json"]["sha256"])
+    require(set(payload) == BUNDLE_LEAVES and all(raw_identity(payload[name]) == leaves[name]
+                                                for name in BUNDLE_LEAVES),
+            "Consumer bundle read used different bytes")
+    report["icc_kernel_bundle"] = summary
+    report["bundle_archive"] = {"path": str(args.bundle_archive), **BUNDLE_ZIP_ID}
+    report["bundle_leaves"] = leaves
+    report["bundle_source_run"] = {"id": BUNDLE_RUN_ID, "head_sha": BUNDLE_HEAD_COMMIT,
+                                  "actual_producer_commit": BUNDLE_PRODUCER_COMMIT,
+                                  "actual_producer_tree": BUNDLE_PRODUCER_TREE,
+                                  "artifact_id": BUNDLE_ARTIFACT_ID}
+    for name, value in (("bundle-artifact-metadata.json", metadata),
+                        ("bundle-source-workflow-run.json", run)):
+        write_json(out / name, value)
+    return summary
+
+
+def prepare(args, report):
+    out = args.output
+    out.mkdir(parents=True, exist_ok=False)
+    (out / "component").mkdir()
+    report["sources"] = source_snapshot(args)
+    report["archive"] = {"path": str(args.archive), **identity(args.archive)}
+    require(identity_pair(report["archive"]) == ZIP_ID, "QEMU artifact ZIP identity differs")
+    metadata, run = read_json(args.metadata), read_json(args.run_metadata)
+    public_repository(read_json(args.repository_metadata), "cyjin-yl/qemu-tb371fc")
+    qualified_artifact(metadata, run, "cyjin-yl/qemu-tb371fc", QEMU_COMMIT,
+                       RUN_ID, ARTIFACT_ID, ZIP_ID,
+                       "tb371fc-public-gates-" + QEMU_COMMIT, "push")
+    write_json(out / "artifact-metadata.json", metadata)
+    write_json(out / "source-workflow-run.json", run)
+
+    # Construct the exact original plan and invoke its data judge only.
+    # run_case(), QTest, model builds and component subprocesses are never called.
+    scripts = args.qemu_source / "tb371fc/scripts"
+    sys.path.insert(0, str(scripts))
+    module = import_pinned_module("cpufreq_prior_ci_judge", scripts / "ci_device_tests.py")
+    cases = module.plan(SimpleNamespace(qemu=out / "qemu-system-aarch64",
+                                      build_dir=out / "unused-build", suite="components", kernel=None),
+                        out / "unused-plan")
+    require(len(cases) == 112 and len({case.name for case in cases}) == 112,
+            "Pinned public component plan differs")
+    require([(case.name, index) for index, case in enumerate(cases)
+             if case.name in {item[0] for item in COMPONENTS}] ==
+            [(name, index) for name, index, _, _ in COMPONENTS],
+            "TSENS, CPUFreq and devfreq are not the three adjacent qualified cases")
+    extraction = {
+        "qemu-build/qemu-system-aarch64": ("qemu-system-aarch64", ELF_ID["bytes"]),
+        "tb371fc-results/components/result.json": ("component/all-components.json", 4 * 1024 * 1024),
+    }
+    for name, index, count, source in COMPONENTS:
+        (out / "component" / name).mkdir()
+        prefix = f"tb371fc-results/components/{index:02d}-{name}/"
+        for member, leaf, cap in (
+                ("case.json", "case.json", 1024 * 1024),
+                ("stdout.log", "stdout.log", 4 * 1024 * 1024),
+                ("stderr.log", "stderr.log", 1024 * 1024),
+                ("fixtures/data/result.json", "result.json", 4 * 1024 * 1024)):
+            extraction[prefix + member] = (f"component/{name}/{leaf}", cap)
+    report["selected_members"] = []
+    with zipfile.ZipFile(args.archive) as archive:
+        require(len({item.filename for item in archive.infolist()}) == len(archive.infolist()),
+                "Duplicate QEMU artifact ZIP member")
+        for member, (relative, cap) in extraction.items():
+            raw = selected_member(archive, member, cap)
+            with (out / relative).open("xb") as stream:
+                stream.write(raw)
+            report["selected_members"].append({"member": member, "output": relative, **raw_identity(raw)})
+    elf = out / "qemu-system-aarch64"
+    require(identity(elf) == ELF_ID, "Selected tested ELF differs")
+    with elf.open("rb") as stream:
+        header = stream.read(20)
+    require(header[:6] == b"\x7fELF\x02\x01" and struct.unpack_from("<H", header, 18)[0] == 62,
+            "Selected QEMU is not an x86_64 ELF")
+    elf.chmod(0o500)
+    global_result = read_json(out / "component/all-components.json")
+    json_fields(global_result, {
+        "suite": "components", "source_commit": QEMU_COMMIT, "source_dirty": False,
+        "runner_sha256": QEMU_FILES["tb371fc/scripts/ci_device_tests.py"],
+        "qemu_sha256": ELF_ID["sha256"], "qemu_unchanged": True,
+        "passed": True, "expected_gates": 112, "passed_gates": 112,
+    }, "Prior component aggregate binding")
+    gates = global_result.get("gates")
+    require(type(gates) is list and len(gates) == 112 and all(type(row) is dict for row in gates) and
+            [row.get("name") for row in gates] == [case.name for case in cases],
+            "Prior component identity/order differs")
+    for row in gates:
+        json_fields(row, {"passed": True, "exit_code": 0}, "Prior gate completion")
+        require(row.get("timed_out", False) is False, "Prior gate timed out")
+    report["component_verification"] = {}
+    report["prior_components"] = {}
+    for name, index, count, source in COMPONENTS:
+        directory = out / "component" / name
+        original = read_json(directory / "case.json")
+        require(same_json(original, gates[index]), "Selected case differs from its original aggregate")
+        result = read_json(directory / "result.json")
+        stdout = read_json(directory / "stdout.log")
+        for leaf in ("stdout.log", "stderr.log"):
+            require(original.get("log_sha256", {}).get(leaf) == identity(directory / leaf)["sha256"],
+                    "Original component output hash differs")
+        if name == "devfreq-qcom-fw-reference":
+            json_fields(result, {"qemu_sha256_before": ELF_ID["sha256"],
+                                 "qemu_sha256_after": ELF_ID["sha256"],
+                                 "test_sha256": QEMU_FILES[source], "binary_unchanged": True},
+                        "DF20 result/script/ELF")
+            json_fields(stdout, {"passed": True, "checks": 20, "migrations": 2,
+                                 "rejected_migrations": 2, "corrupted_stream_rejections": 2},
+                        "DF20 summary stdout")
+            command = original.get("command")
+            fixture = original.get("fixture")
+            require(type(command) is list and all(type(x) is str for x in command) and
+                    command.count("--out") == 1 and type(fixture) is str,
+                    "DF20 original command/fixture is incomplete")
+            position = command.index("--out")
+            require(position + 1 < len(command) and
+                    command[position + 1] == str(PurePosixPath(fixture) / "data") and
+                    type(stdout.get("result")) is str and
+                    stdout["result"] == str(PurePosixPath(command[position + 1]) / "result.json"),
+                    "DF20 summary result differs from its original fixture path")
+        else:
+            require(same_json(result, stdout), "Full component result/output differs")
+            json_fields(result, {"qemu_sha256": ELF_ID["sha256"],
+                                 "script_sha256": QEMU_FILES[source]}, "Component result/script/ELF")
+        judged = module.judge(replace(cases[index], result=str(directory / "result.json")),
+                              directory / "stdout.log")
+        require(same_json(judged, original.get("verified")) and
+                type(judged.get("check_count")) is int and judged["check_count"] == count,
+                "Original component judge differs from the successful retained case")
+        report["component_verification"][name] = judged
+        report["prior_components"][name] = {
+            "index": index, "checks": result["checks"],
+            "migration_lengths": {key: len(result[key]) for key in cases[index].expected_lengths},
+        }
+
+    prepare_bundle(args, out, report)
+    contract = {
+        "schema": "tb371fc-qemu-artifact-contract-v1", "repository": "cyjin-yl/qemu-tb371fc",
+        "source_commit": QEMU_COMMIT, "source_tree": QEMU_TREE,
+        "qemu_bytes": ELF_ID["bytes"], "qemu_sha256": ELF_ID["sha256"],
+        "board_sha256": QEMU_FILES["hw/arm/lenovo-tb371fc.c"],
+        "model_only_sha256": QEMU_FILES["tb371fc/scripts/model_only.py"],
+    }
+    write_json(out / "qemu-artifact-contract.json", contract)
+    report["contract"] = identity(out / "qemu-artifact-contract.json")
+    report["qemu"] = ELF_ID
+    report["component_execution_repeated"] = False
+    report["guest_executed"] = False
+    require(identity(args.archive) == ZIP_ID and identity(args.bundle_archive) == BUNDLE_ZIP_ID,
+            "An original artifact ZIP changed during preparation")
+    verify_json_snapshots()
+    report["passed"] = True
+
+
+def exact_rows(value, count, label):
+    require(type(value) is list and len(value) == count and all(type(row) is dict for row in value),
+            label + " row count/type differs")
+    return value
+
+
+def integer(value, minimum, maximum, label):
+    require(type(value) is int and minimum <= value <= maximum, label + " integer differs")
+    return value
+
+
+def observation(raw):
+    return {**raw_identity(raw),
+            "line_count": raw.count(b"\n") + int(bool(raw) and not raw.endswith(b"\n")),
+            "ends_with_newline": raw.endswith(b"\n"), "max_bytes": 64 * 1024 * 1024}
+
+
+def bundle_snapshot(directory):
+    directory = Path(directory)
+    require(not directory.is_symlink() and directory.is_dir(), "ICC directory is not direct")
+    require({path.name for path in directory.iterdir()} ==
+            (PUBLIC_LEAVES - {"modules/" + name for name in MODULES}) | {"bundle.json", "modules"},
+            "ICC top-level inventory changed")
+    modules = directory / "modules"
+    require(not modules.is_symlink() and modules.is_dir() and
+            {path.name for path in modules.iterdir()} == set(MODULES), "ICC module inventory changed")
+    result = {}
+    for name in sorted(BUNDLE_LEAVES):
+        path = directory / name
+        require(stat.S_IMODE(path.stat(follow_symlinks=False).st_mode) == 0o644,
+                "Retained public ICC leaf mode changed")
+        result[name] = identity(path)
+    return result
+
+
+def verify_cpu_result(serial, trace, serial_identity, trace_identity):
+    # This is a finite handoff check of the original consumer's result. It does
+    # not copy its raw parser or substitute a second trace for any domain.
+    json_fields(serial, {"provenance": "synthetic", "records": 55,
+                         "transition_count": 6, "feedback_count": 18,
+                         "physical_dvfs_verified": False, "icc_delivery_requires_same_trace": True,
+                         "reset_suspend_or_lmh_irq_verified": False}, "CPUFreq result")
+    json_fields(trace, {"provenance": "synthetic", "cpu_probe_lut_reads": 30,
+                        "l3_probe_lut_reads": 5, "selected_transition_count": 6,
+                        "shutdown_line": trace_identity["line_count"],
+                        "ddr_traffic_verified": False, "effective_l3_clock_verified": False,
+                        "physical_dvfs_verified": False, "lmh_irq_delivery_verified": False}, "CPUFreq trace")
+    policies = exact_rows(serial.get("policies"), 3, "CPUFreq policies")
+    for domain, row in enumerate(policies):
+        json_fields(row, {"domain": domain, "policy": (0, 4, 7)[domain],
+                          "mask": (0x0f, 0x70, 0x80)[domain], "frequency_khz": list(CPU_KHZ[domain])},
+                    "CPUFreq policy")
+    providers = exact_rows(serial.get("providers"), 2, "CPUFreq providers")
+    require([row.get("role") for row in providers] == ["cpufreq", "l3"] and
+            providers[0].get("path") != providers[1].get("path"), "CPUFreq provider identity differs")
+    prepared = exact_rows(serial.get("prepared"), 3, "CPUFreq prepared states")
+    transitions = exact_rows(serial.get("transitions"), 6, "CPUFreq transitions")
+    selected = exact_rows(trace.get("selected"), 6, "CPUFreq selected trace requests")
+    previous_end = 0
+    for domain, row in enumerate(prepared):
+        json_fields(row, {"domain": domain, "actual_khz": CPU_KHZ[domain][0]}, "CPUFreq prepared state")
+        start = integer(row.get("started_ns"), previous_end, (1 << 64) - 1, "CPUFreq prepared start")
+        previous_end = integer(row.get("completed_ns"), start, start + 3000000000, "CPUFreq prepared end")
+        integer(row.get("polls"), 1, 201, "CPUFreq prepared polls")
+    for seq, ((domain, index), row, traced) in enumerate(zip(CPU_SEQUENCE, transitions, selected)):
+        expected = {"seq": seq, "domain": domain, "index": index}
+        json_fields(row, {**expected, "khz": CPU_KHZ[domain][index]}, "CPUFreq transition")
+        json_fields(traced, {**expected, "l3_index": CPU_L3_INDICES[seq]}, "CPUFreq selected trace")
+        start = integer(row.get("started_ns"), previous_end, (1 << 64) - 1, "CPUFreq transition start")
+        previous_end = integer(row.get("completed_ns"), start, start + 3000000000, "CPUFreq transition end")
+        integer(row.get("polls"), 1, 201, "CPUFreq transition polls")
+        begin = integer(row.get("begin_line"), 1, serial_identity["line_count"], "CPUFreq begin line")
+        completion = integer(row.get("completion_line"), begin + 1, serial_identity["line_count"],
+                             "CPUFreq completion line")
+        feedback = exact_rows(row.get("feedback"), 3, "CPUFreq serial feedback")
+        domain_state = exact_rows(traced.get("domain_state_feedback"), 3, "CPUFreq DOMAIN_STATE feedback")
+        request_line = integer(traced.get("request_line"), 1, trace_identity["line_count"],
+                               "CPUFreq request line")
+        end = integer(traced.get("end_exclusive"), request_line + 1, trace_identity["line_count"],
+                      "CPUFreq trace interval end")
+        if seq < 5:
+            require(end == selected[seq + 1].get("request_line"), "CPUFreq trace intervals are discontinuous")
+        else:
+            require(end == trace_identity["line_count"], "CPUFreq final request does not reach shutdown")
+        votes = traced.get("l3_vote_lines")
+        require(type(votes) is list and votes and all(type(v) is int for v in votes) and
+                votes == sorted(set(votes)) and request_line < votes[0] <= votes[-1] < end,
+                "CPUFreq selected L3 vote lines differ")
+        peak = (19660800, 19660800, 26419200, 19660800, 29491200, 19660800)[seq]
+        json_fields(traced, {"peak_kBps": peak, "l3_requested_hz": peak * 1000 // 32},
+                    "CPUFreq selected L3 request")
+        for peer, (observed, state) in enumerate(zip(feedback, domain_state)):
+            khz = CPU_KHZ[peer][index if peer == domain else 0]
+            json_fields(observed, {"domain": peer, "actual_khz": khz}, "CPUFreq peer feedback")
+            integer(observed.get("serial_line"), completion + 1, serial_identity["line_count"],
+                    "CPUFreq feedback serial line")
+            json_fields(state, {"domain": peer, "lval": khz // 19200}, "CPUFreq DOMAIN_STATE")
+            first = integer(state.get("first_line"), votes[-1] + 1, end - 1, "CPUFreq first feedback line")
+            last = integer(state.get("last_line"), first, end - 1, "CPUFreq last feedback line")
+            integer(state.get("reads"), 1, last - first + 1, "CPUFreq feedback reads")
+    integer(serial.get("complete_line"), transitions[-1]["completion_line"] + 1,
+            serial_identity["line_count"], "CPUFreq complete line")
+    # Prefix ICC sync-floor writes remain separately reported; they are not
+    # selected-transition evidence and are not required to be absent.
+    for key in ("unselected_request_count", "unselected_l3_write_count", "counter_reads"):
+        integer(trace.get(key), 0, trace_identity["line_count"], "CPUFreq " + key)
+    indices = trace.get("unselected_l3_indices")
+    require(type(indices) is list and all(type(value) is int and 0 <= value <= 3 for value in indices) and
+            indices == sorted(set(indices)), "CPUFreq unselected L3 indices differ")
+    counts = trace.get("domain_state_reads")
+    require(type(counts) is list and len(counts) == 3 and
+            all(type(value) is int and value > 0 for value in counts), "CPUFreq domain read totals differ")
+
+
+def finish(args, report):
+    out = args.output
+    before = read_json(out / "prepare.json")
+    json_fields(before, {"schema": report["schema"], "phase": "prepare", "passed": True,
+                         "component_execution_repeated": False, "guest_executed": False},
+                "Successful artifact preparation")
+    for name, _, count, _ in COMPONENTS:
+        judged = before.get("component_verification", {}).get(name)
+        json_fields(judged, {"check_count": count, "verdict": True}, "Prior selected component")
+    for field in ("orchestrator", "workflow_commit", "workflow_run_id", "workflow_run_attempt",
+                  "workflow_event", "workflow_ref", "workflow_repository"):
+        require(same_json(before.get(field), report[field]), "Orchestration identity changed: " + field)
+    report["sources"] = source_snapshot(args)
+    require(same_json(report["sources"], before["sources"]), "Pinned source changed during the workflow")
+    retained = {}
+
+    def retain(path, expected):
+        name = str(Path(path).absolute())
+        wanted = identity_pair(expected)
+        require(identity(path) == wanted, "A retained input or observation differs")
+        retained[name] = wanted
+
+    retain(before["archive"]["path"], ZIP_ID)
+    retain(before["bundle_archive"]["path"], BUNDLE_ZIP_ID)
+    retain(out / "qemu-system-aarch64", ELF_ID)
+    retain(out / "qemu-artifact-contract.json", before["contract"])
+    for item in before["selected_members"]:
+        retain(out / item["output"], item)
+    require(same_json(bundle_snapshot(out / "icc-bundle"), before["bundle_leaves"]) and
+            same_json(bundle_snapshot(out / "inputs/icc-bundle"), before["bundle_leaves"]),
+            "Original or build-retained public ICC leaves changed")
+    for directory in ("icc-bundle", "inputs/icc-bundle"):
+        for name, expected in before["bundle_leaves"].items():
+            retain(out / directory / name, expected)
+
+    build, launch, run = (read_json(out / name) for name in
+                          ("inputs/build.json", "guest/launch.json", "guest/run.json"))
+    json_fields(build, {"profile": PROFILE, "build_completed": True, "guest_started": False,
+                       "kernel_rebuilt": False, "modules_rebuilt": False,
+                       "tsens_reference_configuration": CONFIGURATION,
+                       "icc_kernel_bundle": before["icc_kernel_bundle"]}, "New consumer input build")
+    bundle = before["icc_kernel_bundle"]
+    json_fields(bundle, {"producer_commit": BUNDLE_PRODUCER_COMMIT, "producer_tree": BUNDLE_PRODUCER_TREE,
+                        "source_commit": BUNDLE_SOURCE_COMMIT, "kernel_release": BUNDLE_RELEASE,
+                        "new_signed_module_count": 15, "old_modules_reused": 0,
+                        "producer_signature_verification": True,
+                        "consumer_cryptographic_reverification": False,
+                        "physical_or_guest_qualification": False}, "ICC public bundle qualification")
+    require(same_json(bundle["manifest"], before["bundle_leaves"]["bundle.json"]),
+            "External ICC manifest digest was not retained")
+    artifacts = build.get("artifacts")
+    require(type(artifacts) is dict and set(artifacts) ==
+            {"Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"},
+            "New consumer build artifact inventory differs")
+    for name, expected in artifacts.items():
+        retain(out / "inputs" / name, expected)
+    require(identity_pair(artifacts["Image"]) == identity_pair(bundle["public_files"]["Image"]),
+            "Ninth consumer did not use the new ICC Image")
+    json_fields(build.get("inputs"), {"old_modules_reused": 0, "new_signed_modules": 15,
+                                     "new_kernel": bundle["public_files"]["Image"]},
+                "Ninth consumer signed module/new-kernel input")
+    require(same_json(build["inputs"]["init_source"],
+                      before["sources"]["linux"]["files"][LINUX_PREFIX + "mm8013_ktz_consumer_init.c"]),
+            "New PID1 source differs from the reviewed source")
+    require(type(build.get("cpufreq_dt_sources")) is dict and build["cpufreq_dt_sources"],
+            "New CPUFreq fixed DT include identities are missing")
+
+    false_before = {"guest_checks_completed", "guest_kernel_boot_observed", "guest_pid1_observed"}
+    require(type(launch) is dict and type(run) is dict and
+            "qemu_launch_attempted" not in launch and false_before <= set(launch),
+            "Launch record is not the original pre-launch record")
+    for field in false_before:
+        require(launch[field] is False and run.get(field) is True, "Pre/post-launch flags differ")
+    for field, value in launch.items():
+        if field not in false_before:
+            require(field in run and same_json(run[field], value), "Shared launch field changed: " + field)
+    json_fields(run, {"qemu_launch_attempted": True, "qemu_binary_unchanged": True,
+                     "observation_artifacts_verified_unchanged": True, "qemu_exit_code": 0,
+                     "profile": PROFILE, "qemu": ELF_ID, "qemu_source_commit": QEMU_COMMIT,
+                     "qemu_source_tree": QEMU_TREE, "host_hardware_forwarding": False,
+                     "physical_hardware_tested": False, "checks": 184, "observations": 159,
+                     "metadata_request_checks": 25, "pdc_checks": 5, "llcc_checks": 5,
+                     "pdc_ram_shim_retained": False, "mm8013_samples_injected": False,
+                     "mm8013_power_supply_bound": False,
+                     "tsens_reference_configuration": CONFIGURATION,
+                     "icc_kernel_bundle": bundle, "artifacts": artifacts,
+                     "dt_contract": build["dt_contract"]}, "Successful same-run consumer")
+    contract = read_json(out / "qemu-artifact-contract.json")
+    require(same_json(run.get("qemu_artifact_contract"),
+                      {**before["contract"], "contract": contract}), "Executed artifact contract differs")
+    require(same_json(run.get("model_only_guard"),
+                      before["sources"]["qemu"]["files"]["tb371fc/scripts/model_only.py"]) and
+            same_json(run.get("qemu_board_source"),
+                      before["sources"]["qemu"]["files"]["hw/arm/lenovo-tb371fc.c"]),
+            "Executed board/guard source identity differs")
+    for key, relative in (("tsens_model_source", "hw/misc/qcom-tsens24xx.c"),):
+        require(same_json(run.get(key), before["sources"]["qemu"]["files"][relative]),
+                "Executed TSENS model source identity differs")
+    require(same_json(run.get("cpufreq_model_sources"), {
+        relative: before["sources"]["qemu"]["files"][relative]
+        for relative in ("hw/misc/qcom-cpufreq-hw.c", "hw/misc/qcom-devfreq-fw.c")}),
+        "Executed CPUFreq/DF01 source identity differs")
+
+    retain(out / "guest/executable/qemu", ELF_ID)
+    names = {"Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"}
+    require(type(run.get("launch_artifacts")) is dict and set(run["launch_artifacts"]) == names,
+            "Retained launch inventory differs")
+    for name in names:
+        require(same_json(run["launch_artifacts"][name], artifacts[name]), "Launch input binding differs")
+        retain(out / "guest/launch-artifacts" / name, artifacts[name])
+    # Reconstruct only the original helper's pure command builder. Neither this
+    # call nor the unchanged guard starts QEMU or compiles anything.
+    module = import_pinned_module("cpufreq_finish_command",
+                                 args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
+    paths = {name: out / "guest/launch-artifacts" / name for name in names}
+    expected_argv = module.command(out / "guest/executable/qemu", out / "guest/launch-artifacts",
+                                   artifact_paths=paths, profile=PROFILE,
+                                   pdc_trace=out / "guest/pdc-mmio.log", tsens_configuration=CONFIGURATION)
+    require(same_json(run.get("guard_validated_argv"), expected_argv), "Validated original launch argv differs")
+    guard = import_pinned_module("cpufreq_finish_guard", args.qemu_source / "tb371fc/scripts/model_only.py")
+    guard.validate_command(expected_argv)
+    fds = run.get("launch_fds")
+    require(type(fds) is dict and set(fds) == names and
+            all(type(value) is int and value >= 3 for value in fds.values()) and
+            type(run.get("qemu_fd")) is int and run["qemu_fd"] >= 3 and
+            len({run["qemu_fd"], *fds.values()}) == 5, "Launch descriptor binding differs")
+    bound = list(expected_argv)
+    bound[0] = f"/proc/self/fd/{run['qemu_fd']}"
+    for flag, name in (("-kernel", "Image"), ("-dtb", "consumer.dtb"), ("-initrd", "initramfs.cpio.gz")):
+        bound[bound.index(flag) + 1] = f"/proc/self/fd/{fds[name]}"
+    require(same_json(run.get("argv"), bound), "Executed argv differs from the validated descriptor binding")
+
+    raw_serial = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
+    raw_trace = regular_read(out / "guest/pdc-mmio.log", 64 * 1024 * 1024)
+    serial_id, trace_id = observation(raw_serial), observation(raw_trace)
+    require(same_json(run.get("serial"), serial_id) and
+            same_json(run.get("pdc_trace_artifact"), trace_id) and
+            same_json(run.get("observation_snapshot_identities"), {"serial": serial_id, "trace": trace_id}),
+            "The original consumer did not retain these same whole observations")
+    retain(out / "guest/serial.log", serial_id)
+    retain(out / "guest/pdc-mmio.log", trace_id)
+    for field in ("pdc_mmio", "llcc_mmio", "adc5_multi_event_trace", "adc5_28_probe_trace",
+                  "tsens_reference_trace", "cpufreq_reference_trace"):
+        value = run.get(field)
+        require(type(value) is dict and same_json(value.get("trace"), trace_id),
+                "A domain selected a different whole-run trace: " + field)
+    json_fields(run.get("tsens_reference"), {
+        "configuration": CONFIGURATION, "zone_count": 25, "explicit_sysfs_read_operations": 25,
+        "checks": 5, "records": 58, "physical_version": None,
+        "one_to_one_getter_trace_attribution": False, "sample_freshness_qualified": False,
+        "physical_temperature_accuracy_qualified": False, "irq_delivery_qualified": False},
+        "Inherited TSENS result")
+    json_fields(run.get("tsens_reference_trace"), {
+        "configuration": CONFIGURATION, "channel_coverage": 25, "invalid_status_reads": 0,
+        "all_observed_status_valid": True, "initialization_observed": True,
+        "one_to_one_getter_trace_attribution": False, "sample_freshness_qualified": False,
+        "physical_temperature_accuracy_qualified": False, "irq_delivery_qualified": False},
+        "Inherited TSENS whole trace")
+    json_fields(run.get("adc5_28_inventory"), {
+        "metadata_records": 32, "channel_records": 28, "endpoint_records": 3,
+        "added_input_getters_requested": 0, "selected_reference_getters": 6}, "Inherited ADC28 inventory")
+    json_fields(run.get("adc5_multi_events"), {
+        "checks": 30, "metadata_records": 30, "quiet_snapshot_count_each": 10,
+        "quiet_minimum_interval_ns": 100000000, "physical_samples_obtained": False,
+        "permanent_quiescence_proven": False}, "Inherited ADC5 result")
+    exact_rows(run["adc5_multi_events"].get("conversions"), 6, "Inherited ADC5 conversions")
+    json_fields(run.get("adc5_multi_event_trace"), {
+        "selected_gic513_lifecycles": 6, "selected_eoimode": 1, "selected_status1_poll_transactions": 0,
+        "polling_contract_scope": "six selected reference conversions", "polling_fallback_accepted": False,
+        "physical_adc_accuracy_or_latency_verified": False}, "Inherited selected ADC5 trace")
+    verify_cpu_result(run["cpufreq_reference"], run["cpufreq_reference_trace"], serial_id, trace_id)
+    # The original helper already qualified all raw domains. This handoff does
+    # not rerun those parsers or claim independent per-getter trace attribution.
+    serial = raw_serial.decode("utf-8", errors="strict")
+    require("Linux version " + BUNDLE_RELEASE + " " in serial, "New kernel release is absent")
+    selected_serial = [line for line in serial.splitlines() if "TB371FC_CPUFREQ_REFERENCE_V1 " in line]
+    require(len(selected_serial) == 55 and all(len(line.encode("utf-8")) <= 1024 for line in selected_serial),
+            "CPUFreq retained record count differs")
+    report.update(
+        guest_executed=True, component_execution_repeated=False, profile=PROFILE,
+        configuration=CONFIGURATION, qemu=ELF_ID, icc_kernel_bundle=bundle,
+        prior_components=before["prior_components"], component_verification=before["component_verification"],
+        inherited_checks=run["checks"], inherited_observations=run["observations"],
+        inherited_metadata_checks=run["metadata_request_checks"],
+        tsens=run["tsens_reference"], tsens_trace=run["tsens_reference_trace"],
+        cpufreq=run["cpufreq_reference"], cpufreq_trace=run["cpufreq_reference_trace"],
+        cpufreq_serial_records=selected_serial,
+        pdc=run["pdc_mmio"], llcc=run["llcc_mmio"],
+        adc5_inventory=run["adc5_28_inventory"], adc5_probe=run["adc5_28_probe_trace"],
+        adc5_events=run["adc5_multi_events"], adc5_trace=run["adc5_multi_event_trace"],
+        new_build_artifacts=artifacts, kernel_rebuilt=False, modules_rebuilt=False,
+        kernel_and_modules_built_by_separate_qualified_producer=True,
+        independent_raw_domain_parsers_repeated=False, identical_to_prior_private_build_claimed=False,
+    )
+    report["retained_receipts"] = {
+        name: raw_identity(READ_SNAPSHOTS[str((out / name).absolute())])
+        if str((out / name).absolute()) in READ_SNAPSHOTS else identity(out / name)
+        for name in ("prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json",
+                     "guest/serial.log", "guest/pdc-mmio.log", "qemu-artifact-contract.json")
+    }
+    for name, expected in retained.items():
+        require(identity(Path(name)) == expected, "A final retained original changed")
+    require(same_json(bundle_snapshot(out / "icc-bundle"), before["bundle_leaves"]) and
+            same_json(bundle_snapshot(out / "inputs/icc-bundle"), before["bundle_leaves"]),
+            "Final ICC inventory changed")
+    require(same_json(source_snapshot(args), before["sources"]), "Final source identity changed")
+    verify_json_snapshots()
+    report["bundle_originals_verified_unchanged"] = True
+    report["source_and_artifacts_unchanged"] = True
+    report["passed"] = True
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("phase", choices=("prepare", "finish"))
+    parser.add_argument("--qemu-source", type=Path, required=True)
+    parser.add_argument("--linux-repo", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    for flag in ("archive", "metadata", "run-metadata", "repository-metadata",
+                 "bundle-archive", "bundle-metadata", "bundle-run-metadata", "bundle-repository-metadata"):
+        parser.add_argument("--" + flag, type=Path)
+    args = parser.parse_args()
+    if not __debug__ or sys.version_info < (3, 11):
+        parser.error("Use Python3.11+ without optimization")
+    args.qemu_source = args.qemu_source.resolve()
+    args.linux_repo = args.linux_repo.resolve()
+    args.output = args.output.resolve()
+    required_prepare = ("archive", "metadata", "run_metadata", "repository_metadata",
+                        "bundle_archive", "bundle_metadata", "bundle_run_metadata", "bundle_repository_metadata")
+    if args.phase == "prepare" and any(getattr(args, name) is None for name in required_prepare):
+        parser.error("prepare requires both original archives and all six repository/run/artifact metadata files")
+    report = {
+        "schema": "tb371fc-cpufreq-artifact-runtime-ci-v1", "phase": args.phase, "passed": False,
+        "started_utc": datetime.now(timezone.utc).isoformat(),
+        "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
+        "linux_source_commit": LINUX_COMMIT, "linux_source_tree": LINUX_TREE,
+        "source_run_id": RUN_ID, "source_artifact_id": ARTIFACT_ID,
+        "bundle_source_run_id": BUNDLE_RUN_ID, "bundle_source_artifact_id": BUNDLE_ARTIFACT_ID,
+        "bundle_pr_head_commit": BUNDLE_HEAD_COMMIT,
+        "bundle_actual_producer_commit": BUNDLE_PRODUCER_COMMIT,
+        "bundle_actual_producer_tree": BUNDLE_PRODUCER_TREE,
+        "bundle_kernel_source_commit": BUNDLE_SOURCE_COMMIT,
+        "workflow_commit": os.environ.get("GITHUB_SHA"),
+        "workflow_run_id": os.environ.get("GITHUB_RUN_ID"),
+        "workflow_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+        "workflow_event": os.environ.get("GITHUB_EVENT_NAME"),
+        "workflow_ref": os.environ.get("GITHUB_REF"),
+        "workflow_repository": os.environ.get("GITHUB_REPOSITORY"),
+        "physical_hardware_tested": False, "physical_temperature_accuracy_qualified": False,
+        "sample_freshness_qualified": False, "thermal_irq_delivery_qualified": False,
+        "watchdog_events_qualified": False, "macos_boot_qualified": False,
+        "complete_board_qualified": False, "host_hardware_forwarding": False,
+        "physical_dvfs_verified": False, "ddr_traffic_verified": False,
+        "effective_l3_clock_verified": False, "reset_suspend_or_lmh_irq_verified": False,
+        "kernel_build_executed_by_this_workflow": False,
+        "qemu_build_executed_by_this_workflow": False,
+    }
+    status = 1
+    try:
+        pins_ready()
+        report["orchestrator"] = identity(Path(__file__))
+        require(report["workflow_repository"] == "cyjin-yl/qemu-tb371fc"
+                and report["workflow_event"] == "push" and report["workflow_run_attempt"] == "1"
+                and report["workflow_ref"] == BRANCH_REF
+                and isinstance(report["workflow_run_id"], str)
+                and re.fullmatch(r"[1-9][0-9]*", report["workflow_run_id"])
+                and isinstance(report["workflow_commit"], str)
+                and re.fullmatch(r"[0-9a-f]{40}", report["workflow_commit"]),
+                "This receipt requires the selected first normal-push run")
+        orchestration = Path(__file__).resolve().parents[2]
+        require(git(orchestration, "rev-parse", "HEAD") == report["workflow_commit"]
+                and not git(orchestration, "status", "--porcelain", "--untracked-files=no"),
+                "Orchestration checkout differs from the actual workflow commit")
+        (prepare if args.phase == "prepare" else finish)(args, report)
+        require(identity(Path(__file__)) == report["orchestrator"] and
+                git(orchestration, "rev-parse", "HEAD") == report["workflow_commit"] and
+                not git(orchestration, "status", "--porcelain", "--untracked-files=no"),
+                "Orchestration source changed during its phase")
+        status = 0
+    except Exception as error:
+        report["passed"] = False
+        report["error"] = {"type": type(error).__name__, "message": str(error)[:240]}
+    finally:
+        report["completed_utc"] = datetime.now(timezone.utc).isoformat()
+        try:
+            args.output.mkdir(parents=True, exist_ok=True)
+            write_json(args.output / ("prepare.json" if args.phase == "prepare" else "result.json"), report)
+        except OSError as error:
+            status = 1
+            report["passed"] = False
+            report["report_write_error"] = {"type": type(error).__name__, "errno": error.errno}
+        print(json.dumps(report, sort_keys=True))
+    return status
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
