@@ -94,9 +94,9 @@ jobs:
           }
           public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12 \
             "$RUNNER_TEMP/cpufreq-fetch/bundle-repository.json"
-          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/runs/48750258067 \
+          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/runs/48771559636 \
             "$RUNNER_TEMP/cpufreq-fetch/bundle-source-run.json"
-          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/artifacts/16506600672 \
+          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/artifacts/16520301255 \
             "$RUNNER_TEMP/cpufreq-fetch/bundle-artifact.json"
           python3 -B - <<'PY'
           import importlib.util
@@ -119,8 +119,8 @@ jobs:
           PY
           env -u GH_TOKEN -u GITHUB_TOKEN curl --disable --fail --silent --show-error \
             --proto '=https' --proto-redir '=https' --location --connect-timeout 20 --max-time 300 \
-            --retry 2 --max-filesize 15260209 \
-            https://nightly.link/cyjin-yl/TB371FC-6.12/actions/artifacts/16506600672.zip \
+            --retry 2 --max-filesize 15260331 \
+            https://nightly.link/cyjin-yl/TB371FC-6.12/actions/artifacts/16520301255.zip \
             --output "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip"
       - name: Rejudge TSENS42 CPUFreq46 DF20 and qualify the exact public bundle bytes
         id: prepare
