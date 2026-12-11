@@ -349,5 +349,68 @@ class WorkflowPinDriftTests(unittest.TestCase):
         self.assertNotEqual(wrong[0], str(reader.SOURCE_RUN))
 
 
+# Identity trace_context() pins: the retained trace member of the merged
+# failed run 48820988121 artifact 16542111662
+# (cpufreq-runtime/guest/pdc-mmio.log), independently hashed.
+PINNED_TRACE = {"bytes": 18744675, "lf_count": 189190,
+                "sha256": "8920f407e93808e755f37bbbd55484ee8bb665316"
+                          "ead81cb4df826a4e1c9e348"}
+STALE_TRACE = {"bytes": 6513833, "lf_count": 66590,
+               "sha256": "12631bd380bed2daf972f4efd4c543ed7dd582874"
+                         "bcd19163d4000892f7c21fe"}
+
+
+class PinnedTraceIdentityTests(unittest.TestCase):
+    """trace_context() must pin the retained trace and reject everything else.
+
+    The pinned identity guards the retained trace of the merged failed run;
+    mismatching it is reported as incomplete rather than silently extracted,
+    so a changed trace cannot be presented as the retained context.
+    """
+
+    def setUp(self):
+        # Any bytes mismatch the pin; the reported expected trace is what the
+        # reader actually pins, so the assertions below read it back.
+        self.context = reader.trace_context(b"authored mismatching trace\n")
+
+    def test_pinned_expected_trace_is_the_retained_trace(self):
+        expected = self.context["expected_trace"]
+        self.assertEqual(expected["bytes"], PINNED_TRACE["bytes"])
+        self.assertEqual(expected["lf_count"], PINNED_TRACE["lf_count"])
+        self.assertEqual(expected["line_count"], PINNED_TRACE["lf_count"])
+        self.assertEqual(expected["sha256"], PINNED_TRACE["sha256"])
+        self.assertIs(expected["ends_with_lf"], True)
+
+    def test_pinned_trace_is_not_the_pre_merge_trace(self):
+        # The pre-merge trace must stay rejected; this is the regression that
+        # produced pinned-trace-identity-mismatch after the base merge.
+        expected = self.context["expected_trace"]
+        self.assertNotEqual(expected["bytes"], STALE_TRACE["bytes"])
+        self.assertNotEqual(expected["lf_count"], STALE_TRACE["lf_count"])
+        self.assertNotEqual(expected["sha256"], STALE_TRACE["sha256"])
+
+    def test_other_trace_bytes_are_reported_as_a_mismatch(self):
+        self.assertFalse(self.context["identity_matched"])
+        self.assertIn("pinned-trace-identity-mismatch",
+                      self.context["incomplete_reasons"])
+        self.assertFalse(self.context["complete"])
+        self.assertNotEqual(self.context["observed_trace"],
+                            self.context["expected_trace"])
+
+    def test_mismatch_extracts_no_trace_records(self):
+        # A mismatch must not publish bounded records that look like the
+        # retained context, nor a bounded summary of it.
+        self.assertNotIn("line_records", self.context)
+        self.assertNotIn("gcc", self.context)
+        self.assertNotIn("gic_value_two", self.context)
+
+    def test_pinned_trace_identity_must_not_be_relaxed(self):
+        # Deleting the pin would make every trace "match"; assert the reader
+        # still reports a pin and still rejects a short authored trace.
+        self.assertEqual(self.context["expected_trace"]["sha256"],
+                         PINNED_TRACE["sha256"])
+        self.assertIs(self.context["identity_matched"], False)
+
+
 if __name__ == "__main__":
     unittest.main()

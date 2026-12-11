@@ -281,9 +281,12 @@ def observation(raw, trace=False):
 
 def trace_context(raw):
     """Bounded lexical context only; a trace write is not callback success."""
-    expected = {"bytes": 6513833,
-                "sha256": "12631bd380bed2daf972f4efd4c543ed7dd582874bcd19163d4000892f7c21fe",
-                "lf_count": 66590, "line_count": 66590, "ends_with_lf": True}
+    # Pinned against the fixed failed run 48820988121 artifact 16542111662,
+    # member cpufreq-runtime/guest/pdc-mmio.log: the retained trace of the
+    # same second CPUFreq timeout profile on the merged base.
+    expected = {"bytes": 18744675,
+                "sha256": "8920f407e93808e755f37bbbd55484ee8bb665316ead81cb4df826a4e1c9e348",
+                "lf_count": 189190, "line_count": 189190, "ends_with_lf": True}
     observed = {**identity(raw), "lf_count": raw.count(b"\n"),
                 "line_count": sum(1 for _ in lines(raw)),
                 "ends_with_lf": raw.endswith(b"\n")}
@@ -328,12 +331,13 @@ def trace_context(raw):
         rb"gicv3_icc_(iar1_read|eoir_write|dir_write) GICv3"
         rb" ICC_(IAR1 read|EOIR[01] write|DIR write)"
         rb" cpu (0x[0-9a-fA-F]+) value (0x[0-9a-fA-F]+)")
-    other, first_iar, malformed = [], None, 0
+    other, other_rows, first_iar, malformed = [], [], None, 0
     selected = set()
     for number, row, _terminated in lines(raw):
         found = event_rx.search(row)
         if found is None:
             other.append(number)
+            other_rows.append(row)
         name = found.group(1) if found else None
         if name in (b"memory_region_ops_read", b"memory_region_ops_write"):
             access = mmio_rx.fullmatch(row)
@@ -373,22 +377,32 @@ def trace_context(raw):
                 if kind == "iar" and first_iar is None:
                     first_iar = number
     reasons = result["incomplete_reasons"]
-    if len(other) != 4:
-        reasons.append("other-or-unrecognized-count-is-not-four")
+    # Expected lexical families outside the known trace events in the pinned
+    # trace: the GCC routing notices and the mm8013 UFS NACK notices. Anything
+    # else reported here is not a qualified classification of those messages.
+    expected_other_families = {"qcom-sm8250-gcc": 2, "mm8013-reference": 19}
+    observed_other_families = Counter(
+        row.split(b":")[0].decode("ascii", errors="replace") for row in other_rows)
+    if dict(observed_other_families) != expected_other_families:
+        reasons.append("other-or-unrecognized-families-differ")
+        result["other_or_unrecognized_families"] = {
+            "expected": expected_other_families,
+            "observed": dict(observed_other_families)}
     if malformed:
         reasons.append("known-event-format-not-fully-parsed")
     if first_iar is None:
         reasons.append("no-exact-iar1-value-two-record")
+    total_lines = observed["line_count"]
     requested = [
         {"reason": "other-or-unrecognized", "center_line": number,
-         "first_line": max(1, number - 16), "last_line": min(66590, number + 16)}
+         "first_line": max(1, number - 16), "last_line": min(total_lines, number + 16)}
         for number in other[:4]]
     if first_iar is not None:
         requested.append({"reason": "first-iar1-value-two", "center_line": first_iar,
                           "first_line": max(1, first_iar - 128),
-                          "last_line": min(66590, first_iar + 64)})
-    requested.append({"reason": "final-256-lines", "first_line": 66590 - 255,
-                      "last_line": 66590})
+                          "last_line": min(total_lines, first_iar + 64)})
+    requested.append({"reason": "final-256-lines", "first_line": total_lines - 255,
+                      "last_line": total_lines})
     merged = []
     for item in sorted(requested, key=lambda value: value["first_line"]):
         first, last = item["first_line"], item["last_line"]
