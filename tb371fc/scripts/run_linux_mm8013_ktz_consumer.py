@@ -163,8 +163,10 @@ def final_receipts(work, qualified, passed):
         try:
             if name in qualified:
                 _, actual = observation(work / name)
-                hashes[name] = {key: actual[key] for key in ("sha256", "bytes")}
+                # Verify the qualified identity before publishing any hash, so
+                # a failed check cannot release an unqualified digest.
                 require(actual == qualified[name], "retained receipt changed after its qualified snapshot")
+                hashes[name] = {key: actual[key] for key in ("sha256", "bytes")}
             elif (work / name).is_file():
                 # Unqualified diagnostics can exist after an earlier failure.
                 hashes[name] = identity(work / name)
@@ -458,18 +460,25 @@ def accept_multi_cycle_classes(event, delivery, trace_lines):
         owners[cycle_id] = ("non-selected-adc5", {"sid": sid, "reference_apid": apid,
                                                "channel": channel, "selected": False}, gic)
         owned_other += 1
-    require(owned_other == non_selected and integer_tuple(event, ("non_selected_status1_poll_transactions",))
+    # Every single observation already stays below the trace budget; the
+    # aggregate must stay below it too, and still reconcile with the
+    # non-selected count and the declared transaction total.
+    require(owned_other == non_selected and polled < trace_lines
+            and integer_tuple(event, ("non_selected_status1_poll_transactions",))
             == (polled,), "non-selected ADC5 lifecycle/poll accounting differs")
     fields = ("id", "cpu", "affinity", "mode", "iar_line", "eoir_line", "dir_line", "end_line")
     counts = {"selected-reference": 0, "non-selected-adc5": 0, "other-parent-cycle": 0}
-    last_end = 0
+    # The producer's active set is per CPU: only lifecycles sharing one CPU must
+    # be ordered against each other. Unrelated cycles on another CPU may overlap
+    # a selected cycle, while each CPU still keeps its own identity/order proof.
+    last_ends = {}
     for index, item in enumerate(classes):
         require(set(item) == set(fields) | {"classification", "adc5_owner"},
                 "GIC lifecycle classification fields differ")
         cycle_id, cpu, affinity, mode, iar, eoir, end = integer_tuple(item, (
             "id", "cpu", "affinity", "mode", "iar_line", "eoir_line", "end_line"))
         require(cycle_id == index and 0 <= cpu < 8 and affinity == (cpu << 8) and mode in (0, 1)
-                and last_end < iar < eoir <= end < trace_lines,
+                and last_ends.get(cpu, 0) < iar < eoir <= end < trace_lines,
                 "classified parent lifecycle identity, CPU or ordering differs")
         require((mode == 0 and item["dir_line"] is None and end == eoir)
                 or (mode == 1 and type(item["dir_line"]) is int and item["dir_line"] == end and eoir < end),
@@ -485,7 +494,7 @@ def accept_multi_cycle_classes(event, delivery, trace_lines):
             require(kind == "other-parent-cycle" and item["adc5_owner"] is None,
                     "unclaimed lifecycle must be explicitly unrelated to ADC5")
         counts[kind] += 1
-        last_end = end
+        last_ends[cpu] = end
     require(set(owners) <= set(range(total)) and counts == {
         "selected-reference": 6, "non-selected-adc5": non_selected, "other-parent-cycle": unrelated},
         "detailed parent lifecycle counts or ADC5 ownership differ")
@@ -709,7 +718,8 @@ def main():
         phase = "build-consumer-inputs"
         consumer, artifacts, build, record["sealed_inputs"] = build_consumer(repo, source, work)
         build_raw, build_receipt = observation(artifacts / "build.json")
-        require(json.loads(build_raw) == build, "input-build receipt changed before consumption")
+        require(same_json(json.loads(build_raw), build),
+                "input-build receipt changed before consumption")
         qualified_receipts["inputs/build.json"] = build_receipt
         record["consumer_sources"] = {"script": identity(consumer),
                                       "init": build["inputs"]["init_source"],

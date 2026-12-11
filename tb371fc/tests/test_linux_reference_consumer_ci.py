@@ -303,7 +303,7 @@ class ConsumerHandoffTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.accept()
 
-    def successful_main_summary(self, mutation=None, before_accept=None):
+    def successful_main_summary(self, mutation=None, before_accept=None, build_payload=None):
         """Accept a synthetic handoff, then mutate it before finalization."""
         work = self.work / "raw"
         summary = self.work / "public/summary.json"
@@ -329,13 +329,15 @@ class ConsumerHandoffTests(unittest.TestCase):
             for name in names:
                 (artifacts / name).write_text("synthetic input, never executed: " + name + "\n")
             build = {"profile": CI.LINUX_PROFILE,
+                     "build_completed": True,
                      "artifacts": {name: CI.identity(artifacts / name) for name in names},
                      "inputs": {"modules_preserved": 15}}
             for name in ("mm8013_ktz_consumer.py", "mm8013_ktz_consumer_init.c", "consumer.dts"):
                 (_repo / name).write_text("synthetic consumer source\n")
             build["inputs"]["init_source"] = CI.identity(_repo / "mm8013_ktz_consumer_init.c")
             build["inputs"]["dts_source"] = CI.identity(_repo / "consumer.dts")
-            (artifacts / "build.json").write_text(json.dumps(build) + "\n")
+            payload = build if build_payload is None else build_payload(build)
+            (artifacts / "build.json").write_text(json.dumps(payload) + "\n")
             (raw_work / "guest").mkdir()
             for name in ("serial.log", "pdc-mmio.log"):
                 (raw_work / "guest" / name).write_bytes((self.work / "guest" / name).read_bytes())
@@ -410,6 +412,20 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.assertFalse(saved["passed"])
         self.assertIn("guest/pdc-mmio.log", saved["private_receipt_errors"])
 
+    def test_main_changed_evidence_publishes_only_qualified_hashes(self):
+        def mutate(work):
+            (work / "guest/pdc-mmio.log").write_text("changed after acceptance\n")
+        code, saved = self.successful_main_summary(mutate)
+        self.assertEqual(code, 1)
+        self.assertFalse(saved["passed"])
+        self.assertIn("guest/pdc-mmio.log", saved["private_receipt_errors"])
+        # The failed summary must not publish the changed file's new digest;
+        # every published hash belongs to a receipt that passed verification.
+        self.assertNotIn("guest/pdc-mmio.log", saved["private_receipt_hashes"])
+        qualified = saved["qualified_receipt_snapshot_identities"]
+        for name, digest in saved["private_receipt_hashes"].items():
+            self.assertEqual(digest, {key: qualified[name][key] for key in ("sha256", "bytes")})
+
     def test_main_changed_run_after_acceptance_cannot_clear_guest_flags(self):
         def mutate(work):
             path = work / "guest/run.json"
@@ -447,6 +463,20 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertFalse(saved["passed"])
         self.assertIn("inputs/build.json", saved["private_receipt_errors"])
+
+    def test_main_build_receipt_reread_rejects_numeric_type_aliases(self):
+        """15 -> 15.0 and True -> 1 in the retained file are not equal receipts."""
+        def build_payload(build):
+            payload = copy.deepcopy(build)
+            payload["inputs"]["modules_preserved"] = 15.0
+            payload["build_completed"] = 1
+            return payload
+
+        code, saved = self.successful_main_summary(build_payload=build_payload)
+        self.assertEqual(code, 1)
+        self.assertFalse(saved["passed"])
+        self.assertEqual(saved["phase"], "build-consumer-inputs")
+        self.assertIn("input-build receipt changed before consumption", saved["error"])
 
     def test_main_changed_contract_after_acceptance_fails(self):
         def mutate(work):
@@ -651,7 +681,10 @@ class FinalReceiptTests(unittest.TestCase):
                 hashes, errors, unchanged = CI.final_receipts(self.work, self.qualified, True)
                 self.assertFalse(unchanged)
                 self.assertIn(name, errors)
-                self.assertNotEqual(hashes[name]["sha256"], self.qualified[name]["sha256"])
+                # Verification precedes publication: the changed receipt keeps
+                # no hash at all, while the untouched ones stay published.
+                self.assertNotIn(name, hashes)
+                self.assertEqual(set(hashes), set(CI.QUALIFIED_RECEIPTS) - {name})
                 path.write_bytes(original)
 
     def test_incomplete_qualified_inventory_cannot_be_marked_unchanged(self):
@@ -919,6 +952,14 @@ class MultiConsumerHandoffTests(unittest.TestCase):
         self.assertNotIn(7, self.adc["cpu_ids"])
         self.accept()
 
+    def test_unrelated_cycle_on_another_cpu_may_overlap_selected_cycles(self):
+        # The producer's active set is per CPU: an unrelated CPU 0 lifecycle
+        # spanning lines 90-120 may overlap the selected CPU 1 cycle at
+        # lines 100-106, while selected cycles stay ordered among themselves.
+        row = self.event["gic513_cycle_classification"][0]
+        row.update(iar_line=90, eoir_line=95, dir_line=120, end_line=120)
+        self.accept()
+
     def add_non_selected_irq(self, cycle_id, start, polls=0):
         cycle = {"id": cycle_id, "cpu": 0, "affinity": 0, "mode": 1,
                  "iar_line": start, "eoir_line": start + 1, "dir_line": start + 6, "end_line": start + 6}
@@ -941,6 +982,16 @@ class MultiConsumerHandoffTests(unittest.TestCase):
         self.assertEqual(self.event["non_selected_status1_poll_transactions"], 4)
         self.assertEqual(self.event["unrelated_gic513_lifecycles"], 1)
 
+    def test_same_cpu_overlap_is_rejected_even_when_another_cpu_interleaves(self):
+        # Cross-CPU overlap is allowed, but CPU 0 still must not host two
+        # overlapping lifecycles: the CPU 0 cycle at line 100 starts before
+        # the unrelated CPU 0 cycle ending at line 120 completed.
+        row = self.event["gic513_cycle_classification"][0]
+        row.update(iar_line=90, eoir_line=95, dir_line=120, end_line=120)
+        self.add_non_selected_irq(7, 100)
+        with self.assertRaises(ValueError):
+            self.accept()
+
     def test_non_selected_irq_owner_cannot_alias_a_selected_cycle(self):
         self.add_non_selected_irq(7, 170)
         self.event["non_selected_adc5_conversions"][-1]["gic"] = copy.deepcopy(
@@ -958,13 +1009,34 @@ class MultiConsumerHandoffTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.accept()
 
+    def add_poll_only_non_selected_observations(self, count, polls):
+        for _ in range(count):
+            self.event["non_selected_adc5_conversions"].append({
+                "sid": 4, "reference_apid": 19, "channel": 6, "gic": None,
+                "status1_poll_transactions": polls, "qualified_as_selected_reference": False})
+        self.event["non_selected_status1_poll_transactions"] += count * polls
+
+    def test_non_selected_poll_aggregate_is_bounded_by_the_trace_budget(self):
+        # 3 + 98 * 2 = 199 stays within the 200-line retained trace budget.
+        self.add_poll_only_non_selected_observations(98, 2)
+        self.accept()
+        # 199 + 2 * 2 = 203 exceeds it even though every single observation
+        # remains far below the per-item bound; the reconciled aggregate must
+        # be bounded too.
+        self.add_poll_only_non_selected_observations(2, 2)
+        with self.assertRaises(ValueError):
+            self.accept()
+
     def test_all_classified_cycles_require_typed_ordered_completion(self):
         changes = ((lambda row: row.__setitem__("id", False)),
                    (lambda row: row.__setitem__("affinity", 0x100)),
                    (lambda row: row.__setitem__("mode", True)),
                    (lambda row: row.__setitem__("dir_line", None)),
                    (lambda row: row.update(mode=0, end_line=row["eoir_line"])),
-                   (lambda row: row.update(dir_line=105, end_line=105)),
+                   # Same-CPU overlap: a cpu-1 unrelated cycle ending at line
+                   # 106 still collides with the selected cpu-1 cycle at 100.
+                   (lambda row: row.update(cpu=1, affinity=0x100, iar_line=104,
+                                           eoir_line=105, dir_line=106, end_line=106)),
                    (lambda row: row.__setitem__("classification", "unknown")))
         for change in changes:
             row = self.event["gic513_cycle_classification"][0]
