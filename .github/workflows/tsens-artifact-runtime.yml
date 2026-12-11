@@ -6,7 +6,6 @@ on:
     paths:
       - '.github/workflows/tsens-artifact-runtime.yml'
       - 'tb371fc/scripts/tsens_artifact_runtime_ci.py'
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,7 +21,7 @@ defaults:
 
 jobs:
   pinned-tsens-runtime:
-    if: github.repository == 'cyjin-yl/qemu-tb371fc'
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

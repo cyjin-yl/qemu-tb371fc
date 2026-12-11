@@ -13,6 +13,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path, PurePosixPath
 import stat
 import struct
@@ -236,8 +237,13 @@ def prepare(args, report):
 def finish(args, report):
     out = args.output
     before = read_json(out / "prepare.json")
-    require(before.get("passed") is True and before.get("component_verification", {}).get("check_count") == 42,
+    require(before.get("schema") == report["schema"] and before.get("phase") == "prepare"
+            and before.get("passed") is True
+            and before.get("component_verification", {}).get("check_count") == 42,
             "Artifact preparation did not pass")
+    for field in ("orchestrator", "workflow_commit", "workflow_run_id", "workflow_run_attempt",
+                  "workflow_event", "workflow_ref", "workflow_repository"):
+        require(before.get(field) == report[field], "Orchestration identity changed: " + field)
     report["sources"] = source_snapshot(args)
     require(report["sources"] == before["sources"], "Pinned source changed during the workflow")
     require(identity(before["archive"]["path"]) == ZIP_ID, "Original ZIP changed")
@@ -335,6 +341,10 @@ def main():
         "orchestrator": identity(Path(__file__)),
         "workflow_commit": os.environ.get("GITHUB_SHA"),
         "workflow_run_id": os.environ.get("GITHUB_RUN_ID"),
+        "workflow_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+        "workflow_event": os.environ.get("GITHUB_EVENT_NAME"),
+        "workflow_ref": os.environ.get("GITHUB_REF"),
+        "workflow_repository": os.environ.get("GITHUB_REPOSITORY"),
         "physical_hardware_tested": False, "physical_temperature_accuracy_qualified": False,
         "sample_freshness_qualified": False, "thermal_irq_delivery_qualified": False,
         "watchdog_events_qualified": False, "macos_boot_qualified": False,
@@ -342,6 +352,18 @@ def main():
     }
     status = 1
     try:
+        require(report["workflow_repository"] == "cyjin-yl/qemu-tb371fc"
+                and report["workflow_event"] == "push" and report["workflow_run_attempt"] == "1"
+                and report["workflow_ref"] == "refs/heads/codex/tsens-runtime-ci-20261211-847964cc"
+                and isinstance(report["workflow_run_id"], str)
+                and re.fullmatch(r"[1-9][0-9]*", report["workflow_run_id"])
+                and isinstance(report["workflow_commit"], str)
+                and re.fullmatch(r"[0-9a-f]{40}", report["workflow_commit"]),
+                "This receipt requires the selected first normal-push run")
+        orchestration = Path(__file__).resolve().parents[2]
+        require(git(orchestration, "rev-parse", "HEAD") == report["workflow_commit"]
+                and not git(orchestration, "status", "--porcelain", "--untracked-files=no"),
+                "Orchestration checkout differs from the actual workflow commit")
         (prepare if args.phase == "prepare" else finish)(args, report)
         status = 0
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, zipfile.BadZipFile) as error:
