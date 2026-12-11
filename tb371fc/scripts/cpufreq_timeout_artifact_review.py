@@ -302,10 +302,11 @@ def ufs_data_observation(archive, docs, serial):
     standalone = docs["ufs-result.json"]
     require(type(finish.get("ufs_reference")) is dict
             and standalone == finish["ufs_reference"], "ufs-finish-child-association")
-    native = [excerpt(number, row, terminated, cap=1024)
-              for number, row, terminated in lines(serial)
-              if b"TB371FC_UFS_REFERENCE_V1 " in row]
-    require(len(native) <= 64, "ufs-literal-count-budget")
+    native = []
+    for number, row, terminated in lines(serial):
+        if b"TB371FC_UFS_REFERENCE_V1 " in row:
+            require(len(native) < 64, "ufs-literal-count-budget")
+            native.append(excerpt(number, row, terminated, cap=1024))
     disk = member(archive, "guest/ufs-reference-lun0.raw", 64 * MIB)
     require(len(disk) == 64 * MIB, "ufs-owned-disk-size")
     offset, length = 4 * MIB, 32768
