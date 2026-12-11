@@ -57,6 +57,19 @@ def integer_tuple(record, fields):
     return tuple(record[field] for field in fields)
 
 
+def typed_equal(actual, expected):
+    """Compare receipt shapes without Python's bool/int/float equality aliases."""
+    if type(actual) is not type(expected):
+        return False
+    if isinstance(expected, dict):
+        return (actual.keys() == expected.keys()
+                and all(typed_equal(actual[key], value) for key, value in expected.items()))
+    if isinstance(expected, list):
+        return (len(actual) == len(expected)
+                and all(typed_equal(value, other) for value, other in zip(actual, expected)))
+    return actual == expected
+
+
 def identity(path):
     with path.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
@@ -250,7 +263,7 @@ def accept_run(run, build, before, work, contract):
             and run.get("qemu_source_tree") == contract["contract"]["source_tree"],
             "consumer did not use this exact CI artifact contract")
     _, serial_identity = observation(work / "guest/serial.log")
-    require(run.get("serial") == serial_identity, "serial receipt differs")
+    require(typed_equal(run.get("serial"), serial_identity), "serial receipt differs")
     dt = run["dt_contract"]
     require(integer_tuple(dt, ("hyp_timer_ppi",)) == (12,)
             and dt.get("fsa4480_probe_isolated") is False,
@@ -325,20 +338,22 @@ def accept_run(run, build, before, work, contract):
                           (event, ("physical_adc_accuracy_or_latency_verified", "permanent_irq_quiescence_proven"))):
         require(all(record.get(k) is False for k in names), "ADC5 reference scope changed")
     trace = run["pdc_trace_artifact"]
-    require(pdc.get("trace") == llcc.get("trace") == event.get("trace") == trace,
+    require(all(typed_equal(record.get("trace"), trace)
+                for record in (pdc, llcc, event)),
             "component checks did not consume the same full trace identity")
     raw_trace, trace_identity = observation(work / "guest/pdc-mmio.log")
-    require(trace == trace_identity,
+    require(typed_equal(trace, trace_identity),
             "qualified MMIO trace differs from its retained raw artifact")
     require(run.get("observation_artifacts_verified_unchanged") is True
-            and run.get("observation_snapshot_identities") == {"serial": serial_identity, "trace": trace_identity}
+            and typed_equal(run.get("observation_snapshot_identities"),
+                            {"serial": serial_identity, "trace": trace_identity})
             and "failure_observation_artifacts" not in run,
             "qualified domains must share the verified immutable observation snapshots")
     lines = raw_trace.decode("utf-8", errors="strict").splitlines()
     shutdown = "qemu_system_shutdown_request reason=6"
     require(trace.get("ends_with_newline") is True
-            and pdc.get("guest_shutdown_trace_line") == llcc.get("guest_shutdown_trace_line")
-            == event.get("guest_shutdown_trace_line") == trace.get("line_count")
+            and [integer_tuple(record, ("guest_shutdown_trace_line",))
+                 for record in (pdc, llcc, event)] == [(trace["line_count"],)] * 3
             and [line for line in lines if "qemu_system_shutdown_request" in line] == [shutdown]
             and lines[-1] == shutdown,
             "composite trace must end at the same normal guest shutdown")
@@ -489,7 +504,7 @@ def main():
             try:
                 if accepted_snapshots is not None and name in accepted_snapshots:
                     raw, observed = observation(work / name)
-                    require(observed == accepted_snapshots[name],
+                    require(typed_equal(observed, accepted_snapshots[name]),
                             "retained receipt changed after acceptance")
                     record["private_receipt_hashes"][name] = {
                         "sha256": observed["sha256"], "bytes": observed["bytes"]}
