@@ -265,6 +265,49 @@ check. Raw firmware and process logs remain outside
 the public artifact paths; the bounded summary records both case identities
 and the actual ELF digest before and after execution.
 
+The same CI step also compiles the unchanged `NativeAdrenoIrq.cpp` and its
+headers from the already verified C++ producer checkout
+[`1d550afe64f50ffc7408fe387693a1b7bc3d746d`](https://github.com/cyjin-yl/UniXNU-tb371fc/tree/1d550afe64f50ffc7408fe387693a1b7bc3d746d/drivers/Adreno650).
+The test-only `native-adreno/native_adreno_irq_bridge.cpp` exposes creation,
+mask programming, handling and destruction through a small C ABI. The ABI
+returns the real class's status and five decoded result words. It implements
+no register image or replacement IRQ decoder.
+
+When `--irq-bridge` is supplied to the existing native-ring test, the same
+instance calls `programMask()` before SQE startup and `handle()` after the
+original boundary checks. Its read/write callbacks use the same live QTest
+connection and GPU MMIO bank as that case. A synchronous status readback
+orders the acknowledgement before the cause reads. TCG CPUs are stopped
+during each driver call; this checks serialized model MMIO, not ARM cache
+ordering, a GIC handler, XNU interrupt dispatch or physical GPU delivery.
+
+Six additional checks per case require the A6XX mask readback, fatal CP-error
+classification without a fence flag, the actual read/acknowledge/read order,
+RBBM level deassertion with the mask retained, the unchanged CP cause and
+firmware stop after one further TCG interval, and the entire still-unwritten
+fence page. Clearing RBBM status is not a CP reset or a completed timestamp.
+This ordering agrees with the pinned
+[Linux A6XX IRQ handler](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/gpu/drm/msm/adreno/a6xx_gpu.c)
+and the driver's `NativeAdrenoIrq::handle()`; it supplies no values for
+unknown SQE controls.
+
+The helper keeps the original ten/twelve boundary checks and counts these
+six/six consumer checks separately. It binds the compiled IRQ source/header
+hashes, bridge, IOKit type shims, adapter, compiler and shared library; the
+library and source identities are checked again after execution. Three
+ordinary host checks ensure read, write and ordered-readback exceptions reach
+the actual decoder as I/O errors and cannot become successful callbacks.
+Those authored failure callbacks are not GPU observations.
+
+The existing board job supplies its already built dedicated ELF. The helper
+uses the same two QEMU processes, existing producer checkouts and single
+pinned public-SQE download. Its compile products and raw output stay in the
+private `RUNNER_TEMP` directory, outside artifact globs. A normal qualifying
+workflow event still performs the board job's dedicated build; no workflow
+gate is bypassed. Without `--irq-bridge`, the standalone test retains only
+its original boundary scope and makes no IRQ-consumer claim. Actual pass/fail
+receipts belong outside this source document.
+
 The separate [NativeMetal device consumer](adreno-a650-nativemetal-device.md)
 uses the fixed IR3 fixture through the real SQE, register, SMMU and SP paths.
 It does not turn either public-firmware timestamp boundary into a fence pass.
