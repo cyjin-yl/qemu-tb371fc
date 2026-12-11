@@ -35,7 +35,7 @@ jobs:
       - name: Check out the exact qualified QEMU source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 6153d4a8f70ba14487db898c2777ed62bf8e99fd
+          ref: 9f7b874c41400fd62f772a722462908f7b0d4755
           path: qemu-source
           persist-credentials: false
           sparse-checkout: |
@@ -47,7 +47,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: cyjin-yl/TB371FC-6.12
-          ref: ae8654fdcb16b86ea969cab7b34908f47dbd54cd
+          ref: 8cbf34c8d12a18704a55bfe1f04b7b0d15b5657e
           path: linux-source
           persist-credentials: false
       - name: Install only runtime and consumer input compiler dependencies
@@ -89,14 +89,14 @@ jobs:
           gh api --hostname github.com --method GET repos/cyjin-yl/qemu-tb371fc \
             > "$RUNNER_TEMP/cpufreq-fetch/qemu-repository.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/runs/48852323275 \
+            repos/cyjin-yl/qemu-tb371fc/actions/runs/48865531183 \
             > "$RUNNER_TEMP/cpufreq-fetch/qemu-source-run.json"
           gh api --hostname github.com --method GET \
             repos/cyjin-yl/qemu-tb371fc/actions/artifacts/0 \
             > "$RUNNER_TEMP/cpufreq-fetch/qemu-artifact.json"
           gh api --hostname github.com --method GET \
             repos/cyjin-yl/qemu-tb371fc/actions/artifacts/0/zip \
-            > "$RUNNER_TEMP/cpufreq-fetch/qemu-6153d4.zip"
+            > "$RUNNER_TEMP/cpufreq-fetch/qemu-9f7b87.zip"
       - name: Verify public Linux artifact metadata before anonymous delivery
         env:
           GH_TOKEN: ''
@@ -145,7 +145,7 @@ jobs:
           python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py prepare \
             --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
             --linux-repo "$GITHUB_WORKSPACE/linux-source" \
-            --archive "$RUNNER_TEMP/cpufreq-fetch/qemu-6153d4.zip" \
+            --archive "$RUNNER_TEMP/cpufreq-fetch/qemu-9f7b87.zip" \
             --metadata "$RUNNER_TEMP/cpufreq-fetch/qemu-artifact.json" \
             --run-metadata "$RUNNER_TEMP/cpufreq-fetch/qemu-source-run.json" \
             --repository-metadata "$RUNNER_TEMP/cpufreq-fetch/qemu-repository.json" \

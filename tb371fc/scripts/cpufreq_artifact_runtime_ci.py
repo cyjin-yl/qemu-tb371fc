@@ -25,23 +25,23 @@ import zipfile
 # These are fixed source and artifact pins. Combined guest qualification
 # belongs to a later runtime receipt, not to these prior source/build results.
 PINS_READY = False
-QEMU_COMMIT = "6153d4a8f70ba14487db898c2777ed62bf8e99fd"
-QEMU_TREE = "aad6b7470b8a3e93a2999f16aac4290c9f15583b"
-LINUX_COMMIT = "ae8654fdcb16b86ea969cab7b34908f47dbd54cd"
-LINUX_TREE = "3029b523db3166b096c27f34612766caf65e904a"
+QEMU_COMMIT = "9f7b874c41400fd62f772a722462908f7b0d4755"
+QEMU_TREE = "08b358fe2042fe513a34f21cbb985459e9d59da0"
+LINUX_COMMIT = "8cbf34c8d12a18704a55bfe1f04b7b0d15b5657e"
+LINUX_TREE = "0ce3e15f663f5f13ff50feb53d413d7f5502fbe0"
 LINUX_FILES = {
     ".github/workflows/mm8013-ktz-consumer.yml": "77d53ef2bd34a2221c5ef388729bc3515ea1395418ed22f1af4564ffe8d5bd2a",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "32da6c1ff8e73ee00ea5f212efa9113daf3c8c2146bd232d6d1299f287020335",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "55296a79da5311ca8a673f19af0352a42ab5965ec1e2fc85e1963f6b7e4e1b64",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "0acd24463f50e03a31aae7e4a9b21ff5dbf9adcc87ae75c126b6bedc2fb5891b",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "9a2519284d1618025d5d0f7f1e1f1b2082b306110b6643d92ecb125cb14f64f1",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "915f945a4c7b5ced8efb7fb41cff95b41da0f7f150ab2027033b3b10a5ffc408",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "862c0913a167d62c605dacf0cbd5259a4c544f04796e64a1339e7871d7d2e5bd",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py": "25cda9547172a13d76949097d6779bafe16a9c61f8f5a31a92f4964767f4f89a",
-    "scripts/research/system-kernel/research7-rpmh-clock/README-usb-consumer.md": "3ec0e1fdc86f0a943aac5fb58e5df0da57012d9aaf2ebc6e725803e7c6ddced0",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py": "8b3302d18bf16914616b49aefcd6eb8b178a7b62bbb990ee496100516d9c7c16",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-usb-consumer.md": "82a7d2d81c4aa0c4fcf767a251b9c943ddaad8934e93c1736efc93f3c46b82c9",
     "scripts/research/system-kernel/research7-rpmh-clock/test_tsens_consumer.py": "f2345fb4395ad4190b8c272872ce1559efb6265713933574e9d2bc2427bfd8ea"
 }
-RUN_ID = 48852323275
+RUN_ID = 48865531183
 ARTIFACT_ID = 0
 ZIP_ID = {"bytes": 0, "sha256": ""}
 ELF_ID = {"bytes": 0, "sha256": ""}
