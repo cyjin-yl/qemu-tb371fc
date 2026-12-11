@@ -230,11 +230,11 @@ def trace_context(raw):
     # The values below are annotations of logged bits, not inferred gate state.
     fields = {
         0x152008: {"name": "GCC_HLOS1_VOTE", "bits": {
-            "20": "QUPV3_WRAP0_M_AHB", "21": "QUPV3_WRAP0_S_AHB",
-            "26": "QUPV3_WRAP0_S4"}},
-        0x118000: {"name": "QUPV3_WRAPPER_0_BCR", "bits": {"0": "reset25"}},
-        0x118004: {"name": "QUPV3_WRAP_0_M_AHB_CBCR", "bits": {"31": "read_CBCR_OFF"}},
-        0x118008: {"name": "QUPV3_WRAP_0_S_AHB_CBCR", "bits": {
+            "20": "QUPV3_WRAP_1_M_AHB", "21": "QUPV3_WRAP_1_S_AHB",
+            "26": "QUPV3_WRAP1_S4"}},
+        0x118000: {"name": "QUPV3_WRAPPER_1_BCR", "bits": {"0": "reset25"}},
+        0x118004: {"name": "QUPV3_WRAP_1_M_AHB_CBCR", "bits": {"31": "read_CBCR_OFF"}},
+        0x118008: {"name": "QUPV3_WRAP_1_S_AHB_CBCR", "bits": {
             "1": "HWCG", "31": "read_CBCR_OFF"}},
     }
     gcc = {hex(address): {**annotation, "read_count": 0, "write_count": 0,
