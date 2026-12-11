@@ -1057,7 +1057,10 @@ def metadata_review(members):
 
 def write_reports(directory, report):
     encoded = json.dumps(report, indent=2, sort_keys=True) + "\n"
-    require(len(encoded.encode("utf-8")) <= 256 * 1024, "finite-report-budget")
+    log_line = "TB371FC_TSENS_INDEPENDENT_REVIEW_JSON " + json.dumps(
+        report, sort_keys=True, separators=(",", ":"))
+    require(max(len(encoded.encode("utf-8")), len(log_line.encode("utf-8")) + 1) <= 256 * 1024,
+            "finite-report-budget")
     with (directory / "review.json").open("x", encoding="utf-8", newline="\n") as stream:
         stream.write(encoded)
     passed = report["passed"]
@@ -1110,6 +1113,7 @@ def write_reports(directory, report):
     ])
     with (directory / "review.md").open("x", encoding="utf-8", newline="\n") as stream:
         stream.write("\n".join(rows))
+    print(log_line)
     print(json.dumps({
         "schema": report["schema"], "passed": passed,
         "review_json": identity(encoded.encode("utf-8")),
