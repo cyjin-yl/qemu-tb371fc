@@ -80,6 +80,11 @@ def locate_vector(text):
                 {"physical_line": n+1, **bounded(physical_lines[n])}
                 for n in range(max(0, center-5), min(len(physical_lines), center+4))
             ],
+            "complete_snapshot_context": [
+                {"physical_line": n+1, **bounded(physical_lines[n])}
+                for n in range(max(0, snapshot["physical_line"]-1 if snapshot else center-33),
+                               min(len(physical_lines), center+12))
+            ],
         }
     for start, entry in enumerate(records):
         if entry["payload"] is None:
@@ -91,7 +96,8 @@ def locate_vector(text):
         cpus = int(cpus)
         require(1 <= cpus <= 8, "Retained snapshot CPU count outside the fixed consumer bound")
         snapshot = {"id": int(snapshot_id), "phase": phase, "sample": int(sample),
-                    "start_ns": int(begin), "end_ns": int(end), "cpus": cpus}
+                    "start_ns": int(begin), "end_ns": int(end), "cpus": cpus,
+                    "physical_line": entry["physical_line"], "record_index": start}
         cursor = start + 1
         for sid in (0, 2, 4):
             if cursor >= len(records) or records[cursor]["payload"] is None or IRQ.fullmatch(records[cursor]["payload"]) is None:
