@@ -47,7 +47,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: cyjin-yl/TB371FC-6.12
-          ref: 96b0acfa2ce7bdbf718b06b29420d87c2f80c1a7
+          ref: 3814bd50c6bb66de10be6b31235656ce6d5547af
           path: linux-source
           persist-credentials: false
       - name: Install only runtime and consumer input compiler dependencies
@@ -206,7 +206,7 @@ jobs:
           set -euo pipefail
           python3 -B linux-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
             --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc \
-            --cpufreq-reference --ufs-reference --usb-reference --icc-kernel-bundle "$RUNNER_TEMP/cpufreq-runtime/icc-bundle" \
+            --cpufreq-reference --ufs-reference --usb-reference --usb-synthetic-model-inputs --icc-kernel-bundle "$RUNNER_TEMP/cpufreq-runtime/icc-bundle" \
             --icc-bundle-sha256 "$ICC_BUNDLE_SHA" \
             --tsens-reference-version 0x20030000 \
             --tsens-reference-temperature-millicelsius 25000 \
@@ -224,7 +224,7 @@ jobs:
             --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
             --qemu-contract "$RUNNER_TEMP/cpufreq-runtime/qemu-artifact-contract.json" \
             --qemu-contract-sha256 "$QEMU_CONTRACT_SHA" --icc-bundle-sha256 "$ICC_BUNDLE_SHA" \
-            --artifacts "$RUNNER_TEMP/cpufreq-runtime/inputs" --ufs-reference --usb-reference \
+            --artifacts "$RUNNER_TEMP/cpufreq-runtime/inputs" --ufs-reference --usb-reference --usb-synthetic-model-inputs \
             --output "$RUNNER_TEMP/cpufreq-runtime/guest" --timeout 600 \
             2>&1 | tee "$RUNNER_TEMP/cpufreq-runtime/run.log"
       - name: Keep the actual result and verify all retained original identities
@@ -256,6 +256,7 @@ jobs:
             ${{ runner.temp }}/cpufreq-runtime/component/*/*.log
             ${{ runner.temp }}/cpufreq-runtime/inputs/build.json
             ${{ runner.temp }}/cpufreq-runtime/inputs/usb-module-plan.h
+            ${{ runner.temp }}/cpufreq-runtime/inputs/usb-ps5169-handoff.bin
             ${{ runner.temp }}/cpufreq-runtime/inputs/*.log
             ${{ runner.temp }}/cpufreq-runtime/inputs/init
             ${{ runner.temp }}/cpufreq-runtime/inputs/initramfs.cpio.gz
@@ -271,3 +272,4 @@ jobs:
             ${{ runner.temp }}/cpufreq-runtime/guest/*.json
             ${{ runner.temp }}/cpufreq-runtime/guest/*.log
             ${{ runner.temp }}/cpufreq-runtime/guest/ufs-reference-lun0.raw
+            ${{ runner.temp }}/cpufreq-runtime/guest/usb-model-input/usb-ps5169-handoff.bin

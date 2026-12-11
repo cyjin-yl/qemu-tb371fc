@@ -24,22 +24,25 @@ import zipfile
 
 # These are fixed source and artifact pins. Combined guest qualification
 # belongs to a later runtime receipt, not to these prior source/build results.
-PINS_READY = True
+# Review checkpoint: the retained QEMU run/ELF pins below predate the reviewed
+# power-input guard. Keep this false until one new qualified source/artifact
+# cohort supplies all exact QEMU pins; Linux source qualification is separate.
+PINS_READY = False
 QEMU_COMMIT = "9f7b874c41400fd62f772a722462908f7b0d4755"
 QEMU_TREE = "08b358fe2042fe513a34f21cbb985459e9d59da0"
-LINUX_COMMIT = "96b0acfa2ce7bdbf718b06b29420d87c2f80c1a7"
-LINUX_TREE = "1cff7ab5adecb72887eede80543acbb8b58ac009"
+LINUX_COMMIT = "3814bd50c6bb66de10be6b31235656ce6d5547af"
+LINUX_TREE = "e69bd7845b258d66a3fae69ede934c20c8875708"
 LINUX_FILES = {
     ".github/workflows/mm8013-ktz-consumer.yml": "37b654928b183994dd1e63493f6e555e4ababcf40abdf4c161a2d65bc9b32544",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "32da6c1ff8e73ee00ea5f212efa9113daf3c8c2146bd232d6d1299f287020335",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "888fa762a898c7f0dede0fce1537afadff8be7c90100074b1058c8dbc58f3b87",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "cdfbb5ca0a6a6b8a9f3364b41843b8608aefe7d375dc027b1fa3d638798f8ff1",
     "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "915f945a4c7b5ced8efb7fb41cff95b41da0f7f150ab2027033b3b10a5ffc408",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "862c0913a167d62c605dacf0cbd5259a4c544f04796e64a1339e7871d7d2e5bd",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py": "8b3302d18bf16914616b49aefcd6eb8b178a7b62bbb990ee496100516d9c7c16",
-    "scripts/research/system-kernel/research7-rpmh-clock/README-usb-consumer.md": "82a7d2d81c4aa0c4fcf767a251b9c943ddaad8934e93c1736efc93f3c46b82c9",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_tsens_consumer.py": "f2345fb4395ad4190b8c272872ce1559efb6265713933574e9d2bc2427bfd8ea"
+    "scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py": "43033fe5e79f55a522b0d472955da7a93d3bc4edd2037c86089b4a50d651ae0b",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-usb-consumer.md": "05d6fd8bd74fa27e5ae363ad9bb4021762e276582aa0da3eb62f61e366b5d9c5",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_tsens_consumer.py": "925a81a87868e0d2a579065cadce6f61d768b166020bf2a6df9e371ef717aaea"
 }
 RUN_ID = 48865531183
 ARTIFACT_ID = 16567763288
@@ -66,7 +69,7 @@ QEMU_FILES = {
     "hw/misc/qcom-tsens24xx.c": "024206f26d5e49c17742e67086081d66b3054a71b3fea46d6655d9a9520b58f6",
     "hw/misc/qcom-cpufreq-hw.c": "c428fd2085e128915290610d8ce48423066f9e40bf6f364909e029c07d7471ea",
     "hw/misc/qcom-devfreq-fw.c": "ce529e9ce637958039c7072512628b1ccd757a5b7aaf80ac59a04edb398d21fe",
-    "tb371fc/scripts/model_only.py": "6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad",
+    "tb371fc/scripts/model_only.py": "3ebd6f1205add14ea031eb678fbe696249ed52f8606e3cf2801d6e67b435621d",
     "tb371fc/scripts/ci_device_tests.py": "09c4f1bb8863453d603326c3c354970b5bc9a634c9e7139bd095c4eb35229cf9",
     "tb371fc/tests/test_tsens24xx.py": "5f008ed381c7cf308e5c3fb3c27ef53514037eec4f14e21e05ba6329ad9ef895",
     "tb371fc/tests/test_cpufreq_hw.py": "b64c4de9953902e59948f4770587480abb4065ef9fec09c0049244b579dd3538",
@@ -154,6 +157,22 @@ UFS_CONFIG_KEYS = ("CONFIG_SCSI", "CONFIG_BLK_DEV_SD", "CONFIG_SCSI_UFSHCD",
                    "CONFIG_SCSI_UFSHCD_PLATFORM", "CONFIG_SCSI_UFS_QCOM",
                    "CONFIG_PHY_QCOM_QMP", "CONFIG_PHY_QCOM_QMP_UFS", "CONFIG_ARM_SMMU",
                    "CONFIG_IOMMU_DEFAULT_DMA_STRICT")
+USB_MODEL_INPUT_NAME = "usb-ps5169-handoff.bin"
+USB_MODEL_INPUT_ID = {"bytes": 256,
+                      "sha256": "076161a2387e62d3e9379734d0230d0ab0f77a9b7378d986a93b72e060cf593c"}
+USB_MODEL_INPUT_GUARD_SHA = "3ebd6f1205add14ea031eb678fbe696249ed52f8606e3cf2801d6e67b435621d"
+USB_MODEL_INPUT_CONFIGURATION = {
+    "schema": "tb371fc-usb-synthetic-model-inputs-v1", "filename": USB_MODEL_INPUT_NAME,
+    "synthetic_input": True, "physical_hardware_tested": False,
+    "ps5169_reset_image_measured": False, "ps5169_revision": 0xbeef,
+    "ps5169_stock_seq": True, "ps5169_firmware_powered": True, "dio4480_firmware_powered": True,
+    "public_fixture_repository": "cyjin-yl/qemu-tb371fc",
+    "public_fixture_commit": "9f7b874c41400fd62f772a722462908f7b0d4755",
+    "public_fixture_path": "tb371fc/tests/test_ps5169_reference.py",
+    "public_fixture_sha256": "e48ce44426b8a63981a170f2d6c9ce32dd59f03cc30be123505a34583c8ff315",
+}
+USB_MODEL_INPUT_PATHS = ("inputs/" + USB_MODEL_INPUT_NAME,
+                         "guest/usb-model-input/" + USB_MODEL_INPUT_NAME)
 
 
 def require(condition, message):
@@ -725,9 +744,90 @@ def verify_cpu_result(serial, trace, serial_identity, trace_identity):
             all(type(value) is int and value > 0 for value in counts), "CPUFreq domain read totals differ")
 
 
-def verify_ufs_launch_binding(module, guard, out, run, *, usb_reference=False):
-    """Check the same mutable guard result before reconstructing its six FDs."""
+def read_usb_model_input_observation(path):
+    """Reopen a current named input; never infer an already-closed runtime fd."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and before.st_size == USB_MODEL_INPUT_ID["bytes"],
+                "USB model input must be one direct 256-byte regular file")
+        raw = os.read(fd, USB_MODEL_INPUT_ID["bytes"] + 1)
+        require(same_json(raw_identity(raw), USB_MODEL_INPUT_ID),
+                "USB model input is not the fixed public 256-byte fixture")
+        require(stable_stat(before) == stable_stat(os.fstat(fd)) ==
+                stable_stat(Path(path).stat(follow_symlinks=False)),
+                "USB model input changed during the finish read")
+        return {"identity": raw_identity(raw), "finish_stat": list(stable_stat(before))}
+    finally:
+        os.close(fd)
+
+
+def verify_usb_model_inputs(module, out, build, launch, run, retain):
+    """Bind explicit input metadata and producer observations to current files.
+
+    The pinned producer checked its owned fd and inode before closing them.
+    This finisher separately checks current path contents and stable inodes
+    during its own two reads. Neither observation retroactively reopens that fd.
+    """
+    require(same_json(module.usb_model_input_configuration(
+                True, PROFILE, usb_reference=True, ufs_reference=True), USB_MODEL_INPUT_CONFIGURATION),
+            "Reviewed USB model-input configuration differs")
+    for label, record in (("build", build), ("launch", launch), ("run", run)):
+        json_fields(record, {"usb_model_input_configuration": USB_MODEL_INPUT_CONFIGURATION,
+                             "usb_model_input": USB_MODEL_INPUT_ID,
+                             "usb_reference_configuration": USB_CONFIGURATION,
+                             "ufs_reference_configuration": UFS_CONFIGURATION},
+                    "USB model-input " + label)
+    for record in (launch, run):
+        json_fields(record, {"usb_model_input_snapshot": USB_MODEL_INPUT_ID},
+                    "USB model-input private snapshot")
+    expected_retention = {"verified": True, "input": USB_MODEL_INPUT_ID,
+                          "snapshot": USB_MODEL_INPUT_ID, "same_inode": True}
+    require(same_json(run.get("usb_model_input_retention"), expected_retention),
+            "USB model-input producer retention differs")
+    contract = run.get("qemu_artifact_contract")
+    require(type(contract) is dict and type(contract.get("contract")) is dict and
+            contract["contract"].get("model_only_sha256") == USB_MODEL_INPUT_GUARD_SHA,
+            "USB model inputs require the reviewed explicit guard contract")
+    json_fields(run.get("model_only_guard"), {"sha256": USB_MODEL_INPUT_GUARD_SHA},
+                "USB model-input executed guard")
+    observed = {}
+    for relative in USB_MODEL_INPUT_PATHS:
+        observed[relative] = read_usb_model_input_observation(out / relative)
+        retain(out / relative, USB_MODEL_INPUT_ID)
+    return {"configuration": USB_MODEL_INPUT_CONFIGURATION, "identity": USB_MODEL_INPUT_ID,
+            "producer_retention": expected_retention, "finish_file_observations": observed,
+            "current_named_files_independently_reread": True,
+            "producer_same_inode_claim_independently_reverified": False,
+            "runtime_fd_inode_independently_reverified": False,
+            "runtime_pass_fds_independently_observed": False}
+
+
+def bind_usb_model_input_launch(module, out, run, bound):
+    """Add one retained descriptor role after the unchanged original six gate."""
+    base_fds = (run["qemu_fd"], *run["launch_fds"].values(), run["ufs_fixture_fd"])
+    fd = run.get("usb_model_input_fd")
+    require(type(fd) is int and fd >= 3 and fd not in base_fds,
+            "USB model input requires one distinct seventh descriptor")
+    inherited = module.usb_model_input_descriptors(base_fds, fd)
+    require(type(inherited) is tuple and len(inherited) == 7 and
+            same_json(list(inherited), [*base_fds, fd]),
+            "USB model-input inherited descriptor table differs")
+    path = out / "guest/usb-model-input" / USB_MODEL_INPUT_NAME
+    for key, value in (("ps5169-reference.handoff-file", str(path)),
+                       ("ps5169-reference.firmware-powered", "on"),
+                       ("dio4480-reference.firmware-powered", "on")):
+        selected = [bound[at + 1] for at in range(len(bound) - 1)
+                    if bound[at] == "-global" and bound[at + 1].startswith(key + "=")]
+        require(selected == [key + "=" + value], "USB model-input global differs: " + key)
+    return module.bind_usb_model_input_descriptor(bound, {"path": path, "fd": fd})
+
+
+def verify_ufs_launch_binding(module, guard, out, run, *, usb_reference=False,
+                              usb_model_inputs=False):
+    """Keep the six original roles before an explicit seventh input role."""
     require(type(usb_reference) is bool, "USB command selector must be a boolean")
+    require(type(usb_model_inputs) is bool, "USB model-input selector must be a boolean")
     names = {"Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"}
     paths = {name: out / "guest/launch-artifacts" / name for name in names}
     disk = out / "guest/ufs-reference-lun0.raw"
@@ -735,7 +835,9 @@ def verify_ufs_launch_binding(module, guard, out, run, *, usb_reference=False):
                               artifact_paths=paths, profile=PROFILE,
                               pdc_trace=out / "guest/pdc-mmio.log",
                               tsens_configuration=CONFIGURATION, ufs_disk=disk,
-                              **({"usb_reference": True} if usb_reference else {}))
+                              **({"usb_reference": True} if usb_reference else {}),
+                              **({"usb_model_input": out / USB_MODEL_INPUT_PATHS[1]}
+                                 if usb_model_inputs else {}))
     # The pinned guard inserts -no-user-config/-nodefaults in place. Compare
     # the normalized original path argv, not the unvalidated command builder.
     guard.validate_command(expected)
@@ -753,6 +855,8 @@ def verify_ufs_launch_binding(module, guard, out, run, *, usb_reference=False):
     for flag, name in (("-kernel", "Image"), ("-dtb", "consumer.dtb"), ("-initrd", "initramfs.cpio.gz")):
         bound[bound.index(flag) + 1] = f"/proc/self/fd/{fds[name]}"
     bound = module.bind_ufs_fixture_descriptor(bound, {"path": disk, "fd": run["ufs_fixture_fd"]})
+    if usb_model_inputs:
+        bound = bind_usb_model_input_launch(module, out, run, bound)
     require(same_json(run.get("argv"), bound),
             "Executed argv differs from the validated descriptor binding")
 
@@ -800,7 +904,8 @@ def read_ufs_disk_content(path):
     return final, initial
 
 
-def finish_ufs_reference(args, report, before, build, launch, run, common_retained):
+def finish_ufs_reference(args, report, before, build, launch, run, common_retained, *,
+                         usb_model_inputs=False):
     """Seal this child independently; a later CPUFreq failure stays a failure."""
     out = args.output
     child = {"schema": "tb371fc-ufs-reference-v1", "phase": "finish", "passed": False,
@@ -827,6 +932,7 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
         checked[str(Path(path).absolute())] = expected
 
     try:
+        require(type(usb_model_inputs) is bool, "UFS model-input selector must be a boolean")
         module = import_pinned_module("cpufreq_ufs_finish_consumer",
                                      args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
         guard = import_pinned_module("cpufreq_ufs_finish_guard",
@@ -886,9 +992,14 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
             require(same_json(run["launch_artifacts"][name], build["artifacts"][name]),
                     "UFS retained launch input binding differs")
             retain(out / "guest/launch-artifacts" / name, build["artifacts"][name])
+        if usb_model_inputs:
+            child["stage"] = "usb-model-inputs"
+            child["usb_model_inputs"] = verify_usb_model_inputs(
+                module, out, build, launch, run, retain)
         child["stage"] = "guard-and-descriptors"
         verify_ufs_launch_binding(module, guard, out, run,
-                                  usb_reference="usb_reference_configuration" in run)
+                                  usb_reference="usb_reference_configuration" in run,
+                                  usb_model_inputs=usb_model_inputs)
         child["stage"] = "serial"
         raw = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
         serial_id = observation(raw)
@@ -930,6 +1041,10 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
                 git(Path(__file__).resolve().parents[2], "rev-parse", "HEAD") == report["workflow_commit"] and
                 not git(Path(__file__).resolve().parents[2], "status", "--porcelain", "--untracked-files=no"),
                 "UFS orchestration source changed")
+        if usb_model_inputs:
+            require(same_json(verify_usb_model_inputs(module, out, build, launch, run, retain),
+                              child["usb_model_inputs"]),
+                    "UFS model-input files or metadata changed during finish")
         verify_json_snapshots()
         # The mutable disk was never an immutable pre-launch input. This final
         # post-exit identity only seals the complete content observation above.
@@ -941,6 +1056,9 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
                          "qemu-artifact-contract.json")}
         child["retained_receipts"].update({"guest/serial.log": identity_pair(serial_id),
                                           "guest/ufs-reference-lun0.raw": identity_pair(final)})
+        if usb_model_inputs:
+            child["retained_receipts"].update({name: USB_MODEL_INPUT_ID for name in USB_MODEL_INPUT_PATHS})
+            child["usb_model_input_retention_verified"] = True
         child.update(verification_completed=True, stage="completed", source_and_artifacts_unchanged=True,
                      launch_binding_verified=True, retained_serial_verified=True,
                      whole_disk_contents_verified=True, passed=True)
@@ -949,7 +1067,8 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
     return child
 
 
-def finish_usb_reference(args, report, before, build, launch, run, common_retained):
+def finish_usb_reference(args, report, before, build, launch, run, common_retained, *,
+                         usb_model_inputs=False):
     """Seal USB metadata independently of both UFS data and CPU/L3 success."""
     out = args.output
     child = {"schema": "tb371fc-usb-reference-v1", "phase": "finish", "passed": False,
@@ -977,6 +1096,7 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
         checked[str(Path(path).absolute())] = expected
 
     try:
+        require(type(usb_model_inputs) is bool, "USB model-input selector must be a boolean")
         for name, record in (("prepare.json", before), ("inputs/build.json", build),
                              ("guest/launch.json", launch), ("guest/run.json", run)):
             actual = read_json(out / name, args.prepare_sha256 if name == "prepare.json" else None)
@@ -1086,12 +1206,18 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
                     "USB retained launch input binding differs")
             retain(out / "guest/launch-artifacts" / name, build["artifacts"][name])
 
+        if usb_model_inputs:
+            child["stage"] = "usb-model-inputs"
+            child["usb_model_inputs"] = verify_usb_model_inputs(
+                module, out, build, launch, run, retain)
         child["stage"] = "guard-and-descriptors"
         paths = {name: out / "guest/launch-artifacts" / name for name in names}
         executable, disk = out / "guest/executable/qemu", out / "guest/ufs-reference-lun0.raw"
         expected = module.command(executable, out / "guest/launch-artifacts", artifact_paths=paths,
                                   profile=PROFILE, pdc_trace=out / "guest/pdc-mmio.log",
-                                  tsens_configuration=CONFIGURATION, ufs_disk=disk, usb_reference=True)
+                                  tsens_configuration=CONFIGURATION, ufs_disk=disk, usb_reference=True,
+                                  **({"usb_model_input": out / USB_MODEL_INPUT_PATHS[1]}
+                                     if usb_model_inputs else {}))
         # The actual guard mutates this original-path argv. Validate first;
         # only then compare and apply the original six descriptor bindings.
         guard.validate_command(expected)
@@ -1108,6 +1234,8 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
             expected, {"path": executable, "fd": run["qemu_fd"]},
             {name: {"path": paths[name], "fd": fds[name]} for name in names})
         bound = module.bind_ufs_fixture_descriptor(bound, {"path": disk, "fd": run["ufs_fixture_fd"]})
+        if usb_model_inputs:
+            bound = bind_usb_model_input_launch(module, out, run, bound)
         require(same_json(run.get("argv"), bound),
                 "USB executed argv differs from the validated descriptor binding")
 
@@ -1155,11 +1283,18 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
                 git(Path(__file__).resolve().parents[2], "rev-parse", "HEAD") == report["workflow_commit"] and
                 not git(Path(__file__).resolve().parents[2], "status", "--porcelain", "--untracked-files=no"),
                 "USB orchestration source changed")
+        if usb_model_inputs:
+            require(same_json(verify_usb_model_inputs(module, out, build, launch, run, retain),
+                              child["usb_model_inputs"]),
+                    "USB model-input files or metadata changed during finish")
         verify_json_snapshots()
         child["retained_receipts"] = {
             name: raw_identity(READ_SNAPSHOTS[str((out / name).absolute())]) for name in receipt_names}
         child["retained_receipts"].update({"guest/serial.log": identity_pair(serial_id),
                                           "inputs/usb-module-plan.h": header_id})
+        if usb_model_inputs:
+            child["retained_receipts"].update({name: USB_MODEL_INPUT_ID for name in USB_MODEL_INPUT_PATHS})
+            child["usb_model_input_retention_verified"] = True
         child.update(verification_completed=True, stage="completed", source_and_artifacts_unchanged=True,
                      launch_binding_verified=True, retained_serial_verified=True,
                      retained_bundle_verified=True, retained_module_header_verified=True, passed=True)
@@ -1244,8 +1379,12 @@ def finish(args, report):
     require(type(build.get("cpufreq_dt_sources")) is dict and build["cpufreq_dt_sources"],
             "New CPUFreq fixed DT include identities are missing")
 
-    report["ufs_reference"] = finish_ufs_reference(args, report, before, build, launch, run, retained)
-    report["usb_reference"] = finish_usb_reference(args, report, before, build, launch, run, retained)
+    report["ufs_reference"] = finish_ufs_reference(
+        args, report, before, build, launch, run, retained, usb_model_inputs=True)
+    report["usb_reference"] = finish_usb_reference(
+        args, report, before, build, launch, run, retained, usb_model_inputs=True)
+    for relative in USB_MODEL_INPUT_PATHS:
+        retain(out / relative, USB_MODEL_INPUT_ID)
     require(same_json(build.get("usb_module_header"), before["usb_module_header"]),
             "Build USB header differs from its authenticated bundle plan")
     retain(out / "inputs/usb-module-plan.h", before["usb_module_header"])
@@ -1298,7 +1437,7 @@ def finish(args, report):
     module = import_pinned_module("cpufreq_finish_command",
                                  args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
     guard = import_pinned_module("cpufreq_finish_guard", args.qemu_source / "tb371fc/scripts/model_only.py")
-    verify_ufs_launch_binding(module, guard, out, run, usb_reference=True)
+    verify_ufs_launch_binding(module, guard, out, run, usb_reference=True, usb_model_inputs=True)
 
     raw_serial = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
     raw_trace = regular_read(out / "guest/pdc-mmio.log", 64 * 1024 * 1024)
@@ -1366,7 +1505,8 @@ def finish(args, report):
         name: raw_identity(READ_SNAPSHOTS[str((out / name).absolute())])
         if str((out / name).absolute()) in READ_SNAPSHOTS else identity(out / name)
         for name in ("prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json",
-                     "guest/serial.log", "guest/pdc-mmio.log", "qemu-artifact-contract.json")
+                     "guest/serial.log", "guest/pdc-mmio.log", "qemu-artifact-contract.json",
+                     *USB_MODEL_INPUT_PATHS)
     }
     for name, expected in retained.items():
         require(identity(Path(name)) == expected, "A final retained original changed")

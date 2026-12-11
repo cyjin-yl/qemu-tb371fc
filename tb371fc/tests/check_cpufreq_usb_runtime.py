@@ -332,6 +332,242 @@ def main():
             self.assertEqual(child["stage"], "retention")
             self.assertEqual(child["error"]["message"], "USB retained input or observation differs")
 
+    class UsbModelInputFinishTests(unittest.TestCase):
+        """Both finishers use real owned files and the same pinned pure builders.
+
+        As in UsbFinishFixtures, signatures/DT/kernel/serial are authored format
+        fixtures. No fd is inherited by a process and no guest is executed.
+        """
+        seal = UsbFinishFixtures.seal
+
+        def setUp(self):
+            original_bundle = fixtures.bundle_fixture
+
+            def combined_bundle(root):
+                record, _ = original_bundle(root)
+                config = (root / "config").read_bytes()
+                for key in helper.UFS_CONFIG_KEYS:
+                    if not any(line.startswith((key + "=").encode()) for line in config.splitlines()):
+                        config += (key + "=y\n").encode("ascii")
+                certificate = (root / "signing-certificate.der").read_bytes()
+                image = bytearray(64)
+                image[56:60] = b"ARMd"
+                image = bytes(image) + certificate + b"IKCFG_ST" + gzip.compress(config, mtime=0) + b"IKCFG_ED"
+                for name, raw in (("config", config), ("Image", image)):
+                    (root / name).write_bytes(raw)
+                    record["public_files"][name] = fixtures.identity(raw)
+                raw = (json.dumps(record, sort_keys=True) + "\n").encode("ascii")
+                (root / "bundle.json").write_bytes(raw)
+                return record, consumer.sha(raw)
+
+            with patch.object(fixtures, "bundle_fixture", side_effect=combined_bundle):
+                UsbFinishFixtures.setUp(self)
+            configuration = consumer.usb_model_input_configuration(
+                True, helper.PROFILE, usb_reference=True, ufs_reference=True)
+            input_id = consumer.build_usb_model_input(self.inputs)
+            snapshot = consumer.snapshot_usb_model_input(self.inputs, self.out / "guest")
+            try:
+                for record in (self.build, self.launch, self.run):
+                    record["usb_model_input_configuration"] = copy.deepcopy(configuration)
+                    record["usb_model_input"] = copy.deepcopy(input_id)
+                    record["ufs_kernel_config"] = consumer.check_ufs_kernel_config(
+                        (self.inputs / "icc-bundle/config").read_bytes())
+                for record in (self.launch, self.run):
+                    record["usb_model_input_snapshot"] = copy.deepcopy(snapshot["identity"])
+                    record["usb_model_input_fd"] = snapshot["fd"]
+                contract = {
+                    "schema": "tb371fc-qemu-artifact-contract-v1",
+                    "repository": "cyjin-yl/qemu-tb371fc",
+                    "source_commit": helper.QEMU_COMMIT, "source_tree": helper.QEMU_TREE,
+                    "qemu_bytes": helper.ELF_ID["bytes"], "qemu_sha256": helper.ELF_ID["sha256"],
+                    "board_sha256": helper.QEMU_FILES["hw/arm/lenovo-tb371fc.c"],
+                    "model_only_sha256": helper.USB_MODEL_INPUT_GUARD_SHA,
+                }
+                (self.out / "qemu-artifact-contract.json").write_text(
+                    json.dumps(contract, sort_keys=True) + "\n", encoding="ascii")
+                self.before["contract"] = helper.identity(self.out / "qemu-artifact-contract.json")
+                for record in (self.launch, self.run):
+                    record["qemu_artifact_contract"] = {**self.before["contract"], "contract": contract}
+                validated = consumer.command(
+                    self.executable, self.out / "guest/launch-artifacts",
+                    artifact_paths={name: item["path"] for name, item in self.snapshots.items()},
+                    profile=helper.PROFILE, pdc_trace=self.out / "guest/pdc-mmio.log",
+                    tsens_configuration=helper.CONFIGURATION,
+                    ufs_disk=self.out / "guest/ufs-reference-lun0.raw", usb_reference=True,
+                    usb_model_input=snapshot["path"])
+                guard.validate_command(validated)
+                bound = consumer.bind_command_descriptors(
+                    validated, {"path": self.executable, "fd": self.run["qemu_fd"]}, self.snapshots)
+                bound = consumer.bind_ufs_fixture_descriptor(
+                    bound, {"path": self.out / "guest/ufs-reference-lun0.raw",
+                            "fd": self.run["ufs_fixture_fd"]})
+                bound = consumer.bind_usb_model_input_descriptor(bound, snapshot)
+                for record in (self.launch, self.run):
+                    record["guard_validated_argv"], record["argv"] = list(validated), list(bound)
+                self.assertTrue(consumer.retain_usb_model_input(self.run, snapshot, self.inputs))
+            finally:
+                # Finish is a separate process. These tests do not leave the
+                # historical seventh fd open for it to validate by accident.
+                os.close(snapshot["fd"])
+            self.serial += fixtures.cpu.ufs_serial_fixture()
+            self.serial_path.write_bytes(self.serial)
+            serial_id = helper.observation(self.serial)
+            self.run["observation_snapshot_identities"] = {"serial": serial_id}
+            self.run["usb_reference"]["serial"] = serial_id
+            payload = bytes((index * 37 + 0x61) & 255 for index in range(32768))
+            self.assertEqual(os.pwrite(self.run["ufs_fixture_fd"], payload, 4 * 1024 * 1024), len(payload))
+            final, initial = helper.read_ufs_disk_content(self.out / "guest/ufs-reference-lun0.raw")
+            self.launch["ufs_fixture_initial"] = copy.deepcopy(initial)
+            self.run["ufs_fixture_initial"] = copy.deepcopy(initial)
+            self.run["ufs_reference"] = {
+                "passed": True, "retained_serial_verified": True, "synthetic_lun": 0,
+                "launch_inputs_verified": True, "host_payload_verified": True,
+                "initial_disk": initial, "final_disk": final, "serial": serial_id,
+                **consumer.validate_ufs_reference_log(self.serial)}
+            self.original_records = copy.deepcopy((self.build, self.launch, self.run))
+
+        def restore_records(self):
+            self.build, self.launch, self.run = copy.deepcopy(self.original_records)
+
+        def invoke_model_input(self, kind):
+            self.seal()
+            for name in ("prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json"):
+                helper.read_json(self.out / name, self.call_args.prepare_sha256 if name == "prepare.json" else None)
+            before_report, before_run = copy.deepcopy(self.report), copy.deepcopy(self.run)
+            finish_child = getattr(helper, "finish_" + kind + "_reference")
+            child = finish_child(self.call_args, self.report, self.before, self.build, self.launch,
+                                 self.run, self.common, usb_model_inputs=True)
+            self.assertEqual(self.report, before_report)
+            self.assertEqual(self.run, before_run)
+            return child
+
+        def test_each_child_verifies_current_files_without_reopening_the_runtime_fd(self):
+            for kind, other in (("ufs", "usb"), ("usb", "ufs")):
+                with self.subTest(child=kind):
+                    self.restore_records()
+                    self.run[other + "_reference"]["passed"] = False
+                    child = self.invoke_model_input(kind)
+                    self.assertIs(child["passed"], True)
+                    self.assertIs(child["usb_model_input_retention_verified"], True)
+                    evidence = child["usb_model_inputs"]
+                    self.assertIs(evidence["current_named_files_independently_reread"], True)
+                    self.assertIs(evidence["producer_same_inode_claim_independently_reverified"], False)
+                    self.assertIs(evidence["runtime_fd_inode_independently_reverified"], False)
+                    self.assertIs(evidence["runtime_pass_fds_independently_observed"], False)
+                    for name in helper.USB_MODEL_INPUT_PATHS:
+                        self.assertEqual(child["retained_receipts"][name], helper.USB_MODEL_INPUT_ID)
+                    self.assertIs(self.report["passed"], False)
+                    self.assertIs(self.run["guest_checks_completed"], False)
+                    self.assertEqual(self.run["error"], "authored strict CPU/L3 rejection")
+
+        def test_each_child_requires_all_typed_build_launch_run_input_metadata(self):
+            cases = (
+                ("missing-build-config", "build", "usb_model_input_configuration", None),
+                ("missing-launch-snapshot", "launch", "usb_model_input_snapshot", None),
+                ("wrong-build-bytes", "build", "usb_model_input",
+                 {"bytes": True, "sha256": helper.USB_MODEL_INPUT_ID["sha256"]}),
+                ("wrong-build-sha", "build", "usb_model_input", {"bytes": 256, "sha256": "0" * 64}),
+                ("wrong-run-config", "run", "usb_model_input_configuration",
+                 {**helper.USB_MODEL_INPUT_CONFIGURATION, "synthetic_input": 1}),
+            )
+            for kind in ("ufs", "usb"):
+                for name, target, key, value in cases:
+                    with self.subTest(child=kind, case=name):
+                        self.restore_records()
+                        record = getattr(self, target)
+                        if value is None:
+                            record.pop(key)
+                        else:
+                            record[key] = copy.deepcopy(value)
+                        if target == "launch":
+                            self.run.pop(key, None)
+                        child = self.invoke_model_input(kind)
+                        self.assertIs(child["passed"], False)
+                        self.assertIs(child["verification_completed"], False)
+                        self.assertNotIn("usb_model_input_retention_verified", child)
+                        reason = child["error"]["message"].replace("USB model-input", "usb_model_input")
+                        self.assertIn("usb_model_input", reason)
+
+        def test_each_child_rejects_wrong_file_bytes_and_failed_producer_retention(self):
+            for kind in ("ufs", "usb"):
+                for relative in helper.USB_MODEL_INPUT_PATHS:
+                    with self.subTest(child=kind, file=relative):
+                        self.restore_records()
+                        path = self.out / relative
+                        raw = path.read_bytes()
+                        path.chmod(0o600)
+                        path.write_bytes(bytes((raw[0] ^ 1,)) + raw[1:])
+                        path.chmod(0o400)
+                        try:
+                            child = self.invoke_model_input(kind)
+                            self.assertIs(child["passed"], False)
+                            self.assertEqual(child["stage"], "usb-model-inputs")
+                            self.assertIn("fixed public 256-byte fixture", child["error"]["message"])
+                        finally:
+                            path.chmod(0o600)
+                            path.write_bytes(raw)
+                            path.chmod(0o400)
+                for field, value in (("verified", False), ("verified", 1), ("same_inode", 1)):
+                    with self.subTest(child=kind, field=field, value=value):
+                        self.restore_records()
+                        self.run["usb_model_input_retention"][field] = value
+                        child = self.invoke_model_input(kind)
+                        self.assertIs(child["passed"], False)
+                        self.assertEqual(child["error"]["message"], "USB model-input producer retention differs")
+
+        def test_each_child_rejects_missing_duplicate_descriptors_and_globals(self):
+            for kind in ("ufs", "usb"):
+                for value in (None, True, self.run["qemu_fd"], self.run["launch_fds"]["Image"]):
+                    with self.subTest(child=kind, fd=value):
+                        self.restore_records()
+                        for record in (self.launch, self.run):
+                            if value is None:
+                                record.pop("usb_model_input_fd")
+                            else:
+                                record["usb_model_input_fd"] = value
+                        child = self.invoke_model_input(kind)
+                        self.assertIs(child["passed"], False)
+                        self.assertEqual(child["error"]["message"],
+                                         "USB model input requires one distinct seventh descriptor")
+                for key in ("ps5169-reference.handoff-file", "ps5169-reference.firmware-powered",
+                            "dio4480-reference.firmware-powered"):
+                    with self.subTest(child=kind, duplicate_global=key):
+                        self.restore_records()
+                        for record in (self.launch, self.run):
+                            for field in ("guard_validated_argv", "argv"):
+                                value = next(value for value in record[field] if value.startswith(key + "="))
+                                record[field].extend(("-global", value))
+                        child = self.invoke_model_input(kind)
+                        self.assertIs(child["passed"], False)
+                        self.assertIn("validated original launch argv differs", child["error"]["message"].lower())
+
+        def test_each_child_final_read_detects_same_bytes_replaced_with_a_new_inode(self):
+            for kind in ("ufs", "usb"):
+                parser_name = "validate_" + kind + "_reference_log"
+                original_parser = getattr(consumer, parser_name)
+                for relative in helper.USB_MODEL_INPUT_PATHS:
+                    with self.subTest(child=kind, replacement=relative):
+                        self.restore_records()
+                        path = self.out / relative
+
+                        def parse_then_replace(*call_args):
+                            result = original_parser(*call_args)
+                            before_inode = path.stat().st_ino
+                            replacement = path.with_name(path.name + ".replacement")
+                            replacement.write_bytes(path.read_bytes())
+                            replacement.chmod(0o400)
+                            os.replace(replacement, path)
+                            self.assertNotEqual(path.stat().st_ino, before_inode)
+                            return result
+
+                        with patch.object(consumer, parser_name, side_effect=parse_then_replace):
+                            child = self.invoke_model_input(kind)
+                        self.assertIs(child["passed"], False)
+                        self.assertIs(child["verification_completed"], False)
+                        self.assertEqual(child["stage"], "retention")
+                        self.assertEqual(child["error"]["message"],
+                                         kind.upper() + " model-input files or metadata changed during finish")
+
     class UsbComponentReceiptTests(unittest.TestCase):
         """Authored receipt fixtures only; no component or guest is executed."""
 
@@ -398,7 +634,7 @@ def main():
                     helper.verify_usb_component(result, changed)
 
     suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(test)
-                               for test in (UsbFinishFixtures, UsbComponentReceiptTests))
+                               for test in (UsbFinishFixtures, UsbComponentReceiptTests, UsbModelInputFinishTests))
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 
