@@ -18,6 +18,22 @@ CI = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CI)
 
 
+FIXTURE_LAUNCH_FIELDS = (
+    "profile", "host_hardware_forwarding", "qemu", "qemu_source_commit", "qemu_source_tree",
+    "qemu_artifact_contract", "qemu_board_source", "model_only_guard", "argv", "guard_validated_argv",
+    "artifacts", "launch_artifacts", "launch_fds", "qemu_fd", "launch_binding", "dt_contract",
+    "pdc_trace_file_limit_bytes", "pdc_model_source", "llcc_model_source", "llcc_window_source",
+    "adc5_event_sources",
+)
+
+
+def fixture_launch(run):
+    """The pinned producer's pre-run shape, containing no execution evidence."""
+    launch = {name: copy.deepcopy(run[name]) for name in FIXTURE_LAUNCH_FIELDS}
+    launch.update(guest_checks_completed=False, guest_kernel_boot_observed=False, guest_pid1_observed=False)
+    return launch
+
+
 class ConsumerHandoffTests(unittest.TestCase):
     def setUp(self):
         profile = mock.patch.object(CI, "LINUX_PROFILE", CI.SINGLE_ADC5_PROFILE)
@@ -37,14 +53,16 @@ class ConsumerHandoffTests(unittest.TestCase):
                        "model_only_guard": {"sha256": CI.MODEL_ONLY_SHA, "bytes": 9906}}
         self.contract_path, self.contract = CI.qemu_contract(self.record, self.work)
         self.build = {"profile": CI.LINUX_PROFILE,
-                      "artifacts": {"Image": {"sha256": "e" * 64, "bytes": 256}}}
+                      "artifacts": {name: {"sha256": "e" * 64, "bytes": 256}
+                                    for name in ("Image", "init", "initramfs.cpio.gz", "consumer.dtb",
+                                                 "round17-baseline.dtb")}}
         trace = CI.observation(self.work / "guest/pdc-mmio.log")[1]
         self.run = {
             "guest_checks_completed": True, "guest_kernel_boot_observed": True,
             "guest_pid1_observed": True, "qemu_binary_unchanged": True,
             "qemu_launch_attempted": True, "checks": 184, "observations": 159,
             "metadata_request_checks": 25, "qemu_exit_code": 0,
-            "qemu": self.before, "artifacts": copy.deepcopy(self.build["artifacts"]),
+            "qemu": copy.deepcopy(self.before), "artifacts": copy.deepcopy(self.build["artifacts"]),
             "profile": CI.LINUX_PROFILE, "qemu_artifact_contract": copy.deepcopy(self.contract),
             "qemu_source_commit": self.record["qemu_source_commit"],
             "qemu_source_tree": self.record["qemu_source_tree"],
@@ -95,9 +113,25 @@ class ConsumerHandoffTests(unittest.TestCase):
         for name in ("hardware_version_known", "physical_bank_count_measured", "shutdown_state_readback_performed",
                      "cache_data_or_coherency_verified", "edac_irq_or_perf_verified", "wrsc_access_observed"):
             self.run["llcc_mmio"][name] = False
+        launch_names = ("Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
+        self.run.update(
+            model_only_guard=copy.deepcopy(self.record["model_only_guard"]),
+            qemu_board_source=copy.deepcopy(self.record["qemu_board_source"]),
+            argv=["/proc/self/fd/70", "-kernel", "/proc/self/fd/71", "-initrd", "/proc/self/fd/72",
+                  "-dtb", "/proc/self/fd/73"],
+            guard_validated_argv=["/synthetic/qemu", "-kernel", "/synthetic/Image",
+                                  "-initrd", "/synthetic/initramfs.cpio.gz", "-dtb", "/synthetic/consumer.dtb"],
+            launch_artifacts={name: copy.deepcopy(self.build["artifacts"][name]) for name in launch_names},
+            launch_fds={name: 71 + index for index, name in enumerate(launch_names)}, qemu_fd=70,
+            launch_binding="synthetic descriptor binding shape, never executed", pdc_trace_file_limit_bytes=64 * 1024 * 1024,
+            pdc_model_source={"sha256": "1" * 64, "bytes": 100},
+            llcc_model_source={"sha256": "2" * 64, "bytes": 100},
+            llcc_window_source={"sha256": "3" * 64, "bytes": 100},
+            adc5_event_sources={"synthetic-source.c": {"sha256": "4" * 64, "bytes": 100}})
+        self.launch = fixture_launch(self.run)
 
     def accept(self):
-        CI.accept_run(self.run, self.build, self.before, self.work, self.contract)
+        CI.accept_run(self.run, self.build, self.before, self.work, self.contract, launch=self.launch)
 
     def test_complete_same_artifact_handoff(self):
         self.accept()
@@ -269,7 +303,7 @@ class ConsumerHandoffTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.accept()
 
-    def successful_main_summary(self, mutation=None):
+    def successful_main_summary(self, mutation=None, before_accept=None):
         """Accept a synthetic handoff, then mutate it before finalization."""
         work = self.work / "raw"
         summary = self.work / "public/summary.json"
@@ -291,10 +325,11 @@ class ConsumerHandoffTests(unittest.TestCase):
             _repo.mkdir()
             artifacts = raw_work / "inputs"
             artifacts.mkdir()
-            image = artifacts / "Image"
-            image.write_bytes(b"synthetic sealed image")
+            names = ("Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
+            for name in names:
+                (artifacts / name).write_text("synthetic input, never executed: " + name + "\n")
             build = {"profile": CI.LINUX_PROFILE,
-                     "artifacts": {"Image": CI.identity(image)},
+                     "artifacts": {name: CI.identity(artifacts / name) for name in names},
                      "inputs": {"modules_preserved": 15}}
             for name in ("mm8013_ktz_consumer.py", "mm8013_ktz_consumer_init.c", "consumer.dts"):
                 (_repo / name).write_text("synthetic consumer source\n")
@@ -302,26 +337,30 @@ class ConsumerHandoffTests(unittest.TestCase):
             build["inputs"]["dts_source"] = CI.identity(_repo / "consumer.dts")
             (artifacts / "build.json").write_text(json.dumps(build) + "\n")
             (raw_work / "guest").mkdir()
-            (raw_work / "guest/launch.json").write_text(json.dumps({
-                "guest_checks_completed": False, "qemu_launch_attempted": False,
-                "synthetic": True}) + "\n")
-            (raw_work / "guest/serial.log").write_text("synthetic serial receipt\n")
-            (raw_work / "guest/pdc-mmio.log").write_text(
-                "synthetic component evidence\nqemu_system_shutdown_request reason=6\n")
-            (raw_work / "guest/run.json").write_text(json.dumps(self.run) + "\n")
+            for name in ("serial.log", "pdc-mmio.log"):
+                (raw_work / "guest" / name).write_bytes((self.work / "guest" / name).read_bytes())
+            contract_path = raw_work / "qemu-artifact-contract.json"
+            contract = {**CI.identity(contract_path), "contract": json.loads(contract_path.read_text())}
+            run = copy.deepcopy(self.run)
+            run.update(qemu=CI.identity(qemu), artifacts=copy.deepcopy(build["artifacts"]),
+                       qemu_artifact_contract=contract,
+                       qemu_source_commit=contract["contract"]["source_commit"],
+                       qemu_source_tree=contract["contract"]["source_tree"],
+                       model_only_guard=CI.identity(CI.ROOT / "tb371fc/scripts/model_only.py"),
+                       qemu_board_source=CI.identity(CI.ROOT / "hw/arm/lenovo-tb371fc.c"))
+            run["launch_artifacts"] = {name: copy.deepcopy(build["artifacts"][name])
+                                       for name in run["launch_artifacts"]}
+            launch = fixture_launch(run)
+            if before_accept is not None:
+                before_accept(run, launch)
+            (raw_work / "guest/run.json").write_text(json.dumps(run) + "\n")
+            (raw_work / "guest/launch.json").write_text(json.dumps(launch) + "\n")
             return _repo / "mm8013_ktz_consumer.py", artifacts, build, {}
 
         real_accept = CI.accept_run
 
-        def accept_then_mutate(run, build, before, raw_work, contract):
-            run["qemu"] = before
-            run["artifacts"] = build["artifacts"]
-            run["qemu_artifact_contract"] = contract
-            run["qemu_source_commit"] = contract["contract"]["source_commit"]
-            run["qemu_source_tree"] = contract["contract"]["source_tree"]
-            run["model_only_guard"] = CI.identity(CI.ROOT / "tb371fc/scripts/model_only.py")
-            run["qemu_board_source"] = CI.identity(CI.ROOT / "hw/arm/lenovo-tb371fc.c")
-            snapshots = real_accept(run, build, before, raw_work, contract)
+        def accept_then_mutate(run, build, before, raw_work, contract, *, launch):
+            snapshots = real_accept(run, build, before, raw_work, contract, launch=launch)
             if mutation is not None:
                 mutation(raw_work)
             return snapshots
@@ -501,6 +540,77 @@ class ConsumerHandoffTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             CI.consumer_diagnostic([])
 
+    def test_launch_is_pre_execution_state_with_distinct_guard_argv(self):
+        self.assertNotIn("qemu_launch_attempted", self.launch)
+        self.assertTrue(all(self.launch[name] is False for name in (
+            "guest_checks_completed", "guest_kernel_boot_observed", "guest_pid1_observed")))
+        self.assertNotEqual(self.launch["argv"], self.launch["guard_validated_argv"])
+        self.accept()
+
+    def test_every_launch_shared_field_is_bound_to_the_run(self):
+        for name in FIXTURE_LAUNCH_FIELDS:
+            with self.subTest(field=name):
+                original = self.launch[name]
+                self.launch[name] = None
+                with self.assertRaises(ValueError):
+                    self.accept()
+                self.launch[name] = original
+
+    def test_launch_phase_and_complete_identity_are_required(self):
+        original = copy.deepcopy(self.launch)
+        for name in ("guest_checks_completed", "guest_kernel_boot_observed", "guest_pid1_observed"):
+            with self.subTest(flag=name):
+                self.launch[name] = True
+                with self.assertRaises(ValueError):
+                    self.accept()
+                self.launch = copy.deepcopy(original)
+        self.launch["qemu_launch_attempted"] = False
+        with self.assertRaises(ValueError):
+            self.accept()
+        self.launch = copy.deepcopy(original)
+        del self.launch["qemu_source_tree"]
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_launch_identity_equality_preserves_json_types(self):
+        changes = ((lambda row: row.__setitem__("host_hardware_forwarding", 0)),
+                   (lambda row: row["qemu"].__setitem__("bytes", 64.0)),
+                   (lambda row: row["launch_artifacts"]["Image"].__setitem__("bytes", 256.0)),
+                   (lambda row: row.__setitem__("pdc_trace_file_limit_bytes", float(64 * 1024 * 1024))))
+        for change in changes:
+            original = copy.deepcopy(self.launch)
+            change(self.launch)
+            with self.assertRaises(ValueError):
+                self.accept()
+            self.launch = original
+
+    def test_shared_launch_fields_still_require_valid_build_and_descriptor_shapes(self):
+        changes = ((lambda row: row["launch_artifacts"]["Image"].__setitem__("bytes", 257)),
+                   (lambda row: row["launch_fds"].__setitem__("Image", row["qemu_fd"])),
+                   (lambda row: row.__setitem__("argv", [])),
+                   (lambda row: row.__setitem__("guard_validated_argv", "not an argv array")),
+                   (lambda row: row["qemu"].__setitem__("bytes", 64.0)))
+        for change in changes:
+            original = copy.deepcopy(self.run)
+            change(self.run)
+            self.launch = fixture_launch(self.run)
+            with self.assertRaises(ValueError):
+                self.accept()
+            self.run = original
+            self.launch = fixture_launch(self.run)
+
+    def test_main_launch_mismatch_is_bounded_unqualified_failure(self):
+        code, saved = self.successful_main_summary(
+            before_accept=lambda run, launch: launch["argv"].append("different retained argv"))
+        self.assertEqual(code, 1)
+        self.assertFalse(saved["passed"])
+        self.assertLessEqual(len(saved["error"]), 240)
+        self.assertEqual(saved["phase"], "run-composite-consumer-checks")
+        self.assertFalse(saved["consumer_diagnostic"]["qualified"])
+        self.assertFalse(saved["retained_receipts_verified_unchanged"])
+        self.assertNotIn("guest/launch.json", saved["qualified_receipt_snapshot_identities"])
+        self.assertNotIn("adc5_checks", saved)
+
 
 
 class FinalReceiptTests(unittest.TestCase):
@@ -579,6 +689,7 @@ class MultiConsumerHandoffTests(unittest.TestCase):
             parent = f"/sys/devices/platform/synthetic/pmic@{sid}/adc@3100"
             endpoints.append({"sid": sid, "reference_apid": apid, "hwirq": hwirq,
                               "linux_virq": 121 + index, "driver": "qcom-spmi-adc5",
+                              "irq_chip": "pmic_arb", "irq_action": "pm-adc5",
                               "of_node": f"/soc@0/spmi@c440000/pmic@{sid}/adc@3100",
                               "metadata": {str(n): "synthetic" for n in range(10)},
                               "total_irq_delta": 2, "parent_device_path": parent,
@@ -598,7 +709,7 @@ class MultiConsumerHandoffTests(unittest.TestCase):
                              "reference_apid": apid, "reference_ppid": (sid << 8) | 0x31,
                              "processed_integer": value, "reference_code": 0 if channel == 0 else 0x4b43,
                              "status1_poll_transactions": 0,
-                             "gic": {"id": seq + 1, "cpu": 1, "mode": 1,
+                             "gic": {"id": seq + 1, "cpu": 1, "affinity": 0x100, "mode": 1,
                                      "iar_line": 100 + seq * 10, "eoir_line": 101 + seq * 10,
                                      "dir_line": 106 + seq * 10, "end_line": 106 + seq * 10}})
         self.adc = {"checks": 30, "metadata_records": 30, "endpoints": endpoints,
@@ -613,6 +724,11 @@ class MultiConsumerHandoffTests(unittest.TestCase):
                       "selected_gic513_lifecycles": 6, "selected_eoimode": 1,
                       "selected_status1_poll_transactions": 0,
                       "non_selected_status1_poll_transactions": 3,
+                      "non_selected_adc5_gic513_lifecycles": 0,
+                      "unrelated_gic513_lifecycles": 1,
+                      "non_selected_adc5_conversions": [
+                          {"sid": 4, "reference_apid": 19, "channel": 6, "gic": None,
+                           "status1_poll_transactions": 3, "qualified_as_selected_reference": False}],
                       "polling_contract_scope": "six selected reference conversions",
                       "gic513_lifecycles_total": 7, "other_gic513_lifecycles": 1,
                       "spmi_pdc_gic_reference_delivery_observed": True,
@@ -621,6 +737,13 @@ class MultiConsumerHandoffTests(unittest.TestCase):
                       "permanent_irq_quiescence_proven": False}
         self.run["adc5_multi_events"] = self.adc
         self.run["adc5_multi_event_trace"] = self.event
+        self.event["gic513_cycle_classification"] = [
+            {"id": 0, "cpu": 0, "affinity": 0, "mode": 1, "iar_line": 10, "eoir_line": 11,
+             "dir_line": 16, "end_line": 16, "classification": "other-parent-cycle", "adc5_owner": None},
+            *[{**copy.deepcopy(item["gic"]), "classification": "selected-reference", "adc5_owner": {
+                "sid": item["sid"], "reference_apid": item["reference_apid"], "channel": item["channel"],
+                "selected": True}} for item in delivery]]
+        self.launch = fixture_launch(self.run)
 
     def accept(self):
         ConsumerHandoffTests.accept(self)
@@ -746,6 +869,154 @@ class MultiConsumerHandoffTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.accept()
                 self.event[name] = original
+
+    def test_each_endpoint_requires_its_irq_chip_and_action(self):
+        for endpoint in self.adc["endpoints"]:
+            for name in ("irq_chip", "irq_action"):
+                original = endpoint.pop(name)
+                with self.subTest(sid=endpoint["sid"], field=name, missing=True):
+                    with self.assertRaises(ValueError):
+                        self.accept()
+                endpoint[name] = "different IRQ identity"
+                with self.subTest(sid=endpoint["sid"], field=name, missing=False):
+                    with self.assertRaises(ValueError):
+                        self.accept()
+                endpoint[name] = original
+
+    def test_detailed_classifications_and_partition_counts_are_required(self):
+        changes = ((lambda event: event.__setitem__("gic513_cycle_classification", [])),
+                   (lambda event: event["gic513_cycle_classification"].pop()),
+                   (lambda event: event["gic513_cycle_classification"].__setitem__(
+                       1, copy.deepcopy(event["gic513_cycle_classification"][0]))),
+                   (lambda event: event.__setitem__("unrelated_gic513_lifecycles", 0)),
+                   (lambda event: event.__setitem__("non_selected_adc5_gic513_lifecycles", 1)))
+        for change in changes:
+            original = copy.deepcopy(self.event)
+            change(self.event)
+            with self.assertRaises(ValueError):
+                self.accept()
+            self.event.clear()
+            self.event.update(original)
+
+    def test_selected_classification_must_match_owner_and_full_cycle(self):
+        changes = ((lambda row: row["adc5_owner"].__setitem__("sid", 2)),
+                   (lambda row: row["adc5_owner"].__setitem__("reference_apid", 16)),
+                   (lambda row: row["adc5_owner"].__setitem__("selected", 1)),
+                   (lambda row: row.__setitem__("classification", "other-parent-cycle")),
+                   (lambda row: row.__setitem__("eoir_line", 102)))
+        for change in changes:
+            row = self.event["gic513_cycle_classification"][1]
+            original = copy.deepcopy(row)
+            change(row)
+            with self.assertRaises(ValueError):
+                self.accept()
+            row.clear()
+            row.update(original)
+
+    def test_other_parent_mode0_on_another_board_cpu_is_allowed(self):
+        row = self.event["gic513_cycle_classification"][0]
+        row.update(cpu=7, affinity=0x700, mode=0, dir_line=None, end_line=row["eoir_line"])
+        self.assertNotIn(7, self.adc["cpu_ids"])
+        self.accept()
+
+    def add_non_selected_irq(self, cycle_id, start, polls=0):
+        cycle = {"id": cycle_id, "cpu": 0, "affinity": 0, "mode": 1,
+                 "iar_line": start, "eoir_line": start + 1, "dir_line": start + 6, "end_line": start + 6}
+        self.event["non_selected_adc5_conversions"].append({
+            "sid": 4, "reference_apid": 19, "channel": 6, "gic": copy.deepcopy(cycle),
+            "status1_poll_transactions": polls, "qualified_as_selected_reference": False})
+        self.event["gic513_cycle_classification"].append({
+            **cycle, "classification": "non-selected-adc5",
+            "adc5_owner": {"sid": 4, "reference_apid": 19, "channel": 6, "selected": False}})
+        for name in ("gic513_lifecycles_total", "other_gic513_lifecycles", "non_selected_adc5_gic513_lifecycles"):
+            self.event[name] += 1
+        self.event["non_selected_status1_poll_transactions"] += polls
+
+    def test_non_selected_irq_repeats_and_poll_only_observations_are_separate(self):
+        self.add_non_selected_irq(7, 170)
+        self.add_non_selected_irq(8, 180, polls=1)
+        self.accept()
+        self.assertEqual(self.event["non_selected_adc5_gic513_lifecycles"], 2)
+        self.assertEqual(len(self.event["non_selected_adc5_conversions"]), 3)
+        self.assertEqual(self.event["non_selected_status1_poll_transactions"], 4)
+        self.assertEqual(self.event["unrelated_gic513_lifecycles"], 1)
+
+    def test_non_selected_irq_owner_cannot_alias_a_selected_cycle(self):
+        self.add_non_selected_irq(7, 170)
+        self.event["non_selected_adc5_conversions"][-1]["gic"] = copy.deepcopy(
+            self.event["conversions"][0]["gic"])
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_non_selected_polling_accounting_cannot_create_an_irq(self):
+        item = self.event["non_selected_adc5_conversions"][0]
+        item["status1_poll_transactions"] = 0
+        self.event["non_selected_status1_poll_transactions"] = 0
+        with self.assertRaises(ValueError):
+            self.accept()
+        item["status1_poll_transactions"] = 3
+        with self.assertRaises(ValueError):
+            self.accept()
+
+    def test_all_classified_cycles_require_typed_ordered_completion(self):
+        changes = ((lambda row: row.__setitem__("id", False)),
+                   (lambda row: row.__setitem__("affinity", 0x100)),
+                   (lambda row: row.__setitem__("mode", True)),
+                   (lambda row: row.__setitem__("dir_line", None)),
+                   (lambda row: row.update(mode=0, end_line=row["eoir_line"])),
+                   (lambda row: row.update(dir_line=105, end_line=105)),
+                   (lambda row: row.__setitem__("classification", "unknown")))
+        for change in changes:
+            row = self.event["gic513_cycle_classification"][0]
+            original = copy.deepcopy(row)
+            change(row)
+            with self.assertRaises(ValueError):
+                self.accept()
+            row.clear()
+            row.update(original)
+
+    def test_multi_container_shapes_fail_before_field_access(self):
+        locations = ((self.run, "adc5_multi_events"), (self.run, "adc5_multi_event_trace"),
+                     (self.adc, "endpoints"), (self.adc, "conversions"), (self.adc, "irq_snapshots"),
+                     (self.adc["endpoints"][0], "metadata"), (self.event, "trace"),
+                     (self.event, "conversions"), (self.event["conversions"][0], "gic"),
+                     (self.event, "endpoints"), (self.event, "gic513_cycle_classification"),
+                     (self.event, "non_selected_adc5_conversions"))
+        for row, name in locations:
+            original = row[name]
+            for value in (None, "not a receipt container", 3):
+                with self.subTest(field=name, value=value):
+                    row[name] = value
+                    with self.assertRaises(ValueError):
+                        self.accept()
+            row[name] = original
+        for row, name in ((self.adc, "endpoints"), (self.adc, "conversions"),
+                          (self.event, "conversions"), (self.event, "gic513_cycle_classification")):
+            original = row[name][0]
+            row[name][0] = None
+            with self.assertRaises(ValueError):
+                self.accept()
+            row[name][0] = original
+
+    def test_main_malformed_multi_emits_bounded_unqualified_summary(self):
+        code, saved = ConsumerHandoffTests.successful_main_summary(
+            self, before_accept=lambda run, launch: run.__setitem__("adc5_multi_events", None))
+        self.assertEqual(code, 1)
+        self.assertFalse(saved["passed"])
+        self.assertLessEqual(len(saved["error"]), 240)
+        self.assertIn("must be a JSON object", saved["error"])
+        self.assertFalse(saved["consumer_diagnostic"]["qualified"])
+        self.assertNotIn("guest/run.json", saved["qualified_receipt_snapshot_identities"])
+        self.assertNotIn("adc5_checks", saved)
+
+    def test_main_complete_multi_qualifies_the_same_six_retained_snapshots(self):
+        code, saved = ConsumerHandoffTests.successful_main_summary(self)
+        self.assertEqual(code, 0)
+        self.assertTrue(saved["passed"])
+        self.assertTrue(saved["retained_receipts_verified_unchanged"])
+        self.assertEqual(set(saved["qualified_receipt_snapshot_identities"]), set(CI.QUALIFIED_RECEIPTS))
+        self.assertEqual(saved["adc5_reference_conversions"], 6)
+        self.assertEqual(saved["adc5_other_gic513_lifecycles"], 1)
 
 
 
