@@ -5,7 +5,7 @@
 #ifndef HW_MISC_QCOM_SM8250_BWMON_H
 #define HW_MISC_QCOM_SM8250_BWMON_H
 
-#include "hw/sysbus.h"
+#include "hw/core/sysbus.h"
 
 #define TYPE_QCOM_SM8250_BWMON "qcom-sm8250-bwmon"
 OBJECT_DECLARE_SIMPLE_TYPE(QcomSm8250BwmonState, QCOM_SM8250_BWMON)

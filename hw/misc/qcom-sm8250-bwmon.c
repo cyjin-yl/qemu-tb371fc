@@ -10,6 +10,7 @@
  */
 #include "qemu/osdep.h"
 #include "hw/misc/qcom-sm8250-bwmon.h"
+#include "hw/core/irq.h"
 #include "hw/core/qdev-properties.h"
 #include "migration/vmstate.h"
 #include "qapi/error.h"
