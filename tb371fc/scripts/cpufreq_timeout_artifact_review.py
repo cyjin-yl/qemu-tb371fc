@@ -172,6 +172,8 @@ def observation(raw, trace=False):
     ktz_windows = (
         ("geni_se5", b"qcom-sm8250-geni-i2c", 0x00994000, 0x4000, None),
         ("geni_se11", b"qcom-sm8250-geni-i2c", 0x00a8c000, 0x4000, None),
+        ("geni_se5_fifo", b"qcom-sm8250-geni-i2c", 0x00994000, 0x4000, (0x700, 0x780)),
+        ("geni_se11_fifo", b"qcom-sm8250-geni-i2c", 0x00a8c000, 0x4000, (0x700, 0x780)),
         ("gpio54", b"qcom-tb371fc-tlmm", 0x0f536000, 8, (0, 4)),
     )
     ktz_rows = {key: {"matches": 0, "read": 0, "write": 0,
