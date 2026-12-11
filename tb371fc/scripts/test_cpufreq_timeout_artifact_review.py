@@ -21,7 +21,7 @@ from unittest.mock import patch
 import cpufreq_timeout_artifact_review as reader
 
 
-REPORT_PREFIX = "TB371FC_CPUFREQ_TIMEOUT_ARTIFACT_REVIEW_JSON "
+REPORT_PREFIX = "TB371FC_CPUFREQ_FAILED_RUN_ARTIFACT_REVIEW_JSON "
 SERIAL_PREFIX = "TB371FC_SERIAL_COMPLETE_JSON "
 SERIAL = b"authored serial record\r\n"
 
@@ -133,8 +133,12 @@ class ReportBudgetTests(unittest.TestCase):
         self.assertEqual(report, original)
         self.assertIs(published["diagnostic_completed"], True)
         self.assertIs(published["source_guest_passed"], False)
-        self.assertIn("Data read completed: True", markdown.splitlines())
-        self.assertNotIn("Data read completed: False", markdown.splitlines())
+        self.assertIn("Original artifact data read completed: True",
+                      markdown.splitlines())
+        self.assertIn("Trace-context completed: True", markdown.splitlines())
+        self.assertNotIn("Original artifact data read completed: False",
+                         markdown.splitlines())
+        self.assertNotIn("Trace-context completed: False", markdown.splitlines())
 
     def test_context_budget_downgrade_preserves_findings_and_serial(self):
         self.assertEqual(reader.REPORT_LIMIT, 256 * 1024)
@@ -151,8 +155,15 @@ class ReportBudgetTests(unittest.TestCase):
         published, markdown = self.read_published(out, console)
         self.assertIs(published["diagnostic_completed"], False)
         self.assertIs(published["original_diagnostic_completed"], True)
-        self.assertIn("Data read completed: False", markdown.splitlines())
-        self.assertNotIn("Data read completed: True", markdown.splitlines())
+        # The budget downgrade must not be reported as an original data-read
+        # failure: the original findings and complete serial were read, only
+        # the bounded trace-context completion state is downgraded.
+        self.assertIn("Original artifact data read completed: True",
+                      markdown.splitlines())
+        self.assertIn("Trace-context completed: False", markdown.splitlines())
+        self.assertNotIn("Original artifact data read completed: False",
+                         markdown.splitlines())
+        self.assertNotIn("Trace-context completed: True", markdown.splitlines())
         for key, value in original.items():
             if key not in ("trace_context", "diagnostic_completed"):
                 self.assertEqual(published[key], value, key)
@@ -257,9 +268,16 @@ class ReportBudgetTests(unittest.TestCase):
                 self.assertNotIn("error", published)
                 self.assertEqual(published["records"], findings["records"])
                 self.assertEqual(findings, original_findings)
-                self.assertIn("Data read completed: " + str(expected_status == 0),
+                self.assertIn("Original artifact data read completed: True",
+                              markdown.splitlines())
+                self.assertIn("Trace-context completed: "
+                              + str(expected_status == 0),
                               markdown.splitlines())
                 if expected_status:
+                    self.assertNotIn("Original artifact data read completed: False",
+                                     markdown.splitlines())
+                    self.assertNotIn("Trace-context completed: True",
+                                     markdown.splitlines())
                     self.assertEqual(published["trace_context"]["incomplete_reasons"],
                                      ["finite-report-budget"])
 

@@ -676,7 +676,12 @@ def write_reports(out, report, serial):
             "Source run: https://github.com/" + REPOSITORY + "/actions/runs/" + str(SOURCE_RUN),
             "Source head: " + SOURCE_HEAD,
             "Artifact SHA256: " + ZIP_PIN["sha256"], "",
-            "Data read completed: " + str(report["diagnostic_completed"]), "",
+            "Original artifact data read completed: "
+            + str(report.get("original_diagnostic_completed", False)), "",
+            "Trace-context completed: " + str(report["diagnostic_completed"]), "",
+            "The original artifact read and the bounded trace context are separate:",
+            "a report budget limit downgrades only the trace-context completion state,",
+            "never the already-read original findings or the complete serial text.", "",
             "Trace-context completeness is separate from retained original diagnostics.",
             "A context budget limit is reported as incomplete, without dropping the original findings.", "",
             "JSON flags are preserved; raw marker line numbers are reported separately.",
