@@ -360,6 +360,21 @@ def review_members(archive):
         "CONFIG_SCSI_UFSHCD_PLATFORM",
         "CONFIG_PHY_QCOM_QMP",
         "CONFIG_IOMMU_DEFAULT_DMA_STRICT",
+        "CONFIG_PHY_QCOM_QMP_COMBO",
+        "CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2",
+        "CONFIG_USB_DWC3_HOST",
+        "CONFIG_USB_DWC3_GADGET",
+        "CONFIG_USB_DWC3_DUAL_ROLE",
+        "CONFIG_USB_GADGET",
+        "CONFIG_USB_XHCI_HCD",
+        "CONFIG_USB_XHCI_PLATFORM",
+        "CONFIG_USB_ROLE_SWITCH",
+        "CONFIG_TYPEC",
+        "CONFIG_TYPEC_TCPM",
+        "CONFIG_TYPEC_QCOM_PMIC",
+        "CONFIG_DRM_BRIDGE",
+        "CONFIG_DRM_AUX_BRIDGE",
+        "CONFIG_DRM_AUX_HPD_BRIDGE",
     ):
         encoded_symbol = symbol.encode("ascii")
         config_count, config_lines = 0, []
