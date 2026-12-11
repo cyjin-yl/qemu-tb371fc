@@ -46,7 +46,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: cyjin-yl/TB371FC-6.12
-          ref: 6940db21d9cb51a80f504cc5448be492cc7ade83
+          ref: a5cdd765f5708c26057651ee32023494eb8bd1dc
           path: linux-source
           persist-credentials: false
       - name: Install only runtime and consumer input compiler dependencies

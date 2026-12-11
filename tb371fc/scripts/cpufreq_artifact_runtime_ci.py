@@ -27,16 +27,16 @@ import zipfile
 PINS_READY = True
 QEMU_COMMIT = "ad2753c6ad799f1f5d6016d0e8b71ac3726a1afa"
 QEMU_TREE = "5077cd88865555cbe120a5ac690626ed03ede706"
-LINUX_COMMIT = "6940db21d9cb51a80f504cc5448be492cc7ade83"
-LINUX_TREE = "5a88c24fe072e18ba14ef597f2110988fdc720e0"
+LINUX_COMMIT = "a5cdd765f5708c26057651ee32023494eb8bd1dc"
+LINUX_TREE = "ba33275a35c3f52e119e02c541422dbd9ae8bb38"
 LINUX_FILES = {
     ".github/workflows/mm8013-ktz-consumer.yml": "f09dfec78716905b87f6955c80182eebe5dcc07828bb812c0bf3e527c0d6d2a2",
-    "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
+    "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "fe3a21fbb50ad29a072f8fdcd7efb58197f6e4db857d0360933b6cc8ab8e0a5b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
-    "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "32da6c1ff8e73ee00ea5f212efa9113daf3c8c2146bd232d6d1299f287020335",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "4d0d8b053f6372022cf92018231e30de573939dc3129d72a0b16b7cc6b3cd43d",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "0ec58b64d55067a63b8dbf8a796788899a589417bef45b1ed5ea6823b3cf7505",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "862c0913a167d62c605dacf0cbd5259a4c544f04796e64a1339e7871d7d2e5bd",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "e22eaa8078da8439145d24204a1d1cdb7394fe9e39a28ccf168fce8fe2c19ea6",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "b9dbec0d5fce7c1d8560b44f5139db0e681c10f3e92dcf4fa717d1f426dc7593",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "e0b15b8903f089a84360f2e69cda5330b8393da95d19b103d5a3d9f5e96bc4ad",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "fe6c092b7557aa094cafccd1306fca0e0c714ef1d617d754f830ce667e823734",
     "scripts/research/system-kernel/research7-rpmh-clock/test_tsens_consumer.py": "f2345fb4395ad4190b8c272872ce1559efb6265713933574e9d2bc2427bfd8ea"
 }
 RUN_ID = 48746150153
@@ -536,7 +536,7 @@ def bundle_snapshot(directory):
 def verify_cpu_result(serial, trace, serial_identity, trace_identity):
     # This is a finite handoff check of the original consumer's result. It does
     # not copy its raw parser or substitute a second trace for any domain.
-    json_fields(serial, {"provenance": "synthetic", "records": 55,
+    json_fields(serial, {"provenance": "synthetic", "records": 56,
                          "transition_count": 6, "feedback_count": 18,
                          "physical_dvfs_verified": False, "icc_delivery_requires_same_trace": True,
                          "reset_suspend_or_lmh_irq_verified": False}, "CPUFreq result")
@@ -556,6 +556,19 @@ def verify_cpu_result(serial, trace, serial_identity, trace_identity):
     prepared = exact_rows(serial.get("prepared"), 3, "CPUFreq prepared states")
     transitions = exact_rows(serial.get("transitions"), 6, "CPUFreq transitions")
     selected = exact_rows(trace.get("selected"), 6, "CPUFreq selected trace requests")
+    sync = serial.get("icc_sync")
+    require(type(sync) is dict and set(sync) == {
+        "qnoc", "osm_l3", "providers", "polls", "started_ns", "completed_ns", "serial_line"},
+        "CPUFreq ICC sync object differs")
+    json_fields(sync, {"qnoc": 11, "osm_l3": 1, "providers": 12}, "CPUFreq ICC sync inventory")
+    polls = integer(sync.get("polls"), 1, 12001, "CPUFreq ICC sync polls")
+    sync_start = integer(sync.get("started_ns"), 0, (1 << 64) - 1, "CPUFreq ICC sync start")
+    sync_end = integer(sync.get("completed_ns"), sync_start, sync_start + 120000000000,
+                       "CPUFreq ICC sync end")
+    require(sync_end - sync_start >= (polls - 1) * 10000000,
+            "CPUFreq ICC sync poll spacing differs")
+    integer(sync.get("serial_line"), providers[1]["serial_line"] + 1,
+            transitions[0]["begin_line"] - 1, "CPUFreq ICC sync serial line")
     previous_end = 0
     for domain, row in enumerate(prepared):
         json_fields(row, {"domain": domain, "actual_khz": CPU_KHZ[domain][0]}, "CPUFreq prepared state")
@@ -999,7 +1012,7 @@ def finish(args, report):
     serial = raw_serial.decode("utf-8", errors="strict")
     require("Linux version " + BUNDLE_RELEASE + " " in serial, "New kernel release is absent")
     selected_serial = [line for line in serial.splitlines() if "TB371FC_CPUFREQ_REFERENCE_V1 " in line]
-    require(len(selected_serial) == 55 and all(len(line.encode("utf-8")) <= 1024 for line in selected_serial),
+    require(len(selected_serial) == 56 and all(len(line.encode("utf-8")) <= 1024 for line in selected_serial),
             "CPUFreq retained record count differs")
     qualified_result = dict(
         guest_executed=True, component_execution_repeated=False, profile=PROFILE,
