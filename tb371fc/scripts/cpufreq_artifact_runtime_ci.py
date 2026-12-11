@@ -734,11 +734,19 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
         for key, value in launch.items():
             if key not in flags:
                 require(key in run and same_json(run[key], value), "UFS shared launch field changed: " + key)
+        # The producer copies this field only after whole-profile success.
+        # Keep its absence visible in a partial run; do not invent a false value.
+        physical_scope = {"present": "physical_hardware_tested" in run}
+        child["consumer_physical_hardware_tested"] = physical_scope
+        if physical_scope["present"]:
+            physical_scope["value"] = run["physical_hardware_tested"]
+            require(physical_scope["value"] is False,
+                    "Consumer physical_hardware_tested declaration differs")
         json_fields(run, {"qemu_launch_attempted": True, "qemu_binary_unchanged": True,
                           "qemu_exit_code": 0, "guest_kernel_boot_observed": True,
                           "guest_pid1_observed": True, "profile": PROFILE, "qemu": ELF_ID,
                           "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
-                          "host_hardware_forwarding": False, "physical_hardware_tested": False,
+                          "host_hardware_forwarding": False,
                           "tsens_reference_configuration": CONFIGURATION,
                           "icc_kernel_bundle": before["icc_kernel_bundle"],
                           "artifacts": build["artifacts"], "dt_contract": build["dt_contract"]},
