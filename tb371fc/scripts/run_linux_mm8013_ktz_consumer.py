@@ -200,6 +200,95 @@ def mmio_progress_diagnostic(raw):
     return result
 
 
+def rejected_snapshot_diagnostic(observed, serial_raw):
+    """Describe only the pinned parser's rejected snapshot schema, never its text.
+
+    Positions and payload hashing follow Linux 919c5b67 adc5_multi_record_error:
+    str.splitlines selects marker records; only LF advances physical_line.
+    The original parser snapshot must match before a later retained read is used.
+    This is a diagnostic, not a second parser or an acceptance result.
+    """
+    unavailable = {"diagnostic_only": True, "raw_text_published": False,
+                   "status": "unavailable"}
+    error = observed.get("error")
+    match = re.fullmatch(
+        r"malformed or failing multi ADC5 record; stage=top-level "
+        r"physical_line=([1-9][0-9]{0,7}) record_index=([0-9]{1,4}) "
+        r"bytes=([0-9]{1,4}) sha256=([0-9a-f]{64}) kind=snapshot",
+        error if isinstance(error, str) and len(error) <= 240 else "")
+    snapshots = observed.get("observation_snapshot_identities")
+    serial = snapshots.get("serial") if isinstance(snapshots, dict) else None
+    if (match is None or type(serial_raw) is not bytes
+            or not 0 < len(serial_raw) < 64 * 1024 * 1024
+            or not isinstance(serial, dict) or type(serial.get("bytes")) is not int
+            or serial["bytes"] != len(serial_raw)
+            or serial.get("sha256") != hashlib.sha256(serial_raw).hexdigest()):
+        return unavailable
+    physical_line, record_index, size = map(int, match.groups()[:3])
+    if record_index >= 1024 or not 0 < size <= 4096:
+        return unavailable
+    try:
+        text = serial_raw.decode("utf-8", errors="strict")
+    except UnicodeDecodeError:
+        return unavailable
+    marker = "TB371FC_ADC5_MULTI_EVENTS_V1 "
+    line_number, selected, payload = 1, 0, None
+    for source_line in text.splitlines(keepends=True):
+        if marker.rstrip() in source_line:
+            if selected == record_index:
+                line = source_line.splitlines()[0]
+                if line_number != physical_line or marker not in line:
+                    return unavailable
+                payload = line.split(marker, 1)[1]
+                break
+            selected += 1
+        line_number += source_line.count("\n")
+    if (payload is None or len(payload) > 1024
+            or not (payload == "record=snapshot" or payload.startswith("record=snapshot "))):
+        return unavailable
+    raw_payload = payload.encode("utf-8")
+    if len(raw_payload) != size or hashlib.sha256(raw_payload).hexdigest() != match[4]:
+        return unavailable
+    tokens = payload.split()
+    if not tokens or len(tokens) > 32:
+        return unavailable
+    names = ("id", "phase", "sample", "start_ns", "end_ns", "cpus", "endpoints")
+    values = {name: [] for name in names}
+    order, unknown = [], 0
+    for token in tokens[1:]:
+        name, separator, value = token.partition("=")
+        if separator and name in values:
+            values[name].append(value)
+            order.append(name)
+        else:
+            unknown += 1
+    fields = {}
+    limits = {"id": 1023, "sample": 1023, "start_ns": 0x7fffffffffffffff,
+              "end_ns": 0x7fffffffffffffff, "cpus": 8, "endpoints": 3}
+    phases = ("baseline", "baseline-quiet", "conversion-after", "final-quiet")
+    for name in names:
+        items = values[name]
+        row = {"present": bool(items), "count": len(items),
+               "type": "missing" if not items else "duplicate" if len(items) > 1 else "other"}
+        if len(items) == 1:
+            value = items[0]
+            if name == "phase" and value in phases:
+                row.update(type="enum", value=value)
+            elif name != "phase" and re.fullmatch(r"[0-9]{1,19}", value):
+                number = int(value)
+                row["type"] = "uint" if number <= limits[name] else "out_of_range"
+                if number <= limits[name]:
+                    row["value"] = number
+        fields[name] = row
+    return {**unavailable, "status": "available", "serial_snapshot_verified": True,
+            "physical_line": physical_line, "record_index": record_index,
+            "payload_identity": {"bytes": size, "sha256": match[4]},
+            "canonical_spacing": payload == " ".join(tokens),
+            "ascii_only": payload.isascii(), "unknown_tokens": unknown,
+            "field_order": order, "field_order_expected": order == list(names),
+            "fields": fields}
+
+
 def consumer_diagnostic(observed, serial_raw=None):
     """Publish bounded failure labels, never raw output or an acceptance result."""
     require(isinstance(observed, dict), "guest run diagnostic must be a JSON object")
@@ -208,6 +297,10 @@ def consumer_diagnostic(observed, serial_raw=None):
     error = observed.get("error")
     if isinstance(error, str):
         diagnostic["consumer_error"] = " ".join(error.split())[:240]
+    if (isinstance(error, str)
+            and error.startswith("malformed or failing multi ADC5 record;")
+            and error.endswith(" kind=snapshot")):
+        diagnostic["rejected_record"] = rejected_snapshot_diagnostic(observed, serial_raw)
     for name in ("qemu_exit_code", "checks"):
         value = observed.get(name)
         if type(value) is int and -1024 <= value <= 4096:
