@@ -457,7 +457,7 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.assertTrue(saved["qemu_launch_attempted"])
         self.assertIn("qemu-artifact-contract.json", saved["private_receipt_errors"])
 
-    def failed_main_summary(self, unreadable=None, diagnostic=None):
+    def failed_main_summary(self, unreadable=None, diagnostic=None, serial_raw=None, trace_raw=None):
         """Inject a read failure after an early preflight stop; never launch tools."""
         default_diagnostic = diagnostic is None
         if default_diagnostic:
@@ -470,7 +470,10 @@ class ConsumerHandoffTests(unittest.TestCase):
 
         def stop_before_fetch(_root):
             (work / "guest").mkdir()
-            (work / "guest/serial.log").write_text("unqualified diagnostic\n")
+            (work / "guest/serial.log").write_bytes(
+                b"unqualified diagnostic\n" if serial_raw is None else serial_raw)
+            if trace_raw is not None:
+                (work / "guest/pdc-mmio.log").write_bytes(trace_raw)
             (work / "guest/run.json").write_text(json.dumps(diagnostic) + "\n")
             raise ValueError("synthetic source preflight failure before fetch or execution")
 
@@ -512,6 +515,24 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.assertFalse(saved["consumer_diagnostic"]["qualified"])
         self.assertIn("synthetic source preflight failure", saved["error"])
         self.assertIn("serial_identity", saved["consumer_diagnostic"])
+
+    def test_main_failed_summary_adds_progress_without_changing_failure_or_qualification(self):
+        trace = FailureProgressTests.mmio_line()
+        saved = self.failed_main_summary(
+            diagnostic={"error": "synthetic pre-PID1 deadline", "guest_kernel_boot_observed": True,
+                        "guest_pid1_observed": False},
+            serial_raw=b"[    0.000000] Linux version synthetic\n", trace_raw=trace)
+        diagnostic = saved["consumer_diagnostic"]
+        self.assertEqual(diagnostic["boot_progress"]["messages"]["linux_banner"]["first_line"], 1)
+        self.assertEqual(diagnostic["mmio_progress"]["soc_records"], 1)
+        self.assertEqual(diagnostic["trace_identity"]["bytes"], len(trace))
+        self.assertIn("synthetic source preflight failure", saved["error"])
+        self.assertEqual(saved["phase"], "qemu-build-identity")
+        self.assertFalse(saved["passed"])
+        self.assertFalse(saved["raw_logs_published"])
+        self.assertFalse(saved["retained_receipts_verified_unchanged"])
+        self.assertFalse(diagnostic["qualified"])
+        self.assertEqual(saved["qualified_receipt_snapshot_identities"], {})
 
     def test_main_nonobject_diagnostic_still_writes_failed_summary(self):
         self.failed_main_summary("guest/run.json", diagnostic=[])
@@ -1018,6 +1039,93 @@ class MultiConsumerHandoffTests(unittest.TestCase):
         self.assertEqual(saved["adc5_reference_conversions"], 6)
         self.assertEqual(saved["adc5_other_gic513_lifecycles"], 1)
 
+
+
+
+class FailureProgressTests(unittest.TestCase):
+    def test_boot_labels_keep_positions_and_omit_message_payloads(self):
+        raw = (b"[    0.000000] Linux version private-build-host\r\n"
+               b"unclassified secret token\n"
+               b"[    2.100000] devtmpfs: initialized\n"
+               b"[    3.000000] Run /init as init process\n"
+               b"[    4.000000] Kernel panic - not syncing: private-detail\n")
+        result = CI.boot_message_diagnostic(raw)
+        self.assertTrue(result["diagnostic_only"])
+        self.assertFalse(result["raw_text_published"])
+        self.assertEqual(result["complete_lines"], 5)
+        self.assertEqual(result["messages"]["linux_banner"],
+                         {"count": 1, "first_line": 1, "last_line": 1})
+        self.assertEqual(result["messages"]["init_process_attempt"]["first_line"], 4)
+        self.assertEqual(result["last_recognized"],
+                         {"label": "kernel_panic_message", "line": 5})
+        self.assertNotIn("private", json.dumps(result))
+        self.assertNotIn("secret", json.dumps(result))
+        self.assertNotIn("passed", result)
+
+    def test_incomplete_embedded_and_overlong_boot_messages_are_not_recognized(self):
+        raw = (b"not a prefix Linux version hidden\n"
+               + b"Linux version " + b"x" * 1024 + b"\n"
+               + b"Kernel panic - not syncing: incomplete")
+        result = CI.boot_message_diagnostic(raw)
+        self.assertEqual(result["messages"], {})
+        self.assertIsNone(result["last_recognized"])
+        self.assertTrue(result["partial_final_line"])
+        self.assertEqual(result["overlong_lines_ignored"], 1)
+
+    def test_tail_cut_discards_partial_first_record_and_keeps_original_line_numbers(self):
+        raw = b"Linux version " + b"x" * 50 + b"\nRun /init as init process\n"
+        with mock.patch.object(CI, "DIAGNOSTIC_WINDOW_BYTES", 40):
+            result = CI.boot_message_diagnostic(raw)
+        self.assertEqual(result["start_byte"], 65)
+        self.assertEqual(result["first_complete_line"], 2)
+        self.assertNotIn("linux_banner", result["messages"])
+        self.assertEqual(result["last_recognized"], {"label": "init_process_attempt", "line": 2})
+
+    def test_repeated_boot_messages_have_constant_output_cardinality(self):
+        result = CI.boot_message_diagnostic(b"initcall example returned 0 after 1 usecs\n" * 4096)
+        self.assertEqual(result["messages"]["initcall_message"],
+                         {"count": 4096, "first_line": 1, "last_line": 4096})
+        self.assertLess(len(json.dumps(result)), 2048)
+        with self.assertRaises(ValueError):
+            CI.boot_message_diagnostic("not bytes")
+
+    @staticmethod
+    def mmio_line(operation="read", cpu="0", address="b220020", size="4"):
+        return ("memory_region_ops_%s cpu %s mr 0xdeadbeef addr 0x%s "
+                "value 0xcafebabe size %s name 'test-registers'\n"
+                % (operation, cpu, address, size)).encode()
+
+    def test_mmio_diagnostic_omits_values_pointers_and_arbitrary_names(self):
+        raw = (self.mmio_line() + self.mmio_line("write", "1")
+               + self.mmio_line(address="80000000") + self.mmio_line(cpu="8")
+               + self.mmio_line(size="16") + self.mmio_line()[:-1])
+        result = CI.mmio_progress_diagnostic(raw)
+        self.assertEqual(result["format_records"], 5)
+        self.assertEqual(result["soc_records"], 2)
+        self.assertEqual(result["omitted_numeric_records"], 3)
+        self.assertTrue(result["partial_final_line"])
+        self.assertEqual(result["tail"][0],
+                         {"line": 1, "operation": "read", "cpu": 0,
+                          "guest_address": "0x0b220020", "size": 4,
+                          "region_sha256": "b14e065b6d59f6c0f1b712fdd155b4dd24a0edfa74010a3af51d76a1fc5aea15"})
+        self.assertEqual(result["tail"][1]["operation"], "write")
+        for private in ("deadbeef", "cafebabe", "test-registers", "80000000"):
+            self.assertNotIn(private, json.dumps(result))
+        self.assertFalse(result["raw_text_published"])
+
+    def test_mmio_tail_keeps_only_eight_records_without_claiming_device_completion(self):
+        result = CI.mmio_progress_diagnostic(self.mmio_line() * 18)
+        self.assertEqual(result["soc_records"], 18)
+        self.assertEqual([row["line"] for row in result["tail"]], list(range(11, 19)))
+        self.assertTrue(result["diagnostic_only"])
+        self.assertNotIn("completed", result)
+        self.assertNotIn("qualified", result)
+        self.assertLess(len(json.dumps(result)), 4096)
+
+    def test_empty_and_unrecognized_bytes_do_not_invent_progress(self):
+        for raw in (b"", b"\xff\x00unknown\n", b"Run /private/path as init process\n"):
+            self.assertEqual(CI.boot_message_diagnostic(raw)["messages"], {})
+            self.assertEqual(CI.mmio_progress_diagnostic(raw)["tail"], [])
 
 
 if __name__ == "__main__":

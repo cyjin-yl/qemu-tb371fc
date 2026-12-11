@@ -107,6 +107,99 @@ def observation(path):
                  "ends_with_newline": raw.endswith(b"\n"), "max_bytes": maximum}
 
 
+DIAGNOSTIC_WINDOW_BYTES = 1024 * 1024
+DIAGNOSTIC_LINE_BYTES = 1024
+
+
+def diagnostic_tail_lines(raw):
+    """Select complete lines from a bounded tail; positions refer to the whole file."""
+    require(type(raw) is bytes and len(raw) < 64 * 1024 * 1024,
+            "diagnostic input must be bounded bytes")
+    start = max(0, len(raw) - DIAGNOSTIC_WINDOW_BYTES)
+    if start and raw[start - 1:start] != b"\n":
+        end = raw.find(b"\n", start)
+        start = len(raw) if end < 0 else end + 1
+    first = raw.count(b"\n", 0, start) + 1
+    lines = raw[start:].split(b"\n")[:-1]
+    info = {"diagnostic_only": True, "raw_text_published": False,
+            "tail_max_bytes": DIAGNOSTIC_WINDOW_BYTES, "start_byte": start,
+            "first_complete_line": first if lines else None,
+            "complete_lines": len(lines),
+            "partial_final_line": bool(raw) and not raw.endswith(b"\n"),
+            "overlong_lines_ignored": sum(len(line) > DIAGNOSTIC_LINE_BYTES for line in lines)}
+    return info, ((number, line.rstrip(b"\r"))
+                  for number, line in enumerate(lines, first)
+                  if len(line) <= DIAGNOSTIC_LINE_BYTES)
+
+
+def boot_message_diagnostic(raw):
+    """Report fixed message labels, not boot acceptance or a timeout cause."""
+    result, lines = diagnostic_tail_lines(raw)
+    prefixes = (
+        ("linux_banner", b"Linux version "),
+        ("physical_cpu_entry", b"Booting Linux on physical CPU "),
+        ("memory_summary", b"Memory: "),
+        ("secondary_cpus_start", b"smp: Bringing up secondary CPUs "),
+        ("secondary_cpus_message", b"smp: Brought up "),
+        ("devtmpfs_message", b"devtmpfs: initialized"),
+        ("root_mount_message", b"VFS: Mounted root "),
+        ("init_memory_release", b"Freeing unused kernel memory:"),
+        ("unused_clocks_message", b"clk: Disabling unused clocks"),
+        ("crng_message", b"random: crng init done"),
+        ("initcall_entry", b"calling  "),
+        ("initcall_message", b"initcall "),
+        ("kernel_panic_message", b"Kernel panic - not syncing:"),
+        ("internal_error_message", b"Internal error:"),
+        ("kernel_fault_message", b"Unable to handle kernel "),
+        ("soft_lockup_message", b"watchdog: BUG: soft lockup"),
+        ("rcu_info_message", b"rcu: INFO:"),
+    )
+    messages = {}
+    result.update(messages=messages, last_recognized=None)
+    for number, line in lines:
+        body = re.sub(rb"^\[[ \t]*[0-9]{1,10}(?:\.[0-9]{1,9})?\][ \t]*", b"", line)
+        label = next((name for name, prefix in prefixes if body.startswith(prefix)), None)
+        if re.fullmatch(rb"Run /(?:init|sbin/init|etc/init|bin/init|bin/sh) as init process", body):
+            label = "init_process_attempt"
+        if label is not None:
+            row = messages.setdefault(label, {"count": 0, "first_line": number, "last_line": number})
+            row["count"] += 1
+            row["last_line"] = number
+            result["last_recognized"] = {"label": label, "line": number}
+    return result
+
+
+def mmio_progress_diagnostic(raw):
+    """Summarize existing SoC trace positions; omit access values and host pointers.
+
+    memory_region_ops_* logs absolute guest addresses. Writes are traced before
+    the callback, so these records do not establish completion or success.
+    Region names are hashed, never copied as arbitrary text.
+    """
+    result, lines = diagnostic_tail_lines(raw)
+    pattern = re.compile(
+        rb"memory_region_ops_(read|write) cpu (-?[0-9]{1,2}) "
+        rb"mr (?:0x[0-9a-f]{1,16}|\(nil\)) addr 0x([0-9a-f]{1,16}) "
+        rb"value 0x[0-9a-f]{1,16} size ([0-9]{1,2}) name '([^'\r\n]{0,128})'")
+    result.update(format_records=0, soc_records=0, omitted_numeric_records=0, tail=[])
+    for number, line in lines:
+        match = pattern.fullmatch(line)
+        if match is None:
+            continue
+        operation, cpu, address, size, name = match.groups()
+        cpu, address, size = int(cpu), int(address, 16), int(size)
+        result["format_records"] += 1
+        if not (-1 <= cpu <= 7 and 0 <= address < 0x40000000 and size in (1, 2, 4, 8)):
+            result["omitted_numeric_records"] += 1
+            continue
+        result["soc_records"] += 1
+        result["tail"].append({"line": number, "operation": operation.decode("ascii"),
+                               "cpu": cpu, "guest_address": "0x%08x" % address, "size": size,
+                               "region_sha256": hashlib.sha256(name).hexdigest()})
+        del result["tail"][:-8]
+    return result
+
+
 def consumer_diagnostic(observed, serial_raw=None):
     """Publish bounded failure labels, never raw output or an acceptance result."""
     require(isinstance(observed, dict), "guest run diagnostic must be a JSON object")
@@ -120,6 +213,7 @@ def consumer_diagnostic(observed, serial_raw=None):
         if type(value) is int and -1024 <= value <= 4096:
             diagnostic[name] = value
     if serial_raw is not None:
+        diagnostic["boot_progress"] = boot_message_diagnostic(serial_raw)
         diagnostic["failed_domains"] = []
         diagnostic["last_checks"] = {}
         diagnostic["adc5_errors"] = []
@@ -788,6 +882,15 @@ def main():
                     record["consumer_diagnostic"]["serial_identity"] = serial_identity
         except (OSError, ValueError) as exc:
             receipt_errors["guest/run.json"] = f"{type(exc).__name__}: {exc}"[:240]
+        trace_path = work / "guest/pdc-mmio.log"
+        if accepted_snapshots is None and "consumer_diagnostic" in record:
+            try:
+                if trace_path.is_file():
+                    raw, trace_identity = observation(trace_path)
+                    record["consumer_diagnostic"]["mmio_progress"] = mmio_progress_diagnostic(raw)
+                    record["consumer_diagnostic"]["trace_identity"] = trace_identity
+            except (OSError, ValueError) as exc:
+                receipt_errors["guest/pdc-mmio.log"] = f"{type(exc).__name__}: {exc}"[:240]
         try:
             if qemu.is_file():
                 record["qemu_after"] = identity(qemu)
