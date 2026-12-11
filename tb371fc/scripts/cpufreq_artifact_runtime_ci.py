@@ -27,28 +27,28 @@ import zipfile
 PINS_READY = True
 QEMU_COMMIT = "ad2753c6ad799f1f5d6016d0e8b71ac3726a1afa"
 QEMU_TREE = "5077cd88865555cbe120a5ac690626ed03ede706"
-LINUX_COMMIT = "a1d6af8ff68a0ced6f8b912e356316a3773779ad"
-LINUX_TREE = "de76a520d266445d2e5d6bbdb91d84abd807b7ea"
+LINUX_COMMIT = "6940db21d9cb51a80f504cc5448be492cc7ade83"
+LINUX_TREE = "5a88c24fe072e18ba14ef597f2110988fdc720e0"
 LINUX_FILES = {
-    ".github/workflows/mm8013-ktz-consumer.yml": "e160f43d1affd7450571f1cf32ede59b9f5b46ba8a635cd08fc802c4f25e18d7",
+    ".github/workflows/mm8013-ktz-consumer.yml": "f09dfec78716905b87f6955c80182eebe5dcc07828bb812c0bf3e527c0d6d2a2",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
-    "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "d312ba674fe4c7f430eb15b744cb4f3c170393715453c62e11c75a5af36d8dd2",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "deab0bbbc830cff27a39c8b0a56fca2eab254699098e9c1c5c29f7249c2ee012",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "fcb0222fd05e360f00016dc870d51eddde8e3b0258f82f88899244e7e3c40fa1",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "4757c95bdfe1e3fd7d168b712e371e4794c843a435a117b70cc348a4af9a7d0d",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "32da6c1ff8e73ee00ea5f212efa9113daf3c8c2146bd232d6d1299f287020335",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "4d0d8b053f6372022cf92018231e30de573939dc3129d72a0b16b7cc6b3cd43d",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "0ec58b64d55067a63b8dbf8a796788899a589417bef45b1ed5ea6823b3cf7505",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "862c0913a167d62c605dacf0cbd5259a4c544f04796e64a1339e7871d7d2e5bd",
     "scripts/research/system-kernel/research7-rpmh-clock/test_tsens_consumer.py": "f2345fb4395ad4190b8c272872ce1559efb6265713933574e9d2bc2427bfd8ea"
 }
 RUN_ID = 48746150153
 ARTIFACT_ID = 16503323371
 ZIP_ID = {"bytes": 180022465, "sha256": "8f3bba5a5d6c230fa30c35c8bf2cd65732327d11a3c7faf94803e6aaec3ea046"}
 ELF_ID = {"bytes": 69898480, "sha256": "aef5955be23a4f7dd86449db7c06f53974943cd802b5a4c27a32327cf0e450d2"}
-BUNDLE_RUN_ID = 48771559636
-BUNDLE_ARTIFACT_ID = 16520301255
-BUNDLE_HEAD_COMMIT = "422f9ef48a36ee03ccf2643cd7239ae3aeca99f0"
-BUNDLE_PRODUCER_COMMIT = "b63d2ec8edc467cb2cf28367f34c974b9c2b78e3"
-BUNDLE_PRODUCER_TREE = "0d87fc5e792023caef72f9966d41d6d0ad8cbf96"
-BUNDLE_ZIP_ID = {"bytes": 15260331, "sha256": "2cc32b992ecd482aba1da88c4d59bc08dd4e78b3c6838b1b21650ea782ca6be4"}
+BUNDLE_RUN_ID = 48831451199
+BUNDLE_ARTIFACT_ID = 16551284249
+BUNDLE_HEAD_COMMIT = "d9dce78359d01bac35cceb2a35daffda6f14571b"
+BUNDLE_PRODUCER_COMMIT = "552af6a082dc06e848ef67d2d11dfecc64c24870"
+BUNDLE_PRODUCER_TREE = "7d396e839398e65333266f1eef7a370e1c0ba3ea"
+BUNDLE_ZIP_ID = {"bytes": 15264156, "sha256": "547ecd95881dbd06dff13f81d2fb95c442c7036e55f4f345d427318c8c0faa9c"}
 BUNDLE_EVENT = "pull_request"
 BUNDLE_SOURCE_COMMIT = "920e1db2525283d98831803c4be2ee217c396aa6"
 BUNDLE_RELEASE = "6.12.114-tb371fc-icc1"
@@ -87,6 +87,13 @@ CPU_KHZ = ((403200, 518400, 614400, 691200),
            (844800, 960000, 1075200, 1190400))
 CPU_SEQUENCE = ((0, 3), (0, 0), (1, 3), (1, 0), (2, 3), (2, 0))
 CPU_L3_INDICES = (1, 1, 2, 1, 2, 1)
+UFS_CONFIGURATION = {"schema": "tb371fc-ufs-reference-v1", "provenance": "synthetic",
+                     "lun": 0, "disk_bytes": 64 * 1024 * 1024, "sector_bytes": 4096,
+                     "io_offset": 4 * 1024 * 1024, "io_bytes": 32768}
+UFS_CONFIG_KEYS = ("CONFIG_SCSI", "CONFIG_BLK_DEV_SD", "CONFIG_SCSI_UFSHCD",
+                   "CONFIG_SCSI_UFSHCD_PLATFORM", "CONFIG_SCSI_UFS_QCOM",
+                   "CONFIG_PHY_QCOM_QMP", "CONFIG_PHY_QCOM_QMP_UFS", "CONFIG_ARM_SMMU",
+                   "CONFIG_IOMMU_DEFAULT_DMA_STRICT")
 
 
 def require(condition, message):
@@ -337,6 +344,11 @@ def prepare_bundle(args, out, report):
     require(set(payload) == BUNDLE_LEAVES and all(raw_identity(payload[name]) == leaves[name]
                                                 for name in BUNDLE_LEAVES),
             "Consumer bundle read used different bytes")
+    report["ufs_reference_configuration"] = module.ufs_reference_configuration(True, PROFILE)
+    require(same_json(report["ufs_reference_configuration"], UFS_CONFIGURATION), "UFS preparation configuration differs")
+    report["ufs_kernel_config"] = module.check_ufs_kernel_config(payload["config"])
+    require(same_json(report["ufs_kernel_config"], {key: "y" for key in UFS_CONFIG_KEYS}),
+            "Prepared UFS built-in configuration differs")
     report["icc_kernel_bundle"] = summary
     report["bundle_archive"] = {"path": str(args.bundle_archive), **BUNDLE_ZIP_ID}
     report["bundle_leaves"] = leaves
@@ -600,6 +612,227 @@ def verify_cpu_result(serial, trace, serial_identity, trace_identity):
             all(type(value) is int and value > 0 for value in counts), "CPUFreq domain read totals differ")
 
 
+def verify_ufs_launch_binding(module, guard, out, run):
+    """Check the same mutable guard result before reconstructing its six FDs."""
+    names = {"Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"}
+    paths = {name: out / "guest/launch-artifacts" / name for name in names}
+    disk = out / "guest/ufs-reference-lun0.raw"
+    expected = module.command(out / "guest/executable/qemu", out / "guest/launch-artifacts",
+                              artifact_paths=paths, profile=PROFILE,
+                              pdc_trace=out / "guest/pdc-mmio.log",
+                              tsens_configuration=CONFIGURATION, ufs_disk=disk)
+    # The pinned guard inserts -no-user-config/-nodefaults in place. Compare
+    # the normalized original path argv, not the unvalidated command builder.
+    guard.validate_command(expected)
+    require(same_json(run.get("guard_validated_argv"), expected),
+            "Validated original launch argv differs")
+    fds = run.get("launch_fds")
+    require(type(fds) is dict and set(fds) == names and
+            all(type(value) is int and value >= 3 for value in fds.values()) and
+            type(run.get("qemu_fd")) is int and run["qemu_fd"] >= 3 and
+            type(run.get("ufs_fixture_fd")) is int and run["ufs_fixture_fd"] >= 3 and
+            len({run["qemu_fd"], run["ufs_fixture_fd"], *fds.values()}) == 6,
+            "Launch descriptor binding differs")
+    bound = list(expected)
+    bound[0] = f"/proc/self/fd/{run['qemu_fd']}"
+    for flag, name in (("-kernel", "Image"), ("-dtb", "consumer.dtb"), ("-initrd", "initramfs.cpio.gz")):
+        bound[bound.index(flag) + 1] = f"/proc/self/fd/{fds[name]}"
+    bound = module.bind_ufs_fixture_descriptor(bound, {"path": disk, "fd": run["ufs_fixture_fd"]})
+    require(same_json(run.get("argv"), bound),
+            "Executed argv differs from the validated descriptor binding")
+
+
+def read_ufs_disk_content(path):
+    """Observe the entire owned synthetic disk without executing a guest."""
+    size, offset, length = (UFS_CONFIGURATION[key] for key in ("disk_bytes", "io_offset", "io_bytes"))
+    zero = bytes(1024 * 1024)
+    payload = bytes((index * 37 + 0x61) & 255 for index in range(length))
+    digest, empty_digest = hashlib.sha256(), hashlib.sha256()
+    outside_zero, entire_zero = True, True
+    observed_payload = None
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and before.st_size == size,
+                "UFS final disk must be one direct 64 MiB regular file")
+        for at in range(0, size, len(zero)):
+            raw = os.pread(fd, len(zero), at)
+            require(len(raw) == len(zero), "Short retained UFS disk read")
+            digest.update(raw)
+            empty_digest.update(zero)
+            entire_zero = entire_zero and not any(raw)
+            if at == offset:
+                observed_payload = raw[:length]
+                outside_zero = outside_zero and not any(raw[length:])
+            else:
+                outside_zero = outside_zero and not any(raw)
+        require(stable_stat(before) == stable_stat(os.fstat(fd)) ==
+                stable_stat(Path(path).stat(follow_symlinks=False)),
+                "UFS final disk changed while read")
+    finally:
+        os.close(fd)
+    require(observed_payload is not None, "UFS payload range was not observed")
+    final = {"bytes": size, "sha256": digest.hexdigest(), "payload_bytes": len(observed_payload),
+             "payload_sha256": hashlib.sha256(observed_payload).hexdigest(),
+             "payload_matches_expected": observed_payload == payload,
+             "outside_payload_zero": outside_zero, "entire_disk_zero": entire_zero}
+    # This deterministic identity checks the immutable launch declaration.
+    # The historical pre-launch bytes are not independently reread here.
+    initial = {"bytes": size, "sha256": empty_digest.hexdigest(), "payload_bytes": length,
+               "payload_sha256": hashlib.sha256(bytes(length)).hexdigest(),
+               "payload_matches_expected": False, "outside_payload_zero": True,
+               "entire_disk_zero": True}
+    return final, initial
+
+
+def finish_ufs_reference(args, report, before, build, launch, run, common_retained):
+    """Seal this child independently; a later CPUFreq failure stays a failure."""
+    out = args.output
+    child = {"schema": "tb371fc-ufs-reference-v1", "phase": "finish", "passed": False,
+             "verification_completed": False, "stage": "shared-inputs",
+             "synthetic_lun": 0, "configuration": UFS_CONFIGURATION,
+             "workflow_commit": report["workflow_commit"], "workflow_run_id": report["workflow_run_id"],
+             "workflow_run_attempt": report["workflow_run_attempt"],
+             "prepare_receipt_sha256": args.prepare_sha256,
+             "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
+             "linux_source_commit": LINUX_COMMIT, "linux_source_tree": LINUX_TREE,
+             "bundle_source_run_id": BUNDLE_RUN_ID, "bundle_source_artifact_id": BUNDLE_ARTIFACT_ID,
+             "bundle_actual_producer_commit": BUNDLE_PRODUCER_COMMIT,
+             "bundle_actual_producer_tree": BUNDLE_PRODUCER_TREE,
+             "qemu": ELF_ID, "initial_disk_bytes_independently_reread": False,
+             "individual_dma_translations_verified": False,
+             "synchronize_cache_opcode_verified": False, "physical_durability_verified": False,
+             "physical_hardware_tested": False, "complete_board_qualified": False,
+             "cpu_frequency_qualified_by_this_child": False}
+    checked = dict(common_retained)
+
+    def retain(path, wanted):
+        expected = identity_pair(wanted)
+        require(identity(path) == expected, "UFS retained input or observation differs")
+        checked[str(Path(path).absolute())] = expected
+
+    try:
+        module = import_pinned_module("cpufreq_ufs_finish_consumer",
+                                     args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
+        guard = import_pinned_module("cpufreq_ufs_finish_guard",
+                                    args.qemu_source / "tb371fc/scripts/model_only.py")
+        require(same_json(module.ufs_reference_configuration(True, PROFILE), UFS_CONFIGURATION),
+                "Reviewed UFS configuration differs")
+        config_raw = regular_read(out / "inputs/icc-bundle/config", 1024 * 1024)
+        require(raw_identity(config_raw) == identity_pair(before["bundle_leaves"]["config"]),
+                "UFS configuration bytes differ from the qualified bundle")
+        config = module.check_ufs_kernel_config(config_raw)
+        require(same_json(config, {key: "y" for key in UFS_CONFIG_KEYS}),
+                "UFS built-in configuration differs")
+        for record in (build, launch, run):
+            json_fields(record, {"ufs_reference_configuration": UFS_CONFIGURATION,
+                                 "ufs_kernel_config": config}, "UFS build/launch configuration")
+        flags = {"guest_checks_completed", "guest_kernel_boot_observed", "guest_pid1_observed"}
+        require(type(launch) is dict and type(run) is dict and
+                "qemu_launch_attempted" not in launch and flags <= set(launch) and
+                all(launch[key] is False for key in flags), "UFS original launch record differs")
+        for key, value in launch.items():
+            if key not in flags:
+                require(key in run and same_json(run[key], value), "UFS shared launch field changed: " + key)
+        # The producer copies this field only after whole-profile success.
+        # Keep its absence visible in a partial run; do not invent a false value.
+        physical_scope = {"present": "physical_hardware_tested" in run}
+        child["consumer_physical_hardware_tested"] = physical_scope
+        if physical_scope["present"]:
+            physical_scope["value"] = run["physical_hardware_tested"]
+            require(physical_scope["value"] is False,
+                    "Consumer physical_hardware_tested declaration differs")
+        json_fields(run, {"qemu_launch_attempted": True, "qemu_binary_unchanged": True,
+                          "qemu_exit_code": 0, "guest_kernel_boot_observed": True,
+                          "guest_pid1_observed": True, "profile": PROFILE, "qemu": ELF_ID,
+                          "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
+                          "host_hardware_forwarding": False,
+                          "tsens_reference_configuration": CONFIGURATION,
+                          "icc_kernel_bundle": before["icc_kernel_bundle"],
+                          "artifacts": build["artifacts"], "dt_contract": build["dt_contract"]},
+                    "Same-run UFS consumer")
+        contract = read_json(out / "qemu-artifact-contract.json")
+        require(same_json(run.get("qemu_artifact_contract"),
+                          {**before["contract"], "contract": contract}), "UFS artifact contract differs")
+        for key, relative in (("model_only_guard", "tb371fc/scripts/model_only.py"),
+                              ("qemu_board_source", "hw/arm/lenovo-tb371fc.c"),
+                              ("tsens_model_source", "hw/misc/qcom-tsens24xx.c")):
+            require(same_json(run.get(key), before["sources"]["qemu"]["files"][relative]),
+                    "UFS executed model/guard source differs")
+        require(same_json(run.get("cpufreq_model_sources"), {
+            relative: before["sources"]["qemu"]["files"][relative]
+            for relative in ("hw/misc/qcom-cpufreq-hw.c", "hw/misc/qcom-devfreq-fw.c")}),
+            "UFS inherited CPUFreq model source differs")
+        retain(out / "guest/executable/qemu", ELF_ID)
+        names = {"Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"}
+        require(type(run.get("launch_artifacts")) is dict and set(run["launch_artifacts"]) == names,
+                "UFS retained launch inventory differs")
+        for name in names:
+            require(same_json(run["launch_artifacts"][name], build["artifacts"][name]),
+                    "UFS retained launch input binding differs")
+            retain(out / "guest/launch-artifacts" / name, build["artifacts"][name])
+        child["stage"] = "guard-and-descriptors"
+        verify_ufs_launch_binding(module, guard, out, run)
+        child["stage"] = "serial"
+        raw = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
+        serial_id = observation(raw)
+        snapshots = run.get("observation_snapshot_identities")
+        require(type(snapshots) is dict and same_json(snapshots.get("serial"), serial_id),
+                "UFS serial is not the original consumer snapshot")
+        child["serial"] = serial_id
+        result = module.validate_ufs_reference_log(raw)
+        child["serial_result"] = result
+        serial = raw.decode("utf-8", errors="strict")
+        require("Linux version " + BUNDLE_RELEASE + " " in serial and
+                module.BOOT_BANNER in serial and module.MARKER + "step=pid1 actual=1 expected=1" in serial,
+                "UFS kernel/PID1 markers differ")
+        child["stage"] = "disk"
+        final, initial = read_ufs_disk_content(out / "guest/ufs-reference-lun0.raw")
+        child["final_disk"], child["initial_disk"] = final, initial
+        require(same_json(launch.get("ufs_fixture_initial"), initial) and
+                same_json(run.get("ufs_fixture_initial"), initial), "UFS initial disk declaration differs")
+        json_fields(run.get("ufs_reference"),
+                    {"passed": True, "retained_serial_verified": True, "synthetic_lun": 0,
+                     "launch_inputs_verified": True, "host_payload_verified": True,
+                     "initial_disk": initial, "final_disk": final, "serial": serial_id, **result},
+                    "Original retained UFS child")
+        require(result.get("checks_passed") is True and result.get("check_count") == 14 and
+                result.get("failure_count") == 0 and final["payload_matches_expected"] and
+                final["outside_payload_zero"], "UFS native checks or whole-disk contents failed")
+        child["stage"] = "retention"
+        retain(out / "guest/serial.log", serial_id)
+        for name in ("prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json",
+                     "qemu-artifact-contract.json"):
+            retain(out / name, raw_identity(READ_SNAPSHOTS[str((out / name).absolute())]))
+        for name, expected in checked.items():
+            require(identity(Path(name)) == expected, "A final UFS retained original changed")
+        require(same_json(bundle_snapshot(out / "icc-bundle"), before["bundle_leaves"]) and
+                same_json(bundle_snapshot(out / "inputs/icc-bundle"), before["bundle_leaves"]),
+                "Final UFS ICC inventory changed")
+        require(same_json(source_snapshot(args), before["sources"]), "Final UFS source identity changed")
+        require(identity(Path(__file__)) == report["orchestrator"] and
+                git(Path(__file__).resolve().parents[2], "rev-parse", "HEAD") == report["workflow_commit"] and
+                not git(Path(__file__).resolve().parents[2], "status", "--porcelain", "--untracked-files=no"),
+                "UFS orchestration source changed")
+        verify_json_snapshots()
+        # The mutable disk was never an immutable pre-launch input. This final
+        # post-exit identity only seals the complete content observation above.
+        require(identity(out / "guest/ufs-reference-lun0.raw") == identity_pair(final),
+                "UFS final disk changed after the complete content read")
+        child["retained_receipts"] = {
+            name: raw_identity(READ_SNAPSHOTS[str((out / name).absolute())])
+            for name in ("prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json",
+                         "qemu-artifact-contract.json")}
+        child["retained_receipts"].update({"guest/serial.log": identity_pair(serial_id),
+                                          "guest/ufs-reference-lun0.raw": identity_pair(final)})
+        child.update(verification_completed=True, stage="completed", source_and_artifacts_unchanged=True,
+                     launch_binding_verified=True, retained_serial_verified=True,
+                     whole_disk_contents_verified=True, passed=True)
+    except Exception as error:
+        child["error"] = {"type": type(error).__name__, "message": str(error)[:240]}
+    return child
+
+
 def finish(args, report):
     out = args.output
     require(type(args.prepare_sha256) is str and re.fullmatch(r"[0-9a-f]{64}", args.prepare_sha256),
@@ -670,6 +903,8 @@ def finish(args, report):
     require(type(build.get("cpufreq_dt_sources")) is dict and build["cpufreq_dt_sources"],
             "New CPUFreq fixed DT include identities are missing")
 
+    report["ufs_reference"] = finish_ufs_reference(args, report, before, build, launch, run, retained)
+
     false_before = {"guest_checks_completed", "guest_kernel_boot_observed", "guest_pid1_observed"}
     require(type(launch) is dict and type(run) is dict and
             "qemu_launch_attempted" not in launch and false_before <= set(launch),
@@ -717,23 +952,8 @@ def finish(args, report):
     # call nor the unchanged guard starts QEMU or compiles anything.
     module = import_pinned_module("cpufreq_finish_command",
                                  args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
-    paths = {name: out / "guest/launch-artifacts" / name for name in names}
-    expected_argv = module.command(out / "guest/executable/qemu", out / "guest/launch-artifacts",
-                                   artifact_paths=paths, profile=PROFILE,
-                                   pdc_trace=out / "guest/pdc-mmio.log", tsens_configuration=CONFIGURATION)
-    require(same_json(run.get("guard_validated_argv"), expected_argv), "Validated original launch argv differs")
     guard = import_pinned_module("cpufreq_finish_guard", args.qemu_source / "tb371fc/scripts/model_only.py")
-    guard.validate_command(expected_argv)
-    fds = run.get("launch_fds")
-    require(type(fds) is dict and set(fds) == names and
-            all(type(value) is int and value >= 3 for value in fds.values()) and
-            type(run.get("qemu_fd")) is int and run["qemu_fd"] >= 3 and
-            len({run["qemu_fd"], *fds.values()}) == 5, "Launch descriptor binding differs")
-    bound = list(expected_argv)
-    bound[0] = f"/proc/self/fd/{run['qemu_fd']}"
-    for flag, name in (("-kernel", "Image"), ("-dtb", "consumer.dtb"), ("-initrd", "initramfs.cpio.gz")):
-        bound[bound.index(flag) + 1] = f"/proc/self/fd/{fds[name]}"
-    require(same_json(run.get("argv"), bound), "Executed argv differs from the validated descriptor binding")
+    verify_ufs_launch_binding(module, guard, out, run)
 
     raw_serial = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
     raw_trace = regular_read(out / "guest/pdc-mmio.log", 64 * 1024 * 1024)
@@ -810,6 +1030,7 @@ def finish(args, report):
             "Final ICC inventory changed")
     require(same_json(source_snapshot(args), before["sources"]), "Final source identity changed")
     verify_json_snapshots()
+    require(report["ufs_reference"].get("passed") is True, "Independent UFS qualification did not complete")
     qualified_result.update(bundle_originals_verified_unchanged=True,
                             source_and_artifacts_unchanged=True, passed=True)
     return qualified_result
@@ -890,6 +1111,24 @@ def main():
         report["error"] = {"type": type(error).__name__, "message": str(error)[:240]}
     finally:
         report["completed_utc"] = datetime.now(timezone.utc).isoformat()
+        if args.phase == "finish":
+            child = report.setdefault("ufs_reference", {
+                "schema": "tb371fc-ufs-reference-v1", "phase": "finish", "passed": False,
+                "verification_completed": False, "stage": "not-reached",
+                "workflow_commit": report["workflow_commit"], "workflow_run_id": report["workflow_run_id"],
+                "workflow_run_attempt": report["workflow_run_attempt"],
+                "qemu_source_commit": QEMU_COMMIT, "linux_source_commit": LINUX_COMMIT,
+                "bundle_source_run_id": BUNDLE_RUN_ID, "bundle_source_artifact_id": BUNDLE_ARTIFACT_ID,
+                "error": {"type": "Unavailable", "message": "Independent UFS finish was not reached"}})
+            child["completed_utc"] = report["completed_utc"]
+            try:
+                args.output.mkdir(parents=True, exist_ok=True)
+                write_json(args.output / "ufs-result.json", child)
+            except OSError as error:
+                status = 1
+                report["passed"] = False
+                child["passed"] = False
+                child["receipt_write_error"] = {"type": type(error).__name__, "errno": error.errno}
         try:
             args.output.mkdir(parents=True, exist_ok=True)
             write_json(args.output / ("prepare.json" if args.phase == "prepare" else "result.json"), report)

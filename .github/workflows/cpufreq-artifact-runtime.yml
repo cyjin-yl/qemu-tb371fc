@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/cpufreq-artifact-runtime.yml'
       - 'tb371fc/scripts/cpufreq_artifact_runtime_ci.py'
+      - 'tb371fc/tests/check_cpufreq_ufs_runtime.py'
 
 permissions:
   contents: read
@@ -45,7 +46,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: cyjin-yl/TB371FC-6.12
-          ref: a1d6af8ff68a0ced6f8b912e356316a3773779ad
+          ref: 6940db21d9cb51a80f504cc5448be492cc7ade83
           path: linux-source
           persist-credentials: false
       - name: Install only runtime and consumer input compiler dependencies
@@ -64,6 +65,13 @@ jobs:
           uname -a >> "$RUNNER_TEMP/cpufreq-fetch/tool-versions.log"
           dpkg-query -W gcc-aarch64-linux-gnu device-tree-compiler libfdt1 libglib2.0-0t64 \
             libgcrypt20 libpixman-1-0 zlib1g libatomic1 >> "$RUNNER_TEMP/cpufreq-fetch/tool-versions.log"
+      - name: Check the actual guard and owned UFS binding without starting a guest
+        run: |
+          set -euo pipefail
+          python3 -B orchestration/tb371fc/tests/check_cpufreq_ufs_runtime.py \
+            --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
+            --linux-repo "$GITHUB_WORKSPACE/linux-source" \
+            2>&1 | tee "$RUNNER_TEMP/cpufreq-fetch/ufs-host-fixtures.log"
       - name: Download the fixed successful same-repository QEMU artifact
         env:
           GH_TOKEN: ${{ github.token }}
@@ -94,9 +102,9 @@ jobs:
           }
           public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12 \
             "$RUNNER_TEMP/cpufreq-fetch/bundle-repository.json"
-          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/runs/48771559636 \
+          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/runs/48831451199 \
             "$RUNNER_TEMP/cpufreq-fetch/bundle-source-run.json"
-          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/artifacts/16520301255 \
+          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/artifacts/16551284249 \
             "$RUNNER_TEMP/cpufreq-fetch/bundle-artifact.json"
           python3 -B - <<'PY'
           import importlib.util
@@ -119,8 +127,8 @@ jobs:
           PY
           env -u GH_TOKEN -u GITHUB_TOKEN curl --disable --fail --silent --show-error \
             --proto '=https' --proto-redir '=https' --location --connect-timeout 20 --max-time 300 \
-            --retry 2 --max-filesize 15260331 \
-            https://nightly.link/cyjin-yl/TB371FC-6.12/actions/artifacts/16520301255.zip \
+            --retry 2 --max-filesize 15264156 \
+            https://nightly.link/cyjin-yl/TB371FC-6.12/actions/artifacts/16551284249.zip \
             --output "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip"
       - name: Rejudge TSENS42 CPUFreq46 DF20 and qualify the exact public bundle bytes
         id: prepare
@@ -177,7 +185,7 @@ jobs:
           set -euo pipefail
           python3 -B linux-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
             --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc \
-            --cpufreq-reference --icc-kernel-bundle "$RUNNER_TEMP/cpufreq-runtime/icc-bundle" \
+            --cpufreq-reference --ufs-reference --icc-kernel-bundle "$RUNNER_TEMP/cpufreq-runtime/icc-bundle" \
             --icc-bundle-sha256 "$ICC_BUNDLE_SHA" \
             --tsens-reference-version 0x20030000 \
             --tsens-reference-temperature-millicelsius 25000 \
@@ -195,7 +203,7 @@ jobs:
             --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
             --qemu-contract "$RUNNER_TEMP/cpufreq-runtime/qemu-artifact-contract.json" \
             --qemu-contract-sha256 "$QEMU_CONTRACT_SHA" --icc-bundle-sha256 "$ICC_BUNDLE_SHA" \
-            --artifacts "$RUNNER_TEMP/cpufreq-runtime/inputs" \
+            --artifacts "$RUNNER_TEMP/cpufreq-runtime/inputs" --ufs-reference \
             --output "$RUNNER_TEMP/cpufreq-runtime/guest" --timeout 600 \
             2>&1 | tee "$RUNNER_TEMP/cpufreq-runtime/run.log"
       - name: Keep the actual result and verify all retained original identities
@@ -240,3 +248,4 @@ jobs:
             ${{ runner.temp }}/cpufreq-runtime/inputs/icc-bundle/modules/*.ko
             ${{ runner.temp }}/cpufreq-runtime/guest/*.json
             ${{ runner.temp }}/cpufreq-runtime/guest/*.log
+            ${{ runner.temp }}/cpufreq-runtime/guest/ufs-reference-lun0.raw
