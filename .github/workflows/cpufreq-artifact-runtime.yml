@@ -123,6 +123,7 @@ jobs:
             https://nightly.link/cyjin-yl/TB371FC-6.12/actions/artifacts/16506600672.zip \
             --output "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip"
       - name: Rejudge TSENS42 CPUFreq46 DF20 and qualify the exact public bundle bytes
+        id: prepare
         run: |
           set -euo pipefail
           python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py prepare \
@@ -138,6 +139,25 @@ jobs:
             --bundle-repository-metadata "$RUNNER_TEMP/cpufreq-fetch/bundle-repository.json" \
             --output "$RUNNER_TEMP/cpufreq-runtime" \
             2>&1 | tee "$RUNNER_TEMP/cpufreq-fetch/prepare.log"
+          python3 -B - "$RUNNER_TEMP/cpufreq-runtime/prepare.json" >> "$GITHUB_OUTPUT" <<'PY'
+          import hashlib
+          import json
+          import re
+          import sys
+          from pathlib import Path
+          raw = Path(sys.argv[1]).read_bytes()
+          record = json.loads(raw)
+          if (record.get("schema") != "tb371fc-cpufreq-artifact-runtime-ci-v1" or
+              record.get("phase") != "prepare" or record.get("passed") is not True):
+              raise SystemExit("No successful authenticated preparation")
+          pins = {"bundle_sha256": record["icc_kernel_bundle"]["manifest"]["sha256"],
+                  "contract_sha256": record["contract"]["sha256"],
+                  "prepare_sha256": hashlib.sha256(raw).hexdigest()}
+          if not all(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value)
+                     for value in pins.values()):
+              raise SystemExit("Authenticated preparation did not produce exact digests")
+          print("\n".join(f"{key}={value}" for key, value in pins.items()))
+          PY
       - name: Prepare only the fixed upstream DT include source
         run: |
           set -euo pipefail
@@ -151,40 +171,44 @@ jobs:
             linux-6.12.114/include/uapi/linux \
             linux-6.12.114/scripts/dtc
       - name: Build only ninth-profile PID1 DT and archive inputs around the qualified new kernel
+        env:
+          ICC_BUNDLE_SHA: ${{ steps.prepare.outputs.bundle_sha256 }}
         run: |
           set -euo pipefail
-          bundle_sha="$(sha256sum "$RUNNER_TEMP/cpufreq-runtime/icc-bundle/bundle.json" | cut -d ' ' -f 1)"
           python3 -B linux-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
             --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc \
             --cpufreq-reference --icc-kernel-bundle "$RUNNER_TEMP/cpufreq-runtime/icc-bundle" \
-            --icc-bundle-sha256 "$bundle_sha" \
+            --icc-bundle-sha256 "$ICC_BUNDLE_SHA" \
             --tsens-reference-version 0x20030000 \
             --tsens-reference-temperature-millicelsius 25000 \
             --tsens-reference-boot-enable-mask 0xffff \
             --output "$RUNNER_TEMP/cpufreq-runtime/inputs" \
             2>&1 | tee "$RUNNER_TEMP/cpufreq-runtime/build.log"
       - name: Run the original ninth-profile consumer once through the original model-only guard
+        env:
+          ICC_BUNDLE_SHA: ${{ steps.prepare.outputs.bundle_sha256 }}
+          QEMU_CONTRACT_SHA: ${{ steps.prepare.outputs.contract_sha256 }}
         run: |
           set -euo pipefail
-          contract_sha="$(sha256sum "$RUNNER_TEMP/cpufreq-runtime/qemu-artifact-contract.json" | cut -d ' ' -f 1)"
-          bundle_sha="$(sha256sum "$RUNNER_TEMP/cpufreq-runtime/icc-bundle/bundle.json" | cut -d ' ' -f 1)"
           python3 -B linux-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py run \
             --qemu "$RUNNER_TEMP/cpufreq-runtime/qemu-system-aarch64" \
             --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
             --qemu-contract "$RUNNER_TEMP/cpufreq-runtime/qemu-artifact-contract.json" \
-            --qemu-contract-sha256 "$contract_sha" --icc-bundle-sha256 "$bundle_sha" \
+            --qemu-contract-sha256 "$QEMU_CONTRACT_SHA" --icc-bundle-sha256 "$ICC_BUNDLE_SHA" \
             --artifacts "$RUNNER_TEMP/cpufreq-runtime/inputs" \
             --output "$RUNNER_TEMP/cpufreq-runtime/guest" --timeout 600 \
             2>&1 | tee "$RUNNER_TEMP/cpufreq-runtime/run.log"
       - name: Keep the actual result and verify all retained original identities
         if: always()
+        env:
+          PREPARE_RECEIPT_SHA: ${{ steps.prepare.outputs.prepare_sha256 }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/cpufreq-fetch"
           python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py finish \
             --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
             --linux-repo "$GITHUB_WORKSPACE/linux-source" \
-            --output "$RUNNER_TEMP/cpufreq-runtime" \
+            --output "$RUNNER_TEMP/cpufreq-runtime" --prepare-sha256 "$PREPARE_RECEIPT_SHA" \
             2>&1 | tee "$RUNNER_TEMP/cpufreq-fetch/finish.log"
       - name: Upload public receipts new consumer inputs and complete observations
         if: always()

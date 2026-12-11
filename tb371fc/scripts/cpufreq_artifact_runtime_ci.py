@@ -22,9 +22,8 @@ import sys
 from types import SimpleNamespace
 import zipfile
 
-# This is an unpublished review template. Only the QEMU source/run/artifact
-# below, the ICC producer and the final Linux input CI have completed. A new
-# combined guest has not run. No ref or workflow execution is authorized by this file.
+# These are fixed source and artifact pins. Combined guest qualification
+# belongs to a later runtime receipt, not to these prior source/build results.
 PINS_READY = True
 QEMU_COMMIT = "ad2753c6ad799f1f5d6016d0e8b71ac3726a1afa"
 QEMU_TREE = "5077cd88865555cbe120a5ac690626ed03ede706"
@@ -129,10 +128,14 @@ def identity(path):
     return regular_read(path, 512 * 1024 * 1024, digest_only=True)
 
 
-def read_json(path):
+def read_json(path, expected_sha256=None):
     name = str(Path(path).absolute())
     if name not in READ_SNAPSHOTS:
         READ_SNAPSHOTS[name] = regular_read(path, 64 * 1024 * 1024)
+    if expected_sha256 is not None:
+        require(type(expected_sha256) is str and re.fullmatch(r"[0-9a-f]{64}", expected_sha256) and
+                raw_identity(READ_SNAPSHOTS[name])["sha256"] == expected_sha256,
+                "JSON original differs from its external digest")
     def unique(pairs):
         result = {}
         for key, value in pairs:
@@ -599,7 +602,10 @@ def verify_cpu_result(serial, trace, serial_identity, trace_identity):
 
 def finish(args, report):
     out = args.output
-    before = read_json(out / "prepare.json")
+    require(type(args.prepare_sha256) is str and re.fullmatch(r"[0-9a-f]{64}", args.prepare_sha256),
+            "finish requires the original prepare receipt digest")
+    before = read_json(out / "prepare.json", args.prepare_sha256)
+    report["prepare_receipt_sha256"] = args.prepare_sha256
     json_fields(before, {"schema": report["schema"], "phase": "prepare", "passed": True,
                          "component_execution_repeated": False, "guest_executed": False},
                 "Successful artifact preparation")
@@ -775,7 +781,7 @@ def finish(args, report):
     selected_serial = [line for line in serial.splitlines() if "TB371FC_CPUFREQ_REFERENCE_V1 " in line]
     require(len(selected_serial) == 55 and all(len(line.encode("utf-8")) <= 1024 for line in selected_serial),
             "CPUFreq retained record count differs")
-    report.update(
+    qualified_result = dict(
         guest_executed=True, component_execution_repeated=False, profile=PROFILE,
         configuration=CONFIGURATION, qemu=ELF_ID, icc_kernel_bundle=bundle,
         prior_components=before["prior_components"], component_verification=before["component_verification"],
@@ -791,7 +797,7 @@ def finish(args, report):
         kernel_and_modules_built_by_separate_qualified_producer=True,
         independent_raw_domain_parsers_repeated=False, identical_to_prior_private_build_claimed=False,
     )
-    report["retained_receipts"] = {
+    qualified_result["retained_receipts"] = {
         name: raw_identity(READ_SNAPSHOTS[str((out / name).absolute())])
         if str((out / name).absolute()) in READ_SNAPSHOTS else identity(out / name)
         for name in ("prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json",
@@ -804,6 +810,7 @@ def finish(args, report):
             "Final ICC inventory changed")
     require(same_json(source_snapshot(args), before["sources"]), "Final source identity changed")
     verify_json_snapshots()
+    report.update(qualified_result)
     report["bundle_originals_verified_unchanged"] = True
     report["source_and_artifacts_unchanged"] = True
     report["passed"] = True
@@ -815,6 +822,7 @@ def main():
     parser.add_argument("--qemu-source", type=Path, required=True)
     parser.add_argument("--linux-repo", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--prepare-sha256", help="digest captured by the successful prepare step")
     for flag in ("archive", "metadata", "run-metadata", "repository-metadata",
                  "bundle-archive", "bundle-metadata", "bundle-run-metadata", "bundle-repository-metadata"):
         parser.add_argument("--" + flag, type=Path)
