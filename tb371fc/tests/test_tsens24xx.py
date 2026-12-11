@@ -38,6 +38,10 @@ VALID, UPPER, LOWER, CRITICAL = 1 << 21, 1 << 18, 1 << 17, 1 << 19
 FIRST_ROUND = 1 << 3
 PERIOD = 1_000_000
 UNKNOWN = -(1 << 31)
+UNKNOWN_VERSION = (1 << 64) - 1
+# Deliberately synthetic full words, not observed SM8250 revisions.
+REFERENCE_VERSION = 0xa5c31234
+OTHER_REFERENCE_VERSION = 0x30070605
 SOURCE_COMMIT = "94304e12a3509eac7b3716bf574ce0b1fcaacbae"
 SOURCE_SHA256 = "8e3bcb1179ecbb482cb2e7a32ad0daff28caace4ee2582b9521e016fb5ce1283"
 DTB_SHA256 = "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207"
@@ -45,7 +49,7 @@ DT_EVIDENCE_BLOB = "b6110a64c701db6727f35234cbbb27f932c6f098"
 
 
 def base_command(args, *, reference=True, boot_mask=0, temperature=UNKNOWN,
-                 accel="qtest"):
+                 reference_version=None, accel="qtest"):
     command = [args.qemu, "-machine", args.machine, "-accel", accel,
                "-m", "128M", "-display", "none", "-monitor", "none",
                "-serial", "null", "-S", "-d", "unimp,guest_errors,invalid_mem"]
@@ -53,16 +57,21 @@ def base_command(args, *, reference=True, boot_mask=0, temperature=UNKNOWN,
         command += ["-global", TYPE + ".enabled-reference=on",
                     "-global", TYPE + f".reference-boot-enable-mask={boot_mask}",
                     "-global", TYPE + f".reference-temperature-millicelsius={temperature}"]
+    if reference_version is not None:
+        command += ["-global", TYPE + f".reference-version={reference_version:#x}"]
     return command
 
 
 class TsensRig(Rig):
     def __init__(self, args, directory, *, incoming=False, reference=True,
-                 boot_mask=0, temperature=UNKNOWN, irq_controller=0, accel="qtest"):
+                 boot_mask=0, temperature=UNKNOWN, reference_version=None,
+                 irq_controller=0, accel="qtest"):
         self.args = args
         self.reference = reference
         self.boot_mask = boot_mask
         self.initial_temperature = temperature
+        self.reference_version = (UNKNOWN_VERSION if reference_version is None
+                                  else reference_version)
         self.irq_controller = irq_controller
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=False)
@@ -77,7 +86,8 @@ class TsensRig(Rig):
         self.events = []
         self.irq = {}
         command = base_command(args, reference=reference, boot_mask=boot_mask,
-                               temperature=temperature, accel=accel) + [
+                               temperature=temperature, reference_version=reference_version,
+                               accel=accel) + [
             "-qmp", f"unix:{self.socket_dir}/m,server=on,wait=off",
             "-qtest", f"unix:{self.socket_dir}/t,server=on,wait=off",
             "-qtest-log", "/dev/null"]
@@ -868,6 +878,7 @@ IRQ_CONTROLLER_ONE = {
 
 def defined_registers():
     for c in range(2):
+        yield c, "srot", 0, SROT[c]
         yield c, "srot", 4, SROT[c] + 4
         for offset in (*range(4, 0xe0, 4), TRDY):
             yield c, "tm", offset, TM[c] + offset
@@ -1007,14 +1018,14 @@ def paused_tcg_environment_properties_are_inputs_and_do_not_execute_a_conversion
         rig.close()
 
 
-def source_bounded_windows_preserve_version_calibration_watchdog_and_0c_holes(args, out):
+def source_bounded_windows_preserve_calibration_watchdog_and_0c_holes(args, out):
     rig = TsensRig(args, out / "sparse-layout")
     try:
         mtree = rig.monitor("human-monitor-command", {"command-line": "info mtree -f"})
         (rig.directory / "mtree.txt").write_text(mtree)
         pattern = (r"([0-9a-fA-F]+)-([0-9a-fA-F]+) .*: (" +
                    "|".join(re.escape(TYPE + "-" + name)
-                            for name in ("srot-control", "tm-registers", "trdy")) +
+                            for name in ("version", "srot-control", "tm-registers", "trdy")) +
                    r")(?:\s|$)")
         found = set()
         for line in mtree.splitlines():
@@ -1024,18 +1035,19 @@ def source_bounded_windows_preserve_version_calibration_watchdog_and_0c_holes(ar
                 found.add((int(first, 16), int(last, 16), name))
         expected = set()
         for c in range(2):
+            expected.add((SROT[c], SROT[c] + 3, TYPE + "-version"))
             expected.add((SROT[c] + 4, SROT[c] + 7, TYPE + "-srot-control"))
             expected.add((TM[c] + 4, TM[c] + 0xdf, TYPE + "-tm-registers"))
             expected.add((TM[c] + 0xe4, TM[c] + 0xe7, TYPE + "-trdy"))
         assert found == expected, (found ^ expected, mtree)
-        assert len(list(defined_registers())) == 114
-        assert sum(last - first + 1 for first, last, _ in expected) == 456
+        assert len(list(defined_registers())) == 116
+        assert sum(last - first + 1 for first, last, _ in expected) == 464
         configure(rig, 0, {0: 19000})
         configure(rig, 1, {8: -14000})
         before = snapshot(rig)
         holes = set()
         for c in range(2):
-            holes.update(SROT[c] + offset for offset in (0, 8, 0x1c))
+            holes.update(SROT[c] + offset for offset in (8, 0x1c))
             holes.update(TM[c] + offset
                          for offset in (0, 0xe0, 0xe8, 0xec, 0x13c, 0x170, 0x1fc, 0x200))
         for address in sorted(holes):
@@ -1054,6 +1066,8 @@ def source_bounded_windows_preserve_version_calibration_watchdog_and_0c_holes(ar
             "original_dt_srot_declared_bytes_per_controller": 4,
             "source_observed_control_offset_beyond_declared_srot_size": 4,
             "model_control_mapped_bytes_per_controller": 4,
+            "model_reference_version_mapped_bytes_per_controller": 4,
+            "reference_version_is_measured": False,
             "original_dt_tm_declared_bytes_per_controller": 0x1ff,
             "reference_sensor_slots_per_controller": 16,
             "unique_dt_referenced_sensor_counts": [16, 9],
@@ -1061,6 +1075,102 @@ def source_bounded_windows_preserve_version_calibration_watchdog_and_0c_holes(ar
             indent=2) + "\n")
     finally:
         rig.close()
+
+
+def unknown_version_is_explicit_and_cannot_be_reconfigured_after_realize(args, out):
+    for label, option in (("default", None), ("explicit", UNKNOWN_VERSION)):
+        rig = TsensRig(args, out / ("version-unknown-" + label),
+                       reference_version=option)
+        try:
+            before = snapshot(rig)
+            for c in range(2):
+                assert rig.get(c, "reference-version") == UNKNOWN_VERSION
+                try:
+                    rig.get(c, "version")
+                except AssertionError as error:
+                    assert "unknown reference VERSION" in str(error), str(error)
+                else:
+                    raise AssertionError("unknown VERSION exposed a numeric word")
+                old = rig.log_path.read_text(errors="replace")
+                rig.read(SROT[c])
+                rig.write(SROT[c], 0)
+                fresh = rig.log_path.read_text(errors="replace")[len(old):]
+                assert device_diagnostics(fresh) == [
+                    f"{TYPE}: read controller {c} srot +0x0 size 4: unknown reference VERSION",
+                    f"{TYPE}: write controller {c} srot +0x0 size 4: read-only VERSION"]
+                try:
+                    rig.put(c, "reference-version", 0)
+                except AssertionError as error:
+                    assert "after it was realized" in str(error), str(error)
+                else:
+                    raise AssertionError("realized VERSION identity changed")
+                assert rig.get(c, "reference-version") == UNKNOWN_VERSION
+            assert snapshot(rig) == before
+        finally:
+            rig.close()
+
+
+def explicit_version_words_are_read_only_reset_stable_and_fully_validated(args, out):
+    for word in (0, REFERENCE_VERSION, 0xffffffff):
+        rig = TsensRig(args, out / f"version-word-{word:08x}", reference_version=word)
+        try:
+            before = snapshot(rig)
+            for c in range(2):
+                assert rig.get(c, "reference-version") == word
+                assert rig.get(c, "version") == rig.read(SROT[c]) == word
+                assert rig.read(SROT[c], "q") == word  # Adjacent CTRL remains zero.
+                old = rig.log_path.read_text(errors="replace")
+                rig.write(SROT[c], word ^ 0xffffffff)
+                fresh = rig.log_path.read_text(errors="replace")[len(old):]
+                assert device_diagnostics(fresh) == [
+                    f"{TYPE}: write controller {c} srot +0x0 size 4: read-only VERSION"]
+                assert rig.read(SROT[c]) == word
+                for width, size in (("b", 1), ("w", 2)):
+                    old = rig.log_path.read_text(errors="replace")
+                    rig.read(SROT[c], width)
+                    fresh = rig.log_path.read_text(errors="replace")[len(old):]
+                    assert core_diagnostics(fresh) == [
+                        ("read", 0, size, TYPE + "-version", "rejected")], fresh
+                for name, replacement in (("reference-version", UNKNOWN_VERSION),
+                                          ("version", word ^ 1)):
+                    try:
+                        rig.put(c, name, replacement)
+                    except AssertionError as error:
+                        expected = ("after it was realized" if name == "reference-version"
+                                    else "not writable")
+                        assert expected in str(error), str(error)
+                    else:
+                        raise AssertionError((name, "read-only identity changed"))
+            assert snapshot(rig) == before
+            for c in range(2):
+                rig.control(c, 2)
+                assert rig.read(SROT[c]) == rig.get(c, "version") == word
+                rig.control(c, 0)
+            rig.monitor("system_reset")
+            rig.wait_for(lambda: bool(rig.monitor("query-status")) and
+                         any(event.get("event") == "RESET" for event in rig.events),
+                         "VERSION-preserving system reset")
+            for c in range(2):
+                assert rig.get(c, "reference-version") == rig.read(SROT[c]) == word
+                assert rig.get(c, "control") == rig.get(c, "valid-mask") == 0
+                assert rig.get(c, "sample-rounds") == 0
+        finally:
+            rig.close()
+
+    for index, (reference, word, diagnostic) in enumerate((
+            (True, 0x100000000, "reference-version must be UINT64_MAX"),
+            (True, UNKNOWN_VERSION - 1, "reference-version must be UINT64_MAX"),
+            (False, 0, "reference-version requires enabled-reference"),
+            (False, 0xffffffff, "reference-version requires enabled-reference"))):
+        directory = out / f"invalid-version-{index}"
+        directory.mkdir()
+        command = base_command(args, reference=reference, reference_version=word)
+        result = subprocess.run(command, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15)
+        (directory / "command.json").write_text(json.dumps(command, indent=2) + "\n")
+        (directory / "qemu.stderr").write_bytes(result.stderr)
+        assert result.returncode == 1, (command, result.returncode, result.stderr)
+        assert TYPE.encode() in result.stderr and diagnostic.encode() in result.stderr
 
 
 def both_controllers_drive_all_four_real_gic_routes_without_interception(args, out):
@@ -1101,14 +1211,18 @@ def both_controllers_drive_all_four_real_gic_routes_without_interception(args, o
     finally:
         rig.close()
 
-EXPECTED_CHECKS = 34
-PAYLOAD_BYTES = 375
+EXPECTED_CHECKS = 42
+V1_PAYLOAD_BYTES = 375
+PAYLOAD_BYTES = V1_PAYLOAD_BYTES + 8
 VALID_MASK_OFFSET = 296
 CAPTURED_CODE_OFFSET = 319
 
 
 def packed_controller_state(controller, before, *, reference=True, boot_mask=0,
-                            initial_temperature=UNKNOWN):
+                            initial_temperature=UNKNOWN, reference_version=UNKNOWN_VERSION,
+                            vmstate_version=2):
+    assert vmstate_version in (1, 2)
+    assert vmstate_version == 2 or reference_version == UNKNOWN_VERSION
     g, sensors = before["global"], before["sensors"]
     data = struct.pack(">IIQQIII", int(reference), controller, SROT[controller],
                        TM[controller], PERIOD, boot_mask, initial_temperature & 0xffffffff)
@@ -1130,7 +1244,10 @@ def packed_controller_state(controller, before, *, reference=True, boot_mask=0,
     assert len(data) == CAPTURED_CODE_OFFSET
     data += struct.pack(">16HQQq", *(item["captured-code"] for item in sensors),
                         g["sample-rounds"], g["complete-rounds"], g["last-sample-ns"])
-    assert len(data) == PAYLOAD_BYTES
+    assert len(data) == V1_PAYLOAD_BYTES
+    if vmstate_version == 2:
+        data += struct.pack(">Q", reference_version)
+    assert len(data) == (PAYLOAD_BYTES if vmstate_version == 2 else V1_PAYLOAD_BYTES)
     return data
 
 
@@ -1149,17 +1266,22 @@ def unknown_internal_state():
             for _ in range(2)]
 
 
-def actual_sections(path, before, *, reference=True, boot_mask=0, initial_temperature=UNKNOWN):
+def actual_sections(path, before, *, reference=True, boot_mask=0, initial_temperature=UNKNOWN,
+                    reference_version=UNKNOWN_VERSION, vmstate_version=2):
+    assert vmstate_version in (1, 2)
+    payload_bytes = PAYLOAD_BYTES if vmstate_version == 2 else V1_PAYLOAD_BYTES
     data = path.read_bytes()
     name = TYPE.encode("ascii")
     sections = []
     for controller in range(2):
         # Both SysBus instances use the same bare VMState name. Their actual
         # instance IDs and immutable geometry distinguish the two sections.
-        needle = bytes([len(name)]) + name + struct.pack(">II", controller, 1)
+        needle = bytes([len(name)]) + name + struct.pack(">II", controller, vmstate_version)
         expected = packed_controller_state(controller, before[controller],
                                            reference=reference, boot_mask=boot_mask,
-                                           initial_temperature=initial_temperature)
+                                           initial_temperature=initial_temperature,
+                                           reference_version=reference_version,
+                                           vmstate_version=vmstate_version)
         candidates, start = [], 0
         while True:
             index = data.find(needle, start)
@@ -1167,7 +1289,7 @@ def actual_sections(path, before, *, reference=True, boot_mask=0, initial_temper
                 break
             header, payload = index - 5, index + len(needle)
             if (header >= 8 and data[header] in (1, 4) and
-                    data[payload:payload + PAYLOAD_BYTES] == expected):
+                    data[payload:payload + payload_bytes] == expected):
                 candidates.append((header, payload))
             start = index + 1
         assert len(candidates) == 1, (controller, candidates)
@@ -1180,11 +1302,14 @@ def actual_sections(path, before, *, reference=True, boot_mask=0, initial_temper
         assert struct.unpack_from(">I", data, payload + VALID_MASK_OFFSET)[0] == before[controller]["global"]["valid-mask"]
         assert struct.unpack_from(">16H", data, payload + CAPTURED_CODE_OFFSET) == tuple(
             sensor["captured-code"] for sensor in before[controller]["sensors"])
+        if vmstate_version == 2:
+            assert struct.unpack_from(">Q", data, payload + V1_PAYLOAD_BYTES)[0] == reference_version
         sections.append({
-            "controller": controller, "instance_id": controller, "version": 1,
+            "controller": controller, "instance_id": controller, "version": vmstate_version,
             "section_header_offset": header, "payload_offset": payload,
-            "payload_bytes": PAYLOAD_BYTES, "srot_base": SROT[controller],
+            "payload_bytes": payload_bytes, "srot_base": SROT[controller],
             "tm_base": TM[controller],
+            "reference_version": reference_version,
             "all_serialized_fields_match_source_qom": reference})
     assert sections[0]["payload_offset"] != sections[1]["payload_offset"]
     return sections
@@ -1196,6 +1321,8 @@ def take_snapshot(source, path, witness, before=None):
     assert source.monitor("query-status")["running"] is False
     if before is None:
         before = snapshot(source)
+    for controller in range(2):
+        assert source.get(controller, "reference-version") == source.reference_version
     source.monitor("migrate", file_channels(path))
     sent = wait_migration(source)
     assert sent["status"] == "completed"
@@ -1203,7 +1330,8 @@ def take_snapshot(source, path, witness, before=None):
     assert path.stat().st_size > 0
     sections = actual_sections(path, before, reference=source.reference,
                                boot_mask=source.boot_mask,
-                               initial_temperature=source.initial_temperature)
+                               initial_temperature=source.initial_temperature,
+                               reference_version=source.reference_version)
     return before, sent, sections
 
 
@@ -1280,6 +1408,162 @@ def expect_incoming_failure(target, path, diagnostic):
             "expected_diagnostic": diagnostic, "specific_load_failure_observed": True}
 
 
+def derive_v1_unknown_identity_stream(original, derived, before, sections):
+    """Make a labeled compatibility fixture; never run an historical binary."""
+    data = original.read_bytes()
+    trailers = []
+    marker = data.rfind(b"\x00\x06")  # QEMU_VM_EOF, QEMU_VM_VMDESCRIPTION.
+    while marker >= 0:
+        if marker + 6 <= len(data):
+            size = struct.unpack_from(">I", data, marker + 2)[0]
+            if marker + 6 + size == len(data):
+                description = json.loads(data[marker + 6:])
+                assert isinstance(description, dict) and isinstance(description["devices"], list)
+                trailers.append((marker + 1, description))
+        marker = data.rfind(b"\x00\x06", 0, marker)
+    assert len(trailers) == 1, len(trailers)
+    trailer, description = trailers[0]
+    original_description = json.loads(data[trailer + 5:])
+    selected = [item for item in description["devices"] if item["name"] == TYPE]
+    assert len(selected) == 2
+    assert {item["instance_id"] for item in selected} == {0, 1}
+    for item in selected:
+        assert item["vmsd_name"] == TYPE and item["version"] == 2
+        assert sum(field["name"] == "reference_version" for field in item["fields"]) == 1
+        assert item["fields"][-1]["name"] == "reference_version"
+        assert item["fields"][-1]["size"] == 8
+        item["fields"].pop()
+        item["version"] = 1
+    # Other devices and every original field retain their descriptor semantics.
+    restored_description = json.loads(json.dumps(description))
+    for index, item in enumerate(restored_description["devices"]):
+        if item["name"] == TYPE:
+            item["version"] = 2
+            item["fields"].append(original_description["devices"][index]["fields"][-1])
+    assert restored_description == original_description
+
+    edits = []
+    for section in sections:
+        assert section["version"] == 2 and section["payload_bytes"] == PAYLOAD_BYTES
+        assert section["reference_version"] == UNKNOWN_VERSION
+        payload = section["payload_offset"]
+        assert data[payload - 4:payload] == struct.pack(">I", 2)
+        tail = payload + V1_PAYLOAD_BYTES
+        assert data[tail:tail + 8] == struct.pack(">Q", UNKNOWN_VERSION)
+        edits += [(payload - 4, payload, struct.pack(">I", 1)), (tail, tail + 8, b"")]
+    pieces, cursor = [], 0
+    for first, last, replacement in sorted(edits):
+        assert cursor <= first < last <= trailer
+        pieces += [data[cursor:first], replacement]
+        cursor = last
+    pieces.append(data[cursor:trailer])
+    body = b"".join(pieces)
+    assert body[-1:] == b"\x00" and len(body) == trailer - 16
+    encoded = json.dumps(description, separators=(",", ":")).encode()
+    derived.write_bytes(body + b"\x06" + struct.pack(">I", len(encoded)) + encoded)
+    assert original.read_bytes() == data
+    legacy_sections = actual_sections(derived, before, vmstate_version=1)
+    return {"derived_from_validated_v2_unknown_stream": True,
+            "old_binary_executed": False, "source_stream_modified": False,
+            "source_snapshot_sha256": digest(original),
+            "derived_snapshot_sha256": digest(derived),
+            "source_snapshot_bytes": len(data), "derived_snapshot_bytes": derived.stat().st_size,
+            "section_versions_changed": 2, "unknown_identity_tail_bytes_removed": 16,
+            "vmdesc_devices_updated": 2, "other_descriptor_semantics_unchanged": True,
+            "other_body_bytes_unchanged": True, "sections": legacy_sections}
+
+
+def version_migration_checks(args, out, report, unknown_path, unknown_before,
+                             unknown_clock, unknown_sent, unknown_sections):
+    rigs = []
+
+    def new(name, **kwargs):
+        rig = TsensRig(args, out / name, **kwargs)
+        rigs.append(rig)
+        return rig
+
+    try:
+        source = new("version-migration-source", reference_version=REFERENCE_VERSION)
+        configure(source, 0, {0: 18000})
+        configure(source, 1, {8: -6500})
+        source.step(200000)
+        path = out / "tsens24xx-v2-known-version.migration"
+        before, sent, sections = take_snapshot(source, path, 0x56525332)
+        target = new("version-migration-equal-target", incoming=True,
+                     reference_version=REFERENCE_VERSION)
+        prepare_destination_with_different_inputs(target)
+        got = restore_snapshot(target, path, source.last_clock, before,
+                               0x56525332, (False, False))
+        for c in range(2):
+            assert target.get(c, "reference-version") == target.get(c, "version") == REFERENCE_VERSION
+            assert target.read(SROT[c]) == REFERENCE_VERSION
+        name = "v2_equal_VERSION_identity_restores_state"
+        report["version_migrations"].append({
+            "name": name, "passed": True, "vmstate_version": 2,
+            "reference_version": REFERENCE_VERSION,
+            "source_status": sent["status"], "target_status": got["status"],
+            "controller_sections_verified": 2, "sections": sections,
+            "payload_bytes_per_controller": PAYLOAD_BYTES,
+            "stream_modified": False, "old_binary_executed": False,
+            "snapshot_sha256": digest(path), "snapshot_bytes": path.stat().st_size})
+        report["checks"].append({"name": name, "passed": True})
+
+        legacy = out / "tsens24xx-derived-v1-unknown-version.migration"
+        compatibility = derive_v1_unknown_identity_stream(
+            unknown_path, legacy, unknown_before, unknown_sections)
+        legacy_target = new("version-migration-v1-unknown-target", incoming=True)
+        prepare_destination_with_different_inputs(legacy_target)
+        got_legacy = restore_snapshot(legacy_target, legacy, unknown_clock, unknown_before,
+                                      0x54533031, (False, False))
+        for c in range(2):
+            assert legacy_target.get(c, "reference-version") == UNKNOWN_VERSION
+            try:
+                legacy_target.get(c, "version")
+            except AssertionError as error:
+                assert "unknown reference VERSION" in str(error), str(error)
+            else:
+                raise AssertionError("v1 restore silently supplied VERSION")
+        name = "derived_v1_unknown_identity_restores_state"
+        report["version_migrations"].append({
+            "name": name, "passed": True, "vmstate_version": 1,
+            "reference_version": UNKNOWN_VERSION,
+            "source_status": unknown_sent["status"], "target_status": got_legacy["status"],
+            "controller_sections_verified": 2,
+            "payload_bytes_per_controller": V1_PAYLOAD_BYTES,
+            "stream_modified": True, **compatibility})
+        report["checks"].append({"name": name, "passed": True})
+
+        for name, stream, version, source_identity, target_identity, source_status in (
+                ("v2_different_known_VERSION_rejected", path, 2, REFERENCE_VERSION,
+                 OTHER_REFERENCE_VERSION, sent["status"]),
+                ("v2_known_VERSION_to_unknown_rejected", path, 2, REFERENCE_VERSION,
+                 UNKNOWN_VERSION, sent["status"]),
+                ("v2_unknown_VERSION_to_known_rejected", unknown_path, 2, UNKNOWN_VERSION,
+                 REFERENCE_VERSION, unknown_sent["status"]),
+                ("derived_v1_to_known_VERSION_rejected", legacy, 1, UNKNOWN_VERSION,
+                 REFERENCE_VERSION, unknown_sent["status"])):
+            rejected = new("version-migration-" + name, incoming=True,
+                           reference_version=target_identity)
+            for c in range(2):
+                assert rejected.get(c, "reference-version") == target_identity
+            old_hash = digest(stream)
+            diagnostic = ("v1 stream has no reference-version identity" if version == 1 else
+                          f"{target_identity:x} != {source_identity:x}")
+            failure = expect_incoming_failure(rejected, stream, diagnostic)
+            assert digest(stream) == old_hash
+            report["version_rejected_migrations"].append({
+                "name": name, "passed": True, "vmstate_version": version,
+                "source_status": source_status, "source_reference_version": source_identity,
+                "target_reference_version": target_identity,
+                "derived_compatibility_stream": version == 1,
+                "snapshot_sha256": old_hash, "snapshot_bytes": stream.stat().st_size,
+                "original_stream_unchanged": True, "old_binary_executed": False, **failure})
+            report["checks"].append({"name": name, "passed": True})
+    finally:
+        for rig in reversed(rigs):
+            rig.close()
+
+
 def migration_checks(args, out, report):
     rigs = []
 
@@ -1313,15 +1597,15 @@ def migration_checks(args, out, report):
         source.input(0, 0, 25000)
         source.input(1, 8, valid=False)
         assert source.last_clock == 400000
-        captured_path = out / "tsens24xx-v1-two-captured-rounds.migration"
+        captured_path = out / "tsens24xx-v2-two-captured-rounds.migration"
         before, sent, sections = take_snapshot(source, captured_path, 0x54533031)
         target = new("migration-captured-target", incoming=True)
         prepare_destination_with_different_inputs(target)
         got = restore_snapshot(target, captured_path, source.last_clock, before,
                                0x54533031, (False, False))
-        completed("v1_two_controller_captured_inputs_configuration_and_ram_roundtrip",
+        completed("v2_two_controller_captured_inputs_configuration_and_ram_roundtrip",
                   captured_path, sent, got, sections, source.last_clock, 0)
-        check("v1_both_captured_rounds_restore_before_first_tsens_mmio")
+        check("v2_both_captured_rounds_restore_before_first_tsens_mmio")
 
         target.monitor("cont")
         target.step(599999)
@@ -1352,7 +1636,7 @@ def migration_checks(args, out, report):
         assert status(target, 1, 8) & 0xfff == code(30000)
         assert target.get(1, "trdy") == FIRST_ROUND
         assert source.get(0, "sample-rounds") == source.get(1, "sample-rounds") == 0
-        check("v1_both_exact_deadlines_and_later_changed_or_withdrawn_sources_continue",
+        check("v2_both_exact_deadlines_and_later_changed_or_withdrawn_sources_continue",
               remaining_deadlines_ns=[600000, 800000])
 
         source2 = new("migration-irqs-source", irq_controller=1)
@@ -1370,15 +1654,15 @@ def migration_checks(args, out, report):
         source2.input(1, 3, 20000)
         source2.input(1, 8, 5000)
         source2.step(400000)
-        irq_path = out / "tsens24xx-v1-latched-irqs-and-clear-hold.migration"
+        irq_path = out / "tsens24xx-v2-latched-irqs-and-clear-hold.migration"
         before2, sent2, sections2 = take_snapshot(source2, irq_path, 0x54533032)
         target2 = new("migration-irqs-target", incoming=True, irq_controller=1)
         prepare_destination_with_different_inputs(target2)
         got2 = restore_snapshot(target2, irq_path, source2.last_clock, before2,
                                 0x54533032, (True, True))
-        completed("v1_actual_latched_irqs_held_clear_current_inputs_and_ram_roundtrip",
+        completed("v2_actual_latched_irqs_held_clear_current_inputs_and_ram_roundtrip",
                   irq_path, sent2, got2, sections2, source2.last_clock, 1)
-        check("v1_both_asserted_irq_wires_and_clear_hold_restore_before_first_tsens_mmio")
+        check("v2_both_asserted_irq_wires_and_clear_hold_restore_before_first_tsens_mmio")
 
         target2.monitor("cont")
         target2.step(599999)
@@ -1410,11 +1694,11 @@ def migration_checks(args, out, report):
         assert status(target2, 1, 3) & (UPPER | CRITICAL) == UPPER | CRITICAL
         assert source2.get(1, "sample-rounds") == 1
         assert source2.get(1, "upper-lower-clear") == 1 << 19
-        check("v1_pending_sample_consumes_saved_capture_then_new_real_irq_events_continue",
+        check("v2_pending_sample_consumes_saved_capture_then_new_real_irq_events_continue",
               remaining_deadline_ns=600000)
 
         unknown = new("migration-unknown-source", reference=False)
-        unknown_path = out / "tsens24xx-v1-unknown-profile.migration"
+        unknown_path = out / "tsens24xx-v2-unknown-profile.migration"
         _, unknown_sent, _ = take_snapshot(unknown, unknown_path, 0x54533030,
                                           unknown_internal_state())
         for name, path, source_reference, target_reference, source_state in (
@@ -1440,7 +1724,7 @@ def migration_checks(args, out, report):
         for kind, diagnostic in (
                 ("valid-mask-outside-sensors", TYPE + ": invalid migrated TSENS state"),
                 ("captured-code-reserved-bit", TYPE + ": invalid migrated sensor 5 state")):
-            changed = out / ("tsens24xx-v1-corrupted-" + kind + ".migration")
+            changed = out / ("tsens24xx-v2-corrupted-" + kind + ".migration")
             mutation = corrupt_one_field(captured_path, changed, sections[0], kind)
             assert digest(captured_path) == original_hash
             rejected = new("migration-corrupt-" + kind, incoming=True)
@@ -1458,6 +1742,8 @@ def migration_checks(args, out, report):
                 **mutation, **failure})
             check("one_real_" + kind.replace("-", "_") + "_field_corruption_is_rejected",
                   stream_modified=True, only_one_field_modified=True)
+        version_migration_checks(args, out, report, captured_path, before,
+                                 source.last_clock, sent, sections)
     finally:
         for rig in reversed(rigs):
             rig.close()
@@ -1474,16 +1760,21 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     initial_hash = digest(args.qemu)
     report = {
-        "schema": "tb371fc-tsens24xx-v1", "passed": False,
+        "schema": "tb371fc-tsens24xx-v2", "passed": False,
         "expected_checks": EXPECTED_CHECKS, "checks": [],
         "expected_completed_migrations": 2, "migrations": [],
         "expected_rejected_migrations": 2, "rejected_migrations": [],
         "expected_corrupted_stream_rejections": 2, "corrupted_stream_rejections": [],
+        "expected_version_migrations": 2, "version_migrations": [],
+        "expected_version_rejected_migrations": 4, "version_rejected_migrations": [],
         "controller_count": 2, "sensor_count": 32, "sensors_per_controller": 16,
-        "register_count": 114, "sparse_window_count": 6, "mapped_bytes": 456,
-        "registers_per_controller": 57, "mapped_bytes_per_controller": 228,
+        "register_count": 116, "sparse_window_count": 8, "mapped_bytes": 464,
+        "registers_per_controller": 58, "mapped_bytes_per_controller": 232,
         "irq_count": 4, "sampling_period_ns": PERIOD,
-        "vmstate_version": 1, "vmstate_payload_bytes_per_controller": PAYLOAD_BYTES,
+        "vmstate_version": 2, "vmstate_payload_bytes_per_controller": PAYLOAD_BYTES,
+        "vmstate_v1_payload_bytes_per_controller": V1_PAYLOAD_BYTES,
+        "default_reference_version": UNKNOWN_VERSION,
+        "reference_version_is_measured": False,
         "reference_profile_is_default": False,
         "reference_boot_state_is_measured": False,
         "environment_input_is_host_controlled": True,
@@ -1528,8 +1819,10 @@ def main():
                 default_unknown_profile_rejects_raw_state_and_cannot_become_a_thermal_success,
                 explicit_handoff_requires_known_inputs_and_valid_configuration,
                 paused_tcg_environment_properties_are_inputs_and_do_not_execute_a_conversion,
-                source_bounded_windows_preserve_version_calibration_watchdog_and_0c_holes,
-                both_controllers_drive_all_four_real_gic_routes_without_interception):
+                source_bounded_windows_preserve_calibration_watchdog_and_0c_holes,
+                both_controllers_drive_all_four_real_gic_routes_without_interception,
+                unknown_version_is_explicit_and_cannot_be_reconfigured_after_realize,
+                explicit_version_words_are_read_only_reset_stable_and_fully_validated):
             current = test.__name__
             test(args, out)
             report["checks"].append({"name": current, "passed": True})
@@ -1566,6 +1859,49 @@ def main():
                 and item["specific_load_failure_observed"] is True
                 and item["destination_exit"] == 1
                 for item in report["corrupted_stream_rejections"]) and
+            len(report["version_migrations"]) == 2 and
+            {item["vmstate_version"] for item in report["version_migrations"]} == {1, 2} and
+            all(item["passed"] is True
+                and item["source_status"] == item["target_status"] == "completed"
+                and item["controller_sections_verified"] == 2
+                and item["old_binary_executed"] is False
+                and len(item["sections"]) == 2
+                and all(section["version"] == item["vmstate_version"]
+                        and section["reference_version"] == item["reference_version"]
+                        and section["payload_bytes"] == item["payload_bytes_per_controller"]
+                        and section["all_serialized_fields_match_source_qom"] is True
+                        for section in item["sections"])
+                and ((item["vmstate_version"] == 2
+                      and item["reference_version"] == REFERENCE_VERSION
+                      and item["stream_modified"] is False
+                      and item["payload_bytes_per_controller"] == PAYLOAD_BYTES) or
+                     (item["vmstate_version"] == 1
+                      and item["reference_version"] == UNKNOWN_VERSION
+                      and item["stream_modified"] is True
+                      and item["derived_from_validated_v2_unknown_stream"] is True
+                      and item["source_stream_modified"] is False
+                      and item["section_versions_changed"] == 2
+                      and item["unknown_identity_tail_bytes_removed"] == 16
+                      and item["vmdesc_devices_updated"] == 2
+                      and item["other_descriptor_semantics_unchanged"] is True
+                      and item["other_body_bytes_unchanged"] is True
+                      and item["payload_bytes_per_controller"] == V1_PAYLOAD_BYTES))
+                for item in report["version_migrations"]) and
+            len(report["version_rejected_migrations"]) == 4 and
+            {(item["vmstate_version"], item["source_reference_version"],
+              item["target_reference_version"])
+             for item in report["version_rejected_migrations"]} == {
+                 (2, REFERENCE_VERSION, OTHER_REFERENCE_VERSION),
+                 (2, REFERENCE_VERSION, UNKNOWN_VERSION),
+                 (2, UNKNOWN_VERSION, REFERENCE_VERSION),
+                 (1, UNKNOWN_VERSION, REFERENCE_VERSION)} and
+            all(item["passed"] is True and item["source_status"] == "completed"
+                and item["destination_exit"] == 1
+                and item["specific_load_failure_observed"] is True
+                and item["original_stream_unchanged"] is True
+                and item["old_binary_executed"] is False
+                and item["derived_compatibility_stream"] is (item["vmstate_version"] == 1)
+                for item in report["version_rejected_migrations"]) and
             report["binary_unchanged"])
     except BaseException as error:
         report["failing_stage"] = current
