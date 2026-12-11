@@ -39,6 +39,8 @@ typedef struct QcomAdrenoSqeOps {
     int (*pipe_write32)(void *opaque, uint32_t reg, uint32_t value);
     /* SETSECURE: 1 transfer succeeded, 0 failed, -1 unsupported/fault. */
     int (*secure_mode)(void *opaque, uint32_t mode);
+    /* Explicit ET01 model policy; false preserves unknown-control faults. */
+    bool event_ts_reference;
 } QcomAdrenoSqeOps;
 
 QcomAdrenoSqe *qcom_adreno_sqe_new(const QcomAdrenoSqeOps *ops, void *opaque);
@@ -50,6 +52,8 @@ QcomAdrenoSqeResult qcom_adreno_sqe_run(QcomAdrenoSqe *s, uint32_t budget);
 /* Device event retirement, after its memory side effects have succeeded. */
 uint32_t qcom_adreno_sqe_cache_flush_pending(const QcomAdrenoSqe *s);
 int qcom_adreno_sqe_cache_flush_complete(QcomAdrenoSqe *s);
+/* ET01 only: retire one counted tuple after its real memory write succeeds. */
+int qcom_adreno_sqe_event_ts_complete(QcomAdrenoSqe *s);
 uint32_t qcom_adreno_sqe_pc(const QcomAdrenoSqe *s);
 uint32_t qcom_adreno_sqe_instruction(const QcomAdrenoSqe *s);
 uint64_t qcom_adreno_sqe_steps(const QcomAdrenoSqe *s);

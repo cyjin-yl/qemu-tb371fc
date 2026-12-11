@@ -29,7 +29,9 @@ enum {
     REG_ADDRESS_MASK = 0x3ffff, REG_FIXED = 0x100000,
     REG_FRONTEND = 0x300000, REG_MODE_MASK = 0x300000,
     C_WFI_INCR = 0x030, C_QUERY_INCR = 0x031, C_FLUSH_INCR = 0x032,
+    C_EVENT_TS_INCR = 0x033,
     C_WFI_COUNT = 0x038, C_QUERY_COUNT = 0x039, C_FLUSH_COUNT = 0x03a,
+    C_EVENT_TS_COUNT = 0x03b,
     C_DS_SELECT = 0x041, C_SDS_BASE = 0x042, C_SDS_SIZE = 0x044,
     C_DS_BASE = 0x045, C_DS_HEADER = 0x047,
     C_DS_ACTIVE = 0x049, C_DS_SET_HEADER = 0x04a,
@@ -270,7 +272,7 @@ static void draw_state_set_base(QcomAdrenoSqe *s, unsigned word, uint32_t value)
     }
 }
 
-static bool control_supported(unsigned reg)
+static bool control_supported(const QcomAdrenoSqe *s, unsigned reg)
 {
     /* Documented private/shared firmware SRAM; no completion bits are
      * synthesized in these banks. The hardware controls below are sparse. */
@@ -301,6 +303,13 @@ static bool control_supported(unsigned reg)
      * have not been modeled. */
     case C_CTRL_0AA:
         return true;
+    /*
+     * ET01 is an explicit policy inferred from the fixed public A650 image,
+     * not a measured fourth counter pair. Default-off keeps both controls
+     * unknown. See tb371fc/docs/a650-sqe-event-ts-throttle.md.
+     */
+    case C_EVENT_TS_INCR: case C_EVENT_TS_COUNT:
+        return s->ops.event_ts_reference;
     default:
         return false;
     }
@@ -332,7 +341,7 @@ static uint32_t control_read(QcomAdrenoSqe *s, unsigned reg)
         fault(s, "control register read out of range: 0x%x", reg);
         return 0;
     }
-    if (!control_supported(reg) || reg == C_DRAW_CONTROL) {
+    if (!control_supported(s, reg) || reg == C_DRAW_CONTROL) {
         fault(s, "unimplemented hardware control read 0x%x", reg);
         return 0;
     }
@@ -352,8 +361,12 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
         s->control[reg] = value;
         return;
     }
-    if (!control_supported(reg) || reg == C_CTRL_0AA) {
+    if (!control_supported(s, reg) || reg == C_CTRL_0AA) {
         fault(s, "unimplemented hardware control write 0x%x", reg);
+        return;
+    }
+    if (reg == C_EVENT_TS_COUNT) {
+        fault(s, "control 0x%x is read-only in ET01", reg);
         return;
     }
     if (draw_state_register(reg)) {
@@ -407,7 +420,7 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
             fault(s, "front-end draw-control fault: 0x%x", value);
             return;
         }
-    } else if (reg >= C_WFI_INCR && reg <= C_FLUSH_INCR) {
+    } else if (reg >= C_WFI_INCR && reg <= C_EVENT_TS_INCR) {
         unsigned counter = C_WFI_COUNT + reg - C_WFI_INCR;
         if (s->control[counter] == UINT32_MAX) {
             fault(s, "pending counter overflow");
@@ -1068,6 +1081,23 @@ int qcom_adreno_sqe_cache_flush_complete(QcomAdrenoSqe *s)
         return -1;
     }
     s->control[C_FLUSH_COUNT]--;
+    return 0;
+}
+
+int qcom_adreno_sqe_event_ts_complete(QcomAdrenoSqe *s)
+{
+    if (s->faulted) {
+        return -1;
+    }
+    if (!s->ops.event_ts_reference) {
+        fault(s, "event timestamp reference is disabled");
+        return -1;
+    }
+    if (!s->control[C_EVENT_TS_COUNT]) {
+        fault(s, "event timestamp pending counter underflow");
+        return -1;
+    }
+    s->control[C_EVENT_TS_COUNT]--;
     return 0;
 }
 
