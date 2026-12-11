@@ -1,0 +1,89 @@
+name: Pinned CPUFreq UFS failed-run artifact data review
+
+on:
+  push:
+    branches: [codex/cpufreq-ufs-artifact-review-20261212-847964cc]
+    paths:
+      - '.github/workflows/cpufreq-ufs-artifact-review.yml'
+      - 'tb371fc/scripts/cpufreq_timeout_artifact_review.py'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: cpufreq-failed-run-data-review-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  artifact-data-review:
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out only this reader and workflow
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            tb371fc/scripts/cpufreq_timeout_artifact_review.py
+            .github/workflows/cpufreq-ufs-artifact-review.yml
+      - name: Bind the data review to this clean workflow checkout
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Download the fixed failed-run metadata and artifact through the official API
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_DEBUG: ''
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/cpufreq-timeout-fetch"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/runs/48842439928 \
+            > "$RUNNER_TEMP/cpufreq-timeout-fetch/source-run.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/jobs/150185783013 \
+            > "$RUNNER_TEMP/cpufreq-timeout-fetch/source-job.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16554407715 \
+            > "$RUNNER_TEMP/cpufreq-timeout-fetch/artifact.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16554407715/zip \
+            > "$RUNNER_TEMP/cpufreq-timeout-fetch/failed-run.zip"
+      - name: Read retained UFS and CPUFreq bytes without executing payloads
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/scripts/cpufreq_timeout_artifact_review.py \
+            --archive "$RUNNER_TEMP/cpufreq-timeout-fetch/failed-run.zip" \
+            --run-metadata "$RUNNER_TEMP/cpufreq-timeout-fetch/source-run.json" \
+            --job-metadata "$RUNNER_TEMP/cpufreq-timeout-fetch/source-job.json" \
+            --artifact-metadata "$RUNNER_TEMP/cpufreq-timeout-fetch/artifact.json" \
+            --output "$RUNNER_TEMP/cpufreq-timeout-review"
+      - name: Verify the reader checkout remains unchanged
+        if: always()
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Upload bounded diagnostic observations and selected complete originals
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-cpufreq-failed-run-data-review-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/cpufreq-timeout-review/review.json
+            ${{ runner.temp }}/cpufreq-timeout-review/review.md
+            ${{ runner.temp }}/cpufreq-timeout-review/serial-complete.txt
+            ${{ runner.temp }}/cpufreq-timeout-review/ufs-data-review.json
+            ${{ runner.temp }}/cpufreq-timeout-review/guest-run-complete.json
+            ${{ runner.temp }}/cpufreq-timeout-review/guest-launch-complete.json
+            ${{ runner.temp }}/cpufreq-timeout-review/ufs-result-complete.json
