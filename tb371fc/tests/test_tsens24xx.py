@@ -1129,8 +1129,11 @@ def explicit_version_words_are_read_only_reset_stable_and_fully_validated(args, 
                     old = rig.log_path.read_text(errors="replace")
                     rig.read(SROT[c], width)
                     fresh = rig.log_path.read_text(errors="replace")[len(old):]
+                    # This mapped window has no accepts callback; the core
+                    # rejects the access using its four-byte width contract.
                     assert core_diagnostics(fresh) == [
-                        ("read", 0, size, TYPE + "-version", "rejected")], fresh
+                        ("read", 0, size, TYPE + "-version",
+                         "invalid size (min:4 max:4)")], fresh
                 for name, replacement in (("reference-version", UNKNOWN_VERSION),
                                           ("version", word ^ 1)):
                     try:
