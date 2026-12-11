@@ -50,6 +50,13 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def integer_tuple(record, fields):
+    """Read numeric receipt fields without Python's bool/int equality aliasing."""
+    require(all(type(record.get(field)) is int for field in fields),
+            "numeric receipt fields must be integers: " + ", ".join(fields))
+    return tuple(record[field] for field in fields)
+
+
 def identity(path):
     with path.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
@@ -190,9 +197,9 @@ def build_consumer(repo, source, work):
 def accept_run(run, build, before, work, contract):
     required_true = ("guest_checks_completed", "guest_kernel_boot_observed",
                      "guest_pid1_observed", "qemu_binary_unchanged", "qemu_launch_attempted")
-    require(all(run.get(k) is True for k in required_true) and run.get("checks") == 184
-            and run.get("observations") == 159 and run.get("metadata_request_checks") == 25
-            and type(run.get("qemu_exit_code")) is int and run["qemu_exit_code"] == 0
+    require(all(run.get(k) is True for k in required_true)
+            and integer_tuple(run, ("checks", "observations", "metadata_request_checks",
+                                    "qemu_exit_code")) == (184, 159, 25, 0)
             and run.get("qemu") == before
             and run.get("artifacts") == build["artifacts"],
             "pinned consumer did not complete 184 checks with this QEMU/input set")
@@ -205,7 +212,8 @@ def accept_run(run, build, before, work, contract):
     _, serial_identity = observation(work / "guest/serial.log")
     require(run.get("serial") == serial_identity, "serial receipt differs")
     dt = run["dt_contract"]
-    require(dt.get("hyp_timer_ppi") == 12 and dt.get("fsa4480_probe_isolated") is False,
+    require(integer_tuple(dt, ("hyp_timer_ppi",)) == (12,)
+            and dt.get("fsa4480_probe_isolated") is False,
             "FSA-enabled stock-declared PPI12 consumer required")
     for name in ("mm8013_samples_injected", "mm8013_power_supply_bound", "physical_hardware_tested",
                  "gpio54_settle_time_measured", "reset_or_suspend_verified", "panel_optical_output_verified",
@@ -215,53 +223,60 @@ def accept_run(run, build, before, work, contract):
             "consumer scope must not become full-board/Type-C acceptance")
     require(run.get("pdc_ram_shim_retained") is False and dt.get("pdc_ram_shim_retained") is False,
             "composite consumer must use the PDC device instead of its former RAM shim")
-    require(run.get("pdc_link_checks") == 4 and run.get("pdc_metadata_checks") == 1
-            and run.get("llcc_metadata_observations") == 4
-            and run.get("llcc_completion_markers") == 1,
+    require(integer_tuple(run, ("pdc_link_checks", "pdc_metadata_checks",
+                                "llcc_metadata_observations", "llcc_completion_markers"))
+            == (4, 1, 4, 1),
             "PDC/LLCC observations must be separate from the original 184 checks")
     pdc, llcc = run["pdc_mmio"], run["llcc_mmio"]
-    require(pdc.get("pdc_mmio_events") == 281 and pdc.get("pdc_initial_disable_pins") == 138
-            and pdc.get("pdc_reference_version") == 0x20000
+    require(integer_tuple(pdc, ("pdc_mmio_events", "pdc_initial_disable_pins",
+                                "pdc_reference_version")) == (281, 138, 0x20000)
             and pdc.get("pdc_model_initialization_observed") is True
             and pdc.get("spmi_pdc_configuration_observed") is True,
             "PDC mainline initialization/configuration evidence missing")
-    require(llcc.get("configured_sids") == [1, 2, 6, 10, 11, 12, 13, 15, 16, 17, 22, 23, 24, 28, 30, 31]
-            and llcc.get("final_programmed_cad") == 0
-            and llcc.get("final_programmed_pcb") == 0x51c39806,
+    configured_sids = llcc.get("configured_sids")
+    require(isinstance(configured_sids, list)
+            and all(type(sid) is int for sid in configured_sids)
+            and configured_sids == [1, 2, 6, 10, 11, 12, 13, 15, 16, 17, 22, 23, 24, 28, 30, 31]
+            and integer_tuple(llcc, ("final_programmed_cad", "final_programmed_pcb"))
+            == (0, 0x51c39806),
             "LLCC mainline configuration evidence differs")
     activations = llcc.get("activations", [])
-    require([a.get("sid") for a in activations] == [1, 13, 31]
-            and all(a.get("final_observed_status") == 1
-                    and type(a.get("status_reads")) is int and a["status_reads"] >= 1
+    require([integer_tuple(a, ("sid", "final_observed_status")) for a in activations]
+            == [(1, 1), (13, 1), (31, 1)]
+            and all(type(a.get("status_reads")) is int and a["status_reads"] >= 1
                     for a in activations), "LLCC actual active-status reads missing")
-    require(llcc.get("llcc_mmio_events") == 84 + sum(a["status_reads"] for a in activations),
+    require(type(llcc.get("llcc_mmio_events")) is int
+            and llcc["llcc_mmio_events"] == 84 + sum(a["status_reads"] for a in activations),
             "LLCC complete event accounting differs")
     for name in ("hardware_version_known", "physical_bank_count_measured",
                  "shutdown_state_readback_performed", "cache_data_or_coherency_verified",
                  "edac_irq_or_perf_verified", "wrsc_access_observed"):
         require(llcc.get(name) is False, "LLCC scope changed: " + name)
-    require(run.get("llcc_edac_driver_bound") is False and llcc.get("reference_bank_count") == 4
-            and llcc.get("reference_hw_info") == 0 and llcc.get("later_llcc_mmio_events") == 0,
+    require(run.get("llcc_edac_driver_bound") is False
+            and integer_tuple(llcc, ("reference_bank_count", "reference_hw_info",
+                                     "later_llcc_mmio_events")) == (4, 0, 0),
             "LLCC reference/unknown-state boundary changed")
     adc, event = run["adc5_events"], run["adc5_event_trace"]
-    require(adc.get("checks") == 10 and len(adc.get("metadata", {})) == 10
-            and adc.get("driver") == "qcom-spmi-adc5" and adc.get("irq_chip") == "pmic_arb"
-            and adc.get("irq_action") == "pm-adc5"
+    require(integer_tuple(adc, ("checks", "hwirq", "reference_apid"))
+            == (10, 0x03100012, 18)
             and type(adc.get("linux_virq")) is int and 0 < adc["linux_virq"] <= 0x7fffffff
-            and adc.get("hwirq") == 0x03100012 and adc.get("reference_apid") == 18,
+            and len(adc.get("metadata", {})) == 10
+            and adc.get("driver") == "qcom-spmi-adc5" and adc.get("irq_chip") == "pmic_arb"
+            and adc.get("irq_action") == "pm-adc5",
             "ADC5 dynamic IIO/IRQ identity observations differ")
-    require(len(adc.get("irq_snapshots", [])) == 23 and adc.get("quiet_snapshot_count_each") == 10
-            and adc.get("quiet_minimum_interval_ns") == 100000000,
+    require(len(adc.get("irq_snapshots", [])) == 23
+            and integer_tuple(adc, ("quiet_snapshot_count_each", "quiet_minimum_interval_ns"))
+            == (10, 100000000),
             "ADC5 bounded baseline/final quiet observations missing")
     conversions = adc.get("conversions", [])
     delivery = event.get("conversions", [])
-    require([(c.get("sequence"), c.get("channel"), c.get("value"), c.get("irq_delta"))
+    require([integer_tuple(c, ("sequence", "channel", "value", "irq_delta"))
              for c in conversions] == [(0, 0, 0, 1), (1, 1, 1250021, 1)]
-            and [(c.get("sequence"), c.get("channel"), c.get("reference_code"),
-                  c.get("processed_integer"), c.get("status1_poll_transactions"))
+            and [integer_tuple(c, ("sequence", "channel", "reference_code",
+                                   "processed_integer", "status1_poll_transactions"))
                  for c in delivery] == [(0, 0, 0, 0, 0), (1, 1, 0x4b43, 1250021, 0)],
             "ADC5 requires two distinct reference conversions with one child IRQ each and no STATUS1 poll")
-    require(event.get("reference_apid") == 18 and event.get("reference_ppid") == 0x31
+    require(integer_tuple(event, ("reference_apid", "reference_ppid")) == (18, 0x31)
             and event.get("spmi_pdc_gic_reference_delivery_observed") is True
             and event.get("polling_fallback_accepted") is False
             and adc.get("spmi_irq_delivery_requires_same_run_trace") is True,
@@ -316,6 +331,7 @@ def main():
               "guest_pid1_observed": False, "raw_logs_published": False,
               "kernel_rebuilt": False, "modules_rebuilt": False}
     phase = "qemu-build-identity"
+    accepted_snapshots = None
     try:
         record["qemu_source_commit"] = git_head(ROOT)
         record["qemu_source_tree"] = subprocess.check_output(
@@ -346,12 +362,20 @@ def main():
                  "--artifacts", artifacts,
                  "--output", work / "guest", "--timeout", "600"],
                 work / "consumer-run.log", timeout=630)
-        run = json.loads((work / "guest/run.json").read_text())
+        run_raw, run_identity = observation(work / "guest/run.json")
+        run = json.loads(run_raw)
         accept_run(run, build, record["qemu_before"], work, record["qemu_artifact_contract"])
         require(run["model_only_guard"] == record["model_only_guard"]
                 and run["qemu_board_source"] == record["qemu_board_source"],
                 "canonical guard or board source changed during consumption")
+        accepted_snapshots = {
+            "guest/run.json": run_identity,
+            "guest/serial.log": run["serial"],
+            "guest/pdc-mmio.log": run["pdc_trace_artifact"],
+        }
         record.update(passed=True, checks=184,
+                      qemu_launch_attempted=True,
+                      guest_kernel_boot_observed=True, guest_pid1_observed=True,
                       qemu_exit_code=run["qemu_exit_code"],
                       profile=run["profile"], hyp_timer_ppi=12,
                       mm8013_samples_injected=False,
@@ -379,10 +403,16 @@ def main():
         receipt_errors = {}
         run_path = work / "guest/run.json"
         try:
-            if run_path.is_file():
+            if accepted_snapshots is None and run_path.is_file():
                 observed = json.loads(run_path.read_text())
                 for name in ("qemu_launch_attempted", "guest_kernel_boot_observed", "guest_pid1_observed"):
                     record[name] = observed.get(name) is True
+                failure = {name: observed[name] for name in
+                           ("error", "profile", "qemu_exit_code", "checks") if name in observed}
+                if "error" in failure:
+                    failure["error"] = str(failure["error"])[:240]
+                if failure:
+                    record["consumer_failure"] = failure
         except (OSError, ValueError) as exc:
             receipt_errors["guest/run.json"] = f"{type(exc).__name__}: {exc}"[:240]
         try:
@@ -405,13 +435,23 @@ def main():
                 "guest/pdc-mmio.log", "qemu-artifact-contract.json",
                 "git-fetch.log", "git-checkout.log", "consumer-build.log", "consumer-run.log"):
             try:
-                if (work / name).is_file():
+                if accepted_snapshots is not None and name in accepted_snapshots:
+                    raw, observed = observation(work / name)
+                    require(observed == accepted_snapshots[name],
+                            "retained receipt changed after acceptance")
+                    record["private_receipt_hashes"][name] = {
+                        "sha256": observed["sha256"], "bytes": observed["bytes"]}
+                elif (work / name).is_file():
                     record["private_receipt_hashes"][name] = identity(work / name)
-            except OSError as exc:
+            except (OSError, ValueError) as exc:
                 receipt_errors[name] = f"{type(exc).__name__}: {exc}"[:240]
+                if accepted_snapshots is not None and name in accepted_snapshots:
+                    record["error"] = "Retained receipt changed after acceptance: " + name
+                    phase = "final-receipt-identity"
         if receipt_errors:
             record["passed"] = False
             record["private_receipt_errors"] = receipt_errors
+        record["phase"] = phase
         summary.write_text(json.dumps(record, indent=2) + "\n")
     print(json.dumps(record, sort_keys=True))
     return 0 if record["passed"] else 1

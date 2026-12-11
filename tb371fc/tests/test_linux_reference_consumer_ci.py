@@ -127,6 +127,23 @@ class ConsumerHandoffTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.accept()
 
+    def test_boolean_numeric_substitutions_are_rejected(self):
+        mutations = (
+            ("pdc_metadata_checks", lambda: self.run.__setitem__("pdc_metadata_checks", True)),
+            ("activation_sid", lambda: self.run["llcc_mmio"]["activations"][0].__setitem__("sid", True)),
+            ("activation_status", lambda: self.run["llcc_mmio"]["activations"][0].__setitem__(
+                "final_observed_status", True)),
+            ("irq_delta", lambda: self.run["adc5_events"]["conversions"][0].__setitem__(
+                "irq_delta", True)),
+        )
+        for name, mutate in mutations:
+            with self.subTest(field=name):
+                original = copy.deepcopy(self.run)
+                mutate()
+                with self.assertRaises(ValueError):
+                    self.accept()
+                self.run = original
+
     def test_pdc_ram_shim_or_missing_initialization_is_rejected(self):
         self.run["pdc_ram_shim_retained"] = True
         with self.assertRaises(ValueError):
@@ -249,6 +266,122 @@ class ConsumerHandoffTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.accept()
 
+    def successful_main_summary(self, mutation=None):
+        """Accept a synthetic handoff, then mutate it before finalization."""
+        work = self.work / "raw"
+        summary = self.work / "public/summary.json"
+        summary.parent.mkdir()
+        qemu = self.work / "qemu"
+        qemu.write_bytes(b"synthetic executable identity, never executed")
+        (summary.parent / "qemu.sha256").write_text(CI.identity(qemu)["sha256"] + "\n")
+        (summary.parent / "source-commit.txt").write_text(self.record["qemu_source_commit"] + "\n")
+        clean = self.work / "clean"
+        source = clean / "source" / ("linux-" + CI.VERSION)
+        source.mkdir(parents=True)
+        (source / "Makefile").write_text("VERSION = 6\nPATCHLEVEL = 12\nSUBLEVEL = 114\n")
+        tarball = clean / "downloads/linux.tar.xz"
+        tarball.parent.mkdir()
+        tarball.write_bytes(b"synthetic tar identity")
+        repo = work / "linux-consumer"
+
+        def build_consumer(_repo, _source, raw_work):
+            _repo.mkdir()
+            artifacts = raw_work / "inputs"
+            artifacts.mkdir()
+            image = artifacts / "Image"
+            image.write_bytes(b"synthetic sealed image")
+            build = {"profile": CI.LINUX_PROFILE,
+                     "artifacts": {"Image": CI.identity(image)},
+                     "inputs": {"modules_preserved": 15}}
+            (artifacts / "build.json").write_text(json.dumps(build) + "\n")
+            for name in ("mm8013_ktz_consumer.py", "mm8013_ktz_consumer_init.c", "consumer.dts"):
+                (_repo / name).write_text("synthetic consumer source\n")
+            build["inputs"]["init_source"] = CI.identity(_repo / "mm8013_ktz_consumer_init.c")
+            build["inputs"]["dts_source"] = CI.identity(_repo / "consumer.dts")
+            (raw_work / "guest").mkdir()
+            (raw_work / "guest/serial.log").write_text("synthetic serial receipt\n")
+            (raw_work / "guest/pdc-mmio.log").write_text(
+                "synthetic component evidence\nqemu_system_shutdown_request reason=6\n")
+            (raw_work / "guest/run.json").write_text(json.dumps(self.run) + "\n")
+            return _repo / "mm8013_ktz_consumer.py", artifacts, build, {}
+
+        real_accept = CI.accept_run
+
+        def accept_then_mutate(run, build, before, raw_work, contract):
+            run["qemu"] = before
+            run["artifacts"] = build["artifacts"]
+            run["qemu_artifact_contract"] = contract
+            run["qemu_source_commit"] = contract["contract"]["source_commit"]
+            run["qemu_source_tree"] = contract["contract"]["source_tree"]
+            run["model_only_guard"] = CI.identity(CI.ROOT / "tb371fc/scripts/model_only.py")
+            run["qemu_board_source"] = CI.identity(CI.ROOT / "hw/arm/lenovo-tb371fc.c")
+            real_accept(run, build, before, raw_work, contract)
+            if mutation is not None:
+                mutation(raw_work)
+
+        argv = ["consumer-ci", "--qemu", str(qemu), "--clean-linux", str(clean),
+                "--work", str(work), "--summary", str(summary)]
+        with mock.patch.dict(os.environ, {"RUNNER_TEMP": str(self.work)}), \
+                mock.patch.object(CI.sys, "argv", argv), \
+                mock.patch.object(CI, "git_head", return_value=self.record["qemu_source_commit"]), \
+                mock.patch.object(CI, "upstream_source", return_value=(source, CI.identity(tarball))), \
+                mock.patch.object(CI, "fetch_linux", return_value=repo), \
+                mock.patch.object(CI, "build_consumer", side_effect=build_consumer), \
+                mock.patch.object(CI, "command"), \
+                mock.patch.object(CI, "accept_run", side_effect=accept_then_mutate), \
+                contextlib.redirect_stdout(io.StringIO()):
+            code = CI.main()
+        return code, json.loads(summary.read_text())
+
+    def test_main_unchanged_accepted_receipts_stay_qualified(self):
+        code, saved = self.successful_main_summary()
+        self.assertEqual(code, 0)
+        self.assertTrue(saved["passed"])
+        self.assertTrue(saved["qemu_launch_attempted"])
+        self.assertTrue(saved["guest_kernel_boot_observed"])
+        self.assertTrue(saved["guest_pid1_observed"])
+        self.assertEqual(set(saved["private_receipt_hashes"]), {
+            "inputs/build.json", "guest/run.json", "guest/serial.log", "guest/pdc-mmio.log",
+            "qemu-artifact-contract.json"})
+
+    def test_main_deleted_trace_after_acceptance_fails(self):
+        code, saved = self.successful_main_summary(
+            lambda work: (work / "guest/pdc-mmio.log").unlink())
+        self.assertEqual(code, 1)
+        self.assertFalse(saved["passed"])
+        self.assertEqual(saved["phase"], "final-receipt-identity")
+        self.assertIn("guest/pdc-mmio.log", saved["private_receipt_errors"])
+
+    def test_main_changed_trace_after_acceptance_fails(self):
+        def mutate(work):
+            (work / "guest/pdc-mmio.log").write_text("changed after acceptance\n")
+        code, saved = self.successful_main_summary(mutate)
+        self.assertEqual(code, 1)
+        self.assertFalse(saved["passed"])
+        self.assertIn("guest/pdc-mmio.log", saved["private_receipt_errors"])
+
+    def test_main_changed_run_after_acceptance_cannot_clear_guest_flags(self):
+        def mutate(work):
+            path = work / "guest/run.json"
+            run = json.loads(path.read_text())
+            for name in ("qemu_launch_attempted", "guest_kernel_boot_observed", "guest_pid1_observed"):
+                run[name] = False
+            path.write_text(json.dumps(run) + "\n")
+        code, saved = self.successful_main_summary(mutate)
+        self.assertEqual(code, 1)
+        self.assertFalse(saved["passed"])
+        self.assertTrue(saved["qemu_launch_attempted"])
+        self.assertTrue(saved["guest_kernel_boot_observed"])
+        self.assertTrue(saved["guest_pid1_observed"])
+        self.assertIn("guest/run.json", saved["private_receipt_errors"])
+
+    def test_main_deleted_run_after_acceptance_fails(self):
+        code, saved = self.successful_main_summary(
+            lambda work: (work / "guest/run.json").unlink())
+        self.assertEqual(code, 1)
+        self.assertFalse(saved["passed"])
+        self.assertIn("guest/run.json", saved["private_receipt_errors"])
+
     def failed_main_summary(self, unreadable):
         """Inject a read failure after an early preflight stop; never launch tools."""
         work = self.work / "raw"
@@ -260,6 +393,8 @@ class ConsumerHandoffTests(unittest.TestCase):
         def stop_before_fetch(_root):
             (work / "guest").mkdir()
             (work / "guest/serial.log").write_text("unqualified diagnostic\n")
+            (work / "guest/run.json").write_text(json.dumps({
+                "error": "x" * 300, "qemu_exit_code": 1, "checks": 0}) + "\n")
             raise ValueError("synthetic source preflight failure before fetch or execution")
 
         def failing_identity(path):
@@ -280,6 +415,8 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.assertFalse(saved["qemu_launch_attempted"])
         self.assertIn(unreadable, saved["private_receipt_errors"])
         self.assertLessEqual(len(saved["private_receipt_errors"][unreadable]), 240)
+        self.assertEqual(saved["consumer_failure"], {
+            "error": "x" * 240, "qemu_exit_code": 1, "checks": 0})
 
     def test_main_retained_log_hash_failure_still_writes_failed_summary(self):
         self.failed_main_summary("guest/serial.log")
