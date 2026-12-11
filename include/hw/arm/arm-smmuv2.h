@@ -25,6 +25,14 @@ AddressSpace *arm_smmuv2_get_dma_as(DeviceState *dev, uint16_t sid);
 MemoryRegion *arm_smmuv2_get_dma_mr(DeviceState *dev, uint16_t sid);
 
 /*
+ * Pure register-state query, with no walk/fault/IRQ/TLB side effects.
+ * Require a unique TRANS stream and SCTLR.M before synchronous reference DMA.
+ * This is not a permission check or a DMA substitute; use the ordinary SID
+ * AddressSpace afterwards. The caller holds its normal BQL across both.
+ */
+bool arm_smmuv2_dma_translation_enabled(DeviceState *dev, uint16_t sid);
+
+/*
  * Optional board companion, not architectural state. The blocker is called
  * under the SMMU lock and must not call back into the SMMU. Notify permission
  * changes after updating its state to invalidate real external IOMMU caches.
