@@ -27,6 +27,8 @@ if not __debug__:
 
 SOURCE_COMMIT = "94304e12a3509eac7b3716bf574ce0b1fcaacbae"
 SOURCE_SHA256 = "559c942f52eedf76ab22f7770b7fa49a924c1941486b1e9afd419d38885ad174"
+MAINLINE_VERSION = "v6.12.114"
+MAINLINE_SOURCE_SHA256 = "10cd5ed4531401700772c7056f8aa095d70621db5c8d70c1953daf3513f7b122"
 DTB_SHA256 = "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207"
 RAM_WITNESS = 0x80010000
 GCC = 0x00100000
@@ -43,6 +45,8 @@ CPU_FIRST = (0, 4, 7)
 MAX_CORES = (4, 4, 4)
 ENABLE = 0x000
 DOMAIN_STATE = 0x020
+DCVS_CTRL = 0x0b0
+UNKNOWN_DCVS_CONTROL = (1 << 64) - 1
 FREQ_LUT = 0x100
 VOLT_LUT = 0x200
 INTR_EN, INTR_CLR, INTR_STATUS = 0x304, 0x308, 0x30c
@@ -92,7 +96,8 @@ def disable_gcc_alternate(rig):
     assert rig.raw_read(GCC) & ((1 << 31) | (1 << 30)) == 0
 
 
-def base_command(args, *, reference=True, boot_index=0, accel="qtest", extra=()):
+def base_command(args, *, reference=True, boot_index=0, accel="qtest", extra=(),
+                 reference_dcvs_control=None):
     command = [args.qemu, "-machine", args.machine, "-accel", accel,
                "-m", "128M", "-display", "none", "-monitor", "none",
                "-serial", "null", "-S", "-d", "unimp,guest_errors,invalid_mem"]
@@ -101,13 +106,17 @@ def base_command(args, *, reference=True, boot_index=0, accel="qtest", extra=())
                     ("on" if reference else "off")]
     if boot_index:
         command += ["-global", TYPE + f".reference-boot-perf-index={boot_index}"]
+    if reference_dcvs_control is not None:
+        command += ["-global", TYPE +
+                    f".reference-dcvs-control={reference_dcvs_control}"]
     command += list(extra)
     return command
 
 
 class CpuFreqRig(Rig):
     def __init__(self, args, directory, *, incoming=False, reference=True,
-                 accel="qtest", extra=(), irq_domain=0, boot_index=0):
+                 accel="qtest", extra=(), irq_domain=0, boot_index=0,
+                 reference_dcvs_control=None):
         self.args = args
         self.reference = reference is True
         self.irq_domain = irq_domain
@@ -124,7 +133,9 @@ class CpuFreqRig(Rig):
         self.process = None
         self.events = []
         self.irq = {}
-        command = base_command(args, reference=reference, boot_index=boot_index, accel=accel, extra=extra) + [
+        command = base_command(args, reference=reference, boot_index=boot_index,
+                               accel=accel, extra=extra,
+                               reference_dcvs_control=reference_dcvs_control) + [
             "-qmp", f"unix:{self.socket_dir}/m,server=on,wait=off",
             "-qtest", f"unix:{self.socket_dir}/t,server=on,wait=off",
             "-qtest-log", "/dev/null"]
@@ -502,6 +513,7 @@ RUNTIME_PROPERTIES = (
     "counter-value-at-epoch", "counter-fraction-at-epoch", "counter-epoch-ns")
 GEOMETRY_PROPERTIES = (
     "enabled-reference", "domain-id", "reference-boot-perf-index",
+    "reference-dcvs-control",
     "memory-base", "resource-size", "related-cpu-mask", "max-cores",
     "core-counter-count", "lut-max-entries", "lut-row-size", "valid-perf-count",
     "xo-frequency-hz", "alternate-frequency-hz")
@@ -751,7 +763,7 @@ def three_domains_keep_limit_state_requested_rows_and_irq_acknowledgments_indepe
         assert rig.read(d, INTR_STATUS) == 0
 
 def defined_registers(domain):
-    return (ENABLE, DOMAIN_STATE,
+    return (ENABLE, DOMAIN_STATE, DCVS_CTRL,
             *(FREQ_LUT + row * 4 for row in range(LUT_ROWS)),
             *(VOLT_LUT + row * 4 for row in range(LUT_ROWS)),
             INTR_CLR, INTR_STATUS, PERF_STATE,
@@ -761,7 +773,7 @@ def defined_registers(domain):
 def default_unknown_profile_rejects_every_modeled_word_and_host_limit_stimulus(args, out):
     rig = CpuFreqRig(args, out / "unknown-default", reference=None)
     try:
-        assert sum(len(defined_registers(d)) for d in range(3)) == 263
+        assert sum(len(defined_registers(d)) for d in range(3)) == 266
         for d in range(3):
             assert rig.get(d, "enabled-reference") is False
             rig.expect_period(d, "cpu-frequency", 0)
@@ -873,7 +885,7 @@ def source_bounded_windows_preserve_unused_enable_aggregate_counter_and_legacy_h
                 "lut-row-size": 4, "valid-perf-count": 4}
             for name, value in expected_geometry.items():
                 assert rig.get(d, name) == value, (d, name, value)
-            holes = (4, 0x1c, 0x24, 0xfc, 0x1a0, 0x1fc, 0x2a0,
+            holes = (4, 0x1c, 0x24, 0xac, 0xb4, 0xfc, 0x1a0, 0x1fc, 0x2a0,
                      0x300, INTR_EN, 0x310, 0x31c, 0x324, 0x3c0, CYCLE_CNTR,
                      cpu_counter_offset(CPU_COUNTS[d]), 0x920, 0x9c0, 0xffc)
             old = core_diagnostics(rig.log_path.read_text(errors="replace"))
@@ -887,8 +899,8 @@ def source_bounded_windows_preserve_unused_enable_aggregate_counter_and_legacy_h
             actual = core_diagnostics(rig.log_path.read_text(errors="replace"))[len(old):]
             assert actual == expected, (actual, expected)
             assert concise_state(rig) == before
-        assert [len(defined_registers(d)) for d in range(3)] == [89, 88, 86]
-        assert sum(len(defined_registers(d)) * 4 for d in range(3)) == 1052
+        assert [len(defined_registers(d)) for d in range(3)] == [90, 89, 87]
+        assert sum(len(defined_registers(d)) * 4 for d in range(3)) == 1064
     finally:
         rig.close()
 
@@ -949,14 +961,15 @@ SPECIAL_TESTS = [
     source_bounded_windows_preserve_unused_enable_aggregate_counter_and_legacy_holes,
     all_three_domains_drive_the_actual_dt_gic_routes_without_irq_interception,
 ]
-EXPECTED_CHECKS = 30
-PAYLOAD_BYTES = 84
+EXPECTED_CHECKS = 38
+V1_PAYLOAD_BYTES = 84
+PAYLOAD_BYTES = 92
 LUT_IDENTITY = 0x584f3031
 PERF_OFFSET = 48
 FRACTION_OFFSET = 64
 
 ANCHOR_PROPERTIES = ("counter-value-at-epoch", "counter-fraction-at-epoch", "counter-epoch-ns")
-SERIAL_FIELDS = (
+V1_SERIAL_FIELDS = (
     ("profile", 0, 4), ("domain", 4, 4), ("memory_base", 8, 8),
     ("resource_size", 16, 4), ("related_cpu_mask", 20, 4), ("max_cores", 24, 4),
     ("cpu_count", 28, 4), ("boot_perf_index", 32, 4), ("lut_identity", 36, 4),
@@ -964,13 +977,15 @@ SERIAL_FIELDS = (
     ("frequency_limit_lval", 52, 4), ("interrupt_status", 56, 4),
     ("counter", 60, 4), ("fraction", 64, 4),
     ("xo_clock_period", 68, 8), ("alternate_clock_period", 76, 8))
+SERIAL_FIELDS = V1_SERIAL_FIELDS + (("reference_dcvs_control", 84, 8),)
 
 
 def anchors(rig):
     return [{name: rig.get(d, name) for name in ANCHOR_PROPERTIES} for d in range(3)]
 
 
-def packed_domain(domain, state, *, reference, boot_index):
+def packed_domain(domain, state, *, reference, boot_index, vmstate_version=2):
+    assert vmstate_version in (1, 2)
     g, runtime, periods = state["geometry"], state["runtime"], state["clock_periods"]
     assert g["enabled-reference"] is reference
     assert g["domain-id"] == domain
@@ -998,18 +1013,30 @@ def packed_domain(domain, state, *, reference, boot_index):
     # hw/core/clock-vmstate.c v0 carries one period u64. The attached inputs
     # use the default 1/1 multiplier/divider and have no optional subsection.
     data += struct.pack(">QQ", periods["xo"], periods["alternate"])
-    assert len(data) == PAYLOAD_BYTES
+    assert len(data) == V1_PAYLOAD_BYTES
+    identity = g["reference-dcvs-control"]
+    assert identity in (0, UNKNOWN_DCVS_CONTROL)
+    assert reference or identity == UNKNOWN_DCVS_CONTROL
+    if vmstate_version == 2:
+        data += struct.pack(">Q", identity)
+        assert len(data) == PAYLOAD_BYTES
+    else:
+        assert identity == UNKNOWN_DCVS_CONTROL
     return data
 
 
-def actual_sections(path, source_state, *, reference, boot_index):
+def actual_sections(path, source_state, *, reference, boot_index, vmstate_version=2):
+    assert vmstate_version in (1, 2)
+    payload_bytes = PAYLOAD_BYTES if vmstate_version == 2 else V1_PAYLOAD_BYTES
+    serial_fields = SERIAL_FIELDS if vmstate_version == 2 else V1_SERIAL_FIELDS
     data = path.read_bytes()
     name = TYPE.encode("ascii")
     found = []
     for domain in range(3):
-        needle = bytes([len(name)]) + name + struct.pack(">II", domain, 1)
+        needle = bytes([len(name)]) + name + struct.pack(">II", domain, vmstate_version)
         expected = packed_domain(domain, source_state[domain],
-                                 reference=reference, boot_index=boot_index)
+                                 reference=reference, boot_index=boot_index,
+                                 vmstate_version=vmstate_version)
         matches = []
         position = 0
         while True:
@@ -1018,23 +1045,23 @@ def actual_sections(path, source_state, *, reference, boot_index):
                 break
             header = index - 5
             payload = index + len(needle)
-            if header >= 8 and data[header] in (1, 4) and data[payload:payload + PAYLOAD_BYTES] == expected:
+            if header >= 8 and data[header] in (1, 4) and data[payload:payload + payload_bytes] == expected:
                 matches.append((header, payload))
             position = index + 1
         assert len(matches) == 1, (domain, matches)
         header, payload = matches[0]
-        actual = data[payload:payload + PAYLOAD_BYTES]
+        actual = data[payload:payload + payload_bytes]
         payload_path = path.with_name(path.name + f".domain{domain}.payload.bin")
         payload_path.write_bytes(actual)
         decoded = {field: int.from_bytes(actual[offset:offset + width], "big")
-                   for field, offset, width in SERIAL_FIELDS}
+                   for field, offset, width in serial_fields}
         assert decoded["profile"] == int(reference)
         assert decoded["domain"] == domain and decoded["memory_base"] == BASES[domain]
         found.append({
-            "domain": domain, "instance_id": domain, "section_version": 1,
+            "domain": domain, "instance_id": domain, "section_version": vmstate_version,
             "section_name": TYPE, "section_header_offset": header,
             "section_id": int.from_bytes(data[header + 1:header + 5], "big"),
-            "payload_offset": payload, "payload_bytes": PAYLOAD_BYTES,
+            "payload_offset": payload, "payload_bytes": payload_bytes,
             "payload_hex": actual.hex(), "payload_file": payload_path.name,
             "decoded_fields": decoded,
             "all_serialized_fields_verified": True,
@@ -1042,12 +1069,12 @@ def actual_sections(path, source_state, *, reference, boot_index):
             "unknown_runtime_zero_invariant_verified": not reference,
             "input_clock_periods_match_actual_source_clock_objects": True})
     ordered = sorted(found, key=lambda section: section["payload_offset"])
-    assert all(a["payload_offset"] + PAYLOAD_BYTES <= b["section_header_offset"]
+    assert all(a["payload_offset"] + payload_bytes <= b["section_header_offset"]
                for a, b in zip(ordered, ordered[1:]))
     path.with_name(path.name + ".sections.json").write_text(json.dumps({
         "stream_sha256": digest(path), "stream_bytes": len(data),
         "field_layout": [{"name": name, "offset": offset, "bytes": width}
-                         for name, offset, width in SERIAL_FIELDS],
+                         for name, offset, width in serial_fields],
         "sections": found}, indent=2) + "\n")
     return found
 
@@ -1244,6 +1271,7 @@ def migration_checks(args, out, report):
     def completed(name, path, source, target, sent, got, sections, evidence, destination_ns):
         record = {
             "name": name, "passed": True,
+            "vmstate_version": 2,
             "source_status": sent["status"], "target_status": got["status"],
             "source": sent, "destination": got,
             "source_directory": source.directory.name, "target_directory": target.directory.name,
@@ -1272,7 +1300,7 @@ def migration_checks(args, out, report):
         source.step(1)
         expected = [(0, 614400000), (1, 228800000), (1, 843200000)]
         assert expected == [cycles_and_fraction([(XO * lval, 1)]) for lval in (32, 64, 96)]
-        first_path = out / "cpufreq-hw-v1-fractional-rates.migration"
+        first_path = out / "cpufreq-hw-v2-fractional-rates.migration"
         state, sent, sections, evidence = save_real_state(
             source, first_path, 0x43504631, expected)
         target = new("migration-fraction-target", incoming=True)
@@ -1316,7 +1344,7 @@ def migration_checks(args, out, report):
         expected2 = [(1547, 980800000), (1540, 243200000), (1537, 996800000)]
         assert expected2 == [cycles_and_fraction([(307200000, 5000), (XO * cap, 13)])
                              for cap in (48, 17, 8)]
-        second_path = out / "cpufreq-hw-v1-latched-limits.migration"
+        second_path = out / "cpufreq-hw-v2-latched-limits.migration"
         state2, sent2, sections2, evidence2 = save_real_state(
             source2, second_path, 0x43504632, expected2)
         assert [item["runtime"]["interrupt-status"] for item in state2] == [0, 4, 4]
@@ -1366,7 +1394,7 @@ def migration_checks(args, out, report):
 
         unknown = new("migration-unknown-source", reference=False)
         unknown.step(12345)
-        unknown_path = out / "cpufreq-hw-v1-unknown-profile.migration"
+        unknown_path = out / "cpufreq-hw-v2-unknown-profile.migration"
         unknown_state, unknown_sent, unknown_sections, unknown_evidence = save_real_state(
             unknown, unknown_path, 0x43504630)
         report["unknown_profile_source"] = {
@@ -1400,7 +1428,7 @@ def migration_checks(args, out, report):
         for kind, section, diagnostic in (
                 ("performance-index", sections[0], TYPE + ": invalid migrated performance index"),
                 ("counter-fraction", sections[2], TYPE + ": invalid migrated reference state")):
-            changed = out / ("cpufreq-hw-v1-corrupted-" + kind + ".migration")
+            changed = out / ("cpufreq-hw-v2-corrupted-" + kind + ".migration")
             mutation = corrupt_single_field(first_path, changed, section, kind)
             assert digest(first_path) == original_hash
             rejected = new("migration-corrupt-" + kind, incoming=True)
@@ -1420,9 +1448,312 @@ def migration_checks(args, out, report):
                 "corrupted_snapshot_bytes": changed.stat().st_size, **mutation, **failure})
             check("one_real_" + kind.replace("-", "_") + "_field_corruption_is_rejected",
                   only_one_field_modified=True, only_one_bit_modified=True)
+        return {"path": first_path, "state": state, "sent": sent,
+                "sections": sections, "witness": 0x43504631,
+                "source_virtual_ns": source.last_clock}
     finally:
         for rig in reversed(rigs):
             rig.close()
+
+
+def unknown_dcvs_identity_refuses_mmio_and_qom_without_changing_reference_state(args, out):
+    for label, option in (("default", None), ("explicit", UNKNOWN_DCVS_CONTROL)):
+        rig = CpuFreqRig(args, out / ("dcvs-unknown-" + label),
+                         reference_dcvs_control=option)
+        try:
+            before = snapshot(rig)
+            for d in range(3):
+                assert rig.get(d, "reference-dcvs-control") == UNKNOWN_DCVS_CONTROL
+                try:
+                    rig.get(d, "dcvs-control")
+                except AssertionError as error:
+                    assert "unknown reference DCVS_CTRL" in str(error), str(error)
+                else:
+                    raise AssertionError("unknown DCVS_CTRL exposed a numeric word")
+                old = rig.log_path.read_text(errors="replace")
+                rig.read(d, DCVS_CTRL)  # Ignore the error transaction's data.
+                rig.write(d, DCVS_CTRL, 0)
+                fresh = rig.log_path.read_text(errors="replace")[len(old):]
+                assert device_diagnostics(fresh) == [
+                    f"{TYPE}: read domain {d} +0xb0 size 4: unknown reference DCVS_CTRL",
+                    f"{TYPE}: write domain {d} +0xb0 size 4: read-only register"]
+                try:
+                    rig.put(d, "reference-dcvs-control", 0)
+                except AssertionError as error:
+                    assert "after it was realized" in str(error), str(error)
+                else:
+                    raise AssertionError("realized DCVS identity changed")
+                assert rig.get(d, "reference-dcvs-control") == UNKNOWN_DCVS_CONTROL
+            assert snapshot(rig) == before
+        finally:
+            rig.close()
+
+
+def explicit_shared_dcvs_word_is_read_only_reset_stable_and_sparse(args, out):
+    rig = CpuFreqRig(args, out / "dcvs-explicit-shared", boot_index=2,
+                     reference_dcvs_control=0)
+    try:
+        before = snapshot(rig)
+        region = TYPE + "-dcvs-control"
+        size_reason = "invalid size (min:4 max:4)"
+        for d in range(3):
+            assert rig.get(d, "reference-dcvs-control") == 0
+            assert rig.get(d, "dcvs-control") == rig.read(d, DCVS_CTRL) == 0
+            for value in (0, 0xffffffff):
+                expect_device_write_error(rig, d, DCVS_CTRL, value,
+                                          "read-only register")
+                assert rig.read(d, DCVS_CTRL) == 0
+            for operation in ("read", "write"):
+                for width, delta, chunks in (
+                        ("b", 0, [(0, 1, region, size_reason)]),
+                        ("w", 2, [(2, 2, region, size_reason)]),
+                        ("l", 1, [(1, 1, region, size_reason),
+                                  (2, 2, region, size_reason),
+                                  (BASES[d] + DCVS_CTRL + 4, 1,
+                                   "(null)", "rejected")])):
+                    old = rig.log_path.read_text(errors="replace")
+                    if operation == "read":
+                        rig.read(d, DCVS_CTRL + delta, width)
+                    else:
+                        rig.write(d, DCVS_CTRL + delta, 1, width)
+                    fresh = rig.log_path.read_text(errors="replace")[len(old):]
+                    assert core_diagnostics(fresh) == [
+                        (operation, offset, size, name, reason)
+                        for offset, size, name, reason in chunks], fresh
+                    assert not device_diagnostics(fresh), fresh
+            for offset in (0xac, 0xb4, 0x324, 0x328, 0x32c):
+                old = rig.log_path.read_text(errors="replace")
+                rig.read(d, offset)
+                rig.write(d, offset, 0xffffffff)
+                fresh = rig.log_path.read_text(errors="replace")[len(old):]
+                assert core_diagnostics(fresh) == [
+                    (operation, BASES[d] + offset, 4, "(null)", "rejected")
+                    for operation in ("read", "write")], fresh
+                assert not device_diagnostics(fresh), fresh
+            for name, value in (("reference-dcvs-control", UNKNOWN_DCVS_CONTROL),
+                                ("dcvs-control", 1)):
+                try:
+                    rig.put(d, name, value)
+                except AssertionError as error:
+                    expected = ("after it was realized"
+                                if name == "reference-dcvs-control" else "not writable")
+                    assert expected in str(error), str(error)
+                else:
+                    raise AssertionError((name, "read-only identity changed"))
+        assert snapshot(rig) == before
+        for d, index in enumerate((3, 0, 1)):
+            rig.write(d, PERF_STATE, index)
+        rig.step(17)
+        rig.raw_write(GCC + 4, 0x34)
+        rig.events.clear()
+        rig.monitor("system_reset")
+        rig.wait_for(lambda: rig.raw_read(GCC + 4) == 0, "GCC reset witness")
+        rig.monitor("query-status")
+        assert any(event.get("event") == "RESET" for event in rig.events)
+        for d in range(3):
+            assert rig.get(d, "reference-dcvs-control") == 0
+            assert rig.get(d, "dcvs-control") == rig.read(d, DCVS_CTRL) == 0
+            assert rig.read(d, PERF_STATE) == 2
+            assert actual_counters(rig, d) == [0] * CPU_COUNTS[d]
+            assert rig.read(d, INTR_STATUS) == 0
+            assert rig.read(d, FREQ_LUT) == reference_frequency_word(0)
+            rig.expect_period(d, "cpu-frequency", XO * REFERENCE_L[2])
+        rig.wire(False)
+    finally:
+        rig.close()
+
+
+def per_core_reserved_or_unenabled_dcvs_configuration_is_rejected(args, out):
+    bad_word = "reference-dcvs-control must be UINT64_MAX (unknown) or 0 (synthetic shared mode)"
+    cases = [(True, value, bad_word) for value in
+             (1, 2, 0x80000000, 0xffffffff, 0x100000000, UNKNOWN_DCVS_CONTROL - 1)]
+    cases += [(reference, 0, "reference-dcvs-control requires enabled-reference")
+              for reference in (False, None)]
+    for index, (reference, value, diagnostic) in enumerate(cases):
+        directory = out / f"dcvs-invalid-configuration-{index}"
+        directory.mkdir()
+        command = base_command(args, reference=reference,
+                               reference_dcvs_control=value)
+        (directory / "command.json").write_text(json.dumps(command, indent=2) + "\n")
+        result = subprocess.run(command, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+        (directory / "qemu.stdout").write_bytes(result.stdout)
+        (directory / "qemu.stderr").write_bytes(result.stderr)
+        assert result.returncode == 1, (command, result.returncode, result.stderr)
+        assert TYPE.encode() in result.stderr and diagnostic.encode() in result.stderr
+
+
+DCVS_TESTS = (
+    unknown_dcvs_identity_refuses_mmio_and_qom_without_changing_reference_state,
+    explicit_shared_dcvs_word_is_read_only_reset_stable_and_sparse,
+    per_core_reserved_or_unenabled_dcvs_configuration_is_rejected,
+)
+
+
+def derive_v1_unknown_dcvs_stream(original, derived, before, sections):
+    """Labeled v1 compatibility input derived from a checked current stream."""
+    data = original.read_bytes()
+    trailers = []
+    marker = data.rfind(b"\x00\x06")
+    while marker >= 0:
+        if marker + 6 <= len(data):
+            size = struct.unpack_from(">I", data, marker + 2)[0]
+            if marker + 6 + size == len(data):
+                description = json.loads(data[marker + 6:])
+                assert isinstance(description, dict) and isinstance(description["devices"], list)
+                trailers.append((marker + 1, description))
+        marker = data.rfind(b"\x00\x06", 0, marker)
+    assert len(trailers) == 1, len(trailers)
+    trailer, description = trailers[0]
+    original_description = json.loads(data[trailer + 5:])
+    selected = [item for item in description["devices"] if item["name"] == TYPE]
+    assert len(selected) == 3 and {item["instance_id"] for item in selected} == {0, 1, 2}
+    for item in selected:
+        assert item["vmsd_name"] == TYPE and item["version"] == 2
+        assert sum(field["name"] == "reference_dcvs_control"
+                   for field in item["fields"]) == 1
+        assert item["fields"][-1]["name"] == "reference_dcvs_control"
+        assert item["fields"][-1]["size"] == 8
+        item["fields"].pop()
+        item["version"] = 1
+    restored_description = json.loads(json.dumps(description))
+    for index, item in enumerate(restored_description["devices"]):
+        if item["name"] == TYPE:
+            item["version"] = 2
+            item["fields"].append(original_description["devices"][index]["fields"][-1])
+    assert restored_description == original_description
+
+    assert len(sections) == 3 and {item["domain"] for item in sections} == {0, 1, 2}
+    edits = []
+    for section in sections:
+        assert section["section_version"] == 2 and section["payload_bytes"] == PAYLOAD_BYTES
+        assert section["decoded_fields"]["reference_dcvs_control"] == UNKNOWN_DCVS_CONTROL
+        payload = section["payload_offset"]
+        assert data[payload - 4:payload] == struct.pack(">I", 2)
+        assert data[payload:payload + PAYLOAD_BYTES].hex() == section["payload_hex"]
+        tail = payload + V1_PAYLOAD_BYTES
+        assert data[tail:tail + 8] == struct.pack(">Q", UNKNOWN_DCVS_CONTROL)
+        edits += [(payload - 4, payload, struct.pack(">I", 1)),
+                  (tail, tail + 8, b"")]
+    pieces, cursor = [], 0
+    for first, last, replacement in sorted(edits):
+        assert cursor <= first < last <= trailer
+        pieces += [data[cursor:first], replacement]
+        cursor = last
+    pieces.append(data[cursor:trailer])
+    body = b"".join(pieces)
+    assert body[-1:] == b"\x00" and len(body) == trailer - 24
+    encoded = json.dumps(description, separators=(",", ":")).encode()
+    derived.write_bytes(body + b"\x06" + struct.pack(">I", len(encoded)) + encoded)
+    assert original.read_bytes() == data
+    legacy_sections = actual_sections(derived, before, reference=True,
+                                      boot_index=0, vmstate_version=1)
+    return {"derived_from_validated_v2_unknown_stream": True,
+            "old_binary_executed": False, "source_stream_modified": False,
+            "source_snapshot_sha256": digest(original),
+            "derived_snapshot_sha256": digest(derived),
+            "source_snapshot_bytes": len(data), "derived_snapshot_bytes": derived.stat().st_size,
+            "section_versions_changed": 3, "unknown_identity_tail_bytes_removed": 24,
+            "vmdesc_devices_updated": 3, "other_descriptor_semantics_unchanged": True,
+            "other_body_bytes_unchanged": True, "sections": legacy_sections}
+
+
+def dcvs_migration_checks(args, out, report, unknown):
+    rigs = []
+
+    def new(name, **kwargs):
+        rig = CpuFreqRig(args, out / name, **kwargs)
+        rigs.append(rig)
+        return rig
+
+    try:
+        source = new("dcvs-migration-shared-source", reference_dcvs_control=0)
+        for d, index in enumerate((1, 2, 3)):
+            source.write(d, PERF_STATE, index)
+        source.step(1)
+        expected = [cycles_and_fraction([(XO * lval, 1)]) for lval in (32, 64, 96)]
+        path = out / "cpufreq-hw-v2-shared-dcvs.migration"
+        before, sent, sections, evidence = save_real_state(source, path, 0x44435632, expected)
+        target = new("dcvs-migration-shared-target", incoming=True,
+                     reference_dcvs_control=0)
+        prepare_target(target, 37, clear_irqs=False)
+        got = restore_real_state(target, path, before, 37, 0x44435632, False)
+        for d in range(3):
+            assert target.get(d, "reference-dcvs-control") == 0
+            assert target.get(d, "dcvs-control") == target.read(d, DCVS_CTRL) == 0
+        name = "v2_shared_dcvs_identity_restores_three_domains_without_changing_state"
+        report["dcvs_migrations"].append({
+            "name": name, "passed": True, "vmstate_version": 2,
+            "reference_dcvs_control": 0,
+            "source_status": sent["status"], "target_status": got["status"],
+            "domain_sections_verified": 3, "sections": sections,
+            "payload_bytes_per_domain": PAYLOAD_BYTES,
+            "stream_modified": False, "old_binary_executed": False,
+            "snapshot_file": path.name, "snapshot_sha256": digest(path),
+            "snapshot_bytes": path.stat().st_size, **evidence})
+        report["checks"].append({"name": name, "passed": True})
+
+        legacy = out / "cpufreq-hw-derived-v1-unknown-dcvs.migration"
+        compatibility = derive_v1_unknown_dcvs_stream(
+            unknown["path"], legacy, unknown["state"], unknown["sections"])
+        legacy_target = new("dcvs-migration-v1-unknown-target", incoming=True)
+        prepare_target(legacy_target, 83, clear_irqs=False)
+        got_legacy = restore_real_state(legacy_target, legacy, unknown["state"],
+                                       83, unknown["witness"], False)
+        for d in range(3):
+            assert legacy_target.get(d, "reference-dcvs-control") == UNKNOWN_DCVS_CONTROL
+            try:
+                legacy_target.get(d, "dcvs-control")
+            except AssertionError as error:
+                assert "unknown reference DCVS_CTRL" in str(error), str(error)
+            else:
+                raise AssertionError("v1 restore silently supplied shared DCVS_CTRL")
+            old = legacy_target.log_path.read_text(errors="replace")
+            legacy_target.read(d, DCVS_CTRL)
+            fresh = legacy_target.log_path.read_text(errors="replace")[len(old):]
+            assert device_diagnostics(fresh) == [
+                f"{TYPE}: read domain {d} +0xb0 size 4: unknown reference DCVS_CTRL"]
+        name = "derived_v1_unknown_dcvs_identity_restores_the_unchanged_prefix"
+        report["dcvs_migrations"].append({
+            "name": name, "passed": True, "vmstate_version": 1,
+            "reference_dcvs_control": UNKNOWN_DCVS_CONTROL,
+            "source_status": unknown["sent"]["status"], "target_status": got_legacy["status"],
+            "domain_sections_verified": 3,
+            "payload_bytes_per_domain": V1_PAYLOAD_BYTES,
+            "snapshot_file": legacy.name,
+            "stream_modified": True, **compatibility})
+        report["checks"].append({"name": name, "passed": True})
+
+        for name, stream, version, source_identity, target_identity, source_status in (
+                ("v2_shared_dcvs_to_unknown_is_rejected", path, 2, 0,
+                 UNKNOWN_DCVS_CONTROL, sent["status"]),
+                ("v2_unknown_dcvs_to_shared_is_rejected", unknown["path"], 2,
+                 UNKNOWN_DCVS_CONTROL, 0, unknown["sent"]["status"]),
+                ("derived_v1_to_shared_dcvs_is_rejected", legacy, 1,
+                 UNKNOWN_DCVS_CONTROL, 0, unknown["sent"]["status"])):
+            rejected = new("dcvs-migration-" + name, incoming=True,
+                           reference_dcvs_control=target_identity)
+            for d in range(3):
+                assert rejected.get(d, "reference-dcvs-control") == target_identity
+            old_hash = digest(stream)
+            diagnostic = ("v1 stream has no reference-dcvs-control identity"
+                          if version == 1 else f"{target_identity:x} != {source_identity:x}")
+            failure = expect_incoming_failure(rejected, stream, diagnostic)
+            assert digest(stream) == old_hash
+            report["dcvs_rejected_migrations"].append({
+                "name": name, "passed": True, "vmstate_version": version,
+                "source_status": source_status,
+                "source_reference_dcvs_control": source_identity,
+                "target_reference_dcvs_control": target_identity,
+                "derived_compatibility_stream": version == 1,
+                "snapshot_file": stream.name, "snapshot_sha256": old_hash,
+                "snapshot_bytes": stream.stat().st_size,
+                "original_stream_unchanged": True, "old_binary_executed": False, **failure})
+            report["checks"].append({"name": name, "passed": True})
+    finally:
+        for rig in reversed(rigs):
+            rig.close()
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -1436,18 +1767,29 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     initial_hash = digest(args.qemu)
     report = {
-        "schema": "tb371fc-cpufreq-hw-v1", "passed": False,
+        "schema": "tb371fc-cpufreq-hw-v2", "passed": False,
         "expected_checks": EXPECTED_CHECKS, "checks": [],
         "expected_completed_migrations": 2, "migrations": [],
         "expected_rejected_migrations": 2, "rejected_migrations": [],
         "expected_corrupted_stream_rejections": 2, "corrupted_stream_rejections": [],
+        "expected_dcvs_migrations": 2, "dcvs_migrations": [],
+        "expected_dcvs_rejected_migrations": 3, "dcvs_rejected_migrations": [],
         "domain_count": 3, "cpu_count": 8, "per_cpu_counter_count": 8,
-        "register_count": 263, "sparse_window_count": 24, "mapped_bytes": 1052,
-        "registers_per_domain": [89, 88, 86], "windows_per_domain": 8,
+        "register_count": 266, "sparse_window_count": 27, "mapped_bytes": 1064,
+        "registers_per_domain": [90, 89, 87], "windows_per_domain": 9,
         "lut_rows_per_domain": 40, "lut_row_bytes": 4,
         "valid_perf_states_per_domain": 4, "irq_count": 3,
         "input_clock_count": 6, "output_clock_count": 3,
-        "vmstate_version": 1, "vmstate_payload_bytes_per_domain": PAYLOAD_BYTES,
+        "vmstate_version": 2, "vmstate_minimum_version": 1,
+        "vmstate_payload_bytes_per_domain": PAYLOAD_BYTES,
+        "vmstate_v1_payload_bytes_per_domain": V1_PAYLOAD_BYTES,
+        "dcvs_control_offset": DCVS_CTRL,
+        "dcvs_control_unknown_identity": UNKNOWN_DCVS_CONTROL,
+        "supported_reference_dcvs_control": 0,
+        "shared_dcvs_is_default": False,
+        "per_core_dcvs_implemented": False,
+        "physical_dcvs_control_observed": False,
+        "old_binary_executed": False,
         "reference_profile_is_default": False,
         "reference_lut_is_synthetic": True,
         "factory_lut_observed": False,
@@ -1467,12 +1809,17 @@ def main():
         "source_commit": SOURCE_COMMIT, "source_sha256": SOURCE_SHA256,
         "source_url": "https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250/blob/"
                       + SOURCE_COMMIT + "/drivers/cpufreq/qcom-cpufreq-hw.c",
+        "dcvs_source_version": MAINLINE_VERSION,
+        "dcvs_source_sha256": MAINLINE_SOURCE_SHA256,
+        "dcvs_source_url": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/"
+                           "tree/drivers/cpufreq/qcom-cpufreq-hw.c?h=" + MAINLINE_VERSION,
         "dtb_sha256": DTB_SHA256,
         "dt_evidence_blob": "541c58de5c6711215cd6ebc24e48a11ea4a69127",
         "dt_capture_sha256": "815874739b5ccfd4f248fd953849f775387dab53b2859dff508bee74ae74136d",
         "scope": "Actual compiled three-domain EPSS reference LUT transactions, "
                  "requested and capped Clock rates, exact virtual-cycle phase, "
-                 "source-bounded IRQs and state/RAM migration; no physical DVFS attestation"}
+                 "source-bounded IRQs, explicit shared DCVS identity and state/RAM migration; "
+                 "no physical DVFS or mainline ICC/policy qualification"}
     current = None
     start = time.monotonic()
     irq_one = {
@@ -1499,7 +1846,16 @@ def main():
             test(args, out)
             report["checks"].append({"name": current, "passed": True})
         current = "actual_migration_and_rejections"
-        migration_checks(args, out, report)
+        unknown_dcvs_source = migration_checks(args, out, report)
+        # Preserve the original 30 check IDs and their relative order.
+        # Their historical v1-prefixed IDs are not current wire-version claims.
+        assert len(report["checks"]) == 30 and len(DCVS_TESTS) == 3
+        for test in DCVS_TESTS:
+            current = test.__name__
+            test(args, out)
+            report["checks"].append({"name": current, "passed": True})
+        current = "dcvs_identity_migration_and_legacy_compatibility"
+        dcvs_migration_checks(args, out, report, unknown_dcvs_source)
         report["binary_unchanged"] = digest(args.qemu) == initial_hash
         report["passed"] = (
             len(report["checks"]) == EXPECTED_CHECKS and
@@ -1507,6 +1863,7 @@ def main():
             all(item["passed"] is True for item in report["checks"]) and
             len(report["migrations"]) == 2 and
             all(item["source_status"] == item["target_status"] == "completed"
+                and item["vmstate_version"] == 2
                 and item["domain_sections_verified"] == 3
                 and item["payload_bytes_per_domain"] == PAYLOAD_BYTES
                 and item["different_virtual_origins"] is True
@@ -1524,6 +1881,8 @@ def main():
                         and section["runtime_matches_actual_source_qom"] is True
                         and section["input_clock_periods_match_actual_source_clock_objects"] is True
                         and section["payload_bytes"] == PAYLOAD_BYTES
+                        and section["section_version"] == 2
+                        and section["decoded_fields"]["reference_dcvs_control"] == UNKNOWN_DCVS_CONTROL
                         for section in item["sections"])
                 for item in report["migrations"]) and
             len(report["rejected_migrations"]) == 2 and
@@ -1540,6 +1899,42 @@ def main():
                 and item["specific_load_failure_observed"] is True
                 and item["destination_exit"] == 1
                 for item in report["corrupted_stream_rejections"]) and
+            len(report["dcvs_migrations"]) == 2 and
+            all(item["passed"] is True
+                and item["source_status"] == item["target_status"] == "completed"
+                and item["domain_sections_verified"] == 3
+                and item["old_binary_executed"] is False
+                and len(item["sections"]) == 3
+                and all(section["all_serialized_fields_verified"] is True
+                        and section["runtime_matches_actual_source_qom"] is True
+                        and section["input_clock_periods_match_actual_source_clock_objects"] is True
+                        and section["section_version"] == item["vmstate_version"]
+                        and section["payload_bytes"] == item["payload_bytes_per_domain"]
+                        for section in item["sections"])
+                for item in report["dcvs_migrations"]) and
+            report["dcvs_migrations"][0]["vmstate_version"] == 2 and
+            report["dcvs_migrations"][0]["reference_dcvs_control"] == 0 and
+            report["dcvs_migrations"][0]["payload_bytes_per_domain"] == PAYLOAD_BYTES and
+            report["dcvs_migrations"][0]["stream_modified"] is False and
+            all(section["decoded_fields"]["reference_dcvs_control"] == 0
+                for section in report["dcvs_migrations"][0]["sections"]) and
+            report["dcvs_migrations"][1]["vmstate_version"] == 1 and
+            report["dcvs_migrations"][1]["reference_dcvs_control"] == UNKNOWN_DCVS_CONTROL and
+            report["dcvs_migrations"][1]["payload_bytes_per_domain"] == V1_PAYLOAD_BYTES and
+            report["dcvs_migrations"][1]["stream_modified"] is True and
+            report["dcvs_migrations"][1]["derived_from_validated_v2_unknown_stream"] is True and
+            report["dcvs_migrations"][1]["other_descriptor_semantics_unchanged"] is True and
+            report["dcvs_migrations"][1]["other_body_bytes_unchanged"] is True and
+            report["dcvs_migrations"][1]["unknown_identity_tail_bytes_removed"] == 24 and
+            all("reference_dcvs_control" not in section["decoded_fields"]
+                for section in report["dcvs_migrations"][1]["sections"]) and
+            len(report["dcvs_rejected_migrations"]) == 3 and
+            all(item["passed"] is True and item["destination_exit"] == 1
+                and item["source_status"] == "completed"
+                and item["specific_load_failure_observed"] is True
+                and item["original_stream_unchanged"] is True
+                and item["old_binary_executed"] is False
+                for item in report["dcvs_rejected_migrations"]) and
             report["unknown_profile_source"]["completed_roundtrip"] is False and
             report["unknown_profile_source"]["guest_runtime_qom_access_refused"] is True and
             report["binary_unchanged"])
