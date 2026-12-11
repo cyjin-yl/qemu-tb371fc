@@ -254,7 +254,6 @@ static MemTxResult qs_go(QcomSm8250QceBamSha256State *s)
     uint8_t *digest = dump;
     size_t digest_bytes = 32;
     g_autofree uint8_t *input = NULL;
-    g_autoptr(Error) hash_error = NULL;
 
     if (s->fault || s->status || s->completed == UINT64_MAX ||
         s->config != QS_CFG_LE || s->programmed != QS_PROGRAMMED ||
@@ -293,7 +292,7 @@ static MemTxResult qs_go(QcomSm8250QceBamSha256State *s)
         offset += in[i].bytes;
     }
     if (qcrypto_hash_bytes(QCRYPTO_HASH_ALGO_SHA256, input, s->segment,
-                           &digest, &digest_bytes, &hash_error) < 0 ||
+                           &digest, &digest_bytes, NULL) < 0 ||
         digest_bytes != 32) {
         return qs_fault(s, 3);
     }

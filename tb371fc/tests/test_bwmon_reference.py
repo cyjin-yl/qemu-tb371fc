@@ -849,7 +849,8 @@ def main():
     for index in range(2):
         for test in ORDINARY:
             name = NAMES[index] + ":" + test.__name__
-            directory = args.out / name
+            # Preserve report names; artifact paths must not contain colons.
+            directory = args.out / (NAMES[index] + "-" + test.__name__)
             check(name, lambda test=test, directory=directory, index=index:
                   run_ordinary(args, directory, test, index=index))
     check("two_reference_domains_drive_intids_613_and_113",
