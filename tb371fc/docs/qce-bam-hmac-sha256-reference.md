@@ -28,8 +28,10 @@ inactive-peer IRQ isolation.
 This profile accepts **one first+last request with 1..65536 message bytes**.
 Empty hardware requests, continuation/update/final state import, other hashes,
 other HMAC modes, encryption, arbitrary descriptors and unmodelled registers
-remain rejected. Fixed Linux handles the empty digest in software; no supplied
-source establishes a zero-byte BAM request that should be accepted here.
+remain rejected. The fixed driver returns from its empty-message path without
+issuing a BAM request. That fact does not establish correct software HMAC for
+an empty message, and QH01 makes no such claim. No supplied source establishes
+a zero-byte BAM request that should be accepted here.
 
 ## Fixed primary source contract
 
@@ -40,7 +42,7 @@ These source files are ordinary public inputs:
 | Source | SHA256 | Relevant contract |
 | --- | --- | --- |
 | [common.c](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/crypto/qce/common.c) | `040772aadaf603c15e19160b492b8e4e53fc6b57ad77e27cd6bac3ea52439c8b` | CONFIG, AUTH_KEY word order, IV, byte-count programming and GO |
-| [sha.c](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/crypto/qce/sha.c) | `79eb37d0a9ceccbf3a2a8a91158409a82975a6b6ce72dad1e6bc5460c9ebd7ae` | Key normalization, 64-byte hardware key, first+last digest and software empty-message branch |
+| [sha.c](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/crypto/qce/sha.c) | `79eb37d0a9ceccbf3a2a8a91158409a82975a6b6ce72dad1e6bc5460c9ebd7ae` | Key normalization, 64-byte hardware key, first+last digest and no-BAM empty-message branch |
 | [regs-v5.h](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/crypto/qce/regs-v5.h) | `185069a4766961d8c570ff8f50f2696fd7ce290f61979175581573c76334a94e` | AUTH_KEY offsets and HMAC/FIRST/LAST bit positions |
 | [common.h](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/crypto/qce/common.h) | `a685dd5562a5058597d6941edc921882e69f80a2ff14490bc9cffb802c10d002` | QCE_SHA_HMAC_KEY_SIZE is 64 |
 | [dma.h](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/crypto/qce/dma.h) | `1cff7f8891307dccc07744612f2b2a20a6e090c50dacd40166db3920fb8727f8` | Result structure fields and aligned allocation |
@@ -153,15 +155,65 @@ Loading does not read descriptors, recompute an HMAC, write RAM, advance a
 head or execute GO. A prepared request needs a later explicit GO; a completed
 or faulted request must not replay during restoration.
 
-## Validation status and intended regressions
+## Authored validation and scope
 
 This document accompanies a source-only candidate. It is not a test receipt.
 No compiler, QTest, guest, device or CI was run while authoring it.
 
-The separate QH01 suite will use standard public HMAC-SHA256 vectors and
-authored nonidentity SMMU mappings, including segmented input/output,
-key-word and algorithm rejection, real GIC304 pending/W1C, DMA failures,
-observable reset, paused migration and profile/SID mismatch diagnostics.
-The old QS01 38-check suite and old cold-control sources/tests are retained
-unchanged and must still run in normal cloud qualification. Empty messages
-and continuation are explicitly outside the new suite's hardware contract.
+The separate entry point is
+`tb371fc/tests/test_qce_bam_hmac_sha256_reference.py`,
+with `--qemu PATH --out NEW_DIRECTORY`. The output directory must not
+exist. The reused transport owns and reaps only its own children; forced
+cleanup, an unexpected process exit, changed ELF/test input, incomplete case
+inventory or any assertion prevents `all_passed`. Optimized Python is
+explicitly rejected because the unchanged transport uses assertions.
+
+The source declares 47 ordered checks: default-off and QS01 isolation (2),
+admission refusals (6), public RFC 4231 vectors (6), HMAC/key/DMA/GIC/reset
+cases (19), successful paused migrations (4), exact profile/SID rejection
+directions (5), and key-subsection validation (5). It creates 61 owned QEMU
+children if all cases reach completion. The 14 migration cases comprise four
+actual restores and ten expected destination exit-1 refusals.
+
+The six public [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231.html) cases
+include short keys and keys longer than 64 bytes. Python's standard-library
+oracle is first checked against the fixed public digest, and the full actual
+128-byte DMA result is compared. Long keys are normalized by the authored
+host fixture before MMIO. This does not exercise the fixed Linux driver's
+separate `sha256-qce` setkey request or claim native HMAC registration.
+
+The migration fixtures identify the captured full parent section, its native
+header/footer, all 176 parent bytes, and the complete 113-byte subsection
+(41-byte marker/name/version framing plus 72-byte payload). Missing, repeated
+and invalid-mask QH01 subsections, and unexpected subsections on QS01/off,
+are derived only within that identified span. The original saved stream and
+every byte outside the span remain unchanged. Each refusal requires this
+device's native error section and exact identity or key diagnostic, exit 1,
+no destination resume and no guest-memory access. These are diagnostic
+fixtures, not compatible producer formats.
+
+The old QS01 38-check suite and old cold-control sources/tests remain
+unchanged and must still run in normal cloud qualification. Empty HMAC
+messages and continuation remain outside this reference contract.
+
+## Existing Linux delivery boundary
+
+The separate, completed [data-only configuration review
+48896601931](https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/48896601931)
+read the same previously retained USB runtime archive; it did not launch
+another guest. Its effective config is 297320 bytes with SHA256
+`a2c3e319543e9113c6ec4a3602941798e69bbe0171d557effc7e607515e514c1`.
+
+That input has QCE as a module and enables QCE SHA, SKCIPHER, AEAD and
+ENABLE_ALL. The separate ENABLE_SHA/ENABLE_SKCIPHER/ENABLE_AEAD selection
+symbols are unset; ENABLE_ALL must not be described as hash-only. BAM DMA
+and the SHA256, HMAC and cryptomgr implementations are built in. QCE is
+neither in the built-in inventory nor in the delivered 21-module cohort.
+
+The same input explicitly enables CRYPTO_MANAGER_DISABLE_TESTS.
+CRYPTO_TEST is a module without a delivered tcrypt module; EXTRA_TESTS was
+absent/unknown in that literal review, and USER_API_HASH is unset. These
+facts identify delivery and native-test limitations. They do not establish
+a QCE native probe, a completed crypto self-test, physical cryptography or
+an ICC provider reaching sync_state. QH01 does not alter that kernel,
+module set, full DT or global sync barrier.
