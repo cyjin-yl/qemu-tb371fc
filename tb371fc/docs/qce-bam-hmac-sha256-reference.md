@@ -217,3 +217,23 @@ facts identify delivery and native-test limitations. They do not establish
 a QCE native probe, a completed crypto self-test, physical cryptography or
 an ICC provider reaching sync_state. QH01 does not alter that kernel,
 module set, full DT or global sync barrier.
+
+### Cloud report gate
+
+The additional workflow steps run four ordinary report-contract methods in
+normal and optimized Python, followed by the QH01 QTest suite and an independent
+finite report reader. The ordinary methods use authored receipts only: their
+acceptance is not a QEMU execution result. They exercise ordered inventory,
+literal booleans, exact expected child exits/cleanup, native migration identity,
+subsection evidence, and retained source/binary/stream identities.
+
+`check_qce_bam_hmac_report.py` does not import the model or QTest suite and
+does not execute a payload. It reads the retained report, per-child cleanup
+records and migration files, binds them to the actual compiled ELF and three
+test/transport sources, and requires all 47 names, 61 owned children and
+14 migrations. Four physical/native/ICC qualification flags remain false.
+These are newly authored CI steps, not results inherited from b08 or ET01.
+Removing the two added steps and their migration-artifact exclusion restores
+the b08 workflow exactly. Migration streams are verified in the same job and
+excluded from its public artifact upload; their finite identities remain in
+the reports.

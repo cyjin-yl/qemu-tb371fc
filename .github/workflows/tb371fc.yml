@@ -275,6 +275,25 @@ jobs:
                             "qcrypto_probe_claimed": False, "icc_dependency_closed": False},
                            sort_keys=True))
           PYQS
+      - name: Check QH01 finite report judge contracts
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_qce_bam_hmac_report.py \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/qh01-report-tests.log"
+          python3 -O -B tb371fc/tests/test_qce_bam_hmac_report.py \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/qh01-report-tests-optimized.log"
+      - name: Check translated QCE BAM HMAC SHA256 keys data IRQ and migration
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_qce_bam_hmac_sha256_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/qce-bam-hmac-sha256" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/qce-bam-hmac-sha256.log"
+          python3 -B tb371fc/tests/check_qce_bam_hmac_report.py \
+            --report "$RUNNER_TEMP/tb371fc-results/qce-bam-hmac-sha256/qce-bam-hmac-sha256.json" \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            | tee "$RUNNER_TEMP/tb371fc-results/qce-bam-hmac-sha256-qualification.json"
       - name: Check DSI host PHY reset wiring and canceled PLL deadlines
         run: |
           set -euo pipefail
@@ -1162,6 +1181,7 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/dp-host/**/*.qcow2
             !${{ runner.temp }}/tb371fc-results/bwmon-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/qce-bam-sha256/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/qce-bam-hmac-sha256/**/*.migration
             !${{ runner.temp }}/tb371fc-results/dispcc-lucid-status/**/*.migration
             !${{ runner.temp }}/tb371fc-results/mdss-rsc/**/*.migration
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.migration
