@@ -21,7 +21,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-LINUX_COMMIT = "2c97c9b8cecd6f6336539e0fc9005ffdf65711eb"
+LINUX_COMMIT = "919c5b67a97bf14004e57de644068a7b316b1cd2"
 SINGLE_ADC5_PROFILE = "mm8013-ktz-pdc-llcc-adc5-events-v1"
 MULTI_ADC5_PROFILE = "mm8013-ktz-pdc-llcc-adc5-multi-events-v1"
 LINUX_PROFILE = MULTI_ADC5_PROFILE
