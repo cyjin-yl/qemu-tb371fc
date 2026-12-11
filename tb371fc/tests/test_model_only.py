@@ -78,6 +78,33 @@ def launcher_checks():
     print("PASS: regular images/local control allowed; host forwarding/config rejected")
 
 
+def usb_power_handoff_checks():
+    """Exercise the two exact literal inputs without starting QEMU."""
+    base = ["qemu", "-M", "tb371fc", "-accel", "tcg", "-display", "none"]
+    keys = ("ps5169-reference.firmware-powered", "dio4480-reference.firmware-powered")
+    for key in keys:
+        for value in ("on", "off"):
+            command = base + ["-global", key + "=" + value]
+            validate_command(command)
+            assert "-no-user-config" in command and "-nodefaults" in command
+    validate_command(base + ["-global", keys[0] + "=on", "-global", keys[1] + "=on"])
+
+    rejected = [key + "=" + value for key in keys for value in
+                ("", "1", "true", "yes", "ON", "on,other=on", "/dev/null", "tcp:localhost")]
+    rejected += [keys[0], keys[1],
+                 "ps5169-reference.firmware-powered-extra=on",
+                 "dio4480-reference.unreviewed-property=on",
+                 "fsa4480-reference.firmware-powered=on",
+                 "ps5169-reference.handoff-file=/proc/version"]
+    for value in rejected:
+        try:
+            validate_command(base + ["-global", value])
+        except ValueError:
+            continue
+        raise AssertionError(("unapproved USB reference input accepted", value))
+    print("PASS: two explicit USB power inputs allowed; aliases/unknown properties/pseudo-files refused")
+
+
 def model_refusals(qemu):
     base = [str(qemu), "-M", "tb371fc", "-accel", "tcg", "-m", "128M",
             "-smp", "8", "-display", "none", "-serial", "null", "-monitor", "none",
@@ -99,5 +126,6 @@ if __name__ == "__main__":
     parser.add_argument("--qemu", type=Path)
     args = parser.parse_args()
     launcher_checks()
+    usb_power_handoff_checks()
     if args.qemu:
         model_refusals(args.qemu.resolve(strict=True))

@@ -163,6 +163,11 @@ def validate_command(command):
             if key == "ps5169-reference.handoff-file" and sep:
                 regular_file(setting)
                 continue
+            if key in ("ps5169-reference.firmware-powered",
+                       "dio4480-reference.firmware-powered") and sep:
+                if setting not in ("on", "off"):
+                    raise ValueError("USB reference power must be explicit on/off")
+                continue
             if key in ("arm-smmuv2.aarch64-granules", "mm8013-reference.raw-samples") and sep:
                 if any(x in setting for x in ("/", ":")):
                     raise ValueError("model samples must be literal values")
