@@ -1,8 +1,8 @@
-name: Pinned CPUFreq timeout artifact data review
+name: Pinned CPUFreq timeout trace context data review
 
 on:
   push:
-    branches: [codex/cpufreq-kernel-diagnostic-20261211-847964cc]
+    branches: [codex/cpufreq-trace-context-20261211-847964cc]
     paths:
       - '.github/workflows/cpufreq-timeout-artifact-review.yml'
       - 'tb371fc/scripts/cpufreq_timeout_artifact_review.py'
@@ -57,7 +57,7 @@ jobs:
           gh api --hostname github.com --method GET \
             repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16522172562/zip \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/failed-run.zip"
-      - name: Read existing JSON serial and trace bytes without executing payloads
+      - name: Read fixed failed-run records and bounded trace context without executing payloads
         run: |
           set -euo pipefail
           python3 -B tb371fc/scripts/cpufreq_timeout_artifact_review.py \

@@ -202,6 +202,211 @@ def observation(raw, trace=False):
         result["full_serial_limit_bytes"] = MIB
     return result
 
+def trace_context(raw):
+    """Bounded lexical context only; a trace write is not callback success."""
+    expected = {"bytes": 6513833,
+                "sha256": "12631bd380bed2daf972f4efd4c543ed7dd582874bcd19163d4000892f7c21fe",
+                "lf_count": 66590, "line_count": 66590, "ends_with_lf": True}
+    observed = {**identity(raw), "lf_count": raw.count(b"\n"),
+                "line_count": sum(1 for _ in lines(raw)),
+                "ends_with_lf": raw.endswith(b"\n")}
+    result = {
+        "schema": "tb371fc-cpufreq-timeout-trace-context-v1",
+        "complete": False, "expected_trace": expected, "observed_trace": observed,
+        "identity_matched": observed == expected,
+        "scope": "raw trace records and ordering, not callback success or a root-cause verdict",
+        "cpu_identifier": "GIC trace affinity, retained without conversion to a Linux CPU number",
+        "sgi_sender_pc_or_caller": "not recorded; SGI1R and guest-PC trace were not enabled",
+        "line_byte_limit": 2048, "line_record_limit": 1024,
+        "line_reference_limit_per_group": 1024,
+        "text_decoding": "UTF-8 with replacement; line hashes cover original bytes without LF",
+        "incomplete_reasons": [],
+    }
+    if not result["identity_matched"]:
+        result["incomplete_reasons"].append("pinned-trace-identity-mismatch")
+        return result
+    # Fixed ad2753c6ad799f1f5d6016d0e8b71ac3726a1afa:
+    # hw/misc/qcom-sm8250-gcc-data.inc, SE113, M133, S134 and reset25.
+    # The values below are annotations of logged bits, not inferred gate state.
+    fields = {
+        0x152008: {"name": "GCC_HLOS1_VOTE", "bits": {
+            "20": "QUPV3_WRAP0_M_AHB", "21": "QUPV3_WRAP0_S_AHB",
+            "26": "QUPV3_WRAP0_S4"}},
+        0x118000: {"name": "QUPV3_WRAPPER_0_BCR", "bits": {"0": "reset25"}},
+        0x118004: {"name": "QUPV3_WRAP_0_M_AHB_CBCR", "bits": {"31": "read_CBCR_OFF"}},
+        0x118008: {"name": "QUPV3_WRAP_0_S_AHB_CBCR", "bits": {
+            "1": "HWCG", "31": "read_CBCR_OFF"}},
+    }
+    gcc = {hex(address): {**annotation, "read_count": 0, "write_count": 0,
+                         "first_read_line": None, "last_read_line": None,
+                         "write_line_numbers": [], "writes_complete": True}
+           for address, annotation in fields.items()}
+    cpus = {hex(index << 8): {kind: [] for kind in ("iar", "eoir", "dir")}
+            for index in range(8)}
+    event_rx = re.compile(rb"\b(memory_region_ops_(?:read|write)|gicv3_[a-zA-Z0-9_]+|qemu_system_shutdown_request)\b")
+    mmio_rx = re.compile(
+        rb"memory_region_ops_(read|write) cpu -?[0-9]+ mr (?:0x[0-9a-fA-F]+|\(nil\))"
+        rb" addr (0x[0-9a-fA-F]+) value 0x[0-9a-fA-F]+ size [1248] name '[^']*'")
+    gic_rx = re.compile(
+        rb"gicv3_icc_(iar1_read|eoir_write|dir_write) GICv3"
+        rb" ICC_(IAR1 read|EOIR[01] write|DIR write)"
+        rb" cpu (0x[0-9a-fA-F]+) value (0x[0-9a-fA-F]+)")
+    other, first_iar, malformed = [], None, 0
+    selected = set()
+    for number, row, _terminated in lines(raw):
+        found = event_rx.search(row)
+        if found is None:
+            other.append(number)
+        name = found.group(1) if found else None
+        if name in (b"memory_region_ops_read", b"memory_region_ops_write"):
+            access = mmio_rx.fullmatch(row)
+            if access is None:
+                malformed += 1
+                continue
+            address = int(access.group(2), 16)
+            if address in fields:
+                item = gcc[hex(address)]
+                if access.group(1) == b"write":
+                    item["write_count"] += 1
+                    item["write_line_numbers"].append(number)
+                    selected.add(number)
+                else:
+                    item["read_count"] += 1
+                    if item["first_read_line"] is None:
+                        item["first_read_line"] = number
+                    item["last_read_line"] = number
+        elif name in (b"gicv3_icc_iar1_read", b"gicv3_icc_eoir_write",
+                      b"gicv3_icc_dir_write"):
+            access = gic_rx.fullmatch(row)
+            valid_labels = {b"iar1_read": (b"IAR1 read",),
+                            b"eoir_write": (b"EOIR0 write", b"EOIR1 write"),
+                            b"dir_write": (b"DIR write",)}
+            if access is None or access.group(2) not in valid_labels[access.group(1)]:
+                malformed += 1
+                continue
+            if int(access.group(4), 16) == 2:
+                cpu = hex(int(access.group(3), 16))
+                if cpu not in cpus:
+                    malformed += 1
+                    continue
+                kind = {b"iar1_read": "iar", b"eoir_write": "eoir",
+                        b"dir_write": "dir"}[access.group(1)]
+                cpus[cpu][kind].append(number)
+                selected.add(number)
+                if kind == "iar" and first_iar is None:
+                    first_iar = number
+    reasons = result["incomplete_reasons"]
+    if len(other) != 4:
+        reasons.append("other-or-unrecognized-count-is-not-four")
+    if malformed:
+        reasons.append("known-event-format-not-fully-parsed")
+    if first_iar is None:
+        reasons.append("no-exact-iar1-value-two-record")
+    requested = [
+        {"reason": "other-or-unrecognized", "center_line": number,
+         "first_line": max(1, number - 16), "last_line": min(66590, number + 16)}
+        for number in other[:4]]
+    if first_iar is not None:
+        requested.append({"reason": "first-iar1-value-two", "center_line": first_iar,
+                          "first_line": max(1, first_iar - 128),
+                          "last_line": min(66590, first_iar + 64)})
+    requested.append({"reason": "final-256-lines", "first_line": 66590 - 255,
+                      "last_line": 66590})
+    merged = []
+    for item in sorted(requested, key=lambda value: value["first_line"]):
+        first, last = item["first_line"], item["last_line"]
+        if merged and first <= merged[-1]["last_line"] + 1:
+            merged[-1]["last_line"] = max(last, merged[-1]["last_line"])
+        else:
+            merged.append({"first_line": first, "last_line": last})
+    for item in merged:
+        selected.update(range(item["first_line"], item["last_line"] + 1))
+    for item in gcc.values():
+        for key in ("first_read_line", "last_read_line"):
+            if item[key] is not None:
+                selected.add(item[key])
+        if len(item["write_line_numbers"]) > 1024:
+            item["write_line_numbers"] = item["write_line_numbers"][:1024]
+            item["writes_complete"] = False
+            reasons.append("gcc-write-reference-limit")
+    gic = {}
+    for cpu, kinds in cpus.items():
+        gic[cpu] = {}
+        for kind, numbers in kinds.items():
+            complete = len(numbers) <= 1024
+            gic[cpu][kind] = {"count": len(numbers), "line_numbers": numbers[:1024],
+                              "complete": complete}
+            if not complete:
+                reasons.append("sgi-two-reference-limit")
+    selected_count = len(selected)
+    if selected_count > 1024:
+        reasons.append("selected-line-record-limit")
+    selected = set(sorted(selected)[:1024])
+    records, truncated_lines = [], set()
+    for number, row, terminated in lines(raw):
+        if number not in selected:
+            continue
+        if len(row) > 2048:
+            reasons.append("selected-line-byte-limit")
+            truncated_lines.add(number)
+        records.append({"physical_line": number, "bytes_without_lf": len(row),
+                        "sha256_without_lf": hashlib.sha256(row).hexdigest(),
+                        "lf_terminated": terminated, "text": row[:2048].decode(
+                            "utf-8", errors="replace"), "truncated": len(row) > 2048})
+    for item in gcc.values():
+        item["writes_complete"] = (item["writes_complete"] and all(
+            number in selected and number not in truncated_lines
+            for number in item["write_line_numbers"]))
+        item["read_endpoints_complete"] = all(
+            item[key] is None or (item[key] in selected and item[key] not in truncated_lines)
+            for key in ("first_read_line", "last_read_line"))
+    result.update({
+        "gcc_source": {
+            "commit": "ad2753c6ad799f1f5d6016d0e8b71ac3726a1afa",
+            "path": "hw/misc/qcom-sm8250-gcc-data.inc",
+            "blob": "79b82bda17d0b97fc2a9fa71c56992ab2ff04d7b",
+            "sha256": "2bb0b1acd5801aeb4e4bda93db92420e15640e8ec9e2da77127de1a5c2482946",
+            "interpretation": "UART admission uses M/S AHB and reset; SE4 is recorded separately"},
+        "gcc": gcc,
+        "gic_value_two": {"match": "exact logged IAR1/EOIR/DIR register value 2",
+                          "first_iar_line": first_iar, "by_cpu_affinity": gic},
+        "other_or_unrecognized": {"count": len(other), "expected_count": 4,
+                                  "line_numbers": other[:1024],
+                                  "complete": len(other) <= 1024 and all(
+                                      number in selected and number not in truncated_lines
+                                      for number in other)},
+        "known_event_parse_failure_count": malformed,
+        "requested_windows": requested, "merged_windows": merged,
+        "selected_line_count": selected_count, "returned_line_count": len(records),
+        "line_records": records,
+    })
+    result["incomplete_reasons"] = sorted(set(reasons))
+    result["complete"] = not result["incomplete_reasons"]
+    return result
+
+def bounded_trace_context_summary(context):
+    """Keep original findings and bounded counts if only the new context overflows."""
+    gcc = {address: {key: item[key] for key in ("read_count", "write_count")}
+           for address, item in context.get("gcc", {}).items()}
+    gic = {cpu: {kind: item["count"] for kind, item in kinds.items()}
+           for cpu, kinds in context.get("gic_value_two", {}).get(
+               "by_cpu_affinity", {}).items()}
+    return {
+        "schema": context["schema"], "complete": False,
+        "expected_trace": context["expected_trace"],
+        "observed_trace": context["observed_trace"],
+        "identity_matched": context["identity_matched"],
+        "incomplete_reasons": sorted(set(context["incomplete_reasons"]
+                                         + ["finite-report-budget"])),
+        "full_context_identity": identity(json.dumps(
+            context, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("utf-8")),
+        "omitted_context_line_record_count": len(context.get("line_records", [])),
+        "gcc_access_counts": gcc, "gic_value_two_counts": gic,
+        "other_or_unrecognized_count": context.get("other_or_unrecognized", {}).get("count"),
+        "original_diagnostic_findings_retained": True,
+        "summary_only": True,
+    }
+
 def compact_record(record):
     keys = ("schema", "phase", "profile", "passed", "error", "started_utc", "completed_utc",
             "qemu_launch_attempted", "qemu_exit_code", "guest_checks_completed",
@@ -295,12 +500,20 @@ def review_members(archive):
         "domain_acceptance_parsers_executed": False,
         "physical_hardware_qualification": False,
     }
+    result["trace_context"] = trace_context(trace)
     return result, serial
 
 def write_reports(out, report, serial):
-    compact = json.dumps(report, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
-    printable = "TB371FC_CPUFREQ_TIMEOUT_ARTIFACT_REVIEW_JSON " + compact + "\n"
-    pretty = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=True) + "\n"
+    def encoded():
+        compact = json.dumps(report, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+        return ("TB371FC_CPUFREQ_TIMEOUT_ARTIFACT_REVIEW_JSON " + compact + "\n",
+                json.dumps(report, indent=2, sort_keys=True, ensure_ascii=True) + "\n")
+    printable, pretty = encoded()
+    if max(len(pretty.encode("utf-8")), len(printable.encode("utf-8"))) > REPORT_LIMIT:
+        if "trace_context" in report:
+            report["trace_context"] = bounded_trace_context_summary(report["trace_context"])
+            report["diagnostic_completed"] = False
+            printable, pretty = encoded()
     require(max(len(pretty.encode("utf-8")), len(printable.encode("utf-8"))) <= REPORT_LIMIT,
             "finite-report-budget")
     out.mkdir(parents=True, exist_ok=False)
@@ -312,6 +525,8 @@ def write_reports(out, report, serial):
             "Source head: " + SOURCE_HEAD,
             "Artifact SHA256: " + ZIP_PIN["sha256"], "",
             "Data read completed: " + str(report["diagnostic_completed"]), "",
+            "Trace-context completeness is separate from retained original diagnostics.",
+            "A context budget limit is reported as incomplete, without dropping the original findings.", "",
             "JSON flags are preserved; raw marker line numbers are reported separately.",
             "Missing exit code or timing fields remain absent.",
             "Trace counts are lexical observations, not hardware acceptance.", ""]
@@ -359,15 +574,16 @@ def main():
         report["retained_inputs"] = {name: identity(raw) for name, (_, raw) in retained.items()}
         report.update(findings)
         report["original_archive_verified_unchanged"] = True
-        report["diagnostic_completed"] = True
-        status = 0
+        report["original_diagnostic_completed"] = True
+        report["diagnostic_completed"] = findings["trace_context"]["complete"]
+        status = 0 if report["diagnostic_completed"] else 1
     except Exception as error:
         serial = None
         report["diagnostic_completed"] = False
         report["error"] = {"type": type(error).__name__, "message": str(error)[:240]}
     report["completed_utc"] = datetime.now(timezone.utc).isoformat()
     write_reports(args.output, report, serial)
-    return status
+    return status if report["diagnostic_completed"] else 1
 
 if __name__ == "__main__":
     raise SystemExit(main())
