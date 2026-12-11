@@ -118,6 +118,38 @@ BOOL_KEYS = (
     "kernel_rebuilt", "modules_rebuilt", "physical_hardware_tested", "host_hardware_forwarding",
 )
 
+# Literal names and Kbuild paths reviewed in Linux v6.12.114. They select data
+# from this same fixed archive; Kconfig defaults are never substituted.
+CRYPTO_SOURCE_COMMIT = "85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e"
+CRYPTO_SOURCE_FILES = {
+    "drivers/crypto/Kconfig": "8f4f0677c2fae7bd42ae33e3369970f459e3b248bd6881a83b89a47c72dd2a77",
+    "drivers/crypto/qce/Makefile": "eb9b7bbe2c0721cf04c1baa378ea1e45863a1745fa4a20dec1c0e118c6b913fe",
+    "drivers/dma/qcom/Kconfig": "33ea68584e4d55162372828d1dd9421eca851b4c882bfb07ab11ef9f0303ab40",
+    "drivers/dma/qcom/Makefile": "51979a3fb844ef742ffd12c1c8948726dd33666941680b07b3a3be1c14520f60",
+    "crypto/Kconfig": "ddca23794465dc41fabecfc64b08b79bf69207f4d76d31f86c65282a1d738242",
+    "crypto/Makefile": "d624d082cab3daa8410a7d3744b8dc073e10b20156b9d29ba0fbed322b5a054f",
+}
+CRYPTO_SYMBOLS = (
+    "CONFIG_CRYPTO_DEV_QCE", "CONFIG_CRYPTO_DEV_QCE_SHA", "CONFIG_CRYPTO_DEV_QCE_SKCIPHER",
+    "CONFIG_CRYPTO_DEV_QCE_AEAD", "CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL",
+    "CONFIG_CRYPTO_DEV_QCE_ENABLE_SHA", "CONFIG_CRYPTO_DEV_QCE_ENABLE_SKCIPHER",
+    "CONFIG_CRYPTO_DEV_QCE_ENABLE_AEAD", "CONFIG_QCOM_BAM_DMA",
+    "CONFIG_CRYPTO_HASH", "CONFIG_CRYPTO_SHA1", "CONFIG_CRYPTO_SHA256",
+    "CONFIG_CRYPTO_LIB_SHA256", "CONFIG_CRYPTO_HMAC", "CONFIG_CRYPTO_MANAGER",
+    "CONFIG_CRYPTO_MANAGER2", "CONFIG_CRYPTO_MANAGER_DISABLE_TESTS",
+    "CONFIG_CRYPTO_MANAGER_EXTRA_TESTS", "CONFIG_CRYPTO_TEST", "CONFIG_CRYPTO_USER_API_HASH",
+)
+CRYPTO_MODULES = {
+    "qcrypto.ko": "kernel/drivers/crypto/qce/qcrypto.ko",
+    "bam_dma.ko": "kernel/drivers/dma/qcom/bam_dma.ko",
+    "sha256_generic.ko": "kernel/crypto/sha256_generic.ko",
+    "hmac.ko": "kernel/crypto/hmac.ko",
+    "cryptomgr.ko": "kernel/crypto/cryptomgr.ko",
+    "tcrypt.ko": "kernel/crypto/tcrypt.ko",
+}
+CRYPTO_MEMBERS = {name: "inputs/icc-bundle/" + name
+                  for name in ("bundle.json", "config", "modules.builtin")}
+
 def require(condition, label):
     if not condition:
         raise ValueError(label)
@@ -506,6 +538,117 @@ def probe_observations(raw):
     return result
 
 
+def crypto_config_facts(raw):
+    """Whole-file literal observation; absent symbols remain unknown."""
+    lines = raw.split(b"\n")
+    result = {}
+    for symbol in CRYPTO_SYMBOLS:
+        key = symbol.encode("ascii")
+        literals = {key + b"=y": "explicit_y", key + b"=m": "explicit_m",
+                    key + b"=n": "explicit_n", b"# " + key + b" is not set": "explicit_not_set"}
+        count, selected = 0, []
+        for number, line in enumerate(lines, 1):
+            if line.startswith(key + b"=") or line == b"# " + key + b" is not set":
+                count += 1
+                if len(selected) < 4:
+                    selected.append({"physical_line": number, **identity(line),
+                                     "state": literals.get(line, "unrecognized_unknown")})
+        state = ("absent_unknown" if count == 0 else "duplicate_unknown" if count != 1
+                 else selected[0]["state"])
+        result[symbol] = {"state": state, "matching_line_count": count,
+                          "line_identities": selected, "identities_truncated": count > len(selected)}
+    return result
+
+
+def crypto_builtin_facts(raw):
+    """Observe exact Kbuild entries without inferring driver or selftest state."""
+    lines, result = raw.split(b"\n"), {}
+    for filename, path in CRYPTO_MODULES.items():
+        count, selected = 0, []
+        for number, line in enumerate(lines, 1):
+            if line == path.encode("ascii"):
+                count += 1
+                if len(selected) < 4:
+                    selected.append({"physical_line": number, **identity(line)})
+        result[filename] = {"path": path, "state": "listed" if count else "not_listed",
+                            "matching_line_count": count, "line_identities": selected,
+                            "identities_truncated": count > len(selected)}
+    return result
+
+
+def crypto_kernel_inventory(archive, prepare):
+    """Read only present fixed text members, each bound to the old manifest.
+
+    Config selections and delivery declarations are observations, not proof of
+    loaded modules, successful probes, crypto selftests or a working engine.
+    """
+    names = {item.filename for item in archive.infolist() if not item.is_dir()}
+    presence = {name: PREFIX + path in names for name, path in CRYPTO_MEMBERS.items()}
+    result = {
+        "scope": "fixed-qce-config-builtin-and-delivery-declarations",
+        "observation_complete": False, "status": "not_observed",
+        "upstream_reference_commit": CRYPTO_SOURCE_COMMIT, "upstream_reference_files": CRYPTO_SOURCE_FILES,
+        "candidate_member_presence": {PREFIX + path: presence[name]
+                                      for name, path in CRYPTO_MEMBERS.items()},
+        "members_read": {}, "manifest_identity_bound_to_prepare": False,
+        "config_symbols": {symbol: {"state": "not_observed"} for symbol in CRYPTO_SYMBOLS},
+        "builtin_entries": {name: {"path": path, "state": "not_observed"}
+                            for name, path in CRYPTO_MODULES.items()},
+        "delivery_inventory": {"state": "not_observed"},
+        "module_payloads_rehashed": False, "kernel_crypto_execution_qualified": False,
+        "driver_binding_inferred": False, "selftest_result_inferred": False,
+    }
+    if not presence["bundle.json"]:
+        result["unavailable_reason"] = "manifest-not-observed"
+        return result
+    leaves = prepare.get("bundle_leaves")
+    summary = prepare.get("icc_kernel_bundle")
+    require(type(leaves) is dict and type(summary) is dict, "crypto-prepared-leaf-inventory")
+    raw_manifest = member(archive, CRYPTO_MEMBERS["bundle.json"], MIB)
+    manifest_id = identity(raw_manifest)
+    require(manifest_id == pair(leaves.get("bundle.json")) == pair(summary.get("manifest")),
+            "crypto-manifest-identity")
+    manifest = object_json(raw_manifest)
+    public = manifest.get("public_files")
+    rows = manifest.get("modules")
+    require(type(public) is dict and type(rows) is list and len(rows) <= 128 and
+            all(type(row) is dict and type(row.get("filename")) is str and
+                0 < len(row["filename"]) <= 128 for row in rows), "crypto-manifest-inventory")
+    result["members_read"][PREFIX + CRYPTO_MEMBERS["bundle.json"]] = manifest_id
+    result["manifest_identity"] = manifest_id
+    result["manifest_identity_bound_to_prepare"] = True
+    filenames = [row["filename"] for row in rows]
+    targets = {}
+    for filename in CRYPTO_MODULES:
+        relative = "modules/" + filename
+        targets[filename] = {
+            "manifest_row_count": filenames.count(filename),
+            "manifest_public_file_present": relative in public,
+            "archive_member_present": PREFIX + "inputs/icc-bundle/" + relative in names,
+            "payload_independently_rehashed": False,
+        }
+    result["delivery_inventory"] = {
+        "state": "observed_declarations", "manifest_module_count": len(rows),
+        "manifest_exact_usb21_filenames": filenames == list(MODULE_FILES),
+        "targets": targets,
+    }
+    for name in ("config", "modules.builtin"):
+        if not presence[name]:
+            continue
+        raw = member(archive, CRYPTO_MEMBERS[name], MIB)
+        got = identity(raw)
+        require(got == pair(leaves.get(name)) == pair(public.get(name)),
+                "crypto-text-leaf-identity")
+        result["members_read"][PREFIX + CRYPTO_MEMBERS[name]] = got
+        if name == "config":
+            result["config_symbols"] = crypto_config_facts(raw)
+        else:
+            result["builtin_entries"] = crypto_builtin_facts(raw)
+    result["observation_complete"] = all(presence.values())
+    result["status"] = "observed" if result["observation_complete"] else "partial"
+    return result
+
+
 def review_members(archive):
     raw_json = {name: member(archive, name, 2 * MIB) for name in JSON_NAMES}
     docs = {name: object_json(raw) for name, raw in raw_json.items()}
@@ -561,6 +704,7 @@ def review_members(archive):
             **serial_records(raw_serial),
         },
         "kernel_probe_observations": probe_observations(raw_serial),
+        "crypto_kernel_inventory": crypto_kernel_inventory(archive, prepare),
         "bundle_payloads_rehashed": False,
         "qemu_elf_rehashed": False,
         "trace_or_disk_read": False,

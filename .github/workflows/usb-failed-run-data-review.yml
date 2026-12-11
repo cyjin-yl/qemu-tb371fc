@@ -57,7 +57,7 @@ jobs:
           gh api --hostname github.com --method GET \
             repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16571355274/zip \
             > "$RUNNER_TEMP/usb-failed-run-fetch/failed-run.zip"
-      - name: Read bounded retained JSON and serial into finite USB diagnostics
+      - name: Read bounded USB diagnostics and fixed crypto configuration inventory
         run: |
           set -euo pipefail
           python3 -B tb371fc/scripts/usb_failed_run_artifact_review.py \
