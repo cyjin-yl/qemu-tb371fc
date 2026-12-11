@@ -91,6 +91,96 @@ jobs:
           sha256sum "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             > "$RUNNER_TEMP/tb371fc-results/qemu.sha256"
           git rev-parse HEAD > "$RUNNER_TEMP/tb371fc-results/source-commit.txt"
+      - name: Check default-off BWMON counters windows IRQ and migration
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_bwmon_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/bwmon-reference" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/bwmon-reference.log"
+          python3 - "$RUNNER_TEMP/tb371fc-results/bwmon-reference/result.json" \
+            "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            tb371fc/tests/test_bwmon_reference.py <<'PYBWMON'
+          import hashlib, json, re, sys
+          from pathlib import Path
+          
+          def require(condition, reason):
+              if not condition:
+                  raise SystemExit("BWMON qualification: " + reason)
+          
+          result_path, qemu_path, test_path = map(Path, sys.argv[1:])
+          report = json.loads(result_path.read_text())
+          suffixes = (
+              "register_layout_and_driver_programming",
+              "deadline_and_two_inputs_derive_max_and_irq",
+              "programmed_window_changes_deadline",
+              "sixteen_low_windows_keep_max_and_counts",
+              "mask_does_not_acknowledge_pending",
+              "counter_clear_is_separate_from_irq_and_rearm",
+              "disable_discards_partial_only",
+              "unaccounted_windows_are_not_zero_samples",
+              "unsupported_boundary_and_unused_zones_stop_the_reference",
+              "rejected_input_and_mmio_do_not_modify_state",
+              "reset_cancels_pending_and_partial_state",
+              "global_order_or_independent_force_clear_pulses",
+          )
+          ordinary = {layout + ":" + suffix for layout in ("cpu-v4", "llcc-v5") for suffix in suffixes}
+          ordinary |= {"two_reference_domains_drive_intids_613_and_113", "default_off_has_no_mmio_or_input"}
+          migrations = {
+              "migrate_partial_windows": "half_window_and_saved_deadlines_verified",
+              "migrate_pending_and_masked_sources": "pending_masks_global_latch_and_max_verified",
+              "migrate_fault_and_both_force_clear_holds": "fault_and_independent_clear_holds_verified",
+          }
+          rejected = {"migration_profile_off_to_on": False, "migration_profile_on_to_off": True}
+          refusal = "normal_tcg_reference_is_refused"
+          names = ordinary | set(migrations) | set(rejected) | {refusal}
+          require(report["schema"] == "tb371fc-bwmon-br01-component-v1" and
+                  report["reference_identity"] == 0x42523031 and report["expected_checks"] == 32,
+                  "schema or reference identity differs")
+          checks = report["checks"]
+          require(type(checks) is list and len(checks) == len(names) == 32 and
+                  {item["name"] for item in checks} == names and
+                  all(item["passed"] is True for item in checks) and report["passed"] is True,
+                  "missing, duplicate or failing named check")
+          for field in ("guest_cpu_executed", "linux_probe_qualified", "cpu_llcc_traffic_accounted",
+                        "physical_bandwidth_qualified", "icc_sync_or_l3_floor_qualified"):
+              require(report[field] is False, "reference-only scope differs: " + field)
+          for item in checks:
+              name = item["name"]
+              if name in ordinary or name == refusal:
+                  require(type(item["qemu_returncode"]) is int and
+                          item["qemu_returncode"] == int(name == refusal) and
+                          item["guest_cpu_executed"] is False, name + " process exit or scope differs")
+              else:
+                  require(type(item["source_exit"]) is int and item["source_exit"] == 0 and
+                          type(item["destination_exit"]) is int and
+                          item["destination_exit"] == int(name in rejected) and
+                          type(item["migration_sha256"]) is str and
+                          re.fullmatch(r"[0-9a-f]{64}", item["migration_sha256"]) is not None,
+                          name + " migration process or stream identity differs")
+                  if name in migrations:
+                      require(item[migrations[name]] is True, name + " continuation observation differs")
+                  else:
+                      require(item["different_reference_identity_rejected"] is True and
+                              item["source_enabled"] is rejected[name] and
+                              item["destination_enabled"] is (not rejected[name]) and
+                              type(item["rejected_vmstate_instance"]) is int and
+                              item["rejected_vmstate_instance"] >= 0 and
+                              type(item["rejected_vmstate_section"]) is str and
+                              re.fullmatch(r"(?:[^'\r\n]+/)?qcom-sm8250-bwmon",
+                                           item["rejected_vmstate_section"]) is not None,
+                              name + " reference identity direction differs")
+          with qemu_path.open("rb") as source:
+              current_qemu_sha256 = hashlib.file_digest(source, "sha256").hexdigest()
+          require(report["binary_unchanged"] is True and
+                  report["qemu_sha256"] == current_qemu_sha256 and
+                  type(report["qemu_bytes"]) is int and report["qemu_bytes"] == qemu_path.stat().st_size and
+                  report["test_sha256"] == hashlib.sha256(test_path.read_bytes()).hexdigest() and
+                  report["primary_source_sha256"] == "407095c3eec735375e273c4f42cadab23cf5026a609a3efb86e66bd20e610488",
+                  "compiled binary, test or fixed primary source identity differs")
+          print("PASS: 32 named BWMON BR01 checks, actual process exits and unchanged compiled binary")
+          PYBWMON
       - name: Check DSI host PHY reset wiring and canceled PLL deadlines
         run: |
           set -euo pipefail
@@ -976,6 +1066,7 @@ jobs:
             ${{ runner.temp }}/tb371fc-results/
             !${{ runner.temp }}/tb371fc-results/dp-host/**/*.mig
             !${{ runner.temp }}/tb371fc-results/dp-host/**/*.qcow2
+            !${{ runner.temp }}/tb371fc-results/bwmon-reference/**/*.migration
             !${{ runner.temp }}/tb371fc-results/dispcc-lucid-status/**/*.migration
             !${{ runner.temp }}/tb371fc-results/mdss-rsc/**/*.migration
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.migration
