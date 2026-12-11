@@ -810,10 +810,9 @@ def finish(args, report):
             "Final ICC inventory changed")
     require(same_json(source_snapshot(args), before["sources"]), "Final source identity changed")
     verify_json_snapshots()
-    report.update(qualified_result)
-    report["bundle_originals_verified_unchanged"] = True
-    report["source_and_artifacts_unchanged"] = True
-    report["passed"] = True
+    qualified_result.update(bundle_originals_verified_unchanged=True,
+                            source_and_artifacts_unchanged=True, passed=True)
+    return qualified_result
 
 
 def main():
@@ -878,11 +877,13 @@ def main():
         require(git(orchestration, "rev-parse", "HEAD") == report["workflow_commit"]
                 and not git(orchestration, "status", "--porcelain", "--untracked-files=no"),
                 "Orchestration checkout differs from the actual workflow commit")
-        (prepare if args.phase == "prepare" else finish)(args, report)
+        qualified = (prepare if args.phase == "prepare" else finish)(args, report)
         require(identity(Path(__file__)) == report["orchestrator"] and
                 git(orchestration, "rev-parse", "HEAD") == report["workflow_commit"] and
                 not git(orchestration, "status", "--porcelain", "--untracked-files=no"),
                 "Orchestration source changed during its phase")
+        if qualified is not None:
+            report.update(qualified)
         status = 0
     except Exception as error:
         report["passed"] = False
