@@ -251,7 +251,9 @@ def prepare_irq_bridge(work, summary, fixtures, env):
     version_log = work / "irq-compiler-version.log"
     summary["stage"] = "native-irq-compile"
     run_logged([str(compiler), "--version"], version_log, env, timeout=30)
-    version = version_log.read_text().splitlines()[0]
+    version_lines = version_log.read_text().splitlines()
+    require(bool(version_lines), "IRQ compiler version output is empty")
+    version = version_lines[0]
     require(0 < len(version) <= 240, "IRQ compiler version is malformed")
     library = work / "native-adreno-irq.so"
     flags = ["-std=c++17", "-O1", "-Wall", "-Wextra", "-Werror",
@@ -440,7 +442,8 @@ def main():
                        c.get("name") in CHECKS[case] and c.get("passed") is not True]
                 for case, result in results.items() if isinstance(result, dict)}
             summary["failed_irq_consumer_checks"] = {
-                case: [c.get("name") for c in result.get("irq_consumer", {}).get("checks", [])
+                case: [c.get("name") for c in
+                       (result.get("irq_consumer") or {}).get("checks", [])
                        if isinstance(c, dict) and c.get("name") in IRQ_CHECKS and
                        c.get("passed") is not True]
                 for case, result in results.items() if isinstance(result, dict)}

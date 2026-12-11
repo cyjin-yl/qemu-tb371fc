@@ -398,8 +398,14 @@ The normal 1:1 input-Clock state has this payload:
 | 76 | Alternate Clock period, uint64 |
 | 84 | Reference DCVS control identity, uint64 equality, version 2 only |
 
-Version 2 has 92 bytes per domain before any optional Clock subsections.
-Its first 84 bytes retain the version 1 layout and meaning. The new tail
+For the default 1:1 input Clocks, version 2 has 92 bytes per domain
+before any optional Clock subsections, and its first 84 bytes retain the
+version 1 layout and meaning. Those fixed sizes and the offset-84 identity
+apply only to 1:1 inputs: a VMSTATE_CLOCK whose multiplier/divider is not 1
+writes its embedded clock/muldiv subsection immediately after that Clock's
+period, so the XO subsection moves both the alternate period and the
+reference DCVS identity past their normal offsets, and the alternate
+subsection moves the identity further still. The new tail
 must exactly match the target's configured identity, so shared-to-unknown
 and unknown-to-shared v2 transfers fail. A version 1 stream has no DCVS
 identity and is accepted only by a target still configured unknown. A
@@ -479,8 +485,10 @@ successful transfers and three ROM-identity rejections. They require all
 three 40-row MMIO/QOM tables and terminators, independent domain rates,
 counter phase, explicit shared-mode composition, immutable/reset identity,
 read-only ROM and invalid/unenabled configuration rejection. Transfers
-check the complete existing 92-byte v2 or 84-byte v1 payloads, actual
-source/target QOM state and first-nanosecond continuation. Cross-ROM
+check the complete existing 92-byte v2 or 84-byte v1 payloads of the default
+1:1 input Clocks, actual source/target QOM state and first-nanosecond
+continuation. A non-1:1 input Clock interleaves its Clock subsections, so
+the DCVS identity is not at the fixed 84-byte offset there. Cross-ROM
 transfers reject in both v2 directions and in derived-v1 SO01-to-XO01.
 
 The v1 inputs are explicitly derived from checked current unknown-DCVS

@@ -1610,6 +1610,76 @@ def judge_geni_hs_details(case, data):
                 raise ValueError("GENI corrupt stream is not a preserved one-bit negative")
 
 
+# The reviewed 46 CPUFreq v3 check identities and their required order. A
+# renamed, reordered or skipped gate can no longer pass on count and
+# uniqueness alone. This table lives outside Case so historical plan
+# fingerprints keep comparing exactly the fields they reviewed.
+CPUFREQ_V3_CHECK_IDENTITIES = (
+    # 17 ordinary component cases plus their per-case IRQ domain witness.
+    "cold_reference_exposes_the_explicit_xo_table_with_a_zero_initial_counter",
+    "all_forty_raw_rows_follow_the_explicit_profile_and_actual_dt_core_count",
+    "production_lut_reading_stops_at_the_duplicate_row_and_preserves_units",
+    "legal_perf_indices_change_real_clock_outputs_and_keep_domains_independent",
+    "per_cpu_counters_keep_fraction_through_irregular_steps_and_repeated_reads",
+    "perf_switches_settle_the_old_rate_and_preserve_the_fractional_cycle_phase",
+    "changing_the_real_gcc_alternate_does_not_replace_the_selected_xo_source",
+    "same_index_writes_do_not_reinitialize_count_or_discard_fraction",
+    "raw_cycle_words_wrap_exactly_without_emulating_the_drivers_software_off_by_one",
+    "stopped_virtual_time_ignores_wall_clock_and_mmio_read_traffic",
+    "system_reset_restores_boot_selection_and_counter_epoch_with_an_external_witness",
+    "invalid_perf_and_external_limit_values_fail_without_partial_state_changes",
+    "read_only_registers_and_published_feedback_cannot_forge_lut_rate_or_cycles",
+    "strict_narrow_and_unaligned_accesses_reject_each_chunk_and_wide_bus_accesses_split",
+    "external_limits_use_raw_lvals_preserve_requested_rows_and_integrate_actual_rates",
+    "limit_irq_latches_follow_literal_driver_poll_and_w1c_without_fake_rearming",
+    "three_domains_keep_limit_state_requested_rows_and_irq_acknowledgments_independent",
+    # 5 special component cases.
+    "default_unknown_profile_rejects_every_modeled_word_and_host_limit_stimulus",
+    "explicit_boot_selection_is_real_and_bad_profile_configuration_fails_realization",
+    "paused_tcg_retains_normal_host_limit_inputs_without_executing_a_guest_cpu",
+    "source_bounded_windows_preserve_unused_enable_aggregate_counter_and_legacy_holes",
+    "all_three_domains_drive_the_actual_dt_gic_routes_without_irq_interception",
+    # 8 migration/rejection/corruption checks inside the first 30.
+    "v1_fractional_state_and_real_clock_restore_before_first_epss_mmio",
+    "v1_exact_remaining_fraction_and_new_perf_selection_continue_at_new_epoch",
+    "v1_latched_and_cleared_irqs_restore_with_actual_clock_before_first_epss_mmio",
+    "v1_capped_fraction_irq_acknowledgment_and_new_limit_events_continue",
+    "reference_to_unknown_profile_is_rejected",
+    "unknown_to_reference_profile_is_rejected",
+    "one_real_performance_index_field_corruption_is_rejected",
+    "one_real_counter_fraction_field_corruption_is_rejected",
+    # 3 ordinary DCVS checks plus 5 shared-DCVS migration/legacy checks.
+    "unknown_dcvs_identity_refuses_mmio_and_qom_without_changing_reference_state",
+    "explicit_shared_dcvs_word_is_read_only_reset_stable_and_sparse",
+    "per_core_reserved_or_unenabled_dcvs_configuration_is_rejected",
+    "v2_shared_dcvs_identity_restores_three_domains_without_changing_state",
+    "derived_v1_unknown_dcvs_identity_restores_the_unchanged_prefix",
+    "v2_shared_dcvs_to_unknown_is_rejected",
+    "v2_unknown_dcvs_to_shared_is_rejected",
+    "derived_v1_to_shared_dcvs_is_rejected",
+    # 3 ordinary SO01 ROM checks plus 5 ROM migration/legacy checks.
+    "explicit_mainline_opp_rom_has_three_four_row_tables_without_default_dcvs",
+    "mainline_opp_rates_counters_limits_and_reset_follow_the_immutable_rom",
+    "unsupported_or_unenabled_reference_rom_identity_fails_realization",
+    "v2_so01_rom_identity_restores_rates_and_fractional_continuation",
+    "derived_v1_so01_rom_identity_preserves_the_existing_identity_field",
+    "v2_so01_to_xo01_rom_identity_is_rejected",
+    "v2_xo01_to_so01_rom_identity_is_rejected",
+    "derived_v1_so01_to_xo01_rom_identity_is_rejected",
+)
+
+# The three required DCVS identity rejections and both mismatch directions,
+# as (name, vmstate_version, source_reference_dcvs_control,
+# target_reference_dcvs_control) tuples.
+DCVS_REJECTED_MIGRATIONS = (
+    ("v2_shared_dcvs_to_unknown_is_rejected", 2, 0, 0xffffffffffffffff),
+    ("v2_unknown_dcvs_to_shared_is_rejected", 2, 0xffffffffffffffff, 0),
+    ("derived_v1_to_shared_dcvs_is_rejected", 1, 0xffffffffffffffff, 0),
+)
+
+# Cases whose check list is bound to an exact reviewed identity sequence.
+BOUND_CHECK_IDENTITIES = {"cpufreq-hw-reference": CPUFREQ_V3_CHECK_IDENTITIES}
+
 
 def judge_cpufreq_rom_details(case, data):
     """Check the producer's bounded ROM receipts, without reloading a stream."""
@@ -1698,6 +1768,25 @@ def judge_cpufreq_rom_details(case, data):
             "expected_diagnostic": f"{target:x} != {source:x}",
         }, "ROM identity rejection")
 
+    # Every required mismatch direction must be present as its exact tuple;
+    # identical rows with only distinct names cannot satisfy this gate.
+    rejected_dcvs = data.get("dcvs_rejected_migrations")
+    if not isinstance(rejected_dcvs, list):
+        raise ValueError("DCVS receipts require three ordered identity rejections")
+    observed = []
+    for row in rejected_dcvs:
+        if not isinstance(row, dict):
+            raise ValueError("DCVS rejection must be an object")
+        observed.append((
+            row.get("name"), row.get("vmstate_version"),
+            row.get("source_reference_dcvs_control"),
+            row.get("target_reference_dcvs_control")))
+    if observed != list(DCVS_REJECTED_MIGRATIONS):
+        raise ValueError(
+            "DCVS receipts require exactly the three reviewed ordered "
+            "(name, vmstate_version, source_reference_dcvs_control, "
+            "target_reference_dcvs_control) rejections")
+
 
 def judge(case, stdout):
     if case.result == "exit":
@@ -1737,6 +1826,11 @@ def judge(case, stdout):
         if len(set(identities)) != len(identities):
             raise ValueError(f"Duplicate check identities in {case.count_field}")
         details["check_count"] = len(checks)
+        bound = BOUND_CHECK_IDENTITIES.get(case.name)
+        if bound is not None and identities != list(bound):
+            raise ValueError(
+                f"{case.count_field} must be exactly the reviewed "
+                f"{len(bound)} check identities in order")
     for key, count in case.expected_lengths.items():
         value = data.get(key)
         if not isinstance(value, list) or len(value) != count:

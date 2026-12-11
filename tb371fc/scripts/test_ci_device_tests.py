@@ -363,8 +363,8 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
         """Synthetic JSON for the fixed ROM contract; no QEMU or stream is run."""
         valid = {**copy.deepcopy(CPUFREQ_V3_PLAN_CONTRACT["expected_values"]),
                  "passed": True,
-                 "checks": [{"name": f"synthetic_{i}", "passed": True}
-                            for i in range(46)]}
+                 "checks": [{"name": identity, "passed": True}
+                            for identity in ci.CPUFREQ_V3_CHECK_IDENTITIES]}
         # Keep the pre-ROM arrays at their existing outer count-only fixture.
         # The new ROM arrays below carry all fields consumed by the detail gate.
         for key, count in CPUFREQ_V3_PLAN_CONTRACT["expected_lengths"].items():
@@ -421,6 +421,18 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
                 "destination_exit": 1, "request_sent": True, "device": device,
                 "expected_diagnostic": f"{target:x} != {source:x}",
                 "specific_load_failure_observed": True,
+            })
+        valid["dcvs_rejected_migrations"] = []
+        for row in ci.DCVS_REJECTED_MIGRATIONS:
+            name, version, source_identity, target_identity = row
+            valid["dcvs_rejected_migrations"].append({
+                "name": name, "passed": True, "vmstate_version": version,
+                "source_reference_dcvs_control": source_identity,
+                "target_reference_dcvs_control": target_identity,
+                "source_status": "completed", "destination_exit": 1,
+                "specific_load_failure_observed": True,
+                "original_stream_unchanged": True, "old_binary_executed": False,
+                "derived_compatibility_stream": version == 1,
             })
         return valid
 
@@ -637,6 +649,83 @@ class CpuFreqDcvsPlanTests(unittest.TestCase):
         self.assertTrue(ci.expected_json_value(projected, CPUFREQ_V2_PLAN_CONTRACT))
         self.assertEqual(CPUFREQ_ROM_VALUES["mainline_opp_lvals"],
                          [[21, 27, 32, 36], [37, 43, 49, 55], [44, 50, 56, 62]])
+
+    def test_v3_binds_all_46_check_identities_and_their_order(self):
+        # A receipt with the right count and unique names but forged identity
+        # is not the reviewed receipt, so renaming cannot pass the strict gate.
+        self.assertEqual(len(ci.CPUFREQ_V3_CHECK_IDENTITIES), 46)
+        self.assertEqual(len(set(ci.CPUFREQ_V3_CHECK_IDENTITIES)), 46)
+        self.assertEqual(self.case.expected_count, 46)
+        self.assertIn(self.case.name, ci.BOUND_CHECK_IDENTITIES)
+        valid = self._valid_rom_receipt()
+        # The reviewed fixture itself must carry the real check identities.
+        self.assertEqual([check["name"] for check in valid["checks"]],
+                         list(ci.CPUFREQ_V3_CHECK_IDENTITIES))
+        self.assertEqual(self._judge_rom_receipt(valid)["check_count"], 46)
+        forged = [{"name": f"forged_{index}", "passed": True} for index in range(46)]
+        with self.subTest(attack="all names forged"):
+            changed = copy.deepcopy(valid)
+            changed["checks"] = forged
+            with self.assertRaises(ValueError):
+                self._judge_rom_receipt(changed)
+        for label, order in (
+                ("reversed", list(range(45, -1, -1))),
+                ("first two swapped", [1, 0] + list(range(2, 46))),
+                ("names swapped at 40/41", list(range(40)) + [41, 40] +
+                 list(range(42, 46))),
+                ("last two swapped", list(range(44)) + [45, 44])):
+            with self.subTest(attack=label):
+                changed = copy.deepcopy(valid)
+                changed["checks"] = [copy.deepcopy(valid["checks"][index])
+                                     for index in order]
+                with self.assertRaises(ValueError):
+                    self._judge_rom_receipt(changed)
+        for label, rows in (
+                ("one check skipped", valid["checks"][3:4] + valid["checks"][5:]),
+                ("first check dropped", valid["checks"][1:]),
+                ("migration group dropped", valid["checks"][:30] + valid["checks"][37:]),
+                ("ROM group dropped", valid["checks"][:41])):
+            with self.subTest(attack=label):
+                changed = copy.deepcopy(valid)
+                changed["checks"] = copy.deepcopy(rows)
+                with self.assertRaises(ValueError):
+                    self._judge_rom_receipt(changed)
+
+    def test_dcvs_rejections_bind_all_three_required_tuples_and_directions(self):
+        valid = self._valid_rom_receipt()
+        observed = [(row["name"], row["vmstate_version"],
+                     row["source_reference_dcvs_control"],
+                     row["target_reference_dcvs_control"])
+                    for row in valid["dcvs_rejected_migrations"]]
+        self.assertEqual(observed, list(ci.DCVS_REJECTED_MIGRATIONS))
+        # Both mismatch directions plus the derived-v1 variant must be distinct.
+        self.assertEqual(len({row[1:] for row in observed}), 3)
+        self.assertEqual({(row[2], row[3]) for row in observed},
+                         {(0, 0xffffffffffffffff), (0xffffffffffffffff, 0)})
+        for label, mutate in (
+                ("wrong direction", lambda rows: [
+                    {**row, "source_reference_dcvs_control": row["target_reference_dcvs_control"],
+                     "target_reference_dcvs_control": row["source_reference_dcvs_control"]}
+                    for row in rows]),
+                ("identical tuples, unique names", lambda rows: [
+                    {**row, "name": f"forged_dcvs_{index}"} for index, row in enumerate(rows)]),
+                ("wrong wire version", lambda rows: [
+                    {**rows[index], "vmstate_version": 1 if index == 0 else row["vmstate_version"]}
+                    for index, row in enumerate(rows)]),
+                ("source identity zeroed", lambda rows: [
+                    {**row, "source_reference_dcvs_control": 0} for row in rows]),
+                ("target identity zeroed", lambda rows: [
+                    {**row, "target_reference_dcvs_control": 0} for row in rows]),
+                ("row replaced by an empty object", lambda rows: [{}] + rows[1:]),
+                ("row replaced by a list", lambda rows: [[]] + rows[1:]),
+                ("one rejection dropped", lambda rows: rows[:2]),
+                ("one rejection duplicated", lambda rows: rows + [rows[0]])):
+            with self.subTest(attack=label):
+                changed = copy.deepcopy(valid)
+                changed["dcvs_rejected_migrations"] = copy.deepcopy(mutate(
+                    valid["dcvs_rejected_migrations"]))
+                with self.assertRaises(ValueError):
+                    self._judge_rom_receipt(changed)
 
 
 @unittest.skipUnless(__debug__, "Component fixture functions require assertions")

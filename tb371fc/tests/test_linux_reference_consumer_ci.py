@@ -562,8 +562,11 @@ class ConsumerHandoffTests(unittest.TestCase):
             self.assertIn(unreadable, saved["private_receipt_errors"])
             self.assertLessEqual(len(saved["private_receipt_errors"][unreadable]), 240)
         if default_diagnostic:
+            # The raw 300-character string is never published; only the fixed
+            # category label derived from it reaches the summary.
             self.assertEqual(saved["consumer_failure"], {
-                "error": "x" * 240, "qemu_exit_code": 1, "checks": 0})
+                "error": "inner consumer failure reported",
+                "qemu_exit_code": 1, "checks": 0})
         return saved
 
     def test_main_retained_log_hash_failure_still_writes_failed_summary(self):
@@ -574,9 +577,10 @@ class ConsumerHandoffTests(unittest.TestCase):
 
 
     def test_main_failed_inner_consumer_keeps_bounded_error_and_outer_failure(self):
-        saved = self.failed_main_summary(diagnostic={"error": "ADC5 target conversions missing",
+        saved = self.failed_main_summary(diagnostic={"error": "ValueError: ADC5 target conversions missing",
                                                     "qemu_exit_code": 0})
-        self.assertEqual(saved["consumer_diagnostic"]["consumer_error"], "ADC5 target conversions missing")
+        self.assertEqual(saved["consumer_diagnostic"]["consumer_error"],
+                         "inner consumer ValueError")
         self.assertFalse(saved["consumer_diagnostic"]["qualified"])
         self.assertIn("synthetic source preflight failure", saved["error"])
         self.assertIn("serial_identity", saved["consumer_diagnostic"])
@@ -769,7 +773,10 @@ class ConsumerHandoffTests(unittest.TestCase):
                b"TB371FC_ADC5_EVENTS_V1 FAIL\n"
                b"TB371FC_MM8013_KTZ_V1 step=pid1 actual=1 expected=1\n")
         result = CI.consumer_diagnostic(observed, raw)
-        self.assertEqual(len(result["consumer_error"]), 240)
+        # The 500-character inner error is reduced to a fixed category label,
+        # not copied, so neither its body nor its newline can be published.
+        self.assertNotIn("inner error", result["consumer_error"])
+        self.assertNotIn("x" * 8, result["consumer_error"])
         self.assertNotIn("\n", result["consumer_error"])
         self.assertNotIn("qemu_exit_code", result)
         self.assertNotIn("checks", result)
@@ -784,6 +791,117 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.assertEqual(len(CI.consumer_diagnostic({}, raw)["adc5_errors"]), 8)
         with self.assertRaises(ValueError):
             CI.consumer_diagnostic([])
+
+    def test_inner_run_error_is_published_only_as_a_fixed_category_label(self):
+        # A run.json error carrying a private path and pointer must reach the
+        # public summary only as its exception category, never as its text.
+        for error, label in (
+                ("ValueError: open /home/runner/work/PRIVATE/qemu failed at 0xffff1234",
+                 "inner consumer ValueError"),
+                ("OSError: /PRIVATE/consumer-run.log is unreadable",
+                 "inner consumer OSError"),
+                ("RuntimeError: ", "inner consumer RuntimeError"),
+                ("  ", "inner consumer failure reported"),
+                ("a plain sentence with no exception category",
+                 "inner consumer failure reported"),
+                ("notanError: private detail", "inner consumer failure reported"),
+                ("Error: only a category word", "inner consumer failure reported")):
+            with self.subTest(error=error):
+                result = CI.consumer_diagnostic({"error": error})
+                self.assertEqual(result["consumer_error"], label)
+                self.assertNotIn("/", result["consumer_error"])
+                self.assertNotIn("PRIVATE", json.dumps(result))
+                self.assertLessEqual(len(result["consumer_error"]), 64)
+        self.assertNotIn("consumer_error", CI.consumer_diagnostic({}))
+        self.assertNotIn("consumer_error", CI.consumer_diagnostic({"error": None}))
+
+    def test_private_receipt_errors_publish_only_fixed_category_labels(self):
+        # Every receipt exists and is compared against its qualified snapshot,
+        # so each read fails; no exception text or work path may be published.
+        work = self.work / "raw"
+        qualified = {}
+        for name in CI.QUALIFIED_RECEIPTS:
+            path = work / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('{"unqualified": true}\n')
+            qualified[name] = {"sha256": "0" * 64, "bytes": 1}
+        real_observation = CI.observation
+
+        def unreadable_receipt(path):
+            raise PermissionError(13, "PRIVATE_DETAIL", str(path))
+
+        with mock.patch.object(CI, "observation", side_effect=unreadable_receipt):
+            _, errors, retained = CI.final_receipts(work, qualified, False)
+        self.assertFalse(retained)
+        for name in CI.QUALIFIED_RECEIPTS:
+            with self.subTest(receipt=name):
+                self.assertIn(name, errors)
+                self.assertNotIn(str(work), errors[name])
+                self.assertLessEqual(len(errors[name]), 64)
+        self.assertEqual(errors["guest/serial.log"],
+                         "OSError: guest-serial diagnostic unavailable")
+        self.assertEqual(errors["guest/run.json"],
+                         "OSError: guest-run diagnostic unavailable")
+
+    def test_final_receipt_diagnostic_log_read_failure_is_a_fixed_label(self):
+        work = self.work / "raw"
+        work.mkdir(parents=True)
+        (work / "consumer-run.log").write_text("unqualified diagnostic log\n")
+        real_identity = CI.identity
+
+        def unreadable_log(path):
+            if path.name == "consumer-run.log":
+                raise PermissionError(13, "PRIVATE_LOG_DETAIL", "/PRIVATE_LOG")
+            return real_identity(path)
+
+        with mock.patch.object(CI, "identity", side_effect=unreadable_log):
+            hashes, errors, retained = CI.final_receipts(work, {}, False)
+        self.assertNotIn("consumer-run.log", hashes)
+        self.assertIn("consumer-run.log", errors)
+        self.assertEqual(errors["consumer-run.log"],
+                         "OSError: consumer-run diagnostic unavailable")
+        self.assertNotIn("PRIVATE_LOG", json.dumps(errors))
+        self.assertFalse(retained)
+
+    def test_final_receipt_permission_error_never_publishes_exception_text(self):
+        work = self.work / "raw"
+        (work / "guest").mkdir(parents=True)
+        (work / "guest/run.json").write_text('{"error": "x", "qemu_exit_code": 1, "checks": 0}\n')
+        (work / "guest/pdc-mmio.log").write_text('{"unqualified": true}\n')
+        real_identity = CI.identity
+
+        def unreadable_trace(path):
+            if path.name == "pdc-mmio.log":
+                raise PermissionError(13, "PRIVATE_TRACE_DETAIL", "/PRIVATE_TRACE_PATH")
+            return real_identity(path)
+
+        with mock.patch.object(CI, "identity", side_effect=unreadable_trace):
+            _, errors, _ = CI.final_receipts(work, {}, False)
+        self.assertEqual(errors["guest/pdc-mmio.log"],
+                         "OSError: guest-pdc-mmio diagnostic unavailable")
+        self.assertNotIn("PRIVATE_TRACE", json.dumps(errors))
+        self.assertNotIn("Permission", json.dumps(errors))
+        self.assertNotIn(str(work), json.dumps(errors))
+
+    def test_final_receipt_value_error_never_publishes_exception_text(self):
+        work = self.work / "raw"
+        (work / "guest").mkdir(parents=True)
+        (work / "guest/serial.log").write_text('{"error": "x"}\n')
+        real_identity = CI.identity
+
+        def unreadable_content(path):
+            if path.name == "serial.log":
+                raise ValueError("PRIVATE_SERIAL_BYTES at /PRIVATE/SERIAL")
+            return real_identity(path)
+
+        with mock.patch.object(CI, "identity", side_effect=unreadable_content):
+            _, errors, _ = CI.final_receipts(work, {}, False)
+        # A ValueError on a receipt publishes only its exception class; the
+        # quoted file contents and the private path never appear.
+        self.assertEqual(errors["guest/serial.log"],
+                         "ValueError: guest-serial diagnostic unavailable")
+        self.assertNotIn("PRIVATE_SERIAL", json.dumps(errors))
+        self.assertNotIn("ValueError(\"", json.dumps(errors))
 
     def test_launch_is_pre_execution_state_with_distinct_guard_argv(self):
         self.assertNotIn("qemu_launch_attempted", self.launch)

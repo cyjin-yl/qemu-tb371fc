@@ -207,7 +207,7 @@ def consumer_diagnostic(observed, serial_raw=None):
                   "guest_checks_completed_observed": observed.get("guest_checks_completed") is True}
     error = observed.get("error")
     if isinstance(error, str):
-        diagnostic["consumer_error"] = " ".join(error.split())[:240]
+        diagnostic["consumer_error"] = consumer_error_label(error)
     for name in ("qemu_exit_code", "checks"):
         value = observed.get(name)
         if type(value) is int and -1024 <= value <= 4096:
@@ -247,6 +247,43 @@ QUALIFIED_RECEIPTS = (
 )
 DIAGNOSTIC_LOGS = ("git-fetch.log", "git-checkout.log", "consumer-build.log", "consumer-run.log")
 
+# The only inner-failure categories that may be named publicly. A run.json
+# error can carry private paths, pointers or command lines, so anything that
+# is not one of these exact builtin exception names keeps the generic label.
+KNOWN_EXCEPTION_CATEGORIES = frozenset((
+    "OSError", "IOError", "FileNotFoundError", "PermissionError",
+    "FileExistsError", "IsADirectoryError", "NotADirectoryError",
+    "ValueError", "TypeError", "KeyError", "IndexError", "AttributeError",
+    "RuntimeError", "NotImplementedError", "ArithmeticError", "LookupError",
+    "MemoryError", "RecursionError", "SubprocessError", "UnicodeError",
+))
+
+
+def consumer_error_label(error):
+    """Map an inner failure to a fixed public label, never the raw text.
+
+    The inner run.json error can carry private paths, pointers or command
+    lines, so only its category is published.
+    """
+    if not isinstance(error, str) or not error.strip():
+        return "inner consumer failure reported"
+    # Only a recognized builtin exception category name is published; any
+    # other leading word, path or sentence keeps the fixed generic label.
+    category = error.split(":", 1)[0].strip() if ":" in error else ""
+    if category in KNOWN_EXCEPTION_CATEGORIES:
+        return "inner consumer " + category
+    return "inner consumer failure reported"
+
+
+def receipt_error_label(exc, label):
+    """Publish a fixed category label, never the exception message.
+
+    OSError text names a private path and ValueError can quote file
+    contents; only the exception category plus the receipt role is published.
+    """
+    category = "OSError" if isinstance(exc, OSError) else "ValueError"
+    return f"{category}: {label} diagnostic unavailable"
+
 
 def final_receipts(work, qualified, passed):
     """Close a successful handoff against its actually retained raw evidence."""
@@ -263,7 +300,10 @@ def final_receipts(work, qualified, passed):
                 # Unqualified diagnostics can exist after an earlier failure.
                 hashes[name] = identity(work / name)
         except (OSError, ValueError) as exc:
-            errors[name] = f"{type(exc).__name__}: {exc}"[:240]
+            role = name.replace("/", "-")
+            for suffix in (".json", ".log"):
+                role = role.removesuffix(suffix)
+            errors[name] = receipt_error_label(exc, role)
     return hashes, errors, passed and not errors
 
 
@@ -914,7 +954,7 @@ def main():
             if qemu.is_file():
                 record["qemu_after"] = identity(qemu)
         except OSError as exc:
-            receipt_errors["qemu"] = f"{type(exc).__name__}: {exc}"[:240]
+            receipt_errors["qemu"] = receipt_error_label(exc, "qemu")
         record["qemu_binary_unchanged"] = (record.get("qemu_before") is not None
                                             and record.get("qemu_after") == record.get("qemu_before"))
         record["passed"] = record["passed"] and record["qemu_binary_unchanged"]
