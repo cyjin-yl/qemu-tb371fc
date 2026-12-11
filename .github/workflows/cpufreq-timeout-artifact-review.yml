@@ -2,7 +2,7 @@ name: Pinned CPUFreq timeout artifact data review
 
 on:
   push:
-    branches: [codex/cpufreq-timeout-diagnostic-20261211-847964cc]
+    branches: [codex/cpufreq-kernel-diagnostic-20261211-847964cc]
     paths:
       - '.github/workflows/cpufreq-timeout-artifact-review.yml'
       - 'tb371fc/scripts/cpufreq_timeout_artifact_review.py'
@@ -46,16 +46,16 @@ jobs:
           set -euo pipefail
           mkdir "$RUNNER_TEMP/cpufreq-timeout-fetch"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/runs/48762417917 \
+            repos/cyjin-yl/qemu-tb371fc/actions/runs/48781220333 \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/source-run.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/jobs/149905459347 \
+            repos/cyjin-yl/qemu-tb371fc/actions/jobs/149969863713 \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/source-job.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16511940992 \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16522172562 \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/artifact.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16511940992/zip \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16522172562/zip \
             > "$RUNNER_TEMP/cpufreq-timeout-fetch/failed-run.zip"
       - name: Read existing JSON serial and trace bytes without executing payloads
         run: |
