@@ -382,8 +382,11 @@ class ConsumerHandoffTests(unittest.TestCase):
         self.assertFalse(saved["passed"])
         self.assertIn("guest/run.json", saved["private_receipt_errors"])
 
-    def failed_main_summary(self, unreadable):
+    def failed_main_summary(self, unreadable=None, diagnostic=None):
         """Inject a read failure after an early preflight stop; never launch tools."""
+        default_diagnostic = diagnostic is None
+        if default_diagnostic:
+            diagnostic = {"error": "x" * 300, "qemu_exit_code": 1, "checks": 0}
         work = self.work / "raw"
         summary = self.work / "public/summary.json"
         qemu = self.work / "qemu"
@@ -393,12 +396,11 @@ class ConsumerHandoffTests(unittest.TestCase):
         def stop_before_fetch(_root):
             (work / "guest").mkdir()
             (work / "guest/serial.log").write_text("unqualified diagnostic\n")
-            (work / "guest/run.json").write_text(json.dumps({
-                "error": "x" * 300, "qemu_exit_code": 1, "checks": 0}) + "\n")
+            (work / "guest/run.json").write_text(json.dumps(diagnostic) + "\n")
             raise ValueError("synthetic source preflight failure before fetch or execution")
 
         def failing_identity(path):
-            if path == (qemu if unreadable == "qemu" else work / unreadable):
+            if unreadable is not None and path == (qemu if unreadable == "qemu" else work / unreadable):
                 raise OSError("injected retained-file read failure")
             return real_identity(path)
 
@@ -413,16 +415,56 @@ class ConsumerHandoffTests(unittest.TestCase):
         saved = json.loads(summary.read_text())
         self.assertFalse(saved["passed"])
         self.assertFalse(saved["qemu_launch_attempted"])
-        self.assertIn(unreadable, saved["private_receipt_errors"])
-        self.assertLessEqual(len(saved["private_receipt_errors"][unreadable]), 240)
-        self.assertEqual(saved["consumer_failure"], {
-            "error": "x" * 240, "qemu_exit_code": 1, "checks": 0})
+        if unreadable is not None:
+            self.assertIn(unreadable, saved["private_receipt_errors"])
+            self.assertLessEqual(len(saved["private_receipt_errors"][unreadable]), 240)
+        if default_diagnostic:
+            self.assertEqual(saved["consumer_failure"], {
+                "error": "x" * 240, "qemu_exit_code": 1, "checks": 0})
+        return saved
 
     def test_main_retained_log_hash_failure_still_writes_failed_summary(self):
         self.failed_main_summary("guest/serial.log")
 
     def test_main_final_qemu_hash_failure_still_writes_failed_summary(self):
         self.failed_main_summary("qemu")
+
+
+    def test_main_failed_inner_consumer_keeps_bounded_error_and_outer_failure(self):
+        saved = self.failed_main_summary(diagnostic={"error": "ADC5 target conversions missing",
+                                                    "qemu_exit_code": 0})
+        self.assertEqual(saved["consumer_diagnostic"]["consumer_error"], "ADC5 target conversions missing")
+        self.assertFalse(saved["consumer_diagnostic"]["qualified"])
+        self.assertIn("synthetic source preflight failure", saved["error"])
+        self.assertIn("serial_identity", saved["consumer_diagnostic"])
+
+    def test_main_nonobject_diagnostic_still_writes_failed_summary(self):
+        self.failed_main_summary("guest/run.json", diagnostic=[])
+
+    def test_failure_diagnostic_excludes_raw_metadata_and_unbounded_fields(self):
+        observed = {"error": "inner\nerror " + "x" * 500, "qemu_exit_code": False,
+                    "checks": 999999, "secret_raw": "never copy this", "passed": True}
+        raw = (b"TB371FC_ADC5_EVENTS_V1 record=metadata private=not-public\n"
+               b"TB371FC_ADC5_EVENTS_V1 record=error step=iio-discovery code=-22\n"
+               b"TB371FC_ADC5_EVENTS_V1 FAIL\n"
+               b"TB371FC_MM8013_KTZ_V1 step=pid1 actual=1 expected=1\n")
+        result = CI.consumer_diagnostic(observed, raw)
+        self.assertEqual(len(result["consumer_error"]), 240)
+        self.assertNotIn("\n", result["consumer_error"])
+        self.assertNotIn("qemu_exit_code", result)
+        self.assertNotIn("checks", result)
+        self.assertNotIn("passed", result)
+        self.assertNotIn("private", json.dumps(result))
+        self.assertEqual(result["failed_domains"], ["adc5"])
+        self.assertEqual(result["adc5_errors"], [{"domain": "adc5", "step": "iio-discovery", "code": -22}])
+        self.assertEqual(result["last_checks"]["mm8013_ktz"], {"step": "pid1", "actual": 1, "expected": 1})
+
+    def test_failure_diagnostic_caps_error_records_and_rejects_nonobject(self):
+        raw = b"TB371FC_ADC5_EVENTS_V1 record=error step=synthetic code=-22\n" * 100
+        self.assertEqual(len(CI.consumer_diagnostic({}, raw)["adc5_errors"]), 8)
+        with self.assertRaises(ValueError):
+            CI.consumer_diagnostic([])
+
 
 
 if __name__ == "__main__":

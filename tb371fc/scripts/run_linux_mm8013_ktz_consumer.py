@@ -82,6 +82,46 @@ def observation(path):
                  "ends_with_newline": raw.endswith(b"\n"), "max_bytes": maximum}
 
 
+def consumer_diagnostic(observed, serial_raw=None):
+    """Publish bounded failure labels, never raw output or an acceptance result."""
+    require(isinstance(observed, dict), "guest run diagnostic must be a JSON object")
+    diagnostic = {"qualified": False,
+                  "guest_checks_completed_observed": observed.get("guest_checks_completed") is True}
+    error = observed.get("error")
+    if isinstance(error, str):
+        diagnostic["consumer_error"] = " ".join(error.split())[:240]
+    for name in ("qemu_exit_code", "checks"):
+        value = observed.get(name)
+        if type(value) is int and -1024 <= value <= 4096:
+            diagnostic[name] = value
+    if serial_raw is not None:
+        diagnostic["failed_domains"] = []
+        diagnostic["last_checks"] = {}
+        diagnostic["adc5_errors"] = []
+        prefixes = {"TB371FC_MM8013_KTZ_V1": "mm8013_ktz",
+                    "TB371FC_PDC_LEGACY_V1": "pdc",
+                    "TB371FC_LLCC_REFERENCE_V1": "llcc",
+                    "TB371FC_ADC5_EVENTS_V1": "adc5",
+                    "TB371FC_ADC5_MULTI_EVENTS_V1": "adc5_multi"}
+        for line in serial_raw.decode("utf-8", errors="replace").splitlines():
+            prefix, _, tail = line.partition(" ")
+            domain = prefixes.get(prefix)
+            if domain is None:
+                continue
+            if tail == "FAIL" and domain not in diagnostic["failed_domains"]:
+                diagnostic["failed_domains"].append(domain)
+            check = re.fullmatch(r"step=([a-z0-9-]{1,64}) actual=(-?\d{1,19}) expected=(-?\d{1,19})", tail)
+            if check:
+                step, actual, expected = check.groups()
+                diagnostic["last_checks"][domain] = {
+                    "step": step, "actual": int(actual), "expected": int(expected)}
+            error_row = re.fullmatch(r"record=error step=([a-z0-9-]{1,64}) code=(-?\d{1,19})", tail)
+            if domain in ("adc5", "adc5_multi") and error_row and len(diagnostic["adc5_errors"]) < 8:
+                step, code = error_row.groups()
+                diagnostic["adc5_errors"].append({"domain": domain, "step": step, "code": int(code)})
+    return diagnostic
+
+
 def command(argv, log, *, timeout=180):
     with log.open("x") as stream:
         process = subprocess.Popen([str(x) for x in argv], stdout=stream,
@@ -404,15 +444,27 @@ def main():
         run_path = work / "guest/run.json"
         try:
             if accepted_snapshots is None and run_path.is_file():
-                observed = json.loads(run_path.read_text())
+                observed = json.loads(observation(run_path)[0])
+                require(isinstance(observed, dict), "guest run diagnostic must be a JSON object")
                 for name in ("qemu_launch_attempted", "guest_kernel_boot_observed", "guest_pid1_observed"):
                     record[name] = observed.get(name) is True
-                failure = {name: observed[name] for name in
-                           ("error", "profile", "qemu_exit_code", "checks") if name in observed}
-                if "error" in failure:
-                    failure["error"] = str(failure["error"])[:240]
+                diagnostic = consumer_diagnostic(observed)
+                record["consumer_diagnostic"] = diagnostic
+                # Preserve the existing finite failure summary keys while
+                # excluding arbitrary JSON types and profiles from diagnostics.
+                failure = {name: diagnostic[name] for name in ("qemu_exit_code", "checks")
+                           if name in diagnostic}
+                if "consumer_error" in diagnostic:
+                    failure["error"] = diagnostic["consumer_error"]
+                if observed.get("profile") == LINUX_PROFILE:
+                    failure["profile"] = LINUX_PROFILE
                 if failure:
                     record["consumer_failure"] = failure
+                serial_path = work / "guest/serial.log"
+                if serial_path.is_file():
+                    raw, serial_identity = observation(serial_path)
+                    record["consumer_diagnostic"] = consumer_diagnostic(observed, raw)
+                    record["consumer_diagnostic"]["serial_identity"] = serial_identity
         except (OSError, ValueError) as exc:
             receipt_errors["guest/run.json"] = f"{type(exc).__name__}: {exc}"[:240]
         try:
