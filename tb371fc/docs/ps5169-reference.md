@@ -180,3 +180,34 @@ strictly default-off modifier:
 - Validated by `tests/functional/aarch64/test_ps5169_stock_seq_reference.py`
   (8 AArch64 bare-metal TCG + VMState checks, JSON and TAP). No USB/DP
   electrical behavior or unverified silicon POR image is claimed.
+
+## Guarded synthetic power inputs
+
+The model-only launcher accepts exactly these two additional boolean properties,
+using the canonical values `on` and `off`:
+
+- `ps5169-reference.firmware-powered`
+- `dio4480-reference.firmware-powered`
+
+They declare software model inputs. They do not establish a measured board rail,
+reset state, PS5169 revision or a physical Type-C/USB connection. The PS5169
+property still requires an explicit, exactly 256-byte `handoff-file`; its
+existing regular-file guard and the device's ID/size checks remain in force.
+The DIO4480 property declares the model's settled-power reference condition.
+Neither property changes the default-off policy or unpowered I2C NACK behavior.
+
+The existing public fixture in `tb371fc/tests/test_ps5169_reference.py` and
+`tests/functional/aarch64/test_ps5169_stock_seq_reference.py` generates byte
+`i` as `(37 * i + 11) & 255`, then sets `0xac..0xaf` to
+`87 69 ef be`. Its 256 bytes have SHA-256
+`076161a2387e62d3e9379734d0230d0ab0f77a9b7378d986a93b72e060cf593c`.
+Revision `0xbeef` is synthetic. Stock sequence tables do not establish the
+remaining initial register bytes. A consumer must explicitly select this input,
+retain its identity, validate the original regular-file argv with the guard,
+and bind the verified private file descriptor before execution. The guard alone
+does not prove that a consumer supplied or retained those bytes.
+
+The ordinary launcher checks in `tb371fc/tests/test_model_only.py` exercise the
+two approved property names and reject other names, noncanonical values and
+pseudo-filesystem handoff paths. No new model reset, migration, register or
+electrical behavior is introduced by this input allowance.
