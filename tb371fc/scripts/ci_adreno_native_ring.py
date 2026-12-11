@@ -4,8 +4,9 @@
 
 Use the existing dedicated QEMU build. Firmware, driver checkout, captures and
 raw process logs live only in a private RUNNER_TEMP directory and are deleted
-on exit. Only the bounded verdict and input hashes go to stdout; nothing is
-placed in tb371fc-results or uploaded as an artifact.
+on exit. Only the bounded verdict, input identities and the fixed public
+instruction window go to stdout; nothing is placed in tb371fc-results or
+uploaded as an artifact.
 """
 from __future__ import annotations
 
@@ -47,6 +48,8 @@ FIRMWARE_URL = ("https://gitlab.com/kernel-firmware/linux-firmware/-/raw/" +
 FIRMWARE_SHA256 = "c863ceac3a823af215205d7803776bfdc68098c2c2a5d2fd05b4aa77cd336b4b"
 FIRMWARE_SIZE = 31964
 FIRMWARE_VERSION = 0x016DD112
+BOUNDARY_PC, BOUNDARY_WORD = 0x161, 0xB80A003B
+BOUNDARY_WINDOW_START, BOUNDARY_WINDOW_WORDS = 0x15E, 16
 PREFIX_CHECKS = ("actual-SMC-selects-CB2", "SQE-file-format", "fixture-IOVAs-are-the-mapped-ones")
 STOP_CHECKS = ("stops-at-the-wait-loop-read-of-SQE-control-0x03b",
     "the-stop-names-the-unmodeled-control", "the-stop-is-a-microcode-fault",
@@ -203,11 +206,23 @@ def prepare_inputs(work, summary):
             "public SQE size or SHA-256 mismatch")
     require(struct.unpack_from("<I", raw, 4)[0] == FIRMWARE_VERSION,
             "public SQE version does not match the boundary test")
+    require(struct.unpack_from("<I", raw, 4 + 4 * BOUNDARY_PC)[0] == BOUNDARY_WORD,
+            "public SQE boundary instruction differs")
+    # Static bytes from this authenticated public input, not an execution trace.
+    offset = 4 + 4 * BOUNDARY_WINDOW_START
+    window = raw[offset:offset + 4 * BOUNDARY_WINDOW_WORDS]
+    summary["firmware"] = {"url": FIRMWARE_URL, "commit": FIRMWARE_COMMIT,
+                           "size": FIRMWARE_SIZE, "sha256": FIRMWARE_SHA256,
+                           "boundary_window": {
+                               "first_pc": hex(BOUNDARY_WINDOW_START),
+                               "pc_units": "instruction-dwords",
+                               "file_offset_bytes": offset, "bytes": len(window),
+                               "sha256": hashlib.sha256(window).hexdigest(),
+                               "words_le": ["0x%08x" % word for word in
+                                            struct.unpack("<%dI" % BOUNDARY_WINDOW_WORDS, window)]}}
     firmware = work / "a650_sqe.fw"
     firmware.write_bytes(raw)
     del raw
-    summary["firmware"] = {"url": FIRMWARE_URL, "commit": FIRMWARE_COMMIT,
-                           "size": FIRMWARE_SIZE, "sha256": FIRMWARE_SHA256}
     summary["fixtures"] = {}
     fixtures = {case: prepare_producer(work, summary, env, case) for case in PRODUCERS}
     return firmware, fixtures, env
@@ -226,7 +241,7 @@ def guarded_launcher(work, qemu):
 
 def validate_result(result, fixtures, case):
     fields = {"passed", "checks", "fixture", "case", "scope", "sqe_sha256", "sqe_version",
-              "firmware_steps", "firmware_pc", "rptr", "fault_log", "qemu_exit_code"}
+              "firmware_steps", "firmware_pc", "firmware_instruction", "rptr", "fault_log", "qemu_exit_code"}
     if case == "rust":
         fields.add("rust_fixture")
     require(isinstance(result, dict) and set(result) == fields,
@@ -251,7 +266,9 @@ def validate_result(result, fixtures, case):
     if case == "rust":
         ring = ring[:9] + fixtures["rust"]["words"]
     require(type(result["firmware_steps"]) is int and result["firmware_steps"] > 0 and
-            result["firmware_pc"] == "0x161" and type(result["rptr"]) is int and
+            result["firmware_pc"] == hex(BOUNDARY_PC) and
+            result["firmware_instruction"] == "0x%08x" % BOUNDARY_WORD and
+            type(result["rptr"]) is int and
             len(ring) - 5 < result["rptr"] < len(ring), "recorded firmware boundary differs")
     faults = result["fault_log"]
     require(isinstance(faults, list) and faults and all(isinstance(f, str) for f in faults) and
@@ -334,6 +351,12 @@ def main():
                        "qemu_exit_code": result["qemu_exit_code"],
                        "firmware_pc": result["firmware_pc"], "rptr": result["rptr"],
                        "firmware_steps": result["firmware_steps"],
+                       "firmware_instruction": result["firmware_instruction"],
+                       # Qualified by the exact word, PC and fault suffix above.
+                       # These fields do not supply the unimplemented read value.
+                       "execution_boundary": {"kind": "unimplemented-hardware-control",
+                                              "operation": "read", "control": "0x03b",
+                                              "decoded_opcode": 46, "destination_gpr": 10},
                        "result_sha256": sha256(output / case / "result.json")}
                 for case, result in results.items()}
             summary.update(passed=True, stage="complete", case_count=len(results),

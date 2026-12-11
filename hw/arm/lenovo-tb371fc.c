@@ -78,6 +78,7 @@
 #include "hw/display/qcom-sm8250-dsi-host.h"
 #include "hw/misc/qcom-sm8250-dp-pll.h"
 #include "hw/misc/qcom-sm8250-llcc.h"
+#include "hw/misc/qcom-sm8250-bwmon.h"
 #include "hw/misc/qcom-noc-qos.h"
 #include "hw/misc/qcom-pshold.h"
 #include "hw/misc/qcom-dcc.h"
@@ -299,6 +300,8 @@ struct TB371FCMachineState {
     DeviceState *dpu_linear;
 #endif
     DeviceState *llcc;
+    DeviceState *bwmon[QCOM_SM8250_BWMON_COUNT];
+    bool bwmon_reference;
     DeviceState *apps_smmu, *kgsl_smmu, *mmio_timer, *rpmh, *watchdog;
     DeviceState *adreno_smmu;
     DeviceState *adreno;
@@ -1790,6 +1793,32 @@ static void tb371fc_create_dp_pll(TB371FCMachineState *s, DeviceState *mdss)
     }
 }
 
+static void tb371fc_create_bwmon(TB371FCMachineState *s)
+{
+    unsigned i;
+
+    /*
+     * Keep the disabled identity in migration even with no mapped aperture.
+     * Normal TCG has no CPU/LLCC accounting feed, so enabling it is refused.
+     */
+    for (i = 0; i < QCOM_SM8250_BWMON_COUNT; i++) {
+        const QcomSm8250BwmonRegion *region = &qcom_sm8250_bwmon_regions[i];
+        g_autofree char *name = g_strdup_printf("bwmon-%s", region->name);
+        DeviceState *dev = qdev_new(TYPE_QCOM_SM8250_BWMON);
+
+        s->bwmon[i] = dev;
+        object_property_add_child(OBJECT(s), name, OBJECT(dev));
+        qdev_prop_set_uint32(dev, "instance-id", i);
+        qdev_prop_set_bit(dev, "enabled-reference", s->bwmon_reference);
+        sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+        sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
+                           qdev_get_gpio_in(s->gic, region->spi));
+        if (s->bwmon_reference) {
+            sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, region->base);
+        }
+    }
+}
+
 static void tb371fc_create_llcc(TB371FCMachineState *s)
 {
     DeviceState *llcc = qdev_new(TYPE_QCOM_SM8250_LLCC);
@@ -1798,7 +1827,7 @@ static void tb371fc_create_llcc(TB371FCMachineState *s)
     object_property_add_child(OBJECT(s), "llcc", OBJECT(llcc));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(llcc), &error_fatal);
     for (unsigned region = 0; region < LLCC_REGIONS; region++) {
-        /* Exact bank/broadcast leaves; the separate LLCC PMU stays unmapped. */
+        /* Exact bank/broadcast leaves; BWMON has its own opt-in mapping. */
         sysbus_mmio_map(SYS_BUS_DEVICE(llcc), region,
                        qcom_sm8250_llcc_bases[region]);
     }
@@ -4075,6 +4104,11 @@ static void tb371fc_init(MachineState *ms)
                      "reference share the RSCC window");
         exit(EXIT_FAILURE);
     }
+    if (s->bwmon_reference && !qtest_enabled()) {
+        error_report("bwmon-reference requires QTest; CPU/LLCC traffic "
+                     "accounting is not implemented");
+        exit(EXIT_FAILURE);
+    }
     if (!tcg_enabled() && !qtest_enabled()) {
         error_report("tb371fc supports TCG execution or qtest device testing");
         exit(1);
@@ -4238,6 +4272,7 @@ static void tb371fc_init(MachineState *ms)
 #endif
     tb371fc_connect_display_power(s, mdss);
     tb371fc_create_llcc(s);
+    tb371fc_create_bwmon(s);
     tb371fc_realize_usb(s);
     tb371fc_realize_pcie(s);
     tb371fc_create_sdcc2(s);
@@ -5394,6 +5429,22 @@ static void tb371fc_set_npu_smp2p_reference(Object *obj, bool value,
 }
 
 
+static bool tb371fc_get_bwmon_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->bwmon_reference;
+}
+
+static void tb371fc_set_bwmon_reference(Object *obj, bool value, Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "bwmon-reference is fixed after machine creation");
+        return;
+    }
+    s->bwmon_reference = value;
+}
+
 static bool tb371fc_get_usb_reference(Object *obj, Error **errp)
 {
     return TB371FC_MACHINE(obj)->usb_reference;
@@ -6210,6 +6261,11 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
         "off (default), explicit reference command-db, or file");
     object_class_property_add_str(oc, "rpmh-cmd-db",
         tb371fc_get_rpmh_cmd_db, tb371fc_set_rpmh_cmd_db);
+    object_class_property_add_bool(oc, "bwmon-reference",
+        tb371fc_get_bwmon_reference, tb371fc_set_bwmon_reference);
+    object_class_property_set_description(oc, "bwmon-reference",
+        "Default-off QTest-only BWMON BR01 raw-counter reference; "
+        "no CPU/LLCC traffic accounting or normal Linux probe qualification");
     object_class_property_add_bool(oc, "usb-reference",
         tb371fc_get_usb_reference, tb371fc_set_usb_reference);
     object_class_property_set_description(oc, "usb-reference",

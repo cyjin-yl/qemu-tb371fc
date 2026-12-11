@@ -147,11 +147,12 @@ def run_case(qemu, sqe, out, case):
         log = (d / 'tcg.log').read_text(errors='replace')
         result['firmware_steps'] = prop('firmware-steps')
         result['firmware_pc'] = hex(prop('firmware-pc'))
+        result['firmware_instruction'] = '0x%08x' % prop('firmware-instruction')
         result['rptr'] = regr(0x806)
         result['fault_log'] = [line for line in log.splitlines() if 'adreno-a650: CP fault' in line]
         if fwdata[4:8] == struct.pack('<I', PUBLIC_SQE_VERSION):
             check('stops-at-the-wait-loop-read-of-SQE-control-0x03b', prop('firmware-pc') == 0x161 and
-                  prop('firmware-instruction') == 0xb80a003b, result['firmware_pc'])
+                  result['firmware_instruction'] == '0xb80a003b', result['firmware_pc'])
         check('the-stop-names-the-unmodeled-control', result['fault_log'] and
               result['fault_log'][-1].endswith('unimplemented hardware control read 0x3b'),
               result['fault_log'])
