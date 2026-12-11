@@ -7,18 +7,23 @@ native-adreno/a6xx-cpinit-ring.json, which the driver itself produced on the
 host (see its provenance and generate_a6xx_cpinit_fixture.py): CP_ME_INIT,
 CP_SCRATCH(2) = 1, then the fence, CP_EVENT_WRITE CACHE_FLUSH_TS with IRQ.
 
-What the hardware does next depends on SQE control 0x03b and CP_SQE_STAT
-index 0x2a, which the firmware's CACHE_FLUSH_TS wait loop reads and which
-nothing has measured on the tablet. The model does not invent them, so the
-first unknown access must stop the CP visibly: this test asserts that it
-stops at that read (PC 0x161 in the public firmware 0x016dd112), after the
-packet before the fence ran, without writing the fence or raising its
-interrupt. It is the boundary of the model, not a fence result.
+Before the fence's timestamp tuple the firmware runs its throttle: it reads
+SQE control 0x03b and CP_SQE_STAT index 0x2a, loops while bits 15:12 of the
+latter plus the former are 4 or more, counts the tuple with control 0x033 and
+issues EVENT_CMD with TS_WRITE and bit 4 (0x1d for CACHE_FLUSH_TS). The model
+implements that protocol (docs/a650-sqe-event-ts-throttle.md; inferred from
+the microcode, not measured on the tablet), so the SQE leaves the loop.
+
+This device does not yet execute a timestamp event, so the EVENT_CMD must
+stop the CP visibly: this test asserts that it stops at that pipe write (PC
+0x155 in the public firmware 0x016dd112), after the packet before the fence
+ran, without writing the fence or raising its interrupt. It is the boundary
+of the model, not a fence result.
 
 A second case runs the Rust a650-pm4 encoder's words the same way
 (native-adreno/a650-pm4-stream.json, from generate_a650_pm4_fixture.py): the
 driver's CP_ME_INIT, then the encoder's CP_MEM_WRITE of a marker and its a6xx
-timestamp. The SQE must write the marker and stop at the same read. Requires
+timestamp. The SQE must write the marker and stop at the same pipe write. Requires
 an externally supplied SQE file; no GPU firmware is in this repository.
 """
 import argparse
@@ -44,13 +49,13 @@ def run_case(qemu, sqe, out, case):
     out.mkdir(parents=True, exist_ok=False)
     fixture = json.loads(FIXTURE.read_text())
     result = {'passed': False, 'checks': [], 'fixture': fixture['provenance'], 'case': case,
-              'scope': 'NativeAdreno A6XX CP init ring up to the first unmodeled SQE access'}
+              'scope': 'NativeAdreno A6XX CP init ring up to the first unexecuted pipeline event'}
     stream = None
     ring = fixture['ring']
     if case == 'rust':
         stream = json.loads(RUST_FIXTURE.read_text())
         result['rust_fixture'] = stream['provenance']
-        result['scope'] = 'the driver CP_ME_INIT, then the Rust a650-pm4 words, up to the first unmodeled SQE access'
+        result['scope'] = 'the driver CP_ME_INIT, then the Rust a650-pm4 words, up to the first unexecuted pipeline event'
         ring = ring[:CP_ME_INIT_WORDS] + stream['words']
     r = None
     G, S, T, P = (0x03d00000, 0x03da0000, 0x81000000, 0x82000000)
@@ -150,11 +155,14 @@ def run_case(qemu, sqe, out, case):
         result['rptr'] = regr(0x806)
         result['fault_log'] = [line for line in log.splitlines() if 'adreno-a650: CP fault' in line]
         if fwdata[4:8] == struct.pack('<I', PUBLIC_SQE_VERSION):
-            check('stops-at-the-wait-loop-read-of-SQE-control-0x03b', prop('firmware-pc') == 0x161 and
-                  prop('firmware-instruction') == 0xb80a003b, result['firmware_pc'])
-        check('the-stop-names-the-unmodeled-control', result['fault_log'] and
-              result['fault_log'][-1].endswith('unimplemented hardware control read 0x3b'),
+            check('stops-at-the-timestamp-EVENT_CMD-after-the-throttle', prop('firmware-pc') == 0x155 and
+                  prop('firmware-instruction') == 0x309f0005, result['firmware_pc'])
+        check('the-stop-names-the-unexecuted-event', result['fault_log'] and
+              result['fault_log'][-1].endswith('unsupported pipeline operation 0xe7'),
               result['fault_log'])
+        refused = [line for line in log.splitlines() if 'adreno-a650: unsupported write reg=0xe7' in line]
+        check('the-refused-EVENT_CMD-is-a-counted-CACHE_FLUSH_TS-tuple', len(refused) == 1 and
+              refused[0].endswith('value=0x0000001d'), refused)
         check('the-stop-is-a-microcode-fault', regr(0x823) == 0x2, hex(regr(0x823)))
         if stream is None:
             check('CP_ME_INIT-and-CP_SCRATCH-ran-before-the-fence', regr(0x885) == 1 and

@@ -29,7 +29,9 @@ enum {
     REG_ADDRESS_MASK = 0x3ffff, REG_FIXED = 0x100000,
     REG_FRONTEND = 0x300000, REG_MODE_MASK = 0x300000,
     C_WFI_INCR = 0x030, C_QUERY_INCR = 0x031, C_FLUSH_INCR = 0x032,
+    C_EVENT_TS_INCR = 0x033,
     C_WFI_COUNT = 0x038, C_QUERY_COUNT = 0x039, C_FLUSH_COUNT = 0x03a,
+    C_EVENT_TS_COUNT = 0x03b,
     C_DS_SELECT = 0x041, C_SDS_BASE = 0x042, C_SDS_SIZE = 0x044,
     C_DS_BASE = 0x045, C_DS_HEADER = 0x047,
     C_DS_ACTIVE = 0x049, C_DS_SET_HEADER = 0x04a,
@@ -288,6 +290,18 @@ static bool control_supported(unsigned reg)
     case C_REG_READ_SIZE: case C_REG_READ_ADDR:
     case C_WFI_INCR: case C_QUERY_INCR: case C_FLUSH_INCR:
     case C_WFI_COUNT: case C_QUERY_COUNT: case C_FLUSH_COUNT:
+    /*
+     * The fourth increment/count pair, which Mesa does not name. In
+     * a650_sqe.fw 0x016dd112 the only write of 0x033 (PC 0x16e) and the only
+     * read of 0x03b (PC 0x161) are in the routine whose one caller (PC 0x152)
+     * issues the only EVENT_CMD with TS_WRITE next: one increment for each
+     * event-timestamp tuple, as 0x032 pairs with CACHE_FLUSH_PEND_DECR. The
+     * device retires a tuple once its write has happened
+     * (qcom_adreno_sqe_event_ts_complete); see
+     * tb371fc/docs/a650-sqe-event-ts-throttle.md. Inferred from the
+     * microcode, not measured on the tablet.
+     */
+    case C_EVENT_TS_INCR: case C_EVENT_TS_COUNT:
     case C_IB_LEVEL: case C_LOAD_STORE_HI:
     case C_DRAW_CONTROL:
     case 0x05d: /* Performance counter configuration, not count results. */
@@ -350,7 +364,8 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
         s->control[reg] = value;
         return;
     }
-    if (reg == C_CTRL_0AA) {
+    if (reg == C_CTRL_0AA || reg == C_EVENT_TS_COUNT) {
+        /* The firmware only reads these; no write semantics are known. */
         fault(s, "control 0x%x is read-only in this model", reg);
         return;
     }
@@ -409,7 +424,7 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
             fault(s, "front-end draw-control fault: 0x%x", value);
             return;
         }
-    } else if (reg >= C_WFI_INCR && reg <= C_FLUSH_INCR) {
+    } else if (reg >= C_WFI_INCR && reg <= C_EVENT_TS_INCR) {
         unsigned counter = C_WFI_COUNT + reg - C_WFI_INCR;
         if (s->control[counter] == UINT32_MAX) {
             fault(s, "pending counter overflow");
@@ -1053,6 +1068,19 @@ void qcom_adreno_sqe_start(QcomAdrenoSqe *s, uint64_t instruction_base)
 void qcom_adreno_sqe_halt(QcomAdrenoSqe *s)
 {
     s->halted = true;
+}
+
+int qcom_adreno_sqe_event_ts_complete(QcomAdrenoSqe *s)
+{
+    if (s->faulted) {
+        return -1;
+    }
+    if (!s->control[C_EVENT_TS_COUNT]) {
+        fault(s, "event timestamp pending counter underflow");
+        return -1;
+    }
+    s->control[C_EVENT_TS_COUNT]--;
+    return 0;
 }
 
 uint32_t qcom_adreno_sqe_pc(const QcomAdrenoSqe *s) { return s->pc; }

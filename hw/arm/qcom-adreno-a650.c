@@ -85,6 +85,8 @@ enum {
     CP_PROTECT_CNTL = 0x084f,
     CP_PROTECT_REG = 0x0850,
     CP_SCRATCH_REG = 0x0883,
+    CP_SQE_STAT_ADDR = 0x0908,
+    CP_SQE_STAT_DATA = 0x0909,
     CP_IB1_BASE = 0x0928,
     CP_IB1_BASE_HI = 0x0929,
     CP_IB1_REM_SIZE = 0x092a,
@@ -111,6 +113,8 @@ enum {
     CP_EVENT_END = 0xd601,
 };
 
+/* The one CP_SQE_STAT index whose use the A650 microcode establishes. */
+#define CP_SQE_STAT_EVENT_TS 0x2a
 #define CP_SQE_ENABLE BIT(0)
 #define CP_SQE_HALT BIT(1)
 #define CP_RB_NO_UPDATE BIT(27)
@@ -830,6 +834,25 @@ static int adreno_gpu_read(void *opaque, uint32_t reg, uint32_t *value)
     if (reg >= 0x28000 && reg < 0x2c000) {
         return adreno_cp_smmu(s, reg, false, value);
     }
+    if (reg == CP_SQE_STAT_DATA) {
+        /*
+         * Before each event-timestamp tuple the microcode selects index 0x2a
+         * and waits until bits 15:12 plus SQE control 0x03b are below 4
+         * (tb371fc/docs/a650-sqe-event-ts-throttle.md). The field counts
+         * tuples the pipeline still holds; this pipeline finishes a tuple
+         * within the SQE instruction that completes its event, so it holds
+         * none whenever the SQE reads. Only that field is established: the
+         * other bits read clear here and are not measured values, so the
+         * host's indexed read stays unsupported, as does every other index.
+         */
+        if (s->regs[CP_SQE_STAT_ADDR] != CP_SQE_STAT_EVENT_TS) {
+            return adreno_unknown(s, reg, false, 0);
+        }
+        *value = 0;
+        /* The data port steps its index (a6xx_get_indexed_registers). */
+        s->regs[CP_SQE_STAT_ADDR]++;
+        return 0;
+    }
     if (reg < GPU_REG_COUNT) {
         return adreno_register_read(s, reg, value);
     }
@@ -855,6 +878,14 @@ static int adreno_gpu_write(void *opaque, uint32_t reg, uint32_t value)
     }
     if (reg == CP_CP2GMU_STATUS) {
         /* SQE-owned status; host MMIO writes reach adreno_unknown(). */
+        s->regs[reg] = value;
+        return 0;
+    }
+    if (reg == CP_SQE_STAT_ADDR) {
+        /* The SQE's own select; see CP_SQE_STAT_DATA in adreno_gpu_read(). */
+        if (value != CP_SQE_STAT_EVENT_TS) {
+            return adreno_unknown(s, reg, true, value);
+        }
         s->regs[reg] = value;
         return 0;
     }

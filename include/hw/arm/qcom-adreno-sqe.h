@@ -47,6 +47,12 @@ void qcom_adreno_sqe_reset(QcomAdrenoSqe *s);
 void qcom_adreno_sqe_start(QcomAdrenoSqe *s, uint64_t instruction_base);
 void qcom_adreno_sqe_halt(QcomAdrenoSqe *s);
 QcomAdrenoSqeResult qcom_adreno_sqe_run(QcomAdrenoSqe *s, uint32_t budget);
+/*
+ * Retire one event-timestamp tuple that the SQE counted with control 0x033
+ * and issued with EVENT_CMD bit 4, after the tuple's write has happened.
+ * Returns -1, with the SQE faulted, if none is pending.
+ */
+int qcom_adreno_sqe_event_ts_complete(QcomAdrenoSqe *s);
 uint32_t qcom_adreno_sqe_pc(const QcomAdrenoSqe *s);
 uint32_t qcom_adreno_sqe_instruction(const QcomAdrenoSqe *s);
 uint64_t qcom_adreno_sqe_steps(const QcomAdrenoSqe *s);
