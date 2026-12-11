@@ -333,25 +333,69 @@ def review_members(archive):
             "config-prepare-identity")
     require(config_identity == pair(docs["inputs/icc-bundle/bundle.json"].get(
                 "public_files", {}).get("config")), "config-manifest-identity")
-    config_count, config_lines = 0, []
-    for number, row, terminated in lines(config_raw):
-        if (row.startswith(b"CONFIG_FW_DEVLINK_SYNC_STATE_TIMEOUT=")
-                or row == b"# CONFIG_FW_DEVLINK_SYNC_STATE_TIMEOUT is not set"):
-            config_count += 1
-            if len(config_lines) < 16:
-                config_lines.append(excerpt(number, row, terminated, cap=512))
-    config_field = {
-        **config_identity, "member": PREFIX + "inputs/icc-bundle/config",
-        "symbol": "CONFIG_FW_DEVLINK_SYNC_STATE_TIMEOUT",
-        "matching_rule": "literal assignment prefix or exact disabled line",
-        "matching_line_count": config_count, "symbol_missing": config_count == 0,
-        "matching_lines": config_lines, "match_sample_limit": 16,
-        "sample_line_byte_limit": 512, "physical_line_delimiter": "LF",
-        "all_matching_lines_reported": len(config_lines) == config_count,
-        "all_returned_line_text_complete": all(not item["truncated"] for item in config_lines),
-        "prepare_identity_matched": True, "manifest_identity_matched": True,
-        "value_or_default_inferred": False,
-    }
+    # Fixed driver symbols distinguish actual built-in/module/absent inputs;
+    # retain literal lines only and keep the original sync-state field intact.
+    config_fields = {}
+    for symbol in (
+        "CONFIG_FW_DEVLINK_SYNC_STATE_TIMEOUT",
+        "CONFIG_QCOM_ICC_BWMON",
+        "CONFIG_CRYPTO_DEV_QCE",
+        "CONFIG_QCOM_BAM_DMA",
+        "CONFIG_VIDEO_QCOM_VENUS",
+        "CONFIG_SM_VIDEOCC_8250",
+        "CONFIG_SM_DISPCC_8250",
+        "CONFIG_DRM",
+        "CONFIG_DRM_MSM",
+        "CONFIG_DRM_MSM_MDSS",
+        "CONFIG_DRM_MSM_DPU",
+        "CONFIG_SCSI_UFSHCD",
+        "CONFIG_SCSI_UFS_QCOM",
+        "CONFIG_USB",
+        "CONFIG_USB_DWC3",
+        "CONFIG_USB_DWC3_QCOM",
+        "CONFIG_SCSI",
+        "CONFIG_BLK_DEV_SD",
+        "CONFIG_PHY_QCOM_QMP_UFS",
+        "CONFIG_ARM_SMMU",
+        "CONFIG_SCSI_UFSHCD_PLATFORM",
+        "CONFIG_PHY_QCOM_QMP",
+        "CONFIG_IOMMU_DEFAULT_DMA_STRICT",
+        "CONFIG_PHY_QCOM_QMP_COMBO",
+        "CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2",
+        "CONFIG_USB_DWC3_HOST",
+        "CONFIG_USB_DWC3_GADGET",
+        "CONFIG_USB_DWC3_DUAL_ROLE",
+        "CONFIG_USB_GADGET",
+        "CONFIG_USB_XHCI_HCD",
+        "CONFIG_USB_XHCI_PLATFORM",
+        "CONFIG_USB_ROLE_SWITCH",
+        "CONFIG_TYPEC",
+        "CONFIG_TYPEC_TCPM",
+        "CONFIG_TYPEC_QCOM_PMIC",
+        "CONFIG_DRM_BRIDGE",
+        "CONFIG_DRM_AUX_BRIDGE",
+        "CONFIG_DRM_AUX_HPD_BRIDGE",
+    ):
+        encoded_symbol = symbol.encode("ascii")
+        config_count, config_lines = 0, []
+        for number, row, terminated in lines(config_raw):
+            if (row.startswith(encoded_symbol + b"=")
+                    or row == b"# " + encoded_symbol + b" is not set"):
+                config_count += 1
+                if len(config_lines) < 16:
+                    config_lines.append(excerpt(number, row, terminated, cap=512))
+        config_fields[symbol] = {
+            **config_identity, "member": PREFIX + "inputs/icc-bundle/config",
+            "symbol": symbol,
+            "matching_rule": "literal assignment prefix or exact disabled line",
+            "matching_line_count": config_count, "symbol_missing": config_count == 0,
+            "matching_lines": config_lines, "match_sample_limit": 16,
+            "sample_line_byte_limit": 512, "physical_line_delimiter": "LF",
+            "all_matching_lines_reported": len(config_lines) == config_count,
+            "all_returned_line_text_complete": all(not item["truncated"] for item in config_lines),
+            "prepare_identity_matched": True, "manifest_identity_matched": True,
+            "value_or_default_inferred": False,
+        }
     serial = member(archive, "guest/serial.log", 64 * MIB)
     trace = member(archive, "guest/pdc-mmio.log", 128 * MIB)
     observations = {"serial": observation(serial), "trace": observation(trace, trace=True)}
@@ -379,7 +423,11 @@ def review_members(archive):
         "records": {name: compact_record(docs[name]) for name in JSON_NAMES[:5]},
         "original_observation_snapshot_identities": run.get("observation_snapshot_identities"),
         "failure_diagnostic_identity_comparison": comparisons,
-        "bundle_config_sync_state_timeout": config_field,
+        "bundle_config_sync_state_timeout": config_fields["CONFIG_FW_DEVLINK_SYNC_STATE_TIMEOUT"],
+        "bundle_config_driver_symbols": {
+            symbol: value for symbol, value in config_fields.items()
+            if symbol != "CONFIG_FW_DEVLINK_SYNC_STATE_TIMEOUT"
+        },
         "input_member_identities": input_ids, "serial": observations["serial"],
         "trace": observations["trace"],
         "boot_and_pid1": {
