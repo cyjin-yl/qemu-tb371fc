@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/cpufreq-timeout-artifact-review.yml'
       - 'tb371fc/scripts/cpufreq_timeout_artifact_review.py'
+      - 'tb371fc/scripts/test_cpufreq_timeout_artifact_review.py'
 
 permissions:
   contents: read
@@ -32,12 +33,18 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             tb371fc/scripts/cpufreq_timeout_artifact_review.py
+            tb371fc/scripts/test_cpufreq_timeout_artifact_review.py
             .github/workflows/cpufreq-timeout-artifact-review.yml
       - name: Bind the data review to this clean workflow checkout
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Test complete and budget-limited report publication
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/scripts/test_cpufreq_timeout_artifact_review.py -v
+          python3 -B -O tb371fc/scripts/test_cpufreq_timeout_artifact_review.py -v
       - name: Download the fixed failed-run metadata and artifact through the official API
         env:
           GH_TOKEN: ${{ github.token }}

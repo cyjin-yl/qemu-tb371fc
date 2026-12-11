@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Exercise publication budgets using authored reports, never runtime artifacts.
+
+The real report writer and main return decision are used. The main fixture
+replaces only acquisition/API/member inputs with authored bytes and findings;
+it is not coverage or qualification of ZIP, hardware or guest acceptance.
+No production pin or budget is changed in source.
+"""
+from contextlib import nullcontext, redirect_stdout
+from copy import deepcopy
+import hashlib
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import cpufreq_timeout_artifact_review as reader
+
+
+REPORT_PREFIX = "TB371FC_CPUFREQ_TIMEOUT_ARTIFACT_REVIEW_JSON "
+SERIAL_PREFIX = "TB371FC_SERIAL_COMPLETE_JSON "
+SERIAL = b"authored serial record\r\n"
+
+
+def authored_identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def authored_context(row_count=8):
+    rows = [("authored row %04d " % number + "x" * 1024).encode("ascii")
+            for number in range(1, row_count + 1)]
+    raw = b"\n".join(rows) + b"\n"
+    observed = {**authored_identity(raw), "lf_count": row_count,
+                "line_count": row_count, "ends_with_lf": True}
+    return {
+        "schema": "authored-report-context-fixture-v1",
+        "scope": "authored report fields only; not a parsed or qualified trace",
+        "complete": True,
+        "expected_trace": deepcopy(observed),
+        "observed_trace": observed,
+        "identity_matched": True,
+        "incomplete_reasons": [],
+        "gcc": {
+            "0x152008": {"read_count": 3, "write_count": 2,
+                         "write_line_numbers": [2, 4]},
+            "0x118000": {"read_count": 1, "write_count": 0,
+                         "write_line_numbers": []},
+        },
+        "gic_value_two": {"by_cpu_affinity": {
+            "0x100": {"iar": {"count": 1, "line_numbers": [5]},
+                      "eoir": {"count": 1, "line_numbers": [6]},
+                      "dir": {"count": 0, "line_numbers": []}},
+        }},
+        "other_or_unrecognized": {"count": 4},
+        "line_records": [
+            {"physical_line": number, "bytes_without_lf": len(row),
+             "sha256_without_lf": hashlib.sha256(row).hexdigest(),
+             "lf_terminated": True, "text": row.decode("ascii"),
+             "truncated": False}
+            for number, row in enumerate(rows, 1)
+        ],
+    }
+
+
+def authored_findings(row_count=8):
+    return {
+        "fixture_scope": "authored findings; no archive or guest was read",
+        "records": {"guest/run.json": {
+            "guest_checks_completed": False,
+            "error": "authored original guest failure",
+            "absent_fields": ["qemu_exit_code"],
+        }},
+        "input_member_identities": {
+            "authored-input": authored_identity(b"authored input bytes"),
+        },
+        "serial": authored_identity(SERIAL),
+        "source_guest_result": "authored original guest remains failed",
+        "domain_acceptance_parsers_executed": False,
+        "physical_hardware_qualification": False,
+        "trace_context": authored_context(row_count),
+    }
+
+
+def authored_report(row_count=8):
+    return {
+        "schema": "authored-report-publication-fixture-v1",
+        "diagnostic_completed": True,
+        "original_diagnostic_completed": True,
+        "original_archive_verified_unchanged": True,
+        "source_guest_passed": False,
+        "payload_execution_performed": False,
+        "guest_rerun_performed": False,
+        **authored_findings(row_count),
+    }
+
+
+class ReportBudgetTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="cpufreq-report-budget-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+
+    def read_published(self, out, console):
+        report = json.loads((out / "review.json").read_text(encoding="utf-8"))
+        markdown = (out / "review.md").read_text(encoding="utf-8")
+        records = console.getvalue().splitlines()
+        self.assertEqual(len(records), 2)
+        self.assertTrue(records[0].startswith(REPORT_PREFIX))
+        self.assertTrue(records[1].startswith(SERIAL_PREFIX))
+        self.assertEqual(json.loads(records[0][len(REPORT_PREFIX):]), report)
+        serial_record = json.loads(records[1][len(SERIAL_PREFIX):])
+        self.assertEqual(serial_record["identity"], authored_identity(SERIAL))
+        self.assertEqual(serial_record["text"].encode("utf-8"), SERIAL)
+        self.assertEqual((out / "serial-complete.txt").read_bytes(), SERIAL)
+        self.assertLessEqual(len((out / "review.json").read_bytes()),
+                             reader.REPORT_LIMIT)
+        self.assertLessEqual(len((records[0] + "\n").encode("utf-8")),
+                             reader.REPORT_LIMIT)
+        return report, markdown
+
+    def test_complete_report_agrees_in_json_markdown_and_stdout(self):
+        report = authored_report()
+        original = deepcopy(report)
+        out, console = self.root / "complete", io.StringIO()
+        with redirect_stdout(console):
+            reader.write_reports(out, report, SERIAL)
+        published, markdown = self.read_published(out, console)
+        self.assertEqual(published, original)
+        self.assertEqual(report, original)
+        self.assertIs(published["diagnostic_completed"], True)
+        self.assertIs(published["source_guest_passed"], False)
+        self.assertIn("Data read completed: True", markdown.splitlines())
+        self.assertNotIn("Data read completed: False", markdown.splitlines())
+
+    def test_context_budget_downgrade_preserves_findings_and_serial(self):
+        self.assertEqual(reader.REPORT_LIMIT, 256 * 1024)
+        report = authored_report(row_count=300)
+        original = deepcopy(report)
+        original_context = report["trace_context"]
+        context_raw = json.dumps(
+            original_context, sort_keys=True, ensure_ascii=True,
+            separators=(",", ":")).encode("utf-8")
+        self.assertGreater(len(context_raw), reader.REPORT_LIMIT)
+        out, console = self.root / "summary", io.StringIO()
+        with redirect_stdout(console):
+            reader.write_reports(out, report, SERIAL)
+        published, markdown = self.read_published(out, console)
+        self.assertIs(published["diagnostic_completed"], False)
+        self.assertIs(published["original_diagnostic_completed"], True)
+        self.assertIn("Data read completed: False", markdown.splitlines())
+        self.assertNotIn("Data read completed: True", markdown.splitlines())
+        for key, value in original.items():
+            if key not in ("trace_context", "diagnostic_completed"):
+                self.assertEqual(published[key], value, key)
+        summary = published["trace_context"]
+        self.assertIs(summary["complete"], False)
+        self.assertIs(summary["summary_only"], True)
+        self.assertIs(summary["original_diagnostic_findings_retained"], True)
+        self.assertEqual(summary["incomplete_reasons"], ["finite-report-budget"])
+        self.assertEqual(summary["full_context_identity"],
+                         authored_identity(context_raw))
+        self.assertEqual(summary["omitted_context_line_record_count"], 300)
+        self.assertNotIn("line_records", summary)
+        self.assertEqual(summary["gcc_access_counts"], {
+            "0x152008": {"read_count": 3, "write_count": 2},
+            "0x118000": {"read_count": 1, "write_count": 0},
+        })
+        self.assertEqual(summary["gic_value_two_counts"], {
+            "0x100": {"iar": 1, "eoir": 1, "dir": 0},
+        })
+        self.assertEqual(summary["other_or_unrecognized_count"], 4)
+        for key in ("schema", "expected_trace", "observed_trace",
+                    "identity_matched"):
+            self.assertEqual(summary[key], original_context[key], key)
+        self.assertEqual(original_context, original["trace_context"])
+        self.assertEqual(report, published)
+
+    def test_budget_still_exceeded_refuses_before_publishing_completion(self):
+        report = authored_report(row_count=300)
+        report["records"]["authored_large_finding"] = "f" * reader.REPORT_LIMIT
+        original_records = deepcopy(report["records"])
+        out, console = self.root / "refused", io.StringIO()
+        with redirect_stdout(console):
+            with self.assertRaisesRegex(ValueError, "^finite-report-budget$"):
+                reader.write_reports(out, report, SERIAL)
+        self.assertIs(report["diagnostic_completed"], False)
+        self.assertIs(report["trace_context"]["summary_only"], True)
+        self.assertEqual(report["records"], original_records)
+        self.assertFalse(out.exists())
+        self.assertEqual(console.getvalue(), "")
+
+    def test_main_returns_failure_if_publication_downgrades_completed_read(self):
+        # Only the upstream data-acquisition boundary is synthetic. The real
+        # writer may change diagnostic_completed after main computed status.
+        # The fixture ZIP pin is restored on leaving each patch context.
+        production_zip_pin = deepcopy(reader.ZIP_PIN)
+        for row_count, expected_status in ((8, 0), (300, 1)):
+            with self.subTest(row_count=row_count):
+                out = self.root / ("main-%d" % row_count)
+                archive_path = self.root / "authored-archive"
+                run_path = self.root / "authored-run.json"
+                artifact_path = self.root / "authored-artifact.json"
+                job_path = self.root / "authored-job.json"
+                archive_raw = b"authored placeholder, never opened as a ZIP"
+                payloads = {
+                    Path(reader.__file__): b"authored source snapshot",
+                    run_path: b'{"fixture":"run"}',
+                    artifact_path: b'{"fixture":"artifact"}',
+                    job_path: b'{"fixture":"job"}',
+                    archive_path: archive_raw,
+                }
+
+                def fixture_snapshot(path, maximum):
+                    raw = payloads[path]
+                    self.assertLessEqual(len(raw), maximum)
+                    return raw
+
+                argv = [
+                    "authored-reader", "--archive", str(archive_path),
+                    "--run-metadata", str(run_path),
+                    "--artifact-metadata", str(artifact_path),
+                    "--job-metadata", str(job_path), "--output", str(out),
+                ]
+                findings = authored_findings(row_count)
+                original_findings = deepcopy(findings)
+                archive_fixture, console = nullcontext(), io.StringIO()
+                with patch.object(sys, "argv", argv), \
+                        patch.object(reader, "snapshot",
+                                     side_effect=fixture_snapshot) as snap, \
+                        patch.object(reader, "api_binding",
+                                     return_value={"fixture": "authored-api"}), \
+                        patch.object(reader, "ZIP_PIN",
+                                     authored_identity(archive_raw)), \
+                        patch.object(reader, "open_archive",
+                                     return_value=(archive_fixture,
+                                                   {"fixture": "authored-archive"})) as opened, \
+                        patch.object(reader, "review_members",
+                                     return_value=(findings, SERIAL)) as members, \
+                        redirect_stdout(console):
+                    status = reader.main()
+                self.assertEqual(status, expected_status)
+                opened.assert_called_once_with(archive_raw)
+                members.assert_called_once_with(archive_fixture)
+                self.assertEqual(snap.call_count, 10)
+                self.assertEqual(reader.ZIP_PIN, production_zip_pin)
+                published, markdown = self.read_published(out, console)
+                self.assertIs(published["original_diagnostic_completed"], True)
+                self.assertIs(published["original_archive_verified_unchanged"], True)
+                self.assertIs(published["diagnostic_completed"], expected_status == 0)
+                self.assertIs(published["source_guest_passed"], False)
+                self.assertIs(published["payload_execution_performed"], False)
+                self.assertIs(published["guest_rerun_performed"], False)
+                self.assertNotIn("error", published)
+                self.assertEqual(published["records"], findings["records"])
+                self.assertEqual(findings, original_findings)
+                self.assertIn("Data read completed: " + str(expected_status == 0),
+                              markdown.splitlines())
+                if expected_status:
+                    self.assertEqual(published["trace_context"]["incomplete_reasons"],
+                                     ["finite-report-budget"])
+
+
+if __name__ == "__main__":
+    unittest.main()
