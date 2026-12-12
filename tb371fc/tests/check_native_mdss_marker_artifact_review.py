@@ -275,6 +275,176 @@ class MarkerReviewTests(unittest.TestCase):
                     READER.object_json(invalid)
 
 
+    def test_terminal_tail_preserves_the_37_of_184_rejection_and_typed_exit(self):
+        # Authored LF geometry matches the boundary of interest, not original bytes.
+        prefix = b"authored background\n" * 1751 + fixture(READER.expected_steps()[:37])
+        tail = b"unclassified authored tail\n" * 69 + b"[ 123.456789] reboot: Power down\r\n"
+        raw = prefix + tail
+        legacy = READER.analyze_serial(raw)
+        before = copy.deepcopy(legacy)
+        result = READER.terminal_serial_tail(raw, legacy)
+        self.assertEqual(legacy, before)
+        self.assertEqual(legacy["counts"]["selected"], 37)
+        self.assertEqual(legacy["comparison_by_record_index"], ["equal"] * 37 + ["missing-observed"] * 147)
+        self.assertEqual(legacy["source_first_rejection"]["kind"], "sequence-mismatch")
+        self.assertEqual(legacy["observed"][-1]["record_index"], 36)
+        self.assertEqual(legacy["observed"][-1]["step"], "mm-unknown-register")
+        self.assertEqual(legacy["observed"][-1]["actual"], 30)
+        self.assertEqual(result["last_legacy_marker_lf_line"], 1789)
+        self.assertEqual((result["window_first_lf_line"], result["window_last_lf_line"]), (1790, 1859))
+        self.assertEqual(result["selected_line_count"], 70)
+        self.assertEqual(result["omitted_earlier_lines_after_anchor"], 0)
+        self.assertTrue(result["all_post_anchor_lines_in_window"])
+        self.assertEqual(result["counts"]["power_down_message"], 1)
+        self.assertEqual(result["counts"]["unknown"], 69)
+        self.assertEqual(result["serial_identity"], READER.observation_identity(raw))
+        final = result["lines"][-1]
+        self.assertEqual(final["lf_line"], 1859)
+        self.assertEqual({key: final[key] for key in ("bytes", "sha256")},
+                         READER.identity(b"[ 123.456789] reboot: Power down\r\n"))
+        self.assertFalse(result["qemu_exit_implies_guest_success"])
+        self.assertFalse(result["flush_completion_proven"])
+        self.assertFalse(result["uart_delivery_complete_proven"])
+        self.assertEqual(READER.finite_flags({"qemu_exit_code": 0})["qemu_exit_code"],
+                         {"present": True, "value": 0})
+        self.assertEqual(READER.finite_flags({})["qemu_exit_code"], {"present": False})
+        for wrong in (False, None, "0", 2**31, -(2**31) - 1):
+            with self.subTest(exit_code=wrong):
+                with self.assertRaisesRegex(ValueError, "^original-exit-type$"):
+                    READER.finite_flags({"qemu_exit_code": wrong})
+
+    def test_terminal_exact_primary_formats_have_no_raw_names_addresses_or_causes(self):
+        cases = [
+            ("reboot: Power down", "power_down_message"),
+            ("reboot: System halted", "system_halted_message"),
+            ("reboot: Power off not available: System halted instead", "poweroff_fallback_halt_message"),
+            ("reboot: Restarting system", "restart_message"),
+            ("reboot: Restarting system with command 'PRIVATE-COMMAND'", "restart_command_message"),
+            ("Kernel panic - not syncing: PRIVATE-CAUSE", "kernel_panic_message"),
+            ("---[ end Kernel panic - not syncing: PRIVATE-CAUSE ]---", "kernel_panic_end_message"),
+            ("kernel BUG at /private/fixture.c:123!", "kernel_bug_message"),
+            ("Kernel BUG at private_symbol+0x4/0x8 [verbose debug info unavailable]", "kernel_bug_symbol_message"),
+            ("Internal error: Oops: 0000000086000004 [#1] PREEMPT SMP", "internal_error_message"),
+            ("private-worker invoked oom-killer: gfp_mask=0x100cca(GFP_HIGHUSER_MOVABLE), order=0, oom_score_adj=-1000",
+             "oom_invoked_message"),
+            ("Out of memory: Killed process 7 (private-worker) total-vm:16kB, anon-rss:4kB, file-rss:0kB, shmem-rss:0kB, UID:0 pgtables:4kB oom_score_adj:0",
+             "oom_killed_message"),
+            ("Out of memory and no killable processes...", "oom_no_killable_message"),
+            ("printk: legacy console [ttyMSM0] enabled", "console_enabled_message"),
+            ("printk: legacy bootconsole [qcom_geni0] disabled", "console_disabled_message"),
+            ("printk: Suspending console(s) (use no_console_suspend to debug)", "console_suspend_message"),
+            ("** 4294967296 printk messages dropped **", "printk_dropped_message"),
+            ("geni_i2c a84000.i2c: NACK: slv unresponsive, check its power/reset-ln", "geni_nack_message"),
+            ("geni_i2c a84000.i2c: I2C TXN timed out", "geni_timeout_message"),
+            ("geni_i2c a84000.i2c: Unknown I2C err GP_IRQ0", "geni_gp0_message"),
+            ("geni_i2c a84000.i2c: Bus proto err, noisy/unexpected start/stop", "geni_bus_protocol_message"),
+            ("geni_i2c a84000.i2c: Bus arbitration lost, clock line undriveable", "geni_arbitration_lost_message"),
+            ("geni_i2c a84000.i2c: Cmd overrun, check GENI cmd-state machine", "geni_command_overrun_message"),
+            ("geni_i2c a84000.i2c: Illegal cmd, check GENI cmd-state machine", "geni_illegal_command_message"),
+            ("geni_i2c a84000.i2c: Timeout abort_m_cmd", "geni_abort_timeout_message"),
+            ("geni_i2c a84000.i2c: Timeout resetting RX_FSM", "geni_rx_reset_timeout_message"),
+            ("geni_i2c a84000.i2c: Timeout resetting TX_FSM", "geni_tx_reset_timeout_message"),
+            ("geni_i2c a84000.i2c: DMA txn failed:1", "geni_dma_failed_message"),
+            ("geni_i2c a84000.i2c: GPI transfer failed: -5", "geni_gpi_failed_message"),
+            ("geni_i2c a84000.i2c: error turning SE resources:-12", "geni_resource_error_message"),
+        ]
+        prefixes = ("", "[   12.345678] ", "<3>[12.345679] ")
+        tail = b"".join((prefixes[index % 3] + message + "\r\n").encode("ascii")
+                        for index, (message, _) in enumerate(cases))
+        raw = fixture(READER.expected_steps()[:37]) + tail
+        result = READER.terminal_serial_tail(raw, READER.analyze_serial(raw))
+        self.assertTrue(result["bounded_window_processed"])
+        self.assertEqual([row["event"] for row in result["lines"]], [event for _, event in cases])
+        self.assertEqual(result["counts"]["unknown"], 0)
+        self.assertTrue(all(result["counts"][event] == 1 for _, event in cases))
+        drop = next(row for row in result["lines"] if row["event"] == "printk_dropped_message")
+        self.assertEqual(drop["numeric"], {"count": 4294967296})
+        resource = result["lines"][-1]
+        self.assertEqual(resource["numeric"], {"code": -12})
+        encoded = json.dumps(result)
+        for private in ("PRIVATE-CAUSE", "PRIVATE-COMMAND", "/private/fixture.c", "private_symbol",
+                        "private-worker", "geni_i2c a84000.i2c", "ttyMSM0", "qcom_geni0"):
+            self.assertNotIn(private, encoded)
+        for field in ("raw_lines_emitted", "message_origin_authenticated", "formats_exhaustive",
+                      "absence_excludes_issue", "hardware_or_transport_cause_proven",
+                      "guest_or_runtime_requalified", "ioctl_return_observed",
+                      "protocol_write_return_observed"):
+            self.assertIs(result[field], False)
+        original_lines = tail.splitlines(keepends=True)
+        for row, source in zip(result["lines"], original_lines):
+            self.assertEqual({key: row[key] for key in ("bytes", "sha256")}, READER.identity(source))
+
+    def test_terminal_near_matches_controls_and_incomplete_fragment_remain_unknown(self):
+        lines = [
+            b"ordinary text mentions reboot: Power down\n",
+            b"Power down\n", b"reboot: Power down extra\n", b"Kernel panic\n",
+            b"a message mentions Kernel panic - not syncing: PRIVATE-CAUSE\n",
+            b"geni_i2c PRIVATE.i2c: Timeout abort_m_cmd\n",
+            b"geni_i2c a84000.i2c: Timeout abort_m_cmd extra\n",
+            b"** 18446744073709551616 printk messages dropped **\n",
+            b"geni_i2c a84000.i2c: error turning SE resources:2147483648\n",
+            b"reboot: Power\r down\n", b"reboot: Power down\r\r\n",
+            b"reboot: Power down\x00\n", "private Unicode \u2603\n".encode("utf-8"),
+            b"[12.345678] reboot: Power down",
+        ]
+        raw = fixture(READER.expected_steps()[:37]) + b"".join(lines)
+        legacy = READER.analyze_serial(raw)
+        result = READER.terminal_serial_tail(raw, legacy)
+        self.assertEqual(result["counts"]["unknown"], len(lines))
+        self.assertEqual(sum(result["counts"].values()), len(lines))
+        self.assertEqual(result["non_ascii_or_control_line_count"], 4)
+        self.assertEqual(result["unterminated_fragment_count"], 1)
+        self.assertFalse(result["bounded_window_processed"])
+        self.assertEqual(result["lines"][-1]["status"], "unterminated-final-fragment")
+        self.assertEqual({key: result["lines"][-1][key] for key in ("bytes", "sha256")},
+                         READER.identity(lines[-1]))
+        self.assertEqual(legacy["source_first_rejection"]["kind"], "sequence-mismatch")
+        self.assertFalse(result["absence_excludes_issue"])
+        self.assertNotIn("PRIVATE-CAUSE", json.dumps(result))
+
+    def test_terminal_window_and_line_budgets_preserve_unknown_and_old_report(self):
+        base = fixture(READER.expected_steps()[:37])
+        raw = base + b"reboot: Power down\n" + b"ordinary unclassified tail\n" * READER.TERMINAL_TAIL_LINES
+        legacy = READER.analyze_serial(raw)
+        result = READER.terminal_serial_tail(raw, legacy)
+        self.assertEqual(result["selected_line_count"], 128)
+        self.assertEqual(result["available_lines_after_anchor"], 129)
+        self.assertEqual(result["omitted_earlier_lines_after_anchor"], 1)
+        self.assertFalse(result["all_post_anchor_lines_in_window"])
+        self.assertEqual(result["counts"]["power_down_message"], 0)
+        self.assertEqual(result["counts"]["unknown"], 128)
+        self.assertFalse(result["absence_excludes_issue"])
+        long_line = b"Kernel panic - not syncing: " + b"private" * 80 + b"\n"
+        self.assertGreater(len(long_line), READER.TERMINAL_LINE_BYTES)
+        long_raw = base + long_line
+        oversized = READER.terminal_serial_tail(long_raw, READER.analyze_serial(long_raw))
+        self.assertEqual(oversized["oversized_line_count"], 1)
+        self.assertEqual(oversized["counts"]["kernel_panic_message"], 0)
+        self.assertEqual(oversized["counts"]["unknown"], 1)
+        self.assertEqual(oversized["lines"][0]["status"], "line-byte-budget")
+        self.assertFalse(oversized["bounded_window_processed"])
+        empty = READER.terminal_serial_tail(base, READER.analyze_serial(base))
+        self.assertEqual(empty["selected_line_count"], 0)
+        self.assertIsNone(empty["window_first_lf_line"])
+        self.assertFalse(empty["absence_excludes_issue"])
+        self.assertFalse(empty["guest_or_runtime_requalified"])
+        with self.assertRaisesRegex(ValueError, "^terminal-serial-identity$"):
+            READER.terminal_serial_tail(raw + b"\n", legacy)
+        with self.assertRaisesRegex(ValueError, "^terminal-serial-budget$"):
+            READER.terminal_serial_tail(b"x" * (READER.SERIAL_REVIEW_LIMIT + 1), legacy)
+        report = {"schema": READER.SCHEMA, "diagnostic_completed": True,
+                  "legacy184": legacy, "terminal_serial": result,
+                  "original_flags": {"run": READER.finite_flags({"qemu_exit_code": 0, "passed": False})}}
+        encoded, reduced = READER.bounded_report(report)
+        self.assertFalse(reduced)
+        self.assertLessEqual(len(encoded), READER.REPORT_LIMIT)
+        emitted = json.loads(encoded)
+        self.assertEqual(emitted["legacy184"]["source_first_rejection"], legacy["source_first_rejection"])
+        self.assertEqual(emitted["legacy184"]["counts"]["selected"], 37)
+        self.assertIs(emitted["original_flags"]["run"]["passed"]["value"], False)
+        self.assertNotIn("ordinary unclassified tail", encoded.decode("ascii"))
+
+
 def main():
     global CONSUMER_RAW
     parser = argparse.ArgumentParser(description=__doc__)

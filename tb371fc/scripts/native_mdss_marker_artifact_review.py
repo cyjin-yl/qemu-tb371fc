@@ -91,6 +91,55 @@ STEP_NAME_LIMIT = 96
 SEGMENT_LIMIT = 32768
 SCHEMA = "tb371fc-native-mdss-legacy184-data-review-v1"
 
+# Fixed Linux 85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e formats only:
+# kernel/reboot.c:8,283-312,700 (f8211fb3eeee5f6f2739040e9eefb3b42d6839f87cdcbced27d4ba446f84ddde)
+# kernel/panic.c:401,510 (13acf82c7710df80dfc8c0a97f2ef0c47b116e9eb558fd73ac6b068103f6ba19)
+# lib/bug.c:205-208 and arch/arm64/kernel/traps.c:175-191;
+# mm/oom_kill.c:462,955,1169-1180; kernel/printk/printk.c:2710,2895;
+# kernel/printk/internal.h:18-22; drivers/i2c/busses/i2c-qcom-geni.c:120-130,
+# 234-253,374,389,404,517,675,716,1081; drivers/base/core.c:5061-5066.
+# These are message-format observations, not proof of their emitting caller,
+# a completed flush, syscall return, hardware response or shutdown cause.
+TERMINAL_TAIL_LINES = 128
+TERMINAL_LINE_BYTES = 512
+TERMINAL_EXACT_MESSAGES = {
+    "reboot: Power down": "power_down_message",
+    "reboot: System halted": "system_halted_message",
+    "reboot: Power off not available: System halted instead": "poweroff_fallback_halt_message",
+    "reboot: Restarting system": "restart_message",
+    "Out of memory and no killable processes...": "oom_no_killable_message",
+    "printk: Suspending console(s) (use no_console_suspend to debug)": "console_suspend_message",
+}
+TERMINAL_MESSAGE_FORMATS = (
+    ("restart_command_message", r"reboot: Restarting system with command '[ -~]{0,256}'"),
+    ("kernel_panic_message", r"Kernel panic - not syncing: [ -~]{1,400}"),
+    ("kernel_panic_end_message", r"---\[ end Kernel panic - not syncing: [ -~]{1,400} \]---"),
+    ("kernel_bug_message", r"kernel BUG at [ -~]{1,384}:[0-9]{1,10}!"),
+    ("kernel_bug_symbol_message", r"Kernel BUG at [ -~]{1,384} \[verbose debug info unavailable\]"),
+    ("internal_error_message", r"Internal error: [ -~]{1,384}: [0-9a-f]{16} \[#[0-9]{1,10}\](?: PREEMPT| PREEMPT_RT)? SMP"),
+    ("oom_invoked_message", r"[ -~]{1,16} invoked oom-killer: gfp_mask=(?:0|0x[0-9a-f]{1,8})\([ -~]{0,160}\), order=-?[0-9]{1,10}, oom_score_adj=-?[0-9]{1,6}"),
+    ("oom_killed_message", r"(?:Out of memory(?: \(oom_kill_allocating_task\))?|Memory cgroup out of memory): Killed process [0-9]{1,10} \([ -~]{1,16}\) total-vm:[0-9]{1,20}kB, anon-rss:[0-9]{1,20}kB, file-rss:[0-9]{1,20}kB, shmem-rss:[0-9]{1,20}kB, UID:[0-9]{1,10} pgtables:[0-9]{1,20}kB oom_score_adj:-?[0-9]{1,6}"),
+    ("console_enabled_message", r"printk: (?:legacy )?(?:boot)?console \[[A-Za-z0-9_-]{1,32}[0-9]{1,10}\] enabled"),
+    ("console_disabled_message", r"printk: (?:legacy )?(?:boot)?console \[[A-Za-z0-9_-]{1,32}[0-9]{1,10}\] disabled"),
+)
+TERMINAL_GENI_MESSAGES = {
+    "NACK: slv unresponsive, check its power/reset-ln": "geni_nack_message",
+    "I2C TXN timed out": "geni_timeout_message",
+    "Unknown I2C err GP_IRQ0": "geni_gp0_message",
+    "Bus proto err, noisy/unexpected start/stop": "geni_bus_protocol_message",
+    "Bus arbitration lost, clock line undriveable": "geni_arbitration_lost_message",
+    "Cmd overrun, check GENI cmd-state machine": "geni_command_overrun_message",
+    "Illegal cmd, check GENI cmd-state machine": "geni_illegal_command_message",
+    "Timeout abort_m_cmd": "geni_abort_timeout_message",
+    "Timeout resetting RX_FSM": "geni_rx_reset_timeout_message",
+    "Timeout resetting TX_FSM": "geni_tx_reset_timeout_message",
+}
+TERMINAL_GENI_NUMERIC_FORMATS = (
+    ("geni_dma_failed_message", r"DMA txn failed:(-?[0-9]{1,10})"),
+    ("geni_gpi_failed_message", r"GPI transfer failed: (-?[0-9]{1,10})"),
+    ("geni_resource_error_message", r"error turning SE resources:(-?[0-9]{1,10})"),
+)
+
 def require(condition, label):
     if not condition:
         raise ValueError(label)
@@ -522,6 +571,104 @@ def analyze_serial(raw):
             "guest_or_runtime_requalified": False, "loss_or_hardware_cause_proven": False}
 
 
+
+def terminal_message(message):
+    """Match a whole fixed message after only a bounded printk framing prefix."""
+    prefix = re.match(r"(?:<[0-7]>)?(?:\[[ ]{0,12}[0-9]{1,10}\.[0-9]{1,9}\][ ]{0,4})?", message)
+    message = message[prefix.end():]
+    if message in TERMINAL_EXACT_MESSAGES:
+        return TERMINAL_EXACT_MESSAGES[message], {}
+    for event, pattern in TERMINAL_MESSAGE_FORMATS:
+        if re.fullmatch(pattern, message):
+            return event, {}
+    dropped = re.fullmatch(r"\*\* ([0-9]{1,20}) printk messages dropped \*\*", message)
+    if dropped is not None and int(dropped[1]) <= 2**64 - 1:
+        return "printk_dropped_message", {"count": int(dropped[1])}
+    geni = re.fullmatch(r"geni_i2c [0-9a-f]{1,16}\.i2c: ([ -~]{1,400})", message)
+    if geni is not None:
+        payload = geni[1]
+        if payload in TERMINAL_GENI_MESSAGES:
+            return TERMINAL_GENI_MESSAGES[payload], {}
+        for event, pattern in TERMINAL_GENI_NUMERIC_FORMATS:
+            matched = re.fullmatch(pattern, payload)
+            if matched is not None and -(2**31) <= int(matched[1]) < 2**31:
+                return event, {"code": int(matched[1])}
+    return "unknown", {}
+
+
+def terminal_serial_tail(raw, legacy):
+    """Observe at most the final 128 physical LF lines after the last old marker.
+
+    A non-LF-terminated final fragment is retained by identity but never matched.
+    Unknown/oversized lines and an omitted earlier tail cannot exclude any issue.
+    No bytes are read beyond the already authenticated serial member.
+    """
+    require(type(raw) is bytes and len(raw) <= SERIAL_REVIEW_LIMIT, "terminal-serial-budget")
+    require(type(legacy) is dict and same_json(
+        legacy.get("original_serial_identity"), observation_identity(raw)), "terminal-serial-identity")
+    parts = raw.split(b"\n")
+    physical = [part + b"\n" for part in parts[:-1]] + ([parts[-1]] if parts[-1] else [])
+    observed = legacy.get("observed")
+    require(type(observed) is list, "terminal-legacy-records")
+    anchor = observed[-1].get("lf_line") if observed else None
+    require(anchor is None or type(anchor) is int and 1 <= anchor <= len(physical),
+            "terminal-legacy-anchor")
+    after = anchor if anchor is not None else 0
+    start = max(after, len(physical) - TERMINAL_TAIL_LINES)
+    events = [*TERMINAL_EXACT_MESSAGES.values(),
+              *(event for event, _ in TERMINAL_MESSAGE_FORMATS), "printk_dropped_message",
+              *TERMINAL_GENI_MESSAGES.values(),
+              *(event for event, _ in TERMINAL_GENI_NUMERIC_FORMATS), "unknown"]
+    counts = dict.fromkeys(events, 0)
+    rows, over_budget, incomplete, control = [], 0, 0, 0
+    for number in range(start + 1, len(physical) + 1):
+        line = physical[number - 1]
+        event, numeric, status = "unknown", {}, "complete-unmatched-format"
+        if len(line) > TERMINAL_LINE_BYTES:
+            status = "line-byte-budget"
+            over_budget += 1
+        elif not line.endswith(b"\n"):
+            status = "unterminated-final-fragment"
+            incomplete += 1
+        else:
+            body = line[:-1]
+            if body.endswith(b"\r"):
+                body = body[:-1]
+            if any(byte < 32 or byte >= 127 for byte in body):
+                status = "non-ascii-or-control"
+                control += 1
+            else:
+                event, numeric = terminal_message(body.decode("ascii"))
+                if event != "unknown":
+                    status = "matched-fixed-format"
+        counts[event] += 1
+        row = {"lf_line": number, **identity(line), "event": event, "status": status}
+        if numeric:
+            row["numeric"] = numeric
+        rows.append(row)
+    return {
+        "schema": "tb371fc-native-mdss-terminal-serial-v1",
+        "serial_identity": observation_identity(raw),
+        "format_source_linux_commit": "85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e",
+        "line_numbering": "physical LF lines; hashes include original CR/LF when present",
+        "last_legacy_marker_lf_line": anchor,
+        "window_first_lf_line": start + 1 if rows else None,
+        "window_last_lf_line": len(physical) if rows else None,
+        "available_lines_after_anchor": len(physical) - after,
+        "omitted_earlier_lines_after_anchor": start - after,
+        "all_post_anchor_lines_in_window": start == after,
+        "line_limit": TERMINAL_TAIL_LINES, "line_bytes_limit": TERMINAL_LINE_BYTES,
+        "selected_line_count": len(rows), "oversized_line_count": over_budget,
+        "unterminated_fragment_count": incomplete, "non_ascii_or_control_line_count": control,
+        "bounded_window_processed": over_budget == 0 and incomplete == 0,
+        "counts": counts, "lines": rows,
+        "raw_lines_emitted": False, "message_origin_authenticated": False,
+        "formats_exhaustive": False, "absence_excludes_issue": False,
+        "flush_completion_proven": False, "uart_delivery_complete_proven": False,
+        "ioctl_return_observed": False, "protocol_write_return_observed": False,
+        "qemu_exit_implies_guest_success": False,
+        "hardware_or_transport_cause_proven": False, "guest_or_runtime_requalified": False}
+
 def review_members(archive, report):
     raw_members = {name: member(archive, name, pin["bytes"])
                    for name, pin in MEMBER_PINS.items()}
@@ -574,6 +721,7 @@ def review_members(archive, report):
               and first.get("message_identity") == report["original_error"]["identity"])
     report["same_first_rejection_as_original_record"] = agrees
     require(agrees, "original-first-rejection-differs")
+    report["terminal_serial"] = terminal_serial_tail(raw_members["guest/serial.log"], analysis)
     report["later_profile_or_l3_validators_called"] = False
 
 
