@@ -1,0 +1,279 @@
+name: Full-DT CPUFreq USB Linux artifact runtime
+
+on:
+  push:
+    branches: [codex/cpufreq-usb-full-dt-runtime-20261212-847964cc]
+    paths:
+      - '.github/workflows/cpufreq-artifact-runtime.yml'
+      - 'tb371fc/scripts/cpufreq_artifact_runtime_ci.py'
+      - 'tb371fc/tests/check_cpufreq_ufs_runtime.py'
+      - 'tb371fc/tests/check_cpufreq_usb_runtime.py'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: cpufreq-artifact-runtime-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pinned-cpufreq-runtime:
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out this orchestration source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: orchestration
+          persist-credentials: false
+      - name: Check out the exact qualified QEMU source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 20ea7a128e0fbc6262a37d15494800ec8c5ca3f4
+          path: qemu-source
+          persist-credentials: false
+          sparse-checkout: |
+            hw/arm
+            hw/misc
+            hw/intc
+            tb371fc
+      - name: Check out the exact public ninth-profile Linux source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: cyjin-yl/TB371FC-6.12
+          ref: 1405dc794b0546c39f6074a263abacafb15d252c
+          path: linux-source
+          persist-credentials: false
+      - name: Install only runtime and consumer input compiler dependencies
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/cpufreq-fetch"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu \
+            device-tree-compiler libfdt1 libglib2.0-0t64 libgcrypt20 libpixman-1-0 \
+            zlib1g libatomic1 curl xz-utils
+          python3 -B -m py_compile orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py
+          python3 --version > "$RUNNER_TEMP/cpufreq-fetch/tool-versions.log"
+          gh --version >> "$RUNNER_TEMP/cpufreq-fetch/tool-versions.log"
+          aarch64-linux-gnu-gcc --version >> "$RUNNER_TEMP/cpufreq-fetch/tool-versions.log"
+          dtc --version >> "$RUNNER_TEMP/cpufreq-fetch/tool-versions.log"
+          uname -a >> "$RUNNER_TEMP/cpufreq-fetch/tool-versions.log"
+          dpkg-query -W gcc-aarch64-linux-gnu device-tree-compiler libfdt1 libglib2.0-0t64 \
+            libgcrypt20 libpixman-1-0 zlib1g libatomic1 >> "$RUNNER_TEMP/cpufreq-fetch/tool-versions.log"
+      - name: Check the actual guard and owned UFS binding without starting a guest
+        run: |
+          set -euo pipefail
+          python3 -B orchestration/tb371fc/tests/check_cpufreq_ufs_runtime.py \
+            --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
+            --linux-repo "$GITHUB_WORKSPACE/linux-source" \
+            2>&1 | tee "$RUNNER_TEMP/cpufreq-fetch/ufs-host-fixtures.log"
+      - name: Check independent USB finish and complete prior USB receipts without starting a guest
+        run: |
+          set -euo pipefail
+          python3 -B orchestration/tb371fc/tests/check_cpufreq_usb_runtime.py \
+            --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
+            --linux-repo "$GITHUB_WORKSPACE/linux-source" \
+            2>&1 | tee "$RUNNER_TEMP/cpufreq-fetch/usb-host-fixtures.log"
+      - name: Download the fixed successful same-repository QEMU artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_DEBUG: ''
+        run: |
+          set -euo pipefail
+          gh api --hostname github.com --method GET repos/cyjin-yl/qemu-tb371fc \
+            > "$RUNNER_TEMP/cpufreq-fetch/qemu-repository.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/runs/48899085714 \
+            > "$RUNNER_TEMP/cpufreq-fetch/qemu-source-run.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16586470469 \
+            > "$RUNNER_TEMP/cpufreq-fetch/qemu-artifact.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16586470469/zip \
+            > "$RUNNER_TEMP/cpufreq-fetch/qemu-20ea7a.zip"
+      - name: Verify public Linux artifact metadata and exact bundle delivery
+        env:
+          GH_TOKEN: ''
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          public_get() {
+            # Use the existing read-only workflow token for these fixed public API URLs.
+            # Repository visibility and every original artifact identity are still checked below.
+            env -u GH_TOKEN -u GITHUB_TOKEN curl --disable --fail --silent --show-error \
+              --proto '=https' --proto-redir '=https' --location --connect-timeout 20 --max-time 60 \
+              --header "Authorization: Bearer ${GITHUB_TOKEN:?read-only workflow token required for public metadata}" \
+              --header 'Accept: application/vnd.github+json' \
+              --retry 2 --max-filesize 1048576 "$1" --output "$2"
+          }
+          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12 \
+            "$RUNNER_TEMP/cpufreq-fetch/bundle-repository.json"
+          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/runs/48854673445 \
+            "$RUNNER_TEMP/cpufreq-fetch/bundle-source-run.json"
+          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/artifacts/16560659519 \
+            "$RUNNER_TEMP/cpufreq-fetch/bundle-artifact.json"
+          python3 -B - <<'PY'
+          import importlib.util
+          import os
+          from pathlib import Path
+          spec = importlib.util.spec_from_file_location(
+              "cpufreq_delivery_metadata", "orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py")
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          module.pins_ready()
+          base = Path(os.environ["RUNNER_TEMP"]) / "cpufreq-fetch"
+          module.public_repository(module.read_json(base / "bundle-repository.json"), "cyjin-yl/TB371FC-6.12")
+          module.qualified_artifact(
+              module.read_json(base / "bundle-artifact.json"),
+              module.read_json(base / "bundle-source-run.json"), "cyjin-yl/TB371FC-6.12",
+              module.BUNDLE_HEAD_COMMIT, module.BUNDLE_RUN_ID, module.BUNDLE_ARTIFACT_ID,
+              module.BUNDLE_ZIP_ID, f"tb371fc-icc-kernel-{module.BUNDLE_RUN_ID}-1", module.BUNDLE_EVENT)
+          module.verify_json_snapshots()
+          print("Public repository and original GitHub artifact metadata match the fixed successful producer.")
+          PY
+          if ! env -u GH_TOKEN -u GITHUB_TOKEN curl --disable --fail --silent --show-error \
+            --proto '=https' --proto-redir '=https' --location --connect-timeout 20 --max-time 300 \
+            --retry 2 --max-filesize 15356315 \
+            https://nightly.link/cyjin-yl/TB371FC-6.12/actions/artifacts/16560659519.zip \
+            --output "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip"; then
+            printf '%s\n' 'Anonymous nightly.link transport failed; using the exact GitHub artifact API.'
+            curl --disable --fail --silent --show-error \
+              --proto '=https' --proto-redir '=https' --location --connect-timeout 20 --max-time 300 \
+              --retry 2 --max-filesize 15356315 \
+              --header "Authorization: Bearer ${GITHUB_TOKEN:?GitHub token required for artifact fallback}" \
+              --header 'Accept: application/vnd.github+json' \
+              https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/artifacts/16560659519/zip \
+              --output "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip"
+          fi
+          test "$(wc -c < "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip")" -eq 15356315
+          printf '%s  %s\n' \
+            f2a0159def0ec5e525b06cdc6c8d3593dbf18c3a02faec19eebb13c6dd0df14f \
+            "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip" | sha256sum -c -
+      - name: Rejudge TSENS42 CPUFreq46 DF20 USB48 and qualify the exact public USB21 bundle bytes
+        id: prepare
+        run: |
+          set -euo pipefail
+          python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py prepare \
+            --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
+            --linux-repo "$GITHUB_WORKSPACE/linux-source" \
+            --archive "$RUNNER_TEMP/cpufreq-fetch/qemu-20ea7a.zip" \
+            --metadata "$RUNNER_TEMP/cpufreq-fetch/qemu-artifact.json" \
+            --run-metadata "$RUNNER_TEMP/cpufreq-fetch/qemu-source-run.json" \
+            --repository-metadata "$RUNNER_TEMP/cpufreq-fetch/qemu-repository.json" \
+            --bundle-archive "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip" \
+            --bundle-metadata "$RUNNER_TEMP/cpufreq-fetch/bundle-artifact.json" \
+            --bundle-run-metadata "$RUNNER_TEMP/cpufreq-fetch/bundle-source-run.json" \
+            --bundle-repository-metadata "$RUNNER_TEMP/cpufreq-fetch/bundle-repository.json" \
+            --output "$RUNNER_TEMP/cpufreq-runtime" \
+            2>&1 | tee "$RUNNER_TEMP/cpufreq-fetch/prepare.log"
+          python3 -B - "$RUNNER_TEMP/cpufreq-runtime/prepare.json" >> "$GITHUB_OUTPUT" <<'PY'
+          import hashlib
+          import json
+          import re
+          import sys
+          from pathlib import Path
+          raw = Path(sys.argv[1]).read_bytes()
+          record = json.loads(raw)
+          if (record.get("schema") != "tb371fc-cpufreq-artifact-runtime-ci-v1" or
+              record.get("phase") != "prepare" or record.get("passed") is not True):
+              raise SystemExit("No successful authenticated preparation")
+          pins = {"bundle_sha256": record["icc_kernel_bundle"]["manifest"]["sha256"],
+                  "contract_sha256": record["contract"]["sha256"],
+                  "prepare_sha256": hashlib.sha256(raw).hexdigest()}
+          if not all(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value)
+                     for value in pins.values()):
+              raise SystemExit("Authenticated preparation did not produce exact digests")
+          print("\n".join(f"{key}={value}" for key, value in pins.items()))
+          PY
+      - name: Prepare only the fixed upstream DT include source
+        run: |
+          set -euo pipefail
+          curl --disable --location --fail --retry 3 --proto '=https' --proto-redir '=https' \
+            https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.114.tar.xz \
+            --output "$RUNNER_TEMP/linux-6.12.114.tar.xz"
+          echo '7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3  '"$RUNNER_TEMP/linux-6.12.114.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/linux-6.12.114.tar.xz" -C "$RUNNER_TEMP" \
+            linux-6.12.114/arch/arm64/boot/dts/qcom \
+            linux-6.12.114/include/dt-bindings \
+            linux-6.12.114/include/uapi/linux \
+            linux-6.12.114/scripts/dtc
+      - name: Build only ninth-profile PID1 DT and archive inputs around the qualified new kernel
+        env:
+          ICC_BUNDLE_SHA: ${{ steps.prepare.outputs.bundle_sha256 }}
+        run: |
+          set -euo pipefail
+          python3 -B linux-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
+            --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc \
+            --cpufreq-reference --ufs-reference --usb-reference --usb-synthetic-model-inputs --icc-kernel-bundle "$RUNNER_TEMP/cpufreq-runtime/icc-bundle" \
+            --icc-bundle-sha256 "$ICC_BUNDLE_SHA" \
+            --tsens-reference-version 0x20030000 \
+            --tsens-reference-temperature-millicelsius 25000 \
+            --tsens-reference-boot-enable-mask 0xffff \
+            --output "$RUNNER_TEMP/cpufreq-runtime/inputs" \
+            2>&1 | tee "$RUNNER_TEMP/cpufreq-runtime/build.log"
+      - name: Run the original ninth-profile consumer once through the original model-only guard
+        env:
+          ICC_BUNDLE_SHA: ${{ steps.prepare.outputs.bundle_sha256 }}
+          QEMU_CONTRACT_SHA: ${{ steps.prepare.outputs.contract_sha256 }}
+        run: |
+          set -euo pipefail
+          python3 -B linux-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py run \
+            --qemu "$RUNNER_TEMP/cpufreq-runtime/qemu-system-aarch64" \
+            --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
+            --qemu-contract "$RUNNER_TEMP/cpufreq-runtime/qemu-artifact-contract.json" \
+            --qemu-contract-sha256 "$QEMU_CONTRACT_SHA" --icc-bundle-sha256 "$ICC_BUNDLE_SHA" \
+            --artifacts "$RUNNER_TEMP/cpufreq-runtime/inputs" --ufs-reference --usb-reference --usb-synthetic-model-inputs \
+            --output "$RUNNER_TEMP/cpufreq-runtime/guest" --timeout 600 \
+            2>&1 | tee "$RUNNER_TEMP/cpufreq-runtime/run.log"
+      - name: Keep the actual result and verify all retained original identities
+        if: always()
+        env:
+          PREPARE_RECEIPT_SHA: ${{ steps.prepare.outputs.prepare_sha256 }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/cpufreq-fetch"
+          python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py finish \
+            --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
+            --linux-repo "$GITHUB_WORKSPACE/linux-source" \
+            --output "$RUNNER_TEMP/cpufreq-runtime" --prepare-sha256 "$PREPARE_RECEIPT_SHA" \
+            2>&1 | tee "$RUNNER_TEMP/cpufreq-fetch/finish.log"
+      - name: Upload public receipts new consumer inputs and complete observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-cpufreq-runtime-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/cpufreq-fetch/*.json
+            ${{ runner.temp }}/cpufreq-fetch/*.log
+            ${{ runner.temp }}/cpufreq-runtime/*.json
+            ${{ runner.temp }}/cpufreq-runtime/*.log
+            ${{ runner.temp }}/cpufreq-runtime/component/*.json
+            ${{ runner.temp }}/cpufreq-runtime/component/*/*.json
+            ${{ runner.temp }}/cpufreq-runtime/component/*/*.log
+            ${{ runner.temp }}/cpufreq-runtime/inputs/build.json
+            ${{ runner.temp }}/cpufreq-runtime/inputs/usb-module-plan.h
+            ${{ runner.temp }}/cpufreq-runtime/inputs/usb-ps5169-handoff.bin
+            ${{ runner.temp }}/cpufreq-runtime/inputs/*.log
+            ${{ runner.temp }}/cpufreq-runtime/inputs/init
+            ${{ runner.temp }}/cpufreq-runtime/inputs/initramfs.cpio.gz
+            ${{ runner.temp }}/cpufreq-runtime/inputs/*.dtb
+            ${{ runner.temp }}/cpufreq-runtime/inputs/icc-bundle/bundle.json
+            ${{ runner.temp }}/cpufreq-runtime/inputs/icc-bundle/Image
+            ${{ runner.temp }}/cpufreq-runtime/inputs/icc-bundle/config
+            ${{ runner.temp }}/cpufreq-runtime/inputs/icc-bundle/signing-certificate.der
+            ${{ runner.temp }}/cpufreq-runtime/inputs/icc-bundle/Module.symvers
+            ${{ runner.temp }}/cpufreq-runtime/inputs/icc-bundle/modules.builtin
+            ${{ runner.temp }}/cpufreq-runtime/inputs/icc-bundle/modules.order
+            ${{ runner.temp }}/cpufreq-runtime/inputs/icc-bundle/modules/*.ko
+            ${{ runner.temp }}/cpufreq-runtime/guest/*.json
+            ${{ runner.temp }}/cpufreq-runtime/guest/*.log
+            ${{ runner.temp }}/cpufreq-runtime/guest/ufs-reference-lun0.raw
+            ${{ runner.temp }}/cpufreq-runtime/guest/usb-model-input/usb-ps5169-handoff.bin
