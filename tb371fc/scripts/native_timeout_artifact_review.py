@@ -117,6 +117,7 @@ LEGACY_SAMPLE_EDGE = 8
 UART_CONTROL_MAX_LINES = 1000000
 UART_CONTROL_LINE_LIMIT = 512
 UART_CONTROL_ISSUE_SAMPLE_LIMIT = 8
+UART_CONTROL_ORDERED_LIMIT = 64
 UART_CONTROL_REGION = "qcom-sm8250-gcc"
 UART_CONTROL_ADDRESSES = {
     0x152008: "wrap1-shared-vote",
@@ -851,6 +852,7 @@ def uart_clock_controls(raw):
                            "wrong_region", "wrong_size", "value_out_of_range",
                            "cpu_out_of_range", "tail_cr"), 0)
     issue_first, issue_last = [], []
+    ordered_events = []
     for number, wire in physical_lines(raw):
         if number > UART_CONTROL_MAX_LINES:
             break
@@ -904,6 +906,9 @@ def uart_clock_controls(raw):
                         record["format_valid_" + operation + "_count"] += 1
                         record["last_format_valid_" + operation] = event
                         counts["format_valid_" + operation + "s"] += 1
+                        ordered_events.append(event)
+                        if len(ordered_events) > UART_CONTROL_ORDERED_LIMIT:
+                            ordered_events.pop(0)
                         continue
         counts[reason] += 1
         if address is None:
@@ -920,6 +925,7 @@ def uart_clock_controls(raw):
             if len(issue_last) > UART_CONTROL_ISSUE_SAMPLE_LIMIT // 2:
                 issue_last.pop(0)
     issues = issue_first + issue_last
+    matched_events = counts["format_valid_reads"] + counts["format_valid_writes"]
     events = sum(record["last_format_valid_" + operation] is not None
                  for record in addresses.values() for operation in ("read", "write"))
     scan_completed = counts["scanned_physical_lines"] == total
@@ -940,6 +946,17 @@ def uart_clock_controls(raw):
         "counts": counts, "addresses": [addresses[address] for address in UART_CONTROL_ADDRESSES],
         "last_event_scope": "last format-valid event within the scanned physical prefix",
         "event_sample_limit": 10, "event_samples_emitted": events,
+        "ordered_recent_events": {
+            "scope": "format-valid events in the scanned physical prefix",
+            "sample_policy": "last 64 in ascending physical LF order; duplicate lines retained",
+            "limit": UART_CONTROL_ORDERED_LIMIT, "total": matched_events,
+            "emitted": len(ordered_events), "omitted": matched_events - len(ordered_events),
+            "first_emitted_lf": ordered_events[0]["lf_line"] if ordered_events else None,
+            "last_emitted_lf": ordered_events[-1]["lf_line"] if ordered_events else None,
+            "all_scanned_format_valid_events_emitted": len(ordered_events) == matched_events,
+            "physical_trace_order_only": True, "cross_vcpu_causal_order_proven": False,
+            "complete_capture_proven": False, "events": ordered_events,
+        },
         "related_issue_samples": issues, "related_issue_sample_limit": UART_CONTROL_ISSUE_SAMPLE_LIMIT,
         "related_issue_samples_omitted": counts["related_rejected"] - len(issues),
         "issue_sample_policy": "first four and last four related rejected lines, overlap once",

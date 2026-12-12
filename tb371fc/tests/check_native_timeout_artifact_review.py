@@ -876,6 +876,78 @@ class TimeoutTriageTests(unittest.TestCase):
                 self.assertFalse(report["uart_clock_controls"]["runtime_requalified"])
 
 
+    def test_uart_control_ordered_events_boundaries_preserve_duplicates_and_scope(self):
+        addresses = (0x152008, 0x118000, 0x118004, 0x118008, 0x1184cc)
+        excluded = mmio("read", address=0x1184d0, region=READER.UART_CONTROL_REGION)
+        invalid = mmio("write", address=0x152008, value=0x4300000,
+                       region=READER.UART_CONTROL_REGION).replace(b"size 4", b"size 8")
+        for count in (0, 64, 70):
+            with self.subTest(count=count):
+                lines, expected = [], []
+                for index in range(count):
+                    pair = index // 2
+                    wire = mmio("read" if pair % 2 else "write",
+                                address=addresses[pair % len(addresses)], value=pair,
+                                cpu=pair % 8, region=READER.UART_CONTROL_REGION)
+                    lines.extend((excluded, wire))
+                    expected.append((len(lines), wire))
+                raw = b"".join(lines)
+                clean = READER.uart_clock_controls(raw)
+                rejected = READER.uart_clock_controls(raw + invalid + excluded)
+                recent = expected[-64:]
+                for result in (clean, rejected):
+                    ordered = result["ordered_recent_events"]
+                    self.assertEqual(ordered["scope"],
+                                     "format-valid events in the scanned physical prefix")
+                    self.assertEqual(ordered["limit"], 64)
+                    self.assertEqual(ordered["total"], count)
+                    self.assertEqual(ordered["emitted"], min(count, 64))
+                    self.assertEqual(ordered["omitted"], max(count - 64, 0))
+                    self.assertEqual(ordered["first_emitted_lf"], recent[0][0] if recent else None)
+                    self.assertEqual(ordered["last_emitted_lf"], recent[-1][0] if recent else None)
+                    self.assertEqual([row["lf_line"] for row in ordered["events"]],
+                                     [number for number, _ in recent])
+                    self.assertEqual([row["sha256"] for row in ordered["events"]],
+                                     [READER.identity(wire)["sha256"] for _, wire in recent])
+                    self.assertEqual(ordered["all_scanned_format_valid_events_emitted"], count <= 64)
+                    self.assertTrue(ordered["physical_trace_order_only"])
+                    self.assertFalse(ordered["cross_vcpu_causal_order_proven"])
+                    self.assertFalse(ordered["complete_capture_proven"])
+                    self.assertTrue(result["scan_completed"])
+                    self.assertFalse(result["write_acceptance_or_completion_proven"])
+                    if count:
+                        self.assertEqual(ordered["events"][-2]["sha256"],
+                                         ordered["events"][-1]["sha256"])
+                        self.assertNotEqual(ordered["events"][-2]["lf_line"],
+                                            ordered["events"][-1]["lf_line"])
+                self.assertEqual(clean["ordered_recent_events"], rejected["ordered_recent_events"])
+                self.assertTrue(clean["format_coverage_complete"])
+                self.assertFalse(clean["observation_insufficient"])
+                self.assertFalse(rejected["format_coverage_complete"])
+                self.assertTrue(rejected["observation_insufficient"])
+                self.assertEqual(rejected["counts"]["wrong_size"], 1)
+                self.assertEqual(rejected["counts"]["related_rejected"], 1)
+                self.assertEqual(clean["event_samples_emitted"], rejected["event_samples_emitted"])
+                self.assertEqual(clean["event_sample_limit"], 10)
+                for left, right in zip(clean["addresses"], rejected["addresses"]):
+                    for operation in ("read", "write"):
+                        self.assertEqual(left["format_valid_" + operation + "_count"],
+                                         right["format_valid_" + operation + "_count"])
+                        self.assertEqual(left["last_format_valid_" + operation],
+                                         right["last_format_valid_" + operation])
+                if count == 70:
+                    with patch.object(READER, "UART_CONTROL_MAX_LINES", 4):
+                        limited = READER.uart_clock_controls(raw)
+                    ordered = limited["ordered_recent_events"]
+                    self.assertEqual((ordered["total"], ordered["emitted"], ordered["omitted"]),
+                                     (2, 2, 0))
+                    self.assertEqual([row["lf_line"] for row in ordered["events"]], [2, 4])
+                    self.assertFalse(limited["scan_completed"])
+                    self.assertTrue(limited["observation_insufficient"])
+                    self.assertEqual(limited["unscanned_physical_lines"], 136)
+                    self.assertFalse(ordered["complete_capture_proven"])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parser-source", type=Path, required=True)
