@@ -26,17 +26,17 @@ import zipfile
 # belongs to a later runtime receipt, not to these prior source/build results.
 # These pins identify one qualified QEMU source/artifact cohort. The combined
 # full-DT guest still must pass its independent USB/UFS and strict CPU/L3 gates.
-PINS_READY = False
+PINS_READY = True
 QEMU_COMMIT = "172eb8ed72c7a7fe4fb3de34c00e8ee944b0f1f9"
 QEMU_TREE = "3934992f192b8b244935a4491e5e50595571ce27"
-LINUX_COMMIT = "9f8db96b29b32ac260ec2fdf592823227ff5310f"
-LINUX_TREE = "7a9f5259ae9899d4141cb3e92a8ad64e6ad78636"
+LINUX_COMMIT = "149c17be27a04e73b46bea106e8d7ccf26897da3"
+LINUX_TREE = "8e4af712013b21e385477d09d89872aa0a2e13af"
 LINUX_FILES = {
     ".github/workflows/mm8013-ktz-consumer.yml": "ff3a9937d8fef83eb5c419994160aa27f8106a78759c3ca605f20e825e7d08e1",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "32da6c1ff8e73ee00ea5f212efa9113daf3c8c2146bd232d6d1299f287020335",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "4ab3286f778875f637d89c3c5d7d00cfcac0e25622a19f6e32409575d1e9941a",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "2769dda2a839500c3703897f1a3bee77101c58b700ba8cd6fdedca58ee2836d4",
     "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "28c5a49ac1d0cc220fec4f8b9e9f83877df896ef7cb3d126b80839a664cf2861",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "862c0913a167d62c605dacf0cbd5259a4c544f04796e64a1339e7871d7d2e5bd",
     "scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py": "43033fe5e79f55a522b0d472955da7a93d3bc4edd2037c86089b4a50d651ae0b",
@@ -45,7 +45,7 @@ LINUX_FILES = {
     "scripts/research/system-kernel/research7-rpmh-clock/qce_native_hash_probe.c": "65f0e844cfbb1b81b7c483b2c735415858065c86d0f0c333e1ee6d11b377caaf",
     "scripts/research/system-kernel/research7-rpmh-clock/qce_native_hash_probe.py": "b1234c11a68d90d3a2d1e57ddc96ec7d8a4205b871a8ed04d64b7c2e791f1fd8",
     "scripts/research/system-kernel/research7-rpmh-clock/test_qce_native_hash_probe.py": "43d8da7b8d79ac1c6546e53b4c993a2317661a9f10b21b6de0e0d7564a2d5882",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_native_qce_bwmon_consumer.py": "9c7177aedc75b6e9002d9d7a8e348a0e4c9c5a5f70bda729bd0f811b33b2f059",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_native_qce_bwmon_consumer.py": "7bcdd195e4dc113534d9737bb54e4abf3a24d05d210a2147c7257db12dd11dc7",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_bwmon_bundle.py": "e0ea09fe5e5ab0bfb4b04f4824985b544c30ae75d70f287dea06b51cef6a3312",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-qce-bwmon-consumer.md": "7fcfefc46defb776c9221b4064a2e89a4dbaacd45812f6d5f6524b479b75f27e",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_qce_hash_bundle.py": "128c9d5b53d8dcdea9df0910248a8952c1519683bad11fe83d49ff42bc4e5013"
@@ -54,12 +54,12 @@ RUN_ID = 48907512976
 ARTIFACT_ID = 16589910275
 ZIP_ID = {"bytes": 181722024, "sha256": "c5467d32309a5cf2940504029e0bea3b8d2e27f2305a34f6c40c48734da6aad6"}
 ELF_ID = {"bytes": 70060720, "sha256": "a0c69489ba66b9cba70148a2d983b2acc1dbbf2a2e8dc8cc2693af076709c4e0"}
-BUNDLE_RUN_ID = 48854673445
-BUNDLE_ARTIFACT_ID = 16560659519
-BUNDLE_HEAD_COMMIT = "250a59de87ae80e8ff857fe5e6d2f43062c6c433"
-BUNDLE_PRODUCER_COMMIT = "02a94b4b7c4e90e7d121fe8412db1b5c04f4184f"
-BUNDLE_PRODUCER_TREE = "f9fa597cae4db161b8e4961e38f29549936db304"
-BUNDLE_ZIP_ID = {"bytes": 15356315, "sha256": "f2a0159def0ec5e525b06cdc6c8d3593dbf18c3a02faec19eebb13c6dd0df14f"}
+BUNDLE_RUN_ID = 48916138037
+BUNDLE_ARTIFACT_ID = 16592758874
+BUNDLE_HEAD_COMMIT = "009f553456c79abd81524c43cae162ee8552c95e"
+BUNDLE_PRODUCER_COMMIT = "f2ce7ad8566c83d2cd8be6d6d42b5386205a0f7b"
+BUNDLE_PRODUCER_TREE = "6b9ba4c98742104659958a17fc93c1cc7e3b7bf8"
+BUNDLE_ZIP_ID = {"bytes": 15384806, "sha256": "b4fd82b4270c9ba8a057b0ef34958fa01697282d9c27036477ba722bf2da091f"}
 BUNDLE_EVENT = "pull_request"
 BUNDLE_SOURCE_COMMIT = "920e1db2525283d98831803c4be2ee217c396aa6"
 BUNDLE_RELEASE = "6.12.114-tb371fc-icc1"
