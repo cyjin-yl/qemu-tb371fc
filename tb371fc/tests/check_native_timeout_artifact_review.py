@@ -1260,6 +1260,193 @@ class TimeoutTriageTests(unittest.TestCase):
                 self.assertFalse(observed["runtime_requalified"])
 
 
+    def test_first_refusal_context_exact_anchor_edges_and_global_mapping(self):
+        gic = b"gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x500 value 0x2\n"
+        before = [mmio(value=10), mmio(value=20), mmio(value=20), mmio(value=40)]
+        after = [gic, mmio("write", value=50), mmio(value=60), mmio(value=70)]
+        for kind, literal in READER.UART_REFUSAL_LITERALS.items():
+            with self.subTest(kind=kind):
+                lines = [b"outside-before\n"] * 3 + before + [literal] + after + [b"outside-after\n"] * 3
+                raw, window = b"".join(lines), b"".join(lines[3:12])
+                anchor = READER.uart_refusal_gic2_order(raw)["first_observed_uart_refusal_lf"]
+                self.assertEqual(anchor, 8)
+                result = READER.first_uart_refusal_context(raw, anchor)
+                self.assertTrue(result["available"])
+                self.assertEqual(result["anchor_kind"], kind)
+                self.assertEqual(result["anchor_identity"], READER.identity(literal))
+                self.assertEqual(result["trace_identity"], READER.observation_identity(raw))
+                self.assertEqual(result["window_identity"], READER.observation_identity(window))
+                self.assertEqual((result["window_first_lf"], result["window_last_lf"],
+                                  result["anchor_local_lf"]), (4, 12, 5))
+                self.assertEqual((result["before_available"], result["after_available"]), (4, 4))
+                self.assertEqual((result["requested_before"], result["requested_after"]), (4, 4))
+                self.assertFalse(result["leading_boundary_clipped"])
+                self.assertFalse(result["trailing_boundary_clipped"])
+                self.assertTrue(result["window_complete"])
+                self.assertTrue(result["format_sufficient"])
+                self.assertFalse(result["observation_insufficient"])
+                projection, parsed = result["projection"], READER.trace_tail(window)
+                self.assertEqual(projection["counts"], parsed["counts"])
+                self.assertEqual(projection["mmio_samples"], parsed["mmio_samples"])
+                self.assertEqual(projection["gic_samples"], parsed["gic_samples"])
+                self.assertEqual(projection["other_samples"], parsed["non_mmio_samples"])
+                self.assertEqual(projection["classified_samples_omitted"], 0)
+                self.assertEqual(projection["other_samples_omitted"], 0)
+                samples = projection["mmio_samples"] + projection["gic_samples"] + projection["other_samples"]
+                self.assertEqual(sorted(row["lf_line"] for row in samples), list(range(1, 10)))
+                for row in samples:
+                    global_lf = result["window_first_lf"] + row["lf_line"] - 1
+                    self.assertEqual({key: row[key] for key in ("bytes", "sha256")},
+                                     READER.identity(lines[global_lf - 1]))
+                duplicate = projection["mmio_samples"][1:3]
+                self.assertEqual(duplicate[0]["sha256"], duplicate[1]["sha256"])
+                self.assertEqual([row["lf_line"] for row in duplicate], [2, 3])
+                self.assertEqual(projection["gic_samples"][0]["redist_affinity_hex"], "0x500")
+                self.assertNotIn(b"mr 0x", encoded(result))
+                self.assertNotIn(b"MMIO read while", encoded(result))
+                self.assertNotIn(b"MMIO write while", encoded(result))
+                for field in ("cross_vcpu_causal_order_proven", "mmio_transaction_attribution_proven",
+                              "caller_or_timeout_cause_proven", "memtx_result_observed",
+                              "write_acceptance_or_completion_proven", "complete_capture_proven",
+                              "raw_lines_or_mr_pointers_emitted", "runtime_requalified"):
+                    self.assertFalse(result[field])
+        literal = READER.UART_REFUSAL_LITERALS["uart_write_refusal"]
+        for raw, anchor, bounds, available, clipped in (
+                (literal + mmio() * 8, 1, (1, 5), (0, 4), (True, False)),
+                (mmio() * 8 + literal, 9, (5, 9), (4, 0), (False, True)),
+                (literal, 1, (1, 1), (0, 0), (True, True))):
+            with self.subTest(anchor=anchor, trace=READER.identity(raw)):
+                result = READER.first_uart_refusal_context(raw, anchor)
+                self.assertEqual((result["window_first_lf"], result["window_last_lf"]), bounds)
+                self.assertEqual((result["before_available"], result["after_available"]), available)
+                self.assertEqual((result["leading_boundary_clipped"], result["trailing_boundary_clipped"]), clipped)
+                self.assertTrue(result["format_sufficient"])
+                self.assertFalse(result["window_complete"])
+                self.assertTrue(result["observation_insufficient"])
+
+    def test_first_refusal_context_invalid_missing_and_format_budget_boundaries(self):
+        literal = READER.UART_REFUSAL_LITERALS["uart_write_refusal"]
+        for anchor in (True, False, 0, -1, 2, 1.0, "1", []):
+            with self.subTest(anchor=anchor):
+                with self.assertRaisesRegex(ValueError, "uart-refusal-context-anchor-"):
+                    READER.first_uart_refusal_context(literal, anchor)
+        for raw in (b"", mmio(), literal[:-1], literal[:-1] + b"\r\n",
+                    b"prefix " + literal, literal[:-1] + b" suffix\n"):
+            with self.subTest(bad_anchor=READER.identity(raw)):
+                with self.assertRaisesRegex(ValueError, "uart-refusal-context-anchor-"):
+                    READER.first_uart_refusal_context(raw, 1)
+        for raw in (b"", mmio(), b"unclassified fragment"):
+            result = READER.first_uart_refusal_context(raw, None)
+            self.assertFalse(result["available"])
+            self.assertEqual(result["reason"], "no-observed-exact-refusal")
+            self.assertIsNone(result["anchor_lf"])
+            self.assertIsNone(result["window_identity"])
+            self.assertIsNone(result["projection"])
+            self.assertTrue(result["observation_insufficient"])
+            self.assertEqual(result["trace_identity"], READER.observation_identity(raw))
+        for bad, counter in (
+                (b"x" * 513 + b"\n", "oversized"),
+                (b"hidden\x1bcontrol\n", "non_ascii_or_control"),
+                ("hidden\u2028separator\n".encode("utf-8"), "non_ascii_or_control"),
+                (b"memory_region_ops_read malformed\n", "malformed_mmio"),
+                (b"gicv3_icc_iar1_read malformed\n", "malformed_gic"),
+                (b"final fragment", "unterminated_fragment")):
+            with self.subTest(counter=counter, wire=READER.identity(bad)):
+                raw = mmio() * 4 + literal + mmio() * 3 + bad
+                result = READER.first_uart_refusal_context(raw, 5)
+                self.assertEqual(result["window_identity"], READER.observation_identity(raw))
+                self.assertEqual(result["window_identity"]["line_count"], 9)
+                self.assertEqual(result["projection"]["counts"][counter], 1)
+                self.assertFalse(result["format_sufficient"])
+                self.assertTrue(result["observation_insufficient"])
+                issue = result["projection"]["other_samples"][-1]
+                self.assertEqual(issue["lf_line"], 9)
+                self.assertEqual({key: issue[key] for key in ("bytes", "sha256")}, READER.identity(bad))
+                if counter == "unterminated_fragment":
+                    self.assertFalse(result["window_complete"])
+                    self.assertFalse(result["window_identity"]["ends_with_newline"])
+        crlf = mmio()[:-1] + b"\r\n"
+        result = READER.first_uart_refusal_context(mmio() * 4 + literal + crlf + mmio() * 3, 5)
+        self.assertTrue(result["format_sufficient"])
+        self.assertEqual(result["projection"]["counts"]["tail_cr"], 1)
+        self.assertEqual(result["projection"]["mmio_samples"][4]["sha256"], READER.identity(crlf)["sha256"])
+        largest = mmio("write", cpu=-(2**31), address=2**64 - 1, value=2**64 - 1,
+                       region="\\" * 160).replace(b"size 4", b"size 4294967295")
+        bounded = READER.first_uart_refusal_context(largest * 4 + literal + largest * 4, 5)
+        self.assertTrue(bounded["format_sufficient"])
+        self.assertEqual(len(bounded["projection"]["mmio_samples"]), 8)
+        self.assertEqual(READER.UART_REFUSAL_CONTEXT_REPORT_LIMIT, 8 * 1024)
+        self.assertLessEqual(len(encoded({"first_uart_refusal_context": bounded})),
+                             READER.UART_REFUSAL_CONTEXT_REPORT_LIMIT)
+        with patch.object(READER, "UART_REFUSAL_CONTEXT_REPORT_LIMIT", 512):
+            with self.assertRaisesRegex(ValueError, "uart-refusal-context-report-budget"):
+                READER.first_uart_refusal_context(literal, 1)
+
+    def test_first_refusal_context_real_main_keeps_prior_observations_and_retention(self):
+        literal = READER.UART_REFUSAL_LITERALS["uart_write_refusal"]
+        trace = b"".join((
+            mmio("read", address=0x152008, value=0x430a0c0, region=READER.UART_CONTROL_REGION),
+            mmio("write", address=0x152008, value=0x410a0c0, region=READER.UART_CONTROL_REGION),
+            mmio("read", address=0x118008, value=0x80000000, region=READER.UART_CONTROL_REGION),
+            mmio("write", address=0xa9080c, value=2, region="qcom-geni-uart"),
+            literal,
+            mmio("read", address=0xa84068, value=0x300, region=READER.I2C9_PROBE_REGION),
+            b"gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x500 value 0x2\n",
+            b"gicv3_icc_eoir_write GICv3 ICC_EOIR1 write cpu 0x500 value 0x2\n",
+            b"gicv3_icc_dir_write GICv3 ICC_DIR write cpu 0x500 value 0x2\n",
+        ))
+        serial = (LIBRARY.BOOT_BANNER + "\n").encode("ascii") + diagnostic(1, "before") + diagnostic(1, "after")
+        legacy = LIBRARY.analyze_serial(serial)
+        terminal = LIBRARY.terminal_serial_tail(serial, legacy)
+        prior = {
+            "legacy184": READER.legacy_projection(legacy),
+            "terminal_serial": terminal,
+            "exception_details": LIBRARY.exception_serial_tail(serial, terminal),
+            "kernel_diagnostic_markers": READER.diagnostic_markers(serial),
+            "trace_tail": READER.trace_tail(trace),
+            "uart_clock_controls": READER.uart_clock_controls(trace),
+            "i2c9_probe_activity": READER.i2c9_probe_activity(trace),
+            "uart_refusal_gic2_order": READER.uart_refusal_gic2_order(trace),
+        }
+        real_review = READER.review_members
+        for final_change in (False, True):
+            with self.subTest(final_change=final_change):
+                data = self.owned(serial=serial, trace=trace)
+
+                def review(archive, report, library):
+                    real_review(archive, report, library)
+                    if final_change:
+                        with data["paths"]["archive"].open("ab") as stream:
+                            stream.write(b"x")
+
+                with patch.object(READER, "review_members", new=review):
+                    status, report, _ = self.run_owned(data)
+                self.assertEqual(status, 1 if final_change else 0)
+                self.assertEqual(report["diagnostic_completed"], not final_change)
+                self.assertEqual(report["original_error"]["message"], READER.TIMEOUT_ERROR)
+                for name, expected in prior.items():
+                    self.assertEqual(report[name], expected)
+                self.assertEqual(report["legacy184"]["comparison_by_record_index"],
+                                 ["missing-observed"] * 184)
+                context = report["first_uart_refusal_context"]
+                self.assertEqual(context, READER.first_uart_refusal_context(trace, 5))
+                self.assertEqual(context["anchor_lf"],
+                                 report["uart_refusal_gic2_order"]["first_observed_uart_refusal_lf"])
+                self.assertTrue(context["window_complete"])
+                self.assertEqual(report["original_flags"]["run"]["qemu_exit_code"], {"present": False})
+                self.assertEqual(report["original_flags"]["run"]["qemu_binary_unchanged"], {"present": False})
+                self.assertEqual(report["selected_member_count"], 6)
+                for name in READER.MEMBER_CAPS:
+                    observed = report["members_read"][READER.PREFIX + name]
+                    self.assertEqual({key: observed[key] for key in ("bytes", "sha256")},
+                                     READER.identity(data["members"][READER.PREFIX + name]))
+                self.assertEqual(len(report["retention"]["inputs"]), 7)
+                self.assertEqual(report["retention"]["all_captured_inputs_unchanged"], not final_change)
+                self.assertEqual(len(report["retention"]["failures"]), int(final_change))
+                if final_change:
+                    self.assertEqual(report["error"]["label"], "final-retention-failed")
+                self.assertFalse(context["runtime_requalified"])
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parser-source", type=Path, required=True)

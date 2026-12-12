@@ -186,6 +186,8 @@ UART_REFUSAL_SOURCE_REFERENCES = {
     "include/hw/char/qcom-geni-uart.h": {"bytes": 2135,
         "sha256": "f2efb7233b29ae2ece90de924b7d64e1f33a9f1fd04ed3da37298e0f6efd83bf"},
 }
+UART_REFUSAL_CONTEXT_RADIUS = 4
+UART_REFUSAL_CONTEXT_REPORT_LIMIT = 8 * 1024
 DIAGNOSTIC_MARKER = b"TB371FC_L3_ICC_DIAGNOSTIC_V1 "
 DIAGNOSTIC_RECORD_LIMIT = 257
 DIAGNOSTIC_CALL_LIMIT = 128
@@ -1305,6 +1307,85 @@ def uart_refusal_gic2_order(raw):
     }
 
 
+def first_uart_refusal_context(raw, anchor):
+    """Observe at most four LF lines on either side of an exact refusal.
+
+    Reuse trace_tail's fixed formats on this small byte window. Its sample
+    ordinals are local to the window, never original global trace line numbers.
+    """
+    require(type(raw) is bytes and len(raw) <= TRACE_LIMIT,
+            "uart-refusal-context-trace-budget")
+    trace_id = observation_identity(raw)
+    result = {
+        "schema": "tb371fc-first-uart-refusal-context-v1",
+        "available": False, "reason": "no-observed-exact-refusal",
+        "trace_identity": trace_id, "anchor_lf": anchor,
+        "anchor_kind": None, "anchor_identity": None,
+        "requested_before": UART_REFUSAL_CONTEXT_RADIUS,
+        "requested_after": UART_REFUSAL_CONTEXT_RADIUS,
+        "window_first_lf": None, "window_last_lf": None,
+        "anchor_local_lf": None, "before_available": None, "after_available": None,
+        "leading_boundary_clipped": None, "trailing_boundary_clipped": None,
+        "window_identity": None, "window_complete": False,
+        "format_sufficient": None, "observation_insufficient": True,
+        "line_bytes_limit": TRACE_LINE_LIMIT,
+        "line_numbering": "samples use local physical LF; global LF = window_first_lf + local LF - 1",
+        "projection": None,
+        "physical_trace_order_only": True, "cross_vcpu_causal_order_proven": False,
+        "mmio_transaction_attribution_proven": False, "caller_or_timeout_cause_proven": False,
+        "memtx_result_observed": False, "write_acceptance_or_completion_proven": False,
+        "complete_capture_proven": False, "raw_lines_or_mr_pointers_emitted": False,
+        "runtime_requalified": False,
+    }
+    if anchor is not None:
+        require(type(anchor) is int, "uart-refusal-context-anchor-type")
+        require(1 <= anchor <= trace_id["line_count"], "uart-refusal-context-anchor-range")
+        first = max(1, anchor - UART_REFUSAL_CONTEXT_RADIUS)
+        last = min(trace_id["line_count"], anchor + UART_REFUSAL_CONTEXT_RADIUS)
+        selected = []
+        for number, wire in physical_lines(raw):
+            if number >= first:
+                selected.append(wire)
+            if number == last:
+                break
+        anchor_wire = selected[anchor - first]
+        kind = next((name for name, literal in UART_REFUSAL_LITERALS.items()
+                     if anchor_wire == literal), None)
+        require(kind is not None, "uart-refusal-context-anchor-exact-wire")
+        window = b"".join(selected)
+        parsed = trace_tail(window)
+        format_sufficient = not any(parsed["counts"][key] for key in (
+            "oversized", "unterminated_fragment", "non_ascii_or_control",
+            "malformed_mmio", "malformed_gic"))
+        complete = (anchor - first == UART_REFUSAL_CONTEXT_RADIUS
+                    and last - anchor == UART_REFUSAL_CONTEXT_RADIUS
+                    and window.endswith(b"\n"))
+        result.update({
+            "available": True, "reason": "observed-exact-refusal",
+            "anchor_kind": kind, "anchor_identity": identity(anchor_wire),
+            "window_first_lf": first, "window_last_lf": last,
+            "anchor_local_lf": anchor - first + 1,
+            "before_available": anchor - first, "after_available": last - anchor,
+            "leading_boundary_clipped": anchor - first < UART_REFUSAL_CONTEXT_RADIUS,
+            "trailing_boundary_clipped": last - anchor < UART_REFUSAL_CONTEXT_RADIUS,
+            "window_identity": observation_identity(window), "window_complete": complete,
+            "format_sufficient": format_sufficient,
+            "observation_insufficient": not complete or not format_sufficient,
+            "projection": {
+                "counts": parsed["counts"],
+                "mmio_samples": parsed["mmio_samples"], "gic_samples": parsed["gic_samples"],
+                "other_samples": parsed["non_mmio_samples"],
+                "classified_samples_omitted": parsed["classified_event_samples_omitted"],
+                "other_samples_omitted": parsed["non_mmio_samples_omitted"],
+            },
+        })
+    # Include the field name and its outer report indentation in this budget.
+    encoded = (json.dumps({"first_uart_refusal_context": result}, sort_keys=True, indent=2,
+                          ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+    require(len(encoded) <= UART_REFUSAL_CONTEXT_REPORT_LIMIT, "uart-refusal-context-report-budget")
+    return result
+
+
 def diagnostic_markers(raw):
     """Observe only fixed-format phases/call pairing, never L3 causality."""
     require(type(raw) is bytes and len(raw) <= TRACE_LIMIT, "diagnostic-serial-budget")
@@ -1497,6 +1578,8 @@ def review_members(archive, report, library):
     report["uart_clock_controls"] = uart_clock_controls(trace)
     report["i2c9_probe_activity"] = i2c9_probe_activity(trace)
     report["uart_refusal_gic2_order"] = uart_refusal_gic2_order(trace)
+    report["first_uart_refusal_context"] = first_uart_refusal_context(
+        trace, report["uart_refusal_gic2_order"]["first_observed_uart_refusal_lf"])
     report["trace_format_source_references"] = {
         "commit": SOURCE_PINS["qemu_source_commit"], "files": TRACE_FORMAT_SOURCES,
         "source_bytes_read_by_this_reader": False}
