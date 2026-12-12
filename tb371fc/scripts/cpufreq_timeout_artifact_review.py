@@ -26,6 +26,19 @@ CONTRACT_PIN = {"bytes": 505, "sha256": "7eb24ea196711fbdc95807908eb4d8f648d0b5b
 PREFIX = "cpufreq-runtime/"
 MIB = 1024 * 1024
 REPORT_LIMIT = 256 * 1024
+# Bounded trace-context sizing. The merged baseline retains a 189,190-line
+# pdc-mmio trace; the caps below bound only the *sample coverage* of the
+# bounded lexical context (GENI/cpufreq bus samples and the selected line
+# records) so the whole report stays inside the fixed REPORT_LIMIT. Every
+# matching-line count, read/write count and byte/sha identity is retained in
+# full regardless of these caps; they never drop a finding or a trace identity.
+KTZ_FIRST_SAMPLE_LIMIT = 5
+KTZ_LAST_SAMPLE_LIMIT = 10
+TRACE_OTHER_CENTER_LIMIT = 4
+TRACE_OTHER_WINDOW_LINES = 6
+TRACE_FIRST_IAR_BACK_LINES = 48
+TRACE_FIRST_IAR_FWD_LINES = 24
+TRACE_TAIL_LINE_LIMIT = 96
 JSON_NAMES = ("prepare.json", "result.json", "inputs/build.json", "guest/launch.json",
               "guest/run.json", "qemu-artifact-contract.json", "inputs/icc-bundle/bundle.json")
 BOOT = b"Booting Linux on physical CPU"
@@ -181,7 +194,8 @@ def observation(raw, trace=False):
         ("cpufreq_l3_perf", b"qcom-devfreq-fw-performance", 0x18590320, 4, (0,)),
     )
     ktz_rows = {key: {"matches": 0, "read": 0, "write": 0,
-                      "name_mismatches": 0, "first": [], "last": deque(maxlen=32)}
+                      "name_mismatches": 0, "first": [],
+                      "last": deque(maxlen=KTZ_LAST_SAMPLE_LIMIT)}
                 for key, _name, _base, _size, _offsets in ktz_windows}
     mmio_rx = re.compile(
         rb"memory_region_ops_(read|write) cpu -?[0-9]+ "
@@ -217,7 +231,7 @@ def observation(raw, trace=False):
                         group["matches"] += 1
                         group[mmio.group(1).decode("ascii")] += 1
                         sample = excerpt(number, row, terminated, cap=512)
-                        if len(group["first"]) < 16:
+                        if len(group["first"]) < KTZ_FIRST_SAMPLE_LIMIT:
                             group["first"].append(sample)
                         group["last"].append(sample)
         else:
@@ -263,7 +277,8 @@ def observation(raw, trace=False):
             "trace_identity_scope": "same immutable bytes and LF pass as enclosing trace observation",
             "matching_rule": "full generic MMIO format, numeric absolute address and exact region name",
             "mmio_format_failure_count": mmio_format_failures,
-            "first_sample_limit": 16, "last_sample_limit": 32,
+            "first_sample_limit": KTZ_FIRST_SAMPLE_LIMIT,
+            "last_sample_limit": KTZ_LAST_SAMPLE_LIMIT,
             "sample_line_byte_limit": 512, "sample_text_decoding": "UTF-8 with replacement",
             "line_identity_scope": "complete original line bytes excluding LF; LF presence is separate",
             "samples_are_complete_transactions": False,
@@ -395,13 +410,15 @@ def trace_context(raw):
     total_lines = observed["line_count"]
     requested = [
         {"reason": "other-or-unrecognized", "center_line": number,
-         "first_line": max(1, number - 16), "last_line": min(total_lines, number + 16)}
-        for number in other[:4]]
+         "first_line": max(1, number - TRACE_OTHER_WINDOW_LINES),
+         "last_line": min(total_lines, number + TRACE_OTHER_WINDOW_LINES)}
+        for number in other[:TRACE_OTHER_CENTER_LIMIT]]
     if first_iar is not None:
         requested.append({"reason": "first-iar1-value-two", "center_line": first_iar,
-                          "first_line": max(1, first_iar - 128),
-                          "last_line": min(total_lines, first_iar + 64)})
-    requested.append({"reason": "final-256-lines", "first_line": total_lines - 255,
+                          "first_line": max(1, first_iar - TRACE_FIRST_IAR_BACK_LINES),
+                          "last_line": min(total_lines, first_iar + TRACE_FIRST_IAR_FWD_LINES)})
+    requested.append({"reason": "final-%d-lines" % TRACE_TAIL_LINE_LIMIT,
+                      "first_line": total_lines - (TRACE_TAIL_LINE_LIMIT - 1),
                       "last_line": total_lines})
     merged = []
     for item in sorted(requested, key=lambda value: value["first_line"]):
