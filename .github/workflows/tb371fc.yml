@@ -886,6 +886,87 @@ jobs:
               "primary_sha256": result["primary_sha256"],
               **{field: False for field in scope}}, sort_keys=True))
           PYMDSS
+      - name: Check opt-in VIDEOCC mainline Lucid STATUS and migration
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_videocc_mainline_lucid.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/videocc-mainline-lucid" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/videocc-mainline-lucid.log"
+          python3 - "$RUNNER_TEMP/tb371fc-results/videocc-mainline-lucid/result.json" \
+            "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" <<'PYVIDEOCC'
+          import hashlib, json, sys
+          from pathlib import Path
+
+          def require(condition, reason):
+              if not condition:
+                  raise SystemExit("VIDEOCC mainline qualification: " + reason)
+
+          def identity(path):
+              with path.open("rb") as source:
+                  digest = hashlib.file_digest(source, "sha256").hexdigest()
+              return {"bytes": path.stat().st_size, "sha256": digest}
+
+          result_path, binary_path = map(Path, sys.argv[1:])
+          result = json.loads(result_path.read_text())
+          require(result.get("schema") == "tb371fc-videocc-mainline-lucid-v1" and
+                  result.get("passed") is True and result.get("binary_unchanged") is True,
+                  "schema or outcome differs")
+          checks, children = result.get("checks"), result.get("owned_children")
+          require(type(checks) is list and len(checks) == 18 and
+                  len({row.get("name") for row in checks}) == 18 and
+                  all(row.get("passed") is True for row in checks), "check inventory differs")
+          require(type(children) is list and len(children) == 23 and
+                  all(row.get("exit_verified") is True and
+                      type(row.get("actual_exit")) is int and
+                      row["actual_exit"] == row.get("expected_exit") for row in children) and
+                  sum(row["actual_exit"] == 0 for row in children) == 18 and
+                  sum(row["actual_exit"] == 1 for row in children) == 5,
+                  "owned child outcomes differ")
+          migrations, rejected = result.get("migrations"), result.get("rejected_migrations")
+          require(type(migrations) is list and len(migrations) == 3 and
+                  all(row.get("passed") is True and row.get("stream_modified") is False and
+                      row.get("all_474_payload_bytes_verified") is True and
+                      row.get("video_gdsc_142_bytes_verified") is True and
+                      row.get("deadline_checks_without_device_mmio") is True for row in migrations),
+                  "same-capability migration evidence differs")
+          require(type(rejected) is list and len(rejected) == 4 and
+                  all(row.get("passed") is True and row.get("stream_modified") is False and
+                      row.get("destination_exit") == 1 and
+                      row.get("specific_load_failure_observed") is True for row in rejected),
+                  "cross-capability rejection evidence differs")
+          require(len(result.get("actual_stream_files", [])) == 5 and
+                  len(result.get("migration_sources", [])) == 5, "original stream inventory differs")
+          scope = ("guest_cpu_executed", "native_kernel_probe_observed", "physical_hardware_tested",
+                   "analog_pll_behavior_modeled", "venus_firmware_executed", "pas_authentication_observed",
+                   "hfi_completion_observed", "video_decode_observed", "mainline_enabled_by_default")
+          require(all(result.get(field) is False for field in scope), "component scope was promoted")
+          require((result.get("vmstate_version"), result.get("vmstate_payload_bytes"),
+                   result.get("stored_register_count"), result.get("mainline_status_word_count"),
+                   result.get("mainline_profile"), result.get("mainline_mapped_bytes")) ==
+                  (1, 474, 55, 2, 2, 228), "wire or capability identity differs")
+          binary = identity(binary_path)
+          require(result.get("qemu_elf_before") == result.get("qemu_elf_after") == binary,
+                  "actual ELF identity differs")
+          sources = {path: identity(Path(path)) for path in (
+              "tb371fc/tests/test_videocc_mainline_lucid.py", "tb371fc/tests/test_videocc_sm8250.py",
+              "hw/misc/qcom-sm8250-videocc.c", "include/hw/misc/qcom-sm8250-videocc.h")}
+          require(result.get("test_script_sha256") ==
+                  sources["tb371fc/tests/test_videocc_mainline_lucid.py"]["sha256"] and
+                  result.get("unchanged_vendor_suite_sha256") ==
+                  sources["tb371fc/tests/test_videocc_sm8250.py"]["sha256"] ==
+                  "bd62eeb39964815a8b1bc921857992ea0a537eefb57ae536bb6d598dbcbff620",
+                  "executed test source differs")
+          print(json.dumps({
+              "schema": "tb371fc-videocc-mainline-lucid-qualified-v1", "all_passed": True,
+              "checks": checks, "child_count": 23, "exit0": 18, "exit1": 5,
+              "migration_count": 3, "rejected_migration_count": 4, "unmodified_stream_count": 5,
+              "processes": children, "qemu": binary, "report": identity(result_path),
+              "source_identity": sources, "primary_source_commit": result["primary_source_commit"],
+              "primary_sources_sha256": result["primary_sources_sha256"],
+              **{field: False for field in scope}}, sort_keys=True))
+          PYVIDEOCC
       - name: Upload the passed RSC and Lucid component build
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

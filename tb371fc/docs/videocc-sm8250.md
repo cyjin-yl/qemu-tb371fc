@@ -272,3 +272,101 @@ record every attached LUN's identity and report kernel failures separately
 from QMP process health. A VIDEOCC probe message alone is not Android boot
 acceptance. Actual userspace and interface evidence must come from that
 guest execution; this source or a QTest fixture does not provide it.
+
+## Explicit mainline Lucid capability
+
+The default-off `qcom-sm8250-videocc.mainline-lucid` capability addresses
+two register-protocol differences in the fixed Linux v6.12.114 source.
+It also requires the existing `enabled-reference=on`; requesting it alone
+fails realization. It does not enable the Linux VIDEOCC initcall, remove a
+consumer dependency, authenticate firmware, or implement Venus HFI.
+
+The source oracle is
+[gregkh/linux at 85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e](https://github.com/gregkh/linux/tree/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e).
+The files below were read at that fixed commit when defining the contract;
+the component test records these source pins without downloading them.
+
+| Primary file | SHA-256 | Relevant contract |
+| --- | --- | --- |
+| [videocc-sm8250.c](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/clk/qcom/videocc-sm8250.c) | `be219bb1952dab33ab6d0a419a15c7b4794f30127dd6908851a8035a86646918` | Both PLL configurations use `config_ctl_hi1_val = 0x329a699c`; probe configures PLL0 and PLL1 |
+| [clk-alpha-pll.c](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/clk/qcom/clk-alpha-pll.c) | `d6936e6e7b6d316ecadd893eb0647465a36dbfa1f978829fc822b0adf33ae85c` | Trion register layout has STATUS at `+0x30`; Lucid prepare reads PCAL_DONE bit 27, otherwise enables then disables the PLL to calibrate |
+| [clk-alpha-pll.h](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/clk/qcom/clk-alpha-pll.h) | `573fd082007cacc8008b6a8a11d41441a61d5fb66a98afff8e80d15dc9f285c0` | Lucid uses the Trion register/configure definitions |
+
+With the capability off, all earlier descriptions retain their vendor
+profile meaning: 55 stored/readable words, 26 sparse windows, 220 mapped
+bytes, PLL0's `0x029a699c` recipe, and unmapped STATUS holes. Existing
+vendor tests and their source oracle remain unchanged.
+
+With both properties on, PLL0's exact supported high1 value becomes
+`0x329a699c`; PLL1 retains its existing `0x329a699c` value. This is an
+explicit profile selection, not acceptance of arbitrary PLL recipes.
+The remaining recipe, frequency bounds, output gates, parent clocks,
+ACK/LOCK sequencing and virtual timing assumptions are unchanged.
+
+Two four-byte, read-only leaves are added at offsets `0x45c` and `0x800`
+(physical addresses `0x0abf045c` and `0x0abf0800`). Each STATUS returns only
+bit 27 from its own existing `pll_calibrated` state. Writes cannot set or
+erase calibration. Unsupported access widths/alignment and neighboring
+holes do not become general register storage. The new geometry reports
+57 readable words, 28 windows and 228 mapped bytes; the stored register
+array remains exactly 55 words.
+
+Calibration is not a constant readiness value or an alias for current
+LOCK. A fresh PLL requires the existing supported recipe, live modeled
+XO, RESET_N, RUN mode and the original lock deadline before calibration
+becomes true. Standby and subsequent XO loss preserve the existing sticky
+calibration state while withdrawing LOCK/output as appropriate. Clearing
+RESET_N or resetting the device clears calibration. UPDATE still captures
+the requested L/ALPHA once and uses the original latch/relock deadlines.
+The model's 1 us/5 us delays express reference ordering; they are not
+measurements of analog hardware.
+
+### Capability and migration identity
+
+The existing equality-guarded `reference-profile` word has these explicit
+meanings:
+
+| Profile | Capability | Readable words/windows/bytes |
+| --- | --- | --- |
+| 0 | Reference disabled, mainline capability off | Existing disabled vendor geometry: 55/26/220 |
+| 1 | Existing vendor reference, mainline capability off | 55/26/220 |
+| 2 | Reference enabled and mainline capability on | 57/28/228 |
+
+The original version-1 field layout, 474-byte unit-ratio payload, stored
+register count and state-validation rules are unchanged. STATUS has no
+independent migrated state. Profile/geometry equality rejects migration
+between the mainline capability and either original profile. A same-capability
+destination restores the original calibration and pending deadlines;
+read-only QOM observation after load must not consume a pending operation
+or repair state with MMIO.
+
+### Component verification entry point
+
+The new fixture uses the actual QEMU ELF with the same QTest socket
+transport as the existing VIDEOCC suite. Its stopped-TCG case only checks
+realization and read-only state; it does not execute a guest CPU. The
+production TCG/full-DT guard and all existing board launch rules are
+unchanged.
+
+```sh
+python3 tb371fc/tests/test_videocc_mainline_lucid.py \
+  --qemu build/qemu-system-aarch64 \
+  --out /tmp/tb371fc-videocc-mainline-lucid
+```
+
+The fixture's required inventory is 18 checks and 23 owned QEMU processes:
+18 expected exit-0 processes, four cross-capability migration rejection
+processes plus one invalid-realize process with expected exit 1. It covers
+cold/no-XO and wrong-recipe refusal, deadline boundaries, warm preparation,
+reset, read-only STATUS, old-profile holes and paused TCG admission.
+Three same-capability migrations cover cold, pending and calibrated
+standby state. Four cross-capability rejections reuse five untouched
+original streams; the original helper independently checks all 474
+VIDEOCC bytes and 142 sibling VIDEO GDSC bytes before first target MMIO
+or continuation. The actual ELF's size/hash are compared before and after.
+
+These are authored acceptance requirements until a completed normal CI
+receipt identifies the source, ELF and actual outcomes. This capability
+does not establish a native VIDEOCC/Venus probe, power-domain closure,
+PAS authentication, firmware execution, HFI response, decoding, or physical
+PLL behavior. Those require separate consumers and actual evidence.
