@@ -141,6 +141,33 @@ UART_CONTROL_SOURCE_REFERENCES = {
     "include/hw/misc/qcom-sm8250-gcc.h": {"bytes": 1763,
         "sha256": "4b68c077a080cab636cdba0822ebcc0c5e365a7c2555cfc1033db207aafd924a"},
 }
+I2C9_PROBE_MAX_LINES = 1000000
+I2C9_PROBE_LINE_LIMIT = 512
+I2C9_PROBE_EVENT_LIMIT = 16
+I2C9_PROBE_ISSUE_SAMPLE_LIMIT = 8
+I2C9_PROBE_REGION = "qcom-sm8250-geni-i2c"
+I2C9_PROBE_ADDRESSES = {
+    0xa84068: "GENI_FW_REVISION_RO",
+    0xa84064: "GENI_IF_DISABLE_RO",
+    0xa84e24: "SE_HW_PARAM_0",
+    0xa84254: "SE_GENI_BYTE_GRAN",
+}
+# Hints identify related rejected lines only; MMIO_LINE remains the admission format.
+I2C9_PROBE_ADDRESS_HINT = re.compile(rb"addr 0x([0-9a-f]{1,16})(?= |$)")
+I2C9_PROBE_SOURCE_REFERENCES = {
+    "qemu": {"repository": REPOSITORY, "commit": SOURCE_PINS["qemu_source_commit"],
+             "files": {"hw/misc/qcom-sm8250-geni-i2c.c": {"bytes": 65728,
+                 "sha256": "69eb1de0887a3c1cdde1f4c7e9c376b6020f132835363b442bafe2229d2f2c22"}}},
+    "linux": {"repository": "gregkh/linux",
+              "commit": "85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e", "files": {
+        "drivers/i2c/busses/i2c-qcom-geni.c": {"bytes": 28358,
+            "sha256": "5725e0024085b484c2a7201c451be4dc63f9514de5cb9f9aa107a4007e624df1"},
+        "drivers/soc/qcom/qcom-geni-se.c": {"bytes": 29343,
+            "sha256": "c017ff62f386aa20e4289cd55649b7230ba5b8de68ad7d1f3c8002db52137c51"},
+        "include/linux/soc/qcom/geni-se.h": {"bytes": 15789,
+            "sha256": "950a3f400e72ba257575c4ad168fec09c33be9f6c14664dc5ca713b2b5f14cb1"}}},
+    "source_bytes_read_by_this_reader": False,
+}
 DIAGNOSTIC_MARKER = b"TB371FC_L3_ICC_DIAGNOSTIC_V1 "
 DIAGNOSTIC_RECORD_LIMIT = 257
 DIAGNOSTIC_CALL_LIMIT = 128
@@ -973,6 +1000,134 @@ def uart_clock_controls(raw):
     }
 
 
+def i2c9_probe_activity(raw):
+    """Observe four I2C9 addresses without inferring a caller or probe result."""
+    require(type(raw) is bytes and len(raw) <= TRACE_LIMIT, "i2c9-probe-input-budget")
+    total = raw.count(b"\n") + int(bool(raw) and not raw.endswith(b"\n"))
+    addresses = {
+        address: {"address_hex": hex(address), "name": name,
+                  "format_valid_read_count": 0, "format_valid_write_count": 0,
+                  "related_rejected_line_count": 0}
+        for address, name in I2C9_PROBE_ADDRESSES.items()
+    }
+    counts = dict.fromkeys(("scanned_physical_lines", "format_valid_reads", "format_valid_writes",
+                           "related_rejected", "unattributed_format_issues", "oversized",
+                           "unterminated_fragment", "non_ascii_or_control", "malformed_mmio",
+                           "wrong_region", "wrong_size", "value_out_of_range",
+                           "cpu_out_of_range", "tail_cr"), 0)
+    issue_first, issue_last, recent_events = [], [], []
+    for number, wire in physical_lines(raw):
+        if number > I2C9_PROBE_MAX_LINES:
+            break
+        counts["scanned_physical_lines"] += 1
+        prefix = wire[:I2C9_PROBE_LINE_LIMIT]
+        hint = I2C9_PROBE_ADDRESS_HINT.search(prefix)
+        address = int(hint[1], 16) if hint and b"memory_region_ops_" in prefix else None
+        address = address if address in addresses else None
+        reason = None
+        if len(wire) > I2C9_PROBE_LINE_LIMIT:
+            reason = "oversized"
+        elif not wire.endswith(b"\n"):
+            reason = "unterminated_fragment"
+        else:
+            body = wire[:-1]
+            if body.endswith(b"\r"):
+                body = body[:-1]
+                counts["tail_cr"] += 1
+            if any(byte < 32 or byte >= 127 for byte in body):
+                reason = "non_ascii_or_control"
+            else:
+                match = MMIO_LINE.fullmatch(body)
+                if match is None:
+                    if b"memory_region_ops_" not in body:
+                        continue
+                    reason = "malformed_mmio"
+                else:
+                    address = int(match[3], 16)
+                    if address not in addresses:
+                        continue
+                    operation = match[1].decode("ascii")
+                    cpu, size, value = int(match[2]), int(match[5]), int(match[4], 16)
+                    region = match[6].decode("ascii")
+                    if region != I2C9_PROBE_REGION:
+                        reason = "wrong_region"
+                    elif size != 4:
+                        reason = "wrong_size"
+                    elif value > 0xffffffff:
+                        reason = "value_out_of_range"
+                    elif not -(2**31) <= cpu < 2**31:
+                        reason = "cpu_out_of_range"
+                    else:
+                        event = {
+                            "lf_line": number, **identity(wire), "operation": operation,
+                            "address_hex": hex(address), "cpu": cpu, "value_hex": hex(value),
+                            "size": size, "region": region,
+                        }
+                        addresses[address]["format_valid_" + operation + "_count"] += 1
+                        counts["format_valid_" + operation + "s"] += 1
+                        recent_events.append(event)
+                        if len(recent_events) > I2C9_PROBE_EVENT_LIMIT:
+                            recent_events.pop(0)
+                        continue
+        counts[reason] += 1
+        if address is None:
+            counts["unattributed_format_issues"] += 1
+            continue
+        counts["related_rejected"] += 1
+        addresses[address]["related_rejected_line_count"] += 1
+        issue = {"lf_line": number, **identity(wire),
+                 "address_hint_hex": hex(address), "reason": reason}
+        if len(issue_first) < I2C9_PROBE_ISSUE_SAMPLE_LIMIT // 2:
+            issue_first.append(issue)
+        else:
+            issue_last.append(issue)
+            if len(issue_last) > I2C9_PROBE_ISSUE_SAMPLE_LIMIT // 2:
+                issue_last.pop(0)
+    issues = issue_first + issue_last
+    matched_events = counts["format_valid_reads"] + counts["format_valid_writes"]
+    scan_completed = counts["scanned_physical_lines"] == total
+    format_coverage = not (counts["related_rejected"] or counts["unattributed_format_issues"])
+    return {
+        "schema": "tb371fc-timeout-i2c9-probe-activity-v1",
+        "trace_identity": observation_identity(raw), "region": I2C9_PROBE_REGION,
+        "source_references": I2C9_PROBE_SOURCE_REFERENCES,
+        "input_limit_bytes": TRACE_LIMIT, "physical_line_scan_limit": I2C9_PROBE_MAX_LINES,
+        "line_bytes_limit": I2C9_PROBE_LINE_LIMIT,
+        "line_numbering": "physical LF; line identities include original terminators",
+        "retained_physical_line_count": total, "scan_completed": scan_completed,
+        "format_coverage_complete": format_coverage,
+        "observation_insufficient": not scan_completed or not format_coverage,
+        "unscanned_physical_lines": total - counts["scanned_physical_lines"],
+        "counts": counts, "addresses": [addresses[address] for address in I2C9_PROBE_ADDRESSES],
+        "recent_events": {
+            "scope": "format-valid events in the scanned physical prefix",
+            "sample_policy": "last 16 in ascending physical LF order; duplicate lines retained",
+            "limit": I2C9_PROBE_EVENT_LIMIT, "total": matched_events,
+            "emitted": len(recent_events), "omitted": matched_events - len(recent_events),
+            "first_emitted_lf": recent_events[0]["lf_line"] if recent_events else None,
+            "last_emitted_lf": recent_events[-1]["lf_line"] if recent_events else None,
+            "all_scanned_format_valid_events_emitted": len(recent_events) == matched_events,
+            "physical_trace_order_only": True, "cross_vcpu_causal_order_proven": False,
+            "complete_capture_proven": False, "events": recent_events,
+        },
+        "related_issue_samples": issues, "related_issue_sample_limit": I2C9_PROBE_ISSUE_SAMPLE_LIMIT,
+        "related_issue_samples_omitted": counts["related_rejected"] - len(issues),
+        "issue_sample_policy": "first four and last four related rejected lines, overlap once",
+        "separate_from_existing_tail_and_uart_controls": True,
+        "existing_tail_or_uart_control_window_expanded": False,
+        "raw_value_preserved_without_masking_or_gate_replay": True,
+        "tail_cr_removed_only_for_format_matching": True,
+        "trace_at_original_size_cap": len(raw) == TRACE_LIMIT,
+        "full_trace_semantically_scanned": False, "complete_control_history_proven": False,
+        "absence_excludes_issue": False, "write_event_precedes_callback": True,
+        "read_event_follows_callback": True, "write_acceptance_or_completion_proven": False,
+        "memtx_result_observed": False, "qom_counters_observed": False,
+        "caller_or_probe_return_proven": False, "i2c_adapter_registered_proven": False,
+        "clock_or_reset_state_proven": False, "timeout_cause_proven": False,
+        "raw_lines_or_mr_pointers_emitted": False, "runtime_requalified": False,
+    }
+
+
 def diagnostic_markers(raw):
     """Observe only fixed-format phases/call pairing, never L3 causality."""
     require(type(raw) is bytes and len(raw) <= TRACE_LIMIT, "diagnostic-serial-budget")
@@ -1163,6 +1318,7 @@ def review_members(archive, report, library):
     report["kernel_diagnostic_markers"] = diagnostic_markers(serial)
     report["trace_tail"] = trace_tail(trace)
     report["uart_clock_controls"] = uart_clock_controls(trace)
+    report["i2c9_probe_activity"] = i2c9_probe_activity(trace)
     report["trace_format_source_references"] = {
         "commit": SOURCE_PINS["qemu_source_commit"], "files": TRACE_FORMAT_SOURCES,
         "source_bytes_read_by_this_reader": False}

@@ -948,6 +948,153 @@ class TimeoutTriageTests(unittest.TestCase):
                     self.assertFalse(ordered["complete_capture_proven"])
 
 
+    def test_i2c9_four_addresses_recent_events_and_duplicate_line_boundaries(self):
+        addresses = (0xa84068, 0xa84064, 0xa84e24, 0xa84254)
+        self.assertEqual(tuple(READER.I2C9_PROBE_ADDRESSES), addresses)
+        self.assertEqual(tuple(READER.I2C9_PROBE_ADDRESSES.values()),
+                         ("GENI_FW_REVISION_RO", "GENI_IF_DISABLE_RO",
+                          "SE_HW_PARAM_0", "SE_GENI_BYTE_GRAN"))
+        excluded = mmio("read", address=0xa84260, region=READER.I2C9_PROBE_REGION)
+        values = (0, 0xffffffff, 0x300, 0x20100000)
+        for count in (0, 16, 20):
+            with self.subTest(count=count):
+                lines, expected = [], []
+                per_address = {address: {"read": 0, "write": 0} for address in addresses}
+                for index in range(count):
+                    pair = index // 2
+                    address, value = addresses[pair % 4], values[pair % 4]
+                    operation = "read" if pair % 2 == 0 else "write"
+                    cpu = -(2**31) if pair % 2 == 0 else 2**31 - 1
+                    wire = mmio(operation, address=address, value=value, cpu=cpu,
+                                region=READER.I2C9_PROBE_REGION)
+                    lines.extend((excluded, wire))
+                    per_address[address][operation] += 1
+                    expected.append({"lf_line": len(lines), **READER.identity(wire),
+                                     "operation": operation, "address_hex": hex(address),
+                                     "cpu": cpu, "value_hex": hex(value), "size": 4,
+                                     "region": READER.I2C9_PROBE_REGION})
+                raw = b"".join(lines)
+                result = READER.i2c9_probe_activity(raw)
+                recent = result["recent_events"]
+                self.assertEqual(recent["events"], expected[-16:])
+                self.assertEqual((recent["total"], recent["emitted"], recent["omitted"]),
+                                 (count, min(count, 16), max(count - 16, 0)))
+                self.assertEqual(recent["limit"], 16)
+                self.assertEqual(recent["first_emitted_lf"],
+                                 expected[-16:][0]["lf_line"] if expected else None)
+                self.assertEqual(recent["last_emitted_lf"],
+                                 expected[-1]["lf_line"] if expected else None)
+                self.assertEqual(recent["all_scanned_format_valid_events_emitted"], count <= 16)
+                self.assertTrue(recent["physical_trace_order_only"])
+                self.assertFalse(recent["cross_vcpu_causal_order_proven"])
+                self.assertFalse(recent["complete_capture_proven"])
+                self.assertEqual(result["trace_identity"], READER.observation_identity(raw))
+                self.assertTrue(result["scan_completed"])
+                self.assertTrue(result["format_coverage_complete"])
+                self.assertFalse(result["observation_insufficient"])
+                for row in result["addresses"]:
+                    address = int(row["address_hex"], 16)
+                    for operation in ("read", "write"):
+                        self.assertEqual(row["format_valid_" + operation + "_count"],
+                                         per_address[address][operation])
+                        self.assertNotIn("last_format_valid_" + operation, row)
+                if count:
+                    self.assertEqual(recent["events"][-2]["sha256"], recent["events"][-1]["sha256"])
+                    self.assertNotEqual(recent["events"][-2]["lf_line"], recent["events"][-1]["lf_line"])
+                for field in ("memtx_result_observed", "caller_or_probe_return_proven",
+                              "i2c_adapter_registered_proven", "clock_or_reset_state_proven",
+                              "timeout_cause_proven", "runtime_requalified"):
+                    self.assertFalse(result[field])
+                self.assertNotIn("0xabcdef", json.dumps(result))
+
+    def test_i2c9_rejected_formats_and_scanned_prefix_are_explicit(self):
+        good = mmio("read", address=0xa84068, value=0x300, region=READER.I2C9_PROBE_REGION)
+        cases = (
+            (good.replace(b"qcom-sm8250-geni-i2c", b"another-region"), "wrong_region"),
+            (good.replace(b"size 4", b"size 8"), "wrong_size"),
+            (good.replace(b"value 0x300", b"value 0x100000000"), "value_out_of_range"),
+            (good.replace(b"cpu 7", b"cpu 2147483648"), "cpu_out_of_range"),
+            (good.replace(b"cpu 7", b"cpu -2147483649"), "cpu_out_of_range"),
+            (good.replace(b"value ", b"VALUE "), "malformed_mmio"),
+            (good[:-1] + b"x" * 512 + b"\n", "oversized"),
+            (good[:-1], "unterminated_fragment"),
+            (good[:-1] + b"\r\r\n", "non_ascii_or_control"),
+            (good.replace(b"value ", b"value \xff"), "non_ascii_or_control"),
+        )
+        for raw, reason in cases:
+            with self.subTest(reason=reason):
+                result = READER.i2c9_probe_activity(raw)
+                self.assertTrue(result["scan_completed"])
+                self.assertFalse(result["format_coverage_complete"])
+                self.assertTrue(result["observation_insufficient"])
+                self.assertEqual(result["counts"][reason], 1)
+                self.assertEqual(result["counts"]["related_rejected"], 1)
+                self.assertEqual(result["recent_events"]["total"], 0)
+                self.assertEqual(result["recent_events"]["events"], [])
+                self.assertEqual(result["related_issue_samples"][0]["sha256"],
+                                 READER.identity(raw)["sha256"])
+                self.assertFalse(result["absence_excludes_issue"])
+        crlf = good[:-1] + b"\r\n"
+        accepted = READER.i2c9_probe_activity(crlf)
+        self.assertEqual(accepted["counts"]["tail_cr"], 1)
+        self.assertEqual(accepted["recent_events"]["events"][0]["sha256"],
+                         READER.identity(crlf)["sha256"])
+        self.assertFalse(accepted["observation_insufficient"])
+        rejected = READER.i2c9_probe_activity(good.replace(b"size 4", b"size 8") * 20)
+        self.assertEqual(rejected["counts"]["related_rejected"], 20)
+        self.assertEqual(rejected["related_issue_samples_omitted"], 12)
+        self.assertEqual([row["lf_line"] for row in rejected["related_issue_samples"]],
+                         [1, 2, 3, 4, 17, 18, 19, 20])
+        self.assertEqual(READER.I2C9_PROBE_MAX_LINES, 1000000)
+        with patch.object(READER, "I2C9_PROBE_MAX_LINES", 4):
+            limited = READER.i2c9_probe_activity(good * 5)
+        self.assertEqual(limited["counts"]["scanned_physical_lines"], 4)
+        self.assertEqual(limited["unscanned_physical_lines"], 1)
+        self.assertEqual(limited["recent_events"]["total"], 4)
+        self.assertEqual(limited["recent_events"]["last_emitted_lf"], 4)
+        self.assertFalse(limited["scan_completed"])
+        self.assertTrue(limited["observation_insufficient"])
+        self.assertFalse(limited["complete_control_history_proven"])
+        with patch.object(READER, "TRACE_LIMIT", len(good) - 1):
+            with self.assertRaisesRegex(ValueError, "i2c9-probe-input-budget"):
+                READER.i2c9_probe_activity(good)
+
+    def test_i2c9_real_main_preserves_timeout_legacy_other_scans_and_retention(self):
+        trace = b"".join((
+            mmio("read", address=0xa84068, value=0x300, region=READER.I2C9_PROBE_REGION),
+            mmio("read", address=0xa84064, value=0, region=READER.I2C9_PROBE_REGION),
+            mmio("read", address=0xa84e24, value=0x20100000, region=READER.I2C9_PROBE_REGION),
+            mmio("write", address=0xa84254, value=0, region=READER.I2C9_PROBE_REGION),
+            mmio("write", address=0x152008, value=0x4b0a0c0, region=READER.UART_CONTROL_REGION),
+            b"gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x500 value 0x2\n",
+        ))
+        serial = (LIBRARY.BOOT_BANNER + "\n").encode("ascii") + diagnostic(1, "before") + diagnostic(1, "after")
+        for raw in (trace, trace + b"memory_region_ops_read cpu 1 mr 0xab addr 0xa84068 "):
+            with self.subTest(fragment=not raw.endswith(b"\n")):
+                expected_tail = READER.trace_tail(raw)
+                expected_controls = READER.uart_clock_controls(raw)
+                expected_i2c = READER.i2c9_probe_activity(raw)
+                status, report, _ = self.run_owned(self.owned(serial=serial, trace=raw))
+                self.assertEqual(status, 0)
+                self.assertTrue(report["diagnostic_completed"])
+                self.assertEqual(report["original_error"]["message"], READER.TIMEOUT_ERROR)
+                self.assertEqual(report["legacy184"]["counts"]["selected"], 0)
+                self.assertEqual(report["legacy184"]["comparison_by_record_index"],
+                                 ["missing-observed"] * 184)
+                self.assertEqual(report["kernel_diagnostic_markers"], READER.diagnostic_markers(serial))
+                self.assertEqual(report["trace_tail"], expected_tail)
+                self.assertEqual(report["uart_clock_controls"], expected_controls)
+                self.assertEqual(report["i2c9_probe_activity"], expected_i2c)
+                self.assertEqual(expected_i2c["recent_events"]["total"], 4)
+                self.assertEqual(expected_i2c["observation_insufficient"], not raw.endswith(b"\n"))
+                self.assertEqual(report["original_flags"]["run"]["qemu_exit_code"], {"present": False})
+                self.assertEqual(report["original_flags"]["run"]["qemu_binary_unchanged"], {"present": False})
+                self.assertEqual(report["selected_member_count"], 6)
+                self.assertEqual(len(report["retention"]["inputs"]), 7)
+                self.assertTrue(report["retention"]["all_captured_inputs_unchanged"])
+                self.assertFalse(expected_i2c["runtime_requalified"])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parser-source", type=Path, required=True)
