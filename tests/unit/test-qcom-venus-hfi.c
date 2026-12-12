@@ -1027,13 +1027,22 @@ static void test_pm_and_reconfiguration(void)
 
 int main(int argc, char **argv)
 {
-    char *qemu_argv[] = {
+    const char *qemu_args[] = {
         argv[0], "-machine", "none", "-accel", "qtest", "-nodefaults",
         "-no-user-config", "-display", "none", "-S", NULL,
     };
+    char *qemu_owned[G_N_ELEMENTS(qemu_args) - 1];
+    char *qemu_argv[G_N_ELEMENTS(qemu_args)] = { NULL };
+    size_t i;
     int result;
 
     g_test_init(&argc, &argv, NULL);
+    /* qemu_init takes writable argv. Keep the allocation owners separate
+     * from its pointer vector, and retain both through qemu_cleanup. */
+    for (i = 0; i < G_N_ELEMENTS(qemu_owned); i++) {
+        qemu_owned[i] = g_strdup(qemu_args[i]);
+        qemu_argv[i] = qemu_owned[i];
+    }
     qemu_init(G_N_ELEMENTS(qemu_argv) - 1, qemu_argv);
     /* qemu_init returns holding both BQL and replay_mutex (system/main.c).
      * No CPU is created by machine=none without -cpu, and no main loop runs. */
@@ -1058,5 +1067,8 @@ int main(int argc, char **argv)
     qemu_cleanup(result);
     bql_unlock();
     replay_mutex_unlock();
+    for (i = 0; i < G_N_ELEMENTS(qemu_owned); i++) {
+        g_free(qemu_owned[i]);
+    }
     return result;
 }
