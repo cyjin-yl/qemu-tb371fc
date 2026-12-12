@@ -107,6 +107,99 @@ def observation(path):
                  "ends_with_newline": raw.endswith(b"\n"), "max_bytes": maximum}
 
 
+DIAGNOSTIC_WINDOW_BYTES = 1024 * 1024
+DIAGNOSTIC_LINE_BYTES = 1024
+
+
+def diagnostic_tail_lines(raw):
+    """Select complete lines from a bounded tail; positions refer to the whole file."""
+    require(type(raw) is bytes and len(raw) < 64 * 1024 * 1024,
+            "diagnostic input must be bounded bytes")
+    start = max(0, len(raw) - DIAGNOSTIC_WINDOW_BYTES)
+    if start and raw[start - 1:start] != b"\n":
+        end = raw.find(b"\n", start)
+        start = len(raw) if end < 0 else end + 1
+    first = raw.count(b"\n", 0, start) + 1
+    lines = raw[start:].split(b"\n")[:-1]
+    info = {"diagnostic_only": True, "raw_text_published": False,
+            "tail_max_bytes": DIAGNOSTIC_WINDOW_BYTES, "start_byte": start,
+            "first_complete_line": first if lines else None,
+            "complete_lines": len(lines),
+            "partial_final_line": bool(raw) and not raw.endswith(b"\n"),
+            "overlong_lines_ignored": sum(len(line) > DIAGNOSTIC_LINE_BYTES for line in lines)}
+    return info, ((number, line.rstrip(b"\r"))
+                  for number, line in enumerate(lines, first)
+                  if len(line) <= DIAGNOSTIC_LINE_BYTES)
+
+
+def boot_message_diagnostic(raw):
+    """Report fixed message labels, not boot acceptance or a timeout cause."""
+    result, lines = diagnostic_tail_lines(raw)
+    prefixes = (
+        ("linux_banner", b"Linux version "),
+        ("physical_cpu_entry", b"Booting Linux on physical CPU "),
+        ("memory_summary", b"Memory: "),
+        ("secondary_cpus_start", b"smp: Bringing up secondary CPUs "),
+        ("secondary_cpus_message", b"smp: Brought up "),
+        ("devtmpfs_message", b"devtmpfs: initialized"),
+        ("root_mount_message", b"VFS: Mounted root "),
+        ("init_memory_release", b"Freeing unused kernel memory:"),
+        ("unused_clocks_message", b"clk: Disabling unused clocks"),
+        ("crng_message", b"random: crng init done"),
+        ("initcall_entry", b"calling  "),
+        ("initcall_message", b"initcall "),
+        ("kernel_panic_message", b"Kernel panic - not syncing:"),
+        ("internal_error_message", b"Internal error:"),
+        ("kernel_fault_message", b"Unable to handle kernel "),
+        ("soft_lockup_message", b"watchdog: BUG: soft lockup"),
+        ("rcu_info_message", b"rcu: INFO:"),
+    )
+    messages = {}
+    result.update(messages=messages, last_recognized=None)
+    for number, line in lines:
+        body = re.sub(rb"^\[[ \t]*[0-9]{1,10}(?:\.[0-9]{1,9})?\][ \t]*", b"", line)
+        label = next((name for name, prefix in prefixes if body.startswith(prefix)), None)
+        if re.fullmatch(rb"Run /(?:init|sbin/init|etc/init|bin/init|bin/sh) as init process", body):
+            label = "init_process_attempt"
+        if label is not None:
+            row = messages.setdefault(label, {"count": 0, "first_line": number, "last_line": number})
+            row["count"] += 1
+            row["last_line"] = number
+            result["last_recognized"] = {"label": label, "line": number}
+    return result
+
+
+def mmio_progress_diagnostic(raw):
+    """Summarize existing SoC trace positions; omit access values and host pointers.
+
+    memory_region_ops_* logs absolute guest addresses. Writes are traced before
+    the callback, so these records do not establish completion or success.
+    Region names are hashed, never copied as arbitrary text.
+    """
+    result, lines = diagnostic_tail_lines(raw)
+    pattern = re.compile(
+        rb"memory_region_ops_(read|write) cpu (-?[0-9]{1,2}) "
+        rb"mr (?:0x[0-9a-f]{1,16}|\(nil\)) addr 0x([0-9a-f]{1,16}) "
+        rb"value 0x[0-9a-f]{1,16} size ([0-9]{1,2}) name '([^'\r\n]{0,128})'")
+    result.update(format_records=0, soc_records=0, omitted_numeric_records=0, tail=[])
+    for number, line in lines:
+        match = pattern.fullmatch(line)
+        if match is None:
+            continue
+        operation, cpu, address, size, name = match.groups()
+        cpu, address, size = int(cpu), int(address, 16), int(size)
+        result["format_records"] += 1
+        if not (-1 <= cpu <= 7 and 0 <= address < 0x40000000 and size in (1, 2, 4, 8)):
+            result["omitted_numeric_records"] += 1
+            continue
+        result["soc_records"] += 1
+        result["tail"].append({"line": number, "operation": operation.decode("ascii"),
+                               "cpu": cpu, "guest_address": "0x%08x" % address, "size": size,
+                               "region_sha256": hashlib.sha256(name).hexdigest()})
+        del result["tail"][:-8]
+    return result
+
+
 def consumer_diagnostic(observed, serial_raw=None):
     """Publish bounded failure labels, never raw output or an acceptance result."""
     require(isinstance(observed, dict), "guest run diagnostic must be a JSON object")
@@ -114,12 +207,13 @@ def consumer_diagnostic(observed, serial_raw=None):
                   "guest_checks_completed_observed": observed.get("guest_checks_completed") is True}
     error = observed.get("error")
     if isinstance(error, str):
-        diagnostic["consumer_error"] = " ".join(error.split())[:240]
+        diagnostic["consumer_error"] = consumer_error_label(error)
     for name in ("qemu_exit_code", "checks"):
         value = observed.get(name)
         if type(value) is int and -1024 <= value <= 4096:
             diagnostic[name] = value
     if serial_raw is not None:
+        diagnostic["boot_progress"] = boot_message_diagnostic(serial_raw)
         diagnostic["failed_domains"] = []
         diagnostic["last_checks"] = {}
         diagnostic["adc5_errors"] = []
@@ -153,6 +247,43 @@ QUALIFIED_RECEIPTS = (
 )
 DIAGNOSTIC_LOGS = ("git-fetch.log", "git-checkout.log", "consumer-build.log", "consumer-run.log")
 
+# The only inner-failure categories that may be named publicly. A run.json
+# error can carry private paths, pointers or command lines, so anything that
+# is not one of these exact builtin exception names keeps the generic label.
+KNOWN_EXCEPTION_CATEGORIES = frozenset((
+    "OSError", "IOError", "FileNotFoundError", "PermissionError",
+    "FileExistsError", "IsADirectoryError", "NotADirectoryError",
+    "ValueError", "TypeError", "KeyError", "IndexError", "AttributeError",
+    "RuntimeError", "NotImplementedError", "ArithmeticError", "LookupError",
+    "MemoryError", "RecursionError", "SubprocessError", "UnicodeError",
+))
+
+
+def consumer_error_label(error):
+    """Map an inner failure to a fixed public label, never the raw text.
+
+    The inner run.json error can carry private paths, pointers or command
+    lines, so only its category is published.
+    """
+    if not isinstance(error, str) or not error.strip():
+        return "inner consumer failure reported"
+    # Only a recognized builtin exception category name is published; any
+    # other leading word, path or sentence keeps the fixed generic label.
+    category = error.split(":", 1)[0].strip() if ":" in error else ""
+    if category in KNOWN_EXCEPTION_CATEGORIES:
+        return "inner consumer " + category
+    return "inner consumer failure reported"
+
+
+def receipt_error_label(exc, label):
+    """Publish a fixed category label, never the exception message.
+
+    OSError text names a private path and ValueError can quote file
+    contents; only the exception category plus the receipt role is published.
+    """
+    category = "OSError" if isinstance(exc, OSError) else "ValueError"
+    return f"{category}: {label} diagnostic unavailable"
+
 
 def final_receipts(work, qualified, passed):
     """Close a successful handoff against its actually retained raw evidence."""
@@ -169,7 +300,10 @@ def final_receipts(work, qualified, passed):
                 # Unqualified diagnostics can exist after an earlier failure.
                 hashes[name] = identity(work / name)
         except (OSError, ValueError) as exc:
-            errors[name] = f"{type(exc).__name__}: {exc}"[:240]
+            role = name.replace("/", "-")
+            for suffix in (".json", ".log"):
+                role = role.removesuffix(suffix)
+            errors[name] = receipt_error_label(exc, role)
     return hashes, errors, passed and not errors
 
 
@@ -585,7 +719,7 @@ def accept_run(run, build, before, work, contract, *, launch):
             "consumer did not use this exact CI artifact contract")
     accept_launch(launch, run, build)
     _, serial_identity = observation(work / "guest/serial.log")
-    require(run.get("serial") == serial_identity, "serial receipt differs")
+    require(same_json(run.get("serial"), serial_identity), "serial receipt differs")
     dt = run["dt_contract"]
     require(integer_tuple(dt, ("hyp_timer_ppi",)) == (12,)
             and dt.get("fsa4480_probe_isolated") is False,
@@ -637,20 +771,21 @@ def accept_run(run, build, before, work, contract, *, launch):
     event = (accept_multi_adc5(run) if LINUX_PROFILE == MULTI_ADC5_PROFILE
              else accept_single_adc5(run))
     trace = run["pdc_trace_artifact"]
-    require(pdc.get("trace") == llcc.get("trace") == event.get("trace") == trace,
+    require(all(same_json(domain.get("trace"), trace) for domain in (pdc, llcc, event)),
             "component checks did not consume the same full trace identity")
     raw_trace, trace_identity = observation(work / "guest/pdc-mmio.log")
-    require(trace == trace_identity,
+    require(same_json(trace, trace_identity),
             "qualified MMIO trace differs from its retained raw artifact")
     require(run.get("observation_artifacts_verified_unchanged") is True
-            and run.get("observation_snapshot_identities") == {"serial": serial_identity, "trace": trace_identity}
+            and same_json(run.get("observation_snapshot_identities"),
+                          {"serial": serial_identity, "trace": trace_identity})
             and "failure_observation_artifacts" not in run,
             "qualified domains must share the verified immutable observation snapshots")
     lines = raw_trace.decode("utf-8", errors="strict").splitlines()
     shutdown = "qemu_system_shutdown_request reason=6"
     require(trace.get("ends_with_newline") is True
-            and pdc.get("guest_shutdown_trace_line") == llcc.get("guest_shutdown_trace_line")
-            == event.get("guest_shutdown_trace_line") == trace.get("line_count")
+            and all(integer_tuple(domain, ("guest_shutdown_trace_line",)) == (trace["line_count"],)
+                    for domain in (pdc, llcc, event))
             and [line for line in lines if "qemu_system_shutdown_request" in line] == [shutdown]
             and lines[-1] == shutdown,
             "composite trace must end at the same normal guest shutdown")
@@ -762,37 +897,64 @@ def main():
         record["error"] = f"{type(exc).__name__}: {exc}"[:240]
     finally:
         receipt_errors = {}
-        run_path = work / "guest/run.json"
-        try:
-            if accepted_snapshots is None and run_path.is_file():
-                observed = json.loads(observation(run_path)[0])
-                require(isinstance(observed, dict), "guest run diagnostic must be a JSON object")
+        if accepted_snapshots is None:
+            # command() has already reaped its owned process group on timeout.
+            # Missing or invalid final JSON must not hide retained progress.
+            observed = {}
+            run_status = "missing"
+            try:
+                candidate = json.loads(observation(work / "guest/run.json")[0])
+                require(isinstance(candidate, dict),
+                        "guest run diagnostic must be a JSON object")
+                observed = candidate
+                run_status = "readable"
+            except FileNotFoundError:
+                pass
+            except OSError:
+                run_status = "unreadable"
+                receipt_errors["guest/run.json"] = "OSError: run diagnostic unavailable"
+            except ValueError:
+                run_status = "invalid"
+                receipt_errors["guest/run.json"] = "ValueError: run diagnostic unavailable"
+            if run_status == "readable":
                 for name in ("qemu_launch_attempted", "guest_kernel_boot_observed", "guest_pid1_observed"):
                     record[name] = observed.get(name) is True
-                diagnostic = consumer_diagnostic(observed)
-                record["consumer_diagnostic"] = diagnostic
-                # Preserve the existing finite failure summary keys while
-                # excluding arbitrary JSON types and profiles from diagnostics.
-                failure = {name: diagnostic[name] for name in ("qemu_exit_code", "checks")
-                           if name in diagnostic}
-                if "consumer_error" in diagnostic:
-                    failure["error"] = diagnostic["consumer_error"]
-                if observed.get("profile") == LINUX_PROFILE:
-                    failure["profile"] = LINUX_PROFILE
-                if failure:
-                    record["consumer_failure"] = failure
-                serial_path = work / "guest/serial.log"
+            diagnostic = consumer_diagnostic(observed)
+            diagnostic["run_receipt_status"] = run_status
+            record["consumer_diagnostic"] = diagnostic
+            # Preserve finite receipt fields only when the receipt supplies them.
+            # Progress labels never set launch, boot, PID1 or acceptance flags.
+            failure = {name: diagnostic[name] for name in ("qemu_exit_code", "checks")
+                       if name in diagnostic}
+            if "consumer_error" in diagnostic:
+                failure["error"] = diagnostic["consumer_error"]
+            if observed.get("profile") == LINUX_PROFILE:
+                failure["profile"] = LINUX_PROFILE
+            if failure:
+                record["consumer_failure"] = failure
+            serial_path = work / "guest/serial.log"
+            try:
                 if serial_path.is_file():
                     raw, serial_identity = observation(serial_path)
-                    record["consumer_diagnostic"] = consumer_diagnostic(observed, raw)
-                    record["consumer_diagnostic"]["serial_identity"] = serial_identity
-        except (OSError, ValueError) as exc:
-            receipt_errors["guest/run.json"] = f"{type(exc).__name__}: {exc}"[:240]
+                    diagnostic.update(consumer_diagnostic(observed, raw))
+                    diagnostic["serial_identity"] = serial_identity
+            except (OSError, ValueError) as exc:
+                label = "OSError" if isinstance(exc, OSError) else "ValueError"
+                receipt_errors["guest/serial.log"] = label + ": serial diagnostic unavailable"
+            trace_path = work / "guest/pdc-mmio.log"
+            try:
+                if trace_path.is_file():
+                    raw, trace_identity = observation(trace_path)
+                    diagnostic["mmio_progress"] = mmio_progress_diagnostic(raw)
+                    diagnostic["trace_identity"] = trace_identity
+            except (OSError, ValueError) as exc:
+                label = "OSError" if isinstance(exc, OSError) else "ValueError"
+                receipt_errors["guest/pdc-mmio.log"] = label + ": trace diagnostic unavailable"
         try:
             if qemu.is_file():
                 record["qemu_after"] = identity(qemu)
         except OSError as exc:
-            receipt_errors["qemu"] = f"{type(exc).__name__}: {exc}"[:240]
+            receipt_errors["qemu"] = receipt_error_label(exc, "qemu")
         record["qemu_binary_unchanged"] = (record.get("qemu_before") is not None
                                             and record.get("qemu_after") == record.get("qemu_before"))
         record["passed"] = record["passed"] and record["qemu_binary_unchanged"]
@@ -806,7 +968,9 @@ def main():
         record["private_receipt_hashes"] = hashes
         record["qualified_receipt_snapshot_identities"] = snapshots
         record["retained_receipts_verified_unchanged"] = retained and not receipt_errors
-        receipt_errors.update(final_errors)
+        # Keep fixed diagnostic errors when final hashing fails on the same file.
+        for name, error in final_errors.items():
+            receipt_errors.setdefault(name, error)
         if receipt_errors:
             if record["passed"]:
                 phase = "final-receipt-identity"

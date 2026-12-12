@@ -128,17 +128,125 @@ unknown. It explicitly selects the reference cold/reset state and is
 part of migration identity. ENABLE reads 1 under the reference profile.
 These boot choices are not evidence of the tablet's firmware state.
 
+
+## Optional synthetic mainline-OPP ROM
+
+The default ROM remains **XO01**, identity `0x584f3031`, with the same
+four rows above. `reference-lut-identity` is a pre-realize uint32 property
+which accepts only XO01 or **SO01** (`0x534f3031`). SO01 requires
+`enabled-reference=on`; it cannot silently enable an unknown device.
+The identity cannot be changed after realization and survives reset.
+
+Select SO01 explicitly with:
+
+    -global qcom-cpufreq-hw-epss.enabled-reference=on
+    -global qcom-cpufreq-hw-epss.reference-lut-identity=0x534f3031
+
+SO01 is a software reference subset of the three OPP frequency tables in
+[Linux v6.12.114 sm8250.dtsi](https://github.com/gregkh/linux/blob/v6.12.114/arch/arm64/boot/dts/qcom/sm8250.dtsi),
+Git blob `d6607c38eb35c681d8f1ac6cb1107307eccb51ca`, SHA-256
+`e3d1dedd45c0c84b84ae11e5b46038f148199d2ec218808c676688a95158d3af`.
+Those public source tables contain 17, 18 and 21 frequencies. This source
+selection is not a new readback of any sealed consumer DTB, a firmware ROM
+capture, a measured voltage table or calibration of the tablet.
+
+| Domain | Four L values | Frequency words for rows 0..3 | Frequencies at nominal 19.2 MHz XO |
+|---|---|---|---|
+| 0 | 21, 27, 32, 36 | 0x40040015, 0x4004001b, 0x40040020, 0x40040024 | 403.2, 518.4, 614.4, 691.2 MHz |
+| 1 | 37, 43, 49, 55 | 0x40040025, 0x4004002b, 0x40040031, 0x40040037 | 710.4, 825.6, 940.8, 1056.0 MHz |
+| 2 | 44, 50, 56, 62 | 0x4004002c, 0x40040032, 0x40040038, 0x4004003e | 844.8, 960.0, 1075.2, 1190.4 MHz |
+
+All four selected frequencies per domain match that fixed public source
+at nominal XO. The current XO01 table intersects it at only 614.4 MHz in
+domain 0 and no frequencies in domains 1/2. The mainline driver's static
+OPP path disables the declared OPPs, then enables exact LUT-frequency
+matches through `dev_pm_opp_adjust_voltage()`; it does not add missing
+static frequencies. Selecting SO01 addresses that source-level frequency
+intersection, not the driver's other clock or ICC prerequisites.
+
+Both ROMs retain 40 readable rows, four selectable states, source encoding
+1 and core_count 4. Rows 4..39 repeat row 3. The mainline loop actually
+terminates on repeated frequency; it treats core_count 1 as a boost
+sentinel. Consequently the prime domain keeps the existing ABI value 4
+rather than its one-CPU membership. No source-0/300 MHz or new boost row is
+invented.
+
+The voltage words remain the explicit synthetic 750/800/900/1000 mV
+descriptors. Mainline multiplies them by 1000 for the OPP API; they are not
+physical limits or safe operating-point recommendations. Both ROMs use the
+same live XO input. A missing/stopped XO still supplies zero frequency;
+other input rates change the resulting frequencies and do not imply an
+OPP match at those rates.
+
+MMIO LUT words, requested/effective rates, the real output Clock, virtual
+counter integration and QOM LUT-Hz observations use the same selected
+domain table. Existing PERF range, cap/IRQ policy, sparse windows and
+alternate Clock behavior remain unchanged. SO01 alone leaves DCVS_CTRL
+unknown. A caller that needs the independent synthetic shared-mode word
+must also explicitly supply `reference-dcvs-control=0`.
+
+No Linux policy, bandwidth vote or native CPUFreq acceptance is established
+by selecting this ROM. A later consumer must bind the actual new kernel,
+same-build module cohort and DTB, verify both ICC paths and all three
+policies, and inspect real transition/readback evidence. This change does
+not remove ICC/OPP/signature requirements or alter physical-board DTS
+frequencies.
+
+## Explicit shared DCVS identity
+
+The [mainline Linux v6.12.114 CPUFreq driver](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/cpufreq/qcom-cpufreq-hw.c?h=v6.12.114)
+defines EPSS DCVS_CTRL at **+0xb0**. Its `qcom_cpufreq_hw_cpu_init()` reads
+bit 0 to select per-core DCVS. `qcom_cpufreq_hw_target_index()` and
+`qcom_cpufreq_hw_fast_switch()` then write additional PERF DWORDs for the
+related CPUs when that bit is set. The fixed file SHA-256 is
+`10cd5ed4531401700772c7056f8aa095d70621db5c8d70c1953daf3513f7b122`.
+This mainline interface source does not provide the tablet's control word
+or its reset value.
+
+`reference-dcvs-control` is a pre-realize uint64 property with default
+`UINT64_MAX` (`18446744073709551615`), meaning unknown. Its only supported
+known value is **0**, explicitly declaring a synthetic shared-mode word:
+
+    -global qcom-cpufreq-hw-epss.enabled-reference=on
+    -global qcom-cpufreq-hw-epss.reference-dcvs-control=0
+
+The two choices are independent: selecting shared mode requires the
+reference profile but does not enable it implicitly. Enabling the profile
+alone leaves DCVS_CTRL unknown. Every other known control value, including
+per-core bit 0 set or otherwise reserved bits, fails realization. Values
+outside 32 bits are also rejected except the uint64 unknown sentinel.
+Zero here is a caller-selected reference identity, not an inferred physical
+reset value; neither the other bits' physical meaning nor per-core hardware
+behavior is established.
+
+Each of the three domains has one four-byte read-only DCVS_CTRL window.
+Unknown MMIO reads return a transaction error. Read-only QOM observation
+`dcvs-control` also fails while unknown; it does not expose the sentinel as
+a guest word. Writes always fail, even writes of zero. The configuration
+property is immutable after realization and survives system reset. The
+neighbor words +0xac/+0xb4 and per-core PERF words +0x324/+0x328/+0x32c
+remain holes. The XO01 table, clock sources, counter calculations, PERF
+selection, external limits and IRQ policy are unchanged.
+
+This interface is not mainline CPUFreq policy acceptance. A consumer still
+needs its normal clock and ICC providers, including the appropriate L3
+provider/module and both bandwidth paths, plus a compatible OPP/LUT
+contract for every policy. This addition neither removes ICC/OPP dependencies
+nor adjusts the reference ROM to make a driver bind. Real frequency,
+voltage, power and physical DCVS_CTRL remain unmeasured by this component.
+
 ## Sparse register semantics
 
 Every device transaction must be aligned and exactly four bytes. There
-are eight sparse windows per domain, totaling 89/88/86 words, or 263 words
-and 1052 bytes across the board. The rest of the three 4-KiB resources
+are nine sparse windows per domain, totaling 90/89/87 words, or 266 words
+and 1064 bytes across the board. The rest of the three 4-KiB resources
 remains unassigned.
 
 | Offset | Access | Reference semantics |
 |---|---|---|
 | 0x000 | RO | ENABLE bit 0 is 1 in the explicit reference profile |
 | 0x020 | RO | Effective L in bits 7:0 |
+| 0x0b0 | RO | Explicit synthetic shared value 0; error while the DCVS identity is unknown |
 | 0x100..0x19c, stride 4 | RO | Forty frequency ROM words |
 | 0x200..0x29c, stride 4 | RO | Forty voltage ROM words |
 | 0x308 | RW command | Reads zero; writing bit 2 clears the limit-status latch |
@@ -156,7 +264,7 @@ extra counters are exposed for nonexistent domain consumers, and no
 domain-aggregate counter is silently invented at 0x3c4. Standard-layout
 PERF/counter offsets and surrounding control/debug words remain holes.
 
-Writes to ROM, status, ENABLE, DOMAIN_STATE and counter words fail.
+Writes to ROM, status, ENABLE, DOMAIN_STATE, DCVS_CTRL and counter words fail.
 PERF indices outside 0..3, including the repeated terminator and values
 with high bits set, fail without changing state. CLR permits only bit 2;
 unsupported bits reject the complete four-byte transaction. Zero is a
@@ -255,15 +363,16 @@ the reference epoch to current virtual time. Provider Clocks and the live
 external cap survive system reset. A retained cap immediately affects the
 restored rate, but reset itself does not generate a fresh limit IRQ.
 Later provider/input transitions still follow the normal event policy.
+The immutable reference ROM and DCVS identities also survive system reset.
 
 Reset enter only changes local state; reset hold publishes Clock and IRQ
 outputs. There is no guest reset register inferred from ENABLE.
 
-VMState name qcom-cpufreq-hw-epss has version 1/minimum 1. Every domain
+VMState name qcom-cpufreq-hw-epss has version 2/minimum 1. Every domain
 exists in both profiles, so immutable configuration is checked in both
 reference-to-unknown and unknown-to-reference directions. The immutable
 prefix includes profile, domain, physical resource, CPU mask/count,
-max_cores, reference boot index and the XO01 table identity/geometry.
+max_cores, reference boot index and the selected ROM identity/geometry.
 
 The normal 1:1 input-Clock state has this payload:
 
@@ -277,7 +386,7 @@ The normal 1:1 input-Clock state has this payload:
 | 24 | max_cores, uint32 equality |
 | 28 | CPU counter count, uint32 equality |
 | 32 | Reference boot index, uint32 equality |
-| 36 | LUT identity 0x584f3031, uint32 equality |
+| 36 | Selected ROM identity (XO01 0x584f3031 or SO01 0x534f3031), uint32 equality |
 | 40 | LUT entries 40, uint32 equality |
 | 44 | LUT stride 4, uint32 equality |
 | 48 | Requested performance index, uint32 |
@@ -287,10 +396,32 @@ The normal 1:1 input-Clock state has this payload:
 | 64 | Settled fraction, uint32 |
 | 68 | XO Clock period, uint64 |
 | 76 | Alternate Clock period, uint64 |
+| 84 | Reference DCVS control identity, uint64 equality, version 2 only |
 
-This is 84 bytes per domain before any optional Clock subsections.
-The table words are immutable ROM, not separate mutable state. The
-source's absolute counter epoch and derived rate are not serialized.
+For the default 1:1 input Clocks, version 2 has 92 bytes per domain
+before any optional Clock subsections, and its first 84 bytes retain the
+version 1 layout and meaning. Those fixed sizes and the offset-84 identity
+apply only to 1:1 inputs: a VMSTATE_CLOCK whose multiplier/divider is not 1
+writes its embedded clock/muldiv subsection immediately after that Clock's
+period, so the XO subsection moves both the alternate period and the
+reference DCVS identity past their normal offsets, and the alternate
+subsection moves the identity further still. The new tail
+must exactly match the target's configured identity, so shared-to-unknown
+and unknown-to-shared v2 transfers fail. A version 1 stream has no DCVS
+identity and is accepted only by a target still configured unknown. A
+known target rejects it before publishing restored state; an absent field
+never supplies a default shared zero. This is v1-to-current compatibility,
+not a claim that a version 1 binary accepts version 2 streams.
+
+The table words are immutable ROM, not separate mutable state. The existing
+four-byte identity at offset 36 distinguishes XO01 and SO01 in both v1 and
+v2. No field was added or reordered for SO01. A different destination ROM
+fails the existing equality check before restored outputs are published.
+A matching SO01 v1 compatibility fixture can be derived from a checked
+current unknown-DCVS v2 stream; this does not claim an old binary supported
+SO01 or generated that stream. The existing v1 DCVS-unknown restriction is
+unchanged. The source's absolute counter epoch and derived rate are not
+serialized.
 
 pre_save samples virtual time once and commits count plus fractional
 progress. post_load validates performance index, limit range, supported
@@ -311,7 +442,7 @@ is not claimed.
 ## Read-only observation
 
 The normal host input frequency-limit-lval is the only live writable
-state property. The pre-realize profile, domain and reference boot
+state property. The pre-realize profile, domain, reference boot and DCVS
 properties are fixed after realization. There are no cycle-count,
 raw-LUT, status or output-rate injection properties.
 
@@ -325,6 +456,8 @@ Runtime getters include performance-index, requested-lval,
 effective-lval, requested-frequency-hz, frequency-hz,
 selected-voltage-microvolt, frequency-known, limited, interrupt-status
 and irq-level. The cpu-frequency output is a normal QEMU Clock object.
+`reference-dcvs-control` reports the immutable configuration, including the
+unknown sentinel; `dcvs-control` reports the known read-only word or errors.
 
 counter and counter-fraction compute the current reference value without
 writing state. counter-value-at-epoch, counter-fraction-at-epoch and
@@ -337,6 +470,48 @@ A stopped pure-QOM snapshot is an observation of these declared digital
 states. It cannot establish firmware equivalence, successful native
 CPUFreq registration, physical CPU voltage, actual CPU performance,
 userspace boot or Android.
+
+## Component and CI contract
+
+The `cpufreq-hw-reference` component emits result schema
+`tb371fc-cpufreq-hw-v3` and requires **46 checks**. Device VMState remains
+version 2/minimum 1; the result-schema change is independent of the wire
+format. The complete original 38 XO01/DCVS check IDs and their order run
+first. Historical `v1_` IDs remain stable identifiers, not claims about
+the version of current streams.
+
+The eight SO01 additions comprise three ordinary component cases, two
+successful transfers and three ROM-identity rejections. They require all
+three 40-row MMIO/QOM tables and terminators, independent domain rates,
+counter phase, explicit shared-mode composition, immutable/reset identity,
+read-only ROM and invalid/unenabled configuration rejection. Transfers
+check the complete existing 92-byte v2 or 84-byte v1 payloads of the default
+1:1 input Clocks, actual source/target QOM state and first-nanosecond
+continuation. A non-1:1 input Clock interleaves its Clock subsections, so
+the DCVS identity is not at the fixed 84-byte offset there. Cross-ROM
+transfers reject in both v2 directions and in derived-v1 SO01-to-XO01.
+
+The v1 inputs are explicitly derived from checked current unknown-DCVS
+v2 streams. Only three eight-byte DCVS tails and corresponding section/
+descriptor versions are removed; the existing ROM identity words remain.
+No older binary is executed, and these are not captured historical streams.
+The report retains original/derived hashes, verifies other body bytes and
+descriptor semantics, and labels source-only OPP matches separately from
+sealed-DTB or physical observations.
+
+Ordinary host tests exercise the complete typed CI contract and
+constructed-byte compatibility helpers without starting QEMU. These are
+not runtime migration receipts. Fixture helpers require assertions and
+are skipped under Python `-O`; typed plan tests remain executable.
+Historical plan fingerprints remain unchanged: normalization first
+requires the full reviewed v3 contract, removes only its explicit ROM
+extension in a separate copy, requires the unchanged v2 contract, and then
+applies the existing v1 comparison. Other cases/order and the TSENS gate
+remain constrained.
+
+Every component result must identify its own compiled ELF and source.
+These authored contracts and the earlier result below do not establish
+that a later binary passed any of the new SO01 checks.
 
 ## Observed acceptance on 1fe4e1
 

@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 import re
 import signal
+import shutil
 import struct
 import subprocess
 import sys
@@ -28,6 +29,25 @@ from source_download import read_source
 ROOT = Path(__file__).resolve().parents[2]
 TEST = ROOT / "tb371fc/tests/test_adreno_a650_native_ring_fence.py"
 NATIVE = ROOT / "tb371fc/tests/native-adreno"
+IRQ_BRIDGE = NATIVE / "native_adreno_irq_bridge.cpp"
+IRQ_HOST_TEST = ROOT / "tb371fc/tests/test_native_adreno_irq_bridge.py"
+IRQ_SOURCES = ("drivers/Adreno650/NativeAdrenoIrq.cpp",
+               "drivers/Adreno650/NativeAdrenoIrq.h",
+               "drivers/Adreno650/NativeAdrenoRing.h")
+IRQ_SHIMS = ("shim/IOKit/IOLib.h", "shim/IOKit/IOTypes.h")
+IRQ_CHECKS = (
+    "native-irq-programMask-live-mask-readback",
+    "native-irq-handle-CP-error-without-fence",
+    "native-irq-ack-before-live-cause-read",
+    "native-irq-W1C-retracts-only-RBBM-level",
+    "native-irq-W1C-preserves-CP-stop",
+    "native-irq-W1C-does-not-write-fence",
+)
+IRQ_HOST_CHECKS = (
+    "test_barrier_readback_exception_is_an_io_error",
+    "test_clear_write_exception_is_an_io_error",
+    "test_mask_read_exception_is_an_io_error",
+)
 PRODUCERS = {
     "driver": {"generator": NATIVE / "generate_a6xx_cpinit_fixture.py",
                "fixture": NATIVE / "a6xx-cpinit-ring.json",
@@ -213,6 +233,64 @@ def prepare_inputs(work, summary):
     return firmware, fixtures, env
 
 
+def prepare_irq_bridge(work, summary, fixtures, env):
+    """Compile the unchanged IRQ class from the already verified checkout."""
+    checkout = work / "unixnu-driver"
+    sources = {name: fixtures["driver"]["provenance"]["sources_sha256"][name]
+               for name in IRQ_SOURCES}
+    inputs = {checkout / name: digest for name, digest in sources.items()}
+    for path in (IRQ_BRIDGE, IRQ_HOST_TEST, TEST, *(NATIVE / name for name in IRQ_SHIMS)):
+        require(path.is_file() and not path.is_symlink(), "IRQ bridge input is missing")
+        inputs[path] = sha256(path)
+    require(all(sha256(path) == digest for path, digest in inputs.items()),
+            "IRQ bridge source differs from the pinned producer")
+    compiler_name = shutil.which("c++")
+    require(compiler_name is not None, "IRQ bridge C++ compiler is missing")
+    compiler = Path(compiler_name).resolve(strict=True)
+    log = work / "irq-bridge.log"
+    version_log = work / "irq-compiler-version.log"
+    summary["stage"] = "native-irq-compile"
+    run_logged([str(compiler), "--version"], version_log, env, timeout=30)
+    version_lines = version_log.read_text().splitlines()
+    require(bool(version_lines), "IRQ compiler version output is empty")
+    version = version_lines[0]
+    require(0 < len(version) <= 240, "IRQ compiler version is malformed")
+    library = work / "native-adreno-irq.so"
+    flags = ["-std=c++17", "-O1", "-Wall", "-Wextra", "-Werror",
+             "-fPIC", "-shared", "-Wl,--no-undefined"]
+    run_logged([str(compiler), *flags, "-I", str(NATIVE / "shim"),
+                "-I", str(checkout / "drivers/Adreno650"), str(IRQ_BRIDGE),
+                str(checkout / "drivers/Adreno650/NativeAdrenoIrq.cpp"),
+                "-o", str(library)], log, env)
+    bridge = {
+        "unixnu_commit": PRODUCERS["driver"]["commit"],
+        "sources_sha256": sources, "source_count": len(sources),
+        "bridge_source_sha256": inputs[IRQ_BRIDGE],
+        "adapter_sha256": inputs[TEST], "host_test_sha256": inputs[IRQ_HOST_TEST],
+        "shim_sources_sha256": {name: inputs[NATIVE / name] for name in IRQ_SHIMS},
+        "compiler_version": version, "compiler_sha256": sha256(compiler),
+        "compile_flags": flags, "library_sha256": sha256(library),
+        "barrier_scope": "serialized QTest MMIO status readback",
+        "xnu_interrupt_controller_claimed": False,
+        "architectural_memory_ordering_claimed": False,
+    }
+    summary["irq_consumer"] = bridge
+    summary["stage"] = "native-irq-callback-checks"
+    output = work / "irq-callback-checks.json"
+    run_logged([sys.executable, "-B", str(IRQ_HOST_TEST),
+                "--irq-bridge", str(library), "--out", str(output)], log, env)
+    checks = json.loads(output.read_text())
+    require(canonical(checks) == canonical({
+        "passed": True, "tests": list(IRQ_HOST_CHECKS), "tests_run": len(IRQ_HOST_CHECKS),
+        "failures": 0, "errors": 0, "skipped": 0}),
+        "IRQ callback checks are missing or failed")
+    bridge["host_checks"] = checks
+    require(sha256(library) == bridge["library_sha256"] and
+            all(sha256(path) == digest for path, digest in inputs.items()),
+            "IRQ bridge or sources changed during callback checks")
+    return library, inputs
+
+
 def guarded_launcher(work, qemu):
     """Add the model-only guard; leave the test's local AF_UNIX transport intact."""
     launcher = work / "qemu-model-only"
@@ -226,7 +304,7 @@ def guarded_launcher(work, qemu):
 
 def validate_result(result, fixtures, case):
     fields = {"passed", "checks", "fixture", "case", "scope", "sqe_sha256", "sqe_version",
-              "firmware_steps", "firmware_pc", "rptr", "fault_log", "qemu_exit_code"}
+              "firmware_steps", "firmware_pc", "rptr", "fault_log", "qemu_exit_code", "irq_consumer"}
     if case == "rust":
         fields.add("rust_fixture")
     require(isinstance(result, dict) and set(result) == fields,
@@ -272,6 +350,35 @@ def validate_result(result, fixtures, case):
     require(canonical(details) == canonical(expected), "successful check details contradict the result: " + case)
 
 
+def validate_irq_result(result, fixtures, bridge):
+    """Bind the additional live consumer checks without weakening old checks."""
+    mask = fixtures["driver"]["rbbm_int_0_mask"]
+    expected = {
+        "passed": True,
+        "checks": [{"name": name, "passed": True} for name in IRQ_CHECKS],
+        "bridge_sha256": bridge["library_sha256"],
+        "bridge_sha256_after": bridge["library_sha256"],
+        "callback_error": None, "mask_vm_stopped": True, "handler_vm_stopped": True,
+        "program_mask_return": 0, "programmed_mask": mask,
+        "decoded": {"return_code": 0, "flags": (1 << 2) | (1 << 9),
+                    "status": 0x200, "unknown": 0, "cp_status": 2, "protect_status": 0},
+        "operations": [
+            ["write", 0x38, mask], ["read", 0x38, mask],
+            ["read", 0x201, 0x200], ["write", 0x37, 0x200],
+            ["barrier-readback", 0x201, 0], ["read", 0x823, 2], ["read", 0x824, 0],
+        ],
+        "post_ack_step_requested_ns": 1000000,
+        "after": {
+            "rbbm_status": 0, "irq_level": False, "mask": mask, "cp_status": 2,
+            "firmware_pc": result["firmware_pc"], "firmware_instruction": "0xb80a003b",
+            "firmware_steps": result["firmware_steps"], "rptr": result["rptr"],
+            "fence_page_sha256": hashlib.sha256(bytes([0xa5]) * 0x1000).hexdigest(),
+        },
+    }
+    require(canonical(result.get("irq_consumer")) == canonical(expected),
+            "native IRQ consumer is incomplete or contradicts the retained CP fault")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qemu", type=Path, required=True)
@@ -279,7 +386,8 @@ def main():
     summary = {"schema": "tb371fc-public-sqe-driver-boundary-ci-v2", "passed": False,
                "stage": "inputs", "fence_completion_claimed": False,
                "physical_device_result_claimed": False, "expected_cases": ["driver", "rust"],
-               "expected_check_counts": {case: len(names) for case, names in CHECKS.items()}}
+               "expected_check_counts": {case: len(names) for case, names in CHECKS.items()},
+               "expected_irq_consumer_check_counts": {case: len(IRQ_CHECKS) for case in PRODUCERS}}
     try:
         runner_temp = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
         require(runner_temp.is_dir() and not runner_temp.is_relative_to(ROOT),
@@ -300,17 +408,24 @@ def main():
         with tempfile.TemporaryDirectory(prefix="tb371fc-public-sqe-", dir=runner_temp) as temporary:
             work = Path(temporary)
             firmware, fixtures, env = prepare_inputs(work, summary)
+            irq_library, irq_inputs = prepare_irq_bridge(work, summary, fixtures, env)
             launcher = guarded_launcher(work, qemu)
             output = work / "native-ring"
             summary["stage"] = "native-ring-boundary"
             try:
                 code = run_logged([sys.executable, "-B", str(TEST), "--qemu", str(launcher),
-                                   "--sqe", str(firmware), "--out", str(output)],
+                                   "--sqe", str(firmware), "--out", str(output),
+                                   "--irq-bridge", str(irq_library)],
                                   work / "native-ring.log", env, timeout=90, check=False)
                 summary["test_exit_code"] = code
             finally:
                 summary["qemu_sha256_after"] = sha256(qemu)
                 summary["binary_unchanged"] = summary["qemu_sha256_after"] == before
+            summary["irq_consumer"]["library_sha256_after"] = sha256(irq_library)
+            require(summary["irq_consumer"]["library_sha256_after"] ==
+                    summary["irq_consumer"]["library_sha256"] and
+                    all(sha256(path) == digest for path, digest in irq_inputs.items()),
+                    "IRQ bridge or source input changed during execution")
             require(summary["binary_unchanged"] and sha256(firmware) == FIRMWARE_SHA256,
                     "QEMU or SQE input changed during execution")
             for case, producer in PRODUCERS.items():
@@ -326,18 +441,29 @@ def main():
                 case: [c.get("name") for c in result.get("checks", []) if isinstance(c, dict) and
                        c.get("name") in CHECKS[case] and c.get("passed") is not True]
                 for case, result in results.items() if isinstance(result, dict)}
+            summary["failed_irq_consumer_checks"] = {
+                case: [c.get("name") for c in
+                       (result.get("irq_consumer") or {}).get("checks", [])
+                       if isinstance(c, dict) and c.get("name") in IRQ_CHECKS and
+                       c.get("passed") is not True]
+                for case, result in results.items() if isinstance(result, dict)}
             require(code == 0, "native driver boundary test exited unsuccessfully")
             for case, result in results.items():
                 validate_result(result, fixtures, case)
+                validate_irq_result(result, fixtures, summary["irq_consumer"])
             summary["cases"] = {
                 case: {"passed": True, "check_count": len(CHECKS[case]),
+                       "irq_consumer_check_count": len(IRQ_CHECKS),
+                       "irq_decoded": result["irq_consumer"]["decoded"],
+                       "irq_after": result["irq_consumer"]["after"],
                        "qemu_exit_code": result["qemu_exit_code"],
                        "firmware_pc": result["firmware_pc"], "rptr": result["rptr"],
                        "firmware_steps": result["firmware_steps"],
                        "result_sha256": sha256(output / case / "result.json")}
                 for case, result in results.items()}
             summary.update(passed=True, stage="complete", case_count=len(results),
-                           check_count=sum(len(names) for names in CHECKS.values()), binary_unchanged=True)
+                           check_count=sum(len(names) for names in CHECKS.values()),
+                           irq_consumer_check_count=len(results) * len(IRQ_CHECKS), binary_unchanged=True)
     except Exception as error:
         summary["error_type"] = type(error).__name__
         # GateError strings are authored diagnostics. Network/process errors

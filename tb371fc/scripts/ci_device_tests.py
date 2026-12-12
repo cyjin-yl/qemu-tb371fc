@@ -928,23 +928,46 @@ def plan(args, runtime):
                                  "version_migrations": 2,
                                  "version_rejected_migrations": 4})
         device("cpufreq-hw-reference", "test_cpufreq_hw.py",
-               output="--out", result="file", count=30,
-               expected={"schema": "tb371fc-cpufreq-hw-v1",
-                         "expected_checks": 30,
+               output="--out", result="file", count=46,
+               expected={"schema": "tb371fc-cpufreq-hw-v3",
+                         "expected_checks": 46,
                          "expected_completed_migrations": 2,
                          "expected_rejected_migrations": 2,
                          "expected_corrupted_stream_rejections": 2,
+                         "expected_dcvs_migrations": 2,
+                         "expected_dcvs_rejected_migrations": 3,
+                         "expected_xo01_and_dcvs_checks": 38,
+                         "expected_rom_migrations": 2,
+                         "expected_rom_rejected_migrations": 3,
+                         "mainline_opp_lut_identity": 0x534f3031,
+                         "mainline_opp_lvals": [[21, 27, 32, 36],
+                                                [37, 43, 49, 55],
+                                                [44, 50, 56, 62]],
+                         "mainline_opp_nominal_xo_hz": 19200000,
+                         "mainline_opp_source_dts_sha256":
+                             "e3d1dedd45c0c84b84ae11e5b46038f148199d2ec218808c676688a95158d3af",
+                         "mainline_opp_matches_are_source_only": True,
+                         "sealed_dtb_opp_rows_revalidated": False,
+                         "mainline_opp_profile_is_default": False,
                          "domain_count": 3, "cpu_count": 8,
                          "per_cpu_counter_count": 8,
-                         "register_count": 263, "sparse_window_count": 24,
-                         "mapped_bytes": 1052,
-                         "registers_per_domain": [89, 88, 86],
-                         "windows_per_domain": 8, "lut_rows_per_domain": 40,
+                         "register_count": 266, "sparse_window_count": 27,
+                         "mapped_bytes": 1064,
+                         "registers_per_domain": [90, 89, 87],
+                         "windows_per_domain": 9, "lut_rows_per_domain": 40,
                          "lut_row_bytes": 4, "valid_perf_states_per_domain": 4,
                          "irq_count": 3, "input_clock_count": 6,
                          "output_clock_count": 3,
-                         "vmstate_version": 1,
-                         "vmstate_payload_bytes_per_domain": 84,
+                         "vmstate_version": 2, "vmstate_minimum_version": 1,
+                         "vmstate_payload_bytes_per_domain": 92,
+                         "vmstate_v1_payload_bytes_per_domain": 84,
+                         "dcvs_control_offset": 0xb0,
+                         "dcvs_control_unknown_identity": 0xffffffffffffffff,
+                         "supported_reference_dcvs_control": 0,
+                         "shared_dcvs_is_default": False,
+                         "per_core_dcvs_implemented": False,
+                         "physical_dcvs_control_observed": False,
+                         "old_binary_executed": False,
                          "reference_profile_is_default": False,
                          "reference_lut_is_synthetic": True,
                          "factory_lut_observed": False,
@@ -962,7 +985,11 @@ def plan(args, runtime):
                          "android_boot_passed": False,
                          "binary_unchanged": True},
                expected_lengths={"migrations": 2, "rejected_migrations": 2,
-                                 "corrupted_stream_rejections": 2})
+                                 "corrupted_stream_rejections": 2,
+                                 "dcvs_migrations": 2,
+                                 "dcvs_rejected_migrations": 3,
+                                 "rom_migrations": 2,
+                                 "rom_rejected_migrations": 3})
         device("devfreq-qcom-fw-reference", "test_devfreq_qcom_fw.py",
                output="--out", result="file", count=20,
                expected={"schema": "tb371fc-devfreq-qcom-fw-v1",
@@ -1583,6 +1610,184 @@ def judge_geni_hs_details(case, data):
                 raise ValueError("GENI corrupt stream is not a preserved one-bit negative")
 
 
+# The reviewed 46 CPUFreq v3 check identities and their required order. A
+# renamed, reordered or skipped gate can no longer pass on count and
+# uniqueness alone. This table lives outside Case so historical plan
+# fingerprints keep comparing exactly the fields they reviewed.
+CPUFREQ_V3_CHECK_IDENTITIES = (
+    # 17 ordinary component cases plus their per-case IRQ domain witness.
+    "cold_reference_exposes_the_explicit_xo_table_with_a_zero_initial_counter",
+    "all_forty_raw_rows_follow_the_explicit_profile_and_actual_dt_core_count",
+    "production_lut_reading_stops_at_the_duplicate_row_and_preserves_units",
+    "legal_perf_indices_change_real_clock_outputs_and_keep_domains_independent",
+    "per_cpu_counters_keep_fraction_through_irregular_steps_and_repeated_reads",
+    "perf_switches_settle_the_old_rate_and_preserve_the_fractional_cycle_phase",
+    "changing_the_real_gcc_alternate_does_not_replace_the_selected_xo_source",
+    "same_index_writes_do_not_reinitialize_count_or_discard_fraction",
+    "raw_cycle_words_wrap_exactly_without_emulating_the_drivers_software_off_by_one",
+    "stopped_virtual_time_ignores_wall_clock_and_mmio_read_traffic",
+    "system_reset_restores_boot_selection_and_counter_epoch_with_an_external_witness",
+    "invalid_perf_and_external_limit_values_fail_without_partial_state_changes",
+    "read_only_registers_and_published_feedback_cannot_forge_lut_rate_or_cycles",
+    "strict_narrow_and_unaligned_accesses_reject_each_chunk_and_wide_bus_accesses_split",
+    "external_limits_use_raw_lvals_preserve_requested_rows_and_integrate_actual_rates",
+    "limit_irq_latches_follow_literal_driver_poll_and_w1c_without_fake_rearming",
+    "three_domains_keep_limit_state_requested_rows_and_irq_acknowledgments_independent",
+    # 5 special component cases.
+    "default_unknown_profile_rejects_every_modeled_word_and_host_limit_stimulus",
+    "explicit_boot_selection_is_real_and_bad_profile_configuration_fails_realization",
+    "paused_tcg_retains_normal_host_limit_inputs_without_executing_a_guest_cpu",
+    "source_bounded_windows_preserve_unused_enable_aggregate_counter_and_legacy_holes",
+    "all_three_domains_drive_the_actual_dt_gic_routes_without_irq_interception",
+    # 8 migration/rejection/corruption checks inside the first 30.
+    "v1_fractional_state_and_real_clock_restore_before_first_epss_mmio",
+    "v1_exact_remaining_fraction_and_new_perf_selection_continue_at_new_epoch",
+    "v1_latched_and_cleared_irqs_restore_with_actual_clock_before_first_epss_mmio",
+    "v1_capped_fraction_irq_acknowledgment_and_new_limit_events_continue",
+    "reference_to_unknown_profile_is_rejected",
+    "unknown_to_reference_profile_is_rejected",
+    "one_real_performance_index_field_corruption_is_rejected",
+    "one_real_counter_fraction_field_corruption_is_rejected",
+    # 3 ordinary DCVS checks plus 5 shared-DCVS migration/legacy checks.
+    "unknown_dcvs_identity_refuses_mmio_and_qom_without_changing_reference_state",
+    "explicit_shared_dcvs_word_is_read_only_reset_stable_and_sparse",
+    "per_core_reserved_or_unenabled_dcvs_configuration_is_rejected",
+    "v2_shared_dcvs_identity_restores_three_domains_without_changing_state",
+    "derived_v1_unknown_dcvs_identity_restores_the_unchanged_prefix",
+    "v2_shared_dcvs_to_unknown_is_rejected",
+    "v2_unknown_dcvs_to_shared_is_rejected",
+    "derived_v1_to_shared_dcvs_is_rejected",
+    # 3 ordinary SO01 ROM checks plus 5 ROM migration/legacy checks.
+    "explicit_mainline_opp_rom_has_three_four_row_tables_without_default_dcvs",
+    "mainline_opp_rates_counters_limits_and_reset_follow_the_immutable_rom",
+    "unsupported_or_unenabled_reference_rom_identity_fails_realization",
+    "v2_so01_rom_identity_restores_rates_and_fractional_continuation",
+    "derived_v1_so01_rom_identity_preserves_the_existing_identity_field",
+    "v2_so01_to_xo01_rom_identity_is_rejected",
+    "v2_xo01_to_so01_rom_identity_is_rejected",
+    "derived_v1_so01_to_xo01_rom_identity_is_rejected",
+)
+
+# The three required DCVS identity rejections and both mismatch directions,
+# as (name, vmstate_version, source_reference_dcvs_control,
+# target_reference_dcvs_control) tuples.
+DCVS_REJECTED_MIGRATIONS = (
+    ("v2_shared_dcvs_to_unknown_is_rejected", 2, 0, 0xffffffffffffffff),
+    ("v2_unknown_dcvs_to_shared_is_rejected", 2, 0xffffffffffffffff, 0),
+    ("derived_v1_to_shared_dcvs_is_rejected", 1, 0xffffffffffffffff, 0),
+)
+
+# Cases whose check list is bound to an exact reviewed identity sequence.
+BOUND_CHECK_IDENTITIES = {"cpufreq-hw-reference": CPUFREQ_V3_CHECK_IDENTITIES}
+
+
+def judge_cpufreq_rom_details(case, data):
+    """Check the producer's bounded ROM receipts, without reloading a stream."""
+    if case.name != "cpufreq-hw-reference":
+        return
+    so01, xo01, unknown_dcvs = 0x534f3031, 0x584f3031, 0xffffffffffffffff
+    device = "qcom-cpufreq-hw-epss"
+
+    def fields(row, expected, location):
+        if not isinstance(row, dict):
+            raise ValueError(location + " must be an object")
+        for key, value in expected.items():
+            if not expected_json_value(row.get(key), value):
+                raise ValueError(location + " has an invalid " + key)
+
+    migrations = data.get("rom_migrations")
+    if not isinstance(migrations, list) or len(migrations) != 2:
+        raise ValueError("ROM receipts require v2 and derived-v1 migrations")
+    for row, version, size, name in zip(migrations, (2, 1), (92, 84), (
+            "v2_so01_rom_identity_restores_rates_and_fractional_continuation",
+            "derived_v1_so01_rom_identity_preserves_the_existing_identity_field")):
+        fields(row, {
+            "name": name, "passed": True,
+            "source_status": "completed", "target_status": "completed",
+            "lut_identity": so01, "reference_dcvs_control": unknown_dcvs,
+            "vmstate_version": version, "payload_bytes_per_domain": size,
+            "domain_sections_verified": 3, "old_binary_executed": False,
+            "same_rom_identity_observed": True, "continued_after_restore": True,
+            "target_epss_mmio_before_first_observation": False,
+            "stream_modified": version == 1,
+        }, "ROM migration")
+        sections = row.get("sections")
+        if not isinstance(sections, list) or len(sections) != 3:
+            raise ValueError("ROM migration requires all three domain sections")
+        domains = set()
+        for section in sections:
+            if not isinstance(section, dict):
+                raise ValueError("ROM section must be an object")
+            domain = section.get("domain")
+            if type(domain) is not int or domain not in (0, 1, 2) or domain in domains:
+                raise ValueError("ROM section domain is invalid or duplicated")
+            domains.add(domain)
+            fields(section, {
+                "instance_id": domain, "section_name": device,
+                "section_version": version, "payload_bytes": size,
+                "all_serialized_fields_verified": True,
+                "runtime_matches_actual_source_qom": True,
+                "input_clock_periods_match_actual_source_clock_objects": True,
+            }, "ROM section")
+            decoded = section.get("decoded_fields")
+            fields(decoded, {"domain": domain, "lut_identity": so01},
+                   "ROM decoded fields")
+            if version == 2:
+                fields(decoded, {"reference_dcvs_control": unknown_dcvs},
+                       "ROM v2 decoded fields")
+            elif "reference_dcvs_control" in decoded:
+                raise ValueError("ROM v1 section still contains the DCVS identity")
+        if version == 1:
+            # This is the three removed payload tails, not the total file-size
+            # delta: the derived stream also rewrites its VMDESC JSON.
+            fields(row, {
+                "derived_from_validated_v2_unknown_stream": True,
+                "source_stream_modified": False,
+                "section_versions_changed": 3, "vmdesc_devices_updated": 3,
+                "other_descriptor_semantics_unchanged": True,
+                "other_body_bytes_unchanged": True,
+                "unknown_identity_tail_bytes_removed": 24,
+            }, "ROM derived-v1 migration")
+
+    rejected = data.get("rom_rejected_migrations")
+    if not isinstance(rejected, list) or len(rejected) != 3:
+        raise ValueError("ROM receipts require three ordered identity rejections")
+    for row, (version, source, target, name) in zip(rejected, (
+            (2, so01, xo01, "v2_so01_to_xo01_rom_identity_is_rejected"),
+            (2, xo01, so01, "v2_xo01_to_so01_rom_identity_is_rejected"),
+            (1, so01, xo01, "derived_v1_so01_to_xo01_rom_identity_is_rejected"))):
+        fields(row, {
+            "name": name, "passed": True, "vmstate_version": version,
+            "source_lut_identity": source, "target_lut_identity": target,
+            "reference_dcvs_control": unknown_dcvs,
+            "source_status": "completed", "destination_exit": 1,
+            "specific_load_failure_observed": True,
+            "original_stream_unchanged": True, "old_binary_executed": False,
+            "derived_compatibility_stream": version == 1,
+            "request_sent": True, "device": device,
+            "expected_diagnostic": f"{target:x} != {source:x}",
+        }, "ROM identity rejection")
+
+    # Every required mismatch direction must be present as its exact tuple;
+    # identical rows with only distinct names cannot satisfy this gate.
+    rejected_dcvs = data.get("dcvs_rejected_migrations")
+    if not isinstance(rejected_dcvs, list):
+        raise ValueError("DCVS receipts require three ordered identity rejections")
+    observed = []
+    for row in rejected_dcvs:
+        if not isinstance(row, dict):
+            raise ValueError("DCVS rejection must be an object")
+        observed.append((
+            row.get("name"), row.get("vmstate_version"),
+            row.get("source_reference_dcvs_control"),
+            row.get("target_reference_dcvs_control")))
+    if observed != list(DCVS_REJECTED_MIGRATIONS):
+        raise ValueError(
+            "DCVS receipts require exactly the three reviewed ordered "
+            "(name, vmstate_version, source_reference_dcvs_control, "
+            "target_reference_dcvs_control) rejections")
+
+
 def judge(case, stdout):
     if case.result == "exit":
         return {"verdict": "successful test process"}
@@ -1621,6 +1826,11 @@ def judge(case, stdout):
         if len(set(identities)) != len(identities):
             raise ValueError(f"Duplicate check identities in {case.count_field}")
         details["check_count"] = len(checks)
+        bound = BOUND_CHECK_IDENTITIES.get(case.name)
+        if bound is not None and identities != list(bound):
+            raise ValueError(
+                f"{case.count_field} must be exactly the reviewed "
+                f"{len(bound)} check identities in order")
     for key, count in case.expected_lengths.items():
         value = data.get(key)
         if not isinstance(value, list) or len(value) != count:
@@ -1629,6 +1839,7 @@ def judge(case, stdout):
     for key, value in case.expected_values.items():
         if not expected_json_value(data.get(key), value):
             raise ValueError(f"Expected {key}={value!r}; got {data.get(key)!r}")
+    judge_cpufreq_rom_details(case, data)
     judge_geni_hs_details(case, data)
     judge_qce_details(case, data)
     judge_spmi_debug_fuse_details(case, data)
