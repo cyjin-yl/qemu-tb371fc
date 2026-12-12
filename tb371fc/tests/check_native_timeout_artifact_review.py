@@ -757,6 +757,124 @@ class TimeoutTriageTests(unittest.TestCase):
         self.assertTrue(report["retention"]["all_captured_inputs_unchanged"])
 
 
+    def test_uart_control_four_addresses_preserve_values_and_keep_last_read_write(self):
+        expected = {
+            0x152008: (0x00100000, 0x04300000),
+            0x118000: (1, 0),
+            0x118004: (0x7000, 0x80000000),
+            0x118008: (0x7002, 0x80007002),
+        }
+        lines = []
+        for address, (written, read) in expected.items():
+            lines += [mmio("write", address=address, value=0, region=READER.UART_CONTROL_REGION),
+                      mmio("read", address=address, value=0, region=READER.UART_CONTROL_REGION),
+                      mmio("write", address=address, value=written, cpu=-1,
+                           region=READER.UART_CONTROL_REGION),
+                      mmio("read", address=address, value=read, cpu=5,
+                           region=READER.UART_CONTROL_REGION)]
+        lines.append(mmio("write", address=0x1184cc, value=1, region=READER.UART_CONTROL_REGION))
+        result = READER.uart_clock_controls(b"".join(lines))
+        self.assertTrue(result["scan_completed"])
+        self.assertTrue(result["format_coverage_complete"])
+        self.assertFalse(result["observation_insufficient"])
+        self.assertEqual(result["counts"]["format_valid_reads"], 8)
+        self.assertEqual(result["counts"]["format_valid_writes"], 8)
+        self.assertEqual(result["event_samples_emitted"], 8)
+        self.assertEqual(result["event_sample_limit"], 8)
+        for index, row in enumerate(result["addresses"]):
+            address = int(row["address_hex"], 16)
+            written, read = expected[address]
+            self.assertEqual(row["format_valid_read_count"], 2)
+            self.assertEqual(row["format_valid_write_count"], 2)
+            self.assertEqual(row["last_format_valid_write"]["value_hex"], hex(written))
+            self.assertEqual(row["last_format_valid_read"]["value_hex"], hex(read))
+            self.assertEqual(row["last_format_valid_write"]["cpu"], -1)
+            self.assertEqual(row["last_format_valid_read"]["cpu"], 5)
+            self.assertEqual(row["last_format_valid_write"]["lf_line"], 4 * index + 3)
+            self.assertEqual(row["last_format_valid_read"]["lf_line"], 4 * index + 4)
+            self.assertEqual(row["last_format_valid_read"]["sha256"],
+                             READER.identity(lines[4 * index + 3])["sha256"])
+        vote = result["addresses"][0]
+        self.assertEqual(vote["last_format_valid_write"]["value_hex"], "0x100000")
+        self.assertEqual(vote["last_format_valid_read"]["value_hex"], "0x4300000")
+        self.assertTrue(result["raw_value_preserved_without_masking_or_gate_replay"])
+        self.assertFalse(result["final_clock_or_reset_state_proven"])
+        self.assertFalse(result["write_acceptance_or_completion_proven"])
+        self.assertFalse(result["memtx_result_observed"])
+        self.assertFalse(result["uart_refusal_or_timeout_cause_proven"])
+        self.assertNotIn("0xabcdef", json.dumps(result))
+
+    def test_uart_control_bad_events_and_physical_scan_limit_remain_insufficient(self):
+        good = mmio("write", address=0x152008, value=0x4300000,
+                    region=READER.UART_CONTROL_REGION)
+        cases = (
+            (good.replace(b"qcom-sm8250-gcc", b"another-region"), "wrong_region"),
+            (good.replace(b"size 4", b"size 8"), "wrong_size"),
+            (good.replace(b"value 0x4300000", b"value 0x100000000"), "value_out_of_range"),
+            (good.replace(b"cpu 7", b"cpu 2147483648"), "cpu_out_of_range"),
+            (good.replace(b"value ", b"VALUE "), "malformed_mmio"),
+            (good[:-1] + b"x" * 512 + b"\n", "oversized"),
+            (good[:-1], "unterminated_fragment"),
+            (good[:-1] + b"\r\r\n", "non_ascii_or_control"),
+            (good.replace(b"value ", b"value \xff"), "non_ascii_or_control"),
+        )
+        for raw, reason in cases:
+            with self.subTest(reason=reason):
+                result = READER.uart_clock_controls(raw)
+                self.assertTrue(result["scan_completed"])
+                self.assertFalse(result["format_coverage_complete"])
+                self.assertTrue(result["observation_insufficient"])
+                self.assertEqual(result["counts"][reason], 1)
+                self.assertEqual(result["counts"]["related_rejected"], 1)
+                self.assertEqual(result["event_samples_emitted"], 0)
+                self.assertEqual(result["related_issue_samples"][0]["sha256"],
+                                 READER.identity(raw)["sha256"])
+                self.assertFalse(result["absence_excludes_issue"])
+        repeated = good.replace(b"size 4", b"size 8") * 20
+        result = READER.uart_clock_controls(repeated)
+        self.assertEqual(result["counts"]["related_rejected"], 20)
+        self.assertEqual(len(result["related_issue_samples"]), 8)
+        self.assertEqual(result["related_issue_samples_omitted"], 12)
+        self.assertEqual([row["lf_line"] for row in result["related_issue_samples"]],
+                         [1, 2, 3, 4, 17, 18, 19, 20])
+        limited = READER.uart_clock_controls(b"\n" * READER.UART_CONTROL_MAX_LINES + good)
+        self.assertFalse(limited["scan_completed"])
+        self.assertTrue(limited["observation_insufficient"])
+        self.assertEqual(limited["counts"]["scanned_physical_lines"], 1000000)
+        self.assertEqual(limited["unscanned_physical_lines"], 1)
+        self.assertEqual(limited["event_samples_emitted"], 0)
+        self.assertEqual(limited["trace_identity"]["line_count"], 1000001)
+        self.assertFalse(limited["complete_control_history_proven"])
+
+    def test_uart_control_real_main_keeps_timeout_legacy_tail_and_retention(self):
+        trace = (
+            mmio("write", address=0x152008, value=0x100000, region=READER.UART_CONTROL_REGION)
+            + mmio("read", address=0x118008, value=0x80000000, region=READER.UART_CONTROL_REGION)
+            + b"gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x500 value 0x2\n"
+        )
+        serial = (LIBRARY.BOOT_BANNER + "\n").encode("ascii")
+        for raw in (trace, trace + b"memory_region_ops_write cpu 5 mr 0xab addr 0x118000 "):
+            with self.subTest(fragment=not raw.endswith(b"\n")):
+                expected_tail = READER.trace_tail(raw)
+                expected_controls = READER.uart_clock_controls(raw)
+                status, report, _ = self.run_owned(self.owned(serial=serial, trace=raw))
+                self.assertEqual(status, 0)
+                self.assertEqual(report["original_error"]["message"], READER.TIMEOUT_ERROR)
+                self.assertEqual(report["legacy184"]["counts"]["selected"], 0)
+                self.assertEqual(report["legacy184"]["comparison_by_record_index"],
+                                 ["missing-observed"] * 184)
+                self.assertEqual(report["trace_tail"], expected_tail)
+                self.assertEqual(report["uart_clock_controls"], expected_controls)
+                self.assertEqual(report["uart_clock_controls"]["observation_insufficient"],
+                                 not raw.endswith(b"\n"))
+                self.assertTrue(report["retention"]["all_captured_inputs_unchanged"])
+                self.assertEqual(len(report["retention"]["inputs"]), 7)
+                self.assertEqual(report["selected_member_count"], 6)
+                self.assertTrue(report["uart_clock_controls"]["separate_from_existing_tail_window"])
+                self.assertFalse(report["uart_clock_controls"]["existing_tail_window_expanded"])
+                self.assertFalse(report["uart_clock_controls"]["runtime_requalified"])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parser-source", type=Path, required=True)

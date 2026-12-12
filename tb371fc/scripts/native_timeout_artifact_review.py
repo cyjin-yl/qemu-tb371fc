@@ -114,6 +114,31 @@ TRACE_TAIL_LINES = 128
 TRACE_LINE_LIMIT = 512
 TRACE_SAMPLE_LIMIT = 16
 LEGACY_SAMPLE_EDGE = 8
+UART_CONTROL_MAX_LINES = 1000000
+UART_CONTROL_LINE_LIMIT = 512
+UART_CONTROL_ISSUE_SAMPLE_LIMIT = 8
+UART_CONTROL_REGION = "qcom-sm8250-gcc"
+UART_CONTROL_ADDRESSES = {
+    0x152008: "wrap1-shared-vote",
+    0x118000: "wrap1-reset",
+    0x118004: "wrap1-m-ahb-cbcr",
+    0x118008: "wrap1-s-ahb-cbcr",
+}
+# A bounded hint only selects malformed lines for reporting. It never admits
+# an event: every admitted event must pass the unchanged full MMIO_LINE format.
+UART_CONTROL_ADDRESS_HINT = re.compile(rb"addr 0x([0-9a-f]{1,16})(?= |$)")
+UART_CONTROL_SOURCE_REFERENCES = {
+    "hw/arm/lenovo-tb371fc.c": {"bytes": 274032,
+        "sha256": "791f3028fd75894d7f959d5f3f7111aebef5211729b144517f467d2394072495"},
+    "hw/char/qcom-geni-uart.c": {"bytes": 50414,
+        "sha256": "c1fe1af46ec3383f9a080d1ba10f60073dfd59696fccfa363a9567551ebb3e10"},
+    "hw/misc/qcom-sm8250-gcc.c": {"bytes": 36304,
+        "sha256": "2df91eb9c822475005b3520fdd48c29db3bfe692132764041d6ca1385c32d17b"},
+    "hw/misc/qcom-sm8250-gcc-data.inc": {"bytes": 68294,
+        "sha256": "2bb0b1acd5801aeb4e4bda93db92420e15640e8ec9e2da77127de1a5c2482946"},
+    "include/hw/misc/qcom-sm8250-gcc.h": {"bytes": 1763,
+        "sha256": "4b68c077a080cab636cdba0822ebcc0c5e365a7c2555cfc1033db207aafd924a"},
+}
 DIAGNOSTIC_MARKER = b"TB371FC_L3_ICC_DIAGNOSTIC_V1 "
 DIAGNOSTIC_RECORD_LIMIT = 257
 DIAGNOSTIC_CALL_LIMIT = 128
@@ -808,6 +833,128 @@ def trace_tail(raw):
     }
 
 
+def uart_clock_controls(raw):
+    """Observe only four GCC addresses; this is separate from the tail window."""
+    require(type(raw) is bytes and len(raw) <= TRACE_LIMIT, "uart-control-input-budget")
+    total = raw.count(b"\n") + int(bool(raw) and not raw.endswith(b"\n"))
+    addresses = {
+        address: {"address_hex": hex(address), "name": name,
+                  "format_valid_read_count": 0, "format_valid_write_count": 0,
+                  "last_format_valid_read": None, "last_format_valid_write": None,
+                  "related_rejected_line_count": 0}
+        for address, name in UART_CONTROL_ADDRESSES.items()
+    }
+    counts = dict.fromkeys(("scanned_physical_lines", "format_valid_reads", "format_valid_writes",
+                           "related_rejected", "unattributed_format_issues", "oversized",
+                           "unterminated_fragment", "non_ascii_or_control", "malformed_mmio",
+                           "wrong_region", "wrong_size", "value_out_of_range",
+                           "cpu_out_of_range", "tail_cr"), 0)
+    issue_first, issue_last = [], []
+    for number, wire in physical_lines(raw):
+        if number > UART_CONTROL_MAX_LINES:
+            break
+        counts["scanned_physical_lines"] += 1
+        # Hints inspect only the first 512 bytes, including on oversized lines.
+        # An unclassified format gap never establishes absence at our addresses.
+        prefix = wire[:UART_CONTROL_LINE_LIMIT]
+        hint = UART_CONTROL_ADDRESS_HINT.search(prefix)
+        address = int(hint[1], 16) if hint and b"memory_region_ops_" in prefix else None
+        address = address if address in addresses else None
+        reason = None
+        if len(wire) > UART_CONTROL_LINE_LIMIT:
+            reason = "oversized"
+        elif not wire.endswith(b"\n"):
+            reason = "unterminated_fragment"
+        else:
+            body = wire[:-1]
+            if body.endswith(b"\r"):
+                body = body[:-1]
+                counts["tail_cr"] += 1
+            if any(byte < 32 or byte >= 127 for byte in body):
+                reason = "non_ascii_or_control"
+            else:
+                match = MMIO_LINE.fullmatch(body)
+                if match is None:
+                    if b"memory_region_ops_" not in body:
+                        continue
+                    reason = "malformed_mmio"
+                else:
+                    address = int(match[3], 16)
+                    if address not in addresses:
+                        continue
+                    operation = match[1].decode("ascii")
+                    cpu, size, value = int(match[2]), int(match[5]), int(match[4], 16)
+                    region = match[6].decode("ascii")
+                    if region != UART_CONTROL_REGION:
+                        reason = "wrong_region"
+                    elif size != 4:
+                        reason = "wrong_size"
+                    elif value > 0xffffffff:
+                        reason = "value_out_of_range"
+                    elif not -(2**31) <= cpu < 2**31:
+                        reason = "cpu_out_of_range"
+                    else:
+                        event = {
+                            "lf_line": number, **identity(wire), "operation": operation,
+                            "address_hex": hex(address), "cpu": cpu, "value_hex": hex(value),
+                            "size": size, "region": region,
+                        }
+                        record = addresses[address]
+                        record["format_valid_" + operation + "_count"] += 1
+                        record["last_format_valid_" + operation] = event
+                        counts["format_valid_" + operation + "s"] += 1
+                        continue
+        counts[reason] += 1
+        if address is None:
+            counts["unattributed_format_issues"] += 1
+            continue
+        counts["related_rejected"] += 1
+        addresses[address]["related_rejected_line_count"] += 1
+        issue = {"lf_line": number, **identity(wire),
+                 "address_hint_hex": hex(address), "reason": reason}
+        if len(issue_first) < UART_CONTROL_ISSUE_SAMPLE_LIMIT // 2:
+            issue_first.append(issue)
+        else:
+            issue_last.append(issue)
+            if len(issue_last) > UART_CONTROL_ISSUE_SAMPLE_LIMIT // 2:
+                issue_last.pop(0)
+    issues = issue_first + issue_last
+    events = sum(record["last_format_valid_" + operation] is not None
+                 for record in addresses.values() for operation in ("read", "write"))
+    scan_completed = counts["scanned_physical_lines"] == total
+    format_coverage = not (counts["related_rejected"] or counts["unattributed_format_issues"])
+    return {
+        "schema": "tb371fc-timeout-uart-clock-controls-v1",
+        "trace_identity": observation_identity(raw), "region": UART_CONTROL_REGION,
+        "source_references": {"commit": SOURCE_PINS["qemu_source_commit"],
+                              "files": UART_CONTROL_SOURCE_REFERENCES,
+                              "source_bytes_read_by_this_reader": False},
+        "input_limit_bytes": TRACE_LIMIT, "physical_line_scan_limit": UART_CONTROL_MAX_LINES,
+        "line_bytes_limit": UART_CONTROL_LINE_LIMIT,
+        "line_numbering": "physical LF; line identities include original terminators",
+        "retained_physical_line_count": total,
+        "scan_completed": scan_completed, "format_coverage_complete": format_coverage,
+        "observation_insufficient": not scan_completed or not format_coverage,
+        "unscanned_physical_lines": total - counts["scanned_physical_lines"],
+        "counts": counts, "addresses": [addresses[address] for address in UART_CONTROL_ADDRESSES],
+        "last_event_scope": "last format-valid event within the scanned physical prefix",
+        "event_sample_limit": 8, "event_samples_emitted": events,
+        "related_issue_samples": issues, "related_issue_sample_limit": UART_CONTROL_ISSUE_SAMPLE_LIMIT,
+        "related_issue_samples_omitted": counts["related_rejected"] - len(issues),
+        "issue_sample_policy": "first four and last four related rejected lines, overlap once",
+        "separate_from_existing_tail_window": True, "existing_tail_window_expanded": False,
+        "raw_value_preserved_without_masking_or_gate_replay": True,
+        "tail_cr_removed_only_for_format_matching": True,
+        "trace_at_original_size_cap": len(raw) == TRACE_LIMIT,
+        "full_trace_semantically_scanned": False, "complete_control_history_proven": False,
+        "final_clock_or_reset_state_proven": False, "absence_excludes_issue": False,
+        "write_event_precedes_callback": True, "read_event_follows_callback": True,
+        "write_acceptance_or_completion_proven": False, "memtx_result_observed": False,
+        "qom_counters_observed": False, "uart_refusal_or_timeout_cause_proven": False,
+        "raw_lines_or_mr_pointers_emitted": False, "runtime_requalified": False,
+    }
+
+
 def diagnostic_markers(raw):
     """Observe only fixed-format phases/call pairing, never L3 causality."""
     require(type(raw) is bytes and len(raw) <= TRACE_LIMIT, "diagnostic-serial-budget")
@@ -997,6 +1144,7 @@ def review_members(archive, report, library):
     report["stage"] = "bounded-timeout-marker-and-trace-observation"
     report["kernel_diagnostic_markers"] = diagnostic_markers(serial)
     report["trace_tail"] = trace_tail(trace)
+    report["uart_clock_controls"] = uart_clock_controls(trace)
     report["trace_format_source_references"] = {
         "commit": SOURCE_PINS["qemu_source_commit"], "files": TRACE_FORMAT_SOURCES,
         "source_bytes_read_by_this_reader": False}
