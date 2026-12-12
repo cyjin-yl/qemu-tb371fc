@@ -21,9 +21,11 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-LINUX_COMMIT = "02af27b2e8875af9e5c8491d542d8d08b1eebbeb"
-LINUX_PROFILE = "mm8013-ktz-pdc-llcc-adc5-events-v1"
-BUILD_SELECTOR = "--adc5-events"
+LINUX_COMMIT = "919c5b67a97bf14004e57de644068a7b316b1cd2"
+SINGLE_ADC5_PROFILE = "mm8013-ktz-pdc-llcc-adc5-events-v1"
+MULTI_ADC5_PROFILE = "mm8013-ktz-pdc-llcc-adc5-multi-events-v1"
+LINUX_PROFILE = MULTI_ADC5_PROFILE
+BUILD_SELECTOR = "--adc5-multi-events"
 MODEL_ONLY_SHA = "6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad"
 LINUX_REPOSITORY = "https://github.com/cyjin-yl/TB371FC-6.12.git"
 VERSION = "6.12.114"
@@ -52,22 +54,32 @@ def require(condition, message):
 
 def integer_tuple(record, fields):
     """Read numeric receipt fields without Python's bool/int equality aliasing."""
+    receipt_object(record, "numeric receipt")
     require(all(type(record.get(field)) is int for field in fields),
             "numeric receipt fields must be integers: " + ", ".join(fields))
     return tuple(record[field] for field in fields)
 
 
-def typed_equal(actual, expected):
-    """Compare receipt shapes without Python's bool/int/float equality aliases."""
-    if type(actual) is not type(expected):
+def receipt_object(value, name):
+    require(isinstance(value, dict), name + " must be a JSON object")
+    return value
+
+
+def receipt_objects(value, name):
+    require(isinstance(value, list) and all(isinstance(item, dict) for item in value),
+            name + " must be a JSON array of objects")
+    return value
+
+
+def same_json(left, right):
+    """Compare retained JSON without treating bool, int and float as aliases."""
+    if type(left) is not type(right):
         return False
-    if isinstance(expected, dict):
-        return (actual.keys() == expected.keys()
-                and all(typed_equal(actual[key], value) for key, value in expected.items()))
-    if isinstance(expected, list):
-        return (len(actual) == len(expected)
-                and all(typed_equal(value, other) for value, other in zip(actual, expected)))
-    return actual == expected
+    if isinstance(left, dict):
+        return left.keys() == right.keys() and all(same_json(left[key], right[key]) for key in left)
+    if isinstance(left, list):
+        return len(left) == len(right) and all(same_json(a, b) for a, b in zip(left, right))
+    return left == right
 
 
 def identity(path):
@@ -133,6 +145,36 @@ def consumer_diagnostic(observed, serial_raw=None):
                 step, code = error_row.groups()
                 diagnostic["adc5_errors"].append({"domain": domain, "step": step, "code": int(code)})
     return diagnostic
+
+
+QUALIFIED_RECEIPTS = (
+    "inputs/build.json", "guest/launch.json", "guest/run.json",
+    "guest/serial.log", "guest/pdc-mmio.log", "qemu-artifact-contract.json",
+)
+DIAGNOSTIC_LOGS = ("git-fetch.log", "git-checkout.log", "consumer-build.log", "consumer-run.log")
+
+
+def final_receipts(work, qualified, passed):
+    """Close a successful handoff against its actually retained raw evidence."""
+    hashes, errors = {}, {}
+    if passed and set(qualified) != set(QUALIFIED_RECEIPTS):
+        errors["qualification"] = "the successful handoff lacks its complete named receipt snapshots"
+    for name in (*QUALIFIED_RECEIPTS, *DIAGNOSTIC_LOGS):
+        try:
+            if name in qualified:
+                _, actual = observation(work / name)
+                # Verify the qualified identity before publishing any hash, so
+                # a failed check cannot release an unqualified digest.
+                require(same_json(actual, qualified[name]),
+                        "retained receipt changed after its qualified snapshot")
+                hashes[name] = {key: actual[key] for key in ("sha256", "bytes")}
+            elif (work / name).is_file():
+                # Unqualified diagnostics can exist after an earlier failure.
+                hashes[name] = identity(work / name)
+        except (OSError, ValueError) as exc:
+            errors[name] = f"{type(exc).__name__}: {exc}"[:240]
+    return hashes, errors, passed and not errors
+
 
 
 def command(argv, log, *, timeout=180):
@@ -247,69 +289,9 @@ def build_consumer(repo, source, work):
     return consumer, artifacts, build, payloads
 
 
-def accept_run(run, build, before, work, contract):
-    required_true = ("guest_checks_completed", "guest_kernel_boot_observed",
-                     "guest_pid1_observed", "qemu_binary_unchanged", "qemu_launch_attempted")
-    require(all(run.get(k) is True for k in required_true)
-            and integer_tuple(run, ("checks", "observations", "metadata_request_checks",
-                                    "qemu_exit_code")) == (184, 159, 25, 0)
-            and run.get("qemu") == before
-            and run.get("artifacts") == build["artifacts"],
-            "pinned consumer did not complete 184 checks with this QEMU/input set")
-    require(run.get("profile") == build.get("profile") == LINUX_PROFILE,
-            "the completed guest is not the selected composite profile")
-    require(run.get("qemu_artifact_contract") == contract
-            and run.get("qemu_source_commit") == contract["contract"]["source_commit"]
-            and run.get("qemu_source_tree") == contract["contract"]["source_tree"],
-            "consumer did not use this exact CI artifact contract")
-    _, serial_identity = observation(work / "guest/serial.log")
-    require(typed_equal(run.get("serial"), serial_identity), "serial receipt differs")
-    dt = run["dt_contract"]
-    require(integer_tuple(dt, ("hyp_timer_ppi",)) == (12,)
-            and dt.get("fsa4480_probe_isolated") is False,
-            "FSA-enabled stock-declared PPI12 consumer required")
-    for name in ("mm8013_samples_injected", "mm8013_power_supply_bound", "physical_hardware_tested",
-                 "gpio54_settle_time_measured", "reset_or_suspend_verified", "panel_optical_output_verified",
-                 "host_hardware_forwarding"):
-        require(run.get(name) is False, "consumer scope changed: " + name)
-    require(dt.get("typec_qualified") is False and dt.get("default_board_profile_qualified") is False,
-            "consumer scope must not become full-board/Type-C acceptance")
-    require(run.get("pdc_ram_shim_retained") is False and dt.get("pdc_ram_shim_retained") is False,
-            "composite consumer must use the PDC device instead of its former RAM shim")
-    require(integer_tuple(run, ("pdc_link_checks", "pdc_metadata_checks",
-                                "llcc_metadata_observations", "llcc_completion_markers"))
-            == (4, 1, 4, 1),
-            "PDC/LLCC observations must be separate from the original 184 checks")
-    pdc, llcc = run["pdc_mmio"], run["llcc_mmio"]
-    require(integer_tuple(pdc, ("pdc_mmio_events", "pdc_initial_disable_pins",
-                                "pdc_reference_version")) == (281, 138, 0x20000)
-            and pdc.get("pdc_model_initialization_observed") is True
-            and pdc.get("spmi_pdc_configuration_observed") is True,
-            "PDC mainline initialization/configuration evidence missing")
-    configured_sids = llcc.get("configured_sids")
-    require(isinstance(configured_sids, list)
-            and all(type(sid) is int for sid in configured_sids)
-            and configured_sids == [1, 2, 6, 10, 11, 12, 13, 15, 16, 17, 22, 23, 24, 28, 30, 31]
-            and integer_tuple(llcc, ("final_programmed_cad", "final_programmed_pcb"))
-            == (0, 0x51c39806),
-            "LLCC mainline configuration evidence differs")
-    activations = llcc.get("activations", [])
-    require([integer_tuple(a, ("sid", "final_observed_status")) for a in activations]
-            == [(1, 1), (13, 1), (31, 1)]
-            and all(type(a.get("status_reads")) is int and a["status_reads"] >= 1
-                    for a in activations), "LLCC actual active-status reads missing")
-    require(type(llcc.get("llcc_mmio_events")) is int
-            and llcc["llcc_mmio_events"] == 84 + sum(a["status_reads"] for a in activations),
-            "LLCC complete event accounting differs")
-    for name in ("hardware_version_known", "physical_bank_count_measured",
-                 "shutdown_state_readback_performed", "cache_data_or_coherency_verified",
-                 "edac_irq_or_perf_verified", "wrsc_access_observed"):
-        require(llcc.get(name) is False, "LLCC scope changed: " + name)
-    require(run.get("llcc_edac_driver_bound") is False
-            and integer_tuple(llcc, ("reference_bank_count", "reference_hw_info",
-                                     "later_llcc_mmio_events")) == (4, 0, 0),
-            "LLCC reference/unknown-state boundary changed")
-    adc, event = run["adc5_events"], run["adc5_event_trace"]
+def accept_single_adc5(run):
+    adc = receipt_object(run["adc5_events"], "single ADC5 observations")
+    event = receipt_object(run["adc5_event_trace"], "single ADC5 trace")
     require(integer_tuple(adc, ("checks", "hwirq", "reference_apid"))
             == (10, 0x03100012, 18)
             and type(adc.get("linux_virq")) is int and 0 < adc["linux_virq"] <= 0x7fffffff
@@ -337,15 +319,342 @@ def accept_run(run, build, before, work, contract):
     for record, names in ((adc, ("physical_samples_obtained", "permanent_quiescence_proven")),
                           (event, ("physical_adc_accuracy_or_latency_verified", "permanent_irq_quiescence_proven"))):
         require(all(record.get(k) is False for k in names), "ADC5 reference scope changed")
+    return event
+
+
+def accept_multi_adc5(run):
+    """Check the independent cross-repository three-endpoint receipt contract.
+
+    The pinned Linux validator owns raw event parsing. This handoff additionally
+    requires each endpoint and its six separate child/peer/GIC associations;
+    equal values and aggregate shared-parent counts are insufficient.
+    """
+    require("adc5_events" not in run and "adc5_event_trace" not in run,
+            "multi ADC5 receipt must not also qualify the old two-conversion run")
+    adc = receipt_object(run["adc5_multi_events"], "multi ADC5 observations")
+    event = receipt_object(run["adc5_multi_event_trace"], "multi ADC5 trace")
+    expected = ((0, 18, 0x03100012), (2, 16, 0x23100010), (4, 19, 0x43100013))
+    endpoints = receipt_objects(adc.get("endpoints"), "multi ADC5 endpoints")
+    require(integer_tuple(adc, ("checks", "metadata_records")) == (30, 30)
+            and [integer_tuple(e, ("sid", "reference_apid", "hwirq"))
+                 for e in endpoints] == list(expected),
+            "three distinct ADC5 endpoint identities are required")
+    virqs, devices, parents = [], [], []
+    for endpoint, (sid, apid, hwirq) in zip(endpoints, expected):
+        virq = endpoint.get("linux_virq")
+        metadata = receipt_object(endpoint.get("metadata"), "multi ADC5 endpoint metadata")
+        require(type(virq) is int and 0 < virq <= 0x7fffffff
+                and endpoint.get("driver") == "qcom-spmi-adc5"
+                and endpoint.get("irq_chip") == "pmic_arb" and endpoint.get("irq_action") == "pm-adc5"
+                and endpoint.get("of_node") == f"/soc@0/spmi@c440000/pmic@{sid}/adc@3100"
+                and len(metadata) == 10
+                and integer_tuple(endpoint, ("total_irq_delta",)) == (2,),
+                "multi ADC5 dynamic identity or per-endpoint IRQ total differs")
+        device, parent = endpoint.get("iio_device_path"), endpoint.get("parent_device_path")
+        require(isinstance(device, str) and isinstance(parent, str)
+                and device.startswith("/sys/devices/") and parent.startswith("/sys/devices/")
+                and device.startswith(parent + "/")
+                and re.fullmatch(r"iio:device[0-9]+", device.rsplit("/", 1)[-1]) is not None,
+                "multi ADC5 discovered device/parent paths differ")
+        virqs.append(virq)
+        devices.append(device)
+        parents.append(parent)
+    require(len(set(virqs)) == len(set(devices)) == len(set(parents)) == 3,
+            "multi ADC5 endpoints must not alias one IIO device, parent or child IRQ")
+    cpus = adc.get("cpu_ids")
+    require(isinstance(cpus, list) and 1 <= len(cpus) <= 8
+            and all(type(cpu) is int and 0 <= cpu < 8 for cpu in cpus)
+            and cpus == sorted(set(cpus)), "multi ADC5 CPU identity set differs")
+    cpu_keys = {str(cpu) for cpu in cpus}
+    require(len(receipt_objects(adc.get("irq_snapshots"), "multi ADC5 IRQ snapshots")) == 27
+            and integer_tuple(adc, ("quiet_snapshot_count_each", "quiet_minimum_interval_ns"))
+            == (10, 100000000),
+            "multi ADC5 requires its 27 shared three-child snapshots and quiet windows")
+    conversions = receipt_objects(adc.get("conversions"), "multi ADC5 conversions")
+    delivery = receipt_objects(event.get("conversions"), "multi ADC5 trace conversions")
+    sequence = [(2 * index + channel, sid, channel, apid, 0 if channel == 0 else 1250021)
+                for index, (sid, apid, _) in enumerate(expected) for channel in (0, 1)]
+    require([integer_tuple(c, ("sequence", "sid", "channel", "reference_apid", "value"))
+             for c in conversions] == sequence,
+            "multi ADC5 must report exactly the six selected endpoint/channel requests")
+    require([integer_tuple(c, ("sequence", "sid", "channel", "reference_apid", "processed_integer"))
+             for c in delivery] == sequence,
+            "multi ADC5 trace requests must match the six serial endpoint/channel observations")
+    cycles, last_cycle_end = set(), 0
+    trace_lines = receipt_object(event.get("trace"), "multi ADC5 trace identity").get("line_count")
+    require(type(trace_lines) is int and trace_lines > 0,
+            "multi ADC5 trace must declare a finite positive line count")
+    for observed, trace, (_, sid, channel, apid, _) in zip(conversions, delivery, sequence):
+        delta, peers = observed.get("irq_delta_by_cpu"), observed.get("peer_irq_delta_by_sid")
+        require(integer_tuple(observed, ("irq_delta",)) == (1,) and isinstance(delta, dict)
+                and set(delta) == cpu_keys and all(type(n) is int and n >= 0 for n in delta.values())
+                and sum(delta.values()) == 1, "each multi ADC5 request needs its own child IRQ delta")
+        require(isinstance(peers, dict) and set(peers) == {str(s) for s, _, _ in expected if s != sid}
+                and all(isinstance(vector, dict) and set(vector) == cpu_keys
+                        and all(type(n) is int and n == 0 for n in vector.values())
+                        for vector in peers.values()), "multi ADC5 peer IRQ vectors must remain unchanged")
+        require(integer_tuple(trace, ("reference_ppid", "reference_code", "status1_poll_transactions"))
+                == ((sid << 8) | 0x31, 0 if channel == 0 else 0x4b43, 0),
+                "multi ADC5 APID/PPID data and no-polling contract differs")
+        gic = receipt_object(trace.get("gic"), "selected ADC5 GIC lifecycle")
+        cpu, cycle_id = gic.get("cpu"), gic.get("id")
+        iar, eoir, end = gic.get("iar_line"), gic.get("eoir_line"), gic.get("end_line")
+        require(type(cycle_id) is int and cycle_id >= 0 and cycle_id not in cycles
+                and type(cpu) is int and cpu in cpus and delta[str(cpu)] == 1
+                and type(gic.get("mode")) is int and gic["mode"] == 1
+                and all(type(n) is int for n in (iar, eoir, end))
+                and last_cycle_end < iar < eoir < end < trace_lines
+                and integer_tuple(gic, ("dir_line",)) == (end,),
+                "multi ADC5 requires six distinct ordered mode1 cycles on each actual IRQ CPU")
+        cycles.add(cycle_id)
+        last_cycle_end = end
+    total, other = event.get("gic513_lifecycles_total"), event.get("other_gic513_lifecycles")
+    require(integer_tuple(event, ("selected_gic513_lifecycles", "selected_eoimode",
+                                  "selected_status1_poll_transactions")) == (6, 1, 0)
+            and event.get("polling_contract_scope") == "six selected reference conversions"
+            and type(total) is int and type(other) is int and other >= 0 and total == 6 + other,
+            "shared-parent totals must account for, not replace, the six selected cycles")
+    accept_multi_cycle_classes(event, delivery, trace_lines)
+    require([integer_tuple(e, ("sid", "reference_apid"))
+             for e in receipt_objects(event.get("endpoints"), "multi ADC5 trace endpoints")]
+            == [(sid, apid) for sid, apid, _ in expected],
+            "multi ADC5 trace endpoint inventory differs")
+    require(event.get("spmi_pdc_gic_reference_delivery_observed") is True
+            and event.get("polling_fallback_accepted") is False
+            and adc.get("spmi_irq_delivery_requires_same_run_trace") is True,
+            "multi ADC5 same-run SPMI/PDC/GIC delivery evidence missing")
+    for record, names in ((adc, ("physical_samples_obtained", "permanent_quiescence_proven")),
+                          (event, ("physical_adc_accuracy_or_latency_verified", "permanent_irq_quiescence_proven"))):
+        require(all(record.get(k) is False for k in names), "multi ADC5 reference scope changed")
+    return event
+
+
+def accept_multi_cycle_classes(event, delivery, trace_lines):
+    """Reconcile every parent lifecycle with its producer-owned classification."""
+    total, other, non_selected, unrelated = integer_tuple(event, (
+        "gic513_lifecycles_total", "other_gic513_lifecycles",
+        "non_selected_adc5_gic513_lifecycles", "unrelated_gic513_lifecycles"))
+    require(total <= 4096 and all(0 <= count < trace_lines for count in (total, other, non_selected, unrelated))
+            and total == 6 + non_selected + unrelated and other == non_selected + unrelated,
+            "shared-parent lifecycle partitions do not reconcile")
+    classes = receipt_objects(event.get("gic513_cycle_classification"), "GIC lifecycle classifications")
+    require(len(classes) == total, "GIC lifecycle classification inventory differs")
+    owners = {item["gic"]["id"]: (
+        "selected-reference", {"sid": item["sid"], "reference_apid": item["reference_apid"],
+                               "channel": item["channel"], "selected": True}, item["gic"])
+        for item in delivery}
+    observations = receipt_objects(event.get("non_selected_adc5_conversions"), "non-selected ADC5 observations")
+    polled, owned_other = 0, 0
+    for item in observations:
+        sid, apid, channel, polls = integer_tuple(item, (
+            "sid", "reference_apid", "channel", "status1_poll_transactions"))
+        require({0: 18, 2: 16, 4: 19}.get(sid) == apid and 2 <= channel <= 255
+                and 0 <= polls < trace_lines and item.get("qualified_as_selected_reference") is False
+                and "gic" in item, "non-selected ADC5 observation identity or scope differs")
+        polled += polls
+        if item["gic"] is None:
+            require(polls > 0, "non-selected completion needs an IRQ lifecycle or observed polling")
+            continue
+        gic = receipt_object(item["gic"], "non-selected ADC5 GIC lifecycle")
+        cycle_id, = integer_tuple(gic, ("id",))
+        require(cycle_id not in owners, "two ADC5 observations claim one parent lifecycle")
+        owners[cycle_id] = ("non-selected-adc5", {"sid": sid, "reference_apid": apid,
+                                               "channel": channel, "selected": False}, gic)
+        owned_other += 1
+    # Every single observation already stays below the trace budget; the
+    # aggregate must stay below it too, and still reconcile with the
+    # non-selected count and the declared transaction total.
+    require(owned_other == non_selected and polled < trace_lines
+            and integer_tuple(event, ("non_selected_status1_poll_transactions",))
+            == (polled,), "non-selected ADC5 lifecycle/poll accounting differs")
+    fields = ("id", "cpu", "affinity", "mode", "iar_line", "eoir_line", "dir_line", "end_line")
+    counts = {"selected-reference": 0, "non-selected-adc5": 0, "other-parent-cycle": 0}
+    # The producer's active set is per CPU: only lifecycles sharing one CPU must
+    # be ordered against each other. Unrelated cycles on another CPU may overlap
+    # a selected cycle, while each CPU still keeps its own identity/order proof.
+    last_ends = {}
+    for index, item in enumerate(classes):
+        require(set(item) == set(fields) | {"classification", "adc5_owner"},
+                "GIC lifecycle classification fields differ")
+        cycle_id, cpu, affinity, mode, iar, eoir, end = integer_tuple(item, (
+            "id", "cpu", "affinity", "mode", "iar_line", "eoir_line", "end_line"))
+        require(cycle_id == index and 0 <= cpu < 8 and affinity == (cpu << 8) and mode in (0, 1)
+                and last_ends.get(cpu, 0) < iar < eoir <= end < trace_lines,
+                "classified parent lifecycle identity, CPU or ordering differs")
+        require((mode == 0 and item["dir_line"] is None and end == eoir)
+                or (mode == 1 and type(item["dir_line"]) is int and item["dir_line"] == end and eoir < end),
+                "classified parent lifecycle completion differs")
+        kind = item["classification"]
+        require(isinstance(kind, str) and kind in counts, "unknown parent lifecycle classification")
+        if cycle_id in owners:
+            expected_kind, owner, gic = owners[cycle_id]
+            require(mode == 1 and kind == expected_kind and same_json(item["adc5_owner"], owner)
+                    and same_json({field: item[field] for field in fields}, gic),
+                    "classified ADC5 owner/cycle differs from its conversion")
+        else:
+            require(kind == "other-parent-cycle" and item["adc5_owner"] is None,
+                    "unclaimed lifecycle must be explicitly unrelated to ADC5")
+        counts[kind] += 1
+        last_ends[cpu] = end
+    require(set(owners) <= set(range(total)) and counts == {
+        "selected-reference": 6, "non-selected-adc5": non_selected, "other-parent-cycle": unrelated},
+        "detailed parent lifecycle counts or ADC5 ownership differ")
+
+
+def adc5_summary(run):
+    multi = LINUX_PROFILE == MULTI_ADC5_PROFILE
+    record = {
+        "adc5_checks": 30 if multi else 10,
+        "adc5_metadata_observations": 30 if multi else 10,
+        "adc5_reference_conversions": 6 if multi else 2,
+        "adc5_child_irq_deltas": [1] * (6 if multi else 2),
+        "adc5_baseline_and_final_quiet_snapshots_each": 10,
+        "adc5_baseline_and_final_quiet_minimum_ns": 100000000,
+        "adc5_physical_samples_obtained": False,
+        "adc5_permanent_quiescence_proven": False,
+    }
+    if multi:
+        adc, event = run["adc5_multi_events"], run["adc5_multi_event_trace"]
+        record.update(adc5_endpoint_sids=[0, 2, 4], adc5_reference_apids=[18, 16, 19],
+                      adc5_selected_status1_poll_transactions=0,
+                      adc5_endpoint_total_irq_deltas=[e["total_irq_delta"] for e in adc["endpoints"]],
+                      adc5_shared_vector_snapshots=27, adc5_peer_irq_vectors_unchanged=True,
+                      adc5_selected_mode1_cycles=6,
+                      adc5_shared_gic513_lifecycles_total=event["gic513_lifecycles_total"],
+                      adc5_other_gic513_lifecycles=event["other_gic513_lifecycles"])
+    else:
+        record["adc5_status1_poll_transactions"] = 0
+    return record
+
+
+LAUNCH_SHARED_FIELDS = (
+    "profile", "host_hardware_forwarding", "qemu", "qemu_source_commit", "qemu_source_tree",
+    "qemu_artifact_contract", "qemu_board_source", "model_only_guard", "argv", "guard_validated_argv",
+    "artifacts", "launch_artifacts", "launch_fds", "qemu_fd", "launch_binding", "dt_contract",
+    "pdc_trace_file_limit_bytes", "pdc_model_source", "llcc_model_source", "llcc_window_source",
+    "adc5_event_sources",
+)
+LAUNCH_INITIAL_FLAGS = ("guest_checks_completed", "guest_kernel_boot_observed", "guest_pid1_observed")
+
+
+def accept_launch(launch, run, build):
+    """Bind the fixed producer's prelaunch document to the accepted run.
+
+    launch.json precedes subprocess execution: its three guest flags are false,
+    and qemu_launch_attempted is not yet present. FD argv and retained-path argv
+    intentionally differ; each must match the same-named field in run.json.
+    """
+    receipt_object(launch, "consumer launch receipt")
+    require(set(launch) == set(LAUNCH_SHARED_FIELDS) | set(LAUNCH_INITIAL_FLAGS)
+            and all(launch.get(name) is False for name in LAUNCH_INITIAL_FLAGS),
+            "consumer launch is not the fixed pre-execution receipt")
+    require(all(name in run and same_json(launch[name], run[name]) for name in LAUNCH_SHARED_FIELDS),
+            "consumer launch/run immutable identities differ")
+    for name in ("qemu", "qemu_artifact_contract", "qemu_board_source", "model_only_guard", "artifacts",
+                 "launch_artifacts", "launch_fds", "dt_contract", "pdc_model_source", "llcc_model_source",
+                 "llcc_window_source", "adc5_event_sources"):
+        receipt_object(launch[name], "launch " + name)
+    for name in ("profile", "qemu_source_commit", "qemu_source_tree", "launch_binding"):
+        require(isinstance(launch[name], str) and launch[name], "launch string identity differs: " + name)
+    for name in ("argv", "guard_validated_argv"):
+        require(isinstance(launch[name], list) and launch[name]
+                and all(isinstance(value, str) and value for value in launch[name]),
+                "launch command must be a nonempty array of strings")
+    require(launch["host_hardware_forwarding"] is False
+            and type(launch["qemu_fd"]) is int and launch["qemu_fd"] >= 0
+            and type(launch["pdc_trace_file_limit_bytes"]) is int and launch["pdc_trace_file_limit_bytes"] > 0,
+            "launch execution/trace boundary differs")
+    names = {"Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"}
+    require(set(launch["launch_artifacts"]) == set(launch["launch_fds"]) == names
+            and all(name in build["artifacts"] and same_json(value, build["artifacts"][name])
+                    for name, value in launch["launch_artifacts"].items()),
+            "launch artifacts differ from the qualified build")
+    fds = list(launch["launch_fds"].values())
+    require(all(type(fd) is int and fd >= 0 for fd in fds)
+            and len(set(fds)) == len(names) and launch["qemu_fd"] not in fds,
+            "launch descriptors must name distinct retained inputs and executable")
+
+
+def accept_run(run, build, before, work, contract, *, launch):
+    require(isinstance(run, dict), "consumer run receipt must be a JSON object")
+    receipt_object(build, "consumer input-build receipt")
+    receipt_object(build.get("artifacts"), "consumer input-build artifacts")
+    required_true = ("guest_checks_completed", "guest_kernel_boot_observed",
+                     "guest_pid1_observed", "qemu_binary_unchanged", "qemu_launch_attempted")
+    require(all(run.get(k) is True for k in required_true)
+            and integer_tuple(run, ("checks", "observations", "metadata_request_checks",
+                                    "qemu_exit_code")) == (184, 159, 25, 0)
+            and same_json(run.get("qemu"), before)
+            and same_json(run.get("artifacts"), build["artifacts"]),
+            "pinned consumer did not complete 184 checks with this QEMU/input set")
+    require(run.get("profile") == build.get("profile") == LINUX_PROFILE,
+            "the completed guest is not the selected composite profile")
+    require(same_json(run.get("qemu_artifact_contract"), contract)
+            and run.get("qemu_source_commit") == contract["contract"]["source_commit"]
+            and run.get("qemu_source_tree") == contract["contract"]["source_tree"],
+            "consumer did not use this exact CI artifact contract")
+    accept_launch(launch, run, build)
+    _, serial_identity = observation(work / "guest/serial.log")
+    require(same_json(run.get("serial"), serial_identity), "serial receipt differs")
+    dt = run["dt_contract"]
+    require(integer_tuple(dt, ("hyp_timer_ppi",)) == (12,)
+            and dt.get("fsa4480_probe_isolated") is False,
+            "FSA-enabled stock-declared PPI12 consumer required")
+    for name in ("mm8013_samples_injected", "mm8013_power_supply_bound", "physical_hardware_tested",
+                 "gpio54_settle_time_measured", "reset_or_suspend_verified", "panel_optical_output_verified",
+                 "host_hardware_forwarding"):
+        require(run.get(name) is False, "consumer scope changed: " + name)
+    require(dt.get("typec_qualified") is False and dt.get("default_board_profile_qualified") is False,
+            "consumer scope must not become full-board/Type-C acceptance")
+    require(run.get("pdc_ram_shim_retained") is False and dt.get("pdc_ram_shim_retained") is False,
+            "composite consumer must use the PDC device instead of its former RAM shim")
+    require(integer_tuple(run, ("pdc_link_checks", "pdc_metadata_checks",
+                                "llcc_metadata_observations", "llcc_completion_markers"))
+            == (4, 1, 4, 1),
+            "PDC/LLCC observations must be separate from the original 184 checks")
+    pdc = receipt_object(run["pdc_mmio"], "PDC observations")
+    llcc = receipt_object(run["llcc_mmio"], "LLCC observations")
+    require(integer_tuple(pdc, ("pdc_mmio_events", "pdc_initial_disable_pins",
+                                "pdc_reference_version")) == (281, 138, 0x20000)
+            and pdc.get("pdc_model_initialization_observed") is True
+            and pdc.get("spmi_pdc_configuration_observed") is True,
+            "PDC mainline initialization/configuration evidence missing")
+    configured_sids = llcc.get("configured_sids")
+    require(isinstance(configured_sids, list)
+            and all(type(sid) is int for sid in configured_sids)
+            and configured_sids == [1, 2, 6, 10, 11, 12, 13, 15, 16, 17, 22, 23, 24, 28, 30, 31]
+            and integer_tuple(llcc, ("final_programmed_cad", "final_programmed_pcb"))
+            == (0, 0x51c39806),
+            "LLCC mainline configuration evidence differs")
+    activations = receipt_objects(llcc.get("activations"), "LLCC activations")
+    require([integer_tuple(a, ("sid", "final_observed_status")) for a in activations]
+            == [(1, 1), (13, 1), (31, 1)]
+            and all(type(a.get("status_reads")) is int and a["status_reads"] >= 1
+                    for a in activations), "LLCC actual active-status reads missing")
+    require(type(llcc.get("llcc_mmio_events")) is int
+            and llcc["llcc_mmio_events"] == 84 + sum(a["status_reads"] for a in activations),
+            "LLCC complete event accounting differs")
+    for name in ("hardware_version_known", "physical_bank_count_measured",
+                 "shutdown_state_readback_performed", "cache_data_or_coherency_verified",
+                 "edac_irq_or_perf_verified", "wrsc_access_observed"):
+        require(llcc.get(name) is False, "LLCC scope changed: " + name)
+    require(run.get("llcc_edac_driver_bound") is False
+            and integer_tuple(llcc, ("reference_bank_count", "reference_hw_info",
+                                     "later_llcc_mmio_events")) == (4, 0, 0),
+            "LLCC reference/unknown-state boundary changed")
+    require(LINUX_PROFILE in (SINGLE_ADC5_PROFILE, MULTI_ADC5_PROFILE),
+            "unsupported pinned ADC5 consumer profile")
+    event = (accept_multi_adc5(run) if LINUX_PROFILE == MULTI_ADC5_PROFILE
+             else accept_single_adc5(run))
     trace = run["pdc_trace_artifact"]
-    require(all(typed_equal(record.get("trace"), trace)
+    require(all(same_json(record.get("trace"), trace)
                 for record in (pdc, llcc, event)),
             "component checks did not consume the same full trace identity")
     raw_trace, trace_identity = observation(work / "guest/pdc-mmio.log")
-    require(typed_equal(trace, trace_identity),
+    require(same_json(trace, trace_identity),
             "qualified MMIO trace differs from its retained raw artifact")
     require(run.get("observation_artifacts_verified_unchanged") is True
-            and typed_equal(run.get("observation_snapshot_identities"),
+            and same_json(run.get("observation_snapshot_identities"),
                             {"serial": serial_identity, "trace": trace_identity})
             and "failure_observation_artifacts" not in run,
             "qualified domains must share the verified immutable observation snapshots")
@@ -357,6 +666,7 @@ def accept_run(run, build, before, work, contract):
             and [line for line in lines if "qemu_system_shutdown_request" in line] == [shutdown]
             and lines[-1] == shutdown,
             "composite trace must end at the same normal guest shutdown")
+    return {"guest/serial.log": serial_identity, "guest/pdc-mmio.log": trace_identity}
 
 
 def main():
@@ -387,6 +697,7 @@ def main():
               "kernel_rebuilt": False, "modules_rebuilt": False}
     phase = "qemu-build-identity"
     accepted_snapshots = None
+    qualified_receipts = {}
     try:
         record["qemu_source_commit"] = git_head(ROOT)
         record["qemu_source_tree"] = subprocess.check_output(
@@ -399,12 +710,20 @@ def main():
         record["model_only_guard"] = identity(ROOT / "tb371fc/scripts/model_only.py")
         record["qemu_board_source"] = identity(ROOT / "hw/arm/lenovo-tb371fc.c")
         contract_path, record["qemu_artifact_contract"] = qemu_contract(record, work)
+        _, contract_receipt = observation(contract_path)
+        require(all(contract_receipt[key] == record["qemu_artifact_contract"][key]
+                    for key in ("sha256", "bytes")), "artifact contract changed before consumption")
+        qualified_receipts["qemu-artifact-contract.json"] = contract_receipt
         phase = "reuse-clean-linux-6.12.114"
         source, record["upstream_tar"] = upstream_source(args.clean_linux.resolve())
         phase = "fetch-pinned-linux-consumer"
         repo = fetch_linux(work)
         phase = "build-consumer-inputs"
         consumer, artifacts, build, record["sealed_inputs"] = build_consumer(repo, source, work)
+        build_raw, build_receipt = observation(artifacts / "build.json")
+        require(same_json(json.loads(build_raw), build),
+                "input-build receipt changed before consumption")
+        qualified_receipts["inputs/build.json"] = build_receipt
         record["consumer_sources"] = {"script": identity(consumer),
                                       "init": build["inputs"]["init_source"],
                                       "dts": build["inputs"]["dts_source"]}
@@ -419,14 +738,18 @@ def main():
                 work / "consumer-run.log", timeout=630)
         run_raw, run_identity = observation(work / "guest/run.json")
         run = json.loads(run_raw)
-        accept_run(run, build, record["qemu_before"], work, record["qemu_artifact_contract"])
-        require(run["model_only_guard"] == record["model_only_guard"]
-                and run["qemu_board_source"] == record["qemu_board_source"],
+        launch_raw, launch_identity = observation(work / "guest/launch.json")
+        launch = json.loads(launch_raw)
+        accepted_observations = accept_run(
+            run, build, record["qemu_before"], work, record["qemu_artifact_contract"], launch=launch)
+        require(same_json(run["model_only_guard"], record["model_only_guard"])
+                and same_json(run["qemu_board_source"], record["qemu_board_source"]),
                 "canonical guard or board source changed during consumption")
         accepted_snapshots = {
+            **qualified_receipts,
+            "guest/launch.json": launch_identity,
             "guest/run.json": run_identity,
-            "guest/serial.log": run["serial"],
-            "guest/pdc-mmio.log": run["pdc_trace_artifact"],
+            **accepted_observations,
         }
         record.update(passed=True, checks=184,
                       qemu_launch_attempted=True,
@@ -444,15 +767,11 @@ def main():
                       llcc_metadata_observations=4, llcc_completion_markers=1,
                       llcc_mmio_events=run["llcc_mmio"]["llcc_mmio_events"],
                       llcc_active_sids=[a["sid"] for a in run["llcc_mmio"]["activations"]],
-                      adc5_checks=10, adc5_metadata_observations=10,
-                      adc5_reference_conversions=2, adc5_child_irq_deltas=[1, 1],
-                      adc5_status1_poll_transactions=0,
-                      adc5_baseline_and_final_quiet_snapshots_each=10,
-                      adc5_baseline_and_final_quiet_minimum_ns=100000000,
-                      adc5_physical_samples_obtained=False, adc5_permanent_quiescence_proven=False,
                       observation_artifacts_verified_unchanged=True)
+        record.update(adc5_summary(run))
         phase = "complete"
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as exc:
+        record["passed"] = False
         record["error"] = f"{type(exc).__name__}: {exc}"[:240]
     finally:
         receipt_errors = {}
@@ -495,27 +814,16 @@ def main():
             phase = "final-qemu-identity"
         record["phase"] = phase
         record["elapsed_seconds"] = round(time.monotonic() - started, 3)
-        # Hash bounded, named raw receipts without publishing their contents.
-        record["private_receipt_hashes"] = {}
-        for name in (
-                "inputs/build.json", "guest/launch.json", "guest/run.json", "guest/serial.log",
-                "guest/pdc-mmio.log", "qemu-artifact-contract.json",
-                "git-fetch.log", "git-checkout.log", "consumer-build.log", "consumer-run.log"):
-            try:
-                if accepted_snapshots is not None and name in accepted_snapshots:
-                    raw, observed = observation(work / name)
-                    require(typed_equal(observed, accepted_snapshots[name]),
-                            "retained receipt changed after acceptance")
-                    record["private_receipt_hashes"][name] = {
-                        "sha256": observed["sha256"], "bytes": observed["bytes"]}
-                elif (work / name).is_file():
-                    record["private_receipt_hashes"][name] = identity(work / name)
-            except (OSError, ValueError) as exc:
-                receipt_errors[name] = f"{type(exc).__name__}: {exc}"[:240]
-                if accepted_snapshots is not None and name in accepted_snapshots:
-                    record["error"] = "Retained receipt changed after acceptance: " + name
-                    phase = "final-receipt-identity"
+        snapshots = accepted_snapshots if accepted_snapshots is not None else qualified_receipts
+        hashes, final_errors, retained = final_receipts(work, snapshots, record["passed"])
+        record["private_receipt_hashes"] = hashes
+        record["qualified_receipt_snapshot_identities"] = snapshots
+        record["retained_receipts_verified_unchanged"] = retained and not receipt_errors
+        receipt_errors.update(final_errors)
         if receipt_errors:
+            if record["passed"]:
+                phase = "final-receipt-identity"
+                record["error"] = "Required evidence could not be retained with its qualified identity"
             record["passed"] = False
             record["private_receipt_errors"] = receipt_errors
         record["phase"] = phase
