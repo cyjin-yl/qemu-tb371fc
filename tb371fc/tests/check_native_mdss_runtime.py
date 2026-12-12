@@ -1593,6 +1593,7 @@ def main():
             self.pin = fixtures.hash22.save_record(bundle_root, record)
             self.bundle, self.payload = consumer.read_cpufreq_bundle(
                 bundle_root, self.pin, msm_inputs=True, l3_icc_memory_snapshot_inputs=True)
+            self.mdss_kernel = consumer.check_native_mdss_kernel(self.payload)
             options = {"l3_icc_memory_snapshot_inputs": True}
             self.usb_plan = consumer.usb_module_plan(record, native_qce_bwmon=True, native_mdss=True, **options)
             self.plan = consumer.native_qbw_plan(record, self.usb_plan, native_mdss=True, **options)
@@ -1620,6 +1621,7 @@ def main():
                 record["usb_module_plan"] = copy.deepcopy(self.usb_plan)
                 record["native_qce_bwmon_plan"] = copy.deepcopy(self.plan)
                 record["native_mdss_plan"] = copy.deepcopy(self.mdss_plan)
+                record["native_mdss_kernel"] = copy.deepcopy(self.mdss_kernel)
                 for key, (_, raw) in headers.items():
                     if key in record:
                         record[key] = helper.raw_identity(raw)
