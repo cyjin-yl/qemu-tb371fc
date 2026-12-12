@@ -163,9 +163,8 @@ No secure switch, zap shader, CACHE_FLUSH_TS fence, rendering or physical-GPU
 result follows from this.
 
 The next boundary is the a6xx timestamp itself. `CP_EVENT_WRITE` with
-CACHE_FLUSH_TS (event 4, IRQ bit 31) stops at PC 0x161 on an unimplemented
-read of SQE control 0x03b. Before it issues the event, the firmware's handler
-calls a wait loop at 0x15e that:
+CACHE_FLUSH_TS (event 4, IRQ bit 31) first runs the microcode's
+event-timestamp throttle at 0x15e, which:
 - reads control 0x03b, next to the documented pending counters 0x038–0x03a;
 - reads `CP_SQE_STAT` index 0x2a through `CP_SQE_STAT_ADDR`/`_DATA` (0x908/0x909);
 - repeats while the unsigned sum `((stat >> 12) & 0xf) + ctrl[0x3b]` is 4 or
@@ -175,13 +174,25 @@ calls a wait loop at 0x15e that:
   emulator, `OPC_BRNEB`). An earlier revision of this paragraph had the
   direction inverted; the repository owner found it in the tablet image, where
   the same branch is at 0x16d;
-- then writes control 0x033, next to the pending increments 0x030–0x032.
+- then writes control 0x033, next to the pending increments 0x030–0x032, and
+  sets bit 4 of the EVENT_CMD it is about to issue.
 
-What these read on an idle GPU is not known, so they stay unimplemented
-until the tablet's values are read. A value chosen here would decide whether
-the GPU can ever signal a fence.
+Until 2026-12-11 the model left 0x03b and index 0x2a unimplemented, because a
+freely chosen value would decide whether the GPU can ever signal a fence. It
+now treats them as a fourth increment/count pair lowered by EVENT_CMD bit 4.
+The instruction sequence is observed in the public image; the counter meaning
+is a hypothesis it supports; the zero reset and status values and the
+retirement point are the functional model's policy, not measurements. See
+[a650-sqe-event-ts-throttle.md](a650-sqe-event-ts-throttle.md).
 
-`test_adreno_a650_native_ring_fence.py` runs this boundary with the words of
+The SQE therefore leaves the loop and issues EVENT_CMD 0x1d (EVENT, TS_WRITE,
+cache-flush retire, timestamp retire) at PC 0x155. The device writes the
+supplied sequence number through the GPU SMMU, lowers both counts and raises
+RBBM bit 20 if the tuple asks for an interrupt. It supports the
+CACHE_FLUSH_TS form with a supplied value only; the TIMESTAMP form and other
+timestamp events are refused.
+
+`test_adreno_a650_native_ring_fence.py` runs this fence with the words of
 UniXNU's own driver rather than authored ones. The words come from
 `tb371fc/tests/native-adreno/a6xx-cpinit-ring.json`:
 - `NativeAdrenoRing::attach` and `NativeAdrenoCpInit::run` (generation 6),
@@ -195,13 +206,14 @@ UniXNU's own driver rather than authored ones. The words come from
 
 On the public SQE, the CP:
 - runs CP_ME_INIT and the scratch write;
-- stops at PC 0x161 on the 0x03b read (`CP_HW_FAULT` = microcode error, rptr
-  13 of 16);
-- writes nothing to the fence page;
-- raises only CP_HW_ERROR.
+- consumes the whole ring without a fault;
+- writes the sequence number 1 to the fence address and nothing else to that
+  page;
+- raises only CP_CACHE_FLUSH_TS.
 
-With 0x03b answered instead (a local mutant), the CP stops at 0x165 on the
-`CP_SQE_STAT_ADDR` (0x908) write, the next unmodeled step of the same loop. The
+A third case unmaps the fence page: the write fails, the counted tuple stays
+pending and no fence interrupt appears. This is a model result with that
+firmware file, not a statement about the tablet's GPU. The
 test needs an external SQE file, as the firmware boot test does:
 
 ```sh
@@ -228,11 +240,10 @@ The same test has a second case for UniXNU's Rust encoder
   driver's own CP_ME_INIT.
 
 On the public SQE, the CP writes the marker and nothing else on its page. It
-then stops inside the timestamp at the same 0x03b read, and the fence page is
-left untouched. A local mutant whose CP_MEM_WRITE header announces one dword
+then completes the encoder's timestamp the same way, with sequence number 2. A local mutant whose CP_MEM_WRITE header announces one dword
 fewer desynchronises the CP: it stops at PC 0x63c instead, and the case fails.
-Both cases run with one command, which writes `driver/` and `rust/` under
-`--out`. The encoder words are checked with:
+All cases run with one command, which writes `driver/`, `rust/` and
+`unmapped/` under `--out`. The encoder words are checked with:
 
 ```sh
 python3 tb371fc/tests/native-adreno/generate_a650_pm4_fixture.py \

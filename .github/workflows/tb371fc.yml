@@ -39,6 +39,7 @@ jobs:
           set -euo pipefail
           python3 tb371fc/scripts/test_source_download.py
           python3 tb371fc/scripts/test_ci_device_tests.py
+          python3 tb371fc/scripts/test_inspect_a650_sqe_event_ts.py
           python3 tb371fc/tests/test_android_boot_inputs.py
           python3 tb371fc/tests/test_boot_android.py
           python3 tb371fc/tests/test_acquire_block_ranges.py
@@ -165,6 +166,12 @@ jobs:
             -o "$RUNNER_TEMP/adreno-sqe-register-stream"
           "$RUNNER_TEMP/adreno-sqe-register-stream" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-sqe-register-stream.log"
+          cc -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -fno-sanitize-recover=all -DQCOM_ADRENO_SQE_STANDALONE -Iinclude \
+            hw/arm/qcom-adreno-sqe.c tb371fc/tests/test_adreno_sqe_event_ts_throttle.c \
+            -o "$RUNNER_TEMP/adreno-sqe-event-ts-throttle"
+          "$RUNNER_TEMP/adreno-sqe-event-ts-throttle" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-sqe-event-ts-throttle.log"
       - name: Execute native multiple render targets and physical capture regression
         run: |
           set -euo pipefail
