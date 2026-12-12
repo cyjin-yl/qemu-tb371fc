@@ -3,21 +3,36 @@
 """Find the event-timestamp throttle in an A650 SQE image.
 
 Reads one externally supplied a650_sqe.fw (none is in this repository) and
-checks, by instruction shape rather than by fixed PC, the protocol that
+checks, by instruction shape rather than by fixed PC, the sequence that
 docs/a650-sqe-event-ts-throttle.md describes:
 
-- control 0x033 is written once and control 0x03b is read once, in one
-  routine, and neither is touched anywhere else;
+- among control accesses with base register $00, control 0x033 is written
+  once and control 0x03b is read once, in one routine, and neither is
+  touched otherwise;
 - that routine selects CP_SQE_STAT index 0x2a, adds bits 15:12 of the data
   to control 0x03b and loops back to the 0x03b read unless the sum is below 4;
-- its return's delay slot sets bit 4 in the register that its only caller
-  then writes to EVENT_CMD together with TS_WRITE;
-- every write of control 0x032 is followed by EVENT_CMD bit 3, the pairing
-  Mesa documents as CACHE_FLUSH_PEND_DECR.
+- its return's delay slot sets bit 4 in the register that its only direct
+  caller then writes to EVENT_CMD together with TS_WRITE;
+- among EVENT_CMD writes whose value is an immediate, that one alone has
+  TS_WRITE or bit 4;
+- each $00-based write of control 0x032 is followed, within three
+  instructions, by an OR that sets bit 3.
+
+What it cannot decide is reported under "undetermined", not assumed:
+
+- control accesses through a non-zero base register, whose target depends
+  on a run-time value;
+- EVENT_CMD writes whose value comes from a register or memory;
+- EVENT_CMD writes that do not load $addr with an immediate 0xe7 << 24, and
+  calls or jumps through a computed target, which it does not look for;
+- whether an OR next to a 0x032 write reaches an EVENT_CMD write, unless it
+  is that write.
 
 It prints the PCs it found with the file's size, SHA-256 and version word,
-and exits non-zero if any shape is missing. This is static reading of one
-image: it shows what the microcode expects, not what the hardware returns.
+and exits non-zero if a shape is missing or the image ends inside one. This
+is static reading of one image over the forms named above: it shows what
+that microcode does, not what the hardware returns, and it is not a proof
+about every path in the image.
 """
 import argparse
 import hashlib
@@ -61,6 +76,10 @@ def inspect(code):
         if not ok:
             raise ValueError(what)
 
+    def at(pc):
+        need(0 <= pc < len(code), 'the image ends before PC 0x%x' % pc)
+        return code[pc]
+
     def sites(offset, kind):
         return [pc for pc, w in enumerate(code)
                 if (c := control(w, kind)) and c[1] == offset]
@@ -72,8 +91,8 @@ def inspect(code):
         raise ValueError(what)
 
     incr, count = sites(0x33, 'write'), sites(0x3b, 'read')
-    need(len(incr) == 1 and len(count) == 1, 'one 0x033 write and one 0x03b read')
-    need(not sites(0x33, 'read') and not sites(0x3b, 'write'), 'no other 0x033/0x03b use')
+    need(len(incr) == 1 and len(count) == 1, 'one $00-based 0x033 write and one 0x03b read')
+    need(not sites(0x33, 'read') and not sites(0x3b, 'write'), 'no other $00-based 0x033/0x03b use')
     read, write = count[0], incr[0]
     need(read < write < read + 20, 'the 0x033 write follows the 0x03b read')
     counter = control(code[read], 'read')[0]
@@ -94,60 +113,85 @@ def inspect(code):
     compare, (flags, _, _) = find(shift, write, lambda w: (a := alu_imm(w, CMP)) and a[1:] == (field, 4) and a,
                                   'the comparison with 4')
     branch = compare + 1
-    need(code[branch] == (50 << 26 | flags << 21 | 2 << 16 | (read - branch) & 0xffff),
+    need(at(branch) == (50 << 26 | flags << 21 | 2 << 16 | (read - branch) & 0xffff),
          'loop back to the 0x03b read unless the sum is below 4')
-    need(branch + 2 == write and code[write + 1] >> 26 == 52, 'count, then return')
-    slot = alu_imm(code[write + 2], OR)
+    need(branch + 2 == write and at(write + 1) >> 26 == 52, 'count, then return')
+    slot = alu_imm(at(write + 2), OR)
     need(slot and slot[0] == slot[1] and slot[2] == 0x10, 'the return sets bit 4 in its delay slot')
     command = slot[0]
 
     callers = [pc for pc, w in enumerate(code) if w == (53 << 26 | start)]
-    need(len(callers) == 1, 'one caller')
+    need(len(callers) == 1, 'one direct caller')
     need(not any(w >> 26 in (48, 49, 50, 51) and start < pc + struct.unpack('<h', struct.pack('<H', w & 0xffff))[0]
                  <= write + 2 and not start <= pc <= write + 2 for pc, w in enumerate(code)),
-         'no branch enters the routine from outside')
+         'no relative branch enters the routine from outside')
     issue = callers[0] + 2
-    need(mov(code[issue]) == (ADDR, EVENT_CMD << 24) and alu_imm(code[issue + 1], OR) == (DATA, command, 5),
+    need(mov(at(issue)) == (ADDR, EVENT_CMD << 24) and alu_imm(at(issue + 1), OR) == (DATA, command, 5),
          'the caller issues EVENT_CMD with EVENT | TS_WRITE next')
 
-    events = []
+    immediate, unresolved, selects = {}, [], set()
     for pc, w in enumerate(code):
         if mov(w) != (ADDR, EVENT_CMD << 24):
             continue
-        at, hit = find(pc + 1, pc + 4, lambda w: fields(w)[2] == DATA and (alu_imm(w, OR) or mov(w)) or
-                       (w >> 27 == 19 and w >> 11 & 31 == DATA and ('register',)) or None, 'an EVENT_CMD value')
-        events.append((at, 'register' if hit[0] == 'register' else hit[-1]))
-    need([e for e in events if e[1] != 'register' and e[1] & 0x14] == [(issue + 1, 5)],
-         'no other EVENT_CMD has TS_WRITE or bit 4')
+        selects.add(pc)
+        value_at, hit = find(pc + 1, pc + 4, lambda w: fields(w)[2] == DATA and (alu_imm(w, OR) or mov(w)) or
+                             (w >> 27 == 19 and w >> 11 & 31 == DATA and ('register',)) or None,
+                             'an EVENT_CMD value within three instructions of PC 0x%x' % pc)
+        if hit[0] == 'register':
+            unresolved.append(value_at)
+        else:
+            immediate[value_at] = hit[-1]
+    need({pc: v for pc, v in immediate.items() if v & 0x14} == {issue + 1: 5},
+         'no other immediate-form EVENT_CMD has TS_WRITE or bit 4')
 
     flushes = []
     for pc in sites(0x32, 'write'):
-        at, hit = find(pc + 1, pc + 4, lambda w: (a := alu_imm(w, OR)) and a[2] & 8 and a,
-                       'EVENT_CMD bit 3 after each 0x032 write')
-        need(hit[0] in (command, DATA), 'bit 3 goes to the EVENT_CMD value')
-        flushes.append({'increment': hex(pc), 'bit3': hex(at)})
-    need(flushes, 'a 0x032 write')
+        value_at, hit = find(pc + 1, pc + 4, lambda w: (a := alu_imm(w, OR)) and a[2] & 8 and a,
+                             'an OR setting bit 3 within three instructions of the 0x032 write at PC 0x%x' % pc)
+        need(hit[0] in (command, DATA), 'bit 3 goes to the command register or to $data')
+        direct = hit[0] == DATA and value_at in immediate
+        flushes.append({'increment': hex(pc), 'bit3': hex(value_at),
+                        'reaches_event_cmd': 'yes: it is that EVENT_CMD write' if direct else
+                        'undetermined: set in the command register, path to a write not traced'})
+    need(flushes, 'a $00-based 0x032 write')
+    indexed = [pc for pc, w in enumerate(code) if w >> 27 in (21, 23) and not w & 0x8000 and w >> 21 & 31]
     found = {'routine': start, 'count_read': read, 'loop_branch': branch, 'increment_write': write,
              'bit4_delay_slot': write + 2, 'caller': callers[0], 'event_cmd_write': issue + 1}
-    return {**{k: hex(v) for k, v in found.items()}, 'command_register': command,
-            'event_cmd_writes': {hex(pc): v if v == 'register' else hex(v) for pc, v in events},
-            'cache_flush_pairs': flushes}
+    return {
+        'found': {**{k: hex(v) for k, v in found.items()}, 'command_register': command,
+                  'immediate_event_cmd_writes': {hex(pc): hex(v) for pc, v in immediate.items()},
+                  'cache_flush_increments': flushes},
+        'scope': 'control accesses with base $00; EVENT_CMD writes after an immediate $addr = 0xe7 << 24; '
+                 'direct calls and relative branches',
+        'undetermined': {
+            'event_cmd_writes_from_a_register': [hex(pc) for pc in unresolved],
+            'control_accesses_through_a_base_register': len(indexed),
+            'not_searched': ['EVENT_CMD writes through a computed $addr', 'computed call or jump targets'],
+        },
+    }
+
+
+def report(data):
+    """The JSON-ready report for one image's bytes, and whether it is complete."""
+    result = {'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
+    if len(data) < 12 or len(data) % 4:
+        result['missing'] = 'an SQE image: a skipped dword, a version word and whole instruction words'
+        return result, False
+    code = struct.unpack('<%dI' % (len(data) // 4 - 1), data[4:])
+    result['version'] = hex(code[0])
+    try:
+        result.update(inspect(code))
+    except ValueError as missing:
+        result['missing'] = str(missing)
+    return result, 'missing' not in result
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('sqe', type=Path)
-    data = parser.parse_args().sqe.read_bytes()
-    if len(data) < 12 or len(data) % 4:
-        sys.exit('not an SQE image')
-    code = struct.unpack('<%dI' % (len(data) // 4 - 1), data[4:])
-    result = {'size': len(data), 'sha256': hashlib.sha256(data).hexdigest(), 'version': hex(code[0])}
-    try:
-        result['found'] = inspect(code)
-    except ValueError as missing:
-        result['missing'] = str(missing)
+    result, complete = report(parser.parse_args().sqe.read_bytes())
     print(json.dumps(result, indent=2))
-    return 'missing' in result
+    return 0 if complete else 1
 
 
 if __name__ == '__main__':

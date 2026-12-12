@@ -28,10 +28,32 @@ The tablet's own SQE image is a different file (31,632 bytes, `b4c27420…`)
 and was not available for this work; the owner has seen the same loop in it
 one instruction later.
 
-`tb371fc/scripts/inspect_a650_sqe_event_ts.py <a650_sqe.fw>` finds everything
-below by instruction shape, prints the PCs with the file's hash, and fails if
-any shape is missing. Run it on the tablet image before relying on this for
-that image.
+`tb371fc/scripts/inspect_a650_sqe_event_ts.py <a650_sqe.fw>` finds the
+sequence below by instruction shape, prints the PCs with the file's hash, and
+fails if a shape is missing or the image ends inside one. Run it on the
+tablet image before relying on this for that image.
+
+Its reach is narrower than the image, and its report says so:
+
+- It resolves control accesses whose base register is `$00`. "0x033 is
+  written once, 0x03b is read once" is a statement about those. The public
+  image also has 123 control accesses through a non-zero base register, whose
+  target is a run-time value; the report counts them as undetermined.
+- It reads the value of an EVENT_CMD write only where that value is an
+  immediate. "No other EVENT_CMD has TS_WRITE or bit 4" covers the eleven
+  immediate-form writes in the public image. Three more (PC 0x185, 0x1ca2,
+  0x1ca8) take their value from a register and are listed as undetermined.
+- It does not look for EVENT_CMD writes through a computed `$addr`, or for
+  calls and jumps through a computed target. "One caller" means one direct
+  `call`, and no relative branch into the routine from outside it.
+- Next to each `$00`-based 0x032 write it finds an OR setting bit 3. At
+  PC 0x17e that OR is itself the EVENT_CMD write. At PC 0x148 it sets the bit
+  in `$04`, and the report says the path from there to a write was not
+  traced; the table below gives that path as read by hand (0x148 to 0x155
+  through the call), not as something the script checked.
+
+`tb371fc/scripts/test_inspect_a650_sqe_event_ts.py` runs in CI on authored
+images and holds each of these limits, and truncated input, in place.
 
 ## What the microcode does
 
@@ -59,16 +81,20 @@ The throttle (PC 0x15e–0x170):
 
 So CACHE_FLUSH_TS issues EVENT_CMD 0x1d, and any other timestamp event 0x15.
 
-Across the whole image:
+Within the forms the script resolves (listed above), across the image:
 
-- control 0x033 is written at 0x16e and nowhere else; control 0x03b is read
-  at 0x161 and nowhere else; neither is otherwise touched;
-- the routine has one caller, 0x152, and no branch enters it from outside;
-- the EVENT_CMD at 0x155 is the only one whose immediate has TS_WRITE (bit 2),
-  and the only one fed from the register that receives bit 4 on this path.
-  Three others write a register instead of an immediate (0x185, and the
-  preemption-restore replays at 0x1ca2 and 0x1ca8); the script lists them;
-- both writes of control 0x032 (0x147, 0x17c) are followed by EVENT_CMD bit 3.
+- among `$00`-based control accesses, 0x033 is written at 0x16e and nowhere
+  else, 0x03b is read at 0x161 and nowhere else, and neither is otherwise
+  touched. Accesses through a base register are not resolved;
+- the routine has one direct caller, 0x152, and no relative branch enters it
+  from outside;
+- among EVENT_CMD writes with an immediate value, the one at 0x155 alone has
+  TS_WRITE (bit 2) or bit 4. Three others take their value from a register
+  (0x185, and the preemption-restore replays at 0x1ca2 and 0x1ca8); what they
+  write is not determined here;
+- both `$00`-based writes of control 0x032 (0x147, 0x17c) have an OR setting
+  bit 3 within three instructions. At 0x17e that OR is the EVENT_CMD write;
+  at 0x148 it reaches EVENT_CMD at 0x155 by the hand-read path in the table.
 
 ## What the sequence supports, and what it does not
 
