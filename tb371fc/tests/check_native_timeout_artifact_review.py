@@ -1095,6 +1095,171 @@ class TimeoutTriageTests(unittest.TestCase):
                 self.assertFalse(expected_i2c["runtime_requalified"])
 
 
+    def test_uart_refusal_gic2_exact_literals_order_and_shared_boundaries(self):
+        read = READER.UART_REFUSAL_LITERALS["uart_read_refusal"]
+        write = READER.UART_REFUSAL_LITERALS["uart_write_refusal"]
+        self.assertEqual(READER.identity(read), {"bytes": 66,
+                         "sha256": "48144eb869a7faedadefb8cfe108f9dc2d2c76ec5e6a4dd0d9e95b5f2655c5a7"})
+        self.assertEqual(READER.identity(write), {"bytes": 67,
+                         "sha256": "59ade3eba0a1ce015d7a30926a7dca3f21b8ff32bf203be6b7d0734b0c65e99a"})
+        iar = b"gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x500 value 0x2\n"
+        eoir0 = b"gicv3_icc_eoir_write GICv3 ICC_EOIR0 write cpu 0x500 value 0x2\n"
+        eoir1 = b"gicv3_icc_eoir_write GICv3 ICC_EOIR1 write cpu 0xffffffff value 0x2\n"
+        direct = b"gicv3_icc_dir_write GICv3 ICC_DIR write cpu 0x200 value 0x2\n"
+        lines = [read, read, eoir0, iar, write, write,
+                 iar.replace(b"0x500", b"0x200"), direct, direct, eoir1, eoir1,
+                 eoir0, read, write]
+        raw = b"".join(lines)
+        result = READER.uart_refusal_gic2_order(raw)
+        expected = {
+            "uart_read_refusal": (3, 1, 13), "uart_write_refusal": (3, 5, 14),
+            "iar1_value2": (2, 4, 7), "eoir0_value2": (2, 3, 12),
+            "eoir1_value2": (2, 10, 11), "dir_value2": (2, 8, 9),
+        }
+        for kind, (count, first, last) in expected.items():
+            self.assertEqual(result["classes"][kind],
+                             {"count": count, "first_lf": first, "last_lf": last})
+        self.assertEqual(result["first_observed_iar1_value2_lf"], 4)
+        self.assertEqual(result["first_observed_uart_refusal_lf"], 1)
+        self.assertEqual(result["last_observed_uart_refusal_lf"], 14)
+        self.assertEqual((result["first_refusal_relation"], result["last_refusal_relation"]),
+                         ("before", "after"))
+        self.assertEqual(result["refusals_relative_to_observed_anchor"], {
+            "uart_read_refusal": {"before_count": 2, "after_count": 1},
+            "uart_write_refusal": {"before_count": 0, "after_count": 3}})
+        samples = result["event_samples"]
+        self.assertEqual([row["lf_line"] for row in samples], [1, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14])
+        self.assertEqual(result["event_sample_limit"], 16)
+        self.assertEqual((result["event_samples_emitted"], result["event_samples_omitted"]), (12, 2))
+        for row in samples:
+            self.assertEqual({key: row[key] for key in ("bytes", "sha256")},
+                             READER.identity(lines[row["lf_line"] - 1]))
+            if row["kind"].startswith("uart_"):
+                self.assertNotIn("cpu", row)
+                self.assertNotIn("redist_affinity_hex", row)
+                self.assertNotIn("address_hex", row)
+            else:
+                self.assertEqual(row["value_hex"], "0x2")
+        self.assertEqual(samples[2]["redist_affinity_hex"], "0x500")
+        self.assertEqual(samples[7]["eoir_register"], 1)
+        self.assertEqual(samples[7]["redist_affinity_hex"], "0xffffffff")
+        self.assertEqual(samples[5]["sha256"], samples[6]["sha256"])
+        self.assertNotEqual(samples[5]["lf_line"], samples[6]["lf_line"])
+        many = READER.uart_refusal_gic2_order(raw * 20)
+        self.assertEqual(many["counts"]["matched_events"], 280)
+        self.assertEqual((many["event_samples_emitted"], many["event_samples_omitted"]), (12, 268))
+        rich = READER.uart_refusal_gic2_order(raw * 20 + (read[:-1] + b"\r\n") * 8)
+        self.assertEqual(len(rich["related_issue_samples"]), 4)
+        self.assertLessEqual(len(encoded({"uart_refusal_gic2_order": rich})), 14 * 1024)
+        self.assertTrue(result["scan_completed"])
+        self.assertFalse(result["observation_insufficient"])
+        for field in ("memtx_result_observed", "caller_or_panic_proven",
+                      "clock_or_reset_cause_proven", "timeout_cause_proven",
+                      "first_observed_anchor_is_first_actual_sgi2_proven",
+                      "cross_vcpu_causal_order_proven", "runtime_requalified"):
+            self.assertFalse(result[field])
+        self.assertNotIn(b"MMIO read while", encoded(result))
+
+    def test_uart_refusal_gic2_value_filter_missing_anchor_and_incomplete_scan(self):
+        read = READER.UART_REFUSAL_LITERALS["uart_read_refusal"]
+        write = READER.UART_REFUSAL_LITERALS["uart_write_refusal"]
+        iar = b"gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x500 value 0x2\n"
+        eoir = b"gicv3_icc_eoir_write GICv3 ICC_EOIR1 write cpu 0x500 value 0x2\n"
+        other = iar.replace(b"value 0x2", b"value 0x100000002") + iar.replace(b"value 0x2", b"value 0x20")
+        filtered = READER.uart_refusal_gic2_order(other)
+        self.assertEqual(filtered["counts"]["other_gic_values"], 2)
+        self.assertEqual(filtered["counts"]["matched_events"], 0)
+        self.assertTrue(filtered["format_coverage_complete"])
+        for raw in (b"", read + eoir + write, other):
+            with self.subTest(no_anchor=READER.identity(raw)):
+                result = READER.uart_refusal_gic2_order(raw)
+                self.assertIsNone(result["first_observed_iar1_value2_lf"])
+                self.assertEqual(result["first_refusal_relation"], "unknown")
+                self.assertEqual(result["last_refusal_relation"], "unknown")
+                self.assertEqual(result["refusals_relative_to_observed_anchor"], {
+                    "uart_read_refusal": {"before_count": None, "after_count": None},
+                    "uart_write_refusal": {"before_count": None, "after_count": None}})
+        cases = (
+            (read[:-1] + b"\r\n", "non_exact_uart_literal"),
+            (b"prefix " + read, "non_exact_uart_literal"),
+            (read[:-1] + b" suffix\n", "non_exact_uart_literal"),
+            (read[:-1], "unterminated_fragment"),
+            (write[:-1] + b"x" * 512 + b"\n", "oversized"),
+            (read[:-1] + b"\r\r\n", "non_ascii_or_control"),
+            (iar.replace(b"0x500", b"0x100000000"), "malformed_selected_gic"),
+            (iar.replace(b"value 0x2", b"value 0x10000000000000000"), "malformed_selected_gic"),
+            (eoir.replace(b"EOIR1", b"EOIR2"), "malformed_selected_gic"),
+            (iar.replace(b"value ", b"value \t"), "non_ascii_or_control"),
+        )
+        for raw, reason in cases:
+            with self.subTest(reason=reason):
+                result = READER.uart_refusal_gic2_order(raw)
+                self.assertEqual(result["counts"][reason], 1)
+                self.assertEqual(result["counts"]["related_rejected"], 1)
+                self.assertEqual(result["counts"]["matched_events"], 0)
+                self.assertEqual(result["related_issue_samples"][0]["sha256"],
+                                 READER.identity(raw)["sha256"])
+                self.assertTrue(result["observation_insufficient"])
+                self.assertFalse(result["absence_excludes_issue"])
+        hs = read.replace(b"qcom-geni-uart:", b"qcom-sm8250-geni-hs:")
+        self.assertEqual(READER.uart_refusal_gic2_order(hs)["counts"]["matched_events"], 0)
+        normalized_gic = READER.uart_refusal_gic2_order(iar[:-1] + b"\r\n")
+        self.assertEqual(normalized_gic["counts"]["matched_events"], 1)
+        self.assertEqual(normalized_gic["event_samples"][0]["sha256"],
+                         READER.identity(iar[:-1] + b"\r\n")["sha256"])
+        malformed = READER.uart_refusal_gic2_order((read[:-1] + b"\r\n") * 10)
+        self.assertEqual(malformed["related_issue_samples_omitted"], 6)
+        self.assertEqual([row["lf_line"] for row in malformed["related_issue_samples"]], [1, 2, 9, 10])
+        self.assertEqual(READER.UART_REFUSAL_GIC2_MAX_LINES, 1000000)
+        with patch.object(READER, "UART_REFUSAL_GIC2_MAX_LINES", 2):
+            limited = READER.uart_refusal_gic2_order(read + iar + write)
+        self.assertEqual(limited["counts"]["scanned_physical_lines"], 2)
+        self.assertEqual(limited["unscanned_physical_lines"], 1)
+        self.assertEqual(limited["first_observed_iar1_value2_lf"], 2)
+        self.assertEqual(limited["last_observed_uart_refusal_lf"], 1)
+        self.assertFalse(limited["scan_completed"])
+        self.assertTrue(limited["observation_insufficient"])
+        self.assertFalse(limited["complete_capture_or_refusal_history_proven"])
+
+    def test_uart_refusal_gic2_real_main_preserves_existing_fields_and_retention(self):
+        trace = b"".join((
+            READER.UART_REFUSAL_LITERALS["uart_read_refusal"],
+            b"gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x500 value 0x2\n",
+            READER.UART_REFUSAL_LITERALS["uart_write_refusal"],
+            mmio("write", address=0x152008, value=0x4b0a0c0, region=READER.UART_CONTROL_REGION),
+            mmio("read", address=0xa84068, value=0x300, region=READER.I2C9_PROBE_REGION),
+        ))
+        serial = (LIBRARY.BOOT_BANNER + "\n").encode("ascii") + diagnostic(1, "before") + diagnostic(1, "after")
+        fragment = READER.UART_REFUSAL_LITERALS["uart_write_refusal"][:-1]
+        for raw in (trace, trace + fragment):
+            with self.subTest(fragment=not raw.endswith(b"\n")):
+                expected_tail = READER.trace_tail(raw)
+                expected_controls = READER.uart_clock_controls(raw)
+                expected_i2c = READER.i2c9_probe_activity(raw)
+                status, report, _ = self.run_owned(self.owned(serial=serial, trace=raw))
+                self.assertEqual(status, 0)
+                self.assertTrue(report["diagnostic_completed"])
+                self.assertEqual(report["original_error"]["message"], READER.TIMEOUT_ERROR)
+                self.assertEqual(report["legacy184"]["comparison_by_record_index"],
+                                 ["missing-observed"] * 184)
+                self.assertEqual(report["kernel_diagnostic_markers"], READER.diagnostic_markers(serial))
+                self.assertEqual(report["trace_tail"], expected_tail)
+                self.assertEqual(report["uart_clock_controls"], expected_controls)
+                self.assertEqual(report["i2c9_probe_activity"], expected_i2c)
+                observed = report["uart_refusal_gic2_order"]
+                self.assertEqual(observed["counts"]["matched_events"], 3)
+                self.assertEqual(observed["first_observed_iar1_value2_lf"], 2)
+                self.assertEqual((observed["first_refusal_relation"], observed["last_refusal_relation"]),
+                                 ("before", "after"))
+                self.assertEqual(observed["observation_insufficient"], not raw.endswith(b"\n"))
+                self.assertEqual(report["original_flags"]["run"]["qemu_exit_code"], {"present": False})
+                self.assertEqual(report["original_flags"]["run"]["qemu_binary_unchanged"], {"present": False})
+                self.assertEqual(report["selected_member_count"], 6)
+                self.assertEqual(len(report["retention"]["inputs"]), 7)
+                self.assertTrue(report["retention"]["all_captured_inputs_unchanged"])
+                self.assertFalse(observed["runtime_requalified"])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parser-source", type=Path, required=True)

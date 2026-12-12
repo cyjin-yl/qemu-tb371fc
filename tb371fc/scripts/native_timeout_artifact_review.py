@@ -168,6 +168,24 @@ I2C9_PROBE_SOURCE_REFERENCES = {
             "sha256": "950a3f400e72ba257575c4ad168fec09c33be9f6c14664dc5ca713b2b5f14cb1"}}},
     "source_bytes_read_by_this_reader": False,
 }
+UART_REFUSAL_GIC2_MAX_LINES = 1000000
+UART_REFUSAL_GIC2_LINE_LIMIT = 512
+UART_REFUSAL_GIC2_SAMPLE_LIMIT = 16
+UART_REFUSAL_GIC2_BAD_SAMPLE_LIMIT = 4
+UART_REFUSAL_LITERALS = {
+    "uart_read_refusal": b"qcom-geni-uart: MMIO read while AHB is gated or reset is asserted\n",
+    "uart_write_refusal": b"qcom-geni-uart: MMIO write while AHB is gated or reset is asserted\n",
+}
+UART_REFUSAL_GIC2_KINDS = (
+    "uart_read_refusal", "uart_write_refusal", "iar1_value2",
+    "eoir0_value2", "eoir1_value2", "dir_value2",
+)
+UART_REFUSAL_SOURCE_REFERENCES = {
+    "hw/char/qcom-geni-uart.c": {"bytes": 50414,
+        "sha256": "c1fe1af46ec3383f9a080d1ba10f60073dfd59696fccfa363a9567551ebb3e10"},
+    "include/hw/char/qcom-geni-uart.h": {"bytes": 2135,
+        "sha256": "f2efb7233b29ae2ece90de924b7d64e1f33a9f1fd04ed3da37298e0f6efd83bf"},
+}
 DIAGNOSTIC_MARKER = b"TB371FC_L3_ICC_DIAGNOSTIC_V1 "
 DIAGNOSTIC_RECORD_LIMIT = 257
 DIAGNOSTIC_CALL_LIMIT = 128
@@ -1128,6 +1146,165 @@ def i2c9_probe_activity(raw):
     }
 
 
+def uart_refusal_gic2_order(raw):
+    """Observe exact UART refusals and selected GIC raw value 2 in LF order."""
+    require(type(raw) is bytes and len(raw) <= TRACE_LIMIT, "uart-refusal-gic2-input-budget")
+    total = raw.count(b"\n") + int(bool(raw) and not raw.endswith(b"\n"))
+    rows = {kind: {"count": 0, "first_lf": None, "last_lf": None}
+            for kind in UART_REFUSAL_GIC2_KINDS}
+    boundaries = {kind: [None, None] for kind in rows}
+    before = dict.fromkeys(UART_REFUSAL_LITERALS, 0)
+    after = dict.fromkeys(UART_REFUSAL_LITERALS, 0)
+    selected_gic = tuple((event, pattern) for event, _operation, pattern in GIC_TRACE_LINES
+                         if event in ("gicv3_icc_iar1_read", "gicv3_icc_eoir_write",
+                                      "gicv3_icc_dir_write"))
+    gic_hints = tuple(event.encode("ascii") for event, _pattern in selected_gic)
+    counts = dict.fromkeys(("scanned_physical_lines", "matched_events", "other_gic_values",
+                           "related_rejected", "unattributed_format_issues", "oversized",
+                           "unterminated_fragment", "non_ascii_or_control",
+                           "non_exact_uart_literal", "malformed_selected_gic", "tail_cr"), 0)
+    bad_first, bad_last = [], []
+    anchor = first_refusal = last_refusal = None
+    for number, wire in physical_lines(raw):
+        if number > UART_REFUSAL_GIC2_MAX_LINES:
+            break
+        counts["scanned_physical_lines"] += 1
+        prefix = wire[:UART_REFUSAL_GIC2_LINE_LIMIT]
+        uart_hint = b"qcom-geni-uart: MMIO" in prefix
+        gic_hint = any(name in prefix for name in gic_hints)
+        kind = reason = event = None
+        if len(wire) > UART_REFUSAL_GIC2_LINE_LIMIT:
+            reason = "oversized"
+        elif not wire.endswith(b"\n"):
+            reason = "unterminated_fragment"
+        else:
+            body = wire[:-1]
+            if body.endswith(b"\r"):
+                body = body[:-1]
+                counts["tail_cr"] += 1
+            if any(byte < 32 or byte >= 127 for byte in body):
+                reason = "non_ascii_or_control"
+            else:
+                for candidate, literal in UART_REFUSAL_LITERALS.items():
+                    if wire == literal:
+                        kind = candidate
+                        break
+                if kind is None and uart_hint:
+                    reason = "non_exact_uart_literal"
+                elif kind is None:
+                    for name, pattern in selected_gic:
+                        matched = pattern.fullmatch(body)
+                        if matched is None:
+                            continue
+                        if int(matched["value"], 16) != 2:
+                            counts["other_gic_values"] += 1
+                            break
+                        kind = ("iar1_value2" if name == "gicv3_icc_iar1_read" else
+                                "dir_value2" if name == "gicv3_icc_dir_write" else
+                                "eoir" + matched["eoir"].decode("ascii") + "_value2")
+                        event = {"redist_affinity_hex": hex(int(matched["affinity"], 16)),
+                                 "value_hex": hex(int(matched["value"], 16))}
+                        if name == "gicv3_icc_eoir_write":
+                            event["eoir_register"] = int(matched["eoir"])
+                        break
+                    else:
+                        if gic_hint:
+                            reason = "malformed_selected_gic"
+        if reason is not None:
+            counts[reason] += 1
+            if not uart_hint and not gic_hint:
+                counts["unattributed_format_issues"] += 1
+                continue
+            counts["related_rejected"] += 1
+            issue = {"lf_line": number, **identity(wire), "reason": reason}
+            if len(bad_first) < UART_REFUSAL_GIC2_BAD_SAMPLE_LIMIT // 2:
+                bad_first.append(issue)
+            else:
+                bad_last.append(issue)
+                if len(bad_last) > UART_REFUSAL_GIC2_BAD_SAMPLE_LIMIT // 2:
+                    bad_last.pop(0)
+            continue
+        if kind is None:
+            continue
+        event = {"lf_line": number, **identity(wire), "kind": kind, **(event or {})}
+        row = rows[kind]
+        row["count"] += 1
+        counts["matched_events"] += 1
+        if row["first_lf"] is None:
+            row["first_lf"] = number
+            boundaries[kind][0] = event
+        row["last_lf"] = number
+        boundaries[kind][1] = event
+        if kind == "iar1_value2" and anchor is None:
+            anchor = number
+        if kind in UART_REFUSAL_LITERALS:
+            if first_refusal is None:
+                first_refusal = number
+            last_refusal = number
+            (before if anchor is None else after)[kind] += 1
+    # A line belongs to one class. Reuse its first/last sample, never deduplicate
+    # separate lines merely because they have the same bytes or SHA-256.
+    unique = {event["lf_line"]: event for pair in boundaries.values()
+              for event in pair if event is not None}
+    samples = [unique[number] for number in sorted(unique)]
+    require(len(samples) <= UART_REFUSAL_GIC2_SAMPLE_LIMIT, "uart-refusal-gic2-sample-budget")
+    issues = bad_first + bad_last
+    scan_completed = counts["scanned_physical_lines"] == total
+    coverage = not (counts["related_rejected"] or counts["unattributed_format_issues"])
+    return {
+        "schema": "tb371fc-timeout-uart-refusal-gic2-order-v1",
+        "trace_identity": observation_identity(raw),
+        "source_references": {"commit": SOURCE_PINS["qemu_source_commit"],
+                              "uart_files": UART_REFUSAL_SOURCE_REFERENCES,
+                              "gic_format_reference_field": "trace_format_source_references",
+                              "source_bytes_read_by_this_reader": False},
+        "exact_uart_literal_identities": {kind: identity(wire)
+                                         for kind, wire in UART_REFUSAL_LITERALS.items()},
+        "input_limit_bytes": TRACE_LIMIT, "physical_line_scan_limit": UART_REFUSAL_GIC2_MAX_LINES,
+        "line_bytes_limit": UART_REFUSAL_GIC2_LINE_LIMIT,
+        "line_numbering": "physical LF; identities include original terminators",
+        "retained_physical_line_count": total, "scan_completed": scan_completed,
+        "unscanned_physical_lines": total - counts["scanned_physical_lines"],
+        "format_coverage_complete": coverage,
+        "observation_insufficient": not scan_completed or not coverage,
+        "counts": counts, "classes": rows,
+        "first_observed_iar1_value2_lf": anchor,
+        "first_observed_uart_refusal_lf": first_refusal,
+        "last_observed_uart_refusal_lf": last_refusal,
+        "first_refusal_relation": ("unknown" if anchor is None or first_refusal is None else
+                                   "before" if first_refusal < anchor else "after"),
+        "last_refusal_relation": ("unknown" if anchor is None or last_refusal is None else
+                                  "before" if last_refusal < anchor else "after"),
+        "refusals_relative_to_observed_anchor": {
+            kind: {"before_count": before[kind] if anchor is not None else None,
+                   "after_count": after[kind] if anchor is not None else None}
+            for kind in UART_REFUSAL_LITERALS},
+        "order_scope": "format-valid observed events in the scanned physical prefix only",
+        "sample_policy": "first and last per class, shared line once; duplicate lines counted",
+        "event_sample_limit": UART_REFUSAL_GIC2_SAMPLE_LIMIT,
+        "event_samples_emitted": len(samples),
+        "event_samples_omitted": counts["matched_events"] - len(samples),
+        "event_samples": samples,
+        "related_issue_sample_limit": UART_REFUSAL_GIC2_BAD_SAMPLE_LIMIT,
+        "related_issue_samples": issues,
+        "related_issue_samples_omitted": counts["related_rejected"] - len(issues),
+        "issue_sample_policy": "first two and last two related rejected lines, overlap once",
+        "uart_literals_require_exact_lf_bytes": True,
+        "gic_single_tail_cr_removed_only_for_format_matching": True,
+        "gic_cpu_field_meaning": "32-bit redistributor affinity, not generic MMIO vCPU index",
+        "gic_eoir_register_meaning": "EOIR0 or EOIR1 register selector, not security group",
+        "gic_raw_value_compared_without_masking": True,
+        "physical_trace_order_only": True, "cross_vcpu_causal_order_proven": False,
+        "first_observed_anchor_is_first_actual_sgi2_proven": False,
+        "complete_capture_or_refusal_history_proven": False,
+        "absence_excludes_issue": False, "gic_write_acceptance_or_completion_proven": False,
+        "interrupt_transaction_completion_proven": False, "memtx_result_observed": False,
+        "uart_literal_has_cpu_or_address": False, "caller_or_panic_proven": False,
+        "clock_or_reset_cause_proven": False, "timeout_cause_proven": False,
+        "raw_lines_or_mr_pointers_emitted": False, "runtime_requalified": False,
+    }
+
+
 def diagnostic_markers(raw):
     """Observe only fixed-format phases/call pairing, never L3 causality."""
     require(type(raw) is bytes and len(raw) <= TRACE_LIMIT, "diagnostic-serial-budget")
@@ -1319,6 +1496,7 @@ def review_members(archive, report, library):
     report["trace_tail"] = trace_tail(trace)
     report["uart_clock_controls"] = uart_clock_controls(trace)
     report["i2c9_probe_activity"] = i2c9_probe_activity(trace)
+    report["uart_refusal_gic2_order"] = uart_refusal_gic2_order(trace)
     report["trace_format_source_references"] = {
         "commit": SOURCE_PINS["qemu_source_commit"], "files": TRACE_FORMAT_SOURCES,
         "source_bytes_read_by_this_reader": False}
