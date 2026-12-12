@@ -1,8 +1,8 @@
-name: Full-DT native MSM28 MDSS Linux artifact runtime
+name: Full-DT L3 provider census artifact runtime
 
 on:
   push:
-    branches: [codex/native-mdss-l3-memory-runtime-20261212-847964cc]
+    branches: [codex/l3-icc-provider-census-runtime-20261212-847964cc]
     paths:
       - '.github/workflows/cpufreq-artifact-runtime.yml'
       - 'tb371fc/scripts/cpufreq_artifact_runtime_ci.py'
@@ -16,7 +16,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: native-mdss-artifact-runtime-${{ github.ref }}
+  group: l3-icc-provider-census-runtime-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -53,7 +53,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: cyjin-yl/TB371FC-6.12
-          ref: ff50a90aaf03abe122d885289ce47e42a01c8c3d
+          ref: ccfccb2c0a9c9047cbf1e51e54e5764d587b60a1
           path: linux-source
           persist-credentials: false
       - name: Install only runtime and consumer input compiler dependencies
