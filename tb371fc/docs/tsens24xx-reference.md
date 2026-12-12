@@ -12,6 +12,11 @@ The model is disabled by default. An unavailable profile returns a failed
 transaction for every mapped MMIO register; it does not supply an always-ready
 controller or a valid zero-temperature sample.
 
+An optional read-only SROT VERSION word follows the upstream register layout.
+Its value is an explicit, immutable reference input and is unknown by default.
+No major, minor or step value is inferred for this tablet. Configuring VERSION
+does not enable a controller, provide a temperature or implement watchdogs.
+
 This increment follows an actual failure in the original-kernel boot with the
 71-gate QEMU build, source commit
 `3ef98a8afb49a873d677288693d6491c50fd75e1`:
@@ -37,12 +42,18 @@ Upstream Linux
 [tsens-v2.c at v6.12.114](https://github.com/gregkh/linux/blob/v6.12.114/drivers/thermal/qcom/tsens-v2.c),
 SHA-256
 `9c6603dc6fff25f4c191e148df28edc08f2b35e0f556bc20dc9a1986759442f9`,
-provides additional field evidence for SROT software reset bit 1 and the
-critical-threshold register. Its common
+provides additional field evidence for SROT VERSION at offset zero, software
+reset bit 1 and the critical-threshold register. VERSION contains major
+bits 31:28, minor bits 27:16 and step bits 15:0. Its common
 [tsens.c](https://github.com/gregkh/linux/blob/v6.12.114/drivers/thermal/qcom/tsens.c),
 SHA-256
 `c69db793d439d22959a3247c5956155ebfe9137a30d6feb4c490cffb0d77a161`,
-also programs critical thresholds. These sources do not replace the vendor
+reads VER_MINOR before checking TSENS_EN in `init_common()` and also programs
+critical thresholds. Generic v2 requires an already-set TSENS_EN; only the
+older VER_0 path writes that enable during initialization. The upstream
+[SM8250 DTS](https://github.com/gregkh/linux/blob/v6.12.114/arch/arm64/boot/dts/qcom/sm8250.dtsi)
+declares both TM and SROT resources with length `0x1ff`, separately
+from the original vendor DT below. These sources do not replace the vendor
 driver's use of TRDY bit 3 with upstream's separate bit-0 interpretation.
 
 The bounded [actual DT capture](../evidence/wholeboard-20261123-a47/tsens-dt-evidence-3ef98.json)
@@ -66,7 +77,9 @@ Forty-five thermal references cover channels 0–15 on the first controller and
 The DT's four-byte SROT length is preserved as evidence. The pinned driver and
 actual failure establish its access at offset 4. The pinned ARM64 ioremap code
 page-rounds the mapping, which explains how the driver reaches that word.
-Only the established word is mapped; there is no fabricated SROT RAM page.
+The control word keeps sysbus index 0 and its original `SROT+4` mapping.
+TM keeps index 1. The separate four-byte VERSION window uses index 2 at
+`SROT+0`; all other SROT addresses remain holes, with no fabricated RAM page.
 
 ## Explicit configuration and temperature inputs
 
@@ -86,6 +99,28 @@ temperature. The defaults are profile off, boot mask zero, and temperature
 `INT32_MIN` (unknown). Explicit boot state with profile off
 is rejected. A reference profile with mask zero remains disabled until its
 control word is programmed.
+
+`reference-version` is a uint64 configuration property. Its default
+`UINT64_MAX` (`0xffffffffffffffff`, decimal `18446744073709551615`) is the
+unknown sentinel, not a guest register value. The only other accepted values
+are complete 32-bit words, `0` through `0xffffffff`, and they require
+`enabled-reference=on`. In particular, explicit zero and `0xffffffff` are
+known reference words and remain distinct from unknown. Larger values other
+than the sentinel are rejected at realization. Normal qdev property rules
+reject changes after realization; neither reset nor migration replaces this
+configured identity.
+
+The read-only uint32 QOM observation `version` and guest SROT VERSION read
+return the configured word only when it is known. Unknown VERSION reads fail
+explicitly, including when temperature sampling is otherwise enabled.
+All VERSION writes fail without mutation. The component tests use synthetic
+full words, including both 32-bit boundaries; those values are not measured
+hardware revisions or a suggested board boot configuration.
+
+The mainline driver enables its watchdog branch when minor is greater than
+two. This model's existing watchdog/cycle-monitor mask and clear support does
+not implement their event producers or count log. Choosing a minor solely to
+avoid that branch does not qualify the reference as a physical VERSION.
 
 The boot mask accepts only sixteen bits. A nonzero boot mask produces
 `CTRL.EN | (mask << 3)`; zero produces a zero control word.
@@ -113,10 +148,11 @@ addresses remain unassigned. Unsupported bits reject the individual word
 transaction without mutation. A wider system-memory request can be split by
 QEMU; failure of a later fragment does not roll back an earlier valid word.
 
-Each controller exposes 57 words, or 228 bytes:
+Each controller exposes 58 words, or 232 bytes:
 
 | Bank/offset | Behavior | Supported bits |
 | --- | --- | --- |
+| SROT `+0x00` | Read-only explicit reference VERSION; unknown reads fail | major 31:28, minor 27:16, step 15:0 |
 | SROT `+0x04` | Read/write enable, software reset and channel bitmap | EN 0, SW_RST 1, channels 18:3 |
 | TM `+0x04` | Global interrupt enables | lower 0, upper 1, critical 2 |
 | TM `+0x08` | Read-only upper/lower latches | lower 15:0, upper 31:16 |
@@ -132,7 +168,7 @@ Each controller exposes 57 words, or 228 bytes:
 
 The TM container has the original size `0x1ff`; its actual
 subregions cover `[0x04,0xe0)` and
-`[0xe4,0xe8)`. SROT offset zero and all other SROT words,
+`[0xe4,0xe8)`. SROT words other than VERSION and control,
 TM controller ID, 0C/min-temperature paths, watchdog log, debug/test bus,
 and other holes have no implementation.
 
@@ -219,13 +255,24 @@ both forms of reset because they describe the environment. The initial
 temperature option is used at realization; reset does not overwrite later
 host environment changes. Reset enter does not drive outputs; reset hold
 restores IRQs and schedules the new reference round.
+The configured VERSION identity survives both software and system reset,
+including a held software-reset bit; it is not mutable sampled state.
 
-VMState name `qcom-tsens24xx`, version 1, minimum 1, has one
-375-byte payload per controller. Its leading 36 bytes compare immutable
+VMState name `qcom-tsens24xx`, version 2, minimum 1, has one
+383-byte payload per controller. The original v1 375-byte prefix, field order
+and mutable-state checks are preserved. Its leading 36 bytes compare immutable
 profile, controller identity, SROT/TM bases, sampling period, boot bitmap and
 the signed initial-temperature bit pattern. Profile and bootstrap mismatch
 are rejected in both directions. The fixed identity also binds the IRQ
 routing of this board implementation.
+
+Version 2 appends the uint64 `reference-version` identity using
+`VMSTATE_UINT64_EQUAL_V(..., 2)`. Loading compares it against the destination's
+realized configuration and never overwrites that configuration. Known-word
+mismatches and known/unknown mismatches reject the incoming state in both
+directions. A v1 stream has no VERSION identity and is accepted only when the
+destination remains unknown; a configured destination explicitly rejects it.
+Thus v1 compatibility cannot silently introduce a word into legacy state.
 
 The stream separately preserves:
 
@@ -246,6 +293,8 @@ QTest's private virtual clock is not part of normal timer migration, so the
 migration fixture aligns its destination clock to the source before incoming
 load. Normal VM virtual-clock migration remains QEMU's responsibility.
 Historical binaries lacking this device are outside this compatibility claim.
+The v1 compatibility fixture is explicitly derived from a validated v2 stream
+with unknown identity; it is not a claim that an old binary was executed.
 
 ## Observations and acceptance boundary
 
@@ -255,6 +304,12 @@ per-channel sampled state. Observations do not advance time, complete a sample
 or clear a latch. Historical temperatures must be interpreted with their VALID
 flags. Unknown-profile runtime observations return an explicit error.
 
+The upstream v2 getter does not use TRDY. It can return a stable temperature
+code after three INVALID reads, so a successful thermal getter alone is not
+independent evidence of VALID or completed reference sampling. VERSION access,
+driver binding, valid samples and delivered thermal IRQs remain distinct
+consumer qualification steps.
+
 The associated compiled-device tests are intended to exercise known and unknown
 inputs, all signed channels, deadline boundaries, negative temperatures,
 threshold equality, actual IRQ outputs, masking/clear holds, independent
@@ -263,6 +318,14 @@ inputs, actual migration restoration before device MMIO, profile rejection
 and precisely corrupted streams. Test presence and static review are not
 execution evidence; the unified CI result and binary receipt provide that
 evidence.
+
+The current component contract retains the original 34 behavior checks, with
+sparse geometry and serialized-format expectations updated for VERSION, and
+adds eight VERSION configuration/read-only/reset and migration-identity checks.
+It expects 42 checks, two original v2 state roundtrips, two original profile
+mismatches, two original state-consistency rejections, two VERSION-compatible
+restores (v2 and explicitly derived v1) and four VERSION-identity rejections.
+These expected counts are an executable contract, not a new run result.
 
 Advancing the original TSENS probe would establish this digital reference path
 under explicit inputs. It would not establish calibrated die temperature,

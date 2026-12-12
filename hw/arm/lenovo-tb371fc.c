@@ -3559,10 +3559,12 @@ static void tb371fc_create_tsens(TB371FCMachineState *s)
         /*
          * Actual DT lists a four-byte SROT resource, but the pinned driver
          * and observed abort establish a read at +4 after page-rounded
-         * ioremap. Map only that control word; preserve the original DT.
+         * ioremap. Preserve this control word's original address and index.
          */
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, controllers[i].srot + 4);
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, controllers[i].tm);
+        /* Upstream VERSION word: unavailable without explicit reference data. */
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 2, controllers[i].srot);
         sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
             qdev_get_gpio_in(s->gic, controllers[i].upper_lower_spi));
         sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1,
