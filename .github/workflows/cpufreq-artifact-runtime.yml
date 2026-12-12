@@ -2,7 +2,7 @@ name: Full-DT native MSM28 MDSS Linux artifact runtime
 
 on:
   push:
-    branches: [codex/native-mdss-qfprom-word-runtime-20261212-847964cc]
+    branches: [codex/native-mdss-l3-diag-runtime-20261212-847964cc]
     paths:
       - '.github/workflows/cpufreq-artifact-runtime.yml'
       - 'tb371fc/scripts/cpufreq_artifact_runtime_ci.py'
@@ -134,9 +134,9 @@ jobs:
           }
           public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12 \
             "$RUNNER_TEMP/cpufreq-fetch/bundle-repository.json"
-          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/runs/48927474934 \
+          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/runs/48932025463 \
             "$RUNNER_TEMP/cpufreq-fetch/bundle-source-run.json"
-          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/artifacts/16597867130 \
+          public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/artifacts/16601260101 \
             "$RUNNER_TEMP/cpufreq-fetch/bundle-artifact.json"
           python3 -B - <<'PY'
           import importlib.util
@@ -159,27 +159,27 @@ jobs:
           PY
           if ! env -u GH_TOKEN -u GITHUB_TOKEN curl --disable --fail --silent --show-error \
             --proto '=https' --proto-redir '=https' --location --connect-timeout 20 --max-time 300 \
-            --retry 2 --max-filesize 15846333 \
-            https://nightly.link/cyjin-yl/TB371FC-6.12/actions/artifacts/16597867130.zip \
+            --retry 2 --max-filesize 15847259 \
+            https://nightly.link/cyjin-yl/TB371FC-6.12/actions/artifacts/16601260101.zip \
             --output "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip"; then
             printf '%s\n' 'Anonymous nightly.link transport failed; using the exact GitHub artifact API.'
             curl --disable --fail --silent --show-error \
               --proto '=https' --proto-redir '=https' --location --connect-timeout 20 --max-time 300 \
-              --retry 2 --max-filesize 15846333 \
+              --retry 2 --max-filesize 15847259 \
               --header "Authorization: Bearer ${GITHUB_TOKEN:?GitHub token required for artifact fallback}" \
               --header 'Accept: application/vnd.github+json' \
-              https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/artifacts/16597867130/zip \
+              https://api.github.com/repos/cyjin-yl/TB371FC-6.12/actions/artifacts/16601260101/zip \
               --output "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip"
           fi
-          test "$(wc -c < "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip")" -eq 15846333
+          test "$(wc -c < "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip")" -eq 15847259
           printf '%s  %s\n' \
-            4ae61b9bcd1c170f088b4101b81788f9d6fcd14c98b014cb2d509d68bd538a4e \
+            74ac6e39273e88afa1867ec97de845374965e358b05766e3ac8a1be1f44a8589 \
             "$RUNNER_TEMP/cpufreq-fetch/icc-kernel.zip" | sha256sum -c -
       - name: Rejudge TSENS42 CPUFreq46 DF20 USB48 QN40 BW11 MDSS3 and qualify MSM28 bundle bytes
         id: prepare
         run: |
           set -euo pipefail
-          python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py prepare --native-mdss \
+          python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py prepare --native-mdss --l3-icc-diagnostic-inputs \
             --native-qfprom-word-reference 0x40000000 \
             --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
             --linux-repo "$GITHUB_WORKSPACE/linux-source" \
@@ -232,7 +232,7 @@ jobs:
           python3 -B linux-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
             --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc \
             --cpufreq-reference --ufs-reference --usb-reference --usb-synthetic-model-inputs \
-            --native-qce-bwmon --native-mdss --native-qfprom-word-reference 0x40000000 --native-qce-smmu-sid 0x592 --icc-kernel-bundle "$RUNNER_TEMP/cpufreq-runtime/icc-bundle" \
+            --native-qce-bwmon --native-mdss --l3-icc-diagnostic-inputs --native-qfprom-word-reference 0x40000000 --native-qce-smmu-sid 0x592 --icc-kernel-bundle "$RUNNER_TEMP/cpufreq-runtime/icc-bundle" \
             --icc-bundle-sha256 "$ICC_BUNDLE_SHA" \
             --tsens-reference-version 0x20030000 \
             --tsens-reference-temperature-millicelsius 25000 \
@@ -251,7 +251,7 @@ jobs:
             --qemu-contract "$RUNNER_TEMP/cpufreq-runtime/qemu-artifact-contract.json" \
             --qemu-contract-sha256 "$QEMU_CONTRACT_SHA" --icc-bundle-sha256 "$ICC_BUNDLE_SHA" \
             --artifacts "$RUNNER_TEMP/cpufreq-runtime/inputs" --ufs-reference --usb-reference --usb-synthetic-model-inputs \
-            --native-qce-bwmon --native-mdss --native-qfprom-word-reference 0x40000000 --native-qce-smmu-sid 0x592 \
+            --native-qce-bwmon --native-mdss --l3-icc-diagnostic-inputs --native-qfprom-word-reference 0x40000000 --native-qce-smmu-sid 0x592 \
             --output "$RUNNER_TEMP/cpufreq-runtime/guest" --timeout 600 \
             2>&1 | tee "$RUNNER_TEMP/cpufreq-runtime/run.log"
       - name: Keep the actual result and verify all retained original identities
@@ -261,7 +261,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/cpufreq-fetch"
-          python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py finish --native-mdss \
+          python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py finish --native-mdss --l3-icc-diagnostic-inputs \
             --native-qfprom-word-reference 0x40000000 \
             --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
             --linux-repo "$GITHUB_WORKSPACE/linux-source" \
