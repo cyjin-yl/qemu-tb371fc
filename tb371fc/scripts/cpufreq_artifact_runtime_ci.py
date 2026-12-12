@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Bind public QEMU and explicit native23/MSM28 artifacts to the full-DT consumer.
+"""Bind public QEMU and explicitly selected native module artifacts to the full-DT consumer.
 
 Read the prior component receipts with their pinned existing judge. Do not rerun
 QTests, build QEMU, access a device or change a model. The workflow invokes the
@@ -26,18 +26,21 @@ import zipfile
 # belongs to a later runtime receipt, not to these prior source/build results.
 # These pins identify one qualified QEMU source/artifact cohort. The combined
 # full-DT guest still must pass its independent USB/UFS and strict CPU/L3 gates.
-PINS_READY = True  # Fixed inputs/source CI; this new wrapper and guest require their own results.
+PINS_READY = True
+PENDING_LINUX_PINS = ()
+# The Linux identities bind the reviewed dd788 source/compile cohort. Guest
+# qualification remains independent of these pins and the fixed V1 N32 bundle.
 QEMU_COMMIT = "39d9bd999c5f126e6cd4b30dad0ec7a556c32c69"
 QEMU_TREE = "c3938c3b73080e52f644af818f2959f4a8b1da5a"
-LINUX_COMMIT = "46aabe64cbd578a1aa8a732433649073ad255bce"
-LINUX_TREE = "83f44e1b61628f1da28bd1ce4ef2f372b7fcc394"
+LINUX_COMMIT = "dd788b43b5817a23456474cf109eae21e74a7a92"
+LINUX_TREE = "cd10d9f9d414ef204dc12d12eebca6368d551e2a"
 LINUX_FILES = {
-    ".github/workflows/mm8013-ktz-consumer.yml": "1fab5af402525e70c05cad8ed9600ba2395f83141b94e087cec08ea3a079c4d6",
+    ".github/workflows/mm8013-ktz-consumer.yml": "2950a87dc8432d543ea10dd04b4d97b01c2a60b41ba800539adb51748c3ce398",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "32da6c1ff8e73ee00ea5f212efa9113daf3c8c2146bd232d6d1299f287020335",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "95e592e5b6cdb219fb0a99dbe0439b879f8813a9d81debd9847928fcdce0ea80",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "d5e8ff4633837b499376ecd179ccba22c8b18d20646742884b7c1ca8244b7342",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "2337fb90bc832ea103defe2f4730c39a2c29bd454dc8a9a38e1aae51bf6dfa18",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "52a23714e157a0664271feed1bbc8fae95212b26b3f0c6ee2581a4f9bfd0e597",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "79ec370dd85b426cb9ad982376cafba7aa54467e090a8ba86224b12eb0d2cbb6",
     "scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py": "43033fe5e79f55a522b0d472955da7a93d3bc4edd2037c86089b4a50d651ae0b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-usb-consumer.md": "05d6fd8bd74fa27e5ae363ad9bb4021762e276582aa0da3eb62f61e366b5d9c5",
@@ -58,24 +61,34 @@ LINUX_FILES = {
     "scripts/research/system-kernel/research7-rpmh-clock/l3_icc_memory_transport.py": "edde08bf67f7d979ae93e2c576a80444cb77e535d6bec133848287142de3e158",
     "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_inputs.py": "bf09df04eb6b302a59f7152d7801ec1873afb69389d861b5a947477ffa6971a2",
     "scripts/research/system-kernel/research7-rpmh-clock/README-l3-icc-memory-snapshot-inputs.md": "a8753721f5eaf7fc341271d9b6e7135e6bb43aff4e40b2f60af938c961781e5b",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_transport.py": "a809c9579b0287d7e3c106f58b957e56fa169ffccac03217ed92bb7992cd775a",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census.py": "0277cf158f325635582bcc91e1b4286e5e1791991db1ed79ec2a3bbb1ff7f526",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_transport.py": "0acfc5f03b9e3ef4de66e01444c0f723db7e452cbe0a53adb69def6381525a8b",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census.py": "6e87f6b113129e3e47a3175df070d2227ba25ab00f7c85903fec61b7edfe38b9",
     "scripts/research/system-kernel/research7-rpmh-clock/l3_icc_provider_census.py": "07d5b1dffd667a11322a839c7cd993dc8926f1cfd9f02d002a56276d82274aa7",
     "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census_decode.py": "be1305d89f176e01c583f97d9d3aa72a914fc0c8cf8d703912c64cc1ee1555bb",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_videocc_consumer.py": "a3fbcae388e25351710cbd2de46c7ecc1c1d641d7c868e6635ddfd4abea31133",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_extract.py": "2142442cf08a32c24b9138feefa0b7b246eb09d52c8f840c143cc9878a2aaeb2",
-    "scripts/research/system-kernel/research7-rpmh-clock/README-l3-icc-memory-snapshot-extract.md": "5be031a1c928c1b3c43f2832956ef6fc693037610b873dd6a5734ef2b4847d41"
+    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_extract.py": "876ca38113e9116d8d864169eacbc7f3bd80c46cb4d4d359028eed1ddf0c5564",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-l3-icc-memory-snapshot-extract.md": "5be031a1c928c1b3c43f2832956ef6fc693037610b873dd6a5734ef2b4847d41",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_runtime.py": "784150fdf915eb971b16ee7bfb77eefeedc857a8ae7cc50aa63bcc941b2fa6fb",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-runtime.md": "d6b678f7480b5145937c77834ed36ce6a98484f6f25c36a9111cc0a9e4e0cb14",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_consumer.py": "0a1f25f8fb60d863f4b55ef54ad0512a0dbf8c501d9813928fa64f980781f636",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_venus_core_bundle.py": "b36a7bbf72cd380e2a849a580a3649a4151e81d289cc98790cd4446715ce9516",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_compile_headers.py": "676fecd30b08788b04b31a93d3eb6bd5185395cf432bf3c3828ac1eaa153b957",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-consumer.md": "f3e81eee71e8979dcb38db2897d53843116ccc9233f043b2f420464bb5f78ae1",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-compile-headers.md": "101a0ee815481a9d820827ab24a8eff96c865f8f6a899500e888aeeff5150c22",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-cpufreq-venus-core-bundle.md": "dc20625a32b6f49695d71c5b0b24c126f65877f1d7fab61ff0f25badc4c4c9aa",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_mm8013_ktz_consumer.py": "f1bc81306023a255e53b7cc9ed5ab24797b0f7069aa48a573c4c9491490e9664",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_diagnostic_inputs.py": "1c6e9214acab9fef6a2af6d19baaf8276629b822822fa8eed1fd9b8068bc46ba"
 }
 RUN_ID = 48926229045
 ARTIFACT_ID = 16598391879
 ZIP_ID = {"bytes": 183646800, "sha256": "400230ff25745b469c0119e528f98b4d5232bfa7d3ca17200b733f6a1da8dea3"}
 ELF_ID = {"bytes": 70195368, "sha256": "ae90d9ac517f49c168f10d2f6e964f46aa76516366dbd72f73e6b85d791c2182"}
-BUNDLE_RUN_ID = 48975126517
-BUNDLE_ARTIFACT_ID = 16618297557
-BUNDLE_HEAD_COMMIT = "337fd256fa9120add2280273f820f6979455769b"
-BUNDLE_PRODUCER_COMMIT = "08eba2752e1796175a43505d6cd0fbb523856f11"
-BUNDLE_PRODUCER_TREE = "8fda694fd246eca3d4bc139f513f2b2b67dce16c"
-BUNDLE_ZIP_ID = {"bytes": 15847951, "sha256": "50dd480b73ecf4d161e740dd9fe901e5f9d7d9fc09d1e8cb6f16d8087e02f349"}
+BUNDLE_RUN_ID = 49009342459
+BUNDLE_ARTIFACT_ID = 16634655116
+BUNDLE_HEAD_COMMIT = "57bced04112d5f3e6dc6d6652deb7a8de55c3181"
+BUNDLE_PRODUCER_COMMIT = "46aea48dbc4d053edd9a53278edfa868b905984c"
+BUNDLE_PRODUCER_TREE = "c38e333e2f0f85dd36b82f2d1da10d9d167aaa80"
+BUNDLE_ZIP_ID = {"bytes": 15958527, "sha256": "8fdaabb13a81c0b5d51a38ec1f66ce0b9fd4b722d8cf8a79cdc021da7b2f9159"}
 MDSS_BUNDLE_MANIFEST_ID = {"bytes": 84348,
                            "sha256": "624fe39f96f87e7de0cef806882d183a44bf4cd9ea73d221d44ae65cbab6db6f"}
 L3_DIAGNOSTIC_MSM_PLAN_SHA256 = "16072cb2c15701e5507dd4bfb6ee8ccf00b4ded9c829c98e96a0a6e0e999b64a"
@@ -111,7 +124,7 @@ L3_MEMORY_INPUT_FALSE_FIELDS = (
 )
 L3_MEMORY_EXTRACT_SOURCES = {
     "mm8013_ktz_consumer_init.c": {
-        "bytes": 154686, "sha256": "d5e8ff4633837b499376ecd179ccba22c8b18d20646742884b7c1ca8244b7342"},
+        "bytes": 167435, "sha256": "52a23714e157a0664271feed1bbc8fae95212b26b3f0c6ee2581a4f9bfd0e597"},
     "l3_icc_memory_transport.py": {
         "bytes": 10107, "sha256": "edde08bf67f7d979ae93e2c576a80444cb77e535d6bec133848287142de3e158"},
 }
@@ -150,7 +163,7 @@ L3_MEMORY_INPUT_SCOPE_FALSE_FIELDS = (
 BUNDLE_EVENT = "pull_request"
 BUNDLE_SOURCE_COMMIT = "920e1db2525283d98831803c4be2ee217c396aa6"
 BUNDLE_RELEASE = "6.12.114-tb371fc-icc1"
-BRANCH_REF = "refs/heads/codex/native-videocc-provider-census-20261212-847964cc"
+BRANCH_REF = "refs/heads/tb371fc-runtime-native-venus-20261212-847964cc"
 PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"
 CONFIGURATION = {"provenance": "synthetic", "version_word": 0x20030000,
                  "temperature_millicelsius": 25000, "boot_enable_mask": 0xffff}
@@ -390,6 +403,106 @@ NATIVE_QFPROM_WORD_FALSE_FIELDS = (
 )
 
 
+
+# The selected public N32 bundle was read by the fixed public input-only reader.
+# Its manifest pin is a prior observation of this same authenticated ZIP, not a
+# second independent authentication or a CMS/depmod replay.
+VENUS_MODULE_PROFILE = "usb-qce-hash-bwmon-msm-venus-core-v1"
+VENUS_MODULE_COUNT = 32
+VENUS_EXTRA_MODULES = (
+    "videobuf2-common.ko", "videobuf2-v4l2.ko", "v4l2-mem2mem.ko", "venus-core.ko",
+)
+VENUS_MODULES = (*MDSS_MODULES, *VENUS_EXTRA_MODULES)
+VENUS_PUBLIC_LEAVES = MDSS_PUBLIC_LEAVES | {"modules/" + name for name in VENUS_EXTRA_MODULES}
+VENUS_BUNDLE_LEAVES = VENUS_PUBLIC_LEAVES | {"bundle.json"}
+VENUS_BUNDLE_MANIFEST_ID = {
+    "bytes": 134664, "sha256": "6db76e646f62c202f03bf708c8418413bdccef721bc33cb12092abb3fb1e7a5a",
+}
+VENUS_PUBLIC_PINS = {
+    "Image": {"bytes": 38373384, "sha256": "7ac9811eebd554caebeae780e42c91ef474e0253a85214c52ad3764e49b1ebd9"},
+    "config": {"bytes": 297210, "sha256": "f183bc48637d4263b74f0fe05abd6ba757f4f120b02e4d5552442f03f1a23bc3"},
+    "modules/qcrypto.ko": {"bytes": 24729, "sha256": "660cd6baecbe3282cbd0d500d117989e7e12e138387e48b42f2f818728303966"},
+    "modules/icc-bwmon.ko": {"bytes": 21217, "sha256": "3863d06d496881d0bb068485f6519e8743193198883eaff107f53a5cf28a06c0"},
+    "modules/msm.ko": {"bytes": 1560953, "sha256": "25048d213d903c3387f948c3e166f531c85aaceb2e6ec823d79d26a453f1df43"},
+    "modules/venus-core.ko": {"bytes": 164145, "sha256": "92d9d0411bc8c983b9c78a731a912e4da709000aac0b2de39a264f62d9e5dcb3"},
+}
+NATIVE_VENUS_FIELDS = (
+    "native_venus_configuration", "native_venus_plan", "native_venus_compile_headers",
+    "native_venus_header", "native_venus_init", "native_venus_sources",
+    "native_venus_input_capture", "native_venus_observation",
+)
+NATIVE_VENUS_FALSE_FIELDS = (
+    "qualified", "native_probe_qualified", "firmware_loading_qualified", "pas9_qualified",
+    "hfi_initialization_qualified", "video_session_qualified", "physical_or_guest_qualification",
+)
+NATIVE_VENUS_PARSER_FALSE_FIELDS = (
+    "probe_result_available", "driver_probe_succeeded_inferred", "native_probe_qualified",
+    "firmware_loading_qualified", "pas9_qualified", "hfi_initialization_qualified",
+    "video_session_qualified", "physical_or_guest_qualification", "runtime_wired",
+    "sysfs_observations_atomic", "managed_flags_observed", "seq0_associated",
+)
+NATIVE_VENUS_REPORT_MAX = 128 * 1024
+
+
+def native_venus_options(enabled, *, native_mdss=False):
+    require(type(enabled) is bool, "Native Venus selection must be an explicit boolean")
+    require(not enabled or native_mdss is True, "Native Venus requires explicit native MDSS")
+    return {"native_venus": True} if enabled else {}
+
+
+def reviewed_native_venus_configuration(module, enabled, *, native_mdss=False,
+                                        native_videocc=False, memory_inputs=False,
+                                        memory_extract=False):
+    options = native_venus_options(enabled, native_mdss=native_mdss)
+    if not options:
+        return None
+    require(native_videocc is True and memory_inputs is True and memory_extract is True,
+            "Native Venus requires explicit VIDEOCC and both memory selectors")
+    selectors = {
+        "native_mdss": native_mdss, "native_qce_bwmon": True,
+        "usb_reference": True, "ufs_reference": True, "usb_model_inputs": True,
+        "sid": NATIVE_SID, "native_videocc": native_videocc,
+        "memory_inputs": memory_inputs, "memory_extract": memory_extract,
+    }
+    expected = {
+        "schema": "tb371fc-native-venus-runtime-v1", "module_profile": VENUS_MODULE_PROFILE,
+        "compile_definition": "CONSUMER_NATIVE_VENUS=1", "qce_smmu_sid": NATIVE_SID,
+        "module_count_source": "the complete retained Venus manifest selection",
+        "observation_source": "the original normal post-exit serial snapshot only",
+        "outer_qemu_timeout_seconds": 600, "additional_launch_fds": 0,
+        "external_firmware_input_added": False, "probe_result_available": False,
+        "native_probe_qualified": False, "firmware_loading_qualified": False,
+        "pas9_qualified": False, "hfi_initialization_qualified": False,
+        "physical_or_guest_qualification": False,
+    }
+    require(same_json(module.native_venus_configuration(True, PROFILE, **selectors), expected),
+            "Reviewed native Venus selection differs")
+    return expected
+
+
+def reviewed_native_venus_base_configurations(module, binding):
+    require(type(binding) is dict and
+            binding.get("schema") == "tb371fc-native-venus-compile-headers-v1" and
+            binding.get("module_profile") == VENUS_MODULE_PROFILE and
+            type(binding.get("selected_module_count")) is int and
+            binding["selected_module_count"] == VENUS_MODULE_COUNT,
+            "Native Venus requires the selected complete N32 binding")
+    expected = {}
+    for segment, schema, baseline, count_key in (
+            ("usb", "tb371fc-native-venus-usb-reference-v1", MDSS_USB_CONFIGURATION, "module_cohort_count"),
+            ("qbw", "tb371fc-native-venus-qce-bwmon-v1", MDSS_NATIVE_CONFIGURATION, "module_count"),
+            ("mdss", "tb371fc-native-venus-mdss-v1", MDSS_CONFIGURATION, "module_count")):
+        expected[segment] = {
+            **baseline, "schema": schema, "module_profile": VENUS_MODULE_PROFILE,
+            count_key: VENUS_MODULE_COUNT,
+            "native_venus_plan_sha256": binding["native_venus_plan_sha256"],
+            "base_view_sha256": binding["base_plans"][segment]["sha256"],
+        }
+    require(same_json(module.native_venus_base_configurations(binding, NATIVE_SID), expected),
+            "Reviewed native Venus base configuration differs")
+    return expected
+
+
 def native_command_options(enabled, *, native_mdss=False):
     require(type(enabled) is bool, "Native command selector must be an explicit boolean")
     require(type(native_mdss) is bool and (not native_mdss or enabled),
@@ -587,17 +700,21 @@ def qualified_artifact(metadata, run, repo, source, run_id, artifact_id, zip_id,
 
 
 def prepare_bundle(args, out, report, *, native_mdss=False, l3_icc_diagnostic_inputs=False,
-    l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
+    l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False, native_venus=False):
     require(type(native_mdss) is bool, "MDSS preparation selector must be a boolean")
+    native_venus_options(native_venus, native_mdss=native_mdss)
+    require(not native_venus or (native_videocc is True and l3_icc_memory_snapshot_inputs is True and
+                                l3_icc_memory_snapshot_extract is True and l3_icc_diagnostic_inputs is False),
+            "Native Venus preparation requires VIDEOCC and the memory transport")
     native_videocc_options(native_videocc, native_mdss=native_mdss)
     diagnostic_options = l3_icc_input_options(l3_icc_diagnostic_inputs, l3_icc_memory_snapshot_inputs,
                                              native_mdss=native_mdss)
     l3_icc_memory_extract_options(l3_icc_memory_snapshot_extract,
                                  memory_inputs=l3_icc_memory_snapshot_inputs, native_mdss=native_mdss)
-    expected_profile = MDSS_MODULE_PROFILE if native_mdss else NATIVE_MODULE_PROFILE
-    expected_count = 28 if native_mdss else 23
-    expected_public = MDSS_PUBLIC_LEAVES if native_mdss else NATIVE_PUBLIC_LEAVES
-    expected_leaves = MDSS_BUNDLE_LEAVES if native_mdss else NATIVE_BUNDLE_LEAVES
+    expected_profile = VENUS_MODULE_PROFILE if native_venus else MDSS_MODULE_PROFILE if native_mdss else NATIVE_MODULE_PROFILE
+    expected_count = VENUS_MODULE_COUNT if native_venus else 28 if native_mdss else 23
+    expected_public = VENUS_PUBLIC_LEAVES if native_venus else MDSS_PUBLIC_LEAVES if native_mdss else NATIVE_PUBLIC_LEAVES
+    expected_leaves = VENUS_BUNDLE_LEAVES if native_venus else MDSS_BUNDLE_LEAVES if native_mdss else NATIVE_BUNDLE_LEAVES
     native_options = {"native_qce_bwmon": True, **({"native_mdss": True} if native_mdss else {})}
     expected_native = MDSS_NATIVE_CONFIGURATION if native_mdss else NATIVE_CONFIGURATION
     expected_usb = MDSS_USB_CONFIGURATION if native_mdss else NATIVE_USB_CONFIGURATION
@@ -642,7 +759,8 @@ def prepare_bundle(args, out, report, *, native_mdss=False, l3_icc_diagnostic_in
             path.chmod(0o644)
             leaves[name] = raw_identity(raw)
     if native_mdss:
-        expected_manifest = L3_MEMORY_BUNDLE_MANIFEST_ID if l3_icc_memory_snapshot_inputs else MDSS_BUNDLE_MANIFEST_ID
+        expected_manifest = (VENUS_BUNDLE_MANIFEST_ID if native_venus else
+                             L3_MEMORY_BUNDLE_MANIFEST_ID if l3_icc_memory_snapshot_inputs else MDSS_BUNDLE_MANIFEST_ID)
         require(same_json(leaves["bundle.json"], expected_manifest),
                 "MSM28 manifest identity differs from the independently read original")
     manifest = read_json(directory / "bundle.json")
@@ -663,21 +781,30 @@ def prepare_bundle(args, out, report, *, native_mdss=False, l3_icc_diagnostic_in
     module = import_pinned_module("cpufreq_runtime_bundle_reader",
                                  args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
     summary, payload = module.read_cpufreq_bundle(directory, leaves["bundle.json"]["sha256"],
-                                                  **({"msm_inputs": True} if native_mdss else {"bwmon_inputs": True}),
+                                                  **({"venus_core_inputs": True} if native_venus else
+                                                     {"msm_inputs": True} if native_mdss else {"bwmon_inputs": True}),
                                                   **diagnostic_options)
     module.check_native_qbw_kernel(payload)
     videocc_config = reviewed_native_videocc_configuration(module, native_videocc, native_mdss=native_mdss)
     if videocc_config is not None:
         report["native_videocc_configuration"] = videocc_config
         report["native_videocc_kernel"] = module.check_native_videocc_kernel(payload)
-    summary["usb_module_plan"] = module.usb_module_plan(manifest, **native_options, **diagnostic_options)
-    summary["native_qce_bwmon_plan"] = module.native_qbw_plan(manifest, summary["usb_module_plan"],
-                                                            native_mdss=native_mdss, **diagnostic_options)
-    report["native_qce_bwmon_configuration"] = module.native_qbw_configuration(
-        True, PROFILE, usb=True, ufs=True, model_inputs=True, sid=NATIVE_SID, native_mdss=native_mdss)
-    require(same_json(report["native_qce_bwmon_configuration"], expected_native),
-            "Native preparation configuration differs")
-    report["native_qce_bwmon_plan"] = summary["native_qce_bwmon_plan"]
+    if native_venus:
+        report["native_venus_configuration"] = reviewed_native_venus_configuration(
+            module, True, native_mdss=native_mdss, native_videocc=native_videocc,
+            memory_inputs=l3_icc_memory_snapshot_inputs, memory_extract=l3_icc_memory_snapshot_extract)
+        report["native_venus_plan"] = module.native_venus_root_plan(manifest, leaves["bundle.json"]["sha256"])
+        # No actual probe exists during prepare. Keep the complete admission
+        # summary unchanged and do not manufacture base views or compiled headers.
+    else:
+        summary["usb_module_plan"] = module.usb_module_plan(manifest, **native_options, **diagnostic_options)
+        summary["native_qce_bwmon_plan"] = module.native_qbw_plan(manifest, summary["usb_module_plan"],
+                                                                native_mdss=native_mdss, **diagnostic_options)
+        report["native_qce_bwmon_configuration"] = module.native_qbw_configuration(
+            True, PROFILE, usb=True, ufs=True, model_inputs=True, sid=NATIVE_SID, native_mdss=native_mdss)
+        require(same_json(report["native_qce_bwmon_configuration"], expected_native),
+                "Native preparation configuration differs")
+        report["native_qce_bwmon_plan"] = summary["native_qce_bwmon_plan"]
     require(set(payload) == expected_leaves and all(raw_identity(payload[name]) == leaves[name]
                                                 for name in expected_leaves),
             "Consumer bundle read used different bytes")
@@ -686,32 +813,40 @@ def prepare_bundle(args, out, report, *, native_mdss=False, l3_icc_diagnostic_in
     report["ufs_kernel_config"] = module.check_ufs_kernel_config(payload["config"])
     require(same_json(report["ufs_kernel_config"], {key: "y" for key in UFS_CONFIG_KEYS}),
             "Prepared UFS built-in configuration differs")
-    report["usb_reference_configuration"] = module.usb_reference_configuration(True, PROFILE, **native_options)
-    require(same_json(report["usb_reference_configuration"], expected_usb),
-            "USB preparation configuration differs")
-    report["usb_kernel_config"] = module.check_usb_kernel_config(payload["config"])
-    json_fields(summary, {"module_profile": expected_profile, "new_signed_module_count": expected_count,
-                          "usb_required_config": report["usb_kernel_config"]},
-                "USB bundle qualification")
-    report["usb_module_plan"] = summary["usb_module_plan"]
-    report["usb_module_header"] = raw_identity(module.usb_module_header(
-        report["usb_module_plan"], leaves["bundle.json"]["sha256"], **native_options))
-    if native_mdss:
-        report["native_mdss_configuration"] = module.native_mdss_configuration(
-            True, PROFILE, native_qce_bwmon=True)
-        require(same_json(report["native_mdss_configuration"], MDSS_CONFIGURATION),
-                "Reviewed MDSS preparation configuration differs")
+    if native_venus:
+        report["usb_kernel_config"] = module.check_usb_kernel_config(payload["config"])
+        json_fields(summary, {"module_profile": expected_profile, "new_signed_module_count": expected_count,
+                              "usb_required_config": report["usb_kernel_config"]},
+                    "Native Venus complete bundle qualification")
         report["native_mdss_kernel"] = module.check_native_mdss_kernel(payload)
-        plan = module.native_mdss_plan(manifest, summary["usb_module_plan"],
-                                       summary["native_qce_bwmon_plan"], **diagnostic_options)
-        summary["native_mdss_plan"] = plan
-        report["native_mdss_plan"] = plan
-        # The third compiled header also binds the not-yet-built standalone ELF.
-        # Do not manufacture its identity from a prior compilation or fixture.
+    else:
+        report["usb_reference_configuration"] = module.usb_reference_configuration(True, PROFILE, **native_options)
+        require(same_json(report["usb_reference_configuration"], expected_usb),
+                "USB preparation configuration differs")
+        report["usb_kernel_config"] = module.check_usb_kernel_config(payload["config"])
+        json_fields(summary, {"module_profile": expected_profile, "new_signed_module_count": expected_count,
+                              "usb_required_config": report["usb_kernel_config"]},
+                    "USB bundle qualification")
+        report["usb_module_plan"] = summary["usb_module_plan"]
+        report["usb_module_header"] = raw_identity(module.usb_module_header(
+            report["usb_module_plan"], leaves["bundle.json"]["sha256"], **native_options))
+        if native_mdss:
+            report["native_mdss_configuration"] = module.native_mdss_configuration(
+                True, PROFILE, native_qce_bwmon=True)
+            require(same_json(report["native_mdss_configuration"], MDSS_CONFIGURATION),
+                    "Reviewed MDSS preparation configuration differs")
+            report["native_mdss_kernel"] = module.check_native_mdss_kernel(payload)
+            plan = module.native_mdss_plan(manifest, summary["usb_module_plan"],
+                                           summary["native_qce_bwmon_plan"], **diagnostic_options)
+            summary["native_mdss_plan"] = plan
+            report["native_mdss_plan"] = plan
+            # The third compiled header also binds the not-yet-built standalone ELF.
+            # Do not manufacture its identity from a prior compilation or fixture.
     if l3_icc_memory_snapshot_inputs:
-        for name, wanted in L3_MEMORY_PUBLIC_PINS.items():
+        for name, wanted in (VENUS_PUBLIC_PINS if native_venus else L3_MEMORY_PUBLIC_PINS).items():
             require(same_json(leaves[name], wanted), "L3 memory independent public-leaf pin differs: " + name)
-        verify_l3_icc_memory_summary(summary, leaves["bundle.json"])
+        verify_l3_icc_memory_summary(summary, leaves["bundle.json"],
+                                     **native_venus_options(native_venus, native_mdss=native_mdss))
     elif diagnostic_options:
         verify_l3_icc_diagnostic_summary(summary, leaves["bundle.json"])
     extract_config = reviewed_l3_icc_memory_extract_configuration(
@@ -996,6 +1131,8 @@ def verify_mdss_component(result, stdout, sources):
 
 def prepare(args, report):
     native_mdss = getattr(args, "native_mdss", False)
+    native_venus = getattr(args, "native_venus", False)
+    native_venus_options(native_venus, native_mdss=native_mdss)
     require(type(native_mdss) is bool, "MDSS prepare selector must be boolean")
     native_videocc = getattr(args, "native_videocc", False)
     videocc_options = native_videocc_options(native_videocc, native_mdss=native_mdss)
@@ -1004,6 +1141,9 @@ def prepare(args, report):
     memory_extract = getattr(args, "l3_icc_memory_snapshot_extract", False)
     l3_icc_input_options(diagnostic, memory_inputs, native_mdss=native_mdss)
     l3_icc_memory_extract_options(memory_extract, memory_inputs=memory_inputs, native_mdss=native_mdss)
+    require(not native_venus or (native_videocc is True and memory_inputs is True and
+                                memory_extract is True and diagnostic is False),
+            "Native Venus requires VIDEOCC and memory extraction without printk inputs")
     native_word = getattr(args, "native_qfprom_word_reference", None)
     word_options = native_qfprom_word_options(native_word, native_mdss=native_mdss)
     word_sources = read_native_qfprom_word_sources(args.qemu_source) if word_options else None
@@ -1161,7 +1301,7 @@ def prepare(args, report):
             report["sources"]["qemu"]["files"])
     prepare_bundle(args, out, report, native_mdss=native_mdss, l3_icc_diagnostic_inputs=diagnostic,
                                     l3_icc_memory_snapshot_inputs=memory_inputs,
-                                    l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc)
+                                    l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
     if word_options:
         word_module = import_pinned_module("cpufreq_qfprom_prepare_consumer",
                                           args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
@@ -1218,13 +1358,14 @@ def observation(raw):
             "ends_with_newline": raw.endswith(b"\n"), "max_bytes": 64 * 1024 * 1024}
 
 
-def bundle_snapshot(directory, *, native_qce_bwmon=False, native_mdss=False):
+def bundle_snapshot(directory, *, native_qce_bwmon=False, native_mdss=False, native_venus=False):
     require(type(native_qce_bwmon) is bool, "Native inventory selector must be a boolean")
     require(type(native_mdss) is bool and (not native_mdss or native_qce_bwmon),
             "MDSS inventory requires the explicit native mode")
-    expected_modules = MDSS_MODULES if native_mdss else NATIVE_MODULES if native_qce_bwmon else MODULES
-    expected_public = MDSS_PUBLIC_LEAVES if native_mdss else NATIVE_PUBLIC_LEAVES if native_qce_bwmon else PUBLIC_LEAVES
-    expected_leaves = MDSS_BUNDLE_LEAVES if native_mdss else NATIVE_BUNDLE_LEAVES if native_qce_bwmon else BUNDLE_LEAVES
+    native_venus_options(native_venus, native_mdss=native_mdss)
+    expected_modules = VENUS_MODULES if native_venus else MDSS_MODULES if native_mdss else NATIVE_MODULES if native_qce_bwmon else MODULES
+    expected_public = VENUS_PUBLIC_LEAVES if native_venus else MDSS_PUBLIC_LEAVES if native_mdss else NATIVE_PUBLIC_LEAVES if native_qce_bwmon else PUBLIC_LEAVES
+    expected_leaves = VENUS_BUNDLE_LEAVES if native_venus else MDSS_BUNDLE_LEAVES if native_mdss else NATIVE_BUNDLE_LEAVES if native_qce_bwmon else BUNDLE_LEAVES
     directory = Path(directory)
     require(not directory.is_symlink() and directory.is_dir(), "ICC directory is not direct")
     require({path.name for path in directory.iterdir()} ==
@@ -1395,13 +1536,17 @@ def reviewed_l3_icc_memory_extract_configuration(module, enabled, *, memory_inpu
     return actual
 
 
-def verify_l3_icc_memory_summary(bundle, manifest):
+def verify_l3_icc_memory_summary(bundle, manifest, *, native_venus=False):
     """Bind the #122 bytes and #124 actually derived plan without replaying a build."""
-    require(type(bundle) is dict and same_json(manifest, L3_MEMORY_BUNDLE_MANIFEST_ID) and
+    require(type(native_venus) is bool, "Native Venus memory selection must be boolean")
+    expected_manifest = VENUS_BUNDLE_MANIFEST_ID if native_venus else L3_MEMORY_BUNDLE_MANIFEST_ID
+    expected_profile = VENUS_MODULE_PROFILE if native_venus else MDSS_MODULE_PROFILE
+    expected_count = VENUS_MODULE_COUNT if native_venus else 28
+    require(type(bundle) is dict and same_json(manifest, expected_manifest) and
             same_json(bundle.get("manifest"), manifest),
             "L3 memory manifest differs from its independently read original")
     json_fields(bundle, {
-        "module_profile": MDSS_MODULE_PROFILE, "new_signed_module_count": 28,
+        "module_profile": expected_profile, "new_signed_module_count": expected_count,
         "producer_commit": BUNDLE_PRODUCER_COMMIT, "producer_tree": BUNDLE_PRODUCER_TREE,
         "source_commit": BUNDLE_SOURCE_COMMIT, "kernel_release": BUNDLE_RELEASE,
         "consumer_cryptographic_reverification": False,
@@ -1412,7 +1557,7 @@ def verify_l3_icc_memory_summary(bundle, manifest):
     json_fields(declaration, {
         "schema": "tb371fc-l3-icc-memory-snapshot-inputs-v1",
         "diagnostic_profile": "icc-l3-floor-memory-snapshot-v1",
-        "module_profile": MDSS_MODULE_PROFILE,
+        "module_profile": expected_profile,
         "producer_contract_base_operations": 43, "producer_contract_total_operations": 44,
         "producer_contract_appended_sequence": 44,
         "producer_source_only_inventory_sha256": L3_MEMORY_SOURCE_INVENTORY_SHA256,
@@ -1437,6 +1582,37 @@ def verify_l3_icc_memory_summary(bundle, manifest):
         "snapshot_capture_observed": False, "consumer_extraction_qualified": False,
         "synchronous_console_cause_proven": False, "physical_or_guest_qualification": False},
         "L3 memory producer declaration is not runtime evidence")
+    if native_venus:
+        plan = bundle.get("venus_core_declared_module_plan")
+        require(type(plan) is dict and
+                type(plan.get("selected_module_count")) is int and
+                plan["selected_module_count"] == VENUS_MODULE_COUNT and
+                type(plan.get("modules")) is list and len(plan["modules"]) == VENUS_MODULE_COUNT and
+                {row["filename"] for row in plan["modules"]} == set(VENUS_MODULES),
+                "Native Venus memory bundle lost its complete declared selection")
+        json_fields(plan, {"schema": "tb371fc-venus-core-declared-module-plan-v1",
+                           "module_profile": VENUS_MODULE_PROFILE,
+                           "manifest_sha256": manifest["sha256"],
+                           "consumer_modinfo_or_depmod_executed": False,
+                           "modules_loaded": False, "native_probe_qualified": False,
+                           "physical_or_guest_qualification": False},
+                    "Native Venus declared plan scope")
+        canonical = json.dumps({key: value for key, value in plan.items() if key != "sha256"},
+                               sort_keys=True, separators=(",", ":")).encode("ascii")
+        require(plan.get("sha256") == hashlib.sha256(canonical).hexdigest(),
+                "Native Venus declared plan identity differs")
+        json_fields(bundle.get("venus_core_inputs"), {
+            "module_profile": VENUS_MODULE_PROFILE, "requested_module_count": VENUS_MODULE_COUNT,
+            "consumer_config_builtin_reverified": True, "consumer_declared_graph_consistency_checked": True,
+            "consumer_installed_tree_retention_reperformed": False,
+            "consumer_cryptographic_reverification": False, "consumer_modinfo_or_depmod_executed": False,
+            "external_firmware_input_added": False},
+            "Native Venus public input review")
+        return {
+            "declaration": declaration, "manifest": manifest,
+            "venus_declared_module_plan_sha256": plan["sha256"], "selected_module_count": VENUS_MODULE_COUNT,
+            "input_review_scope": {name: False for name in L3_MEMORY_INPUT_SCOPE_FALSE_FIELDS},
+        }
     plan = bundle.get("msm_module_plan")
     require(type(plan) is dict and plan.get("sha256") == L3_MEMORY_MSM_PLAN_SHA256 and
             type(plan.get("selected_module_count")) is int and
@@ -1526,12 +1702,138 @@ def verify_l3_icc_diagnostic_summary(bundle, manifest):
             "msm_module_plan_sha256": plan["sha256"], "selected_module_count": 9}
 
 
+def verify_native_venus_inputs(module, out, before, build, launch, run, bundle, payload, *,
+                               native_venus=False):
+    """Bind four phase shapes to one full manifest and actual compiled bytes.
+
+    Returned record/plan objects are for the finite original validators. Only
+    verification is copied into child reports; no raw payload or header is.
+    """
+    require(type(native_venus) is bool, "Native Venus input selector must be boolean")
+    records = (("prepare", before), ("build", build), ("launch", launch), ("run", run))
+    if not native_venus:
+        require(all(type(record) is dict and not any(key in record for key in NATIVE_VENUS_FIELDS)
+                    for _, record in records), "Native Venus metadata requires its explicit selector")
+        return None
+    configuration = reviewed_native_venus_configuration(
+        module, True, native_mdss=True, native_videocc=True, memory_inputs=True, memory_extract=True)
+    manifest = identity_pair(before["bundle_leaves"]["bundle.json"])
+    require(same_json(manifest, VENUS_BUNDLE_MANIFEST_ID) and
+            type(payload) is dict and set(payload) == VENUS_BUNDLE_LEAVES and
+            same_json(raw_identity(payload["bundle.json"]), manifest) and
+            same_json(bundle, before["icc_kernel_bundle"]),
+            "Native Venus input manifest or complete payload differs")
+    record = json.loads(payload["bundle.json"], object_pairs_hook=module.unique_json_fields)
+    root_plan = module.native_venus_root_plan(record, manifest["sha256"])
+    require(type(root_plan.get("selected_module_count")) is int and
+            root_plan["selected_module_count"] == VENUS_MODULE_COUNT and
+            root_plan.get("module_profile") == VENUS_MODULE_PROFILE,
+            "Native Venus selected root plan differs")
+    for label, original in records:
+        json_fields(original, {"native_venus_configuration": configuration,
+                               "native_venus_plan": root_plan, "icc_kernel_bundle": bundle},
+                    "Native Venus " + label + " selected input")
+    require(not any(key in before for key in NATIVE_VENUS_FIELDS[2:]) and
+            not any(key in before for key in (
+                "usb_reference_configuration", "native_qce_bwmon_configuration", "native_mdss_configuration",
+                "usb_module_plan", "native_qce_bwmon_plan", "native_mdss_plan",
+                "usb_module_header", "native_qce_bwmon_header", "native_mdss_header")),
+            "Native Venus prepare cannot claim an actual probe or compiled base view")
+    require(not any(key in build for key in NATIVE_VENUS_FIELDS[6:]) and
+            "native_venus_observation" not in launch,
+            "Native Venus phase contains a later capture or observation")
+    require(same_json(module.bind_native_venus(
+        True, PROFILE, build, native_mdss=True, native_qce_bwmon=True, usb_reference=True,
+        ufs_reference=True, usb_model_inputs=True, sid=NATIVE_SID, native_videocc=True,
+        memory_inputs=True, memory_extract=True), configuration),
+        "Native Venus build input binding differs")
+    probe = module.native_qbw_elf(regular_read(out / "inputs" / NATIVE_PROBE, 1024 * 1024))
+    compiled = module.native_venus_compile_headers(record, root_plan, manifest["sha256"], probe)
+    binding = module.native_venus_runtime_binding(record, root_plan, manifest["sha256"], probe)
+    require(same_json(binding, {key: value for key, value in compiled.items() if key != "headers"}),
+            "Native Venus runtime binding changed its pure compile projection")
+    require(set(compiled["headers"]) == {
+        "usb-module-plan.h", "native-qce-bwmon-plan.h", "native-mdss-plan.h", "native-venus-plan.h"},
+        "Native Venus compiled header inventory differs")
+    for name, expected in compiled["headers"].items():
+        require(type(expected) is bytes and 0 < len(expected) <= 64 * 1024 and
+                regular_read(out / "inputs" / name, 64 * 1024) == expected and
+                same_json(raw_identity(expected), compiled["header_identities"][name]),
+                "Native Venus compiled header differs from the same manifest and probe")
+    configurations = reviewed_native_venus_base_configurations(module, binding)
+    source = L3_MEMORY_EXTRACT_SOURCES["mm8013_ktz_consumer_init.c"]
+    source_inputs = {"mm8013_ktz_consumer_init.c": source}
+    require(same_json(before["sources"]["linux"]["files"][LINUX_PREFIX + "mm8013_ktz_consumer_init.c"], source) and
+            same_json(build.get("inputs", {}).get("init_source"), source),
+            "Native Venus compiled C source differs")
+    require(same_json(build.get("usb_module_header"),
+                      compiled["header_identities"]["usb-module-plan.h"]),
+            "Native Venus build USB header identity differs")
+    init = raw_identity(regular_read(out / "inputs/init", 1024 * 1024))
+    require(same_json(init, build.get("artifacts", {}).get("init")),
+            "Native Venus actual PID1 differs from the retained build")
+    for label, original in records[1:]:
+        json_fields(original, {
+            "native_venus_compile_headers": binding,
+            "native_venus_header": compiled["header_identities"]["native-venus-plan.h"],
+            "native_venus_init": init, "native_venus_sources": source_inputs,
+            "usb_reference_configuration": configurations["usb"],
+            "native_qce_bwmon_configuration": configurations["qbw"],
+            "native_mdss_configuration": configurations["mdss"],
+            "usb_module_plan": binding["base_plans"]["usb"],
+            "native_qce_bwmon_plan": binding["base_plans"]["qbw"],
+            "native_mdss_plan": binding["base_plans"]["mdss"],
+            "native_qce_bwmon_header": compiled["header_identities"]["native-qce-bwmon-plan.h"],
+            "native_mdss_header": compiled["header_identities"]["native-mdss-plan.h"],
+            "native_qce_bwmon_probe": probe,
+        }, "Native Venus " + label + " compiled input")
+    capture = module.native_venus_input_capture(out / "inputs", build)
+    required_paths = {
+        str(module.HERE / "mm8013_ktz_consumer_init.c"),
+        *(str(out / "inputs" / name) for name in ("native-venus-plan.h", "init", "build.json")),
+    }
+    stat_fields = {"st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns"}
+    require(type(capture) is dict and set(capture) == required_paths,
+            "Native Venus named input capture inventory differs")
+    for value in capture.values():
+        require(type(value) is dict and set(value) == {"identity", "stat"} and
+                type(value["stat"]) is dict and set(value["stat"]) == stat_fields and
+                all(type(item) is int for item in value["stat"].values()),
+                "Native Venus named capture metadata is not typed")
+    for label, original in records[2:]:
+        require(same_json(original.get("native_venus_input_capture"), capture),
+                "Native Venus " + label + " current named input capture differs")
+    module.verify_native_venus_input_capture(capture, out / "inputs")
+    verification = {
+        "schema": "tb371fc-native-venus-input-verification-v1",
+        "configuration": configuration, "manifest": manifest,
+        "selected_module_count": VENUS_MODULE_COUNT, "native_venus_plan_sha256": root_plan["sha256"],
+        "selection_sha256": root_plan["selection_sha256"],
+        "base_view_sha256": {key: value["sha256"] for key, value in binding["base_plans"].items()},
+        "header_identities": compiled["header_identities"], "probe": probe, "init": init,
+        "source_identities": source_inputs, "input_capture": capture,
+        "current_named_files_independently_reread": True,
+        "runtime_fd_inode_independently_reverified": False,
+        "runtime_pass_fds_independently_observed": False,
+        "producer_same_inode_claim_independently_reverified": False,
+        "consumer_cryptographic_reverification": False,
+        **{name: False for name in NATIVE_VENUS_FALSE_FIELDS},
+    }
+    return {"record": record, "root_plan": root_plan, "binding": binding,
+            "configurations": configurations, "probe": probe, "init": init,
+            "capture": capture, "verification": verification}
+
+
 def verify_l3_icc_diagnostic_inputs(module, out, before, build, launch, run, *,
                                     native_mdss=False, l3_icc_diagnostic_inputs=False,
                                     native_qfprom_word_reference=None,
-                                    l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
+                                    l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False, native_venus=False):
     """Re-read shared payloads; do not infer observed votes or a sync-floor cause."""
     native_videocc_options(native_videocc, native_mdss=native_mdss)
+    native_venus_options(native_venus, native_mdss=native_mdss)
+    require(not native_venus or (native_videocc is True and l3_icc_memory_snapshot_inputs is True and
+                                l3_icc_memory_snapshot_extract is True and l3_icc_diagnostic_inputs is False),
+            "Native Venus shared inputs require the selected memory transport")
     options = l3_icc_input_options(l3_icc_diagnostic_inputs, l3_icc_memory_snapshot_inputs,
                                   native_mdss=native_mdss)
     extraction = verify_l3_icc_memory_extract_inputs(
@@ -1539,6 +1841,8 @@ def verify_l3_icc_diagnostic_inputs(module, out, before, build, launch, run, *,
         l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
         l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract)
     records = (("prepare", before), ("build", build), ("launch", launch), ("run", run))
+    if not native_venus:
+        verify_native_venus_inputs(module, out, before, build, launch, run, None, None)
     if not options:
         # Default mode adds no container prerequisite or new file read to any
         # independent child. Reject only actual orphan L3 declarations.
@@ -1550,23 +1854,34 @@ def verify_l3_icc_diagnostic_inputs(module, out, before, build, launch, run, *,
                             "L3 input metadata requires its explicit selector")
         return None
     manifest = identity_pair(before["bundle_leaves"]["bundle.json"])
-    bundle, payload = module.check_native_qbw_payloads(
-        out / "inputs", build, manifest["sha256"], native_mdss=True, **options,
-        **l3_icc_memory_extract_options(l3_icc_memory_snapshot_extract,
-                                       memory_inputs=l3_icc_memory_snapshot_inputs, native_mdss=True),
-        **native_qfprom_word_options(native_qfprom_word_reference, native_mdss=True), **native_videocc_options(native_videocc, native_mdss=native_mdss))
-    require(set(payload) == MDSS_BUNDLE_LEAVES and
+    if native_venus:
+        bundle, payload = module.check_native_venus_payloads(
+            out / "inputs", build, manifest["sha256"],
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
+    else:
+        bundle, payload = module.check_native_qbw_payloads(
+            out / "inputs", build, manifest["sha256"], native_mdss=True, **options,
+            **l3_icc_memory_extract_options(l3_icc_memory_snapshot_extract,
+                                           memory_inputs=l3_icc_memory_snapshot_inputs, native_mdss=True),
+            **native_qfprom_word_options(native_qfprom_word_reference, native_mdss=True), **native_videocc_options(native_videocc, native_mdss=native_mdss))
+    expected_leaves = VENUS_BUNDLE_LEAVES if native_venus else MDSS_BUNDLE_LEAVES
+    require(set(payload) == expected_leaves and
             all(same_json(raw_identity(payload[name]), identity_pair(before["bundle_leaves"][name]))
-                for name in MDSS_BUNDLE_LEAVES),
-            "L3 diagnostic payload differs from the prepared 35 leaves")
+                for name in expected_leaves),
+            "L3 diagnostic payload differs from the complete prepared leaves")
     for label, record in records:
         require(same_json(record.get("icc_kernel_bundle"), bundle),
                 "L3 diagnostic " + label + " bundle selection differs")
     if l3_icc_memory_snapshot_inputs:
-        for name, wanted in L3_MEMORY_PUBLIC_PINS.items():
+        for name, wanted in (VENUS_PUBLIC_PINS if native_venus else L3_MEMORY_PUBLIC_PINS).items():
             require(same_json(raw_identity(payload[name]), wanted),
                     "L3 memory independent public-leaf pin differs: " + name)
-        result = verify_l3_icc_memory_summary(bundle, manifest)
+        result = verify_l3_icc_memory_summary(bundle, manifest,
+                                             **native_venus_options(native_venus, native_mdss=native_mdss))
+        venus_inputs = verify_native_venus_inputs(module, out, before, build, launch, run, bundle, payload,
+                                                  native_venus=native_venus)
+        if venus_inputs is not None:
+            result["native_venus_inputs"] = venus_inputs["verification"]
         if extraction is not None:
             result["extraction_inputs"] = extraction
         return result
@@ -1825,13 +2140,18 @@ def verify_native_qfprom_word_reference(module, args, before, build, launch, run
             **{name: False for name in NATIVE_QFPROM_WORD_FALSE_FIELDS}}
 
 
-def verify_native_configuration(module, build, launch, run, *, native_mdss=False):
+def verify_native_configuration(module, build, launch, run, *, native_mdss=False, native_venus=False):
     require(type(native_mdss) is bool, "MDSS configuration selector must be boolean")
-    expected_native = MDSS_NATIVE_CONFIGURATION if native_mdss else NATIVE_CONFIGURATION
-    expected_usb = MDSS_USB_CONFIGURATION if native_mdss else NATIVE_USB_CONFIGURATION
-    expected = module.native_qbw_configuration(
-        True, PROFILE, usb=True, ufs=True, model_inputs=True, sid=NATIVE_SID, native_mdss=native_mdss)
-    require(same_json(expected, expected_native), "Reviewed native configuration differs")
+    native_venus_options(native_venus, native_mdss=native_mdss)
+    if native_venus:
+        configurations = reviewed_native_venus_base_configurations(module, build["native_venus_compile_headers"])
+        expected_native, expected_usb = configurations["qbw"], configurations["usb"]
+    else:
+        expected_native = MDSS_NATIVE_CONFIGURATION if native_mdss else NATIVE_CONFIGURATION
+        expected_usb = MDSS_USB_CONFIGURATION if native_mdss else NATIVE_USB_CONFIGURATION
+        expected = module.native_qbw_configuration(
+            True, PROFILE, usb=True, ufs=True, model_inputs=True, sid=NATIVE_SID, native_mdss=native_mdss)
+        require(same_json(expected, expected_native), "Reviewed native configuration differs")
     for label, record in (("build", build), ("launch", launch), ("run", run)):
         json_fields(record, {"native_qce_bwmon_configuration": expected_native,
                              "usb_reference_configuration": expected_usb,
@@ -1839,7 +2159,7 @@ def verify_native_configuration(module, build, launch, run, *, native_mdss=False
                      "Explicit native " + label)
 
 
-def verify_usb_model_inputs(module, out, build, launch, run, retain, *, native_qce_bwmon=False, native_mdss=False):
+def verify_usb_model_inputs(module, out, build, launch, run, retain, *, native_qce_bwmon=False, native_mdss=False, native_venus=False):
     """Bind explicit input metadata and producer observations to current files.
 
     The pinned producer checked its owned fd and inode before closing them.
@@ -1849,9 +2169,12 @@ def verify_usb_model_inputs(module, out, build, launch, run, retain, *, native_q
     require(type(native_qce_bwmon) is bool, "Native model-input selector must be a boolean")
     require(type(native_mdss) is bool and (not native_mdss or native_qce_bwmon),
             "MDSS model inputs require explicit native mode")
-    expected_usb = MDSS_USB_CONFIGURATION if native_mdss else NATIVE_USB_CONFIGURATION if native_qce_bwmon else USB_CONFIGURATION
+    native_venus_options(native_venus, native_mdss=native_mdss)
+    expected_usb = (reviewed_native_venus_base_configurations(module, build["native_venus_compile_headers"])["usb"]
+                    if native_venus else MDSS_USB_CONFIGURATION if native_mdss else
+                    NATIVE_USB_CONFIGURATION if native_qce_bwmon else USB_CONFIGURATION)
     if native_qce_bwmon:
-        verify_native_configuration(module, build, launch, run, native_mdss=native_mdss)
+        verify_native_configuration(module, build, launch, run, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss))
     require(same_json(module.usb_model_input_configuration(
                 True, PROFILE, usb_reference=True, ufs_reference=True), USB_MODEL_INPUT_CONFIGURATION),
             "Reviewed USB model-input configuration differs")
@@ -1997,7 +2320,7 @@ def read_ufs_disk_content(path):
 def finish_ufs_reference(args, report, before, build, launch, run, common_retained, *,
                          usb_model_inputs=False, native_qce_bwmon=False, native_mdss=False,
                          native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False,
-                         l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
+                         l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False, native_venus=False):
     """Seal this child independently; a later CPUFreq failure stays a failure."""
     out = args.output
     child = {"schema": "tb371fc-ufs-reference-v1", "phase": "finish", "passed": False,
@@ -2048,12 +2371,12 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
         if diagnostic_input is not None:
             child["l3_icc_memory_input_verification" if l3_icc_memory_snapshot_inputs else
                       "l3_icc_diagnostic_input_verification"] = diagnostic_input
         if native_qce_bwmon:
-            verify_native_configuration(module, build, launch, run, native_mdss=native_mdss)
+            verify_native_configuration(module, build, launch, run, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss))
         require(same_json(module.ufs_reference_configuration(True, PROFILE), UFS_CONFIGURATION),
                 "Reviewed UFS configuration differs")
         config_raw = regular_read(out / "inputs/icc-bundle/config", 1024 * 1024)
@@ -2113,7 +2436,7 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
             child["stage"] = "usb-model-inputs"
             child["usb_model_inputs"] = verify_usb_model_inputs(
                 module, out, build, launch, run, retain,
-                                        native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss)
+                                        native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss))
         child["stage"] = "guard-and-descriptors"
         verify_ufs_launch_binding(module, guard, out, run,
                                   usb_reference="usb_reference_configuration" in run,
@@ -2152,8 +2475,8 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
             retain(out / name, raw_identity(READ_SNAPSHOTS[str((out / name).absolute())]))
         for name, expected in checked.items():
             require(identity(Path(name)) == expected, "A final UFS retained original changed")
-        require(same_json(bundle_snapshot(out / "icc-bundle", native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss), before["bundle_leaves"]) and
-                same_json(bundle_snapshot(out / "inputs/icc-bundle", native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss), before["bundle_leaves"]),
+        require(same_json(bundle_snapshot(out / "icc-bundle", native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss)), before["bundle_leaves"]) and
+                same_json(bundle_snapshot(out / "inputs/icc-bundle", native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss)), before["bundle_leaves"]),
                 "Final UFS ICC inventory changed")
         require(same_json(source_snapshot(args), before["sources"]), "Final UFS source identity changed")
         require(identity(Path(__file__)) == report["orchestrator"] and
@@ -2162,7 +2485,7 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
                 "UFS orchestration source changed")
         if usb_model_inputs:
             require(same_json(verify_usb_model_inputs(module, out, build, launch, run, retain,
-                                        native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss),
+                                        native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss)),
                               child["usb_model_inputs"]),
                     "UFS model-input files or metadata changed during finish")
         require(same_json(verify_native_qfprom_word_reference(
@@ -2178,7 +2501,7 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc), diagnostic_input),
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss)), diagnostic_input),
             "L3 diagnostic inputs changed during child finish")
         verify_json_snapshots()
         # The mutable disk was never an immutable pre-launch input. This final
@@ -2209,13 +2532,13 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
 def finish_usb_reference(args, report, before, build, launch, run, common_retained, *,
                          usb_model_inputs=False, native_qce_bwmon=False, native_mdss=False,
                          native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False,
-                         l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
+                         l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False, native_venus=False):
     """Seal USB metadata independently of both UFS data and CPU/L3 success."""
     out = args.output
-    expected_usb = MDSS_USB_CONFIGURATION if native_mdss else NATIVE_USB_CONFIGURATION if native_qce_bwmon else USB_CONFIGURATION
-    expected_modules = MDSS_MODULES if native_mdss else NATIVE_MODULES if native_qce_bwmon else MODULES
-    expected_profile = MDSS_MODULE_PROFILE if native_mdss else NATIVE_MODULE_PROFILE if native_qce_bwmon else "usb21-v1"
-    expected_count = 28 if native_mdss else 23 if native_qce_bwmon else 21
+    expected_usb = None if native_venus else MDSS_USB_CONFIGURATION if native_mdss else NATIVE_USB_CONFIGURATION if native_qce_bwmon else USB_CONFIGURATION
+    expected_modules = VENUS_MODULES if native_venus else MDSS_MODULES if native_mdss else NATIVE_MODULES if native_qce_bwmon else MODULES
+    expected_profile = VENUS_MODULE_PROFILE if native_venus else MDSS_MODULE_PROFILE if native_mdss else NATIVE_MODULE_PROFILE if native_qce_bwmon else "usb21-v1"
+    expected_count = VENUS_MODULE_COUNT if native_venus else 28 if native_mdss else 23 if native_qce_bwmon else 21
     native_options = {"native_qce_bwmon": True} if native_qce_bwmon else {}
     if native_mdss:
         native_options["native_mdss"] = True
@@ -2273,23 +2596,30 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
         if diagnostic_input is not None:
             child["l3_icc_memory_input_verification" if l3_icc_memory_snapshot_inputs else
                       "l3_icc_diagnostic_input_verification"] = diagnostic_input
         if native_qce_bwmon:
-            verify_native_configuration(module, build, launch, run, native_mdss=native_mdss)
-        require(same_json(module.usb_reference_configuration(True, PROFILE, **native_options), expected_usb) and
-                same_json(before.get("usb_reference_configuration"), expected_usb),
-                "Reviewed USB configuration differs")
+            verify_native_configuration(module, build, launch, run, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss))
+        if native_venus:
+            native_venus_options(native_venus, native_mdss=native_mdss)
+            expected_usb = reviewed_native_venus_base_configurations(
+                module, build["native_venus_compile_headers"])["usb"]
+            child["configuration"] = expected_usb
+        else:
+            require(same_json(module.usb_reference_configuration(True, PROFILE, **native_options), expected_usb) and
+                    same_json(before.get("usb_reference_configuration"), expected_usb),
+                    "Reviewed USB configuration differs")
         require(same_json(module.ufs_reference_configuration(True, PROFILE), UFS_CONFIGURATION),
                 "USB combined-launch UFS configuration differs")
         manifest = identity_pair(before["bundle_leaves"]["bundle.json"])
         leaves = {"Image", "config", "signing-certificate.der", "Module.symvers",
                   "modules.builtin", "modules.order", "bundle.json"}
         leaves |= {"modules/" + name for name in expected_modules}
-        require(tuple(module.MSM_MODULES if native_mdss else module.BWMON_MODULES if native_qce_bwmon else module.USB_MODULES) ==
-                tuple(expected_modules) and len(expected_modules) == expected_count and
+        require((tuple(module.MSM_MODULES) == tuple(MDSS_MODULES) if native_venus else
+                 tuple(module.MSM_MODULES if native_mdss else module.BWMON_MODULES if native_qce_bwmon else module.USB_MODULES) ==
+                 tuple(expected_modules)) and len(expected_modules) == expected_count and
                 len(leaves) == expected_count + 7 and set(before["bundle_leaves"]) == leaves,
                 "Explicit USB module cohort/retained leaf inventory differs")
         # This byte-only consumer entry point calls read_cpufreq_bundle with
@@ -2298,7 +2628,7 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
             out / "inputs", build, manifest["sha256"], usb_reference=True, **native_options,
             **native_qfprom_word_options(native_qfprom_word_reference, native_mdss=native_mdss),
             **l3_icc_payload_options(l3_icc_diagnostic_inputs, l3_icc_memory_snapshot_inputs,
-                                     l3_icc_memory_snapshot_extract, native_mdss=native_mdss), **native_videocc_options(native_videocc, native_mdss=native_mdss))
+                                     l3_icc_memory_snapshot_extract, native_mdss=native_mdss), **native_videocc_options(native_videocc, native_mdss=native_mdss), **native_venus_options(native_venus, native_mdss=native_mdss))
         require(same_json(bundle, before["icc_kernel_bundle"]) and
                 set(payload) == leaves and all(
                     same_json(raw_identity(payload[name]), identity_pair(before["bundle_leaves"][name]))
@@ -2316,11 +2646,21 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
         config = module.check_usb_kernel_config(payload["config"])
         require(same_json(config, before.get("usb_kernel_config")) and
                 same_json(config, bundle.get("usb_required_config")), "USB kernel configuration differs")
-        plan = bundle["usb_module_plan"]
-        require(same_json(plan, before.get("usb_module_plan")), "USB prepared module plan differs")
-        header = module.usb_module_header(plan, manifest["sha256"], **native_options)
+        venus = verify_native_venus_inputs(module, out, before, build, launch, run, bundle, payload,
+                                           native_venus=native_venus)
+        if native_venus:
+            plan = venus["binding"]["base_plans"]["usb"]
+            header = module.native_venus_compile_headers(
+                venus["record"], venus["root_plan"], manifest["sha256"], venus["probe"]
+            )["headers"]["usb-module-plan.h"]
+            for path, current in venus["capture"].items():
+                retain(Path(path), current["identity"])
+        else:
+            plan = bundle["usb_module_plan"]
+            require(same_json(plan, before.get("usb_module_plan")), "USB prepared module plan differs")
+            header = module.usb_module_header(plan, manifest["sha256"], **native_options)
         header_id = raw_identity(header)
-        require(same_json(header_id, before.get("usb_module_header")) and
+        require((native_venus or same_json(header_id, before.get("usb_module_header"))) and
                 same_json(header_id, build.get("usb_module_header")) and
                 regular_read(out / "inputs/usb-module-plan.h", 64 * 1024) == header,
                 "USB compiled module header differs")
@@ -2388,7 +2728,7 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
             child["stage"] = "usb-model-inputs"
             child["usb_model_inputs"] = verify_usb_model_inputs(
                 module, out, build, launch, run, retain,
-                                        native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss)
+                                        native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss))
         child["stage"] = "guard-and-descriptors"
         paths = {name: out / "guest/launch-artifacts" / name for name in names}
         executable, disk = out / "guest/executable/qemu", out / "guest/ufs-reference-lun0.raw"
@@ -2427,7 +2767,11 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
         snapshots = run.get("observation_snapshot_identities")
         require(type(snapshots) is dict and same_json(snapshots.get("serial"), serial_id),
                 "USB serial is not the original consumer snapshot")
-        result = module.validate_usb_reference_log(raw, plan, manifest["sha256"], **native_options)
+        if native_venus:
+            result = module.validate_native_venus_usb_log(
+                raw, venus["record"], venus["root_plan"], manifest["sha256"], venus["probe"])
+        else:
+            result = module.validate_usb_reference_log(raw, plan, manifest["sha256"], **native_options)
         serial = raw.decode("utf-8", errors="strict")
         require("Linux version " + BUNDLE_RELEASE + " " in serial and
                 module.BOOT_BANNER in serial and module.MARKER + "step=pid1 actual=1 expected=1" in serial,
@@ -2450,7 +2794,7 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
         retain(out / "guest/serial.log", serial_id)
         retain(out / "inputs/usb-module-plan.h", header_id)
         for directory in ("icc-bundle", "inputs/icc-bundle"):
-            require(same_json(bundle_snapshot(out / directory, native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss), before["bundle_leaves"]),
+            require(same_json(bundle_snapshot(out / directory, native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss)), before["bundle_leaves"]),
                     "Final USB ICC inventory changed")
             for name, wanted in before["bundle_leaves"].items():
                 retain(out / directory / name, wanted)
@@ -2467,7 +2811,7 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
                 "USB orchestration source changed")
         if usb_model_inputs:
             require(same_json(verify_usb_model_inputs(module, out, build, launch, run, retain,
-                                        native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss),
+                                        native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss)),
                               child["usb_model_inputs"]),
                     "USB model-input files or metadata changed during finish")
         require(same_json(verify_native_qfprom_word_reference(
@@ -2483,7 +2827,7 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc), diagnostic_input),
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss)), diagnostic_input),
             "L3 diagnostic inputs changed during child finish")
         verify_json_snapshots()
         child["retained_receipts"] = {
@@ -2508,23 +2852,32 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
 
 def verify_native_inputs(module, out, before, build, launch, run, retain, *, native_mdss=False,
                          native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False,
-                         l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
+                         l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False, native_venus=False):
     """Bind current input bytes and producer claims without reopening runtime FDs."""
     require(type(native_mdss) is bool, "MDSS native-input selector must be boolean")
     native_videocc_options(native_videocc, native_mdss=native_mdss)
-    expected_configuration = MDSS_NATIVE_CONFIGURATION if native_mdss else NATIVE_CONFIGURATION
-    expected_profile = MDSS_MODULE_PROFILE if native_mdss else NATIVE_MODULE_PROFILE
-    expected_leaves = MDSS_BUNDLE_LEAVES if native_mdss else NATIVE_BUNDLE_LEAVES
-    expected_count = 28 if native_mdss else 23
-    verify_native_configuration(module, build, launch, run, native_mdss=native_mdss)
-    require(same_json(before.get("native_qce_bwmon_configuration"), expected_configuration),
-            "Native preparation selector differs")
+    native_venus_options(native_venus, native_mdss=native_mdss)
+    expected_configuration = (reviewed_native_venus_base_configurations(
+        module, build["native_venus_compile_headers"])["qbw"] if native_venus else
+        MDSS_NATIVE_CONFIGURATION if native_mdss else NATIVE_CONFIGURATION)
+    expected_profile = VENUS_MODULE_PROFILE if native_venus else MDSS_MODULE_PROFILE if native_mdss else NATIVE_MODULE_PROFILE
+    expected_leaves = VENUS_BUNDLE_LEAVES if native_venus else MDSS_BUNDLE_LEAVES if native_mdss else NATIVE_BUNDLE_LEAVES
+    expected_count = VENUS_MODULE_COUNT if native_venus else 28 if native_mdss else 23
+    verify_native_configuration(module, build, launch, run, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss))
+    if not native_venus:
+        require(same_json(before.get("native_qce_bwmon_configuration"), expected_configuration),
+                "Native preparation selector differs")
     manifest = identity_pair(before["bundle_leaves"]["bundle.json"])
-    bundle, payload = module.check_native_qbw_payloads(
-        out / "inputs", build, manifest["sha256"], native_mdss=native_mdss,
-        **native_qfprom_word_options(native_qfprom_word_reference, native_mdss=native_mdss),
-        **l3_icc_payload_options(l3_icc_diagnostic_inputs, l3_icc_memory_snapshot_inputs,
-                                     l3_icc_memory_snapshot_extract, native_mdss=native_mdss), **native_videocc_options(native_videocc, native_mdss=native_mdss))
+    if native_venus:
+        bundle, payload = module.check_native_venus_payloads(
+            out / "inputs", build, manifest["sha256"],
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
+    else:
+        bundle, payload = module.check_native_qbw_payloads(
+            out / "inputs", build, manifest["sha256"], native_mdss=native_mdss,
+            **native_qfprom_word_options(native_qfprom_word_reference, native_mdss=native_mdss),
+            **l3_icc_payload_options(l3_icc_diagnostic_inputs, l3_icc_memory_snapshot_inputs,
+                                         l3_icc_memory_snapshot_extract, native_mdss=native_mdss), **native_videocc_options(native_videocc, native_mdss=native_mdss))
     require(same_json(bundle, before["icc_kernel_bundle"]) and
             set(payload) == expected_leaves and
             all(same_json(raw_identity(payload[name]), identity_pair(before["bundle_leaves"][name]))
@@ -2538,15 +2891,27 @@ def verify_native_inputs(module, out, before, build, launch, run, retain, *, nat
         "producer_dependency_closure_verification": True,
         "consumer_dependency_graph_reverification": False,
         "physical_or_guest_qualification": False}, "Native signed-cohort association")
-    usb_plan, plan = bundle["usb_module_plan"], bundle["native_qce_bwmon_plan"]
-    require(same_json(usb_plan, before.get("usb_module_plan")) and
-            same_json(plan, before.get("native_qce_bwmon_plan")), "Native prepared DAG differs")
-    probe = module.native_qbw_elf(regular_read(out / "inputs" / NATIVE_PROBE, 1024 * 1024))
+    venus = verify_native_venus_inputs(module, out, before, build, launch, run, bundle, payload,
+                                       native_venus=native_venus)
+    if native_venus:
+        usb_plan, plan = (venus["binding"]["base_plans"][key] for key in ("usb", "qbw"))
+        probe = venus["probe"]
+        for path, current in venus["capture"].items():
+            retain(Path(path), current["identity"])
+    else:
+        usb_plan, plan = bundle["usb_module_plan"], bundle["native_qce_bwmon_plan"]
+        require(same_json(usb_plan, before.get("usb_module_plan")) and
+                same_json(plan, before.get("native_qce_bwmon_plan")), "Native prepared DAG differs")
+        probe = module.native_qbw_elf(regular_read(out / "inputs" / NATIVE_PROBE, 1024 * 1024))
     source_inputs = {name: before["sources"]["linux"]["files"][LINUX_PREFIX + name]
                      for name in NATIVE_SOURCES}
-    native_header = raw_identity(module.native_qbw_header(plan, usb_plan, manifest["sha256"], probe, native_mdss=native_mdss))
-    usb_header = raw_identity(module.usb_module_header(
-        usb_plan, manifest["sha256"], native_qce_bwmon=True, native_mdss=native_mdss))
+    if native_venus:
+        native_header = venus["binding"]["header_identities"]["native-qce-bwmon-plan.h"]
+        usb_header = venus["binding"]["header_identities"]["usb-module-plan.h"]
+    else:
+        native_header = raw_identity(module.native_qbw_header(plan, usb_plan, manifest["sha256"], probe, native_mdss=native_mdss))
+        usb_header = raw_identity(module.usb_module_header(
+            usb_plan, manifest["sha256"], native_qce_bwmon=True, native_mdss=native_mdss))
     dt = module.check_native_qbw_dtb(out / "inputs/consumer.dtb", NATIVE_SID)
     for label, record in (("build", build), ("launch", launch), ("run", run)):
         json_fields(record, {
@@ -2555,7 +2920,7 @@ def verify_native_inputs(module, out, before, build, launch, run, retain, *, nat
             "native_qce_bwmon_dt": dt, "usb_module_plan": usb_plan,
             "icc_kernel_bundle": bundle}, "Native " + label + " input association")
     require(same_json(build.get("usb_module_header"), usb_header) and
-            same_json(before.get("usb_module_header"), usb_header),
+            (native_venus or same_json(before.get("usb_module_header"), usb_header)),
             "Native USB header does not bind its actual selected manifest")
     model_sources = {path: before["sources"]["qemu"]["files"][path] for path in (
         "hw/misc/qcom-sm8250-qce-bam-sha256.c", "hw/misc/qcom-sm8250-bwmon.c")}
@@ -2589,15 +2954,16 @@ def verify_native_inputs(module, out, before, build, launch, run, retain, *, nat
             "sources": source_inputs, "native_header": native_header, "usb_header": usb_header,
             "dt": dt, "capture": capture, "manifest": manifest,
             "runtime_fd_inode_independently_reverified": False,
-            "producer_same_inode_claim_independently_reverified": False}
+            "producer_same_inode_claim_independently_reverified": False,
+            **({"venus": venus} if native_venus else {})}
 
 
 def finish_native_references(args, report, before, build, launch, run, common_retained, *, native_mdss=False,
                              native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False,
-                             l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
+                             l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False, native_venus=False):
     """Seal QCE and BWMON separately before the unchanged whole-profile gates."""
     require(type(native_mdss) is bool, "MDSS native-child selector must be boolean")
-    expected_configuration = MDSS_NATIVE_CONFIGURATION if native_mdss else NATIVE_CONFIGURATION
+    expected_configuration = None if native_venus else MDSS_NATIVE_CONFIGURATION if native_mdss else NATIVE_CONFIGURATION
     out = args.output
     definitions = (
         ("qce_native_hash", "tb371fc-native-qce-hash-finish-v1",
@@ -2662,7 +3028,7 @@ def finish_native_references(args, report, before, build, launch, run, common_re
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
         if diagnostic_input is not None:
             for child in children.values():
                 child["l3_icc_memory_input_verification" if l3_icc_memory_snapshot_inputs else
@@ -2722,9 +3088,9 @@ def finish_native_references(args, report, before, build, launch, run, common_re
                                       native_qfprom_word_reference=native_qfprom_word_reference,
                                       l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
-                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract, native_videocc=native_videocc)
+                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
         usb_input = verify_usb_model_inputs(module, out, build, launch, run, retain,
-                                            native_qce_bwmon=True, native_mdss=native_mdss)
+                                            native_qce_bwmon=True, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss))
         stage("guard-and-descriptors")
         verify_ufs_launch_binding(module, guard, out, run, usb_reference=True,
                                   usb_model_inputs=True, native_qce_bwmon=True, native_mdss=native_mdss,
@@ -2739,9 +3105,18 @@ def finish_native_references(args, report, before, build, launch, run, common_re
         require("Linux version " + BUNDLE_RELEASE + " " in serial and module.BOOT_BANNER in serial and
                 module.MARKER + "step=pid1 actual=1 expected=1" in serial,
                 "Native kernel/PID1 markers differ")
-        actual = module.validate_native_qbw_log(
-            raw, inputs["plan"], inputs["usb_plan"], inputs["manifest"]["sha256"], inputs["probe"],
-            probe_parser_identity=inputs["sources"]["qce_native_hash_probe.py"], native_mdss=native_mdss)
+        if native_venus:
+            venus = inputs["venus"]
+            expected_configuration = venus["configurations"]["qbw"]
+            for child in children.values():
+                child["configuration"] = expected_configuration
+            actual = module.validate_native_venus_qbw_log(
+                raw, venus["record"], venus["root_plan"], inputs["manifest"]["sha256"], inputs["probe"],
+                probe_parser_identity=inputs["sources"]["qce_native_hash_probe.py"])
+        else:
+            actual = module.validate_native_qbw_log(
+                raw, inputs["plan"], inputs["usb_plan"], inputs["manifest"]["sha256"], inputs["probe"],
+                probe_parser_identity=inputs["sources"]["qce_native_hash_probe.py"], native_mdss=native_mdss)
         require(all(actual.get(key) is False for key in (
             "dma_trace_observed", "irq_delivery_observed", "bwmon_traffic_accounted",
             "bwmon_governor_loop_qualified")), "Native observations promoted unobserved hardware behavior")
@@ -2765,7 +3140,7 @@ def finish_native_references(args, report, before, build, launch, run, common_re
         stage("retention")
         retain(out / "guest/serial.log", serial_id)
         for directory in ("icc-bundle", "inputs/icc-bundle"):
-            require(same_json(bundle_snapshot(out / directory, native_qce_bwmon=True, native_mdss=native_mdss),
+            require(same_json(bundle_snapshot(out / directory, native_qce_bwmon=True, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss)),
                               before["bundle_leaves"]), "Final native bundle inventory changed")
             for name, wanted in before["bundle_leaves"].items():
                 retain(out / directory / name, wanted)
@@ -2784,10 +3159,10 @@ def finish_native_references(args, report, before, build, launch, run, common_re
                                       native_qfprom_word_reference=native_qfprom_word_reference,
                                       l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
-                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract, native_videocc=native_videocc), inputs),
+                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss)), inputs),
                 "Native input path inode/content changed during finish")
         require(same_json(verify_usb_model_inputs(module, out, build, launch, run, retain,
-                                                 native_qce_bwmon=True, native_mdss=native_mdss), usb_input),
+                                                 native_qce_bwmon=True, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss)), usb_input),
                 "Native USB model-input paths or metadata changed during finish")
         require(same_json(verify_native_qfprom_word_reference(
             module, args, before, build, launch, run, retain, native_mdss=native_mdss,
@@ -2802,7 +3177,7 @@ def finish_native_references(args, report, before, build, launch, run, common_re
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc), diagnostic_input),
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss)), diagnostic_input),
             "L3 diagnostic inputs changed during child finish")
         verify_json_snapshots()
         for key, _, _, predicate in definitions:
@@ -2836,21 +3211,27 @@ def finish_native_references(args, report, before, build, launch, run, common_re
 
 def verify_mdss_inputs(module, out, before, build, launch, run, retain, *,
                        native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False,
-                       l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
+                       l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False, native_venus=False):
     """Bind MSM28 plans, actual compiled headers and the unchanged full-DT parent chain."""
     inputs = verify_native_inputs(module, out, before, build, launch, run, retain,
                                   native_mdss=True,
                                   native_qfprom_word_reference=native_qfprom_word_reference,
                                   l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
-                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract, native_videocc=native_videocc)
-    expected = module.native_mdss_configuration(True, PROFILE, native_qce_bwmon=True)
-    require(same_json(expected, MDSS_CONFIGURATION) and
-            same_json(before.get("native_mdss_configuration"), expected),
-            "Reviewed MDSS preparation selector differs")
-    plan = inputs["bundle"]["native_mdss_plan"]
-    whole = inputs["bundle"]["msm_module_plan"]
-    require(same_json(before.get("native_mdss_plan"), plan), "MDSS prepared dependency plan differs")
+                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=True))
+    if native_venus:
+        venus = inputs["venus"]
+        expected = venus["configurations"]["mdss"]
+        plan = venus["binding"]["base_plans"]["mdss"]
+        whole = venus["binding"]["msm_root_plan"]
+    else:
+        expected = module.native_mdss_configuration(True, PROFILE, native_qce_bwmon=True)
+        require(same_json(expected, MDSS_CONFIGURATION) and
+                same_json(before.get("native_mdss_configuration"), expected),
+                "Reviewed MDSS preparation selector differs")
+        plan = inputs["bundle"]["native_mdss_plan"]
+        whole = inputs["bundle"]["msm_module_plan"]
+        require(same_json(before.get("native_mdss_plan"), plan), "MDSS prepared dependency plan differs")
     raw = {name: regular_read(out / "inputs/icc-bundle" / name, 1024 * 1024)
            for name in ("config", "modules.builtin")}
     require(all(same_json(raw_identity(data), identity_pair(before["bundle_leaves"][name]))
@@ -2858,8 +3239,13 @@ def verify_mdss_inputs(module, out, before, build, launch, run, retain, *,
     kernel = module.check_native_mdss_kernel(raw)
     require(same_json(before.get("native_mdss_kernel"), kernel),
             "MDSS prepared built-in configuration differs")
-    header_raw = module.native_mdss_header(
-        plan, whole, inputs["usb_plan"], inputs["plan"], inputs["manifest"]["sha256"], inputs["probe"])
+    if native_venus:
+        header_raw = module.native_venus_compile_headers(
+            venus["record"], venus["root_plan"], inputs["manifest"]["sha256"], inputs["probe"]
+        )["headers"]["native-mdss-plan.h"]
+    else:
+        header_raw = module.native_mdss_header(
+            plan, whole, inputs["usb_plan"], inputs["plan"], inputs["manifest"]["sha256"], inputs["probe"])
     header = raw_identity(header_raw)
     require(regular_read(out / "inputs/native-mdss-plan.h", 64 * 1024) == header_raw,
             "MDSS compiled header differs from the exact same-cohort plan")
@@ -2896,14 +3282,14 @@ def verify_mdss_inputs(module, out, before, build, launch, run, retain, *,
 
 def finish_mdss_reference(args, report, before, build, launch, run, common_retained, *,
                            native_mdss=False, native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False,
-                           l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
+                           l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False, native_venus=False):
     """Seal actual MDSS parent/PM observations before the independent CPU/L3 gate."""
     out = args.output
     child = {
         "schema": "tb371fc-native-mdss-finish-v1", "phase": "finish", "passed": False,
         "verification_completed": False, "stage": "shared-inputs",
         "scope": "actual module loads, parent bindings and runtime-PM sysfs observations",
-        "configuration": MDSS_CONFIGURATION,
+        "configuration": None if native_venus else MDSS_CONFIGURATION,
         "workflow_commit": report["workflow_commit"], "workflow_run_id": report["workflow_run_id"],
         "workflow_run_attempt": report["workflow_run_attempt"],
         "prepare_receipt_sha256": args.prepare_sha256, "qemu": ELF_ID,
@@ -2951,7 +3337,7 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
         if diagnostic_input is not None:
             child["l3_icc_memory_input_verification" if l3_icc_memory_snapshot_inputs else
                       "l3_icc_diagnostic_input_verification"] = diagnostic_input
@@ -3009,9 +3395,9 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
                                     native_qfprom_word_reference=native_qfprom_word_reference,
                                     l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
-                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract, native_videocc=native_videocc)
+                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
         usb_input = verify_usb_model_inputs(module, out, build, launch, run, retain,
-                                            native_qce_bwmon=True, native_mdss=True)
+                                            native_qce_bwmon=True, native_mdss=True, **native_venus_options(native_venus, native_mdss=native_mdss))
         child["stage"] = "guard-and-descriptors"
         verify_ufs_launch_binding(module, guard, out, run, usb_reference=True,
                                   usb_model_inputs=True, native_qce_bwmon=True, native_mdss=True,
@@ -3026,10 +3412,17 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
         require("Linux version " + BUNDLE_RELEASE + " " in serial and module.BOOT_BANNER in serial and
                 module.MARKER + "step=pid1 actual=1 expected=1" in serial,
                 "MDSS kernel/PID1 markers differ")
-        actual = module.validate_native_mdss_log(
-            raw, inputs["mdss_plan"], inputs["msm_plan"], inputs["usb_plan"], inputs["plan"],
-            inputs["manifest"]["sha256"], inputs["probe"],
-            probe_parser_identity=inputs["sources"]["qce_native_hash_probe.py"])
+        if native_venus:
+            venus = inputs["venus"]
+            child["configuration"] = venus["configurations"]["mdss"]
+            actual = module.validate_native_venus_mdss_log(
+                raw, venus["record"], venus["root_plan"], inputs["manifest"]["sha256"], inputs["probe"],
+                probe_parser_identity=inputs["sources"]["qce_native_hash_probe.py"])
+        else:
+            actual = module.validate_native_mdss_log(
+                raw, inputs["mdss_plan"], inputs["msm_plan"], inputs["usb_plan"], inputs["plan"],
+                inputs["manifest"]["sha256"], inputs["probe"],
+                probe_parser_identity=inputs["sources"]["qce_native_hash_probe.py"])
         json_fields(actual, {name: False for name in (
             "mmcx_hardware_state_observed", "ubwc_configuration_observed",
             "icc_convergence_observed", "irq_delivery_observed", "child_driver_success_inferred",
@@ -3058,7 +3451,7 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
         child["stage"] = "retention"
         retain(out / "guest/serial.log", serial_id)
         for directory in ("icc-bundle", "inputs/icc-bundle"):
-            require(same_json(bundle_snapshot(out / directory, native_qce_bwmon=True, native_mdss=True),
+            require(same_json(bundle_snapshot(out / directory, native_qce_bwmon=True, native_mdss=True, **native_venus_options(native_venus, native_mdss=native_mdss)),
                               before["bundle_leaves"]), "Final MDSS bundle inventory changed")
             for name, wanted in before["bundle_leaves"].items():
                 retain(out / directory / name, wanted)
@@ -3077,10 +3470,10 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
                                     native_qfprom_word_reference=native_qfprom_word_reference,
                                     l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
-                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract, native_videocc=native_videocc), inputs),
+                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss)), inputs),
                 "MDSS input path inode/content changed during finish")
         require(same_json(verify_usb_model_inputs(module, out, build, launch, run, retain,
-                                                 native_qce_bwmon=True, native_mdss=True), usb_input),
+                                                 native_qce_bwmon=True, native_mdss=True, **native_venus_options(native_venus, native_mdss=native_mdss)), usb_input),
                 "MDSS USB model-input paths or metadata changed during finish")
         require(same_json(verify_native_qfprom_word_reference(
             module, args, before, build, launch, run, retain, native_mdss=native_mdss,
@@ -3095,7 +3488,7 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc), diagnostic_input),
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss)), diagnostic_input),
             "L3 diagnostic inputs changed during child finish")
         verify_json_snapshots()
         child["retained_receipts"] = {
@@ -3129,7 +3522,7 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
 def finish_l3_icc_memory_extract(args, report, before, build, launch, run, common_retained, *,
                                   native_mdss=False, native_qfprom_word_reference=None,
                                   l3_icc_memory_snapshot_inputs=False,
-                                  l3_icc_memory_snapshot_extract=False, native_videocc=False):
+                                  l3_icc_memory_snapshot_extract=False, native_videocc=False, native_venus=False):
     """Verify a retained post-complete transport independently of global CPU/L3."""
     out = args.output
     child = {
@@ -3177,7 +3570,7 @@ def finish_l3_icc_memory_extract(args, report, before, build, launch, run, commo
         input_check = verify_l3_icc_diagnostic_inputs(
             module, out, before, build, launch, run, native_mdss=True,
             l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True,
-            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
         word_input = verify_native_qfprom_word_reference(
             module, args, before, build, launch, run, retain, native_mdss=True,
             native_qfprom_word_reference=native_qfprom_word_reference)
@@ -3238,9 +3631,9 @@ def finish_l3_icc_memory_extract(args, report, before, build, launch, run, commo
         inputs = verify_mdss_inputs(
             module, out, before, build, launch, run, retain,
             native_qfprom_word_reference=native_qfprom_word_reference,
-            l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True, native_videocc=native_videocc)
+            l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
         usb_input = verify_usb_model_inputs(module, out, build, launch, run, retain,
-                                            native_qce_bwmon=True, native_mdss=True)
+                                            native_qce_bwmon=True, native_mdss=True, **native_venus_options(native_venus, native_mdss=native_mdss))
         verify_ufs_launch_binding(module, guard, out, run, usb_reference=True,
                                   usb_model_inputs=True, native_qce_bwmon=True, native_mdss=True,
                                   native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
@@ -3299,7 +3692,7 @@ def finish_l3_icc_memory_extract(args, report, before, build, launch, run, commo
         retain(out / "guest/serial.log", serial_id)
         retain(snapshot_path, snapshot_id)
         for directory in ("icc-bundle", "inputs/icc-bundle"):
-            require(same_json(bundle_snapshot(out / directory, native_qce_bwmon=True, native_mdss=True),
+            require(same_json(bundle_snapshot(out / directory, native_qce_bwmon=True, native_mdss=True, **native_venus_options(native_venus, native_mdss=native_mdss)),
                               before["bundle_leaves"]), "Final L3 memory bundle inventory changed")
             for name, wanted in before["bundle_leaves"].items():
                 retain(out / directory / name, wanted)
@@ -3308,10 +3701,10 @@ def finish_l3_icc_memory_extract(args, report, before, build, launch, run, commo
         require(same_json(verify_mdss_inputs(
             module, out, before, build, launch, run, retain,
             native_qfprom_word_reference=native_qfprom_word_reference,
-            l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True, native_videocc=native_videocc), inputs),
+            l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss)), inputs),
             "L3 memory compiled/header input inode or content changed")
         require(same_json(verify_usb_model_inputs(
-            module, out, build, launch, run, retain, native_qce_bwmon=True, native_mdss=True), usb_input),
+            module, out, build, launch, run, retain, native_qce_bwmon=True, native_mdss=True, **native_venus_options(native_venus, native_mdss=native_mdss)), usb_input),
             "L3 memory USB model-input paths or metadata changed")
         require(same_json(verify_native_qfprom_word_reference(
             module, args, before, build, launch, run, retain, native_mdss=True,
@@ -3324,7 +3717,7 @@ def finish_l3_icc_memory_extract(args, report, before, build, launch, run, commo
         require(same_json(verify_l3_icc_diagnostic_inputs(
             module, out, before, build, launch, run, native_mdss=True,
             l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True,
-            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc), input_check),
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss)), input_check),
             "L3 memory payload or extraction input capture changed")
         require(same_json(source_snapshot(args), before["sources"]), "Final L3 memory source identity changed")
         require(identity(Path(__file__)) == report["orchestrator"] and
@@ -3361,8 +3754,273 @@ def finish_l3_icc_memory_extract(args, report, before, build, launch, run, commo
     return child
 
 
+def finish_native_venus(args, report, before, build, launch, run, common_retained, *,
+                        native_mdss=False, native_qfprom_word_reference=None,
+                        l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False,
+                        native_videocc=False, native_venus=False):
+    """Retain the original normal-snapshot observation without granting probe success."""
+    out = args.output
+    child = {
+        "schema": "tb371fc-native-venus-finish-v1", "phase": "finish", "passed": False,
+        "verification_completed": False, "diagnostic_available": False,
+        "retained_inputs_verified": False, "retained_serial_verified": False,
+        "stage": "shared-inputs",
+        "scope": "actual declared module syscall receipts and finite sysfs observations; probe result unavailable",
+        "workflow_commit": report["workflow_commit"], "workflow_run_id": report["workflow_run_id"],
+        "workflow_run_attempt": report["workflow_run_attempt"],
+        "prepare_receipt_sha256": args.prepare_sha256, "qemu": ELF_ID,
+        "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
+        "linux_source_commit": LINUX_COMMIT, "linux_source_tree": LINUX_TREE,
+        "bundle_source_run_id": BUNDLE_RUN_ID, "bundle_source_artifact_id": BUNDLE_ARTIFACT_ID,
+        "bundle_actual_producer_commit": BUNDLE_PRODUCER_COMMIT,
+        "bundle_actual_producer_tree": BUNDLE_PRODUCER_TREE,
+        "runtime_qualified": False, "probe_result_available": False, "probe_errno": None,
+        "live_seq0_associated": False,
+        "runtime_fd_inode_independently_reverified": False,
+        "runtime_pass_fds_independently_observed": False,
+        "producer_same_inode_claim_independently_reverified": False,
+        **{name: False for name in NATIVE_VENUS_FALSE_FIELDS},
+    }
+    checked = dict(common_retained)
+
+    def retain(path, wanted):
+        expected = identity_pair(wanted)
+        require(identity(path) == expected, "Native Venus retained original differs")
+        checked[str(Path(path).absolute())] = expected
+
+    try:
+        require(native_venus is True and native_mdss is True and native_videocc is True and
+                l3_icc_memory_snapshot_inputs is True and l3_icc_memory_snapshot_extract is True,
+                "Native Venus finish requires its complete explicit selection")
+        native_venus_options(native_venus, native_mdss=native_mdss)
+        receipt_names = ("prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json",
+                         "qemu-artifact-contract.json")
+        for name, record in (("prepare.json", before), ("inputs/build.json", build),
+                             ("guest/launch.json", launch), ("guest/run.json", run)):
+            original = read_json(out / name, args.prepare_sha256 if name == "prepare.json" else None)
+            require(same_json(original, record), "Native Venus argument differs from its retained JSON: " + name)
+        require(same_json(source_snapshot(args), before["sources"]), "Native Venus source identity changed")
+        module = import_pinned_module("cpufreq_venus_finish_consumer",
+                                     args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
+        guard = import_pinned_module("cpufreq_venus_finish_guard",
+                                    args.qemu_source / "tb371fc/scripts/model_only.py")
+        input_check = verify_l3_icc_diagnostic_inputs(
+            module, out, before, build, launch, run, native_mdss=True,
+            l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True,
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
+        word_input = verify_native_qfprom_word_reference(
+            module, args, before, build, launch, run, retain, native_mdss=True,
+            native_qfprom_word_reference=native_qfprom_word_reference)
+        if word_input is not None:
+            child["native_qfprom_word_reference_inputs"] = word_input
+        videocc_input = verify_native_videocc(
+            module, args, before, build, launch, run, retain, native_mdss=True,
+            native_videocc=native_videocc)
+        if videocc_input is not None:
+            child["native_videocc_inputs"] = videocc_input
+        json_fields(build, {"profile": PROFILE, "build_completed": True, "guest_started": False,
+                            "kernel_rebuilt": False, "modules_rebuilt": False,
+                            "tsens_reference_configuration": CONFIGURATION,
+                            "icc_kernel_bundle": before["icc_kernel_bundle"]}, "Native Venus input build")
+        flags = {"guest_checks_completed", "guest_kernel_boot_observed", "guest_pid1_observed"}
+        require(type(launch) is dict and type(run) is dict and "qemu_launch_attempted" not in launch and
+                flags <= set(launch) and all(launch[key] is False for key in flags) and
+                type(run.get("guest_checks_completed")) is bool,
+                "Native Venus original launch record differs")
+        for key, value in launch.items():
+            if key not in flags:
+                require(key in run and same_json(run[key], value), "Native Venus shared launch field changed: " + key)
+        if "physical_hardware_tested" in run:
+            require(run["physical_hardware_tested"] is False, "Native Venus consumer physical scope differs")
+        json_fields(run, {"qemu_launch_attempted": True, "qemu_binary_unchanged": True,
+                          "qemu_exit_code": 0, "guest_kernel_boot_observed": True, "guest_pid1_observed": True,
+                          "profile": PROFILE, "qemu": ELF_ID, "qemu_source_commit": QEMU_COMMIT,
+                          "qemu_source_tree": QEMU_TREE, "host_hardware_forwarding": False,
+                          "tsens_reference_configuration": CONFIGURATION,
+                          "icc_kernel_bundle": before["icc_kernel_bundle"],
+                          "artifacts": build["artifacts"], "dt_contract": build["dt_contract"]},
+                    "Same-run Native Venus consumer")
+        require(same_json(before.get("qemu"), ELF_ID), "Native Venus prepared ELF identity differs")
+        contract = read_json(out / "qemu-artifact-contract.json")
+        require(same_json(run.get("qemu_artifact_contract"),
+                          {**before["contract"], "contract": contract}), "Native Venus artifact contract differs")
+        for key, relative in (("model_only_guard", "tb371fc/scripts/model_only.py"),
+                              ("qemu_board_source", "hw/arm/lenovo-tb371fc.c"),
+                              ("tsens_model_source", "hw/misc/qcom-tsens24xx.c")):
+            require(same_json(run.get(key), before["sources"]["qemu"]["files"][relative]),
+                    "Native Venus executed model/guard source differs")
+        require(same_json(run.get("cpufreq_model_sources"), {
+            path: before["sources"]["qemu"]["files"][path]
+            for path in ("hw/misc/qcom-cpufreq-hw.c", "hw/misc/qcom-devfreq-fw.c")}),
+            "Native Venus inherited CPUFreq model source differs")
+        retain(out / "qemu-artifact-contract.json", before["contract"])
+        retain(out / "guest/executable/qemu", ELF_ID)
+        names = {"Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"}
+        require(type(build.get("artifacts")) is dict and set(build["artifacts"]) == names | {"init"} and
+                type(run.get("launch_artifacts")) is dict and set(run["launch_artifacts"]) == names,
+                "Native Venus launch inventory differs")
+        for name, wanted in build["artifacts"].items():
+            retain(out / "inputs" / name, wanted)
+        for name in names:
+            require(same_json(run["launch_artifacts"][name], build["artifacts"][name]),
+                    "Native Venus launch input binding differs")
+            retain(out / "guest/launch-artifacts" / name, build["artifacts"][name])
+        inputs = verify_mdss_inputs(
+            module, out, before, build, launch, run, retain,
+            native_qfprom_word_reference=native_qfprom_word_reference,
+            l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
+        usb_input = verify_usb_model_inputs(module, out, build, launch, run, retain,
+                                            native_qce_bwmon=True, native_mdss=True, **native_venus_options(native_venus, native_mdss=native_mdss))
+        verify_ufs_launch_binding(module, guard, out, run, usb_reference=True,
+                                  usb_model_inputs=True, native_qce_bwmon=True, native_mdss=True,
+                                  native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
+
+
+        venus = inputs["venus"]
+        child["configuration"] = before["native_venus_configuration"]
+        child["input_verification"] = venus["verification"]
+        child["stage"] = "original-serial"
+        raw = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
+        serial_id = observation(raw)
+        original = run.get("observation_snapshot_identities")
+        require(type(original) is dict and same_json(original.get("serial"), serial_id),
+                "Native Venus serial is not the original normal post-exit snapshot")
+        # A timeout/failure-only re-read is not this normal snapshot. The exit,
+        # input and original-snapshot gates above must succeed before parsing.
+        serial = raw.decode("utf-8", errors="strict")
+        require("Linux version " + BUNDLE_RELEASE + " " in serial and module.BOOT_BANNER in serial and
+                module.MARKER + "step=pid1 actual=1 expected=1" in serial,
+                "Native Venus kernel/PID1 markers differ")
+        serial_capture = module.native_venus_observation_capture(out / "guest/serial.log", raw)
+        bundle, payload = module.check_native_venus_payloads(
+            out / "inputs", build, inputs["manifest"]["sha256"],
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
+        require(same_json(bundle, inputs["bundle"]), "Native Venus current full bundle differs")
+        expected_record = {}
+        selected_receipts_zero = module.retain_native_venus(
+            expected_record, (raw, serial_id), out / "guest", out / "inputs", build, payload,
+            venus["capture"], inputs["capture"], inputs["mdss_capture"], serial_capture,
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
+        expected = expected_record["native_venus_observation"]
+        require(type(selected_receipts_zero) is bool and type(expected) is dict and
+                expected.get("schema") == "tb371fc-native-venus-runtime-observation-v1" and
+                all(type(expected.get(key)) is bool for key in (
+                    "diagnostic_available", "verification_completed",
+                    "retained_inputs_verified", "retained_serial_verified")) and
+                expected.get("passed") is False and expected.get("runtime_qualified") is False and
+                expected.get("probe_result_available") is False and expected.get("probe_errno") is None and
+                expected.get("live_seq0_associated") is False and
+                all(expected.get(key) is False for key in NATIVE_VENUS_FALSE_FIELDS
+                    if key != "video_session_qualified"),
+                "Native Venus producer result scope or typed observation differs")
+        child.update(serial=serial_id, serial_capture=serial_capture,
+                     diagnostic_available=expected["diagnostic_available"],
+                     producer_result_matches_original=same_json(run.get("native_venus_observation"), expected))
+        if "observation" in expected:
+            actual = expected["observation"]
+            require(type(actual) is dict and
+                    all(actual.get(key) is False for key in NATIVE_VENUS_PARSER_FALSE_FIELDS) and
+                    actual.get("probe_errno") is None and
+                    type(actual.get("protocol_complete")) is bool and
+                    type(actual.get("required_module_receipts_zero")) is bool and
+                    selected_receipts_zero is bool(expected["verification_completed"] and
+                                                   actual["required_module_receipts_zero"]),
+                    "Native Venus finite parser scope differs")
+            child["observation"] = actual
+        else:
+            require(selected_receipts_zero is False and expected["diagnostic_available"] is False and
+                    expected["verification_completed"] is False,
+                    "Native Venus missing observation was promoted")
+        for name in ("error", "retention_error"):
+            if name in expected:
+                require(type(expected[name]) is str and len(expected[name]) <= 240,
+                        "Native Venus producer error is not finite")
+                child["producer_" + name] = expected[name]
+        require(child["producer_result_matches_original"],
+                "Original retained Native Venus observation differs")
+        child["stage"] = "retention"
+        retain(out / "guest/serial.log", serial_id)
+        for directory in ("icc-bundle", "inputs/icc-bundle"):
+            require(same_json(bundle_snapshot(out / directory, native_qce_bwmon=True, native_mdss=True,
+                                              native_venus=True), before["bundle_leaves"]),
+                    "Final Native Venus full bundle inventory changed")
+            for name, wanted in before["bundle_leaves"].items():
+                retain(out / directory / name, wanted)
+        for name in receipt_names:
+            retain(out / name, raw_identity(READ_SNAPSHOTS[str((out / name).absolute())]))
+        require(same_json(verify_mdss_inputs(
+            module, out, before, build, launch, run, retain,
+            native_qfprom_word_reference=native_qfprom_word_reference,
+            l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True,
+            native_videocc=native_videocc, native_venus=True), inputs),
+            "Native Venus compiled input inode/content changed")
+        require(same_json(verify_usb_model_inputs(
+            module, out, build, launch, run, retain, native_qce_bwmon=True,
+            native_mdss=True, native_venus=True), usb_input),
+            "Native Venus USB model input paths or metadata changed")
+        require(same_json(verify_native_qfprom_word_reference(
+            module, args, before, build, launch, run, retain, native_mdss=True,
+            native_qfprom_word_reference=native_qfprom_word_reference), word_input),
+            "Native Venus QFPROM source paths or selection changed")
+        require(same_json(verify_native_videocc(
+            module, args, before, build, launch, run, retain, native_mdss=True,
+            native_videocc=native_videocc), videocc_input),
+            "Native Venus VIDEOCC source paths or selection changed")
+        require(same_json(verify_l3_icc_diagnostic_inputs(
+            module, out, before, build, launch, run, native_mdss=True,
+            l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True,
+            native_qfprom_word_reference=native_qfprom_word_reference,
+            native_videocc=native_videocc, native_venus=True), input_check),
+            "Native Venus memory and complete payload inputs changed")
+        require(same_json(source_snapshot(args), before["sources"]), "Final Native Venus source identity changed")
+        require(identity(Path(__file__)) == report["orchestrator"] and
+                git(Path(__file__).resolve().parents[2], "rev-parse", "HEAD") == report["workflow_commit"] and
+                not git(Path(__file__).resolve().parents[2], "status", "--porcelain", "--untracked-files=no"),
+                "Native Venus orchestration source changed")
+        module.verify_native_venus_observation_capture(out / "guest/serial.log", raw, serial_capture)
+        module.verify_native_venus_input_capture(venus["capture"], out / "inputs")
+        for path, wanted in checked.items():
+            require(identity(Path(path)) == wanted, "A final Native Venus retained original changed")
+        verify_json_snapshots()
+        child["retained_receipts"] = {
+            name: raw_identity(READ_SNAPSHOTS[str((out / name).absolute())]) for name in receipt_names}
+        child["retained_receipts"].update({
+            "guest/serial.log": identity_pair(serial_id),
+            "inputs/native-venus-plan.h": venus["binding"]["header_identities"]["native-venus-plan.h"],
+            "inputs/init": venus["init"],
+        })
+        completed = dict(verification_completed=expected["verification_completed"],
+                         diagnostic_available=expected["diagnostic_available"],
+                         retained_inputs_verified=expected["retained_inputs_verified"],
+                         retained_serial_verified=expected["retained_serial_verified"],
+                         stage="completed" if expected["verification_completed"] else "observed-prefix",
+                         source_and_artifacts_unchanged=True, launch_binding_verified=True,
+                         current_named_files_independently_reread=True)
+        require(len(json.dumps({**child, **completed}, sort_keys=True, allow_nan=False).encode("utf-8")) <=
+                NATIVE_VENUS_REPORT_MAX, "Native Venus independent result exceeds its finite budget")
+        child.update(completed)
+    except Exception as error:
+        child["verification_completed"] = False
+        child["error"] = {"type": type(error).__name__, "message": str(error)[:240]}
+    encoded = json.dumps(child, sort_keys=True, allow_nan=False).encode("utf-8")
+    if len(encoded) > NATIVE_VENUS_REPORT_MAX:
+        child = {
+            "schema": "tb371fc-native-venus-finish-v1", "phase": "finish",
+            "stage": "report-budget", "passed": False, "verification_completed": False,
+            "diagnostic_available": False, "retained_inputs_verified": False,
+            "retained_serial_verified": False, "runtime_qualified": False,
+            "probe_result_available": False, "probe_errno": None, "live_seq0_associated": False,
+            **{name: False for name in NATIVE_VENUS_FALSE_FIELDS},
+            "omitted_report_identity": raw_identity(encoded),
+            "error": {"type": "ValueError", "message": "Native Venus result exceeded its 128 KiB report budget"},
+        }
+    return child
+
+
 def finish(args, report):
     native_mdss = getattr(args, "native_mdss", False)
+    native_venus = getattr(args, "native_venus", False)
+    native_venus_options(native_venus, native_mdss=native_mdss)
     require(type(native_mdss) is bool, "MDSS finish selector must be boolean")
     native_videocc = getattr(args, "native_videocc", False)
     native_videocc_options(native_videocc, native_mdss=native_mdss)
@@ -3371,18 +4029,22 @@ def finish(args, report):
     memory_extract = getattr(args, "l3_icc_memory_snapshot_extract", False)
     l3_icc_input_options(diagnostic, memory_inputs, native_mdss=native_mdss)
     l3_icc_memory_extract_options(memory_extract, memory_inputs=memory_inputs, native_mdss=native_mdss)
+    require(not native_venus or (native_videocc is True and memory_inputs is True and
+                                memory_extract is True and diagnostic is False),
+            "Native Venus requires VIDEOCC and memory extraction without printk inputs")
     native_word = getattr(args, "native_qfprom_word_reference", None)
     native_qfprom_word_options(native_word, native_mdss=native_mdss)
-    expected_profile = MDSS_MODULE_PROFILE if native_mdss else NATIVE_MODULE_PROFILE
-    expected_count = 28 if native_mdss else 23
-    expected_configuration = MDSS_NATIVE_CONFIGURATION if native_mdss else NATIVE_CONFIGURATION
+    expected_profile = VENUS_MODULE_PROFILE if native_venus else MDSS_MODULE_PROFILE if native_mdss else NATIVE_MODULE_PROFILE
+    expected_count = VENUS_MODULE_COUNT if native_venus else 28 if native_mdss else 23
+    expected_configuration = None if native_venus else MDSS_NATIVE_CONFIGURATION if native_mdss else NATIVE_CONFIGURATION
     out = args.output
     require(type(args.prepare_sha256) is str and re.fullmatch(r"[0-9a-f]{64}", args.prepare_sha256),
             "finish requires the original prepare receipt digest")
     before = read_json(out / "prepare.json", args.prepare_sha256)
     if native_mdss:
-        require(same_json(before.get("native_mdss_configuration"), MDSS_CONFIGURATION),
-                "MDSS finish requires the same explicit prepared mode")
+        if not native_venus:
+            require(same_json(before.get("native_mdss_configuration"), MDSS_CONFIGURATION),
+                    "MDSS finish requires the same explicit prepared mode")
         require(same_json(before.get("mdss_component_verification"), {
             "checks": 3, "processes": 2, "stages_per_process": 7, "verdict": True,
             "component_execution_repeated": False, "native_kernel_probe_observed": False,
@@ -3432,8 +4094,8 @@ def finish(args, report):
     retain(out / "qemu-artifact-contract.json", before["contract"])
     for item in before["selected_members"]:
         retain(out / item["output"], item)
-    require(same_json(bundle_snapshot(out / "icc-bundle", native_qce_bwmon=True, native_mdss=native_mdss), before["bundle_leaves"]) and
-            same_json(bundle_snapshot(out / "inputs/icc-bundle", native_qce_bwmon=True, native_mdss=native_mdss), before["bundle_leaves"]),
+    require(same_json(bundle_snapshot(out / "icc-bundle", native_qce_bwmon=True, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss)), before["bundle_leaves"]) and
+            same_json(bundle_snapshot(out / "inputs/icc-bundle", native_qce_bwmon=True, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss)), before["bundle_leaves"]),
             "Original or build-retained public ICC leaves changed")
     for directory in ("icc-bundle", "inputs/icc-bundle"):
         for name, expected in before["bundle_leaves"].items():
@@ -3477,35 +4139,46 @@ def finish(args, report):
         native_qfprom_word_reference=native_word,
         l3_icc_diagnostic_inputs=diagnostic,
                                     l3_icc_memory_snapshot_inputs=memory_inputs,
-                                    l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc)
+                                    l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
     report["usb_reference"] = finish_usb_reference(
         args, report, before, build, launch, run, retained, usb_model_inputs=True, native_qce_bwmon=True, native_mdss=native_mdss,
         native_qfprom_word_reference=native_word,
         l3_icc_diagnostic_inputs=diagnostic,
                                     l3_icc_memory_snapshot_inputs=memory_inputs,
-                                    l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc)
+                                    l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
     report.update(finish_native_references(args, report, before, build, launch, run, retained,
                                            native_mdss=native_mdss, native_qfprom_word_reference=native_word,
                                            l3_icc_diagnostic_inputs=diagnostic,
                                     l3_icc_memory_snapshot_inputs=memory_inputs,
-                                    l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc))
+                                    l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss)))
     if native_mdss:
         report["mdss_native"] = finish_mdss_reference(
             args, report, before, build, launch, run, retained, native_mdss=True,
             native_qfprom_word_reference=native_word,
             l3_icc_diagnostic_inputs=diagnostic,
                                     l3_icc_memory_snapshot_inputs=memory_inputs,
-                                    l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc)
+                                    l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
     if memory_extract:
         report["l3_icc_memory_snapshot_extract"] = finish_l3_icc_memory_extract(
             args, report, before, build, launch, run, retained, native_mdss=native_mdss,
             native_qfprom_word_reference=native_word, l3_icc_memory_snapshot_inputs=memory_inputs,
-            l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc)
+            l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
+    if native_venus:
+        report["native_venus_observation"] = finish_native_venus(
+            args, report, before, build, launch, run, retained, native_mdss=native_mdss,
+            native_qfprom_word_reference=native_word, l3_icc_memory_snapshot_inputs=memory_inputs,
+            l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc, native_venus=True)
     for relative in USB_MODEL_INPUT_PATHS:
         retain(out / relative, USB_MODEL_INPUT_ID)
-    require(same_json(build.get("usb_module_header"), before["usb_module_header"]),
-            "Build USB header differs from its authenticated bundle plan")
-    retain(out / "inputs/usb-module-plan.h", before["usb_module_header"])
+    if native_venus:
+        # The prepare phase has no actual probe or generated base headers.
+        # Each child above rebuilds them from the retained full N manifest.
+        for name, wanted in build["native_venus_compile_headers"]["header_identities"].items():
+            retain(out / "inputs" / name, wanted)
+    else:
+        require(same_json(build.get("usb_module_header"), before["usb_module_header"]),
+                "Build USB header differs from its authenticated bundle plan")
+        retain(out / "inputs/usb-module-plan.h", before["usb_module_header"])
 
     if native_mdss:
         retain(out / "inputs/native-mdss-plan.h", build["native_mdss_header"])
@@ -3571,13 +4244,18 @@ def finish(args, report):
         module, out, before, build, launch, run, native_mdss=native_mdss,
         l3_icc_diagnostic_inputs=diagnostic,
                                     l3_icc_memory_snapshot_inputs=memory_inputs,
-                                    l3_icc_memory_snapshot_extract=memory_extract, native_qfprom_word_reference=native_word, native_videocc=native_videocc)
+                                    l3_icc_memory_snapshot_extract=memory_extract, native_qfprom_word_reference=native_word, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss))
     if diagnostic_input is not None:
         report["l3_icc_memory_input_verification" if memory_inputs else
                "l3_icc_diagnostic_input_verification"] = diagnostic_input
     verify_ufs_launch_binding(module, guard, out, run, usb_reference=True,
                               usb_model_inputs=True, native_qce_bwmon=True, native_mdss=native_mdss,
         native_qfprom_word_reference=native_word, native_videocc=native_videocc)
+
+    if native_venus:
+        configurations = reviewed_native_venus_base_configurations(module, build["native_venus_compile_headers"])
+        expected_configuration = configurations["qbw"]
+        report["native_venus_configuration"] = before["native_venus_configuration"]
 
     raw_serial = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
     raw_trace = regular_read(out / "guest/pdc-mmio.log", 64 * 1024 * 1024)
@@ -3644,7 +4322,7 @@ def finish(args, report):
         independent_raw_domain_parsers_repeated=False, identical_to_prior_private_build_claimed=False,
     )
     if native_mdss:
-        qualified_result.update(native_mdss_configuration=MDSS_CONFIGURATION,
+        qualified_result.update(native_mdss_configuration=configurations["mdss"] if native_venus else MDSS_CONFIGURATION,
                                 mdss_native=report["mdss_native"],
                                 mdss_component_verification=before["mdss_component_verification"])
     qualified_result["retained_receipts"] = {
@@ -3656,8 +4334,8 @@ def finish(args, report):
     }
     for name, expected in retained.items():
         require(identity(Path(name)) == expected, "A final retained original changed")
-    require(same_json(bundle_snapshot(out / "icc-bundle", native_qce_bwmon=True, native_mdss=native_mdss), before["bundle_leaves"]) and
-            same_json(bundle_snapshot(out / "inputs/icc-bundle", native_qce_bwmon=True, native_mdss=native_mdss), before["bundle_leaves"]),
+    require(same_json(bundle_snapshot(out / "icc-bundle", native_qce_bwmon=True, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss)), before["bundle_leaves"]) and
+            same_json(bundle_snapshot(out / "inputs/icc-bundle", native_qce_bwmon=True, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss)), before["bundle_leaves"]),
             "Final ICC inventory changed")
     require(same_json(source_snapshot(args), before["sources"]), "Final source identity changed")
     require(same_json(verify_native_qfprom_word_reference(
@@ -3672,7 +4350,7 @@ def finish(args, report):
         module, out, before, build, launch, run, native_mdss=native_mdss,
         l3_icc_diagnostic_inputs=diagnostic,
                                     l3_icc_memory_snapshot_inputs=memory_inputs,
-                                    l3_icc_memory_snapshot_extract=memory_extract, native_qfprom_word_reference=native_word, native_videocc=native_videocc), diagnostic_input),
+                                    l3_icc_memory_snapshot_extract=memory_extract, native_qfprom_word_reference=native_word, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss)), diagnostic_input),
         "L3 diagnostic inputs changed during whole-profile finish")
     verify_json_snapshots()
     require(report["ufs_reference"].get("passed") is True, "Independent UFS qualification did not complete")
@@ -3692,6 +4370,16 @@ def finish(args, report):
                 same_json(module.native_qbw_snapshot(snapshot_path, snapshot_id), memory_child["snapshot_capture"]),
                 "Final whole-profile L3 memory snapshot inode/content changed")
         qualified_result["l3_icc_memory_snapshot_extract"] = memory_child
+    if native_venus:
+        venus_child = report["native_venus_observation"]
+        require(venus_child.get("verification_completed") is True and
+                type(venus_child.get("observation")) is dict and
+                venus_child["observation"].get("required_module_receipts_zero") is True,
+                "Selected native Venus required module receipts or retention did not complete")
+        module.verify_native_venus_observation_capture(
+            out / "guest/serial.log", raw_serial, venus_child["serial_capture"])
+        qualified_result["native_venus_configuration"] = before["native_venus_configuration"]
+        qualified_result["native_venus_observation"] = venus_child
     qualified_result.update(bundle_originals_verified_unchanged=True,
                             source_and_artifacts_unchanged=True, passed=True)
     return qualified_result
@@ -3708,6 +4396,8 @@ def main():
                         help="explicit MSM28/native-MDSS mode; must also match Linux build/run selectors")
     parser.add_argument("--native-videocc", action="store_true",
                         help="explicit VIDEOCC inputs; requires matching Linux build/run and native MDSS")
+    parser.add_argument("--native-venus", action="store_true",
+                        help="explicit full Venus cohort and finite module observation; requires MDSS, VIDEOCC and memory extraction")
     parser.add_argument("--l3-icc-diagnostic-inputs", action="store_true",
                         help="explicit #115 diagnostic provenance, only with --native-mdss; does not relax CPU/L3")
     parser.add_argument("--l3-icc-memory-snapshot-inputs", action="store_true",
@@ -3794,7 +4484,9 @@ def main():
                       if args.native_mdss else []),
                     *([("l3_icc_memory_snapshot_extract", "tb371fc-l3-icc-memory-extract-finish-v1",
                         "l3-memory-result.json", "L3 memory transport")]
-                      if args.l3_icc_memory_snapshot_extract else [])):
+                      if args.l3_icc_memory_snapshot_extract else []),
+                    *([("native_venus_observation", "tb371fc-native-venus-finish-v1",
+                        "venus-result.json", "native Venus observation")] if args.native_venus else [])):
                 child = report.setdefault(key, {
                     "schema": schema, "phase": "finish", "passed": False,
                     "verification_completed": False, "stage": "not-reached",
@@ -3806,6 +4498,11 @@ def main():
                         "input_review_scope": {name: False for name in L3_MEMORY_INPUT_SCOPE_FALSE_FIELDS},
                         **{name: False for name in L3_MEMORY_RESULT_FALSE_FIELDS}}
                        if key == "l3_icc_memory_snapshot_extract" else {}),
+                    **({"diagnostic_available": False, "retained_inputs_verified": False,
+                        "retained_serial_verified": False, "runtime_qualified": False,
+                        "probe_result_available": False, "probe_errno": None, "live_seq0_associated": False,
+                        **{name: False for name in NATIVE_VENUS_FALSE_FIELDS}}
+                       if key == "native_venus_observation" else {}),
                     "error": {"type": "Unavailable", "message": f"Independent {label} finish was not reached"}})
                 child["completed_utc"] = report["completed_utc"]
                 try:
