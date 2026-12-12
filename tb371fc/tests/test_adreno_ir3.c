@@ -496,6 +496,90 @@ static void a6xx_shared_limit(void)
     passed++;
 }
 
+static void scalar_wave_rendezvous(void)
+{
+    AdrenoIR3State s[4];
+    uint32_t shared[ADRENO_IR3_SHARED_DWORDS] = { 1, 0x12345678 };
+    /* The unchanged NativeMetal A650 instruction: shl.b r48.x,r48.x,6. */
+    const uint64_t shift = UINT64_C(0x46d000c0200600c0);
+    for (unsigned i = 0; i < 4; i++) {
+        init(&s[i]);
+        s[i].shared_registers = shared;
+        s[i].shared_register_dwords = ADRENO_IR3_SHARED_DWORDS;
+        adreno_ir3_set_scalar_alu(&s[i], true);
+    }
+    CHECK(adreno_ir3_bind_workgroup(s, 4, NULL, 0));
+    for (unsigned i = 0; i < 4; i++) {
+        CHECK(adreno_ir3_step(&s[i], shift, 3) == ADRENO_IR3_WAIT_SCALAR);
+        CHECK(shared[0] == 1 && !s[i].executed && !s[i].pc);
+    }
+    CHECK(adreno_ir3_release_scalar(s, 2, shared, ADRENO_IR3_SHARED_DWORDS) ==
+          ADRENO_IR3_UNSUPPORTED); /* A subset is not a complete wave. */
+    CHECK(shared[0] == 1);
+    CHECK(adreno_ir3_release_scalar(s, 4, shared, ADRENO_IR3_SHARED_DWORDS) ==
+          ADRENO_IR3_RUNNING);
+    CHECK(shared[0] == 64 && shared[1] == 0x12345678);
+    CHECK(!adreno_ir3_reg_write(s, 192, false, 9));
+    for (unsigned i = 0; i < 4; i++) {
+        CHECK(s[i].pc == 1 && s[i].executed == 1);
+        CHECK(reg(&s[i], 192, false) == 64);
+        CHECK(adreno_ir3_step(&s[i], shift, 3) == ADRENO_IR3_WAIT_SCALAR);
+    }
+    CHECK(adreno_ir3_release_scalar(s, 4, shared, ADRENO_IR3_SHARED_DWORDS) ==
+          ADRENO_IR3_RUNNING);
+    CHECK(shared[0] == 4096); /* Exactly one shift per issue, not per lane. */
+
+    /* Different PCs or instructions cannot update a common bank. */
+    for (unsigned i = 0; i < 4; i++) {
+        CHECK(adreno_ir3_step(&s[i], shift, 3) == ADRENO_IR3_WAIT_SCALAR);
+    }
+    s[3].pc--;
+    CHECK(adreno_ir3_release_scalar(s, 4, shared, ADRENO_IR3_SHARED_DWORDS) ==
+          ADRENO_IR3_UNSUPPORTED);
+    s[3].pc++;
+    s[3].scalar_instruction ^= UINT64_C(1) << 16;
+    CHECK(adreno_ir3_release_scalar(s, 4, shared, ADRENO_IR3_SHARED_DWORDS) ==
+          ADRENO_IR3_UNSUPPORTED);
+    CHECK(shared[0] == 4096 && s[0].pc == 2 && s[0].executed == 2);
+    passed++;
+}
+
+static void scalar_fault_atomicity(void)
+{
+    AdrenoIR3State s;
+    uint32_t shared[ADRENO_IR3_SHARED_DWORDS];
+    const uint64_t denied[] = {
+        UINT64_C(0x46d000c020060000), /* Shared destination, per-lane r0.x source. */
+        UINT64_C(0x46c000c0200600c0), /* Half-register scalar ALU not implemented. */
+        UINT64_C(0x46d001df200600c0), /* Repeat crosses r55.w. */
+    };
+    for (unsigned i = 0; i < sizeof(denied) / sizeof(denied[0]); i++) {
+        memset(shared, 0xa5, sizeof(shared));
+        init(&s);
+        s.shared_registers = shared;
+        s.shared_register_dwords = ADRENO_IR3_SHARED_DWORDS;
+        adreno_ir3_set_scalar_alu(&s, true);
+        CHECK(adreno_ir3_step(&s, denied[i], 1) == ADRENO_IR3_WAIT_SCALAR);
+        CHECK(adreno_ir3_release_scalar(&s, 1, shared, ADRENO_IR3_SHARED_DWORDS) ==
+              ADRENO_IR3_UNSUPPORTED);
+        CHECK(shared[0] == 0xa5a5a5a5 && shared[31] == 0xa5a5a5a5);
+        CHECK(!s.pc && !s.executed);
+    }
+    /* The first repeat result is staged; c512.x is outside the bound constants. */
+    init(&s);
+    constants[2047] = 3;
+    s.shared_registers = shared;
+    s.shared_register_dwords = ADRENO_IR3_SHARED_DWORDS;
+    adreno_ir3_set_scalar_alu(&s, true);
+    CHECK(adreno_ir3_step(&s, UINT64_C(0x46d009c0200617ff), 1) ==
+          ADRENO_IR3_WAIT_SCALAR);
+    CHECK(adreno_ir3_release_scalar(&s, 1, shared, ADRENO_IR3_SHARED_DWORDS) ==
+          ADRENO_IR3_BAD_CONSTANT);
+    CHECK(shared[0] == 0xa5a5a5a5 && shared[1] == 0xa5a5a5a5);
+    CHECK(!s.pc && !s.executed);
+    passed++;
+}
+
 typedef struct GlobalMemory {
     uint64_t base, last_va;
     uint8_t data[128], permissions[128]; /* Bit 0: read, bit 1: write. */
@@ -741,6 +825,142 @@ static void global_faults_and_partial_writes(void)
     passed++;
 }
 
+typedef struct IboFixture {
+    uint64_t base, offset;
+    size_t bytes;
+    unsigned calls, slot, descriptor;
+    AdrenoIR3Status status;
+} IboFixture;
+
+static AdrenoIR3Status resolve_ibo(void *opaque, unsigned slot, unsigned descriptor,
+    uint64_t offset, size_t bytes, uint64_t *address, bool *write)
+{
+    IboFixture *f = opaque;
+    f->calls++;
+    f->slot = slot;
+    f->descriptor = descriptor;
+    f->offset = offset;
+    f->bytes = bytes;
+    *address = f->base + offset;
+    *write = true;
+    return f->status;
+}
+
+static void bindless_stib_decode(void)
+{
+    const AdrenoIR3IboOps ibo = { .resolve_store = resolve_ibo };
+    /* Native A650 word, followed by independently varied ISA fields. */
+    const uint64_t stib = UINT64_C(0xc026000300674100);
+    const uint64_t base = UINT64_C(0x123456000);
+    const uint64_t denied[] = {
+        stib | (UINT64_C(1) << 6),  /* Uniform register descriptor index. */
+        stib | (UINT64_C(1) << 11), /* Typed access. */
+        stib | (UINT64_C(1) << 9),  /* 2D access. */
+        stib | (UINT64_C(1) << 23), /* A660 immediate-offset form. */
+        stib | (UINT64_C(5) << 1),  /* A650 has only five bindless base slots. */
+        stib ^ (UINT64_C(1) << 49), /* U16 is not this U32 subset. */
+        stib & ~(UINT64_C(1) << 8), /* Non-bindless descriptor path. */
+    };
+    AdrenoIR3State s;
+    GlobalMemory memory;
+    IboFixture f = { .base = base };
+    global_init(&s, &memory, base);
+    s.ibo_ops = &ibo;
+    s.ibo_opaque = &f;
+    s.r[0] = 3;
+    s.r[3] = 0x12345678;
+    single(&s, stib);
+    CHECK(f.calls == 1 && !f.slot && !f.descriptor && f.offset == 12 && f.bytes == 4);
+    CHECK(memory.writes == 1 && !memory.reads && memory.last_va == base + 12);
+    CHECK(!memcmp(memory.data + 12, "\x78\x56\x34\x12", 4));
+    CHECK(memory.data[11] == 0xa5 && memory.data[16] == 0xa5);
+
+    for (unsigned i = 0; i < sizeof(denied) / sizeof(denied[0]); i++) {
+        global_init(&s, &memory, base);
+        f.calls = 0;
+        s.ibo_ops = &ibo;
+        s.ibo_opaque = &f;
+        CHECK(adreno_ir3_step(&s, denied[i], 1) == ADRENO_IR3_UNSUPPORTED);
+        CHECK(!f.calls && !memory.writes && !s.executed && !s.pc);
+    }
+    global_init(&s, &memory, base);
+    CHECK(adreno_ir3_step(&s, stib, 1) == ADRENO_IR3_GLOBAL_FAULT);
+    CHECK(!memory.writes && !s.executed); /* Missing descriptor owner is a fault. */
+    const AdrenoIR3Status invalid[] = {
+        ADRENO_IR3_END, ADRENO_IR3_WAIT_BARRIER, ADRENO_IR3_WAIT_SCALAR,
+    };
+    for (unsigned i = 0; i < sizeof(invalid) / sizeof(invalid[0]); i++) {
+        global_init(&s, &memory, base);
+        s.ibo_ops = &ibo;
+        s.ibo_opaque = &f;
+        f.status = invalid[i];
+        CHECK(adreno_ir3_step(&s, stib, 1) == ADRENO_IR3_BACKEND_FAULT);
+        CHECK(!memory.writes && !s.executed && !s.pc);
+    }
+    passed++;
+}
+
+/*
+ * Positive coverage for the whole promised STIB.B form space: every 1..4
+ * component count, every A650 base slot 0..4 and nonzero descriptor indices.
+ * Each step asserts the exact resolver arguments (slot, descriptor index,
+ * byte offset, byte count), the committed write count and the little-endian
+ * component content, so hard-coding one count, slot or descriptor index in
+ * the decoder cannot pass unnoticed.
+ */
+static void bindless_stib_form_matrix(void)
+{
+    const AdrenoIR3IboOps ibo = { .resolve_store = resolve_ibo };
+    /* Native A650 word; count, base slot and descriptor are varied below. */
+    const uint64_t stib = UINT64_C(0xc026000300674100);
+    const uint64_t base = UINT64_C(0x123456000);
+    static const uint32_t components[4] = {
+        0x11223344, 0x55667788, 0x99aabbcc, 0xddeeff00,
+    };
+    static const unsigned descriptors[] = { 0, 1, 255 };
+    AdrenoIR3State s;
+    GlobalMemory memory;
+    IboFixture f = { .base = base };
+
+    for (unsigned count = 1; count <= 4; count++) {
+        for (unsigned slot = 0; slot < 5; slot++) {
+            for (unsigned i = 0;
+                 i < sizeof(descriptors) / sizeof(descriptors[0]); i++) {
+                unsigned descriptor = descriptors[i];
+                uint8_t expected[16] = { 0 };
+                global_init(&s, &memory, base);
+                f.calls = 0;
+                s.ibo_ops = &ibo;
+                s.ibo_opaque = &f;
+                s.r[0] = 2; /* Coordinate 2 is byte offset 8, inside the map. */
+                for (unsigned c = 0; c < count; c++) {
+                    s.r[3 + c] = components[c];
+                    for (unsigned j = 0; j < 4; j++) {
+                        expected[c * 4 + j] =
+                            (uint8_t)(components[c] >> (j * 8));
+                    }
+                }
+                const uint64_t word = stib |
+                    ((uint64_t)(count - 1) << 12) |
+                    ((uint64_t)slot << 1) |
+                    ((uint64_t)descriptor << 41);
+                single(&s, word);
+                CHECK(f.calls == 1);
+                CHECK(f.slot == slot && f.descriptor == descriptor);
+                CHECK(f.offset == 8 && f.bytes == count * 4);
+                CHECK(memory.writes == 1 && !memory.reads);
+                CHECK(memory.last_va == base + 8);
+                CHECK(!memcmp(memory.data + 8, expected, count * 4));
+                CHECK(memory.data[7] == 0xa5 &&
+                      memory.data[8 + count * 4] == 0xa5);
+                CHECK(s.global_store_instructions == 1);
+                CHECK(s.global_bytes_written == count * 4);
+            }
+        }
+    }
+    passed++;
+}
+
 int main(void)
 {
     moves_and_merged_halves();
@@ -756,10 +976,14 @@ int main(void)
     local_stores_and_bounds();
     workgroup_barrier();
     a6xx_shared_limit();
+    scalar_wave_rendezvous();
+    scalar_fault_atomicity();
     global_native_vectors();
     global_64bit_and_signed_offsets();
     global_half_and_byte_storage();
     global_faults_and_partial_writes();
+    bindless_stib_decode();
+    bindless_stib_form_matrix();
     printf("IR3 native execution: %u groups passed; original A6xx words, "
            "register results, bounded faults, no renderer claim\n", passed);
     return 0;

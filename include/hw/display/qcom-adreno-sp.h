@@ -11,6 +11,7 @@ enum AdrenoSPRegister {
     ADRENO_SP_CS_OBJ_START = 0xa9b4,
     ADRENO_SP_CS_CONFIG = 0xa9bb,
     ADRENO_SP_CS_INSTRLEN = 0xa9bc,
+    ADRENO_SP_CS_BINDLESS_BASE = 0xa9e8,
     ADRENO_SP_HLSQ_CS_CNTL = 0xb987,
     ADRENO_SP_HLSQ_NDRANGE0 = 0xb990,
     ADRENO_SP_HLSQ_CS_CNTL0 = 0xb997,
@@ -63,6 +64,7 @@ typedef struct AdrenoSPGroupStorage {
     size_t fiber_capacity;
     uint8_t *local_memory;
     size_t local_capacity;
+    /* HLSQ input bank; writable scalar ALU requires a single THREAD64 wave. */
     uint32_t *shared_registers;
     size_t shared_register_capacity;
     const uint32_t *constants;
@@ -140,6 +142,7 @@ typedef struct AdrenoSPResult {
     uint64_t groups_started, groups_completed;
     uint64_t invocations_started, invocations_completed;
     uint64_t instructions, barriers, local_stores, local_bytes_written;
+    uint64_t scalar_instructions; /* One committed issue per supported wave. */
     uint64_t local_redirected_stores;
     uint64_t global_loads, global_stores, global_bytes_read, global_bytes_written;
     size_t fault_bytes_completed;
@@ -153,6 +156,13 @@ typedef struct AdrenoSPResult {
  * COMPLETE requires every invocation to reach END. Unsupported instructions,
  * divergent barriers, DMA faults and exhausted budgets never report completion.
  * No firmware files, PIL authentication or SETSECURE policy are handled here.
+ * Writable shared registers currently require THREAD64, no scalar-thread
+ * mode, <=64 invocations and converged full32 integer cat2 instructions.
+ * Other shared writes fail explicitly; this is not a general SIMT scheduler.
+ * STIB supports immediate bindless 1D U32 stores through plain R16/R32_UINT
+ * BUFFER descriptors; descriptor/data reads and writes use the owner's DMA.
+ * CTRL0 full/half vec4 footprints constrain every fiber and its system inputs;
+ * merged half-register capacity derives from the full footprint.
  */
 AdrenoSPStatus adreno_sp_compute_dispatch(const AdrenoSPOps *ops, void *opaque,
                                            const AdrenoSPLimits *limits,
