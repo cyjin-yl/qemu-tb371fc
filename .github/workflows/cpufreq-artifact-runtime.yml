@@ -2,7 +2,7 @@ name: Full-DT native MSM28 MDSS Linux artifact runtime
 
 on:
   push:
-    branches: [codex/native-mdss-full-dt-runtime-20261212-847964cc]
+    branches: [codex/native-mdss-dp-host-runtime-20261212-847964cc]
     paths:
       - '.github/workflows/cpufreq-artifact-runtime.yml'
       - 'tb371fc/scripts/cpufreq_artifact_runtime_ci.py'
@@ -44,14 +44,16 @@ jobs:
             hw/arm
             hw/misc
             hw/intc
+            hw/display
             include/hw/arm
             include/hw/misc
+            include/hw/display
             tb371fc
       - name: Check out the exact public ninth-profile Linux source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: cyjin-yl/TB371FC-6.12
-          ref: 493d1d522269d705fd918abec44eab72fa6d8fed
+          ref: d051a898deec73c3da1bb69e7b1524563b3a8f91
           path: linux-source
           persist-credentials: false
       - name: Install only runtime and consumer input compiler dependencies
