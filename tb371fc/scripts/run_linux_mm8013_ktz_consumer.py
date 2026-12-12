@@ -109,6 +109,7 @@ def observation(path):
 
 DIAGNOSTIC_WINDOW_BYTES = 1024 * 1024
 DIAGNOSTIC_LINE_BYTES = 1024
+DIAGNOSTIC_SUMMARY_BYTES = 16 * 1024
 
 
 def diagnostic_tail_lines(raw):
@@ -200,6 +201,120 @@ def mmio_progress_diagnostic(raw):
     return result
 
 
+def marker_progress_diagnostic(raw):
+    """Read complete LF records, preserving original line identities, not text.
+
+    Bare markers and the ordinary printk timestamp prefix are recognized.
+    Other prefixes, multiple markers, controls and incomplete/overlong records
+    are counted but never interpreted as check/error/FAIL observations. A
+    complete event means only a literal complete/0/0 check, never qualification.
+    """
+    require(type(raw) is bytes and len(raw) < 64 * 1024 * 1024,
+            "diagnostic input must be bounded bytes")
+    prefixes = {b"TB371FC_MM8013_KTZ_V1": "mm8013_ktz",
+                b"TB371FC_PDC_LEGACY_V1": "pdc",
+                b"TB371FC_LLCC_REFERENCE_V1": "llcc",
+                b"TB371FC_ADC5_EVENTS_V1": "adc5",
+                b"TB371FC_ADC5_MULTI_EVENTS_V1": "adc5_multi"}
+    rejected = dict.fromkeys(("incomplete", "overlong", "multiple_markers",
+                              "prefix", "controls", "payload"), 0)
+    progress = {"diagnostic_only": True, "raw_text_published": False,
+                "input": {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()},
+                "full_input_scanned": True, "line_limit_bytes": DIAGNOSTIC_LINE_BYTES,
+                "line_identity": "original bytes excluding LF, including any terminal CR",
+                "partial_final_line": bool(raw) and not raw.endswith(b"\n"),
+                "marker_lines": 0, "rejected_lines": 0, "rejected_reasons": rejected,
+                "rejected_first": None, "rejected_last": None, "domains": {}}
+    result = {"failed_domains": [], "last_checks": {}, "adc5_errors": []}
+    result["marker_progress"] = progress
+
+    def reject(reason, ident):
+        rejected[reason] += 1
+        progress["rejected_lines"] += 1
+        if progress["rejected_first"] is None:
+            progress["rejected_first"] = ident
+        progress["rejected_last"] = ident
+
+    def event(domain, name, ident):
+        events = progress["domains"].setdefault(domain, {})
+        row = events.setdefault(name, {"count": 0, "first": ident})
+        row["count"] += 1
+        row["last"] = ident
+
+    start, number = 0, 0
+    while start < len(raw):
+        end = raw.find(b"\n", start)
+        complete = end >= 0
+        line = raw[start:end if complete else len(raw)]
+        start = end + 1 if complete else len(raw)
+        number += 1
+        occurrences = sum(line.count(prefix) for prefix in prefixes)
+        if not occurrences:
+            continue
+        progress["marker_lines"] += 1
+        ident = {"line": number, "bytes": len(line), "sha256": hashlib.sha256(line).hexdigest()}
+        if not complete:
+            reject("incomplete", ident)
+            continue
+        if len(line) > DIAGNOSTIC_LINE_BYTES:
+            reject("overlong", ident)
+            continue
+        if occurrences != 1:
+            reject("multiple_markers", ident)
+            continue
+        body = line[:-1] if line.endswith(b"\r") else line
+        body = re.sub(rb"^\[[ \t]*[0-9]{1,10}(?:\.[0-9]{1,9})?\][ \t]*", b"", body)
+        prefix, separator, tail = body.partition(b" ")
+        domain = prefixes.get(prefix)
+        if domain is None or not separator:
+            reject("prefix", ident)
+            continue
+        if any(value < 32 or value >= 127 for value in tail):
+            reject("controls", ident)
+            continue
+        event(domain, "marker", ident)
+        if tail == b"FAIL":
+            event(domain, "FAIL", ident)
+            if domain not in result["failed_domains"]:
+                result["failed_domains"].append(domain)
+            continue
+        check = re.fullmatch(rb"step=([a-z0-9-]{1,64}) actual=(-?\d{1,19}) expected=(-?\d{1,19})", tail)
+        if check:
+            step, actual, expected = check.groups()
+            event(domain, "check", ident)
+            result["last_checks"][domain] = {
+                "step": step.decode("ascii"), "actual": int(actual), "expected": int(expected)}
+            if step == b"complete" and int(actual) == 0 and int(expected) == 0:
+                event(domain, "complete", ident)
+            continue
+        error_row = re.fullmatch(rb"record=error step=([a-z0-9-]{1,64}) code=(-?\d{1,19})", tail)
+        if domain in ("adc5", "adc5_multi") and error_row:
+            event(domain, "error", ident)
+            if len(result["adc5_errors"]) < 8:
+                step, code = error_row.groups()
+                result["adc5_errors"].append(
+                    {"domain": domain, "step": step.decode("ascii"), "code": int(code)})
+        elif tail.startswith((b"step=", b"record=error", b"FAIL")):
+            reject("payload", ident)
+        else:
+            events = progress["domains"][domain]
+            events["unclassified_payload_count"] = events.get("unclassified_payload_count", 0) + 1
+    return result
+
+
+def bounded_consumer_diagnostic(diagnostic):
+    """Cap the complete diagnostic object without changing the run verdict."""
+    diagnostic["summary_limit_bytes"] = DIAGNOSTIC_SUMMARY_BYTES
+    diagnostic.setdefault("summary_omitted", False)
+    raw = json.dumps(diagnostic, sort_keys=True).encode("ascii")
+    if len(raw) <= DIAGNOSTIC_SUMMARY_BYTES:
+        return diagnostic
+    return {"qualified": False, "diagnostic_only": True, "raw_text_published": False,
+            "guest_checks_completed_observed": diagnostic.get("guest_checks_completed_observed") is True,
+            "summary_limit_bytes": DIAGNOSTIC_SUMMARY_BYTES, "summary_omitted": True,
+            "unabridged_summary": {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}}
+
+
 def consumer_diagnostic(observed, serial_raw=None):
     """Publish bounded failure labels, never raw output or an acceptance result."""
     require(isinstance(observed, dict), "guest run diagnostic must be a JSON object")
@@ -214,31 +329,8 @@ def consumer_diagnostic(observed, serial_raw=None):
             diagnostic[name] = value
     if serial_raw is not None:
         diagnostic["boot_progress"] = boot_message_diagnostic(serial_raw)
-        diagnostic["failed_domains"] = []
-        diagnostic["last_checks"] = {}
-        diagnostic["adc5_errors"] = []
-        prefixes = {"TB371FC_MM8013_KTZ_V1": "mm8013_ktz",
-                    "TB371FC_PDC_LEGACY_V1": "pdc",
-                    "TB371FC_LLCC_REFERENCE_V1": "llcc",
-                    "TB371FC_ADC5_EVENTS_V1": "adc5",
-                    "TB371FC_ADC5_MULTI_EVENTS_V1": "adc5_multi"}
-        for line in serial_raw.decode("utf-8", errors="replace").splitlines():
-            prefix, _, tail = line.partition(" ")
-            domain = prefixes.get(prefix)
-            if domain is None:
-                continue
-            if tail == "FAIL" and domain not in diagnostic["failed_domains"]:
-                diagnostic["failed_domains"].append(domain)
-            check = re.fullmatch(r"step=([a-z0-9-]{1,64}) actual=(-?\d{1,19}) expected=(-?\d{1,19})", tail)
-            if check:
-                step, actual, expected = check.groups()
-                diagnostic["last_checks"][domain] = {
-                    "step": step, "actual": int(actual), "expected": int(expected)}
-            error_row = re.fullmatch(r"record=error step=([a-z0-9-]{1,64}) code=(-?\d{1,19})", tail)
-            if domain in ("adc5", "adc5_multi") and error_row and len(diagnostic["adc5_errors"]) < 8:
-                step, code = error_row.groups()
-                diagnostic["adc5_errors"].append({"domain": domain, "step": step, "code": int(code)})
-    return diagnostic
+        diagnostic.update(marker_progress_diagnostic(serial_raw))
+    return bounded_consumer_diagnostic(diagnostic)
 
 
 QUALIFIED_RECEIPTS = (
@@ -910,6 +1002,7 @@ def main():
             except (OSError, ValueError) as exc:
                 label = "OSError" if isinstance(exc, OSError) else "ValueError"
                 receipt_errors["guest/pdc-mmio.log"] = label + ": trace diagnostic unavailable"
+            record["consumer_diagnostic"] = bounded_consumer_diagnostic(diagnostic)
         try:
             if qemu.is_file():
                 record["qemu_after"] = identity(qemu)
