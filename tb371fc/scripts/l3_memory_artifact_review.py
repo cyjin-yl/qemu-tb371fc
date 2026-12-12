@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Read eight fixed public #197 artifact members without running a guest.
+"""Read a fixed public artifact cohort without running a guest.
 
-The reviewed ff50 decoder reconstructs one post-complete snapshot from the
-original retained serial. The added payload layer observes only the three
-0008 formats and snapshot-local order. It does not associate replayed bytes
-with seq0, replay the strict L3 validator, or qualify complete capture.
+The default historical #197 route keeps its eight-member snapshot-success
+contract. The reviewed ff50 decoder reconstructs the retained snapshot and
+the payload layer observes only the three 0008 formats and snapshot-local order.
+
+The explicit --census route selects the separate corrected #200 cohort and
+seven retained members. That cohort requires exactly one extractor error in
+the entire original serial, then independently decodes the census. It never
+synthesizes or reads a snapshot member, treats a transport error as memory
+success, associates output order with seq0, or replays the strict L3 validator.
+No trace, device, consumer helper or runtime source is opened.
 """
 import argparse
 from datetime import datetime, timezone
@@ -100,6 +106,61 @@ SCOPE_FALSE = (
     "private_preflight_or_operation_receipts_read",
 )
 
+# The transport file is byte-identical in later checkouts. Its original fixed
+# provenance must not be confused with the runtime consumer's LINUX_COMMIT.
+TRANSPORT_ORIGIN_COMMIT = "ff50a90aaf03abe122d885289ce47e42a01c8c3d"
+TRANSPORT_ORIGIN_TREE = "1c469fca687be3f8b4f7c639106fac1e6e98b5af"
+CENSUS_PATH = LINUX_PREFIX + "l3_icc_provider_census.py"
+CENSUS_PIN = {"bytes": 21990,
+              "sha256": "07d5b1dffd667a11322a839c7cd993dc8926f1cfd9f02d002a56276d82274aa7"}
+CENSUS_ORIGIN_COMMIT = "975e1a0096b46e8769ab3ff2b6699c906341b289"
+CENSUS_ORIGIN_TREE = "bbec771344e595ed624d4542929368be80e1b98b"
+CENSUS_C_PIN = {"bytes": 154686,
+                "sha256": "d5e8ff4633837b499376ecd179ccba22c8b18d20646742884b7c1ca8244b7342"}
+# This distinct cohort is selected only by --census. The historical constants
+# above remain the default snapshot-success contract. Mode is an explicit pin,
+# never inferred from a missing member or from a decoder exception.
+CENSUS_READER_BRANCH = "refs/heads/codex/l3-provider-census-artifact-review-20261212-847964cc"
+CENSUS_COHORT_PIN = {
+    "transport_mode": "extractor-error",
+    "run": 48997179278,
+    "head": "3566f4eb13c1eb85c07a79efaab8f70bf99edef2",
+    "tree": "efca3b18aa1e36083dbe5bba53c47607b954e206",
+    "branch": "codex/l3-icc-provider-census-runtime-20261212-847964cc",
+    "artifact_id": 16625979674,
+    "artifact_name": "tb371fc-cpufreq-runtime-3566f4eb13c1eb85c07a79efaab8f70bf99edef2-1",
+    "zip": {"bytes": 17986221,
+            "sha256": "f27bb6a6e87057d9ea1462bad7d2ec7e7aa4bbf09ef03d3eaa831911ca6aa05d"},
+    "archive_regular_files": 106,
+    "members": {
+        "prepare.json": {"bytes": 103685, "sha256": "d0d42cbfc97d6c052f6e787b871747680b5cd22b3d5948da913a571abacfdf55"},
+        "inputs/build.json": {"bytes": 93386, "sha256": "33d8fa265c58c299b6f9ab23fdb07cf1753601a16f7c5b58ab134ce4768cb88c"},
+        "guest/launch.json": {"bytes": 108610, "sha256": "72c943cc661a119c67788f5a92be5d36e5fe6c6e592e2a1a749311fba92c360f"},
+        "guest/run.json": {"bytes": 206851, "sha256": "cde399afb163a3100392656f7e229dfb629de7a9da6c556d3b399700f8c9659f"},
+        "guest/serial.log": {"bytes": 232970, "sha256": "65030fbd6dd1c3280a136edbb86d6d5a2e13a868f61f9c5aca270a096659d319"},
+        "inputs/icc-bundle/bundle.json": {"bytes": 86725, "sha256": "cc9d457278687595a57bffc6b8f77ae40befa7ef4441395b09516b8025165fed"},
+        "inputs/init": {"bytes": 73808, "sha256": "38f291a0addf23d0729dfa2571f9b2cfa1090a267021dbb5e44faa5fcba02e8b"},
+    },
+    "runtime_linux": {
+        "commit": "ccfccb2c0a9c9047cbf1e51e54e5764d587b60a1",
+        "tree": "c9e3c274f2befc212721708676798223802bb993",
+        "c_source": dict(CENSUS_C_PIN),
+        "consumer_source": {"bytes": 459255,
+                            "sha256": "932ec3665995d9bac8ffc90ef96b36ecae09a9c187500798e51ef7e07ab8f668"},
+    },
+}
+# The checkout provides the two reviewed decoders, not the runtime consumer.
+# Source byte identities are reobserved here; checkout Git metadata is not.
+CENSUS_DECODER_CHECKOUT = {
+    "commit": "46aabe64cbd578a1aa8a732433649073ad255bce",
+    "tree": "83f44e1b61628f1da28bd1ce4ef2f372b7fcc394",
+}
+CENSUS_SCOPE_FALSE = (
+    "atomic_snapshot", "managed_flag_observed", "state_callback_proven",
+    "icc_global_synced_observed", "pending_set_complete", "snapshot_time_associated",
+    "seq0_associated", "icc_cause_proven", "runtime_qualified", "physical_qualified",
+)
+
 def require(condition, label):
     if not condition:
         raise ValueError(label)
@@ -135,8 +196,113 @@ def same_json(left, right):
         json.dumps(right, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
-def open_archive(raw):
-    require(identity(raw) == ZIP_PIN, "zip-identity")
+
+def snapshot_cohort():
+    """Keep the preexisting default constants and owned identity fixtures."""
+    return {
+        "transport_mode": "snapshot", "archive_regular_files": None,
+        "run": SOURCE_RUN, "head": SOURCE_HEAD, "tree": SOURCE_TREE, "branch": SOURCE_BRANCH,
+        "artifact_id": ARTIFACT_ID, "artifact_name": ARTIFACT_NAME, "zip": ZIP_PIN,
+        "members": MEMBER_PINS,
+        "runtime_linux": {"commit": LINUX_COMMIT, "tree": LINUX_TREE,
+                          "c_source": C_PIN, "consumer_source": CONSUMER_PIN},
+    }
+
+
+def census_cohort_binding():
+    """Validate the explicitly selected census cohort; do not fall back."""
+    pin = CENSUS_COHORT_PIN
+    require(type(pin) is dict and type(CENSUS_DECODER_CHECKOUT) is dict,
+            "census-cohort-not-pinned")
+    require(set(pin) == {"transport_mode", "archive_regular_files", "run", "head", "tree",
+                         "branch", "artifact_id", "artifact_name", "zip", "members", "runtime_linux"}
+            and pin["transport_mode"] in ("snapshot", "extractor-error"),
+            "census-cohort-pin-schema")
+    linux = pin["runtime_linux"]
+    require(type(linux) is dict and set(linux) == {"commit", "tree", "c_source", "consumer_source"},
+            "census-cohort-linux-schema")
+    require(type(pin["run"]) is int and pin["run"] > 0 and pin["run"] != 48984465641
+            and type(pin["artifact_id"]) is int and pin["artifact_id"] > 0
+            and pin["artifact_id"] != 16621077065
+            and pin["head"] != "53d970d3e1c055a075f9b9e42b20467383d701cd"
+            and linux["commit"] != TRANSPORT_ORIGIN_COMMIT
+            and same_json(linux["c_source"], CENSUS_C_PIN),
+            "historical-cohort-is-not-census")
+    for value in (pin["head"], pin["tree"], linux["commit"], linux["tree"]):
+        require(type(value) is str and re.fullmatch(r"[0-9a-f]{40}", value),
+                "census-cohort-source-id")
+    require(type(pin["branch"]) is str and re.fullmatch(r"[A-Za-z0-9._/-]{1,200}", pin["branch"])
+            and type(pin["artifact_name"]) is str
+            and re.fullmatch(r"[A-Za-z0-9._-]{1,200}", pin["artifact_name"]),
+            "census-cohort-label")
+    require(type(pin["archive_regular_files"]) is int and 0 < pin["archive_regular_files"] <= 128,
+            "census-archive-file-count")
+    pair(pin["zip"]); pair(linux["consumer_source"])
+    expected = set(MEMBER_LIMITS)
+    if pin["transport_mode"] == "extractor-error":
+        expected.remove("guest/" + SNAPSHOT_NAME)
+    require(type(pin["members"]) is dict and set(pin["members"]) == expected,
+            "census-selected-member-inventory")
+    for name, wanted in pin["members"].items():
+        require(type(wanted) is dict and set(wanted) == {"bytes", "sha256"},
+                "census-member-pin-shape")
+        require(0 < pair(wanted)["bytes"] <= MEMBER_LIMITS[name], "census-member-pin-budget")
+    require(set(CENSUS_DECODER_CHECKOUT) == {"commit", "tree"}
+            and all(type(value) is str and re.fullmatch(r"[0-9a-f]{40}", value)
+                    for value in CENSUS_DECODER_CHECKOUT.values()),
+            "census-decoder-checkout-declaration")
+    return {
+        "transport_mode": pin["transport_mode"],
+        "selected_payload_member_count": len(pin["members"]),
+        "runtime_linux_commit": linux["commit"], "runtime_linux_tree": linux["tree"],
+        "runtime_c_source_declaration": dict(linux["c_source"]),
+        "runtime_consumer_source_declaration": dict(linux["consumer_source"]),
+        "decoder_source_checkout_declaration": dict(CENSUS_DECODER_CHECKOUT),
+        "decoder_checkout_git_metadata_reobserved": False,
+        "original_runtime_source_files_reobserved": False,
+        "cohort_matches_fixed_reader_pins": True,
+    }
+
+def load_census_decoder(raw, path):
+    require(type(raw) is bytes and identity(raw) == CENSUS_PIN, "fixed-census-decoder-source")
+    module = ModuleType("reviewed_l3_icc_provider_census")
+    module.__file__ = str(path)
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    require(callable(getattr(module, "decode_census", None)), "fixed-census-decoder-interface")
+    return module
+
+
+def review_census(serial, transport, decoder, *, after_error=False):
+    """Keep the complete bounded decoder report, including all output samples."""
+    value = decoder.decode_census(serial)
+    require(type(value) is dict and value.get("schema") ==
+            "tb371fc-l3-icc-provider-census-observation-v1"
+            and value.get("protocol_complete") is True
+            and value.get("observation_consistent") is True
+            and value.get("qualified") is False, "reviewed-census-result")
+    require(type(value.get("scope")) is dict and set(value["scope"]) == set(CENSUS_SCOPE_FALSE)
+            and all(item is False for item in value["scope"].values())
+            and all(value.get(key) is False for key in (
+                "source_or_binary_identity_authenticated", "sysfs_reread",
+                "driver_probe_succeeded_inferred", "nonactive_is_a_blocker_set", "raw_serial_in_report")),
+            "reviewed-census-scope")
+    wanted_serial = {**identity(serial),
+                     "physical_lines": serial.count(b"\n") + int(bool(serial) and not serial.endswith(b"\n")),
+                     "ends_with_newline": serial.endswith(b"\n")}
+    require(same_json(value.get("serial_identity"), wanted_serial)
+            and same_json(transport.get("serial_identity"), wanted_serial),
+            "reviewed-census-original-serial")
+    begin = value.get("begin")
+    end = transport.get("error") if after_error else transport.get("end")
+    require(type(begin) is dict and type(end) is dict
+            and type(begin.get("physical_lf")) is int and type(end.get("physical_lf")) is int
+            and begin["physical_lf"] > end["physical_lf"] > 0,
+            "census-must-follow-memory-transport")
+    return value
+
+def open_archive(raw, *, cohort=None):
+    selected = snapshot_cohort() if cohort is None else cohort
+    require(identity(raw) == selected["zip"], "zip-identity")
     archive = zipfile.ZipFile(io.BytesIO(raw), "r")
     names, expanded, regular = set(), 0, 0
     infos = archive.infolist()
@@ -158,6 +324,8 @@ def open_archive(raw):
         expanded += item.file_size
         regular += not item.is_dir()
         require(expanded <= 512 * MIB, "zip-expanded-budget")
+    if selected["archive_regular_files"] is not None:
+        require(regular == selected["archive_regular_files"], "fixed-archive-regular-file-count")
     return archive, {"regular_files": regular, "entries": len(infos),
                      "expanded_bytes_declared": expanded, "extraction_performed": False}
 
@@ -188,13 +356,14 @@ def file_snapshot(path, maximum):
 
 
 
-def api_binding(run, artifact, repository):
+def api_binding(run, artifact, repository, *, cohort=None):
+    selected = snapshot_cohort() if cohort is None else cohort
     require(type(repository.get("id")) is int and repository["id"] == REPOSITORY_ID
             and repository.get("full_name") == REPOSITORY
             and repository.get("private") is False and repository.get("visibility") == "public",
             "public-repository-api")
-    require(type(run.get("id")) is int and run["id"] == SOURCE_RUN
-            and run.get("head_sha") == SOURCE_HEAD and run.get("head_branch") == SOURCE_BRANCH
+    require(type(run.get("id")) is int and run["id"] == selected["run"]
+            and run.get("head_sha") == selected["head"] and run.get("head_branch") == selected["branch"]
             and type(run.get("run_attempt")) is int and run["run_attempt"] == 1
             and run.get("event") == "push" and run.get("status") == "completed"
             and run.get("conclusion") == "failure"
@@ -204,24 +373,24 @@ def api_binding(run, artifact, repository):
             and type(run["repository"].get("id")) is int
             and run["repository"]["id"] == REPOSITORY_ID
             and type(run.get("head_commit")) is dict
-            and run["head_commit"].get("id") == SOURCE_HEAD
-            and run["head_commit"].get("tree_id") == SOURCE_TREE, "source-run-api")
-    require(type(artifact.get("id")) is int and artifact["id"] == ARTIFACT_ID
-            and artifact.get("name") == ARTIFACT_NAME and artifact.get("expired") is False
+            and run["head_commit"].get("id") == selected["head"]
+            and run["head_commit"].get("tree_id") == selected["tree"], "source-run-api")
+    require(type(artifact.get("id")) is int and artifact["id"] == selected["artifact_id"]
+            and artifact.get("name") == selected["artifact_name"] and artifact.get("expired") is False
             and type(artifact.get("size_in_bytes")) is int
-            and artifact["size_in_bytes"] == ZIP_PIN["bytes"]
-            and artifact.get("digest") == "sha256:" + ZIP_PIN["sha256"], "artifact-api")
+            and artifact["size_in_bytes"] == selected["zip"]["bytes"]
+            and artifact.get("digest") == "sha256:" + selected["zip"]["sha256"], "artifact-api")
     association = artifact.get("workflow_run")
     require(type(association) is dict and type(association.get("id")) is int
-            and association["id"] == SOURCE_RUN and association.get("head_sha") == SOURCE_HEAD
-            and association.get("head_branch") == SOURCE_BRANCH
+            and association["id"] == selected["run"] and association.get("head_sha") == selected["head"]
+            and association.get("head_branch") == selected["branch"]
             and type(association.get("repository_id")) is int
             and association["repository_id"] == REPOSITORY_ID
             and type(association.get("head_repository_id")) is int
             and association["head_repository_id"] == REPOSITORY_ID, "artifact-run-association")
-    return {"run_id": SOURCE_RUN, "head": SOURCE_HEAD, "tree_from_run_api": SOURCE_TREE,
+    return {"run_id": selected["run"], "head": selected["head"], "tree_from_run_api": selected["tree"],
             "attempt": 1, "event": "push", "original_conclusion": "failure",
-            "artifact_id": ARTIFACT_ID, "artifact_name": ARTIFACT_NAME,
+            "artifact_id": selected["artifact_id"], "artifact_name": selected["artifact_name"],
             "public_repository": True, "completed_main_log_read": False}
 
 
@@ -479,14 +648,15 @@ def subset(value, wanted, label):
                                       for key, item in wanted.items()), label)
 
 
-def expected_configuration():
+def expected_configuration(*, cohort=None):
+    selected = snapshot_cohort() if cohort is None else cohort
     return {
         "schema": "tb371fc-l3-icc-memory-extract-configuration-v1",
         "profile": PROFILE, "diagnostic_profile": MEMORY_PROFILE,
         "compile_definition": "CONSUMER_L3_ICC_MEMORY_EXTRACT=1",
         "transport_schema": "tb371fc-l3-memory-hex-transport-v1",
         "transport_marker": "TB371FC_L3_ICC_MEMORY_HEX_V1",
-        "source_identities": {"mm8013_ktz_consumer_init.c": dict(C_PIN),
+        "source_identities": {"mm8013_ktz_consumer_init.c": dict(selected["runtime_linux"]["c_source"]),
                               "l3_icc_memory_transport.py": dict(DECODER_PIN)},
         "snapshot_name": SNAPSHOT_NAME, "snapshot_bytes_limit": SNAPSHOT_LIMIT,
         "post_complete_transport_only": True, "live_seq0_associated": False,
@@ -668,7 +838,8 @@ def original_fd_binding(launch, run):
             "original_runtime_fd_reopened": False, "runtime_pass_fds_independently_observed": False}
 
 
-def original_capture_binding(build, launch, run, build_id, init_id):
+def original_capture_binding(build, launch, run, build_id, init_id, *, cohort=None):
+    selected = snapshot_cohort() if cohort is None else cohort
     commands = build.get("commands")
     require(type(commands) is list, "declared-compile-commands")
     candidates = [item for item in commands if type(item) is dict and item.get("name") == "compile-init"]
@@ -689,7 +860,7 @@ def original_capture_binding(build, launch, run, build_id, init_id):
             and ".." not in c_path.parts and ".." not in init_path.parts
             and init_path.parts[-2:] == ("inputs", "init"), "declared-capture-path-shape")
     expected = {
-        str(c_path): C_PIN,
+        str(c_path): selected["runtime_linux"]["c_source"],
         str(c_path.parent / "l3_icc_memory_transport.py"): DECODER_PIN,
         str(init_path): init_id, str(init_path.parent / "build.json"): build_id,
     }
@@ -712,14 +883,17 @@ def original_capture_binding(build, launch, run, build_id, init_id):
             "absolute_original_paths_emitted": False, "init_compilation_reexecuted": False}
 
 
-def original_records(raw, report):
-    require(type(raw) is dict and set(raw) == set(MEMBER_PINS), "selected-eight-member-inventory")
+def original_records(raw, report, *, cohort=None):
+    selected = snapshot_cohort() if cohort is None else cohort
+    require(type(raw) is dict and set(raw) == set(selected["members"]),
+            "selected-eight-member-inventory" if selected["transport_mode"] == "snapshot"
+            else "selected-seven-member-inventory")
     before, build, launch, run, manifest = (object_json(raw[name]) for name in (
         "prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json",
         "inputs/icc-bundle/bundle.json"))
     report["original_runtime_fields"] = original_runtime_fields(run)
     report["original_error_declaration"] = original_error_binding(run)
-    config = expected_configuration()
+    config = expected_configuration(cohort=selected)
     for record in (before, build, launch, run):
         require(same_json(record.get(FIELDS[0]), config), "four-phase-extraction-selection")
     require(not any(key in before for key in FIELDS[1:])
@@ -727,21 +901,21 @@ def original_records(raw, report):
             and FIELDS[3] not in launch, "extraction-phase-order")
     subset(before, {
         "schema": "tb371fc-cpufreq-artifact-runtime-ci-v1", "phase": "prepare", "passed": True,
-        "workflow_commit": SOURCE_HEAD, "workflow_run_id": str(SOURCE_RUN),
+        "workflow_commit": selected["head"], "workflow_run_id": str(selected["run"]),
         "workflow_run_attempt": "1", "workflow_event": "push",
-        "workflow_ref": "refs/heads/" + SOURCE_BRANCH, "workflow_repository": REPOSITORY,
-        "linux_source_commit": LINUX_COMMIT, "linux_source_tree": LINUX_TREE,
+        "workflow_ref": "refs/heads/" + selected["branch"], "workflow_repository": REPOSITORY,
+        "linux_source_commit": selected["runtime_linux"]["commit"], "linux_source_tree": selected["runtime_linux"]["tree"],
         "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE, "qemu": QEMU_PIN,
         "host_hardware_forwarding": False, "physical_hardware_tested": False}, "original-prepare-binding")
     sources = before.get("sources")
     require(type(sources) is dict and type(sources.get("linux")) is dict,
             "original-linux-source-declaration")
-    subset(sources["linux"], {"commit": LINUX_COMMIT, "tree": LINUX_TREE}, "original-linux-source-version")
+    subset(sources["linux"], {"commit": selected["runtime_linux"]["commit"], "tree": selected["runtime_linux"]["tree"]}, "original-linux-source-version")
     files = sources["linux"].get("files")
     require(type(files) is dict and all(same_json(files.get(LINUX_PREFIX + name), wanted)
             for name, wanted in (
-                ("mm8013_ktz_consumer_init.c", C_PIN), ("l3_icc_memory_transport.py", DECODER_PIN),
-                ("mm8013_ktz_consumer.py", CONSUMER_PIN))), "original-linux-source-identities")
+                ("mm8013_ktz_consumer_init.c", selected["runtime_linux"]["c_source"]), ("l3_icc_memory_transport.py", DECODER_PIN),
+                ("mm8013_ktz_consumer.py", selected["runtime_linux"]["consumer_source"]))), "original-linux-source-identities")
     contract_id = identity((json.dumps(CONTRACT, indent=2, sort_keys=True) + "\n").encode("ascii"))
     require(same_json(before.get("contract"), contract_id)
             and same_json(launch.get("qemu_artifact_contract"), {**contract_id, "contract": CONTRACT})
@@ -759,7 +933,7 @@ def original_records(raw, report):
                 and same_json(run.get(field), declared), "original-board-guard-declarations")
     subset(build, {"profile": PROFILE, "build_completed": True, "guest_started": False,
                    "kernel_rebuilt": False, "modules_rebuilt": False}, "original-build-binding")
-    require(type(build.get("inputs")) is dict and same_json(build["inputs"].get("init_source"), C_PIN),
+    require(type(build.get("inputs")) is dict and same_json(build["inputs"].get("init_source"), selected["runtime_linux"]["c_source"]),
             "original-build-c-source")
     flags = {"guest_checks_completed", "guest_kernel_boot_observed", "guest_pid1_observed"}
     require("qemu_launch_attempted" not in launch and all(launch.get(key) is False for key in flags),
@@ -809,7 +983,7 @@ def original_records(raw, report):
         "init": {**init_id, "elf_class": 2, "elf_data": 1, "type": 2, "machine": 183,
                  "entry_nonzero": True, "binary_executed": False},
         "capture_declarations": original_capture_binding(
-            build, launch, run, identity(raw["inputs/build.json"]), init_id),
+            build, launch, run, identity(raw["inputs/build.json"]), init_id, cohort=selected),
         "fd_declarations": original_fd_binding(launch, run),
         "original_post_exit_serial": serial, "failure_serial_alias_agrees": True,
         "source_declarations_match_fixed_reviewed_sources": True,
@@ -820,14 +994,130 @@ def original_records(raw, report):
     return run, serial
 
 
-def review_members(archive, decoder, report):
-    """Read only the fixed eight payload members; keep every original runtime verdict."""
-    require(type(report) is dict and set(MEMBER_PINS) == set(MEMBER_LIMITS), "reader-member-contract")
+def observe_extractor_error(serial, decoder):
+    """Scan through EOF, then verify the fixed decoder's first-error details.
+
+    decode_transport() raises as soon as it sees an error. Its exception alone
+    cannot rule out a second selected record later in the retained serial.
+    This scan reuses that fixed module's physical lines, prefix and ERROR
+    grammar; only one selected record is admitted in this explicit mode.
+    """
+    require(type(serial) is bytes and len(serial) <= decoder.SERIAL_LIMIT,
+            "extractor-error-serial-budget")
+    selected = scanned = tail_cr = 0
+    details = None
+    for number, wire in decoder._physical_lines(serial):
+        scanned = number
+        require(number <= decoder.PHYSICAL_LINE_LIMIT, "extractor-error-physical-line-budget")
+        if decoder.MARKER not in wire:
+            continue
+        selected += 1
+        require(selected == 1, "extractor-error-single-record")
+        require(len(wire) <= decoder.PHYSICAL_RECORD_LIMIT and wire.endswith(b"\n"),
+                "extractor-error-physical-record")
+        body = wire[:-1]
+        if body.endswith(b"\r"):
+            tail_cr += 1
+            body = body[:-1]
+        require(wire.count(decoder.MARKER) == 1 and all(32 <= byte < 127 for byte in body),
+                "extractor-error-record-ascii")
+        record = decoder.RECORD.fullmatch(body)
+        require(record is not None, "extractor-error-record-prefix")
+        fields = record[1]
+        require(len(decoder.MARKER) + 1 + len(fields) + 1 <= decoder.WIRE_LIMIT,
+                "extractor-error-wire-budget")
+        error = decoder.ERROR.fullmatch(fields)
+        require(error is not None, "extractor-error-record-format")
+        stage, rc = error[1].decode("ascii"), int(error[2])
+        require(-(2**63) <= rc < 2**63, "extractor-error-return-range")
+        require((stage == "mount" and rc != 0) or (stage == "read_all" and rc < 0)
+                or (stage == "empty" and rc == 0), "extractor-error-c-stage-return")
+        details = {"code": "extractor-reported-error", "physical_lf": number,
+                   "record_identity": identity(wire), "stage": stage, "rc": rc}
+    require(selected == 1 and details is not None, "extractor-error-single-record")
+    try:
+        decoder.decode_transport(serial)
+    except decoder.TransportError as error:
+        require(same_json(error.details, details), "fixed-extractor-error-details")
+    else:
+        raise ValueError("fixed-extractor-error-required")
+    return {
+        "schema": "tb371fc-l3-memory-extractor-error-observation-v1",
+        "serial_identity": {**identity(serial), "physical_lines": scanned,
+                            "ends_with_newline": serial.endswith(b"\n")},
+        "selected_record_count": selected, "full_serial_scanned": True,
+        "selected_trailing_cr_count": tail_cr,
+        "error": details, "fixed_decoder_exception_matches": True,
+        "stage_return_matches_fixed_c_branch": True,
+        "transport_complete": False, "diagnostic_available": False,
+        "snapshot_available": False, "snapshot_member_selected": False,
+        "snapshot_existence_in_archive_inferred": False,
+        "underlying_mount_or_read_error_cause_proven": False,
+        **{key: False for key in TRANSPORT_FALSE},
+    }
+
+
+def review_extractor_error_members(archive, raw, run, decoder, census_decoder, report):
+    """Observe failed extraction and census independently, then reread seven."""
+    primary_error = None
+    try:
+        report["stage"] = "independent-reviewed-transport-error"
+        failure = observe_extractor_error(raw["guest/serial.log"], decoder)
+        expected_result = {
+            "schema": "tb371fc-l3-icc-memory-extract-result-v1",
+            "diagnostic_available": False, "retained_inputs_verified": False,
+            "retained_serial_verified": False, "retained_snapshot_verified": False,
+            **{key: False for key in RESULT_FALSE}, "error": failure["error"],
+        }
+        require(same_json(run.get(FIELDS[3]), expected_result), "original-extraction-error-result")
+        report["transport_failure"] = failure
+        report["producer_transport_failure_matches_independent_decode"] = True
+        report["memory_diagnostic_available"] = False
+        report["retained_snapshot_available"] = False
+        report["snapshot_payload_observation_available"] = False
+        report["serial_decodes_to_exact_retained_snapshot"] = False
+        report["stage"] = "independent-reviewed-census"
+        report["census_observation"] = review_census(
+            raw["guest/serial.log"], failure, census_decoder, after_error=True)
+        report["census_uses_original_retained_serial"] = True
+        report["census_report_projected"] = False
+        report["census_after_memory_error_record_order"] = True
+        report["census_emission_is_snapshot_capture_time"] = False
+    except Exception as error:
+        primary_error = error
+    if primary_error is None:
+        report["stage"] = "selected-member-retention"
+    try:
+        for name, value in raw.items():
+            require(member(archive, name, MEMBER_LIMITS[name]) == value, "selected-member-changed")
+    except Exception as retention_error:
+        if primary_error is not None:
+            report["selected_member_retention_error"] = error_summary(retention_error)
+            raise primary_error
+        raise
+    report["selected_member_payloads_reread"] = True
+    report["selected_payload_member_count"] = len(raw)
+    report["unselected_archive_payloads_read"] = False
+    if primary_error is not None:
+        raise primary_error
+
+
+def review_members(archive, decoder, report, *, census_decoder=None):
+    """Read only the selected fixed cohort; keep every original runtime verdict."""
+    selected = snapshot_cohort()
+    if census_decoder is not None:
+        report["census_input_binding"] = census_cohort_binding()
+        selected = CENSUS_COHORT_PIN
+    expected = set(MEMBER_LIMITS)
+    if selected["transport_mode"] == "extractor-error":
+        require(census_decoder is not None, "extractor-error-requires-census")
+        expected.remove("guest/" + SNAPSHOT_NAME)
+    require(type(report) is dict and set(selected["members"]) == expected, "reader-member-contract")
     names = [item.filename for item in archive.infolist()]
-    for name in MEMBER_PINS:
+    for name in selected["members"]:
         require(names.count(PREFIX + name) == 1, "selected-member-missing-or-duplicate")
     raw = {}
-    for name, wanted in MEMBER_PINS.items():
+    for name, wanted in selected["members"].items():
         require(type(wanted.get("bytes")) is int and 0 < wanted["bytes"] <= MEMBER_LIMITS[name],
                 "selected-member-pin-budget")
         value = member(archive, name, MEMBER_LIMITS[name])
@@ -835,7 +1125,9 @@ def review_members(archive, decoder, report):
         raw[name] = value
     report["selected_members"] = {name: identity(value) for name, value in raw.items()}
     report["stage"] = "original-phase-records"
-    run, serial_id = original_records(raw, report)
+    run, serial_id = original_records(raw, report, cohort=selected)
+    if selected["transport_mode"] == "extractor-error":
+        return review_extractor_error_members(archive, raw, run, decoder, census_decoder, report)
     report["stage"] = "independent-reviewed-transport"
     transport, decoded = decoder.decode_transport(raw["guest/serial.log"])
     require(type(transport) is dict and transport.get("schema") == "tb371fc-l3-memory-hex-transport-v1"
@@ -859,12 +1151,32 @@ def review_members(archive, decoder, report):
     report["producer_transport_result_matches_independent_decode"] = True
     report["stage"] = "snapshot-local-record-observation"
     report["payload_observation"] = observe_snapshot_payload(decoded, transport["snapshot"])
-    report["stage"] = "selected-member-retention"
-    for name, value in raw.items():
-        require(member(archive, name, MEMBER_LIMITS[name]) == value, "selected-member-changed")
+    census_error = None
+    if census_decoder is not None:
+        report["stage"] = "independent-reviewed-census"
+        try:
+            report["census_observation"] = review_census(raw["guest/serial.log"], transport, census_decoder)
+            report["census_uses_original_retained_serial"] = True
+            report["census_report_projected"] = False
+            report["census_after_memory_transport_record_order"] = True
+            report["census_emission_is_snapshot_capture_time"] = False
+        except Exception as error:
+            census_error = error
+    if census_error is None:
+        report["stage"] = "selected-member-retention"
+    try:
+        for name, value in raw.items():
+            require(member(archive, name, MEMBER_LIMITS[name]) == value, "selected-member-changed")
+    except Exception as retention_error:
+        if census_error is not None:
+            report["selected_member_retention_error"] = error_summary(retention_error)
+            raise census_error
+        raise
     report["selected_member_payloads_reread"] = True
     report["selected_payload_member_count"] = len(raw)
     report["unselected_archive_payloads_read"] = False
+    if census_error is not None:
+        raise census_error
 
 
 def error_summary(error):
@@ -908,6 +1220,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for flag in ("archive", "artifact-metadata", "run-metadata", "repository-metadata", "linux-repo", "output"):
         parser.add_argument("--" + flag, type=Path, required=True)
+    parser.add_argument("--census", action="store_true",
+                        help="select the fixed seven-member #200 extraction-error cohort and decode its independent census")
     args = parser.parse_args()
     if sys.version_info < (3, 11):
         parser.error("Use Python 3.11 or newer")
@@ -919,14 +1233,20 @@ def main():
         "started_utc": datetime.now(timezone.utc).isoformat(),
     }
     retained, completed = {}, False
+    census_decoder = None
+    cohort = None
     try:
         require(os.environ.get("GITHUB_REPOSITORY") == REPOSITORY
                 and os.environ.get("GITHUB_EVENT_NAME") == "push"
                 and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
-                and os.environ.get("GITHUB_REF") == READER_BRANCH
+                and os.environ.get("GITHUB_REF") == (CENSUS_READER_BRANCH if args.census else READER_BRANCH)
                 and re.fullmatch(r"[0-9a-f]{40}", os.environ.get("GITHUB_SHA", ""))
                 and re.fullmatch(r"[1-9][0-9]{0,19}", os.environ.get("GITHUB_RUN_ID", "")),
                 "reader-normal-data-workflow")
+        if args.census:
+            report["stage"] = "census-input-contract"
+            report["census_input_binding"] = census_cohort_binding()
+            cohort = CENSUS_COHORT_PIN
         decoder_path = args.linux_repo / DECODER_PATH
         for name, path, maximum in (
                 ("reader_source", Path(__file__), 2 * MIB),
@@ -935,26 +1255,45 @@ def main():
                 ("run_api", args.run_metadata, 2 * MIB),
                 ("artifact_api", args.artifact_metadata, 2 * MIB)):
             retained[name] = (path, maximum, file_snapshot(path, maximum))
+        if args.census:
+            census_path = args.linux_repo / CENSUS_PATH
+            retained["census_decoder_source"] = (census_path, MIB, file_snapshot(census_path, MIB))
         report["stage"] = "official-source-metadata"
         run, artifact, repository = (object_json(retained[name][2][0])
                                     for name in ("run_api", "artifact_api", "repository_api"))
-        report["source"] = api_binding(run, artifact, repository)
+        report["source"] = api_binding(run, artifact, repository, cohort=cohort)
         report["stage"] = "fixed-reviewed-decoder"
         decoder_raw = retained["decoder_source"][2][0]
         decoder = load_decoder(decoder_raw, decoder_path)
         report["reviewed_decoder"] = {
-            "repository": "cyjin-yl/TB371FC-6.12", "commit": LINUX_COMMIT, "tree": LINUX_TREE,
+            "repository": "cyjin-yl/TB371FC-6.12",
+            "commit": TRANSPORT_ORIGIN_COMMIT, "tree": TRANSPORT_ORIGIN_TREE,
             "path": DECODER_PATH, **identity(decoder_raw), "identity_checked_before_load": True,
             "source_loaded_from_artifact": False, "consumer_or_kernel_code_executed": False,
         }
+        if args.census:
+            report["stage"] = "fixed-reviewed-census-decoder"
+            census_raw = retained["census_decoder_source"][2][0]
+            census_decoder = load_census_decoder(census_raw, census_path)
+            report["reviewed_census_decoder"] = {
+                "repository": "cyjin-yl/TB371FC-6.12",
+                "commit": CENSUS_ORIGIN_COMMIT, "tree": CENSUS_ORIGIN_TREE,
+                "path": CENSUS_PATH, **identity(census_raw),
+                "identity_checked_before_load": True, "source_loaded_from_artifact": False,
+                "consumer_or_kernel_code_executed": False,
+            }
         report["stage"] = "fixed-public-container"
-        retained["archive"] = (args.archive, ZIP_PIN["bytes"], file_snapshot(args.archive, ZIP_PIN["bytes"]))
+        zip_pin = ZIP_PIN if cohort is None else cohort["zip"]
+        retained["archive"] = (args.archive, zip_pin["bytes"], file_snapshot(args.archive, zip_pin["bytes"]))
         require(len({str(path.absolute()) for path, _, _ in retained.values()}) == len(retained),
                 "reader-input-path-alias")
-        archive, inventory = open_archive(retained["archive"][2][0])
+        archive, inventory = open_archive(retained["archive"][2][0], cohort=cohort)
         with archive:
-            report["archive"] = {**ZIP_PIN, **inventory}
-            review_members(archive, decoder, report)
+            report["archive"] = {**zip_pin, **inventory}
+            if args.census:
+                review_members(archive, decoder, report, census_decoder=census_decoder)
+            else:
+                review_members(archive, decoder, report)
         completed = True
     except Exception as error:
         report["error"] = error_summary(error)
