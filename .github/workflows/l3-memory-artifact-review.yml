@@ -27,7 +27,6 @@ jobs:
     timeout-minutes: 10
     env:
       PYTHONDONTWRITEBYTECODE: '1'
-      REVIEW_WORK: ${{ runner.temp }}/l3-memory-artifact-review
     steps:
       - name: Check out the isolated reader and tests
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -56,6 +55,8 @@ jobs:
           test "$(git -C fixed-linux rev-parse HEAD)" = ff50a90aaf03abe122d885289ce47e42a01c8c3d
           test "$(git -C fixed-linux rev-parse 'HEAD^{tree}')" = 1c469fca687be3f8b4f7c639106fac1e6e98b5af
           test -z "$(git -C fixed-linux status --porcelain --untracked-files=no)"
+          REVIEW_WORK="$RUNNER_TEMP/l3-memory-artifact-review"
+          printf 'REVIEW_WORK=%s\n' "$REVIEW_WORK" >> "$GITHUB_ENV"
           mkdir -p "$REVIEW_WORK/input" "$REVIEW_WORK/evidence"
       - name: Run authored reader regression tests
         run: |
