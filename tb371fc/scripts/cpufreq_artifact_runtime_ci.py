@@ -28,18 +28,18 @@ import zipfile
 # full-DT guest still must pass its independent USB/UFS and strict CPU/L3 gates.
 PINS_READY = True
 PENDING_LINUX_PINS = ()
-# The Linux identities bind the reviewed dd788 source/compile cohort. Guest
-# qualification remains independent of these pins and the fixed V1 N32 bundle.
+# The Linux identities bind the reviewed 43b449e source/compile cohort. Guest
+# qualification remains independent of these pins and the admitted V2 N32 bundle.
 QEMU_COMMIT = "39d9bd999c5f126e6cd4b30dad0ec7a556c32c69"
 QEMU_TREE = "c3938c3b73080e52f644af818f2959f4a8b1da5a"
-LINUX_COMMIT = "dd788b43b5817a23456474cf109eae21e74a7a92"
-LINUX_TREE = "cd10d9f9d414ef204dc12d12eebca6368d551e2a"
+LINUX_COMMIT = "43b449e43433ccdbd7dc69241b78a33ebf0d388c"
+LINUX_TREE = "1da2d32e0161b7a1d855ed1dd01af63c2d0b79cc"
 LINUX_FILES = {
     ".github/workflows/mm8013-ktz-consumer.yml": "2950a87dc8432d543ea10dd04b4d97b01c2a60b41ba800539adb51748c3ce398",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "32da6c1ff8e73ee00ea5f212efa9113daf3c8c2146bd232d6d1299f287020335",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "2337fb90bc832ea103defe2f4730c39a2c29bd454dc8a9a38e1aae51bf6dfa18",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "4c6ac3f6cc71d587f9e66022244b1207d44f32e90e13560c64c67d2bcbd3d76b",
     "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "52a23714e157a0664271feed1bbc8fae95212b26b3f0c6ee2581a4f9bfd0e597",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "79ec370dd85b426cb9ad982376cafba7aa54467e090a8ba86224b12eb0d2cbb6",
     "scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py": "43033fe5e79f55a522b0d472955da7a93d3bc4edd2037c86089b4a50d651ae0b",
@@ -58,20 +58,20 @@ LINUX_FILES = {
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_mdss_consumer.py": "52f46f30f3905a2fc3ac46563f4699bef025b1de8fe0da43a4ab88e1b53da1d8",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_qfprom_word_reference.py": "77de5ed11ce93a1bcef7cee71441b9b6da5a6435d23bfdf5e012ba4951df6e91",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-qfprom-word-reference.md": "46facae5b7162a7507b1d4e6b50fa491bc443e95cc2da8a17fba733819ea0472",
-    "scripts/research/system-kernel/research7-rpmh-clock/l3_icc_memory_transport.py": "edde08bf67f7d979ae93e2c576a80444cb77e535d6bec133848287142de3e158",
+    "scripts/research/system-kernel/research7-rpmh-clock/l3_icc_memory_transport.py": "9c24cec59aae8e0c9e02550ef59ae50f937f3602e390c924e3e217b01f83a702",
     "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_inputs.py": "bf09df04eb6b302a59f7152d7801ec1873afb69389d861b5a947477ffa6971a2",
     "scripts/research/system-kernel/research7-rpmh-clock/README-l3-icc-memory-snapshot-inputs.md": "a8753721f5eaf7fc341271d9b6e7135e6bb43aff4e40b2f60af938c961781e5b",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_transport.py": "0acfc5f03b9e3ef4de66e01444c0f723db7e452cbe0a53adb69def6381525a8b",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_transport.py": "04e676b4b848e162c049f1a91a0539015fe4a19cf730f0d915c51e3eb00a949a",
     "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census.py": "6e87f6b113129e3e47a3175df070d2227ba25ab00f7c85903fec61b7edfe38b9",
     "scripts/research/system-kernel/research7-rpmh-clock/l3_icc_provider_census.py": "07d5b1dffd667a11322a839c7cd993dc8926f1cfd9f02d002a56276d82274aa7",
     "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census_decode.py": "be1305d89f176e01c583f97d9d3aa72a914fc0c8cf8d703912c64cc1ee1555bb",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_videocc_consumer.py": "a3fbcae388e25351710cbd2de46c7ecc1c1d641d7c868e6635ddfd4abea31133",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_extract.py": "876ca38113e9116d8d864169eacbc7f3bd80c46cb4d4d359028eed1ddf0c5564",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_extract.py": "540279f019cc48223d051958bce0d0e188250f922ff5105f0ff636c1de0ecfe4",
     "scripts/research/system-kernel/research7-rpmh-clock/README-l3-icc-memory-snapshot-extract.md": "5be031a1c928c1b3c43f2832956ef6fc693037610b873dd6a5734ef2b4847d41",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_runtime.py": "784150fdf915eb971b16ee7bfb77eefeedc857a8ae7cc50aa63bcc941b2fa6fb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-runtime.md": "d6b678f7480b5145937c77834ed36ce6a98484f6f25c36a9111cc0a9e4e0cb14",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_consumer.py": "0a1f25f8fb60d863f4b55ef54ad0512a0dbf8c501d9813928fa64f980781f636",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_venus_core_bundle.py": "b36a7bbf72cd380e2a849a580a3649a4151e81d289cc98790cd4446715ce9516",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_venus_core_bundle.py": "7d70988485eed16ab0415f786c5c5c89db57f70b7f12baea7651976f8e75d7bc",
     "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_compile_headers.py": "676fecd30b08788b04b31a93d3eb6bd5185395cf432bf3c3828ac1eaa153b957",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-consumer.md": "f3e81eee71e8979dcb38db2897d53843116ccc9233f043b2f420464bb5f78ae1",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-venus-compile-headers.md": "101a0ee815481a9d820827ab24a8eff96c865f8f6a899500e888aeeff5150c22",
@@ -83,12 +83,12 @@ RUN_ID = 48926229045
 ARTIFACT_ID = 16598391879
 ZIP_ID = {"bytes": 183646800, "sha256": "400230ff25745b469c0119e528f98b4d5232bfa7d3ca17200b733f6a1da8dea3"}
 ELF_ID = {"bytes": 70195368, "sha256": "ae90d9ac517f49c168f10d2f6e964f46aa76516366dbd72f73e6b85d791c2182"}
-BUNDLE_RUN_ID = 49009342459
-BUNDLE_ARTIFACT_ID = 16634655116
-BUNDLE_HEAD_COMMIT = "57bced04112d5f3e6dc6d6652deb7a8de55c3181"
-BUNDLE_PRODUCER_COMMIT = "46aea48dbc4d053edd9a53278edfa868b905984c"
-BUNDLE_PRODUCER_TREE = "c38e333e2f0f85dd36b82f2d1da10d9d167aaa80"
-BUNDLE_ZIP_ID = {"bytes": 15958527, "sha256": "8fdaabb13a81c0b5d51a38ec1f66ce0b9fd4b722d8cf8a79cdc021da7b2f9159"}
+BUNDLE_RUN_ID = 49031390643
+BUNDLE_ARTIFACT_ID = 16642506883
+BUNDLE_HEAD_COMMIT = "6e56f9e87acccaa7f07099057d2e5e917fbcfb28"
+BUNDLE_PRODUCER_COMMIT = "e97922bcabc7478edc4e31586da43faf3c7a7152"
+BUNDLE_PRODUCER_TREE = "c4b7668ff2a3268092c9337701887d3090885b1e"
+BUNDLE_ZIP_ID = {"bytes": 15958653, "sha256": "569b964cf520e5dcaab6fae12852bf6a26712616341cc5eb6d9ef0b612c7b2ea"}
 MDSS_BUNDLE_MANIFEST_ID = {"bytes": 84348,
                            "sha256": "624fe39f96f87e7de0cef806882d183a44bf4cd9ea73d221d44ae65cbab6db6f"}
 L3_DIAGNOSTIC_MSM_PLAN_SHA256 = "16072cb2c15701e5507dd4bfb6ee8ccf00b4ded9c829c98e96a0a6e0e999b64a"
@@ -112,7 +112,7 @@ L3_MEMORY_PUBLIC_PINS = {
     "modules/icc-bwmon.ko": {"bytes": 21217, "sha256": "4e53e3359c11b5d7a0376edefe2a25a5fafdb2ac644dddcf99ab874c80075930"},
     "modules/msm.ko": {"bytes": 1560953, "sha256": "2ed4d4367a82a1e6dc6f11728bb12c37cf8075dea42f11f76478fabcd31fae48"},
 }
-L3_MEMORY_SOURCE_INVENTORY_SHA256 = "7bb1f74db5b6487f8001aa76a63066439ea6eb7dbaa1cabd6e33aa03f76263ec"
+L3_MEMORY_SOURCE_INVENTORY_SHA256 = "23ab1b8932f9878d336ee29384c67d05aba0767f9284c0ad4fcddd6bcf59fff7"
 L3_MEMORY_INPUT_FALSE_FIELDS = (
     "consumer_producer_source_bytes_read", "consumer_debugfs_source_bytes_read",
     "consumer_private_baseline_read", "consumer_preflight_receipt_read",
@@ -126,7 +126,7 @@ L3_MEMORY_EXTRACT_SOURCES = {
     "mm8013_ktz_consumer_init.c": {
         "bytes": 167435, "sha256": "52a23714e157a0664271feed1bbc8fae95212b26b3f0c6ee2581a4f9bfd0e597"},
     "l3_icc_memory_transport.py": {
-        "bytes": 10107, "sha256": "edde08bf67f7d979ae93e2c576a80444cb77e535d6bec133848287142de3e158"},
+        "bytes": 10873, "sha256": "9c24cec59aae8e0c9e02550ef59ae50f937f3602e390c924e3e217b01f83a702"},
 }
 L3_MEMORY_EXTRACT_FIELDS = (
     "l3_icc_memory_snapshot_extract_configuration", "l3_icc_memory_snapshot_extract_init",
@@ -163,7 +163,7 @@ L3_MEMORY_INPUT_SCOPE_FALSE_FIELDS = (
 BUNDLE_EVENT = "pull_request"
 BUNDLE_SOURCE_COMMIT = "920e1db2525283d98831803c4be2ee217c396aa6"
 BUNDLE_RELEASE = "6.12.114-tb371fc-icc1"
-BRANCH_REF = "refs/heads/tb371fc-runtime-native-venus-20261212-847964cc"
+BRANCH_REF = "refs/heads/codex/native-venus-v2-runtime-20261212-847964cc"
 PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"
 CONFIGURATION = {"provenance": "synthetic", "version_word": 0x20030000,
                  "temperature_millicelsius": 25000, "boot_enable_mask": 0xffff}
@@ -416,15 +416,15 @@ VENUS_MODULES = (*MDSS_MODULES, *VENUS_EXTRA_MODULES)
 VENUS_PUBLIC_LEAVES = MDSS_PUBLIC_LEAVES | {"modules/" + name for name in VENUS_EXTRA_MODULES}
 VENUS_BUNDLE_LEAVES = VENUS_PUBLIC_LEAVES | {"bundle.json"}
 VENUS_BUNDLE_MANIFEST_ID = {
-    "bytes": 134664, "sha256": "6db76e646f62c202f03bf708c8418413bdccef721bc33cb12092abb3fb1e7a5a",
+    "bytes": 134662, "sha256": "c2c23dc3b8d6d1fdeb62ab32b8e979861f8c4b55d975e8dc29993255f4eeebd1",
 }
 VENUS_PUBLIC_PINS = {
-    "Image": {"bytes": 38373384, "sha256": "7ac9811eebd554caebeae780e42c91ef474e0253a85214c52ad3764e49b1ebd9"},
+    "Image": {"bytes": 38373384, "sha256": "611ec8ab398ea8643174c863c983b3be914bb33128c320a4da5f5ea45c5b5f70"},
     "config": {"bytes": 297210, "sha256": "f183bc48637d4263b74f0fe05abd6ba757f4f120b02e4d5552442f03f1a23bc3"},
-    "modules/qcrypto.ko": {"bytes": 24729, "sha256": "660cd6baecbe3282cbd0d500d117989e7e12e138387e48b42f2f818728303966"},
-    "modules/icc-bwmon.ko": {"bytes": 21217, "sha256": "3863d06d496881d0bb068485f6519e8743193198883eaff107f53a5cf28a06c0"},
-    "modules/msm.ko": {"bytes": 1560953, "sha256": "25048d213d903c3387f948c3e166f531c85aaceb2e6ec823d79d26a453f1df43"},
-    "modules/venus-core.ko": {"bytes": 164145, "sha256": "92d9d0411bc8c983b9c78a731a912e4da709000aac0b2de39a264f62d9e5dcb3"},
+    "modules/qcrypto.ko": {"bytes": 24729, "sha256": "67996e5614155f0a22c68fceebe0677d0b9da793c3a1cfab631f9cf055139750"},
+    "modules/icc-bwmon.ko": {"bytes": 21217, "sha256": "bcc657e33180c20629896d38429fd94f82fa8c5b26f88a9261945b6eb6eb2498"},
+    "modules/msm.ko": {"bytes": 1560953, "sha256": "3091f6adf519c5042d37488f32c02edcd34241bb444201ab402a44edebea2dbd"},
+    "modules/venus-core.ko": {"bytes": 164145, "sha256": "81f79256625ed00ce030bde57247d4d821c1ca10c73f89f35e4e49c132069cf3"},
 }
 NATIVE_VENUS_FIELDS = (
     "native_venus_configuration", "native_venus_plan", "native_venus_compile_headers",
@@ -4017,6 +4017,32 @@ def finish_native_venus(args, report, before, build, launch, run, common_retaine
     return child
 
 
+def original_strict_l3_failure(run):
+    """Recognize only the retained bounded failure emitted by the pinned consumer."""
+    prefix = ("selected CPU transition lacks the derived L3 request; "
+              "unresolved ICC sync floor is not a pass; diagnostic=")
+    message = run.get("error")
+    if (run.get("guest_checks_completed") is not False or type(message) is not str or
+            not message.startswith(prefix)):
+        return None
+    require(message.isascii() and len(message.encode("ascii")) <= 4096,
+            "Original strict L3 failure exceeds its fixed message boundary")
+    diagnostic = json.loads(message[len(prefix):])
+    require(type(diagnostic) is dict and
+            prefix + json.dumps(diagnostic, sort_keys=True, separators=(",", ":"), allow_nan=False) == message,
+            "Original strict L3 failure is not the canonical structured message")
+    json_fields(diagnostic, {
+        "schema": "tb371fc-cpufreq-l3-failed-window-v1", "diagnostic_message_max_bytes": 4096,
+        "generic_writes_precede_callback_return": True, "sync_floor_cause_proven": False,
+        "effective_l3_clock_verified": False, "qualified": False},
+        "Original strict L3 failure scope")
+    return {"schema": "tb371fc-original-strict-l3-failure-v1", "message": message,
+            "message_identity": raw_identity(message.encode("ascii")), "diagnostic": diagnostic,
+            "same_observation_failure_reproduced": False, "final_retention_verified": False,
+            "independent_raw_domain_parsers_repeated": False,
+            "passed": False, "qualified": False, "guest_checks_completed": False}
+
+
 def finish(args, report):
     native_mdss = getattr(args, "native_mdss", False)
     native_venus = getattr(args, "native_venus", False)
@@ -4186,22 +4212,40 @@ def finish(args, report):
     require(type(launch) is dict and type(run) is dict and
             "qemu_launch_attempted" not in launch and false_before <= set(launch),
             "Launch record is not the original pre-launch record")
+    original_failure = original_strict_l3_failure(run)
+    if original_failure is not None:
+        report["original_consumer_failure"] = original_failure
     for field in false_before:
-        require(launch[field] is False and run.get(field) is True, "Pre/post-launch flags differ")
+        expected_after = not (original_failure is not None and field == "guest_checks_completed")
+        require(launch[field] is False and run.get(field) is expected_after, "Pre/post-launch flags differ")
     for field, value in launch.items():
         if field not in false_before:
             require(field in run and same_json(run[field], value), "Shared launch field changed: " + field)
-    json_fields(run, {"qemu_launch_attempted": True, "qemu_binary_unchanged": True,
-                     "observation_artifacts_verified_unchanged": True, "qemu_exit_code": 0,
-                     "profile": PROFILE, "qemu": ELF_ID, "qemu_source_commit": QEMU_COMMIT,
-                     "qemu_source_tree": QEMU_TREE, "host_hardware_forwarding": False,
-                     "physical_hardware_tested": False, "checks": 184, "observations": 159,
-                     "metadata_request_checks": 25, "pdc_checks": 5, "llcc_checks": 5,
-                     "pdc_ram_shim_retained": False, "mm8013_samples_injected": False,
-                     "mm8013_power_supply_bound": False,
-                     "tsens_reference_configuration": CONFIGURATION,
-                     "icc_kernel_bundle": bundle, "artifacts": artifacts,
-                     "dt_contract": build["dt_contract"]}, "Successful same-run consumer")
+    if original_failure is None:
+        json_fields(run, {"qemu_launch_attempted": True, "qemu_binary_unchanged": True,
+                         "observation_artifacts_verified_unchanged": True, "qemu_exit_code": 0,
+                         "profile": PROFILE, "qemu": ELF_ID, "qemu_source_commit": QEMU_COMMIT,
+                         "qemu_source_tree": QEMU_TREE, "host_hardware_forwarding": False,
+                         "physical_hardware_tested": False, "checks": 184, "observations": 159,
+                         "metadata_request_checks": 25, "pdc_checks": 5, "llcc_checks": 5,
+                         "pdc_ram_shim_retained": False, "mm8013_samples_injected": False,
+                         "mm8013_power_supply_bound": False,
+                         "tsens_reference_configuration": CONFIGURATION,
+                         "icc_kernel_bundle": bundle, "artifacts": artifacts,
+                         "dt_contract": build["dt_contract"]}, "Successful same-run consumer")
+    else:
+        json_fields(run, {"qemu_launch_attempted": True, "qemu_binary_unchanged": True,
+                          "qemu_exit_code": 0, "profile": PROFILE, "qemu": ELF_ID,
+                          "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
+                          "host_hardware_forwarding": False, "tsens_reference_configuration": CONFIGURATION,
+                          "icc_kernel_bundle": bundle, "artifacts": artifacts,
+                          "dt_contract": build["dt_contract"]}, "Failed same-run consumer identity")
+        require(not any(field in run for field in (
+            "observation_artifacts_verified_unchanged", "checks", "observations",
+            "metadata_request_checks", "pdc_mmio", "llcc_mmio", "adc5_multi_events",
+            "adc5_multi_event_trace", "adc5_28_inventory", "adc5_28_probe_trace",
+            "tsens_reference", "tsens_reference_trace", "cpufreq_reference", "cpufreq_reference_trace")),
+            "Failed consumer contains uncommitted successful domain results")
     contract = read_json(out / "qemu-artifact-contract.json")
     require(same_json(run.get("qemu_artifact_contract"),
                       {**before["contract"], "contract": contract}), "Executed artifact contract differs")
@@ -4260,126 +4304,178 @@ def finish(args, report):
     raw_serial = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
     raw_trace = regular_read(out / "guest/pdc-mmio.log", 64 * 1024 * 1024)
     serial_id, trace_id = observation(raw_serial), observation(raw_trace)
-    require(same_json(run.get("serial"), serial_id) and
-            same_json(run.get("pdc_trace_artifact"), trace_id) and
-            same_json(run.get("observation_snapshot_identities"), {"serial": serial_id, "trace": trace_id}),
-            "The original consumer did not retain these same whole observations")
+    if original_failure is None:
+        require(same_json(run.get("serial"), serial_id) and
+                same_json(run.get("pdc_trace_artifact"), trace_id) and
+                same_json(run.get("observation_snapshot_identities"), {"serial": serial_id, "trace": trace_id}),
+                "The original consumer did not retain these same whole observations")
+    else:
+        failure_aliases = {"serial": {"qualified": False, **serial_id},
+                           "trace": {"qualified": False, **trace_id}}
+        require(same_json(run.get("failure_observation_artifacts"), failure_aliases) and
+                same_json(run.get("serial"), failure_aliases["serial"]) and
+                same_json(run.get("pdc_trace_artifact"), failure_aliases["trace"]) and
+                same_json(run.get("observation_snapshot_identities"), {"serial": serial_id, "trace": trace_id}),
+                "Failed consumer aliases do not bind its original whole observations")
+        original_failure["observations"] = {"serial": serial_id, "trace": trace_id}
     retain(out / "guest/serial.log", serial_id)
     retain(out / "guest/pdc-mmio.log", trace_id)
-    for field in ("pdc_mmio", "llcc_mmio", "adc5_multi_event_trace", "adc5_28_probe_trace",
-                  "tsens_reference_trace", "cpufreq_reference_trace"):
-        value = run.get(field)
-        require(type(value) is dict and same_json(value.get("trace"), trace_id),
-                "A domain selected a different whole-run trace: " + field)
-    json_fields(run.get("tsens_reference"), {
-        "configuration": CONFIGURATION, "zone_count": 25, "explicit_sysfs_read_operations": 25,
-        "checks": 5, "records": 58, "physical_version": None,
-        "one_to_one_getter_trace_attribution": False, "sample_freshness_qualified": False,
-        "physical_temperature_accuracy_qualified": False, "irq_delivery_qualified": False},
-        "Inherited TSENS result")
-    json_fields(run.get("tsens_reference_trace"), {
-        "configuration": CONFIGURATION, "channel_coverage": 25, "invalid_status_reads": 0,
-        "all_observed_status_valid": True, "initialization_observed": True,
-        "one_to_one_getter_trace_attribution": False, "sample_freshness_qualified": False,
-        "physical_temperature_accuracy_qualified": False, "irq_delivery_qualified": False},
-        "Inherited TSENS whole trace")
-    json_fields(run.get("adc5_28_inventory"), {
-        "metadata_records": 32, "channel_records": 28, "endpoint_records": 3,
-        "added_input_getters_requested": 0, "selected_reference_getters": 6}, "Inherited ADC28 inventory")
-    json_fields(run.get("adc5_multi_events"), {
-        "checks": 30, "metadata_records": 30, "quiet_snapshot_count_each": 10,
-        "quiet_minimum_interval_ns": 100000000, "physical_samples_obtained": False,
-        "permanent_quiescence_proven": False}, "Inherited ADC5 result")
-    exact_rows(run["adc5_multi_events"].get("conversions"), 6, "Inherited ADC5 conversions")
-    json_fields(run.get("adc5_multi_event_trace"), {
-        "selected_gic513_lifecycles": 6, "selected_eoimode": 1, "selected_status1_poll_transactions": 0,
-        "polling_contract_scope": "six selected reference conversions", "polling_fallback_accepted": False,
-        "physical_adc_accuracy_or_latency_verified": False}, "Inherited selected ADC5 trace")
-    verify_cpu_result(run["cpufreq_reference"], run["cpufreq_reference_trace"], serial_id, trace_id)
-    # The original helper already qualified all raw domains. This handoff does
-    # not rerun those parsers or claim independent per-getter trace attribution.
-    serial = raw_serial.decode("utf-8", errors="strict")
-    require("Linux version " + BUNDLE_RELEASE + " " in serial, "New kernel release is absent")
-    selected_serial = [line for line in serial.splitlines() if "TB371FC_CPUFREQ_REFERENCE_V1 " in line]
-    require(len(selected_serial) == 55 and all(len(line.encode("utf-8")) <= 1024 for line in selected_serial),
-            "CPUFreq retained record count differs")
-    qualified_result = dict(
-        guest_executed=True, component_execution_repeated=False, profile=PROFILE,
-        configuration=CONFIGURATION, qemu=ELF_ID, icc_kernel_bundle=bundle,
-        prior_components=before["prior_components"], component_verification=before["component_verification"],
-        inherited_checks=run["checks"], inherited_observations=run["observations"],
-        inherited_metadata_checks=run["metadata_request_checks"],
-        tsens=run["tsens_reference"], tsens_trace=run["tsens_reference_trace"],
-        cpufreq=run["cpufreq_reference"], cpufreq_trace=run["cpufreq_reference_trace"],
-        cpufreq_serial_records=selected_serial,
-        pdc=run["pdc_mmio"], llcc=run["llcc_mmio"],
-        adc5_inventory=run["adc5_28_inventory"], adc5_probe=run["adc5_28_probe_trace"],
-        adc5_events=run["adc5_multi_events"], adc5_trace=run["adc5_multi_event_trace"],
-        new_build_artifacts=artifacts, kernel_rebuilt=False, modules_rebuilt=False,
-        native_qce_bwmon_configuration=expected_configuration,
-        qce_native_hash=report["qce_native_hash"], bwmon_native=report["bwmon_native"],
-        kernel_and_modules_built_by_separate_qualified_producer=True,
-        independent_raw_domain_parsers_repeated=False, identical_to_prior_private_build_claimed=False,
-    )
-    if native_mdss:
-        qualified_result.update(native_mdss_configuration=configurations["mdss"] if native_venus else MDSS_CONFIGURATION,
-                                mdss_native=report["mdss_native"],
-                                mdss_component_verification=before["mdss_component_verification"])
-    qualified_result["retained_receipts"] = {
-        name: raw_identity(READ_SNAPSHOTS[str((out / name).absolute())])
-        if str((out / name).absolute()) in READ_SNAPSHOTS else identity(out / name)
-        for name in ("prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json",
-                     "guest/serial.log", "guest/pdc-mmio.log", "qemu-artifact-contract.json",
-                     *USB_MODEL_INPUT_PATHS)
-    }
-    for name, expected in retained.items():
-        require(identity(Path(name)) == expected, "A final retained original changed")
-    require(same_json(bundle_snapshot(out / "icc-bundle", native_qce_bwmon=True, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss)), before["bundle_leaves"]) and
-            same_json(bundle_snapshot(out / "inputs/icc-bundle", native_qce_bwmon=True, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss)), before["bundle_leaves"]),
-            "Final ICC inventory changed")
-    require(same_json(source_snapshot(args), before["sources"]), "Final source identity changed")
-    require(same_json(verify_native_qfprom_word_reference(
-        module, args, before, build, launch, run, retain, native_mdss=native_mdss,
-        native_qfprom_word_reference=native_word), word_input),
-        "QFPROM source paths or selection changed during whole-profile finish")
-    require(same_json(verify_native_videocc(
-        module, args, before, build, launch, run, retain, native_mdss=native_mdss,
-        native_videocc=native_videocc), videocc_input),
-        "VIDEOCC source paths or selection changed during whole-profile finish")
-    require(same_json(verify_l3_icc_diagnostic_inputs(
-        module, out, before, build, launch, run, native_mdss=native_mdss,
-        l3_icc_diagnostic_inputs=diagnostic,
-                                    l3_icc_memory_snapshot_inputs=memory_inputs,
-                                    l3_icc_memory_snapshot_extract=memory_extract, native_qfprom_word_reference=native_word, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss)), diagnostic_input),
-        "L3 diagnostic inputs changed during whole-profile finish")
-    verify_json_snapshots()
-    require(report["ufs_reference"].get("passed") is True, "Independent UFS qualification did not complete")
-    require(report["usb_reference"].get("passed") is True, "Independent USB qualification did not complete")
-    require(report["qce_native_hash"].get("passed") is True, "Independent native QCE qualification did not complete")
-    require(report["bwmon_native"].get("passed") is True, "Independent native BWMON qualification did not complete")
-    if native_mdss:
-        require(report["mdss_native"].get("passed") is True, "Independent native MDSS qualification did not complete")
-    if memory_extract:
-        memory_child = report["l3_icc_memory_snapshot_extract"]
-        require(memory_child.get("verification_completed") is True and
-                memory_child.get("diagnostic_available") is True,
-                "Selected independent L3 memory transport verification did not complete")
-        snapshot_path = out / "guest" / L3_MEMORY_SNAPSHOT_NAME
-        snapshot_id = identity_pair(memory_child["snapshot"])
-        require(same_json(raw_identity(regular_read(snapshot_path, 73823)), snapshot_id) and
-                same_json(module.native_qbw_snapshot(snapshot_path, snapshot_id), memory_child["snapshot_capture"]),
-                "Final whole-profile L3 memory snapshot inode/content changed")
-        qualified_result["l3_icc_memory_snapshot_extract"] = memory_child
-    if native_venus:
-        venus_child = report["native_venus_observation"]
-        require(venus_child.get("verification_completed") is True and
-                type(venus_child.get("observation")) is dict and
-                venus_child["observation"].get("required_module_receipts_zero") is True,
-                "Selected native Venus required module receipts or retention did not complete")
-        module.verify_native_venus_observation_capture(
-            out / "guest/serial.log", raw_serial, venus_child["serial_capture"])
-        qualified_result["native_venus_configuration"] = before["native_venus_configuration"]
-        qualified_result["native_venus_observation"] = venus_child
+    if original_failure is None:
+        for field in ("pdc_mmio", "llcc_mmio", "adc5_multi_event_trace", "adc5_28_probe_trace",
+                      "tsens_reference_trace", "cpufreq_reference_trace"):
+            value = run.get(field)
+            require(type(value) is dict and same_json(value.get("trace"), trace_id),
+                    "A domain selected a different whole-run trace: " + field)
+        json_fields(run.get("tsens_reference"), {
+            "configuration": CONFIGURATION, "zone_count": 25, "explicit_sysfs_read_operations": 25,
+            "checks": 5, "records": 58, "physical_version": None,
+            "one_to_one_getter_trace_attribution": False, "sample_freshness_qualified": False,
+            "physical_temperature_accuracy_qualified": False, "irq_delivery_qualified": False},
+            "Inherited TSENS result")
+        json_fields(run.get("tsens_reference_trace"), {
+            "configuration": CONFIGURATION, "channel_coverage": 25, "invalid_status_reads": 0,
+            "all_observed_status_valid": True, "initialization_observed": True,
+            "one_to_one_getter_trace_attribution": False, "sample_freshness_qualified": False,
+            "physical_temperature_accuracy_qualified": False, "irq_delivery_qualified": False},
+            "Inherited TSENS whole trace")
+        json_fields(run.get("adc5_28_inventory"), {
+            "metadata_records": 32, "channel_records": 28, "endpoint_records": 3,
+            "added_input_getters_requested": 0, "selected_reference_getters": 6}, "Inherited ADC28 inventory")
+        json_fields(run.get("adc5_multi_events"), {
+            "checks": 30, "metadata_records": 30, "quiet_snapshot_count_each": 10,
+            "quiet_minimum_interval_ns": 100000000, "physical_samples_obtained": False,
+            "permanent_quiescence_proven": False}, "Inherited ADC5 result")
+        exact_rows(run["adc5_multi_events"].get("conversions"), 6, "Inherited ADC5 conversions")
+        json_fields(run.get("adc5_multi_event_trace"), {
+            "selected_gic513_lifecycles": 6, "selected_eoimode": 1, "selected_status1_poll_transactions": 0,
+            "polling_contract_scope": "six selected reference conversions", "polling_fallback_accepted": False,
+            "physical_adc_accuracy_or_latency_verified": False}, "Inherited selected ADC5 trace")
+        verify_cpu_result(run["cpufreq_reference"], run["cpufreq_reference_trace"], serial_id, trace_id)
+        # The original helper already qualified all raw domains. This handoff does
+        # not rerun those parsers or claim independent per-getter trace attribution.
+        serial = raw_serial.decode("utf-8", errors="strict")
+        require("Linux version " + BUNDLE_RELEASE + " " in serial, "New kernel release is absent")
+        selected_serial = [line for line in serial.splitlines() if "TB371FC_CPUFREQ_REFERENCE_V1 " in line]
+        require(len(selected_serial) == 55 and all(len(line.encode("utf-8")) <= 1024 for line in selected_serial),
+                "CPUFreq retained record count differs")
+        qualified_result = dict(
+            guest_executed=True, component_execution_repeated=False, profile=PROFILE,
+            configuration=CONFIGURATION, qemu=ELF_ID, icc_kernel_bundle=bundle,
+            prior_components=before["prior_components"], component_verification=before["component_verification"],
+            inherited_checks=run["checks"], inherited_observations=run["observations"],
+            inherited_metadata_checks=run["metadata_request_checks"],
+            tsens=run["tsens_reference"], tsens_trace=run["tsens_reference_trace"],
+            cpufreq=run["cpufreq_reference"], cpufreq_trace=run["cpufreq_reference_trace"],
+            cpufreq_serial_records=selected_serial,
+            pdc=run["pdc_mmio"], llcc=run["llcc_mmio"],
+            adc5_inventory=run["adc5_28_inventory"], adc5_probe=run["adc5_28_probe_trace"],
+            adc5_events=run["adc5_multi_events"], adc5_trace=run["adc5_multi_event_trace"],
+            new_build_artifacts=artifacts, kernel_rebuilt=False, modules_rebuilt=False,
+            native_qce_bwmon_configuration=expected_configuration,
+            qce_native_hash=report["qce_native_hash"], bwmon_native=report["bwmon_native"],
+            kernel_and_modules_built_by_separate_qualified_producer=True,
+            independent_raw_domain_parsers_repeated=False, identical_to_prior_private_build_claimed=False,
+        )
+    else:
+        # Re-run the complete pinned validator against the original immutable
+        # snapshots. A prior 184/domain rejection or a successful return cannot
+        # substantiate this specific retained strict L3 failure.
+        limit = integer(run.get("pdc_trace_file_limit_bytes"), 1, 64 * 1024 * 1024,
+                        "Failed consumer original trace limit")
+        json_fields(original_failure["diagnostic"], {"trace": trace_id, "trace_file_limit_bytes": limit},
+                    "Original strict failure trace")
+        try:
+            module.validate_profile_run(
+                raw_serial.decode("utf-8", errors="strict"), PROFILE, out / "guest/pdc-mmio.log", limit,
+                trace_snapshot=raw_trace, tsens_configuration=run["tsens_reference_configuration"],
+                tsens_dt_contract=run["dt_contract"].get("tsens_reference"),
+                cpufreq_dt_contract=run["dt_contract"].get("cpufreq_reference"))
+        except ValueError as error:
+            require(str(error) == original_failure["message"],
+                    "Retained complete validator failure differs from the original strict L3 failure")
+        else:
+            raise ValueError("Retained complete validator did not reproduce the original strict L3 failure")
+        original_failure["independent_raw_domain_parsers_repeated"] = True
+        original_failure["same_observation_failure_reproduced"] = True
+        qualified_result = {}
+    try:
+        if native_mdss:
+            qualified_result.update(native_mdss_configuration=configurations["mdss"] if native_venus else MDSS_CONFIGURATION,
+                                    mdss_native=report["mdss_native"],
+                                    mdss_component_verification=before["mdss_component_verification"])
+        qualified_result["retained_receipts"] = {
+            name: raw_identity(READ_SNAPSHOTS[str((out / name).absolute())])
+            if str((out / name).absolute()) in READ_SNAPSHOTS else identity(out / name)
+            for name in ("prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json",
+                         "guest/serial.log", "guest/pdc-mmio.log", "qemu-artifact-contract.json",
+                         *USB_MODEL_INPUT_PATHS)
+        }
+        for name, expected in retained.items():
+            require(identity(Path(name)) == expected, "A final retained original changed")
+        require(same_json(bundle_snapshot(out / "icc-bundle", native_qce_bwmon=True, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss)), before["bundle_leaves"]) and
+                same_json(bundle_snapshot(out / "inputs/icc-bundle", native_qce_bwmon=True, native_mdss=native_mdss, **native_venus_options(native_venus, native_mdss=native_mdss)), before["bundle_leaves"]),
+                "Final ICC inventory changed")
+        require(same_json(source_snapshot(args), before["sources"]), "Final source identity changed")
+        require(same_json(verify_native_qfprom_word_reference(
+            module, args, before, build, launch, run, retain, native_mdss=native_mdss,
+            native_qfprom_word_reference=native_word), word_input),
+            "QFPROM source paths or selection changed during whole-profile finish")
+        require(same_json(verify_native_videocc(
+            module, args, before, build, launch, run, retain, native_mdss=native_mdss,
+            native_videocc=native_videocc), videocc_input),
+            "VIDEOCC source paths or selection changed during whole-profile finish")
+        require(same_json(verify_l3_icc_diagnostic_inputs(
+            module, out, before, build, launch, run, native_mdss=native_mdss,
+            l3_icc_diagnostic_inputs=diagnostic,
+                                        l3_icc_memory_snapshot_inputs=memory_inputs,
+                                        l3_icc_memory_snapshot_extract=memory_extract, native_qfprom_word_reference=native_word, native_videocc=native_videocc, **native_venus_options(native_venus, native_mdss=native_mdss)), diagnostic_input),
+            "L3 diagnostic inputs changed during whole-profile finish")
+        verify_json_snapshots()
+        require(report["ufs_reference"].get("passed") is True, "Independent UFS qualification did not complete")
+        require(report["usb_reference"].get("passed") is True, "Independent USB qualification did not complete")
+        require(report["qce_native_hash"].get("passed") is True, "Independent native QCE qualification did not complete")
+        require(report["bwmon_native"].get("passed") is True, "Independent native BWMON qualification did not complete")
+        if native_mdss:
+            require(report["mdss_native"].get("passed") is True, "Independent native MDSS qualification did not complete")
+        if memory_extract:
+            memory_child = report["l3_icc_memory_snapshot_extract"]
+            require(memory_child.get("verification_completed") is True and
+                    memory_child.get("diagnostic_available") is True,
+                    "Selected independent L3 memory transport verification did not complete")
+            snapshot_path = out / "guest" / L3_MEMORY_SNAPSHOT_NAME
+            snapshot_id = identity_pair(memory_child["snapshot"])
+            require(same_json(raw_identity(regular_read(snapshot_path, 73823)), snapshot_id) and
+                    same_json(module.native_qbw_snapshot(snapshot_path, snapshot_id), memory_child["snapshot_capture"]),
+                    "Final whole-profile L3 memory snapshot inode/content changed")
+            qualified_result["l3_icc_memory_snapshot_extract"] = memory_child
+        if native_venus:
+            venus_child = report["native_venus_observation"]
+            require(venus_child.get("verification_completed") is True and
+                    type(venus_child.get("observation")) is dict and
+                    venus_child["observation"].get("required_module_receipts_zero") is True,
+                    "Selected native Venus required module receipts or retention did not complete")
+            module.verify_native_venus_observation_capture(
+                out / "guest/serial.log", raw_serial, venus_child["serial_capture"])
+            qualified_result["native_venus_configuration"] = before["native_venus_configuration"]
+            qualified_result["native_venus_observation"] = venus_child
+        if original_failure is not None:
+            orchestration = Path(__file__).resolve().parents[2]
+            require(identity(Path(__file__)) == report["orchestrator"] and
+                    git(orchestration, "rev-parse", "HEAD") == report["workflow_commit"] and
+                    not git(orchestration, "status", "--porcelain", "--untracked-files=no"),
+                    "Orchestration source changed during its phase")
+    except Exception as error:
+        if original_failure is not None:
+            original_failure["finish_verification_error"] = {
+                "type": type(error).__name__, "message": str(error)[:240]}
+            raise ValueError(original_failure["message"]) from error
+        raise
+    if original_failure is not None:
+        original_failure["final_retention_verified"] = True
+        original_failure["retained_receipts"] = qualified_result["retained_receipts"]
+        report.update(guest_executed=True, bundle_originals_verified_unchanged=True,
+                      source_and_artifacts_unchanged=True, passed=False)
+        raise ValueError(original_failure["message"])
     qualified_result.update(bundle_originals_verified_unchanged=True,
                             source_and_artifacts_unchanged=True, passed=True)
     return qualified_result
