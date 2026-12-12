@@ -1,0 +1,660 @@
+#!/usr/bin/env python3
+"""Ordinary owned-file timeout-reader fixtures; no original artifact or guest.
+
+The two public source inputs are exact pinned files. Positive cases use the
+actual #193 library and its real consumer text/AST binding. Only original ZIP,
+prepare and manifest pins are replaced by identities of authored miniature
+files. No runtime validator, L3 analyzer or source executable is mocked to pass.
+"""
+import argparse
+import contextlib
+import copy
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import stat
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/native_timeout_artifact_review.py"
+SPEC = importlib.util.spec_from_file_location("native_timeout_artifact_review", SCRIPT)
+READER = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(READER)
+PARSER_RAW = CONSUMER_RAW = LIBRARY = None
+
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, indent=2) + "\n").encode("ascii")
+
+
+def serial_fixture(rows=None, suffix=b""):
+    rows = LIBRARY.expected_steps() if rows is None else rows
+    lines = [LIBRARY.BOOT_BANNER]
+    lines += [LIBRARY.MARKER + "step=" + name + " actual=" + str(value) + " expected=" + str(value)
+              for name, value in rows]
+    return ("\n".join(lines) + "\n").encode("ascii") + suffix
+
+
+def mmio(operation="read", *, value=0, cpu=7, address=0x18590320, region="qcom-devfreq-fw-performance"):
+    return ("memory_region_ops_" + operation + " cpu " + str(cpu)
+            + " mr 0xabcdef addr " + hex(address) + " value " + hex(value)
+            + " size 4 name '" + region + "'\n").encode("ascii")
+
+
+def diagnostic(call, phase, **changes):
+    if phase == "before":
+        fields = {
+            "phase": "before", "units": "kBps", "call": call, "src": 10000, "dst": 10001,
+            "request_dev": "cpu0", "request_tag": 0, "request_enabled": 1,
+            "request_peak": 19660800, "raw_peak": 19660800, "maximum_dev": "cpu7",
+            "maximum_tag": 0, "scanned": 3, "enabled": 3, "scan_complete": 1,
+            "init_peak": 2147483647, "synced": 0, "aggregate_peak": 2147483647,
+        }
+    else:
+        fields = {"phase": "after", "call": call, "src": 10000, "dst": 10001,
+                  "set_rc": 0, "aggregate_peak": 2147483647}
+    fields.update(changes)
+    return READER.DIAGNOSTIC_MARKER + " ".join(
+        str(key) + "=" + str(value) for key, value in fields.items()).encode("ascii") + b"\n"
+
+
+def declaration():
+    result = {
+        "schema": "tb371fc-l3-icc-diagnostic-inputs-v1",
+        "diagnostic_profile": READER.DIAGNOSTIC_PROFILE, "module_profile": READER.MODULE_PROFILE,
+        "producer_contract_base_operations": 43, "producer_contract_total_operations": 44,
+        "producer_contract_appended_sequence": 44,
+    }
+    for key in ("consumer_producer_source_bytes_read", "consumer_preflight_receipt_read",
+                "consumer_operation_receipts_reverified", "consumer_kernel_source_reverified",
+                "native_l3_diagnostic_observed", "physical_or_guest_qualification"):
+        result[key] = False
+    return result
+
+
+def records(serial, trace):
+    """Authored required declarations, not a real producer-qualified bundle."""
+    manifest = {
+        "schema": "tb371fc-icc-kernel-bundle-v1", "module_profile": READER.MODULE_PROFILE,
+        "diagnostic_profile": READER.DIAGNOSTIC_PROFILE, "qualified_bundle": True,
+        "physical_or_guest_qualification": False,
+        "source_commit": READER.SOURCE_PINS["bundle_kernel_source_commit"],
+        "kernel_release": "6.12.114-tb371fc-icc1",
+        "producer": {"commit": READER.SOURCE_PINS["bundle_actual_producer_commit"],
+                     "tree": READER.SOURCE_PINS["bundle_actual_producer_tree"]},
+    }
+    manifest_raw = encoded(manifest)
+    manifest_id = READER.identity(manifest_raw)
+    bundle = {"manifest": manifest_id, "module_profile": READER.MODULE_PROFILE,
+              "new_signed_module_count": 28, "producer_commit": manifest["producer"]["commit"],
+              "producer_tree": manifest["producer"]["tree"], "l3_icc_diagnostic_inputs": declaration()}
+    native = {"schema": "tb371fc-native-qce-bwmon-v1", "module_profile": READER.MODULE_PROFILE,
+              "module_count": 28, "outer_qemu_timeout_seconds": 600}
+    mdss = {**native, "schema": "tb371fc-native-mdss-v1"}
+    prepare = {
+        "schema": "tb371fc-cpufreq-artifact-runtime-ci-v1", "workflow_commit": READER.SOURCE_HEAD,
+        "workflow_run_id": str(READER.SOURCE_RUN), "workflow_run_attempt": "1",
+        "workflow_event": "push", "workflow_ref": "refs/heads/" + READER.SOURCE_BRANCH,
+        "workflow_repository": READER.REPOSITORY, "phase": "prepare", "passed": True,
+        **READER.SOURCE_PINS, "orchestrator": copy.deepcopy(READER.ORCHESTRATOR_PIN),
+        "sources": {
+            "linux": {"commit": READER.LINUX_COMMIT, "tree": READER.LINUX_TREE,
+                      "files": {READER.CONSUMER_PATH: dict(READER.CONSUMER_PIN)}},
+            "qemu": {"commit": READER.SOURCE_PINS["qemu_source_commit"],
+                     "tree": READER.SOURCE_PINS["qemu_source_tree"], "files": {}},
+        },
+        "contract": dict(READER.CONTRACT_PIN),
+        "icc_kernel_bundle": copy.deepcopy(bundle), "bundle_leaves": {"bundle.json": manifest_id},
+        "native_qce_bwmon_configuration": copy.deepcopy(native),
+        "native_mdss_configuration": copy.deepcopy(mdss),
+    }
+    guarded = [
+        "/authored/executable/qemu", "-no-user-config", "-nodefaults", "-machine",
+        "tb371fc,qce-native-hash-reference=on,qce-sha256-reference-sid=1472,"
+        "bwmon-control-plane=on,qfprom-gpu-enabled=on,qfprom-gpu-speed-bin-word=0x40000000",
+        "-accel", "tcg,thread=single",
+        "-kernel", "/authored/launch-artifacts/Image", "-dtb", "/authored/launch-artifacts/consumer.dtb",
+        "-initrd", "/authored/launch-artifacts/initramfs.cpio.gz",
+        "-monitor", "none", "-serial", "stdio",
+        "-d", "unimp,guest_errors,trace:memory_region_ops_read,trace:memory_region_ops_write,"
+        "trace:qemu_system_shutdown_request", "-D", "/authored/guest/pdc-mmio.log",
+        "-blockdev", json.dumps({"driver": "file", "node-name": "ufs-reference-file",
+                                "filename": "/authored/ufs.raw"}),
+        "-blockdev", "driver=raw,node-name=ufs-reference-disk,file=ufs-reference-file",
+        "-global", "ps5169-reference.handoff-file=/authored/ps5169.bin",
+    ]
+    bound = list(guarded)
+    bound[0] = "/proc/self/fd/3"
+    for flag, fd in (("-kernel", 4), ("-dtb", 6), ("-initrd", 5)):
+        bound[bound.index(flag) + 1] = "/proc/self/fd/" + str(fd)
+    bound[bound.index("-blockdev") + 1] = json.dumps(
+        {"driver": "file", "node-name": "ufs-reference-file", "filename": "/proc/self/fd/8"})
+    bound[-1] = "ps5169-reference.handoff-file=/proc/self/fd/9"
+    launch = {
+        "profile": READER.PROFILE, "guest_checks_completed": False,
+        "guest_kernel_boot_observed": False, "guest_pid1_observed": False,
+        "host_hardware_forwarding": False,
+        "qemu_source_commit": READER.SOURCE_PINS["qemu_source_commit"],
+        "qemu_source_tree": READER.SOURCE_PINS["qemu_source_tree"],
+        "qemu": dict(READER.QEMU_PIN), "pdc_trace_file_limit_bytes": READER.TRACE_LIMIT,
+        "icc_kernel_bundle": copy.deepcopy(bundle),
+        "native_qce_bwmon_configuration": copy.deepcopy(native),
+        "native_mdss_configuration": copy.deepcopy(mdss),
+        "qemu_fd": 3, "launch_fds": {"Image": 4, "initramfs.cpio.gz": 5,
+                                   "consumer.dtb": 6, "round17-baseline.dtb": 7},
+        "ufs_fixture_fd": 8, "usb_model_input_fd": 9,
+        "guard_validated_argv": guarded, "argv": bound,
+    }
+    expected_contract = {
+        "schema": "tb371fc-qemu-artifact-contract-v1", "repository": READER.REPOSITORY,
+        "source_commit": READER.SOURCE_PINS["qemu_source_commit"],
+        "source_tree": READER.SOURCE_PINS["qemu_source_tree"],
+        "qemu_bytes": READER.QEMU_PIN["bytes"], "qemu_sha256": READER.QEMU_PIN["sha256"],
+        "board_sha256": READER.CONTRACT_SOURCE_PINS["qemu_board_source"][1]["sha256"],
+        "model_only_sha256": READER.CONTRACT_SOURCE_PINS["model_only_guard"][1]["sha256"],
+    }
+    launch["qemu_artifact_contract"] = {**READER.CONTRACT_PIN, "contract": expected_contract}
+    for field, (path, pin) in READER.CONTRACT_SOURCE_PINS.items():
+        launch[field] = dict(pin)
+        prepare["sources"]["qemu"]["files"][path] = dict(pin)
+    run = copy.deepcopy(launch)
+    run.update(error=READER.TIMEOUT_ERROR, qemu_launch_attempted=True,
+               observation_snapshot_identities={},
+               guest_kernel_boot_observed=LIBRARY.BOOT_BANNER.encode("ascii") in serial,
+               guest_pid1_observed=(LIBRARY.MARKER + "step=pid1 actual=1 expected=1").encode("ascii") in serial)
+    run["failure_observation_artifacts"] = {
+        "serial": {**READER.observation_identity(serial), "qualified": False},
+        "trace": {**READER.observation_identity(trace), "qualified": False}}
+    run["serial"] = copy.deepcopy(run["failure_observation_artifacts"]["serial"])
+    run["pdc_trace_artifact"] = copy.deepcopy(run["failure_observation_artifacts"]["trace"])
+    for name in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
+        run[name] = {"passed": False, "guest_checks_completed": False,
+                     "error": "authored shared-input qualification unavailable"}
+    return prepare, launch, run, manifest, manifest_raw
+
+
+def metadata(zip_id):
+    run = {
+        "id": READER.SOURCE_RUN, "head_sha": READER.SOURCE_HEAD,
+        "head_branch": READER.SOURCE_BRANCH, "run_attempt": 1, "event": "push",
+        "status": "completed", "conclusion": "failure",
+        "path": ".github/workflows/cpufreq-artifact-runtime.yml",
+        "repository": {"full_name": READER.REPOSITORY, "id": READER.REPOSITORY_ID},
+        "head_commit": {"id": READER.SOURCE_HEAD, "tree_id": READER.SOURCE_TREE},
+    }
+    artifact = {
+        "id": READER.ARTIFACT_ID, "name": READER.ARTIFACT_NAME, "expired": False,
+        "size_in_bytes": zip_id["bytes"], "digest": "sha256:" + zip_id["sha256"],
+        "workflow_run": {"id": READER.SOURCE_RUN, "head_sha": READER.SOURCE_HEAD,
+                         "head_branch": READER.SOURCE_BRANCH, "repository_id": READER.REPOSITORY_ID,
+                         "head_repository_id": READER.REPOSITORY_ID},
+    }
+    job = {"id": READER.SOURCE_JOB, "run_id": READER.SOURCE_RUN, "head_sha": READER.SOURCE_HEAD,
+           "status": "completed", "name": "pinned-cpufreq-runtime", "conclusion": "failure"}
+    return run, job, artifact
+
+
+def zip_bytes(members):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, raw in members.items():
+            archive.writestr(name, raw)
+    return buffer.getvalue()
+
+
+class TimeoutTriageTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.sequence = 0
+
+    def owned(self, *, serial=None, trace=None, change=None):
+        self.sequence += 1
+        base = self.root / str(self.sequence)
+        base.mkdir()
+        serial = serial_fixture() if serial is None else serial
+        trace = mmio() if trace is None else trace
+        prepare, launch, run, manifest, manifest_raw = records(serial, trace)
+        if change is not None:
+            change(prepare, launch, run, manifest)
+            manifest_raw = encoded(manifest)
+        members = {
+            READER.PREFIX + "prepare.json": encoded(prepare),
+            READER.PREFIX + "guest/launch.json": encoded(launch),
+            READER.PREFIX + "guest/run.json": encoded(run),
+            READER.PREFIX + "guest/serial.log": serial,
+            READER.PREFIX + "guest/pdc-mmio.log": trace,
+            READER.PREFIX + "inputs/icc-bundle/bundle.json": manifest_raw,
+            READER.PREFIX + "inputs/unopened-payload.py": b"raise RuntimeError('must-not-execute')\n",
+        }
+        archive = zip_bytes(members)
+        zip_id = READER.identity(archive)
+        source_run, source_job, artifact = metadata(zip_id)
+        paths = {key: base / filename for key, filename in (
+            ("archive", "original.zip"), ("run-metadata", "run-api.json"),
+            ("job-metadata", "job-api.json"), ("artifact-metadata", "artifact-api.json"),
+            ("parser-source", "serial-library.py"), ("consumer-source", "consumer-text.py"))}
+        raws = {"archive": archive, "run-metadata": encoded(source_run),
+                "job-metadata": encoded(source_job), "artifact-metadata": encoded(artifact),
+                "parser-source": PARSER_RAW, "consumer-source": CONSUMER_RAW}
+        for key, path in paths.items():
+            path.write_bytes(raws[key])
+        args = [item for key, path in paths.items() for item in ("--" + key, str(path))]
+        output = base / "output"
+        args += ["--output", str(output)]
+        return {"paths": paths, "raws": raws, "members": members, "args": args, "output": output,
+                "pins": {"ZIP_PIN": zip_id,
+                         "PREPARE_SHA256": READER.identity(members[READER.PREFIX + "prepare.json"])["sha256"],
+                         "MANIFEST_PIN": READER.identity(manifest_raw)}}
+
+    def run_owned(self, data):
+        environment = {
+            "GITHUB_REPOSITORY": READER.REPOSITORY, "GITHUB_EVENT_NAME": "push",
+            "GITHUB_RUN_ATTEMPT": "1", "GITHUB_REF": READER.READER_BRANCH,
+            "GITHUB_SHA": "a" * 40, "GITHUB_RUN_ID": "12345",
+        }
+        with patch.multiple(READER, **data["pins"]), patch.dict(os.environ, environment), \
+                contextlib.redirect_stdout(io.StringIO()) as captured:
+            status = READER.main(data["args"])
+        raw = (data["output"] / "review.json").read_bytes()
+        self.assertEqual(captured.getvalue().encode("ascii"), raw)
+        self.assertLessEqual(len(raw), READER.REPORT_LIMIT)
+        report = json.loads(raw)
+        self.assertTrue(all(report[name] is False for name in READER.FALSE_SCOPE))
+        return status, report, raw
+
+    def test_verified_source_library_and_consumer_text_binding(self):
+        library, binding = READER.load_serial_library(PARSER_RAW, CONSUMER_RAW, Path("fixed-parser.py"))
+        self.assertEqual(len(library.expected_steps()), 184)
+        self.assertTrue(binding["consumer_text"]["expected_function_exact_copy"])
+        self.assertFalse(binding["consumer_text"]["consumer_imported_or_executed"])
+        for parser_raw, consumer_raw, label in (
+                (PARSER_RAW + b"# changed\n", CONSUMER_RAW, "serial-library-source-identity"),
+                (PARSER_RAW, CONSUMER_RAW + b"# changed\n", "consumer-text-source-identity")):
+            with self.subTest(label=label), patch.object(READER, "ModuleType") as construction:
+                with self.assertRaisesRegex(ValueError, label):
+                    READER.load_serial_library(parser_raw, consumer_raw, Path("unused"))
+                construction.assert_not_called()
+
+    def test_real_owned_main_reads_six_members_and_preserves_timeout(self):
+        data = self.owned(serial=serial_fixture(suffix=diagnostic(1, "before") + diagnostic(1, "after")),
+                          trace=mmio() + mmio("write", value=3))
+        opened = []
+        real_open = zipfile.ZipFile.open
+
+        def audited_open(archive, name, *args, **kwargs):
+            opened.append(name.filename if isinstance(name, zipfile.ZipInfo) else name)
+            return real_open(archive, name, *args, **kwargs)
+
+        with patch.object(zipfile.ZipFile, "open", new=audited_open):
+            status, report, _ = self.run_owned(data)
+        self.assertEqual(status, 0)
+        self.assertTrue(report["diagnostic_completed"])
+        self.assertEqual(opened, [READER.PREFIX + name for name in READER.MEMBER_CAPS])
+        self.assertEqual(report["selected_member_count"], 6)
+        self.assertEqual(report["original_error"]["message"], READER.TIMEOUT_ERROR)
+        self.assertEqual(report["legacy184"]["comparison_by_record_index"], ["equal"] * 184)
+        self.assertEqual(report["legacy184"]["observed_sample_count"], 16)
+        self.assertEqual(report["legacy184"]["omitted_observed_records"], 168)
+        self.assertFalse(report["legacy184"]["all_selected_records_reported"])
+        self.assertFalse(report["legacy184"]["original_validator_progress_proven"])
+        for field in ("qemu_exit_code", "qemu_binary_unchanged"):
+            self.assertEqual(report["original_flags"]["run"][field], {"present": False})
+        self.assertEqual(report["original_flags"]["launch"]["qemu_launch_attempted"], {"present": False})
+        self.assertEqual(report["original_flags"]["run"]["qemu_launch_attempted"],
+                         {"present": True, "value": True})
+        self.assertEqual(report["original_limits"]["descriptors"]["argv_path_substitutions"], 6)
+        self.assertTrue(report["artifact_contract_binding"]["prepare_launch_run_declarations_agree"])
+        self.assertFalse(report["artifact_contract_binding"]["contract_file_or_qemu_elf_read"])
+        self.assertTrue(report["retention"]["all_captured_inputs_unchanged"])
+        self.assertEqual(len(report["retention"]["inputs"]), 7)
+        for name in ("guest/serial.log", "guest/pdc-mmio.log", "guest/run.json", "guest/launch.json"):
+            self.assertFalse(report["members_read"][READER.PREFIX + name]["individual_bytes_and_sha_preknown"])
+        self.assertEqual(report["kernel_diagnostic_markers"]["paired_calls"], [1])
+
+    def test_empty_timeout_members_and_isolated_before_are_observations(self):
+        for serial, trace in ((b"", b""), (serial_fixture(suffix=diagnostic(1, "before")), b"fragment")):
+            with self.subTest(empty=not serial):
+                status, report, _ = self.run_owned(self.owned(serial=serial, trace=trace))
+                self.assertEqual(status, 0)
+                self.assertEqual(report["original_error"]["message"], READER.TIMEOUT_ERROR)
+                self.assertTrue(report["retention"]["all_captured_inputs_unchanged"])
+                self.assertFalse(report["kernel_diagnostic_markers"]["observed_pairs_complete"])
+                if not serial:
+                    self.assertEqual(report["legacy184"]["counts"]["selected"], 0)
+                    self.assertEqual(report["legacy184"]["comparison_by_record_index"],
+                                     ["missing-observed"] * 184)
+                    self.assertIsNone(report["terminal_serial"]["last_legacy_marker_lf_line"])
+                    self.assertEqual(report["terminal_serial"]["selected_line_count"], 0)
+                    self.assertEqual(report["observations"]["failure_time_observations"]["trace"]["identity"]["bytes"], 0)
+                else:
+                    self.assertEqual(report["kernel_diagnostic_markers"]["before_without_after_calls"], [1])
+                    self.assertEqual(report["trace_tail"]["counts"]["unterminated_fragment"], 1)
+                    self.assertEqual(report["trace_tail"]["mmio_samples"], [])
+
+    def test_middle_difference_survives_legacy_projection(self):
+        rows = list(LIBRARY.expected_steps())
+        name, value = rows[80]
+        rows[80] = (name, value + 1)
+        raw = serial_fixture(rows)
+        full = LIBRARY.analyze_serial(raw)
+        terminal = LIBRARY.terminal_serial_tail(raw, full)
+        LIBRARY.exception_serial_tail(raw, terminal)
+        before = copy.deepcopy(full)
+        result = READER.legacy_projection(full)
+        self.assertEqual(full, before)
+        self.assertEqual(result["first_positional_difference"], 80)
+        self.assertEqual(result["comparison_by_record_index"][80], "value")
+        self.assertEqual(result["comparison_by_record_index"][:8], ["equal"] * 8)
+        self.assertEqual(result["comparison_by_record_index"][-8:], ["equal"] * 8)
+        self.assertNotIn(80, [row["record_index"] for row in result["observed_samples"]])
+        self.assertEqual(result["offline_source_first_rejection"]["kind"], "sequence-mismatch")
+        self.assertFalse(result["all_selected_records_reported"])
+        self.assertIn("offline", result["path_scope"])
+        self.assertFalse(result["original_validator_progress_proven"])
+
+    def test_real_terminal_exception_use_full_legacy_anchor(self):
+        suffix = (b"[ 1.000] Internal error: Oops - synchronous external abort: 0000000096000010 [#1] PREEMPT SMP\n"
+                  b"[ 1.001] pc : qfprom_reg_read+0x40/0x7c\n"
+                  b"[ 1.002] lr : nvmem_reg_read+0x24/0x4c\n"
+                  b"[ 1.003] Call trace:\n"
+                  b"[ 1.004]  qfprom_reg_read+0x40/0x7c\n"
+                  b"[ 1.005] Kernel panic - not syncing: Fatal exception\n")
+        raw = serial_fixture(LIBRARY.expected_steps()[:37], suffix=suffix)
+        legacy = LIBRARY.analyze_serial(raw)
+        terminal = LIBRARY.terminal_serial_tail(raw, legacy)
+        snapshot = copy.deepcopy(terminal)
+        exception = LIBRARY.exception_serial_tail(raw, terminal)
+        self.assertEqual(terminal, snapshot)
+        self.assertEqual(terminal["last_legacy_marker_lf_line"], 38)
+        self.assertEqual(terminal["selected_line_count"], 6)
+        self.assertEqual(terminal["counts"]["internal_error_message"], 1)
+        self.assertEqual(terminal["counts"]["kernel_panic_message"], 1)
+        self.assertFalse(exception["internal_error_code_is_esr"])
+        locations = [item for item in exception["details"] if item["kind"] == "symbolic-location"]
+        self.assertEqual(len(locations), 2)
+        self.assertTrue(all(item["fields"]["source_unverified"] for item in locations))
+        self.assertEqual(READER.legacy_projection(legacy)["last_observed_record"]["lf_line"], 38)
+
+    def test_diagnostic_exact_budget_and_phase_observations(self):
+        raw = b"".join(diagnostic(call, "before") + diagnostic(call, "after") for call in range(1, 129))
+        raw += READER.DIAGNOSTIC_MARKER + b"phase=budget_exhausted limit=128 complete=0\n"
+        result = READER.diagnostic_markers(raw)
+        self.assertEqual(result["counts"]["selected_physical_lines"], 257)
+        self.assertEqual(result["paired_calls"], list(range(1, 129)))
+        self.assertTrue(result["observed_pairs_complete"])
+        self.assertTrue(result["budget_exhausted_observed"])
+        self.assertTrue(result["observed_format_and_pairing_sufficient"])
+        self.assertFalse(result["last_marker_is_execution_endpoint"])
+        self.assertFalse(result["before_proves_printk_returned"])
+        self.assertFalse(result["after_proves_icc_set_bw_returned_or_unlocked"])
+        self.assertFalse(result["init_floor_cause_proven"])
+        excessive = READER.diagnostic_markers(raw + diagnostic(128, "after"))
+        self.assertEqual(excessive["counts"]["over_record_budget"], 1)
+        self.assertFalse(excessive["observed_format_and_pairing_sufficient"])
+        self.assertEqual(excessive["last_physical_candidate"]["status"], "over_record_budget")
+        self.assertEqual(excessive["last_valid_candidate"]["phase"], "budget_exhausted")
+
+    def test_diagnostic_malformed_duplicate_order_and_source_ranges(self):
+        cases = (
+            (diagnostic(1, "before") * 2 + diagnostic(1, "after"), "duplicate_before"),
+            (diagnostic(1, "before") + diagnostic(1, "after") * 2, "duplicate_after"),
+            (diagnostic(1, "after") + diagnostic(1, "before"), "after_before"),
+            (diagnostic(1, "before") + diagnostic(2, "after"), "unexpected_order"),
+            (diagnostic(129, "before"), "out_of_range"),
+            (diagnostic(1, "before", scanned=65), "out_of_range"),
+            (diagnostic(1, "before", enabled=4), "out_of_range"),
+            (diagnostic(1, "before", request_tag=2**32), "out_of_range"),
+            (diagnostic(1, "after", set_rc=2**31), "out_of_range"),
+            (diagnostic(1, "before")[:-1] + b"\r\r\n", "non_ascii_or_control"),
+            (diagnostic(1, "before")[:-1], "unterminated_fragment"),
+            (READER.DIAGNOSTIC_MARKER + b"x" * 1024 + b"\n", "oversized"),
+            (READER.DIAGNOSTIC_MARKER + b"phase=before broken\n", "malformed"),
+        )
+        for raw, key in cases:
+            with self.subTest(key=key):
+                result = READER.diagnostic_markers(raw)
+                self.assertGreater(result["counts"][key], 0)
+                self.assertFalse(result["observed_format_and_pairing_sufficient"])
+                self.assertEqual(result["paired_calls"], [])
+        raw = diagnostic(1, "before") + b"prefix" + READER.DIAGNOSTIC_MARKER + b"bad\n" + diagnostic(1, "after")
+        result = READER.diagnostic_markers(raw)
+        self.assertEqual(result["counts"]["malformed"], 1)
+        self.assertEqual(result["paired_calls"], [])
+        self.assertIn(1, result["ambiguous_or_out_of_order_calls"])
+        incomplete_scan = READER.diagnostic_markers(diagnostic(1, "before", scan_complete=0))
+        self.assertEqual(incomplete_scan["counts"]["scan_incomplete"], 1)
+        self.assertFalse(incomplete_scan["observed_pairs_complete"])
+
+    def test_trace_suffix_physical_lf_sample_counts_and_no_pointer(self):
+        raw = b"excluded-first-line\n" + b"".join(mmio("read", value=i) for i in range(128))
+        result = READER.trace_tail(raw)
+        self.assertEqual(result["retained_physical_line_count"], 129)
+        self.assertEqual(result["selected_line_count"], 128)
+        self.assertEqual(result["tail_first_lf_line"], 2)
+        self.assertEqual(result["omitted_earlier_physical_lines"], 1)
+        self.assertEqual(result["counts"]["mmio_read"], 128)
+        self.assertEqual(len(result["mmio_samples"]), 16)
+        self.assertEqual(result["mmio_samples_omitted"], 112)
+        self.assertEqual([row["lf_line"] for row in result["mmio_samples"]],
+                         list(range(2, 10)) + list(range(122, 130)))
+        self.assertEqual(result["mmio_samples"][0]["value_hex"], "0x0")
+        self.assertNotIn("0xabcdef", json.dumps(result))
+        self.assertFalse(result["full_trace_semantically_scanned"])
+        self.assertFalse(result["memtx_result_observed"])
+        duplicate = READER.trace_tail(mmio() + mmio())
+        self.assertEqual(len(duplicate["mmio_samples"]), 2)
+        self.assertEqual([row["lf_line"] for row in duplicate["mmio_samples"]], [1, 2])
+        self.assertEqual(duplicate["mmio_samples"][0]["sha256"], duplicate["mmio_samples"][1]["sha256"])
+
+    def test_trace_control_fragment_long_line_and_size_cap_are_explicit(self):
+        good = mmio("write", value=3)
+        raw = (good.replace(b"\n", b"\r\n") + b"x" * 513 + b"\n"
+               + b"unicode\xe2\x80\xa8separator\n" + good[:-1] + b"\r\r\n"
+               + b"memory_region_ops_read malformed\n" + good[:-1])
+        result = READER.trace_tail(raw)
+        self.assertEqual(result["retained_physical_line_count"], 6)
+        self.assertEqual(result["counts"]["mmio_write"], 1)
+        self.assertEqual(result["counts"]["oversized"], 1)
+        self.assertEqual(result["counts"]["non_ascii_or_control"], 2)
+        self.assertEqual(result["counts"]["malformed_mmio"], 1)
+        self.assertEqual(result["counts"]["unterminated_fragment"], 1)
+        self.assertFalse(result["trace_has_final_lf"])
+        self.assertEqual(result["mmio_samples"][0]["sha256"],
+                         READER.identity(good.replace(b"\n", b"\r\n"))["sha256"])
+        cap = b"\n" * READER.TRACE_LIMIT
+        limited = READER.trace_tail(cap)
+        self.assertTrue(limited["trace_at_original_size_cap"])
+        self.assertEqual(limited["selected_line_count"], 128)
+        self.assertFalse(limited["transaction_completeness_proven"])
+        with self.assertRaisesRegex(ValueError, "trace-observation-budget"):
+            READER.trace_tail(cap + b"\n")
+
+    def test_exact_timeout_and_failure_alias_bindings(self):
+        changes = (
+            lambda p, l, r, m: r.update(error="QEMU deadline exceeded after 60 seconds; no completion accepted"),
+            lambda p, l, r, m: r.update(qemu_launch_attempted=False),
+            lambda p, l, r, m: l.update(qemu_launch_attempted=True),
+            lambda p, l, r, m: r.update(qemu_exit_code=0),
+            lambda p, l, r, m: r.update(qemu_binary_unchanged=False),
+            lambda p, l, r, m: r.update(observation_snapshot_identities={"serial": r["serial"]}),
+            lambda p, l, r, m: r["failure_observation_artifacts"]["trace"].update(sha256="0" * 64),
+            lambda p, l, r, m: r["serial"].update(qualified=True),
+        )
+        for index, change in enumerate(changes):
+            with self.subTest(index=index):
+                status, report, _ = self.run_owned(self.owned(change=change))
+                self.assertEqual(status, 1)
+                self.assertFalse(report["diagnostic_completed"])
+                self.assertTrue(report["retention"]["all_captured_inputs_unchanged"])
+
+    def test_seven_fds_and_six_complete_argv_substitutions(self):
+        _, launch, run, _, _ = records(serial_fixture(), mmio())
+        good = READER.original_timeout_argv(launch, run)
+        self.assertEqual(good["declared_count"], 7)
+        self.assertEqual(good["argv_path_substitutions"], 6)
+        self.assertTrue(good["baseline_fd_declared_but_not_an_argv_payload"])
+        for field, value in (("qemu_fd", 0), ("qemu_fd", True), ("ufs_fixture_fd", 9)):
+            broken_launch, broken_run = copy.deepcopy(launch), copy.deepcopy(run)
+            broken_launch[field] = broken_run[field] = value
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                READER.original_timeout_argv(broken_launch, broken_run)
+        for kind, label in (("bound-path", "original-complete-bound-argv"),
+                            ("duplicate-kernel", "original-argv-unique-option"),
+                            ("duplicate-handoff", "original-file-backend-count"),
+                            ("duplicate-json", "duplicate-json-key")):
+            broken_launch, broken_run = copy.deepcopy(launch), copy.deepcopy(run)
+            for record in (broken_launch, broken_run):
+                if kind == "bound-path":
+                    record["argv"][0] = "/proc/self/fd/99"
+                elif kind == "duplicate-kernel":
+                    record["guard_validated_argv"] += ["-kernel", "/authored/launch-artifacts/Image"]
+                    record["argv"] += ["-kernel", "/proc/self/fd/4"]
+                elif kind == "duplicate-handoff":
+                    record["guard_validated_argv"] += ["-global", "ps5169-reference.handoff-file=/x"]
+                    record["argv"] += ["-global", "ps5169-reference.handoff-file=/proc/self/fd/9"]
+                else:
+                    at = record["guard_validated_argv"].index("-blockdev") + 1
+                    record["guard_validated_argv"][at] = (
+                        '{"driver":"file","driver":"file","node-name":"ufs-reference-file","filename":"/x"}')
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, label):
+                READER.original_timeout_argv(broken_launch, broken_run)
+
+    def test_contract_identity_selected_cohort_and_source_crosslinks(self):
+        changes = (
+            lambda p, l, r, m: p["contract"].update(sha256="0" * 64),
+            lambda p, l, r, m: r["qemu_artifact_contract"]["contract"].update(qemu_bytes=True),
+            lambda p, l, r, m: l["qemu_artifact_contract"].update(bytes=504),
+            lambda p, l, r, m: r["qemu_artifact_contract"]["contract"].update(model_only_sha256="0" * 64),
+            lambda p, l, r, m: r["model_only_guard"].update(sha256="0" * 64),
+            lambda p, l, r, m: p["sources"]["qemu"]["files"]["hw/arm/lenovo-tb371fc.c"].update(bytes=1),
+        )
+        for index, change in enumerate(changes):
+            with self.subTest(index=index):
+                status, report, _ = self.run_owned(self.owned(change=change))
+                self.assertEqual(status, 1)
+                self.assertTrue(report["retention"]["all_captured_inputs_unchanged"])
+                self.assertEqual(report["original_error"]["message"], READER.TIMEOUT_ERROR)
+
+    def test_metadata_archive_inventory_duplicate_json_and_no_follow(self):
+        data = self.owned()
+        run, job, artifact = metadata(data["pins"]["ZIP_PIN"])
+        with patch.multiple(READER, **data["pins"]):
+            READER.api_binding(run, artifact, job)
+            for change in (lambda value: value.update(event="workflow_dispatch"),
+                           lambda value: value.update(run_attempt=True),
+                           lambda value: value["head_commit"].update(tree_id="0" * 40)):
+                broken = copy.deepcopy(run)
+                change(broken)
+                with self.assertRaises(ValueError):
+                    READER.api_binding(broken, artifact, job)
+        for leaf in ("../escape", "cpufreq-runtime/../escape", "elsewhere/file"):
+            members = dict(data["members"])
+            members[leaf] = b"x"
+            raw = zip_bytes(members)
+            with patch.object(READER, "ZIP_PIN", READER.identity(raw)), self.assertRaises(ValueError):
+                READER.open_archive(raw)
+        for rename in (None, READER.PREFIX + READER.PREFIX + READER.TRACE_NAME):
+            members = dict(data["members"])
+            raw = members.pop(READER.PREFIX + READER.TRACE_NAME)
+            if rename is not None:
+                members[rename] = raw
+            archive_raw = zip_bytes(members)
+            with patch.object(READER, "ZIP_PIN", READER.identity(archive_raw)), \
+                    self.assertRaisesRegex(ValueError, "selected-members-missing"):
+                READER.open_archive(archive_raw)
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            for name, raw in data["members"].items():
+                archive.writestr(name, raw)
+            link = zipfile.ZipInfo(READER.PREFIX + "not-a-regular-leaf")
+            link.create_system = 3
+            link.external_attr = (stat.S_IFLNK | 0o777) << 16
+            archive.writestr(link, b"elsewhere")
+        bad = buffer.getvalue()
+        with patch.object(READER, "ZIP_PIN", READER.identity(bad)), self.assertRaises(ValueError):
+            READER.open_archive(bad)
+        with self.assertRaisesRegex(ValueError, "duplicate-json-key"):
+            READER.object_json(b'{"a":1,"a":2}')
+        target = self.root / "regular"
+        target.write_bytes(b"fixed")
+        link = self.root / "link"
+        link.symlink_to(target)
+        with self.assertRaises(OSError):
+            READER.snapshot(link, 32)
+
+    def test_real_main_parser_failures_keep_original_error_and_final_retention(self):
+        cases = (b"\xffPRIVATE-RAW-MUST-NOT-APPEAR\n",
+                 serial_fixture(suffix=READER.DIAGNOSTIC_MARKER + b"phase=before malformed\n"))
+        for index, serial in enumerate(cases):
+            with self.subTest(index=index):
+                status, report, raw = self.run_owned(self.owned(serial=serial))
+                self.assertEqual(status, 1)
+                self.assertFalse(report["diagnostic_completed"])
+                self.assertEqual(report["original_error"]["message"], READER.TIMEOUT_ERROR)
+                self.assertTrue(report["retention"]["all_captured_inputs_unchanged"])
+                self.assertNotIn(b"PRIVATE-RAW-MUST-NOT-APPEAR", raw)
+                if index:
+                    self.assertEqual(report["kernel_diagnostic_markers"]["counts"]["malformed"], 1)
+                    self.assertIn("trace_tail", report)
+
+    def test_final_retention_runs_after_analysis_success_and_failure(self):
+        real_review = READER.review_members
+        for key, reject in (("parser-source", False), ("consumer-source", True),
+                            ("run-metadata", False), ("archive", False)):
+            with self.subTest(key=key, reject=reject):
+                data = self.owned()
+
+                def mutate(archive, report, library):
+                    real_review(archive, report, library)
+                    with data["paths"][key].open("ab") as stream:
+                        stream.write(b"\n")
+                    if reject:
+                        raise ValueError("authored-analysis-rejection")
+
+                with patch.object(READER, "review_members", new=mutate):
+                    status, report, _ = self.run_owned(data)
+                self.assertEqual(status, 1)
+                self.assertFalse(report["diagnostic_completed"])
+                self.assertEqual(report["original_error"]["message"], READER.TIMEOUT_ERROR)
+                self.assertFalse(report["retention"]["all_captured_inputs_unchanged"])
+                self.assertEqual(len(report["retention"]["inputs"]), 7)
+                self.assertEqual(len(report["retention"]["failures"]), 1)
+                if reject:
+                    self.assertEqual(report["error"]["label"], "authored-analysis-rejection")
+
+    def test_finite_report_fallback_keeps_timeout_and_never_completion(self):
+        output = self.root / "limited"
+        report = {"schema": READER.SCHEMA, "diagnostic_completed": True,
+                  **{name: False for name in READER.FALSE_SCOPE},
+                  "original_error": {"message": READER.TIMEOUT_ERROR},
+                  "retention": {"all_captured_inputs_unchanged": True},
+                  "oversized_authored_detail": "never-export-me" * (READER.REPORT_LIMIT // 4)}
+        with contextlib.redirect_stdout(io.StringIO()) as captured:
+            status = READER.write_report(output, report, 0)
+        raw = (output / "review.json").read_bytes()
+        self.assertEqual(captured.getvalue().encode("ascii"), raw)
+        self.assertLessEqual(len(raw), READER.REPORT_LIMIT)
+        value = json.loads(raw)
+        self.assertEqual(status, 1)
+        self.assertFalse(value["diagnostic_completed"])
+        self.assertEqual(value["error"]["label"], "finite-report-budget")
+        self.assertEqual(value["original_error"]["message"], READER.TIMEOUT_ERROR)
+        self.assertTrue(value["retention"]["all_captured_inputs_unchanged"])
+        self.assertNotIn(b"never-export-me", raw)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--parser-source", type=Path, required=True)
+    parser.add_argument("--consumer-source", type=Path, required=True)
+    args, unittest_args = parser.parse_known_args()
+    PARSER_RAW = READER.snapshot(args.parser_source, 2 * READER.MIB)
+    CONSUMER_RAW = READER.snapshot(args.consumer_source, 2 * READER.MIB)
+    LIBRARY, _ = READER.load_serial_library(PARSER_RAW, CONSUMER_RAW, args.parser_source)
+    unittest.main(argv=[__file__, *unittest_args], verbosity=2)
