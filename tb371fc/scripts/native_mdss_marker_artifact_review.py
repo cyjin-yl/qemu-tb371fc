@@ -140,6 +140,56 @@ TERMINAL_GENI_NUMERIC_FORMATS = (
     ("geni_resource_error_message", r"error turning SE resources:(-?[0-9]{1,10})"),
 )
 
+# Additional fixed Linux 85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e formats:
+# arch/arm64/kernel/traps.c:190,232-234 (1037911833d7f5b7bc70cba5d0f1f0d652e84bff4f6751eb3d31c33c4178ea1f)
+# arch/arm64/mm/fault.c:63-115 (f414778c13096587e0a5ae73c57fb8001dd9e4f720ccd5edfbdd09830fffe7ba)
+# arch/arm64/kernel/process.c:218-224 (ab29f75a9a66957b71553531c3d356ebe1da65670970eacfc812bd9531c1d83c)
+# arch/arm64/kernel/stacktrace.c:299-321 (e03abf1b67bae697dc84c9ab5a69b0cf3570b140a3c99bb652ee83854e3fcb4f)
+# kernel/kallsyms.c:438-468 (5778a736c4ea840bde420a2aa8b63566500b8b15d650d518ef56657488ef5529)
+# kernel/exit.c:914,1015-1043,1980 (540a565afcc467ad1d148018170724937164805773b0621f8fb0efef62ee97b0)
+# arch/arm64/include/asm/esr.h:43-55,71-111,145 (f781c12f33e8cbc0b57ad41e74a1700861b90f78a81ab89b33c4a93ddc558bcd)
+# Only fixed numeric fields and bounded, unverified symbolic locations leave
+# this parser. Message matching cannot authenticate a kernel caller or cause.
+EXCEPTION_DETAIL_LIMIT = 64
+EXCEPTION_GROUP_LIMIT = 2
+EXCEPTION_FRAME_LIMIT = 32
+EXCEPTION_REASONS = {
+    "Oops": "oops", "Oops - Undefined instruction": "undefined-instruction",
+    "Oops - BTI": "bti", "Oops - FPAC": "fpac", "Oops - BUG": "bug",
+    "Oops - CFI": "cfi", "Oops - KASAN": "kasan",
+}
+EXCEPTION_EC = {
+    0x20: "instruction-abort-lower-el", 0x21: "instruction-abort-current-el",
+    0x22: "pc-alignment", 0x24: "data-abort-lower-el",
+    0x25: "data-abort-current-el", 0x26: "sp-alignment", 0x2f: "serror",
+}
+EXCEPTION_PANICS = {
+    "Aiee, killing interrupt handler!": "killing-interrupt-handler",
+    "Attempted to kill the idle task!": "killing-idle-task",
+    "Oops failed to kill thread": "oops-failed-to-kill-thread",
+    "kernel stack overflow": "kernel-stack-overflow",
+    "Asynchronous SError Interrupt": "asynchronous-serror",
+}
+EXCEPTION_MEM_FORMATS = (
+    (False, "mem-abort-esr", r"  ESR = 0x([0-9a-f]{16})", ("esr_hex",), 16, (2**64 - 1,)),
+    (False, "mem-abort-ec-il", r"  EC = 0x([0-9a-f]{2}): [ -~]{1,96}, IL = (16|32) bits",
+     ("ec", "il_bits"), (16, 10), (63, 32)),
+    (False, "mem-abort-set-fnv", r"  SET = ([0-3]), FnV = ([01])", ("set", "fnv"), 10, (3, 1)),
+    (False, "mem-abort-ea-s1ptw", r"  EA = ([01]), S1PTW = ([01])", ("ea", "s1ptw"), 10, (1, 1)),
+    (False, "mem-abort-fsc", r"  FSC = 0x([0-9a-f]{2}): [ -~]{1,96}", ("fsc",), 16, (63,)),
+    (True, "data-abort-cm-wnr", r"  CM = ([01]), WnR = ([01]), TnD = [01], TagAccess = [01]",
+     ("cm", "wnr"), 10, (1, 1)),
+)
+# These fixed data-abort lines keep the surrounding section contiguous.
+# Their unneeded numeric fields are neither retained nor emitted.
+EXCEPTION_DATA_IGNORED = (
+    r"  Access size = (?:1|2|4|8) byte\(s\)",
+    r"  SSE = [01], SRT = (?:[0-9]|[12][0-9]|3[01])",
+    r"  SF = [01], AR = [01]",
+    r"  ISV = 0, ISS = 0x[0-9a-f]{8}, ISS2 = 0x[0-9a-f]{8}",
+    r"  GCS = [01], Overlay = [01], DirtyBit = [01], Xs = (?:[0-9]|[12][0-9]|3[01])",
+)
+
 def require(condition, label):
     if not condition:
         raise ValueError(label)
@@ -669,6 +719,250 @@ def terminal_serial_tail(raw, legacy):
         "qemu_exit_implies_guest_success": False,
         "hardware_or_transport_cause_proven": False, "guest_or_runtime_requalified": False}
 
+def exception_symbol(payload):
+    """Accept only a bounded %pS/%pSb symbol with relative offset and size.
+
+    kallsyms' unresolved hexadecimal address form is deliberately excluded.
+    Module/build-id suffixes are recognized only to discard them; neither
+    symbol identity nor its correspondence to source is independently verified.
+    """
+    matched = re.fullmatch(
+        r"([A-Za-z_][A-Za-z0-9_.$]{0,95})\+(0x[0-9a-f]{1,16})/(0x[0-9a-f]{1,16})"
+        r"(?: \[[A-Za-z0-9_-]{1,64}(?: [0-9a-f]{40})?\])?", payload)
+    if matched is None or re.fullmatch(r"[0-9A-Fa-f]+", matched[1]):
+        return None
+    offset, size = int(matched[2], 16), int(matched[3], 16)
+    if not 0 <= offset <= size or size == 0:
+        return None
+    return {"symbol": matched[1], "relative_offset_hex": hex(offset),
+            "symbol_size_hex": hex(size), "source_unverified": True}
+
+
+def exception_serial_tail(raw, terminal):
+    """Extract finite exception fields from the identical authenticated tail.
+
+    A mem-abort field is accepted only in its contiguous fixed-header section.
+    A stack frame is accepted only after Call trace: and before the first
+    non-frame. Internal error's generic error code is never relabelled ESR.
+    The old terminal classification and original serial bytes are not mutated.
+    """
+    require(type(raw) is bytes and len(raw) <= SERIAL_REVIEW_LIMIT, "exception-serial-budget")
+    require(type(terminal) is dict and same_json(
+        terminal.get("serial_identity"), observation_identity(raw)), "exception-serial-identity")
+    parts = raw.split(b"\n")
+    physical = [part + b"\n" for part in parts[:-1]] + ([parts[-1]] if parts[-1] else [])
+    anchor = terminal.get("last_legacy_marker_lf_line")
+    require(anchor is None or type(anchor) is int and 1 <= anchor <= len(physical),
+            "exception-tail-anchor")
+    start = max(anchor or 0, len(physical) - TERMINAL_TAIL_LINES)
+    rows = terminal.get("lines")
+    require(type(rows) is list and len(rows) == len(physical) - start
+            and terminal.get("window_first_lf_line") == (start + 1 if rows else None)
+            and terminal.get("window_last_lf_line") == (len(physical) if rows else None),
+            "exception-same-tail-window")
+    details, mem_groups, call_groups = [], [], []
+    mem, call = None, None
+    counts = {"matched_lines": 0, "unknown_lines": 0, "omitted_details": 0,
+              "mem_abort_headers": 0, "call_trace_headers": 0,
+              "omitted_mem_abort_groups": 0, "omitted_call_trace_groups": 0,
+              "frame_candidates": 0, "omitted_frames": 0}
+
+    def emit(row, kind, fields=None, group=None):
+        if len(details) == EXCEPTION_DETAIL_LIMIT:
+            counts["omitted_details"] += 1
+            return False
+        item = {"lf_line": row["lf_line"], "bytes": row["bytes"], "sha256": row["sha256"],
+                "kind": kind}
+        if fields:
+            item["fields"] = fields
+        if group is not None:
+            item["group"] = group
+        details.append(item)
+        return True
+
+    for number, row in enumerate(rows, start + 1):
+        line = physical[number - 1]
+        require(type(row) is dict and row.get("lf_line") == number
+                and pair(row) == identity(line), "exception-tail-line-identity")
+        if (len(line) > TERMINAL_LINE_BYTES or not line.endswith(b"\n")
+                or row.get("status") in ("line-byte-budget", "unterminated-final-fragment",
+                                         "non-ascii-or-control")):
+            mem, call = None, None
+            counts["unknown_lines"] += 1
+            continue
+        body = line[:-1]
+        if body.endswith(b"\r"):
+            body = body[:-1]
+        if any(byte < 32 or byte >= 127 for byte in body):
+            mem, call = None, None
+            counts["unknown_lines"] += 1
+            continue
+        message = body.decode("ascii")
+        # printk.c:1331-1367 appends exactly one prefix separator. Preserve the
+        # additional spaces belonging to fault.c's fields and %pSb frame text.
+        prefix = re.match(r"(?:<[0-7]>)?(?:\[[ ]{0,12}[0-9]{1,10}\.[0-9]{1,9}\] )?", message)
+        message = message[prefix.end():]
+        if message == "Mem abort info:":
+            counts["mem_abort_headers"] += 1
+            call = None
+            if len(mem_groups) == EXCEPTION_GROUP_LIMIT:
+                mem = None
+                counts["omitted_mem_abort_groups"] += 1
+            else:
+                mem = {"group": len(mem_groups) + 1, "header_lf_line": number,
+                       "observed_fields": {}, "duplicate_fields": [],
+                       "data_abort_header_count": 0}
+                mem_groups.append(mem)
+                emit(row, "mem-abort-header", group=mem["group"])
+            counts["matched_lines"] += 1
+            continue
+        if mem is not None:
+            if message == "Data abort info:":
+                mem["data_abort_header_count"] += 1
+                emit(row, "data-abort-header", group=mem["group"])
+                counts["matched_lines"] += 1
+                continue
+            accepted = False
+            data = mem["data_abort_header_count"] != 0
+            for is_data, kind, pattern, keys, bases, maxima in EXCEPTION_MEM_FORMATS:
+                if data != is_data:
+                    continue
+                matched = re.fullmatch(pattern, message)
+                if matched is None:
+                    continue
+                base_list = bases if type(bases) is tuple else (bases,) * len(keys)
+                values = [int(matched[i + 1], base_list[i]) for i in range(len(keys))]
+                if any(value > maximum for value, maximum in zip(values, maxima)):
+                    break
+                fields = {key: ("0x" + matched[i + 1] if key == "esr_hex" else values[i])
+                          for i, key in enumerate(keys)}
+                for key, value in fields.items():
+                    if key in mem["observed_fields"]:
+                        if key not in mem["duplicate_fields"]:
+                            mem["duplicate_fields"].append(key)
+                    else:
+                        mem["observed_fields"][key] = value
+                emit(row, kind, fields, mem["group"])
+                counts["matched_lines"] += 1
+                accepted = True
+                break
+            if accepted:
+                continue
+            if data and any(re.fullmatch(pattern, message) for pattern in EXCEPTION_DATA_IGNORED):
+                counts["matched_lines"] += 1
+                continue
+            mem = None
+        if message == "Call trace:":
+            counts["call_trace_headers"] += 1
+            if len(call_groups) == EXCEPTION_GROUP_LIMIT:
+                call = None
+                counts["omitted_call_trace_groups"] += 1
+            else:
+                call = {"group": len(call_groups) + 1, "header_lf_line": number,
+                        "frames_emitted": 0, "frames_omitted": 0}
+                call_groups.append(call)
+                emit(row, "call-trace-header", group=call["group"])
+            counts["matched_lines"] += 1
+            continue
+        if call is not None:
+            symbol = exception_symbol(message[1:]) if message.startswith(" ") else None
+            if symbol is not None:
+                counts["frame_candidates"] += 1
+                if counts["frame_candidates"] > EXCEPTION_FRAME_LIMIT:
+                    counts["omitted_frames"] += 1
+                    call["frames_omitted"] += 1
+                elif emit(row, "call-trace-frame", symbol, call["group"]):
+                    call["frames_emitted"] += 1
+                counts["matched_lines"] += 1
+                continue
+            call = None
+        location = re.fullmatch(r"(pc|lr) : (.+)", message)
+        if location is not None:
+            symbol = exception_symbol(location[2])
+            if symbol is not None:
+                emit(row, "symbolic-location", {"location": location[1], **symbol})
+                counts["matched_lines"] += 1
+                continue
+        internal = re.fullmatch(
+            r"Internal error: ([ -~]{1,384}): ([0-9a-f]{16}) \[#([1-9][0-9]{0,9})\]"
+            r"(?: PREEMPT| PREEMPT_RT)? SMP", message)
+        if internal is not None and int(internal[3]) <= 2**31 - 1:
+            emit(row, "internal-error", {
+                "reason_enum": EXCEPTION_REASONS.get(internal[1], "unknown"),
+                "error_code_hex": "0x" + internal[2], "oops_number": int(internal[3]),
+                "error_code_interpreted_as_esr": False})
+            counts["matched_lines"] += 1
+            continue
+        panic = re.fullmatch(r"Kernel panic - not syncing: ([ -~]{1,400})", message)
+        panic_end = re.fullmatch(r"---\[ end Kernel panic - not syncing: ([ -~]{1,400}) \]---", message)
+        if panic is not None or panic_end is not None:
+            text = (panic if panic is not None else panic_end)[1]
+            fields = {"phase": "begin" if panic is not None else "end",
+                      "cause_enum": EXCEPTION_PANICS.get(text, "unknown")}
+            killed = re.fullmatch(r"Attempted to kill init! exitcode=0x([0-9a-f]{8})", text)
+            fatal = re.fullmatch(r"([ -~]{1,128}): Fatal exception( in interrupt)?", text)
+            if killed is not None:
+                fields.update(cause_enum="attempted-to-kill-init", exitcode=int(killed[1], 16))
+            elif fatal is not None:
+                fields.update(cause_enum=("fatal-exception-in-interrupt" if fatal[2] else "fatal-exception"),
+                              reason_enum=EXCEPTION_REASONS.get(fatal[1], "unknown"))
+            else:
+                limit = re.fullmatch(r"Oopsed too often \(kernel\.oops_limit is ([1-9][0-9]{0,9})\)", text)
+                if limit is not None and int(limit[1]) <= 2**31 - 1:
+                    fields["cause_enum"] = "oops-limit"
+            emit(row, "panic-message", fields)
+            counts["matched_lines"] += 1
+            continue
+        counts["unknown_lines"] += 1
+
+    for group in mem_groups:
+        fields = group["observed_fields"]
+        required = ["esr_hex", "ec", "il_bits", "set", "fnv", "ea", "s1ptw", "fsc"]
+        derived = {}
+        if "esr_hex" in fields:
+            esr = int(fields["esr_hex"], 16)
+            derived = {"ec": (esr >> 26) & 63, "il_bits": 32 if esr & (1 << 25) else 16,
+                       "set": (esr >> 11) & 3, "fnv": (esr >> 10) & 1,
+                       "ea": (esr >> 9) & 1, "s1ptw": (esr >> 7) & 1, "fsc": esr & 63}
+            if derived["ec"] in (0x24, 0x25):
+                derived.update(cm=(esr >> 8) & 1, wnr=(esr >> 6) & 1)
+                required += ["cm", "wnr"]
+        missing = [key for key in required if key not in fields]
+        mismatches = [key for key, value in derived.items() if key in fields and fields[key] != value]
+        data_headers = group["data_abort_header_count"]
+        header_conflict = (data_headers > 1 or bool(data_headers)
+                           != (derived.get("ec") in (0x24, 0x25)))
+        known = (not missing and not mismatches and not group["duplicate_fields"]
+                 and not header_conflict and not counts["omitted_details"])
+        group.update(status="fixed-fields-consistent" if known else "unknown",
+                     missing_fields=missing, esr_derived_fields=derived,
+                     esr_field_mismatches=mismatches, data_header_conflict=header_conflict,
+                     observed_ec_enum=EXCEPTION_EC.get(fields.get("ec"), "unknown"),
+                     independently_authenticated=False)
+    limited = any(counts[key] for key in (
+        "omitted_details", "omitted_frames", "omitted_mem_abort_groups", "omitted_call_trace_groups"))
+    return {
+        "schema": "tb371fc-native-mdss-exception-details-v1",
+        "serial_identity": observation_identity(raw),
+        "format_source_linux_commit": terminal["format_source_linux_commit"],
+        "line_numbering": terminal["line_numbering"],
+        "window_first_lf_line": terminal["window_first_lf_line"],
+        "window_last_lf_line": terminal["window_last_lf_line"],
+        "all_post_anchor_lines_in_window": terminal["all_post_anchor_lines_in_window"],
+        "omitted_earlier_lines_after_anchor": terminal["omitted_earlier_lines_after_anchor"],
+        "line_limit": TERMINAL_TAIL_LINES, "line_bytes_limit": TERMINAL_LINE_BYTES,
+        "detail_limit": EXCEPTION_DETAIL_LIMIT, "section_group_limit": EXCEPTION_GROUP_LIMIT,
+        "stack_frame_limit": EXCEPTION_FRAME_LIMIT,
+        "counts": counts, "details": details, "mem_abort_sections": mem_groups,
+        "call_trace_groups": call_groups, "limits_exceeded": limited,
+        "bounded_window_processed": terminal["bounded_window_processed"] and not limited,
+        "internal_error_code_is_esr": False, "symbols_source_verified": False,
+        "absolute_addresses_registers_comm_paths_or_raw_text_emitted": False,
+        "module_names_or_build_ids_emitted": False, "call_stack_complete_proven": False,
+        "message_origin_authenticated": False, "formats_exhaustive": False,
+        "absence_excludes_issue": False, "hardware_or_transport_cause_proven": False,
+        "guest_or_runtime_requalified": False}
+
 def review_members(archive, report):
     raw_members = {name: member(archive, name, pin["bytes"])
                    for name, pin in MEMBER_PINS.items()}
@@ -722,6 +1016,7 @@ def review_members(archive, report):
     report["same_first_rejection_as_original_record"] = agrees
     require(agrees, "original-first-rejection-differs")
     report["terminal_serial"] = terminal_serial_tail(raw_members["guest/serial.log"], analysis)
+    report["exception_details"] = exception_serial_tail(raw_members["guest/serial.log"], report["terminal_serial"])
     report["later_profile_or_l3_validators_called"] = False
 
 
