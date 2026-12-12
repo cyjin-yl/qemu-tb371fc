@@ -454,6 +454,8 @@ def migration_checks(args, out, report):
                 source.write(base + 0x40, 0x4000)
                 source.write(base, source.read(base) | UPDATE)
                 base = PLLS[1][0]
+                # Leave RUN/OUTCTRL before configure can take its warm early return.
+                disable_pll(source, 1)
                 source.write(base, source.read(base) & ~RESET_N)
                 configure_mainline(source, 1)
                 source.write(base + 0x38, 1)
