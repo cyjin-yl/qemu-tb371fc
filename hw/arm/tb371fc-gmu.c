@@ -100,7 +100,8 @@
 #define GMU_AHB_FENCE_STATUS_CLR     0x23b14
 #define GMU_AHB_FENCE_ALLOW          0
 #define GMU_AHB_FENCE_MODE_COMMITTED (1U << 4)
-#define GMU_AHB_FENCE_A650_RANGE_0   0x80a008a0U
+#define GMU_AHB_FENCE_A650_VENDOR_RANGE_0   0x80a008a0U
+#define GMU_AHB_FENCE_A650_MAINLINE_RANGE_0 0x802800a0U
 
 typedef struct GMURegisterWindow {
     MemoryRegion mr;
@@ -581,13 +582,15 @@ static MemTxResult gmu_write(void *opaque, hwaddr offset, uint64_t value,
         return MEMTX_OK;
     case GMU_AHB_FENCE_RANGE_0:
         /*
-         * a6xx_gmu_fw_start() supplies this exact A650 configuration.
-         * Retain it only in ALLOW mode. The range's field units have not
-         * been established, so this does not invent address comparisons
-         * or silently enable an unimplemented fenced mode.
+         * TB371FC's vendor a6xx_gmu_fw_start() programs 0x80a008a0;
+         * Linux 6.12.114 programs 0x802800a0 for its non-A7xx path.
+         * Retain these exact driver configurations only in ALLOW mode.
+         * This does not establish field units, perform address comparisons,
+         * or enable an unimplemented fenced mode.
          */
         if (*gmu_reg(s, GMU_AO_AHB_FENCE_CTRL) != GMU_AHB_FENCE_ALLOW ||
-            value != GMU_AHB_FENCE_A650_RANGE_0) {
+            (value != GMU_AHB_FENCE_A650_VENDOR_RANGE_0 &&
+             value != GMU_AHB_FENCE_A650_MAINLINE_RANGE_0)) {
             return gmu_unknown(s, reg, true, value);
         }
         *gmu_reg(s, reg) = value;

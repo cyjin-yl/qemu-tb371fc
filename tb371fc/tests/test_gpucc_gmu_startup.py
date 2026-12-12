@@ -23,7 +23,7 @@ from test_gpucc_lucid_mainline import (
 if not __debug__:
     raise SystemExit("Acceptance requires assertions; do not use Python -O.")
 
-BASE_COMMIT = "2af1ff34b7898e4849bcfe3591f5fceff978926a"
+BASE_COMMIT = "57ec9c5b00cac4a8c6d950b3176d79ac19ccf927"
 PRIMARY_COMMIT = "85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e"
 HELPERS = {
     "test_gpucc_sm8250.py":
@@ -48,6 +48,12 @@ PRIMARY_SOURCES = {
         "573fd082007cacc8008b6a8a11d41441a61d5fb66a98afff8e80d15dc9f285c0",
     "drivers/gpu/drm/msm/adreno/a6xx_gmu.c":
         "31eae281c92bdd6cfcbacfcb396189f4571d6956567e8670ce983ada58fcfa2b",
+    "drivers/clk/qcom/gcc-sm8250.c":
+        "b3b3865de3a297f906d5562a720d8d304538cef3c8d3703dee026cfd6dba06c8",
+    "drivers/clk/qcom/clk-rpmh.c":
+        "67a1aec12bd6e56e9964aa699b53618e41ba2cbdc58e91c4239d7d0217ca1554",
+    "drivers/clk/clk.c":
+        "7515e4b6443c02aa7f6c3bf665ad81c09e2e51eee63283de57332eeed9e03b24",
     "arch/arm64/boot/dts/qcom/sm8250.dtsi":
         "e3d1dedd45c0c84b84ae11e5b46038f148199d2ec218808c676688a95158d3af",
 }
@@ -66,6 +72,9 @@ CHECK_NAMES = (
     "gmu_200mhz_uses_branch_demand_without_root_force",
     "unknown_cxo_parent_keeps_mainline_halt_condition_unsatisfied",
     "authored_cxo_carrier_obeys_local_gate_and_withdrawal",
+    "rpmh_second_voter_preserves_gcc_and_gmu_carriers",
+    "rpmh_last_vote_withdrawal_stops_gcc_and_gmu_carriers",
+    "rpmh_reacquire_obeys_gcc_pll_deadline_with_cxo_unknown",
 )
 SCOPE_FALSE = (
     "guest_cpu_executed", "native_kernel_probe_observed",
@@ -308,6 +317,200 @@ def authored_cxo(r, prefix):
             "final_output_period": r.period("gpu_cc_cxo_clk")}
 
 
+RPMH_PATH, GCC_PATH = "/machine/rpmh", "/machine/gcc"
+RPMH_BASE, RPMH_DRV_STRIDE, RPMH_TCS = 0x18200000, 0x10000, 0xd00
+XO_REFERENCE_ADDRESS = 0x3e000  # Existing synthetic command-db entry, not silicon.
+RPMH_MSG_WRITE_RESPONSE, RPMH_ISSUED, RPMH_COMPLETE = 0x10108, 0x100, 0x10000
+
+
+def xo_resource(r, field):
+    return r.get("res.xo.lvl." + field, RPMH_PATH)
+
+
+def issue_xo_vote(r, drv, value):
+    """Existing APPS TCS0/slot0 protocol, with no QOM resource mutation."""
+    assert drv in (0, 2) and value in (0, 1, 3)
+    assert xo_resource(r, "present") == 1
+    assert xo_resource(r, "address") == XO_REFERENCE_ADDRESS
+    base = RPMH_BASE + drv * RPMH_DRV_STRIDE + RPMH_TCS
+    before = xo_resource(r, "value")
+    # Cancel/disable the previous TCS and ACK only its completion latch.
+    # Neither operation is an ARC vote release; a new zero command is required.
+    for offset, word in ((0x14, 0), (0x1c, 0), (8, 1)):
+        r.raw_write(base + offset, word)
+    assert xo_resource(r, "value") == before
+    for offset, word in ((0x30, RPMH_MSG_WRITE_RESPONSE),
+                         (0x34, XO_REFERENCE_ADDRESS), (0x38, value),
+                         (0x10, 0), (0x1c, 1),
+                         (0x14, 0x10000), (0x14, 0x1010000)):
+        r.raw_write(base + offset, word)
+    assert r.raw_read(base + 0x3c) == RPMH_ISSUED
+    assert r.raw_read(base + 4) & 1 == 0
+    assert xo_resource(r, "value") == before
+    return {"voter": drv, "tcs": 0, "slot": 0, "requested_value": value,
+            "aggregate_before": before, "issued_status": RPMH_ISSUED,
+            "issue_virtual_ns": r.last_clock}
+
+
+def completed_xo_vote(r, issued, aggregate):
+    base = RPMH_BASE + issued["voter"] * RPMH_DRV_STRIDE + RPMH_TCS
+    status = r.raw_read(base + 0x3c)
+    pending = r.raw_read(base + 4)
+    assert status == RPMH_ISSUED | RPMH_COMPLETE
+    assert pending & 1
+    assert xo_resource(r, "value") == aggregate
+    return {**issued, "status": status, "completion_pending": pending,
+            "aggregate_after": aggregate, "observed_virtual_ns": r.last_clock}
+
+
+def run_xo_vote(r, drv, value, aggregate):
+    issued = issue_xo_vote(r, drv, value)
+    r.step(1000)  # Existing reference command-latency-ns, checked below.
+    return completed_xo_vote(r, issued, aggregate)
+
+
+def rpmh_chain_state(r, *, xo_on, running):
+    """Read both producer outputs and their connected consumer inputs."""
+    xo_hz = 19_200_000 if xo_on else 0
+    main_hz, div_hz, gmu_hz = ((600_000_000, 300_000_000, 200_000_000)
+                              if running else (0, 0, 0))
+    clocks = ((RPMH_PATH, "bi_tcxo", xo_hz),
+              (GCC_PATH, "xo", xo_hz), ("/machine/gpucc", "xo", xo_hz),
+              (GCC_PATH, "gpll0", main_hz),
+              (GCC_PATH, "gpll0_out_even", div_hz),
+              (GCC_PATH, "gcc_gpu_gpll0_clk_src", main_hz),
+              (GCC_PATH, "gcc_gpu_gpll0_div_clk_src", div_hz),
+              ("/machine/gpucc", "gcc_gpu_gpll0_clk_src", main_hz),
+              ("/machine/gpucc", "gcc_gpu_gpll0_div_clk_src", div_hz),
+              ("/machine/gpucc", "gpu_cc_gmu_clk_src", gmu_hz),
+              ("/machine/gpucc", "gpu_cc_cx_gmu_clk", gmu_hz),
+              ("/machine/gpucc", CXO_PARENT, 0),
+              ("/machine/gpucc", "gpu_cc_cxo_clk", 0),
+              ("/machine/gpucc", "gpu_cc_pll1", 0))
+    observed = {}
+    for path, name, hz in clocks:
+        r.expect_hz(name, hz, path=path)
+        observed[path + "/" + name] = r.period(name, path=path)
+    mode = r.raw_read(GCC)
+    assert bool(mode & LOCK) == running
+    assert mode & ((1 << 20) | RESET_N) == (1 << 20) | RESET_N
+    assert r.raw_read(GCC + 4) == 31
+    assert r.raw_read(GCC + 0x40) == 0x4000
+    assert r.raw_read(GCC + 0xc) == 0x107
+    assert r.raw_read(GCC + 0x52018) == 1
+    assert r.raw_read(GCC + 0x52000) == (1 << 15) | (1 << 16)
+    assert r.read(CFG) == r.get("rcg-active-cfg") == RCG_200MHZ
+    assert r.read(CMD) == (0 if running else OFF)
+    assert r.read(CX_GMU) == (1 if running else OFF | 1)
+    assert r.read(CXO) == OFF | 1
+    assert r.read(GX_GMU) == OFF
+    r.expect_hz("gpu_cc_gx_gmu_clk", 0)
+    assert r.read(OPMODE) == r.read(STATUS) == 0
+    assert not r.read(MODE) & (LOCK | PCAL)
+    return {"virtual_ns": r.last_clock, "clock_periods": observed,
+            "gpll0_mode": mode, "gmu_cmd": r.read(CMD),
+            "cx_gmu_cbcr": r.read(CX_GMU), "cxo_cbcr": r.read(CXO),
+            "aggregate_xo_vote": xo_resource(r, "value")}
+
+
+def rpmh_parent_sequence(r, report):
+    """One fresh reference child; no GPIO/carrier or domain overrides."""
+    assert r.args.machine == DEFAULT_MACHINE.replace(
+        "rpmh-profile=off", "rpmh-profile=reference")
+    assert r.get("reference-cmd-db", RPMH_PATH) is True
+    assert r.get("boot-configured", RPMH_PATH) is False
+    assert r.get("command-latency-ns", RPMH_PATH) == 1000
+    assert r.get("boot-configured", GCC_PATH) is False
+    assert xo_resource(r, "present") == 1
+    assert xo_resource(r, "address") == XO_REFERENCE_ADDRESS
+    assert xo_resource(r, "value") == 0 and xo_resource(r, "enabled") == 0
+    r.expect_hz("bi_tcxo", 0, path=RPMH_PATH)
+    r.expect_hz("xo", 0, path=GCC_PATH)
+    r.expect_hz("xo", 0)
+    r.expect_hz("gcc_gpu_gpll0_clk_src", 0, path=GCC_PATH)
+    r.expect_hz("gcc_gpu_gpll0_div_clk_src", 0, path=GCC_PATH)
+    r.expect_hz("gpu_cc_gmu_clk_src", 0)
+    r.expect_hz(CXO_PARENT, 0)
+    assert r.read(CXO) == OFF
+    assert r.get("parent-known", CX_PATH) is True
+    assert r.get("parent-known", GX_PATH) is True
+    assert r.get("parent-on", CX_PATH) is False
+    assert r.get("parent-on", GX_PATH) is False
+    # These are connected ARC availability inputs, not GDSC ON feedback.
+    # No GDSC MMIO access is issued with its reference capability disabled.
+    power_before = {
+        "cx_parent_known": r.get("parent-known", CX_PATH),
+        "cx_parent_on": r.get("parent-on", CX_PATH),
+        "gx_parent_known": r.get("parent-known", GX_PATH),
+        "gx_parent_on": r.get("parent-on", GX_PATH),
+        "cx_value": r.get("res.cx.lvl.value", RPMH_PATH),
+        "gfx_value": r.get("res.gfx.lvl.value", RPMH_PATH)}
+    assert power_before["cx_value"] == power_before["gfx_value"] == 0
+    observed = {"reference_profile": True, "boot_vote": False,
+                "synthetic_xo_address": XO_REFERENCE_ADDRESS,
+                "power_before": power_before, "initial_xo_value": 0,
+                "initial_xo_period": r.period("bi_tcxo", path=RPMH_PATH),
+                "votes": []}
+    report["observations"]["rpmh-parent"] = observed
+
+    observed["votes"].append(run_xo_vote(r, 2, 3, 3))
+    seed_reference_gcc_parent(r)
+    # Same mainline CFG/CMD contract; this child does not run GDSC setup.
+    r.write(CFG, (r.read(CFG) & ~RCG_CONFIG_MASK) | RCG_200MHZ)
+    r.write(CMD, r.read(CMD) | BUSY)
+    r.step(1000)
+    assert r.read(CFG) == RCG_200MHZ and r.read(CMD) == OFF
+    r.write(CX_GMU, 1)
+    r.write(CXO, 1)  # Supported local request, still no known parent carrier.
+    observed["started"] = rpmh_chain_state(r, xo_on=True, running=True)
+    observed["votes"].append(run_xo_vote(r, 0, 1, 3))
+    observed["votes"].append(run_xo_vote(r, 2, 0, 1))
+    observed["second_voter_holds"] = rpmh_chain_state(r, xo_on=True, running=True)
+    report["checks"].append({"name": CHECK_NAMES[4], "passed": True})
+
+    final_release = issue_xo_vote(r, 0, 0)
+    r.step(999)
+    assert r.raw_read(RPMH_BASE + RPMH_TCS + 0x3c) == RPMH_ISSUED
+    observed["before_last_vote_deadline"] = rpmh_chain_state(
+        r, xo_on=True, running=True)
+    r.step(1)
+    observed["votes"].append(completed_xo_vote(r, final_release, 0))
+    observed["last_voter_released"] = rpmh_chain_state(r, xo_on=False, running=False)
+    report["checks"].append({"name": CHECK_NAMES[5], "passed": True})
+
+    reacquire = issue_xo_vote(r, 2, 3)
+    r.step(999)
+    assert r.raw_read(RPMH_BASE + 2 * RPMH_DRV_STRIDE +
+                      RPMH_TCS + 0x3c) == RPMH_ISSUED
+    observed["before_reacquire_deadline"] = rpmh_chain_state(
+        r, xo_on=False, running=False)
+    r.step(1)
+    observed["votes"].append(completed_xo_vote(r, reacquire, 3))
+    observed["xo_restored_pll_pending"] = rpmh_chain_state(
+        r, xo_on=True, running=False)
+    r.step(4999)
+    observed["before_pll_deadline"] = rpmh_chain_state(
+        r, xo_on=True, running=False)
+    r.step(1)
+    observed["pll_relocked"] = rpmh_chain_state(r, xo_on=True, running=True)
+    observed["cxo_enable_poll"] = poll_branch(r, CXO, True)
+    assert observed["cxo_enable_poll"] == {
+        "matched": False, "samples": 200,
+        "first_word": OFF | 1, "last_word": OFF | 1}
+    observed["after_cxo_poll"] = rpmh_chain_state(r, xo_on=True, running=True)
+    observed["power_after"] = {
+        "cx_parent_known": r.get("parent-known", CX_PATH),
+        "cx_parent_on": r.get("parent-on", CX_PATH),
+        "gx_parent_known": r.get("parent-known", GX_PATH),
+        "gx_parent_on": r.get("parent-on", GX_PATH),
+        "cx_value": r.get("res.cx.lvl.value", RPMH_PATH),
+        "gfx_value": r.get("res.gfx.lvl.value", RPMH_PATH)}
+    assert observed["power_after"] == power_before
+    assert r.get("parent-on", CX_PATH) is False
+    assert r.get("parent-on", GX_PATH) is False
+    report["checks"].append({"name": CHECK_NAMES[6], "passed": True})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qemu", type=Path, required=True,
@@ -336,8 +539,8 @@ def main():
         "qemu_elf_before": file_identity(qemu), "qemu_elf_after": None,
         "script_before": script_before, "script_after": None,
         "helper_sha256": HELPERS, "sources_unchanged": False,
-        "expected_checks": 4, "expected_owned_children": 2,
-        "expected_exit_zero": 2, "expected_exit_one": 0,
+        "expected_checks": 7, "expected_owned_children": 3,
+        "expected_exit_zero": 3, "expected_exit_one": 0,
         "expected_completed_migrations": 0, "expected_rejected_migrations": 0,
         "migrations": [], "rejected_migrations": [],
         "authored_inputs": {
@@ -349,6 +552,14 @@ def main():
             "gcc_gpu_div_reference_hz": 300_000_000,
             "cxo_carrier_positive_hz": AUTHORED_CXO_HZ,
             "cxo_carrier_physical_identity_known": False,
+        },
+        "rpmh_parent_child_inputs": {
+            "rpmh_profile": "reference", "rpmh_boot_configured": False,
+            "gcc_boot_configured": False, "voters": [2, 0],
+            "vote_values": [3, 1], "command_latency_ns": 1000,
+            "gcc_pll_lock_delay_ns": 5000, "cxo_parent_connected": False,
+            "power_domains_requested": False, "clock_fixture_injection": False,
+            "reference_command_db_is_physical": False,
         },
         "scope": "QTest MMIO, existing digital Clock/GDSC state and bounded "
                  "source-derived polling only; no CCF/genpd callback execution",
@@ -372,6 +583,13 @@ def main():
                 if rig is not None:
                     rig.close()
             report["checks"].append({"name": CHECK_NAMES[2 + index], "passed": True})
+        rig = None
+        try:
+            rig = MainlineRig(args, out / "02-rpmh-parent", rpmh=True)
+            rpmh_parent_sequence(rig, report)
+        finally:
+            if rig is not None:
+                rig.close()
     except BaseException as error:
         report["error"] = str(error)
         report["traceback"] = traceback.format_exc()
@@ -388,14 +606,14 @@ def main():
                 report["retained_files"].append({
                     "path": str(path.relative_to(out)), "identity": file_identity(path)})
         report["retained_files_unchanged"] = (
-            len(report["retained_files"]) == 8 and
+            len(report["retained_files"]) == 12 and
             all(file_identity(out / item["path"]) == item["identity"]
                 for item in report["retained_files"]))
         report["passed"] = (
             "error" not in report and
             [item["name"] for item in report["checks"]] == list(CHECK_NAMES) and
             all(item["passed"] is True for item in report["checks"]) and
-            len(CHILDREN) == 2 and
+            len(CHILDREN) == 3 and
             all(c["expected_exit"] == c["actual_exit"] == 0 and
                 c["exit_verified"] is True for c in CHILDREN) and
             report["migrations"] == report["rejected_migrations"] == [] and
