@@ -60,18 +60,19 @@ RUN_ID = 48920499052
 ARTIFACT_ID = 16593444802
 ZIP_ID = {"bytes": 181827169, "sha256": "a8592d7106a0528807b4bcc4fa4a0f2434b78127edc48e32064b4bc3c4fde26c"}
 ELF_ID = {"bytes": 70185896, "sha256": "a94897b08a8e0097c85261c895ffac904de67a75ef8d6f57aa338ebef89987fe"}
-BUNDLE_RUN_ID = 48927474934
-BUNDLE_ARTIFACT_ID = 16597867130
-BUNDLE_HEAD_COMMIT = "eb23375ba8ec70c25f2c88070dbb4bc3ffa6511d"
-BUNDLE_PRODUCER_COMMIT = "3e2016f2803e297b1160a1d6e00bd78d82e13c30"
-BUNDLE_PRODUCER_TREE = "23845970ad07946e13fb40bfb435d80b6c91d2f3"
-BUNDLE_ZIP_ID = {"bytes": 15846333, "sha256": "4ae61b9bcd1c170f088b4101b81788f9d6fcd14c98b014cb2d509d68bd538a4e"}
-MDSS_BUNDLE_MANIFEST_ID = {"bytes": 84047,
-                           "sha256": "a74113e712f6d96162bbad726d53a4b743d59ede7ce7938c98746c238771ac96"}
+BUNDLE_RUN_ID = 48932025463
+BUNDLE_ARTIFACT_ID = 16601260101
+BUNDLE_HEAD_COMMIT = "69fa0bae3fe1440a32c9e9bf9f7811e836de5517"
+BUNDLE_PRODUCER_COMMIT = "ae832973454a7b7e71fcf7a9eaf46ed44c5ee6c3"
+BUNDLE_PRODUCER_TREE = "a782719f49266592a62506183420a9afcc396392"
+BUNDLE_ZIP_ID = {"bytes": 15847259, "sha256": "74ac6e39273e88afa1867ec97de845374965e358b05766e3ac8a1be1f44a8589"}
+MDSS_BUNDLE_MANIFEST_ID = {"bytes": 84348,
+                           "sha256": "624fe39f96f87e7de0cef806882d183a44bf4cd9ea73d221d44ae65cbab6db6f"}
+L3_DIAGNOSTIC_MSM_PLAN_SHA256 = "16072cb2c15701e5507dd4bfb6ee8ccf00b4ded9c829c98e96a0a6e0e999b64a"
 BUNDLE_EVENT = "pull_request"
 BUNDLE_SOURCE_COMMIT = "920e1db2525283d98831803c4be2ee217c396aa6"
 BUNDLE_RELEASE = "6.12.114-tb371fc-icc1"
-BRANCH_REF = "refs/heads/codex/native-mdss-qfprom-word-runtime-20261212-847964cc"
+BRANCH_REF = "refs/heads/codex/native-mdss-l3-diag-runtime-20261212-847964cc"
 PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"
 CONFIGURATION = {"provenance": "synthetic", "version_word": 0x20030000,
                  "temperature_millicelsius": 25000, "boot_enable_mask": 0xffff}
@@ -502,8 +503,9 @@ def qualified_artifact(metadata, run, repo, source, run_id, artifact_id, zip_id,
                 "Source workflow repository")
 
 
-def prepare_bundle(args, out, report, *, native_mdss=False):
+def prepare_bundle(args, out, report, *, native_mdss=False, l3_icc_diagnostic_inputs=False):
     require(type(native_mdss) is bool, "MDSS preparation selector must be a boolean")
+    diagnostic_options = l3_icc_diagnostic_options(l3_icc_diagnostic_inputs, native_mdss=native_mdss)
     expected_profile = MDSS_MODULE_PROFILE if native_mdss else NATIVE_MODULE_PROFILE
     expected_count = 28 if native_mdss else 23
     expected_public = MDSS_PUBLIC_LEAVES if native_mdss else NATIVE_PUBLIC_LEAVES
@@ -572,10 +574,12 @@ def prepare_bundle(args, out, report, *, native_mdss=False):
     module = import_pinned_module("cpufreq_runtime_bundle_reader",
                                  args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
     summary, payload = module.read_cpufreq_bundle(directory, leaves["bundle.json"]["sha256"],
-                                                  **({"msm_inputs": True} if native_mdss else {"bwmon_inputs": True}))
+                                                  **({"msm_inputs": True} if native_mdss else {"bwmon_inputs": True}),
+                                                  **diagnostic_options)
     module.check_native_qbw_kernel(payload)
-    summary["usb_module_plan"] = module.usb_module_plan(manifest, **native_options)
-    summary["native_qce_bwmon_plan"] = module.native_qbw_plan(manifest, summary["usb_module_plan"], native_mdss=native_mdss)
+    summary["usb_module_plan"] = module.usb_module_plan(manifest, **native_options, **diagnostic_options)
+    summary["native_qce_bwmon_plan"] = module.native_qbw_plan(manifest, summary["usb_module_plan"],
+                                                            native_mdss=native_mdss, **diagnostic_options)
     report["native_qce_bwmon_configuration"] = module.native_qbw_configuration(
         True, PROFILE, usb=True, ufs=True, model_inputs=True, sid=NATIVE_SID, native_mdss=native_mdss)
     require(same_json(report["native_qce_bwmon_configuration"], expected_native),
@@ -606,11 +610,13 @@ def prepare_bundle(args, out, report, *, native_mdss=False):
                 "Reviewed MDSS preparation configuration differs")
         report["native_mdss_kernel"] = module.check_native_mdss_kernel(payload)
         plan = module.native_mdss_plan(manifest, summary["usb_module_plan"],
-                                       summary["native_qce_bwmon_plan"])
+                                       summary["native_qce_bwmon_plan"], **diagnostic_options)
         summary["native_mdss_plan"] = plan
         report["native_mdss_plan"] = plan
         # The third compiled header also binds the not-yet-built standalone ELF.
         # Do not manufacture its identity from a prior compilation or fixture.
+    if diagnostic_options:
+        verify_l3_icc_diagnostic_summary(summary, leaves["bundle.json"])
     report["icc_kernel_bundle"] = summary
     report["bundle_archive"] = {"path": str(args.bundle_archive), **BUNDLE_ZIP_ID}
     report["bundle_leaves"] = leaves
@@ -889,6 +895,8 @@ def verify_mdss_component(result, stdout, sources):
 def prepare(args, report):
     native_mdss = getattr(args, "native_mdss", False)
     require(type(native_mdss) is bool, "MDSS prepare selector must be boolean")
+    diagnostic = getattr(args, "l3_icc_diagnostic_inputs", False)
+    l3_icc_diagnostic_options(diagnostic, native_mdss=native_mdss)
     native_word = getattr(args, "native_qfprom_word_reference", None)
     word_options = native_qfprom_word_options(native_word, native_mdss=native_mdss)
     word_sources = read_native_qfprom_word_sources(args.qemu_source) if word_options else None
@@ -1043,7 +1051,7 @@ def prepare(args, report):
             read_json(out / "component/native-mdss/result.json"),
             regular_read(out / "component/native-mdss/stdout.log", 65536),
             report["sources"]["qemu"]["files"])
-    prepare_bundle(args, out, report, native_mdss=native_mdss)
+    prepare_bundle(args, out, report, native_mdss=native_mdss, l3_icc_diagnostic_inputs=diagnostic)
     if word_options:
         word_module = import_pinned_module("cpufreq_qfprom_prepare_consumer",
                                           args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
@@ -1209,6 +1217,78 @@ def read_usb_model_input_observation(path):
         return {"identity": raw_identity(raw), "finish_stat": list(stable_stat(before))}
     finally:
         os.close(fd)
+
+
+def l3_icc_diagnostic_options(enabled, *, native_mdss=False):
+    """Select authenticated diagnostic kernel inputs, never a QEMU argument."""
+    require(type(enabled) is bool and type(native_mdss) is bool,
+            "L3 diagnostic and MDSS selectors must be booleans")
+    require(not enabled or native_mdss is True,
+            "L3 diagnostic inputs require explicit native MDSS")
+    return {"l3_icc_diagnostic_inputs": True} if enabled else {}
+
+
+def verify_l3_icc_diagnostic_summary(bundle, manifest):
+    """Bind the already-read #115 manifest and its independently retained plan."""
+    require(same_json(manifest, MDSS_BUNDLE_MANIFEST_ID) and
+            same_json(bundle.get("manifest"), manifest),
+            "L3 diagnostic manifest differs from the fixed original")
+    json_fields(bundle, {
+        "module_profile": MDSS_MODULE_PROFILE, "new_signed_module_count": 28,
+        "producer_commit": BUNDLE_PRODUCER_COMMIT, "producer_tree": BUNDLE_PRODUCER_TREE,
+        "source_commit": BUNDLE_SOURCE_COMMIT, "kernel_release": BUNDLE_RELEASE,
+        "physical_or_guest_qualification": False}, "L3 diagnostic bundle provenance")
+    declaration = bundle.get("l3_icc_diagnostic_inputs")
+    json_fields(declaration, {
+        "schema": "tb371fc-l3-icc-diagnostic-inputs-v1",
+        "diagnostic_profile": "icc-l3-floor-observation-v1",
+        "module_profile": MDSS_MODULE_PROFILE,
+        "producer_contract_base_operations": 43, "producer_contract_total_operations": 44,
+        "producer_contract_appended_sequence": 44,
+        "consumer_producer_source_bytes_read": False, "consumer_preflight_receipt_read": False,
+        "consumer_operation_receipts_reverified": False, "consumer_kernel_source_reverified": False,
+        "native_l3_diagnostic_observed": False, "physical_or_guest_qualification": False},
+        "L3 diagnostic declaration-only scope")
+    plan = bundle.get("msm_module_plan")
+    require(type(plan) is dict and plan.get("sha256") == L3_DIAGNOSTIC_MSM_PLAN_SHA256 and
+            type(plan.get("selected_module_count")) is int and plan["selected_module_count"] == 9 and
+            type(plan.get("modules")) is list and len(plan["modules"]) == 9,
+            "L3 diagnostic MSM plan differs from the independently read original")
+    return {"declaration": declaration, "manifest": manifest,
+            "msm_module_plan_sha256": plan["sha256"], "selected_module_count": 9}
+
+
+def verify_l3_icc_diagnostic_inputs(module, out, before, build, launch, run, *,
+                                    native_mdss=False, l3_icc_diagnostic_inputs=False,
+                                    native_qfprom_word_reference=None):
+    """Re-read shared payloads; do not infer observed votes or a sync-floor cause."""
+    options = l3_icc_diagnostic_options(l3_icc_diagnostic_inputs, native_mdss=native_mdss)
+    records = (("prepare", before), ("build", build), ("launch", launch), ("run", run))
+    if not options:
+        # Default mode adds no bundle-container prerequisite to independent
+        # children. Their existing gates retain responsibility for other shapes.
+        for _, record in records:
+            if type(record) is dict:
+                bundle = record.get("icc_kernel_bundle")
+                require("l3_icc_diagnostic_inputs" not in record and
+                        not (type(bundle) is dict and "l3_icc_diagnostic_inputs" in bundle),
+                        "L3 diagnostic metadata requires its explicit selector")
+        return None
+    manifest = identity_pair(before["bundle_leaves"]["bundle.json"])
+    # The fixed consumer performs real bundle, config, initramfs, probe and all
+    # three header checks. No child result or overall guest pass substitutes for
+    # this input admission, and no producer private receipt is re-executed.
+    bundle, payload = module.check_native_qbw_payloads(
+        out / "inputs", build, manifest["sha256"], native_mdss=True, **options,
+        **native_qfprom_word_options(native_qfprom_word_reference, native_mdss=True))
+    require(set(payload) == MDSS_BUNDLE_LEAVES and
+            all(same_json(raw_identity(payload[name]), identity_pair(before["bundle_leaves"][name]))
+                for name in MDSS_BUNDLE_LEAVES),
+            "L3 diagnostic payload differs from the prepared 35 leaves")
+    for label, record in records:
+        require(same_json(record.get("icc_kernel_bundle"), bundle),
+                "L3 diagnostic " + label + " bundle selection differs")
+    return verify_l3_icc_diagnostic_summary(bundle, manifest)
 
 
 def native_qfprom_word_options(value, *, native_mdss=False):
@@ -1475,7 +1555,7 @@ def read_ufs_disk_content(path):
 
 def finish_ufs_reference(args, report, before, build, launch, run, common_retained, *,
                          usb_model_inputs=False, native_qce_bwmon=False, native_mdss=False,
-                         native_qfprom_word_reference=None):
+                         native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False):
     """Seal this child independently; a later CPUFreq failure stays a failure."""
     out = args.output
     child = {"schema": "tb371fc-ufs-reference-v1", "phase": "finish", "passed": False,
@@ -1516,6 +1596,12 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
             native_qfprom_word_reference=native_qfprom_word_reference)
         if word_input is not None:
             child["native_qfprom_word_reference_inputs"] = word_input
+        diagnostic_input = verify_l3_icc_diagnostic_inputs(
+            module, out, before, build, launch, run, native_mdss=native_mdss,
+            l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
+            native_qfprom_word_reference=native_qfprom_word_reference)
+        if diagnostic_input is not None:
+            child["l3_icc_diagnostic_input_verification"] = diagnostic_input
         if native_qce_bwmon:
             verify_native_configuration(module, build, launch, run, native_mdss=native_mdss)
         require(same_json(module.ufs_reference_configuration(True, PROFILE), UFS_CONFIGURATION),
@@ -1633,6 +1719,11 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
             module, args, before, build, launch, run, retain, native_mdss=native_mdss,
             native_qfprom_word_reference=native_qfprom_word_reference), word_input),
             "QFPROM source paths or selection changed during UFS finish")
+        require(same_json(verify_l3_icc_diagnostic_inputs(
+            module, out, before, build, launch, run, native_mdss=native_mdss,
+            l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
+            native_qfprom_word_reference=native_qfprom_word_reference), diagnostic_input),
+            "L3 diagnostic inputs changed during child finish")
         verify_json_snapshots()
         # The mutable disk was never an immutable pre-launch input. This final
         # post-exit identity only seals the complete content observation above.
@@ -1659,7 +1750,7 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
 
 def finish_usb_reference(args, report, before, build, launch, run, common_retained, *,
                          usb_model_inputs=False, native_qce_bwmon=False, native_mdss=False,
-                         native_qfprom_word_reference=None):
+                         native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False):
     """Seal USB metadata independently of both UFS data and CPU/L3 success."""
     out = args.output
     expected_usb = MDSS_USB_CONFIGURATION if native_mdss else NATIVE_USB_CONFIGURATION if native_qce_bwmon else USB_CONFIGURATION
@@ -1713,6 +1804,12 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
             native_qfprom_word_reference=native_qfprom_word_reference)
         if word_input is not None:
             child["native_qfprom_word_reference_inputs"] = word_input
+        diagnostic_input = verify_l3_icc_diagnostic_inputs(
+            module, out, before, build, launch, run, native_mdss=native_mdss,
+            l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
+            native_qfprom_word_reference=native_qfprom_word_reference)
+        if diagnostic_input is not None:
+            child["l3_icc_diagnostic_input_verification"] = diagnostic_input
         if native_qce_bwmon:
             verify_native_configuration(module, build, launch, run, native_mdss=native_mdss)
         require(same_json(module.usb_reference_configuration(True, PROFILE, **native_options), expected_usb) and
@@ -1732,7 +1829,8 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
         # usb_reference=True, then checks the generated header and exact newc cohort.
         bundle, payload = module.check_cpufreq_runtime_payloads(
             out / "inputs", build, manifest["sha256"], usb_reference=True, **native_options,
-            **native_qfprom_word_options(native_qfprom_word_reference, native_mdss=native_mdss))
+            **native_qfprom_word_options(native_qfprom_word_reference, native_mdss=native_mdss),
+            **l3_icc_diagnostic_options(l3_icc_diagnostic_inputs, native_mdss=native_mdss))
         require(same_json(bundle, before["icc_kernel_bundle"]) and
                 set(payload) == leaves and all(
                     same_json(raw_identity(payload[name]), identity_pair(before["bundle_leaves"][name]))
@@ -1908,6 +2006,11 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
             module, args, before, build, launch, run, retain, native_mdss=native_mdss,
             native_qfprom_word_reference=native_qfprom_word_reference), word_input),
             "QFPROM source paths or selection changed during USB finish")
+        require(same_json(verify_l3_icc_diagnostic_inputs(
+            module, out, before, build, launch, run, native_mdss=native_mdss,
+            l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
+            native_qfprom_word_reference=native_qfprom_word_reference), diagnostic_input),
+            "L3 diagnostic inputs changed during child finish")
         verify_json_snapshots()
         child["retained_receipts"] = {
             name: raw_identity(READ_SNAPSHOTS[str((out / name).absolute())]) for name in receipt_names}
@@ -1928,7 +2031,7 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
 
 
 def verify_native_inputs(module, out, before, build, launch, run, retain, *, native_mdss=False,
-                         native_qfprom_word_reference=None):
+                         native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False):
     """Bind current input bytes and producer claims without reopening runtime FDs."""
     require(type(native_mdss) is bool, "MDSS native-input selector must be boolean")
     expected_configuration = MDSS_NATIVE_CONFIGURATION if native_mdss else NATIVE_CONFIGURATION
@@ -1941,7 +2044,8 @@ def verify_native_inputs(module, out, before, build, launch, run, retain, *, nat
     manifest = identity_pair(before["bundle_leaves"]["bundle.json"])
     bundle, payload = module.check_native_qbw_payloads(
         out / "inputs", build, manifest["sha256"], native_mdss=native_mdss,
-        **native_qfprom_word_options(native_qfprom_word_reference, native_mdss=native_mdss))
+        **native_qfprom_word_options(native_qfprom_word_reference, native_mdss=native_mdss),
+        **l3_icc_diagnostic_options(l3_icc_diagnostic_inputs, native_mdss=native_mdss))
     require(same_json(bundle, before["icc_kernel_bundle"]) and
             set(payload) == expected_leaves and
             all(same_json(raw_identity(payload[name]), identity_pair(before["bundle_leaves"][name]))
@@ -2010,7 +2114,7 @@ def verify_native_inputs(module, out, before, build, launch, run, retain, *, nat
 
 
 def finish_native_references(args, report, before, build, launch, run, common_retained, *, native_mdss=False,
-                             native_qfprom_word_reference=None):
+                             native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False):
     """Seal QCE and BWMON separately before the unchanged whole-profile gates."""
     require(type(native_mdss) is bool, "MDSS native-child selector must be boolean")
     expected_configuration = MDSS_NATIVE_CONFIGURATION if native_mdss else NATIVE_CONFIGURATION
@@ -2067,6 +2171,13 @@ def finish_native_references(args, report, before, build, launch, run, common_re
         if word_input is not None:
             for child in children.values():
                 child["native_qfprom_word_reference_inputs"] = word_input
+        diagnostic_input = verify_l3_icc_diagnostic_inputs(
+            module, out, before, build, launch, run, native_mdss=native_mdss,
+            l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
+            native_qfprom_word_reference=native_qfprom_word_reference)
+        if diagnostic_input is not None:
+            for child in children.values():
+                child["l3_icc_diagnostic_input_verification"] = diagnostic_input
         json_fields(build, {"profile": PROFILE, "build_completed": True, "guest_started": False,
                             "kernel_rebuilt": False, "modules_rebuilt": False,
                             "tsens_reference_configuration": CONFIGURATION,
@@ -2119,7 +2230,8 @@ def finish_native_references(args, report, before, build, launch, run, common_re
             retain(out / "guest/launch-artifacts" / name, build["artifacts"][name])
         stage("native-inputs")
         inputs = verify_native_inputs(module, out, before, build, launch, run, retain, native_mdss=native_mdss,
-                                      native_qfprom_word_reference=native_qfprom_word_reference)
+                                      native_qfprom_word_reference=native_qfprom_word_reference,
+                                      l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs)
         usb_input = verify_usb_model_inputs(module, out, build, launch, run, retain,
                                             native_qce_bwmon=True, native_mdss=native_mdss)
         stage("guard-and-descriptors")
@@ -2178,7 +2290,8 @@ def finish_native_references(args, report, before, build, launch, run, common_re
                 not git(Path(__file__).resolve().parents[2], "status", "--porcelain", "--untracked-files=no"),
                 "Native orchestration source changed")
         require(same_json(verify_native_inputs(module, out, before, build, launch, run, retain, native_mdss=native_mdss,
-                                      native_qfprom_word_reference=native_qfprom_word_reference), inputs),
+                                      native_qfprom_word_reference=native_qfprom_word_reference,
+                                      l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs), inputs),
                 "Native input path inode/content changed during finish")
         require(same_json(verify_usb_model_inputs(module, out, build, launch, run, retain,
                                                  native_qce_bwmon=True, native_mdss=native_mdss), usb_input),
@@ -2187,6 +2300,11 @@ def finish_native_references(args, report, before, build, launch, run, common_re
             module, args, before, build, launch, run, retain, native_mdss=native_mdss,
             native_qfprom_word_reference=native_qfprom_word_reference), word_input),
             "QFPROM source paths or selection changed during native finish")
+        require(same_json(verify_l3_icc_diagnostic_inputs(
+            module, out, before, build, launch, run, native_mdss=native_mdss,
+            l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
+            native_qfprom_word_reference=native_qfprom_word_reference), diagnostic_input),
+            "L3 diagnostic inputs changed during child finish")
         verify_json_snapshots()
         for key, _, _, predicate in definitions:
             child = children[key]
@@ -2216,11 +2334,12 @@ def finish_native_references(args, report, before, build, launch, run, common_re
 
 
 def verify_mdss_inputs(module, out, before, build, launch, run, retain, *,
-                       native_qfprom_word_reference=None):
+                       native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False):
     """Bind MSM28 plans, actual compiled headers and the unchanged full-DT parent chain."""
     inputs = verify_native_inputs(module, out, before, build, launch, run, retain,
                                   native_mdss=True,
-                                  native_qfprom_word_reference=native_qfprom_word_reference)
+                                  native_qfprom_word_reference=native_qfprom_word_reference,
+                                  l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs)
     expected = module.native_mdss_configuration(True, PROFILE, native_qce_bwmon=True)
     require(same_json(expected, MDSS_CONFIGURATION) and
             same_json(before.get("native_mdss_configuration"), expected),
@@ -2272,7 +2391,7 @@ def verify_mdss_inputs(module, out, before, build, launch, run, retain, *,
 
 
 def finish_mdss_reference(args, report, before, build, launch, run, common_retained, *,
-                           native_mdss=False, native_qfprom_word_reference=None):
+                           native_mdss=False, native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False):
     """Seal actual MDSS parent/PM observations before the independent CPU/L3 gate."""
     out = args.output
     child = {
@@ -2317,6 +2436,12 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
             native_qfprom_word_reference=native_qfprom_word_reference)
         if word_input is not None:
             child["native_qfprom_word_reference_inputs"] = word_input
+        diagnostic_input = verify_l3_icc_diagnostic_inputs(
+            module, out, before, build, launch, run, native_mdss=native_mdss,
+            l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
+            native_qfprom_word_reference=native_qfprom_word_reference)
+        if diagnostic_input is not None:
+            child["l3_icc_diagnostic_input_verification"] = diagnostic_input
         json_fields(build, {"profile": PROFILE, "build_completed": True, "guest_started": False,
                             "kernel_rebuilt": False, "modules_rebuilt": False,
                             "tsens_reference_configuration": CONFIGURATION,
@@ -2368,7 +2493,8 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
             retain(out / "guest/launch-artifacts" / name, build["artifacts"][name])
         child["stage"] = "mdss-inputs"
         inputs = verify_mdss_inputs(module, out, before, build, launch, run, retain,
-                                    native_qfprom_word_reference=native_qfprom_word_reference)
+                                    native_qfprom_word_reference=native_qfprom_word_reference,
+                                    l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs)
         usb_input = verify_usb_model_inputs(module, out, build, launch, run, retain,
                                             native_qce_bwmon=True, native_mdss=True)
         child["stage"] = "guard-and-descriptors"
@@ -2433,7 +2559,8 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
                 not git(Path(__file__).resolve().parents[2], "status", "--porcelain", "--untracked-files=no"),
                 "MDSS orchestration source changed")
         require(same_json(verify_mdss_inputs(module, out, before, build, launch, run, retain,
-                                    native_qfprom_word_reference=native_qfprom_word_reference), inputs),
+                                    native_qfprom_word_reference=native_qfprom_word_reference,
+                                    l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs), inputs),
                 "MDSS input path inode/content changed during finish")
         require(same_json(verify_usb_model_inputs(module, out, build, launch, run, retain,
                                                  native_qce_bwmon=True, native_mdss=True), usb_input),
@@ -2442,6 +2569,11 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
             module, args, before, build, launch, run, retain, native_mdss=native_mdss,
             native_qfprom_word_reference=native_qfprom_word_reference), word_input),
             "QFPROM source paths or selection changed during MDSS finish")
+        require(same_json(verify_l3_icc_diagnostic_inputs(
+            module, out, before, build, launch, run, native_mdss=native_mdss,
+            l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
+            native_qfprom_word_reference=native_qfprom_word_reference), diagnostic_input),
+            "L3 diagnostic inputs changed during child finish")
         verify_json_snapshots()
         child["retained_receipts"] = {
             name: raw_identity(READ_SNAPSHOTS[str((out / name).absolute())]) for name in receipt_names}
@@ -2472,6 +2604,8 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
 def finish(args, report):
     native_mdss = getattr(args, "native_mdss", False)
     require(type(native_mdss) is bool, "MDSS finish selector must be boolean")
+    diagnostic = getattr(args, "l3_icc_diagnostic_inputs", False)
+    l3_icc_diagnostic_options(diagnostic, native_mdss=native_mdss)
     native_word = getattr(args, "native_qfprom_word_reference", None)
     native_qfprom_word_options(native_word, native_mdss=native_mdss)
     expected_profile = MDSS_MODULE_PROFILE if native_mdss else NATIVE_MODULE_PROFILE
@@ -2575,16 +2709,20 @@ def finish(args, report):
 
     report["ufs_reference"] = finish_ufs_reference(
         args, report, before, build, launch, run, retained, usb_model_inputs=True, native_qce_bwmon=True, native_mdss=native_mdss,
-        native_qfprom_word_reference=native_word)
+        native_qfprom_word_reference=native_word,
+        l3_icc_diagnostic_inputs=diagnostic)
     report["usb_reference"] = finish_usb_reference(
         args, report, before, build, launch, run, retained, usb_model_inputs=True, native_qce_bwmon=True, native_mdss=native_mdss,
-        native_qfprom_word_reference=native_word)
+        native_qfprom_word_reference=native_word,
+        l3_icc_diagnostic_inputs=diagnostic)
     report.update(finish_native_references(args, report, before, build, launch, run, retained,
-                                           native_mdss=native_mdss, native_qfprom_word_reference=native_word))
+                                           native_mdss=native_mdss, native_qfprom_word_reference=native_word,
+                                           l3_icc_diagnostic_inputs=diagnostic))
     if native_mdss:
         report["mdss_native"] = finish_mdss_reference(
             args, report, before, build, launch, run, retained, native_mdss=True,
-            native_qfprom_word_reference=native_word)
+            native_qfprom_word_reference=native_word,
+            l3_icc_diagnostic_inputs=diagnostic)
     for relative in USB_MODEL_INPUT_PATHS:
         retain(out / relative, USB_MODEL_INPUT_ID)
     require(same_json(build.get("usb_module_header"), before["usb_module_header"]),
@@ -2646,6 +2784,11 @@ def finish(args, report):
         native_qfprom_word_reference=native_word)
     if word_input is not None:
         report["native_qfprom_word_reference_inputs"] = word_input
+    diagnostic_input = verify_l3_icc_diagnostic_inputs(
+        module, out, before, build, launch, run, native_mdss=native_mdss,
+        l3_icc_diagnostic_inputs=diagnostic, native_qfprom_word_reference=native_word)
+    if diagnostic_input is not None:
+        report["l3_icc_diagnostic_input_verification"] = diagnostic_input
     verify_ufs_launch_binding(module, guard, out, run, usb_reference=True,
                               usb_model_inputs=True, native_qce_bwmon=True, native_mdss=native_mdss,
         native_qfprom_word_reference=native_word)
@@ -2735,6 +2878,10 @@ def finish(args, report):
         module, args, before, build, launch, run, retain, native_mdss=native_mdss,
         native_qfprom_word_reference=native_word), word_input),
         "QFPROM source paths or selection changed during whole-profile finish")
+    require(same_json(verify_l3_icc_diagnostic_inputs(
+        module, out, before, build, launch, run, native_mdss=native_mdss,
+        l3_icc_diagnostic_inputs=diagnostic, native_qfprom_word_reference=native_word), diagnostic_input),
+        "L3 diagnostic inputs changed during whole-profile finish")
     verify_json_snapshots()
     require(report["ufs_reference"].get("passed") is True, "Independent UFS qualification did not complete")
     require(report["usb_reference"].get("passed") is True, "Independent USB qualification did not complete")
@@ -2756,6 +2903,8 @@ def main():
     parser.add_argument("--prepare-sha256", help="digest captured by the successful prepare step")
     parser.add_argument("--native-mdss", action="store_true",
                         help="explicit MSM28/native-MDSS mode; must also match Linux build/run selectors")
+    parser.add_argument("--l3-icc-diagnostic-inputs", action="store_true",
+                        help="explicit #115 diagnostic provenance, only with --native-mdss; does not relax CPU/L3")
     parser.add_argument("--native-qfprom-word-reference", choices=(NATIVE_QFPROM_WORD,),
                         help="explicit synthetic whole word, only with --native-mdss; never a measured fuse word")
     for flag in ("archive", "metadata", "run-metadata", "repository-metadata",
