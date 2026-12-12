@@ -390,6 +390,78 @@ jobs:
             --report "$RUNNER_TEMP/tb371fc-results/qce-bam-hmac-sha256/qce-bam-hmac-sha256.json" \
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             | tee "$RUNNER_TEMP/tb371fc-results/qce-bam-hmac-sha256-qualification.json"
+      - name: Check bounded QN01 SHA and HMAC selection DMA IRQ and migration
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_qce_bam_native_hash_reference.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/qce-bam-native-hash" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/qce-bam-native-hash.log"
+          python3 - "$RUNNER_TEMP/tb371fc-results/qce-bam-native-hash/qce-bam-native-hash.json" \
+            "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" <<'PYQN'
+          import hashlib, json, sys
+          from pathlib import Path
+
+          def require(condition, reason):
+              if not condition:
+                  raise SystemExit("QN01 qualification: " + reason)
+
+          def identity(path):
+              with path.open("rb") as source:
+                  digest = hashlib.file_digest(source, "sha256").hexdigest()
+              return {"bytes": path.stat().st_size, "sha256": digest}
+
+          result_path, binary_path = map(Path, sys.argv[1:])
+          report = json.loads(result_path.read_text())
+          require(report["schema"] == "tb371fc-qce-bam-native-hash-reference-v1" and
+                  report["policy"] == "QN01" and report["expected_checks"] == 40 and
+                  report["all_passed"] is True, "schema, policy or outcome differs")
+          checks = report["checks"]
+          require(type(checks) is list and len(checks) == 40 and
+                  all(type(row) is dict and type(row["name"]) is str and
+                      row["passed"] is True for row in checks) and
+                  len({row["name"] for row in checks}) == 40,
+                  "check inventory differs")
+          scope = ("physical_hardware_tested", "normal_guest_tested",
+                   "qcrypto_probe_claimed", "icc_dependency_closed", "cpu_execution_tested")
+          require(all(report[field] is False for field in scope) and
+                  report["normal_tcg_paused_admission_tested"] is True,
+                  "normal TCG admission was promoted to native execution")
+          cleanup = report["cleanup"]
+          require(type(cleanup) is list and len(cleanup) == 54 and
+                  all(type(row["exit_code"]) is int and row["exit_code"] in (0, 1)
+                      for row in cleanup) and
+                  sum(row["exit_code"] == 0 for row in cleanup) == 36 and
+                  sum(row["exit_code"] == 1 for row in cleanup) == 18,
+                  "actual owned process outcomes differ")
+          require(type(report["migrations"]) is list and len(report["migrations"]) == 14,
+                  "migration inventory differs")
+          source_paths = {
+              "test": "tb371fc/tests/test_qce_bam_native_hash_reference.py",
+              "qs01_helpers": "tb371fc/tests/test_qce_bam_sha256_reference.py",
+              "qh01_helpers": "tb371fc/tests/test_qce_bam_hmac_sha256_reference.py",
+              "transport": "tb371fc/tests/qce_bam_test_transport.py",
+          }
+          source_hashes = {key: identity(Path(path))["sha256"]
+                           for key, path in source_paths.items()}
+          binary = identity(binary_path)
+          require(report["source_identity"] == report["source_identity_after"] == source_hashes and
+                  report["launcher_before"] == report["launcher_after"] == binary,
+                  "actual ELF or tested source bytes changed")
+          core = {path: identity(Path(path)) for path in (
+              "hw/misc/qcom-sm8250-qce-bam-sha256.c",
+              "hw/arm/lenovo-tb371fc.c",
+              "include/hw/misc/qcom-sm8250-qce-bam-sha256.h")}
+          print(json.dumps({
+              "schema": report["schema"], "policy": "QN01", "all_passed": True,
+              "checks": checks, "child_count": 54, "exit0": 36, "exit1": 18,
+              "migration_count": 14, "qemu": binary,
+              "report_sha256": identity(result_path)["sha256"],
+              "source_identity": source_hashes, "core_sources": core,
+              "normal_tcg_paused_admission_tested": True,
+              **{field: False for field in scope}}, sort_keys=True))
+          PYQN
       - name: Check DSI host PHY reset wiring and canceled PLL deadlines
         run: |
           set -euo pipefail
@@ -1300,6 +1372,7 @@ jobs:
             !${{ runner.temp }}/tb371fc-results/bwmon-control-plane/**/*.migration
             !${{ runner.temp }}/tb371fc-results/qce-bam-sha256/**/*.migration
             !${{ runner.temp }}/tb371fc-results/qce-bam-hmac-sha256/**/*.migration
+            !${{ runner.temp }}/tb371fc-results/qce-bam-native-hash/**/*.migration
             !${{ runner.temp }}/tb371fc-results/dispcc-lucid-status/**/*.migration
             !${{ runner.temp }}/tb371fc-results/mdss-rsc/**/*.migration
             !${{ runner.temp }}/tb371fc-results/dpu-linear/**/*.migration
