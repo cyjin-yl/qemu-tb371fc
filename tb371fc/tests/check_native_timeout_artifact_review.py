@@ -757,12 +757,13 @@ class TimeoutTriageTests(unittest.TestCase):
         self.assertTrue(report["retention"]["all_captured_inputs_unchanged"])
 
 
-    def test_uart_control_four_addresses_preserve_values_and_keep_last_read_write(self):
+    def test_uart_control_five_addresses_preserve_values_and_keep_last_read_write(self):
         expected = {
             0x152008: (0x00100000, 0x04300000),
             0x118000: (1, 0),
             0x118004: (0x7000, 0x80000000),
             0x118008: (0x7002, 0x80007002),
+            0x1184cc: (0x7000, 0x80000000),
         }
         lines = []
         for address, (written, read) in expected.items():
@@ -772,15 +773,15 @@ class TimeoutTriageTests(unittest.TestCase):
                            region=READER.UART_CONTROL_REGION),
                       mmio("read", address=address, value=read, cpu=5,
                            region=READER.UART_CONTROL_REGION)]
-        lines.append(mmio("write", address=0x1184cc, value=1, region=READER.UART_CONTROL_REGION))
+        lines.append(mmio("write", address=0x1184d0, value=1, region=READER.UART_CONTROL_REGION))
         result = READER.uart_clock_controls(b"".join(lines))
         self.assertTrue(result["scan_completed"])
         self.assertTrue(result["format_coverage_complete"])
         self.assertFalse(result["observation_insufficient"])
-        self.assertEqual(result["counts"]["format_valid_reads"], 8)
-        self.assertEqual(result["counts"]["format_valid_writes"], 8)
-        self.assertEqual(result["event_samples_emitted"], 8)
-        self.assertEqual(result["event_sample_limit"], 8)
+        self.assertEqual(result["counts"]["format_valid_reads"], 10)
+        self.assertEqual(result["counts"]["format_valid_writes"], 10)
+        self.assertEqual(result["event_samples_emitted"], 10)
+        self.assertEqual(result["event_sample_limit"], 10)
         for index, row in enumerate(result["addresses"]):
             address = int(row["address_hex"], 16)
             written, read = expected[address]

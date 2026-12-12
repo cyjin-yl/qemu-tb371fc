@@ -123,6 +123,7 @@ UART_CONTROL_ADDRESSES = {
     0x118000: "wrap1-reset",
     0x118004: "wrap1-m-ahb-cbcr",
     0x118008: "wrap1-s-ahb-cbcr",
+    0x1184cc: "wrap1-s4-cbcr",
 }
 # A bounded hint only selects malformed lines for reporting. It never admits
 # an event: every admitted event must pass the unchanged full MMIO_LINE format.
@@ -834,7 +835,7 @@ def trace_tail(raw):
 
 
 def uart_clock_controls(raw):
-    """Observe only four GCC addresses; this is separate from the tail window."""
+    """Observe only five GCC addresses; this is separate from the tail window."""
     require(type(raw) is bytes and len(raw) <= TRACE_LIMIT, "uart-control-input-budget")
     total = raw.count(b"\n") + int(bool(raw) and not raw.endswith(b"\n"))
     addresses = {
@@ -938,7 +939,7 @@ def uart_clock_controls(raw):
         "unscanned_physical_lines": total - counts["scanned_physical_lines"],
         "counts": counts, "addresses": [addresses[address] for address in UART_CONTROL_ADDRESSES],
         "last_event_scope": "last format-valid event within the scanned physical prefix",
-        "event_sample_limit": 8, "event_samples_emitted": events,
+        "event_sample_limit": 10, "event_samples_emitted": events,
         "related_issue_samples": issues, "related_issue_sample_limit": UART_CONTROL_ISSUE_SAMPLE_LIMIT,
         "related_issue_samples_omitted": counts["related_rejected"] - len(issues),
         "issue_sample_policy": "first four and last four related rejected lines, overlap once",
