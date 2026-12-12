@@ -1,0 +1,156 @@
+name: Pinned TSENS Linux artifact runtime
+
+on:
+  push:
+    branches: [codex/tsens-runtime-ci-20261211-847964cc]
+    paths:
+      - '.github/workflows/tsens-artifact-runtime.yml'
+      - 'tb371fc/scripts/tsens_artifact_runtime_ci.py'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: tsens-artifact-runtime-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pinned-tsens-runtime:
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out this orchestration source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: orchestration
+          persist-credentials: false
+      - name: Check out the exact qualified QEMU source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 9f8539a394892f920ddaf5543a29d8ff4ac9163a
+          path: qemu-source
+          persist-credentials: false
+          sparse-checkout: |
+            hw/arm
+            hw/misc
+            hw/intc
+            tb371fc
+      - name: Check out the exact public Linux consumer source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: cyjin-yl/TB371FC-6.12
+          ref: 62405dd519b2fffc7e9b5db1d90227a67990ff42
+          path: linux-source
+          persist-credentials: false
+      - name: Install the bounded runtime and input compiler dependencies
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/tsens-fetch"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu \
+            device-tree-compiler libfdt1 libglib2.0-0t64 libgcrypt20 libpixman-1-0 \
+            zlib1g libatomic1 curl xz-utils
+          python3 -B -m py_compile orchestration/tb371fc/scripts/tsens_artifact_runtime_ci.py
+          python3 --version > "$RUNNER_TEMP/tsens-fetch/tool-versions.log"
+          gh --version >> "$RUNNER_TEMP/tsens-fetch/tool-versions.log"
+          aarch64-linux-gnu-gcc --version >> "$RUNNER_TEMP/tsens-fetch/tool-versions.log"
+          dtc --version >> "$RUNNER_TEMP/tsens-fetch/tool-versions.log"
+          uname -a >> "$RUNNER_TEMP/tsens-fetch/tool-versions.log"
+          dpkg-query -W gcc-aarch64-linux-gnu device-tree-compiler libfdt1 libglib2.0-0t64 \
+            libgcrypt20 libpixman-1-0 zlib1g libatomic1 >> "$RUNNER_TEMP/tsens-fetch/tool-versions.log"
+      - name: Download the fixed successful same-repository artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_DEBUG: ''
+        run: |
+          set -euo pipefail
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/runs/48711105747 \
+            > "$RUNNER_TEMP/tsens-fetch/source-run.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16488168003 \
+            > "$RUNNER_TEMP/tsens-fetch/artifact.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16488168003/zip \
+            > "$RUNNER_TEMP/tsens-fetch/qemu-9f.zip"
+      - name: Verify artifact source, ELF and the existing TSENS42 contract
+        run: |
+          set -euo pipefail
+          python3 -B orchestration/tb371fc/scripts/tsens_artifact_runtime_ci.py prepare \
+            --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
+            --linux-repo "$GITHUB_WORKSPACE/linux-source" \
+            --archive "$RUNNER_TEMP/tsens-fetch/qemu-9f.zip" \
+            --metadata "$RUNNER_TEMP/tsens-fetch/artifact.json" \
+            --run-metadata "$RUNNER_TEMP/tsens-fetch/source-run.json" \
+            --output "$RUNNER_TEMP/tsens-runtime" \
+            2>&1 | tee "$RUNNER_TEMP/tsens-fetch/prepare.log"
+      - name: Prepare the fixed Linux DT include source
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 \
+            https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.114.tar.xz \
+            -o "$RUNNER_TEMP/linux-6.12.114.tar.xz"
+          echo '7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3  '"$RUNNER_TEMP/linux-6.12.114.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/linux-6.12.114.tar.xz" -C "$RUNNER_TEMP" \
+            linux-6.12.114/arch/arm64/boot/dts/qcom \
+            linux-6.12.114/include/dt-bindings \
+            linux-6.12.114/include/uapi/linux \
+            linux-6.12.114/scripts/dtc
+      - name: Build only the explicit synthetic TSENS consumer inputs
+        run: |
+          set -euo pipefail
+          python3 -B linux-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
+            --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc \
+            --tsens-reference --tsens-reference-version 0x20030000 \
+            --tsens-reference-temperature-millicelsius 25000 \
+            --tsens-reference-boot-enable-mask 0xffff \
+            --output "$RUNNER_TEMP/tsens-runtime/inputs" \
+            2>&1 | tee "$RUNNER_TEMP/tsens-runtime/build.log"
+      - name: Run the unchanged Linux consumer through the unchanged model-only guard
+        run: |
+          set -euo pipefail
+          contract_sha="$(sha256sum "$RUNNER_TEMP/tsens-runtime/qemu-artifact-contract.json" | cut -d ' ' -f 1)"
+          python3 -B linux-source/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py run \
+            --qemu "$RUNNER_TEMP/tsens-runtime/qemu-system-aarch64" \
+            --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
+            --qemu-contract "$RUNNER_TEMP/tsens-runtime/qemu-artifact-contract.json" \
+            --qemu-contract-sha256 "$contract_sha" \
+            --artifacts "$RUNNER_TEMP/tsens-runtime/inputs" \
+            --output "$RUNNER_TEMP/tsens-runtime/guest" --timeout 600 \
+            2>&1 | tee "$RUNNER_TEMP/tsens-runtime/run.log"
+      - name: Preserve the actual result and verify retained observations
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 -B orchestration/tb371fc/scripts/tsens_artifact_runtime_ci.py finish \
+            --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
+            --linux-repo "$GITHUB_WORKSPACE/linux-source" \
+            --output "$RUNNER_TEMP/tsens-runtime" \
+            2>&1 | tee "$RUNNER_TEMP/tsens-fetch/finish.log"
+      - name: Upload only public synthetic-input receipts and whole-run observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-tsens-runtime-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/tsens-fetch/*.json
+            ${{ runner.temp }}/tsens-fetch/*.log
+            ${{ runner.temp }}/tsens-runtime/*.json
+            ${{ runner.temp }}/tsens-runtime/*.log
+            ${{ runner.temp }}/tsens-runtime/component/*.json
+            ${{ runner.temp }}/tsens-runtime/component/*.log
+            ${{ runner.temp }}/tsens-runtime/inputs/build.json
+            ${{ runner.temp }}/tsens-runtime/inputs/*.log
+            ${{ runner.temp }}/tsens-runtime/inputs/init
+            ${{ runner.temp }}/tsens-runtime/inputs/initramfs.cpio.gz
+            ${{ runner.temp }}/tsens-runtime/inputs/*.dtb
+            ${{ runner.temp }}/tsens-runtime/guest/*.json
+            ${{ runner.temp }}/tsens-runtime/guest/*.log
