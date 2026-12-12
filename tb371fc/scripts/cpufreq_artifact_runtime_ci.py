@@ -24,12 +24,11 @@ import zipfile
 
 # These are fixed source and artifact pins. Combined guest qualification
 # belongs to a later runtime receipt, not to these prior source/build results.
-# Review checkpoint: the retained QEMU run/ELF pins below predate the reviewed
-# power-input guard. Keep this false until one new qualified source/artifact
-# cohort supplies all exact QEMU pins; Linux source qualification is separate.
-PINS_READY = False
-QEMU_COMMIT = "9f7b874c41400fd62f772a722462908f7b0d4755"
-QEMU_TREE = "08b358fe2042fe513a34f21cbb985459e9d59da0"
+# These pins identify one qualified QEMU source/artifact cohort. The combined
+# full-DT guest still must pass its independent USB/UFS and strict CPU/L3 gates.
+PINS_READY = True
+QEMU_COMMIT = "20ea7a128e0fbc6262a37d15494800ec8c5ca3f4"
+QEMU_TREE = "014ef193226a1754542a15327f32254d7c60aee5"
 LINUX_COMMIT = "1405dc794b0546c39f6074a263abacafb15d252c"
 LINUX_TREE = "5408268135e798db9eb87ab25e8a2b68b7592396"
 LINUX_FILES = {
@@ -44,10 +43,10 @@ LINUX_FILES = {
     "scripts/research/system-kernel/research7-rpmh-clock/README-usb-consumer.md": "05d6fd8bd74fa27e5ae363ad9bb4021762e276582aa0da3eb62f61e366b5d9c5",
     "scripts/research/system-kernel/research7-rpmh-clock/test_tsens_consumer.py": "ed0c4ab4e2fb32afc646f1763f3dc4f082321ad129263e33a0da6466c8b1921c"
 }
-RUN_ID = 48865531183
-ARTIFACT_ID = 16567763288
-ZIP_ID = {"bytes": 180344054, "sha256": "59af45e857fb4ce7e519c680c8d3906a889433c7a201f40d840cc6f7fc1092f2"}
-ELF_ID = {"bytes": 69896624, "sha256": "10dd5f6d5b68cd1f8ee1fd3f8a04289de16e8b47b61c753005f1901824bb794c"}
+RUN_ID = 48899085714
+ARTIFACT_ID = 16586470469
+ZIP_ID = {"bytes": 181368258, "sha256": "ac2c79cdd214f56c181ccf0c57ce78aa9384ccbba35ef1b4e5599dba9a27784c"}
+ELF_ID = {"bytes": 70060344, "sha256": "8a623a56001457c0541b1ce85401899087f7cbb5c4298181a27e6e80e895ce32"}
 BUNDLE_RUN_ID = 48854673445
 BUNDLE_ARTIFACT_ID = 16560659519
 BUNDLE_HEAD_COMMIT = "250a59de87ae80e8ff857fe5e6d2f43062c6c433"
@@ -65,7 +64,7 @@ LINUX_PREFIX = "scripts/research/system-kernel/research7-rpmh-clock/"
 QEMU_FILES = {
     "hw/misc/qcom-pm8150-usb.c": "9ef1f5ea73460e5bdcfda82a9e71f26c64cee919987e75d71ad95770643ba486",
     "tb371fc/tests/test_usb_reference.py": "27b219ef3752ce15a46f69a5dac4b704604c7a356958062e846e042545f40ee2",
-    "hw/arm/lenovo-tb371fc.c": "d0bbc8a289a9484d9ad317cef16c335557d4c640f8b7553bfbe9d0f4bdf49152",
+    "hw/arm/lenovo-tb371fc.c": "5c0ce380f483e8fad4f1a7b1055eee0f4c78ed0d82f811ca61891104d59df0a5",
     "hw/misc/qcom-tsens24xx.c": "024206f26d5e49c17742e67086081d66b3054a71b3fea46d6655d9a9520b58f6",
     "hw/misc/qcom-cpufreq-hw.c": "c428fd2085e128915290610d8ce48423066f9e40bf6f364909e029c07d7471ea",
     "hw/misc/qcom-devfreq-fw.c": "ce529e9ce637958039c7072512628b1ccd757a5b7aaf80ac59a04edb398d21fe",

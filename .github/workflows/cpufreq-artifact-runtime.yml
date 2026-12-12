@@ -35,7 +35,7 @@ jobs:
       - name: Check out the exact qualified QEMU source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 9f7b874c41400fd62f772a722462908f7b0d4755
+          ref: 20ea7a128e0fbc6262a37d15494800ec8c5ca3f4
           path: qemu-source
           persist-credentials: false
           sparse-checkout: |
@@ -89,14 +89,14 @@ jobs:
           gh api --hostname github.com --method GET repos/cyjin-yl/qemu-tb371fc \
             > "$RUNNER_TEMP/cpufreq-fetch/qemu-repository.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/runs/48865531183 \
+            repos/cyjin-yl/qemu-tb371fc/actions/runs/48899085714 \
             > "$RUNNER_TEMP/cpufreq-fetch/qemu-source-run.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16567763288 \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16586470469 \
             > "$RUNNER_TEMP/cpufreq-fetch/qemu-artifact.json"
           gh api --hostname github.com --method GET \
-            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16567763288/zip \
-            > "$RUNNER_TEMP/cpufreq-fetch/qemu-9f7b87.zip"
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16586470469/zip \
+            > "$RUNNER_TEMP/cpufreq-fetch/qemu-20ea7a.zip"
       - name: Verify public Linux artifact metadata and exact bundle delivery
         env:
           GH_TOKEN: ''
@@ -158,7 +158,7 @@ jobs:
           python3 -B orchestration/tb371fc/scripts/cpufreq_artifact_runtime_ci.py prepare \
             --qemu-source "$GITHUB_WORKSPACE/qemu-source" \
             --linux-repo "$GITHUB_WORKSPACE/linux-source" \
-            --archive "$RUNNER_TEMP/cpufreq-fetch/qemu-9f7b87.zip" \
+            --archive "$RUNNER_TEMP/cpufreq-fetch/qemu-20ea7a.zip" \
             --metadata "$RUNNER_TEMP/cpufreq-fetch/qemu-artifact.json" \
             --run-metadata "$RUNNER_TEMP/cpufreq-fetch/qemu-source-run.json" \
             --repository-metadata "$RUNNER_TEMP/cpufreq-fetch/qemu-repository.json" \
