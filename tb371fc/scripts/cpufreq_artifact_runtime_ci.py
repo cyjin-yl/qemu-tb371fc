@@ -71,7 +71,7 @@ MDSS_BUNDLE_MANIFEST_ID = {"bytes": 84047,
 BUNDLE_EVENT = "pull_request"
 BUNDLE_SOURCE_COMMIT = "920e1db2525283d98831803c4be2ee217c396aa6"
 BUNDLE_RELEASE = "6.12.114-tb371fc-icc1"
-BRANCH_REF = "refs/heads/codex/native-mdss-dp-host-runtime-20261212-847964cc"
+BRANCH_REF = "refs/heads/codex/native-mdss-qfprom-word-runtime-20261212-847964cc"
 PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"
 CONFIGURATION = {"provenance": "synthetic", "version_word": 0x20030000,
                  "temperature_millicelsius": 25000, "boot_enable_mask": 0xffff}
