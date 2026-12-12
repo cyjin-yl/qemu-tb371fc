@@ -967,6 +967,121 @@ jobs:
               "primary_sources_sha256": result["primary_sources_sha256"],
               **{field: False for field in scope}}, sort_keys=True))
           PYVIDEOCC
+      - name: Check opt-in GPUCC mainline Lucid STATUS and migration
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_gpucc_lucid_mainline.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/gpucc-mainline-lucid" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/gpucc-mainline-lucid.log"
+          python3 - "$RUNNER_TEMP/tb371fc-results/gpucc-mainline-lucid/result.json" \
+            "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" <<'PYGPUCC'
+          import hashlib, json, re, sys
+          from pathlib import Path
+
+          def require(condition, reason):
+              if not condition:
+                  raise SystemExit("GPUCC mainline qualification: " + reason)
+
+          def identity(path):
+              with path.open("rb") as source:
+                  digest = hashlib.file_digest(source, "sha256").hexdigest()
+              return {"bytes": path.stat().st_size, "sha256": digest}
+
+          result_path, binary_path = map(Path, sys.argv[1:])
+          result = json.loads(result_path.read_text())
+          require(result.get("schema") == "tb371fc-gpucc-lucid-status-v1" and
+                  result.get("passed") is True and result.get("binary_unchanged") is True,
+                  "schema or outcome differs")
+          checks, children = result.get("checks"), result.get("owned_children")
+          names = {
+              "cold_status_and_immutable_capability", "cold_prepare_reads_status_then_obeys_lock_deadline",
+              "warm_configure_and_prepare_do_not_restart", "status_readonly_and_neighbor_holes",
+              "wrong_recipe_or_multiplier_cannot_calibrate", "reset_n_and_system_reset_clear_status",
+              "update_retains_calibration_but_not_early_lock", "cold_missing_xo_cannot_calibrate",
+              "legacy_vendor_profile_keeps_status_hole", "default_profile_keeps_status_hole",
+              "stopped_tcg_has_no_fixture_injection", "capability_requires_reference",
+              "cold_migration_restores_calibration_and_remains_cold",
+              "warm_migration_preserves_prepare_early_return",
+              "pending_lock_migration_keeps_remaining_3000ns",
+              "pending_latch_migration_keeps_600ns_then_5000ns",
+              "profile2_to_profile1_rejected", "profile2_to_profile0_rejected",
+              "profile1_to_profile2_rejected", "profile0_to_profile2_rejected",
+          }
+          require(type(checks) is list and len(checks) == 20 and
+                  {row.get("name") for row in checks} == names and
+                  all(row.get("passed") is True for row in checks), "check inventory differs")
+          require(type(children) is list and len(children) == 26 and
+                  all(row.get("exit_verified") is True and
+                      type(row.get("actual_exit")) is int and
+                      type(row.get("expected_exit")) is int and
+                      row["actual_exit"] == row["expected_exit"] for row in children) and
+                  sum(row["actual_exit"] == 0 for row in children) == 21 and
+                  sum(row["actual_exit"] == 1 for row in children) == 5,
+                  "owned child outcomes differ")
+          migrations, rejected = result.get("migrations"), result.get("rejected_migrations")
+          require(type(migrations) is list and len(migrations) == 4 and
+                  all(row.get("source_status") == row.get("target_status") == "completed" and
+                      row.get("profile") == 2 and
+                      row.get("pure_state_and_outputs_matched_before_mmio") is True
+                      for row in migrations), "same-capability migration evidence differs")
+          require(type(rejected) is list and len(rejected) == 4 and
+                  {(row.get("source_profile"), row.get("target_profile")) for row in rejected} ==
+                  {(2, 1), (2, 0), (1, 2), (0, 2)} and
+                  all(row.get("destination_exit") == 1 and
+                      row.get("specific_load_failure_observed") is True and
+                      row.get("actual_source_stream") is True and
+                      row.get("stream_relabelled") is False for row in rejected),
+                  "cross-capability rejection evidence differs")
+          streams = result.get("actual_stream_files")
+          require(type(streams) is list and len(streams) == 6 and
+                  len({row.get("path") for row in streams}) == 6 and
+                  all(row.get("retained_unchanged") is True and
+                      row.get("source_status") == "completed" and
+                      type(row.get("identity", {}).get("bytes")) is int and
+                      row["identity"]["bytes"] > 0 and
+                      re.fullmatch(r"[0-9a-f]{64}", row["identity"].get("sha256", "")) is not None
+                      for row in streams), "original stream inventory differs")
+          scope = ("mainline_enabled_by_default", "guest_cpu_executed", "native_kernel_probe_observed",
+                   "physical_hardware_tested", "analog_pll_behavior_modeled", "gpu_execution_observed",
+                   "gmu_firmware_executed", "android_boot_passed", "clock_parent_closure_qualified")
+          require(all(result.get(field) is False for field in scope), "component scope was promoted")
+          require((result.get("vmstate_version"), result.get("stored_register_count"),
+                   result.get("sparse_window_count"), result.get("mainline_status_word_count"),
+                   result.get("mainline_profile")) == (1, 36, 7, 1, 2),
+                  "wire or capability identity differs")
+          require(result.get("primary_source_commit") == "85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e" and
+                  result.get("primary_sources_downloaded_by_test") is False and
+                  result.get("primary_sources_sha256") == {
+                      "drivers/clk/qcom/gpucc-sm8250.c":
+                          "d51151ae5ac359a24e809fe4aea17b1d7fce55f809e813af52afe6f582a305ee",
+                      "drivers/clk/qcom/clk-alpha-pll.c":
+                          "d6936e6e7b6d316ecadd893eb0647465a36dbfa1f978829fc822b0adf33ae85c",
+                      "drivers/clk/qcom/clk-alpha-pll.h":
+                          "573fd082007cacc8008b6a8a11d41441a61d5fb66a98afff8e80d15dc9f285c0",
+                  }, "fixed primary source declarations differ")
+          binary = identity(binary_path)
+          require(result.get("qemu_elf_before") == result.get("qemu_elf_after") == binary,
+                  "actual ELF identity differs")
+          sources = {path: identity(Path(path)) for path in (
+              "tb371fc/tests/test_gpucc_lucid_mainline.py", "tb371fc/tests/test_gpucc_sm8250.py",
+              "hw/misc/qcom-sm8250-gpucc.c", "include/hw/misc/qcom-sm8250-gpucc.h")}
+          require(result.get("script_sha256") ==
+                  sources["tb371fc/tests/test_gpucc_lucid_mainline.py"]["sha256"] and
+                  result.get("gpucc_helper_sha256") ==
+                  sources["tb371fc/tests/test_gpucc_sm8250.py"]["sha256"] ==
+                  "b7b63098088e3de2d32c923a343f1d5e5af9da88dc753744848676e204b1cdf6",
+                  "executed test source differs")
+          print(json.dumps({
+              "schema": "tb371fc-gpucc-mainline-lucid-qualified-v1", "all_passed": True,
+              "checks": checks, "child_count": 26, "exit0": 21, "exit1": 5,
+              "migration_count": 4, "rejected_migration_count": 4, "unmodified_stream_count": 6,
+              "processes": children, "qemu": binary, "report": identity(result_path),
+              "source_identity": sources, "primary_source_commit": result["primary_source_commit"],
+              "primary_sources_sha256": result["primary_sources_sha256"],
+              **{field: False for field in scope}}, sort_keys=True))
+          PYGPUCC
       - name: Upload the passed RSC and Lucid component build
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

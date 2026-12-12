@@ -81,7 +81,7 @@ def file_channels(path):
 
 class GpuRig(Rig):
     def __init__(self, args, directory, *, reference=True, incoming=False,
-                 accel="qtest", gdsc_reference=False):
+                 accel="qtest", gdsc_reference=False, lucid_status=False):
         self.args = args
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=False)
@@ -106,6 +106,8 @@ class GpuRig(Rig):
         if reference is not None:
             command += ["-global", "qcom-sm8250-gpucc.enabled-reference=" +
                         ("on" if reference else "off")]
+        if lucid_status:
+            command += ["-global", "qcom-sm8250-gpucc.lucid-status-reference=on"]
         if gdsc_reference:
             command += ["-global", "qcom-gdsc.enabled-reference=on",
                         "-global", "qcom-gdsc.reference-on=off",
