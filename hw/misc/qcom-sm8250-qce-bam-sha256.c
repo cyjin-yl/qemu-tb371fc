@@ -1,7 +1,8 @@
 /*
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * QS01 SHA256 and QH01 HMAC-SHA256: default-off, QTest-only BAM requests.
+ * QS01/QH01 remain default-off, QTest-only BAM requests. QN01 is a separate
+ * default-off normal-TCG-capable, bounded SHA256/HMAC-SHA256 reference policy.
  * Register/descriptor/result consumers: Linux v6.12.114 qce/{common,sha,dma}
  * and drivers/dma/qcom/bam_dma.c. See qce-bam-sha256-reference.md for the
  * explicit policy fields and exclusions. This is not a silicon identity.
@@ -30,6 +31,7 @@
 
 #define QS_ABI UINT32_C(0x51533031)
 #define QH_PROFILE UINT32_C(0x51483031)
+#define QN_PROFILE UINT32_C(0x514e3031)
 #define QH_AUTH_CFG UINT32_C(0x00030241)
 #define QH_KEY_WORDS 16
 #define QH_KEY_WRITTEN UINT32_C(0xffff)
@@ -88,6 +90,7 @@ struct QcomSm8250QceBamSha256State {
     AddressSpace *dma_as;
     bool enabled_reference;
     bool hmac_reference;
+    bool native_hash_reference;
     bool hmac_key_loaded;
     uint32_t hmac_key[QH_KEY_WORDS];
     uint32_t hmac_written;
@@ -119,7 +122,7 @@ static const uint32_t qs_initial_iv[8] = {
 
 static bool qs_active(const QcomSm8250QceBamSha256State *s)
 {
-    return s->enabled_reference || s->hmac_reference;
+    return s->enabled_reference || s->hmac_reference || s->native_hash_reference;
 }
 
 static uint32_t qs_auth_config(const QcomSm8250QceBamSha256State *s)
@@ -127,9 +130,27 @@ static uint32_t qs_auth_config(const QcomSm8250QceBamSha256State *s)
     return s->hmac_reference ? QH_AUTH_CFG : QS_AUTH_CFG;
 }
 
+static bool qs_key_enabled(const QcomSm8250QceBamSha256State *s)
+{
+    return s->hmac_reference || s->native_hash_reference;
+}
+
+static bool qs_auth_valid(const QcomSm8250QceBamSha256State *s, uint32_t value)
+{
+    return s->native_hash_reference ?
+        (value == QS_AUTH_CFG || value == QH_AUTH_CFG) :
+        value == qs_auth_config(s);
+}
+
+static bool qs_request_hmac(const QcomSm8250QceBamSha256State *s)
+{
+    return s->hmac_reference ||
+        (s->native_hash_reference && s->auth_config == QH_AUTH_CFG);
+}
+
 /*
  * Linux writes the normalized/padded 64-byte key as 16 big-endian words.
- * QH01 accepts those words, not an arbitrary key length or a silicon key slot.
+ * QH01/QN01 accept those words, not an arbitrary key length or a silicon slot.
  * No intermediate HMAC context is exposed or migrated.
  */
 static bool qh_digest(QcomSm8250QceBamSha256State *s, const uint8_t *input,
@@ -303,8 +324,8 @@ static MemTxResult qs_go(QcomSm8250QceBamSha256State *s)
         s->config != QS_CFG_LE || s->programmed != QS_PROGRAMMED ||
         !s->segment || s->segment > QS_MAX_BYTES ||
         s->auth_bytes != s->segment || s->encr_config || s->auth_start ||
-        s->auth_config != qs_auth_config(s) ||
-        (s->hmac_reference && s->hmac_written != QH_KEY_WRITTEN) ||
+        !qs_auth_valid(s, s->auth_config) ||
+        (qs_request_hmac(s) && s->hmac_written != QH_KEY_WRITTEN) ||
         memcmp(s->auth_iv, qs_initial_iv, sizeof(qs_initial_iv))) {
         return qs_reject(QS_QCE + QS_GO, true);
     }
@@ -336,7 +357,7 @@ static MemTxResult qs_go(QcomSm8250QceBamSha256State *s)
         }
         offset += in[i].bytes;
     }
-    if (s->hmac_reference) {
+    if (qs_request_hmac(s)) {
         if (!qh_digest(s, input, &digest, &digest_bytes)) {
             return qs_fault(s, 3);
         }
@@ -347,7 +368,7 @@ static MemTxResult qs_go(QcomSm8250QceBamSha256State *s)
     }
     /*
      * Source-defined result fields; unused IV words and padding are QS01/QH01
-     * zero policy, not a measured hardware dump. QH01 also chooses message-only
+     * zero policy, not a measured hardware dump. HMAC also chooses message-only
      * byte_count, without claiming an observed HMAC ipad/opad count.
      * Continuation and empty hardware requests are rejected.
      */
@@ -586,7 +607,7 @@ static MemTxResult qs_write(void *opaque, hwaddr offset, uint64_t data,
     if (s->config != QS_CFG_BE || s->status) {
         return qs_reject(offset, true);
     }
-    if (s->hmac_reference && reg >= QH_AUTH_KEY &&
+    if (qs_key_enabled(s) && reg >= QH_AUTH_KEY &&
         reg < QH_AUTH_KEY + QH_KEY_WORDS * 4) {
         index = (reg - QH_AUTH_KEY) / 4;
         s->hmac_key[index] = value;
@@ -609,7 +630,7 @@ static MemTxResult qs_write(void *opaque, hwaddr offset, uint64_t data,
         bit = 1;
         break;
     case QS_AUTH:
-        if (value != qs_auth_config(s)) {
+        if (!qs_auth_valid(s, value)) {
             return qs_reject(offset, true);
         }
         s->auth_config = value;
@@ -690,17 +711,18 @@ static int qs_pre_load(void *opaque)
 
 static bool qh_key_needed(void *opaque)
 {
-    return QCOM_SM8250_QCE_BAM_SHA256(opaque)->hmac_reference;
+    return qs_key_enabled(QCOM_SM8250_QCE_BAM_SHA256(opaque));
 }
 
 static int qh_key_post_load(void *opaque, int version_id)
 {
     QcomSm8250QceBamSha256State *s = opaque;
 
-    if (!s->hmac_reference || s->hmac_key_loaded ||
+    if (!qs_key_enabled(s) || s->hmac_key_loaded ||
         (s->hmac_written & ~QH_KEY_WRITTEN)) {
         error_report(TYPE_QCOM_SM8250_QCE_BAM_SHA256
-                     ": unexpected or invalid QH01 key subsection");
+                     ": unexpected or invalid %s key subsection",
+                     s->native_hash_reference ? "QN01" : "QH01");
         return -EINVAL;
     }
     s->hmac_key_loaded = true;
@@ -715,17 +737,18 @@ static int qs_post_load(void *opaque, int version_id)
         !(s->programmed & ~QS_PROGRAMMED) &&
         s->segment <= QS_MAX_BYTES && s->auth_bytes <= QS_MAX_BYTES &&
         !s->encr_config && !s->auth_start &&
-        (!s->auth_config || s->auth_config == qs_auth_config(s)) &&
+        (!s->auth_config || qs_auth_valid(s, s->auth_config)) &&
         s->fault <= 3 &&
         (s->fault ? s->status == (s->fault == 1 ? QS_AXI_ERROR : QS_SW_ERROR) :
                     (s->status == 0 || s->status == QS_DONE));
 
-    if (s->hmac_reference != s->hmac_key_loaded) {
+    if (qs_key_enabled(s) != s->hmac_key_loaded) {
         error_report(TYPE_QCOM_SM8250_QCE_BAM_SHA256
-                     ": missing or unexpected migrated QH01 key subsection");
+                     ": missing or unexpected migrated %s key subsection",
+                     s->native_hash_reference ? "QN01" : "QH01");
         return -EINVAL;
     }
-    if (s->hmac_reference && s->status == QS_DONE) {
+    if (qs_request_hmac(s) && s->status == QS_DONE) {
         valid &= s->hmac_written == QH_KEY_WRITTEN &&
             s->programmed == QS_PROGRAMMED && s->auth_config == QH_AUTH_CFG;
     }
@@ -757,6 +780,10 @@ static int qs_post_load(void *opaque, int version_id)
     }
     if (s->status == QS_DONE) {
         valid &= s->completed != 0;
+        if (s->native_hash_reference) {
+            valid &= s->programmed == QS_PROGRAMMED &&
+                qs_auth_valid(s, s->auth_config);
+        }
     }
     if (!qs_active(s)) {
         valid &= !s->ee_mask && !s->config && !s->status && !s->segment &&
@@ -775,7 +802,8 @@ static int qs_post_load(void *opaque, int version_id)
     if (!valid) {
         error_report(TYPE_QCOM_SM8250_QCE_BAM_SHA256
                      ": invalid migrated %s state",
-                     s->hmac_reference ? "QH01" : "QS01");
+                     s->native_hash_reference ? "QN01" :
+                     (s->hmac_reference ? "QH01" : "QS01"));
         return -EINVAL;
     }
     /* Loading state does not consume a descriptor or write guest memory. */
@@ -800,7 +828,9 @@ static const VMStateDescription vmstate_qs_pipe = {
     },
 };
 
-/* QS01/off emit no subsection: their existing v1 wire fields are unchanged. */
+/* QS01/off emit no subsection; QH01 retains its exact v1 fields and values.
+ * QN01 carries the same explicit key shape under its distinct profile value.
+ */
 static const VMStateDescription vmstate_qh_key = {
     .name = TYPE_QCOM_SM8250_QCE_BAM_SHA256 "/hmac-key",
     .version_id = 1,
@@ -876,7 +906,7 @@ static char *qs_snapshot(Object *obj, Error **errp)
             p->control, p->reset, p->irq_enable, p->irq_status,
             p->descriptor, p->fifo_bytes, p->head, p->tail);
     }
-    if (s->hmac_reference) {
+    if (qs_key_enabled(s)) {
         g_string_append_printf(out, "%08x:", s->hmac_written);
         for (unsigned i = 0; i < QH_KEY_WORDS; i++) {
             g_string_append_printf(out, "%08x:", s->hmac_key[i]);
@@ -890,17 +920,24 @@ static void qs_realize(DeviceState *dev, Error **errp)
 {
     QcomSm8250QceBamSha256State *s = QCOM_SM8250_QCE_BAM_SHA256(dev);
 
+    if (s->native_hash_reference &&
+        (s->enabled_reference || s->hmac_reference)) {
+        error_setg(errp, TYPE_QCOM_SM8250_QCE_BAM_SHA256
+                   ": QN01 and QS01/QH01 are mutually exclusive");
+        return;
+    }
     if (s->enabled_reference && s->hmac_reference) {
         error_setg(errp, TYPE_QCOM_SM8250_QCE_BAM_SHA256
                    ": QS01 and QH01 are mutually exclusive");
         return;
     }
     s->abi = QS_ABI;
-    s->profile = s->hmac_reference ? QH_PROFILE :
-                 (s->enabled_reference ? QS_ABI : 0);
+    s->profile = s->native_hash_reference ? QN_PROFILE :
+                 (s->hmac_reference ? QH_PROFILE :
+                  (s->enabled_reference ? QS_ABI : 0));
     s->version = QS_VERSION;
     if (qs_active(s)) {
-        if (!qtest_enabled()) {
+        if (!s->native_hash_reference && !qtest_enabled()) {
             error_setg(errp, TYPE_QCOM_SM8250_QCE_BAM_SHA256
                        " is QTest-only; normal guest execution is unsupported");
             return;
@@ -915,10 +952,11 @@ static void qs_realize(DeviceState *dev, Error **errp)
                        " requires the apps SMMU and a SHA256 implementation");
             return;
         }
-        if (s->hmac_reference &&
+        if (qs_key_enabled(s) &&
             !qcrypto_hmac_supports(QCRYPTO_HASH_ALGO_SHA256)) {
             error_setg(errp, TYPE_QCOM_SM8250_QCE_BAM_SHA256
-                       " QH01 requires an HMAC-SHA256 implementation");
+                       " %s requires an HMAC-SHA256 implementation",
+                       s->native_hash_reference ? "QN01" : "QH01");
             return;
         }
         s->dma_as = arm_smmuv2_get_dma_as(s->smmu, s->reference_sid);
@@ -947,6 +985,8 @@ static const Property qs_properties[] = {
                      enabled_reference, false),
     DEFINE_PROP_BOOL("hmac-reference", QcomSm8250QceBamSha256State,
                      hmac_reference, false),
+    DEFINE_PROP_BOOL("native-hash-reference", QcomSm8250QceBamSha256State,
+                     native_hash_reference, false),
     DEFINE_PROP_UINT32("reference-sid", QcomSm8250QceBamSha256State,
                        reference_sid, UINT32_MAX),
     DEFINE_PROP_LINK("smmu", QcomSm8250QceBamSha256State, smmu,
@@ -958,7 +998,7 @@ static void qs_class_init(ObjectClass *oc, const void *data)
     DeviceClass *dc = DEVICE_CLASS(oc);
     ResettableClass *rc = RESETTABLE_CLASS(oc);
 
-    dc->desc = "QTest-only QCE/BAM SHA256 QS01 or HMAC-SHA256 QH01";
+    dc->desc = "QCE/BAM QS01/QH01 QTest or bounded QN01 native-hash reference";
     dc->realize = qs_realize;
     dc->vmsd = &vmstate_qs;
     device_class_set_props(dc, qs_properties);

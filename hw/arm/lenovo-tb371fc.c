@@ -306,6 +306,7 @@ struct TB371FCMachineState {
     bool bwmon_control_plane;
     bool qce_sha256_reference;
     bool qce_hmac_sha256_reference;
+    bool qce_native_hash_reference;
     uint32_t qce_sha256_reference_sid;
     DeviceState *apps_smmu, *kgsl_smmu, *mmio_timer, *rpmh, *watchdog;
     DeviceState *adreno_smmu;
@@ -2600,29 +2601,36 @@ static void tb371fc_prepare_pcie(TB371FCMachineState *s)
 }
 
 /*
- * QS01 has an independent migration identity even when disabled. The old
- * qce-bam child/section stays unchanged; overlapping active profiles reject.
+ * QS01/QH01/QN01 have independent migration identities even when disabled.
+ * The old qce-bam child/section stays unchanged; active profiles are exclusive.
  */
 static void tb371fc_create_qce_sha256(TB371FCMachineState *s)
 {
     DeviceState *dev;
     Object *cold = object_resolve_path_component(OBJECT(s), "qce-bam");
 
+    if (s->qce_native_hash_reference &&
+        (s->qce_sha256_reference || s->qce_hmac_sha256_reference)) {
+        error_report("qce-native-hash-reference and QS01/QH01 are mutually exclusive");
+        exit(EXIT_FAILURE);
+    }
     if (s->qce_sha256_reference && s->qce_hmac_sha256_reference) {
         error_report("qce-sha256-reference and qce-hmac-sha256-reference "
                      "are mutually exclusive");
         exit(EXIT_FAILURE);
     }
-    if (s->qce_sha256_reference || s->qce_hmac_sha256_reference) {
-        if (!qtest_enabled()) {
+    if (s->qce_sha256_reference || s->qce_hmac_sha256_reference ||
+        s->qce_native_hash_reference) {
+        if (!s->qce_native_hash_reference && !qtest_enabled()) {
             error_report("%s is QTest-only", s->qce_hmac_sha256_reference ?
                          "qce-hmac-sha256-reference" : "qce-sha256-reference");
             exit(EXIT_FAILURE);
         }
         if (object_property_get_bool(cold, "enabled-reference", &error_fatal)) {
             error_report("%s and cold qce-bam reference are mutually exclusive",
-                         s->qce_hmac_sha256_reference ?
-                         "qce-hmac-sha256-reference" : "qce-sha256-reference");
+                         s->qce_native_hash_reference ? "qce-native-hash-reference" :
+                         (s->qce_hmac_sha256_reference ?
+                          "qce-hmac-sha256-reference" : "qce-sha256-reference"));
             exit(EXIT_FAILURE);
         }
     }
@@ -2630,11 +2638,13 @@ static void tb371fc_create_qce_sha256(TB371FCMachineState *s)
     object_property_add_child(OBJECT(s), "qce-bam-sha256", OBJECT(dev));
     qdev_prop_set_bit(dev, "enabled-reference", s->qce_sha256_reference);
     qdev_prop_set_bit(dev, "hmac-reference", s->qce_hmac_sha256_reference);
+    qdev_prop_set_bit(dev, "native-hash-reference", s->qce_native_hash_reference);
     qdev_prop_set_uint32(dev, "reference-sid", s->qce_sha256_reference_sid);
     object_property_set_link(OBJECT(dev), "smmu", OBJECT(s->apps_smmu),
                              &error_fatal);
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
-    if (s->qce_sha256_reference || s->qce_hmac_sha256_reference) {
+    if (s->qce_sha256_reference || s->qce_hmac_sha256_reference ||
+        s->qce_native_hash_reference) {
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, QCOM_SM8250_QCE_BAM_BASE);
         sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
                            qdev_get_gpio_in(s->gic, 272));
@@ -3308,7 +3318,8 @@ static void tb371fc_create_boot_resources(TB371FCMachineState *s)
     object_property_add_child(OBJECT(s), "qce-bam", OBJECT(qce_bam));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(qce_bam), &error_fatal);
     sysbus_mmio_map(SYS_BUS_DEVICE(qce_bam), 0, QCOM_SM8250_QCE_BAM_BASE);
-    if (!s->qce_sha256_reference && !s->qce_hmac_sha256_reference) {
+    if (!s->qce_sha256_reference && !s->qce_hmac_sha256_reference &&
+        !s->qce_native_hash_reference) {
         sysbus_connect_irq(SYS_BUS_DEVICE(qce_bam), 0,
                            qdev_get_gpio_in(s->gic, 272));
     }
@@ -5551,6 +5562,23 @@ static void tb371fc_set_qce_hmac_sha256_reference(Object *obj, bool value,
     s->qce_hmac_sha256_reference = value;
 }
 
+static bool tb371fc_get_qce_native_hash_reference(Object *obj, Error **errp)
+{
+    return TB371FC_MACHINE(obj)->qce_native_hash_reference;
+}
+
+static void tb371fc_set_qce_native_hash_reference(Object *obj, bool value,
+                                                 Error **errp)
+{
+    TB371FCMachineState *s = TB371FC_MACHINE(obj);
+
+    if (s->cpu[0]) {
+        error_setg(errp, "qce-native-hash-reference is fixed after creation");
+        return;
+    }
+    s->qce_native_hash_reference = value;
+}
+
 static void tb371fc_get_qce_sha256_sid(Object *obj, Visitor *v,
                                       const char *name, void *opaque,
                                       Error **errp)
@@ -6419,11 +6447,18 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "qce-hmac-sha256-reference",
         "Default-off QTest-only QH01 first+last HMAC-SHA256 with a programmed "
         "64-byte key; shares qce-sha256-reference-sid; no native QCE claim");
+    object_class_property_add_bool(oc, "qce-native-hash-reference",
+        tb371fc_get_qce_native_hash_reference,
+        tb371fc_set_qce_native_hash_reference);
+    object_class_property_set_description(oc, "qce-native-hash-reference",
+        "Default-off QN01 bounded first+last SHA256/HMAC-SHA256 reference; "
+        "normal TCG admission with one explicit shared SMMUv2 SID; "
+        "no native driver, physical routing or ICC qualification");
     object_class_property_add(oc, "qce-sha256-reference-sid", "uint32",
         tb371fc_get_qce_sha256_sid, tb371fc_set_qce_sha256_sid, NULL, NULL);
     object_class_property_set_description(oc, "qce-sha256-reference-sid",
-        "Explicit DT-set SID for QS01 or QH01; 0xffffffff means unknown; "
-        "this reference identity is not a measured per-pipe SID");
+        "Explicit DT-set shared descriptor/payload SID for QS01/QH01/QN01; "
+        "0xffffffff means unknown; no automatic or measured per-pipe routing");
     object_class_property_add_bool(oc, "usb-reference",
         tb371fc_get_usb_reference, tb371fc_set_usb_reference);
     object_class_property_set_description(oc, "usb-reference",
