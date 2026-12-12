@@ -203,3 +203,115 @@ different observations.
 
 No force_sync, init-floor clearing, disabled dependency, fake probe result, host
 hardware forwarding, or relaxed CPUFreq/L3 gate is part of QN01.
+
+## QN01 DMA observation contract
+
+This additive source slice does not change the request, register, DMA, IRQ,
+reset, or migration rules above. It adds two dynamically enabled trace events
+only for `qce-native-hash-reference=on`. QS01, QH01, and off remain silent for
+these event names. The original 40-check component inventory is unchanged.
+The new observation tests require their own normal cloud execution; source
+review and a previously qualified parent binary are not that execution.
+
+| Event | Emission point | Finite fields |
+| --- | --- | --- |
+| `qcom_sm8250_qce_native_dma` | Only after an existing translated descriptor read, input read, or result write returns `MEMTX_OK`. | Explicit SID, `completed_before`, phase, one-based ordinal within that phase, byte count, `memtx_ok=1`. |
+| `qcom_sm8250_qce_native_terminal`, `completed=0` | After the existing execution-fault/status update, with no head advance or completion IRQ. | SID, unchanged before/after completion counts, failing phase, existing fault class. |
+| `qcom_sm8250_qce_native_terminal`, `completed=1` | After all 128 result bytes succeed, both heads and DONE/completion causes are updated, and the existing IRQ output is updated. | SID, before/after completion counts, phase `commit`, fault zero. |
+
+DMA phases are `descriptor_input`, `descriptor_output`, `input`, and
+`output`. A successful descriptor read is logged before validating its contents;
+it proves the memory access, not acceptance of that descriptor. A later invalid
+descriptor produces fault class 2. The execution-failure phase can additionally
+be `hash` for the existing hash-backend fault class 3. Failed memory accesses
+produce no DMA-success event; they retain the existing fault class 1.
+
+No event contains a key, payload, result digest, descriptor contents, or guest
+address. These events do not add a new hardware policy or migration field.
+A rejected register/configuration write, including GO admission rejection,
+continues to use the existing guest-error diagnostic and emits neither of these
+events. A repeated GO after a sticky fault or completed request therefore does
+not manufacture another terminal event. Absence of these events alone is not a
+proof that no configuration was attempted.
+
+The association field is the existing count of successfully completed requests,
+not a unique transaction identifier. Reset clears it; restore can move it to the
+saved value; failed attempts do not advance it. Different launches, resets, or
+failed attempts can reuse the same SID/count pair. Consumers must retain stream
+order and launch/reset/restore context, and must not join attempts by that pair
+alone. No begin event or persistent transaction state is introduced.
+
+Both descriptor loops stop before a 65th read. At most 64 input-descriptor reads,
+64 output-descriptor reads, 64 input reads, and 64 output writes can succeed for
+one GO, followed by one terminal event: at most 257 events. A one-descriptor
+input and one-descriptor result succeeds with four DMA events and one terminal
+event. Every accepted execution path emits at most one terminal. Unsupported
+GO programming emits zero events under this contract.
+
+A later output failure preserves earlier successful output events and the
+bytes already written, while the terminal record remains `completed=0`.
+Reports must retain that ordered partial history, not discard it as an
+unsuccessful transaction. This includes only complete successful AddressSpace
+calls: if a single call returns an error after internally transferring some
+bytes, this interface cannot quantify that intra-call partial transfer.
+
+The fixed build defaults to the `log` trace backend
+(`meson_options.txt`), and `tb371fc/scripts/build.sh` does not override it.
+The existing owned QTest transport already opens a stderr sink with
+`-d unimp,guest_errors,invalid_mem`; `util/log.c` adds `LOG_TRACE` when
+`CONFIG_TRACE_LOG` is built. The observation test enables these two exact names
+with QMP `trace-event-set-state` and confirms `trace-event-get-state` returns
+`enabled`. QMP toggles events; it does not create a sink. Missing events, a
+different/unavailable backend, malformed event lines, or an absent log fail the
+test rather than silently skipping it.
+
+An event from an actual normal guest can later be bound to that launch's complete
+trace and serial evidence. This source change itself provides no native Linux
+probe, AF_ALG execution, CPU interrupt-handler, full-board, or ICC-sync
+qualification. QTest RAM and real GIC distributor observations remain component
+evidence, not normal CPU/EL1 execution.
+
+### Observation test inventory and report
+
+The separate entry point is
+`tb371fc/tests/test_qce_bam_native_observation.py --qemu <guarded-launcher> --out <fresh-directory>`.
+It refuses `-O` and imports the unchanged QN01/QS01/QH01 setup/transport helpers.
+It does not replace or alter their existing inventories. All eight cases below
+are authored source until their own cloud job actually executes them.
+
+| Ordered check | Actual operation required before event acceptance |
+| --- | --- |
+| `same-device-order-and-reset-counter-reuse` | SHA, HMAC, SHA, reset, then SHA; compare four full results and real GIC304 pending. Require 20 ordered events, counters 0/1/2/0 before the four requests, and no extra event from rejected repeated GO. |
+| `maximum-257-events-single-terminal` | 64 input descriptors and 64 output descriptors with actual scatter DMA; exactly 256 DMA events followed by one successful terminal. |
+| `descriptor-input-fault-no-success` | Unmap the descriptor page through the authored SMMUv2 table; require one failed terminal, no successful DMA, unchanged output/heads, and no completion IRQ. Repeated faulted GO adds nothing. |
+| `descriptor-read-success-before-validation-fault` | Read a mapped descriptor whose zero length is invalid; require its successful eight-byte read before a descriptor-class failed terminal and no payload DMA. |
+| `input-payload-fault-no-completion` | Valid mapped descriptors followed by an unmapped input; require two descriptor-success events and an input-phase failed terminal, without output or completion. |
+| `late-output-fault-retains-successful-prefix` | Two result descriptors; the second is unmapped. Independently compare the first 64 RAM bytes against the result and the remaining sentinel, retaining the first output event before the failed terminal. No replay or extra terminal on repeated GO. |
+| `qs01-events-silent` | Complete a real QS01 request and check its full result/GIC304 while these QN01 event names remain silent. |
+| `qh01-events-silent` | Complete a real QH01 request and check its full result/GIC304 while these QN01 event names remain silent. |
+
+Every child is created and cleaned up by the existing owned transport. The
+result gate requires eight actual waited/reaped exits 0, no forced termination,
+and the unchanged EOF/drain checks. Each child's retained stderr identity must
+match the cleanup identity before `complete_after_actual_wait` becomes true.
+Event collection happens even when the operation check fails, and before any
+expected-sequence comparison, so a failing case keeps its successful partial
+output events. Each event has its physical LF line, complete line byte count and
+SHA256, and parsed finite fields; the original full stderr remains beside it.
+The per-child read is bounded to 4 MiB of stderr, 257 selected events, and 512
+bytes per selected line. A limit violation rejects the case without claiming a
+complete scan.
+
+The report is `qce-bam-native-observation.json`, schema
+`tb371fc-qce-bam-native-observation-v1`, with policy `QN01`, eight ordered
+`checks`, `cleanup`, and before/after helper and guarded-launcher identities.
+A fully passing authored inventory has 289 selected events: nine terminals,
+five successful and four failed. The source asserts this complete inventory,
+including the zero-event legacy cases. `all_passed` is assigned only after
+ordered event/data checks, cleanup, retained stderr binding and source/launcher
+immutability checks. Partial event histories stay in the report on failure.
+
+The five qualification fields `physical_hardware_tested`,
+`normal_guest_tested`, `qcrypto_probe_claimed`, `icc_dependency_closed`, and
+`cpu_execution_tested` remain false. The launcher hash is explicitly a launcher
+identity; a later workflow must separately retain and verify its QEMU ELF.
