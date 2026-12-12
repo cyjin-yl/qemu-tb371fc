@@ -29,14 +29,14 @@ import zipfile
 PINS_READY = True  # Fixed prior inputs; the combined guest must still pass every runtime gate.
 QEMU_COMMIT = "4409e9e210450043bd01065cbf1c2e7ce7e553c3"
 QEMU_TREE = "76e346fc0c97fffb092a4a4701c666de289793f1"
-LINUX_COMMIT = "493d1d522269d705fd918abec44eab72fa6d8fed"
-LINUX_TREE = "28f3f5e810e66153b33fe9a91e7cfb4916b0d698"
+LINUX_COMMIT = "d051a898deec73c3da1bb69e7b1524563b3a8f91"
+LINUX_TREE = "08c4036bfca10ebb5a664982108b67779fbf71cf"
 LINUX_FILES = {
-    ".github/workflows/mm8013-ktz-consumer.yml": "3f3e4b503206e8f8b77845c3b1d4d7107282b0e6b66b8cd422fd00b88f1d3dc2",
+    ".github/workflows/mm8013-ktz-consumer.yml": "a27922b00ac29fcc9dda993d6c0613c9177efd3db71034a2d388b24074692af5",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "32da6c1ff8e73ee00ea5f212efa9113daf3c8c2146bd232d6d1299f287020335",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "0f2f8b928ab8c08f972ae5fc94d5fd51c12e037ac10d9a041680d1bc766d77d4",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "5001c9590ecffa7fd7899e88c46e25bb8a6bd71e3b14de39d439d0609df809a9",
     "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "7650100bfcc8a61e0dd5c00c696d6642966e8244dd45196c33e8e371470ca67f",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "79ec370dd85b426cb9ad982376cafba7aa54467e090a8ba86224b12eb0d2cbb6",
     "scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py": "43033fe5e79f55a522b0d472955da7a93d3bc4edd2037c86089b4a50d651ae0b",
@@ -49,10 +49,10 @@ LINUX_FILES = {
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_bwmon_bundle.py": "e0ea09fe5e5ab0bfb4b04f4824985b544c30ae75d70f287dea06b51cef6a3312",
     "scripts/research/system-kernel/research7-rpmh-clock/README-native-qce-bwmon-consumer.md": "7fcfefc46defb776c9221b4064a2e89a4dbaacd45812f6d5f6524b479b75f27e",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_qce_hash_bundle.py": "128c9d5b53d8dcdea9df0910248a8952c1519683bad11fe83d49ff42bc4e5013",
-    "scripts/research/system-kernel/research7-rpmh-clock/README-native-mdss-consumer.md": "36627c7ee54101d42aded703cd05479cf0829fef82b1b87ec6e09418ced1bc1a",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-native-mdss-consumer.md": "8f1dcb0b03f534b84e60ae906d1dfd25a8ca47efa0fb41ca623a093011feaefc",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_msm_bundle.py": "dc6691ddacbb2b0dacad9388439f3b8bb7c3bed0bf9781d75a1193353e5ec100",
     "scripts/research/system-kernel/research7-rpmh-clock/README-cpufreq-msm-bundle.md": "e9396b1428a787cdf64eb6fa535df74ffc59dfa7512cd3f24c43eb806be5d202",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_native_mdss_consumer.py": "cdcafe3e94e270ed1f05fc8dce009ee0eb7e5082888010c524910ae3db56c20e"
+    "scripts/research/system-kernel/research7-rpmh-clock/test_native_mdss_consumer.py": "52f46f30f3905a2fc3ac46563f4699bef025b1de8fe0da43a4ab88e1b53da1d8"
 }
 RUN_ID = 48920499052
 ARTIFACT_ID = 16593444802
@@ -69,7 +69,7 @@ MDSS_BUNDLE_MANIFEST_ID = {"bytes": 84047,
 BUNDLE_EVENT = "pull_request"
 BUNDLE_SOURCE_COMMIT = "920e1db2525283d98831803c4be2ee217c396aa6"
 BUNDLE_RELEASE = "6.12.114-tb371fc-icc1"
-BRANCH_REF = "refs/heads/codex/native-mdss-full-dt-runtime-20261212-847964cc"
+BRANCH_REF = "refs/heads/codex/native-mdss-dp-host-runtime-20261212-847964cc"
 PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"
 CONFIGURATION = {"provenance": "synthetic", "version_word": 0x20030000,
                  "temperature_millicelsius": 25000, "boot_enable_mask": 0xffff}
@@ -105,7 +105,11 @@ QEMU_FILES = {
     "tb371fc/tests/test_mdss_ubwc.py": "f3fae924bc80cf5ac95097ea72a464d5f82fe222fa2e547b99bfaa076509cb8a",
     "hw/misc/qcom-sm8250-mdss-rsc.c": "4142e605a3a4b96a34a7b1d092ca813c3b11b3c4e10c59cfe55be1603bb080fa",
     "hw/misc/qcom-sm8250-mdss-ubwc.c": "c3acd9b5fc42acb9f46caac07f7f0b644dbed639b42ca056e60980768c007736",
-    "tb371fc/tests/test_dispcc_mdss_mainline.py": "cad3e74ceb8f7bf2ff254d871cefe33a52c91c061fc016b8d0caecbbd8915e1b"
+    "tb371fc/tests/test_dispcc_mdss_mainline.py": "cad3e74ceb8f7bf2ff254d871cefe33a52c91c061fc016b8d0caecbbd8915e1b",
+    "hw/display/qcom-sm8250-dp-host.c": "15c3d09602e1221dcd5a08c4da39055d720f1f6be92d63df21153d4db3b1ed30",
+    "hw/display/qcom-sm8250-dp-host-core.c": "0867d4e6caca844a3770bd5fd81c2cc5ffeaaa9aa38d44733fe07c9b648f9777",
+    "include/hw/display/qcom-sm8250-dp-host.h": "7965ea6e2f0f88647f5dca77568e31ea87142363ccd90054279c89d25bd45eb3",
+    "include/hw/display/qcom-sm8250-dp-host-core.h": "a5a1ec75113ee32b46b82587e6b3e557ea701c6840bb5c3e5f3fd956b9d08985"
 }
 COMPONENTS = (
     ("tsens24xx-reference", 74, 42, "tb371fc/tests/test_tsens24xx.py"),
@@ -249,6 +253,7 @@ MDSS_GLOBALS = (
     "qcom-sm8250-mdss-ubwc.enabled-reference=on",
     "qcom-sm8250-mdss-rsc.enabled-reference=on",
     "qcom-sm8250-mdss-rsc.boot-handoff-awake=on",
+    "qcom-sm8250-dp-host.enabled-reference=on",
 )
 MDSS_CONFIGURATION = {
     "schema": "tb371fc-native-mdss-v1", "module_profile": MDSS_MODULE_PROFILE,
@@ -261,7 +266,10 @@ MDSS_CONFIGURATION = {
     "native_gpu_qualified": False, "physical_hardware_tested": False,
 }
 MDSS_MODEL_SOURCES = ("hw/misc/qcom-sm8250-dispcc.c", "hw/misc/qcom-mdss-gdsc.c",
-                      "hw/misc/qcom-sm8250-mdss-ubwc.c", "hw/misc/qcom-sm8250-mdss-rsc.c")
+                      "hw/misc/qcom-sm8250-mdss-ubwc.c", "hw/misc/qcom-sm8250-mdss-rsc.c",
+                      "hw/display/qcom-sm8250-dp-host.c", "hw/display/qcom-sm8250-dp-host-core.c",
+                      "include/hw/display/qcom-sm8250-dp-host.h",
+                      "include/hw/display/qcom-sm8250-dp-host-core.h")
 MDSS_FALSE_FIELDS = (
     "mmcx_hardware_state_observed", "ubwc_configuration_observed",
     "icc_convergence_observed", "irq_delivery_observed", "native_display_qualified",
@@ -2047,6 +2055,11 @@ def verify_mdss_inputs(module, out, before, build, launch, run, retain):
             "MDSS compiled header differs from the exact same-cohort plan")
     retain(out / "inputs/native-mdss-plan.h", header)
     dt = module.check_native_mdss_dtb(out / "inputs/consumer.dtb")
+    json_fields(dt.get("dp_host"), {
+        "connector_branch": "external-displayport", "model_profile": "DPH1",
+        "source_declaration_only": True, "runtime_observed": False,
+        "aux_transport_qualified": False, "native_display_qualified": False,
+    }, "MDSS DP host source-declaration scope")
     for label, record in (("build", build), ("launch", launch), ("run", run)):
         json_fields(record, {"native_mdss_configuration": expected, "native_mdss_plan": plan,
                              "native_mdss_header": header, "native_mdss_kernel": kernel,

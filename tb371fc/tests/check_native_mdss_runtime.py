@@ -4,9 +4,10 @@
 
 Use the pinned Linux ordinary format-only bundle and serial builders, actual
 newc/header checks, actual guard, seven descriptor roles and actual independent
-AF_ALG record parser. Only DT decoding and imported-module selection are
-substituted. The two executables are inert owned bytes. These tests neither run
-AF_ALG nor reverify CMS signatures, and never qualify a hardware transaction.
+AF_ALG record parser. The baseline substitutes DT decoding and imported-module
+selection. Negative cases mutate owned inputs or observations at the asserted
+gate. The two executables are inert owned bytes. These tests neither run AF_ALG
+nor reverify CMS signatures, and never qualify a hardware transaction.
 This explicit CLI is not a global unittest-discovery entry point.
 """
 import argparse
@@ -119,8 +120,29 @@ def main():
                 (self.inputs / name).write_bytes(raw)
             self.nodes, self.strings = fixtures.native.dt_fixture()
             mdss_nodes, _ = fixtures.dt_fixture()
+            # The two independent Linux fixtures each use phandle 101.
+            # Relabel only this fixture's MDSS owner and its DP reference;
+            # keep the native BAM owner and both QCE DMA references intact.
+            bam = consumer.NATIVE_QBW_PROVIDERS[0][1]
+            qce = consumer.NATIVE_QBW_PROVIDERS[1][1]
+            mdss = "/soc@0/display-subsystem@ae00000"
+            dp = mdss + "/displayport-controller@ae90000"
+            self.assertEqual(self.nodes[bam]["phandle"], struct.pack(">I", 101))
+            self.assertEqual(self.nodes[qce]["dmas"], struct.pack(">4I", 101, 4, 101, 5))
+            self.assertEqual(mdss_nodes[mdss]["phandle"], struct.pack(">I", 101))
+            self.assertEqual(mdss_nodes[dp]["interrupt-parent"], struct.pack(">I", 101))
+            for nodes in (self.nodes, mdss_nodes):
+                self.assertFalse(any(properties.get(key) == struct.pack(">I", 102)
+                                     for properties in nodes.values()
+                                     for key in ("phandle", "linux,phandle")))
+            mdss_nodes[mdss]["phandle"] = struct.pack(">I", 102)
+            mdss_nodes[dp]["interrupt-parent"] = struct.pack(">I", 102)
             for name, properties in mdss_nodes.items():
                 self.nodes.setdefault(name, {}).update(properties)
+            self.assertEqual([name for name, properties in self.nodes.items()
+                              if properties.get("phandle") == struct.pack(">I", 102)], [mdss])
+            self.assertEqual(self.nodes[bam]["phandle"], struct.pack(">I", 101))
+            self.assertEqual(self.nodes[qce]["dmas"], struct.pack(">4I", 101, 4, 101, 5))
             for _, node, _, _, compatible in consumer.USB_PROVIDERS:
                 parts = node.strip("/").split("/")
                 for count in range(1, len(parts) + 1):
@@ -433,14 +455,15 @@ def main():
             self.assertEqual(self.invoke()["consumer_physical_hardware_tested"],
                              {"present": True, "value": False})
 
-        def test_actual_guard_requires_six_mdss_globals_and_original_seven_roles(self):
+        def test_actual_guard_requires_seven_mdss_globals_and_original_seven_roles(self):
             globals_ = (
                 "qcom-sm8250-dispcc.enabled-reference=on",
                 "qcom-sm8250-dispcc.lucid-status-reference=on",
                 "qcom-mdss-gdsc.enabled-reference=on",
                 "qcom-sm8250-mdss-ubwc.enabled-reference=on",
                 "qcom-sm8250-mdss-rsc.enabled-reference=on",
-                "qcom-sm8250-mdss-rsc.boot-handoff-awake=on")
+                "qcom-sm8250-mdss-rsc.boot-handoff-awake=on",
+                "qcom-sm8250-dp-host.enabled-reference=on")
             for value in globals_:
                 with self.subTest(missing_global=value):
                     self.reset_records()
@@ -461,6 +484,143 @@ def main():
                         else:
                             record["usb_model_input_fd"] = fd
                     self.assert_rejected(self.invoke())
+
+        def test_dp_global_is_exact_in_configuration_and_guarded_launch(self):
+            dp_global = "qcom-sm8250-dp-host.enabled-reference=on"
+            self.assertEqual(len(helper.MDSS_GLOBALS), 7)
+            self.assertEqual(helper.MDSS_GLOBALS.count(dp_global), 1)
+            for target in ("before", "build", "launch-and-run"):
+                for mode in ("missing", "off", "duplicate"):
+                    with self.subTest(configuration=target, mode=mode):
+                        self.reset_records()
+                        records = ((self.launch, self.run) if target == "launch-and-run"
+                                   else (getattr(self, target),))
+                        for record in records:
+                            values = record["native_mdss_configuration"]["software_globals"]
+                            if mode == "missing":
+                                values.remove(dp_global)
+                            elif mode == "off":
+                                values[values.index(dp_global)] = dp_global.replace("=on", "=off")
+                            else:
+                                values.append(dp_global)
+                        self.assert_rejected(self.invoke())
+            for mode in ("off", "duplicate"):
+                with self.subTest(argv=mode):
+                    self.reset_records()
+                    for record in (self.launch, self.run):
+                        for field in ("guard_validated_argv", "argv"):
+                            values = record[field]
+                            if mode == "off":
+                                values[values.index(dp_global)] = dp_global.replace("=on", "=off")
+                            else:
+                                values.extend(("-global", dp_global))
+                    child = self.invoke()
+                    self.assert_rejected(child)
+                    self.assertEqual(child["stage"], "guard-and-descriptors")
+
+        def test_dp_dt_uses_actual_resources_and_preserves_declaration_only_scope(self):
+            child = self.invoke()
+            self.assertIs(child["passed"], True)
+            declaration = child["mdss_dt_contract"]["dp_host"]
+            self.assertEqual(declaration["node"],
+                             "/soc@0/display-subsystem@ae00000/displayport-controller@ae90000")
+            self.assertEqual(declaration["interrupt"], 12)
+            self.assertEqual(declaration["clock_ids"], [0, 12, 18, 21, 26])
+            self.assertEqual(declaration["power_domain"]["id"], 6)
+            self.assertEqual(declaration["model_profile"], "DPH1")
+            self.assertEqual(declaration["connector_branch"], "external-displayport")
+            self.assertIs(declaration["source_declaration_only"], True)
+            for key in ("runtime_observed", "aux_transport_qualified", "native_display_qualified"):
+                self.assertIs(declaration[key], False)
+            dp = declaration["node"]
+            original = copy.deepcopy(self.nodes[dp])
+            bad_reg = bytearray(original["reg"])
+            bad_reg[12:16] = struct.pack(">I", 0x100)
+            for key, value in (
+                    ("reg", bytes(bad_reg)),
+                    ("interrupt-parent", struct.pack(">I", 101)),  # BAM, not MDSS.
+                    ("interrupts", struct.pack(">I", 3)),  # Model child index is not DT IRQ12.
+                    ("clocks", struct.pack(">10I", 95, 0, 95, 12, 95, 18, 95, 21, 95, 25)),
+                    ("power-domains", struct.pack(">II", 71, 5))):
+                with self.subTest(resource=key):
+                    self.reset_records()
+                    self.nodes[dp][key] = value
+                    try:
+                        child = self.invoke()
+                        self.assert_rejected(child)
+                        self.assertEqual(child["stage"], "mdss-inputs")
+                    finally:
+                        self.nodes[dp] = copy.deepcopy(original)
+            self.reset_records()
+            panel = dp + "/aux-bus/panel@0"
+            self.nodes[dp + "/aux-bus"] = {}
+            self.nodes[panel] = {"status": b"disabled\0"}
+            try:
+                self.assert_rejected(self.invoke())
+            finally:
+                del self.nodes[panel]
+                del self.nodes[dp + "/aux-bus"]
+            for key, value in (("model_profile", "DPH2"), ("source_declaration_only", 1),
+                               ("runtime_observed", True), ("aux_transport_qualified", True)):
+                with self.subTest(claim=key):
+                    self.reset_records()
+                    for record in (self.build, self.launch, self.run):
+                        record["native_mdss_dt"]["dp_host"][key] = value
+                    self.assert_rejected(self.invoke())
+
+        def test_dp_four_fixed_sources_are_bound_to_both_original_launch_records(self):
+            expected = {
+                "hw/display/qcom-sm8250-dp-host.c":
+                    "15c3d09602e1221dcd5a08c4da39055d720f1f6be92d63df21153d4db3b1ed30",
+                "hw/display/qcom-sm8250-dp-host-core.c":
+                    "0867d4e6caca844a3770bd5fd81c2cc5ffeaaa9aa38d44733fe07c9b648f9777",
+                "include/hw/display/qcom-sm8250-dp-host.h":
+                    "7965ea6e2f0f88647f5dca77568e31ea87142363ccd90054279c89d25bd45eb3",
+                "include/hw/display/qcom-sm8250-dp-host-core.h":
+                    "a5a1ec75113ee32b46b82587e6b3e557ea701c6840bb5c3e5f3fd956b9d08985",
+            }
+            self.assertEqual(len(helper.MDSS_MODEL_SOURCES), 8)
+            self.assertEqual(helper.MDSS_MODEL_SOURCES[-4:], tuple(expected))
+            for path, sha256 in expected.items():
+                self.assertEqual(helper.QEMU_FILES[path], sha256)
+                self.assertEqual(sources["qemu"]["files"][path]["sha256"], sha256)
+                for mode in ("missing", "hash", "bytes"):
+                    with self.subTest(source=path, mode=mode):
+                        self.reset_records()
+                        for record in (self.launch, self.run):
+                            claims = record["native_mdss_model_sources"]
+                            if mode == "missing":
+                                del claims[path]
+                            elif mode == "hash":
+                                claims[path] = {**claims[path], "sha256": "0" * 64}
+                            else:
+                                claims[path] = {**claims[path], "bytes": claims[path]["bytes"] + 1}
+                        child = self.invoke()
+                        self.assert_rejected(child)
+                        self.assertEqual(child["stage"], "mdss-inputs")
+
+        def test_dp_source_identity_is_rechecked_after_actual_serial_parsing(self):
+            original_snapshot = helper.source_snapshot
+            for path in helper.MDSS_MODEL_SOURCES[-4:]:
+                with self.subTest(source=path):
+                    self.reset_records()
+                    observed = []
+                    def snapshot_then_change_metadata(args):
+                        actual = original_snapshot(args)
+                        observed.append(copy.deepcopy(actual))
+                        if len(observed) == 2:
+                            # Model a changed final source observation after
+                            # taking the real snapshot; never edit source files.
+                            actual = copy.deepcopy(actual)
+                            actual["qemu"]["files"][path]["sha256"] = "0" * 64
+                        return actual
+                    with patch.object(helper, "source_snapshot", side_effect=snapshot_then_change_metadata):
+                        child = self.invoke()
+                    self.assertEqual(observed, [sources, sources])
+                    self.assert_rejected(child)
+                    self.assertEqual(child["stage"], "retention")
+                    self.assertIs(child["observation"]["checks_passed"], True)
+                    self.assertEqual(child["error"]["message"], "Final MDSS source identity changed")
 
         def test_real_mmcx_parent_and_builtin_module_binding_are_not_replaced(self):
             node = "/soc@0/clock-controller@af00000"
@@ -832,7 +992,7 @@ def main():
     loader = unittest.defaultTestLoader
     suite = unittest.TestSuite((loader.loadTestsFromTestCase(MdssFinishFixtures),
                                loader.loadTestsFromTestCase(MdssComponentReceiptTests)))
-    helper.require(suite.countTestCases() == 14, "MDSS fixture method inventory changed")
+    helper.require(suite.countTestCases() == 18, "MDSS fixture method inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 
