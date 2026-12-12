@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Bind qualified public QEMU and USB21 artifacts to the ninth consumer.
+"""Bind public QEMU and native23 artifacts to the unchanged full-DT consumer.
 
 Read the prior component receipts with their pinned existing judge. Do not rerun
 QTests, build QEMU, access a device or change a model. The workflow invokes the
@@ -27,36 +27,43 @@ import zipfile
 # These pins identify one qualified QEMU source/artifact cohort. The combined
 # full-DT guest still must pass its independent USB/UFS and strict CPU/L3 gates.
 PINS_READY = True
-QEMU_COMMIT = "20ea7a128e0fbc6262a37d15494800ec8c5ca3f4"
-QEMU_TREE = "014ef193226a1754542a15327f32254d7c60aee5"
-LINUX_COMMIT = "1405dc794b0546c39f6074a263abacafb15d252c"
-LINUX_TREE = "5408268135e798db9eb87ab25e8a2b68b7592396"
+QEMU_COMMIT = "172eb8ed72c7a7fe4fb3de34c00e8ee944b0f1f9"
+QEMU_TREE = "3934992f192b8b244935a4491e5e50595571ce27"
+LINUX_COMMIT = "149c17be27a04e73b46bea106e8d7ccf26897da3"
+LINUX_TREE = "8e4af712013b21e385477d09d89872aa0a2e13af"
 LINUX_FILES = {
-    ".github/workflows/mm8013-ktz-consumer.yml": "37b654928b183994dd1e63493f6e555e4ababcf40abdf4c161a2d65bc9b32544",
+    ".github/workflows/mm8013-ktz-consumer.yml": "ff3a9937d8fef83eb5c419994160aa27f8106a78759c3ca605f20e825e7d08e1",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "32da6c1ff8e73ee00ea5f212efa9113daf3c8c2146bd232d6d1299f287020335",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "af8b8b421b7fe6250c27afe1f5f26a94d55ec200f42f6c3049953072faf0adfc",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "580a554092dba73af79fed068feaaaacfffc9afa4e6ad6139d83ca47857d8eca",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "2769dda2a839500c3703897f1a3bee77101c58b700ba8cd6fdedca58ee2836d4",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "28c5a49ac1d0cc220fec4f8b9e9f83877df896ef7cb3d126b80839a664cf2861",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "862c0913a167d62c605dacf0cbd5259a4c544f04796e64a1339e7871d7d2e5bd",
     "scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py": "43033fe5e79f55a522b0d472955da7a93d3bc4edd2037c86089b4a50d651ae0b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-usb-consumer.md": "05d6fd8bd74fa27e5ae363ad9bb4021762e276582aa0da3eb62f61e366b5d9c5",
-    "scripts/research/system-kernel/research7-rpmh-clock/test_tsens_consumer.py": "ed0c4ab4e2fb32afc646f1763f3dc4f082321ad129263e33a0da6466c8b1921c"
+    "scripts/research/system-kernel/research7-rpmh-clock/test_tsens_consumer.py": "ed0c4ab4e2fb32afc646f1763f3dc4f082321ad129263e33a0da6466c8b1921c",
+    "scripts/research/system-kernel/research7-rpmh-clock/qce_native_hash_probe.c": "65f0e844cfbb1b81b7c483b2c735415858065c86d0f0c333e1ee6d11b377caaf",
+    "scripts/research/system-kernel/research7-rpmh-clock/qce_native_hash_probe.py": "b1234c11a68d90d3a2d1e57ddc96ec7d8a4205b871a8ed04d64b7c2e791f1fd8",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_qce_native_hash_probe.py": "43d8da7b8d79ac1c6546e53b4c993a2317661a9f10b21b6de0e0d7564a2d5882",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_native_qce_bwmon_consumer.py": "7bcdd195e4dc113534d9737bb54e4abf3a24d05d210a2147c7257db12dd11dc7",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_bwmon_bundle.py": "e0ea09fe5e5ab0bfb4b04f4824985b544c30ae75d70f287dea06b51cef6a3312",
+    "scripts/research/system-kernel/research7-rpmh-clock/README-native-qce-bwmon-consumer.md": "7fcfefc46defb776c9221b4064a2e89a4dbaacd45812f6d5f6524b479b75f27e",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_qce_hash_bundle.py": "128c9d5b53d8dcdea9df0910248a8952c1519683bad11fe83d49ff42bc4e5013"
 }
-RUN_ID = 48899085714
-ARTIFACT_ID = 16586470469
-ZIP_ID = {"bytes": 181368258, "sha256": "ac2c79cdd214f56c181ccf0c57ce78aa9384ccbba35ef1b4e5599dba9a27784c"}
-ELF_ID = {"bytes": 70060344, "sha256": "8a623a56001457c0541b1ce85401899087f7cbb5c4298181a27e6e80e895ce32"}
-BUNDLE_RUN_ID = 48854673445
-BUNDLE_ARTIFACT_ID = 16560659519
-BUNDLE_HEAD_COMMIT = "250a59de87ae80e8ff857fe5e6d2f43062c6c433"
-BUNDLE_PRODUCER_COMMIT = "02a94b4b7c4e90e7d121fe8412db1b5c04f4184f"
-BUNDLE_PRODUCER_TREE = "f9fa597cae4db161b8e4961e38f29549936db304"
-BUNDLE_ZIP_ID = {"bytes": 15356315, "sha256": "f2a0159def0ec5e525b06cdc6c8d3593dbf18c3a02faec19eebb13c6dd0df14f"}
+RUN_ID = 48907512976
+ARTIFACT_ID = 16589910275
+ZIP_ID = {"bytes": 181722024, "sha256": "c5467d32309a5cf2940504029e0bea3b8d2e27f2305a34f6c40c48734da6aad6"}
+ELF_ID = {"bytes": 70060720, "sha256": "a0c69489ba66b9cba70148a2d983b2acc1dbbf2a2e8dc8cc2693af076709c4e0"}
+BUNDLE_RUN_ID = 48916138037
+BUNDLE_ARTIFACT_ID = 16592758874
+BUNDLE_HEAD_COMMIT = "009f553456c79abd81524c43cae162ee8552c95e"
+BUNDLE_PRODUCER_COMMIT = "f2ce7ad8566c83d2cd8be6d6d42b5386205a0f7b"
+BUNDLE_PRODUCER_TREE = "6b9ba4c98742104659958a17fc93c1cc7e3b7bf8"
+BUNDLE_ZIP_ID = {"bytes": 15384806, "sha256": "b4fd82b4270c9ba8a057b0ef34958fa01697282d9c27036477ba722bf2da091f"}
 BUNDLE_EVENT = "pull_request"
 BUNDLE_SOURCE_COMMIT = "920e1db2525283d98831803c4be2ee217c396aa6"
 BUNDLE_RELEASE = "6.12.114-tb371fc-icc1"
-BRANCH_REF = "refs/heads/codex/cpufreq-usb-full-dt-runtime-20261212-847964cc"
+BRANCH_REF = "refs/heads/codex/native-qce-bwmon-full-dt-runtime-20261212-847964cc"
 PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"
 CONFIGURATION = {"provenance": "synthetic", "version_word": 0x20030000,
                  "temperature_millicelsius": 25000, "boot_enable_mask": 0xffff}
@@ -64,7 +71,7 @@ LINUX_PREFIX = "scripts/research/system-kernel/research7-rpmh-clock/"
 QEMU_FILES = {
     "hw/misc/qcom-pm8150-usb.c": "9ef1f5ea73460e5bdcfda82a9e71f26c64cee919987e75d71ad95770643ba486",
     "tb371fc/tests/test_usb_reference.py": "27b219ef3752ce15a46f69a5dac4b704604c7a356958062e846e042545f40ee2",
-    "hw/arm/lenovo-tb371fc.c": "5c0ce380f483e8fad4f1a7b1055eee0f4c78ed0d82f811ca61891104d59df0a5",
+    "hw/arm/lenovo-tb371fc.c": "791f3028fd75894d7f959d5f3f7111aebef5211729b144517f467d2394072495",
     "hw/misc/qcom-tsens24xx.c": "024206f26d5e49c17742e67086081d66b3054a71b3fea46d6655d9a9520b58f6",
     "hw/misc/qcom-cpufreq-hw.c": "c428fd2085e128915290610d8ce48423066f9e40bf6f364909e029c07d7471ea",
     "hw/misc/qcom-devfreq-fw.c": "ce529e9ce637958039c7072512628b1ccd757a5b7aaf80ac59a04edb398d21fe",
@@ -72,7 +79,21 @@ QEMU_FILES = {
     "tb371fc/scripts/ci_device_tests.py": "09c4f1bb8863453d603326c3c354970b5bc9a634c9e7139bd095c4eb35229cf9",
     "tb371fc/tests/test_tsens24xx.py": "5f008ed381c7cf308e5c3fb3c27ef53514037eec4f14e21e05ba6329ad9ef895",
     "tb371fc/tests/test_cpufreq_hw.py": "b64c4de9953902e59948f4770587480abb4065ef9fec09c0049244b579dd3538",
-    "tb371fc/tests/test_devfreq_qcom_fw.py": "8c4e49817f58cb2dca002d446486e75fee45c65ee2142963ed9112fbe24669cf"
+    "tb371fc/tests/test_devfreq_qcom_fw.py": "8c4e49817f58cb2dca002d446486e75fee45c65ee2142963ed9112fbe24669cf",
+    "hw/misc/qcom-sm8250-qce-bam-sha256.c": "39ee142b6b6902c30d57efad56e347c7c1bd5608cc0a41ccbb0db6dabaa1bf7b",
+    "include/hw/misc/qcom-sm8250-qce-bam-sha256.h": "b8d510df4fdf15236f3a29d45646a09de1a7e9a6584ed2c507db8f873b9dcdef",
+    "hw/misc/qcom-sm8250-bwmon.c": "80cf6dd6fc97069f0ecd30dfae54f59e549322c3cd1f169369d07ebb078b095f",
+    "hw/arm/arm-smmuv2.c": "3418c839a4b9ccee6ac0fdcbcbb6ed735e3f01599037d5d98342550209405d1c",
+    "include/hw/arm/arm-smmuv2.h": "b605923f56cc883ea34d6ce92b4d82481e53f2b6cbec43edaa31923ea3ec5782",
+    "tb371fc/tests/test_bwmon_control_plane.py": "fc8f161d59557d3d9d87e6a7655c9a9f7cfaaf64a3ae00e7c8e5039a1af53d6f",
+    "tb371fc/tests/test_bwmon_reference.py": "a38d11e8904681e6253cb5ac1f5b5f5eff8fd1a6e784a579ce7cf5bb0bd45310",
+    "tb371fc/tests/test_geni_uart.py": "4ab5857e40f3d320656677812abb86d2683c310764d35baa7a32b4aa53572fbd",
+    "tb371fc/tests/test_geni_migration.py": "31ce2edf92785ef948eb5e297fa7274aa577265594b4327b181ff10a29a5c9a8",
+    "tb371fc/tests/test_gpucc_sm8250.py": "3fde64d74406729714b4d5c86d21f745a918baf12475858217971c6bcce23967",
+    "tb371fc/tests/test_qce_bam_native_hash_reference.py": "aea1a414736e8c06089ae436e8fde1210588db0b844c59c3b80ffefb9084d17d",
+    "tb371fc/tests/test_qce_bam_sha256_reference.py": "ccb5aa28f817a5b9686c64741893613717c18b20ce3f96c9805480cd64354e41",
+    "tb371fc/tests/test_qce_bam_hmac_sha256_reference.py": "67ca63f211efa1921b58c76fe5e4d9787b69aacc6ade78e791307bd698299092",
+    "tb371fc/tests/qce_bam_test_transport.py": "a53f97b52fde52558943fd61f61ffff36c78fafa54815dfc7eb91b44a3555f3c"
 }
 COMPONENTS = (
     ("tsens24xx-reference", 74, 42, "tb371fc/tests/test_tsens24xx.py"),
@@ -172,6 +193,34 @@ USB_MODEL_INPUT_CONFIGURATION = {
 }
 USB_MODEL_INPUT_PATHS = ("inputs/" + USB_MODEL_INPUT_NAME,
                          "guest/usb-model-input/" + USB_MODEL_INPUT_NAME)
+
+# Native23 is an explicit same-cohort mode. The old USB21 constants above remain
+# the default for the unchanged UFS/USB owned-file host fixtures.
+NATIVE_MODULE_PROFILE = "usb-qce-hash-bwmon23-v1"
+NATIVE_MODULES = (*MODULES, "qcrypto.ko", "icc-bwmon.ko")
+NATIVE_PUBLIC_LEAVES = PUBLIC_LEAVES | {"modules/qcrypto.ko", "modules/icc-bwmon.ko"}
+NATIVE_BUNDLE_LEAVES = NATIVE_PUBLIC_LEAVES | {"bundle.json"}
+NATIVE_SID = 0x592  # Explicit software-model routing input, not a measured route.
+NATIVE_PROBE = "qce-native-hash-probe"
+NATIVE_SOURCES = ("mm8013_ktz_consumer.py", "mm8013_ktz_consumer_init.c",
+                  "qce_native_hash_probe.c", "qce_native_hash_probe.py")
+NATIVE_USB_CONFIGURATION = {**USB_CONFIGURATION, "module_profile": NATIVE_MODULE_PROFILE,
+                            "module_cohort_count": 23}
+NATIVE_CONFIGURATION = {
+    "schema": "tb371fc-native-qce-bwmon-v1", "module_profile": NATIVE_MODULE_PROFILE,
+    "module_count": 23, "probe": NATIVE_PROBE, "qce_smmu_sid": NATIVE_SID,
+    "sid_provenance": "explicit software model input, not a measured physical route",
+    "outer_qemu_timeout_seconds": 600, "software_fallback": False,
+    "traffic_injection": False, "force_sync": False, "physical_hardware_tested": False,
+}
+NATIVE_FALSE_FIELDS = ("physical_hardware_tested", "full_dt_qualified",
+                       "dma_trace_observed", "irq_delivery_observed", "traffic_accounted",
+                       "governor_loop_qualified", "consumer_cryptographic_reverification")
+
+
+def native_command_options(enabled):
+    require(type(enabled) is bool, "Native command selector must be an explicit boolean")
+    return {"native_qce_bwmon": True, "native_qce_smmu_sid": NATIVE_SID} if enabled else {}
 
 
 def require(condition, message):
@@ -375,7 +424,7 @@ def prepare_bundle(args, out, report):
     leaves = {}
     with zipfile.ZipFile(args.bundle_archive) as archive:
         entries = archive.infolist()
-        require(len(entries) in (28, 29), "ICC ZIP member count differs")
+        require(len(entries) in (30, 31), "ICC ZIP member count differs")
         require(len({item.filename for item in entries}) == len(entries), "Duplicate ICC ZIP member")
         total = 0
         selected = set()
@@ -385,15 +434,15 @@ def prepare_bundle(args, out, report):
                 require(item.filename == "modules/" and item.file_size == 0 and
                         stat.S_IFMT(mode) in (0, stat.S_IFDIR), "Unexpected ICC ZIP directory")
                 continue
-            require(item.filename in BUNDLE_LEAVES and stat.S_IFMT(mode) in (0, stat.S_IFREG) and
+            require(item.filename in NATIVE_BUNDLE_LEAVES and stat.S_IFMT(mode) in (0, stat.S_IFREG) and
                     not item.flag_bits & 1, "Unexpected ICC ZIP leaf, link or encryption")
             cap = 1024 * 1024 if item.filename == "bundle.json" else 128 * 1024 * 1024
             require(0 < item.file_size <= cap, "ICC ZIP leaf exceeds its byte limit")
             total += item.file_size
             require(total < 257 * 1024 * 1024, "ICC ZIP total exceeds its byte limit")
             selected.add(item.filename)
-        require(selected == BUNDLE_LEAVES, "ICC ZIP must contain exactly the 28 public leaves")
-        for name in sorted(BUNDLE_LEAVES):
+        require(selected == NATIVE_BUNDLE_LEAVES, "ICC ZIP must contain exactly the 30 native23 public leaves")
+        for name in sorted(NATIVE_BUNDLE_LEAVES):
             cap = 1024 * 1024 if name == "bundle.json" else 128 * 1024 * 1024
             raw = selected_member(archive, name, cap)
             path = directory / name
@@ -405,12 +454,12 @@ def prepare_bundle(args, out, report):
     json_fields(manifest, {"schema": "tb371fc-icc-kernel-bundle-v1",
                           "qualified_bundle": True, "physical_or_guest_qualification": False,
                           "source_commit": BUNDLE_SOURCE_COMMIT, "kernel_release": BUNDLE_RELEASE,
-                          "private_key_removed": True, "module_profile": "usb21-v1"}, "ICC manifest")
+                          "private_key_removed": True, "module_profile": NATIVE_MODULE_PROFILE}, "ICC manifest")
     json_fields(manifest.get("producer"), {"commit": BUNDLE_PRODUCER_COMMIT,
                                          "tree": BUNDLE_PRODUCER_TREE, "tracked_status": ""},
                 "Actual ICC producer checkout")
     require(type(manifest.get("public_files")) is dict and
-            set(manifest["public_files"]) == PUBLIC_LEAVES, "ICC public inventory differs")
+            set(manifest["public_files"]) == NATIVE_PUBLIC_LEAVES, "ICC public inventory differs")
     for name, expected in manifest["public_files"].items():
         require(same_json(expected, {**leaves[name], "mode": "0644"}),
                 "ICC public leaf differs from its manifest")
@@ -419,25 +468,33 @@ def prepare_bundle(args, out, report):
     module = import_pinned_module("cpufreq_runtime_bundle_reader",
                                  args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
     summary, payload = module.read_cpufreq_bundle(directory, leaves["bundle.json"]["sha256"],
-                                                  usb_reference=True)
-    require(set(payload) == BUNDLE_LEAVES and all(raw_identity(payload[name]) == leaves[name]
-                                                for name in BUNDLE_LEAVES),
+                                                  bwmon_inputs=True)
+    module.check_native_qbw_kernel(payload)
+    summary["usb_module_plan"] = module.usb_module_plan(manifest, native_qce_bwmon=True)
+    summary["native_qce_bwmon_plan"] = module.native_qbw_plan(manifest, summary["usb_module_plan"])
+    report["native_qce_bwmon_configuration"] = module.native_qbw_configuration(
+        True, PROFILE, usb=True, ufs=True, model_inputs=True, sid=NATIVE_SID)
+    require(same_json(report["native_qce_bwmon_configuration"], NATIVE_CONFIGURATION),
+            "Native23 preparation configuration differs")
+    report["native_qce_bwmon_plan"] = summary["native_qce_bwmon_plan"]
+    require(set(payload) == NATIVE_BUNDLE_LEAVES and all(raw_identity(payload[name]) == leaves[name]
+                                                for name in NATIVE_BUNDLE_LEAVES),
             "Consumer bundle read used different bytes")
     report["ufs_reference_configuration"] = module.ufs_reference_configuration(True, PROFILE)
     require(same_json(report["ufs_reference_configuration"], UFS_CONFIGURATION), "UFS preparation configuration differs")
     report["ufs_kernel_config"] = module.check_ufs_kernel_config(payload["config"])
     require(same_json(report["ufs_kernel_config"], {key: "y" for key in UFS_CONFIG_KEYS}),
             "Prepared UFS built-in configuration differs")
-    report["usb_reference_configuration"] = module.usb_reference_configuration(True, PROFILE)
-    require(same_json(report["usb_reference_configuration"], USB_CONFIGURATION),
+    report["usb_reference_configuration"] = module.usb_reference_configuration(True, PROFILE, native_qce_bwmon=True)
+    require(same_json(report["usb_reference_configuration"], NATIVE_USB_CONFIGURATION),
             "USB preparation configuration differs")
     report["usb_kernel_config"] = module.check_usb_kernel_config(payload["config"])
-    json_fields(summary, {"module_profile": "usb21-v1", "new_signed_module_count": 21,
+    json_fields(summary, {"module_profile": NATIVE_MODULE_PROFILE, "new_signed_module_count": 23,
                           "usb_required_config": report["usb_kernel_config"]},
                 "USB bundle qualification")
     report["usb_module_plan"] = summary["usb_module_plan"]
     report["usb_module_header"] = raw_identity(module.usb_module_header(
-        report["usb_module_plan"], leaves["bundle.json"]["sha256"]))
+        report["usb_module_plan"], leaves["bundle.json"]["sha256"], native_qce_bwmon=True))
     report["icc_kernel_bundle"] = summary
     report["bundle_archive"] = {"path": str(args.bundle_archive), **BUNDLE_ZIP_ID}
     report["bundle_leaves"] = leaves
@@ -487,6 +544,135 @@ def verify_usb_component(result, stdout):
             "native_kernel_probe_observed": False, "physical_usb_attested": False}
 
 
+
+def verify_native_components(qn, qn_stdout, bw, bw_stdout, sources, qn_identity):
+    """Read the two same-artifact component receipts; never repeat a QTest."""
+    scope = ("physical_hardware_tested", "normal_guest_tested",
+             "qcrypto_probe_claimed", "icc_dependency_closed", "cpu_execution_tested")
+    json_fields(qn, {"schema": "tb371fc-qce-bam-native-hash-reference-v1",
+                    "policy": "QN01", "expected_checks": 40, "all_passed": True,
+                    "normal_tcg_paused_admission_tested": True,
+                    **{field: False for field in scope}}, "Prior QN01 component")
+    checks = qn.get("checks")
+    require(type(checks) is list and len(checks) == 40 and
+            all(type(row) is dict and type(row.get("name")) is str and
+                row.get("passed") is True for row in checks) and
+            len({row["name"] for row in checks}) == 40, "Prior QN01 check inventory differs")
+    cleanup = qn.get("cleanup")
+    require(type(cleanup) is list and len(cleanup) == 54 and
+            all(type(row) is dict and type(row.get("exit_code")) is int and
+                row["exit_code"] in (0, 1) and
+                row.get("expected_exit_code") == row["exit_code"] and
+                row.get("actually_waited_and_reaped") is True and
+                row.get("forced_terminate") is False and row.get("forced_kill") is False
+                for row in cleanup) and
+            sum(row["exit_code"] == 0 for row in cleanup) == 36 and
+            sum(row["exit_code"] == 1 for row in cleanup) == 18,
+            "Prior QN01 owned process outcomes differ")
+    require(type(qn.get("migrations")) is list and len(qn["migrations"]) == 14,
+            "Prior QN01 migration inventory differs")
+    qn_paths = {
+        "test": "tb371fc/tests/test_qce_bam_native_hash_reference.py",
+        "qs01_helpers": "tb371fc/tests/test_qce_bam_sha256_reference.py",
+        "qh01_helpers": "tb371fc/tests/test_qce_bam_hmac_sha256_reference.py",
+        "transport": "tb371fc/tests/qce_bam_test_transport.py",
+    }
+    wanted = {key: sources[path]["sha256"] for key, path in qn_paths.items()}
+    require(same_json(qn.get("source_identity"), wanted) and
+            same_json(qn.get("source_identity_after"), wanted) and
+            same_json(qn.get("launcher_before"), ELF_ID) and
+            same_json(qn.get("launcher_after"), ELF_ID), "Prior QN01 ELF/source identity differs")
+    # The suite alone is piped to the retained .log. The workflow's later
+    # qualification JSON is Actions stdout only; it is not a second log record.
+    # Bind the complete original one-line summary and its original report SHA.
+    require(type(qn_stdout) is bytes and qn_stdout.endswith(b"\n") and
+            len(qn_stdout) <= 1024 * 1024, "Prior QN01 stdout is incomplete")
+    lines = qn_stdout.splitlines()
+    require(len(lines) == 1, "Prior QN01 complete stdout record count differs")
+    # The caller supplies the bound original identity separately; it is not
+    # inserted into the retained source report.
+    qn_sha = identity_pair(qn_identity)["sha256"]
+    first = {"schema": qn["schema"], "policy": "QN01", "all_passed": True, "checks": 40,
+             "physical_hardware_tested": False, "normal_guest_tested": False,
+             "qcrypto_probe_claimed": False, "icc_dependency_closed": False,
+             "report_sha256": qn_sha}
+    require(qn_stdout == json.dumps(first, sort_keys=True).encode("utf-8") + b"\n",
+            "Prior QN01 original stdout/report association differs")
+    bw_names = (
+        "normal_tcg_paused_admission", "mutually_exclusive_modes", "real_register_programming",
+        "unaccounted_windows_do_not_publish_samples", "reference_input_is_refused",
+        "reset_cancels_control_windows", "migrate_active_control_plane",
+        "migration_control_to_reference", "migration_reference_to_control",
+        "migration_control_to_off", "migration_off_to_control")
+    bw_scope = ("guest_cpu_executed", "linux_probe_qualified", "cpu_llcc_traffic_accounted",
+                "physical_bandwidth_qualified", "icc_sync_or_l3_floor_qualified", "authored_traffic_input")
+    json_fields(bw, {"schema": "tb371fc-bwmon-control-plane-v1", "profile_marker": 2,
+                    "expected_checks": 11, "passed": True, "binary_unchanged": True,
+                    "source_files_unchanged": True, **{key: False for key in bw_scope}},
+                "Prior BWMON control-plane component")
+    rows = bw.get("checks")
+    require(type(rows) is list and tuple(row.get("name") for row in rows) == bw_names and
+            all(row.get("passed") is True and row.get("guest_cpu_executed") is False and
+                row.get("authored_traffic_input") is False for row in rows),
+            "Prior BWMON control-plane ordered checks differ")
+    directions = {"migration_control_to_reference": (2, 1),
+                  "migration_reference_to_control": (1, 2),
+                  "migration_control_to_off": (2, 0), "migration_off_to_control": (0, 2)}
+    for row in rows:
+        name = row["name"]
+        if name.startswith("migration_") or name == "migrate_active_control_plane":
+            rejected = name in directions
+            require(type(row.get("source_exit")) is int and row["source_exit"] == 0 and
+                    type(row.get("destination_exit")) is int and
+                    row["destination_exit"] == int(rejected) and
+                    row.get("original_stream_unchanged") is True and
+                    identity_pair(row.get("migration"))["bytes"] > 0,
+                    "Prior BWMON migration identity or exit differs")
+            if rejected:
+                require((row.get("source_mode"), row.get("destination_mode")) == directions[name] and
+                        row.get("mode_identity_rejected") is True and
+                        type(row.get("rejected_vmstate_instance")) is int and
+                        row["rejected_vmstate_instance"] >= 0 and
+                        type(row.get("rejected_vmstate_section")) is str and
+                        re.fullmatch(r"(?:[^'\r\n]+/)?qcom-sm8250-bwmon",
+                                     row["rejected_vmstate_section"]) is not None,
+                        "Prior BWMON exact mode refusal differs")
+            else:
+                require(row.get("source_mode") == row.get("destination_mode") == 2 and
+                        row.get("both_saved_deadlines_verified") is True,
+                        "Prior BWMON saved control deadlines differ")
+        else:
+            require(type(row.get("qemu_returncode")) is int and
+                    row["qemu_returncode"] == int(name == "mutually_exclusive_modes"),
+                    "Prior BWMON process outcome differs")
+            if name == "normal_tcg_paused_admission":
+                require(row.get("qtest_enabled") is False and row.get("paused") is True,
+                        "Prior BWMON admission did not remain paused")
+            if name == "mutually_exclusive_modes":
+                require(row.get("mutual_exclusion_rejected") is True,
+                        "Prior BWMON mutual exclusion differs")
+    bw_paths = ("hw/misc/qcom-sm8250-bwmon.c", "hw/arm/lenovo-tb371fc.c",
+                "tb371fc/tests/test_bwmon_control_plane.py", "tb371fc/tests/test_bwmon_reference.py",
+                "tb371fc/tests/test_geni_uart.py", "tb371fc/tests/test_geni_migration.py",
+                "tb371fc/tests/test_gpucc_sm8250.py")
+    require(same_json(bw.get("qemu_before"), ELF_ID) and same_json(bw.get("qemu_after"), ELF_ID) and
+            same_json(bw.get("source_files"), {path: sources[path] for path in bw_paths}) and
+            bw.get("primary_source_sha256") ==
+            "407095c3eec735375e273c4f42cadab23cf5026a609a3efb86e66bd20e610488",
+            "Prior BWMON tested ELF/source identities differ")
+    expected_bw = "".join(json.dumps(row) + "\n" for row in [*rows, bw])
+    require(type(bw_stdout) is bytes and len(bw_stdout) <= 2 * 1024 * 1024 and
+            bw_stdout == expected_bw.encode("utf-8"), "Prior BWMON complete stdout/report differs")
+    return {
+        "qce": {"policy": "QN01", "checks": 40, "children": 54, "migrations": 14,
+                "exit0": 36, "exit1": 18, "verdict": True},
+        "bwmon": {"profile_marker": 2, "checks": 11, "verdict": True,
+                  "traffic_accounted": False},
+        "component_execution_repeated": False, "native_kernel_probe_observed": False,
+        "physical_hardware_tested": False, "qemu": ELF_ID,
+    }
+
+
 def prepare(args, report):
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
@@ -521,6 +707,14 @@ def prepare(args, report):
         "tb371fc-results/components/result.json": ("component/all-components.json", 4 * 1024 * 1024),
         "tb371fc-results/usb-reference/result.json": ("component/usb-reference/result.json", 128 * 1024),
         "tb371fc-results/usb-reference.log": ("component/usb-reference/stdout.log", 256 * 1024),
+        "tb371fc-results/qce-bam-native-hash/qce-bam-native-hash.json":
+            ("component/native-qce/result.json", 4 * 1024 * 1024),
+        "tb371fc-results/qce-bam-native-hash.log":
+            ("component/native-qce/stdout.log", 1024 * 1024),
+        "tb371fc-results/bwmon-control-plane/result.json":
+            ("component/native-bwmon/result.json", 2 * 1024 * 1024),
+        "tb371fc-results/bwmon-control-plane.log":
+            ("component/native-bwmon/stdout.log", 2 * 1024 * 1024),
     }
     for name, index, count, source in COMPONENTS:
         (out / "component" / name).mkdir()
@@ -532,6 +726,8 @@ def prepare(args, report):
                 ("fixtures/data/result.json", "result.json", 4 * 1024 * 1024)):
             extraction[prefix + member] = (f"component/{name}/{leaf}", cap)
     (out / "component/usb-reference").mkdir()
+    (out / "component/native-qce").mkdir()
+    (out / "component/native-bwmon").mkdir()
     report["selected_members"] = []
     with zipfile.ZipFile(args.archive) as archive:
         require(len({item.filename for item in archive.infolist()}) == len(archive.infolist()),
@@ -610,6 +806,12 @@ def prepare(args, report):
     report["usb_component_verification"] = verify_usb_component(
         read_json(out / "component/usb-reference/result.json"),
         regular_read(out / "component/usb-reference/stdout.log", 256 * 1024))
+    qn_path = out / "component/native-qce/result.json"
+    report["native_component_verification"] = verify_native_components(
+        read_json(qn_path), regular_read(out / "component/native-qce/stdout.log", 1024 * 1024),
+        read_json(out / "component/native-bwmon/result.json"),
+        regular_read(out / "component/native-bwmon/stdout.log", 2 * 1024 * 1024),
+        report["sources"]["qemu"]["files"], identity(qn_path))
     prepare_bundle(args, out, report)
     contract = {
         "schema": "tb371fc-qemu-artifact-contract-v1", "repository": "cyjin-yl/qemu-tb371fc",
@@ -646,17 +848,21 @@ def observation(raw):
             "ends_with_newline": raw.endswith(b"\n"), "max_bytes": 64 * 1024 * 1024}
 
 
-def bundle_snapshot(directory):
+def bundle_snapshot(directory, *, native_qce_bwmon=False):
+    require(type(native_qce_bwmon) is bool, "Native inventory selector must be a boolean")
+    expected_modules = NATIVE_MODULES if native_qce_bwmon else MODULES
+    expected_public = NATIVE_PUBLIC_LEAVES if native_qce_bwmon else PUBLIC_LEAVES
+    expected_leaves = NATIVE_BUNDLE_LEAVES if native_qce_bwmon else BUNDLE_LEAVES
     directory = Path(directory)
     require(not directory.is_symlink() and directory.is_dir(), "ICC directory is not direct")
     require({path.name for path in directory.iterdir()} ==
-            (PUBLIC_LEAVES - {"modules/" + name for name in MODULES}) | {"bundle.json", "modules"},
+            (expected_public - {"modules/" + name for name in expected_modules}) | {"bundle.json", "modules"},
             "ICC top-level inventory changed")
     modules = directory / "modules"
     require(not modules.is_symlink() and modules.is_dir() and
-            {path.name for path in modules.iterdir()} == set(MODULES), "ICC module inventory changed")
+            {path.name for path in modules.iterdir()} == set(expected_modules), "ICC module inventory changed")
     result = {}
-    for name in sorted(BUNDLE_LEAVES):
+    for name in sorted(expected_leaves):
         path = directory / name
         require(stat.S_IMODE(path.stat(follow_symlinks=False).st_mode) == 0o644,
                 "Retained public ICC leaf mode changed")
@@ -761,20 +967,35 @@ def read_usb_model_input_observation(path):
         os.close(fd)
 
 
-def verify_usb_model_inputs(module, out, build, launch, run, retain):
+def verify_native_configuration(module, build, launch, run):
+    expected = module.native_qbw_configuration(
+        True, PROFILE, usb=True, ufs=True, model_inputs=True, sid=NATIVE_SID)
+    require(same_json(expected, NATIVE_CONFIGURATION), "Reviewed native23 configuration differs")
+    for label, record in (("build", build), ("launch", launch), ("run", run)):
+        json_fields(record, {"native_qce_bwmon_configuration": NATIVE_CONFIGURATION,
+                             "usb_reference_configuration": NATIVE_USB_CONFIGURATION,
+                             "ufs_reference_configuration": UFS_CONFIGURATION},
+                    "Explicit native23 " + label)
+
+
+def verify_usb_model_inputs(module, out, build, launch, run, retain, *, native_qce_bwmon=False):
     """Bind explicit input metadata and producer observations to current files.
 
     The pinned producer checked its owned fd and inode before closing them.
     This finisher separately checks current path contents and stable inodes
     during its own two reads. Neither observation retroactively reopens that fd.
     """
+    require(type(native_qce_bwmon) is bool, "Native model-input selector must be a boolean")
+    expected_usb = NATIVE_USB_CONFIGURATION if native_qce_bwmon else USB_CONFIGURATION
+    if native_qce_bwmon:
+        verify_native_configuration(module, build, launch, run)
     require(same_json(module.usb_model_input_configuration(
                 True, PROFILE, usb_reference=True, ufs_reference=True), USB_MODEL_INPUT_CONFIGURATION),
             "Reviewed USB model-input configuration differs")
     for label, record in (("build", build), ("launch", launch), ("run", run)):
         json_fields(record, {"usb_model_input_configuration": USB_MODEL_INPUT_CONFIGURATION,
                              "usb_model_input": USB_MODEL_INPUT_ID,
-                             "usb_reference_configuration": USB_CONFIGURATION,
+                             "usb_reference_configuration": expected_usb,
                              "ufs_reference_configuration": UFS_CONFIGURATION},
                     "USB model-input " + label)
     for record in (launch, run):
@@ -823,10 +1044,13 @@ def bind_usb_model_input_launch(module, out, run, bound):
 
 
 def verify_ufs_launch_binding(module, guard, out, run, *, usb_reference=False,
-                              usb_model_inputs=False):
+                              usb_model_inputs=False, native_qce_bwmon=False):
     """Keep the six original roles before an explicit seventh input role."""
     require(type(usb_reference) is bool, "USB command selector must be a boolean")
     require(type(usb_model_inputs) is bool, "USB model-input selector must be a boolean")
+    require(type(native_qce_bwmon) is bool and
+            (not native_qce_bwmon or (usb_reference and usb_model_inputs)),
+            "Native launch requires the explicit combined seven-descriptor mode")
     names = {"Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"}
     paths = {name: out / "guest/launch-artifacts" / name for name in names}
     disk = out / "guest/ufs-reference-lun0.raw"
@@ -836,7 +1060,8 @@ def verify_ufs_launch_binding(module, guard, out, run, *, usb_reference=False,
                               tsens_configuration=CONFIGURATION, ufs_disk=disk,
                               **({"usb_reference": True} if usb_reference else {}),
                               **({"usb_model_input": out / USB_MODEL_INPUT_PATHS[1]}
-                                 if usb_model_inputs else {}))
+                                 if usb_model_inputs else {}),
+                               **native_command_options(native_qce_bwmon))
     # The pinned guard inserts -no-user-config/-nodefaults in place. Compare
     # the normalized original path argv, not the unvalidated command builder.
     guard.validate_command(expected)
@@ -904,7 +1129,7 @@ def read_ufs_disk_content(path):
 
 
 def finish_ufs_reference(args, report, before, build, launch, run, common_retained, *,
-                         usb_model_inputs=False):
+                         usb_model_inputs=False, native_qce_bwmon=False):
     """Seal this child independently; a later CPUFreq failure stays a failure."""
     out = args.output
     child = {"schema": "tb371fc-ufs-reference-v1", "phase": "finish", "passed": False,
@@ -932,10 +1157,14 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
 
     try:
         require(type(usb_model_inputs) is bool, "UFS model-input selector must be a boolean")
+        require(type(native_qce_bwmon) is bool and (not native_qce_bwmon or usb_model_inputs),
+                "UFS native mode requires the original explicit seven-descriptor launch")
         module = import_pinned_module("cpufreq_ufs_finish_consumer",
                                      args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
         guard = import_pinned_module("cpufreq_ufs_finish_guard",
                                     args.qemu_source / "tb371fc/scripts/model_only.py")
+        if native_qce_bwmon:
+            verify_native_configuration(module, build, launch, run)
         require(same_json(module.ufs_reference_configuration(True, PROFILE), UFS_CONFIGURATION),
                 "Reviewed UFS configuration differs")
         config_raw = regular_read(out / "inputs/icc-bundle/config", 1024 * 1024)
@@ -994,11 +1223,12 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
         if usb_model_inputs:
             child["stage"] = "usb-model-inputs"
             child["usb_model_inputs"] = verify_usb_model_inputs(
-                module, out, build, launch, run, retain)
+                module, out, build, launch, run, retain,
+                                        native_qce_bwmon=native_qce_bwmon)
         child["stage"] = "guard-and-descriptors"
         verify_ufs_launch_binding(module, guard, out, run,
                                   usb_reference="usb_reference_configuration" in run,
-                                  usb_model_inputs=usb_model_inputs)
+                                  usb_model_inputs=usb_model_inputs, native_qce_bwmon=native_qce_bwmon)
         child["stage"] = "serial"
         raw = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
         serial_id = observation(raw)
@@ -1032,8 +1262,8 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
             retain(out / name, raw_identity(READ_SNAPSHOTS[str((out / name).absolute())]))
         for name, expected in checked.items():
             require(identity(Path(name)) == expected, "A final UFS retained original changed")
-        require(same_json(bundle_snapshot(out / "icc-bundle"), before["bundle_leaves"]) and
-                same_json(bundle_snapshot(out / "inputs/icc-bundle"), before["bundle_leaves"]),
+        require(same_json(bundle_snapshot(out / "icc-bundle", native_qce_bwmon=native_qce_bwmon), before["bundle_leaves"]) and
+                same_json(bundle_snapshot(out / "inputs/icc-bundle", native_qce_bwmon=native_qce_bwmon), before["bundle_leaves"]),
                 "Final UFS ICC inventory changed")
         require(same_json(source_snapshot(args), before["sources"]), "Final UFS source identity changed")
         require(identity(Path(__file__)) == report["orchestrator"] and
@@ -1041,7 +1271,8 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
                 not git(Path(__file__).resolve().parents[2], "status", "--porcelain", "--untracked-files=no"),
                 "UFS orchestration source changed")
         if usb_model_inputs:
-            require(same_json(verify_usb_model_inputs(module, out, build, launch, run, retain),
+            require(same_json(verify_usb_model_inputs(module, out, build, launch, run, retain,
+                                        native_qce_bwmon=native_qce_bwmon),
                               child["usb_model_inputs"]),
                     "UFS model-input files or metadata changed during finish")
         verify_json_snapshots()
@@ -1067,12 +1298,17 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
 
 
 def finish_usb_reference(args, report, before, build, launch, run, common_retained, *,
-                         usb_model_inputs=False):
+                         usb_model_inputs=False, native_qce_bwmon=False):
     """Seal USB metadata independently of both UFS data and CPU/L3 success."""
     out = args.output
+    expected_usb = NATIVE_USB_CONFIGURATION if native_qce_bwmon else USB_CONFIGURATION
+    expected_modules = NATIVE_MODULES if native_qce_bwmon else MODULES
+    expected_profile = NATIVE_MODULE_PROFILE if native_qce_bwmon else "usb21-v1"
+    expected_count = 23 if native_qce_bwmon else 21
+    native_options = {"native_qce_bwmon": True} if native_qce_bwmon else {}
     child = {"schema": "tb371fc-usb-reference-v1", "phase": "finish", "passed": False,
              "verification_completed": False, "stage": "shared-inputs",
-             "configuration": USB_CONFIGURATION,
+             "configuration": expected_usb,
              "workflow_commit": report["workflow_commit"], "workflow_run_id": report["workflow_run_id"],
              "workflow_run_attempt": report["workflow_run_attempt"],
              "prepare_receipt_sha256": args.prepare_sha256,
@@ -1096,6 +1332,8 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
 
     try:
         require(type(usb_model_inputs) is bool, "USB model-input selector must be a boolean")
+        require(type(native_qce_bwmon) is bool and (not native_qce_bwmon or usb_model_inputs),
+                "USB native mode requires its explicit seven-descriptor launch")
         for name, record in (("prepare.json", before), ("inputs/build.json", build),
                              ("guest/launch.json", launch), ("guest/run.json", run)):
             actual = read_json(out / name, args.prepare_sha256 if name == "prepare.json" else None)
@@ -1105,30 +1343,34 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
                                      args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
         guard = import_pinned_module("cpufreq_usb_finish_guard",
                                     args.qemu_source / "tb371fc/scripts/model_only.py")
-        require(same_json(module.usb_reference_configuration(True, PROFILE), USB_CONFIGURATION) and
-                same_json(before.get("usb_reference_configuration"), USB_CONFIGURATION),
+        if native_qce_bwmon:
+            verify_native_configuration(module, build, launch, run)
+        require(same_json(module.usb_reference_configuration(True, PROFILE, **native_options), expected_usb) and
+                same_json(before.get("usb_reference_configuration"), expected_usb),
                 "Reviewed USB configuration differs")
         require(same_json(module.ufs_reference_configuration(True, PROFILE), UFS_CONFIGURATION),
                 "USB combined-launch UFS configuration differs")
         manifest = identity_pair(before["bundle_leaves"]["bundle.json"])
         leaves = {"Image", "config", "signing-certificate.der", "Module.symvers",
                   "modules.builtin", "modules.order", "bundle.json"}
-        leaves |= {"modules/" + name for name in module.USB_MODULES}
-        require(len(module.USB_MODULES) == 21 and len(leaves) == 28 and
-                set(before["bundle_leaves"]) == leaves, "USB21 retained leaf inventory differs")
+        leaves |= {"modules/" + name for name in expected_modules}
+        require(tuple(module.BWMON_MODULES if native_qce_bwmon else module.USB_MODULES) ==
+                tuple(expected_modules) and len(expected_modules) == expected_count and
+                len(leaves) == expected_count + 7 and set(before["bundle_leaves"]) == leaves,
+                "Explicit USB module cohort/retained leaf inventory differs")
         # This byte-only consumer entry point calls read_cpufreq_bundle with
         # usb_reference=True, then checks the generated header and all 21 newc payloads.
         bundle, payload = module.check_cpufreq_runtime_payloads(
-            out / "inputs", build, manifest["sha256"], usb_reference=True)
+            out / "inputs", build, manifest["sha256"], usb_reference=True, **native_options)
         require(same_json(bundle, before["icc_kernel_bundle"]) and
                 set(payload) == leaves and all(
                     same_json(raw_identity(payload[name]), identity_pair(before["bundle_leaves"][name]))
                     for name in leaves), "USB bundle used different prepared bytes")
-        json_fields(bundle, {"manifest": manifest, "module_profile": "usb21-v1",
+        json_fields(bundle, {"manifest": manifest, "module_profile": expected_profile,
                              "producer_commit": BUNDLE_PRODUCER_COMMIT,
                              "producer_tree": BUNDLE_PRODUCER_TREE,
                              "source_commit": BUNDLE_SOURCE_COMMIT, "kernel_release": BUNDLE_RELEASE,
-                             "new_signed_module_count": 21, "old_modules_reused": 0,
+                             "new_signed_module_count": expected_count, "old_modules_reused": 0,
                              "producer_signature_verification": True,
                              "consumer_cryptographic_reverification": False,
                              "producer_dependency_closure_verification": True,
@@ -1139,7 +1381,7 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
                 same_json(config, bundle.get("usb_required_config")), "USB kernel configuration differs")
         plan = bundle["usb_module_plan"]
         require(same_json(plan, before.get("usb_module_plan")), "USB prepared module plan differs")
-        header = module.usb_module_header(plan, manifest["sha256"])
+        header = module.usb_module_header(plan, manifest["sha256"], **native_options)
         header_id = raw_identity(header)
         require(same_json(header_id, before.get("usb_module_header")) and
                 same_json(header_id, build.get("usb_module_header")) and
@@ -1148,7 +1390,7 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
         retain(out / "inputs/usb-module-plan.h", header_id)
         dt = module.check_usb_reference_dtb(out / "inputs/consumer.dtb")
         for record in (build, launch, run):
-            json_fields(record, {"usb_reference_configuration": USB_CONFIGURATION,
+            json_fields(record, {"usb_reference_configuration": expected_usb,
                                  "usb_module_plan": plan, "usb_dt_contract": dt,
                                  "ufs_reference_configuration": UFS_CONFIGURATION},
                         "USB build/launch configuration")
@@ -1208,7 +1450,8 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
         if usb_model_inputs:
             child["stage"] = "usb-model-inputs"
             child["usb_model_inputs"] = verify_usb_model_inputs(
-                module, out, build, launch, run, retain)
+                module, out, build, launch, run, retain,
+                                        native_qce_bwmon=native_qce_bwmon)
         child["stage"] = "guard-and-descriptors"
         paths = {name: out / "guest/launch-artifacts" / name for name in names}
         executable, disk = out / "guest/executable/qemu", out / "guest/ufs-reference-lun0.raw"
@@ -1216,7 +1459,8 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
                                   profile=PROFILE, pdc_trace=out / "guest/pdc-mmio.log",
                                   tsens_configuration=CONFIGURATION, ufs_disk=disk, usb_reference=True,
                                   **({"usb_model_input": out / USB_MODEL_INPUT_PATHS[1]}
-                                     if usb_model_inputs else {}))
+                                     if usb_model_inputs else {}),
+                                  **native_command_options(native_qce_bwmon))
         # The actual guard mutates this original-path argv. Validate first;
         # only then compare and apply the original six descriptor bindings.
         guard.validate_command(expected)
@@ -1244,7 +1488,7 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
         snapshots = run.get("observation_snapshot_identities")
         require(type(snapshots) is dict and same_json(snapshots.get("serial"), serial_id),
                 "USB serial is not the original consumer snapshot")
-        result = module.validate_usb_reference_log(raw, plan, manifest["sha256"])
+        result = module.validate_usb_reference_log(raw, plan, manifest["sha256"], **native_options)
         serial = raw.decode("utf-8", errors="strict")
         require("Linux version " + BUNDLE_RELEASE + " " in serial and
                 module.BOOT_BANNER in serial and module.MARKER + "step=pid1 actual=1 expected=1" in serial,
@@ -1267,7 +1511,7 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
         retain(out / "guest/serial.log", serial_id)
         retain(out / "inputs/usb-module-plan.h", header_id)
         for directory in ("icc-bundle", "inputs/icc-bundle"):
-            require(same_json(bundle_snapshot(out / directory), before["bundle_leaves"]),
+            require(same_json(bundle_snapshot(out / directory, native_qce_bwmon=native_qce_bwmon), before["bundle_leaves"]),
                     "Final USB ICC inventory changed")
             for name, wanted in before["bundle_leaves"].items():
                 retain(out / directory / name, wanted)
@@ -1283,7 +1527,8 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
                 not git(Path(__file__).resolve().parents[2], "status", "--porcelain", "--untracked-files=no"),
                 "USB orchestration source changed")
         if usb_model_inputs:
-            require(same_json(verify_usb_model_inputs(module, out, build, launch, run, retain),
+            require(same_json(verify_usb_model_inputs(module, out, build, launch, run, retain,
+                                        native_qce_bwmon=native_qce_bwmon),
                               child["usb_model_inputs"]),
                     "USB model-input files or metadata changed during finish")
         verify_json_snapshots()
@@ -1300,6 +1545,269 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
     except Exception as error:
         child["error"] = {"type": type(error).__name__, "message": str(error)[:240]}
     return child
+
+
+
+def verify_native_inputs(module, out, before, build, launch, run, retain):
+    """Bind current input bytes and producer claims without reopening runtime FDs."""
+    verify_native_configuration(module, build, launch, run)
+    require(same_json(before.get("native_qce_bwmon_configuration"), NATIVE_CONFIGURATION),
+            "Native preparation selector differs")
+    manifest = identity_pair(before["bundle_leaves"]["bundle.json"])
+    bundle, payload = module.check_native_qbw_payloads(out / "inputs", build, manifest["sha256"])
+    require(same_json(bundle, before["icc_kernel_bundle"]) and
+            set(payload) == NATIVE_BUNDLE_LEAVES and
+            all(same_json(raw_identity(payload[name]), identity_pair(before["bundle_leaves"][name]))
+                for name in NATIVE_BUNDLE_LEAVES), "Native inputs are not the qualified same-cohort bytes")
+    json_fields(bundle, {
+        "manifest": manifest, "module_profile": NATIVE_MODULE_PROFILE,
+        "producer_commit": BUNDLE_PRODUCER_COMMIT, "producer_tree": BUNDLE_PRODUCER_TREE,
+        "source_commit": BUNDLE_SOURCE_COMMIT, "kernel_release": BUNDLE_RELEASE,
+        "new_signed_module_count": 23, "old_modules_reused": 0,
+        "producer_signature_verification": True, "consumer_cryptographic_reverification": False,
+        "producer_dependency_closure_verification": True,
+        "consumer_dependency_graph_reverification": False,
+        "physical_or_guest_qualification": False}, "Native signed-cohort association")
+    usb_plan, plan = bundle["usb_module_plan"], bundle["native_qce_bwmon_plan"]
+    require(same_json(usb_plan, before.get("usb_module_plan")) and
+            same_json(plan, before.get("native_qce_bwmon_plan")), "Native prepared DAG differs")
+    probe = module.native_qbw_elf(regular_read(out / "inputs" / NATIVE_PROBE, 1024 * 1024))
+    source_inputs = {name: before["sources"]["linux"]["files"][LINUX_PREFIX + name]
+                     for name in NATIVE_SOURCES}
+    native_header = raw_identity(module.native_qbw_header(plan, usb_plan, manifest["sha256"], probe))
+    usb_header = raw_identity(module.usb_module_header(
+        usb_plan, manifest["sha256"], native_qce_bwmon=True))
+    dt = module.check_native_qbw_dtb(out / "inputs/consumer.dtb", NATIVE_SID)
+    for label, record in (("build", build), ("launch", launch), ("run", run)):
+        json_fields(record, {
+            "native_qce_bwmon_plan": plan, "native_qce_bwmon_probe": probe,
+            "native_qce_bwmon_header": native_header, "native_qce_bwmon_sources": source_inputs,
+            "native_qce_bwmon_dt": dt, "usb_module_plan": usb_plan,
+            "icc_kernel_bundle": bundle}, "Native " + label + " input association")
+    require(same_json(build.get("usb_module_header"), usb_header) and
+            same_json(before.get("usb_module_header"), usb_header),
+            "Native USB header does not bind its actual 23-module manifest")
+    model_sources = {path: before["sources"]["qemu"]["files"][path] for path in (
+        "hw/misc/qcom-sm8250-qce-bam-sha256.c", "hw/misc/qcom-sm8250-bwmon.c")}
+    for record in (launch, run):
+        json_fields(record, {
+            "native_qce_bwmon_model_sources": model_sources,
+            "native_qce_bwmon_probe_transport":
+                "standalone ELF is a retained executable leaf in the original initramfs descriptor; no extra fd"},
+            "Native executed model/probe transport")
+    # The producer checked these eight named files while it owned the launch.
+    # This second observer captures its own current inode/content observations.
+    # It does not claim to have observed the closed runtime descriptors.
+    capture = module.native_qbw_capture(out / "inputs", build)
+    require(type(capture) is dict and len(capture) == 8, "Native current input capture differs")
+    for record in (launch, run):
+        claimed = record.get("native_qce_bwmon_input_capture")
+        require(type(claimed) is dict and set(claimed) == set(capture),
+                "Native producer input-capture inventory differs")
+        for path, current in capture.items():
+            require(type(claimed[path]) is dict and
+                    set(claimed[path]) == {"identity", "stat"} and
+                    same_json(claimed[path]["identity"], current["identity"]) and
+                    type(claimed[path]["stat"]) is dict and
+                    set(claimed[path]["stat"]) == set(current["stat"]) and
+                    all(type(value) is int for value in claimed[path]["stat"].values()) and
+                    same_json(claimed[path], current),
+                    "Native producer capture differs from the current named-file observation")
+    for path, current in capture.items():
+        retain(Path(path), current["identity"])
+    return {"bundle": bundle, "usb_plan": usb_plan, "plan": plan, "probe": probe,
+            "sources": source_inputs, "native_header": native_header, "usb_header": usb_header,
+            "dt": dt, "capture": capture, "manifest": manifest,
+            "runtime_fd_inode_independently_reverified": False,
+            "producer_same_inode_claim_independently_reverified": False}
+
+
+def finish_native_references(args, report, before, build, launch, run, common_retained):
+    """Seal QCE and BWMON separately before the unchanged whole-profile gates."""
+    out = args.output
+    definitions = (
+        ("qce_native_hash", "tb371fc-native-qce-hash-finish-v1",
+         "binding and three exact-driver userspace digest vectors", "qce_checks_passed"),
+        ("bwmon_native", "tb371fc-native-bwmon-finish-v1",
+         "two native driver/OF/module bindings; no traffic qualification", "bwmon_checks_passed"),
+    )
+    children = {}
+    for key, schema, scope, _ in definitions:
+        children[key] = {
+            "schema": schema, "phase": "finish", "passed": False, "verification_completed": False,
+            "stage": "shared-inputs", "scope": scope, "configuration": NATIVE_CONFIGURATION,
+            "workflow_commit": report["workflow_commit"], "workflow_run_id": report["workflow_run_id"],
+            "workflow_run_attempt": report["workflow_run_attempt"],
+            "prepare_receipt_sha256": args.prepare_sha256, "qemu": ELF_ID,
+            "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
+            "linux_source_commit": LINUX_COMMIT, "linux_source_tree": LINUX_TREE,
+            "bundle_source_run_id": BUNDLE_RUN_ID, "bundle_source_artifact_id": BUNDLE_ARTIFACT_ID,
+            "bundle_actual_producer_commit": BUNDLE_PRODUCER_COMMIT,
+            "bundle_actual_producer_tree": BUNDLE_PRODUCER_TREE,
+            "cpu_frequency_qualified_by_this_child": False,
+            "runtime_fd_inode_independently_reverified": False,
+            "runtime_pass_fds_independently_observed": False,
+            "producer_same_inode_claim_independently_reverified": False,
+            **{name: False for name in NATIVE_FALSE_FIELDS},
+        }
+    checked = dict(common_retained)
+
+    def retain(path, wanted):
+        expected = identity_pair(wanted)
+        require(identity(path) == expected, "Native retained original differs")
+        checked[str(Path(path).absolute())] = expected
+
+    def stage(value):
+        for child in children.values():
+            child["stage"] = value
+
+    try:
+        for name, record in (("prepare.json", before), ("inputs/build.json", build),
+                             ("guest/launch.json", launch), ("guest/run.json", run)):
+            original = read_json(out / name, args.prepare_sha256 if name == "prepare.json" else None)
+            require(same_json(original, record), "Native argument differs from retained JSON: " + name)
+        require(same_json(source_snapshot(args), before["sources"]), "Native source identity changed")
+        module = import_pinned_module("cpufreq_native_finish_consumer",
+                                     args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
+        guard = import_pinned_module("cpufreq_native_finish_guard",
+                                    args.qemu_source / "tb371fc/scripts/model_only.py")
+        json_fields(build, {"profile": PROFILE, "build_completed": True, "guest_started": False,
+                            "kernel_rebuilt": False, "modules_rebuilt": False,
+                            "tsens_reference_configuration": CONFIGURATION,
+                            "icc_kernel_bundle": before["icc_kernel_bundle"]}, "Native input build")
+        flags = {"guest_checks_completed", "guest_kernel_boot_observed", "guest_pid1_observed"}
+        require(type(launch) is dict and type(run) is dict and "qemu_launch_attempted" not in launch and
+                flags <= set(launch) and all(launch[key] is False for key in flags) and
+                type(run.get("guest_checks_completed")) is bool, "Native original launch record differs")
+        for key, value in launch.items():
+            if key not in flags:
+                require(key in run and same_json(run[key], value), "Native shared launch field changed: " + key)
+        physical = {"present": "physical_hardware_tested" in run}
+        if physical["present"]:
+            physical["value"] = run["physical_hardware_tested"]
+            require(physical["value"] is False, "Native consumer physical scope differs")
+        for child in children.values():
+            child["consumer_physical_hardware_tested"] = dict(physical)
+        json_fields(run, {"qemu_launch_attempted": True, "qemu_binary_unchanged": True,
+                          "qemu_exit_code": 0, "guest_kernel_boot_observed": True, "guest_pid1_observed": True,
+                          "profile": PROFILE, "qemu": ELF_ID, "qemu_source_commit": QEMU_COMMIT,
+                          "qemu_source_tree": QEMU_TREE, "host_hardware_forwarding": False,
+                          "tsens_reference_configuration": CONFIGURATION,
+                          "icc_kernel_bundle": before["icc_kernel_bundle"],
+                          "artifacts": build["artifacts"], "dt_contract": build["dt_contract"]},
+                    "Same-run native consumer")
+        require(same_json(before.get("qemu"), ELF_ID), "Native prepared ELF identity differs")
+        contract = read_json(out / "qemu-artifact-contract.json")
+        require(same_json(run.get("qemu_artifact_contract"),
+                          {**before["contract"], "contract": contract}), "Native artifact contract differs")
+        for key, relative in (("model_only_guard", "tb371fc/scripts/model_only.py"),
+                              ("qemu_board_source", "hw/arm/lenovo-tb371fc.c"),
+                              ("tsens_model_source", "hw/misc/qcom-tsens24xx.c")):
+            require(same_json(run.get(key), before["sources"]["qemu"]["files"][relative]),
+                    "Native executed model/guard source differs")
+        require(same_json(run.get("cpufreq_model_sources"), {
+            path: before["sources"]["qemu"]["files"][path]
+            for path in ("hw/misc/qcom-cpufreq-hw.c", "hw/misc/qcom-devfreq-fw.c")}),
+            "Native inherited CPUFreq model source differs")
+        retain(out / "qemu-artifact-contract.json", before["contract"])
+        retain(out / "guest/executable/qemu", ELF_ID)
+        names = {"Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"}
+        require(type(build.get("artifacts")) is dict and set(build["artifacts"]) == names | {"init"} and
+                type(run.get("launch_artifacts")) is dict and set(run["launch_artifacts"]) == names,
+                "Native launch inventory differs")
+        for name, wanted in build["artifacts"].items():
+            retain(out / "inputs" / name, wanted)
+        for name in names:
+            require(same_json(run["launch_artifacts"][name], build["artifacts"][name]),
+                    "Native launch input binding differs")
+            retain(out / "guest/launch-artifacts" / name, build["artifacts"][name])
+        stage("native-inputs")
+        inputs = verify_native_inputs(module, out, before, build, launch, run, retain)
+        usb_input = verify_usb_model_inputs(module, out, build, launch, run, retain,
+                                            native_qce_bwmon=True)
+        stage("guard-and-descriptors")
+        verify_ufs_launch_binding(module, guard, out, run, usb_reference=True,
+                                  usb_model_inputs=True, native_qce_bwmon=True)
+        stage("serial")
+        raw = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
+        serial_id = observation(raw)
+        snapshot = run.get("observation_snapshot_identities")
+        require(type(snapshot) is dict and same_json(snapshot.get("serial"), serial_id),
+                "Native serial is not the original consumer snapshot")
+        serial = raw.decode("utf-8", errors="strict")
+        require("Linux version " + BUNDLE_RELEASE + " " in serial and module.BOOT_BANNER in serial and
+                module.MARKER + "step=pid1 actual=1 expected=1" in serial,
+                "Native kernel/PID1 markers differ")
+        actual = module.validate_native_qbw_log(
+            raw, inputs["plan"], inputs["usb_plan"], inputs["manifest"]["sha256"], inputs["probe"],
+            probe_parser_identity=inputs["sources"]["qce_native_hash_probe.py"])
+        require(all(actual.get(key) is False for key in (
+            "dma_trace_observed", "irq_delivery_observed", "bwmon_traffic_accounted",
+            "bwmon_governor_loop_qualified")), "Native observations promoted unobserved hardware behavior")
+        producer_ok = {}
+        for key, _, scope, predicate in definitions:
+            require(type(actual.get(predicate)) is bool, "Native observed predicate is not boolean")
+            child = children[key]
+            child.update(serial=serial_id, observation=actual, module_plan=inputs["plan"],
+                         usb_module_plan=inputs["usb_plan"], probe=inputs["probe"],
+                         native_header=inputs["native_header"], sources=inputs["sources"],
+                         native_dt_contract=inputs["dt"], usb_model_inputs=usb_input)
+            expected = {"passed": actual[predicate], "scope": scope, "launch_inputs_verified": True,
+                        "retained_inputs_verified": True, "retained_serial_verified": True,
+                        "retained_bundle_verified": True, "serial": serial_id, "observation": actual,
+                        "boot_and_pid1_observed": True, **{field: False for field in NATIVE_FALSE_FIELDS}}
+            producer_ok[key] = same_json(run.get(key), expected)
+            child["producer_child_matches_original"] = producer_ok[key]
+            child["checks_passed"] = actual[predicate]
+            if not producer_ok[key]:
+                child["error"] = {"type": "ValueError", "message": "Original retained native child differs"}
+        stage("retention")
+        retain(out / "guest/serial.log", serial_id)
+        for directory in ("icc-bundle", "inputs/icc-bundle"):
+            require(same_json(bundle_snapshot(out / directory, native_qce_bwmon=True),
+                              before["bundle_leaves"]), "Final native bundle inventory changed")
+            for name, wanted in before["bundle_leaves"].items():
+                retain(out / directory / name, wanted)
+        receipt_names = ("prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json",
+                         "qemu-artifact-contract.json")
+        for name in receipt_names:
+            retain(out / name, raw_identity(READ_SNAPSHOTS[str((out / name).absolute())]))
+        for path, wanted in checked.items():
+            require(identity(Path(path)) == wanted, "A final native retained original changed")
+        require(same_json(source_snapshot(args), before["sources"]), "Final native source identity changed")
+        require(identity(Path(__file__)) == report["orchestrator"] and
+                git(Path(__file__).resolve().parents[2], "rev-parse", "HEAD") == report["workflow_commit"] and
+                not git(Path(__file__).resolve().parents[2], "status", "--porcelain", "--untracked-files=no"),
+                "Native orchestration source changed")
+        require(same_json(verify_native_inputs(module, out, before, build, launch, run, retain), inputs),
+                "Native input path inode/content changed during finish")
+        require(same_json(verify_usb_model_inputs(module, out, build, launch, run, retain,
+                                                 native_qce_bwmon=True), usb_input),
+                "Native USB model-input paths or metadata changed during finish")
+        verify_json_snapshots()
+        for key, _, _, predicate in definitions:
+            child = children[key]
+            child["retained_receipts"] = {
+                name: raw_identity(READ_SNAPSHOTS[str((out / name).absolute())]) for name in receipt_names}
+            child["retained_receipts"].update({
+                "guest/serial.log": identity_pair(serial_id),
+                "inputs/" + NATIVE_PROBE: inputs["probe"],
+                "inputs/native-qce-bwmon-plan.h": inputs["native_header"],
+                "inputs/usb-module-plan.h": inputs["usb_header"],
+                **{name: USB_MODEL_INPUT_ID for name in USB_MODEL_INPUT_PATHS}})
+            child.update(verification_completed=True, stage="completed",
+                         source_and_artifacts_unchanged=True, launch_binding_verified=True,
+                         retained_serial_verified=True, retained_bundle_verified=True,
+                         retained_inputs_verified=True,
+                         current_named_files_independently_reread=True,
+                         passed=bool(producer_ok[key] and actual[predicate]))
+            if not actual[predicate] and "error" not in child:
+                child["error"] = {"type": "NativeCheckFailed", "message": "Native child predicate is false"}
+    except Exception as error:
+        for child in children.values():
+            child["passed"] = False
+            child["error"] = {"type": type(error).__name__, "message": str(error)[:240]}
+    return children
 
 
 def finish(args, report):
@@ -1319,6 +1827,14 @@ def finish(args, report):
         "native_kernel_probe_observed": False, "physical_usb_attested": False},
         "Prior USB component qualification")
     report["usb_component_verification"] = before["usb_component_verification"]
+    require(same_json(before.get("native_component_verification"), {
+        "qce": {"policy": "QN01", "checks": 40, "children": 54, "migrations": 14,
+                "exit0": 36, "exit1": 18, "verdict": True},
+        "bwmon": {"profile_marker": 2, "checks": 11, "verdict": True, "traffic_accounted": False},
+        "component_execution_repeated": False, "native_kernel_probe_observed": False,
+        "physical_hardware_tested": False, "qemu": ELF_ID}),
+        "Prior QN01/BWMON source-bound component verification differs")
+    report["native_component_verification"] = before["native_component_verification"]
     for field in ("orchestrator", "workflow_commit", "workflow_run_id", "workflow_run_attempt",
                   "workflow_event", "workflow_ref", "workflow_repository"):
         require(same_json(before.get(field), report[field]), "Orchestration identity changed: " + field)
@@ -1338,8 +1854,8 @@ def finish(args, report):
     retain(out / "qemu-artifact-contract.json", before["contract"])
     for item in before["selected_members"]:
         retain(out / item["output"], item)
-    require(same_json(bundle_snapshot(out / "icc-bundle"), before["bundle_leaves"]) and
-            same_json(bundle_snapshot(out / "inputs/icc-bundle"), before["bundle_leaves"]),
+    require(same_json(bundle_snapshot(out / "icc-bundle", native_qce_bwmon=True), before["bundle_leaves"]) and
+            same_json(bundle_snapshot(out / "inputs/icc-bundle", native_qce_bwmon=True), before["bundle_leaves"]),
             "Original or build-retained public ICC leaves changed")
     for directory in ("icc-bundle", "inputs/icc-bundle"):
         for name, expected in before["bundle_leaves"].items():
@@ -1354,8 +1870,8 @@ def finish(args, report):
     bundle = before["icc_kernel_bundle"]
     json_fields(bundle, {"producer_commit": BUNDLE_PRODUCER_COMMIT, "producer_tree": BUNDLE_PRODUCER_TREE,
                         "source_commit": BUNDLE_SOURCE_COMMIT, "kernel_release": BUNDLE_RELEASE,
-                        "new_signed_module_count": 21, "old_modules_reused": 0,
-                        "module_profile": "usb21-v1",
+                        "new_signed_module_count": 23, "old_modules_reused": 0,
+                        "module_profile": NATIVE_MODULE_PROFILE,
                         "producer_signature_verification": True,
                         "consumer_cryptographic_reverification": False,
                         "physical_or_guest_qualification": False}, "ICC public bundle qualification")
@@ -1369,7 +1885,7 @@ def finish(args, report):
         retain(out / "inputs" / name, expected)
     require(identity_pair(artifacts["Image"]) == identity_pair(bundle["public_files"]["Image"]),
             "Ninth consumer did not use the new ICC Image")
-    json_fields(build.get("inputs"), {"old_modules_reused": 0, "new_signed_modules": 21,
+    json_fields(build.get("inputs"), {"old_modules_reused": 0, "new_signed_modules": 23,
                                      "new_kernel": bundle["public_files"]["Image"]},
                 "Ninth consumer signed module/new-kernel input")
     require(same_json(build["inputs"]["init_source"],
@@ -1379,9 +1895,10 @@ def finish(args, report):
             "New CPUFreq fixed DT include identities are missing")
 
     report["ufs_reference"] = finish_ufs_reference(
-        args, report, before, build, launch, run, retained, usb_model_inputs=True)
+        args, report, before, build, launch, run, retained, usb_model_inputs=True, native_qce_bwmon=True)
     report["usb_reference"] = finish_usb_reference(
-        args, report, before, build, launch, run, retained, usb_model_inputs=True)
+        args, report, before, build, launch, run, retained, usb_model_inputs=True, native_qce_bwmon=True)
+    report.update(finish_native_references(args, report, before, build, launch, run, retained))
     for relative in USB_MODEL_INPUT_PATHS:
         retain(out / relative, USB_MODEL_INPUT_ID)
     require(same_json(build.get("usb_module_header"), before["usb_module_header"]),
@@ -1436,7 +1953,8 @@ def finish(args, report):
     module = import_pinned_module("cpufreq_finish_command",
                                  args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
     guard = import_pinned_module("cpufreq_finish_guard", args.qemu_source / "tb371fc/scripts/model_only.py")
-    verify_ufs_launch_binding(module, guard, out, run, usb_reference=True, usb_model_inputs=True)
+    verify_ufs_launch_binding(module, guard, out, run, usb_reference=True,
+                              usb_model_inputs=True, native_qce_bwmon=True)
 
     raw_serial = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
     raw_trace = regular_read(out / "guest/pdc-mmio.log", 64 * 1024 * 1024)
@@ -1497,6 +2015,8 @@ def finish(args, report):
         adc5_inventory=run["adc5_28_inventory"], adc5_probe=run["adc5_28_probe_trace"],
         adc5_events=run["adc5_multi_events"], adc5_trace=run["adc5_multi_event_trace"],
         new_build_artifacts=artifacts, kernel_rebuilt=False, modules_rebuilt=False,
+        native_qce_bwmon_configuration=NATIVE_CONFIGURATION,
+        qce_native_hash=report["qce_native_hash"], bwmon_native=report["bwmon_native"],
         kernel_and_modules_built_by_separate_qualified_producer=True,
         independent_raw_domain_parsers_repeated=False, identical_to_prior_private_build_claimed=False,
     )
@@ -1509,13 +2029,15 @@ def finish(args, report):
     }
     for name, expected in retained.items():
         require(identity(Path(name)) == expected, "A final retained original changed")
-    require(same_json(bundle_snapshot(out / "icc-bundle"), before["bundle_leaves"]) and
-            same_json(bundle_snapshot(out / "inputs/icc-bundle"), before["bundle_leaves"]),
+    require(same_json(bundle_snapshot(out / "icc-bundle", native_qce_bwmon=True), before["bundle_leaves"]) and
+            same_json(bundle_snapshot(out / "inputs/icc-bundle", native_qce_bwmon=True), before["bundle_leaves"]),
             "Final ICC inventory changed")
     require(same_json(source_snapshot(args), before["sources"]), "Final source identity changed")
     verify_json_snapshots()
     require(report["ufs_reference"].get("passed") is True, "Independent UFS qualification did not complete")
     require(report["usb_reference"].get("passed") is True, "Independent USB qualification did not complete")
+    require(report["qce_native_hash"].get("passed") is True, "Independent native QCE qualification did not complete")
+    require(report["bwmon_native"].get("passed") is True, "Independent native BWMON qualification did not complete")
     qualified_result.update(bundle_originals_verified_unchanged=True,
                             source_and_artifacts_unchanged=True, passed=True)
     return qualified_result
@@ -1599,7 +2121,9 @@ def main():
         if args.phase == "finish":
             for key, schema, leaf, label in (
                     ("ufs_reference", "tb371fc-ufs-reference-v1", "ufs-result.json", "UFS"),
-                    ("usb_reference", "tb371fc-usb-reference-v1", "usb-result.json", "USB")):
+                    ("usb_reference", "tb371fc-usb-reference-v1", "usb-result.json", "USB"),
+                    ("qce_native_hash", "tb371fc-native-qce-hash-finish-v1", "qce-result.json", "native QCE"),
+                    ("bwmon_native", "tb371fc-native-bwmon-finish-v1", "bwmon-result.json", "native BWMON")):
                 child = report.setdefault(key, {
                     "schema": schema, "phase": "finish", "passed": False,
                     "verification_completed": False, "stage": "not-reached",
