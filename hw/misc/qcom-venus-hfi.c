@@ -69,6 +69,7 @@ static bool vhf_fail(QcomVenusHfiState *s, QcomVenusHfiFault fault)
     }
     s->phase = VHF_FAULT;
     s->idle_observed = false;
+    s->pc_prep_accepted = false;
     s->pc_ready = false;
     /*
      * Preserve an earlier published message's pending source. This failure
@@ -438,9 +439,8 @@ static int vhf_publish_pending(QcomVenusHfiState *s)
             ldl_le_p(s->response + 8) == 0) {
             s->core_initialized = true;
         }
-        if (s->pending_command_type == VHF_CMD_PC_PREP &&
-            ldl_le_p(s->response + 8) == 0) {
-            s->pc_prep_accepted = true;
+        if (s->pending_command_type == VHF_CMD_PC_PREP) {
+            s->pc_prep_accepted = ldl_le_p(s->response + 8) == 0;
         }
         /* Host-owned rx_req asks for notification; polling needs none. */
         if (msg.rx_req) {

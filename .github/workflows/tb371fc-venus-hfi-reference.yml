@@ -29,10 +29,12 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - id: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - name: Record the exact source before building
+        id: source
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/venus-hfi-results"
@@ -59,6 +61,7 @@ jobs:
           (out / 'source-before.json').write_text(json.dumps(source, sort_keys=True, indent=2) + '\n')
           PY
       - name: Install the ordinary public QEMU build dependencies
+        id: dependencies
         run: |
           set -euo pipefail
           sudo apt-get update
@@ -66,6 +69,7 @@ jobs:
             python3 python3-venv python3-distlib ninja-build meson pkg-config \
             libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev util-linux
       - name: Build the QEMU target and the separately linked HFI unit
+        id: build
         run: |
           set -euo pipefail
           BUILD_DIR="$RUNNER_TEMP/venus-hfi-build" JOBS=2 sh tb371fc/scripts/build.sh \
@@ -75,6 +79,7 @@ jobs:
           "$RUNNER_TEMP/venus-hfi-build/qemu-system-aarch64" --version \
             > "$RUNNER_TEMP/venus-hfi-results/qemu-version.txt"
       - name: Run the real SMMUv2 and RAM unit with bounded duration
+        id: unit
         timeout-minutes: 3
         run: |
           set -euo pipefail
@@ -86,18 +91,28 @@ jobs:
           rc=$?
           set -e
           printf '%s\n' "$rc" > "$RUNNER_TEMP/venus-hfi-results/unit.exit"
+          for log in unit.stdout unit.stderr; do
+            bytes=$(wc -c < "$RUNNER_TEMP/venus-hfi-results/$log")
+            if (( bytes > 65536 )); then
+              echo "reason=$log exceeds 65536 bytes ($bytes)" >> "$GITHUB_OUTPUT"
+              exit 1
+            fi
+          done
           cat "$RUNNER_TEMP/venus-hfi-results/unit.stdout" "$RUNNER_TEMP/venus-hfi-results/unit.stderr"
           test "$rc" -eq 0
       - name: Require all named cases and retained source identities
+        id: qualification
         run: |
           set -euo pipefail
           python3 -B - "$RUNNER_TEMP/venus-hfi-build" "$RUNNER_TEMP/venus-hfi-results" <<'PY'
-          import hashlib, json, re, stat, subprocess, sys
+          import hashlib, json, os, re, stat, subprocess, sys
           from pathlib import Path
           build, out = map(Path, sys.argv[1:])
           expected = ["/venus-hfi/defaults-no-backend","/venus-hfi/table-contract","/venus-hfi/translated-init-irq","/venus-hfi/msg-rx-req","/venus-hfi/ring-wrap","/venus-hfi/msg-full-retry","/venus-hfi/doorbell-budget","/venus-hfi/translation-faults","/venus-hfi/index-commit-faults","/venus-hfi/partial-output-fault","/venus-hfi/packet-ownership","/venus-hfi/reset-external-gates","/venus-hfi/pm-reconfiguration"]
           def require(value, reason):
               if not value:
+                  with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
+                      print('reason=' + reason, file=stream)
                   raise SystemExit('Venus HFI reference qualification: ' + reason)
           def identity(p):
               require(not p.is_symlink() and p.is_file(), 'missing ordinary file: ' + str(p))
@@ -146,6 +161,38 @@ jobs:
           }
           encoded = json.dumps(report, sort_keys=True, separators=(',', ':')) + '\n'
           require(len(encoded.encode('ascii')) <= 65536, 'finite report exceeds its budget')
+          (out / 'result.json').write_text(encoded)
+          print(encoded, end='')
+          PY
+      - name: Record failed reference qualification
+        if: failure()
+        env:
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          python3 -B - "$RUNNER_TEMP/venus-hfi-results" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          out = Path(sys.argv[1])
+          out.mkdir(parents=True, exist_ok=True)
+          steps = json.loads(os.environ['STEP_RESULTS'])
+          failed = next((name for name, step in steps.items()
+                         if step['outcome'] == 'failure'), 'unknown')
+          reason = steps.get(failed, {}).get('outputs', {}).get('reason')
+          report = {
+              'schema': 'tb371fc-venus-hfi-reference-unit-v1',
+              'commit': os.environ['GITHUB_SHA'], 'failed_step': failed,
+              'qualification_passed': False,
+          }
+          try:
+              code = int((out / 'unit.exit').read_text())
+          except (OSError, ValueError):
+              pass
+          else:
+              report['unit_exit_code'] = code
+              if code and not reason:
+                  reason = f'unit exited with status {code}'
+          report['failure_reason'] = reason or f'{failed} step failed'
+          encoded = json.dumps(report, sort_keys=True) + '\n'
           (out / 'result.json').write_text(encoded)
           print(encoded, end='')
           PY

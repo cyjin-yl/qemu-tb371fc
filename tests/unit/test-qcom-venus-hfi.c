@@ -54,6 +54,7 @@ typedef struct Fixture {
     bool overlay_live;
     bool backend_idle;
     bool bad_backend_response;
+    uint32_t pc_prep_error;
     unsigned backend_calls;
     unsigned irq_rises;
     int irq_level;
@@ -119,6 +120,16 @@ static uint8_t *iova_ptr(Fixture *f, uint32_t address)
 static uint32_t ram_word(Fixture *f, uint32_t address)
 {
     return ldl_le_p(iova_ptr(f, address));
+}
+
+static uint32_t dma_word(Fixture *f, uint32_t iova)
+{
+    const MemTxAttrs attrs = { .memory = 1 };
+    uint32_t value = 0;
+
+    g_assert_cmpint(ldl_le_dma(f->hfi->dma_as, iova, &value, attrs), ==,
+                    MEMTX_OK);
+    return value;
 }
 
 static void set_word(Fixture *f, uint32_t address, uint32_t value)
@@ -264,8 +275,8 @@ static bool backend_command(void *opaque, const uint8_t *command,
     } else if (type == 0x10002) {
         stl_le_p(response, 12);
         stl_le_p(response + 4, 0x20002);
-        stl_le_p(response + 8, 0);
-        *response_bytes = 12;
+        stl_le_p(response + 8, f->pc_prep_error);
+        *response_bytes = f->bad_backend_response ? 8 : 12;
     } else {
         g_assert_true(type == 0x10005 || type == 0x10006);
         *response_bytes = 0;
@@ -348,6 +359,7 @@ static void fixture_destroy(Fixture *f)
     address_space_destroy(&f->hfi_as);
     drain_call_rcu();
     sysbus_connect_irq(SYS_BUS_DEVICE(f->hfi), 0, NULL);
+    object_unparent(OBJECT(f->irq));
     object_unparent(OBJECT(f->hfi));
     object_unref(OBJECT(f->hfi));
     qemu_free_irq(f->irq);
@@ -764,6 +776,8 @@ static void test_index_commit_faults(void)
     for (output_index = 0; output_index < 2; output_index++) {
         Fixture f;
         uint64_t reads, writes;
+        uint32_t index_iova = qheader(output_index) +
+                              (output_index ? Q_WR : Q_RD);
 
         fixture_init(&f, true, true, TEST_SID);
         queue_fixture(&f, 0, 0);
@@ -776,21 +790,23 @@ static void test_index_commit_faults(void)
          * original unassigned ops and returns MEMTX_DECODE_ERROR. No DMA
          * callback or predicate is mocked.
          */
-        readonly_index(&f, qheader(output_index) +
-                           (output_index ? Q_WR : Q_RD));
+        readonly_index(&f, index_iova);
+        /* Make the backing RAM distinguishable from the translated overlay. */
+        set_word(&f, index_iova, UINT32_MAX);
         g_assert_cmpint(mmio_write(&f.hfi_as, VHF_H2A_DOORBELL, 1), !=,
                        MEMTX_OK);
         g_assert_cmpint(f.hfi->fault, ==, VHF_FAULT_DMA_WRITE);
         g_assert_cmpint(f.hfi->phase, ==, VHF_FAULT);
         g_assert_cmpuint(f.backend_calls, ==, 1);
         g_assert_cmpuint(f.hfi->commands_consumed, ==, output_index);
-        g_assert_cmpuint(ram_word(&f, qheader(0) + Q_RD), ==,
+        g_assert_cmpuint(ram_word(&f, index_iova), ==, UINT32_MAX);
+        g_assert_cmpuint(dma_word(&f, qheader(0) + Q_RD), ==,
                          output_index ? 3 : 0);
         g_assert_cmpuint(ram_word(&f, qbase(1)), ==, output_index ? 24 : 0);
         if (output_index) {
             g_assert_cmpuint(ram_word(&f, qbase(1) + 20), ==, 1);
         }
-        g_assert_cmpuint(ram_word(&f, qheader(1) + Q_WR), ==, 0);
+        g_assert_cmpuint(dma_word(&f, qheader(1) + Q_WR), ==, 0);
         g_assert_cmpuint(f.hfi->responses_published, ==, 0);
         g_assert_cmpuint(read_ok(&f, VHF_IRQ_STATUS), ==, 0);
         g_assert_cmpint(f.irq_level, ==, 0);
@@ -1023,6 +1039,34 @@ static void test_pm_and_reconfiguration(void)
     g_assert_true(f.hfi->core_initialized);
     g_assert_false(f.hfi->pc_prep_accepted);
     fixture_destroy(&f);
+
+    /* A rejected or malformed second PC_PREP supersedes the first success. */
+    for (i = 0; i < 2; i++) {
+        fixture_init(&f, true, true, TEST_SID);
+        initial_response(&f);
+        drain_message(&f);
+        enqueue(&f, pc, G_N_ELEMENTS(pc));
+        write_ok(&f, VHF_H2A_DOORBELL, 1);
+        drain_message(&f);
+        g_assert_cmpuint(read_ok(&f, VHF_CTRL_STATUS) & (1u << 8), !=, 0);
+
+        enqueue(&f, pc, G_N_ELEMENTS(pc));
+        if (i == 0) {
+            f.pc_prep_error = 1;
+            write_ok(&f, VHF_H2A_DOORBELL, 1);
+            drain_message(&f);
+            g_assert_cmpuint(read_ok(&f, VHF_CTRL_STATUS), ==,
+                             1u | (1u << 30));
+        } else {
+            f.bad_backend_response = true;
+            g_assert_cmpint(mmio_write(&f.hfi_as, VHF_H2A_DOORBELL, 1), !=,
+                            MEMTX_OK);
+            g_assert_cmpint(f.hfi->fault, ==, VHF_FAULT_BACKEND);
+        }
+        g_assert_false(f.hfi->pc_prep_accepted);
+        g_assert_cmpint(mmio_write(&f.hfi_as, VHF_X2RPMH, 3), !=, MEMTX_OK);
+        fixture_destroy(&f);
+    }
 }
 
 int main(int argc, char **argv)
