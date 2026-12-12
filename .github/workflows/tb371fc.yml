@@ -807,6 +807,85 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/dispcc-lucid-status" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dispcc-lucid-status.log"
+      - name: Check mainline DISPCC GDSC handoff and MDSS UBWC composition
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/test_dispcc_mdss_mainline.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/dispcc-mdss-mainline" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/dispcc-mdss-mainline.log"
+          python3 - "$RUNNER_TEMP/tb371fc-results/dispcc-mdss-mainline/result.json" \
+            "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" <<'PYMDSS'
+          import hashlib, json, sys
+          from pathlib import Path
+
+          def require(condition, reason):
+              if not condition:
+                  raise SystemExit("DISPCC/MDSS qualification: " + reason)
+
+          def identity(path):
+              with path.open("rb") as source:
+                  digest = hashlib.file_digest(source, "sha256").hexdigest()
+              return {"bytes": path.stat().st_size, "sha256": digest}
+
+          result_path, binary_path = map(Path, sys.argv[1:])
+          result = json.loads(result_path.read_text())
+          names = ("no_handoff_hw_unknown", "authored_handoff_ubwc", "owned_children_reaped")
+          require(result.get("schema") == "tb371fc-dispcc-mdss-mainline-sequence-v1" and
+                  result.get("passed") is True and result.get("source_and_binary_unchanged") is True,
+                  "schema or result differs")
+          checks = result.get("checks")
+          require(type(checks) is list and tuple(row.get("name") for row in checks) == names and
+                  all(row.get("passed") is True for row in checks), "ordered check inventory differs")
+          scope = ("physical_hardware_tested", "physical_handoff_observed", "native_linux_probe_tested",
+                   "guest_cpu_executed", "whole_board_qualified", "icc_sync_verified",
+                   "rendering_tested", "gcc_axi_carrier_qualified")
+          require(all(result.get(field) is False for field in scope), "component scope was promoted")
+          stage_names = ("gdsc_initialized_collapsed", "lucid_status_prepared", "software_on_polled",
+                         "retain_ff", "hardware_request_selected", "numeric_clocks_enabled",
+                         "ubwc_accesses_finished")
+          for index, row in enumerate(checks[:2]):
+              require(row.get("handoff_input_authored") is bool(index) and
+                      row.get("parent_fixture_authored") is True and
+                      all(row.get(field) is False for field in
+                          ("hardware_request_gpio_injected", "clock_override_used", "child_irq_injected")),
+                      "authored supplier boundary differs")
+              require(tuple(stage.get("name") for stage in row.get("stages", [])) == stage_names,
+                      "source-sequence stages are incomplete")
+          require((checks[0].get("rejected_reads"), checks[0].get("rejected_writes")) == (5, 3) and
+                  (checks[1].get("rejected_reads"), checks[1].get("rejected_writes")) == (0, 0),
+                  "actual refusal inventory differs")
+          processes = result.get("processes")
+          require(type(processes) is list and
+                  tuple(row.get("fixture") for row in processes) == ("no-handoff", "authored-handoff"),
+                  "owned process inventory differs")
+          for row in processes:
+              require(type(row.get("exit_code")) is int and row["exit_code"] == 0 and
+                      row.get("actually_waited_and_reaped") is True and row.get("wait_calls") and
+                      row.get("quit_sent") is True and row.get("quit_acknowledged") is True and
+                      row.get("quit_error") is None and row.get("forced_terminate") is False and
+                      row.get("forced_kill") is False and row.get("signals_to_preexisting_processes") is False,
+                      "owned child did not complete normally")
+          binary = identity(binary_path)
+          require(result.get("qemu_elf") == result.get("qemu_elf_after") == binary,
+                  "actual ELF identity differs")
+          sources = {name: identity(Path("tb371fc/tests") / name) for name in
+                     ("test_dispcc_mdss_mainline.py", "test_mdss_ubwc.py", "qce_bam_test_transport.py")}
+          require(result.get("source_files") == sources, "executed source identities differ")
+          core = {path: identity(Path(path)) for path in (
+              "hw/misc/qcom-sm8250-dispcc.c", "hw/misc/qcom-mdss-gdsc.c",
+              "hw/misc/qcom-sm8250-mdss-rsc.c", "hw/misc/qcom-sm8250-mdss-ubwc.c",
+              "hw/arm/lenovo-tb371fc.c")}
+          print(json.dumps({
+              "schema": "tb371fc-dispcc-mdss-mainline-qualified-v1",
+              "all_passed": True, "checks": checks, "child_count": 2,
+              "processes": processes, "qemu": binary, "report": identity(result_path),
+              "source_identity": sources, "core_sources": core,
+              "linux_primary_commit": result["linux_primary_commit"],
+              "primary_sha256": result["primary_sha256"],
+              **{field: False for field in scope}}, sort_keys=True))
+          PYMDSS
       - name: Upload the passed RSC and Lucid component build
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
