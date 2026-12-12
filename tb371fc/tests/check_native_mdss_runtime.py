@@ -884,6 +884,272 @@ def main():
             self.assertIs(self.run["guest_checks_completed"], False)
             self.assertEqual(self.run["error"], "authored strict CPU/L3 rejection")
 
+        def enable_qfprom_word(self):
+            value = helper.NATIVE_QFPROM_WORD
+            selected = consumer.native_qfprom_word_configuration(value, helper.PROFILE, native_mdss=True)
+            observed = helper.read_native_qfprom_word_sources(self.call_args.qemu_source)
+            identities = {name: row["identity"] for name, row in observed.items()}
+            self.assertEqual(identities, helper.NATIVE_QFPROM_WORD_SOURCE_IDS)
+            for record in (self.before, self.build, self.launch, self.run):
+                record["native_qfprom_word_reference"] = copy.deepcopy(selected)
+            for record in (self.before, self.launch, self.run):
+                record["native_qfprom_word_reference_sources"] = copy.deepcopy(identities)
+            self.before["native_qfprom_word_reference_retention"] = {"verified": True, "source_count": 4}
+            capture = consumer.native_qfprom_word_capture(self.call_args.qemu_source)
+            self.assertTrue(consumer.retain_native_qfprom_word(self.run, self.call_args.qemu_source, capture))
+            self.assertNotIn("native_qfprom_word_reference_sources", self.build)
+            self.assertNotIn("native_qfprom_word_reference_retention", self.launch)
+            paths = {name: self.out / "guest/launch-artifacts" / name for name in self.run["launch_fds"]}
+            expected = consumer.command(
+                self.executable, self.out / "guest/launch-artifacts", artifact_paths=paths,
+                profile=helper.PROFILE, pdc_trace=self.out / "guest/pdc-mmio.log",
+                tsens_configuration=helper.CONFIGURATION,
+                ufs_disk=self.out / "guest/ufs-reference-lun0.raw", usb_reference=True,
+                usb_model_input=self.out / helper.USB_MODEL_INPUT_PATHS[1],
+                native_qce_bwmon=True, native_qce_smmu_sid=helper.NATIVE_SID, native_mdss=True,
+                native_qfprom_word_reference=value)
+            guard.validate_command(expected)
+            bound = consumer.bind_command_descriptors(
+                expected, {"path": self.executable, "fd": self.run["qemu_fd"]},
+                {name: {"path": paths[name], "fd": fd} for name, fd in self.run["launch_fds"].items()})
+            bound = consumer.bind_ufs_fixture_descriptor(
+                bound, {"path": self.out / "guest/ufs-reference-lun0.raw", "fd": self.run["ufs_fixture_fd"]})
+            bound = consumer.bind_usb_model_input_descriptor(
+                bound, {"path": self.out / helper.USB_MODEL_INPUT_PATHS[1],
+                        "fd": self.run["usb_model_input_fd"]})
+            for record in (self.launch, self.run):
+                record["guard_validated_argv"], record["argv"] = list(expected), list(bound)
+            self.call_args.native_mdss = True
+            self.call_args.native_qfprom_word_reference = value
+            self.capture_inputs()
+            return selected
+
+        def invoke_word_children(self, *, selected=True, kinds=("ufs", "usb", "native", "mdss")):
+            self.seal()
+            previous = copy.deepcopy((self.report, self.run))
+            options = {"native_mdss": True,
+                       "native_qfprom_word_reference": helper.NATIVE_QFPROM_WORD if selected else None}
+            children = {}
+            for kind in kinds:
+                if kind == "native":
+                    children.update(helper.finish_native_references(
+                        self.call_args, self.report, self.before, self.build, self.launch, self.run,
+                        self.common, **options))
+                else:
+                    function = getattr(helper, "finish_" + kind + "_reference")
+                    extra = {"usb_model_inputs": True, "native_qce_bwmon": True} if kind in ("ufs", "usb") else {}
+                    children[kind] = function(
+                        self.call_args, self.report, self.before, self.build, self.launch, self.run,
+                        self.common, **extra, **options)
+            self.assertEqual((self.report, self.run), previous)
+            return children
+
+        @contextlib.contextmanager
+        def owned_word_sources(self):
+            # Copy only public reviewed bytes to owned files so mutations never
+            # touch the checked-out source. Source Git identity and module import
+            # dispatch keep their existing explicit authored-fixture boundary.
+            original_root = self.call_args.qemu_source
+            root = self.out / "owned-qfprom-sources"
+            for name, expected in helper.NATIVE_QFPROM_WORD_SOURCE_IDS.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(helper.regular_read(original_root / name, expected["bytes"]))
+            original_snapshot, original_import = helper.source_snapshot, helper.import_pinned_module
+            def snapshot(call):
+                values = dict(vars(call))
+                values["qemu_source"] = original_root
+                return original_snapshot(SimpleNamespace(**values))
+            def imported(name, path):
+                if Path(path) == root / "tb371fc/scripts/model_only.py":
+                    return guard
+                return original_import(name, path)
+            self.call_args.qemu_source = root
+            try:
+                with patch.object(helper, "source_snapshot", side_effect=snapshot), \
+                        patch.object(helper, "import_pinned_module", side_effect=imported):
+                    yield root
+            finally:
+                self.call_args.qemu_source = original_root
+
+        def test_qfprom_default_off_and_exact_selector_keep_old_outputs(self):
+            for record in (self.before, self.build, self.launch, self.run):
+                self.assertFalse(set(helper.NATIVE_QFPROM_WORD_FIELDS) & set(record))
+            original = self.invoke()
+            self.assertTrue(original["passed"])
+            self.assertNotIn("native_qfprom_word_reference_inputs", original)
+            self.assertNotIn("native_qfprom_word_reference_retention_verified", original)
+            self.assertEqual(helper.native_qfprom_word_options(None, native_mdss=True), {})
+            for value in (False, True, 0, 0x40000000, "0X40000000", "0x00000000",
+                          "0x40000000 ", "0x40000000,qfprom-gpu-speed-bin-byte=0x40"):
+                with self.subTest(selector=value), self.assertRaises(ValueError):
+                    helper.native_qfprom_word_options(value, native_mdss=True)
+            with self.assertRaises(ValueError):
+                helper.native_qfprom_word_options(helper.NATIVE_QFPROM_WORD, native_mdss=False)
+            for key in helper.NATIVE_QFPROM_WORD_FIELDS:
+                with self.subTest(unselected_key=key):
+                    self.reset_records()
+                    self.build[key] = {}
+                    for child in self.invoke_word_children(selected=False).values():
+                        self.assert_rejected(child)
+
+        def test_qfprom_selection_binds_all_five_children_without_new_fds(self):
+            old_fds = copy.deepcopy({key: self.run[key] for key in
+                ("launch_fds", "qemu_fd", "ufs_fixture_fd", "usb_model_input_fd")})
+            selected = self.enable_qfprom_word()
+            children = self.invoke_word_children()
+            self.assertEqual(set(children), {"ufs", "usb", "qce_native_hash", "bwmon_native", "mdss"})
+            self.assertEqual({key: self.run[key] for key in old_fds}, old_fds)
+            inherited = {self.run["qemu_fd"], self.run["ufs_fixture_fd"], self.run["usb_model_input_fd"],
+                         *self.run["launch_fds"].values()}
+            self.assertEqual(len(inherited), 7)
+            for child in children.values():
+                self.assertTrue(child["passed"], child)
+                self.assertTrue(child["native_qfprom_word_reference_retention_verified"])
+                observed = child["native_qfprom_word_reference_inputs"]
+                self.assertEqual(observed["configuration"], selected)
+                self.assertEqual(observed["source_identities"], helper.NATIVE_QFPROM_WORD_SOURCE_IDS)
+                self.assertEqual(observed["producer_retention"], {"verified": True, "source_count": 4})
+                self.assertTrue(observed["current_named_files_independently_reread"])
+                self.assertFalse(observed["runtime_fd_inode_independently_reverified"])
+                self.assertFalse(observed["producer_same_inode_claim_independently_reverified"])
+                for key in helper.NATIVE_QFPROM_WORD_FALSE_FIELDS:
+                    self.assertIs(observed[key], False)
+            self.assertEqual(selected["decoded_named_cell_value"], 2)
+            self.assertEqual(selected["known_field_mask"], "0xe0000000")
+            self.assertEqual(selected["synthetic_zero_mask"], "0x1fffffff")
+            self.assertEqual(selected["historical_policy_status"], "draft_for_review_not_a_native_run_selection")
+            self.assertIs(selected["historical_policy_native_value_selected"], False)
+            self.assertFalse(self.run["guest_checks_completed"])
+
+        def test_qfprom_all_children_reject_missing_changed_and_unearned_metadata(self):
+            variants = (
+                ("prepare", "missing"), ("build", "missing"), ("launch", "missing"), ("run", "missing"),
+                ("build", "word"), ("launch", "mask"), ("run", "physical"),
+                ("prepare", "source"), ("launch", "source"), ("run", "source"),
+                ("build", "runtime-source"), ("build", "retention"), ("launch", "retention"),
+                ("prepare", "retention-false"), ("run", "retention-false"),
+                ("run", "retention-int"), ("run", "count-bool"),
+            )
+            for label, mutation in variants:
+                with self.subTest(record=label, mutation=mutation):
+                    self.reset_records()
+                    self.enable_qfprom_word()
+                    record = {"prepare": self.before, "build": self.build,
+                              "launch": self.launch, "run": self.run}[label]
+                    if mutation == "missing":
+                        del record["native_qfprom_word_reference"]
+                    elif mutation in ("word", "mask", "physical"):
+                        key, value = {"word": ("word_literal", "0x00000000"),
+                                      "mask": ("unknown_physical_mask", "0x00000000"),
+                                      "physical": ("physical_word_observed", True)}[mutation]
+                        record["native_qfprom_word_reference"][key] = value
+                    elif mutation == "source":
+                        del record["native_qfprom_word_reference_sources"][
+                            "tb371fc/docs/qfprom-gpu-physical-observation-20261129.json"]
+                    elif mutation == "runtime-source":
+                        record["native_qfprom_word_reference_sources"] = copy.deepcopy(helper.NATIVE_QFPROM_WORD_SOURCE_IDS)
+                    elif mutation == "retention":
+                        record["native_qfprom_word_reference_retention"] = {"verified": True, "source_count": 4}
+                    else:
+                        key, value = {"retention-false": ("verified", False),
+                                      "retention-int": ("verified", 1), "count-bool": ("source_count", True)}[mutation]
+                        record["native_qfprom_word_reference_retention"][key] = value
+                    self.capture_inputs()
+                    for child in self.invoke_word_children().values():
+                        self.assert_rejected(child)
+                        self.assertNotIn("native_qfprom_word_reference_retention_verified", child)
+
+        def test_qfprom_actual_command_rejects_word_duplicates_and_legacy_modes(self):
+            for suffix in (
+                    ",qfprom-gpu-speed-bin-byte=0x40", ",qfprom-gpu-isense-slope-word=0x207f949f",
+                    ",qfprom-gpu-speed-bin-word=0x40000000", ",qfprom-gpu-enabled=on"):
+                with self.subTest(extra_machine_property=suffix):
+                    self.reset_records()
+                    self.enable_qfprom_word()
+                    for record in (self.launch, self.run):
+                        for key in ("guard_validated_argv", "argv"):
+                            command = record[key]
+                            command[command.index("-machine") + 1] += suffix
+                    for child in self.invoke_word_children().values():
+                        self.assert_rejected(child)
+                        self.assertEqual(child["stage"], "guard-and-descriptors")
+            self.reset_records()
+            self.enable_qfprom_word()
+            for record in (self.launch, self.run):
+                for key in ("guard_validated_argv", "argv"):
+                    command = record[key]
+                    index = command.index("-machine") + 1
+                    command[index] = command[index].replace("qfprom-gpu-speed-bin-word=0x40000000",
+                                                            "qfprom-gpu-speed-bin-word=0x00000000")
+            for child in self.invoke_word_children().values():
+                self.assert_rejected(child)
+                self.assertEqual(child["stage"], "guard-and-descriptors")
+
+        def test_qfprom_all_children_reject_missing_or_changed_current_source_bytes(self):
+            with self.owned_word_sources() as root:
+                for name in helper.NATIVE_QFPROM_WORD_SOURCE_IDS:
+                    for mode in ("missing", "changed"):
+                        with self.subTest(source=name, mode=mode):
+                            self.reset_records()
+                            self.enable_qfprom_word()
+                            path = root / name
+                            original = path.read_bytes()
+                            if mode == "missing":
+                                path.unlink()
+                            else:
+                                path.write_bytes(bytes([original[0] ^ 1]) + original[1:])
+                            try:
+                                for child in self.invoke_word_children().values():
+                                    self.assert_rejected(child)
+                                    self.assertEqual(child["stage"], "shared-inputs")
+                            finally:
+                                path.write_bytes(original)
+
+        def test_qfprom_each_finish_rechecks_source_inode_and_bytes_after_serial(self):
+            parsers = {"ufs": "validate_ufs_reference_log", "usb": "validate_usb_reference_log",
+                       "native": "validate_native_qbw_log", "mdss": "validate_native_mdss_log"}
+            with self.owned_word_sources() as root:
+                path = root / "tb371fc/docs/qfprom-gpu-physical-observation-20261129.json"
+                original_bytes = path.read_bytes()
+                for kind, parser_name in parsers.items():
+                    for mode in ("changed", "replacement"):
+                        with self.subTest(child=kind, mutation=mode):
+                            self.reset_records()
+                            self.enable_qfprom_word()
+                            actual_parser, calls = getattr(consumer, parser_name), []
+                            def after_real_parser(*positional, **keywords):
+                                result = actual_parser(*positional, **keywords)
+                                calls.append(True)
+                                if mode == "changed":
+                                    path.write_bytes(bytes([original_bytes[0] ^ 1]) + original_bytes[1:])
+                                else:
+                                    replacement = path.with_suffix(".replacement")
+                                    replacement.write_bytes(original_bytes)
+                                    replacement.replace(path)
+                                return result
+                            try:
+                                with patch.object(consumer, parser_name, side_effect=after_real_parser):
+                                    children = self.invoke_word_children(kinds=(kind,))
+                                self.assertEqual(calls, [True])
+                                for child in children.values():
+                                    self.assert_rejected(child)
+                                    self.assertEqual(child["stage"], "retention")
+                                    self.assertIn("native_qfprom_word_reference_inputs", child)
+                                    self.assertNotIn("native_qfprom_word_reference_retention_verified", child)
+                            finally:
+                                path.write_bytes(original_bytes)
+
+        def test_qfprom_whole_finish_keeps_the_original_strict_failure(self):
+            self.enable_qfprom_word()
+            # Reuse the existing whole-finish fixture verbatim: this still calls
+            # real finish, all five children, and its unchanged strict flag gate.
+            self.test_whole_finish_retains_independent_mdss_before_strict_l3_rejection()
+            for key in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
+                self.assertIs(self.report[key]["native_qfprom_word_reference_retention_verified"], True)
+            self.assertIs(self.report["passed"], False)
+            self.assertEqual(self.run["error"], "authored strict CPU/L3 rejection")
+
     class MdssComponentReceiptTests(unittest.TestCase):
         def fixture(self):
             # These are authored report bytes, not a process/MMIO observation.
@@ -992,7 +1258,7 @@ def main():
     loader = unittest.defaultTestLoader
     suite = unittest.TestSuite((loader.loadTestsFromTestCase(MdssFinishFixtures),
                                loader.loadTestsFromTestCase(MdssComponentReceiptTests)))
-    helper.require(suite.countTestCases() == 18, "MDSS fixture method inventory changed")
+    helper.require(suite.countTestCases() == 25, "MDSS/QFPROM fixture method inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 
