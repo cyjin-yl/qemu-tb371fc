@@ -1,0 +1,841 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Owned-file MSM28/MDSS runtime contracts; no guest, module, PM or probe is run.
+
+Use the pinned Linux ordinary format-only bundle and serial builders, actual
+newc/header checks, actual guard, seven descriptor roles and actual independent
+AF_ALG record parser. Only DT decoding and imported-module selection are
+substituted. The two executables are inert owned bytes. These tests neither run
+AF_ALG nor reverify CMS signatures, and never qualify a hardware transaction.
+This explicit CLI is not a global unittest-discovery entry point.
+"""
+import argparse
+import contextlib
+import copy
+import gzip
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import struct
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--qemu-source", type=Path, required=True)
+    parser.add_argument("--linux-repo", type=Path, required=True)
+    args = parser.parse_args()
+    if not __debug__ or sys.version_info < (3, 11):
+        parser.error("Use Python3.11+ without optimization")
+    args.qemu_source = args.qemu_source.resolve()
+    args.linux_repo = args.linux_repo.resolve()
+    helper_path = Path(__file__).resolve().parents[1] / "scripts/cpufreq_artifact_runtime_ci.py"
+    spec = importlib.util.spec_from_file_location("mdss28_runtime_host_fixture", helper_path)
+    helper = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = helper
+    spec.loader.exec_module(helper)
+    sources = helper.source_snapshot(args)
+    directory = args.linux_repo / helper.LINUX_PREFIX
+    consumer_path = directory / "mm8013_ktz_consumer.py"
+    guard_path = args.qemu_source / "tb371fc/scripts/model_only.py"
+    consumer = helper.import_pinned_module("mdss28_fixture_consumer", consumer_path)
+    guard = helper.import_pinned_module("mdss28_fixture_guard", guard_path)
+    helper.require(tuple(consumer.MSM_MODULES) == helper.MDSS_MODULES and
+                   len(helper.MDSS_MODULES) == 28 and len(helper.MDSS_BUNDLE_LEAVES) == 35,
+                   "Reviewed MSM28 inputs and exact35 leaf inventory required")
+    sys.path.insert(0, str(directory))
+    sys.modules["mm8013_ktz_consumer"] = consumer
+    fixtures = helper.import_pinned_module(
+        "mdss28_owned_linux_fixtures", directory / "test_native_mdss_consumer.py")
+    print(json.dumps({
+        "scope": "authored owned-file host contracts only",
+        "helper": helper.identity(helper_path), "guard": helper.identity(guard_path),
+        "consumer": helper.identity(consumer_path),
+        "linux_fixture": helper.identity(directory / "test_native_mdss_consumer.py"),
+        "guest_executed": False, "probe_executed": False,
+        "cryptographic_qualification": False, "native_probe_qualification": False,
+    }, sort_keys=True))
+
+    class MdssFinishFixtures(unittest.TestCase):
+        def setUp(self):
+            temporary = tempfile.TemporaryDirectory(prefix="tb371fc-mdss28-finish-")
+            self.addCleanup(temporary.cleanup)
+            self.out = Path(temporary.name)
+            self.inputs = self.out / "inputs"
+            self.inputs.mkdir()
+            bundle_root = self.out / "icc-bundle"
+            bundle_root.mkdir()
+            record, _, _, _, _, _, self.probe = fixtures.input_fixture(bundle_root)
+            # Include the independently required UFS kernel declarations in
+            # this format fixture. Its Image/config identities change together.
+            config = (bundle_root / "config").read_bytes()
+            for key in helper.UFS_CONFIG_KEYS:
+                if not any(line.startswith((key + "=").encode()) for line in config.splitlines()):
+                    config += (key + "=y\n").encode("ascii")
+            fixtures.msm.replace_config(bundle_root, record, config)
+            record["producer"].update(commit=helper.BUNDLE_PRODUCER_COMMIT,
+                                      tree=helper.BUNDLE_PRODUCER_TREE)
+            record["source_commit"] = helper.BUNDLE_SOURCE_COMMIT
+            self.pin = fixtures.hash22.save_record(bundle_root, record)
+            self.bundle, self.payload = consumer.read_cpufreq_bundle(
+                bundle_root, self.pin, msm_inputs=True)
+            consumer.check_native_qbw_kernel(self.payload)
+            self.usb_plan = consumer.usb_module_plan(record, native_qce_bwmon=True, native_mdss=True)
+            self.plan = consumer.native_qbw_plan(record, self.usb_plan, native_mdss=True)
+            self.whole = consumer.msm_module_plan(record)
+            self.mdss_plan = consumer.native_mdss_plan(record, self.usb_plan, self.plan)
+            self.mdss_kernel = consumer.check_native_mdss_kernel(self.payload)
+            self.bundle.update(usb_module_plan=self.usb_plan, native_qce_bwmon_plan=self.plan,
+                               native_mdss_plan=self.mdss_plan)
+            shutil.copytree(bundle_root, self.inputs / "icc-bundle")
+            self.usb_header = consumer.usb_module_header(
+                self.usb_plan, self.pin, native_qce_bwmon=True, native_mdss=True)
+            self.native_header = consumer.native_qbw_header(
+                self.plan, self.usb_plan, self.pin, self.probe, native_mdss=True)
+            self.mdss_header = consumer.native_mdss_header(
+                self.mdss_plan, self.whole, self.usb_plan, self.plan, self.pin, self.probe)
+            (self.inputs / "native-mdss-plan.h").write_bytes(self.mdss_header)
+            (self.inputs / "usb-module-plan.h").write_bytes(self.usb_header)
+            (self.inputs / "native-qce-bwmon-plan.h").write_bytes(self.native_header)
+            (self.inputs / helper.NATIVE_PROBE).write_bytes(fixtures.native.dummy_elf())
+            (self.inputs / helper.NATIVE_PROBE).chmod(0o755)
+            init = b"owned native PID1 identity fixture, never executed\n"
+            skeleton = gzip.decompress((consumer.EVIDENCE / "round17-initramfs.cpio.gz").read_bytes())
+            archive = consumer.replace_native_qbw_payloads(
+                skeleton, init,
+                {name: self.payload["modules/" + name] for name in consumer.MSM_MODULES},
+                fixtures.native.dummy_elf(), native_mdss=True)
+            for name, raw in (
+                    ("Image", self.payload["Image"]), ("init", init),
+                    ("initramfs.cpio.gz", gzip.compress(archive, mtime=0)),
+                    ("consumer.dtb", b"owned DT fixture; only decoder substituted\n"),
+                    ("round17-baseline.dtb", b"owned baseline DT fixture\n")):
+                (self.inputs / name).write_bytes(raw)
+            self.nodes, self.strings = fixtures.native.dt_fixture()
+            mdss_nodes, _ = fixtures.dt_fixture()
+            for name, properties in mdss_nodes.items():
+                self.nodes.setdefault(name, {}).update(properties)
+            for _, node, _, _, compatible in consumer.USB_PROVIDERS:
+                parts = node.strip("/").split("/")
+                for count in range(1, len(parts) + 1):
+                    self.nodes.setdefault("/" + "/".join(parts[:count]), {})
+                self.nodes[node]["compatible"] = compatible.encode("ascii") + b"\0"
+            _, core, hs, ss, vbus, typec, _, _ = (row[1] for row in consumer.USB_PROVIDERS)
+            for node, phandle in ((hs, 10), (ss, 11), (vbus, 12)):
+                self.nodes[node]["phandle"] = struct.pack(">I", phandle)
+            self.nodes[core].update(dr_mode=b"otg\0", **{
+                "usb-role-switch": b"", "phy-names": b"usb2-phy\0usb3-phy\0",
+                "phys": struct.pack(">III", 10, 11, 0)})
+            self.nodes[typec]["vdd-vbus-supply"] = struct.pack(">I", 12)
+            self.nodes[typec + "/connector"] = {
+                "compatible": b"usb-c-connector\0", "power-role": b"dual\0", "data-role": b"dual\0"}
+            self.executable = self.out / "guest/executable/qemu"
+            self.executable.parent.mkdir(parents=True)
+            self.executable.write_bytes(b"owned inert QEMU identity fixture, never executed\n")
+            self.stack = contextlib.ExitStack()
+            self.addCleanup(self.stack.close)
+            self.stack.enter_context(patch.object(helper, "ELF_ID", helper.identity(self.executable)))
+            self.stack.enter_context(patch.object(
+                consumer, "read_dtb", return_value=(self.nodes, self.strings)))
+            def selected_import(name, path):
+                if Path(path) == consumer_path:
+                    return consumer
+                if Path(path) == guard_path:
+                    return guard
+                raise AssertionError("Unexpected fixture import")
+            self.stack.enter_context(patch.object(
+                helper, "import_pinned_module", side_effect=selected_import))
+            usb_dt = consumer.check_usb_reference_dtb(self.inputs / "consumer.dtb")
+            native_dt = consumer.check_native_qbw_dtb(self.inputs / "consumer.dtb", helper.NATIVE_SID)
+            mdss_dt = consumer.check_native_mdss_dtb(self.inputs / "consumer.dtb")
+            launch_directory = self.out / "guest/launch-artifacts"
+            launch_directory.mkdir()
+            self.snapshots = {}
+            for name in ("Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"):
+                target = launch_directory / name
+                shutil.copyfile(self.inputs / name, target)
+                self.snapshots[name] = {"path": target, "fd": os.open(target, os.O_RDONLY)}
+            qemu_fd = os.open(self.executable, os.O_RDONLY)
+            disk = self.out / "guest/ufs-reference-lun0.raw"
+            disk_fd = os.open(disk, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
+            os.ftruncate(disk_fd, helper.UFS_CONFIGURATION["disk_bytes"])
+            content = bytes((index * 37 + 0x61) & 255 for index in range(32768))
+            self.assertEqual(os.pwrite(disk_fd, content, 4 * 1024 * 1024), len(content))
+            self.disk_final, self.disk_initial = helper.read_ufs_disk_content(disk)
+            input_id = consumer.build_usb_model_input(self.inputs)
+            usb_snapshot = consumer.snapshot_usb_model_input(self.inputs, self.out / "guest")
+            self.usb_snapshot = usb_snapshot
+            all_fds = (qemu_fd, *(row["fd"] for row in self.snapshots.values()),
+                       disk_fd, usb_snapshot["fd"])
+            try:
+                validated = consumer.command(
+                    self.executable, launch_directory,
+                    artifact_paths={name: row["path"] for name, row in self.snapshots.items()},
+                    profile=helper.PROFILE, pdc_trace=self.out / "guest/pdc-mmio.log",
+                    tsens_configuration=helper.CONFIGURATION, ufs_disk=disk, usb_reference=True,
+                    usb_model_input=usb_snapshot["path"], native_qce_bwmon=True,
+                    native_qce_smmu_sid=helper.NATIVE_SID, native_mdss=True)
+                self.assertNotIn("-no-user-config", validated)
+                guard.validate_command(validated)
+                self.assertEqual(validated[1:3], ["-no-user-config", "-nodefaults"])
+                bound = consumer.bind_command_descriptors(
+                    validated, {"path": self.executable, "fd": qemu_fd}, self.snapshots)
+                bound = consumer.bind_ufs_fixture_descriptor(bound, {"path": disk, "fd": disk_fd})
+                bound = consumer.bind_usb_model_input_descriptor(bound, usb_snapshot)
+                self.assertEqual(len(consumer.usb_model_input_descriptors(all_fds[:6], all_fds[6])), 7)
+                contract = {
+                    "schema": "tb371fc-qemu-artifact-contract-v1",
+                    "repository": "cyjin-yl/qemu-tb371fc",
+                    "source_commit": helper.QEMU_COMMIT, "source_tree": helper.QEMU_TREE,
+                    "qemu_bytes": helper.ELF_ID["bytes"], "qemu_sha256": helper.ELF_ID["sha256"],
+                    "board_sha256": helper.QEMU_FILES["hw/arm/lenovo-tb371fc.c"],
+                    "model_only_sha256": helper.USB_MODEL_INPUT_GUARD_SHA,
+                }
+                helper.write_json(self.out / "qemu-artifact-contract.json", contract)
+                artifacts = {name: helper.identity(self.inputs / name) for name in
+                    ("Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")}
+                self.before = {
+                    "qemu": helper.ELF_ID, "sources": sources,
+                    "contract": helper.identity(self.out / "qemu-artifact-contract.json"),
+                    "icc_kernel_bundle": self.bundle,
+                    "bundle_leaves": helper.bundle_snapshot(bundle_root, native_qce_bwmon=True, native_mdss=True),
+                    "usb_reference_configuration": copy.deepcopy(helper.MDSS_USB_CONFIGURATION),
+                    "usb_kernel_config": self.bundle["usb_required_config"],
+                    "usb_module_plan": copy.deepcopy(self.usb_plan),
+                    "usb_module_header": helper.raw_identity(self.usb_header),
+                    "native_qce_bwmon_configuration": copy.deepcopy(helper.MDSS_NATIVE_CONFIGURATION),
+                    "native_qce_bwmon_plan": copy.deepcopy(self.plan),
+                    "native_mdss_configuration": copy.deepcopy(helper.MDSS_CONFIGURATION),
+                    "native_mdss_plan": copy.deepcopy(self.mdss_plan),
+                    "native_mdss_kernel": copy.deepcopy(self.mdss_kernel)}
+                shared = {
+                    "profile": helper.PROFILE, "qemu": helper.ELF_ID,
+                    "qemu_source_commit": helper.QEMU_COMMIT, "qemu_source_tree": helper.QEMU_TREE,
+                    "host_hardware_forwarding": False,
+                    "tsens_reference_configuration": helper.CONFIGURATION,
+                    "ufs_reference_configuration": helper.UFS_CONFIGURATION,
+                    "ufs_kernel_config": consumer.check_ufs_kernel_config(config),
+                    "usb_reference_configuration": copy.deepcopy(helper.MDSS_USB_CONFIGURATION),
+                    "usb_model_input_configuration": copy.deepcopy(helper.USB_MODEL_INPUT_CONFIGURATION),
+                    "usb_model_input": input_id, "usb_module_plan": self.usb_plan,
+                    "usb_dt_contract": usb_dt, "icc_kernel_bundle": self.bundle,
+                    "native_qce_bwmon_configuration": copy.deepcopy(helper.MDSS_NATIVE_CONFIGURATION),
+                    "native_qce_bwmon_plan": self.plan, "native_qce_bwmon_probe": self.probe,
+                    "native_qce_bwmon_header": helper.raw_identity(self.native_header),
+                    "native_qce_bwmon_sources": {
+                        name: sources["linux"]["files"][helper.LINUX_PREFIX + name]
+                        for name in helper.NATIVE_SOURCES},
+                    "native_qce_bwmon_dt": native_dt,
+                    "native_mdss_configuration": copy.deepcopy(helper.MDSS_CONFIGURATION),
+                    "native_mdss_plan": copy.deepcopy(self.mdss_plan),
+                    "native_mdss_kernel": copy.deepcopy(self.mdss_kernel),
+                    "native_mdss_header": helper.raw_identity(self.mdss_header),
+                    "native_mdss_dt": mdss_dt, "artifacts": artifacts,
+                    "dt_contract": {"authored_full_board_boundary": True}}
+                self.build = {
+                    **copy.deepcopy(shared), "build_completed": True, "guest_started": False,
+                    "kernel_rebuilt": False, "modules_rebuilt": False,
+                    "usb_module_header": helper.raw_identity(self.usb_header)}
+                self.launch = {
+                    **copy.deepcopy(shared), "guest_checks_completed": False,
+                    "guest_kernel_boot_observed": False, "guest_pid1_observed": False,
+                    "qemu_artifact_contract": {**self.before["contract"], "contract": contract},
+                    "model_only_guard": sources["qemu"]["files"]["tb371fc/scripts/model_only.py"],
+                    "qemu_board_source": sources["qemu"]["files"]["hw/arm/lenovo-tb371fc.c"],
+                    "tsens_model_source": sources["qemu"]["files"]["hw/misc/qcom-tsens24xx.c"],
+                    "cpufreq_model_sources": {name: sources["qemu"]["files"][name] for name in
+                        ("hw/misc/qcom-cpufreq-hw.c", "hw/misc/qcom-devfreq-fw.c")},
+                    "native_qce_bwmon_model_sources": {name: sources["qemu"]["files"][name] for name in
+                        ("hw/misc/qcom-sm8250-qce-bam-sha256.c", "hw/misc/qcom-sm8250-bwmon.c")},
+                    "native_mdss_model_sources": {name: sources["qemu"]["files"][name]
+                                                   for name in helper.MDSS_MODEL_SOURCES},
+                    "native_qce_bwmon_probe_transport":
+                        "standalone ELF is a retained executable leaf in the original initramfs descriptor; no extra fd",
+                    "usb_model_input_snapshot": copy.deepcopy(usb_snapshot["identity"]),
+                    "usb_model_input_fd": usb_snapshot["fd"],
+                    "launch_artifacts": {name: artifacts[name] for name in self.snapshots},
+                    "launch_fds": {name: row["fd"] for name, row in self.snapshots.items()},
+                    "qemu_fd": qemu_fd, "ufs_fixture_fd": disk_fd,
+                    "ufs_fixture_initial": self.disk_initial,
+                    "guard_validated_argv": list(validated), "argv": list(bound)}
+                self.run = {
+                    **copy.deepcopy(self.launch), "qemu_launch_attempted": True,
+                    "qemu_binary_unchanged": True, "qemu_exit_code": 0,
+                    "guest_kernel_boot_observed": True, "guest_pid1_observed": True,
+                    "error": "authored strict CPU/L3 rejection"}
+                self.assertTrue(consumer.retain_usb_model_input(self.run, usb_snapshot, self.inputs))
+            finally:
+                # This finish fixture runs after all seven producer descriptors
+                # have closed. Only current named-file observations are real.
+                for fd in all_fds:
+                    os.close(fd)
+            self.serial_path = self.out / "guest/serial.log"
+            self.serial = fixtures.serial_fixture(self.usb_plan, self.plan, self.whole,
+                                                  self.mdss_plan, self.pin, self.probe)
+            self.serial += fixtures.usb.cpu.ufs_serial_fixture()
+            self.serial_path.write_bytes(self.serial)
+            self.report = {
+                "passed": False, "error": {"message": "authored overall CPU/L3 failure"},
+                "orchestrator": helper.identity(helper_path),
+                "workflow_commit": helper.git(helper_path.resolve().parents[2], "rev-parse", "HEAD"),
+                "workflow_run_id": "owned-fixture", "workflow_run_attempt": "1"}
+            self.call_args = SimpleNamespace(output=self.out, linux_repo=args.linux_repo,
+                                             qemu_source=args.qemu_source, prepare_sha256=None)
+            self.common_path = self.out / "common-original"
+            self.common_path.write_bytes(b"owned retained common input\n")
+            self.common = {str(self.common_path.absolute()): helper.identity(self.common_path)}
+            self.capture_inputs()
+            self.producer_observe()
+            self.original_records = copy.deepcopy((self.before, self.build, self.launch, self.run))
+
+        def write_if_changed(self, name, record):
+            raw = (json.dumps(record, sort_keys=True) + "\n").encode("ascii")
+            path = self.out / name
+            if not path.exists() or path.read_bytes() != raw:
+                path.write_bytes(raw)
+
+        def capture_inputs(self):
+            self.write_if_changed("inputs/build.json", self.build)
+            self.capture = consumer.native_qbw_capture(self.inputs, self.build)
+            self.mdss_capture = consumer.native_mdss_capture(self.inputs, self.build)
+            for record in (self.launch, self.run):
+                record["native_qce_bwmon_input_capture"] = copy.deepcopy(self.capture)
+                record["native_mdss_input_capture"] = copy.deepcopy(self.mdss_capture)
+
+        def producer_observe(self):
+            self.serial_path.write_bytes(self.serial)
+            serial_id = helper.observation(self.serial)
+            self.run["observation_snapshot_identities"] = {"serial": serial_id}
+            observations = {"serial": consumer.read_observation_snapshot(
+                self.serial_path, consumer.PDC_TRACE_MAX_BYTES, "owned native serial")}
+            consumer.retain_native_qbw(
+                self.run, observations, self.serial_path, True, self.plan, self.usb_plan,
+                self.pin, self.probe, self.inputs / "icc-bundle", self.payload, self.capture,
+                native_mdss=True)
+            consumer.retain_native_mdss(
+                self.run, observations, self.serial_path, True, self.mdss_plan, self.whole,
+                self.usb_plan, self.plan, self.pin, self.probe, self.inputs / "icc-bundle",
+                self.payload, self.capture, self.mdss_capture)
+            result = consumer.validate_usb_reference_log(
+                self.serial, self.usb_plan, self.pin, native_qce_bwmon=True, native_mdss=True)
+            self.run["usb_reference"] = {
+                "passed": True, "launch_inputs_verified": True, "retained_serial_verified": True,
+                "retained_bundle_verified": True,
+                "scope": "native module loads, provider/class links and a finite no-peer observation",
+                "serial": serial_id, **result, "boot_and_pid1_observed": True}
+            self.run["ufs_reference"] = {
+                "passed": True, "retained_serial_verified": True, "synthetic_lun": 0,
+                "launch_inputs_verified": True, "host_payload_verified": True,
+                "initial_disk": self.disk_initial, "final_disk": self.disk_final,
+                "serial": serial_id, **consumer.validate_ufs_reference_log(self.serial)}
+
+        def reset_records(self):
+            self.before, self.build, self.launch, self.run = copy.deepcopy(self.original_records)
+            self.capture_inputs()
+
+        def seal(self):
+            helper.READ_SNAPSHOTS.clear()
+            for name, record in (("prepare.json", self.before), ("inputs/build.json", self.build),
+                                 ("guest/launch.json", self.launch), ("guest/run.json", self.run)):
+                self.write_if_changed(name, record)
+            self.call_args.prepare_sha256 = helper.identity(self.out / "prepare.json")["sha256"]
+            for name in ("prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json"):
+                helper.read_json(self.out / name, self.call_args.prepare_sha256 if name == "prepare.json" else None)
+
+        def invoke(self):
+            self.seal()
+            prior_report, prior_run = copy.deepcopy(self.report), copy.deepcopy(self.run)
+            child = helper.finish_mdss_reference(
+                self.call_args, self.report, self.before, self.build, self.launch, self.run, self.common,
+                native_mdss=True)
+            self.assertEqual(self.report, prior_report)
+            self.assertEqual(self.run, prior_run)
+            return child
+
+        def assert_rejected(self, child):
+            self.assertIs(child["passed"], False)
+            self.assertIs(child["verification_completed"], False)
+            self.assertNotIn("retained_receipts", child)
+            self.assertIn("error", child)
+
+        def test_same_cohort_child_is_independent_and_keeps_unobserved_scopes_false(self):
+            for key in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native"):
+                self.run[key]["passed"] = False
+            child = self.invoke()
+            self.assertIs(child["passed"], True)
+            self.assertIs(child["verification_completed"], True)
+            self.assertIs(child["launch_binding_verified"], True)
+            self.assertIs(child["retained_inputs_verified"], True)
+            self.assertEqual(child["consumer_physical_hardware_tested"], {"present": False})
+            self.assertEqual(child["observation"]["record_count"], 23 + len(self.mdss_plan["modules"]))
+            self.assertEqual(child["module_plan"], self.mdss_plan)
+            self.assertEqual(child["msm_module_plan"], self.whole)
+            for key in (*helper.MDSS_FALSE_FIELDS, "runtime_resume_callback_observed",
+                        "runtime_fd_inode_independently_reverified",
+                        "runtime_pass_fds_independently_observed",
+                        "producer_same_inode_claim_independently_reverified"):
+                self.assertIs(child[key], False)
+            self.assertIs(self.run["guest_checks_completed"], False)
+            self.assertEqual(self.run["error"], "authored strict CPU/L3 rejection")
+            for key in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native"):
+                self.assertIs(self.run[key]["passed"], False)
+
+        def test_mode_is_typed_and_msm28_cannot_enter_default21_or_native23(self):
+            self.assertEqual(helper.native_command_options(False), {})
+            self.assertEqual(helper.native_command_options(True),
+                             {"native_qce_bwmon": True, "native_qce_smmu_sid": 1426})
+            for enabled, mdss in ((True, 1), (True, 0), (False, True)):
+                with self.subTest(enabled=enabled, mdss=mdss), self.assertRaises(ValueError):
+                    helper.native_command_options(enabled, native_mdss=mdss)
+            for keywords in ({}, {"native_qce_bwmon": True},
+                             {"native_qce_bwmon": False, "native_mdss": True},
+                             {"native_qce_bwmon": True, "native_mdss": 1}):
+                with self.subTest(inventory=keywords), self.assertRaises(ValueError):
+                    helper.bundle_snapshot(self.out / "icc-bundle", **keywords)
+            self.seal()
+            for value in (False, 0, 1, None):
+                with self.subTest(finish_selector=value):
+                    child = helper.finish_mdss_reference(
+                        self.call_args, self.report, self.before, self.build, self.launch,
+                        self.run, self.common, native_mdss=value)
+                    self.assert_rejected(child)
+                    self.assertEqual(child["stage"], "shared-inputs")
+
+        def test_metadata_configuration_plan_kernel_and_physical_scope_are_exact(self):
+            for target, key, value in (
+                    ("before", "native_mdss_configuration", None),
+                    ("build", "native_mdss_configuration",
+                     {**helper.MDSS_CONFIGURATION, "authored_boot_handoff_awake": 1}),
+                    ("run", "native_mdss_configuration",
+                     {**helper.MDSS_CONFIGURATION, "physical_handoff_measured": True}),
+                    ("before", "native_mdss_plan", {}),
+                    ("build", "native_mdss_kernel", {}),
+                    ("run", "native_mdss_dt", {}),
+                    ("run", "native_mdss_model_sources", {}),
+                    ("run", "host_hardware_forwarding", 0),
+                    ("run", "physical_hardware_tested", 0),
+                    ("run", "guest_kernel_boot_observed", 1)):
+                with self.subTest(target=target, key=key):
+                    self.reset_records()
+                    if value is None:
+                        getattr(self, target).pop(key)
+                    else:
+                        getattr(self, target)[key] = copy.deepcopy(value)
+                    self.assert_rejected(self.invoke())
+            self.reset_records()
+            self.run["physical_hardware_tested"] = False
+            self.assertEqual(self.invoke()["consumer_physical_hardware_tested"],
+                             {"present": True, "value": False})
+
+        def test_actual_guard_requires_six_mdss_globals_and_original_seven_roles(self):
+            globals_ = (
+                "qcom-sm8250-dispcc.enabled-reference=on",
+                "qcom-sm8250-dispcc.lucid-status-reference=on",
+                "qcom-mdss-gdsc.enabled-reference=on",
+                "qcom-sm8250-mdss-ubwc.enabled-reference=on",
+                "qcom-sm8250-mdss-rsc.enabled-reference=on",
+                "qcom-sm8250-mdss-rsc.boot-handoff-awake=on")
+            for value in globals_:
+                with self.subTest(missing_global=value):
+                    self.reset_records()
+                    for record in (self.launch, self.run):
+                        for field in ("guard_validated_argv", "argv"):
+                            position = record[field].index(value)
+                            self.assertEqual(record[field][position - 1], "-global")
+                            del record[field][position - 1:position + 1]
+                    child = self.invoke()
+                    self.assert_rejected(child)
+                    self.assertEqual(child["stage"], "guard-and-descriptors")
+            for fd in (None, True, self.run["qemu_fd"], self.run["launch_fds"]["Image"]):
+                with self.subTest(seventh_fd=fd):
+                    self.reset_records()
+                    for record in (self.launch, self.run):
+                        if fd is None:
+                            record.pop("usb_model_input_fd")
+                        else:
+                            record["usb_model_input_fd"] = fd
+                    self.assert_rejected(self.invoke())
+
+        def test_real_mmcx_parent_and_builtin_module_binding_are_not_replaced(self):
+            node = "/soc@0/clock-controller@af00000"
+            original = copy.deepcopy(self.nodes[node])
+            for key, value in (("power-domains", struct.pack(">II", 71, 5)),
+                               ("required-opps", struct.pack(">I", 99))):
+                with self.subTest(key=key):
+                    self.reset_records()
+                    self.nodes[node][key] = value
+                    try:
+                        self.assert_rejected(self.invoke())
+                    finally:
+                        self.nodes[node] = copy.deepcopy(original)
+            for role, key, value in (
+                    ("mdss", "driver", "/sys/bus/platform/drivers/msm-dpu"),
+                    ("mdss", "module", "/sys/module/drm"),
+                    ("dispcc", "module", "/sys/module/dispcc_sm8250")):
+                with self.subTest(role=role, key=key):
+                    self.reset_records()
+                    self.serial = fixtures.edit_record(
+                        self.serial, "identity", {"role": role, "key": key}, value=value)
+                    self.producer_observe()
+                    self.assert_rejected(self.invoke())
+                    self.serial = fixtures.serial_fixture(self.usb_plan, self.plan, self.whole,
+                                                          self.mdss_plan, self.pin, self.probe)
+                    self.serial += fixtures.usb.cpu.ufs_serial_fixture()
+
+        def test_original_header_extra_module_probe_and_serial_bytes_are_bound(self):
+            for relative in ("inputs/native-mdss-plan.h", "inputs/" + helper.NATIVE_PROBE,
+                             "inputs/icc-bundle/modules/msm.ko", "guest/serial.log"):
+                with self.subTest(relative=relative):
+                    self.reset_records()
+                    path = self.out / relative
+                    raw = path.read_bytes()
+                    path.write_bytes(raw + b"\n")
+                    try:
+                        self.assert_rejected(self.invoke())
+                    finally:
+                        path.write_bytes(raw)
+            self.reset_records()
+            self.run["observation_snapshot_identities"]["serial"]["sha256"] = "0" * 64
+            self.assert_rejected(self.invoke())
+
+        def test_tty_original_snapshot_and_mdss_predecessor_order_are_distinct_checks(self):
+            original = self.serial
+            self.serial = b"".join(b"[   13.250000] " + line + b"\r\n"
+                                   for line in original.splitlines())
+            self.producer_observe()
+            child = self.invoke()
+            self.assertIs(child["passed"], True)
+            self.assertEqual(child["serial"], helper.observation(self.serial))
+            self.assertNotEqual(child["serial"]["sha256"], helper.raw_identity(original)["sha256"])
+            self.serial = original
+            variants = []
+            rows = original.splitlines(keepends=True)
+            selected = [line for line in rows if line.startswith(b"TB371FC_NATIVE_MDSS_V1 ")]
+            prior = [line for line in rows if not line.startswith(b"TB371FC_NATIVE_MDSS_V1 ")]
+            variants.append(b"".join(selected + prior))
+            variants.append(fixtures.edit_record(original, "window", started_ns=199))
+            variants.append(fixtures.edit_record(original, "module", {"index": 0}, open_rc="-0"))
+            for raw in variants:
+                with self.subTest(serial=helper.raw_identity(raw)):
+                    self.reset_records()
+                    self.serial = raw
+                    self.producer_observe()
+                    self.assert_rejected(self.invoke())
+            self.serial = original
+
+        def test_module_provider_and_pm_failures_retain_real_results_without_promotion(self):
+            original = self.serial
+            msm_index = next(index for index, row in enumerate(self.mdss_plan["modules"])
+                             if row["name"] == "msm")
+            variants = (
+                ("module", fixtures.no_pm(fixtures.edit_record(
+                    original, "module", {"index": msm_index}, load_rc=-8))),
+                ("provider", fixtures.no_pm(fixtures.edit_record(
+                    original, "provider", {"role": "mdss"}, rc=0, owner_rc=-125))),
+                ("request", fixtures.edit_record(original, "power_write",
+                                                 {"phase": "request"}, write_rc=-5)),
+                ("restore", fixtures.edit_record(original, "power_write",
+                                                 {"phase": "restore"}, write_rc=-5)),
+            )
+            for name, raw in variants:
+                with self.subTest(failure=name):
+                    self.reset_records()
+                    self.serial = raw + b"[   14.000000] msm-dpu: authored child failure retained\n"
+                    self.producer_observe()
+                    child = self.invoke()
+                    self.assertIs(child["passed"], False)
+                    self.assertIs(child["verification_completed"], True)
+                    self.assertIs(child["retained_inputs_verified"], True)
+                    self.assertIs(child["producer_child_matches_original"], True)
+                    self.assertIs(child["observation"]["child_driver_success_inferred"], False)
+                    self.assertIs(child["runtime_resume_callback_observed"], False)
+                    if name == "request":
+                        self.assertTrue(child["observation"]["power"]["original_control_restored"])
+                        self.assertEqual(child["observation"]["power"]["restore"]["attempted"], 1)
+                    if name == "restore":
+                        self.assertTrue(child["observation"]["power"]["requested_on_and_active_observed"])
+                        self.assertFalse(child["observation"]["power"]["original_control_restored"])
+            self.serial = original
+
+        def test_final_retention_detects_header_inode_partial_input_and_serial_change(self):
+            original_parser = consumer.validate_native_mdss_log
+            targets = (self.inputs / "native-mdss-plan.h", self.common_path,
+                       self.inputs / "icc-bundle/modules/mdt_loader.ko", self.serial_path)
+            for target in targets:
+                with self.subTest(target=target.name):
+                    self.reset_records()
+                    raw = target.read_bytes()
+                    mode = target.stat().st_mode & 0o777
+                    def parse_then_replace(*positional, **keywords):
+                        actual = original_parser(*positional, **keywords)
+                        if target.name == "native-mdss-plan.h":
+                            inode = target.stat().st_ino
+                            replacement = target.with_name(target.name + ".replacement")
+                            replacement.write_bytes(raw)
+                            replacement.chmod(mode)
+                            os.replace(replacement, target)
+                            self.assertNotEqual(target.stat().st_ino, inode)
+                        else:
+                            target.write_bytes(raw + b"changed")
+                        return actual
+                    try:
+                        with patch.object(consumer, "validate_native_mdss_log", side_effect=parse_then_replace):
+                            child = self.invoke()
+                        self.assert_rejected(child)
+                        self.assertEqual(child["stage"], "retention")
+                    finally:
+                        target.write_bytes(raw)
+                        target.chmod(mode)
+
+        def test_mdss_producer_claims_do_not_borrow_ufs_usb_qce_or_bwmon_passes(self):
+            for value in (False, 1):
+                with self.subTest(retention=value):
+                    self.reset_records()
+                    self.run["mdss_native"]["retained_inputs_verified"] = value
+                    child = self.invoke()
+                    self.assertIs(child["passed"], False)
+                    self.assertIs(child["verification_completed"], True)
+                    self.assertEqual(child["error"]["message"], "Original retained MDSS child differs")
+            self.reset_records()
+            self.run["mdss_native"]["passed"] = False
+            self.seal()
+            for kind in ("ufs", "usb"):
+                with self.subTest(independent=kind):
+                    child = getattr(helper, "finish_" + kind + "_reference")(
+                        self.call_args, self.report, self.before, self.build, self.launch, self.run,
+                        self.common, usb_model_inputs=True, native_qce_bwmon=True, native_mdss=True)
+                    self.assertIs(child["passed"], True)
+            children = helper.finish_native_references(
+                self.call_args, self.report, self.before, self.build, self.launch, self.run,
+                self.common, native_mdss=True)
+            self.assertTrue(all(child["passed"] is True for child in children.values()))
+            self.assertIs(self.run["mdss_native"]["passed"], False)
+            self.assertIs(self.run["guest_checks_completed"], False)
+
+        def test_prepare_reads_exact35_leaves_and_derives_same_plans_without_compiling(self):
+            # A small authored ZIP replaces only delivery bytes/metadata. Actual
+            # bundle, kernel, graph and header readers remain the production code.
+            import zipfile
+            for include_all, manifest_matches in ((True, True), (False, True), (True, False)):
+                with self.subTest(complete_cohort=include_all, manifest_pin=manifest_matches):
+                    case = self.out / f"prepare-{include_all}-{manifest_matches}"
+                    case.mkdir()
+                    archive_path = case / "bundle.zip"
+                    with zipfile.ZipFile(archive_path, "x") as archive:
+                        for name, raw in self.payload.items():
+                            if include_all or name != "modules/msm.ko":
+                                archive.writestr(name, raw)
+                    archive_id = helper.identity(archive_path)
+                    metadata = {
+                        "id": helper.BUNDLE_ARTIFACT_ID,
+                        "name": f"tb371fc-icc-kernel-{helper.BUNDLE_RUN_ID}-1",
+                        "size_in_bytes": archive_id["bytes"], "digest": "sha256:" + archive_id["sha256"],
+                        "expired": False, "workflow_run": {
+                            "id": helper.BUNDLE_RUN_ID, "head_sha": helper.BUNDLE_HEAD_COMMIT}}
+                    run = {"id": helper.BUNDLE_RUN_ID, "head_sha": helper.BUNDLE_HEAD_COMMIT,
+                           "run_attempt": 1, "event": helper.BUNDLE_EVENT,
+                           "status": "completed", "conclusion": "success",
+                           "repository": {"full_name": "cyjin-yl/TB371FC-6.12", "private": False}}
+                    repository = {"full_name": "cyjin-yl/TB371FC-6.12", "private": False,
+                                  "visibility": "public"}
+                    for name, data in (("metadata.json", metadata), ("run.json", run),
+                                       ("repository.json", repository)):
+                        helper.write_json(case / name, data)
+                    call = SimpleNamespace(linux_repo=args.linux_repo, bundle_archive=archive_path,
+                        bundle_metadata=case / "metadata.json", bundle_run_metadata=case / "run.json",
+                        bundle_repository_metadata=case / "repository.json")
+                    selected = case / "out"; selected.mkdir()
+                    observed = {}
+                    helper.READ_SNAPSHOTS.clear()
+                    manifest_id = helper.raw_identity(self.payload["bundle.json"])
+                    if not manifest_matches:
+                        manifest_id = {**manifest_id, "sha256": "0" * 64}
+                    with patch.object(helper, "BUNDLE_ZIP_ID", archive_id), \
+                            patch.object(helper, "MDSS_BUNDLE_MANIFEST_ID", manifest_id):
+                        if include_all and manifest_matches:
+                            summary = helper.prepare_bundle(call, selected, observed, native_mdss=True)
+                            self.assertEqual(summary, self.bundle)
+                            self.assertEqual(len(observed["bundle_leaves"]), 35)
+                            self.assertEqual(summary["new_signed_module_count"], 28)
+                            self.assertEqual(observed["native_mdss_plan"], self.mdss_plan)
+                            self.assertEqual(observed["native_mdss_kernel"], self.mdss_kernel)
+                            self.assertEqual(observed["usb_module_header"],
+                                             helper.raw_identity(self.usb_header))
+                            self.assertNotIn("native_mdss_header", observed)
+                        else:
+                            error = ("ICC ZIP member count differs" if not include_all else
+                                     "MSM28 manifest identity differs")
+                            with self.assertRaisesRegex(ValueError, error):
+                                helper.prepare_bundle(call, selected, observed, native_mdss=True)
+
+        def test_whole_finish_retains_independent_mdss_before_strict_l3_rejection(self):
+            # Authored successful preparation metadata is not an artifact run.
+            # The real finish function must still keep the strict total failure.
+            self.call_args.native_mdss = True
+            common = {
+                "schema": "tb371fc-cpufreq-artifact-runtime-ci-v1",
+                "workflow_event": "push", "workflow_ref": helper.BRANCH_REF,
+                "workflow_repository": "cyjin-yl/qemu-tb371fc",
+                **{key: self.report[key] for key in (
+                    "orchestrator", "workflow_commit", "workflow_run_id", "workflow_run_attempt")}}
+            self.report.update(common)
+            self.before.update(common, phase="prepare", passed=True,
+                               component_execution_repeated=False, guest_executed=False)
+            self.before["component_verification"] = {
+                name: {"check_count": count, "verdict": True} for name, _, count, _ in helper.COMPONENTS}
+            self.before["usb_component_verification"] = {
+                "check_count": 48, "verdict": True, "component_execution_repeated": False,
+                "native_kernel_probe_observed": False, "physical_usb_attested": False}
+            self.before["native_component_verification"] = {
+                "qce": {"policy": "QN01", "checks": 40, "children": 54, "migrations": 14,
+                        "exit0": 36, "exit1": 18, "verdict": True},
+                "bwmon": {"profile_marker": 2, "checks": 11, "verdict": True, "traffic_accounted": False},
+                "component_execution_repeated": False, "native_kernel_probe_observed": False,
+                "physical_hardware_tested": False, "qemu": helper.ELF_ID}
+            self.before["mdss_component_verification"] = {
+                "checks": 3, "processes": 2, "stages_per_process": 7, "verdict": True,
+                "component_execution_repeated": False, "native_kernel_probe_observed": False,
+                "authored_handoff_only": True, "physical_hardware_tested": False, "qemu": helper.ELF_ID}
+            for name, constant, key in (("qemu-original.zip", "ZIP_ID", "archive"),
+                                         ("bundle-original.zip", "BUNDLE_ZIP_ID", "bundle_archive")):
+                path = self.out / name; path.write_bytes(b"owned preparation identity only")
+                ident = helper.identity(path)
+                self.before[key] = {"path": str(path), **ident}
+                self.stack.enter_context(patch.object(helper, constant, ident))
+            self.before["selected_members"] = []
+            shutil.copyfile(self.executable, self.out / "qemu-system-aarch64")
+            self.build["inputs"] = {
+                "old_modules_reused": 0, "new_signed_modules": 28,
+                "new_kernel": self.bundle["public_files"]["Image"],
+                "init_source": sources["linux"]["files"][helper.LINUX_PREFIX + "mm8013_ktz_consumer_init.c"]}
+            self.build["cpufreq_dt_sources"] = {"authored_full_dt_decoder": helper.raw_identity(b"owned DT")}
+            self.capture_inputs()
+            self.seal()
+            with self.assertRaisesRegex(ValueError, "Pre/post-launch flags differ"):
+                helper.finish(self.call_args, self.report)
+            for key in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
+                self.assertIs(self.report[key]["passed"], True, self.report[key])
+            self.assertIs(self.run["guest_checks_completed"], False)
+            self.assertEqual(self.run["error"], "authored strict CPU/L3 rejection")
+
+    class MdssComponentReceiptTests(unittest.TestCase):
+        def fixture(self):
+            # These are authored report bytes, not a process/MMIO observation.
+            stages = ("gdsc_initialized_collapsed", "lucid_status_prepared",
+                      "software_on_polled", "retain_ff", "hardware_request_selected",
+                      "numeric_clocks_enabled", "ubwc_accesses_finished")
+            checks = []
+            for handoff in (False, True):
+                rows = []
+                for index, name in enumerate(stages):
+                    known = True if index < 4 else handoff
+                    powered = index >= 2 and (index < 4 or handoff)
+                    rows.append({
+                        "name": name, "virtual_ns": index * 1000,
+                        "gdsc": {"control": (0x22f001, 0x22f001, 0x22f000, 0x22f800,
+                                              0x22f802, 0x22f802, 0x22f802)[index],
+                                 "state-known": known, "powered": powered},
+                        "rsc": {"handoff-profile": int(handoff), "request-known": handoff,
+                                "request-on": handoff, "register-accessible": False},
+                        "mdss": {"power-known": known, "power-on": powered,
+                                 "register-accessible": handoff and index >= 5,
+                                 "configuration-matches-sm8250": handoff and index == 6,
+                                 "irq-level": False,
+                                 "registers": [0x103e, 2, 1] if handoff and index == 6 else [0, 0, 0]}})
+                checks.append({
+                    "name": "authored_handoff_ubwc" if handoff else "no_handoff_hw_unknown",
+                    "passed": True, "handoff_input_authored": handoff, "parent_fixture_authored": True,
+                    "hardware_request_gpio_injected": False, "clock_override_used": False,
+                    "child_irq_injected": False, "rejected_reads": 0 if handoff else 5,
+                    "rejected_writes": 0 if handoff else 3, "stages": rows})
+            checks.append({"name": "owned_children_reaped", "passed": True})
+            processes = []
+            for name in ("no-handoff", "authored-handoff"):
+                processes.append({
+                    "fixture": name, "actually_waited_and_reaped": True,
+                    "exit_code": 0, "expected_exit_code": 0, "quit_sent": True,
+                    "quit_acknowledged": True, "quit_error": None, "forced_terminate": False,
+                    "forced_kill": False, "signals_to_preexisting_processes": False,
+                    "unexpected_qtest_drain_lines": [], "irq_events": [],
+                    "wait_calls": [{"called": "Popen.wait", "returned_exit_code": 0, "timeout_seconds": 10}],
+                    "counters": {"qom_set": 0},
+                    "drains": {channel: {"error": None, "terminal": "eof"} for channel in ("qmp", "qtest")}})
+            result = {
+                "schema": "tb371fc-dispcc-mdss-mainline-sequence-v1", "passed": True,
+                "source_and_binary_unchanged": True, "qemu_elf": helper.ELF_ID,
+                "qemu_elf_after": helper.ELF_ID,
+                "linux_primary_commit": "85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e",
+                "primary_sha256": {
+                    "drivers/clk/qcom/dispcc-sm8250.c": "3ca29a9e75955aa707d820f5e67a1b94c34b69f901f4b275d45bab07e8538c56",
+                    "drivers/clk/qcom/gdsc.c": "8446bd9f49c4e2f1b49dd614b399e25fe0eec532bb92cc0b5fd039041542dee5",
+                    "drivers/clk/qcom/clk-alpha-pll.c": "d6936e6e7b6d316ecadd893eb0647465a36dbfa1f978829fc822b0adf33ae85c",
+                    "drivers/clk/qcom/clk-rcg2.c": "fe59dad0a2b5b15503e86e0ea4939258b1969a9da7643f6bf6230be331f9d596",
+                    "drivers/gpu/drm/msm/msm_mdss.c": "7633343141c618efeeb46abd186d70ee0d487f956f6f7b84186de6a86d9d72e9"},
+                "source_files": {name: sources["qemu"]["files"]["tb371fc/tests/" + name] for name in (
+                    "test_dispcc_mdss_mainline.py", "test_mdss_ubwc.py", "qce_bam_test_transport.py")},
+                "checks": checks, "processes": processes,
+                **dict.fromkeys(("physical_hardware_tested", "physical_handoff_observed",
+                    "native_linux_probe_tested", "guest_cpu_executed", "whole_board_qualified",
+                    "icc_sync_verified", "rendering_tested", "gcc_axi_carrier_qualified"), False)}
+            stdout = (json.dumps({"passed": True, "checks": 3,
+                                  "result": "/owned/tb371fc-results/dispcc-mdss-mainline/result.json"},
+                                 sort_keys=True) + "\n").encode("ascii")
+            return result, stdout
+
+        def test_prior_mdss_only_accepts_its_original_single_summary_and_limited_scope(self):
+            result, stdout = self.fixture()
+            judged = helper.verify_mdss_component(result, stdout, sources["qemu"]["files"])
+            self.assertEqual((judged["checks"], judged["processes"], judged["stages_per_process"]), (3, 2, 7))
+            self.assertTrue(judged["verdict"])
+            self.assertTrue(judged["authored_handoff_only"])
+            self.assertFalse(judged["native_kernel_probe_observed"])
+            self.assertFalse(judged["component_execution_repeated"])
+            self.assertFalse(judged["physical_hardware_tested"])
+            for raw in (stdout + b"\n", stdout + b'{"qualified": true}\n',
+                        stdout.replace(b"\n", b"\r\n"),
+                        stdout.replace(b'"checks": 3', b'"checks": true'),
+                        stdout.replace(b"dispcc-mdss-mainline/", b"another-suite/")):
+                with self.subTest(stdout=raw), self.assertRaises((ValueError, TypeError)):
+                    helper.verify_mdss_component(result, raw, sources["qemu"]["files"])
+
+        def test_prior_mdss_rejects_wrong_stages_processes_scope_sources_or_ubwc(self):
+            base, stdout = self.fixture()
+            mutations = (
+                lambda r: r.update(passed=1),
+                lambda r: r.update(physical_handoff_observed=True),
+                lambda r: r.update(whole_board_qualified=0),
+                lambda r: r["qemu_elf_after"].update(sha256="0" * 64),
+                lambda r: r["source_files"]["test_mdss_ubwc.py"].update(sha256="0" * 64),
+                lambda r: r["checks"][0].update(rejected_reads=4),
+                lambda r: r["checks"][0]["stages"][2]["gdsc"].update(powered=False),
+                lambda r: r["checks"][0]["stages"][4]["gdsc"].update(**{"state-known": True}),
+                lambda r: r["checks"][1]["stages"].reverse(),
+                lambda r: r["checks"][1]["stages"][-1]["mdss"].update(registers=[0x103f, 2, 1]),
+                lambda r: r["processes"][0].update(exit_code=1),
+                lambda r: r["processes"][0].update(wait_calls=[]),
+                lambda r: r["processes"][0]["drains"]["qtest"].update(terminal="reset"),
+            )
+            # Do not mutate shared source or ELF dictionaries while authoring a bad report.
+            for index, change in enumerate(mutations):
+                with self.subTest(change=index):
+                    result = copy.deepcopy(base)
+                    change(result)
+                    with self.assertRaises((ValueError, TypeError)):
+                        helper.verify_mdss_component(result, stdout, sources["qemu"]["files"])
+
+    loader = unittest.defaultTestLoader
+    suite = unittest.TestSuite((loader.loadTestsFromTestCase(MdssFinishFixtures),
+                               loader.loadTestsFromTestCase(MdssComponentReceiptTests)))
+    helper.require(suite.countTestCases() == 14, "MDSS fixture method inventory changed")
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    return 0 if result.wasSuccessful() else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
