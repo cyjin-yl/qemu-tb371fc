@@ -381,6 +381,63 @@ class TimeoutTriageTests(unittest.TestCase):
         self.assertTrue(all(item["fields"]["source_unverified"] for item in locations))
         self.assertEqual(READER.legacy_projection(legacy)["last_observed_record"]["lf_line"], 38)
 
+    def test_mixed_mem_abort_and_call_trace_alternation_keeps_two_groups_each(self):
+        def mem_abort_section():
+            return [
+                b"Mem abort info:",
+                b"  ESR = 0x0000000096000404",
+                b"  EC = 0x25: DABT (current EL), IL = 32 bits",
+                b"  SET = 0, FnV = 1",
+                b"  EA = 0, S1PTW = 0",
+                b"  FSC = 0x04: Translation fault, level 0",
+                b"Data abort info:",
+                b"  CM = 0, WnR = 0, TnD = 0, TagAccess = 0",
+            ]
+
+        def call_trace_section():
+            return [
+                b"Call trace:",
+                b" qfprom_reg_read+0x40/0x7c",
+                b" nvmem_reg_read+0x24/0x4c",
+            ]
+
+        bodies = []
+        for _ in range(3):
+            bodies += mem_abort_section() + call_trace_section()
+        suffix = b"".join(("[ %d.%03d] " % (number // 1000, number % 1000)).encode("ascii")
+                          + body + b"\n"
+                          for number, body in enumerate(bodies, start=1))
+        raw = serial_fixture(LIBRARY.expected_steps()[:37], suffix=suffix)
+        legacy = LIBRARY.analyze_serial(raw)
+        terminal = LIBRARY.terminal_serial_tail(raw, legacy)
+        exception = LIBRARY.exception_serial_tail(raw, terminal)
+        self.assertEqual(exception["section_group_limit"], 2)
+        self.assertEqual(exception["counts"]["mem_abort_headers"], 3)
+        self.assertEqual(exception["counts"]["call_trace_headers"], 3)
+        self.assertEqual(exception["counts"]["omitted_mem_abort_groups"], 1)
+        self.assertEqual(exception["counts"]["omitted_call_trace_groups"], 1)
+        self.assertTrue(exception["limits_exceeded"])
+        # Each section type owns an independent budget of two groups: the
+        # alternating 2+2 serial keeps both categories' first two groups
+        # complete and truncates only the third of each category, instead
+        # of sharing one two-group total across both section types.
+        self.assertEqual([group["group"] for group in exception["mem_abort_sections"]], [1, 2])
+        self.assertEqual([group["group"] for group in exception["call_trace_groups"]], [1, 2])
+        self.assertEqual([group["frames_emitted"] for group in exception["call_trace_groups"]],
+                         [2, 2])
+        self.assertTrue(all(group["status"] == "fixed-fields-consistent"
+                            for group in exception["mem_abort_sections"]))
+        self.assertEqual(exception["counts"]["omitted_details"], 0)
+        headers = [(item["kind"], item["group"]) for item in exception["details"]
+                   if item["kind"] in ("mem-abort-header", "call-trace-header")]
+        self.assertEqual(headers, [("mem-abort-header", 1), ("call-trace-header", 1),
+                                   ("mem-abort-header", 2), ("call-trace-header", 2)])
+        self.assertEqual(sum(1 for item in exception["details"]
+                             if item["kind"] == "call-trace-frame"), 4)
+        # The third section of each type keeps its header count but emits no
+        # detail; its member lines fall through to unknown_lines.
+        self.assertEqual(exception["counts"]["unknown_lines"], 9)
+
     def test_diagnostic_exact_budget_and_phase_observations(self):
         raw = b"".join(diagnostic(call, "before") + diagnostic(call, "after") for call in range(1, 129))
         raw += READER.DIAGNOSTIC_MARKER + b"phase=budget_exhausted limit=128 complete=0\n"
@@ -588,6 +645,28 @@ class TimeoutTriageTests(unittest.TestCase):
         with self.assertRaises(OSError):
             READER.snapshot(link, 32)
 
+    def test_zip_identity_pin_rejects_mutation_and_truncation_before_construction(self):
+        data = self.owned()
+        archive = data["raws"]["archive"]
+        self.assertEqual(READER.identity(archive), data["pins"]["ZIP_PIN"])
+        mutated = bytearray(archive)
+        mutated[len(archive) // 2] ^= 0x01
+        mutated = bytes(mutated)
+        self.assertEqual(len(mutated), len(archive))
+        self.assertNotEqual(READER.identity(mutated), data["pins"]["ZIP_PIN"])
+        truncated = archive[:-64]
+        self.assertNotEqual(READER.identity(truncated), data["pins"]["ZIP_PIN"])
+        # Both negatives keep the fixture's true ZIP_PIN and never re-pin it to
+        # the broken bytes: the identity require must raise before any ZipFile
+        # constructor call.
+        for label, raw in (("single-byte-mutation", mutated), ("truncated-archive", truncated)):
+            with self.subTest(label=label), \
+                    patch.multiple(READER, **data["pins"]), \
+                    patch.object(READER.zipfile, "ZipFile") as construction:
+                with self.assertRaisesRegex(ValueError, "zip-identity"):
+                    READER.open_archive(raw)
+                construction.assert_not_called()
+
     def test_real_main_parser_failures_keep_original_error_and_final_retention(self):
         cases = (b"\xffPRIVATE-RAW-MUST-NOT-APPEAR\n",
                  serial_fixture(suffix=READER.DIAGNOSTIC_MARKER + b"phase=before malformed\n"))
@@ -716,6 +795,24 @@ class TimeoutTriageTests(unittest.TestCase):
                 self.assertEqual(result["non_mmio_samples"][0]["sha256"], READER.identity(raw)["sha256"])
                 self.assertFalse(result["absence_excludes_issue"])
 
+    def test_trace_line_byte_boundary_fits_at_512_and_oversizes_at_513(self):
+        padding = 512 - len(b"boundary-line ") - 1
+        exact = b"boundary-line " + b"z" * padding + b"\n"
+        over = b"boundary-line " + b"z" * (padding + 1) + b"\n"
+        self.assertEqual((len(exact), len(over)), (512, 513))
+        result = READER.trace_tail(exact + over)
+        self.assertEqual(result["line_bytes_limit"], 512)
+        self.assertEqual(result["counts"]["unknown"], 1)
+        self.assertEqual(result["counts"]["oversized"], 1)
+        rows = {row["bytes"]: row for row in result["non_mmio_samples"]}
+        self.assertEqual(sorted(rows), [512, 513])
+        # Exactly 512 bytes including the LF passes the size gate and is only
+        # unclassified; 513 bytes including the LF is oversized.
+        self.assertEqual(rows[512]["status"], "unknown")
+        self.assertEqual(rows[513]["status"], "oversized")
+        self.assertEqual(rows[512]["sha256"], READER.identity(exact)["sha256"])
+        self.assertEqual(rows[513]["sha256"], READER.identity(over)["sha256"])
+
     def test_mmio_and_gic_share_sample_budget_without_merging_duplicate_lines(self):
         lines = [
             mmio("write", value=index, cpu=5) if index % 2 == 0 else
@@ -756,6 +853,36 @@ class TimeoutTriageTests(unittest.TestCase):
         self.assertEqual(report["trace_tail"], result)
         self.assertTrue(report["retention"]["all_captured_inputs_unchanged"])
 
+    def test_shared_budget_non_interleaved_blocks_keep_only_global_edge_samples(self):
+        lines = ([mmio("write", value=index + 0x100, cpu=5) for index in range(8)]
+                 + [("gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x500 value "
+                     + hex(index) + "\n").encode("ascii") for index in range(16)]
+                 + [mmio("write", value=index + 0x200, cpu=5) for index in range(8)])
+        raw = b"".join(lines)
+        result = READER.trace_tail(raw)
+        self.assertEqual(result["counts"]["mmio_write"], 16)
+        self.assertEqual(result["counts"]["gicv3_icc_iar1_read"], 16)
+        self.assertEqual(result["counts"]["unknown"], 0)
+        self.assertTrue(result["sample_limit_shared_by_mmio_and_gic"])
+        self.assertEqual(result["classified_event_samples_emitted"], 16)
+        self.assertEqual(result["classified_event_samples_omitted"], 16)
+        # Non-interleaved blocks: the global first-eight/last-eight union keeps
+        # every retained sample as MMIO (both edge blocks are MMIO) and drops
+        # all GIC events. A per-category first-four/last-four split would
+        # instead retain 8 MMIO plus 8 GIC samples on this fixture.
+        self.assertEqual(len(result["mmio_samples"]), 16)
+        self.assertEqual(result["gic_samples"], [])
+        self.assertEqual(result["mmio_samples_omitted"], 0)
+        self.assertEqual(result["gic_samples_omitted"], 16)
+        self.assertTrue(result["all_matched_tail_mmio_emitted"])
+        self.assertFalse(result["all_matched_tail_gic_emitted"])
+        combined = result["mmio_samples"] + result["gic_samples"]
+        self.assertEqual(sorted(row["lf_line"] for row in combined),
+                         list(range(1, 9)) + list(range(25, 33)))
+        status, report, _ = self.run_owned(self.owned(trace=raw))
+        self.assertEqual(status, 0)
+        self.assertEqual(report["trace_tail"], result)
+        self.assertTrue(report["retention"]["all_captured_inputs_unchanged"])
 
     def test_uart_control_five_addresses_preserve_values_and_keep_last_read_write(self):
         expected = {
