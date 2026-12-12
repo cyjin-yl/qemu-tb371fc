@@ -165,7 +165,8 @@ def final_receipts(work, qualified, passed):
                 _, actual = observation(work / name)
                 # Verify the qualified identity before publishing any hash, so
                 # a failed check cannot release an unqualified digest.
-                require(actual == qualified[name], "retained receipt changed after its qualified snapshot")
+                require(same_json(actual, qualified[name]),
+                        "retained receipt changed after its qualified snapshot")
                 hashes[name] = {key: actual[key] for key in ("sha256", "bytes")}
             elif (work / name).is_file():
                 # Unqualified diagnostics can exist after an earlier failure.
@@ -594,7 +595,7 @@ def accept_run(run, build, before, work, contract, *, launch):
             "consumer did not use this exact CI artifact contract")
     accept_launch(launch, run, build)
     _, serial_identity = observation(work / "guest/serial.log")
-    require(run.get("serial") == serial_identity, "serial receipt differs")
+    require(same_json(run.get("serial"), serial_identity), "serial receipt differs")
     dt = run["dt_contract"]
     require(integer_tuple(dt, ("hyp_timer_ppi",)) == (12,)
             and dt.get("fsa4480_probe_isolated") is False,
@@ -646,20 +647,22 @@ def accept_run(run, build, before, work, contract, *, launch):
     event = (accept_multi_adc5(run) if LINUX_PROFILE == MULTI_ADC5_PROFILE
              else accept_single_adc5(run))
     trace = run["pdc_trace_artifact"]
-    require(pdc.get("trace") == llcc.get("trace") == event.get("trace") == trace,
+    require(all(same_json(record.get("trace"), trace)
+                for record in (pdc, llcc, event)),
             "component checks did not consume the same full trace identity")
     raw_trace, trace_identity = observation(work / "guest/pdc-mmio.log")
-    require(trace == trace_identity,
+    require(same_json(trace, trace_identity),
             "qualified MMIO trace differs from its retained raw artifact")
     require(run.get("observation_artifacts_verified_unchanged") is True
-            and run.get("observation_snapshot_identities") == {"serial": serial_identity, "trace": trace_identity}
+            and same_json(run.get("observation_snapshot_identities"),
+                            {"serial": serial_identity, "trace": trace_identity})
             and "failure_observation_artifacts" not in run,
             "qualified domains must share the verified immutable observation snapshots")
     lines = raw_trace.decode("utf-8", errors="strict").splitlines()
     shutdown = "qemu_system_shutdown_request reason=6"
     require(trace.get("ends_with_newline") is True
-            and pdc.get("guest_shutdown_trace_line") == llcc.get("guest_shutdown_trace_line")
-            == event.get("guest_shutdown_trace_line") == trace.get("line_count")
+            and [integer_tuple(record, ("guest_shutdown_trace_line",))
+                 for record in (pdc, llcc, event)] == [(trace["line_count"],)] * 3
             and [line for line in lines if "qemu_system_shutdown_request" in line] == [shutdown]
             and lines[-1] == shutdown,
             "composite trace must end at the same normal guest shutdown")

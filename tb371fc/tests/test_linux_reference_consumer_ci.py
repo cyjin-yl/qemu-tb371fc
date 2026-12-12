@@ -181,6 +181,44 @@ class ConsumerHandoffTests(unittest.TestCase):
                     self.accept()
                 self.run = original
 
+    def test_nested_identity_integer_fields_reject_boolean_and_float_substitutions(self):
+        paths = [("serial", "bytes"), ("serial", "line_count")]
+        paths += [(name, "trace", field)
+                  for name in ("pdc_mmio", "llcc_mmio", "adc5_event_trace")
+                  for field in ("bytes", "line_count")]
+        paths += [("pdc_trace_artifact", field) for field in ("bytes", "line_count")]
+        paths += [(name, "guest_shutdown_trace_line")
+                  for name in ("pdc_mmio", "llcc_mmio", "adc5_event_trace")]
+        paths += [("observation_snapshot_identities", name, field)
+                  for name in ("serial", "trace") for field in ("bytes", "line_count")]
+        for path in paths:
+            for replacement in (bool, float):
+                with self.subTest(path=".".join(path), replacement=replacement.__name__):
+                    original = copy.deepcopy(self.run)
+                    record = self.run
+                    for key in path[:-1]:
+                        record = record[key]
+                    record[path[-1]] = replacement(record[path[-1]])
+                    with self.assertRaises(ValueError):
+                        self.accept()
+                    self.run = original
+
+    def test_main_rejects_equal_float_identity_substitutions(self):
+        for path in (("serial", "bytes"), ("serial", "line_count"),
+                     ("pdc_mmio", "trace", "bytes"), ("pdc_trace_artifact", "line_count"),
+                     ("pdc_mmio", "guest_shutdown_trace_line"),
+                     ("observation_snapshot_identities", "serial", "bytes"),
+                     ("observation_snapshot_identities", "trace", "line_count")):
+            record = self.run
+            for key in path[:-1]:
+                record = record[key]
+            record[path[-1]] = float(record[path[-1]])
+        code, saved = self.successful_main_summary()
+        self.assertEqual(code, 1)
+        self.assertFalse(saved["passed"])
+        self.assertEqual(saved["phase"], "run-composite-consumer-checks")
+        self.assertIn("serial receipt differs", saved["error"])
+
     def test_pdc_ram_shim_or_missing_initialization_is_rejected(self):
         self.run["pdc_ram_shim_retained"] = True
         with self.assertRaises(ValueError):
