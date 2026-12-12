@@ -93,6 +93,12 @@ REVIEWER = None
 DECODER = None
 DECODER_BYTES = None
 DECODER_FILE = None
+CENSUS_DECODER = None
+CENSUS_BYTES = None
+CENSUS_FILE = None
+CENSUS_RELATIVE = "scripts/research/system-kernel/research7-rpmh-clock/l3_icc_provider_census.py"
+CENSUS_ID = {"bytes": 21990,
+             "sha256": "07d5b1dffd667a11322a839c7cd993dc8926f1cfd9f02d002a56276d82274aa7"}
 
 
 def make_archive(entries, *, mode=stat.S_IFREG | 0o644):
@@ -1090,8 +1096,623 @@ class EightMemberContracts(unittest.TestCase):
         self.assertEqual(report["original_runtime_fields"]["error"]["value"], expected_message)
 
 
+
+CENSUS_MARKER = b"TB371FC_L3_ICC_CENSUS_V1 "
+CENSUS_NODES = (
+    "/interconnect-qup-virt", "/soc@0/interconnect@1500000",
+    "/soc@0/interconnect@1620000", "/soc@0/interconnect@163d000",
+    "/soc@0/interconnect@16e0000", "/soc@0/interconnect@1700000",
+    "/soc@0/interconnect@1733000", "/soc@0/interconnect@1740000",
+    "/soc@0/interconnect@90c0000", "/soc@0/interconnect@9100000",
+    "/soc@0/interconnect@9990000", "/soc@0/interconnect@18590000",
+    "/soc@0/video-codec@aa00000", "/soc@0/clock-controller@abf0000",
+)
+CENSUS_SCOPE = (
+    "atomic_snapshot", "managed_flag_observed", "state_callback_proven",
+    "icc_global_synced_observed", "pending_set_complete", "snapshot_time_associated",
+    "seq0_associated", "icc_cause_proven", "runtime_qualified", "physical_qualified",
+)
+
+
+def census_fixture(unique=0):
+    """Independent exact 7079 C schema, with authored sysfs values, never a guest."""
+    if type(unique) is not int or not 0 <= unique <= 128:
+        raise ValueError("owned census count")
+    rows = []
+    def row(record_type, **fields):
+        text = "record=" + record_type + " " + " ".join(f"{key}={value}" for key, value in fields.items())
+        rows.append(CENSUS_MARKER + text.encode("ascii") + b"\n")
+    row("begin", targets=14, link_limit=128, sample_limit=16, record_limit=165,
+        byte_limit=131072, post_extract_call=1, platform_open_rc=0, platform_read_rc=0,
+        platform_close_rc=0, platform_eof=1, platform_entries=14, platform_errors=0)
+    drivers = ("qnoc-sm8250",) * 11 + ("osm-l3", "qcom-venus", "sm8250-videocc")
+    for index, (node, driver) in enumerate(zip(CENSUS_NODES, drivers)):
+        of = "/sys/firmware/devicetree/base" + node
+        dev = "/sys/devices/platform/owned-census-" + str(index)
+        row("node", index=index, matches=1, expected_of=of, expected_driver=driver,
+            of_before_matches=1, of_after_matches=1, of_link_equal=1,
+            driver_before_matches=1, driver_after_matches=1, driver_link_equal=1,
+            link_open_rc=0, link_read_rc=0, link_close_rc=0, link_eof=1,
+            link_entries=4 + (unique if index == 0 else 0),
+            link_references=unique if index == 0 else 0, link_errors=0)
+        rc, value = (2, 0) if index < 12 else (-2, -1)
+        row("node_attributes", index=index, state_before_rc=rc, state_before=value,
+            state_after_rc=rc, state_after=value, waiting_before_rc=-2, waiting_before=-1,
+            waiting_after_rc=-2, waiting_after=-1)
+        for kind, path in (("first_match", dev), ("of_before", of), ("of_after", of),
+                           ("driver_before", "/sys/bus/platform/drivers/" + driver),
+                           ("driver_after", "/sys/bus/platform/drivers/" + driver)):
+            row("node_path", index=index, kind=kind, rc=1, path=path)
+    indices = list(range(unique)) if unique <= 16 else list(range(8)) + list(range(unique - 8, unique))
+    row("links", unique=unique, limit_hit=0, status_not_tracked=0, status_dormant=unique,
+        status_available=0, status_probing=0, status_active=0, status_unbinding=0,
+        status_unknown=0, status_unparsed=0, attribute_errors=0, endpoint_errors=0,
+        relation_errors=0, nonactive=unique, samples=len(indices), omitted=unique - len(indices))
+    for index in indices:
+        row("link_sample", index=index, origin_supplier_mask=1, origin_consumer_mask=0,
+            relation_errors=0, status_rc=8, status=1, sync_only_rc=2, sync_only=1,
+            runtime_pm_rc=2, runtime_pm=0, auto_remove_rc=6, auto_remove=0)
+        for kind, path in (
+                ("devlink", "/sys/devices/virtual/devlink/platform:owned-census-0--platform:owned-client-" + str(index)),
+                ("supplier", "/sys/devices/platform/owned-census-0"),
+                ("consumer", "/sys/devices/platform/owned-client-" + str(index))):
+            row("link_path", index=index, kind=kind, rc=1, path=path)
+    row("end", records=len(rows) + 1, collection_finished=1, **{key: 0 for key in CENSUS_SCOPE})
+    return b"".join(rows)
+
+
+def authored_census_cohort():
+    """Rebind only external identity declarations for wholly owned inputs."""
+    stack = ExitStack()
+    values = {
+        "SOURCE_RUN": 90000000001, "SOURCE_HEAD": "c" * 40, "SOURCE_TREE": "d" * 40,
+        "SOURCE_BRANCH": "owned-census-runtime", "ARTIFACT_ID": 90000000002,
+        "ARTIFACT_NAME": "owned-census-public-artifact",
+        "LINUX_COMMIT": "e" * 40, "LINUX_TREE": "f" * 40,
+        "C_PIN": {"bytes": 154686,
+                  "sha256": "d5e8ff4633837b499376ecd179ccba22c8b18d20646742884b7c1ca8244b7342"},
+        "CONSUMER_PIN": identity(b"unopened authored census consumer declaration"),
+        "CENSUS_DECODER_CHECKOUT": {"commit": "1" * 40, "tree": "2" * 40},
+    }
+    for name, value in values.items():
+        stack.enter_context(patch.object(REVIEWER, name, value))
+    return stack
+
+
+def owned_census_pins(members, archive, *, transport_mode="snapshot"):
+    stack = owned_pins(members, archive)
+    with zipfile.ZipFile(io.BytesIO(archive)) as owned:
+        regular = sum(not item.is_dir() for item in owned.infolist())
+    declared = {
+        "transport_mode": transport_mode, "archive_regular_files": regular,
+        "run": REVIEWER.SOURCE_RUN, "head": REVIEWER.SOURCE_HEAD,
+        "tree": REVIEWER.SOURCE_TREE, "branch": REVIEWER.SOURCE_BRANCH,
+        "artifact_id": REVIEWER.ARTIFACT_ID, "artifact_name": REVIEWER.ARTIFACT_NAME,
+        "zip": identity(archive), "members": {name: identity(raw) for name, raw in members.items()},
+        "runtime_linux": {"commit": REVIEWER.LINUX_COMMIT, "tree": REVIEWER.LINUX_TREE,
+                          "c_source": dict(REVIEWER.C_PIN), "consumer_source": dict(REVIEWER.CONSUMER_PIN)},
+    }
+    stack.enter_context(patch.object(REVIEWER, "CENSUS_COHORT_PIN", declared))
+    return stack
+
+
+def census_members(payload=None, *, census_bytes=None, census_first=False):
+    members = authored_members(payload)
+    census_bytes = census_fixture() if census_bytes is None else census_bytes
+    original = members["guest/serial.log"]
+    serial = census_bytes + original if census_first else original + census_bytes
+    members["guest/serial.log"] = serial
+    transport, recovered = DECODER.decode_transport(serial)
+    if recovered != members["guest/l3-icc-memory-snapshot.bin"]:
+        raise ValueError("owned snapshot changed while adding independent census")
+    serial_id = {**identity(serial),
+                 "line_count": serial.count(b"\n") + int(bool(serial) and not serial.endswith(b"\n")),
+                 "ends_with_newline": serial.endswith(b"\n"), "max_bytes": 64 * 1024 * 1024}
+    def update(record):
+        record["observation_snapshot_identities"]["serial"] = serial_id
+        record["failure_observation_artifacts"]["serial"] = {"qualified": False, **serial_id}
+        record["serial"] = {"qualified": False, **serial_id}
+        record[REVIEWER.FIELDS[3]]["serial_identity"] = serial_id
+        record[REVIEWER.FIELDS[3]]["transport"] = transport
+    edit_json(members, "guest/run.json", update)
+    return members
+
+
+def failure_census_members(*, stage="read_all", rc=-5, census_bytes=None,
+                           error_wire=None, census_first=False, tail=b""):
+    """A seven-leaf owned failed extraction, with independently authored error fields."""
+    members = authored_members()
+    del members["guest/l3-icc-memory-snapshot.bin"]
+    census_bytes = census_fixture() if census_bytes is None else census_bytes
+    if error_wire is None:
+        error_wire = (b"TB371FC_L3_ICC_MEMORY_HEX_V1 record=error stage=" +
+                      stage.encode("ascii") + b" rc=" + str(rc).encode("ascii") + b"\n")
+    prefix = b"Owned error-path fixture; no guest executed.\n"
+    serial = prefix + (census_bytes + error_wire if census_first else error_wire + census_bytes) + tail
+    members["guest/serial.log"] = serial
+    position = serial.find(error_wire)
+    if position < 0:
+        raise ValueError("authored error record absent from fixture")
+    error = {"code": "extractor-reported-error",
+             "physical_lf": serial[:position].count(b"\n") + 1,
+             "record_identity": identity(error_wire), "stage": stage, "rc": rc}
+    serial_id = {
+        **identity(serial), "line_count": serial.count(b"\n") + int(bool(serial) and not serial.endswith(b"\n")),
+        "ends_with_newline": serial.endswith(b"\n"), "max_bytes": 64 * 1024 * 1024,
+    }
+    def update(record):
+        record["observation_snapshot_identities"]["serial"] = serial_id
+        record["failure_observation_artifacts"]["serial"] = {"qualified": False, **serial_id}
+        record["serial"] = {"qualified": False, **serial_id}
+        record[REVIEWER.FIELDS[3]] = {
+            "schema": "tb371fc-l3-icc-memory-extract-result-v1",
+            "diagnostic_available": False, "retained_inputs_verified": False,
+            "retained_serial_verified": False, "retained_snapshot_verified": False,
+            "qualified": False, "runtime_qualified": False, "physical_qualified": False,
+            "live_seq0_associated": False, "complete_capture_proven": False,
+            "icc_causality_proven": False, "synchronous_console_cause_proven": False,
+            "error": error,
+        }
+    edit_json(members, "guest/run.json", update)
+    return members
+
+
+class CensusExtensionContracts(unittest.TestCase):
+    def setUp(self):
+        EightMemberContracts.setUp(self)
+
+    def assert_main_scope(self, report):
+        EightMemberContracts.assert_main_scope(self, report)
+
+    def main_census(self, members, *, after_review=None, changed_second_read=None, ready=True,
+                    transport_mode="snapshot"):
+        directory = Path(tempfile.mkdtemp(dir=self.root))
+        linux = directory / "fixed-decoders"
+        decoder, census = linux / DECODER_RELATIVE, linux / CENSUS_RELATIVE
+        decoder.parent.mkdir(parents=True)
+        decoder.write_bytes(DECODER_BYTES)
+        census.write_bytes(CENSUS_BYTES)
+        reader = directory / "reader.py"
+        reader.write_bytes(Path(REVIEWER.__file__).read_bytes())
+        raw = owned_archive(members)
+        archive_path = directory / "owned.zip"; archive_path.write_bytes(raw)
+        run, artifact, repository = api_fixture(identity(raw))
+        paths = {"archive": archive_path, "decoder_source": decoder,
+                 "census_decoder_source": census, "reader_source": reader}
+        for role, value in (("run_api", run), ("artifact_api", artifact), ("repository_api", repository)):
+            path = directory / (role + ".json"); path.write_bytes(json_bytes(value)); paths[role] = path
+        output = directory / "out"
+        argv = ["l3_memory_artifact_review.py", "--census", "--archive", str(archive_path),
+                "--artifact-metadata", str(paths["artifact_api"]),
+                "--run-metadata", str(paths["run_api"]),
+                "--repository-metadata", str(paths["repository_api"]),
+                "--linux-repo", str(linux), "--output", str(output)]
+        environment = {"GITHUB_REPOSITORY": REVIEWER.REPOSITORY, "GITHUB_EVENT_NAME": "push",
+                       "GITHUB_RUN_ATTEMPT": "1", "GITHUB_REF": REVIEWER.CENSUS_READER_BRANCH,
+                       "GITHUB_SHA": "a" * 40, "GITHUB_RUN_ID": "987654321"}
+        original_review, original_member = REVIEWER.review_members, REVIEWER.member
+        invoked, read_names, counts = [], [], {}
+        def observed_member(archive, name, cap):
+            self.assertIn(name, members)
+            value = original_member(archive, name, cap)
+            read_names.append(name); counts[name] = counts.get(name, 0) + 1
+            if name == changed_second_read and counts[name] == 2:
+                return bytes([value[0] ^ 1]) + value[1:]
+            return value
+        def observed_review(*args, **kwargs):
+            invoked.append(True)
+            try:
+                return original_review(*args, **kwargs)
+            finally:
+                if after_review is not None:
+                    after_review(paths)
+        stream = io.StringIO()
+        with owned_census_pins(members, raw, transport_mode=transport_mode), \
+                patch.object(REVIEWER, "__file__", str(reader)), \
+                patch.dict(os.environ, environment, clear=True), patch("sys.argv", argv), \
+                patch.object(REVIEWER, "member", side_effect=observed_member), \
+                patch.object(REVIEWER, "review_members", side_effect=observed_review), \
+                ExitStack() as state, redirect_stdout(stream):
+            if not ready:
+                state.enter_context(patch.object(REVIEWER, "CENSUS_COHORT_PIN", None))
+                state.enter_context(patch.object(REVIEWER, "file_snapshot",
+                                                side_effect=AssertionError("unready census opened input")))
+            rc = REVIEWER.main()
+        emitted = (output / "review.json").read_bytes()
+        self.assertEqual(stream.getvalue().encode("ascii"), emitted)
+        self.assertLessEqual(len(emitted), 128 * 1024)
+        report = json.loads(emitted); self.assert_main_scope(report)
+        self.assertEqual(invoked, [True] if ready else [])
+        return rc, report, emitted, paths, read_names
+
+    def test_default_stays_independent_and_census_rejects_unpinned_or_historical_cohort(self):
+        with patch.object(REVIEWER, "load_census_decoder",
+                          side_effect=AssertionError("default mode loaded census")):
+            rc, report, _, _ = EightMemberContracts.main_review(self, authored_members())
+        self.assertEqual(rc, 0)
+        self.assertNotIn("census_observation", report)
+        self.assertNotIn("census_input_binding", report)
+        self.assertNotIn("census_decoder_source", report["retained_inputs"])
+        with authored_census_cohort():
+            rc, report, _, _, reads = self.main_census(census_members(), ready=False)
+        self.assertEqual(rc, 1); self.assertEqual(reads, [])
+        self.assertEqual(report["error"]["label"], "census-cohort-not-pinned")
+        self.assertEqual(report["retained_inputs"], {})
+        # Even a copied matching dictionary cannot relabel the old #197 anchors.
+        members = authored_members(); raw = owned_archive(members)
+        with owned_census_pins(members, raw), \
+                patch.object(REVIEWER, "CENSUS_DECODER_CHECKOUT", {"commit": "1" * 40, "tree": "2" * 40}):
+            with self.assertRaisesRegex(ValueError, "^historical-cohort-is-not-census$"):
+                REVIEWER.census_cohort_binding()
+        for raw in (b"", CENSUS_BYTES + b"\n", CENSUS_BYTES[:-1], b"raise RuntimeError('not loaded')"):
+            with self.subTest(identity=identity(raw)), \
+                    self.assertRaisesRegex(ValueError, "^fixed-census-decoder-source$"):
+                REVIEWER.load_census_decoder(raw, Path("/not-opened.py"))
+        self.assertTrue(callable(REVIEWER.load_census_decoder(CENSUS_BYTES, CENSUS_FILE).decode_census))
+
+    def test_complete_maximum_census_and_257_snapshot_share_original_serial_and_eight_members(self):
+        payload = b"".join(before(call) + after(call) for call in range(1, 129)) + budget()
+        with authored_census_cohort():
+            members = census_members(payload, census_bytes=census_fixture(128))
+            original_error = json.loads(members["guest/run.json"])["error"]
+            rc, report, emitted, _, reads = self.main_census(members)
+        self.assertEqual(rc, 0)
+        self.assertIs(report["diagnostic_completed"], True)
+        self.assertEqual(report["payload_observation"]["paired_count"], 128)
+        self.assertTrue(report["payload_observation"]["event_budget_notice_observed"])
+        census = report["census_observation"]
+        self.assertEqual(census["records"], 165); self.assertEqual(len(census["nodes"]), 14)
+        self.assertEqual(census["producer_link_summary"]["unique"], 128)
+        self.assertEqual(len(census["output_link_samples"]), 16)
+        self.assertEqual(census["sample_verification"]["omitted_nonactive_count"], 112)
+        self.assertIs(census["sample_verification"]["hidden_link_fields_independently_verified"], False)
+        for value in census["scope"].values():
+            self.assertIs(value, False)
+        self.assertIs(census["qualified"], False)
+        self.assertEqual(census["serial_identity"], report["transport"]["serial_identity"])
+        self.assertGreater(census["begin"]["physical_lf"], report["transport"]["end"]["physical_lf"])
+        self.assertIs(report["census_uses_original_retained_serial"], True)
+        self.assertIs(report["census_report_projected"], False)
+        self.assertIs(report["census_emission_is_snapshot_capture_time"], False)
+        self.assertEqual(report["original_runtime_fields"]["error"]["value"], original_error)
+        self.assertEqual(len(reads), 16)
+        for name in members:
+            self.assertEqual(reads.count(name), 2)
+        self.assertEqual(report["selected_payload_member_count"], 8)
+        self.assertIs(report["unselected_archive_payloads_read"], False)
+        self.assertEqual(report["reviewed_decoder"]["commit"], "ff50a90aaf03abe122d885289ce47e42a01c8c3d")
+        self.assertEqual(report["reviewed_census_decoder"]["commit"], "975e1a0096b46e8769ab3ff2b6699c906341b289")
+        self.assertEqual(report["census_input_binding"]["runtime_linux_commit"], "e" * 40)
+        self.assertEqual(report["census_input_binding"]["decoder_source_checkout_declaration"]["commit"], "1" * 40)
+        self.assertIs(report["census_input_binding"]["decoder_checkout_git_metadata_reobserved"], False)
+        self.assertLessEqual(len(emitted), 128 * 1024)
+        self.assertEqual(report["retained_inputs"]["census_decoder_source"], CENSUS_ID)
+
+    def test_actual_codec_rejects_missing_truncated_duplicate_reordered_and_scope_escalation(self):
+        good = census_fixture(1)
+        cases = (
+            (b"", False, "census-missing-envelope-or-end"),
+            (good[:-1], False, "census-physical-record"),
+            (good + good.splitlines(keepends=True)[-1], False, "census-record-after-end"),
+            (good, True, "census-must-follow-memory-transport"),
+            (good.replace(b"seq0_associated=0", b"seq0_associated=1", 1), False, "census-scope-escalation"),
+        )
+        for serial, first, label in cases:
+            with self.subTest(label=label), authored_census_cohort():
+                members = census_members(census_bytes=serial, census_first=first)
+                original_error = json.loads(members["guest/run.json"])["error"]
+                rc, report, _, _, reads = self.main_census(members)
+            self.assertEqual(rc, 1); self.assertIs(report["diagnostic_completed"], False)
+            self.assertEqual(report["error"]["label"], label)
+            self.assertEqual(report["stage"], "independent-reviewed-census")
+            self.assertEqual(report["original_runtime_fields"]["error"]["value"], original_error)
+            self.assertIs(report["serial_decodes_to_exact_retained_snapshot"], True)
+            self.assertEqual(report["payload_observation"]["paired_count"], 1)
+            self.assertIs(report["selected_member_payloads_reread"], True)
+            self.assertEqual(len(reads), 16)
+            self.assertIs(report["reader_current_inputs_unchanged"], True)
+        with authored_census_cohort():
+            members = census_members(census_bytes=good + CENSUS_MARKER + b"record=end\n")
+            del_normal = json.loads(members["guest/run.json"])
+            del del_normal["observation_snapshot_identities"]["serial"]
+            members["guest/run.json"] = json_bytes(del_normal)
+            rc, report, _, _, reads = self.main_census(members)
+        self.assertEqual(rc, 1)
+        self.assertEqual(report["error"]["label"], "original-post-exit-serial-required")
+        self.assertNotIn("census_observation", report)
+        self.assertEqual(len(reads), 8)
+
+    def test_added_source_and_member_final_rechecks_preserve_original_error(self):
+        for mutation in ("content", "inode", "symlink"):
+            def change(paths):
+                path = paths["census_decoder_source"]
+                if mutation == "content":
+                    path.write_bytes(path.read_bytes() + b"\n")
+                else:
+                    target = path.with_name("owned-replacement.py")
+                    target.write_bytes(path.read_bytes())
+                    self.assertNotEqual(target.stat().st_ino, path.stat().st_ino)
+                    if mutation == "inode":
+                        os.replace(target, path)
+                    else:
+                        path.unlink(); path.symlink_to(target)
+            with self.subTest(mutation=mutation), authored_census_cohort():
+                members = census_members()
+                error = json.loads(members["guest/run.json"])["error"]
+                rc, report, _, _, _ = self.main_census(members, after_review=change)
+            self.assertEqual(rc, 1)
+            self.assertIs(report["census_observation"]["protocol_complete"], True)
+            self.assertIs(report["diagnostic_completed"], False)
+            self.assertIs(report["reader_current_inputs_unchanged"], False)
+            self.assertEqual(report["retention_error_roles"], ["census_decoder_source"])
+            self.assertEqual(report["original_runtime_fields"]["error"]["value"], error)
+        with authored_census_cohort():
+            members = census_members(census_bytes=census_fixture()[:-1])
+            rc, report, _, _, reads = self.main_census(members, changed_second_read="guest/serial.log")
+        self.assertEqual(rc, 1)
+        self.assertEqual(report["error"]["label"], "census-physical-record")
+        self.assertEqual(report["selected_member_retention_error"]["label"], "selected-member-changed")
+        self.assertEqual(reads.count("guest/serial.log"), 2)
+        self.assertIs(report["reader_current_inputs_unchanged"], True)
+        self.assertNotIn("selected_member_payloads_reread", report)
+        with authored_census_cohort():
+            members = census_members()
+            rc, report, _, _, _ = self.main_census(members, changed_second_read="inputs/init")
+        self.assertEqual(rc, 1)
+        self.assertEqual(report["error"]["label"], "selected-member-changed")
+        self.assertIs(report["census_observation"]["protocol_complete"], True)
+
+    def test_overall_report_limit_rejects_instead_of_omitting_census_fields(self):
+        payload = b"".join(before(call) + after(call) for call in range(1, 129)) + budget()
+        with authored_census_cohort():
+            members = census_members(payload, census_bytes=census_fixture(128))
+            rc, report, emitted, _, _ = self.main_census(members)
+            self.assertEqual(rc, 0)
+            self.assertEqual(len(report["census_observation"]["output_link_samples"]), 16)
+            # A narrower authored limit exercises the unchanged final budget
+            # path after both genuine decoders and all eight member rechecks.
+            # The actual production ceiling remains 128 KiB.
+            with patch.object(REVIEWER, "REPORT_LIMIT", len(emitted) - 1024):
+                rc, reduced, _, _, reads = self.main_census(members)
+        self.assertEqual(rc, 1); self.assertIs(reduced["diagnostic_completed"], False)
+        self.assertEqual(reduced["error"]["label"], "finite-report-budget")
+        self.assertEqual(len(reads), 16)
+        self.assertEqual(reduced["original_runtime_fields"], report["original_runtime_fields"])
+        self.assertGreater(reduced["unemitted_report_identity"]["bytes"], 0)
+        self.assertNotIn("census_observation", reduced)
+
+
+    def test_seven_member_three_real_c_error_branches_preserve_failure_and_full_census(self):
+        cases = (("mount", -16), ("read_all", -5), ("empty", 0))
+        for stage, error_rc in cases:
+            with self.subTest(stage=stage), authored_census_cohort():
+                error_wire = (b"<6>[   17.123] TB371FC_L3_ICC_MEMORY_HEX_V1 record=error stage=" +
+                              stage.encode("ascii") + b" rc=" + str(error_rc).encode("ascii") + b"\r\n")
+                members = failure_census_members(
+                    stage=stage, rc=error_rc, error_wire=error_wire, census_bytes=census_fixture(128))
+                original = json.loads(members["guest/run.json"])
+                rc, report, emitted, _, reads = self.main_census(
+                    members, transport_mode="extractor-error")
+            self.assertEqual(rc, 0)
+            self.assertIs(report["diagnostic_completed"], True)
+            self.assertEqual(report["census_input_binding"]["transport_mode"], "extractor-error")
+            self.assertEqual(report["selected_payload_member_count"], 7)
+            self.assertEqual(len(reads), 14)
+            self.assertNotIn("guest/l3-icc-memory-snapshot.bin", reads)
+            for name in members:
+                self.assertEqual(reads.count(name), 2)
+            failure = report["transport_failure"]
+            self.assertEqual(failure["error"], original[REVIEWER.FIELDS[3]]["error"])
+            self.assertEqual(failure["error"]["record_identity"], identity(error_wire))
+            self.assertEqual(failure["error"]["physical_lf"], 2)
+            self.assertEqual(failure["selected_record_count"], 1)
+            self.assertEqual(failure["selected_trailing_cr_count"], 1)
+            self.assertIs(failure["full_serial_scanned"], True)
+            self.assertIs(failure["fixed_decoder_exception_matches"], True)
+            self.assertIs(failure["stage_return_matches_fixed_c_branch"], True)
+            for key in ("transport_complete", "diagnostic_available", "snapshot_available",
+                        "snapshot_member_selected", "snapshot_existence_in_archive_inferred"):
+                self.assertIs(failure[key], False)
+            self.assertIs(report["memory_diagnostic_available"], False)
+            self.assertIs(report["retained_snapshot_available"], False)
+            self.assertIs(report["snapshot_payload_observation_available"], False)
+            self.assertIs(report["serial_decodes_to_exact_retained_snapshot"], False)
+            self.assertNotIn("transport", report)
+            self.assertNotIn("payload_observation", report)
+            census = report["census_observation"]
+            self.assertEqual(census["records"], 165)
+            self.assertEqual(len(census["nodes"]), 14)
+            self.assertEqual(len(census["output_link_samples"]), 16)
+            self.assertEqual(census["serial_identity"], failure["serial_identity"])
+            self.assertGreater(census["begin"]["physical_lf"], failure["error"]["physical_lf"])
+            self.assertIs(report["census_after_memory_error_record_order"], True)
+            self.assertIs(report["census_emission_is_snapshot_capture_time"], False)
+            self.assertEqual(report["original_runtime_fields"]["error"]["value"], original["error"])
+            self.assertEqual(report["source"]["original_conclusion"], "failure")
+            self.assertIs(report["reader_current_inputs_unchanged"], True)
+            self.assertLessEqual(len(emitted), 128 * 1024)
+
+    def test_failure_mode_checks_to_eof_beyond_first_decoder_error(self):
+        error = b"TB371FC_L3_ICC_MEMORY_HEX_V1 record=error stage=read_all rc=-5\n"
+        extra_records = (
+            error,
+            envelope(snapshot(before() + after())),
+            b"TB371FC_L3_ICC_MEMORY_HEX_V1 malformed\n",
+            b"TB371FC_L3_ICC_MEMORY_HEX_V1",
+        )
+        for extra in extra_records:
+            serial = error + b"unselected middle\n" + census_fixture() + extra
+            # The existing decoder alone exits at the first error. The new EOF
+            # observer must reject the later selected record, not accept that exit.
+            with self.subTest(extra=identity(extra)):
+                with self.assertRaises(DECODER.TransportError) as caught:
+                    DECODER.decode_transport(serial)
+                self.assertEqual(caught.exception.details["code"], "extractor-reported-error")
+                with self.assertRaisesRegex(ValueError, "^extractor-error-single-record$"):
+                    REVIEWER.observe_extractor_error(serial, DECODER)
+        with authored_census_cohort():
+            members = failure_census_members(tail=extra_records[1])
+            original = json.loads(members["guest/run.json"])["error"]
+            rc, report, _, _, reads = self.main_census(members, transport_mode="extractor-error")
+        self.assertEqual(rc, 1)
+        self.assertEqual(report["error"]["label"], "extractor-error-single-record")
+        self.assertIs(report["diagnostic_completed"], False)
+        self.assertNotIn("census_observation", report)
+        self.assertEqual(report["original_runtime_fields"]["error"]["value"], original)
+        self.assertEqual(len(reads), 14)
+        self.assertIs(report["selected_member_payloads_reread"], True)
+        for unrelated in (b"unselected tail\n", b"unselected final fragment"):
+            value = REVIEWER.observe_extractor_error(error + unrelated, DECODER)
+            self.assertEqual(value["serial_identity"]["physical_lines"], 2)
+            self.assertIs(value["full_serial_scanned"], True)
+
+    def test_error_grammar_stage_returns_and_typed_producer_result_remain_strict(self):
+        marker = b"TB371FC_L3_ICC_MEMORY_HEX_V1 "
+        good = marker + b"record=error stage=read_all rc=-5\n"
+        cases = (
+            (good[:-1], "extractor-error-physical-record"),
+            (good[:-1] + b"\r\r\n", "extractor-error-record-ascii"),
+            (good.replace(b" rc=", b"\x00rc="), "extractor-error-record-ascii"),
+            (good.replace(b" rc=", b"\xc2\xa0rc="), "extractor-error-record-ascii"),
+            (b"unrecognized-prefix " + good, "extractor-error-record-prefix"),
+            (marker + b"x" * 1024 + b"\n", "extractor-error-physical-record"),
+            (good.replace(b"read_all", b"open"), "extractor-error-record-format"),
+            (good.replace(b"-5", b"-05"), "extractor-error-record-format"),
+            (good.replace(b"-5", b"-0"), "extractor-error-record-format"),
+            (good.replace(b"-5", b"-9223372036854775809"), "extractor-error-return-range"),
+            (good.replace(b"-5", b"9223372036854775808"), "extractor-error-return-range"),
+            (good.replace(b"-5", b"0"), "extractor-error-c-stage-return"),
+            (marker + b"record=error stage=mount rc=0\n", "extractor-error-c-stage-return"),
+            (marker + b"record=error stage=empty rc=-1\n", "extractor-error-c-stage-return"),
+            (b"unselected only\n", "extractor-error-single-record"),
+        )
+        for serial, label in cases:
+            with self.subTest(identity=identity(serial), label=label), \
+                    self.assertRaisesRegex(ValueError, "^" + label + "$"):
+                REVIEWER.observe_extractor_error(serial, DECODER)
+        for value in (-9223372036854775808, 9223372036854775807):
+            serial = marker + b"record=error stage=mount rc=" + str(value).encode("ascii") + b"\n"
+            observed = REVIEWER.observe_extractor_error(serial, DECODER)
+            self.assertEqual(observed["error"]["rc"], value)
+        mutations = (
+            lambda result: result.update(diagnostic_available=True),
+            lambda result: result.update(retained_inputs_verified=0),
+            lambda result: result["error"].update(rc=-6),
+            lambda result: result["error"].update(physical_lf=3),
+            lambda result: result["error"].update(stage="mount"),
+            lambda result: result.update(snapshot={"name": "l3-icc-memory-snapshot.bin",
+                                                 **identity(b"no retained snapshot exists")}),
+        )
+        for index, mutate in enumerate(mutations):
+            with self.subTest(producer_mutation=index), authored_census_cohort():
+                members = failure_census_members()
+                edit_json(members, "guest/run.json", lambda record: mutate(record[REVIEWER.FIELDS[3]]))
+                rc, report, _, _, reads = self.main_census(members, transport_mode="extractor-error")
+            self.assertEqual(rc, 1)
+            self.assertEqual(report["error"]["label"], "original-extraction-error-result")
+            self.assertNotIn("census_observation", report)
+            self.assertEqual(len(reads), 14)
+            self.assertIs(report["selected_member_payloads_reread"], True)
+
+    def test_failure_census_order_and_original_serial_are_separate_from_snapshot_success(self):
+        cases = (
+            (census_fixture(), True, "census-must-follow-memory-transport"),
+            (census_fixture()[:-1], False, "census-physical-record"),
+            (b"", False, "census-missing-envelope-or-end"),
+        )
+        for census, first, label in cases:
+            with self.subTest(label=label), authored_census_cohort():
+                members = failure_census_members(census_bytes=census, census_first=first)
+                rc, report, _, _, reads = self.main_census(members, transport_mode="extractor-error")
+            self.assertEqual(rc, 1)
+            self.assertEqual(report["error"]["label"], label)
+            self.assertIs(report["transport_failure"]["diagnostic_available"], False)
+            self.assertIs(report["producer_transport_failure_matches_independent_decode"], True)
+            self.assertEqual(len(reads), 14)
+        with authored_census_cohort():
+            members = failure_census_members()
+            rc, report, _, _ = EightMemberContracts.main_review(self, members)
+        self.assertEqual(rc, 1)
+        self.assertEqual(report["error"]["label"], "reader-member-contract")
+        self.assertNotIn("transport_failure", report)
+        self.assertNotIn("census_input_binding", report)
+        with authored_census_cohort():
+            members = failure_census_members()
+            edit_json(members, "guest/run.json",
+                      lambda record: record["observation_snapshot_identities"].pop("serial"))
+            rc, report, _, _, reads = self.main_census(members, transport_mode="extractor-error")
+        self.assertEqual(rc, 1)
+        self.assertEqual(report["error"]["label"], "original-post-exit-serial-required")
+        self.assertNotIn("census_observation", report)
+        self.assertEqual(len(reads), 7)
+        # Selection is explicit; a seven-member pin cannot be called snapshot
+        # success, and the archive count cannot prove anything about missing data.
+        with authored_census_cohort():
+            members = failure_census_members(); raw = owned_archive(members)
+            with owned_census_pins(members, raw, transport_mode="snapshot"), \
+                    self.assertRaisesRegex(ValueError, "^census-selected-member-inventory$"):
+                REVIEWER.census_cohort_binding()
+            with owned_census_pins(members, raw, transport_mode="extractor-error"):
+                selected = copy.deepcopy(REVIEWER.CENSUS_COHORT_PIN)
+                selected["archive_regular_files"] += 1
+                with self.assertRaisesRegex(ValueError, "^fixed-archive-regular-file-count$"):
+                    REVIEWER.open_archive(raw, cohort=selected)
+        self.assertEqual(REVIEWER.SOURCE_RUN, 48984465641)
+        self.assertEqual(REVIEWER.CENSUS_COHORT_PIN["run"], 48997179278)
+        self.assertEqual(len(REVIEWER.MEMBER_PINS), 8)
+        self.assertEqual(len(REVIEWER.CENSUS_COHORT_PIN["members"]), 7)
+
+    def test_failure_mode_final_sources_members_and_report_budget_are_real_gates(self):
+        for role, kind in (("census_decoder_source", "bytes"), ("decoder_source", "inode"),
+                           ("archive", "inode")):
+            def mutate(paths):
+                path = paths[role]
+                if kind == "bytes":
+                    path.write_bytes(path.read_bytes() + b"\n")
+                else:
+                    replacement = path.with_name(path.name + ".replacement")
+                    replacement.write_bytes(path.read_bytes())
+                    self.assertNotEqual(path.stat().st_ino, replacement.stat().st_ino)
+                    os.replace(replacement, path)
+            with self.subTest(role=role, kind=kind), authored_census_cohort():
+                members = failure_census_members()
+                original = json.loads(members["guest/run.json"])["error"]
+                rc, report, _, _, reads = self.main_census(
+                    members, transport_mode="extractor-error", after_review=mutate)
+            self.assertEqual(rc, 1)
+            self.assertIs(report["census_observation"]["protocol_complete"], True)
+            self.assertIs(report["memory_diagnostic_available"], False)
+            self.assertIs(report["diagnostic_completed"], False)
+            self.assertEqual(report["retention_error_roles"], [role])
+            self.assertEqual(report["original_runtime_fields"]["error"]["value"], original)
+            self.assertEqual(len(reads), 14)
+        with authored_census_cohort():
+            members = failure_census_members(census_bytes=census_fixture()[:-1])
+            rc, report, _, _, reads = self.main_census(
+                members, transport_mode="extractor-error", changed_second_read="guest/serial.log")
+        self.assertEqual(rc, 1)
+        self.assertEqual(report["error"]["label"], "census-physical-record")
+        self.assertEqual(report["selected_member_retention_error"]["label"], "selected-member-changed")
+        self.assertEqual(reads.count("guest/serial.log"), 2)
+        with authored_census_cohort():
+            members = failure_census_members(census_bytes=census_fixture(128))
+            rc, full, emitted, _, reads = self.main_census(members, transport_mode="extractor-error")
+            self.assertEqual(rc, 0)
+            self.assertEqual(len(reads), 14)
+            self.assertEqual(len(full["census_observation"]["output_link_samples"]), 16)
+            self.assertLessEqual(len(emitted), 128 * 1024)
+            with patch.object(REVIEWER, "REPORT_LIMIT", len(emitted) - 1024):
+                rc, reduced, _, _, reads = self.main_census(members, transport_mode="extractor-error")
+        self.assertEqual(rc, 1)
+        self.assertIs(reduced["diagnostic_completed"], False)
+        self.assertEqual(reduced["error"]["label"], "finite-report-budget")
+        self.assertEqual(reduced["original_runtime_fields"], full["original_runtime_fields"])
+        self.assertEqual(len(reads), 14)
+        self.assertNotIn("census_observation", reduced)
+
+
 def main(argv=None):
-    global REVIEWER, DECODER, DECODER_BYTES, DECODER_FILE
+    global REVIEWER, DECODER, DECODER_BYTES, DECODER_FILE, CENSUS_DECODER, CENSUS_BYTES, CENSUS_FILE
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--linux-repo", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -1102,15 +1723,21 @@ def main(argv=None):
     if identity(DECODER_BYTES) != DECODER_ID:
         raise ValueError("fixed reviewed Linux decoder source is required")
     DECODER = REVIEWER.load_decoder(DECODER_BYTES, DECODER_FILE)
+    CENSUS_FILE = args.linux_repo / CENSUS_RELATIVE
+    CENSUS_BYTES = CENSUS_FILE.read_bytes()
+    if identity(CENSUS_BYTES) != CENSUS_ID:
+        raise ValueError("fixed reviewed census decoder source is required")
+    CENSUS_DECODER = REVIEWER.load_census_decoder(CENSUS_BYTES, CENSUS_FILE)
     suite = unittest.TestSuite([
         unittest.defaultTestLoader.loadTestsFromTestCase(PayloadAndInputContracts),
         unittest.defaultTestLoader.loadTestsFromTestCase(EightMemberContracts),
+        unittest.defaultTestLoader.loadTestsFromTestCase(CensusExtensionContracts),
     ])
-    if suite.countTestCases() != 18:
+    if suite.countTestCases() != 28:
         raise ValueError("owned data fixture inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    if DECODER_FILE.read_bytes() != DECODER_BYTES:
-        raise ValueError("fixture changed the reviewed decoder source")
+    if DECODER_FILE.read_bytes() != DECODER_BYTES or CENSUS_FILE.read_bytes() != CENSUS_BYTES:
+        raise ValueError("fixture changed a reviewed decoder source")
     return 0 if result.wasSuccessful() else 1
 
 
