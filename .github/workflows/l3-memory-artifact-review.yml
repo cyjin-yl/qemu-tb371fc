@@ -1,0 +1,149 @@
+name: Fixed L3 ICC memory runtime artifact review
+
+on:
+  push:
+    branches: [codex/l3-memory-artifact-review-20261212-847964cc]
+    paths:
+      - '.github/workflows/l3-memory-artifact-review.yml'
+      - 'tb371fc/scripts/l3_memory_artifact_review.py'
+      - 'tb371fc/tests/check_l3_memory_artifact_review.py'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: l3-memory-artifact-review-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  public-memory-review:
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      REVIEW_WORK: ${{ runner.temp }}/l3-memory-artifact-review
+    steps:
+      - name: Check out the isolated reader and tests
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/l3-memory-artifact-review.yml
+            tb371fc/scripts/l3_memory_artifact_review.py
+            tb371fc/tests/check_l3_memory_artifact_review.py
+      - name: Check out the fixed transport source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: cyjin-yl/TB371FC-6.12
+          ref: ff50a90aaf03abe122d885289ce47e42a01c8c3d
+          path: fixed-linux
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            scripts/research/system-kernel/research7-rpmh-clock/l3_icc_memory_transport.py
+      - name: Bind the review to clean source checkouts
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git -C fixed-linux rev-parse HEAD)" = ff50a90aaf03abe122d885289ce47e42a01c8c3d
+          test "$(git -C fixed-linux rev-parse 'HEAD^{tree}')" = 1c469fca687be3f8b4f7c639106fac1e6e98b5af
+          test -z "$(git -C fixed-linux status --porcelain --untracked-files=no)"
+          mkdir -p "$REVIEW_WORK/input" "$REVIEW_WORK/evidence"
+      - name: Run authored reader regression tests
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/check_l3_memory_artifact_review.py \
+            --linux-repo "$GITHUB_WORKSPACE/fixed-linux" \
+            2>&1 | tee "$REVIEW_WORK/evidence/host-normal.log"
+      - name: Repeat the same reader tests with optimization
+        run: |
+          set -euo pipefail
+          python3 -B -O tb371fc/tests/check_l3_memory_artifact_review.py \
+            --linux-repo "$GITHUB_WORKSPACE/fixed-linux" \
+            2>&1 | tee "$REVIEW_WORK/evidence/host-optimized.log"
+      - name: Fetch and authenticate fixed public metadata
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api_curl=(curl --fail --show-error --silent --proto '=https'
+            --connect-timeout 20 --max-time 45 --max-filesize 1048576
+            -H "Accept: application/vnd.github+json"
+            -H "X-GitHub-Api-Version: 2022-11-28"
+            -H "Authorization: Bearer $GITHUB_TOKEN")
+          "${api_curl[@]}" https://api.github.com/repos/cyjin-yl/qemu-tb371fc \
+            --output "$REVIEW_WORK/input/repository.json"
+          "${api_curl[@]}" https://api.github.com/repos/cyjin-yl/qemu-tb371fc/actions/runs/48984465641 \
+            --output "$REVIEW_WORK/input/run.json"
+          "${api_curl[@]}" https://api.github.com/repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16621077065 \
+            --output "$REVIEW_WORK/input/artifact.json"
+          python3 -B - "$REVIEW_WORK/input" <<'PY'
+          import importlib.util
+          import pathlib
+          import sys
+          root = pathlib.Path(sys.argv[1])
+          spec = importlib.util.spec_from_file_location(
+              "fixed_memory_reader", "tb371fc/scripts/l3_memory_artifact_review.py")
+          reader = importlib.util.module_from_spec(spec)
+          sys.modules[spec.name] = reader
+          spec.loader.exec_module(reader)
+          def read(name):
+              return reader.object_json((root / name).read_bytes())
+          reader.api_binding(read("run.json"), read("artifact.json"),
+                             read("repository.json"))
+          print("Fixed public repository, failed producer run and artifact metadata accepted.")
+          PY
+      - name: Download the fixed public archive
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --show-error --silent --location --max-redirs 3 \
+            --proto '=https' --proto-redir '=https' \
+            --connect-timeout 20 --max-time 180 --max-filesize 18118569 \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            https://api.github.com/repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16621077065/zip \
+            --output "$REVIEW_WORK/input/artifact.zip"
+          test "$(wc -c < "$REVIEW_WORK/input/artifact.zip")" = 18118569
+          printf '%s  %s\n' d413a8f08e4d3e5f7bff440bf250380a744a5075ec83b37227b140340b76f8ff \
+            "$REVIEW_WORK/input/artifact.zip" | sha256sum --check --status
+      - name: Review only the eight fixed members and bounded snapshot records
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/scripts/l3_memory_artifact_review.py \
+            --archive "$REVIEW_WORK/input/artifact.zip" \
+            --artifact-metadata "$REVIEW_WORK/input/artifact.json" \
+            --run-metadata "$REVIEW_WORK/input/run.json" \
+            --repository-metadata "$REVIEW_WORK/input/repository.json" \
+            --linux-repo "$GITHUB_WORKSPACE/fixed-linux" \
+            --output "$REVIEW_WORK/evidence/review"
+      - name: Verify both source checkouts remain unchanged
+        if: always()
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git -C fixed-linux rev-parse HEAD)" = ff50a90aaf03abe122d885289ce47e42a01c8c3d
+          test "$(git -C fixed-linux rev-parse 'HEAD^{tree}')" = 1c469fca687be3f8b4f7c639106fac1e6e98b5af
+          test -z "$(git -C fixed-linux status --porcelain --untracked-files=no)"
+      - name: Retain the finite review and authored-test logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-l3-memory-artifact-review-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/l3-memory-artifact-review/evidence/review/review.json
+            ${{ runner.temp }}/l3-memory-artifact-review/evidence/host-normal.log
+            ${{ runner.temp }}/l3-memory-artifact-review/evidence/host-optimized.log
