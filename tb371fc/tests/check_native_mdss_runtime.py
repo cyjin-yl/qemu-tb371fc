@@ -1667,7 +1667,7 @@ def main():
                 "authored-compiler-not-executed", "-DCONSUMER_L3_ICC_MEMORY_EXTRACT=1",
                 str(consumer.HERE / "mm8013_ktz_consumer_init.c"), "-o", str(self.inputs / "init")]}]
             self.snapshot = extract_fixtures.snapshot_fixture(
-                payload=b"authored committed diagnostic record\n")
+                payload=b"TB371FC_L3_ICC_DIAGNOSTIC_V1 authored fixture record\n")
             self.serial += extract_fixtures.envelope_fixture(self.snapshot)
             self.extract_enabled = True
             self.call_args.l3_icc_memory_snapshot_extract = True
