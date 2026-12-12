@@ -150,6 +150,32 @@ CRYPTO_MODULES = {
 CRYPTO_MEMBERS = {name: "inputs/icc-bundle/" + name
                   for name in ("bundle.json", "config", "modules.builtin")}
 
+# Additional finite selectors for the same sealed USB21 inputs. These
+# observations do not establish a native probe or module dependency closure.
+NATIVE_CONTROL_SOURCE_FILES = {
+    "drivers/soc/qcom/Kconfig": "e58dacc7ba0726a9f50cd63a3c8fe477cdec9910aef8337bb31ad84af34a3936",
+    "drivers/soc/qcom/Makefile": "9968a6dc2f44fc62eb14432f7a4ef262c70fa784522c09bb8e8430c6fd7a5244",
+    "drivers/gpu/drm/msm/Kconfig": "8333a61a10657a79d9326f01b0cdaa563147a041dd09467251399ee73a3ccb2c",
+    "drivers/gpu/drm/msm/Makefile": "e0f2b10c2e26b778c382c49703566301cfde14bf4a23560a8ce24bcceaebc1a7",
+    "drivers/gpu/drm/Kconfig": "364ab197ffae190add88cbb0b64c3fe32c1c92edf7411f7cfe151325ff81defe",
+    "drivers/gpu/drm/Makefile": "a110d5e63f878ffba6348cdf8940f1ec009a5acf132be9c9c7745e88eeb5d721",
+    "drivers/media/platform/qcom/venus/Kconfig": "5071ad606f722c5ef50c1db799c6667366051dd261ec328fa119d74326eb862b",
+    "drivers/media/platform/qcom/venus/Makefile": "819838fb7a556484f31ae00a60abe922d9eabca0edbc62b7d647c9875c142b66",
+    "drivers/clk/qcom/Kconfig": "75d1bebd2c88fb738855414a99601ca6f68922995ed895a36e7de2a8e05d5041",
+}
+NATIVE_CONTROL_SYMBOLS = (
+    "CONFIG_QCOM_ICC_BWMON", "CONFIG_DRM", "CONFIG_DRM_MSM",
+    "CONFIG_DRM_MSM_MDSS", "CONFIG_DRM_MSM_DPU",
+    "CONFIG_SM_DISPCC_8250", "CONFIG_SM_VIDEOCC_8250", "CONFIG_VIDEO_QCOM_VENUS",
+)
+NATIVE_CONTROL_MODULES = {
+    "icc-bwmon.ko": "kernel/drivers/soc/qcom/icc-bwmon.ko",
+    "msm.ko": "kernel/drivers/gpu/drm/msm/msm.ko",
+    "venus-core.ko": "kernel/drivers/media/platform/qcom/venus/venus-core.ko",
+    "venus-dec.ko": "kernel/drivers/media/platform/qcom/venus/venus-dec.ko",
+    "venus-enc.ko": "kernel/drivers/media/platform/qcom/venus/venus-enc.ko",
+}
+
 def require(condition, label):
     if not condition:
         raise ValueError(label)
@@ -538,11 +564,11 @@ def probe_observations(raw):
     return result
 
 
-def crypto_config_facts(raw):
+def crypto_config_facts(raw, symbols=CRYPTO_SYMBOLS):
     """Whole-file literal observation; absent symbols remain unknown."""
     lines = raw.split(b"\n")
     result = {}
-    for symbol in CRYPTO_SYMBOLS:
+    for symbol in symbols:
         key = symbol.encode("ascii")
         literals = {key + b"=y": "explicit_y", key + b"=m": "explicit_m",
                     key + b"=n": "explicit_n", b"# " + key + b" is not set": "explicit_not_set"}
@@ -560,10 +586,10 @@ def crypto_config_facts(raw):
     return result
 
 
-def crypto_builtin_facts(raw):
+def crypto_builtin_facts(raw, module_paths=CRYPTO_MODULES):
     """Observe exact Kbuild entries without inferring driver or selftest state."""
     lines, result = raw.split(b"\n"), {}
-    for filename, path in CRYPTO_MODULES.items():
+    for filename, path in module_paths.items():
         count, selected = 0, []
         for number, line in enumerate(lines, 1):
             if line == path.encode("ascii"):
@@ -576,28 +602,40 @@ def crypto_builtin_facts(raw):
     return result
 
 
-def crypto_kernel_inventory(archive, prepare):
+def crypto_kernel_inventory(archive, prepare, *, profile="crypto"):
     """Read only present fixed text members, each bound to the old manifest.
 
     Config selections and delivery declarations are observations, not proof of
     loaded modules, successful probes, crypto selftests or a working engine.
     """
+    require(type(profile) is str and profile in ("crypto", "native-control"),
+            "unknown fixed kernel inventory profile")
+    native = profile == "native-control"
+    symbols = NATIVE_CONTROL_SYMBOLS if native else CRYPTO_SYMBOLS
+    module_paths = NATIVE_CONTROL_MODULES if native else CRYPTO_MODULES
+    source_files = NATIVE_CONTROL_SOURCE_FILES if native else CRYPTO_SOURCE_FILES
     names = {item.filename for item in archive.infolist() if not item.is_dir()}
     presence = {name: PREFIX + path in names for name, path in CRYPTO_MEMBERS.items()}
     result = {
-        "scope": "fixed-qce-config-builtin-and-delivery-declarations",
+        "scope": ("fixed-native-control-config-builtin-and-delivery-declarations" if native
+                  else "fixed-qce-config-builtin-and-delivery-declarations"),
         "observation_complete": False, "status": "not_observed",
-        "upstream_reference_commit": CRYPTO_SOURCE_COMMIT, "upstream_reference_files": CRYPTO_SOURCE_FILES,
+        "upstream_reference_commit": CRYPTO_SOURCE_COMMIT, "upstream_reference_files": source_files,
         "candidate_member_presence": {PREFIX + path: presence[name]
                                       for name, path in CRYPTO_MEMBERS.items()},
         "members_read": {}, "manifest_identity_bound_to_prepare": False,
-        "config_symbols": {symbol: {"state": "not_observed"} for symbol in CRYPTO_SYMBOLS},
+        "config_symbols": {symbol: {"state": "not_observed"} for symbol in symbols},
         "builtin_entries": {name: {"path": path, "state": "not_observed"}
-                            for name, path in CRYPTO_MODULES.items()},
+                            for name, path in module_paths.items()},
         "delivery_inventory": {"state": "not_observed"},
         "module_payloads_rehashed": False, "kernel_crypto_execution_qualified": False,
         "driver_binding_inferred": False, "selftest_result_inferred": False,
     }
+    if native:
+        result.update({"native_probe_qualified": False,
+                       "native_control_execution_qualified": False,
+                       "module_dependency_closure_measured": False,
+                       "firmware_execution_qualified": False})
     if not presence["bundle.json"]:
         result["unavailable_reason"] = "manifest-not-observed"
         return result
@@ -619,7 +657,7 @@ def crypto_kernel_inventory(archive, prepare):
     result["manifest_identity_bound_to_prepare"] = True
     filenames = [row["filename"] for row in rows]
     targets = {}
-    for filename in CRYPTO_MODULES:
+    for filename in module_paths:
         relative = "modules/" + filename
         targets[filename] = {
             "manifest_row_count": filenames.count(filename),
@@ -641,9 +679,9 @@ def crypto_kernel_inventory(archive, prepare):
                 "crypto-text-leaf-identity")
         result["members_read"][PREFIX + CRYPTO_MEMBERS[name]] = got
         if name == "config":
-            result["config_symbols"] = crypto_config_facts(raw)
+            result["config_symbols"] = crypto_config_facts(raw, symbols)
         else:
-            result["builtin_entries"] = crypto_builtin_facts(raw)
+            result["builtin_entries"] = crypto_builtin_facts(raw, module_paths)
     result["observation_complete"] = all(presence.values())
     result["status"] = "observed" if result["observation_complete"] else "partial"
     return result
@@ -705,6 +743,8 @@ def review_members(archive):
         },
         "kernel_probe_observations": probe_observations(raw_serial),
         "crypto_kernel_inventory": crypto_kernel_inventory(archive, prepare),
+        "native_control_kernel_inventory": crypto_kernel_inventory(
+            archive, prepare, profile="native-control"),
         "bundle_payloads_rehashed": False,
         "qemu_elf_rehashed": False,
         "trace_or_disk_read": False,
