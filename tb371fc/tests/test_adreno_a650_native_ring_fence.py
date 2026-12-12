@@ -176,6 +176,10 @@ def run_case(qemu, sqe, out, case):
     finally:
         if r is not None:
             r.close()
+            result['qemu_exit_code'] = r.p.returncode
+            result['passed'] = result['passed'] and r.p.returncode == 0
+        else:
+            result['qemu_exit_code'] = None
         (out / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
         print(json.dumps(result, indent=2))
     return result['passed']

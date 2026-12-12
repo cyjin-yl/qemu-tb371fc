@@ -34,11 +34,21 @@ jobs:
             libglib2.0-dev libgcrypt20-dev libpixman-1-dev zlib1g-dev libfdt-dev device-tree-compiler \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libc6-dev-arm64-cross \
             curl xz-utils bc bison flex libssl-dev libelf-dev util-linux qemu-utils
+      - name: Install the pinned Rust 2024 fixture toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.85.0 --profile minimal
+          rustup run 1.85.0 rustc --version
+          rustup run 1.85.0 cargo --version
       - name: Validate original Android input preservation and bounded orchestration
         run: |
           set -euo pipefail
           python3 tb371fc/scripts/test_source_download.py
           python3 tb371fc/scripts/test_ci_device_tests.py
+          python3 -B tb371fc/tests/test_model_only.py
+          python3 -B tb371fc/tests/test_linux_reference_consumer_ci.py
+          python3 -O -B tb371fc/tests/test_linux_reference_consumer_ci.py
+          python3 -B tb371fc/tests/test_actual_dt_fixture_inputs.py
           python3 tb371fc/tests/test_android_boot_inputs.py
           python3 tb371fc/tests/test_boot_android.py
           python3 tb371fc/tests/test_acquire_block_ranges.py
@@ -186,6 +196,26 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/adreno-raster-afuc" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-raster-afuc.log"
+      - name: Execute native A6xx PM4 sequence fences through SMMU and IRQ
+        run: |
+          set -euo pipefail
+          cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined \
+            -fno-sanitize-recover=all -DQCOM_ADRENO_SQE_STANDALONE -Iinclude \
+            hw/arm/qcom-adreno-sqe.c \
+            tb371fc/tests/test_adreno_sqe_register_stream.c \
+            -o "$RUNNER_TEMP/adreno-sqe-register-stream"
+          "$RUNNER_TEMP/adreno-sqe-register-stream" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-sqe-register-stream.log"
+          python3 -B tb371fc/tests/test_model_only.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64"
+          python3 -B tb371fc/tests/test_adreno_a650_pm4_fence.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/adreno-pm4-fence" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-pm4-fence.log"
+          python3 -B tb371fc/tests/test_adreno_a650_frontend.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --out "$RUNNER_TEMP/tb371fc-results/adreno-frontend" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-frontend.log"
       - name: Execute SETSECURE without a zap shader and the CP_CP2GMU_STATUS direction
         run: |
           set -euo pipefail
@@ -193,6 +223,26 @@ jobs:
             --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
             --out "$RUNNER_TEMP/tb371fc-results/adreno-sqe-secure-status" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/adreno-sqe-secure-status.log"
+      - name: Check the driver ring boundary with pinned public A650 SQE
+        timeout-minutes: 8
+        env:
+          TB371FC_CI_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+          RUSTUP_TOOLCHAIN: '1.85.0'
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/scripts/ci_adreno_native_ring.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64"
+      - name: Execute fixed NativeMetal compute through the A650 device and SMMU
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          TB371FC_N2_QEMU="$RUNNER_TEMP/qemu-build/qemu-system-aarch64"
+          TB371FC_N2_SHA="$(sha256sum "$TB371FC_N2_QEMU" | cut -d ' ' -f 1)"
+          python3 -B tb371fc/tests/test_adreno_a650_nativemetal.py \
+            --qemu "$TB371FC_N2_QEMU" --qemu-sha256 "$TB371FC_N2_SHA" \
+            --out "$RUNNER_TEMP/tb371fc-results/a650-nativemetal-device" \
+            2>&1 | tee "$RUNNER_TEMP/tb371fc-results/a650-nativemetal-device.log"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); names={"registers","r32-two-workgroups","r16-two-workgroups","descriptor-unmapped","output-readonly","sqe-neighbour-before","sqe-neighbour-after"}; assert r["schema"] == "adreno-nativemetal-device/v1" and r["passed"] and r["qemu_device_execution"] and r["qemu"]["unchanged"] and r["qemu"]["before"]["sha256"] == sys.argv[2] and len(r["cases"]) == len(names) and {c["name"] for c in r["cases"]} == names and all(c["passed"] and c["qemu_device_execution"] and c["qemu_exit_code"] == 0 for c in r["cases"]) and not r["oem_firmware_boot_tested"] and not r["pm4_handler_tested"] and not r["physical_gpu_tested"]' "$RUNNER_TEMP/tb371fc-results/a650-nativemetal-device/result.json" "$TB371FC_N2_SHA"
       - name: Check opt-in Adreno 650 3D pipeline Slice G1 (IR3 cat4 SFU, culling, strips/fans, indexed/instanced)
         run: |
           set -euo pipefail
@@ -850,6 +900,15 @@ jobs:
           set -euo pipefail
           SMOKE_JOBS=2 bash tb371fc/scripts/build_smoke_kernel.sh "$RUNNER_TEMP/clean-linux" \
             2>&1 | tee "$RUNNER_TEMP/tb371fc-results/linux-build.log"
+      - name: Run pinned Linux MM8013 KTZ PDC LLCC and three ADC5 consumers on this QEMU
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/scripts/run_linux_mm8013_ktz_consumer.py \
+            --qemu "$RUNNER_TEMP/qemu-build/qemu-system-aarch64" \
+            --clean-linux "$RUNNER_TEMP/clean-linux" \
+            --work "$RUNNER_TEMP/linux-mm8013-ktz-private" \
+            --summary "$RUNNER_TEMP/tb371fc-results/linux-mm8013-ktz-consumer.json"
       - name: Run five Linux user-space, UFS, SMMU, RPMh and runtime-PM gates
         run: |
           set -euo pipefail
@@ -1011,6 +1070,8 @@ jobs:
             'The runtime-suspended mode adds 22 guest checks and preserves the open fd, Hibern8 and gated clocks before ordinary read wake; neither mode establishes system suspend or in-flight request serialization.' \
             'Additional component gates require crypto rejection, Auto-Hibern8, retained RPMh wake requests and opt-in TBU HALT/ECATS with process checkpoint rejection tests.' \
             'Additional gates measure authored SQE/IR3 drawing, authenticated RPMB, RSC and linear DPU contracts. Private production images, stock Android graphics, original secure GPU bootstrap, DSC/DSI panel transport, analog behavior and complete-device equivalence are not attested by this workflow.' \
+            'The pinned public A650 SQE gate checks the actual driver-produced ring stops at the current unmodeled control boundary without a fence completion; firmware and raw run logs are transient and are not uploaded.' \
+            'The pinned Linux consumer uses this same board ELF through an explicit immutable artifact contract and the preserved signed R17 kernel/modules. It requires original 159 state plus 25 metadata checks, PDC initialization, all 16 LLCC rows with actual SID1/13/31 active reads, and six ADC5 reference conversions across SID0/2/4 with isolated child IRQ vectors, six completed mode1 SPMI/GIC acknowledgements and no STATUS1 polling fallback for those selected conversions. All domains share immutable observation snapshots ending in normal guest shutdown. Physical samples/timing, cache/coherency, permanent IRQ quiescence and full-board qualification remain false; raw logs stay outside artifact roots.' \
             >> "$GITHUB_STEP_SUMMARY"
 
   cortex-a77-architecture:

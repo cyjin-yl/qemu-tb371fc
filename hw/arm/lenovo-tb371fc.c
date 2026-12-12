@@ -3559,10 +3559,12 @@ static void tb371fc_create_tsens(TB371FCMachineState *s)
         /*
          * Actual DT lists a four-byte SROT resource, but the pinned driver
          * and observed abort establish a read at +4 after page-rounded
-         * ioremap. Map only that control word; preserve the original DT.
+         * ioremap. Preserve this control word's original address and index.
          */
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, controllers[i].srot + 4);
         sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, controllers[i].tm);
+        /* Upstream VERSION word: unavailable without explicit reference data. */
+        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 2, controllers[i].srot);
         sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0,
             qdev_get_gpio_in(s->gic, controllers[i].upper_lower_spi));
         sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1,
@@ -4042,8 +4044,9 @@ static void tb371fc_set_firmware_framebuffer_base(Object *obj, Visitor *v,
 
 /*
  * With paravirt-pcie=on, the room a paravirtual device may map memory into
- * once the guest runs: reims-graphics-pci's Shared pool, which it finds
- * through x-pool-room-base and x-pool-room-size as on vmapple. It runs from
+ * once the guest runs. This was introduced for the now-retired reims host
+ * forwarding path. The properties remain for the PCIe model fixture; they
+ * do not enable host devices or represent SM8250 GPU memory. It runs from
  * 4 GiB, the end of the lane's 1 GiB BAR window (RAM is held below it), to
  * the end of the CPUs' physical addresses (PARange), in whole GiB. The
  * machine places nothing there. Without the lane both read 0.
@@ -4676,6 +4679,11 @@ static void tb371fc_set_prng_virtual(Object *obj, bool value, Error **errp)
 {
     TB371FCMachineState *s = TB371FC_MACHINE(obj);
 
+    if (value) {
+        error_setg(errp, "prng-virtual host-entropy substitution is disabled; "
+                   "the physical PRNG behavior is not implemented");
+        return;
+    }
     if (s->cpu[0]) {
         error_setg(errp, "prng-virtual is fixed after machine creation");
         return;
@@ -6023,7 +6031,7 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_add_bool(oc, "prng-virtual",
         tb371fc_get_prng_virtual, tb371fc_set_prng_virtual);
     object_class_property_set_description(oc, "prng-virtual",
-        "Explicit host-entropy PRNG with a synthetic AHB carrier (default off)");
+        "Retired host-entropy substitute; enabling is rejected");
     object_class_property_add_bool(oc, "dsu-pmu-cycle-only",
         tb371fc_get_dsu_pmu_cycle_only, tb371fc_set_dsu_pmu_cycle_only);
     object_class_property_set_description(oc, "dsu-pmu-cycle-only",
@@ -6149,8 +6157,8 @@ static void tb371fc_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "paravirt-pcie",
         "QEMU-only paravirtual PCIe lane, not SM8250 hardware (default off): "
         "a GPEX ECAM host at 0x6c000000 and a GICv2m MSI frame at 0x6fff0000 "
-        "for paravirtual devices such as reims-graphics-pci; needs RAM of at "
-        "most 1 GiB");
+        "for software device fixtures only; host forwarding is disabled; "
+        "needs RAM of at most 1 GiB");
     object_class_property_add_bool(oc, "geni-i2c-enabled",
         tb371fc_get_geni_i2c_enabled, tb371fc_set_geni_i2c_enabled);
     object_class_property_set_description(oc, "geni-i2c-enabled",

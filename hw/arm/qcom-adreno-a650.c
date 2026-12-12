@@ -119,11 +119,24 @@ enum {
 #define CP_INT_PROTECT_ERROR BIT(4)
 #define CP_INT_AHB_ERROR BIT(5)
 #define RBBM_CP_HW_ERROR BIT(9)
+#define RBBM_CP_CACHE_FLUSH_TS BIT(20)
 #define CP_INTERRUPT_CMD_MASK 0xe100
 #define CP_APRIV_ICACHE BIT(0)
 #define CP_APRIV_RBFETCH BIT(1)
 #define CP_APRIV_RBPRIVLEVEL BIT(2)
 #define CP_APRIV_RBRPWB BIT(3)
+
+/* A6XX_PIPE_REG, Mesa adreno_pipe_regs.xml (DWORDs, not CPU MMIO). */
+#define PIPE_EVENT_CMD 0xe7
+#define PIPE_EVENT_TS_ADDR 0xe8
+#define PIPE_EVENT_TS_CTRL 0xea
+#define PIPE_EVENT_TS_DATA 0xeb
+#define PIPE_EVENT_TYPE_MASK 3
+#define PIPE_EVENT_TS_WRITE BIT(2)
+#define PIPE_EVENT_FLUSH_DECR BIT(3)
+#define PIPE_EVENT_TS_INTERRUPT BIT(2)
+#define PIPE_EVENT_TS_CACHE_FLUSH (1 << 8)
+#define PIPE_EVENT_TS_ALL_FIELDS 0xf
 
 struct QcomAdrenoA650State {
     SysBusDevice parent_obj;
@@ -161,6 +174,9 @@ struct QcomAdrenoA650State {
     uint8_t event_state_id;
     uint8_t event_type;
     uint8_t event_code;
+    uint32_t event_cmd;
+    uint32_t event_ts[4]; /* ADDR lo/hi, CTRL, DATA: supplied seqno only. */
+    uint8_t event_ts_valid;
     uint64_t cache_events;
     /*
      * One in-flight front-end descriptor is sufficient for the supported
@@ -426,6 +442,8 @@ static bool adreno_config_register(const QcomAdrenoA650State *s, uint32_t reg)
         (reg >= 0x08d0 && reg <= 0x08dd) ||
         (reg >= 0x0e05 && reg <= 0x0e0e) ||
         (reg >= 0xb608 && reg <= 0xb60c) ||
+        (reg >= ADRENO_SP_CS_BINDLESS_BASE &&
+         reg < ADRENO_SP_CS_BINDLESS_BASE + 2 * 5) ||
         (reg >= ADRENO_SP_HLSQ_NDRANGE0 && reg <= ADRENO_SP_HLSQ_GROUP_X + 2)) {
         return true;
     }
@@ -591,6 +609,41 @@ static bool adreno_cache_event(uint32_t event)
     }
 }
 
+static bool adreno_event_ts_ready(QcomAdrenoA650State *s)
+{
+    return s->event_ts_valid == PIPE_EVENT_TS_ALL_FIELDS &&
+           (s->event_ts[0] & 3) == 0 &&
+           (s->event_ts[2] & ~PIPE_EVENT_TS_INTERRUPT) ==
+           PIPE_EVENT_TS_CACHE_FLUSH &&
+           !s->frontend_draw_words && !adreno_constants_pending(s) &&
+           !s->faulted && !s->dma_faulted;
+}
+
+static int adreno_event_ts_complete(QcomAdrenoA650State *s)
+{
+    bool decrement = s->event_cmd & PIPE_EVENT_FLUSH_DECR;
+    uint64_t address = s->event_ts[0] | ((uint64_t)s->event_ts[1] << 32);
+
+    /* Validate before any externally visible write or counter retirement. */
+    if (s->event_code != 0x04 || !adreno_event_ts_ready(s) ||
+        (decrement && !qcom_adreno_sqe_cache_flush_pending(s->sqe))) {
+        return -1;
+    }
+    /* Supported SYS-memory shader/raster/NRT writes finish synchronously. */
+    smp_mb();
+    if (adreno_dma_write(s, address, adreno_rb_privileged(s), s->event_ts[3])) {
+        return -1;
+    }
+    if (decrement && qcom_adreno_sqe_cache_flush_complete(s->sqe)) {
+        return -1;
+    }
+    if (s->event_ts[2] & PIPE_EVENT_TS_INTERRUPT) {
+        s->regs[RBBM_INT_0_STATUS] |= RBBM_CP_CACHE_FLUSH_TS;
+        adreno_update_irq(s);
+    }
+    return 0;
+}
+
 static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
                                  uint32_t value)
 {
@@ -657,7 +710,9 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
     case HLSQ_LOAD_STATE_FRAG_DATA:
         return adreno_load_constant_word(s, reg, value);
     case CP_EVENT_START:
-        if (s->pipeline_phase != PIPELINE_ARMED || (value & ~0xffU)) {
+        if (s->pipeline_phase != PIPELINE_ARMED || (value & ~0xffU) ||
+            ((s->event_cmd & PIPE_EVENT_TS_WRITE) &&
+             !adreno_event_ts_ready(s))) {
             return adreno_unknown(s, reg, true, value);
         }
         s->event_state_id = value;
@@ -703,6 +758,7 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
     case HLSQ_EVENT_CMD:
         if (s->event_type == 1 && s->pipeline_phase == PIPELINE_STARTED &&
             value == ((uint32_t)s->event_state_id << 16 | (value & 0x7f)) &&
+            (!(s->event_cmd & PIPE_EVENT_TS_WRITE) || (value & 0x7f) == 4) &&
             (adreno_cache_event(value & 0x7f) || (value & 0x7f) == 0x3f)) {
             s->event_code = value & 0x7f;
             s->pipeline_phase = PIPELINE_HLSQ;
@@ -730,9 +786,14 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
             } else {
                 /*
                  * Supported SYS-memory work is synchronous/coherent: there
-                 * are no dirty CCU lines or pending raster writes. Neither
-                 * this event nor LABEL has TS_WRITE/counter-decrement bits.
+                 * are no dirty CCU lines or pending raster writes. A TS
+                 * event writes its supplied seqno through the same SMMU;
+                 * completion is never inferred from ring consumption.
                  */
+                if ((s->event_cmd & PIPE_EVENT_TS_WRITE) &&
+                    adreno_event_ts_complete(s)) {
+                    return -1;
+                }
                 smp_mb();
                 s->cache_events++;
             }
@@ -754,6 +815,7 @@ static int adreno_register_write(QcomAdrenoA650State *s, uint32_t reg,
             s->context_rollovers++;
         }
         s->pipeline_phase = PIPELINE_IDLE;
+        s->event_ts_valid = 0;
         s->regs[reg] = value;
         return 0;
     case CP_RB_WPTR:
@@ -1286,14 +1348,33 @@ static int adreno_raster_dispatch(QcomAdrenoA650State *s)
 static int adreno_pipe_write(void *opaque, uint32_t reg, uint32_t value)
 {
     QcomAdrenoA650State *s = opaque;
+    unsigned type = value & PIPE_EVENT_TYPE_MASK;
 
-    /* These forms have no timestamp or cache-flush counter-decrement effect. */
-    if (reg == 0xe7 && (value == 1 || value == 2 || value == 3) &&
+    if (reg == PIPE_EVENT_CMD && type &&
+        !(value & ~(PIPE_EVENT_TYPE_MASK | PIPE_EVENT_TS_WRITE |
+                    PIPE_EVENT_FLUSH_DECR)) &&
+        (value == type || (type == 1 && (value & PIPE_EVENT_TS_WRITE))) &&
         s->pipeline_phase == PIPELINE_IDLE && !s->faulted && !s->dma_faulted) {
-        s->event_type = value;
+        s->event_type = type;
         s->event_code = 0;
+        s->event_cmd = value;
+        s->event_ts_valid = 0;
+        memset(s->event_ts, 0, sizeof(s->event_ts));
         s->pipeline_phase = PIPELINE_ARMED;
         s->sp_state_used = true;
+        return 0;
+    }
+    if (reg >= PIPE_EVENT_TS_ADDR && reg <= PIPE_EVENT_TS_DATA &&
+        s->pipeline_phase == PIPELINE_ARMED &&
+        (s->event_cmd & PIPE_EVENT_TS_WRITE) &&
+        !s->faulted && !s->dma_faulted) {
+        /* TIMESTAMP (bit 1) and other event sources remain unsupported. */
+        if (reg == PIPE_EVENT_TS_CTRL &&
+            (value & ~PIPE_EVENT_TS_INTERRUPT) != PIPE_EVENT_TS_CACHE_FLUSH) {
+            return adreno_unknown(s, reg, true, value);
+        }
+        s->event_ts[reg - PIPE_EVENT_TS_ADDR] = value;
+        s->event_ts_valid |= 1u << (reg - PIPE_EVENT_TS_ADDR);
         return 0;
     }
     if ((reg == 0x80 || reg == 0x81 || reg == 0x82 || reg == 0x84) &&
@@ -1407,6 +1488,8 @@ static void adreno_reset(DeviceState *dev)
     s->pipeline_phase = PIPELINE_IDLE;
     s->event_state_id = 0;
     s->event_type = s->event_code = 0;
+    s->event_cmd = s->event_ts_valid = 0;
+    memset(s->event_ts, 0, sizeof(s->event_ts));
     s->frontend_draw_words = 0;
     s->frontend_sequence = 0;
     s->frontend_draw_published = false;
@@ -1680,16 +1763,12 @@ static void adreno_realize(DeviceState *dev, Error **errp)
         return;
     }
     const char *backend = s->sp_backend ? s->sp_backend : "cpu";
-    if (strcmp(backend, "cpu") && strcmp(backend, "vulkan")) {
-        error_setg(errp, "adreno-a650 sp-backend must be cpu or vulkan");
+    if (strcmp(backend, "cpu") || s->vulkan_socket) {
+        error_setg(errp, "adreno-a650 requires sp-backend=cpu; host graphics "
+                   "forwarding and vulkan-socket are disabled");
         return;
     }
-    s->use_vulkan = !strcmp(backend, "vulkan");
-    adreno_vulkan_client_init(&s->vulkan, s->vulkan_socket);
-    if (s->use_vulkan && !adreno_vulkan_client_probe(&s->vulkan)) {
-        error_setg(errp, "adreno-a650 Vulkan backend unavailable: %s", s->vulkan.error);
-        return;
-    }
+    s->use_vulkan = false;
     s->g1_profile = s->extended_3d_g1 ? 0x41364731u : 0u; /* "A6G1" */
     s->g2_profile = s->extended_3d_g2 ? 0x41364732u : 0u; /* "A6G2" */
     s->g3_profile = s->extended_3d_g3 ? 0x41364733u : 0u; /* "A6G3" */

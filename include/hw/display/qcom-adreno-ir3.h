@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* A6xx per-fiber registers and read-only r48-r55 workgroup inputs. */
+/* A6xx per-fiber registers and the r48-r55 wave-shared register bank. */
 #define ADRENO_IR3_GPRS 192
 #define ADRENO_IR3_SHARED_BASE 192
 #define ADRENO_IR3_SHARED_DWORDS 32
@@ -25,6 +25,7 @@ typedef enum AdrenoIR3Status {
     ADRENO_IR3_WAIT_BARRIER,
     ADRENO_IR3_GLOBAL_FAULT,
     ADRENO_IR3_BACKEND_FAULT,
+    ADRENO_IR3_WAIT_SCALAR,
 } AdrenoIR3Status;
 
 typedef struct AdrenoIR3GlobalOps {
@@ -38,6 +39,20 @@ typedef struct AdrenoIR3GlobalOps {
     bool (*write)(void *opaque, uint64_t va, const void *data, size_t bytes,
                   size_t *bytes_completed);
 } AdrenoIR3GlobalOps;
+
+typedef struct AdrenoIR3IboOps {
+    /*
+     * Resolve a bindless, untyped buffer store through a real descriptor.
+     * byte_offset and bytes are instruction-sized, not descriptor texels.
+     * On success address is the GPU VA to pass to global_ops.write. On
+     * failure it identifies the failed descriptor/data access, with write
+     * distinguishing descriptor reads from output writes. No data is written
+     * by this callback; descriptor translation/permissions belong to its owner.
+     */
+    AdrenoIR3Status (*resolve_store)(void *opaque, unsigned base_slot,
+        unsigned descriptor_index, uint64_t byte_offset, size_t bytes,
+        uint64_t *address, bool *write);
+} AdrenoIR3IboOps;
 
 /* One linked scalar varying at the three vertices of the current triangle. */
 typedef struct AdrenoIR3Varying {
@@ -87,7 +102,8 @@ typedef struct AdrenoIR3State {
     size_t varying_count;
     bool varying_inputs_released;
     uint64_t varying_components_read;
-    const uint32_t *shared_registers; /* Read-only HLSQ workgroup inputs, r48-r55. */
+    /* Per-wave bank; per-fiber steps may read it but cannot write it directly. */
+    const uint32_t *shared_registers;
     size_t shared_register_dwords;
     uint8_t *local_memory;      /* Caller-owned workgroup storage, byte addressed. */
     size_t local_bytes;
@@ -101,6 +117,8 @@ typedef struct AdrenoIR3State {
     uint64_t local_redirected_stores;
     const AdrenoIR3GlobalOps *global_ops;
     void *global_opaque;
+    const AdrenoIR3IboOps *ibo_ops;
+    void *ibo_opaque;
     const AdrenoIR3TexOps *tex_ops;
     void *tex_opaque;
     uint64_t tex_instructions;
@@ -117,6 +135,8 @@ typedef struct AdrenoIR3State {
     bool enable_cat4_sfu;
     bool enable_cat0_kill;
     bool enable_cat5_bindless;
+    bool enable_scalar_alu;
+    uint64_t scalar_instruction;
     bool killed;
     /* Per-fiber scalar limits; shared and special registers are separate. */
     unsigned full_reg_count, half_reg_count;
@@ -127,6 +147,8 @@ void adreno_ir3_init(AdrenoIR3State *s, const uint32_t *constants,
 void adreno_ir3_set_cat4_sfu(AdrenoIR3State *s, bool enabled);
 void adreno_ir3_set_cat0_kill(AdrenoIR3State *s, bool enabled);
 void adreno_ir3_set_cat5_bindless(AdrenoIR3State *s, bool enabled);
+/* Enable rendezvous, not per-fiber shared writes. See release_scalar(). */
+void adreno_ir3_set_scalar_alu(AdrenoIR3State *s, bool enabled);
 /*
  * SP_*_CTRL_REG0 footprints count vec4 registers, not last register indices.
  * Configure before execution and before writing VFD/system inputs through
@@ -159,6 +181,17 @@ bool adreno_ir3_bind_workgroup(AdrenoIR3State *fibers, size_t count,
 bool adreno_ir3_configure_shared(AdrenoIR3State *fiber, uint32_t sp_cs_ctrl_reg1);
 /* Returns false until every bound fiber reaches the same barrier generation. */
 bool adreno_ir3_release_barrier(AdrenoIR3State *fiber);
+/*
+ * A single THREAD64 wave only, with all bound fibers waiting at the same
+ * full32 integer cat2 shared-register instruction. Inputs must be shared,
+ * constant or immediate; no relative addressing or vector-to-scalar moves.
+ * Evaluate once against a staged bank, then commit and advance every fiber.
+ * Failure changes no bank, register, PC or execution counter. The owner must
+ * reject partial/divergent rendezvous (not all bound active fibers arrived)
+ * and account for count logical instructions. A wave may contain 1..64 fibers.
+ */
+AdrenoIR3Status adreno_ir3_release_scalar(AdrenoIR3State *fibers, size_t count,
+    uint32_t *shared_registers, size_t shared_dwords);
 bool adreno_ir3_reg_read(const AdrenoIR3State *s, unsigned reg,
                          bool half, uint32_t *value);
 bool adreno_ir3_reg_write(AdrenoIR3State *s, unsigned reg,
@@ -172,11 +205,16 @@ const char *adreno_ir3_status_name(AdrenoIR3Status status);
 /*
  * Synchronous per-fiber cat0/1/2/3 execution and 32-bit STL with actual A6xx
  * encodings, plus A6xx LDG/STG and LDG.A/STG.A through global_ops (1..4
- * components; 16/32-bit loads and 8/16/32-bit stores). U8/U8_32 load extension
+ * components; 16/32-bit loads and 8/16/32-bit stores). Bindless immediate-index
+ * STIB.B untyped 1D U32 stores resolve through ibo_ops and use the same real
+ * global write callback. Typed/image, indirect-index and immediate-offset
+ * STIB forms remain unsupported. U8/U8_32 load extension
  * remains unsupported. BAR.G yields
  * until all explicitly bound workgroup fibers arrive; the caller drives this
  * single-threaded scheduler interface. No texture/atomic instructions,
- * shared-register writes, rasterization or draw completion is supplied here.
+ * arbitrary shared-register writes, rasterization or draw completion is
+ * supplied here. Supported scalar cat2 operations yield WAIT_SCALAR without
+ * advancing; only the explicitly bound single-wave owner can release them.
  * STL validates its whole vector before writing caller-owned local storage.
  * Global stores retain real DMA side effects on failure. Failed global loads
  * leave all destination registers unchanged; global_fault_address identifies

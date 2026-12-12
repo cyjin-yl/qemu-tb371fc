@@ -18,6 +18,169 @@ import ci_device_tests as ci
 # The remaining contract fields and case order are unchanged.
 
 
+TSENS_V2_PLAN_CONTRACT = {
+    "expected_count": 42,
+    "expected_values": {
+        "schema": "tb371fc-tsens24xx-v2",
+        "expected_checks": 42,
+        "expected_completed_migrations": 2,
+        "expected_rejected_migrations": 2,
+        "expected_corrupted_stream_rejections": 2,
+        "expected_version_migrations": 2,
+        "expected_version_rejected_migrations": 4,
+        "vmstate_version": 2,
+        "vmstate_payload_bytes_per_controller": 383,
+        "vmstate_v1_payload_bytes_per_controller": 375,
+        "controller_count": 2, "sensor_count": 32,
+        "sensors_per_controller": 16,
+        "register_count": 116, "sparse_window_count": 8,
+        "mapped_bytes": 464, "irq_count": 4,
+        "reference_version_is_measured": False,
+        "sampling_period_ns": 1000000,
+        "guest_cpu_executed": False,
+        "native_kernel_probe_observed": False,
+        "android_boot_passed": False,
+        "binary_unchanged": True,
+    },
+    "expected_lengths": {
+        "migrations": 2, "rejected_migrations": 2,
+        "corrupted_stream_rejections": 2,
+        "version_migrations": 2, "version_rejected_migrations": 4,
+    },
+}
+
+
+def historical_case_fields(case):
+    """Compare old plan fingerprints without changing the live 42-check gate.
+
+    The reviewed TSENS-only change at 90e2f954 extends the 34-check contract
+    from fe3a4f15. First require the complete, typed v2 contract, then restore
+    only its three changed fields in this comparison copy. Existing golden
+    hashes still constrain every other case field and every order position.
+    """
+    row = copy.deepcopy(vars(case))
+    if case.name != "tsens24xx-reference":
+        return row
+    for key, expected in TSENS_V2_PLAN_CONTRACT.items():
+        if not ci.expected_json_value(row.get(key), expected):
+            raise AssertionError("unexpected TSENS v2 plan field: " + key)
+    row["expected_count"] = 34
+    values = row["expected_values"]
+    for key in ("schema", "expected_version_migrations",
+                "expected_version_rejected_migrations",
+                "vmstate_v1_payload_bytes_per_controller",
+                "reference_version_is_measured"):
+        del values[key]
+    values.update(expected_checks=34, vmstate_version=1,
+                  vmstate_payload_bytes_per_controller=375,
+                  register_count=114, sparse_window_count=6, mapped_bytes=456)
+    row["expected_lengths"] = {
+        "migrations": 2, "rejected_migrations": 2,
+        "corrupted_stream_rejections": 2,
+    }
+    return row
+
+
+class TsensPlanTests(unittest.TestCase):
+    def setUp(self):
+        args = SimpleNamespace(suite="all", qemu=Path("/test/qemu"),
+                               build_dir=Path("/test/build"), kernel=None)
+        self.plan = ci.plan(args, Path("/test/runtime"))
+        self.case = next(case for case in self.plan
+                         if case.name == "tsens24xx-reference")
+
+    def test_v2_full_contract_and_execution_arguments(self):
+        self.assertEqual(len(self.plan), 117)
+        self.assertEqual(sum(c.name == self.case.name for c in self.plan), 1)
+        expected = {
+            "name": "tsens24xx-reference",
+            "command": [sys.executable,
+                        str(ci.ROOT / "tb371fc/tests/test_tsens24xx.py"),
+                        "--qemu", "/test/qemu", "--out",
+                        str(self.case.fixture / "data")],
+            "fixture": self.case.fixture,
+            "result": str(self.case.fixture / "data/result.json"),
+            "verdict": "passed", "count_field": "checks",
+            "tap_count": None, "timeout": 180, "guest_errno": False,
+            **copy.deepcopy(TSENS_V2_PLAN_CONTRACT),
+        }
+        self.assertTrue(ci.expected_json_value(vars(self.case), expected))
+
+    def test_historical_copy_preserves_live_plan_and_other_116_cases(self):
+        before = [copy.deepcopy(vars(case)) for case in self.plan]
+        rows = [historical_case_fields(case) for case in self.plan]
+        self.assertEqual(before, [vars(case) for case in self.plan])
+        for old, row in zip(before, rows):
+            with self.subTest(case=old["name"]):
+                changed = {key for key in old if old[key] != row[key]}
+                self.assertEqual(changed, set(TSENS_V2_PLAN_CONTRACT)
+                                 if old["name"] == self.case.name else set())
+        row = next(row for row in rows if row["name"] == self.case.name)
+        row["command"].append("comparison-copy-only")
+        row["expected_values"].clear()
+        self.assertEqual(before, [vars(case) for case in self.plan])
+
+    def test_historical_copy_rejects_incomplete_or_changed_v2_contract(self):
+        for field, expected in TSENS_V2_PLAN_CONTRACT.items():
+            if isinstance(expected, dict):
+                variants = []
+                for key, value in expected.items():
+                    missing = copy.deepcopy(expected)
+                    del missing[key]
+                    wrong = copy.deepcopy(expected)
+                    wrong[key] = (int(value) if isinstance(value, bool) else
+                                  float(value) if isinstance(value, int) else None)
+                    variants.extend((missing, wrong))
+                extra = copy.deepcopy(expected)
+                extra["unreviewed_field"] = True
+                variants.append(extra)
+            else:
+                variants = [None, 34, float(expected)]
+            for value in variants:
+                with self.subTest(field=field, value=value):
+                    changed = copy.deepcopy(self.case)
+                    setattr(changed, field, value)
+                    with self.assertRaises(AssertionError):
+                        historical_case_fields(changed)
+
+    def test_v2_verdict_requires_all_42_checks_and_version_evidence(self):
+        # Synthetic host JSON tests the gate; it is not a TSENS device result.
+        with tempfile.TemporaryDirectory(prefix="tbci-tsens-", dir="/tmp") as d:
+            path = Path(d) / "result.json"
+            case = copy.deepcopy(self.case)
+            case.result = str(path)
+            valid = {**copy.deepcopy(TSENS_V2_PLAN_CONTRACT["expected_values"]),
+                     "passed": True,
+                     "checks": [{"name": f"synthetic_{i}", "passed": True}
+                                for i in range(42)]}
+            for key, count in TSENS_V2_PLAN_CONTRACT["expected_lengths"].items():
+                valid[key] = [{} for _ in range(count)]
+            path.write_text(json.dumps(valid))
+            self.assertEqual(ci.judge(case, path)["check_count"], 42)
+            for field in ("checks", *TSENS_V2_PLAN_CONTRACT["expected_values"],
+                          *TSENS_V2_PLAN_CONTRACT["expected_lengths"]):
+                with self.subTest(missing_field=field):
+                    changed = copy.deepcopy(valid)
+                    del changed[field]
+                    path.write_text(json.dumps(changed))
+                    with self.assertRaises(ValueError):
+                        ci.judge(case, path)
+            for field, wrong in (
+                    ("checks", valid["checks"][:34]),
+                    ("version_migrations", [{}]),
+                    ("version_rejected_migrations", [{}] * 3),
+                    ("vmstate_version", 1),
+                    ("vmstate_payload_bytes_per_controller", 375),
+                    ("reference_version_is_measured", True),
+                    ("reference_version_is_measured", 0)):
+                with self.subTest(field=field, value=wrong):
+                    changed = copy.deepcopy(valid)
+                    changed[field] = wrong
+                    path.write_text(json.dumps(changed))
+                    with self.assertRaises(ValueError):
+                        ci.judge(case, path)
+
+
 class VerdictTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp(prefix="tbci-unit-", dir="/tmp"))
@@ -674,7 +837,7 @@ class PlanTests(unittest.TestCase):
                 if isinstance(value, dict):
                     return {key: normalize(item) for key, item in value.items()}
                 return value
-            retained.append(normalize(vars(case)))
+            retained.append(normalize(historical_case_fields(case)))
         self.assertEqual(len(retained), 98)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True,
                                                 separators=(",", ":")).encode()).hexdigest()
@@ -795,7 +958,7 @@ class PlanTests(unittest.TestCase):
                 if isinstance(value, dict):
                     return {key: normalize(item) for key, item in value.items()}
                 return value
-            retained.append(normalize(vars(case)))
+            retained.append(normalize(historical_case_fields(case)))
         self.assertEqual(len(retained), 100)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True,
                                                 separators=(",", ":")).encode()).hexdigest()
@@ -926,7 +1089,7 @@ class PlanTests(unittest.TestCase):
                 if isinstance(value, dict):
                     return {key: normalize(item) for key, item in value.items()}
                 return value
-            retained.append(normalize(vars(prior_case)))
+            retained.append(normalize(historical_case_fields(prior_case)))
         self.assertEqual(len(retained), 102)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True,
                                                 separators=(",", ":")).encode()).hexdigest()
@@ -1106,7 +1269,7 @@ class GeniContractTests(unittest.TestCase):
             if isinstance(value, dict):
                 return {key: normalize(item) for key, item in value.items()}
             return value
-        retained = [normalize(vars(case)) for case in cases if case.name not in additions]
+        retained = [normalize(historical_case_fields(case)) for case in cases if case.name not in additions]
         self.assertEqual(len(retained), 104)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         self.assertEqual(fingerprint, "091b9389a052c62f2217cd1cb4f412a9f2126c78069e8e4483e18387c65c8f63")
@@ -1147,7 +1310,7 @@ class QceContractTests(unittest.TestCase):
             if isinstance(value, dict):
                 return {key: normalize(item) for key, item in value.items()}
             return value
-        retained = [normalize(vars(case)) for case in self.plan if case.name not in additions]
+        retained = [normalize(historical_case_fields(case)) for case in self.plan if case.name not in additions]
         self.assertEqual(len(retained), 107)
         fingerprint = hashlib.sha256(json.dumps(retained, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         self.assertEqual(fingerprint, "a7ff0dc55fd96e647c9d6dbbe2462639efbe756f3e54f4b17258e393e5749891")
@@ -1255,7 +1418,7 @@ class SpmiDebugFuseContractTests(unittest.TestCase):
             if isinstance(value, list):return [normalize(x) for x in value]
             if isinstance(value, dict):return {k:normalize(v) for k,v in value.items()}
             return value
-        normalized = [normalize(vars(case)) for case in self.plan]
+        normalized = [normalize(historical_case_fields(case)) for case in self.plan]
         fingerprint = lambda rows: hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
         self.assertEqual(fingerprint(normalized[:110]), 'de4474c56b57e3e2e71be51da6b1c0c7ffabefc2e52509d958dd9334eabcff21')
         self.assertEqual(fingerprint(normalized[:111]), 'f5943d583961e83de60bc571a6dfdeb7de30a4254895fc2fc173d10475455425')
@@ -1391,7 +1554,7 @@ class GeniI2cContractTests(unittest.TestCase):
             if isinstance(value, dict):
                 return {k: normalize(v) for k, v in value.items()}
             return value
-        prefix = [normalize(vars(case)) for case in self.plan[:111]]
+        prefix = [normalize(historical_case_fields(case)) for case in self.plan[:111]]
         fingerprint = hashlib.sha256(json.dumps(prefix, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         self.assertEqual(fingerprint, "f5943d583961e83de60bc571a6dfdeb7de30a4254895fc2fc173d10475455425")
         for suite, count in (("components", 112), ("linux", 5)):
@@ -1587,7 +1750,7 @@ class NpuGdscPendingContractTests(unittest.TestCase):
             if isinstance(value, dict):
                 return {k: normalize(v) for k, v in value.items()}
             return value
-        prefix = [normalize(vars(case)) for case in self.plan[:112]]
+        prefix = [normalize(historical_case_fields(case)) for case in self.plan[:112]]
         fingerprint = hashlib.sha256(json.dumps(prefix, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         self.assertEqual(fingerprint, "5114b4ccb8bed3435df072cb76f7c1fe1e22df706d855ded07debb6aa40ae76b")
         for suite, count in (("components", 112), ("linux", 5)):
@@ -1713,7 +1876,8 @@ class RasZeroRecordsContractTests(unittest.TestCase):
                   "expected_lengths", "tap_count", "guest_errno")
         prefix = []
         for case in self.plan[:113]:
-            row = {key: getattr(case, key) for key in fields}
+            values = historical_case_fields(case)
+            row = {key: values[key] for key in fields}
             row["kind"] = case.result if case.result in ("exit", "stdout", "tap") else "file"
             prefix.append(row)
         actual = hashlib.sha256(json.dumps(prefix, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -1836,14 +2000,12 @@ class PrngPlanTests(unittest.TestCase):
             case = matches[0]
             self.assertIs(case, cases[-2])
             self.assertEqual(cases[-3].name, "dsu-pmu-cycle-only")
-            self.assertEqual((case.expected_count, case.timeout), (11, 240))
+            self.assertEqual((case.expected_count, case.timeout), (1, 30))
             self.assertEqual(case.expected_lengths,
-                             {"processes": 9, "migrations": 3, "rejected_migrations": 2,
-                              "access_rejections": 24})
-            self.assertTrue(case.expected_values["real_host_backend_observed"])
+                             {"processes": 1})
+            self.assertFalse(case.expected_values["real_host_backend_observed"])
             for field in ("guest_cpu_executed", "original_android_executed",
-                          "physical_rng_verified", "entropy_quality_verified",
-                          "migration_payloads_modified"):
+                          "physical_rng_verified", "entropy_quality_verified"):
                 self.assertFalse(case.expected_values[field])
 
 

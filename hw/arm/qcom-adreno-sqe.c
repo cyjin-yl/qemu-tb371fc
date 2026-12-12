@@ -296,9 +296,9 @@ static bool control_supported(unsigned reg)
     case 0x070: case 0x071: case 0x075: /* Context/preemption/secure state. */
     case 0x080: case 0x0ae: /* A650 bootstrap configuration latches. */
     /* Read by the A650 startup and CP_SET_SECURE_MODE as a bit mask. Its
-     * zero read is an unverified model initialization assumption, not a
-     * measured reset value; the firmware is only seen reading it, so a
-     * write is rejected in control_write(). */
+     * zero-initialized model value is not a measured hardware reset value;
+     * later OEM preemption paths also write it, but those write effects
+     * have not been modeled. */
     case C_CTRL_0AA:
         return true;
     default:
@@ -307,11 +307,13 @@ static bool control_supported(unsigned reg)
 }
 
 /*
- * Controls the A650 SQE startup only writes, before its first WAITIN:
+ * Controls written during the measured A650 SQE startup, before WAITIN:
  * 0x048, 0x059, 0x05a, 0x065, 0x07a, 0x087 and 0x08c (a650_sqe.fw
  * 0x016dd112). Mesa names none of them for A6XX, and their hardware effect
  * is not modeled: the value is kept and nothing else changes. A read of one
  * is still unimplemented, so code that depends on a value fails visibly.
+ * Later OEM paths read some of these controls; this is a model boundary,
+ * not a claim that the physical registers are write-only.
  */
 static bool control_write_only_latch(unsigned reg)
 {
@@ -350,11 +352,7 @@ static void control_write(QcomAdrenoSqe *s, unsigned reg, uint32_t value)
         s->control[reg] = value;
         return;
     }
-    if (reg == C_CTRL_0AA) {
-        fault(s, "control 0x%x is read-only in this model", reg);
-        return;
-    }
-    if (!control_supported(reg)) {
+    if (!control_supported(reg) || reg == C_CTRL_0AA) {
         fault(s, "unimplemented hardware control write 0x%x", reg);
         return;
     }
@@ -1053,6 +1051,24 @@ void qcom_adreno_sqe_start(QcomAdrenoSqe *s, uint64_t instruction_base)
 void qcom_adreno_sqe_halt(QcomAdrenoSqe *s)
 {
     s->halted = true;
+}
+
+uint32_t qcom_adreno_sqe_cache_flush_pending(const QcomAdrenoSqe *s)
+{
+    return s->control[C_FLUSH_COUNT];
+}
+
+int qcom_adreno_sqe_cache_flush_complete(QcomAdrenoSqe *s)
+{
+    if (s->faulted) {
+        return -1;
+    }
+    if (!s->control[C_FLUSH_COUNT]) {
+        fault(s, "cache flush pending counter underflow");
+        return -1;
+    }
+    s->control[C_FLUSH_COUNT]--;
+    return 0;
 }
 
 uint32_t qcom_adreno_sqe_pc(const QcomAdrenoSqe *s) { return s->pc; }
