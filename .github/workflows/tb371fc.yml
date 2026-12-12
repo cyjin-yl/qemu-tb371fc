@@ -1082,7 +1082,7 @@ jobs:
               "primary_sources_sha256": result["primary_sources_sha256"],
               **{field: False for field in scope}}, sort_keys=True))
           PYGPUCC
-      - name: Check source-shaped GMU 200 MHz and explicit CXO boundary
+      - name: Check source-shaped GMU startup and RPMh vote withdrawal
         timeout-minutes: 5
         run: |
           set -euo pipefail
@@ -1115,17 +1115,20 @@ jobs:
               "gmu_200mhz_uses_branch_demand_without_root_force",
               "unknown_cxo_parent_keeps_mainline_halt_condition_unsatisfied",
               "authored_cxo_carrier_obeys_local_gate_and_withdrawal",
+              "rpmh_second_voter_preserves_gcc_and_gmu_carriers",
+              "rpmh_last_vote_withdrawal_stops_gcc_and_gmu_carriers",
+              "rpmh_reacquire_obeys_gcc_pll_deadline_with_cxo_unknown",
           ]
           checks, children = result.get("checks"), result.get("owned_children")
           require(type(checks) is list and [row.get("name") for row in checks] == names and
                   all(row.get("passed") is True for row in checks), "ordered check inventory differs")
-          directories = ["00-unknown-cxo", "01-authored-cxo"]
+          directories = ["00-unknown-cxo", "01-authored-cxo", "02-rpmh-parent"]
           require(type(children) is list and [row.get("directory") for row in children] == directories and
                   all(row.get("exit_verified") is True and type(row.get("actual_exit")) is int and
                       type(row.get("expected_exit")) is int and row["actual_exit"] == row["expected_exit"] == 0
                       for row in children), "owned process inventory or exits differ")
-          required_counts = {"expected_checks": 4, "expected_owned_children": 2,
-              "expected_exit_zero": 2, "expected_exit_one": 0,
+          required_counts = {"expected_checks": 7, "expected_owned_children": 3,
+              "expected_exit_zero": 3, "expected_exit_one": 0,
               "expected_completed_migrations": 0, "expected_rejected_migrations": 0}
           require(all(type(result.get(key)) is int and result[key] == value
                       for key, value in required_counts.items()) and
@@ -1142,13 +1145,25 @@ jobs:
               "gcc_gpll0_reference_hz": 600000000, "gcc_gpu_div_reference_hz": 300000000,
               "cxo_carrier_positive_hz": 12000000, "cxo_carrier_physical_identity_known": False}
           require(result.get("authored_inputs") == authored, "authored input disclosure differs")
-          require(result.get("base_source_commit") == "2af1ff34b7898e4849bcfe3591f5fceff978926a" and
+          rpmh_inputs = {
+              "rpmh_profile": "reference", "rpmh_boot_configured": False,
+              "gcc_boot_configured": False, "voters": [2, 0], "vote_values": [3, 1],
+              "command_latency_ns": 1000, "gcc_pll_lock_delay_ns": 5000,
+              "cxo_parent_connected": False, "power_domains_requested": False,
+              "clock_fixture_injection": False, "reference_command_db_is_physical": False}
+          require(result.get("rpmh_parent_child_inputs") == rpmh_inputs and
+                  all(result["rpmh_parent_child_inputs"][key] is False for key in (
+                      "rpmh_boot_configured", "gcc_boot_configured", "cxo_parent_connected",
+                      "power_domains_requested", "clock_fixture_injection",
+                      "reference_command_db_is_physical")),
+                  "reference RPMh child input disclosure differs")
+          require(result.get("base_source_commit") == "57ec9c5b00cac4a8c6d950b3176d79ac19ccf927" and
                   result.get("primary_source_commit") == "85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e" and
                   result.get("primary_sources_downloaded_by_test") is False, "source declaration differs")
           binary = identity(binary_path)
           script = identity(Path("tb371fc/tests/test_gpucc_gmu_startup.py"))
-          require(script == {"bytes": 18448,
-                  "sha256": "54dc0751e3fc776fcb7c80ab4054a885e3526383e4c9182213d4105cd3c588d3"} and
+          require(script == {"bytes": 28938,
+                  "sha256": "1fe01c295e35cca0f50b25d130062fc44d23964fee534b3e3b81fe79f1921780"} and
                   result.get("script_before") == result.get("script_after") == script,
                   "executed new test source differs")
           helpers = {name: identity(Path("tb371fc/tests") / name) for name in (
@@ -1169,15 +1184,17 @@ jobs:
           source_identity = {path: identity(Path(path)) for path in (
               "tb371fc/tests/test_gpucc_gmu_startup.py", "tb371fc/docs/gpucc-gmu-startup-reference.md",
               "hw/misc/qcom-sm8250-gpucc.c", "hw/misc/qcom-gpu-cx-gdsc.c", "hw/misc/qcom-gdsc.c",
+              "hw/misc/qcom-sm8250-rpmh.c", "hw/misc/qcom-sm8250-gcc.c",
               "hw/arm/lenovo-tb371fc.c")}
           print(json.dumps({
               "schema": "tb371fc-gpucc-gmu-startup-qualified-v1", "all_passed": True,
-              "checks": checks, "child_count": 2, "exit0": 2, "exit1": 0,
+              "checks": checks, "child_count": 3, "exit0": 3, "exit1": 0,
               "migration_count": 0, "rejected_migration_count": 0,
               "processes": children, "observations": result["observations"],
               "qemu": binary, "report": identity(report_path), "source_identity": source_identity,
               "helper_identity": helpers, "retained_files": retained,
-              "authored_inputs": authored, "primary_source_commit": result["primary_source_commit"],
+              "authored_inputs": authored, "rpmh_parent_child_inputs": rpmh_inputs,
+              "primary_source_commit": result["primary_source_commit"],
               "primary_sources_sha256": result["primary_sources_sha256"],
               **{key: False for key in scope}}, sort_keys=True))
           PYGMUSTARTUP
