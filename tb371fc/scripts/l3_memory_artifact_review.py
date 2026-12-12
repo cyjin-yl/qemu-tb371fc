@@ -11,6 +11,10 @@ seven retained members. That cohort requires exactly one extractor error in
 the entire original serial, then independently decodes the census. It never
 synthesizes or reads a snapshot member, treats a transport error as memory
 success, associates output order with seq0, or replays the strict L3 validator.
+The separate --native-videocc-census route selects corrected #202, requires
+snapshot success plus the same-serial census, and checks the declared native
+VIDEOCC phases and command selection against fixed 39d9/46a source contracts.
+It does not replay driver probes or independently read the config, DT or model.
 No trace, device, consumer helper or runtime source is opened.
 """
 import argparse
@@ -155,6 +159,71 @@ CENSUS_DECODER_CHECKOUT = {
     "commit": "46aabe64cbd578a1aa8a732433649073ad255bce",
     "tree": "83f44e1b61628f1da28bd1ce4ef2f372b7fcc394",
 }
+
+# The third, explicit cohort succeeded in snapshot transport and also emitted
+# the census. Its native VIDEOCC declarations use 39d9, never the old 4409 ELF.
+NATIVE_VIDEOCC_READER_BRANCH = "refs/heads/codex/native-videocc-census-artifact-review-20261212-847964cc"
+NATIVE_VIDEOCC_COHORT_PIN = {
+    "transport_mode": "snapshot",
+    "run": 49001719415,
+    "head": "190bd3dd4fae8099f4404c1034b653da5da1fc3a",
+    "tree": "3fc45f919e7253470bcb59e20b656c8880b83750",
+    "branch": "codex/native-videocc-provider-census-20261212-847964cc",
+    "artifact_id": 16627599632,
+    "artifact_name": "tb371fc-cpufreq-runtime-190bd3dd4fae8099f4404c1034b653da5da1fc3a-1",
+    "zip": {
+        "bytes": 18167199,
+        "sha256": "cf16f0405a1c353a2a2c0796f8f6956b04d4628e874f144671e84da5671b3ec1"
+    },
+    "archive_regular_files": 107,
+    "members": {
+        "prepare.json": {
+            "bytes": 109041,
+            "sha256": "cf4d1fe13de3348c5408169b8533b81a6ffb81813000ebc7393cdb5dfd7df3d9"
+        },
+        "inputs/build.json": {
+            "bytes": 97166,
+            "sha256": "602194f1f4de7bbacedf9f9f62432b27f08db8fca21173aa20e5b18d882ac9e4"
+        },
+        "guest/launch.json": {
+            "bytes": 113658,
+            "sha256": "5a7822fdd4f7fbf66f046179cca222dd67e8e66cac267c6e0b718161cfa687b1"
+        },
+        "guest/run.json": {
+            "bytes": 214679,
+            "sha256": "b4333b1adff23a77e9ce2b54f1ddea73f0e54b8a691c09384f955f9129324716"
+        },
+        "guest/serial.log": {
+            "bytes": 345070,
+            "sha256": "cedfee87205b22d86a38982d0bd65abd2ae8419be58fe7584a655dd16132e752"
+        },
+        "guest/l3-icc-memory-snapshot.bin": {
+            "bytes": 51003,
+            "sha256": "1a38d61187fcc309c4f234e094bbc45e9bd7fef6d2f3d291fe5bd26f151eb9b0"
+        },
+        "inputs/icc-bundle/bundle.json": {
+            "bytes": 86725,
+            "sha256": "cc9d457278687595a57bffc6b8f77ae40befa7ef4441395b09516b8025165fed"
+        },
+        "inputs/init": {
+            "bytes": 73808,
+            "sha256": "38f291a0addf23d0729dfa2571f9b2cfa1090a267021dbb5e44faa5fcba02e8b"
+        }
+    },
+    "runtime_linux": {
+        "commit": "46aabe64cbd578a1aa8a732433649073ad255bce",
+        "tree": "83f44e1b61628f1da28bd1ce4ef2f372b7fcc394",
+        "c_source": {
+            "bytes": 154686,
+            "sha256": "d5e8ff4633837b499376ecd179ccba22c8b18d20646742884b7c1ca8244b7342"
+        },
+        "consumer_source": {
+            "bytes": 473243,
+            "sha256": "95e592e5b6cdb219fb0a99dbe0439b879f8813a9d81debd9847928fcdce0ea80"
+        }
+    }
+}
+
 CENSUS_SCOPE_FALSE = (
     "atomic_snapshot", "managed_flag_observed", "state_callback_proven",
     "icc_global_synced_observed", "pending_set_complete", "snapshot_time_associated",
@@ -209,9 +278,9 @@ def snapshot_cohort():
     }
 
 
-def census_cohort_binding():
+def census_cohort_binding(*, cohort=None):
     """Validate the explicitly selected census cohort; do not fall back."""
-    pin = CENSUS_COHORT_PIN
+    pin = CENSUS_COHORT_PIN if cohort is None else cohort
     require(type(pin) is dict and type(CENSUS_DECODER_CHECKOUT) is dict,
             "census-cohort-not-pinned")
     require(set(pin) == {"transport_mode", "archive_regular_files", "run", "head", "tree",
@@ -592,6 +661,71 @@ CONTRACT = {
     "model_only_sha256": "3ebd6f1205add14ea031eb678fbe696249ed52f8606e3cf2801d6e67b435621d",
 }
 
+
+NATIVE_VIDEOCC_QEMU = {
+    "commit": "39d9bd999c5f126e6cd4b30dad0ec7a556c32c69",
+    "tree": "c3938c3b73080e52f644af818f2959f4a8b1da5a",
+    "elf": {
+        "bytes": 70195368,
+        "sha256": "ae90d9ac517f49c168f10d2f6e964f46aa76516366dbd72f73e6b85d791c2182"
+    },
+    "contract_identity": {
+        "bytes": 505,
+        "sha256": "be375cb3352d7754febe55cd0e29dbc8ac07dde12f05720eb960ed0a26d0fd93"
+    }
+}
+NATIVE_VIDEOCC_CONTRACT = {
+    **CONTRACT, "source_commit": NATIVE_VIDEOCC_QEMU["commit"],
+    "source_tree": NATIVE_VIDEOCC_QEMU["tree"],
+    "qemu_bytes": NATIVE_VIDEOCC_QEMU["elf"]["bytes"],
+    "qemu_sha256": NATIVE_VIDEOCC_QEMU["elf"]["sha256"],
+}
+NATIVE_VIDEOCC_SOURCE_IDS = {
+    "hw/misc/qcom-sm8250-videocc.c": {
+        "bytes": 41044,
+        "sha256": "ea0067ecdd08add396c9a8c82fff3d0ef26514d41be8175eac020258f01b7fd6"
+    },
+    "include/hw/misc/qcom-sm8250-videocc.h": {
+        "bytes": 2418,
+        "sha256": "ab4e3f17321397d76389073a6251be8b57f34a8da9302e0191728b44028022ab"
+    },
+    "hw/misc/qcom-sm8250-videocc-data.inc": {
+        "bytes": 7184,
+        "sha256": "7e98e8885f0cca0781063890c7e0011dac370f60c4ebb8e885f31fa1fd84cbc8"
+    },
+    "hw/misc/qcom-video-gdsc.c": {
+        "bytes": 18587,
+        "sha256": "409ca13bb78a52265e0248732f9625d7ac48f160afffa0aed0d10892fa51146a"
+    },
+    "include/hw/misc/qcom-video-gdsc.h": {
+        "bytes": 1352,
+        "sha256": "257659302af6054dfcc190e5b6badead24a46050b1a66651d325d93b519ba6eb"
+    },
+    "hw/arm/lenovo-tb371fc.c": {
+        "bytes": 274032,
+        "sha256": "791f3028fd75894d7f959d5f3f7111aebef5211729b144517f467d2394072495"
+    }
+}
+NATIVE_VIDEOCC_GLOBALS = (
+    "qcom-sm8250-videocc.enabled-reference=on",
+    "qcom-sm8250-videocc.mainline-lucid=on",
+    "qcom-video-gdsc.enabled-reference=on",
+)
+NATIVE_VIDEOCC_FIELDS = (
+    "native_videocc_configuration", "native_videocc_kernel", "native_videocc_dt",
+    "native_videocc_sources", "native_videocc_retention",
+)
+NATIVE_VIDEOCC_FALSE = (
+    "native_probe_completed", "native_binding_qualified",
+    "driver_symlink_proves_probe_completion", "icc_sync_qualified", "pll_rate_verified",
+    "venus_module_loaded", "venus_firmware_executed", "pas_authentication_observed",
+    "hfi_completion_observed", "video_decode_observed", "physical_hardware_tested",
+)
+NATIVE_VIDEOCC_REMAINING_BLACKLIST = (
+    "gpu_cc_sm8250_driver_init", "qpnp_tm_driver_init", "sdhci_msm_driver_init",
+    "genpd_power_off_unused", "alsa_sound_last_init", "clk_disable_unused",
+)
+
 PRODUCER_COMMIT = "08eba2752e1796175a43505d6cd0fbb523856f11"
 PRODUCER_TREE = "8fda694fd246eca3d4bc139f513f2b2b67dce16c"
 BUNDLE_SOURCE = "920e1db2525283d98831803c4be2ee217c396aa6"
@@ -883,8 +1017,160 @@ def original_capture_binding(build, launch, run, build_id, init_id, *, cohort=No
             "absolute_original_paths_emitted": False, "init_compilation_reexecuted": False}
 
 
-def original_records(raw, report, *, cohort=None):
+def native_videocc_census_binding():
+    """Require the third cohort explicitly; never infer it from record contents."""
+    pin = NATIVE_VIDEOCC_COHORT_PIN
+    require(type(pin) is dict, "native-videocc-cohort-not-pinned")
+    bound = census_cohort_binding(cohort=pin)
+    require(pin["transport_mode"] == "snapshot"
+            and pin["run"] != CENSUS_COHORT_PIN["run"]
+            and pin["artifact_id"] != CENSUS_COHORT_PIN["artifact_id"]
+            and pin["head"] != CENSUS_COHORT_PIN["head"]
+            and pin["runtime_linux"]["commit"] == CENSUS_DECODER_CHECKOUT["commit"]
+            and pin["runtime_linux"]["tree"] == CENSUS_DECODER_CHECKOUT["tree"],
+            "native-videocc-cohort-selection")
+    contract_id = identity((json.dumps(NATIVE_VIDEOCC_CONTRACT, indent=2, sort_keys=True) + "\n").encode("ascii"))
+    require(same_json(contract_id, NATIVE_VIDEOCC_QEMU["contract_identity"]),
+            "native-videocc-fixed-contract-writer")
+    return {
+        **bound, "native_videocc_selected": True,
+        "runtime_qemu_source_commit": NATIVE_VIDEOCC_QEMU["commit"],
+        "runtime_qemu_source_tree": NATIVE_VIDEOCC_QEMU["tree"],
+        "runtime_qemu_elf_declaration": dict(NATIVE_VIDEOCC_QEMU["elf"]),
+        "native_videocc_execution_independently_verified": False,
+    }
+
+
+def native_videocc_configuration_record():
+    return {
+        "schema": "tb371fc-native-videocc-v1",
+        "software_globals": list(NATIVE_VIDEOCC_GLOBALS),
+        "removed_blacklist_entry": "video_cc_sm8250_driver_init",
+        "source_commit": NATIVE_VIDEOCC_QEMU["commit"],
+        "source_tree": NATIVE_VIDEOCC_QEMU["tree"],
+        "source_identities": {name: dict(value) for name, value in NATIVE_VIDEOCC_SOURCE_IDS.items()},
+        "source_identity_scope": (
+            "fixed reference source declarations; runtime must read and retain these six sources; "
+            "the executable and selected checkout still require their explicit artifact contract"),
+        "controller_node": "/soc@0/clock-controller@abf0000",
+        "required_configuration": {"CONFIG_SM_VIDEOCC_8250": "y"},
+        "builtin_path": "drivers/clk/qcom/videocc-sm8250.ko",
+        "full_dt_required": True, "outer_qemu_timeout_seconds": 600,
+        **{name: False for name in NATIVE_VIDEOCC_FALSE},
+    }
+
+
+def native_videocc_command_binding(launch):
+    """Observe the declared selection; do not import or replay the guard."""
+    identities = {}
+    for key in ("guard_validated_argv", "argv"):
+        argv = launch.get(key)
+        require(type(argv) is list and 2 <= len(argv) <= 256
+                and all(type(word) is str and 0 < len(word) <= 4096 and word.isascii()
+                        and all(32 <= ord(char) < 127 for char in word) for word in argv),
+                "native-videocc-argv-shape")
+        globals_found = []
+        for index, word in enumerate(argv):
+            if word.startswith(("qcom-sm8250-videocc.", "qcom-video-gdsc.")):
+                require(index > 0 and argv[index - 1] == "-global", "native-videocc-global-position")
+                globals_found.append(word)
+            require(not word.startswith(("-global=qcom-sm8250-videocc.",
+                                         "-global=qcom-video-gdsc.")),
+                    "native-videocc-global-alias")
+        require(globals_found == list(NATIVE_VIDEOCC_GLOBALS), "native-videocc-three-globals")
+        require(argv.count("-append") == 1 and argv.index("-append") + 1 < len(argv),
+                "native-videocc-append-shape")
+        append = argv[argv.index("-append") + 1]
+        blacklist = [word for word in append.split(" ") if word.startswith("initcall_blacklist=")]
+        require(blacklist == ["initcall_blacklist=" + ",".join(NATIVE_VIDEOCC_REMAINING_BLACKLIST)],
+                "native-videocc-single-blacklist-removal")
+        identities[key] = identity(json.dumps(argv, separators=(",", ":"), ensure_ascii=True).encode("ascii"))
+    return {
+        "software_globals": list(NATIVE_VIDEOCC_GLOBALS),
+        "remaining_blacklist": list(NATIVE_VIDEOCC_REMAINING_BLACKLIST),
+        "declared_argv_identities": identities, "selection_matches_both_declared_commands": True,
+        "guard_reexecuted": False, "qemu_argv_executed": False,
+    }
+
+
+def native_videocc_record_binding(before, build, launch, run, manifest):
+    """Validate phase-specific declarations; no model, config or DT bytes are read."""
+    records = (before, build, launch, run)
+    configuration = native_videocc_configuration_record()
+    require(all(same_json(record.get("native_videocc_configuration"), configuration)
+                for record in records), "native-videocc-four-phase-configuration")
+    require("native_videocc_dt" not in before
+            and not any(key in build for key in NATIVE_VIDEOCC_FIELDS[3:])
+            and "native_videocc_retention" not in launch, "native-videocc-phase-order")
+    public = manifest.get("public_files")
+    require(type(public) is dict, "native-videocc-public-kernel-declarations")
+    kernel = {
+        "required": {"CONFIG_SM_VIDEOCC_8250": "y"},
+        "builtin_path": "drivers/clk/qcom/videocc-sm8250.ko",
+        "config": pair(public.get("config")),
+        "modules_builtin": pair(public.get("modules.builtin")),
+        "native_probe_completed": False, "native_binding_qualified": False,
+    }
+    require(all(same_json(record.get("native_videocc_kernel"), kernel)
+                for record in records), "native-videocc-four-phase-kernel")
+    dt = build.get("native_videocc_dt")
+    gcc = "/soc@0/clock-controller@100000"
+    rpmhcc = "/soc@0/rsc@18200000/clock-controller"
+    rpmhpd = "/soc@0/rsc@18200000/power-controller"
+    fixed_dt = {
+        "node": "/soc@0/clock-controller@abf0000", "compatible": "qcom,sm8250-videocc",
+        "reg": [0, 0xabf0000, 0, 0x10000],
+        "clock_names": ["iface", "bi_tcxo", "bi_tcxo_ao"],
+        "clock_parents": [gcc, rpmhcc, rpmhcc], "clock_ids": [196, 0, 1],
+        "power_domain": {"node": rpmhpd, "id": 6}, "required_opp": rpmhpd + "/opp-table/opp3",
+        "native_probe_completed": False, "native_binding_qualified": False,
+        "full_dt_qualified": False, "icc_sync_qualified": False,
+    }
+    require(type(dt) is dict and set(dt) == set(fixed_dt) | {
+                "clock_cells", "power_domain_cells", "required_opp_phandle"}
+            and all(same_json(dt.get(key), value) for key, value in fixed_dt.items())
+            and same_json(launch.get("native_videocc_dt"), dt)
+            and same_json(run.get("native_videocc_dt"), dt), "native-videocc-three-phase-dt")
+    clocks, power, opp = dt["clock_cells"], dt["power_domain_cells"], dt["required_opp_phandle"]
+    require(type(clocks) is list and len(clocks) == 6
+            and type(power) is list and len(power) == 2
+            and all(type(value) is int and 0 <= value < 2**32 for value in clocks + power)
+            and type(opp) is int and 0 < opp < 2**32 - 1
+            and clocks[1::2] == [196, 0, 1] and clocks[2] == clocks[4] and power[1] == 6
+            and all(0 < value < 2**32 - 1 for value in (clocks[0], clocks[2], power[0]))
+            and len({clocks[0], clocks[2], power[0], opp}) == 4,
+            "native-videocc-dt-parent-cells")
+    for record in (before, launch, run):
+        require(same_json(record.get("native_videocc_sources"), NATIVE_VIDEOCC_SOURCE_IDS),
+                "native-videocc-six-source-declarations")
+    retention = {"verified": True, "source_count": 6}
+    require(same_json(before.get("native_videocc_retention"), retention)
+            and same_json(run.get("native_videocc_retention"), retention),
+            "native-videocc-retention-declarations")
+    source_files = before.get("sources", {}).get("qemu", {}).get("files")
+    require(type(source_files) is dict and all(same_json(source_files.get(name), value)
+            for name, value in NATIVE_VIDEOCC_SOURCE_IDS.items()), "native-videocc-prepared-source-identities")
+    return {
+        "configuration": configuration, "kernel_declaration": kernel, "dt_declaration": dt,
+        "producer_source_count": 6, "producer_retention": retention,
+        "phase_declarations_crosschecked": True,
+        "command_selection": native_videocc_command_binding(launch),
+        "source_files_reread": False, "source_inode_retention_reobserved": False,
+        "config_or_builtin_bytes_read": False, "dt_bytes_decoded": False,
+        **{name: False for name in NATIVE_VIDEOCC_FALSE},
+    }
+
+
+def original_records(raw, report, *, cohort=None, native_videocc=False):
     selected = snapshot_cohort() if cohort is None else cohort
+    require(type(native_videocc) is bool, "native-videocc-record-selector")
+    if native_videocc:
+        require(cohort is not None and same_json(selected, NATIVE_VIDEOCC_COHORT_PIN),
+                "native-videocc-record-cohort")
+    qemu_commit = NATIVE_VIDEOCC_QEMU["commit"] if native_videocc else QEMU_COMMIT
+    qemu_tree = NATIVE_VIDEOCC_QEMU["tree"] if native_videocc else QEMU_TREE
+    qemu_pin = NATIVE_VIDEOCC_QEMU["elf"] if native_videocc else QEMU_PIN
+    contract = NATIVE_VIDEOCC_CONTRACT if native_videocc else CONTRACT
     require(type(raw) is dict and set(raw) == set(selected["members"]),
             "selected-eight-member-inventory" if selected["transport_mode"] == "snapshot"
             else "selected-seven-member-inventory")
@@ -905,7 +1191,7 @@ def original_records(raw, report, *, cohort=None):
         "workflow_run_attempt": "1", "workflow_event": "push",
         "workflow_ref": "refs/heads/" + selected["branch"], "workflow_repository": REPOSITORY,
         "linux_source_commit": selected["runtime_linux"]["commit"], "linux_source_tree": selected["runtime_linux"]["tree"],
-        "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE, "qemu": QEMU_PIN,
+        "qemu_source_commit": qemu_commit, "qemu_source_tree": qemu_tree, "qemu": qemu_pin,
         "host_hardware_forwarding": False, "physical_hardware_tested": False}, "original-prepare-binding")
     sources = before.get("sources")
     require(type(sources) is dict and type(sources.get("linux")) is dict,
@@ -916,18 +1202,18 @@ def original_records(raw, report, *, cohort=None):
             for name, wanted in (
                 ("mm8013_ktz_consumer_init.c", selected["runtime_linux"]["c_source"]), ("l3_icc_memory_transport.py", DECODER_PIN),
                 ("mm8013_ktz_consumer.py", selected["runtime_linux"]["consumer_source"]))), "original-linux-source-identities")
-    contract_id = identity((json.dumps(CONTRACT, indent=2, sort_keys=True) + "\n").encode("ascii"))
+    contract_id = identity((json.dumps(contract, indent=2, sort_keys=True) + "\n").encode("ascii"))
     require(same_json(before.get("contract"), contract_id)
-            and same_json(launch.get("qemu_artifact_contract"), {**contract_id, "contract": CONTRACT})
+            and same_json(launch.get("qemu_artifact_contract"), {**contract_id, "contract": contract})
             and same_json(run.get("qemu_artifact_contract"), launch["qemu_artifact_contract"]),
             "original-artifact-contract-declarations")
     qemu_sources = sources.get("qemu")
-    require(type(qemu_sources) is dict and qemu_sources.get("commit") == QEMU_COMMIT
-            and qemu_sources.get("tree") == QEMU_TREE and type(qemu_sources.get("files")) is dict,
+    require(type(qemu_sources) is dict and qemu_sources.get("commit") == qemu_commit
+            and qemu_sources.get("tree") == qemu_tree and type(qemu_sources.get("files")) is dict,
             "original-qemu-source-version")
     for name, field, digest in (
-            ("hw/arm/lenovo-tb371fc.c", "qemu_board_source", CONTRACT["board_sha256"]),
-            ("tb371fc/scripts/model_only.py", "model_only_guard", CONTRACT["model_only_sha256"])):
+            ("hw/arm/lenovo-tb371fc.c", "qemu_board_source", contract["board_sha256"]),
+            ("tb371fc/scripts/model_only.py", "model_only_guard", contract["model_only_sha256"])):
         declared = pair(qemu_sources["files"].get(name))
         require(declared["sha256"] == digest and same_json(launch.get(field), declared)
                 and same_json(run.get(field), declared), "original-board-guard-declarations")
@@ -945,7 +1231,7 @@ def original_records(raw, report, *, cohort=None):
         "profile": PROFILE, "qemu_launch_attempted": True, "qemu_exit_code": 0,
         "qemu_binary_unchanged": True, "guest_checks_completed": False,
         "guest_kernel_boot_observed": True, "guest_pid1_observed": True,
-        "qemu": QEMU_PIN, "qemu_source_commit": QEMU_COMMIT, "qemu_source_tree": QEMU_TREE,
+        "qemu": qemu_pin, "qemu_source_commit": qemu_commit, "qemu_source_tree": qemu_tree,
         "host_hardware_forwarding": False}, "original-run-binding")
     if "physical_hardware_tested" in run:
         require(run["physical_hardware_tested"] is False, "original-physical-scope")
@@ -991,6 +1277,8 @@ def original_records(raw, report, *, cohort=None):
         "contract_identity_reconstructed_from_fixed_writer_format": True,
         "original_source_files_reread": False, "launch_argv_reexecuted": False,
     }
+    if native_videocc:
+        report["native_videocc_declarations"] = native_videocc_record_binding(before, build, launch, run, manifest)
     return run, serial
 
 
@@ -1102,10 +1390,15 @@ def review_extractor_error_members(archive, raw, run, decoder, census_decoder, r
         raise primary_error
 
 
-def review_members(archive, decoder, report, *, census_decoder=None):
+def review_members(archive, decoder, report, *, census_decoder=None, native_videocc_census=False):
     """Read only the selected fixed cohort; keep every original runtime verdict."""
+    require(type(native_videocc_census) is bool, "native-videocc-census-selector")
     selected = snapshot_cohort()
-    if census_decoder is not None:
+    if native_videocc_census:
+        require(census_decoder is not None, "native-videocc-census-requires-decoder")
+        report["census_input_binding"] = native_videocc_census_binding()
+        selected = NATIVE_VIDEOCC_COHORT_PIN
+    elif census_decoder is not None:
         report["census_input_binding"] = census_cohort_binding()
         selected = CENSUS_COHORT_PIN
     expected = set(MEMBER_LIMITS)
@@ -1125,7 +1418,7 @@ def review_members(archive, decoder, report, *, census_decoder=None):
         raw[name] = value
     report["selected_members"] = {name: identity(value) for name, value in raw.items()}
     report["stage"] = "original-phase-records"
-    run, serial_id = original_records(raw, report, cohort=selected)
+    run, serial_id = original_records(raw, report, cohort=selected, native_videocc=native_videocc_census)
     if selected["transport_mode"] == "extractor-error":
         return review_extractor_error_members(archive, raw, run, decoder, census_decoder, report)
     report["stage"] = "independent-reviewed-transport"
@@ -1220,9 +1513,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for flag in ("archive", "artifact-metadata", "run-metadata", "repository-metadata", "linux-repo", "output"):
         parser.add_argument("--" + flag, type=Path, required=True)
-    parser.add_argument("--census", action="store_true",
-                        help="select the fixed seven-member #200 extraction-error cohort and decode its independent census")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--census", action="store_true",
+                       help="select the fixed seven-member #200 extraction-error cohort and decode its independent census")
+    modes.add_argument("--native-videocc-census", action="store_true",
+                       help="select the fixed eight-member #202 native VIDEOCC snapshot and census cohort")
     args = parser.parse_args()
+    with_census = args.census or args.native_videocc_census
     if sys.version_info < (3, 11):
         parser.error("Use Python 3.11 or newer")
     report = {
@@ -1239,11 +1536,16 @@ def main():
         require(os.environ.get("GITHUB_REPOSITORY") == REPOSITORY
                 and os.environ.get("GITHUB_EVENT_NAME") == "push"
                 and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
-                and os.environ.get("GITHUB_REF") == (CENSUS_READER_BRANCH if args.census else READER_BRANCH)
+                and os.environ.get("GITHUB_REF") == (NATIVE_VIDEOCC_READER_BRANCH if args.native_videocc_census
+                                                    else CENSUS_READER_BRANCH if args.census else READER_BRANCH)
                 and re.fullmatch(r"[0-9a-f]{40}", os.environ.get("GITHUB_SHA", ""))
                 and re.fullmatch(r"[1-9][0-9]{0,19}", os.environ.get("GITHUB_RUN_ID", "")),
                 "reader-normal-data-workflow")
-        if args.census:
+        if args.native_videocc_census:
+            report["stage"] = "native-videocc-census-input-contract"
+            report["census_input_binding"] = native_videocc_census_binding()
+            cohort = NATIVE_VIDEOCC_COHORT_PIN
+        elif args.census:
             report["stage"] = "census-input-contract"
             report["census_input_binding"] = census_cohort_binding()
             cohort = CENSUS_COHORT_PIN
@@ -1255,7 +1557,7 @@ def main():
                 ("run_api", args.run_metadata, 2 * MIB),
                 ("artifact_api", args.artifact_metadata, 2 * MIB)):
             retained[name] = (path, maximum, file_snapshot(path, maximum))
-        if args.census:
+        if with_census:
             census_path = args.linux_repo / CENSUS_PATH
             retained["census_decoder_source"] = (census_path, MIB, file_snapshot(census_path, MIB))
         report["stage"] = "official-source-metadata"
@@ -1271,7 +1573,7 @@ def main():
             "path": DECODER_PATH, **identity(decoder_raw), "identity_checked_before_load": True,
             "source_loaded_from_artifact": False, "consumer_or_kernel_code_executed": False,
         }
-        if args.census:
+        if with_census:
             report["stage"] = "fixed-reviewed-census-decoder"
             census_raw = retained["census_decoder_source"][2][0]
             census_decoder = load_census_decoder(census_raw, census_path)
@@ -1290,7 +1592,10 @@ def main():
         archive, inventory = open_archive(retained["archive"][2][0], cohort=cohort)
         with archive:
             report["archive"] = {**zip_pin, **inventory}
-            if args.census:
+            if args.native_videocc_census:
+                review_members(archive, decoder, report, census_decoder=census_decoder,
+                               native_videocc_census=True)
+            elif args.census:
                 review_members(archive, decoder, report, census_decoder=census_decoder)
             else:
                 review_members(archive, decoder, report)
