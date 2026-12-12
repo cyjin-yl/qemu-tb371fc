@@ -442,3 +442,7 @@ iommu_testdev_dma_read(uint64_t gva, uint32_t len) "gva=0x%" PRIx64 " len=%u"
 iommu_testdev_dma_verify(uint32_t expected, uint32_t actual) "expected=0x%x actual=0x%x"
 iommu_testdev_dma_result(uint32_t result) "DMA completed result=0x%x"
 iommu_testdev_dma_armed(bool armed) "armed=%d"
+
+# qcom-sm8250-qce-bam-sha256.c (QN01 observation, no payload or key bytes)
+qcom_sm8250_qce_native_dma(uint32_t sid, uint64_t completed_before, const char *phase, unsigned ordinal, unsigned bytes) "sid=0x%" PRIx32 " completed_before=%" PRIu64 " phase=%s ordinal=%u bytes=%u memtx_ok=1"
+qcom_sm8250_qce_native_terminal(uint32_t sid, uint64_t completed_before, uint64_t completed_after, const char *phase, uint32_t fault, bool completed) "sid=0x%" PRIx32 " completed_before=%" PRIu64 " completed_after=%" PRIu64 " phase=%s fault=%" PRIu32 " completed=%d"
