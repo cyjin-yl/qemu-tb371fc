@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finite data-only review of the fixed #185 legacy184 rejection.
+"""Finite data-only review of the fixed #190 legacy184 rejection.
 
 Only three retained members are opened. The original consumer is read as
 pinned text and parsed with ast; it is never imported or executed. Its exact
@@ -20,30 +20,30 @@ import zipfile
 
 REPOSITORY = "cyjin-yl/qemu-tb371fc"
 REPOSITORY_ID = 1468024382
-SOURCE_RUN = 48934858876
-SOURCE_JOB = 150505606564
-SOURCE_HEAD = "4bc757e6f377525906a3cabd0363db40466f887e"
-SOURCE_TREE = "8ece801adf08852a80fec4d0a5357485eae71e9b"
-SOURCE_BRANCH = "codex/native-mdss-full-dt-runtime-20261212-847964cc"
-READER_BRANCH = "refs/heads/codex/native-mdss-marker-data-review-20261212-847964cc"
-ARTIFACT_ID = 16599513744
+SOURCE_RUN = 48947908377
+SOURCE_JOB = 150547998245
+SOURCE_HEAD = "d7ea4180a541fa80eaf6ce98810ccc4cfdb37a41"
+SOURCE_TREE = "0b98fc91b4b4efa87f4ad7cd0a5bb294adc99085"
+SOURCE_BRANCH = "codex/native-mdss-dp-host-runtime-20261212-847964cc"
+READER_BRANCH = "refs/heads/codex/native-mdss-dp-data-20261212-847964cc"
+ARTIFACT_ID = 16605123951
 ARTIFACT_NAME = "tb371fc-cpufreq-runtime-" + SOURCE_HEAD + "-1"
-ZIP_PIN = {"bytes": 17803399,
-           "sha256": "fcf32b068b217d02aa20c23d93fba0e208a0e8edcfa3394cb1c7ed1875fb6bfe"}
+ZIP_PIN = {"bytes": 17820048,
+           "sha256": "d23b18f04487e1eb9a8aa6414cc784b8ac38409b8766de1e375f11328232e4d9"}
 MEMBER_PINS = {
-    "guest/serial.log": {"bytes": 190417,
-        "sha256": "ef8986265d1377e96ee161ae2000a75df07d6ef85af093e85999e7293e76ce64"},
-    "guest/run.json": {"bytes": 192314,
-        "sha256": "68a1f637e69bee303fe6db8d8c7ab3ddf010998425a80b8e2e286e72309b73c1"},
-    "guest/launch.json": {"bytes": 96123,
-        "sha256": "dfc03833e7e3f00dca1e63c4e7296f2fe76b9858e86a9be813969cb5b92cfca5"},
+    "guest/serial.log": {"bytes": 189767,
+        "sha256": "e22a9f3eeca911a5f9c4db409479980b3675abab612eed83dce52a77ef91f387"},
+    "guest/run.json": {"bytes": 194421,
+        "sha256": "2b2be76429555aac134159e24bb646eb2520aea479b89babf8a0d0fbd7e0d76c"},
+    "guest/launch.json": {"bytes": 98231,
+        "sha256": "c6509d8d475b573165587317b2204a217a6a1f807de8cbe5aa4665cfb6ceaf48"},
 }
 CONSUMER_REPOSITORY = "cyjin-yl/TB371FC-6.12"
-CONSUMER_COMMIT = "493d1d522269d705fd918abec44eab72fa6d8fed"
-CONSUMER_TREE = "28f3f5e810e66153b33fe9a91e7cfb4916b0d698"
+CONSUMER_COMMIT = "d051a898deec73c3da1bb69e7b1524563b3a8f91"
+CONSUMER_TREE = "08c4036bfca10ebb5a664982108b67779fbf71cf"
 CONSUMER_PATH = "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py"
-CONSUMER_PIN = {"bytes": 412217,
-                "sha256": "0f2f8b928ab8c08f972ae5fc94d5fd51c12e037ac10d9a041680d1bc766d77d4"}
+CONSUMER_PIN = {"bytes": 423951,
+                "sha256": "5001c9590ecffa7fd7899e88c46e25bb8a6bd71e3b14de39d439d0609df809a9"}
 EXPECTED_BLOCK_PIN = {"bytes": 1499,
                       "sha256": "7312245ef4f75a68edd791e3c50af73bc871c9259258cd6ac8e6d39fe5269ac8"}
 QEMU_COMMIT = "4409e9e210450043bd01065cbf1c2e7ce7e553c3"
