@@ -27,16 +27,16 @@ import zipfile
 # These pins identify one qualified QEMU source/artifact cohort. The combined
 # full-DT guest still must pass its independent USB/UFS and strict CPU/L3 gates.
 PINS_READY = True  # Fixed inputs/source CI; this new wrapper and guest require their own results.
-QEMU_COMMIT = "4409e9e210450043bd01065cbf1c2e7ce7e553c3"
-QEMU_TREE = "76e346fc0c97fffb092a4a4701c666de289793f1"
-LINUX_COMMIT = "ccfccb2c0a9c9047cbf1e51e54e5764d587b60a1"
-LINUX_TREE = "c9e3c274f2befc212721708676798223802bb993"
+QEMU_COMMIT = "39d9bd999c5f126e6cd4b30dad0ec7a556c32c69"
+QEMU_TREE = "c3938c3b73080e52f644af818f2959f4a8b1da5a"
+LINUX_COMMIT = "46aabe64cbd578a1aa8a732433649073ad255bce"
+LINUX_TREE = "83f44e1b61628f1da28bd1ce4ef2f372b7fcc394"
 LINUX_FILES = {
-    ".github/workflows/mm8013-ktz-consumer.yml": "0d3e03ec42cc52d2ea2807a7520b2742cfbf61f58936d7ea7234b291c282e6ba",
+    ".github/workflows/mm8013-ktz-consumer.yml": "1fab5af402525e70c05cad8ed9600ba2395f83141b94e087cec08ea3a079c4d6",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts": "1add2fa0c425cbaa729581bbd52056d8ef284623ed0390bba08ec79ec41f9ecb",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-consumer.md": "86b05b26e5b8277b0e5eff60ba73ee96f099f6d96f2a76459d86abb6df09529b",
     "scripts/research/system-kernel/research7-rpmh-clock/README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md": "32da6c1ff8e73ee00ea5f212efa9113daf3c8c2146bd232d6d1299f287020335",
-    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "932ec3665995d9bac8ffc90ef96b36ecae09a9c187500798e51ef7e07ab8f668",
+    "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": "95e592e5b6cdb219fb0a99dbe0439b879f8813a9d81debd9847928fcdce0ea80",
     "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c": "d5e8ff4633837b499376ecd179ccba22c8b18d20646742884b7c1ca8244b7342",
     "scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py": "79ec370dd85b426cb9ad982376cafba7aa54467e090a8ba86224b12eb0d2cbb6",
     "scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py": "43033fe5e79f55a522b0d472955da7a93d3bc4edd2037c86089b4a50d651ae0b",
@@ -60,13 +60,16 @@ LINUX_FILES = {
     "scripts/research/system-kernel/research7-rpmh-clock/README-l3-icc-memory-snapshot-inputs.md": "a8753721f5eaf7fc341271d9b6e7135e6bb43aff4e40b2f60af938c961781e5b",
     "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_transport.py": "a809c9579b0287d7e3c106f58b957e56fa169ffccac03217ed92bb7992cd775a",
     "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census.py": "0277cf158f325635582bcc91e1b4286e5e1791991db1ed79ec2a3bbb1ff7f526",
+    "scripts/research/system-kernel/research7-rpmh-clock/l3_icc_provider_census.py": "07d5b1dffd667a11322a839c7cd993dc8926f1cfd9f02d002a56276d82274aa7",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census_decode.py": "be1305d89f176e01c583f97d9d3aa72a914fc0c8cf8d703912c64cc1ee1555bb",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_native_videocc_consumer.py": "a3fbcae388e25351710cbd2de46c7ecc1c1d641d7c868e6635ddfd4abea31133",
     "scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_extract.py": "2142442cf08a32c24b9138feefa0b7b246eb09d52c8f840c143cc9878a2aaeb2",
     "scripts/research/system-kernel/research7-rpmh-clock/README-l3-icc-memory-snapshot-extract.md": "5be031a1c928c1b3c43f2832956ef6fc693037610b873dd6a5734ef2b4847d41"
 }
-RUN_ID = 48920499052
-ARTIFACT_ID = 16593444802
-ZIP_ID = {"bytes": 181827169, "sha256": "a8592d7106a0528807b4bcc4fa4a0f2434b78127edc48e32064b4bc3c4fde26c"}
-ELF_ID = {"bytes": 70185896, "sha256": "a94897b08a8e0097c85261c895ffac904de67a75ef8d6f57aa338ebef89987fe"}
+RUN_ID = 48926229045
+ARTIFACT_ID = 16598391879
+ZIP_ID = {"bytes": 183646800, "sha256": "400230ff25745b469c0119e528f98b4d5232bfa7d3ca17200b733f6a1da8dea3"}
+ELF_ID = {"bytes": 70195368, "sha256": "ae90d9ac517f49c168f10d2f6e964f46aa76516366dbd72f73e6b85d791c2182"}
 BUNDLE_RUN_ID = 48975126517
 BUNDLE_ARTIFACT_ID = 16618297557
 BUNDLE_HEAD_COMMIT = "337fd256fa9120add2280273f820f6979455769b"
@@ -147,7 +150,7 @@ L3_MEMORY_INPUT_SCOPE_FALSE_FIELDS = (
 BUNDLE_EVENT = "pull_request"
 BUNDLE_SOURCE_COMMIT = "920e1db2525283d98831803c4be2ee217c396aa6"
 BUNDLE_RELEASE = "6.12.114-tb371fc-icc1"
-BRANCH_REF = "refs/heads/codex/l3-icc-provider-census-runtime-20261212-847964cc"
+BRANCH_REF = "refs/heads/codex/native-videocc-provider-census-20261212-847964cc"
 PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"
 CONFIGURATION = {"provenance": "synthetic", "version_word": 0x20030000,
                  "temperature_millicelsius": 25000, "boot_enable_mask": 0xffff}
@@ -187,7 +190,12 @@ QEMU_FILES = {
     "hw/display/qcom-sm8250-dp-host.c": "15c3d09602e1221dcd5a08c4da39055d720f1f6be92d63df21153d4db3b1ed30",
     "hw/display/qcom-sm8250-dp-host-core.c": "0867d4e6caca844a3770bd5fd81c2cc5ffeaaa9aa38d44733fe07c9b648f9777",
     "include/hw/display/qcom-sm8250-dp-host.h": "7965ea6e2f0f88647f5dca77568e31ea87142363ccd90054279c89d25bd45eb3",
-    "include/hw/display/qcom-sm8250-dp-host-core.h": "a5a1ec75113ee32b46b82587e6b3e557ea701c6840bb5c3e5f3fd956b9d08985"
+    "include/hw/display/qcom-sm8250-dp-host-core.h": "a5a1ec75113ee32b46b82587e6b3e557ea701c6840bb5c3e5f3fd956b9d08985",
+    "hw/misc/qcom-sm8250-videocc.c": "ea0067ecdd08add396c9a8c82fff3d0ef26514d41be8175eac020258f01b7fd6",
+    "include/hw/misc/qcom-sm8250-videocc.h": "ab4e3f17321397d76389073a6251be8b57f34a8da9302e0191728b44028022ab",
+    "hw/misc/qcom-sm8250-videocc-data.inc": "7e98e8885f0cca0781063890c7e0011dac370f60c4ebb8e885f31fa1fd84cbc8",
+    "hw/misc/qcom-video-gdsc.c": "409ca13bb78a52265e0248732f9625d7ac48f160afffa0aed0d10892fa51146a",
+    "include/hw/misc/qcom-video-gdsc.h": "257659302af6054dfcc190e5b6badead24a46050b1a66651d325d93b519ba6eb"
 }
 COMPONENTS = (
     ("tsens24xx-reference", 74, 42, "tb371fc/tests/test_tsens24xx.py"),
@@ -579,8 +587,9 @@ def qualified_artifact(metadata, run, repo, source, run_id, artifact_id, zip_id,
 
 
 def prepare_bundle(args, out, report, *, native_mdss=False, l3_icc_diagnostic_inputs=False,
-    l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False):
+    l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
     require(type(native_mdss) is bool, "MDSS preparation selector must be a boolean")
+    native_videocc_options(native_videocc, native_mdss=native_mdss)
     diagnostic_options = l3_icc_input_options(l3_icc_diagnostic_inputs, l3_icc_memory_snapshot_inputs,
                                              native_mdss=native_mdss)
     l3_icc_memory_extract_options(l3_icc_memory_snapshot_extract,
@@ -657,6 +666,10 @@ def prepare_bundle(args, out, report, *, native_mdss=False, l3_icc_diagnostic_in
                                                   **({"msm_inputs": True} if native_mdss else {"bwmon_inputs": True}),
                                                   **diagnostic_options)
     module.check_native_qbw_kernel(payload)
+    videocc_config = reviewed_native_videocc_configuration(module, native_videocc, native_mdss=native_mdss)
+    if videocc_config is not None:
+        report["native_videocc_configuration"] = videocc_config
+        report["native_videocc_kernel"] = module.check_native_videocc_kernel(payload)
     summary["usb_module_plan"] = module.usb_module_plan(manifest, **native_options, **diagnostic_options)
     summary["native_qce_bwmon_plan"] = module.native_qbw_plan(manifest, summary["usb_module_plan"],
                                                             native_mdss=native_mdss, **diagnostic_options)
@@ -984,6 +997,8 @@ def verify_mdss_component(result, stdout, sources):
 def prepare(args, report):
     native_mdss = getattr(args, "native_mdss", False)
     require(type(native_mdss) is bool, "MDSS prepare selector must be boolean")
+    native_videocc = getattr(args, "native_videocc", False)
+    videocc_options = native_videocc_options(native_videocc, native_mdss=native_mdss)
     diagnostic = getattr(args, "l3_icc_diagnostic_inputs", False)
     memory_inputs = getattr(args, "l3_icc_memory_snapshot_inputs", False)
     memory_extract = getattr(args, "l3_icc_memory_snapshot_extract", False)
@@ -992,6 +1007,7 @@ def prepare(args, report):
     native_word = getattr(args, "native_qfprom_word_reference", None)
     word_options = native_qfprom_word_options(native_word, native_mdss=native_mdss)
     word_sources = read_native_qfprom_word_sources(args.qemu_source) if word_options else None
+    videocc_sources = read_native_videocc_sources(args.qemu_source) if videocc_options else None
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
     (out / "component").mkdir()
@@ -1145,7 +1161,7 @@ def prepare(args, report):
             report["sources"]["qemu"]["files"])
     prepare_bundle(args, out, report, native_mdss=native_mdss, l3_icc_diagnostic_inputs=diagnostic,
                                     l3_icc_memory_snapshot_inputs=memory_inputs,
-                                    l3_icc_memory_snapshot_extract=memory_extract)
+                                    l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc)
     if word_options:
         word_module = import_pinned_module("cpufreq_qfprom_prepare_consumer",
                                           args.linux_repo / LINUX_PREFIX / "mm8013_ktz_consumer.py")
@@ -1153,6 +1169,9 @@ def prepare(args, report):
             word_module, native_word, native_mdss=native_mdss)
         report["native_qfprom_word_reference_sources"] = {
             relative: value["identity"] for relative, value in word_sources.items()}
+    if videocc_options:
+        report["native_videocc_sources"] = {
+            relative: value["identity"] for relative, value in videocc_sources.items()}
     contract = {
         "schema": "tb371fc-qemu-artifact-contract-v1", "repository": "cyjin-yl/qemu-tb371fc",
         "source_commit": QEMU_COMMIT, "source_tree": QEMU_TREE,
@@ -1171,6 +1190,10 @@ def prepare(args, report):
         require(same_json(read_native_qfprom_word_sources(args.qemu_source), word_sources),
                 "QFPROM sources changed during preparation")
         report["native_qfprom_word_reference_retention"] = {"verified": True, "source_count": 4}
+    if videocc_options:
+        require(same_json(read_native_videocc_sources(args.qemu_source), videocc_sources),
+                "VIDEOCC sources changed during preparation")
+        report["native_videocc_retention"] = {"verified": True, "source_count": 6}
     if memory_extract:
         require(same_json(source_snapshot(args), report["sources"]),
                 "L3 memory sources changed during preparation")
@@ -1506,8 +1529,9 @@ def verify_l3_icc_diagnostic_summary(bundle, manifest):
 def verify_l3_icc_diagnostic_inputs(module, out, before, build, launch, run, *,
                                     native_mdss=False, l3_icc_diagnostic_inputs=False,
                                     native_qfprom_word_reference=None,
-                                    l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False):
+                                    l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
     """Re-read shared payloads; do not infer observed votes or a sync-floor cause."""
+    native_videocc_options(native_videocc, native_mdss=native_mdss)
     options = l3_icc_input_options(l3_icc_diagnostic_inputs, l3_icc_memory_snapshot_inputs,
                                   native_mdss=native_mdss)
     extraction = verify_l3_icc_memory_extract_inputs(
@@ -1530,7 +1554,7 @@ def verify_l3_icc_diagnostic_inputs(module, out, before, build, launch, run, *,
         out / "inputs", build, manifest["sha256"], native_mdss=True, **options,
         **l3_icc_memory_extract_options(l3_icc_memory_snapshot_extract,
                                        memory_inputs=l3_icc_memory_snapshot_inputs, native_mdss=True),
-        **native_qfprom_word_options(native_qfprom_word_reference, native_mdss=True))
+        **native_qfprom_word_options(native_qfprom_word_reference, native_mdss=True), **native_videocc_options(native_videocc, native_mdss=native_mdss))
     require(set(payload) == MDSS_BUNDLE_LEAVES and
             all(same_json(raw_identity(payload[name]), identity_pair(before["bundle_leaves"][name]))
                 for name in MDSS_BUNDLE_LEAVES),
@@ -1548,6 +1572,162 @@ def verify_l3_icc_diagnostic_inputs(module, out, before, build, launch, run, *,
         return result
     return verify_l3_icc_diagnostic_summary(bundle, manifest)
 
+
+
+
+NATIVE_VIDEOCC_SOURCE_IDS = {
+    "hw/misc/qcom-sm8250-videocc.c": {
+        "bytes": 41044,
+        "sha256": "ea0067ecdd08add396c9a8c82fff3d0ef26514d41be8175eac020258f01b7fd6"
+    },
+    "include/hw/misc/qcom-sm8250-videocc.h": {
+        "bytes": 2418,
+        "sha256": "ab4e3f17321397d76389073a6251be8b57f34a8da9302e0191728b44028022ab"
+    },
+    "hw/misc/qcom-sm8250-videocc-data.inc": {
+        "bytes": 7184,
+        "sha256": "7e98e8885f0cca0781063890c7e0011dac370f60c4ebb8e885f31fa1fd84cbc8"
+    },
+    "hw/misc/qcom-video-gdsc.c": {
+        "bytes": 18587,
+        "sha256": "409ca13bb78a52265e0248732f9625d7ac48f160afffa0aed0d10892fa51146a"
+    },
+    "include/hw/misc/qcom-video-gdsc.h": {
+        "bytes": 1352,
+        "sha256": "257659302af6054dfcc190e5b6badead24a46050b1a66651d325d93b519ba6eb"
+    },
+    "hw/arm/lenovo-tb371fc.c": {
+        "bytes": 274032,
+        "sha256": "791f3028fd75894d7f959d5f3f7111aebef5211729b144517f467d2394072495"
+    }
+}
+NATIVE_VIDEOCC_FIELDS = (
+    "native_videocc_configuration", "native_videocc_kernel", "native_videocc_dt",
+    "native_videocc_sources", "native_videocc_retention",
+)
+NATIVE_VIDEOCC_FALSE_FIELDS = (
+    "native_probe_completed", "native_binding_qualified",
+    "driver_symlink_proves_probe_completion", "icc_sync_qualified", "pll_rate_verified",
+    "venus_module_loaded", "venus_firmware_executed", "pas_authentication_observed",
+    "hfi_completion_observed", "video_decode_observed", "physical_hardware_tested",
+)
+
+
+def native_videocc_options(enabled, *, native_mdss=False):
+    """Keep the explicit controller selection out of every legacy path."""
+    require(type(enabled) is bool and type(native_mdss) is bool,
+            "VIDEOCC selectors must be booleans")
+    if not enabled:
+        return {}
+    require(native_mdss is True, "VIDEOCC requires the explicit native MDSS full-DT mode")
+    return {"native_videocc": True}
+
+
+def reviewed_native_videocc_configuration(module, enabled, *, native_mdss=False):
+    if not native_videocc_options(enabled, native_mdss=native_mdss):
+        return None
+    require(all(callable(getattr(module, name, None)) for name in (
+        "native_videocc_configuration", "bind_native_videocc",
+        "check_native_videocc_kernel", "check_native_videocc_dtb")),
+        "Pinned consumer does not provide the reviewed VIDEOCC interface")
+    selected = module.native_videocc_configuration(True, PROFILE, native_mdss=True)
+    expected = {
+        "schema": "tb371fc-native-videocc-v1",
+        "software_globals": [
+            "qcom-sm8250-videocc.enabled-reference=on",
+            "qcom-sm8250-videocc.mainline-lucid=on",
+            "qcom-video-gdsc.enabled-reference=on",
+        ],
+        "removed_blacklist_entry": "video_cc_sm8250_driver_init",
+        "source_commit": "39d9bd999c5f126e6cd4b30dad0ec7a556c32c69",
+        "source_tree": "c3938c3b73080e52f644af818f2959f4a8b1da5a",
+        "source_identities": NATIVE_VIDEOCC_SOURCE_IDS,
+        "source_identity_scope": (
+            "fixed reference source declarations; runtime must read and retain these six sources; "
+            "the executable and selected checkout still require their explicit artifact contract"),
+        "controller_node": "/soc@0/clock-controller@abf0000",
+        "required_configuration": {"CONFIG_SM_VIDEOCC_8250": "y"},
+        "builtin_path": "drivers/clk/qcom/videocc-sm8250.ko",
+        "full_dt_required": True, "outer_qemu_timeout_seconds": 600,
+        **{name: False for name in NATIVE_VIDEOCC_FALSE_FIELDS},
+    }
+    require(same_json(selected, expected), "Reviewed VIDEOCC configuration differs")
+    return selected
+
+
+def read_native_videocc_sources(root):
+    """Read six current named sources; do not reopen the guest's closed FDs."""
+    observed = {}
+    for relative, expected in NATIVE_VIDEOCC_SOURCE_IDS.items():
+        path = Path(root) / relative
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            before = os.fstat(fd)
+            require(stat.S_ISREG(before.st_mode) and before.st_size == expected["bytes"],
+                    "VIDEOCC source must be the exact bounded direct regular file")
+            with os.fdopen(os.dup(fd), "rb") as stream:
+                raw = stream.read(expected["bytes"] + 1)
+                require(not stream.read(1), "VIDEOCC source grew while read")
+            require(same_json(raw_identity(raw), expected), "Pinned VIDEOCC source bytes differ")
+            require(stable_stat(before) == stable_stat(os.fstat(fd)) ==
+                    stable_stat(path.stat(follow_symlinks=False)), "VIDEOCC source changed while read")
+            observed[relative] = {"identity": raw_identity(raw),
+                                  "finish_stat": list(stable_stat(before))}
+        finally:
+            os.close(fd)
+    return observed
+
+
+def verify_native_videocc(module, args, before, build, launch, run, retain, *,
+                           native_mdss=False, native_videocc=False):
+    """Bind each phase's actual input shape, never a successful native probe."""
+    selected = reviewed_native_videocc_configuration(module, native_videocc, native_mdss=native_mdss)
+    records = (("prepare", before), ("build", build), ("launch", launch), ("run", run))
+    if selected is None:
+        require(all(type(record) is dict and not any(key in record for key in NATIVE_VIDEOCC_FIELDS)
+                    for _, record in records), "VIDEOCC metadata requires its explicit selector")
+        return None
+    for label, record in records:
+        json_fields(record, {"native_videocc_configuration": selected}, "VIDEOCC " + label + " selection")
+    require("native_videocc_dt" not in before and
+            not any(key in build for key in NATIVE_VIDEOCC_FIELDS[3:]) and
+            "native_videocc_retention" not in launch,
+            "VIDEOCC phase contains an unearned DT/source-retention claim")
+    require(same_json(module.bind_native_videocc(True, PROFILE, build, native_mdss=True), selected),
+            "VIDEOCC build binding differs")
+    out = args.output
+    raw = {}
+    for name in ("config", "modules.builtin"):
+        path = out / "inputs/icc-bundle" / name
+        raw[name] = regular_read(path, 128 * 1024 * 1024)
+        wanted = identity_pair(before["bundle_leaves"][name])
+        require(same_json(raw_identity(raw[name]), wanted), "VIDEOCC retained public kernel input differs")
+        retain(path, wanted)
+    kernel = module.check_native_videocc_kernel(raw)
+    dt = module.check_native_videocc_dtb(out / "inputs/consumer.dtb")
+    for label, record in records:
+        json_fields(record, {"native_videocc_kernel": kernel}, "VIDEOCC " + label + " actual kernel")
+    for label, record in records[1:]:
+        json_fields(record, {"native_videocc_dt": dt}, "VIDEOCC " + label + " actual DT")
+    retain(out / "inputs/consumer.dtb", build["artifacts"]["consumer.dtb"])
+    expected_retention = {"verified": True, "source_count": 6}
+    for label, record in (("prepare", before), ("run", run)):
+        json_fields(record, {"native_videocc_retention": expected_retention},
+                    "VIDEOCC " + label + " source retention")
+    observed = read_native_videocc_sources(args.qemu_source)
+    identities = {relative: value["identity"] for relative, value in observed.items()}
+    for label, record in (("prepare", before), ("launch", launch), ("run", run)):
+        json_fields(record, {"native_videocc_sources": identities},
+                    "VIDEOCC " + label + " actual source identities")
+    for relative, value in identities.items():
+        retain(args.qemu_source / relative, value)
+    return {"configuration": selected, "kernel": kernel, "dt": dt,
+            "source_identities": identities, "producer_retention": expected_retention,
+            "finish_file_observations": observed,
+            "current_named_files_independently_reread": True,
+            "runtime_fd_inode_independently_reverified": False,
+            "producer_same_inode_claim_independently_reverified": False,
+            **{name: False for name in NATIVE_VIDEOCC_FALSE_FIELDS}}
 
 
 def native_qfprom_word_options(value, *, native_mdss=False):
@@ -1726,7 +1906,7 @@ def bind_usb_model_input_launch(module, out, run, bound):
 
 def verify_ufs_launch_binding(module, guard, out, run, *, usb_reference=False,
                               usb_model_inputs=False, native_qce_bwmon=False, native_mdss=False,
-                              native_qfprom_word_reference=None):
+                              native_qfprom_word_reference=None, native_videocc=False):
     """Keep the six original roles before an explicit seventh input role."""
     require(type(usb_reference) is bool, "USB command selector must be a boolean")
     require(type(usb_model_inputs) is bool, "USB model-input selector must be a boolean")
@@ -1745,7 +1925,7 @@ def verify_ufs_launch_binding(module, guard, out, run, *, usb_reference=False,
                                  if usb_model_inputs else {}),
                                **native_command_options(native_qce_bwmon, native_mdss=native_mdss),
                                **native_qfprom_word_options(native_qfprom_word_reference,
-                                                           native_mdss=native_mdss))
+                                                           native_mdss=native_mdss), **native_videocc_options(native_videocc, native_mdss=native_mdss))
     # The pinned guard inserts -no-user-config/-nodefaults in place. Compare
     # the normalized original path argv, not the unvalidated command builder.
     guard.validate_command(expected)
@@ -1815,7 +1995,7 @@ def read_ufs_disk_content(path):
 def finish_ufs_reference(args, report, before, build, launch, run, common_retained, *,
                          usb_model_inputs=False, native_qce_bwmon=False, native_mdss=False,
                          native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False,
-                         l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False):
+                         l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
     """Seal this child independently; a later CPUFreq failure stays a failure."""
     out = args.output
     child = {"schema": "tb371fc-ufs-reference-v1", "phase": "finish", "passed": False,
@@ -1856,12 +2036,17 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
             native_qfprom_word_reference=native_qfprom_word_reference)
         if word_input is not None:
             child["native_qfprom_word_reference_inputs"] = word_input
+        videocc_input = verify_native_videocc(
+            module, args, before, build, launch, run, retain, native_mdss=native_mdss,
+            native_videocc=native_videocc)
+        if videocc_input is not None:
+            child["native_videocc_inputs"] = videocc_input
         diagnostic_input = verify_l3_icc_diagnostic_inputs(
             module, out, before, build, launch, run, native_mdss=native_mdss,
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference)
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
         if diagnostic_input is not None:
             child["l3_icc_memory_input_verification" if l3_icc_memory_snapshot_inputs else
                       "l3_icc_diagnostic_input_verification"] = diagnostic_input
@@ -1931,7 +2116,7 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
         verify_ufs_launch_binding(module, guard, out, run,
                                   usb_reference="usb_reference_configuration" in run,
                                   usb_model_inputs=usb_model_inputs, native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss,
-                                  native_qfprom_word_reference=native_qfprom_word_reference)
+                                  native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
         child["stage"] = "serial"
         raw = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
         serial_id = observation(raw)
@@ -1982,12 +2167,16 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
             module, args, before, build, launch, run, retain, native_mdss=native_mdss,
             native_qfprom_word_reference=native_qfprom_word_reference), word_input),
             "QFPROM source paths or selection changed during UFS finish")
+        require(same_json(verify_native_videocc(
+            module, args, before, build, launch, run, retain, native_mdss=native_mdss,
+            native_videocc=native_videocc), videocc_input),
+            "VIDEOCC source paths or selection changed during UFS finish")
         require(same_json(verify_l3_icc_diagnostic_inputs(
             module, out, before, build, launch, run, native_mdss=native_mdss,
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference), diagnostic_input),
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc), diagnostic_input),
             "L3 diagnostic inputs changed during child finish")
         verify_json_snapshots()
         # The mutable disk was never an immutable pre-launch input. This final
@@ -2005,6 +2194,8 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
             child["usb_model_input_retention_verified"] = True
         if word_input is not None:
             child["native_qfprom_word_reference_retention_verified"] = True
+        if videocc_input is not None:
+            child["native_videocc_retention_verified"] = True
         child.update(verification_completed=True, stage="completed", source_and_artifacts_unchanged=True,
                      launch_binding_verified=True, retained_serial_verified=True,
                      whole_disk_contents_verified=True, passed=True)
@@ -2016,7 +2207,7 @@ def finish_ufs_reference(args, report, before, build, launch, run, common_retain
 def finish_usb_reference(args, report, before, build, launch, run, common_retained, *,
                          usb_model_inputs=False, native_qce_bwmon=False, native_mdss=False,
                          native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False,
-                         l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False):
+                         l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
     """Seal USB metadata independently of both UFS data and CPU/L3 success."""
     out = args.output
     expected_usb = MDSS_USB_CONFIGURATION if native_mdss else NATIVE_USB_CONFIGURATION if native_qce_bwmon else USB_CONFIGURATION
@@ -2070,12 +2261,17 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
             native_qfprom_word_reference=native_qfprom_word_reference)
         if word_input is not None:
             child["native_qfprom_word_reference_inputs"] = word_input
+        videocc_input = verify_native_videocc(
+            module, args, before, build, launch, run, retain, native_mdss=native_mdss,
+            native_videocc=native_videocc)
+        if videocc_input is not None:
+            child["native_videocc_inputs"] = videocc_input
         diagnostic_input = verify_l3_icc_diagnostic_inputs(
             module, out, before, build, launch, run, native_mdss=native_mdss,
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference)
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
         if diagnostic_input is not None:
             child["l3_icc_memory_input_verification" if l3_icc_memory_snapshot_inputs else
                       "l3_icc_diagnostic_input_verification"] = diagnostic_input
@@ -2100,7 +2296,7 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
             out / "inputs", build, manifest["sha256"], usb_reference=True, **native_options,
             **native_qfprom_word_options(native_qfprom_word_reference, native_mdss=native_mdss),
             **l3_icc_payload_options(l3_icc_diagnostic_inputs, l3_icc_memory_snapshot_inputs,
-                                     l3_icc_memory_snapshot_extract, native_mdss=native_mdss))
+                                     l3_icc_memory_snapshot_extract, native_mdss=native_mdss), **native_videocc_options(native_videocc, native_mdss=native_mdss))
         require(same_json(bundle, before["icc_kernel_bundle"]) and
                 set(payload) == leaves and all(
                     same_json(raw_identity(payload[name]), identity_pair(before["bundle_leaves"][name]))
@@ -2201,7 +2397,7 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
                                      if usb_model_inputs else {}),
                                   **native_command_options(native_qce_bwmon, native_mdss=native_mdss),
                                   **native_qfprom_word_options(native_qfprom_word_reference,
-                                                              native_mdss=native_mdss))
+                                                              native_mdss=native_mdss), **native_videocc_options(native_videocc, native_mdss=native_mdss))
         # The actual guard mutates this original-path argv. Validate first;
         # only then compare and apply the original six descriptor bindings.
         guard.validate_command(expected)
@@ -2276,12 +2472,16 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
             module, args, before, build, launch, run, retain, native_mdss=native_mdss,
             native_qfprom_word_reference=native_qfprom_word_reference), word_input),
             "QFPROM source paths or selection changed during USB finish")
+        require(same_json(verify_native_videocc(
+            module, args, before, build, launch, run, retain, native_mdss=native_mdss,
+            native_videocc=native_videocc), videocc_input),
+            "VIDEOCC source paths or selection changed during USB finish")
         require(same_json(verify_l3_icc_diagnostic_inputs(
             module, out, before, build, launch, run, native_mdss=native_mdss,
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference), diagnostic_input),
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc), diagnostic_input),
             "L3 diagnostic inputs changed during child finish")
         verify_json_snapshots()
         child["retained_receipts"] = {
@@ -2293,6 +2493,8 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
             child["usb_model_input_retention_verified"] = True
         if word_input is not None:
             child["native_qfprom_word_reference_retention_verified"] = True
+        if videocc_input is not None:
+            child["native_videocc_retention_verified"] = True
         child.update(verification_completed=True, stage="completed", source_and_artifacts_unchanged=True,
                      launch_binding_verified=True, retained_serial_verified=True,
                      retained_bundle_verified=True, retained_module_header_verified=True, passed=True)
@@ -2304,9 +2506,10 @@ def finish_usb_reference(args, report, before, build, launch, run, common_retain
 
 def verify_native_inputs(module, out, before, build, launch, run, retain, *, native_mdss=False,
                          native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False,
-                         l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False):
+                         l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
     """Bind current input bytes and producer claims without reopening runtime FDs."""
     require(type(native_mdss) is bool, "MDSS native-input selector must be boolean")
+    native_videocc_options(native_videocc, native_mdss=native_mdss)
     expected_configuration = MDSS_NATIVE_CONFIGURATION if native_mdss else NATIVE_CONFIGURATION
     expected_profile = MDSS_MODULE_PROFILE if native_mdss else NATIVE_MODULE_PROFILE
     expected_leaves = MDSS_BUNDLE_LEAVES if native_mdss else NATIVE_BUNDLE_LEAVES
@@ -2319,7 +2522,7 @@ def verify_native_inputs(module, out, before, build, launch, run, retain, *, nat
         out / "inputs", build, manifest["sha256"], native_mdss=native_mdss,
         **native_qfprom_word_options(native_qfprom_word_reference, native_mdss=native_mdss),
         **l3_icc_payload_options(l3_icc_diagnostic_inputs, l3_icc_memory_snapshot_inputs,
-                                     l3_icc_memory_snapshot_extract, native_mdss=native_mdss))
+                                     l3_icc_memory_snapshot_extract, native_mdss=native_mdss), **native_videocc_options(native_videocc, native_mdss=native_mdss))
     require(same_json(bundle, before["icc_kernel_bundle"]) and
             set(payload) == expected_leaves and
             all(same_json(raw_identity(payload[name]), identity_pair(before["bundle_leaves"][name]))
@@ -2389,7 +2592,7 @@ def verify_native_inputs(module, out, before, build, launch, run, retain, *, nat
 
 def finish_native_references(args, report, before, build, launch, run, common_retained, *, native_mdss=False,
                              native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False,
-                             l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False):
+                             l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
     """Seal QCE and BWMON separately before the unchanged whole-profile gates."""
     require(type(native_mdss) is bool, "MDSS native-child selector must be boolean")
     expected_configuration = MDSS_NATIVE_CONFIGURATION if native_mdss else NATIVE_CONFIGURATION
@@ -2446,12 +2649,18 @@ def finish_native_references(args, report, before, build, launch, run, common_re
         if word_input is not None:
             for child in children.values():
                 child["native_qfprom_word_reference_inputs"] = word_input
+        videocc_input = verify_native_videocc(
+            module, args, before, build, launch, run, retain, native_mdss=native_mdss,
+            native_videocc=native_videocc)
+        if videocc_input is not None:
+            for child in children.values():
+                child["native_videocc_inputs"] = videocc_input
         diagnostic_input = verify_l3_icc_diagnostic_inputs(
             module, out, before, build, launch, run, native_mdss=native_mdss,
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference)
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
         if diagnostic_input is not None:
             for child in children.values():
                 child["l3_icc_memory_input_verification" if l3_icc_memory_snapshot_inputs else
@@ -2511,13 +2720,13 @@ def finish_native_references(args, report, before, build, launch, run, common_re
                                       native_qfprom_word_reference=native_qfprom_word_reference,
                                       l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
-                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract)
+                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract, native_videocc=native_videocc)
         usb_input = verify_usb_model_inputs(module, out, build, launch, run, retain,
                                             native_qce_bwmon=True, native_mdss=native_mdss)
         stage("guard-and-descriptors")
         verify_ufs_launch_binding(module, guard, out, run, usb_reference=True,
                                   usb_model_inputs=True, native_qce_bwmon=True, native_mdss=native_mdss,
-                                  native_qfprom_word_reference=native_qfprom_word_reference)
+                                  native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
         stage("serial")
         raw = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
         serial_id = observation(raw)
@@ -2573,7 +2782,7 @@ def finish_native_references(args, report, before, build, launch, run, common_re
                                       native_qfprom_word_reference=native_qfprom_word_reference,
                                       l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
-                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract), inputs),
+                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract, native_videocc=native_videocc), inputs),
                 "Native input path inode/content changed during finish")
         require(same_json(verify_usb_model_inputs(module, out, build, launch, run, retain,
                                                  native_qce_bwmon=True, native_mdss=native_mdss), usb_input),
@@ -2582,12 +2791,16 @@ def finish_native_references(args, report, before, build, launch, run, common_re
             module, args, before, build, launch, run, retain, native_mdss=native_mdss,
             native_qfprom_word_reference=native_qfprom_word_reference), word_input),
             "QFPROM source paths or selection changed during native finish")
+        require(same_json(verify_native_videocc(
+            module, args, before, build, launch, run, retain, native_mdss=native_mdss,
+            native_videocc=native_videocc), videocc_input),
+            "VIDEOCC source paths or selection changed during native finish")
         require(same_json(verify_l3_icc_diagnostic_inputs(
             module, out, before, build, launch, run, native_mdss=native_mdss,
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference), diagnostic_input),
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc), diagnostic_input),
             "L3 diagnostic inputs changed during child finish")
         verify_json_snapshots()
         for key, _, _, predicate in definitions:
@@ -2602,6 +2815,8 @@ def finish_native_references(args, report, before, build, launch, run, common_re
                 **{name: USB_MODEL_INPUT_ID for name in USB_MODEL_INPUT_PATHS}})
             if word_input is not None:
                 child["native_qfprom_word_reference_retention_verified"] = True
+            if videocc_input is not None:
+                child["native_videocc_retention_verified"] = True
             child.update(verification_completed=True, stage="completed",
                          source_and_artifacts_unchanged=True, launch_binding_verified=True,
                          retained_serial_verified=True, retained_bundle_verified=True,
@@ -2619,14 +2834,14 @@ def finish_native_references(args, report, before, build, launch, run, common_re
 
 def verify_mdss_inputs(module, out, before, build, launch, run, retain, *,
                        native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False,
-                       l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False):
+                       l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
     """Bind MSM28 plans, actual compiled headers and the unchanged full-DT parent chain."""
     inputs = verify_native_inputs(module, out, before, build, launch, run, retain,
                                   native_mdss=True,
                                   native_qfprom_word_reference=native_qfprom_word_reference,
                                   l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
-                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract)
+                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract, native_videocc=native_videocc)
     expected = module.native_mdss_configuration(True, PROFILE, native_qce_bwmon=True)
     require(same_json(expected, MDSS_CONFIGURATION) and
             same_json(before.get("native_mdss_configuration"), expected),
@@ -2679,7 +2894,7 @@ def verify_mdss_inputs(module, out, before, build, launch, run, retain, *,
 
 def finish_mdss_reference(args, report, before, build, launch, run, common_retained, *,
                            native_mdss=False, native_qfprom_word_reference=None, l3_icc_diagnostic_inputs=False,
-                           l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False):
+                           l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False, native_videocc=False):
     """Seal actual MDSS parent/PM observations before the independent CPU/L3 gate."""
     out = args.output
     child = {
@@ -2724,12 +2939,17 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
             native_qfprom_word_reference=native_qfprom_word_reference)
         if word_input is not None:
             child["native_qfprom_word_reference_inputs"] = word_input
+        videocc_input = verify_native_videocc(
+            module, args, before, build, launch, run, retain, native_mdss=native_mdss,
+            native_videocc=native_videocc)
+        if videocc_input is not None:
+            child["native_videocc_inputs"] = videocc_input
         diagnostic_input = verify_l3_icc_diagnostic_inputs(
             module, out, before, build, launch, run, native_mdss=native_mdss,
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference)
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
         if diagnostic_input is not None:
             child["l3_icc_memory_input_verification" if l3_icc_memory_snapshot_inputs else
                       "l3_icc_diagnostic_input_verification"] = diagnostic_input
@@ -2787,13 +3007,13 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
                                     native_qfprom_word_reference=native_qfprom_word_reference,
                                     l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
-                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract)
+                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract, native_videocc=native_videocc)
         usb_input = verify_usb_model_inputs(module, out, build, launch, run, retain,
                                             native_qce_bwmon=True, native_mdss=True)
         child["stage"] = "guard-and-descriptors"
         verify_ufs_launch_binding(module, guard, out, run, usb_reference=True,
                                   usb_model_inputs=True, native_qce_bwmon=True, native_mdss=True,
-                                  native_qfprom_word_reference=native_qfprom_word_reference)
+                                  native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
         child["stage"] = "serial"
         raw = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
         serial_id = observation(raw)
@@ -2855,7 +3075,7 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
                                     native_qfprom_word_reference=native_qfprom_word_reference,
                                     l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
-                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract), inputs),
+                                    l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract, native_videocc=native_videocc), inputs),
                 "MDSS input path inode/content changed during finish")
         require(same_json(verify_usb_model_inputs(module, out, build, launch, run, retain,
                                                  native_qce_bwmon=True, native_mdss=True), usb_input),
@@ -2864,12 +3084,16 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
             module, args, before, build, launch, run, retain, native_mdss=native_mdss,
             native_qfprom_word_reference=native_qfprom_word_reference), word_input),
             "QFPROM source paths or selection changed during MDSS finish")
+        require(same_json(verify_native_videocc(
+            module, args, before, build, launch, run, retain, native_mdss=native_mdss,
+            native_videocc=native_videocc), videocc_input),
+            "VIDEOCC source paths or selection changed during MDSS finish")
         require(same_json(verify_l3_icc_diagnostic_inputs(
             module, out, before, build, launch, run, native_mdss=native_mdss,
             l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
                                     l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
                                     l3_icc_memory_snapshot_extract=l3_icc_memory_snapshot_extract,
-            native_qfprom_word_reference=native_qfprom_word_reference), diagnostic_input),
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc), diagnostic_input),
             "L3 diagnostic inputs changed during child finish")
         verify_json_snapshots()
         child["retained_receipts"] = {
@@ -2883,6 +3107,8 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
             **{name: USB_MODEL_INPUT_ID for name in USB_MODEL_INPUT_PATHS}})
         if word_input is not None:
             child["native_qfprom_word_reference_retention_verified"] = True
+        if videocc_input is not None:
+            child["native_videocc_retention_verified"] = True
         child.update(verification_completed=True, stage="completed", source_and_artifacts_unchanged=True,
                      launch_binding_verified=True, retained_serial_verified=True,
                      retained_bundle_verified=True, retained_inputs_verified=True,
@@ -2901,7 +3127,7 @@ def finish_mdss_reference(args, report, before, build, launch, run, common_retai
 def finish_l3_icc_memory_extract(args, report, before, build, launch, run, common_retained, *,
                                   native_mdss=False, native_qfprom_word_reference=None,
                                   l3_icc_memory_snapshot_inputs=False,
-                                  l3_icc_memory_snapshot_extract=False):
+                                  l3_icc_memory_snapshot_extract=False, native_videocc=False):
     """Verify a retained post-complete transport independently of global CPU/L3."""
     out = args.output
     child = {
@@ -2949,12 +3175,17 @@ def finish_l3_icc_memory_extract(args, report, before, build, launch, run, commo
         input_check = verify_l3_icc_diagnostic_inputs(
             module, out, before, build, launch, run, native_mdss=True,
             l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True,
-            native_qfprom_word_reference=native_qfprom_word_reference)
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
         word_input = verify_native_qfprom_word_reference(
             module, args, before, build, launch, run, retain, native_mdss=True,
             native_qfprom_word_reference=native_qfprom_word_reference)
         if word_input is not None:
             child["native_qfprom_word_reference_inputs"] = word_input
+        videocc_input = verify_native_videocc(
+            module, args, before, build, launch, run, retain, native_mdss=True,
+            native_videocc=native_videocc)
+        if videocc_input is not None:
+            child["native_videocc_inputs"] = videocc_input
         json_fields(build, {"profile": PROFILE, "build_completed": True, "guest_started": False,
                             "kernel_rebuilt": False, "modules_rebuilt": False,
                             "tsens_reference_configuration": CONFIGURATION,
@@ -3005,12 +3236,12 @@ def finish_l3_icc_memory_extract(args, report, before, build, launch, run, commo
         inputs = verify_mdss_inputs(
             module, out, before, build, launch, run, retain,
             native_qfprom_word_reference=native_qfprom_word_reference,
-            l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True)
+            l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True, native_videocc=native_videocc)
         usb_input = verify_usb_model_inputs(module, out, build, launch, run, retain,
                                             native_qce_bwmon=True, native_mdss=True)
         verify_ufs_launch_binding(module, guard, out, run, usb_reference=True,
                                   usb_model_inputs=True, native_qce_bwmon=True, native_mdss=True,
-                                  native_qfprom_word_reference=native_qfprom_word_reference)
+                                  native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
 
         child["stage"] = "original-serial-and-transport"
         raw = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
@@ -3075,7 +3306,7 @@ def finish_l3_icc_memory_extract(args, report, before, build, launch, run, commo
         require(same_json(verify_mdss_inputs(
             module, out, before, build, launch, run, retain,
             native_qfprom_word_reference=native_qfprom_word_reference,
-            l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True), inputs),
+            l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True, native_videocc=native_videocc), inputs),
             "L3 memory compiled/header input inode or content changed")
         require(same_json(verify_usb_model_inputs(
             module, out, build, launch, run, retain, native_qce_bwmon=True, native_mdss=True), usb_input),
@@ -3084,10 +3315,14 @@ def finish_l3_icc_memory_extract(args, report, before, build, launch, run, commo
             module, args, before, build, launch, run, retain, native_mdss=True,
             native_qfprom_word_reference=native_qfprom_word_reference), word_input),
             "L3 memory QFPROM source paths or selection changed")
+        require(same_json(verify_native_videocc(
+            module, args, before, build, launch, run, retain, native_mdss=True,
+            native_videocc=native_videocc), videocc_input),
+            "L3 memory VIDEOCC source paths or selection changed")
         require(same_json(verify_l3_icc_diagnostic_inputs(
             module, out, before, build, launch, run, native_mdss=True,
             l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True,
-            native_qfprom_word_reference=native_qfprom_word_reference), input_check),
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc), input_check),
             "L3 memory payload or extraction input capture changed")
         require(same_json(source_snapshot(args), before["sources"]), "Final L3 memory source identity changed")
         require(identity(Path(__file__)) == report["orchestrator"] and
@@ -3127,6 +3362,8 @@ def finish_l3_icc_memory_extract(args, report, before, build, launch, run, commo
 def finish(args, report):
     native_mdss = getattr(args, "native_mdss", False)
     require(type(native_mdss) is bool, "MDSS finish selector must be boolean")
+    native_videocc = getattr(args, "native_videocc", False)
+    native_videocc_options(native_videocc, native_mdss=native_mdss)
     diagnostic = getattr(args, "l3_icc_diagnostic_inputs", False)
     memory_inputs = getattr(args, "l3_icc_memory_snapshot_inputs", False)
     memory_extract = getattr(args, "l3_icc_memory_snapshot_extract", False)
@@ -3238,30 +3475,30 @@ def finish(args, report):
         native_qfprom_word_reference=native_word,
         l3_icc_diagnostic_inputs=diagnostic,
                                     l3_icc_memory_snapshot_inputs=memory_inputs,
-                                    l3_icc_memory_snapshot_extract=memory_extract)
+                                    l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc)
     report["usb_reference"] = finish_usb_reference(
         args, report, before, build, launch, run, retained, usb_model_inputs=True, native_qce_bwmon=True, native_mdss=native_mdss,
         native_qfprom_word_reference=native_word,
         l3_icc_diagnostic_inputs=diagnostic,
                                     l3_icc_memory_snapshot_inputs=memory_inputs,
-                                    l3_icc_memory_snapshot_extract=memory_extract)
+                                    l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc)
     report.update(finish_native_references(args, report, before, build, launch, run, retained,
                                            native_mdss=native_mdss, native_qfprom_word_reference=native_word,
                                            l3_icc_diagnostic_inputs=diagnostic,
                                     l3_icc_memory_snapshot_inputs=memory_inputs,
-                                    l3_icc_memory_snapshot_extract=memory_extract))
+                                    l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc))
     if native_mdss:
         report["mdss_native"] = finish_mdss_reference(
             args, report, before, build, launch, run, retained, native_mdss=True,
             native_qfprom_word_reference=native_word,
             l3_icc_diagnostic_inputs=diagnostic,
                                     l3_icc_memory_snapshot_inputs=memory_inputs,
-                                    l3_icc_memory_snapshot_extract=memory_extract)
+                                    l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc)
     if memory_extract:
         report["l3_icc_memory_snapshot_extract"] = finish_l3_icc_memory_extract(
             args, report, before, build, launch, run, retained, native_mdss=native_mdss,
             native_qfprom_word_reference=native_word, l3_icc_memory_snapshot_inputs=memory_inputs,
-            l3_icc_memory_snapshot_extract=memory_extract)
+            l3_icc_memory_snapshot_extract=memory_extract, native_videocc=native_videocc)
     for relative in USB_MODEL_INPUT_PATHS:
         retain(out / relative, USB_MODEL_INPUT_ID)
     require(same_json(build.get("usb_module_header"), before["usb_module_header"]),
@@ -3323,17 +3560,22 @@ def finish(args, report):
         native_qfprom_word_reference=native_word)
     if word_input is not None:
         report["native_qfprom_word_reference_inputs"] = word_input
+    videocc_input = verify_native_videocc(
+        module, args, before, build, launch, run, retain, native_mdss=native_mdss,
+        native_videocc=native_videocc)
+    if videocc_input is not None:
+        report["native_videocc_inputs"] = videocc_input
     diagnostic_input = verify_l3_icc_diagnostic_inputs(
         module, out, before, build, launch, run, native_mdss=native_mdss,
         l3_icc_diagnostic_inputs=diagnostic,
                                     l3_icc_memory_snapshot_inputs=memory_inputs,
-                                    l3_icc_memory_snapshot_extract=memory_extract, native_qfprom_word_reference=native_word)
+                                    l3_icc_memory_snapshot_extract=memory_extract, native_qfprom_word_reference=native_word, native_videocc=native_videocc)
     if diagnostic_input is not None:
         report["l3_icc_memory_input_verification" if memory_inputs else
                "l3_icc_diagnostic_input_verification"] = diagnostic_input
     verify_ufs_launch_binding(module, guard, out, run, usb_reference=True,
                               usb_model_inputs=True, native_qce_bwmon=True, native_mdss=native_mdss,
-        native_qfprom_word_reference=native_word)
+        native_qfprom_word_reference=native_word, native_videocc=native_videocc)
 
     raw_serial = regular_read(out / "guest/serial.log", 64 * 1024 * 1024)
     raw_trace = regular_read(out / "guest/pdc-mmio.log", 64 * 1024 * 1024)
@@ -3420,11 +3662,15 @@ def finish(args, report):
         module, args, before, build, launch, run, retain, native_mdss=native_mdss,
         native_qfprom_word_reference=native_word), word_input),
         "QFPROM source paths or selection changed during whole-profile finish")
+    require(same_json(verify_native_videocc(
+        module, args, before, build, launch, run, retain, native_mdss=native_mdss,
+        native_videocc=native_videocc), videocc_input),
+        "VIDEOCC source paths or selection changed during whole-profile finish")
     require(same_json(verify_l3_icc_diagnostic_inputs(
         module, out, before, build, launch, run, native_mdss=native_mdss,
         l3_icc_diagnostic_inputs=diagnostic,
                                     l3_icc_memory_snapshot_inputs=memory_inputs,
-                                    l3_icc_memory_snapshot_extract=memory_extract, native_qfprom_word_reference=native_word), diagnostic_input),
+                                    l3_icc_memory_snapshot_extract=memory_extract, native_qfprom_word_reference=native_word, native_videocc=native_videocc), diagnostic_input),
         "L3 diagnostic inputs changed during whole-profile finish")
     verify_json_snapshots()
     require(report["ufs_reference"].get("passed") is True, "Independent UFS qualification did not complete")
@@ -3458,6 +3704,8 @@ def main():
     parser.add_argument("--prepare-sha256", help="digest captured by the successful prepare step")
     parser.add_argument("--native-mdss", action="store_true",
                         help="explicit MSM28/native-MDSS mode; must also match Linux build/run selectors")
+    parser.add_argument("--native-videocc", action="store_true",
+                        help="explicit VIDEOCC inputs; requires matching Linux build/run and native MDSS")
     parser.add_argument("--l3-icc-diagnostic-inputs", action="store_true",
                         help="explicit #115 diagnostic provenance, only with --native-mdss; does not relax CPU/L3")
     parser.add_argument("--l3-icc-memory-snapshot-inputs", action="store_true",

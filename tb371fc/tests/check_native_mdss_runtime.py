@@ -2164,6 +2164,519 @@ def main():
             self.assertIs(self.run["guest_checks_completed"], False)
             self.assertEqual(self.run["error"], "authored strict CPU/L3 rejection")
 
+
+    class VideoccRuntimeFixtures(unittest.TestCase):
+        """Additional owned inputs for the explicit VIDEOCC selector.
+
+        This composes the existing memory fixture, not its test methods. The
+        selected consumer must already provide the reviewed VIDEOCC API; the
+        old ff50 pin is deliberately not substituted with an invented API.
+        Compiler/QEMU execution, DT decoding, prior producer claims and Git
+        dispatch remain authored boundaries. Actual config/IKCONFIG, plans,
+        headers/newc, source reads, descriptor binding and decoders stay real.
+        Six tiny owned source files replace only external expected identities;
+        they are not represented as a measured or executed QEMU capability.
+        """
+        GLOBALS = (
+            "qcom-sm8250-videocc.enabled-reference=on",
+            "qcom-sm8250-videocc.mainline-lucid=on",
+            "qcom-video-gdsc.enabled-reference=on",
+        )
+        VIDEO = "/soc@0/clock-controller@abf0000"
+        BUILTIN = "drivers/clk/qcom/videocc-sm8250.ko"
+
+        def setUp(self):
+            self.assertTrue(all(callable(getattr(consumer, name, None)) for name in (
+                "native_videocc_configuration", "bind_native_videocc",
+                "check_native_videocc_kernel", "check_native_videocc_dtb",
+                "native_videocc_capture", "retain_native_videocc")),
+                "Integrate the reviewed VIDEOCC consumer before running this candidate")
+            f = self.f = MemoryExtractRuntimeFixtures("runTest")
+            f.setUp()
+            self.addCleanup(f.doCleanups)
+            self.default_records = copy.deepcopy((f.before, f.build, f.launch, f.run))
+            self.original_qemu_root = f.call_args.qemu_source
+            self.source_root = f.out / "authored-videocc-sources"
+            identities = {}
+            for name in helper.NATIVE_VIDEOCC_SOURCE_IDS:
+                path = self.source_root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(("authored unexecuted VIDEOCC source " + name + "\n").encode("ascii"))
+                identities[name] = helper.identity(path)
+            # Preserve the independently selected word-reference bytes for the
+            # parallel-mode case. No source in either checkout is edited.
+            for name, expected in helper.NATIVE_QFPROM_WORD_SOURCE_IDS.items():
+                path = self.source_root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(helper.regular_read(self.original_qemu_root / name, expected["bytes"]))
+            original_snapshot, original_import = helper.source_snapshot, helper.import_pinned_module
+            def snapshot(call):
+                values = dict(vars(call))
+                values["qemu_source"] = self.original_qemu_root
+                return original_snapshot(SimpleNamespace(**values))
+            def imported(name, path):
+                if Path(path) == self.source_root / "tb371fc/scripts/model_only.py":
+                    return guard
+                return original_import(name, path)
+            f.stack.enter_context(patch.object(helper, "NATIVE_VIDEOCC_SOURCE_IDS", identities))
+            f.stack.enter_context(patch.object(consumer, "NATIVE_VIDEOCC_SOURCES", identities))
+            f.stack.enter_context(patch.object(helper, "source_snapshot", side_effect=snapshot))
+            f.stack.enter_context(patch.object(helper, "import_pinned_module", side_effect=imported))
+            f.call_args.qemu_source = self.source_root
+
+            # Change the actual public config and Image IKCONFIG together.
+            # Reuse the existing cohort rebuilder so no old kernel digest,
+            # manifest/header pin or producer result survives this change.
+            root = f.out / "icc-bundle"
+            record = json.loads((root / "bundle.json").read_bytes())
+            lines = (root / "config").read_bytes().splitlines()
+            lines = [line for line in lines if not line.startswith(b"CONFIG_SM_VIDEOCC_8250=") and
+                     line != b"# CONFIG_SM_VIDEOCC_8250 is not set"]
+            fixtures.msm.replace_config(root, record,
+                                        b"\n".join(lines) + b"\nCONFIG_SM_VIDEOCC_8250=y\n")
+            rows = (root / "modules.builtin").read_bytes().splitlines()
+            rows = [row for row in rows if row not in
+                    (self.BUILTIN.encode("ascii"), ("kernel/" + self.BUILTIN).encode("ascii"))]
+            fixtures.msm.replace_builtin(root, record,
+                                         b"\n".join(rows) + b"\n" + self.BUILTIN.encode("ascii") + b"\n")
+            fixtures.hash22.save_record(root, record)
+            f.enable_memory_inputs()
+            f.enable_extraction()
+
+            # Add the fixed v6.12.114 VIDEOCC parent joins to the existing
+            # authored full-board decode, retaining its QCE/USB/MDSS nodes.
+            cell = lambda value: struct.pack(">I", value)
+            gcc = "/soc@0/clock-controller@100000"
+            rpmh = "/soc@0/rsc@18200000"
+            rpmhcc, rpmhpd = rpmh + "/clock-controller", rpmh + "/power-controller"
+            opp = rpmhpd + "/opp-table/opp3"
+            declarations = {
+                "/": {"model": consumer.CPUFREQ_MODEL.encode("ascii") + b"\0"},
+                "/chosen": {"tb371fc,qemu-consumer-profile": helper.PROFILE.encode("ascii") + b"\0"},
+                gcc: {"compatible": b"qcom,gcc-sm8250\0", "phandle": cell(43),
+                      "reg": struct.pack(">4I", 0, 0x100000, 0, 0x1f0000), "#clock-cells": cell(1)},
+                rpmhcc: {"compatible": b"qcom,sm8250-rpmh-clk\0", "phandle": cell(61),
+                         "#clock-cells": cell(1)},
+                rpmhpd: {"compatible": b"qcom,sm8250-rpmhpd\0", "phandle": cell(71),
+                         "#power-domain-cells": cell(1)},
+                opp: {"phandle": cell(83)},
+                self.VIDEO: {
+                    "compatible": b"qcom,sm8250-videocc\0", "phandle": cell(97),
+                    "reg": struct.pack(">4I", 0, 0xabf0000, 0, 0x10000),
+                    "#clock-cells": cell(1), "#reset-cells": cell(1), "#power-domain-cells": cell(1),
+                    "clock-names": b"iface\0bi_tcxo\0bi_tcxo_ao\0",
+                    "clocks": struct.pack(">6I", 43, 196, 61, 0, 61, 1),
+                    "power-domains": struct.pack(">2I", 71, 6), "required-opps": cell(83),
+                },
+            }
+            for node, properties in declarations.items():
+                for key, value in properties.items():
+                    if key in f.nodes.get(node, {}):
+                        self.assertEqual(f.nodes[node][key], value, (node, key))
+                f.nodes.setdefault(node, {}).update(properties)
+            self.selected = helper.reviewed_native_videocc_configuration(consumer, True, native_mdss=True)
+            kernel = consumer.check_native_videocc_kernel(f.payload)
+            dt = consumer.check_native_videocc_dtb(f.inputs / "consumer.dtb")
+            for record in (f.before, f.build, f.launch, f.run):
+                record["native_videocc_configuration"] = copy.deepcopy(self.selected)
+                record["native_videocc_kernel"] = copy.deepcopy(kernel)
+            for record in (f.build, f.launch, f.run):
+                record["native_videocc_dt"] = copy.deepcopy(dt)
+            for record in (f.before, f.launch, f.run):
+                record["native_videocc_sources"] = copy.deepcopy(identities)
+            f.before["native_videocc_retention"] = {"verified": True, "source_count": 6}
+            f.call_args.native_videocc = True
+            self.bind_command()
+            self.refresh()
+            self.original_records = copy.deepcopy((f.before, f.build, f.launch, f.run))
+
+        def bind_command(self):
+            f = self.f
+            paths = {name: f.out / "guest/launch-artifacts" / name for name in f.run["launch_fds"]}
+            expected = consumer.command(
+                f.executable, f.out / "guest/launch-artifacts", artifact_paths=paths,
+                profile=helper.PROFILE, pdc_trace=f.out / "guest/pdc-mmio.log",
+                tsens_configuration=helper.CONFIGURATION,
+                ufs_disk=f.out / "guest/ufs-reference-lun0.raw", usb_reference=True,
+                usb_model_input=f.out / helper.USB_MODEL_INPUT_PATHS[1],
+                native_qce_bwmon=True, native_qce_smmu_sid=helper.NATIVE_SID,
+                native_mdss=True, native_videocc=True,
+                native_qfprom_word_reference=getattr(f.call_args, "native_qfprom_word_reference", None))
+            self.assertNotIn("-no-user-config", expected)
+            guard.validate_command(expected)
+            self.assertEqual(expected[1:3], ["-no-user-config", "-nodefaults"])
+            bound = consumer.bind_command_descriptors(
+                expected, {"path": f.executable, "fd": f.run["qemu_fd"]},
+                {name: {"path": paths[name], "fd": fd} for name, fd in f.run["launch_fds"].items()})
+            bound = consumer.bind_ufs_fixture_descriptor(
+                bound, {"path": f.out / "guest/ufs-reference-lun0.raw", "fd": f.run["ufs_fixture_fd"]})
+            bound = consumer.bind_usb_model_input_descriptor(
+                bound, {"path": f.out / helper.USB_MODEL_INPUT_PATHS[1], "fd": f.run["usb_model_input_fd"]})
+            for record in (f.launch, f.run):
+                record["guard_validated_argv"], record["argv"] = list(expected), list(bound)
+            self.assertEqual(f.fd_roles(), f.default_fds)
+
+        def refresh(self):
+            f = self.f
+            f.capture_inputs()
+            f.producer_observe()
+            capture = consumer.native_videocc_capture(self.source_root)
+            self.assertTrue(consumer.retain_native_videocc(f.run, self.source_root, capture))
+
+        def reset(self):
+            f = self.f
+            f.before, f.build, f.launch, f.run = copy.deepcopy(self.original_records)
+            self.refresh()
+
+        def direct_verify(self, *, enabled=True):
+            f = self.f
+            def retain(path, wanted):
+                self.assertEqual(helper.identity(path), helper.identity_pair(wanted))
+            return helper.verify_native_videocc(
+                consumer, f.call_args, f.before, f.build, f.launch, f.run, retain,
+                native_mdss=True, native_videocc=enabled)
+
+        def invoke(self, *, enabled=True, kinds=("ufs", "usb", "native", "mdss", "memory")):
+            f = self.f
+            f.seal()
+            prior = copy.deepcopy((f.report, f.run))
+            options = {
+                "native_mdss": True, "native_videocc": enabled,
+                "native_qfprom_word_reference": getattr(f.call_args, "native_qfprom_word_reference", None),
+                "l3_icc_memory_snapshot_inputs": True, "l3_icc_memory_snapshot_extract": True,
+            }
+            result = {}
+            for kind in kinds:
+                if kind == "native":
+                    result.update(helper.finish_native_references(
+                        f.call_args, f.report, f.before, f.build, f.launch, f.run, f.common, **options))
+                else:
+                    function = (helper.finish_l3_icc_memory_extract if kind == "memory" else
+                                getattr(helper, "finish_" + kind + "_reference"))
+                    extra = {"usb_model_inputs": True, "native_qce_bwmon": True} if kind in ("ufs", "usb") else {}
+                    result[kind] = function(
+                        f.call_args, f.report, f.before, f.build, f.launch, f.run, f.common, **extra, **options)
+            self.assertEqual((f.report, f.run), prior)
+            return result
+
+        def test_videocc_default_is_inert_and_unknown_or_mixed_selectors_reject(self):
+            def no_read(*positional, **keywords):
+                raise AssertionError("unselected VIDEOCC must not read sources or load its API")
+            with patch.object(helper, "regular_read", side_effect=no_read), \
+                    patch.object(helper, "read_native_videocc_sources", side_effect=no_read):
+                self.assertEqual(helper.native_videocc_options(False), {})
+                self.assertIsNone(helper.reviewed_native_videocc_configuration(
+                    SimpleNamespace(), False, native_mdss=False))
+                self.assertIsNone(helper.verify_native_videocc(
+                    SimpleNamespace(), SimpleNamespace(), *self.default_records,
+                    no_read, native_mdss=True, native_videocc=False))
+            for value in (None, 0, 1, "true", [], {}):
+                with self.subTest(value=value), self.assertRaises(ValueError):
+                    helper.native_videocc_options(value, native_mdss=True)
+            for mdss in (False, 0, 1, "true"):
+                with self.subTest(mdss=mdss), self.assertRaises(ValueError):
+                    helper.native_videocc_options(True, native_mdss=mdss)
+            with self.assertRaisesRegex(ValueError, "reviewed VIDEOCC interface"):
+                helper.reviewed_native_videocc_configuration(SimpleNamespace(), True, native_mdss=True)
+            for phase in range(4):
+                for key in helper.NATIVE_VIDEOCC_FIELDS:
+                    records = copy.deepcopy(self.default_records)
+                    records[phase][key] = None
+                    with self.subTest(phase=phase, key=key), self.assertRaises(ValueError):
+                        helper.verify_native_videocc(
+                            SimpleNamespace(), SimpleNamespace(), *records, no_read,
+                            native_mdss=True, native_videocc=False)
+
+        def test_videocc_prepare_uses_real_public_config_and_keeps_runtime_fields_absent(self):
+            import zipfile
+            f = self.f
+            case = f.out / "authored-videocc-prepare"
+            case.mkdir()
+            archive_path = case / "bundle.zip"
+            with zipfile.ZipFile(archive_path, "x") as archive:
+                for leaf, raw in f.payload.items():
+                    archive.writestr(leaf, raw)
+            archive_id = helper.identity(archive_path)
+            metadata = {"id": helper.BUNDLE_ARTIFACT_ID,
+                        "name": f"tb371fc-icc-kernel-{helper.BUNDLE_RUN_ID}-1",
+                        "size_in_bytes": archive_id["bytes"], "digest": "sha256:" + archive_id["sha256"],
+                        "expired": False, "workflow_run": {
+                            "id": helper.BUNDLE_RUN_ID, "head_sha": helper.BUNDLE_HEAD_COMMIT}}
+            run = {"id": helper.BUNDLE_RUN_ID, "head_sha": helper.BUNDLE_HEAD_COMMIT, "run_attempt": 1,
+                   "event": helper.BUNDLE_EVENT, "status": "completed", "conclusion": "success",
+                   "repository": {"full_name": "cyjin-yl/TB371FC-6.12", "private": False}}
+            repository = {"full_name": "cyjin-yl/TB371FC-6.12", "private": False, "visibility": "public"}
+            for name, value in (("artifact.json", metadata), ("run.json", run), ("repository.json", repository)):
+                helper.write_json(case / name, value)
+            call = SimpleNamespace(linux_repo=f.call_args.linux_repo, bundle_archive=archive_path,
+                                   bundle_metadata=case / "artifact.json", bundle_run_metadata=case / "run.json",
+                                   bundle_repository_metadata=case / "repository.json")
+            output = case / "out"; output.mkdir()
+            observed = {}
+            helper.READ_SNAPSHOTS.clear()
+            with patch.object(helper, "BUNDLE_ZIP_ID", archive_id):
+                summary = helper.prepare_bundle(
+                    call, output, observed, native_mdss=True, native_videocc=True,
+                    l3_icc_memory_snapshot_inputs=True, l3_icc_memory_snapshot_extract=True)
+            self.assertEqual(len(observed["bundle_leaves"]), 35)
+            self.assertEqual(summary["new_signed_module_count"], 28)
+            self.assertEqual(observed["native_videocc_configuration"], self.selected)
+            self.assertEqual(observed["native_videocc_kernel"], consumer.check_native_videocc_kernel(f.payload))
+            for key in ("native_videocc_dt", "native_videocc_sources", "native_videocc_retention"):
+                self.assertNotIn(key, observed)
+            self.assertEqual(observed["native_mdss_kernel"], consumer.check_native_mdss_kernel(f.payload))
+            self.assertNotIn("native_videocc_dt", f.before)
+            self.assertNotIn("native_videocc_sources", f.build)
+            self.assertNotIn("native_videocc_retention", f.launch)
+
+        def test_videocc_all_five_children_and_memory_use_real_payloads_and_same_seven_fds(self):
+            f = self.f
+            calls = []
+            actual_payload = consumer.check_native_qbw_payloads
+            def payload(*positional, **keywords):
+                calls.append(keywords.get("native_videocc"))
+                return actual_payload(*positional, **keywords)
+            with patch.object(consumer, "check_native_qbw_payloads", side_effect=payload):
+                children = self.invoke()
+            self.assertGreaterEqual(len(calls), 10)
+            self.assertTrue(all(value is True for value in calls))
+            self.assertEqual(set(children), {"ufs", "usb", "qce_native_hash", "bwmon_native", "mdss", "memory"})
+            for name, child in children.items():
+                if name == "memory":
+                    f.assert_extract_complete(child)
+                else:
+                    self.assertIs(child["passed"], True, child)
+                    self.assertIs(child["native_videocc_retention_verified"], True)
+                self.assertIs(child["verification_completed"], True, child)
+                inputs = child["native_videocc_inputs"]
+                self.assertEqual(inputs["configuration"], self.selected)
+                self.assertEqual(len(inputs["finish_file_observations"]), 6)
+                self.assertFalse(inputs["runtime_fd_inode_independently_reverified"])
+                for key in helper.NATIVE_VIDEOCC_FALSE_FIELDS:
+                    self.assertIs(inputs[key], False)
+            argv = f.run["guard_validated_argv"]
+            for value in self.GLOBALS:
+                self.assertEqual(argv.count(value), 1)
+                self.assertEqual(argv[argv.index(value) - 1], "-global")
+            self.assertNotIn("video_cc_sm8250_driver_init", argv[argv.index("-append") + 1])
+            self.assertIn("clk_disable_unused", argv[argv.index("-append") + 1])
+            self.assertEqual(f.fd_roles(), f.default_fds)
+            self.assertEqual(len(set(f.fd_roles())), 7)
+            for descriptor in f.fd_roles():
+                with self.assertRaises(OSError):
+                    os.fstat(descriptor)
+            self.assertEqual(f.run["error"], "authored strict CPU/L3 rejection")
+            self.assertIs(f.run["guest_checks_completed"], False)
+
+        def test_videocc_phase_metadata_and_actual_kernel_or_dt_mismatch_reject(self):
+            f = self.f
+            changes = (
+                (0, "native_videocc_dt", {}),
+                (1, "native_videocc_sources", {}),
+                (1, "native_videocc_retention", {}),
+                (2, "native_videocc_retention", {"verified": True, "source_count": 6}),
+                (3, "native_videocc_retention", {"verified": 1, "source_count": 6}),
+                (3, "native_videocc_sources", {}),
+                (1, "native_videocc_kernel", {}),
+                (2, "native_videocc_dt", {}),
+                (0, "native_videocc_configuration", None),
+            )
+            for phase, key, value in changes:
+                with self.subTest(phase=phase, key=key):
+                    self.reset()
+                    (f.before, f.build, f.launch, f.run)[phase][key] = value
+                    with self.assertRaises(ValueError):
+                        self.direct_verify()
+            self.reset()
+            for child in self.invoke(enabled=False).values():
+                f.assert_rejected(child)
+            self.reset()
+            path = f.inputs / "icc-bundle/config"
+            original = path.read_bytes()
+            changed = original.replace(b"CONFIG_SM_VIDEOCC_8250=y\n", b"CONFIG_SM_VIDEOCC_8250=m\n")
+            self.assertNotEqual(changed, original)
+            try:
+                path.write_bytes(changed)
+                f.before["bundle_leaves"]["config"] = helper.raw_identity(changed)
+                with self.assertRaisesRegex(ValueError, "built-in SM8250 VIDEOCC"):
+                    self.direct_verify()
+            finally:
+                path.write_bytes(original)
+            self.reset()
+            original_clock = f.nodes[self.VIDEO]["clocks"]
+            try:
+                f.nodes[self.VIDEO]["clocks"] = struct.pack(">6I", 43, 195, 61, 0, 61, 1)
+                with self.assertRaisesRegex(ValueError, "parent joins"):
+                    self.direct_verify()
+            finally:
+                f.nodes[self.VIDEO]["clocks"] = original_clock
+
+        def test_videocc_guard_command_rejects_missing_duplicate_or_legacy_blacklist(self):
+            f = self.f
+            for mutation in ("missing", "duplicate", "blacklist"):
+                with self.subTest(mutation=mutation):
+                    self.reset()
+                    for record in (f.launch, f.run):
+                        for key in ("argv", "guard_validated_argv"):
+                            command = record[key]
+                            if mutation == "missing":
+                                index = command.index(self.GLOBALS[1])
+                                del command[index - 1:index + 1]
+                            elif mutation == "duplicate":
+                                command += ["-global", self.GLOBALS[0]]
+                            else:
+                                index = command.index("-append") + 1
+                                command[index] = command[index].replace(
+                                    "initcall_blacklist=", "initcall_blacklist=video_cc_sm8250_driver_init,")
+                    for kind, child in self.invoke(kinds=("mdss", "memory")).items():
+                        f.assert_rejected(child)
+                        self.assertEqual(child["stage"],
+                                         "guard-and-descriptors" if kind == "mdss" else "shared-inputs")
+
+        def test_videocc_six_sources_and_late_byte_or_inode_changes_are_rejected(self):
+            f = self.f
+            for name in helper.NATIVE_VIDEOCC_SOURCE_IDS:
+                path = self.source_root / name
+                original = path.read_bytes()
+                with self.subTest(missing=name):
+                    path.unlink()
+                    try:
+                        with self.assertRaises(OSError):
+                            self.direct_verify()
+                    finally:
+                        path.write_bytes(original)
+                with self.subTest(symlink=name):
+                    target = path.with_name(path.name + ".target")
+                    path.rename(target)
+                    path.symlink_to(target.name)
+                    try:
+                        with self.assertRaises(OSError):
+                            self.direct_verify()
+                    finally:
+                        path.unlink()
+                        target.rename(path)
+            target = self.source_root / next(iter(helper.NATIVE_VIDEOCC_SOURCE_IDS))
+            original = target.read_bytes()
+            parsers = {"ufs": "validate_ufs_reference_log", "usb": "validate_usb_reference_log",
+                       "native": "validate_native_qbw_log", "mdss": "validate_native_mdss_log"}
+            for kind, name in parsers.items():
+                for mutation in ("bytes", "inode"):
+                    with self.subTest(child=kind, mutation=mutation):
+                        self.reset()
+                        actual, parsed = getattr(consumer, name), []
+                        def late_change(*positional, **keywords):
+                            result = actual(*positional, **keywords)
+                            parsed.append(True)
+                            if mutation == "bytes":
+                                target.write_bytes(original + b"\n")
+                            else:
+                                replacement = target.with_name(target.name + ".replacement")
+                                replacement.write_bytes(original)
+                                os.replace(replacement, target)
+                            return result
+                        try:
+                            with patch.object(consumer, name, side_effect=late_change):
+                                children = self.invoke(kinds=(kind,))
+                            self.assertEqual(parsed, [True])
+                            for child in children.values():
+                                f.assert_rejected(child)
+                                self.assertEqual(child["stage"], "retention")
+                        finally:
+                            target.write_bytes(original)
+
+        def test_videocc_selected_final_payload_and_memory_snapshot_checks_remain_active(self):
+            f = self.f
+            for name in ("native-mdss-plan.h", "init"):
+                path = f.inputs / name
+                original = path.read_bytes()
+                with self.subTest(payload=name):
+                    self.reset()
+                    actual, parsed = consumer.validate_native_mdss_log, []
+                    def late_change(*positional, **keywords):
+                        result = actual(*positional, **keywords)
+                        parsed.append(True)
+                        path.write_bytes(original + b"\n")
+                        return result
+                    try:
+                        with patch.object(consumer, "validate_native_mdss_log", side_effect=late_change):
+                            child = self.invoke(kinds=("mdss",))["mdss"]
+                        self.assertEqual(parsed, [True])
+                        f.assert_rejected(child)
+                        self.assertEqual(child["stage"], "retention")
+                    finally:
+                        path.write_bytes(original)
+            snapshot = f.out / "guest" / helper.L3_MEMORY_SNAPSHOT_NAME
+            source = self.source_root / next(iter(helper.NATIVE_VIDEOCC_SOURCE_IDS))
+            source_raw = source.read_bytes()
+            for which in ("snapshot", "source"):
+                for mutation in ("bytes", "inode"):
+                    with self.subTest(target=which, mutation=mutation):
+                        self.reset()
+                        function_name = ("verify_l3_icc_diagnostic_inputs" if which == "snapshot" else
+                                         "verify_native_videocc")
+                        actual, calls = getattr(helper, function_name), []
+                        def late_change(*positional, **keywords):
+                            calls.append(keywords.get("native_videocc"))
+                            if len(calls) == 2:
+                                target = snapshot if which == "snapshot" else source
+                                raw = target.read_bytes()
+                                if mutation == "bytes":
+                                    target.write_bytes(raw + b"\n")
+                                else:
+                                    replacement = target.with_name(target.name + ".replacement")
+                                    replacement.write_bytes(raw)
+                                    os.replace(replacement, target)
+                            return actual(*positional, **keywords)
+                        try:
+                            with patch.object(helper, function_name, side_effect=late_change):
+                                child = self.invoke(kinds=("memory",))["memory"]
+                            self.assertEqual(calls, [True, True])
+                            f.assert_rejected(child)
+                            self.assertFalse(child["diagnostic_available"])
+                            self.assertEqual(child["stage"], "retention")
+                        finally:
+                            source.write_bytes(source_raw)
+
+        def test_videocc_word_and_memory_children_are_sealed_before_the_original_strict_failure(self):
+            f = self.f
+            f.enable_qfprom_word()
+            self.bind_command()
+            self.refresh()
+            original_capture = f.capture_inputs
+            def author_capture():
+                original_capture()
+                f.observe_extraction()
+            with patch.object(f, "capture_inputs", side_effect=author_capture):
+                MdssFinishFixtures.test_whole_finish_retains_independent_mdss_before_strict_l3_rejection(f)
+            for key in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
+                child = f.report[key]
+                self.assertIs(child["passed"], True, child)
+                self.assertIs(child["native_videocc_retention_verified"], True)
+                self.assertIs(child["native_qfprom_word_reference_retention_verified"], True)
+            f.assert_extract_complete(f.report["l3_icc_memory_snapshot_extract"])
+            self.assertIs(f.report["passed"], False)
+            self.assertIs(f.run["guest_checks_completed"], False)
+            self.assertEqual(f.run["error"], "authored strict CPU/L3 rejection")
+
+        def test_videocc_timeout_cannot_turn_failure_serial_into_an_original_snapshot(self):
+            f = self.f
+            f.run["error"] = "authored 600 second timeout"
+            f.run.pop("qemu_exit_code")
+            f.run.pop("qemu_binary_unchanged")
+            f.run["observation_snapshot_identities"] = {}
+            f.run["failure_observation_artifacts"] = {
+                "serial": {**helper.observation(f.serial), "qualified": False}}
+            snapshot = f.out / "guest" / helper.L3_MEMORY_SNAPSHOT_NAME
+            with patch.object(consumer, "load_guard", side_effect=AssertionError("timeout must not decode")):
+                self.assertFalse(consumer.retain_l3_icc_memory_extract(
+                    f.run, None, f.out / "guest", f.inputs, f.payload, f.extract_capture))
+                snapshot.unlink()
+                child = self.invoke(kinds=("memory",))["memory"]
+            f.assert_rejected(child)
+            self.assertFalse(child["diagnostic_available"])
+            self.assertEqual(f.run["error"], "authored 600 second timeout")
+            self.assertFalse(snapshot.exists())
+
     class MdssComponentReceiptTests(unittest.TestCase):
         def fixture(self):
             # These are authored report bytes, not a process/MMIO observation.
@@ -2272,8 +2785,9 @@ def main():
     loader = unittest.defaultTestLoader
     suite = unittest.TestSuite((loader.loadTestsFromTestCase(MdssFinishFixtures),
                                loader.loadTestsFromTestCase(MdssComponentReceiptTests),
-                               loader.loadTestsFromTestCase(MemoryExtractRuntimeFixtures)))
-    helper.require(suite.countTestCases() == 42, "MDSS/QFPROM/L3/memory fixture method inventory changed")
+                               loader.loadTestsFromTestCase(MemoryExtractRuntimeFixtures),
+                               loader.loadTestsFromTestCase(VideoccRuntimeFixtures)))
+    helper.require(suite.countTestCases() == 51, "MDSS/QFPROM/L3/memory/VIDEOCC fixture method inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 
