@@ -84,7 +84,9 @@ use FDL's actual `XYZ1` swizzle. In the pinned `fd6_view.cc`,
 `fdl6_format_swiz()` sets W to `PIPE_SWIZZLE_1` for formats without alpha, and
 `fdl6_texswiz()` composes it with the requested XYZW swizzle. R16_UINT and
 R32_UINT therefore have low bits `0xa880`: full DWORD 0 is `0x0600a880` and
-`0x12c0a880`, respectively. All nine cases use the same unchanged IR3 binary.
+`0x12c0a880`, respectively. All twelve cases use the same unchanged IR3
+binary; the three descriptor-gate negatives reuse the R32 view and its
+hand-authored swizzle.
 
 | Field | R32_UINT view | R16_UINT view |
 | --- | --- | --- |
@@ -121,8 +123,10 @@ cat2 shared-register ALU operations. The two workgroups are independent single
 waves. These tests do not establish multiwave, THREAD128, other shared writes,
 floating-point/half scalar operations, or divergent shared/scalar execution.
 
-Negative cases deny descriptor reads, deny output writes, remove the output
-mapping, or deny writes beginning at output element 96. A further case denies
+Negative cases deny descriptor reads, report a successful descriptor read
+without `ADRENO_SP_CHECKED_READ`, zero the descriptor format field, shrink
+`NUM_ELEMENTS` to zero so the first store is out of range, deny output writes,
+remove the output mapping, or deny writes beginning at output element 96. A further case denies
 the third byte of element 96: the first two little-endian bytes must be committed,
 the other two must remain poisoned, and the fault must report two completed
 bytes at `output + 386`. They require an actual

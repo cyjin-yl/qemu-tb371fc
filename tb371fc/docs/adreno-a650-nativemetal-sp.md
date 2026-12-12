@@ -105,7 +105,8 @@ the execution environment cannot run LeakSanitizer, `--no-leak-check` explicitly
 disables and records it; there is no silent retry or sanitizer fallback.
 
 The compiler-produced fixture covers R32 and R16 views, descriptor-read failure,
-read-only and missing output mappings, whole-element interruption and an
+unchecked descriptor reads, invalid descriptor formats and zero `NUM_ELEMENTS`
+ranges, read-only and missing output mappings, whole-element interruption and an
 interrupted DWORD write. Its byte-addressed callbacks are a memory/permission
 fixture, not an SMMU page-table walker. These cases establish no PM4, OEM firmware,
 fence/IRQ, Metal-device, WindowServer or physical-GPU result. A650 runtime support
