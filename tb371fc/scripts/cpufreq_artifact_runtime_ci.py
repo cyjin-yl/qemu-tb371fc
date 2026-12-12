@@ -1754,7 +1754,9 @@ def reviewed_native_qfprom_word_configuration(module, value, *, native_mdss=Fals
         "known_field_mask": "0xe0000000", "known_field_value": NATIVE_QFPROM_WORD,
         "unknown_physical_mask": "0x1fffffff", "synthetic_zero_mask": "0x1fffffff",
         "decoded_named_cell_value": 2, "automatic_word_generation_or_padding": False,
-        "source_commit": QEMU_COMMIT, "source_identities": NATIVE_QFPROM_WORD_SOURCE_IDS,
+        # This is the reviewed four-source origin, not the current ELF checkout.
+        "source_commit": "4409e9e210450043bd01065cbf1c2e7ce7e553c3",
+        "source_identities": NATIVE_QFPROM_WORD_SOURCE_IDS,
         "source_identity_scope": "fixed declarations; runtime must read and retain these four sources",
         "historical_policy_status": "draft_for_review_not_a_native_run_selection",
         "historical_policy_native_value_selected": False, "legacy_byte_or_slope_selected": False,
