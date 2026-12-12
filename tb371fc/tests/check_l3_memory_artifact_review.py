@@ -1711,6 +1711,408 @@ class CensusExtensionContracts(unittest.TestCase):
         self.assertNotIn("census_observation", reduced)
 
 
+def native_videocc_members(payload=None, *, census_bytes=None):
+    """Owned phase documents for #202's declared source contract, never a guest."""
+    selected = REVIEWER.NATIVE_VIDEOCC_COHORT_PIN
+    linux, qemu = selected["runtime_linux"], REVIEWER.NATIVE_VIDEOCC_QEMU
+    declarations = {
+        "SOURCE_RUN": selected["run"], "SOURCE_HEAD": selected["head"],
+        "SOURCE_TREE": selected["tree"], "SOURCE_BRANCH": selected["branch"],
+        "ARTIFACT_ID": selected["artifact_id"], "ARTIFACT_NAME": selected["artifact_name"],
+        "LINUX_COMMIT": linux["commit"], "LINUX_TREE": linux["tree"],
+        "C_PIN": copy.deepcopy(linux["c_source"]), "CONSUMER_PIN": copy.deepcopy(linux["consumer_source"]),
+        "QEMU_COMMIT": qemu["commit"], "QEMU_TREE": qemu["tree"], "QEMU_PIN": copy.deepcopy(qemu["elf"]),
+        "CONTRACT": copy.deepcopy(REVIEWER.NATIVE_VIDEOCC_CONTRACT),
+    }
+    # Only construction uses these aliases. The real reader runs after every
+    # historical default constant has been restored, so selecting the wrong
+    # cohort cannot accidentally use a fixture's rewritten default contract.
+    with ExitStack() as state:
+        for name, value in declarations.items():
+            state.enter_context(patch.object(REVIEWER, name, value))
+        members = census_members(payload, census_bytes=census_bytes)
+    sources = copy.deepcopy(REVIEWER.NATIVE_VIDEOCC_SOURCE_IDS)
+    cfg = {
+        "schema": "tb371fc-native-videocc-v1",
+        "software_globals": [
+            "qcom-sm8250-videocc.enabled-reference=on",
+            "qcom-sm8250-videocc.mainline-lucid=on",
+            "qcom-video-gdsc.enabled-reference=on"],
+        "removed_blacklist_entry": "video_cc_sm8250_driver_init",
+        "source_commit": "39d9bd999c5f126e6cd4b30dad0ec7a556c32c69",
+        "source_tree": "c3938c3b73080e52f644af818f2959f4a8b1da5a",
+        "source_identities": sources,
+        "source_identity_scope": (
+            "fixed reference source declarations; runtime must read and retain these six sources; "
+            "the executable and selected checkout still require their explicit artifact contract"),
+        "controller_node": "/soc@0/clock-controller@abf0000",
+        "required_configuration": {"CONFIG_SM_VIDEOCC_8250": "y"},
+        "builtin_path": "drivers/clk/qcom/videocc-sm8250.ko",
+        "full_dt_required": True, "outer_qemu_timeout_seconds": 600,
+        "native_probe_completed": False, "native_binding_qualified": False,
+        "driver_symlink_proves_probe_completion": False, "icc_sync_qualified": False,
+        "pll_rate_verified": False, "venus_module_loaded": False, "venus_firmware_executed": False,
+        "pas_authentication_observed": False, "hfi_completion_observed": False,
+        "video_decode_observed": False, "physical_hardware_tested": False,
+    }
+    manifest = json.loads(members["inputs/icc-bundle/bundle.json"])
+    kernel = {
+        "required": {"CONFIG_SM_VIDEOCC_8250": "y"},
+        "builtin_path": "drivers/clk/qcom/videocc-sm8250.ko",
+        "config": {key: manifest["public_files"]["config"][key] for key in ("bytes", "sha256")},
+        "modules_builtin": {key: manifest["public_files"]["modules.builtin"][key]
+                            for key in ("bytes", "sha256")},
+        "native_probe_completed": False, "native_binding_qualified": False,
+    }
+    gcc, rpmh = "/soc@0/clock-controller@100000", "/soc@0/rsc@18200000"
+    dt = {
+        "node": "/soc@0/clock-controller@abf0000", "compatible": "qcom,sm8250-videocc",
+        "reg": [0, 0xabf0000, 0, 0x10000],
+        "clock_names": ["iface", "bi_tcxo", "bi_tcxo_ao"],
+        "clock_parents": [gcc, rpmh + "/clock-controller", rpmh + "/clock-controller"],
+        "clock_ids": [196, 0, 1], "power_domain": {"node": rpmh + "/power-controller", "id": 6},
+        "required_opp": rpmh + "/power-controller/opp-table/opp3",
+        "clock_cells": [101, 196, 102, 0, 102, 1],
+        "power_domain_cells": [103, 6], "required_opp_phandle": 104,
+        "native_probe_completed": False, "native_binding_qualified": False,
+        "full_dt_qualified": False, "icc_sync_qualified": False,
+    }
+    # This finite selection fixture is a declaration. It is not passed to QEMU
+    # or to the guard and does not stand in for a complete boot command.
+    argv = ["/owned/qemu", "-machine", "tb371fc", "-append",
+            "console=ttyMSM0,115200 initcall_blacklist=gpu_cc_sm8250_driver_init,"
+            "qpnp_tm_driver_init,sdhci_msm_driver_init,genpd_power_off_unused,"
+            "alsa_sound_last_init,clk_disable_unused"]
+    for value in cfg["software_globals"]:
+        argv.extend(("-global", value))
+    for name in ("prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json"):
+        def update(record):
+            record["native_videocc_configuration"] = copy.deepcopy(cfg)
+            record["native_videocc_kernel"] = copy.deepcopy(kernel)
+            if name != "prepare.json":
+                record["native_videocc_dt"] = copy.deepcopy(dt)
+            if name != "inputs/build.json":
+                record["native_videocc_sources"] = copy.deepcopy(sources)
+            if name in ("prepare.json", "guest/run.json"):
+                record["native_videocc_retention"] = {"verified": True, "source_count": 6}
+            if name == "prepare.json":
+                record["sources"]["qemu"]["files"].update(copy.deepcopy(sources))
+            if name in ("guest/launch.json", "guest/run.json"):
+                record["qemu_board_source"] = copy.deepcopy(sources["hw/arm/lenovo-tb371fc.c"])
+                record["guard_validated_argv"] = copy.deepcopy(argv)
+                record["argv"] = ["/proc/self/fd/3", *argv[1:]]
+        edit_json(members, name, update)
+    refresh_build_capture(members)
+    return members
+
+
+def native_videocc_api_fixture(zip_pin):
+    run, artifact, repository = api_fixture(zip_pin)
+    pin = REVIEWER.NATIVE_VIDEOCC_COHORT_PIN
+    run.update(id=pin["run"], head_sha=pin["head"], head_branch=pin["branch"],
+               head_commit={"id": pin["head"], "tree_id": pin["tree"]})
+    artifact.update(id=pin["artifact_id"], name=pin["artifact_name"])
+    artifact["workflow_run"].update(id=pin["run"], head_sha=pin["head"], head_branch=pin["branch"])
+    return run, artifact, repository
+
+
+def owned_native_videocc_pins(members, archive):
+    stack = ExitStack()
+    pin = copy.deepcopy(REVIEWER.NATIVE_VIDEOCC_COHORT_PIN)
+    pin["zip"] = identity(archive)
+    pin["members"] = {name: identity(raw) for name, raw in members.items()}
+    with zipfile.ZipFile(io.BytesIO(archive)) as owned:
+        pin["archive_regular_files"] = sum(not item.is_dir() for item in owned.infolist())
+    stack.enter_context(patch.object(REVIEWER, "NATIVE_VIDEOCC_COHORT_PIN", pin))
+    return stack
+
+
+class NativeVideoccCensusContracts(unittest.TestCase):
+    def setUp(self):
+        EightMemberContracts.setUp(self)
+
+    def assert_main_scope(self, report):
+        EightMemberContracts.assert_main_scope(self, report)
+
+    def main_native(self, members, *, after_review=None, changed_second_read=None, ready=True):
+        directory = Path(tempfile.mkdtemp(dir=self.root))
+        linux = directory / "fixed-decoders"
+        decoder, census = linux / DECODER_RELATIVE, linux / CENSUS_RELATIVE
+        decoder.parent.mkdir(parents=True)
+        decoder.write_bytes(DECODER_BYTES); census.write_bytes(CENSUS_BYTES)
+        reader = directory / "reader.py"
+        reader.write_bytes(Path(REVIEWER.__file__).read_bytes())
+        raw = owned_archive(members)
+        archive_path = directory / "owned.zip"; archive_path.write_bytes(raw)
+        run, artifact, repository = native_videocc_api_fixture(identity(raw))
+        paths = {"archive": archive_path, "decoder_source": decoder,
+                 "census_decoder_source": census, "reader_source": reader}
+        for role, value in (("run_api", run), ("artifact_api", artifact), ("repository_api", repository)):
+            path = directory / (role + ".json"); path.write_bytes(json_bytes(value)); paths[role] = path
+        output = directory / "out"
+        argv = ["l3_memory_artifact_review.py", "--native-videocc-census",
+                "--archive", str(archive_path), "--artifact-metadata", str(paths["artifact_api"]),
+                "--run-metadata", str(paths["run_api"]), "--repository-metadata", str(paths["repository_api"]),
+                "--linux-repo", str(linux), "--output", str(output)]
+        environment = {"GITHUB_REPOSITORY": REVIEWER.REPOSITORY, "GITHUB_EVENT_NAME": "push",
+                       "GITHUB_RUN_ATTEMPT": "1", "GITHUB_REF": REVIEWER.NATIVE_VIDEOCC_READER_BRANCH,
+                       "GITHUB_SHA": "a" * 40, "GITHUB_RUN_ID": "987654321"}
+        original_review, original_member = REVIEWER.review_members, REVIEWER.member
+        invoked, reads, counts = [], [], {}
+        def observed_member(archive, name, cap):
+            self.assertIn(name, members)
+            value = original_member(archive, name, cap)
+            reads.append(name); counts[name] = counts.get(name, 0) + 1
+            if name == changed_second_read and counts[name] == 2:
+                return bytes([value[0] ^ 1]) + value[1:]
+            return value
+        def observed_review(*args, **kwargs):
+            invoked.append(True)
+            try:
+                return original_review(*args, **kwargs)
+            finally:
+                if after_review is not None:
+                    after_review(paths)
+        stream = io.StringIO()
+        with owned_native_videocc_pins(members, raw), patch.object(REVIEWER, "__file__", str(reader)), \
+                patch.dict(os.environ, environment, clear=True), patch("sys.argv", argv), \
+                patch.object(REVIEWER, "member", side_effect=observed_member), \
+                patch.object(REVIEWER, "review_members", side_effect=observed_review), \
+                ExitStack() as state, redirect_stdout(stream):
+            if not ready:
+                state.enter_context(patch.object(REVIEWER, "NATIVE_VIDEOCC_COHORT_PIN", None))
+                state.enter_context(patch.object(REVIEWER, "file_snapshot",
+                                                side_effect=AssertionError("unpinned native cohort opened input")))
+            rc = REVIEWER.main()
+        emitted = (output / "review.json").read_bytes()
+        self.assertEqual(stream.getvalue().encode("ascii"), emitted)
+        self.assertLessEqual(len(emitted), 128 * 1024)
+        report = json.loads(emitted); self.assert_main_scope(report)
+        self.assertEqual(invoked, [True] if ready else [])
+        return rc, report, emitted, paths, reads
+
+    def assert_native_rejected(self, members, label):
+        rc, report, _, _, _ = self.main_native(members)
+        self.assertEqual(rc, 1)
+        self.assertIs(report["diagnostic_completed"], False)
+        self.assertEqual(report["error"]["label"], label)
+        return report
+
+    def test_native_videocc_maximum_real_decoders_and_main_keep_complete_bounded_observations(self):
+        payload = b"".join(before(call) + after(call) for call in range(1, 129)) + budget()
+        members = native_videocc_members(payload, census_bytes=census_fixture(128))
+        original = json.loads(members["guest/run.json"])["error"]
+        rc, report, emitted, _, reads = self.main_native(members)
+        self.assertEqual(rc, 0)
+        self.assertIs(report["diagnostic_completed"], True)
+        self.assertEqual(report["source"]["original_conclusion"], "failure")
+        self.assertEqual(report["source"]["head"], "190bd3dd4fae8099f4404c1034b653da5da1fc3a")
+        self.assertEqual(report["payload_observation"]["paired_count"], 128)
+        self.assertEqual(len(report["payload_observation"]["pair_samples"]), 16)
+        self.assertEqual(report["payload_observation"]["omitted_pair_count"], 112)
+        self.assertIs(report["payload_observation"]["event_budget_notice_observed"], True)
+        self.assertEqual(report["transport"]["snapshot"]["committed_records"], 257)
+        census = report["census_observation"]
+        self.assertEqual((census["records"], len(census["nodes"]), len(census["output_link_samples"])),
+                         (165, 14, 16))
+        self.assertEqual(census["sample_verification"]["omitted_nonactive_count"], 112)
+        self.assertIs(census["sample_verification"]["hidden_link_fields_independently_verified"], False)
+        self.assertEqual(census["serial_identity"], report["transport"]["serial_identity"])
+        self.assertGreater(census["begin"]["physical_lf"], report["transport"]["end"]["physical_lf"])
+        self.assertIs(report["census_report_projected"], False)
+        self.assertEqual(report["original_runtime_fields"]["error"]["value"], original)
+        declared = report["native_videocc_declarations"]
+        self.assertEqual(declared["producer_retention"], {"verified": True, "source_count": 6})
+        self.assertEqual(declared["dt_declaration"]["clock_cells"], [101, 196, 102, 0, 102, 1])
+        for key in ("source_files_reread", "source_inode_retention_reobserved",
+                    "config_or_builtin_bytes_read", "dt_bytes_decoded",
+                    "native_probe_completed", "icc_sync_qualified", "venus_firmware_executed"):
+            self.assertIs(declared[key], False)
+        self.assertEqual(report["record_bindings"]["qemu_contract_declared_identity"],
+                         {"bytes": 505, "sha256": "be375cb3352d7754febe55cd0e29dbc8ac07dde12f05720eb960ed0a26d0fd93"})
+        self.assertEqual(report["census_input_binding"]["runtime_linux_commit"],
+                         "46aabe64cbd578a1aa8a732433649073ad255bce")
+        self.assertEqual(report["census_input_binding"]["runtime_qemu_source_commit"],
+                         "39d9bd999c5f126e6cd4b30dad0ec7a556c32c69")
+        self.assertEqual(report["selected_payload_member_count"], 8)
+        self.assertEqual(len(reads), 16)
+        self.assertTrue(all(reads.count(name) == 2 for name in members))
+        self.assertIs(report["unselected_archive_payloads_read"], False)
+        self.assertLessEqual(len(emitted), 128 * 1024)
+
+    def test_native_cohort_selector_metadata_and_old_qemu_identity_cannot_be_substituted(self):
+        members = native_videocc_members()
+        rc, report, _, _, reads = self.main_native(members, ready=False)
+        self.assertEqual((rc, reads), (1, []))
+        self.assertEqual(report["error"]["label"], "native-videocc-cohort-not-pinned")
+        self.assertEqual(report["retained_inputs"], {})
+        flags = ["--" + name for name in ("archive", "artifact-metadata", "run-metadata",
+                                          "repository-metadata", "linux-repo", "output")]
+        argv = ["reader", "--census", "--native-videocc-census"]
+        for flag in flags:
+            argv.extend((flag, "/not-opened"))
+        with patch("sys.argv", argv), patch("sys.stderr", io.StringIO()), \
+                patch.object(REVIEWER, "file_snapshot", side_effect=AssertionError("selector opened input")), \
+                self.assertRaises(SystemExit) as caught:
+            REVIEWER.main()
+        self.assertEqual(caught.exception.code, 2)
+        for value in (1, None, "true"):
+            with self.subTest(selector=value), self.assertRaisesRegex(
+                    ValueError, "^native-videocc-census-selector$"):
+                REVIEWER.review_members(None, DECODER, {}, census_decoder=CENSUS_DECODER,
+                                        native_videocc_census=value)
+        with self.assertRaisesRegex(ValueError, "^native-videocc-census-requires-decoder$"):
+            REVIEWER.review_members(None, DECODER, {}, native_videocc_census=True)
+        wrong = copy.deepcopy(REVIEWER.NATIVE_VIDEOCC_COHORT_PIN)
+        wrong["transport_mode"] = "extractor-error"
+        del wrong["members"]["guest/l3-icc-memory-snapshot.bin"]
+        with patch.object(REVIEWER, "NATIVE_VIDEOCC_COHORT_PIN", wrong), \
+                self.assertRaisesRegex(ValueError, "^native-videocc-cohort-selection$"):
+            REVIEWER.native_videocc_census_binding()
+        pin = REVIEWER.NATIVE_VIDEOCC_COHORT_PIN
+        run, artifact, repository = native_videocc_api_fixture(pin["zip"])
+        for field, value in (("head_sha", REVIEWER.SOURCE_HEAD),
+                             ("id", REVIEWER.CENSUS_COHORT_PIN["run"])):
+            changed = copy.deepcopy(run); changed[field] = value
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "^source-run-api$"):
+                REVIEWER.api_binding(changed, artifact, repository, cohort=pin)
+        members = native_videocc_members()
+        edit_json(members, "prepare.json",
+                  lambda record: record.update(qemu_source_commit=REVIEWER.QEMU_COMMIT,
+                                               qemu_source_tree=REVIEWER.QEMU_TREE,
+                                               qemu=copy.deepcopy(REVIEWER.QEMU_PIN)))
+        self.assert_native_rejected(members, "original-prepare-binding")
+        # No fixture has rebound the historical defaults during reader execution.
+        self.assertEqual(REVIEWER.SOURCE_RUN, 48984465641)
+        self.assertEqual(REVIEWER.CENSUS_COHORT_PIN["run"], 48997179278)
+        self.assertEqual(REVIEWER.QEMU_COMMIT, "4409e9e210450043bd01065cbf1c2e7ce7e553c3")
+
+    def test_native_phase_kernel_dt_and_typed_claims_reject_at_their_actual_checksites(self):
+        cases = ("prepare-dt", "build-sources", "launch-retention", "kernel",
+                 "typed-phandle", "mmcx-parent", "typed-scope")
+        for case in cases:
+            members = native_videocc_members()
+            docs = {name: json.loads(members[name]) for name in
+                    ("prepare.json", "inputs/build.json", "guest/launch.json", "guest/run.json")}
+            prepared, built, launch, ran = docs.values()
+            if case == "prepare-dt":
+                prepared["native_videocc_dt"] = copy.deepcopy(built["native_videocc_dt"])
+                label = "native-videocc-phase-order"
+            elif case == "build-sources":
+                built["native_videocc_sources"] = {}
+                label = "native-videocc-phase-order"
+            elif case == "launch-retention":
+                launch["native_videocc_retention"] = copy.deepcopy(ran["native_videocc_retention"])
+                label = "native-videocc-phase-order"
+            elif case == "kernel":
+                built["native_videocc_kernel"]["config"]["sha256"] = "0" * 64
+                label = "native-videocc-four-phase-kernel"
+            elif case == "typed-phandle":
+                for doc in (built, launch, ran):
+                    doc["native_videocc_dt"]["clock_cells"][0] = True
+                label = "native-videocc-dt-parent-cells"
+            elif case == "mmcx-parent":
+                for doc in (built, launch, ran):
+                    doc["native_videocc_dt"]["power_domain"]["id"] = 7
+                label = "native-videocc-three-phase-dt"
+            else:
+                for doc in docs.values():
+                    doc["native_videocc_configuration"]["native_probe_completed"] = 0
+                label = "native-videocc-four-phase-configuration"
+            for name, value in docs.items():
+                members[name] = json_bytes(value)
+            refresh_build_capture(members)
+            with self.subTest(case=case):
+                self.assert_native_rejected(members, label)
+
+    def test_native_command_source_and_retention_declarations_cannot_be_made_generic(self):
+        for case in ("duplicate-global", "off-global", "video-blacklisted", "gpu-unblacklisted",
+                     "prepared-source", "source-claim", "typed-retention"):
+            members = native_videocc_members()
+            if case in ("duplicate-global", "off-global", "video-blacklisted", "gpu-unblacklisted"):
+                for name in ("guest/launch.json", "guest/run.json"):
+                    def change(record):
+                        for key in ("guard_validated_argv", "argv"):
+                            argv = record[key]
+                            if case == "duplicate-global":
+                                argv.extend(("-global", "qcom-sm8250-videocc.mainline-lucid=on"))
+                            elif case == "off-global":
+                                at = argv.index("qcom-sm8250-videocc.mainline-lucid=on")
+                                argv[at] = "qcom-sm8250-videocc.mainline-lucid=off"
+                            else:
+                                at = argv.index("-append") + 1
+                                if case == "video-blacklisted":
+                                    argv[at] = argv[at].replace("initcall_blacklist=",
+                                        "initcall_blacklist=video_cc_sm8250_driver_init,", 1)
+                                else:
+                                    argv[at] = argv[at].replace("gpu_cc_sm8250_driver_init,", "", 1)
+                    edit_json(members, name, change)
+                label = ("native-videocc-three-globals" if case in ("duplicate-global", "off-global")
+                         else "native-videocc-single-blacklist-removal")
+            elif case == "prepared-source":
+                edit_json(members, "prepare.json", lambda record:
+                          record["sources"]["qemu"]["files"]["hw/misc/qcom-sm8250-videocc.c"].update(sha256="0"*64))
+                label = "native-videocc-prepared-source-identities"
+            elif case == "source-claim":
+                for name in ("prepare.json", "guest/launch.json", "guest/run.json"):
+                    edit_json(members, name, lambda record:
+                              record["native_videocc_sources"]["hw/misc/qcom-sm8250-videocc.c"].update(sha256="0"*64))
+                label = "native-videocc-six-source-declarations"
+            else:
+                edit_json(members, "guest/run.json", lambda record:
+                          record["native_videocc_retention"].update(verified=1))
+                label = "native-videocc-retention-declarations"
+            with self.subTest(case=case):
+                self.assert_native_rejected(members, label)
+
+    def test_native_eof_member_source_retention_and_report_budget_stay_real(self):
+        for role, kind in (("decoder_source", "inode"), ("census_decoder_source", "bytes"),
+                           ("archive", "inode")):
+            members = native_videocc_members()
+            original = json.loads(members["guest/run.json"])["error"]
+            def mutate(paths):
+                path = paths[role]
+                if kind == "bytes":
+                    path.write_bytes(path.read_bytes() + b"\n")
+                else:
+                    replacement = path.with_name(path.name + ".replacement")
+                    replacement.write_bytes(path.read_bytes())
+                    self.assertNotEqual(path.stat().st_ino, replacement.stat().st_ino)
+                    os.replace(replacement, path)
+            with self.subTest(role=role):
+                rc, report, _, _, reads = self.main_native(members, after_review=mutate)
+            self.assertEqual(rc, 1)
+            self.assertIs(report["census_observation"]["protocol_complete"], True)
+            self.assertIs(report["serial_decodes_to_exact_retained_snapshot"], True)
+            self.assertEqual(report["retention_error_roles"], [role])
+            self.assertEqual(report["original_runtime_fields"]["error"]["value"], original)
+            self.assertEqual(len(reads), 16)
+        members = native_videocc_members()
+        rc, report, _, _, reads = self.main_native(members, changed_second_read="guest/l3-icc-memory-snapshot.bin")
+        self.assertEqual(rc, 1)
+        self.assertEqual(report["error"]["label"], "selected-member-changed")
+        self.assertEqual(reads.count("guest/l3-icc-memory-snapshot.bin"), 2)
+        self.assertIs(report["census_observation"]["protocol_complete"], True)
+        members = native_videocc_members(census_bytes=census_fixture()[:-1])
+        rc, report, _, _, reads = self.main_native(members, changed_second_read="guest/serial.log")
+        self.assertEqual(rc, 1)
+        self.assertEqual(report["error"]["label"], "census-physical-record")
+        self.assertEqual(report["selected_member_retention_error"]["label"], "selected-member-changed")
+        self.assertEqual(reads.count("guest/serial.log"), 2)
+        members = native_videocc_members(census_bytes=census_fixture(128))
+        rc, full, emitted, _, _ = self.main_native(members)
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(full["census_observation"]["output_link_samples"]), 16)
+        with patch.object(REVIEWER, "REPORT_LIMIT", len(emitted) - 1024):
+            rc, reduced, _, _, reads = self.main_native(members)
+        self.assertEqual(rc, 1)
+        self.assertEqual(reduced["error"]["label"], "finite-report-budget")
+        self.assertIs(reduced["diagnostic_completed"], False)
+        self.assertEqual(reduced["original_runtime_fields"], full["original_runtime_fields"])
+        self.assertEqual(len(reads), 16)
+        self.assertNotIn("census_observation", reduced)
+
+
 def main(argv=None):
     global REVIEWER, DECODER, DECODER_BYTES, DECODER_FILE, CENSUS_DECODER, CENSUS_BYTES, CENSUS_FILE
     parser = argparse.ArgumentParser(description=__doc__)
@@ -1732,8 +2134,9 @@ def main(argv=None):
         unittest.defaultTestLoader.loadTestsFromTestCase(PayloadAndInputContracts),
         unittest.defaultTestLoader.loadTestsFromTestCase(EightMemberContracts),
         unittest.defaultTestLoader.loadTestsFromTestCase(CensusExtensionContracts),
+        unittest.defaultTestLoader.loadTestsFromTestCase(NativeVideoccCensusContracts),
     ])
-    if suite.countTestCases() != 28:
+    if suite.countTestCases() != 33:
         raise ValueError("owned data fixture inventory changed")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     if DECODER_FILE.read_bytes() != DECODER_BYTES or CENSUS_FILE.read_bytes() != CENSUS_BYTES:
