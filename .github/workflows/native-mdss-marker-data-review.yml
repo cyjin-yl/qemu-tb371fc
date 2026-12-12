@@ -1,0 +1,108 @@
+name: Pinned native MDSS baseline marker data review
+
+on:
+  push:
+    branches: [codex/native-mdss-marker-data-review-20261212-847964cc]
+    paths:
+      - '.github/workflows/native-mdss-marker-data-review.yml'
+      - 'tb371fc/scripts/native_mdss_marker_artifact_review.py'
+      - 'tb371fc/tests/check_native_mdss_marker_artifact_review.py'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: native-mdss-marker-data-review-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  artifact-data-review:
+    if: github.repository == 'cyjin-yl/qemu-tb371fc' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out only this data reader and workflow
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            tb371fc/scripts/native_mdss_marker_artifact_review.py
+            tb371fc/tests/check_native_mdss_marker_artifact_review.py
+            .github/workflows/native-mdss-marker-data-review.yml
+      - name: Check out the separately pinned Linux baseline source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: cyjin-yl/TB371FC-6.12
+          ref: 493d1d522269d705fd918abec44eab72fa6d8fed
+          path: linux-validator
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py
+      - name: Bind both clean source checkouts
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git -C linux-validator rev-parse HEAD)" = 493d1d522269d705fd918abec44eab72fa6d8fed
+          test "$(git -C linux-validator rev-parse 'HEAD^{tree}')" = 28f3f5e810e66153b33fe9a91e7cfb4916b0d698
+          test -z "$(git -C linux-validator status --porcelain --untracked-files=no)"
+      - name: Check finite marker comparison and original rejection precedence
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/tests/check_native_mdss_marker_artifact_review.py \
+            --consumer-source "$GITHUB_WORKSPACE/linux-validator/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py"
+          python3 -O -B tb371fc/tests/check_native_mdss_marker_artifact_review.py \
+            --consumer-source "$GITHUB_WORKSPACE/linux-validator/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py"
+      - name: Fetch only fixed failed-run metadata and its official artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_DEBUG: ''
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/native-mdss-marker-fetch"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/runs/48934858876 \
+            > "$RUNNER_TEMP/native-mdss-marker-fetch/source-run.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/jobs/150505606564 \
+            > "$RUNNER_TEMP/native-mdss-marker-fetch/source-job.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16599513744 \
+            > "$RUNNER_TEMP/native-mdss-marker-fetch/artifact.json"
+          gh api --hostname github.com --method GET \
+            repos/cyjin-yl/qemu-tb371fc/actions/artifacts/16599513744/zip \
+            > "$RUNNER_TEMP/native-mdss-marker-fetch/failed-run.zip"
+      - name: Read three retained members and compare the original 184-check stream
+        run: |
+          set -euo pipefail
+          python3 -B tb371fc/scripts/native_mdss_marker_artifact_review.py \
+            --archive "$RUNNER_TEMP/native-mdss-marker-fetch/failed-run.zip" \
+            --run-metadata "$RUNNER_TEMP/native-mdss-marker-fetch/source-run.json" \
+            --job-metadata "$RUNNER_TEMP/native-mdss-marker-fetch/source-job.json" \
+            --artifact-metadata "$RUNNER_TEMP/native-mdss-marker-fetch/artifact.json" \
+            --consumer-source "$GITHUB_WORKSPACE/linux-validator/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py" \
+            --output "$RUNNER_TEMP/native-mdss-marker-review"
+      - name: Verify both source checkouts remain unchanged
+        if: always()
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git -C linux-validator rev-parse HEAD)" = 493d1d522269d705fd918abec44eab72fa6d8fed
+          test "$(git -C linux-validator rev-parse 'HEAD^{tree}')" = 28f3f5e810e66153b33fe9a91e7cfb4916b0d698
+          test -z "$(git -C linux-validator status --porcelain --untracked-files=no)"
+      - name: Retain only the finite data review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-native-mdss-marker-data-review-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/native-mdss-marker-review/review.json
