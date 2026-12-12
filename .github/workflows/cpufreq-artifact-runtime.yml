@@ -104,8 +104,12 @@ jobs:
         run: |
           set -euo pipefail
           public_get() {
+            # Use the existing read-only workflow token for these fixed public API URLs.
+            # Repository visibility and every original artifact identity are still checked below.
             env -u GH_TOKEN -u GITHUB_TOKEN curl --disable --fail --silent --show-error \
               --proto '=https' --proto-redir '=https' --location --connect-timeout 20 --max-time 60 \
+              --header "Authorization: Bearer ${GITHUB_TOKEN:?read-only workflow token required for public metadata}" \
+              --header 'Accept: application/vnd.github+json' \
               --retry 2 --max-filesize 1048576 "$1" --output "$2"
           }
           public_get https://api.github.com/repos/cyjin-yl/TB371FC-6.12 \
